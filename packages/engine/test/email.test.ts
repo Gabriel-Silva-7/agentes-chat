@@ -357,6 +357,17 @@ describe("the look", () => {
     expect(invitation).toContain(`</b> ${held(`(ana@${BREAK}souzabakery.${BREAK}com)`)} invited you`);
   });
 
+  test("a long Japanese note wraps as words do, and only the address inside it is held whole", () => {
+    const note =
+      "来週から一緒に請求書の確認をお願いしたいです。質問があればwalter@example.comまで連絡してください。よろしくお願いします。";
+    const sample = EMAIL_SAMPLES["invitation.en"] as EmailTemplate;
+    const html = renderEmail({ ...sample, locale: "ja", note } as EmailTemplate, art).html;
+    const spans = [...html.matchAll(/<span style="display:inline-block">([^<]*)<\/span>/g)].map((m) => m[1]);
+    expect(spans).toContain(`walter@${BREAK}example.${BREAK}com`);
+    expect(spans.some((s) => s?.includes("来週"))).toBe(false);
+    expect(html).toContain("来週から一緒に請求書の確認を");
+  });
+
   test("a stall report's value keeps the 7-day average on one line, under the day's count when it must wrap", () => {
     const report = EMAIL_SAMPLES["autonomy_report.en"] as EmailTemplate;
     const keep = (s: string) => `<span style="white-space:nowrap">${s}</span>`;

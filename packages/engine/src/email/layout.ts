@@ -271,8 +271,11 @@ function closing(parts: Inline[]): [head: Inline[], tail: Inline[]] {
 /**
  * Text with each inert address or host (`inertText`) held whole: one may break only at the hair spaces after its "@"
  * and dots, so "walter@" could end a line. Held, it moves down whole, and breaks inside only when longer than a line.
+ * Only a hair space after "@" or "." marks one: `inertText` also breaks any long run, and Chinese, Japanese and Korean
+ * have no spaces, so a held run stops at their characters or a whole note would move as one block.
  */
-const INERT_WORD = new RegExp(`[^ ]*${BREAK}[^ ]*`, "g");
+const HELD_CHAR = String.raw`[^ \p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Hangul}]`;
+const INERT_WORD = new RegExp(`${HELD_CHAR}*[@.]${BREAK}${HELD_CHAR}*`, "gu");
 const held = (s: string) => esc(s).replace(INERT_WORD, (word) => nobr(word));
 
 const html = (t: Text, bold = `font-weight:600;color:${L.ink}`) => {

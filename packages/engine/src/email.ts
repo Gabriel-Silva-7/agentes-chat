@@ -410,7 +410,7 @@ export type EmailTemplate =
       /** No agent has an AI to think with yet: connecting one is a step. */
       needsAi: boolean;
       hasAgents: boolean;
-      /** The agents around the computer in its picture (`emailCrew`); none: the onboarding's own. */
+      /** The agents around the computer in its picture (`emailCrew`); none: the onboarding's own; no agent at all: the computer alone. */
       crew?: Look[];
       /** The workspace in the app; the button adds its step's path. */
       url: string;
