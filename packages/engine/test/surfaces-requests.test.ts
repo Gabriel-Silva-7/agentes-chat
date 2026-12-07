@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { createMemoryRateLimiter, type RateLimiter, type RealtimeEvent, userTopic } from "@agenteschat/adapters";
-import { type Database, eq, like, schema } from "@agenteschat/db";
+import { type Database, eq, like, lt, schema } from "@agenteschat/db";
 import {
   activeLink,
   claimLink,
@@ -101,7 +101,7 @@ test("an address with an account: a pending link in its oldest workspace, its di
   expect(more).toEqual([]);
   expect(request?.identifier).toBe(`surface-request:${asked.link?.id}`);
   expect(request?.value).toBe(sha256(`${asked.link?.id}:${asked.digits}`));
-  expect(request?.expiresAt.getTime()).toBe(asked.expiresAt.getTime());
+  expect(request?.expiresAt.getTime()).toBeGreaterThan(asked.expiresAt.getTime());
 
   const [sent, ...extra] = await emails("surface_request");
   expect(extra).toEqual([]);
@@ -200,6 +200,28 @@ test("one try: wrong digits end the request, and the right ones no longer work",
   expect(await activeLink(f.db, SENDER)).toBeNull();
   expect(await f.db.select().from(schema.surfaceDeliveries)).toEqual([]);
   expect(await emails("surface_linked")).toEqual([]);
+});
+
+test("a sweep of expired rows at the link's last moment leaves the digits required", async () => {
+  const asked = await ask();
+  const id = asked.link?.id ?? "";
+  // The sweeper's clock may run ahead of the one that judges the link: a minute past the link's end here.
+  await f.db
+    .delete(schema.verifications)
+    .where(lt(schema.verifications.expiresAt, new Date(asked.expiresAt.getTime() + 60_000)));
+  expect(await listLinks(f.db, f.owner.id)).toMatchObject([{ id, asked: true }]);
+  expect(await errorOf(confirmLink(deps(), f.owner.id, id))).toBe("surface.digits_needed");
+  expect(await activeLink(f.db, SENDER)).toBeNull();
+});
+
+test("digits typed for a link whose request is no longer on record are refused, whatever they are", async () => {
+  const asked = await ask();
+  const id = asked.link?.id ?? "";
+  await f.db.delete(schema.verifications).where(eq(schema.verifications.identifier, `surface-request:${id}`));
+  expect(await errorOf(confirmLink(deps(), f.owner.id, id, asked.digits))).toBe("surface.link_gone");
+  expect(await errorOf(confirmLink(deps(), f.owner.id, id, other(asked.digits)))).toBe("surface.link_gone");
+  expect(await activeLink(f.db, SENDER)).toBeNull();
+  expect(await f.db.select().from(schema.surfaceDeliveries)).toEqual([]);
 });
 
 test("a request runs out after 10 minutes: not listed, not confirmed with the right digits, and a new one may be asked", async () => {

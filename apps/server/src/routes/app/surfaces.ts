@@ -228,7 +228,7 @@ export function surfaceRoutes(deps: AppDeps) {
         200: json(SurfaceLink),
         ...errors,
         404: errorResponse(
-          "Not mine, not pending or older than 10 minutes (`surface.link_gone`), or off (`surface.off`)",
+          "Not mine, not pending, older than 10 minutes, or sent digits it was not asked for (`surface.link_gone`), or off (`surface.off`)",
         ),
         403: errorResponse(
           "Not among who may link now (`surface.not_allowed`), or wrong digits, which end the request (`surface.digits_wrong`)",

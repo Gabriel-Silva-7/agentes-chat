@@ -61,6 +61,12 @@ const undoId = (token: string) => `surface-undo:${sha256(token)}`;
 const REQUEST_PREFIX = "surface-request:";
 const requestId = (linkId: string) => `${REQUEST_PREFIX}${linkId}`;
 const digitsHash = (linkId: string, digits: string) => sha256(`${linkId}:${digits}`);
+/**
+ * How long a request's row outlives its link. The link's own 10 minutes end the request; the row must still be there
+ * for all of them, or the link would confirm with no digits. Sign-in sweeps every expired row of the table on its own
+ * clock, so a row that ran out with its link could go a moment before the link stops counting.
+ */
+const REQUEST_ROW_MARGIN_MS = 24 * 3_600_000;
 /** Joins a link to its request's row. */
 const requestOfLink = eq(verifications.identifier, sql`${REQUEST_PREFIX} || ${surfaceLinks.id}::text`);
 const pendingSince = () => new Date(Date.now() - PENDING_LINK_MS);
@@ -265,7 +271,7 @@ export async function requestLink(
         id: randomUUID(),
         identifier: requestId(link.id),
         value: digitsHash(link.id, digits),
-        expiresAt: unrecorded.expiresAt,
+        expiresAt: new Date(unrecorded.expiresAt.getTime() + REQUEST_ROW_MARGIN_MS),
         createdAt: now,
         updatedAt: now,
       });
@@ -317,7 +323,8 @@ const keptOf = (old: SurfaceLinkRow) => ({
  * The person confirms a pending link in the app: it becomes the account's one active link on the surface, replacing
  * the old one (or moving this sender's link to another workspace), and the service is told to say so (`linked`).
  * A link asked for from the surface takes the `digits` its chat showed, in one try: wrong ones end the request
- * (`surface.digits_wrong`), none spends nothing (`surface.digits_needed`).
+ * (`surface.digits_wrong`), none spends nothing (`surface.digits_needed`). Digits for a link that was not asked for
+ * are refused (`surface.link_gone`).
  */
 export async function confirmLink(
   deps: LinkDeps,
@@ -347,6 +354,8 @@ export async function confirmLink(
     if (asked && !digits) {
       throw new ConflictError("This link takes the two digits shown on the surface", "surface.digits_needed");
     }
+    // Digits typed for a link with no request on record: its row is gone, so nothing can vouch for them.
+    if (!asked && digits) throw new NotFoundError("This link is no longer waiting", "surface.link_gone");
     if (asked && asked.value !== digitsHash(pending.id, digits ?? "")) {
       await tx.delete(surfaceLinks).where(eq(surfaceLinks.id, pending.id));
       return { wrong: pending };

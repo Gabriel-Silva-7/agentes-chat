@@ -187,6 +187,9 @@ they type. Nothing in the schema changes: the request is a `pending` link like a
   try: wrong digits delete the request (`surface.digits_wrong`); a confirm with none spends nothing
   (`surface.digits_needed`). The 10 minutes are the pending link's own. Once active it is a link like any other: the
   `linked` delivery and the "linked" email with its undo.
+- The request's row is what makes the digits required, so it outlives its link by a day: the sweep of expired
+  `verifications` rows cannot take it while the link still counts. Digits sent for a link with no such row are
+  refused (`surface.link_gone`).
 - The digits are the proof that whoever holds the account is looking at that chat now: they show only in the
   sender's chat and are typed only in the signed-in app. A stranger who knows an address gets digits that confirm
   nothing unless that account's owner types them, and learns nothing about the address.
