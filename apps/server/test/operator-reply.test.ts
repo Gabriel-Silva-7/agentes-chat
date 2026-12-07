@@ -572,7 +572,7 @@ test("a free text is another party's words: text in both parts, nothing in it a 
   const markup =
     '<script>alert("x")</script><a href="https://evil.example.com/a">click</a><img src=x onerror=alert(1)>';
   let mail = await send(markup);
-  expect(shown(mail.html)).toContain(
+  expect(words(mail.html)).toContain(
     "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;&lt;a href=&quot;https://evil.example.com/a&quot;&gt;click",
   );
   for (const tag of ["<script", "<img src", '<a href="https://evil', "onerror=alert(1)>"]) {
