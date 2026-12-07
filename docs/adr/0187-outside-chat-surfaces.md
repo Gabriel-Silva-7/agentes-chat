@@ -7,11 +7,11 @@
   `SURFACE_ONLY`) and its rules in `index.ts`; db `packages/db/src/schema/surfaces.ts` (`surface_links`,
   `surface_deliveries`, `surface_calls`) and `voice_clips.via`, migration 0293; engine
   `packages/engine/src/surfaces/config.ts` (`setSurface`, `surfaceOn`, `surfaceAllowed`) and `links.ts` (codes,
-  claim, confirm, unlink; revoked with `revokeUserApps` and `setUserBlocked`) and `inbound.ts` (`postFromSurface`,
+  claim, requests, confirm, unlink; revoked with `revokeUserApps` and `setUserBlocked`) and `inbound.ts` (`postFromSurface`,
   with `voice_clips.via` carried by the voice job) and `deliveries.ts` (`queueSurfaceDelivery` from the
   `notifications.message` job, which shares `quietForPeople` with `notifyMessage`; the `surface.fallback` job;
   `pruneSurfaceRows` beside the message partitions upkeep) and `turn.ts` (`surfaceRefusal`, called by the tool gateway;
-  the turn's line is in `context.ts`; a forwarded message steered into a run counts in `outside.ts`); the `surface_linked` and `surface_unlinked` emails in `email.ts`, undone by
+  the turn's line is in `context.ts`; a forwarded message steered into a run counts in `outside.ts`); the `surface_linked`, `surface_unlinked` and `surface_request` emails in `email.ts`, undone by
   `undoSurfaceLink` (`POST /api/app/surface-undo`); server
   `apps/server/src/surface/app.ts` (`createSurfaceApp`), served by `operatorFetch` in
   `apps/server/src/operator/app.ts`; app routes `apps/server/src/routes/app/surfaces.ts`; contract `apps/server/test/surface-openapi.json`
@@ -163,7 +163,8 @@ the app.
 ### 7. What the bridge can never do
 Act for someone with no active link, in any conversation but their DM with the right hand, or in a workspace they are
 not a member of in good standing; read anything but its own deliveries and their files; mint a sign-in, a session, a
-password or email change; decide an approval; write `meta` other than `via` and the forwarded mark.
+password or email change; decide an approval; write `meta` other than `via` and the forwarded mark; make a link
+active, or learn whether an email address has an account (§9).
 
 ### 8. Several workspaces of one account
 One sender still reaches one account, and one workspace of it at a time: `surface_links.org_id`. Nothing in the schema
@@ -189,6 +190,36 @@ changes.
   for and lists the others by name, as quoted data and only those of the same account, with the command that moves
   them.
 - Several accounts on one sender stay refused (`surface.taken`).
+
+### 9. A link asked for from the surface
+A person with no link may start from the surface: its service shows its own form, and passes on the email address
+they type. Nothing in the schema changes: the request is a `pending` link like a claimed code's, with one row in
+`verifications` (`surface-request:<link id>`, the hash of two digits) that marks it as asked for.
+- `POST /link-requests { externalId, display, profileName, email }` always answers 202 `{ digits, expiresAt }`: two
+  digits for the service to show in the chat, and when they stop working. The answer is the same for an address with
+  an account, with none, with one that may not link (`SURFACE_ONLY`) or has no workspace the surface can answer in,
+  with a request already waiting, for a sender linked to another account, and past a limit. Only the cap shared by
+  every sender refuses (429 `surface.busy`), before the address is read.
+- Limits: one request waiting per account; 3 a day per address and 3 a day per sender; and the sender's 5 tries an
+  hour, shared with typed codes. Past any of them nothing is recorded and no email goes.
+- Recorded, the link answers in the account's oldest workspace the surface can answer in (§8 moves it after), and the
+  account is emailed (`surface_request`): who asks, and a button that opens the app's settings on the confirm step
+  (`/org/{orgId}/settings/notifications?link=1`). The email carries no digits and its link confirms nothing.
+- The existing confirm step shows the sender in full, says the link was `asked` for, and takes the two digits
+  (`POST /api/app/me/surface-links/{id}/confirm { digits }`). Only that account's signed-in session confirms. One
+  try: wrong digits delete the request (`surface.digits_wrong`); a confirm with none spends nothing
+  (`surface.digits_needed`). The 10 minutes are the pending link's own. Once active it is a link like any other: the
+  `linked` delivery and the "linked" email with its undo.
+- The request's row is what makes the digits required, so it outlives its link by a day: the sweep of expired
+  `verifications` rows cannot take it while the link still counts. Digits sent for a link with no such row are
+  refused (`surface.link_gone`).
+- The digits are the proof that whoever holds the account is looking at that chat now: they show only in the
+  sender's chat and are typed only in the signed-in app. A stranger who knows an address gets digits that confirm
+  nothing unless that account's owner types them, and learns nothing about the address.
+- The address is kept nowhere: not in `surface_links`, `surface_calls` or a log. The limit's key is its hash, and a
+  failed query is rethrown without its parameters. The service keeps nothing of the call but the answer, and the
+  answer only until it is shown.
+- An account made from the surface is a later decision.
 
 ### Later
 What a surface may send first, and a confirmation for sensitive acts, are later decisions, each with its own ADR. The confirmation is ADR 0226: §6's sensitive classes now wait for the person's PIN on a page linked from the surface. The first thing a surface sends first is the unread nudge, ADR 0234. The second is what the right hand posts by itself while the person's conversation is on the surface (§4).

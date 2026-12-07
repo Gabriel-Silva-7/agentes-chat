@@ -740,6 +740,23 @@ export const en = {
       /** The picture's alt text: the assistant beside the phone, switched off. */
       picture: "Your assistant, no longer on your phone",
     },
+    /** A sender on the surface asked to link the account (`requestLink`): `url`, the app's settings on the confirm step. */
+    request: {
+      subject: (surface: string) => `Someone asked to link ${surface} to your agentes.chat account`,
+      preheader: "Confirm it in the app only if you asked for it just now.",
+      headline: (surface: string) => `Link ${surface} to your account?`,
+      body: (surface: string, display: string): Text => [
+        { b: display },
+        ` on ${surface} asked to talk to your assistant as you.`,
+      ],
+      /** The one line that says to stop before linking someone else's sender. */
+      onlyYou: (surface: string) =>
+        `Confirm only if this is you and you are on ${surface} right now. The chat there shows two digits. Type them in the app to link it.`,
+      button: "Open the app to confirm",
+      small: "The request works for 10 minutes, with one try. If it wasn't you, ignore this email. Nothing is linked.",
+      why: (surface: string) =>
+        `You got this email because someone on ${surface} asked to link your agentes.chat account.`,
+    },
     /** Chooses the PIN that confirms acts from the surface (ADR 0226): `url`, the page that does it once. */
     pinReset: {
       subject: (surface: string) => `Choose your ${surface} PIN`,

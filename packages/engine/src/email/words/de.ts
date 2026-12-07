@@ -709,6 +709,22 @@ export const words: EmailWords = {
       why: (surface) => `Du erhältst diese E-Mail, weil ${surface} mit deinem agentes.chat-Konto verknüpft war.`,
       picture: "Dein Assistent, nicht mehr auf deinem Handy",
     },
+    request: {
+      subject: (surface) => `Jemand möchte ${surface} mit deinem agentes.chat-Konto verknüpfen`,
+      preheader: "Bestätige es in der App nur, wenn du gerade selbst darum gebeten hast.",
+      headline: (surface) => `${surface} mit deinem Konto verknüpfen?`,
+      body: (surface, display) => [
+        { b: display },
+        ` auf ${surface} möchte in deinem Namen mit deinem Assistenten sprechen.`,
+      ],
+      onlyYou: (surface) =>
+        `Bestätige nur, wenn du das bist und gerade auf ${surface} bist. Der Chat dort zeigt zwei Ziffern. Gib sie in der App ein, um zu verknüpfen.`,
+      button: "App öffnen und bestätigen",
+      small:
+        "Die Anfrage gilt 10 Minuten, mit einem Versuch. Wenn du das nicht warst, ignoriere diese E-Mail. Nichts wird verknüpft.",
+      why: (surface) =>
+        `Du erhältst diese E-Mail, weil jemand auf ${surface} darum gebeten hat, dein agentes.chat-Konto zu verknüpfen.`,
+    },
     pinReset: {
       subject: (surface) => `Wähle deine ${surface}-PIN`,
       preheader: "Wähle die PIN, mit der du Aktionen über deine Chat-App genehmigst.",

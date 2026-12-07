@@ -11,6 +11,8 @@ import { rightHandName } from "../src/lib/right-hand";
 import {
   CODE_TTL_MS,
   codeDeadline,
+  linkConfirmReady,
+  linkDigits,
   newlyLinked,
   PIN_SHAPE,
   pinChosen,
@@ -183,4 +185,15 @@ test("the workspaces offered are the ones the server says can answer; an older s
   );
   expect(surfaceWorkspacesOf(answer([link()]), orgs)).toEqual([...reachable, { orgId: "o2", name: "Northwind" }]);
   expect(surfaceWorkspacesOf(undefined, orgs)).toHaveLength(2);
+});
+
+test("a link asked for from the surface waits for both digits its chat shows; one made by a code waits for none", () => {
+  expect(linkDigits(" 4a 27")).toBe("42");
+  expect(linkDigits("7")).toBe("7");
+  expect(linkConfirmReady({ asked: true }, "")).toBe(false);
+  expect(linkConfirmReady({ asked: true }, "4")).toBe(false);
+  expect(linkConfirmReady({ asked: true }, "42")).toBe(true);
+  expect(linkConfirmReady({ asked: false }, "")).toBe(true);
+  // A server from before it says nothing of how the link was made.
+  expect(linkConfirmReady({}, "")).toBe(true);
 });

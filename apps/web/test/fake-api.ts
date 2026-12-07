@@ -237,6 +237,8 @@ export interface FakeState {
     links: SurfaceLink[];
     /** The workspaces the link can answer in; unset: the answer names none, as an older server's. */
     workspaces?: { orgId: string; name: string }[];
+    /** What confirming an `asked` link takes; other digits end it (`surface.digits_wrong`). */
+    digits?: string;
     mintError?: ApiError;
     confirmError?: ApiError;
     removeError?: ApiError;
@@ -1862,13 +1864,23 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
         };
       },
-      confirm: async (linkId) => {
-        log("surfaces.confirm", linkId);
+      confirm: async (linkId, digits) => {
+        log("surfaces.confirm", linkId, ...(digits === undefined ? [] : [digits]));
         const sf = state.surface;
         const link = sf?.links.find((l) => l.id === linkId && l.status === "pending");
         if (sf?.confirmError) throw sf.confirmError;
         if (!sf || !link) throw new ApiError(404, "surface.link_gone", "This link is no longer waiting");
-        const active = { ...link, status: "active" as const, confirmedAt: new Date().toISOString(), expiresAt: null };
+        if (link.asked && digits !== sf.digits) {
+          sf.links = sf.links.filter((l) => l.id !== linkId);
+          throw new ApiError(403, "surface.digits_wrong", "Wrong digits: the request is canceled");
+        }
+        const active = {
+          ...link,
+          status: "active" as const,
+          confirmedAt: new Date().toISOString(),
+          expiresAt: null,
+          asked: false,
+        };
         sf.links = [active];
         return active;
       },

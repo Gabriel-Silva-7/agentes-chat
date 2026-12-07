@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { type PubSub, type RateLimiter, retryInSeconds } from "@agenteschat/adapters";
 import { and, asc, type Database, desc, type Executor, eq, gt, lte, or, type SQL, schema, sql } from "@agenteschat/db";
 import { CODE_ALPHABET, newConfirmationCode } from "../codes";
@@ -15,8 +15,10 @@ import { type NudgeSettings, nudgeOf, unreadFor } from "./nudge";
 
 /**
  * Links between a sender on the outside chat surface and an account (ADR 0187): a code minted in the app, typed on
- * the surface and claimed by its service (a `pending` link), then confirmed in the app (`active`). Ended links are
- * deleted. A pending link older than `PENDING_LINK_MS` counts as gone wherever it is read; no job sweeps it.
+ * the surface and claimed by its service (a `pending` link), then confirmed in the app (`active`). A sender may also
+ * ask from the surface to link the account of an email address (`requestLink`): the same pending link, confirmed in
+ * the app with two digits only the chat shows. Ended links are deleted. A pending link older than `PENDING_LINK_MS`
+ * counts as gone wherever it is read; no job sweeps it.
  */
 
 const { surfaceLinks, surfaceDeliveries, verifications, organizations, users } = schema;
@@ -40,6 +42,8 @@ export interface SurfaceLinkView {
   confirmedAt: string | null;
   /** Pending only: when it stops counting. */
   expiresAt: string | null;
+  /** Pending only: asked for from the surface, so confirming takes the two digits its chat shows, in one try. */
+  asked: boolean;
   /** A PIN confirms actions asked from the surface (ADR 0226). */
   pinSet: boolean;
   /** The unread nudge's settings (ADR 0234). */
@@ -53,6 +57,18 @@ const CODE_LENGTH = 8;
 const CODE_SHAPE = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
 const codeId = (normalised: string) => `surface-link:${sha256(normalised)}`;
 const undoId = (token: string) => `surface-undo:${sha256(token)}`;
+/** What marks a pending link as asked for from the surface, and holds the hash of its digits. */
+const REQUEST_PREFIX = "surface-request:";
+const requestId = (linkId: string) => `${REQUEST_PREFIX}${linkId}`;
+const digitsHash = (linkId: string, digits: string) => sha256(`${linkId}:${digits}`);
+/**
+ * How long a request's row outlives its link. The link's own 10 minutes end the request; the row must still be there
+ * for all of them, or the link would confirm with no digits. Sign-in sweeps every expired row of the table on its own
+ * clock, so a row that ran out with its link could go a moment before the link stops counting.
+ */
+const REQUEST_ROW_MARGIN_MS = 24 * 3_600_000;
+/** Joins a link to its request's row. */
+const requestOfLink = eq(verifications.identifier, sql`${REQUEST_PREFIX} || ${surfaceLinks.id}::text`);
 const pendingSince = () => new Date(Date.now() - PENDING_LINK_MS);
 const pendingExpiry = (createdAt: Date) => new Date(createdAt.getTime() + PENDING_LINK_MS);
 
@@ -167,6 +183,124 @@ export async function claimLink(
   return { link, expiresAt: pendingExpiry(link.createdAt), locale: await personLocale(deps.db, link.userId) };
 }
 
+/** One sender's tries to reach an account in an hour, codes typed and links asked for together. */
+export const SURFACE_TRIES_PER_SENDER = { limit: 5, windowMs: 3_600_000 };
+export const senderTriesKey = (externalId: string) => `surface:claim:${sha256(externalId)}`;
+/** Links asked for in a day, counted for the sender and for the address apart. */
+export const LINK_REQUESTS_PER_DAY = { limit: 3, windowMs: 24 * 3_600_000 };
+
+/**
+ * A sender asks, from the surface's own form, to link the account of `email`. The answer is the same whatever the
+ * address: two digits for the service to show in the chat, and when they stop working. Whether anything was recorded
+ * shows nowhere in it: not for an address with no account, an account that may not link, a request already waiting
+ * for that account, a sender linked to another account, or a limit reached (5 tries an hour and 3 requests a day per
+ * sender, 3 a day per address). Only the cap shared by every sender refuses (`surface.busy`), before the address is
+ * read.
+ *
+ * Recorded, it is a pending link in the account's oldest workspace the surface can answer in, with the hash of the
+ * digits beside it, and an email to the account that opens the app's settings on the confirm step. Nothing makes it
+ * active but `confirmLink` with the right digits, from that account's signed-in session.
+ *
+ * The address is kept nowhere: the limit's key is its hash, and a failure is rethrown without the query that names
+ * it. `link` is for the caller's audit row and never goes in the answer.
+ */
+export async function requestLink(
+  deps: LinkDeps & { rateLimiter: RateLimiter; warn?: (message: string, data: Record<string, unknown>) => void },
+  input: { externalId: string; display: string | null; profileName: string | null; email: string },
+): Promise<{ digits: string; expiresAt: Date; link: SurfaceLinkRow | null }> {
+  const surface = requireSurface();
+  const now = new Date();
+  // Never a leading zero, so the number reads the same typed or said aloud.
+  const digits = String(randomInt(10, 100));
+  const unrecorded = { digits, expiresAt: new Date(now.getTime() + PENDING_LINK_MS), link: null };
+  const { rateLimiter } = deps;
+  if (!(await rateLimiter.consume(senderTriesKey(input.externalId), SURFACE_TRIES_PER_SENDER)).allowed) {
+    return unrecorded;
+  }
+  await takeSurfaceCap({ db: deps.db, rateLimiter, warn: deps.warn }, "claims");
+  const sender = `surface:request:sender:${sha256(input.externalId)}`;
+  if (!(await rateLimiter.consume(sender, LINK_REQUESTS_PER_DAY)).allowed) return unrecorded;
+  const email = input.email.trim().toLowerCase();
+  if (!(await rateLimiter.consume(`surface:request:address:${sha256(email)}`, LINK_REQUESTS_PER_DAY)).allowed) {
+    return unrecorded;
+  }
+  if (!surfaceAllowed(email)) return unrecorded;
+  const record = async () => {
+    const [user] = await deps.db
+      .select({ id: users.id, email: users.email, locale: users.locale })
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+    const [home] = user ? await surfaceWorkspaces(deps.db, user.id) : [];
+    if (!user || !home) return null;
+    const taken = await activeLink(deps.db, input.externalId);
+    if (taken && taken.userId !== user.id) return null;
+    return deps.db.transaction(async (tx) => {
+      // One request per account at a time: a second one waits here, then finds the first.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`surface-request:${user.id}`}))`);
+      const [waiting] = await tx
+        .select({ id: surfaceLinks.id })
+        .from(surfaceLinks)
+        .innerJoin(verifications, requestOfLink)
+        .where(
+          and(
+            eq(surfaceLinks.userId, user.id),
+            eq(surfaceLinks.surface, surface.id),
+            eq(surfaceLinks.status, "pending"),
+            gt(surfaceLinks.createdAt, pendingSince()),
+          ),
+        )
+        .limit(1);
+      if (waiting) return null;
+      await dropStalePending(tx, user.id);
+      const [link] = await tx
+        .insert(surfaceLinks)
+        .values({
+          userId: user.id,
+          surface: surface.id,
+          externalId: input.externalId,
+          display: input.display,
+          profileName: input.profileName,
+          status: "pending",
+          orgId: home.orgId,
+          createdAt: now,
+        })
+        .returning();
+      if (!link) throw new Error("surface link not written");
+      await tx.insert(verifications).values({
+        id: randomUUID(),
+        identifier: requestId(link.id),
+        value: digitsHash(link.id, digits),
+        expiresAt: new Date(unrecorded.expiresAt.getTime() + REQUEST_ROW_MARGIN_MS),
+        createdAt: now,
+        updatedAt: now,
+      });
+      if (deps.publicUrl) {
+        await queueEmail(tx, {
+          orgId: null,
+          key: requestId(link.id),
+          to: [user.email],
+          template: {
+            assistant: await emailAssistant(tx, home.orgId),
+            kind: "surface_request",
+            locale: emailLocale(user.locale),
+            surface: surface.name,
+            display: shownAs(link),
+            url: `${deps.publicUrl.replace(/\/$/, "")}/org/${home.orgId}/settings/notifications?link=1`,
+          },
+        });
+      }
+      return link;
+    });
+  };
+  const link = await record().catch((error: unknown) => {
+    // A failed query's message carries its parameters, the address among them: only its kind is passed on.
+    throw new Error(`link request not recorded (${error instanceof Error ? error.name : "error"})`);
+  });
+  if (link) await changed(deps, link, "pending");
+  return { ...unrecorded, link };
+}
+
 /**
  * What stays the person's when their sender's link moves to another workspace on a new row (a new code confirmed):
  * the PIN with its tries and locks (ADR 0226), their nudge settings and the day's nudge (ADR 0234), and when they
@@ -188,8 +322,16 @@ const keptOf = (old: SurfaceLinkRow) => ({
 /**
  * The person confirms a pending link in the app: it becomes the account's one active link on the surface, replacing
  * the old one (or moving this sender's link to another workspace), and the service is told to say so (`linked`).
+ * A link asked for from the surface takes the `digits` its chat showed, in one try: wrong ones end the request
+ * (`surface.digits_wrong`), none spends nothing (`surface.digits_needed`). Digits for a link that was not asked for
+ * are refused (`surface.link_gone`).
  */
-export async function confirmLink(deps: LinkDeps, userId: string, linkId: string): Promise<SurfaceLinkView> {
+export async function confirmLink(
+  deps: LinkDeps,
+  userId: string,
+  linkId: string,
+  digits?: string | null,
+): Promise<SurfaceLinkView> {
   const surface = requireSurface();
   const pendingWhere = and(
     eq(surfaceLinks.id, linkId),
@@ -204,6 +346,20 @@ export async function confirmLink(deps: LinkDeps, userId: string, linkId: string
   const confirmed = deps.db.transaction(async (tx) => {
     const [pending] = await tx.select().from(surfaceLinks).where(pendingWhere).for("update");
     if (!pending) throw new NotFoundError("This link is no longer waiting", "surface.link_gone");
+    // The delete is the one try. A refusal thrown below rolls it back, so only wrong digits spend it.
+    const [asked] = await tx
+      .delete(verifications)
+      .where(eq(verifications.identifier, requestId(pending.id)))
+      .returning();
+    if (asked && !digits) {
+      throw new ConflictError("This link takes the two digits shown on the surface", "surface.digits_needed");
+    }
+    // Digits typed for a link with no request on record: its row is gone, so nothing can vouch for them.
+    if (!asked && digits) throw new NotFoundError("This link is no longer waiting", "surface.link_gone");
+    if (asked && asked.value !== digitsHash(pending.id, digits ?? "")) {
+      await tx.delete(surfaceLinks).where(eq(surfaceLinks.id, pending.id));
+      return { wrong: pending };
+    }
     const taken = await activeLink(tx, pending.externalId);
     if (taken && taken.userId !== userId) {
       throw new ConflictError("This sender is linked to another account", "surface.taken");
@@ -234,10 +390,15 @@ export async function confirmLink(deps: LinkDeps, userId: string, linkId: string
     return { link: active, replaced };
   });
   // Only the pending row is locked: a confirm racing for the same sender or account loses on the unique index.
-  const { link, replaced } = await confirmed.catch((error: unknown) => {
+  const done = await confirmed.catch((error: unknown) => {
     if (isUniqueViolation(error)) throw new ConflictError("This sender is linked to another account", "surface.taken");
     throw error;
   });
+  if (done.wrong) {
+    await changed(deps, done.wrong, "gone");
+    throw new ForbiddenError("Wrong digits: the request is canceled", "surface.digits_wrong");
+  }
+  const { link, replaced } = done;
   for (const old of replaced) await changed(deps, old, "gone");
   await changed(deps, link, "active");
   const [view] = await viewsOf(deps.db, eq(surfaceLinks.id, link.id));
@@ -433,12 +594,13 @@ export async function unlinkAllFor(db: Executor, userId: string): Promise<void> 
 
 async function viewsOf(db: Executor, where: SQL | undefined): Promise<SurfaceLinkView[]> {
   const rows = await db
-    .select({ link: surfaceLinks, orgName: organizations.name })
+    .select({ link: surfaceLinks, orgName: organizations.name, request: verifications.id })
     .from(surfaceLinks)
     .leftJoin(organizations, eq(organizations.id, surfaceLinks.orgId))
+    .leftJoin(verifications, requestOfLink)
     .where(and(where, or(eq(surfaceLinks.status, "active"), gt(surfaceLinks.createdAt, pendingSince()))))
     .orderBy(asc(sql`${surfaceLinks.status} = 'pending'`), desc(surfaceLinks.createdAt));
-  return rows.map(({ link, orgName }) => ({
+  return rows.map(({ link, orgName, request }) => ({
     id: link.id,
     status: link.status,
     display: link.display,
@@ -448,6 +610,7 @@ async function viewsOf(db: Executor, where: SQL | undefined): Promise<SurfaceLin
     createdAt: link.createdAt.toISOString(),
     confirmedAt: link.confirmedAt?.toISOString() ?? null,
     expiresAt: link.status === "pending" ? pendingExpiry(link.createdAt).toISOString() : null,
+    asked: link.status === "pending" && request !== null,
     pinSet: link.pinHash !== null,
     nudge: nudgeOf(link),
   }));

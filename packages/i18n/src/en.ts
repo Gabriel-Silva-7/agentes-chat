@@ -2996,6 +2996,14 @@ export const en = {
       sentBy: "This sender sent your code",
       /** Under the sender: the one line that says to stop before linking someone else's sender. */
       onlyYou: "Link it only if this is you.",
+      /** Over the sender, in place of `sentBy`, when they asked from the chat app with the person's email address. */
+      askedBy: "This sender asked to link your account",
+      /** Under that sender, in place of `onlyYou`. */
+      onlyIfAsked: "Link it only if this is you and you asked for it on {{surface}} just now.",
+      /** The name of the two boxes that take the digits the chat app shows the sender. */
+      digits: "The two digits from the chat",
+      /** Under the boxes. Wrong digits cancel the request. */
+      digitsHint: "Type the two digits {{surface}} shows you. You get one try.",
       /** The workspace whose assistant answers on the chat app. */
       workspace: "Answers in {{workspace}}",
       confirm: "Yes, link it",
@@ -17769,6 +17777,9 @@ export const en = {
       taken: "That sender is linked to another agentes.chat account. Unlink it there, then send a new code.",
       undoGone: "This undo link was already used or ran out. Unlink in your notification settings instead.",
       codeGone: "This code is wrong, used or ran out after 10 minutes. Make a new code and send it again.",
+      digitsWrong:
+        "Those weren't the right digits, so the request was canceled. Ask again from the chat app, or make a code here.",
+      digitsNeeded: "Type the two digits the chat app shows you, then confirm.",
       pageGone: "This link ran out. Ask your assistant in the chat for a new one.",
       pageElsewhere: "This link was opened on another device. Ask your assistant in the chat for a new one.",
       pinWrong: "Wrong PIN. Tries left: {{left}}.",

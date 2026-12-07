@@ -164,6 +164,24 @@ describe("the sheet", () => {
     expect(pt("surface.link.consent", { assistant: "Lodi", surface: SURFACE })).toContain("Escreva parar");
   });
 
+  test("a link asked for from the chat app: the confirm takes its two digits, as on the web", async () => {
+    const src = readFileSync(join(import.meta.dir, "../../src/features/me/SurfaceLink.tsx"), "utf8");
+    expect(src).toContain('link.asked ? t("surface.link.askedBy") : t("surface.link.sentBy")');
+    expect(src).toContain('link.asked ? t("surface.link.onlyIfAsked", { surface }) : t("surface.link.onlyYou")');
+    expect(src).toContain("onChangeText={(v) => setDigits(linkDigits(v))}");
+    expect(src).toContain("confirm.mutate(link.asked ? { linkId: link.id, digits } : { linkId: link.id }, {");
+    expect(src).toContain("disabled={!assistant || remove.isPending || !linkConfirmReady(link, digits)}");
+    const t = await translator("en");
+    expect(t("surface.link.digitsHint", { surface: SURFACE })).toBe(
+      "Type the two digits Example Chat shows you. You get one try.",
+    );
+    for (const code of ["surface.digits_wrong", "surface.digits_needed"]) {
+      const line = errorText(t, new ApiError(403, code, "raw"));
+      expect(line).not.toBe("raw");
+      expect(line).toContain("digits");
+    }
+  });
+
   test("a link confirmed on another device while the sheet is open ends it as linked", () => {
     const src = readFileSync(join(import.meta.dir, "../../src/features/me/SurfaceLink.tsx"), "utf8");
     expect(src).toContain("const done = linked ?? (before && newlyLinked(data, before));");

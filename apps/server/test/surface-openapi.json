@@ -119,6 +119,49 @@
         "required": ["externalId", "display", "profileName", "code"],
         "additionalProperties": false
       },
+      "SurfaceLinkRequested": {
+        "type": "object",
+        "properties": {
+          "digits": {
+            "type": "string",
+            "description": "Two digits to show the person in the chat, and nowhere else. They type them in the app, signed in, to confirm."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "The digits stop working then."
+          }
+        },
+        "required": ["digits", "expiresAt"]
+      },
+      "SurfaceLinkRequest": {
+        "type": "object",
+        "properties": {
+          "externalId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands."
+          },
+          "display": {
+            "type": ["string", "null"],
+            "maxLength": 64,
+            "description": "What the surface shows of the sender (a number, a handle). Shown only."
+          },
+          "profileName": {
+            "type": ["string", "null"],
+            "maxLength": 64,
+            "description": "The sender's own name there. Untrusted."
+          },
+          "email": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 320,
+            "description": "The address as the person typed it in the surface's own form. Pass it on in this call and keep it nowhere: not in a row, a log or a queue."
+          }
+        },
+        "required": ["externalId", "display", "profileName", "email"],
+        "additionalProperties": false
+      },
       "SurfaceUnlinked": {
         "type": "object",
         "properties": {
@@ -644,6 +687,65 @@
           },
           "429": {
             "description": "`surface.claim_limit` (this sender) or `surface.busy` (all senders), with `retryIn`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/link-requests": {
+      "post": {
+        "tags": ["Surface"],
+        "summary": "A sender asks, from the surface's own form, to link the account of an email address",
+        "description": "Never makes a link active, and never tells whether the address has an account. The answer is the same for an address with an account, without one, with one that may not link, with a request already waiting, and past a limit (5 tries an hour per sender, shared with typed codes, and 3 requests a day per sender and per address): digits that may confirm nothing. Say one fixed line to the person whatever the answer: look at your email, open the app and type these digits. When an account can be linked, it gets an email, and its signed-in owner confirms in the app with the digits, in one try, within 10 minutes. Keep nothing of the call but this answer, and the answer only until it is shown.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurfaceLinkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurfaceLinkRequested"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong bridge token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`surface.busy` (all senders, whatever the address), with `retryIn`",
             "content": {
               "application/json": {
                 "schema": {

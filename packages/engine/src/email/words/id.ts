@@ -665,6 +665,19 @@ export const words: EmailWords = {
       why: (surface) => `Kamu menerima email ini karena ${surface} pernah ditautkan ke akun agentes.chat kamu.`,
       picture: "Asistenmu, tidak lagi di ponselmu",
     },
+    request: {
+      subject: (surface) => `Seseorang meminta menautkan ${surface} ke akun agentes.chat kamu`,
+      preheader: "Konfirmasi di aplikasi hanya kalau kamu sendiri yang baru saja memintanya.",
+      headline: (surface) => `Tautkan ${surface} ke akunmu?`,
+      body: (surface, display) => [{ b: display }, ` di ${surface} meminta bicara dengan asistenmu atas namamu.`],
+      onlyYou: (surface) =>
+        `Konfirmasi hanya kalau ini kamu dan kamu sedang membuka ${surface} sekarang. Chat di sana menampilkan dua angka. Ketik angka itu di aplikasi untuk menautkannya.`,
+      button: "Buka aplikasi untuk konfirmasi",
+      small:
+        "Permintaan ini berlaku 10 menit, dengan satu kali percobaan. Kalau bukan kamu, abaikan email ini. Tidak ada yang ditautkan.",
+      why: (surface) =>
+        `Kamu menerima email ini karena seseorang di ${surface} meminta menautkan akun agentes.chat kamu.`,
+    },
     pinReset: {
       subject: (surface) => `Pilih PIN ${surface} kamu`,
       preheader: "Pilih PIN yang menyetujui tindakan dari aplikasi chat kamu.",

@@ -606,8 +606,12 @@ export interface ApiClient {
      * or `forbidden` (403), `surface.no_assistant` (409), `rate_limited` (429).
      */
     mintCode(orgId: string): Promise<SurfaceLinkCode>;
-    /** The pending link's sender is me. `surface.link_gone` (404), `surface.taken` and the workspace's refusals (409). */
-    confirm(linkId: string): Promise<SurfaceLink>;
+    /**
+     * The pending link's sender is me. An `asked` link takes `digits`, the two the surface's chat shows: wrong ones end
+     * the request (`surface.digits_wrong`, 403). `surface.link_gone` (404), `surface.taken`, `surface.digits_needed`
+     * and the workspace's refusals (409).
+     */
+    confirm(linkId: string, digits?: string): Promise<SurfaceLink>;
     /** Cancels a pending link or unlinks an active one. `surface.link_gone` (404). */
     remove(linkId: string): Promise<void>;
     /**

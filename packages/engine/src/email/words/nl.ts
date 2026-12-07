@@ -702,6 +702,19 @@ export const words: EmailWords = {
       why: (surface) => `Je krijgt deze e-mail omdat ${surface} aan je agentes.chat-account gekoppeld was.`,
       picture: "Je assistent, niet meer op je telefoon",
     },
+    request: {
+      subject: (surface) => `Iemand vroeg om ${surface} te koppelen aan je agentes.chat-account`,
+      preheader: "Bevestig het in de app alleen als je er zojuist zelf om vroeg.",
+      headline: (surface) => `${surface} koppelen aan je account?`,
+      body: (surface, display) => [{ b: display }, ` op ${surface} vroeg om namens jou met je assistent te praten.`],
+      onlyYou: (surface) =>
+        `Bevestig alleen als jij dit bent en je nu op ${surface} zit. De chat daar toont twee cijfers. Typ ze in de app om te koppelen.`,
+      button: "App openen om te bevestigen",
+      small:
+        "Het verzoek werkt 10 minuten, met één poging. Was jij het niet? Negeer deze e-mail. Er wordt niets gekoppeld.",
+      why: (surface) =>
+        `Je krijgt deze e-mail omdat iemand op ${surface} vroeg om je agentes.chat-account te koppelen.`,
+    },
     pinReset: {
       subject: (surface) => `Kies je ${surface}-pincode`,
       preheader: "Kies de pincode waarmee je acties via je chat-app goedkeurt.",

@@ -385,6 +385,21 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     display: "5511900000001",
     url: APP,
   },
+  /** A sender asked, from the surface, to link the account: the button opens the app's settings on the confirm step. */
+  "surface_request.en": {
+    kind: "surface_request",
+    locale: "en",
+    surface: "Example Chat",
+    display: "12025550123",
+    url: `${APP}/org/${ORG}/settings/notifications?link=1`,
+  },
+  "surface_request.pt-BR": {
+    kind: "surface_request",
+    locale: "pt-BR",
+    surface: "Example Chat",
+    display: "5511900000001",
+    url: `${APP}/org/${ORG}/settings/notifications?link=1`,
+  },
   /** "Email me a link" or "Forgot your PIN?" on the confirm page (ADR 0226). */
   "surface_pin_reset.en": {
     kind: "surface_pin_reset",

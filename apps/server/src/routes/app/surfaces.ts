@@ -51,6 +51,11 @@ const Pin = z
   .regex(/^\d{6}$/)
   .openapi({ description: "Six digits." });
 
+const Digits = z
+  .string()
+  .regex(/^\d{2}$/)
+  .openapi({ description: "Two digits." });
+
 const PageToken = z.object({ token: z.string().min(16).max(200) });
 const SurfacePage = z
   .object({
@@ -118,6 +123,10 @@ const SurfaceLink = z
     createdAt: z.string(),
     confirmedAt: z.string().nullable(),
     expiresAt: z.string().nullable().openapi({ description: "Pending only: when it stops counting (10 minutes)." }),
+    asked: z.boolean().openapi({
+      description:
+        "Pending only: asked for from the surface by my email address. Confirming takes the two digits its chat shows.",
+    }),
     pinSet: z.boolean().openapi({ description: "A PIN confirms actions asked from the surface (ADR 0226)." }),
     nudge: Nudge,
   })
@@ -216,16 +225,20 @@ export function surfaceRoutes(deps: AppDeps) {
       security,
       summary: "Confirm a pending link: the sender it shows is me",
       description:
-        "Replaces my other link (or moves this sender's link to the pending one's workspace). The surface then says the link is active.",
-      request: { params: LinkParams },
+        "Replaces my other link (or moves this sender's link to the pending one's workspace). The surface then says the link is active. A link that was `asked` for from the surface takes `digits`, the two its chat shows, in one try: wrong ones end the request.",
+      request: { params: LinkParams, body: body(z.object({ digits: Digits.optional() })) },
       responses: {
         200: json(SurfaceLink),
-        401: errors[401],
+        ...errors,
         404: errorResponse(
-          "Not mine, not pending or older than 10 minutes (`surface.link_gone`), or off (`surface.off`)",
+          "Not mine, not pending, older than 10 minutes, or sent digits it was not asked for (`surface.link_gone`), or off (`surface.off`)",
         ),
-        403: errorResponse("Not among who may link now (`surface.not_allowed`)"),
-        409: errorResponse("`surface.taken`, `surface.no_workspace` or `surface.no_assistant`"),
+        403: errorResponse(
+          "Not among who may link now (`surface.not_allowed`), or wrong digits, which end the request (`surface.digits_wrong`)",
+        ),
+        409: errorResponse(
+          "`surface.taken`, `surface.no_workspace`, `surface.no_assistant`, or an asked link sent without digits (`surface.digits_needed`)",
+        ),
       },
     }),
     async (c) => {
@@ -234,7 +247,7 @@ export function surfaceRoutes(deps: AppDeps) {
       if (surfaceOn() && !surfaceAllowed(user.email)) {
         return apiError(c, 403, "surface.not_allowed", "Linking isn't open to this account yet");
       }
-      return c.json(await confirmLink(linkDeps, user.id, id), 200);
+      return c.json(await confirmLink(linkDeps, user.id, id, c.req.valid("json").digits), 200);
     },
   );
 

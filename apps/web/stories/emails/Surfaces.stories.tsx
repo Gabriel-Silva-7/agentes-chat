@@ -10,5 +10,6 @@ export default meta;
 
 export const SurfaceLinked = email("surface_linked");
 export const SurfaceUnlinked = email("surface_unlinked");
+export const SurfaceRequest = email("surface_request");
 export const SurfacePinReset = email("surface_pin_reset");
 export const SurfacePinLocked = email("surface_pin_locked");

@@ -765,6 +765,19 @@ export const words: EmailWords = {
       why: (surface) => `Otrzymujesz tego e-maila, bo ${surface} było połączone z Twoim kontem agentes.chat.`,
       picture: "Twój asystent, już nie w telefonie",
     },
+    request: {
+      subject: (surface) => `Ktoś poprosił o połączenie ${surface} z Twoim kontem agentes.chat`,
+      preheader: "Potwierdź w aplikacji tylko wtedy, gdy ta prośba przed chwilą wyszła od Ciebie.",
+      headline: (surface) => `Połączyć ${surface} z Twoim kontem?`,
+      body: (surface, display) => [{ b: display }, ` w ${surface} prosi o rozmowę z Twoim asystentem w Twoim imieniu.`],
+      onlyYou: (surface) =>
+        `Potwierdź tylko wtedy, gdy to Ty i masz teraz otwarty ${surface}. Czat pokazuje tam dwie cyfry. Wpisz je w aplikacji, aby połączyć.`,
+      button: "Otwórz aplikację i potwierdź",
+      small:
+        "Prośba jest ważna 10 minut i daje jedną próbę. Jeśli to nie Ty, zignoruj tego e-maila. Nic nie zostanie połączone.",
+      why: (surface) =>
+        `Ten e-mail trafił do Ciebie, bo ktoś w ${surface} poprosił o połączenie Twojego konta agentes.chat.`,
+    },
     pinReset: {
       subject: (surface) => `Wybierz PIN do ${surface}`,
       preheader: "Wybierz PIN, którym zatwierdzasz działania z aplikacji czatu.",

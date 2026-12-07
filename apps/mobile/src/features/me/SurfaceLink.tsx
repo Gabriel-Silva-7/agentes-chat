@@ -19,6 +19,8 @@ import {
   DAY_HOURS,
   hourLabel,
   LINK_POLL_MS,
+  linkConfirmReady,
+  linkDigits,
   NUDGE_AFTER_HOURS,
   newlyLinked,
   pinChosen,
@@ -323,7 +325,9 @@ function NudgeRows({ link, surface, assistant }: { link: SurfaceLink; surface: s
 /**
  * Linking, two steps in one sheet: "Open <surface>" with the code under it (renewed before it runs out), waiting for
  * the surface to bring it back; then the sender to confirm, with the consent line right over Confirm. The live event
- * moves it on, and so do a read every few seconds while it waits and one when the app comes back to the front.
+ * moves it on, and so do a read every few seconds while it waits and one when the app comes back to the front. A
+ * sender who asked from the surface instead opens straight on the confirm, which then takes the two digits the chat
+ * there shows.
  */
 function SurfaceLinkSheet({
   open,
@@ -536,9 +540,10 @@ function ConfirmStep({
   const c = useColors();
   const confirm = useConfirmSurfaceLink();
   const remove = useRemoveSurfaceLink();
+  const [digits, setDigits] = useState("");
   const yes = () => {
     setError(null);
-    confirm.mutate(link.id, {
+    confirm.mutate(link.asked ? { linkId: link.id, digits } : { linkId: link.id }, {
       onSuccess: (done) => {
         haptics.success();
         onLinked(done);
@@ -571,7 +576,7 @@ function ConfirmStep({
       <Text variant="title">{t("surface.link.confirmTitle", { surface })}</Text>
       <View style={[styles.sender, { backgroundColor: c.sunken }]}>
         <Text variant="small" tone="muted">
-          {t("surface.link.sentBy")}
+          {link.asked ? t("surface.link.askedBy") : t("surface.link.sentBy")}
         </Text>
         {sender.display ? (
           <Text variant="body" selectable style={styles.strong}>
@@ -585,8 +590,30 @@ function ConfirmStep({
         ) : null}
       </View>
       <Text variant="body" tone="muted">
-        {t("surface.link.onlyYou")}
+        {link.asked ? t("surface.link.onlyIfAsked", { surface }) : t("surface.link.onlyYou")}
       </Text>
+      {link.asked ? (
+        <>
+          <View style={[styles.pin, { backgroundColor: c.sunken, borderColor: c.line }]}>
+            <TextInput
+              value={digits}
+              onChangeText={(v) => setDigits(linkDigits(v))}
+              placeholder={t("surface.link.digits")}
+              placeholderTextColor={c.faint}
+              accessibilityLabel={t("surface.link.digits")}
+              keyboardType="number-pad"
+              textContentType="none"
+              autoComplete="off"
+              maxLength={2}
+              editable={!confirm.isPending}
+              style={[styles.pinInput, { color: c.ink }]}
+            />
+          </View>
+          <Text variant="small" tone="muted">
+            {t("surface.link.digitsHint", { surface })}
+          </Text>
+        </>
+      ) : null}
       {error ? (
         <Text variant="small" tone="danger" accessibilityLiveRegion="polite">
           {error}
@@ -604,7 +631,7 @@ function ConfirmStep({
         wide
         label={t("surface.link.confirm")}
         loading={confirm.isPending}
-        disabled={!assistant || remove.isPending}
+        disabled={!assistant || remove.isPending || !linkConfirmReady(link, digits)}
         onPress={yes}
       />
       <Button
