@@ -10290,8 +10290,9 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 }
 /*
  * A step (an `.ac-iconline`): its number centred on the title's 14/20 line. Its words take the row and what acts on it
- * (a button, the wait) goes under them, in their column, at every width: right under the words it answers, never
- * across the row from them. As far under them as a field is under its title, nearer than the next group.
+ * (a button, the wait) goes under them, in their column: right under the words it answers, never across the row from
+ * them. As far under them as a field is under its title, nearer than the next group. On a phone a button leaves the
+ * column for the step's whole width (below).
  */
 .agp-addacct__step {
   display: flex;
@@ -13607,8 +13608,8 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .ai-panel__row > .ac-acts > .ac-btn {
   max-width: 100%;
 }
-/* A long action on a phone takes two lines rather than run past the panel's edge, a step's too (under its words, 32px
-   in: "Abrir as configurações do ChatGPT" at 320). */
+/* A long action on a phone takes two lines rather than run past the panel's edge, a step's too ("Abrir as
+   configurações do ChatGPT" at 320). */
 @media (max-width: 640px) {
   .ai-panel__row > .ac-btn,
   .agp-addacct__step > .ac-btn {
@@ -13618,15 +13619,15 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
     padding-block: 6px;
     white-space: normal;
   }
-  /* A step's one action, and the panel's own (`.ai-panel__act`), is the whole width of the panel on a phone, out of
-     the words' indent: the card's lone action is never a small button at one side. */
-  .agp-addacct__step.ac-iconline > .ac-btn {
-    flex-basis: 100%;
-    margin-left: 0;
-  }
+  /* A step's button, and the panel's own action (`.ai-panel__act`), is the whole width of the card on a phone, out of
+     the words' 32px column, which would leave a lone action short of the card's width at 320. */
   .agp-addacct__step > .ac-btn,
   .ai-panel__act > .ac-btn {
+    flex-basis: 100%;
     width: 100%;
+  }
+  .agp-addacct__step.ac-iconline > .ac-btn {
+    margin-left: 0;
   }
   /* Its icon stays on the first line, as an `.ac-iconline` lead does, and one line still makes a 32px button. */
   @supports (top: 1lh) {

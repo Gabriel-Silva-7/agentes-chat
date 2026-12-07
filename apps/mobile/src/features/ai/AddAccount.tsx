@@ -435,7 +435,7 @@ function AddAccountFlow({
     if (l) openPage(l.url);
   };
   const openAgain = (url: string) => (
-    <OpenPage href={url} label={t("agentPage.work.brain.add.openAgain")} onOpened={() => setOpened(true)} />
+    <OpenPage href={url} label={t("agentPage.work.brain.add.openAgain")} wide onOpened={() => setOpened(true)} />
   );
   // The computer starting the sign-in, or the page still asking about it: the button's own spinner.
   const startButton = (label: string, disabled: boolean) => (
@@ -443,6 +443,7 @@ function AddAccountFlow({
       size="sm"
       variant="primary"
       icon="out"
+      wide
       label={label}
       loading={starting || loading}
       disabled={disabled}
@@ -483,6 +484,7 @@ function AddAccountFlow({
             <OpenPage
               href={plan.site}
               primary={!opened}
+              wide
               label={t("aiAccounts.add.openKeys", { site: site.host })}
               onOpened={() => setOpened(true)}
             />
@@ -639,7 +641,7 @@ function AddAccountFlow({
         <Step
           n={1}
           title={t("connectAi.chatgptCode.title")}
-          side={<OpenPage href={CHATGPT_SECURITY} label={t("connectAi.chatgptCode.open")} />}
+          side={<OpenPage href={CHATGPT_SECURITY} label={t("connectAi.chatgptCode.open")} wide />}
         >
           <StepText>{t("connectAi.chatgptCode.text")}</StepText>
         </Step>

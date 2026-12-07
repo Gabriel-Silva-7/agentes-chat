@@ -880,7 +880,7 @@ export function PlanWithoutAgent({
             onComputer={onComputer}
           />
           {pairsOwn && onComputer && (
-            <span>
+            <span className="ai-panel__act">
               <Button size="sm" variant="primary" onClick={onComputer}>
                 {t("connectAi.connectMine")}
               </Button>

@@ -289,9 +289,11 @@ html:not([data-pointer]) .imp-drop__area:focus-visible {
 .imp-row:has(> .imp-row__lead > .ac-avatar) {
   --imp-line: 24px;
 }
-/* The box and the mark: their middle on the capitals' middle, as an `.ac-iconline` lead's. */
+/* The box and the mark: their middle on the capitals' middle, as an `.ac-iconline` lead's. The translate alone places
+   them: the kit's own top margin on a box would put it 2px under the capitals. */
 .imp-row > :is(.ac-check, .ac-radio, .imp-row__mark) {
   flex: none;
+  margin-top: 0;
   translate: 0 calc(var(--imp-line) / 2 - var(--cap-mid) - 50%);
 }
 .imp-row__mark {
