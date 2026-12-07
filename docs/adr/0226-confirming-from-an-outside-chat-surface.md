@@ -134,17 +134,25 @@ The decision:
    "<surface> can't show this card. Say it in words instead, or tell <person> in one line that it is done in the
    agentes.chat app. Don't try another way." An agent asked or told by a surface turn shows none either, since the
    right hand passes on what it says in words.
-3. **An approval the person may decide is decided on the surface.** The delivery of its card carries
-   `approval { id, title }` when the linked person may decide it now (`getApproval`'s `canDecide`, the app's rule). The
-   service shows the title with two buttons, approve and refuse. The tap is
+3. **An approval the person may decide is decided on the surface, when they can read there all it will do.** The
+   delivery of its card carries `approval { id, title }` when the linked person may decide it now (`getApproval`'s
+   `canDecide`, the app's rule) and `title` says everything: a first line that names the act, then every value it
+   runs with, a line each (`approvalLines`, the apps' own reading of a request's values in full; for an email every
+   recipient, copies and hidden copies included, its subject and its text). It is left out, and the card goes out
+   with its link into the app like any card, when a value has no line (a list of objects, anything nested deeper
+   than one level), when a mail approval's stored recipients or subject were cut, when all of it is longer than
+   `SURFACE_APPROVAL_MAX` (900 characters, under what a chat app shows above two buttons), or when another request
+   waits on the same card (the run waits for every one of them, so a tap would answer one and leave the rest
+   unseen). The service shows the title whole with two buttons, approve and refuse. The tap is
    `POST /api/surface/v1/approvals/{approvalId}/decision { externalId, decision }`, behind what a message is behind: the
    bridge token, the sender's active link and the account's leave to use the surface. `decideSurfaceApproval` calls
    `decideApproval` as that person, in the approval's own workspace (the link may answer in another by then): the
    same rule of who decides, the same record, with `surface` in the audit's details. It answers `approved`,
    `refused`, `already_decided` (a second tap, or another approver was first) or `expired` (it ran out or was
    withdrawn). An id that names nothing and an approval that isn't the sender's to decide get one answer, 404
-   `surface.approval_gone`, whatever its state. An approval that waits on someone else is delivered without
-   `approval`: its card opens in the app, for them.
+   `surface.approval_gone`, whatever its state, and so does one whose workspace takes no change (suspended, or
+   being deleted: `requireChangePermission`, the check the app's own routes make before a decision). An approval
+   that waits on someone else is delivered without `approval`: its card opens in the app, for them.
 4. **Every line of it is in the person's language.** The card's stored body is the server's line in English around
    the tool's own title, which the apps never show: they word the card themselves. A delivery now carries that line
    in the person's language (`chat.body.approval_request`) with the title the apps' cards show, by the same code:
@@ -175,5 +183,5 @@ Consequences of the amendment:
   id, which it learns only from a delivery. Before, it could see the page's link and not the PIN.
 - A person on a version of the phone app from before this still sees its PIN row until they update. Saving there
   fails, since the route is gone.
-- A PIN email queued before the deploy is no longer rendered, and a link from one already sent opens the plain undo
-  page, which does nothing with it.
+- A PIN email queued before the deploy is no longer rendered: its job ends without sending. A link from one already
+  sent opens the plain undo page, which does nothing with it.

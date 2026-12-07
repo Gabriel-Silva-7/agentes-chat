@@ -5421,6 +5421,7 @@
       "doneRoutine": "Disetujui. {{routine}} tidak akan meminta ini lagi.",
       "undoRoutine": "Untuk membatalkannya, buka pengaturan rutinitas."
     },
+    "valueLine": "{{label}}: {{value}}",
     "email": {
       "from": "Dari",
       "to": "Kepada",

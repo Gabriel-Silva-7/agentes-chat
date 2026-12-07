@@ -5638,6 +5638,7 @@
       "doneRoutine": "Goedgekeurd. {{routine}} vraagt dit niet meer.",
       "undoRoutine": "Ongedaan maken kan bij de instellingen van de routine."
     },
+    "valueLine": "{{label}}: {{value}}",
     "email": {
       "from": "Van",
       "to": "Aan",

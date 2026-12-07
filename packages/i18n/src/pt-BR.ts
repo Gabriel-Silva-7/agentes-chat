@@ -6098,6 +6098,7 @@ export const ptBR = {
       doneRoutine: "Aprovado. {{routine}} não pede mais para isso.",
       undoRoutine: "Para desfazer, vá nas configurações da rotina.",
     },
+    valueLine: "{{label}}: {{value}}",
     email: {
       from: "De",
       to: "Para",

@@ -6293,6 +6293,8 @@ export const en = {
       doneRoutine: "Approved. {{routine}} won't ask for this again.",
       undoRoutine: "To undo it, go to the routine's settings.",
     },
+    /** One value of a request where no card is drawn (a line on an outside chat): its label, then the value. */
+    valueLine: "{{label}}: {{value}}",
     email: {
       from: "From",
       to: "To",

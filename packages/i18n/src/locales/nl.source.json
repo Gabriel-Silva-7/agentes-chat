@@ -13803,6 +13803,9 @@
   "approval.always.undoRoutine": {
     "value": "To undo it, go to the routine's settings."
   },
+  "approval.valueLine": {
+    "value": "{{label}}: {{value}}"
+  },
   "approval.email.from": {
     "value": "From"
   },

@@ -3,6 +3,7 @@ import { type Database, eq, schema } from "@agenteschat/db";
 import { decideApproval } from "../approvals";
 import type { MemoryJudging } from "../context/items";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
+import { requireChangePermission } from "../organizations";
 import { surfaceOn } from "./config";
 import { requireSenderLink } from "./links";
 
@@ -14,7 +15,10 @@ import { requireSenderLink } from "./links";
 
 export type SurfaceDecisionOutcome = "approved" | "refused" | "already_decided" | "expired";
 
-/** One answer for an id that names nothing and for a request someone else decides: the surface learns neither. */
+/**
+ * One answer for an id that names nothing, a request someone else decides and one whose workspace takes no change
+ * (suspended, being deleted): the surface learns none of it.
+ */
 const gone = () => new NotFoundError("No request for this sender to decide", "surface.approval_gone");
 
 export async function decideSurfaceApproval(
@@ -35,6 +39,9 @@ export async function decideSurfaceApproval(
   const found = await stored();
   if (!found) throw gone();
   try {
+    // The app's routes refuse every change in a workspace being deleted before `decideApproval` runs; this call never
+    // passes them.
+    await requireChangePermission(deps.db, link.userId, found.orgId, "read");
     const decided = await decideApproval(deps, link.userId, found.orgId, input.approvalId, {
       decision: input.decision,
       surface: surface.id,

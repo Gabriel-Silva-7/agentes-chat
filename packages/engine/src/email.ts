@@ -1545,6 +1545,9 @@ export async function sendPlanWaitingEmail(db: Database, publicUrl: string, orgI
   }
 }
 
+/** Kinds no template renders anymore, which a job queued before their removal may still carry. */
+const REMOVED_TEMPLATES: ReadonlySet<string> = new Set(["computer_down", "surface_pin_reset", "surface_pin_locked"]);
+
 /** Job `email.send`. Retries on transient provider errors; permanent ones fail the job. */
 export async function sendQueuedEmail(sender: EmailSender, payload: Record<string, unknown>, art?: EmailArt) {
   const to = Array.isArray(payload.to) ? payload.to.map(String) : [];
@@ -1552,8 +1555,9 @@ export async function sendQueuedEmail(sender: EmailSender, payload: Record<strin
   const template = payload.template as EmailTemplate;
   // A reply whose words are gone was sent, or given up: its job run again (a lease lost after the send) sends nothing.
   if (template.kind === "support_reply" && !template.reply && template.text === undefined) return;
-  // A template since removed (the computer notices, ADR 0241): a job queued before that sends nothing.
-  if ((template.kind as string) === "computer_down") return;
+  // A template since removed (the computer notices, ADR 0241, the surface's PIN): a job queued before that sends
+  // nothing.
+  if (REMOVED_TEMPLATES.has(template.kind)) return;
   const { subject, html, text, inline } = renderEmail(template, art);
   await sender
     .send({

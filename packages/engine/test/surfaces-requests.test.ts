@@ -138,9 +138,8 @@ test("a server that sends no email records the request and queues none", async (
   expect(await emails("surface_request")).toEqual([]);
 });
 
-test("one request waits per address: a second gets the same answer, records nothing and leaves the first one's digits working", async () => {
+test("one request waits per sender and address: the sender's second gets the same answer, records nothing and leaves the first one's digits working", async () => {
   const first = await ask();
-  expectAck(await ask(f.owner.email, "sender-other"), false);
   expectAck(await ask(), false);
   expect(await links()).toHaveLength(1);
   expect(await emails("surface_request")).toHaveLength(1);
@@ -148,11 +147,33 @@ test("one request waits per address: a second gets the same answer, records noth
   expect(done).toMatchObject({ status: "active", asked: false });
 });
 
-test("two requests for one address at once record exactly one", async () => {
-  const answers = await Promise.all([ask(f.owner.email, "sender-a"), ask(f.owner.email, "sender-b")]);
+test("a stranger who asked first for an address doesn't hold it: its person's own request is recorded and confirms", async () => {
+  const stranger = await ask(f.owner.email, "sender-stranger");
+  expectAck(stranger, true);
+  const mine = await ask();
+  expectAck(mine, true);
+  expect((await links()).map((l) => l.externalId).sort()).toEqual([SENDER, "sender-stranger"]);
+  expect(await requests()).toHaveLength(2);
+  // Each waits apart, with its own digits: the stranger's are of no use on the person's request.
+  const listed = await listLinks(f.db, f.owner.id);
+  expect(listed.map((l) => [l.status, l.asked])).toEqual([
+    ["pending", true],
+    ["pending", true],
+  ]);
+  const done = await confirmLink(deps(), f.owner.id, mine.link?.id ?? "", mine.digits);
+  expect(done).toMatchObject({ status: "active" });
+  expect((await activeLink(f.db, SENDER))?.userId).toBe(f.owner.id);
+  expect(await activeLink(f.db, "sender-stranger")).toBeNull();
+});
+
+test("two requests of one sender for one address at once record exactly one, and two senders' both", async () => {
+  const answers = await Promise.all([ask(), ask()]);
   expect(answers.filter((a) => a.link).length).toBe(1);
   expect(await links()).toHaveLength(1);
   expect(await requests()).toHaveLength(1);
+  const others = await Promise.all([ask(f.owner.email, "sender-a"), ask(f.owner.email, "sender-b")]);
+  expect(others.filter((a) => a.link).length).toBe(2);
+  expect(await requests()).toHaveLength(3);
 });
 
 test("a sender linked to another account gets the same answer and records nothing", async () => {
@@ -260,17 +281,21 @@ test("3 requests a day per sender: the 4th gets the same answer and records noth
   expectAck(await ask(f.owner.email, "sender-other"), true);
 });
 
-test("3 requests a day per address, whoever asks: the 4th gets the same answer and records nothing", async () => {
+test("3 emails a day per address, whoever asks: a stranger who spent them doesn't block its person's own request", async () => {
   for (let i = 0; i < LINK_REQUESTS_PER_DAY.limit; i++) {
     expectAck(await ask(f.owner.email, `sender-${i}`), true);
     await clearPending();
   }
-  expectAck(await ask(f.owner.email, "sender-last"), false);
-  expect(await links()).toEqual([]);
+  const mine = await ask();
+  expectAck(mine, true);
   expect(await emails("surface_request")).toHaveLength(LINK_REQUESTS_PER_DAY.limit);
-  // The day's window over, the address may be asked for again.
+  // No email came, and it is confirmed in the app like any other.
+  const done = await confirmLink(deps(), f.owner.id, mine.link?.id ?? "", mine.digits);
+  expect(done).toMatchObject({ status: "active" });
+  // The day's window over, a request for the address is emailed again.
   clock += LINK_REQUESTS_PER_DAY.windowMs + 1000;
   expectAck(await ask(f.owner.email, "sender-next-day"), true);
+  expect(await emails("surface_request")).toHaveLength(LINK_REQUESTS_PER_DAY.limit + 1);
 });
 
 test("5 tries an hour per sender, typed codes included: past them a request records nothing, with the same answer", async () => {

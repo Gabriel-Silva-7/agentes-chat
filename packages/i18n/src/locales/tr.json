@@ -5609,6 +5609,7 @@
       "doneRoutine": "Onaylandı. {{routine}} bunu bir daha sormaz.",
       "undoRoutine": "Geri almak için rutinin ayarlarına gidin."
     },
+    "valueLine": "{{label}}: {{value}}",
     "email": {
       "from": "Kimden",
       "to": "Kime",

@@ -5829,6 +5829,7 @@
       "doneRoutine": "Approvato. {{routine}} non lo chiederà più.",
       "undoRoutine": "Per annullarlo, vai nelle impostazioni della routine."
     },
+    "valueLine": "{{label}}: {{value}}",
     "email": {
       "from": "Da",
       "to": "A",

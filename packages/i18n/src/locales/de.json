@@ -5641,6 +5641,7 @@
       "doneRoutine": "Freigegeben. {{routine}} fragt danach nicht mehr.",
       "undoRoutine": "Zum Rückgängigmachen geh in die Einstellungen der Routine."
     },
+    "valueLine": "{{label}}: {{value}}",
     "email": {
       "from": "Von",
       "to": "An",

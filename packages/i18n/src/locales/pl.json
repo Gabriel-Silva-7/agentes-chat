@@ -6047,6 +6047,7 @@
       "doneRoutine": "Zatwierdzono. {{routine}}: już nie zapyta o to.",
       "undoRoutine": "Aby to cofnąć, przejdź do ustawień rutyny."
     },
+    "valueLine": "{{label}}: {{value}}",
     "email": {
       "from": "Od",
       "to": "Do",

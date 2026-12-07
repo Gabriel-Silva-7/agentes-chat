@@ -30,9 +30,12 @@ const HEADERS = {
   originalFrom: "Original-From",
 } as const;
 
+/** The most a header line keeps of its value: past it the line ends cut (`oneLine`). */
+const HEADER_CHARS = 500;
+
 /** Header lines, a blank line, then the text (already cut by the caller). */
 export function mailDetail(p: MailPreview) {
-  const line = (key: string, value: string) => `${key}: ${oneLine(value, 500)}`;
+  const line = (key: string, value: string) => `${key}: ${oneLine(value, HEADER_CHARS)}`;
   return [
     line(HEADERS.from, p.from),
     line(HEADERS.to, p.to.join(", ")),
@@ -77,3 +80,10 @@ export function parseMailDetail(detail: string): MailPreview | null {
         : null,
   };
 }
+
+/**
+ * Whether a preview read back from a detail may lack recipients or part of its subject: a header line past
+ * `HEADER_CHARS` was stored cut, and ends as `oneLine` ends what it cuts.
+ */
+export const mailHeadersCut = (p: MailPreview) =>
+  [p.to.at(-1), p.cc.at(-1), p.bcc.at(-1), p.subject].some((value) => value?.endsWith("…"));
