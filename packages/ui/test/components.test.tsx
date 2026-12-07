@@ -1770,25 +1770,27 @@ describe("ListRow and RunMark", () => {
 });
 
 describe("text and faces that are never cut", () => {
-  test("an empty state's text wraps in even lines; initials in a stack keep their whole tile", async () => {
+  test("an empty state's text wraps evenly; in a stack, initials are one letter, an agent its own body", async () => {
     const css = await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text();
     const rule = (selector: string) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
     expect(rule(".ac-empty__text")).toContain("text-wrap: balance");
-    expect(rule('.ac-avatar-stack > .ac-avatar[data-kind="person"]:not(:has(img)) + .ac-avatar')).toContain(
-      "margin-left: 0",
-    );
-    // The tiles that rule tells apart: initials have no image, a photo does.
-    render(
+    const stack = render(
       <AvatarStack>
         <Avatar name="Marina Alves" size="sm" />
-        <Avatar name="Theo" size="sm" kind="agent" />
+        <Avatar name="Theo" size="sm" kind="agent" framed />
+        <Avatar name="Élio" initials="ÉS" size="sm" />
       </AvatarStack>,
-    );
-    const [initials, agent] = Array.from(document.querySelectorAll(".ac-avatar-stack > .ac-avatar"));
-    expect(initials?.getAttribute("data-kind")).toBe("person");
-    expect(initials?.querySelector("img")).toBeNull();
-    expect(initials?.textContent).toBe("MA");
+    ).container;
+    const [initials, agent, accented] = Array.from(stack.querySelectorAll(".ac-avatar-stack > .ac-avatar"));
+    // One letter in a stack, a letter with its accent; two outside one.
+    expect(initials?.textContent).toBe("M");
+    expect(accented?.textContent).toBe("É");
+    // An agent in a stack is its own body, never in its sky's tile, whatever `framed` says.
     expect(agent?.getAttribute("data-kind")).toBe("agent");
+    expect(agent?.classList.contains("ac-avatar--framed")).toBe(false);
+    expect(initials?.classList.contains("ac-avatar--framed")).toBe(true);
+    const alone = render(<Avatar name="Marina Alves" size="sm" />).container;
+    expect(alone.querySelector(".ac-avatar")?.textContent).toBe("MA");
   });
 });
 
