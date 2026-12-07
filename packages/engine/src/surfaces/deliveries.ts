@@ -24,7 +24,7 @@ import { markChannelRead } from "../dms";
 import { ForbiddenError, NotFoundError } from "../errors";
 import { isMediaAfterReply, mediaOf } from "../media";
 import { messageLink } from "../message-links";
-import { inMillisecondOf, readMarkFor } from "../message-place";
+import { inMillisecondOf, postedBySql, readMarkFor } from "../message-place";
 import { fileIdsOf } from "../messages";
 import { notifyMessage, quietForPeople, waitsOnPerson } from "../notification-producers";
 import { getMembership } from "../organizations";
@@ -128,15 +128,16 @@ export async function surfaceOfRun(
 }
 
 /**
- * Whether the DM is on the surface now: the latest message a person wrote in it came through the bridge, within
- * `SURFACE_WINDOW_MS`. That person and the link they wrote on; null otherwise. Only a person's own DM with the right
- * hand ever holds such a message (`postFromSurface`), so another DM or a channel is never on the surface.
+ * Whether the DM was on the surface when `posted` (a message in it) was posted: the latest message a person had
+ * written in it by then came through the bridge, within `SURFACE_WINDOW_MS` before. That person and the link they
+ * wrote on; null otherwise. Told from `posted` and never from the clock, so a job that runs late decides as one that
+ * ran at once: what the person wrote after `posted` moves nothing. Only a person's own DM with the right hand ever
+ * holds such a message (`postFromSurface`), so another DM or a channel is never on the surface.
  */
 export async function surfaceConversation(
   db: Executor,
   orgId: string,
-  channelId: string,
-  at = new Date(),
+  posted: { id: string; channelId: string; createdAt: Date },
 ): Promise<{ userId: string; linkId: string } | null> {
   const [latest] = await db
     .select({ userId: messages.authorUserId, meta: messages.meta })
@@ -144,11 +145,12 @@ export async function surfaceConversation(
     .where(
       and(
         eq(messages.orgId, orgId),
-        eq(messages.channelId, channelId),
+        eq(messages.channelId, posted.channelId),
         eq(messages.authorType, "person"),
         isNull(messages.deletedAt),
         // The window also bounds the read to the months the partitioned table may hold it in (ADR 0009).
-        gt(messages.createdAt, new Date(at.getTime() - SURFACE_WINDOW_MS)),
+        gt(messages.createdAt, new Date(posted.createdAt.getTime() - SURFACE_WINDOW_MS)),
+        postedBySql(messages, posted),
       ),
     )
     .orderBy(desc(messages.createdAt))
@@ -161,16 +163,11 @@ export async function surfaceConversation(
 /**
  * Called by the message's `notifications.message` job: what a run of the right hand posts in the linked person's DM
  * with it becomes a delivery (and its fallback job) instead of an in-app notification, when it answers a surface turn
- * or, unprompted, while the DM is on the surface (`surfaceConversation`). False, with nothing written, for anything
- * else. The link may answer in another workspace by now: the message still goes out, under its own workspace's name,
- * while the person is a member of it and the link is the one their message came on.
+ * or, unprompted, when the DM was on the surface as it was posted (`surfaceConversation`). False, with nothing
+ * written, for anything else. The link may answer in another workspace by now: the message still goes out, under its
+ * own workspace's name, while the person is a member of it and the link is the one their message came on.
  */
-export async function queueSurfaceDelivery(
-  db: Database,
-  orgId: string,
-  messageId: string,
-  at = new Date(),
-): Promise<boolean> {
+export async function queueSurfaceDelivery(db: Database, orgId: string, messageId: string): Promise<boolean> {
   if (!surfaceOn()) return false;
   const [message] = await db
     .select({
@@ -196,9 +193,10 @@ export async function queueSurfaceDelivery(
   if (!message?.runId || message.builtin !== RIGHT_HAND || message.channelKind !== "dm") return false;
   if (quietForPeople(message.meta) || isMediaAfterReply(message.meta)) return false;
   const turn = await surfaceOfRun(db, orgId, message.runId);
-  // Unprompted, a card that waits on the person stays in the app: its PIN page is for what they asked from the surface.
-  const place =
-    turn ?? (waitsOnPerson(message.meta) ? null : await surfaceConversation(db, orgId, message.channelId, at));
+  // Unprompted, a card stays in the app: an approval's PIN page is for what was asked from the surface, and an
+  // action card or a no-AI line would arrive as words whose buttons the surface can't show.
+  const card = waitsOnPerson(message.meta) || Boolean(message.meta.actionCard || message.meta.noAi);
+  const place = turn ?? (card ? null : await surfaceConversation(db, orgId, message));
   if (!place) return false;
   const [member] = await db
     .select({ id: channelMembers.id })
@@ -214,8 +212,6 @@ export async function queueSurfaceDelivery(
   const link = await activeLinkOf(db, place.userId);
   // Only the link the person wrote on: a sender linked since then never asked this, so the reply stays in the app.
   if (!link || link.id !== place.linkId || !(await getMembership(db, place.userId, orgId))) return false;
-  // A job retried late must not send what was posted before the sender was linked.
-  if (!turn && message.createdAt < (link.confirmedAt ?? link.createdAt)) return false;
   await db.transaction((tx) =>
     insertReply(tx, { orgId, linkId: link.id, message, inReplyTo: turn?.messageId ?? null }),
   );

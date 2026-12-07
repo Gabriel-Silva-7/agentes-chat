@@ -9,6 +9,7 @@ import {
   createArtifact,
   createFileArtifact,
   createOrganization,
+  deliverNoticeToRun,
   deliveryFile,
   drainOutbox,
   enableSvgRasterizer,
@@ -113,12 +114,13 @@ async function runOn(trigger: { id: string; channelId: string }) {
   return run;
 }
 
-/** The right hand's reply in that run, where it was asked unless `channelId` says otherwise. */
+/** The right hand's reply in that run, where it was asked unless `channelId` says otherwise, now unless `at` does. */
 async function reply(
   run: { id: string; channelId: string },
   body: string,
   meta: Record<string, unknown> = {},
   channelId = run.channelId,
+  at?: Date,
 ) {
   return insertMessage(f.db, {
     orgId: f.org.id,
@@ -126,6 +128,7 @@ async function reply(
     author: { type: "agent", agentId: (await lodi()).id, runId: run.id, hop: 1 },
     body,
     meta,
+    ...(at ? { createdAt: at } : {}),
   });
 }
 
@@ -560,7 +563,9 @@ test("a dropped voice note from the surface: the right hand says so in the perso
     .select()
     .from(messages)
     .where(and(eq(messages.orgId, f.org.id), eq(messages.id, listed?.messageId ?? "")));
-  expect(autoPostNote(line ?? {})).toContain("an automatic notice that a voice note of theirs had no words");
+  expect(autoPostNote(line ?? {})).toContain(
+    "an automatic notice that a voice note of theirs had no words that could be made out. Nothing went wrong on your side: never apologise for it or call it your mistake",
+  );
   // Another link's clip, or one with no link now, tells nobody on the surface.
   await tellSurfaceVoiceDropped(deps(), {
     orgId: f.org.id,
@@ -666,29 +671,90 @@ test("what the right hand posts later by itself goes out unprompted while the pe
   expect(await f.db.select().from(outbox).where(eq(outbox.kind, "push.send"))).toEqual([]);
 });
 
+test("an agent's answer that comes later wakes the right hand, and what that run says goes out unprompted", async () => {
+  await link();
+  const posted = await postFromSurface(
+    {
+      db: f.db,
+      pubsub: f.pubsub,
+      judge: f.context.judge,
+      artifacts: f.artifactDeps,
+      voice: null,
+      rateLimiter: createMemoryRateLimiter(),
+    },
+    { externalId: SENDER, inboundId: "in-1", text: "Have ops find the title", files: [] },
+  );
+  await drainOutbox(f.db, f.handlers);
+  const [asking] = await f.db
+    .select()
+    .from(agentRuns)
+    .where(eq(agentRuns.triggerMessageId, posted.messageId ?? ""));
+  if (!asking) throw new Error("no run");
+  // As a consultation's answer reaches the run that asked once it ended: a notice in its DM that starts a run.
+  const woke = await f.db.transaction((tx) =>
+    deliverNoticeToRun(tx, asking, { kind: "consult_reply", text: "The title is Example Domain.", from: "@ops" }),
+  );
+  expect(woke.runs).toHaveLength(1);
+  await drainOutbox(f.db, f.handlers);
+
+  const listed = await listSurfaceDeliveries(deps(), 10);
+  expect(listed.map((d) => [d.inReplyTo, d.unprompted])).toEqual([
+    [posted.messageId, false],
+    [null, true],
+  ]);
+  const [line] = await f.db
+    .select({ runId: messages.agentRunId })
+    .from(messages)
+    .where(and(eq(messages.orgId, f.org.id), eq(messages.id, listed[1]?.messageId ?? "")));
+  expect(line?.runId).toBe(woke.runs[0]?.id ?? "");
+});
+
 test("unprompted never goes out when the person last wrote in the app, or their last surface message is past the window", async () => {
   const { id: linkId } = await link();
-  const dm = await dmOf();
   await said("from the surface", { via: linkId });
-  expect(await surfaceConversation(f.db, f.org.id, dm.id)).toEqual({ userId: f.owner.id, linkId });
-  const pastWindow = new Date(Date.now() + SURFACE_WINDOW_MS + 60_000);
-  expect(await surfaceConversation(f.db, f.org.id, dm.id, pastWindow)).toBeNull();
-  const late = await reply(await wokenRun(), "Here is the result.");
-  expect(await queueSurfaceDelivery(f.db, f.org.id, late.id, pastWindow)).toBe(false);
-  expect(await queueSurfaceDelivery(f.db, f.org.id, late.id, new Date(Date.now() + SURFACE_WINDOW_MS - 60_000))).toBe(
-    true,
+  const run = await wokenRun();
+  const inWindow = await reply(
+    run,
+    "Here is the result.",
+    {},
+    run.channelId,
+    new Date(Date.now() + SURFACE_WINDOW_MS - 60_000),
   );
+  const pastWindow = await reply(
+    run,
+    "And one more.",
+    {},
+    run.channelId,
+    new Date(Date.now() + SURFACE_WINDOW_MS + 60_000),
+  );
+  expect(await surfaceConversation(f.db, f.org.id, inWindow)).toEqual({ userId: f.owner.id, linkId });
+  expect(await surfaceConversation(f.db, f.org.id, pastWindow)).toBeNull();
+  expect(await queueSurfaceDelivery(f.db, f.org.id, pastWindow.id)).toBe(false);
+  expect(await queueSurfaceDelivery(f.db, f.org.id, inWindow.id)).toBe(true);
   await f.db.delete(surfaceDeliveries);
 
   await said("now from the app");
-  expect(await surfaceConversation(f.db, f.org.id, dm.id)).toBeNull();
   const inApp = await reply(await wokenRun(), "Another result.");
+  expect(await surfaceConversation(f.db, f.org.id, inApp)).toBeNull();
   await runHook(inApp.id);
   expect(await deliveries()).toEqual([]);
 });
 
+test("unprompted goes where the conversation was when the message was posted, whatever the person wrote before its job ran", async () => {
+  const { id: linkId } = await link();
+  await said("from the app");
+  const postedInApp = await reply(await wokenRun(), "Result one.");
+  await said("now from the surface", { via: linkId });
+  const postedOnSurface = await reply(await wokenRun(), "Result two.");
+  await said("back in the app");
+  // Both jobs run late, after the person moved twice.
+  await runHook(postedInApp.id);
+  await runHook(postedOnSurface.id);
+  expect((await deliveries()).map((d) => d.messageId)).toEqual([postedOnSurface.id]);
+});
+
 test("unprompted never goes out for another person's DM, a channel, a message from before the link or a link since replaced", async () => {
-  // Posted before the sender was linked: a job that runs late finds the person on the surface, and still keeps it in.
+  // Posted before the sender was linked: a job that runs late finds the person on the surface since, and keeps it in.
   const before = await reply(await wokenRun(), "Posted before the link.");
   const view = await link();
   await said("oi", { via: view.id });
@@ -728,10 +794,21 @@ test("unprompted, a card that waits on the person and a progress line stay in th
     await reply(run, "May I send it to Bea?", { approvalId: crypto.randomUUID() }),
     await reply(run, "Which format?", { questionId: crypto.randomUUID() }),
     await reply(run, "I need the key.", { secretRequestId: crypto.randomUUID() }),
+    await reply(run, "Paused this work.", { actionCard: { kind: "usage_paused", state: "paused" } }),
+    await reply(run, "I can't think right now.", { noAi: { reason: "no_credential" } }),
     await reply(run, "Still on it", { workUpdate: { id: crypto.randomUUID(), seq: 1 } }),
   ];
   for (const m of cards) expect(await queueSurfaceDelivery(f.db, f.org.id, m.id)).toBe(false);
   expect(await deliveries()).toEqual([]);
+  // Answering a surface turn, the same lines still go out: the person asked there and hears why nothing came.
+  const turn = await runOn(await said("and now?", { via: linkId }));
+  expect(
+    await queueSurfaceDelivery(
+      f.db,
+      f.org.id,
+      (await reply(turn, "I can't think right now.", { noAi: { reason: "no_credential" } })).id,
+    ),
+  ).toBe(true);
 });
 
 test("the reminder never also fires for what went out unprompted: nothing is left unread in the app", async () => {

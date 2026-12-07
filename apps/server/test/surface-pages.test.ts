@@ -87,9 +87,10 @@ test("the first browser to open the page keeps it; another browser can't", async
   expect(cookie).toContain("HttpOnly");
   expect(cookie).toContain("Path=/api/app/surface-page");
   expect(cookie).toContain("SameSite=Strict");
-  expect(((await opened.json()) as { approval: { title: string; canDecide: boolean } }).approval).toMatchObject({
-    title: "Delete the key OLD_KEY",
-    canDecide: true,
+  // The page names the workspace the approval acts in.
+  expect(await opened.json()).toMatchObject({
+    orgName: "Acme",
+    approval: { title: "Delete the key OLD_KEY", canDecide: true },
   });
   const other = browser(t);
   const elsewhere = await other("/api/app/surface-page/open", { json: { token } });

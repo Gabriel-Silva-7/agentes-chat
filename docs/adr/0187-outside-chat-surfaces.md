@@ -98,19 +98,22 @@ A reply goes where the person last wrote; a notice goes to one place, and never 
   `insertMessageWithRuns` is untouched.
 - What the right hand posts later by itself goes there too. A message one of its runs posts in that DM that answers no
   surface message (the result of work it handed an agent, a follow-up) is also one delivery, listed with
-  `unprompted: true`, while the conversation is on the surface: the latest message the person wrote in that DM came
-  through the bridge less than 24 hours before (`SURFACE_WINDOW_MS`), on the link that is still theirs. The checks are
+  `unprompted: true`, when the conversation was on the surface as it was posted: the latest message the person had
+  written in that DM by then came through the bridge less than 24 hours before (`SURFACE_WINDOW_MS`), on the link that
+  is still theirs. What they write after it moves nothing, so a job that runs late decides the same. The checks are
   an answer's (the person's own DM with the right hand, their active link, a member of the workspace), and the unique
   row per message holds, so nothing goes out twice. Never another person's DM or a channel, since only a person's own
-  DM with the right hand holds a message from the bridge, and never a message posted before the link was made.
+  DM with the right hand holds a message from the bridge, and never a message posted before the link was made, since
+  the message that put the conversation there was written on that link first.
 - The service treats an unprompted delivery as a first message: refused for a person who sent its stop word and
   outside its chat app's own window (which may be shorter than core's), quoting nothing, counted like any reply.
   Refused, it reports it unsent and the person hears of it in the app.
 - Still not sent: anything once the person's last message in that DM is older than the window or came from the app
   (past the window a first message is the service's own path, as for the unread nudge, ADR 0234), a card that waits
   on the person from a run they didn't start on the surface (a question, an approval, a secret request: each keeps its
-  own notice in the app, and the PIN page of ADR 0226 stays for what was asked from the surface), and messages no run
-  posted (the right hand's summaries and cards on a schedule), which a surface can't show.
+  own notice in the app, and the PIN page of ADR 0226 stays for what was asked from the surface), an action card or a
+  line that says why the right hand couldn't answer from such a run (their buttons are in the app), and messages no
+  run posted (the right hand's summaries and cards on a schedule), which a surface can't show.
 - Nothing new is stored: an unprompted row is a `reply` with no `in_reply_to` whose message a run posted. The line
   about a dropped voice note has no `in_reply_to` either, and no run, so it stays an answer.
 - The unread nudge never also fires for it: a message that went out leaves nothing unread in the app.
@@ -139,9 +142,10 @@ the app.
 - `viaLine` names the surface on the person's messages, and says when one was forwarded.
 - On a surface turn the DM's "# Where you are" (a per-turn block: the cached prefix holds) says the person reads this
   on the surface: short, plain text with bold, italics, lists and links, files go through, a Markdown table arrives
-  lined up, a chart written the usual way arrives as a picture and is never drawn with the agent's own tools, a
-  sticker can't be shown, no cards, blocks, polls or choices, a result that comes later is sent there too (§4), and an
-  agent's screen or taking control of its computer is done in the app, since no page does either.
+  lined up when it is narrow and as label and value lines otherwise, so tables are kept narrow, a chart written the
+  usual way arrives as a picture and is never drawn with the agent's own tools, a sticker can't be shown, no cards,
+  blocks, polls or choices, a result that comes later is sent there too (§4), and an agent's screen or taking control
+  of its computer is done in the app, since no page does either.
 - On a surface turn the tool gateway refuses, with one line telling the person to do it in the app: card and block
   tools; anything that needs a person's approval (merge, deploy, rollback, any sensitive tool), whatever the agent's
   approval level; tools whose names send, delete or pay; tools about roles, budgets, billing or money; and routines that

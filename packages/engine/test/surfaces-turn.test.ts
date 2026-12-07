@@ -357,7 +357,7 @@ describe("the turn's context", () => {
       "A chart written the usual way (```chart) arrives there as a picture, the first 3 of a reply: write it that way instead of drawing one with your own tools or saying you can't show one.",
     );
     for (const said of [
-      "A table written as Markdown arrives there lined up: write it that way, never aligned by hand inside a code fence.",
+      "A table written as Markdown is fine there: it arrives lined up when it is narrow, otherwise as label and value lines. Keep tables narrow, and never align one by hand inside a code fence.",
       "Never draw a chart with your own tools there.",
       "A sticker can't be shown there: send none, and never say you sent one.",
       `is sent there too while ${f.owner.name}'s latest message here came from Example Chat within a day: so you may say a result will follow there.`,
