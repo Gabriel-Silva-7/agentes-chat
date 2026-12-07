@@ -10,9 +10,12 @@ import {
   MAX_MESSAGE_ATTACHMENTS,
   MAX_MESSAGE_LENGTH,
   postFromSurface,
+  requestLink,
   SURFACE_PREFIX,
   SURFACE_SWITCH_COMMAND,
+  SURFACE_TRIES_PER_SENDER,
   safeEqual,
+  senderTriesKey,
   senderWorkspaces,
   sha256,
   switchSenderWorkspace,
@@ -42,8 +45,6 @@ const errors = {
   401: errorResponse("Missing or wrong bridge token"),
 };
 
-const CLAIMS_PER_SENDER = { limit: 5, windowMs: 3_600_000 };
-
 const ExternalId = z.string().min(1).max(128).openapi({
   description:
     "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands.",
@@ -71,6 +72,33 @@ const Claimed = z
     locale: z.string().openapi({ description: "The account's app language, for the service's own words." }),
   })
   .openapi("SurfaceClaimed");
+
+const LinkRequest = z
+  .object({
+    externalId: ExternalId,
+    display: z
+      .string()
+      .max(64)
+      .nullable()
+      .openapi({ description: "What the surface shows of the sender (a number, a handle). Shown only." }),
+    profileName: z.string().max(64).nullable().openapi({ description: "The sender's own name there. Untrusted." }),
+    email: z.string().min(1).max(320).openapi({
+      description:
+        "The address as the person typed it in the surface's own form. Pass it on in this call and keep it nowhere: not in a row, a log or a queue.",
+    }),
+  })
+  .strict()
+  .openapi("SurfaceLinkRequest");
+
+const LinkRequested = z
+  .object({
+    digits: z.string().openapi({
+      description:
+        "Two digits to show the person in the chat, and nowhere else. They type them in the app, signed in, to confirm.",
+    }),
+    expiresAt: z.string().openapi({ description: "The digits stop working then." }),
+  })
+  .openapi("SurfaceLinkRequested");
 
 const Unlink = z
   .object({ externalId: ExternalId, reason: z.enum(["asked", "identity_changed"]) })
@@ -322,10 +350,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       const audit = c.get("audit");
       audit.externalId = input.externalId;
       // The sender's own limit first, so one sender's refused tries never spend the cap shared by everyone.
-      const tries = await deps.adapters.rateLimiter.consume(
-        `surface:claim:${sha256(input.externalId)}`,
-        CLAIMS_PER_SENDER,
-      );
+      const tries = await deps.adapters.rateLimiter.consume(senderTriesKey(input.externalId), SURFACE_TRIES_PER_SENDER);
       if (!tries.allowed) {
         throw new TooManyError("Too many codes from this sender", "surface.claim_limit", {
           retryIn: retryInSeconds(tries.resetAt),
@@ -335,6 +360,48 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       const { link, expiresAt, locale } = await claimLink({ db: deps.db, pubsub: deps.adapters.pubsub }, input);
       Object.assign(audit, { linkId: link.id, userId: link.userId, orgId: link.orgId ?? undefined });
       return c.json({ status: "pending" as const, linkId: link.id, expiresAt: expiresAt.toISOString(), locale }, 201);
+    },
+  );
+
+  api.openapi(
+    createRoute({
+      method: "post",
+      path: "/link-requests",
+      tags,
+      summary: "A sender asks, from the surface's own form, to link the account of an email address",
+      description:
+        "Never makes a link active, and never tells whether the address has an account. The answer is the same for an address with an account, without one, with one that may not link, with a request already waiting, and past a limit (5 tries an hour per sender, shared with typed codes, and 3 requests a day per sender and per address): digits that may confirm nothing. Say one fixed line to the person whatever the answer: look at your email, open the app and type these digits. When an account can be linked, it gets an email, and its signed-in owner confirms in the app with the digits, in one try, within 10 minutes. Keep nothing of the call but this answer, and the answer only until it is shown.",
+      request: { body: { required: true, content: { "application/json": { schema: LinkRequest } } } },
+      responses: {
+        202: json(LinkRequested),
+        ...errors,
+        429: errorResponse("`surface.busy` (all senders, whatever the address), with `retryIn`"),
+      },
+    }),
+    async (c) => {
+      const input = c.req.valid("json");
+      const audit = c.get("audit");
+      audit.externalId = input.externalId;
+      const asked = await requestLink(
+        {
+          db: deps.db,
+          pubsub: deps.adapters.pubsub,
+          publicUrl: deps.adapters.email.delivers === true ? deps.config.PUBLIC_URL : null,
+          rateLimiter: deps.adapters.rateLimiter,
+          warn: deps.log?.warn,
+        },
+        input,
+      );
+      // Whom it touched goes in the call's row, read by operators alone. The answer carries none of it.
+      if (asked.link) {
+        Object.assign(audit, {
+          linkId: asked.link.id,
+          userId: asked.link.userId,
+          orgId: asked.link.orgId ?? undefined,
+        });
+        deps.wakeWorkers?.();
+      }
+      return c.json({ digits: asked.digits, expiresAt: asked.expiresAt.toISOString() }, 202);
     },
   );
 

@@ -104,6 +104,7 @@ const list = async (b: Browser = ana) =>
       profileName: string | null;
       orgName: string | null;
       pinSet: boolean;
+      asked: boolean;
     }[];
   };
 
@@ -351,6 +352,123 @@ test("the linked email's undo: public, once, then surface.undo_gone; 429 past 10
   for (let i = 0; i < 8; i++) expect((await undo(`wrong-token-${i}`.padEnd(32, "0"))).status).toBe(404);
   const over = await undo(token);
   expect([over.status, await errorCode(over)]).toEqual([429, "rate_limited"]);
+});
+
+const request = (email: string, externalId: string, token: string | null = BRIDGE) =>
+  call("/link-requests", { externalId, display: "+1 555 0142", profileName: "Iris D.", email }, token);
+
+const requestEmails = async () =>
+  (await t.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "email.send")))
+    .map((j) => j.payload as { to: string[]; template: { kind: string; url?: string } })
+    .filter((p) => p.template.kind === "surface_request");
+
+test("a link asked for from the surface: the bridge answers the same whatever the address, and tells nothing of it", async () => {
+  const iris = browser(t);
+  await signUp(iris, "iris@example.com");
+  const org = await workspace(iris, "Iris Co");
+  const fabio = browser(t);
+  await signUp(fabio, "fabio@example.com");
+  await workspace(fabio, "Fabio Co");
+  setSurface({
+    id: "example chat",
+    name: "Example Chat",
+    openUrl: "https://chat.example.com/open?text={text}",
+    only: ["iris@example.com", "ana@example.com"],
+  });
+  await t.db.delete(schema.surfaceCalls);
+
+  const answers = {
+    account: await request("Iris@Example.com", "sender-iris"),
+    none: await request("nobody@example.com", "sender-ask-1"),
+    notAllowed: await request("fabio@example.com", "sender-ask-2"),
+    waiting: await request("iris@example.com", "sender-ask-3"),
+    notAnAddress: await request("not an address", "sender-ask-4"),
+  };
+  // Three more from one sender: the day's fourth is past its limit.
+  for (let i = 0; i < 3; i++) await request(`nobody-${i}@example.com`, "sender-ask-5");
+  const overLimit = await request("ana@example.com", "sender-ask-5");
+  for (const answer of [...Object.values(answers), overLimit]) {
+    expect(answer.status).toBe(202);
+    expect(Object.keys(answer.body).sort()).toEqual(["digits", "expiresAt"]);
+    expect(String(answer.body.digits)).toMatch(/^[1-9]\d$/);
+    const left = Date.parse(String(answer.body.expiresAt)) - Date.now();
+    expect(left > 9 * 60_000 && left <= 10 * 60_000).toBe(true);
+    expect(JSON.stringify(answer.body)).not.toMatch(/example\.com|iris|fabio|ana/i);
+  }
+
+  // Recorded for the one account that may link, and for nobody else.
+  expect((await list(iris)).links).toMatchObject([
+    { status: "pending", display: "+1 555 0142", profileName: "Iris D.", orgName: "Iris Co", asked: true },
+  ]);
+  expect((await list()).links.filter((l) => l.asked)).toEqual([]);
+  const sent = await requestEmails();
+  expect(sent.map((p) => p.to)).toEqual([["iris@example.com"]]);
+  expect(sent[0]?.template.url).toBe(
+    `${t.config.PUBLIC_URL.replace(/\/$/, "")}/org/${org}/settings/notifications?link=1`,
+  );
+
+  // The calls' rows hold whom a recorded request touched, the sender as a hash, and never the address.
+  const rows = await t.db.select().from(schema.surfaceCalls).orderBy(schema.surfaceCalls.id);
+  expect(rows.every((r) => r.route === `${SURFACE_PREFIX}/link-requests` && r.status === 202)).toBe(true);
+  expect(rows[0]?.externalHash).toBe(sha256("sender-iris").slice(0, 16));
+  expect(rows.map((r) => r.linkId !== null)).toEqual([true, false, false, false, false, false, false, false, false]);
+  expect(JSON.stringify(rows)).not.toMatch(/example\.com|sender-iris/);
+});
+
+test("only the signed-in owner of the account confirms an asked link, with the right digits, in one try", async () => {
+  const gil = browser(t);
+  await signUp(gil, "gil@example.com");
+  const org = await workspace(gil, "Gil Co");
+  const asked = await request("gil@example.com", "sender-gil");
+  const digits = String(asked.body.digits);
+  const [link] = (await list(gil)).links;
+  const confirm = (b: Browser, json: unknown) => b(`/api/app/me/surface-links/${link?.id}/confirm`, { json });
+
+  // Another signed-in account, even holding the digits, finds no such link.
+  const other = await confirm(ana, { digits });
+  expect([other.status, await errorCode(other)]).toEqual([404, "surface.link_gone"]);
+  const stranger = await confirm(browser(t), { digits });
+  expect(stranger.status).toBe(401);
+  // Neither a missing nor a misshapen number is a try.
+  const none = await confirm(gil, {});
+  expect([none.status, await errorCode(none)]).toEqual([409, "surface.digits_needed"]);
+  const shape = await confirm(gil, { digits: "7" });
+  expect([shape.status, await errorCode(shape)]).toEqual([400, "invalid_request"]);
+  // Nothing above spent the try.
+  const done = await confirm(gil, { digits });
+  expect(done.status).toBe(200);
+  expect(await done.json()).toMatchObject({ id: link?.id, status: "active", orgId: org, asked: false });
+
+  // One try: wrong digits end the request, and the right ones then find nothing.
+  const hugo = browser(t);
+  await signUp(hugo, "hugo@example.com");
+  await workspace(hugo, "Hugo Co");
+  const third = await request("hugo@example.com", "sender-hugo");
+  const right = String(third.body.digits);
+  const [waiting] = (await list(hugo)).links;
+  const path = `/api/app/me/surface-links/${waiting?.id}/confirm`;
+  const wrong = await hugo(path, { json: { digits: right === "10" ? "11" : "10" } });
+  expect([wrong.status, await errorCode(wrong)]).toEqual([403, "surface.digits_wrong"]);
+  expect((await list(hugo)).links).toEqual([]);
+  const late = await hugo(path, { json: { digits: right } });
+  expect([late.status, await errorCode(late)]).toEqual([404, "surface.link_gone"]);
+});
+
+test("a link request refuses a wrong token, the operator token, unknown fields and a missing address", async () => {
+  for (const token of [null, "w".repeat(48), OPERATOR]) {
+    const res = await request("ana@example.com", "sender-refused-ask", token);
+    expect([res.status, res.code]).toEqual([401, "unauthorized"]);
+  }
+  const body = { externalId: "sender-refused-ask", display: null, profileName: null, email: "ana@example.com" };
+  for (const bad of [
+    { ...body, orgId: anaOrg },
+    { ...body, email: "" },
+    { ...body, email: undefined },
+  ]) {
+    const res = await call("/link-requests", bad);
+    expect([res.status, res.code]).toEqual([400, "invalid_request"]);
+    expect(JSON.stringify(res.body)).not.toContain("ana@example.com");
+  }
 });
 
 test("one sender's refused claims don't spend the cap shared by every sender", async () => {

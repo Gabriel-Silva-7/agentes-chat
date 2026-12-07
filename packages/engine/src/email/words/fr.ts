@@ -717,6 +717,19 @@ export const words: EmailWords = {
       why: (surface) => `Tu reçois cet e-mail parce que ${surface} était lié à ton compte agentes.chat.`,
       picture: "Ton assistant, plus sur ton téléphone",
     },
+    request: {
+      subject: (surface) => `Quelqu'un a demandé à lier ${surface} à ton compte agentes.chat`,
+      preheader: "Confirme dans l'app seulement si tu viens de le demander.",
+      headline: (surface) => `Lier ${surface} à ton compte ?`,
+      body: (surface, display) => [{ b: display }, ` sur ${surface} a demandé à parler à ton assistant en ton nom.`],
+      onlyYou: (surface) =>
+        `Confirme seulement si c'est toi et que tu es sur ${surface} en ce moment. La conversation là-bas affiche deux chiffres. Saisis-les dans l'app pour le lier.`,
+      button: "Ouvrir l'app pour confirmer",
+      small:
+        "La demande est valable 10 minutes, avec un seul essai. Si ce n'était pas toi, ignore cet e-mail. Rien n'est lié.",
+      why: (surface) =>
+        `Tu reçois cet e-mail parce que quelqu'un sur ${surface} a demandé à lier ton compte agentes.chat.`,
+    },
     pinReset: {
       subject: (surface) => `Choisis ton code PIN ${surface}`,
       preheader: "Choisis le code PIN qui approuve les actions depuis ton app de chat.",

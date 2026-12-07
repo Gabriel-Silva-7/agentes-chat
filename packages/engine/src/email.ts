@@ -240,6 +240,11 @@ export type EmailTemplate =
       orgName: string;
       url: string;
     } & Beside)
+  /**
+   * A sender on the surface asked to link the account (`requestLink`): `display` is how the surface shows them, `url`
+   * the app's settings on the confirm step, where the signed-in person types the digits the chat shows.
+   */
+  | ({ kind: "surface_request"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
   /** The surface unlinked the account because the sender's identity there changed. `url`: the server, for the pictures. */
   | ({ kind: "surface_unlinked"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
   /**
@@ -1047,6 +1052,23 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         ],
         c.why(t.surface),
         { crew: surfaceCrew(t.assistant), phone: { alt: c.picture, on: true } },
+      );
+    }
+    case "surface_request": {
+      const c = w.surface.request;
+      return doc(
+        c.subject(t.surface),
+        c.preheader,
+        c.headline(t.surface),
+        [
+          { p: c.body(t.surface, inertSender(t.display)) },
+          { note: c.onlyYou(t.surface) },
+          { button: c.button, url: t.url },
+          { small: c.small },
+          fallback(t.url),
+        ],
+        c.why(t.surface),
+        { crew: surfaceCrew(t.assistant), phone: { alt: w.surface.linked.picture, on: true } },
       );
     }
     case "surface_unlinked": {

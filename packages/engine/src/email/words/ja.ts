@@ -674,6 +674,22 @@ export const words: EmailWords = {
       why: (surface) => `${surface} が agentes.chat アカウントに連携されていたため、このメールをお送りしています。`,
       picture: "スマートフォンからは外れたアシスタント",
     },
+    request: {
+      subject: (surface) => `${surface} を agentes.chat アカウントに連携するリクエストが届きました`,
+      preheader: "たった今ご自身で依頼した場合にのみ、アプリで確認してください。",
+      headline: (surface) => `${surface} をアカウントに連携しますか？`,
+      body: (surface, display) => [
+        { b: display },
+        `（${surface}）が、あなたとしてアシスタントと話せるよう依頼しました。`,
+      ],
+      onlyYou: (surface) =>
+        `ご自身であり、いま ${surface} を開いている場合にのみ確認してください。そちらのチャットに 2 桁の数字が表示されています。アプリでその数字を入力すると連携されます。`,
+      button: "アプリを開いて確認",
+      small:
+        "このリクエストは 10 分間有効で、入力できるのは 1 回だけです。心当たりがなければ、このメールは無視してください。何も連携されません。",
+      why: (surface) =>
+        `${surface} でどなたかが agentes.chat アカウントの連携を依頼したため、このメールをお送りしています。`,
+    },
     pinReset: {
       subject: (surface) => `${surface} の PIN を設定`,
       preheader: "チャットアプリから操作を承認するための PIN を設定してください。",

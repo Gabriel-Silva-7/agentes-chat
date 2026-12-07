@@ -81,6 +81,16 @@ export const DAY_HOURS = Array.from({ length: 24 }, (_, h) => h);
 /** An hour of the day as the reader's clock writes it ("22:00", "10 PM"). */
 export const hourLabel = (locale: string, hour: number) => formatTime(locale, new Date(2000, 0, 1, hour));
 
+/** What the field for a link asked for from the surface keeps of what's typed or pasted: its first two digits. */
+export const linkDigits = (typed: string) => typed.replace(/\D/g, "").slice(0, 2);
+
+/**
+ * Whether the confirm step may send: a link asked for from the surface waits for both digits its chat shows, since
+ * the one try is spent on whatever is sent.
+ */
+export const linkConfirmReady = (link: Pick<SurfaceLink, "asked">, digits: string) =>
+  !link.asked || digits.length === 2;
+
 /** A PIN as the server takes it (ADR 0226): six digits. */
 export const PIN_SHAPE = /^\d{6}$/;
 

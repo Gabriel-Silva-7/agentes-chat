@@ -6730,6 +6730,18 @@
   "surface.link.onlyYou": {
     "value": "Link it only if this is you."
   },
+  "surface.link.askedBy": {
+    "value": "This sender asked to link your account"
+  },
+  "surface.link.onlyIfAsked": {
+    "value": "Link it only if this is you and you asked for it on {{surface}} just now."
+  },
+  "surface.link.digits": {
+    "value": "The two digits from the chat"
+  },
+  "surface.link.digitsHint": {
+    "value": "Type the two digits {{surface}} shows you. You get one try."
+  },
   "surface.link.workspace": {
     "value": "Answers in {{workspace}}"
   },
@@ -41638,6 +41650,12 @@
   },
   "errors.surface.codeGone": {
     "value": "This code is wrong, used or ran out after 10 minutes. Make a new code and send it again."
+  },
+  "errors.surface.digitsWrong": {
+    "value": "Those weren't the right digits, so the request was canceled. Ask again from the chat app, or make a code here."
+  },
+  "errors.surface.digitsNeeded": {
+    "value": "Type the two digits the chat app shows you, then confirm."
   },
   "errors.surface.pageGone": {
     "value": "This link ran out. Ask your assistant in the chat for a new one."

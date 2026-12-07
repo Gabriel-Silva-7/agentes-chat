@@ -156,6 +156,63 @@ describe("the outside chat app's row in Notificações", () => {
     expect(within(row() as HTMLElement).getByRole("button", { name: "Vincular", hidden: true })).toBeTruthy();
   });
 
+  test("a sender who asked from the chat app: the email's link opens the confirm step, which takes the two digits", async () => {
+    const state = seedState();
+    state.surface = { name: "Example Chat", digits: "42", links: [link({ asked: true })] };
+    await renderApp(`/org/${ORG_ID}/settings/notifications?link=1`, { api: createFakeApi(state) });
+    await settle(6);
+    const dialog = dialogOf("Este é o seu Example Chat?");
+    expect(calls(state, "surfaces.mintCode")).toEqual([]);
+    expect(dialog.querySelector(".surface-sender")?.textContent).toBe(
+      "Este remetente pediu para vincular sua conta+55 (11) 90000-0001AnaResponde em Acme",
+    );
+    expect(dialog.querySelector(".surface-sender + p")?.textContent).toBe(
+      "Vincule só se for você e se você pediu isso no Example Chat agora há pouco.",
+    );
+    // The code's three steps say nothing of a link nobody made a code for.
+    expect(within(dialog).queryAllByRole("listitem")).toEqual([]);
+    expect(dialog.textContent).toContain(
+      "Digite os dois dígitos que o Example Chat mostra para você. Você tem uma tentativa.",
+    );
+    const boxes = () =>
+      within(within(dialog).getByRole("group", { name: "Os dois dígitos da conversa" })).getAllByRole(
+        "textbox",
+      ) as HTMLInputElement[];
+    expect(boxes()).toHaveLength(2);
+    const yes = () => within(dialog).getByRole("button", { name: "Sim, vincular" }) as HTMLButtonElement;
+    expect(yes().disabled).toBe(true);
+    await act(async () => fireEvent.change(boxes()[0] as HTMLInputElement, { target: { value: "4" } }));
+    expect(yes().disabled).toBe(true);
+    await act(async () => fireEvent.change(boxes()[1] as HTMLInputElement, { target: { value: "2" } }));
+    expect(boxes().map((b) => b.value)).toEqual(["4", "2"]);
+    expect(yes().disabled).toBe(false);
+    await click(yes());
+    expect(calls(state, "surfaces.confirm")).toEqual([["link-1", "42"]]);
+    expect(dialogOf("Example Chat vinculado")).toBeTruthy();
+  });
+
+  test("an asked link's one try: wrong digits say the request was canceled, and offer a code instead", async () => {
+    const state = seedState();
+    state.surface = { name: "Example Chat", digits: "42", links: [link({ asked: true })] };
+    await renderApp(`/org/${ORG_ID}/settings/notifications?link=1`, { api: createFakeApi(state) });
+    await settle(6);
+    const dialog = dialogOf("Este é o seu Example Chat?");
+    const group = within(dialog).getByRole("group", { name: "Os dois dígitos da conversa" });
+    await act(async () =>
+      fireEvent.paste(within(group).getAllByRole("textbox")[0] as HTMLInputElement, {
+        clipboardData: { getData: () => "17" },
+      }),
+    );
+    await click(within(dialog).getByRole("button", { name: "Sim, vincular" }));
+    expect(calls(state, "surfaces.confirm")).toEqual([["link-1", "17"]]);
+    const failed = screen().getByRole("dialog");
+    expect(failed.textContent).toContain(
+      "Esses não eram os dígitos certos, então o pedido foi cancelado. Peça de novo pelo app de chat ou gere um código aqui.",
+    );
+    await click(within(failed).getByRole("button", { name: "Gerar um novo código" }));
+    expect(dialogOf(/Fale com/).textContent).toContain("Seu código KQ7M-3XP1");
+  });
+
   test("a code made in another workspace: the consent names that workspace's right hand", async () => {
     const state = withRightHand(seedState());
     state.surface = { name: "Example Chat", links: [link({ orgId: "org-other", orgName: "Northwind" })] };
@@ -449,6 +506,28 @@ describe("the outside chat app's row in Notificações", () => {
       expect(dialog.querySelectorAll(".dv-step__text")).toHaveLength(1);
       for (const step of dialog.querySelectorAll(".dv-step")) expect(step.textContent).not.toContain(LONG_SURFACE);
       expect(open.textContent).toContain(LONG_SURFACE);
+    }
+  });
+
+  // The asked confirm step at its worst, for CI's geometry check: the longest name in its two lines, the longest
+  // sender, every language's words around the two boxes.
+  test("at the longest name, in every language: an asked link's confirm keeps its two boxes and names the app", async () => {
+    const { app, row } = await notifications({
+      name: LONG_SURFACE,
+      links: [link({ asked: true, display: LONG_HANDLE, profileName: LONG_PROFILE, orgName: LONG_WORKSPACE })],
+    });
+    await click(row() as HTMLElement);
+    for (const lang of LOCALE_CODES) {
+      await showIn(app.services, lang);
+      const dialog = screen().getByRole("dialog");
+      const group = within(dialog).getByRole("group");
+      expect(group.getAttribute("aria-label")?.trim()).toBeTruthy();
+      expect(within(group).getAllByRole("textbox")).toHaveLength(2);
+      const lines = [...dialog.querySelectorAll(".surface-link > p")].map((p) => p.textContent ?? "");
+      // Who may link, the digits' line, the consent: the first two name the app, none is left in English's place.
+      expect(lines).toHaveLength(3);
+      expect(lines.slice(0, 2).every((line) => line.includes(LONG_SURFACE))).toBe(true);
+      expect(dialog.querySelector(".dv-steps")).toBeNull();
     }
   });
 

@@ -20,6 +20,7 @@ import {
   DAY_HOURS,
   hourLabel,
   LINK_POLL_MS,
+  linkConfirmReady,
   NUDGE_AFTER_HOURS,
   newlyLinked,
   pinChosen,
@@ -33,6 +34,7 @@ import { formatPhone } from "@agenteschat/i18n/format";
 import {
   Alert,
   Button,
+  CodeInput,
   Dialog,
   DialogBody,
   DialogFooter,
@@ -55,8 +57,11 @@ import { useImageLoads } from "@/hooks/useImageLoads";
 import { useOpenParam } from "@/lib/open-param";
 import { useToast } from "@/lib/toast";
 
-/** Refusals a fresh code gets past: the link ran out, was canceled, or its sender belongs to someone else. */
-const NEW_CODE_FIXES = new Set(["surface.link_gone", "surface.code_gone", "surface.taken"]);
+/**
+ * Refusals a fresh code gets past: the link ran out, was canceled (wrong digits cancel one asked for from the
+ * surface), or its sender belongs to someone else.
+ */
+const NEW_CODE_FIXES = new Set(["surface.link_gone", "surface.code_gone", "surface.taken", "surface.digits_wrong"]);
 /** Refusals to make a code that a retry can't get past: the way out is elsewhere, so the dialog offers Close. */
 const MINT_FINAL = new Set(["surface.off", "surface.not_allowed", "surface.no_assistant", "surface.no_workspace"]);
 
@@ -312,7 +317,9 @@ function SurfaceNudgeRows({ link, surface, assistant }: { link: SurfaceLink; sur
 /**
  * Linking the surface, in three steps like the desktop hand-over: a code to send from it (a QR of the surface's own
  * link with the code typed in), the wait for it to arrive, then the person checks the sender that sent it and
- * confirms. The code answers in the workspace these settings are in.
+ * confirms. The code answers in the workspace these settings are in. A sender who asked from the surface instead
+ * (`asked`, where the request's email opens this with `?link=1`) lands on the confirm step, which then takes the two
+ * digits the chat there shows.
  */
 export function SurfaceLinkDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
@@ -325,6 +332,7 @@ export function SurfaceLinkDialog({ open, onClose }: { open: boolean; onClose: (
   const [sent, setSent] = useState(false);
   const [linked, setLinked] = useState<SurfaceLink | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
+  const [digits, setDigits] = useState("");
   // The active links when the dialog opened: one more, confirmed on another device, ends it as linked.
   const [before, setBefore] = useState<string[] | null>(null);
   const data = links.data;
@@ -333,6 +341,7 @@ export function SurfaceLinkDialog({ open, onClose }: { open: boolean; onClose: (
       setSent(false);
       setLinked(null);
       setFailure(null);
+      setDigits("");
       setBefore(null);
     } else if (data) setBefore((b) => b ?? data.links.filter((l) => l.status === "active").map((l) => l.id));
   }, [open, data]);
@@ -446,7 +455,9 @@ export function SurfaceLinkDialog({ open, onClose }: { open: boolean; onClose: (
         <>
           <DialogBody className="surface-link">
             <div className="surface-sender">
-              <span className="small muted">{t("surface.link.sentBy")}</span>
+              <span className="small muted">
+                {pending.asked ? t("surface.link.askedBy") : t("surface.link.sentBy")}
+              </span>
               {pending.display && (
                 <bdi className="surface-sender__display" dir="auto">
                   {formatPhone(pending.display)}
@@ -463,8 +474,25 @@ export function SurfaceLinkDialog({ open, onClose }: { open: boolean; onClose: (
                 </span>
               )}
             </div>
-            <p className="small surface-link__text">{t("surface.link.onlyYou")}</p>
-            {steps}
+            <p className="small surface-link__text">
+              {pending.asked ? t("surface.link.onlyIfAsked", { surface }) : t("surface.link.onlyYou")}
+            </p>
+            {pending.asked ? (
+              <>
+                <CodeInput
+                  length={2}
+                  value={digits}
+                  onChange={setDigits}
+                  label={t("surface.link.digits")}
+                  boxLabel={(n, total) => t("vault.card.codeBox", { n, total })}
+                  disabled={busy}
+                  autoFocus
+                />
+                <p className="small muted surface-link__text">{t("surface.link.digitsHint", { surface })}</p>
+              </>
+            ) : (
+              steps
+            )}
             {assistant && (
               <p className="small muted surface-link__text">{t("surface.link.consent", { assistant, surface })}</p>
             )}
@@ -476,8 +504,13 @@ export function SurfaceLinkDialog({ open, onClose }: { open: boolean; onClose: (
             <Button
               variant="primary"
               loading={confirm.isPending}
-              disabled={busy || !assistant}
-              onClick={() => confirm.mutate(pending.id, { onSuccess: setLinked, onError: setFailure })}
+              disabled={busy || !assistant || !linkConfirmReady(pending, digits)}
+              onClick={() =>
+                confirm.mutate(pending.asked ? { linkId: pending.id, digits } : { linkId: pending.id }, {
+                  onSuccess: setLinked,
+                  onError: setFailure,
+                })
+              }
             >
               {t("surface.link.confirm")}
             </Button>

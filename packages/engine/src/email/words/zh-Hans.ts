@@ -600,6 +600,17 @@ export const words: EmailWords = {
       why: (surface) => `你收到这封邮件，是因为 ${surface} 曾关联到你的 agentes.chat 账号。`,
       picture: "你的助手，已不在你的手机上",
     },
+    request: {
+      subject: (surface) => `有人请求把 ${surface} 关联到你的 agentes.chat 账号`,
+      preheader: "只有刚刚是你本人发起的请求，才在应用里确认。",
+      headline: (surface) => `要把 ${surface} 关联到你的账号吗？`,
+      body: (surface, display) => [{ b: display }, `（${surface}）请求以你的身份和你的助手对话。`],
+      onlyYou: (surface) =>
+        `只有当这是你本人，并且你此刻正在使用 ${surface} 时才确认。那边的聊天里会显示两位数字。在应用里输入这两位数字即可关联。`,
+      button: "打开应用确认",
+      small: "此请求 10 分钟内有效，只能尝试一次。如果不是你本人操作，请忽略这封邮件。不会关联任何内容。",
+      why: (surface) => `你收到这封邮件，是因为有人在 ${surface} 上请求关联你的 agentes.chat 账号。`,
+    },
     pinReset: {
       subject: (surface) => `设置你的 ${surface} PIN`,
       preheader: "设置用于在聊天应用中批准操作的 PIN。",

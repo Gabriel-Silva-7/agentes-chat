@@ -694,6 +694,18 @@ export const words: EmailWords = {
       why: (surface) => `Recibiste este correo porque ${surface} estaba vinculado a tu cuenta de agentes.chat.`,
       picture: "Tu asistente, ya no en tu teléfono",
     },
+    request: {
+      subject: (surface) => `Alguien pidió vincular ${surface} a tu cuenta de agentes.chat`,
+      preheader: "Confírmalo en la app solo si lo pediste tú hace un momento.",
+      headline: (surface) => `¿Vincular ${surface} a tu cuenta?`,
+      body: (surface, display) => [{ b: display }, ` en ${surface} pidió hablar con tu asistente en tu nombre.`],
+      onlyYou: (surface) =>
+        `Confirma solo si eres tú y estás en ${surface} ahora mismo. El chat de allí muestra dos dígitos. Escríbelos en la app para vincularlo.`,
+      button: "Abrir la app para confirmar",
+      small:
+        "La solicitud vale 10 minutos, con un solo intento. Si no fuiste tú, ignora este correo. No se vincula nada.",
+      why: (surface) => `Recibiste este correo porque alguien en ${surface} pidió vincular tu cuenta de agentes.chat.`,
+    },
     pinReset: {
       subject: (surface) => `Elige tu PIN de ${surface}`,
       preheader: "Elige el PIN que aprueba acciones desde tu app de chat.",

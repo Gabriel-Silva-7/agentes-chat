@@ -45,6 +45,8 @@ const KNOWN = {
   "surface.email_unverified": "errors.surface.emailUnverified",
   "surface.pin_reset_gone": "errors.surface.pinResetGone",
   "surface.code_gone": "errors.surface.codeGone",
+  "surface.digits_wrong": "errors.surface.digitsWrong",
+  "surface.digits_needed": "errors.surface.digitsNeeded",
   // A new-password link an owner can't make (ADR 0158).
   "password_link.email": "errors.passwordLink.email",
   "password_link.server_owner": "errors.passwordLink.serverOwner",

@@ -432,6 +432,11 @@ export interface SurfaceLink {
   confirmedAt: string | null;
   /** Pending only: when it stops counting. */
   expiresAt: string | null;
+  /**
+   * Pending only: asked for from the surface with my email address, not by a code I made. Confirming takes the two
+   * digits the chat there shows, in one try. Absent on a server from before it.
+   */
+  asked?: boolean;
   /** A PIN confirms actions asked from the surface (ADR 0226). */
   pinSet: boolean;
   /** The unread nudge on the surface (ADR 0234), the person's own. */

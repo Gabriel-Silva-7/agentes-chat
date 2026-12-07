@@ -144,6 +144,7 @@ describe("every email, in both languages", () => {
       github_linked: true,
       surface_linked: true,
       surface_unlinked: true,
+      surface_request: true,
       surface_pin_reset: true,
       surface_pin_locked: true,
       workspace_deleting: true,
