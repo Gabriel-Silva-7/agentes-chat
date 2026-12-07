@@ -1976,6 +1976,11 @@ body[data-window="notch"] {
   color: #a3a39e;
   white-space: nowrap;
   overflow: hidden;
+}
+/* A flex line's own text never gets the dots: each piece is a span that does. The drop is one line tall. */
+.dk-notch__text small > span {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
 .dk-notch__foot {

@@ -5,6 +5,8 @@
  * drops for a few seconds with one line; a click opens the list. Nothing going on: hidden.
  * This window has its own store, as every window; Rust only finds the notch and places the window.
  */
+
+import { formatDuration } from "@agenteschat/client/lib/work";
 import { Button, Icon } from "@agenteschat/ui";
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,7 +27,7 @@ import { agentOf, usePending } from "../hooks";
 import type { NotchInfo } from "../host/types";
 import { AgentFace, BrandFace, Count } from "../ui/bits";
 import { useToast } from "../ui/Toast";
-import { clock, elapsedClock } from "../ui/time";
+import { clock } from "../ui/time";
 
 /** Each wing beside the notch. */
 const WING = 74;
@@ -252,6 +254,7 @@ function Wings({
   now: number;
   peeking: boolean;
 }) {
+  const { t } = useTranslation();
   const seen = new Map<string, { home: Home | undefined; agent: { id: string; name: string } }>();
   const add = (homeId: string, agent?: { id: string; name: string }) => {
     if (agent && !seen.has(agent.id)) seen.set(agent.id, { home: homes.find((h) => h.homeId === homeId), agent });
@@ -285,7 +288,7 @@ function Wings({
         ) : done ? (
           <Icon name="check" size={14} className="dk-notch__ok" />
         ) : started !== null ? (
-          <span className="dk-notch__clock">{elapsedClock(now - started)}</span>
+          <span className="dk-notch__clock">{formatDuration(t, now - started)}</span>
         ) : null}
       </span>
     </>
@@ -302,7 +305,9 @@ function HelpLine({ home, help, row }: { home: Home | undefined; help: NotchHelp
       <AgentFace agent={agent} size="sm" state="waiting" />
       <span className="dk-notch__text">
         <b>{t("desktop.notch.needs", { agent: agent.name })}</b>
-        <small>{[help.host, help.request].filter(Boolean).join(" · ")}</small>
+        <small>
+          <span>{[help.host, help.request].filter(Boolean).join(" · ")}</span>
+        </small>
       </span>
       <Button
         size="sm"
@@ -328,7 +333,9 @@ function DoneLine({ home, done, row }: { home: Home | undefined; done: Done; row
       <AgentFace agent={agent} size="sm" expression="happy" />
       <span className="dk-notch__text">
         <b>{t("desktop.notch.done", { agent: agent.name })}</b>
-        <small>{[what, elapsedClock(done.ms)].filter(Boolean).join(" · ")}</small>
+        <small>
+          <span>{[what, formatDuration(t, done.ms)].filter(Boolean).join(" · ")}</span>
+        </small>
       </span>
     </div>
   );
@@ -355,7 +362,7 @@ function WorkRow({ home, work, now }: { home: Home | undefined; work: NotchWork;
           {work.command && <code className="dk-code-inline">{work.command}</code>}
         </small>
       </span>
-      {Number.isFinite(started) && <span className="dk-notch__clock">{elapsedClock(now - started)}</span>}
+      {Number.isFinite(started) && <span className="dk-notch__clock">{formatDuration(t, now - started)}</span>}
     </div>
   );
 }
