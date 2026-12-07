@@ -4,6 +4,8 @@ import { schema } from "@agenteschat/db";
 import {
   attachFeedbackFiles,
   dropFeedbackFile,
+  EMAIL_DARK_HEAD,
+  emailArtAt,
   FEEDBACK_FILES,
   FEEDBACK_MAX,
   FEEDBACK_SENT_MS,
@@ -51,6 +53,20 @@ test("a feedback email: a name can't start another line or header, the text is c
   expect(mail.text.split("\n\n--\n")[0]).toHaveLength(FEEDBACK_MAX);
   // No name: the address stands for it.
   expect(renderFeedback({ ...feedback, name: " " }).subject).toBe("Feedback from ana@example.com");
+});
+
+test("a feedback email has the look of every email: logo, card, font and the dark design", async () => {
+  const { html } = renderFeedback(feedback, emailArtAt("https://chat.example.com"));
+  expect(html).toContain(EMAIL_DARK_HEAD);
+  expect(html).toContain('<img class="logo-ink" src="https://chat.example.com/email/');
+  expect(html).toContain('<td class="card"');
+  expect(html).toContain("Source Sans 3");
+  expect(html).toContain("Sent by the agentes.chat server");
+  // With the pictures attached, the logo rides along beside the person's own pictures.
+  const sender = createFakeEmailSender();
+  const attached = { home: "https://chat.example.com", base: null, files: new Map([["logo-ink-tile.png", PNG]]) };
+  await sendQueuedFeedback(sender, { key: "u1:look", feedback }, undefined, attached);
+  expect(sender.sent[0]?.inline?.map((p) => p.filename)).toEqual(["logo-ink-tile.png"]);
 });
 
 test("the feedback job: answered to the person, sent once per key, and nothing without text", async () => {

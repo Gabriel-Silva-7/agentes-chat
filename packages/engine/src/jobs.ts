@@ -1158,7 +1158,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         return;
       }
       if (!deps.email) throw new PermanentJobError("no email sender configured");
-      await sendQueuedFeedback(deps.email, job.payload, deps.feedbackBlobs);
+      await sendQueuedFeedback(deps.email, job.payload, deps.feedbackBlobs, deps.emailArt);
     },
     [FEEDBACK_FILE_PURGE_JOB]: async (job) => {
       if (!deps.feedbackBlobs) throw new PermanentJobError("no file store configured");

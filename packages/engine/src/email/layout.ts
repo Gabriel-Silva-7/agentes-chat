@@ -11,6 +11,7 @@ import {
 import { COMPUTER_ART, COMPUTER_ROWS } from "@agenteschat/ui/computer/portrait";
 import { initialsOf } from "@agenteschat/ui/names";
 import { mix, opaque } from "@agenteschat/ui/sky/math";
+import { BREAK } from "./inert";
 
 /** The recipient's language: every language of the app (`@agenteschat/i18n/locale`). */
 export type EmailLocale = AppLocale;
@@ -19,9 +20,10 @@ export type EmailLocale = AppLocale;
  * Plain text; `{ b }` is bold. `{ mail }` is an address as a mailto link: already a link, no client links it on its
  * own, so it needs none of the hair spaces that break copying typed text (`inertText`). `{ nobr }` stays on one line,
  * moving to the next one whole (a host would break at its hyphens), and breaks inside only when it is longer than a
- * line, so it never widens the email. The layout escapes every string, so the words never hold HTML.
+ * line, so it never widens the email. `whole` never breaks at all: a short value whose table cell must make room for
+ * it. The layout escapes every string, so the words never hold HTML.
  */
-export type Inline = string | { b: string } | { mail: string } | { nobr: string };
+export type Inline = string | { b: string } | { mail: string } | { nobr: string; whole?: true };
 export type Text = Inline | Inline[];
 export type Block =
   | { p: Text }
@@ -38,7 +40,11 @@ export type Block =
   /** For emails whose link is the point: the address to copy when the button doesn't work. */
   | { fallback: string; url: string }
   /** A one-time code to type: large in a well, selectable as one word. */
-  | { code: string };
+  | { code: string }
+  /** Words a person typed, their line breaks kept; `quote`: words they quote, in a well. */
+  | { typed: string; quote?: true }
+  /** Files someone sent: a link when there is one, its size after it, the picture under it when it rides along. */
+  | { files: { name: string; size: string; url?: string; picture?: string }[] };
 
 /** An agent's look as the app keeps it (`appearance`): a part left out is the app's default (sky, round eyes, none). */
 export interface Look {
@@ -262,15 +268,24 @@ function closing(parts: Inline[]): [head: Inline[], tail: Inline[]] {
   return [parts, []];
 }
 
+/**
+ * Text with each inert address or host (`inertText`) held whole: one may break only at the hair spaces after its "@"
+ * and dots, so "walter@" could end a line. Held, it moves down whole, and breaks inside only when longer than a line.
+ */
+const INERT_WORD = new RegExp(`[^ ]*${BREAK}[^ ]*`, "g");
+const held = (s: string) => esc(s).replace(INERT_WORD, (word) => nobr(word));
+
 const html = (t: Text, bold = `font-weight:600;color:${L.ink}`) => {
   const part = (i: Inline) =>
     typeof i === "string"
-      ? esc(i)
+      ? held(i)
       : "b" in i
-        ? `<b class="ink" style="${bold}">${esc(i.b)}</b>`
+        ? `<b class="ink" style="${bold}">${held(i.b)}</b>`
         : "mail" in i
           ? `<a class="ln-m" href="mailto:${esc(i.mail)}" style="${LINK_MUTED}">${esc(i.mail)}</a>`
-          : nobr(esc(i.nobr));
+          : i.whole
+            ? `<span style="white-space:nowrap">${esc(i.nobr)}</span>`
+            : nobr(esc(i.nobr));
   const [head, tail] = closing(inlines(t));
   return head.map(part).join("") + (tail.length ? nobr(tail.map(part).join("")) : "");
 };
@@ -358,6 +373,26 @@ function block(b: Block, src: (file: string) => string, last: boolean): string {
 </tr>`,
       )
       .join("")}</table>`;
+  if ("typed" in b)
+    return b.quote
+      ? `<table width="100%" class="well" ${T(`background:${L.well};border-radius:12px;margin:0 0 ${gap(16, "box")}px`)}><tr>
+<td class="tx" style="padding:14px 16px;${PW};white-space:pre-wrap;font-size:15px;line-height:22px;color:${L.text}">${esc(b.typed)}</td></tr></table>`
+      : `<p class="tx" style="margin:0 0 ${gap(16)}px;${PW};white-space:pre-wrap;font-size:16px;line-height:24px;color:${L.text}">${esc(b.typed)}</p>`;
+  if ("files" in b)
+    return `<table width="100%" ${T(`margin:0 0 ${gap(16)}px`)}>${b.files
+      .map(
+        (f, i) =>
+          `<tr><td class="tx" style="padding:0 0 ${under(i, b.files, 8)}px;${PW};font-size:15px;line-height:22px;color:${L.text}">${
+            f.url
+              ? `<a class="ln" href="${esc(f.url)}" target="_blank" style="color:${L.ink};font-weight:600;text-decoration:underline;text-decoration-color:${L.border};text-underline-offset:3px">${esc(f.name)}</a>`
+              : esc(f.name)
+          } <span class="mu" style="color:${L.muted}">${esc(f.size)}</span>${
+            f.picture
+              ? `<img src="${esc(f.picture)}" alt="" class="wh" style="display:block;max-width:100%;height:auto;margin:8px 0 0;border:1px solid ${L.wellHair};border-radius:8px">`
+              : ""
+          }</td></tr>`,
+      )
+      .join("")}</table>`;
   if ("code" in b)
     // Letter spacing trails the last digit too: 8 px more on the left keeps the digits centred.
     return `<table width="100%" class="well" ${T(`background:${L.well};border-radius:12px;margin:0 0 ${gap(20, "box")}px`)}><tr>
@@ -426,6 +461,8 @@ function text(b: Block): string {
   // "Theo, Merge pull request #42" would read as an order to Theo.
   if ("people" in b) return b.people.map((p) => `${p.name} · ${plain(p.detail)}`).join("\n");
   if ("code" in b) return b.code;
+  if ("typed" in b) return b.quote ? b.typed.replace(/^/gm, "> ") : b.typed;
+  if ("files" in b) return b.files.map((f) => `- ${f.name} (${f.size})${f.url ? `: ${f.url}` : ""}`).join("\n");
   if ("button" in b) return [`${b.button}: ${b.url}`, ...(b.also ? [`${b.also.label}: ${b.also.url}`] : [])].join("\n");
   // The address is already in the button's line.
   return "";

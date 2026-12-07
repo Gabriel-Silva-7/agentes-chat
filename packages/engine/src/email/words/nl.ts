@@ -20,7 +20,10 @@ export const words: EmailWords = {
     body: "Nog één stap: bevestig dat dit adres van jou is.",
     button: "E-mailadres bevestigen",
     small: "De link werkt een uur. Heb je je niet aangemeld? Dan kun je deze e-mail negeren.",
-    why: "Je krijgt deze e-mail omdat dit adres is gebruikt om je aan te melden bij agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Je krijgt deze e-mail omdat dit adres is gebruikt om je aan te melden", "bij", host)
+        : "Je krijgt deze e-mail omdat dit adres is gebruikt om je aan te melden bij agentes.chat.",
   },
   reset: {
     subject: "Stel je wachtwoord voor agentes.chat opnieuw in",
@@ -30,7 +33,14 @@ export const words: EmailWords = {
     button: "Nieuw wachtwoord kiezen",
     note: "Niet door jou gevraagd? Negeer deze e-mail. Je wachtwoord blijft hetzelfde.",
     small: "De link werkt een uur.",
-    why: "Je krijgt deze e-mail omdat iemand heeft gevraagd het wachtwoord van dit adres op agentes.chat opnieuw in te stellen.",
+    why: (host) =>
+      host
+        ? [
+            "Je krijgt deze e-mail omdat iemand heeft gevraagd het wachtwoord van dit adres op ",
+            { nobr: host },
+            " opnieuw in te stellen.",
+          ]
+        : "Je krijgt deze e-mail omdat iemand heeft gevraagd het wachtwoord van dit adres op agentes.chat opnieuw in te stellen.",
   },
   invitation: {
     subject: "Je bent uitgenodigd voor een werkruimte op agentes.chat",
@@ -499,7 +509,7 @@ export const words: EmailWords = {
       noiseTokens: "Hun tokens",
       noiseCostNanoUsd: "Hun kosten",
     },
-    value: (today, average) => `${today} · gemiddelde over 7 dagen ${average}`,
+    average: (average) => `gemiddelde over 7 dagen ${average}`,
     topStalls: "Vaakst vastgelopen",
     topNoise: "Meeste runs voor niets, met hun kosten",
     none: "Geen werkruimte.",

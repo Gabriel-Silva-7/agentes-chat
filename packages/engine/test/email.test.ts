@@ -330,6 +330,42 @@ describe("the look", () => {
     );
   });
 
+  test("a self-hosted server's sign-up and password emails name it, not agentes.chat, as the place", () => {
+    const reset = EMAIL_SAMPLES["password_reset.en"] as EmailTemplate;
+    const box = emailArtAt("https://chat.acme.com");
+    expect(renderEmail(verify, box).text).toContain(
+      "You got this email because this address was used to sign up at chat.acme.com.\n",
+    );
+    expect(renderEmail(reset, box).text).toContain(
+      "You got this email because someone asked to reset the password for this address at chat.acme.com.\n",
+    );
+    expect(renderEmail({ ...verify, locale: "de" }, box).text).toContain(
+      "weil mit dieser Adresse ein Konto auf chat.acme.com erstellt wurde.",
+    );
+    expect(renderEmail(verify, emailArtAt("https://agentes.chat")).text).toContain(
+      "You got this email because this address was used to sign up for agentes.chat.\n",
+    );
+  });
+
+  test("an address in the words moves to the next line whole: it never ends a line at its @ or a dot", () => {
+    const held = (s: string) => `<span style="display:inline-block">${s}</span>`;
+    const deleting = renderEmail(EMAIL_SAMPLES["account_deleting.en"] as EmailTemplate, art).html;
+    expect(deleting).toContain(
+      `<b class="ink" style="font-weight:600;color:#151514">${held(`ana@${BREAK}souzabakery.${BREAK}com`)}</b>`,
+    );
+    const invitation = renderEmail(EMAIL_SAMPLES["invitation.en"] as EmailTemplate, art).html;
+    expect(invitation).toContain(`</b> ${held(`(ana@${BREAK}souzabakery.${BREAK}com)`)} invited you`);
+  });
+
+  test("a stall report's value keeps the 7-day average on one line, under the day's count when it must wrap", () => {
+    const report = EMAIL_SAMPLES["autonomy_report.en"] as EmailTemplate;
+    const keep = (s: string) => `<span style="white-space:nowrap">${s}</span>`;
+    expect(renderEmail({ ...report, locale: "de" }, art).html).toContain(
+      `${keep("7 ·")} ${keep("7-Tage-Schnitt 4,3")}`,
+    );
+    expect(renderEmail(report, art).text).toContain("7 · 7-day average 4.3");
+  });
+
   test("on a narrow screen the host moves to the next line whole, with the word before it, never split at a hyphen", () => {
     const box = emailArtAt("https://161-97-103-35.sslip.io");
     expect(renderEmail(verify, box).html).toContain(
@@ -387,7 +423,9 @@ describe("the look", () => {
         .map(([, , inner = ""]) => inner.split("<br>")[0] ?? "")
         .filter((inner) => inner.replace(/<[^>]+>/g, "").split(" ").length > 2);
       expect(texts.length).toBeGreaterThan(2);
-      const loose = texts.filter((inner) => {
+      const loose = texts.filter((text) => {
+        // An address held whole inside the last words is one of those words.
+        const inner = text.replace(new RegExp(`${nobr}([^ <]*)</span>`, "g"), "$1");
         const tail = new RegExp(`${nobr}((?:(?!</?span)[^])*)</span>$`).exec(inner)?.[1];
         return !tail || tail.replace(/<[^>]+>/g, "").split(" ").length < 2;
       });
@@ -490,6 +528,12 @@ describe("the picture over the headline", () => {
     expect(html).toContain('<td width="50%" align="right" valign="bottom"><table');
     expect(html).toContain('<td width="50%" align="left" valign="bottom"></td>');
     expect(html.indexOf('class="well"')).toBeLessThan(html.indexOf("<h1 "));
+  });
+
+  test("the computer ready email of a workspace with no agent yet: the computer alone, no stand-ins", () => {
+    expect(scene({ ...ready, hasAgents: false, crew: undefined })).toEqual([
+      "computer.png 62×84 Your agents' computer",
+    ]);
   });
 
   test("at most four agents; none, or a job queued before pictures: the onboarding's own; an unknown colour is sky", () => {
@@ -991,6 +1035,8 @@ describe("a first agent from the person's own AI (ADR 0264)", () => {
     expect(first.text).toContain(
       "Your Claude found where to start: Iara, for billing, with 2 deliveries ready for today. All that's left is to hire.",
     );
+    // The first reminder lists what the agent delivers too, as the second one does.
+    expect(first.html.match(/<td class="num"/g)).toHaveLength(2);
     const later = renderEmail(sample("plan_waiting-picked-later.pt-BR"), art);
     expect(later.subject).toBe("As 2 primeiras entregas ainda não começaram");
     expect(later.text).toContain("O que o Caio entrega no primeiro dia na Padaria Souza:");

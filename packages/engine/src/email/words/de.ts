@@ -19,7 +19,10 @@ export const words: EmailWords = {
     body: "Nur noch ein Schritt: Bestätige, dass diese Adresse dir gehört.",
     button: "E-Mail-Adresse bestätigen",
     small: "Der Link gilt eine Stunde lang. Wenn du dich nicht registriert hast, kannst du diese E-Mail ignorieren.",
-    why: "Du erhältst diese E-Mail, weil mit dieser Adresse ein Konto bei agentes.chat erstellt wurde.",
+    why: (host) =>
+      host
+        ? ["Du erhältst diese E-Mail, weil mit dieser Adresse ein Konto auf ", { nobr: host }, " erstellt wurde."]
+        : "Du erhältst diese E-Mail, weil mit dieser Adresse ein Konto bei agentes.chat erstellt wurde.",
   },
   reset: {
     subject: "Setze dein Passwort für agentes.chat zurück",
@@ -29,7 +32,14 @@ export const words: EmailWords = {
     button: "Neues Passwort wählen",
     note: "Das warst nicht du? Ignoriere diese E-Mail. Dein Passwort bleibt, wie es ist.",
     small: "Der Link gilt eine Stunde lang.",
-    why: "Du erhältst diese E-Mail, weil jemand das Passwort für diese Adresse bei agentes.chat zurücksetzen wollte.",
+    why: (host) =>
+      host
+        ? [
+            "Du erhältst diese E-Mail, weil jemand das Passwort für diese Adresse auf ",
+            { nobr: host },
+            " zurücksetzen wollte.",
+          ]
+        : "Du erhältst diese E-Mail, weil jemand das Passwort für diese Adresse bei agentes.chat zurücksetzen wollte.",
   },
   invitation: {
     subject: "Du bist zu einem Workspace auf agentes.chat eingeladen",
@@ -502,7 +512,7 @@ export const words: EmailWords = {
       noiseTokens: "Ihre Tokens",
       noiseCostNanoUsd: "Ihre Kosten",
     },
-    value: (today, average) => `${today} · 7-Tage-Schnitt ${average}`,
+    average: (average) => `7-Tage-Schnitt ${average}`,
     topStalls: "Die meisten Hänger",
     topNoise: "Die meisten Leerläufe, mit ihren Kosten",
     none: "Kein Workspace.",

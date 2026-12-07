@@ -47,6 +47,7 @@ import type { FirstAgentOption } from "./first-agents";
 import { dayAndTime } from "./format";
 import { adminIds } from "./gateway";
 import { publicHostAddress, type ResolveHost, resolveHostDns } from "./net-guard";
+import type { MemberRole } from "./organizations";
 import { enqueue, type OutboxJob, PermanentJobError } from "./outbox";
 import { billingHold } from "./standing";
 import { isAgentesCloud } from "./telemetry";
@@ -112,7 +113,7 @@ export type EmailTemplate =
       /** The workspace's agents, pictured over the headline (`emailCrew`); none: the onboarding's own. */
       crew?: Look[];
       url: string;
-      role: string;
+      role: MemberRole;
       /** The inviter's words (ADR 0090), made inert in the body. */
       note?: string | null;
       /** The cargos it gives (ADR 0184), by name: "as Support". None: "as a member". */
@@ -170,7 +171,7 @@ export type EmailTemplate =
       orgName: string;
       /** Empty: "Someone" in the email's language. */
       approverName?: string;
-      role?: string;
+      role?: MemberRole;
       url?: string;
       reason?: string | null;
       /** In or invited: the workspace's agents, pictured over the headline (`emailCrew`); none: the onboarding's own. */
@@ -628,7 +629,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
     preheader: string,
     headline: string,
     blocks: Block[],
-    why: string,
+    why: Text,
     scene?: Scene,
   ): EmailDoc => ({
     lang,
@@ -648,7 +649,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.preheader,
         c.headline,
         [{ p: c.body }, { button: c.button, url: t.url }, { small: c.small }, fallback(t.url)],
-        c.why,
+        c.why(sender),
       );
     }
     case "password_reset": {
@@ -658,7 +659,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.preheader,
         c.headline,
         [{ p: c.body }, { button: c.button, url: t.url }, { note: c.note }, { small: c.small }, fallback(t.url)],
-        c.why,
+        c.why(sender),
       );
     }
     case "invitation": {
@@ -685,9 +686,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         }, []);
       // An owner's invitation reads "as an owner", whatever cargos come with it: an owner may everything.
       const role =
-        t.roles?.length && t.role !== "owner"
-          ? names.format(cut(t.roles.map((r) => inertText(r))))
-          : (w.role[t.role] ?? inertText(t.role));
+        t.roles?.length && t.role !== "owner" ? names.format(cut(t.roles.map((r) => inertText(r)))) : w.role[t.role];
       const rooms = t.channels?.length
         ? listOf(
             t.channels.map((name) => `#${inertText(name)}`),
@@ -876,7 +875,8 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           { button: c.button[first], url },
         ],
         c.why(org),
-        { crew: crewOr(t.crew), computer: c.computer },
+        // With no agent yet, the computer stands alone: stand-ins would show agents the email then asks to create.
+        { crew: t.hasAgents ? crewOr(t.crew) : [], computer: c.computer },
       );
     }
     case "join_request": {
@@ -911,7 +911,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           c.subject,
           c.preheader,
           c.headline,
-          [{ p: c.body(who, org, w.role[t.role ?? "member"] ?? "") }, { button: c.button, url }],
+          [{ p: c.body(who, org, w.role[t.role ?? "member"]) }, { button: c.button, url }],
           a.why(org),
           { crew: crewOr(t.crew) },
         );
@@ -1096,7 +1096,12 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
       const counts = (list: { metric: string; today: number; average: number }[]): Block => ({
         facts: list.map((m) => [
           c.metric[m.metric] ?? m.metric,
-          c.value(shown(m.metric, m.today), shown(m.metric, m.average, true)),
+          // Each half on one line: a narrow screen puts the average under the day's count, never splits "7-Tage-Schnitt".
+          [
+            { nobr: `${shown(m.metric, m.today)} ·`, whole: true },
+            " ",
+            { nobr: c.average(shown(m.metric, m.average, true)), whole: true },
+          ],
         ]),
       });
       // A workspace's name is typed text: a fact's value, which wraps, never its label.
@@ -1263,6 +1268,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           .map((item) => inertText(item, TODAY_SHOWN))
           .filter(Boolean)
           .slice(0, 3);
+        const list = today.length > 0 ? [{ steps: today.map((item): [string, string] => [item, ""]) }] : [];
         if (p.later) {
           const l = inMode(c.picked.later, t.personal);
           return doc(
@@ -1271,7 +1277,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
             l.headline(today.length),
             [
               { p: l.body(agent, feminine, today.length, org) },
-              ...(today.length > 0 ? [{ steps: today.map((item): [string, string] => [item, ""]) }] : []),
+              ...list,
               { p: l.start(agent, feminine) },
               { button: l.button, url: t.url },
             ],
@@ -1285,7 +1291,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           f.subject,
           f.preheader,
           f.headline,
-          [{ p: f.body(p.ai ?? null, agent, feminine, role, today.length) }, { button: f.button, url: t.url }],
+          [{ p: f.body(p.ai ?? null, agent, feminine, role, today.length) }, ...list, { button: f.button, url: t.url }],
           c.why(org),
           scene,
         );
@@ -1363,6 +1369,10 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
   }
 }
 
+/** The self-hosted server an email comes from, by its host; null on agentes.chat. */
+export const senderHost = (art: EmailArt) =>
+  URL.canParse(art.home) && !isAgentesCloud(art.home) ? new URL(art.home).host : null;
+
 /**
  * An email in our look, in its language. `art`: where its pictures come from; without one (a direct
  * call), from its link's own server.
@@ -1371,8 +1381,7 @@ export function renderEmail(
   t: EmailTemplate,
   art: EmailArt = emailArtAt(t.url && URL.canParse(t.url) ? new URL(t.url).origin : ""),
 ) {
-  const sender = URL.canParse(art.home) && !isAgentesCloud(art.home) ? new URL(art.home).host : null;
-  const doc = docOf(t, sender);
+  const doc = docOf(t, senderHost(art));
   return { subject: doc.subject, preheader: doc.preheader, ...renderDoc(doc, art) };
 }
 
@@ -2066,7 +2075,7 @@ export async function queueInvitationEmail(
     orgId: string;
     invitationId: string;
     email: string;
-    role: string;
+    role: MemberRole;
     url: string;
     inviterId: string;
     secret?: string;

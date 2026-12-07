@@ -144,7 +144,8 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
     orgName: LONG_ORG,
     inviterName: "",
     url: `${APP}/invite/T7xQ2mVb9KpL`,
-    role: "admin",
+    role: "member",
+    roles: ["Admin"],
   },
   invite_request: {
     kind: "invite_request",
@@ -354,7 +355,7 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
       ai: "Claude",
     },
   },
-  // The second reminder lists the day's deliveries, which the first one only counts.
+  // The second reminder, three days on: the deliveries still waiting.
   "plan_waiting-later": {
     kind: "plan_waiting",
     locale: "en",
@@ -517,8 +518,9 @@ export function sampleFor(id: string, locale: EmailLocale): Sample {
 /** The HTML the server sends for `id` in `locale`. A feedback is in English whatever the language. */
 export function renderSample(id: string, locale: EmailLocale): string {
   const sample = sampleFor(id, locale);
-  if (sample.kind === "feedback") return renderFeedback(sample.feedback).html;
-  return renderEmail(sample, { home: HOME[id] ?? APP, base: ART_BASE, files: null }).html;
+  const art = { home: HOME[id] ?? APP, base: ART_BASE, files: null };
+  if (sample.kind === "feedback") return renderFeedback(sample.feedback, art).html;
+  return renderEmail(sample, art).html;
 }
 
 if (import.meta.main) {

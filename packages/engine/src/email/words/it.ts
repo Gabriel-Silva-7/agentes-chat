@@ -19,7 +19,10 @@ export const words: EmailWords = {
     body: "Manca un solo passo: conferma che questo indirizzo è tuo.",
     button: "Conferma email",
     small: "Il link vale per un’ora. Se non ti sei registrato, puoi ignorare questa email.",
-    why: "Ricevi questa email perché questo indirizzo è stato usato per registrarsi su agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Ricevi questa email perché questo indirizzo è stato usato per registrarsi", "su", host)
+        : "Ricevi questa email perché questo indirizzo è stato usato per registrarsi su agentes.chat.",
   },
   reset: {
     subject: "Reimposta la password di agentes.chat",
@@ -29,7 +32,14 @@ export const words: EmailWords = {
     button: "Scegli una nuova password",
     note: "Non l’hai chiesto tu? Ignora questa email. La tua password resta la stessa.",
     small: "Il link vale per un’ora.",
-    why: "Ricevi questa email perché qualcuno ha chiesto di reimpostare la password di questo indirizzo su agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost(
+            "Ricevi questa email perché qualcuno ha chiesto di reimpostare la password di questo indirizzo",
+            "su",
+            host,
+          )
+        : "Ricevi questa email perché qualcuno ha chiesto di reimpostare la password di questo indirizzo su agentes.chat.",
   },
   invitation: {
     subject: "Hai un invito per uno spazio di lavoro su agentes.chat",
@@ -489,7 +499,7 @@ export const words: EmailWords = {
       noiseTokens: "I loro token",
       noiseCostNanoUsd: "Il loro costo",
     },
-    value: (today, average) => `${today} · media su 7 giorni ${average}`,
+    average: (average) => `media su 7 giorni ${average}`,
     topStalls: "Più blocchi",
     topNoise: "Più esecuzioni a vuoto, con il loro costo",
     none: "Nessuno spazio di lavoro.",

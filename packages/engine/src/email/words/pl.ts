@@ -20,7 +20,10 @@ export const words: EmailWords = {
     body: "Został jeden krok: potwierdź, że ten adres należy do ciebie.",
     button: "Potwierdź e-mail",
     small: "Link działa przez godzinę. Jeśli to nie ty zakładasz konto, możesz zignorować tę wiadomość.",
-    why: "Otrzymujesz tę wiadomość, ponieważ ten adres został użyty do założenia konta w agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Otrzymujesz tę wiadomość, ponieważ ten adres został użyty do założenia konta", "na", host)
+        : "Otrzymujesz tę wiadomość, ponieważ ten adres został użyty do założenia konta w agentes.chat.",
   },
   reset: {
     subject: "Zresetuj hasło do agentes.chat",
@@ -30,7 +33,10 @@ export const words: EmailWords = {
     button: "Ustaw nowe hasło",
     note: "To nie ty? Zignoruj tę wiadomość. Twoje hasło się nie zmieni.",
     small: "Link działa przez godzinę.",
-    why: "Otrzymujesz tę wiadomość, ponieważ ktoś poprosił o zresetowanie hasła dla tego adresu w agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Otrzymujesz tę wiadomość, ponieważ ktoś poprosił o zresetowanie hasła dla tego adresu", "na", host)
+        : "Otrzymujesz tę wiadomość, ponieważ ktoś poprosił o zresetowanie hasła dla tego adresu w agentes.chat.",
   },
   invitation: {
     subject: "Masz zaproszenie do przestrzeni roboczej w agentes.chat",
@@ -527,7 +533,7 @@ export const words: EmailWords = {
       noiseTokens: "Ich tokeny",
       noiseCostNanoUsd: "Ich koszt",
     },
-    value: (today, average) => `${today} · średnia z 7 dni ${average}`,
+    average: (average) => `średnia z 7 dni ${average}`,
     topStalls: "Najwięcej zastojów",
     topNoise: "Najwięcej uruchomień na próżno, z kosztem",
     none: "Brak przestrzeni roboczych.",

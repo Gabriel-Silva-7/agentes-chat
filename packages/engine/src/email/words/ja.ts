@@ -21,7 +21,10 @@ export const words: EmailWords = {
     body: "あと一歩です。このアドレスがあなたのものか確認してください。",
     button: "メールアドレスを確認",
     small: "リンクの有効期限は1時間です。登録した覚えがない場合は、このメールを無視してください。",
-    why: "このアドレスで agentes.chat に登録があったため、このメールをお送りしています。",
+    why: (host) =>
+      host
+        ? ["このアドレスで ", { nobr: host }, " に登録があったため、このメールをお送りしています。"]
+        : "このアドレスで agentes.chat に登録があったため、このメールをお送りしています。",
   },
   reset: {
     subject: "agentes.chat のパスワードを再設定してください",
@@ -31,7 +34,10 @@ export const words: EmailWords = {
     button: "新しいパスワードを設定",
     note: "心当たりがない場合は、このメールを無視してください。パスワードは変わりません。",
     small: "リンクの有効期限は1時間です。",
-    why: "agentes.chat でこのアドレスのパスワード再設定がリクエストされたため、このメールをお送りしています。",
+    why: (host) =>
+      host
+        ? [{ nobr: host }, " でこのアドレスのパスワード再設定がリクエストされたため、このメールをお送りしています。"]
+        : "agentes.chat でこのアドレスのパスワード再設定がリクエストされたため、このメールをお送りしています。",
   },
   invitation: {
     subject: "agentes.chat のワークスペースに招待されました",
@@ -480,7 +486,7 @@ export const words: EmailWords = {
       noiseTokens: "そのトークン数",
       noiseCostNanoUsd: "そのコスト",
     },
-    value: (today, average) => `${today} · 7日間の平均 ${average}`,
+    average: (average) => `7日間の平均 ${average}`,
     topStalls: "停滞が多い順",
     topNoise: "無駄な実行が多い順（コスト付き）",
     none: "ワークスペースはありません。",

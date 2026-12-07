@@ -3,6 +3,7 @@ import {
   attachmentDisposition,
   decideFeedbackOffer,
   dropFeedbackFile,
+  emailArtAt,
   FEEDBACK_ABOUT_MAX,
   FEEDBACK_FACT_MAX,
   FEEDBACK_FACTS,
@@ -389,10 +390,12 @@ export function registerFeedbackInbox(api: OpenAPIHono, deps: AppDeps) {
     const input = Inbox.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return apiError(c, 400, "invalid_request", "Not a feedback");
     const { feedback } = input.data;
-    await sendRelayedFeedback(adapters.email, to, {
-      ...input.data,
-      feedback: { ...feedback, version: `${feedback.version} (self-hosted)` },
-    });
+    await sendRelayedFeedback(
+      adapters.email,
+      to,
+      { ...input.data, feedback: { ...feedback, version: `${feedback.version} (self-hosted)` } },
+      emailArtAt(config.PUBLIC_URL),
+    );
     return c.body(null, 204);
   });
 }

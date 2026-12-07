@@ -18,7 +18,10 @@ export const words: EmailWords = {
     body: "只差一步：确认这个地址是你的。",
     button: "确认邮箱",
     small: "链接 1 小时内有效。如果你没有注册，忽略这封邮件即可。",
-    why: "你收到这封邮件，是因为有人用这个地址注册了 agentes.chat。",
+    why: (host) =>
+      host
+        ? ["你收到这封邮件，是因为有人用这个地址在 ", { nobr: host }, " 上注册了账号。"]
+        : "你收到这封邮件，是因为有人用这个地址注册了 agentes.chat。",
   },
   reset: {
     subject: "重置你的 agentes.chat 密码",
@@ -28,7 +31,10 @@ export const words: EmailWords = {
     button: "设置新密码",
     note: "不是你本人操作？忽略这封邮件即可，你的密码不会改变。",
     small: "链接 1 小时内有效。",
-    why: "你收到这封邮件，是因为有人在 agentes.chat 上请求重置这个地址的密码。",
+    why: (host) =>
+      host
+        ? ["你收到这封邮件，是因为有人在 ", { nobr: host }, " 上请求重置这个地址的密码。"]
+        : "你收到这封邮件，是因为有人在 agentes.chat 上请求重置这个地址的密码。",
   },
   invitation: {
     subject: "你受邀加入 agentes.chat 上的一个工作区",
@@ -419,7 +425,7 @@ export const words: EmailWords = {
       noiseTokens: "它们的 token 数",
       noiseCostNanoUsd: "它们的费用",
     },
-    value: (today, average) => `${today} · 7 天平均 ${average}`,
+    average: (average) => `7 天平均 ${average}`,
     topStalls: "卡住最多",
     topNoise: "白跑最多，附费用",
     none: "没有工作区。",

@@ -30,8 +30,7 @@ function EmailFrame({ html, dark }: { html: string; dark: boolean }) {
     <iframe
       title="Email"
       srcDoc={html}
-      // At least the window's height: an email with no background of its own (a feedback) never shows the catalog's
-      // page under it.
+      // At least the window's height: a short email never shows the catalog's page under it.
       style={{ display: "block", width: "100%", minHeight: "100vh", border: 0, colorScheme: dark ? "dark" : "light" }}
       // As tall as the email, once its pictures and font are in: a mail app shows it whole.
       onLoad={async (e) => {

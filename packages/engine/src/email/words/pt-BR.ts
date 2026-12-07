@@ -14,7 +14,10 @@ export const ptBR: Words = {
     body: "Falta um passo: confirmar que este endereço é seu.",
     button: "Confirmar e-mail",
     small: "O link vale por uma hora. Se não foi você que se cadastrou, pode ignorar este e-mail.",
-    why: "Você recebeu este e-mail porque este endereço foi usado para criar uma conta no agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Você recebeu este e-mail porque este endereço foi usado para criar uma conta", "em", host)
+        : "Você recebeu este e-mail porque este endereço foi usado para criar uma conta no agentes.chat.",
   },
   reset: {
     subject: "Redefina sua senha do agentes.chat",
@@ -24,7 +27,10 @@ export const ptBR: Words = {
     button: "Escolher senha nova",
     note: "Não pediu isso? Ignore este e-mail. Sua senha continua a mesma.",
     small: "O link vale por uma hora.",
-    why: "Você recebeu este e-mail porque alguém pediu para redefinir a senha deste endereço no agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Você recebeu este e-mail porque alguém pediu para redefinir a senha deste endereço", "em", host)
+        : "Você recebeu este e-mail porque alguém pediu para redefinir a senha deste endereço no agentes.chat.",
   },
   invitation: {
     subject: "Você recebeu um convite para um workspace no agentes.chat",
@@ -472,7 +478,7 @@ export const ptBR: Words = {
       noiseTokens: "Os tokens delas",
       noiseCostNanoUsd: "O custo delas",
     },
-    value: (today, average) => `${today} · média de 7 dias ${average}`,
+    average: (average) => `média de 7 dias ${average}`,
     topStalls: "Mais travas",
     topNoise: "Mais execuções à toa, com o custo",
     none: "Nenhum workspace.",

@@ -19,7 +19,10 @@ export const words: EmailWords = {
     body: "Plus qu’une étape : confirmer que cette adresse est bien la vôtre.",
     button: "Confirmer l’e-mail",
     small: "Le lien est valable une heure. Si vous ne vous êtes pas inscrit, vous pouvez ignorer cet e-mail.",
-    why: "Vous recevez cet e-mail car cette adresse a servi à créer un compte sur agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Vous recevez cet e-mail car cette adresse a servi à créer un compte", "sur", host)
+        : "Vous recevez cet e-mail car cette adresse a servi à créer un compte sur agentes.chat.",
   },
   reset: {
     subject: "Réinitialisez votre mot de passe agentes.chat",
@@ -29,7 +32,14 @@ export const words: EmailWords = {
     button: "Choisir un nouveau mot de passe",
     note: "Vous n’avez rien demandé ? Ignorez cet e-mail. Votre mot de passe reste le même.",
     small: "Le lien est valable une heure.",
-    why: "Vous recevez cet e-mail car quelqu’un a demandé à réinitialiser le mot de passe de cette adresse sur agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost(
+            "Vous recevez cet e-mail car quelqu’un a demandé à réinitialiser le mot de passe de cette adresse",
+            "sur",
+            host,
+          )
+        : "Vous recevez cet e-mail car quelqu’un a demandé à réinitialiser le mot de passe de cette adresse sur agentes.chat.",
   },
   invitation: {
     subject: "Vous êtes invité dans un espace de travail sur agentes.chat",
@@ -514,7 +524,7 @@ export const words: EmailWords = {
       noiseTokens: "Leurs jetons",
       noiseCostNanoUsd: "Leur coût",
     },
-    value: (today, average) => `${today} · moyenne sur 7 jours ${average}`,
+    average: (average) => `moyenne sur 7 jours ${average}`,
     topStalls: "Le plus de blocages",
     topNoise: "Le plus d’exécutions pour rien, avec leur coût",
     none: "Aucun espace de travail.",

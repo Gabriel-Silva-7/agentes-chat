@@ -18,7 +18,10 @@ export const words: EmailWords = {
     body: "Tinggal satu langkah: konfirmasi bahwa alamat ini milikmu.",
     button: "Konfirmasi email",
     small: "Tautannya berlaku satu jam. Kalau kamu tidak mendaftar, abaikan saja email ini.",
-    why: "Kamu menerima email ini karena alamat ini dipakai untuk mendaftar di agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Kamu menerima email ini karena alamat ini dipakai untuk mendaftar", "di", host)
+        : "Kamu menerima email ini karena alamat ini dipakai untuk mendaftar di agentes.chat.",
   },
   reset: {
     subject: "Atur ulang kata sandi agentes.chat kamu",
@@ -28,7 +31,10 @@ export const words: EmailWords = {
     button: "Pilih kata sandi baru",
     note: "Tidak merasa meminta ini? Abaikan email ini. Kata sandimu tetap sama.",
     small: "Tautannya berlaku satu jam.",
-    why: "Kamu menerima email ini karena seseorang meminta pengaturan ulang kata sandi alamat ini di agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Kamu menerima email ini karena seseorang meminta pengaturan ulang kata sandi alamat ini", "di", host)
+        : "Kamu menerima email ini karena seseorang meminta pengaturan ulang kata sandi alamat ini di agentes.chat.",
   },
   invitation: {
     subject: "Kamu diundang ke ruang kerja di agentes.chat",
@@ -470,7 +476,7 @@ export const words: EmailWords = {
       noiseTokens: "Token yang dipakai",
       noiseCostNanoUsd: "Biayanya",
     },
-    value: (today, average) => `${today} · rata-rata 7 hari ${average}`,
+    average: (average) => `rata-rata 7 hari ${average}`,
     topStalls: "Paling banyak macet",
     topNoise: "Paling banyak proses sia-sia, dengan biayanya",
     none: "Tidak ada ruang kerja.",
