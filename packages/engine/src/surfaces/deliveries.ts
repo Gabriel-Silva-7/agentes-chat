@@ -36,7 +36,7 @@ import { surfaceOn } from "./config";
 import { activeLinkOf } from "./links";
 import { unreadFor } from "./nudge";
 import { confirmPageLink, prunePageLinks } from "./pages";
-import { surfaceCharts } from "./pictures";
+import { chartOfFile, chartPng, surfaceCharts } from "./pictures";
 
 /**
  * Replies of the right hand that go out on the outside chat surface (ADR 0187) instead of an in-app notification.
@@ -384,24 +384,23 @@ async function chartTone(db: Executor, orgId: string, agentId: string | null): P
   return workspaceSky(org?.accent);
 }
 
+/** A chart's picture as a file: named by the chart's title. */
+const pictureFile = (id: string, title: string, png: Uint8Array) => ({
+  id,
+  name: cleanFileName(`${title.replace(/\s*[\\/]\s*/g, " ")}.png`),
+  contentType: "image/png",
+  size: png.byteLength,
+  body: png,
+});
+
 /**
  * A reply's charts as the surface gets them (`surfaceCharts`): pictures, each one more file of the delivery, and the
- * reply's text with the charts that aren't pictures written out. Listing and serving both read them here, so a
- * listed picture is the one served.
+ * reply's text with the charts that aren't pictures written out.
  */
 async function chartsOf(db: Executor, orgId: string, m: StoredMessage, locale: string) {
   if (!m.body.includes("```chart")) return { text: m.body, files: [] };
   const charts = await surfaceCharts(m, locale, await chartTone(db, orgId, m.authorAgentId));
-  return {
-    text: charts.text,
-    files: charts.pictures.map((p) => ({
-      id: p.id,
-      name: cleanFileName(`${p.title.replace(/\s*[\\/]\s*/g, " ")}.png`),
-      contentType: "image/png",
-      size: p.png.byteLength,
-      body: p.png,
-    })),
-  };
+  return { text: charts.text, files: charts.pictures.map((p) => pictureFile(p.id, p.title, p.png)) };
 }
 
 /**
@@ -542,13 +541,16 @@ export async function deliveryFile(deps: DeliveryDeps, deliveryId: string, artif
   if (!fileIdsOf(message.meta).includes(artifactId)) {
     // Not a file on the message: one of its charts, by the id its listing derived, or nothing. A picture has no
     // artifact whose access says who may read it, so the link and the membership are checked as the listing does.
+    // Only the chart asked for is drawn, with no limit of count or time: a picture that was listed is there to read.
+    const spec = chartOfFile(message, artifactId);
     const { link } = found;
-    if (link.status !== "active" || link.orgId !== row.orgId) throw gone();
+    if (!spec || link.status !== "active" || link.orgId !== row.orgId) throw gone();
     if (!(await getMembership(deps.db, link.userId, row.orgId))) throw gone();
     const locale = await personLocale(deps.db, link.userId);
-    const picture = (await chartsOf(deps.db, row.orgId, message, locale)).files.find((f) => f.id === artifactId);
-    if (!picture) throw gone();
-    return { body: picture.body, contentType: picture.contentType, size: picture.size, name: picture.name, audit };
+    const png = await chartPng(spec, locale, await chartTone(deps.db, row.orgId, message.authorAgentId));
+    if (!png) throw gone();
+    const { id: _, ...picture } = pictureFile(artifactId, spec.title, png);
+    return { ...picture, audit };
   }
   try {
     const file = await artifactFile(deps.artifacts, found.userId, row.orgId, artifactId);

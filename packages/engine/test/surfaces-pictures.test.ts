@@ -7,6 +7,7 @@ import {
   axisLabels,
   chartFileId,
   chartLines,
+  chartOfFile,
   chartPng,
   chartSvg,
   SURFACE_PICTURE_LIMIT,
@@ -137,6 +138,48 @@ test.each(KINDS)("a %s chart as an SVG: its title, labels and values, and no bro
   expect(svg).toStartWith(`<svg xmlns="http://www.w3.org/2000/svg" width="${SURFACE_PICTURE_WIDTH}"`);
 });
 
+/** Data at the edges of what the parser lets through. */
+const EDGES: [string, Record<string, unknown>][] = [
+  ["a line below zero", { type: "line", title: "Balance", labels: WEEK, series: [{ values: [-40, -12, 8, -3] }] }],
+  ["a flat line", { type: "line", title: "Flat", labels: WEEK, series: [{ values: [5, 5, 5, 5] }] }],
+  ["a line of zeros", { type: "line", title: "Nothing", labels: WEEK, series: [{ values: [0, 0, 0, 0] }] }],
+  ["bars below zero", { type: "bar", title: "Change", labels: WEEK, series: [{ values: [-4, 6, -2, 0] }] }],
+  [
+    "columns below zero",
+    { type: "bar", vertical: true, title: "Change", labels: WEEK, series: [{ values: [-4, 6, -2, 0] }] },
+  ],
+  [
+    "columns of zeros side by side",
+    {
+      type: "bar",
+      vertical: true,
+      title: "Nothing",
+      labels: WEEK,
+      series: TWO.map((s) => ({ ...s, values: [0, 0, 0, 0] })),
+    },
+  ],
+  ["a pie with an empty part", { type: "pie", title: "Parts", labels: ["All", "None"], series: [{ values: [9, 0] }] }],
+  [
+    "a number with one point",
+    { type: "number", title: "Count", value: -3, labels: ["Now"], series: [{ values: [7] }] },
+  ],
+  ["a number with an empty series", { type: "number", title: "Count", value: 0, series: [{ values: [] }] }],
+];
+
+test.each(EDGES)("%s is drawn with no broken number", (_, raw) => {
+  const svg = chartSvg(chart(raw), "en", TEAL);
+  if (!svg) throw new Error("not drawn");
+  expect(wordsOf(svg)).toContain(String(raw.title));
+  expect(svg).not.toMatch(/NaN|undefined|Infinity/);
+});
+
+test("a line or bars of one point, or of no series, are no chart", () => {
+  expect(
+    parseChart(JSON.stringify({ type: "line", title: "One", labels: ["Mon"], series: [{ values: [1] }] })),
+  ).toBeNull();
+  expect(parseChart(JSON.stringify({ type: "bar", title: "None", labels: WEEK, series: [] }))).toBeNull();
+});
+
 test("numbers are written for the reader's locale", () => {
   const svg = chartSvg(chart(VISITORS), "pt-BR", TEAL) ?? "";
   expect(wordsOf(svg)).toContain("1.284");
@@ -201,11 +244,29 @@ test("a message's charts: one picture each, by an id that is the same for the sa
   expect(first.pictures.map((p) => p.id)).toEqual([chartFileId(message.id, 0), chartFileId(message.id, 1)]);
   expect(again.pictures.map((p) => p.id)).toEqual(first.pictures.map((p) => p.id));
   expect(again.pictures.map((p) => p.png)).toEqual(first.pictures.map((p) => p.png));
-  // Drawn charts stay in the text as written.
+  // A drawn chart's block stays where it was written: the service decides what stands there beside the picture.
   expect(first.text).toBe(message.body);
   const ids = [...first.pictures.map((p) => p.id), chartFileId(crypto.randomUUID(), 0)];
   expect(new Set(ids).size).toBe(3);
   for (const id of ids) expect(z.uuid().safeParse(id).success).toBe(true);
+});
+
+test("the same chart asked for twice at once is drawn once", async () => {
+  const spec = chart({ ...BARS, title: "Drawn once" });
+  const [one, two] = await Promise.all([chartPng(spec, "en", TEAL), chartPng(spec, "en", TEAL)]);
+  expect(one).not.toBeNull();
+  expect(two).toBe(one);
+});
+
+test("a chart by its file id: found by its place alone, past the limit too, and no other id finds one", () => {
+  const charts = [1, 2, 3, 4].map((k) => ({ ...BARS, title: `Sales ${k}` }));
+  const message = { id: crypto.randomUUID(), body: `\`\`\`chart\n{not json}\n\`\`\`\n${charts.map(fence).join("\n")}` };
+  expect(chartOfFile(message, chartFileId(message.id, 0))).toBeNull();
+  expect(chartOfFile(message, chartFileId(message.id, 1))?.title).toBe("Sales 1");
+  expect(chartOfFile(message, chartFileId(message.id, 4))?.title).toBe("Sales 4");
+  expect(chartOfFile(message, chartFileId(message.id, 5))).toBeNull();
+  expect(chartOfFile(message, chartFileId(crypto.randomUUID(), 1))).toBeNull();
+  expect(chartOfFile(message, crypto.randomUUID())).toBeNull();
 });
 
 test("past the limit a chart goes as text, and a block that isn't a chart is left alone", async () => {

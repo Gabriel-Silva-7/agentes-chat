@@ -632,11 +632,10 @@ export function chartSvg(spec: ChartSpec, locale: string, tone: SkyPair): string
 /** Drawn pictures by what they show. Drawing is pure, so one drawn again (the service lists a reply until it takes it) is the same bytes. */
 const drawn = new BoundedMap<string, Uint8Array>(32 * 1024 * 1024, (_, png) => png.byteLength);
 
-/** A chart as a PNG `SURFACE_PICTURE_WIDTH` wide, or null when it can't be drawn (no rasterizer, no fonts, a script they don't cover). */
-export async function chartPng(spec: ChartSpec, locale: string, tone: SkyPair): Promise<Uint8Array | null> {
-  const key = JSON.stringify([spec, locale, tone]);
-  const hit = drawn.get(key);
-  if (hit) return hit;
+/** Pictures being drawn now, so the same one asked for twice at once is drawn once. */
+const drawing = new Map<string, Promise<Uint8Array | null>>();
+
+async function drawPng(key: string, spec: ChartSpec, locale: string, tone: SkyPair): Promise<Uint8Array | null> {
   let svg: string | null;
   try {
     svg = chartSvg(spec, locale, tone);
@@ -647,6 +646,19 @@ export async function chartPng(spec: ChartSpec, locale: string, tone: SkyPair): 
   if (!png || png.byteLength > PICTURE_MAX_BYTES) return null;
   drawn.set(key, png);
   return png;
+}
+
+/** A chart as a PNG `SURFACE_PICTURE_WIDTH` wide, or null when it can't be drawn (no rasterizer, no fonts, a script they don't cover). */
+export function chartPng(spec: ChartSpec, locale: string, tone: SkyPair): Promise<Uint8Array | null> {
+  const key = JSON.stringify([spec, locale, tone]);
+  const hit = drawn.get(key);
+  if (hit) return Promise.resolve(hit);
+  let pending = drawing.get(key);
+  if (!pending) {
+    pending = drawPng(key, spec, locale, tone).finally(() => drawing.delete(key));
+    drawing.set(key, pending);
+  }
+  return pending;
 }
 
 /** A chart as text, for where it can't be a picture: its title, then one short line per label. */
@@ -675,9 +687,23 @@ export interface SurfacePicture {
 }
 
 /**
- * A message's charts for a surface: the first `SURFACE_PICTURE_LIMIT` that can be drawn as pictures, their blocks
- * left in the text as written, and every other chart's block replaced by its lines of text. A block that isn't a
- * chart the apps would draw stays as it is.
+ * The chart of a message that `chartFileId` files under `id`, or null: found by its place alone, with nothing drawn,
+ * so an id of no chart costs no drawing and a listed picture is there to read whatever the listing's limits were.
+ */
+export function chartOfFile(message: { id: string; body: string }, id: string): ChartSpec | null {
+  let index = 0;
+  for (const fence of message.body.matchAll(CHART_FENCE)) {
+    if (chartFileId(message.id, index++) === id) return parseChart(fence[1] ?? "");
+  }
+  return null;
+}
+
+/**
+ * A message's charts for a surface: the first `SURFACE_PICTURE_LIMIT` that can be drawn as pictures, and every other
+ * chart's block replaced by its lines of text. A drawn chart's block stays in the text where it was written: the text
+ * is the reply in the apps' Markdown, and the service puts in the block's place what suits it beside the picture (the
+ * chart's title, or nothing), never the block as written. A block that isn't a chart the apps would draw stays as it
+ * is.
  */
 export async function surfaceCharts(
   message: { id: string; body: string },

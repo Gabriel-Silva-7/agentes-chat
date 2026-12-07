@@ -114,7 +114,9 @@ the app.
   chart card in the dark theme, drawn by core with the brand fonts (`surfaces/pictures.ts`), under an id derived from
   the message and the chart's place in it, so the contract is unchanged. At most 3 a reply. A chart past those, or one
   that can't be drawn (no rasterizer, words in a script the fonts don't cover), is written into `text` in the block's
-  place as its title and one short line per label.
+  place as its title and one short line per label. A drawn chart's block stays in `text` where it was written: the
+  service puts in its place what suits it beside the picture (the chart's title, or nothing), never the block as
+  written. A picture is read by its id alone, with no limit of count or time, so one that was listed is there to read.
 
 ### 6. The agent knows where it is talking
 - `viaLine` names the surface on the person's messages, and says when one was forwarded.
