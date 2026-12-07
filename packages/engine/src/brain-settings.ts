@@ -101,6 +101,7 @@ import {
   isPlanServes,
   LISTED_ACCOUNT_STATUSES,
   listMachineAccounts,
+  loginForAgent,
   type MachineAccountView,
   mayAddAccounts,
   type PlanServes,
@@ -1127,7 +1128,7 @@ async function setPersonalBrain(
     .select({ machineId: schema.machineAccounts.machineId })
     .from(schema.machineAccounts)
     .where(and(eq(schema.machineAccounts.orgId, orgId), eq(schema.machineAccounts.id, accountId)));
-  const account = placed ? await getListedAccount(db, orgId, placed.machineId, accountId) : null;
+  let account = placed ? await getListedAccount(db, orgId, placed.machineId, accountId) : null;
   const brain = (input.brain as BrainKind | undefined) ?? (account?.kind as BrainKind | undefined);
   if (!account || !brain || account.kind !== brain || !isComputerBrain(brain)) {
     throw new ValidationError("Choose an account of this brain", "account.invalid", { brain: brain ?? null });
@@ -1136,7 +1137,13 @@ async function setPersonalBrain(
   if (!(await accountServes(db, orgId, account.id, userId))) {
     throw new ForbiddenError("This plan thinks only for the person who connected it", "account.not_owner");
   }
-  const changed = !current || current.brain !== brain || current.brainAccountId !== account.id;
+  let changed = !current || current.brain !== brain || current.brainAccountId !== account.id;
+  // A login made for one agent thinks for one: the right hand may share it only with nobody else.
+  const login = changed ? await loginForAgent(db, account, agent.id) : null;
+  if (login && login.id !== account.id) {
+    account = (await getListedAccount(db, orgId, account.machineId, login.id)) ?? account;
+    changed = current?.brain !== brain || current.brainAccountId !== account.id;
+  }
   let moved: { id: string } | undefined;
   if (changed) {
     const machine = await agentMachine(db, orgId, account.machineId);
@@ -1148,28 +1155,15 @@ async function setPersonalBrain(
         { brain, reason: option?.reason ?? "no_computer", computer: machine?.name ?? null },
       );
     }
-    // A login made for one agent thinks for one: the right hand may share it only with nobody else.
-    if (!account.shared) {
-      const [other] = await db
-        .select({ id: schema.agents.id, name: schema.agents.name })
-        .from(schema.agents)
-        .where(
-          and(
-            eq(schema.agents.orgId, orgId),
-            eq(schema.agents.brainAccountId, account.id),
-            ne(schema.agents.id, agent.id),
-            isNull(schema.agents.archivedAt),
-          ),
-        );
-      // Someone else's login stays with the agent that has it: only its owner moves it.
-      if (other && (input.moveAccount !== true || lent)) {
-        throw new ConflictError(`That account already thinks for ${other.name}`, "account.in_use", {
-          agent: other.name,
-          agentId: other.id,
-        });
-      }
-      moved = other;
+    const other = login?.takenBy;
+    // Someone else's login stays with the agent that has it: only its owner moves it.
+    if (other && (input.moveAccount !== true || lent)) {
+      throw new ConflictError(`That account already thinks for ${other.name}`, "account.in_use", {
+        agent: other.name,
+        agentId: other.id,
+      });
     }
+    moved = other ?? undefined;
   }
   const kindChanged = current?.brain !== brain;
   const carried = isAutoModel(current?.brainModel) ? AUTO_MODEL : null;
@@ -1739,7 +1733,8 @@ export async function setAgentBrain(
  * The account the agent will run with (ADR 0041 §4, ADR 0059 §1–3): kept
  * when nothing asks otherwise, cleared when the brain kind changes. The choice is among the
  * accounts on the agent's computer, of the brain's kind, that serve everyone in the workspace or are the agent's
- * owner's (one made for one agent that another uses only with `move`), or the computer's own sign-in when they
+ * owner's (one made for one agent that another uses only with `move`, when no other login of that account can think
+ * for this one, `loginForAgent`), or the computer's own sign-in when they
  * connected it. The agent's owner or an admin chooses. Another person's account (`lent`) is never taken from an
  * agent that thinks with it.
  */
@@ -1794,19 +1789,7 @@ async function nextBrainAccount(
   if (!chooses || !(await accountServes(db, orgId, row.id, owner))) {
     throw new ForbiddenError("This plan thinks only for its owner's agents", "account.not_owner");
   }
-  // Made for all of its owner's agents there (protocol 29): it thinks for this one too.
-  if (row.shared) return { id: row.id, lent };
-  const [other] = await db
-    .select({ id: schema.agents.id, name: schema.agents.name })
-    .from(schema.agents)
-    .where(
-      and(
-        eq(schema.agents.orgId, orgId),
-        eq(schema.agents.brainAccountId, row.id),
-        ne(schema.agents.id, agent.id),
-        isNull(schema.agents.archivedAt),
-      ),
-    );
+  const { id, takenBy: other } = await loginForAgent(db, row, agent.id);
   // Someone else's login stays with the agent that has it: only its owner moves it.
   if (other && (!options.move || lent)) {
     throw new ConflictError(`That account already thinks for ${other.name}`, "account.in_use", {
@@ -1814,7 +1797,7 @@ async function nextBrainAccount(
       agentId: other.id,
     });
   }
-  return { id: row.id, lent, ...(other ? { from: { accountId: row.id, agentId: other.id } } : {}) };
+  return { id, lent, ...(other ? { from: { accountId: row.id, agentId: other.id } } : {}) };
 }
 
 /** The outbox job telling a plan's owner that someone else gave it to an agent (`queuePlanLent`). */

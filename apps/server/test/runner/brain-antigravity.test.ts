@@ -725,8 +725,9 @@ test.skipIf(!posix)(
     ]);
     const looks = () => logOf(log).filter((l) => l.args[0] === "models").length;
     expect(looks()).toBe(1);
-    // Lent to another agent: listed already, its folder is never run on again.
-    expect(await m.lendTo("antigravity", ACCOUNT, 21002)).toBe(true);
+    // Never taken from that agent for another, and its folder is never run on again.
+    expect(await m.lendTo("antigravity", ACCOUNT, 21002)).toBe(false);
+    expect(await m.lendTo("antigravity", ACCOUNT, 21001)).toBe(true);
     expect(looks()).toBe(1);
   },
   20_000,

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { TFunction } from "i18next";
 import { currentOf } from "../src/api/ai-hub";
+import { keys } from "../src/api/keys";
 import type { AccountAudience, AiHub, AiHubAccount, AiHubKey, BrainOption, Model } from "../src/api/types";
 import { accountChain, accountChoices, existingAi, widenLogin } from "../src/lib/ai-accounts";
 import {
@@ -275,6 +276,11 @@ describe("an account signed in for one agent alone", () => {
     expect(loginFor([old, free], "a1")?.id).toBe("free");
     expect(loginFor([old, all], "ada")?.id).toBe("old");
     expect(loginFor([old, { ...all, status: "signed_out" }], "a1")?.id).toBe("old");
+    // Several agents opened from the one on the old login: the login for all of them.
+    const current = { brain: "claude_code", account: "old" } as const;
+    const many = aiChoiceRows(hub([old, all]), ctx({ target: { kind: "agents", agentIds: ["a1", "a2"] }, current }));
+    expect(many[0]).toMatchObject({ key: "all", usable: true, selected: true });
+    expect(many[0]?.signIn).toBeUndefined();
     const [row] = aiChoiceRows(hub([old, all]), ctx());
     expect(row).toMatchObject({ key: "all", usable: true });
     expect(row?.signIn).toBeUndefined();
@@ -303,11 +309,16 @@ describe("an account signed in for one agent alone", () => {
     // Its own agent, and an older server that doesn't say whose it is: as it was.
     expect(row(old, { kind: "agent", agentId: "ada" })).toEqual([true, null]);
     expect(row({ ...old, usedByIds: undefined })).toEqual([true, null]);
-    // Several agents: one more sign-in would be for one of them.
+    // Several agents: one more sign-in only where it is for all of them.
+    expect(row({ ...old, moreShares: true }, { kind: "agents", agentIds: ["ada", "a1"] })).toEqual([true, "more"]);
     expect(row(again, { kind: "agents", agentIds: ["ada", "a1"] })).toEqual([true, "again"]);
     expect(row(old, { kind: "agents", agentIds: ["ada", "a1"] })).toEqual([false, "one_agent"]);
     expect(reasonText(t, { reason: "one_agent", account: theirs })).toBe("aiAccounts.useReason.one_agentUntil");
     expect(reasonText(t, { reason: "one_agent", account: old })).toBe("aiAccounts.useReason.one_agent");
+  });
+
+  test("signing in again keeps the account's id: what a setup would do is asked again with the accounts", () => {
+    expect(keys.setupPreview("o", "sig").slice(0, 3)).toEqual([...keys.aiAccounts("o")]);
   });
 
   test("Connect an AI and Contas de IA sign in again to that login, never one more where that opens it to all", () => {

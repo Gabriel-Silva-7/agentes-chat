@@ -10,6 +10,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { isObject } from "@agenteschat/adapters/machine-protocol";
+import { readSmallJson, readSmallText } from "./json-file";
 import { dropCopies, holdCopy } from "./sign-in-copy";
 
 /**
@@ -85,13 +86,11 @@ export const DEVIN_PLANTED = [
   ".config/zed",
 ] as const;
 
+const MAX_CONFIG_BYTES = 256_000;
+
 function readConfig(home: string): Record<string, unknown> {
-  try {
-    const v = JSON.parse(readFileSync(devinConfigFile(home), "utf8"));
-    return isObject(v) ? v : {};
-  } catch {
-    return {};
-  }
+  const v = readSmallJson(devinConfigFile(home), MAX_CONFIG_BYTES);
+  return isObject(v) ? v : {};
 }
 
 /** Written whole, then renamed, when it isn't that already (600). */
@@ -193,17 +192,13 @@ export function devinSignInFrom(v: unknown): DevinSignIn | null {
 
 /** The sign-in an account's home keeps; null when it has none. Only for a home no agent's user can write. */
 export function devinSignInOf(home: string): DevinSignIn | null {
-  let credentials: string;
-  try {
-    credentials = readFileSync(devinCredentialsFile(home), "utf8");
-  } catch {
-    return null;
-  }
+  const credentials = readSmallText(devinCredentialsFile(home), MAX_CREDENTIALS_CHARS);
   const devin = readConfig(home).devin;
   return devinSignInFrom({ credentials, org: isObject(devin) ? devin.org_id : undefined });
 }
 
-const DEVIN_HOSTS = ["devin.ai", "windsurf.com", "codeium.com"];
+/** Devin's own domains; an enterprise's are under `devinenterprise.com` (docs.devin.ai/cli/enterprise/system-config). */
+const DEVIN_HOSTS = ["devin.ai", "devinenterprise.com", "windsurf.com", "codeium.com"];
 
 /** An address (or a bare host) of Devin's own, over https. */
 function devinAddress(v: string): boolean {

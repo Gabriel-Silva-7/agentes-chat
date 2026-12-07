@@ -11,6 +11,7 @@ import {
 import { errorText } from "@agenteschat/client/lib/errors";
 import { planOfAccount } from "@agenteschat/client/lib/no-ai";
 import { isAuto } from "@agenteschat/client/lib/providers";
+import { useIsFocused } from "expo-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -32,6 +33,9 @@ export interface ChoiceExtra {
   row?: AiChoiceRow;
   onPick: () => void;
 }
+
+/** Back from the sign-in, how long its account may take to come back as one for all agents. */
+const SIGNED_IN_WAIT_MS = 15_000;
 
 const GROUP_NAMES = { workspace: null, yours: "yours", others: "others", keys: "keys" } as const;
 
@@ -115,13 +119,20 @@ export function AiChoiceFields({
     if (onAccount && !controlled) return onAccount(opened);
     apply(controlled ? aiChoiceOf(opened, current) : state.choose(opened));
   }, [opened?.key]);
+  // Back without signing in: an account opened to all later, some other way, is no longer this pick.
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!focused || !signedIn) return;
+    const timer = setTimeout(() => setSignedIn(null), SIGNED_IN_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [focused, signedIn]);
   const signInFirst = (row: AiChoiceRow, a: AiHubAccount) => {
     const again = row.signIn === "again";
     if (again) setSignedIn(a.id);
     openConnectAi({
       plan: planOfAccount(a),
       ...(a.email ? { email: a.email } : {}),
-      ...(again ? { again: a.id } : target.kind === "newAgent" ? { forNew: "1" } : agentId ? { agentId } : {}),
+      ...(again ? { again: a.id } : agentId ? { agentId } : { forNew: "1" }),
     });
   };
 
@@ -241,6 +252,17 @@ export function AiChoiceFields({
           action={t("agentPage.work.brain.v2.switchTo", { label: choiceText(t, asking, i18n.language).label })}
           disabled={locked}
           onPress={() => apply(state.choose(asking))}
+        />
+      ) : selected?.signIn && selected.account && !ask ? (
+        // The choice opened on an account signed in for another agent alone: its way out, without opening the list.
+        <AskLine
+          icon="info"
+          text={t("aiHub.choice.oneAgent", { agent: selected.account.usedBy[0] ?? "" })}
+          action={t("aiAccounts.page.signInAgain")}
+          disabled={locked}
+          onPress={() => {
+            if (selected.account) signInFirst(selected, selected.account);
+          }}
         />
       ) : (
         ask

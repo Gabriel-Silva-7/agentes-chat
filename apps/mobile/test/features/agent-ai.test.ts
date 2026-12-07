@@ -1640,10 +1640,11 @@ test("an account signed in for another agent alone signs in first, then is the c
   const choice = await read("AiChoice.tsx");
   for (const source of [screen, choice]) expect(source).not.toContain("moveAccount");
   expect(choice).toContain("if (row?.signIn && row.account) return signInFirst(row, row.account);");
-  // That exact login, on its plan's page; a runner too old for it: one more login, for this agent.
-  expect(choice).toContain(
-    '...(again ? { again: a.id } : target.kind === "newAgent" ? { forNew: "1" } : agentId ? { agentId } : {}),',
-  );
+  // That exact login, on its plan's page, or one more login, for this agent or for the ones to come.
+  expect(choice).toContain('...(again ? { again: a.id } : agentId ? { agentId } : { forNew: "1" }),');
+  // Given up, it isn't picked later by itself; the account a choice opens on says it under the list.
+  expect(choice).toContain("const timer = setTimeout(() => setSignedIn(null), SIGNED_IN_WAIT_MS);");
+  expect(choice).toContain("selected?.signIn && selected.account && !ask ?");
   expect(choice).toContain("if (onAccount && !controlled) return onAccount(opened);");
   const t = await translator("pt-BR");
   const row = {

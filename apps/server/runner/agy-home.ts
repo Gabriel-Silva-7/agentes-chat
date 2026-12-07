@@ -27,13 +27,11 @@ export type AgyAuth = "oauth-personal" | "oauth-business";
 
 const isAgyAuth = (v: unknown): v is AgyAuth => v === "oauth-business" || v === "oauth-personal";
 
+const MAX_SETTINGS_BYTES = 256_000;
+
 function readSettings(home: string): Record<string, unknown> {
-  try {
-    const v = JSON.parse(readFileSync(settingsFile(home), "utf8"));
-    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
-  } catch {
-    return {};
-  }
+  const v = readSmallJson(settingsFile(home), MAX_SETTINGS_BYTES);
+  return isObject(v) ? v : {};
 }
 
 /** The account's sign-in type as its settings say it; null when they say none. */

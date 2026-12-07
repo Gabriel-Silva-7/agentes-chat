@@ -18218,7 +18218,7 @@
       "storageDown": "Magazyn plików nie odpowiedział. Spróbuj ponownie za chwilę.",
       "notInConversation": "Nie ma w tej rozmowie.",
       "accountStart": "Komputer nie mógł rozpocząć logowania. Sprawdź, czy jest włączony, i spróbuj ponownie.",
-      "accountInUse": "To konto jest nadal tylko dla jednego agenta. Zaloguj się na nie ponownie w sekcji Konta AI, aby używać go ze wszystkimi.",
+      "accountInUse": "To konto jest nadal tylko dla jednego agenta. W sekcji Konta AI zaloguj się na nie ponownie albo dodaj je jeszcze raz.",
       "noAiYet": "Nadal nie ma połączonej AI.",
       "filePurged": "Ten plik usunięto ponad 30 dni temu i nie może wrócić.",
       "looksSecret": "To wygląda na hasło lub klucz, a wszyscy tutaj by to zobaczyli. Lepiej poproś agenta, żeby poprosił o to prywatnie.",

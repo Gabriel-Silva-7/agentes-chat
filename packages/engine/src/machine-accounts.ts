@@ -196,8 +196,14 @@ export interface MachineAccountView {
   keyHint: string | null;
   /** It thinks for every agent its owner gives it on that computer (protocol 29); else for one. */
   shared: boolean;
-  /** One login for one agent (not `shared`) that its owner signing in again makes one for all of their agents there. */
+  /**
+   * One login for one agent (not `shared`) that its owner signing in again makes one for all of their agents there. A
+   * working one only where the old login keeps thinking meanwhile (a Claude login, protocol 107): elsewhere the runner
+   * empties its folder first, and giving up would sign its agent out.
+   */
   againShares: boolean;
+  /** Not `shared`, and one more sign-in to it there would be: a new login beside this one, for all of their agents. */
+  moreShares: boolean;
   /** Claude's organization it is signed in to (opaque, protocol 50), for its owner's eyes only; null: not known. */
   providerOrgId: string | null;
   /** Who it thinks for (ADR 0059 §3), as older apps read it: `everyone` while "Usar em agentes" is everyone, else `owner`. */
@@ -310,6 +316,8 @@ function accountView(
   machine?: Pick<MachineRow, "protocol" | "executors"> | null,
 ): MachineAccountView {
   const mine = viewerId !== null && row.createdBy === viewerId;
+  const moreShares = !row.shared && !!machine && sharesSignIns(machine, isPlanId(row.provider) ? "key" : kindOf(row));
+  const keepsOld = kindOf(row) === "claude_code" && (machine?.protocol ?? 0) >= SHARED_ANY_PROTOCOL;
   return {
     id: row.id,
     kind: kindOf(row),
@@ -330,7 +338,8 @@ function accountView(
     provider: row.provider,
     keyHint: mine ? row.keyHint : null,
     shared: row.shared,
-    againShares: !row.shared && !!machine && sharesSignIns(machine, isPlanId(row.provider) ? "key" : kindOf(row)),
+    againShares: moreShares && (statusOf(row.status) === "signed_out" || keepsOld),
+    moreShares,
     providerOrgId: mine ? row.providerOrgId : null,
     serves: servesOf(row.serves),
     useOrder: row.useOrder,
@@ -757,6 +766,46 @@ export const sameLogins = (db: Executor, row: MachineAccountRow) =>
     .from(machineAccounts)
     .where(sameAccountWhere(row, row) ?? and(eq(machineAccounts.orgId, row.orgId), eq(machineAccounts.id, row.id)))
     .orderBy(machineAccounts.createdAt, machineAccounts.id);
+
+/**
+ * Another login of the account `accountId` is of (`sameAs`) that can think for the agent, for when that one is another
+ * agent's alone: the agent's own, else one for all agents, else one nobody has.
+ */
+export function otherLogin(accounts: readonly MachineAccountView[], accountId: string, agentId: string) {
+  const same = accounts.find((a) => a.id === accountId)?.sameAs;
+  const live = accounts.filter((a) => a.id !== accountId && a.sameAs === same && a.status === "active" && !a.hold);
+  return (
+    live.find((a) => a.usedByIds.includes(agentId)) ??
+    live.find((a) => a.shared) ??
+    live.find((a) => a.usedByIds.length === 0)
+  );
+}
+
+/**
+ * The login of an account that thinks for an agent given it: the one asked, unless it was made for one agent and
+ * another has it, then `otherLogin`. `takenBy`: that agent, when the account has no other.
+ */
+export async function loginForAgent(
+  db: Database,
+  row: Pick<MachineAccountRow, "id" | "orgId" | "machineId" | "shared">,
+  agentId: string,
+): Promise<{ id: string; takenBy: { id: string; name: string } | null }> {
+  if (row.shared) return { id: row.id, takenBy: null };
+  const [other] = await db
+    .select({ id: agents.id, name: agents.name })
+    .from(agents)
+    .where(
+      and(
+        eq(agents.orgId, row.orgId),
+        eq(agents.brainAccountId, row.id),
+        ne(agents.id, agentId),
+        isNull(agents.archivedAt),
+      ),
+    );
+  if (!other) return { id: row.id, takenBy: null };
+  const login = otherLogin(await listMachineAccounts({ db }, row.orgId, row.machineId, null), row.id, agentId);
+  return login ? { id: login.id, takenBy: null } : { id: row.id, takenBy: other };
+}
 
 /** Another login of the same account (`sameAccountWhere`), the oldest; `forAll`: only one made for all agents. */
 async function sameAccount(

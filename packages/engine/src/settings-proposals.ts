@@ -23,6 +23,7 @@ import { moveLearnedSections, splitLearned } from "./context/learned-sections";
 import { sha256 } from "./crypto";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishAgentsChanged, publishListChanged } from "./events";
+import { loginForAgent } from "./machine-accounts";
 import { setAgentComputerTarget } from "./machines";
 import { can, getMembership, requirePermission } from "./organizations";
 import { reportsToRefusal, setReportsTo } from "./reporting";
@@ -468,6 +469,7 @@ export async function settingLines(
   );
   let onAccount: AccountValue | undefined;
   for (let w of rows) {
+    if (w.field === "ai_account") w = await withWorkingLogin(db, agent, w);
     const key = `${w.field}:${w.channelId ?? w.skillId ?? ""}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -542,7 +544,12 @@ async function withAccountForModel(db: Database, agent: Agent, wanted: WantedLin
   const kind = typeof maker === "string" ? brainOfMaker(maker) : null;
   if (!kind) return wanted;
   const accounts = await db
-    .select({ id: machineAccounts.id, ...accountNameColumns, machineId: machineAccounts.machineId })
+    .select({
+      id: machineAccounts.id,
+      ...accountNameColumns,
+      machineId: machineAccounts.machineId,
+      shared: machineAccounts.shared,
+    })
     .from(machineAccounts)
     .where(
       and(
@@ -551,13 +558,28 @@ async function withAccountForModel(db: Database, agent: Agent, wanted: WantedLin
         eq(machineAccounts.status, "active"),
         eq(machineAccounts.createdBy, agent.ownerUserId),
       ),
-    );
-  const account = accounts.find((a) => a.machineId === agent.machineId) ?? accounts[0];
+    )
+    .orderBy(machineAccounts.createdAt);
+  // Its own computer's first, then one made for all agents: one made for another agent alone can't take this one.
+  const rank = (a: (typeof accounts)[number]) => (a.machineId === agent.machineId ? 0 : 2) + (a.shared ? 0 : 1);
+  const [account] = accounts.sort((a, b) => rank(a) - rank(b));
   if (!account) return wanted;
   return [
     { field: "ai_account", to: { brain: kind, accountId: account.id }, label: { to: accountDisplayName(account) } },
     ...wanted,
   ];
+}
+
+/** The line with the login of that account that can think for the agent (`loginForAgent`), as Approve would save it. */
+async function withWorkingLogin(db: Database, agent: Agent, w: WantedLine): Promise<WantedLine> {
+  const to = w.to as AccountValue | null;
+  const [row] = to?.accountId
+    ? await db
+        .select()
+        .from(machineAccounts)
+        .where(and(eq(machineAccounts.orgId, agent.orgId), eq(machineAccounts.id, to.accountId)))
+    : [];
+  return row ? { ...w, to: { ...to, accountId: (await loginForAgent(db, row, agent.id)).id } } : w;
 }
 
 /** Why a line can't be proposed (null: it can). */
@@ -630,9 +652,12 @@ async function refusal(db: Database, orgId: string, requesterId: string, agent: 
             )
         : [];
       if (!account || !isComputerBrain(account.kind)) return "no such AI account is connected.";
-      return account.createdBy && account.createdBy === agent.ownerUserId
-        ? null
-        : "an AI account is given only by its owner, to an agent they own: its owner must own the agent first.";
+      if (!account.createdBy || account.createdBy !== agent.ownerUserId)
+        return "an AI account is given only by its owner, to an agent they own: its owner must own the agent first.";
+      const { takenBy } = await loginForAgent(db, account, agent.id);
+      return takenBy
+        ? `that AI account is still signed in for ${takenBy.name} alone. In AI accounts ("Contas de IA") its owner signs in to it again, or adds it once more, and then it thinks for all of their agents.`
+        : null;
     }
     case "audience":
       return null;

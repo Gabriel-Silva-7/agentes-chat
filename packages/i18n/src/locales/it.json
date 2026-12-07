@@ -17640,7 +17640,7 @@
       "storageDown": "L'archivio dei file non ha risposto. Riprova tra un momento.",
       "notInConversation": "Non è in questa conversazione.",
       "accountStart": "Il computer non è riuscito ad avviare l'accesso. Controlla che sia acceso e riprova.",
-      "accountInUse": "Questo account è ancora di un solo agente. Accedi di nuovo in Account IA per usarlo con tutti.",
+      "accountInUse": "Questo account è ancora di un solo agente. In Account IA, accedi di nuovo o aggiungilo un'altra volta.",
       "noAiYet": "Non c'è ancora nessuna IA collegata.",
       "filePurged": "Questo file è stato eliminato più di 30 giorni fa e non può tornare.",
       "looksSecret": "Sembra una password o una chiave, e tutti qui la vedrebbero. Chiedi piuttosto all'agente di chiedertela in privato.",

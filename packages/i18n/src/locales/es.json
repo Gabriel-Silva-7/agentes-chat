@@ -17540,7 +17540,7 @@
       "storageDown": "El almacenamiento de archivos no respondió. Vuelve a intentarlo en un momento.",
       "notInConversation": "No está en esta conversación.",
       "accountStart": "La computadora no pudo iniciar el inicio de sesión. Revisa que esté encendida e inténtalo de nuevo.",
-      "accountInUse": "Esa cuenta todavía es de un solo agente. Vuelve a iniciar sesión en Cuentas de IA para usarla con todos.",
+      "accountInUse": "Esa cuenta todavía es de un solo agente. En Cuentas de IA, vuelve a iniciar sesión en ella o agrégala una vez más.",
       "noAiYet": "Todavía no hay IA conectada.",
       "filePurged": "Este archivo se borró hace más de 30 días y no puede volver.",
       "looksSecret": "Eso parece una contraseña o una clave, y todos aquí la verían. Mejor pide al agente que te la pida en privado.",

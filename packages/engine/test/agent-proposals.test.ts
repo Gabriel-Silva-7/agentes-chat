@@ -389,8 +389,17 @@ describe("the AI it suggests", () => {
     await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, userId: caio.id });
     expect((await getAgentProposal(ai, caio.id, f.org.id, id)).params.draft.ai).toEqual({ kind: "model" });
     expect((await getAgentProposal(ai, f.owner.id, f.org.id, id)).params.draft.ai).toMatchObject({ accountId: FREE });
-    // Taken, or nobody behind the run: the workspace's model (it has a key).
+    // Every one taken: one made for all agents takes one more, unless its maker shut it off.
+    const used = (set: Partial<typeof schema.machineAccounts.$inferInsert>) =>
+      f.db.update(schema.machineAccounts).set(set).where(eq(schema.machineAccounts.id, USED));
+    await used({ shared: true });
+    expect(await suggestAgentAi(ai, f.org.id, f.owner.id)).toMatchObject({ accountId: FREE });
     await f.db.update(schema.machineAccounts).set({ status: "signed_out" }).where(eq(schema.machineAccounts.id, FREE));
+    expect(await suggestAgentAi(ai, f.org.id, f.owner.id)).toMatchObject({ accountId: USED });
+    await used({ providerHold: { at: new Date().toISOString() } });
+    expect(await suggestAgentAi(ai, f.org.id, f.owner.id)).toEqual({ kind: "model" });
+    await used({ shared: false, providerHold: null });
+    // Taken, or nobody behind the run: the workspace's model (it has a key).
     expect(await suggestAgentAi(ai, f.org.id, f.owner.id)).toEqual({ kind: "model" });
     expect(await suggestAgentAi(ai, f.org.id, null)).toEqual({ kind: "model" });
     // Bia's account isn't suggested to her while she can't create agents (it would think only for her own).

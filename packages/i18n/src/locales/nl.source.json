@@ -41763,7 +41763,7 @@
     "value": "The computer couldn't start the sign-in. Check that it's on and try again."
   },
   "errors.said.accountInUse": {
-    "value": "That account is still for one agent only. Sign in to it again in AI accounts to use it for all."
+    "value": "That account is still for one agent only. In AI accounts, sign in to it again or add it once more."
   },
   "errors.said.noAiYet": {
     "value": "There's still no AI connected."

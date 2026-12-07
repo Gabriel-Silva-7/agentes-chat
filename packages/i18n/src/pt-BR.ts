@@ -17658,7 +17658,7 @@ export const ptBR = {
       storageDown: "O armazenamento de arquivos não respondeu. Tente de novo daqui a pouco.",
       notInConversation: "Não está nesta conversa.",
       accountStart: "O computador não conseguiu iniciar o login. Confira se ele está ligado e tente de novo.",
-      accountInUse: "Essa conta ainda é de um agente só. Entre de novo nela em Contas de IA para usar em todos.",
+      accountInUse: "Essa conta ainda é de um agente só. Em Contas de IA, entre de novo nela ou adicione mais uma vez.",
       noAiYet: "Ainda não há IA conectada.",
       filePurged: "Este arquivo foi apagado há mais de 30 dias e não pode voltar.",
       looksSecret:

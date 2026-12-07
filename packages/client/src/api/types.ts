@@ -7488,6 +7488,8 @@ export interface MachineAccount {
   shared?: boolean;
   /** Not `shared`, and its owner signing in to it again makes it think for all of their agents there (absent: an older server). */
   againShares?: boolean;
+  /** Not `shared`, and one more sign-in to the same account there makes a login for all of them (absent: an older server). */
+  moreShares?: boolean;
   /** Claude's organization it is signed in to (opaque), its owner's eyes only; null or absent: not known. */
   providerOrgId?: string | null;
   /** Who it thinks for (ADR 0059 §3): everyone in the workspace, or only its owner (absent: an older server). */

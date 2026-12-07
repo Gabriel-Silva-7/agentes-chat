@@ -17815,7 +17815,8 @@ export const en = {
       storageDown: "The file storage didn't answer. Try again in a moment.",
       notInConversation: "They aren't in this conversation.",
       accountStart: "The computer couldn't start the sign-in. Check that it's on and try again.",
-      accountInUse: "That account is still for one agent only. Sign in to it again in AI accounts to use it for all.",
+      accountInUse:
+        "That account is still for one agent only. In AI accounts, sign in to it again or add it once more.",
       noAiYet: "There's still no AI connected.",
       filePurged: "This file was deleted more than 30 days ago and can't come back.",
       looksSecret:

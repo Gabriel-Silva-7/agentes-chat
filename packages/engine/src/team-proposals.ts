@@ -643,7 +643,7 @@ export async function createTeam(deps: TeamDeps, userId: string, orgId: string, 
   // Cleared inside the transaction too: a run reading in between may have cached the team as it was.
   invalidateOrg(orgId);
   await events.flush();
-  // Its AI, one agent after the other: an account of the clicker's thinks for one agent at most.
+  // Its AI, one agent after the other: a login made for one agent is taken once the first has it.
   const noAi: string[] = [];
   let thinking = false;
   for (const agent of made.agents) {

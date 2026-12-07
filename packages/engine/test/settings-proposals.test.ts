@@ -236,6 +236,47 @@ describe("a change the person asked for and may make (ADR 0092 §5)", () => {
     });
   });
 
+  test("an account signed in for another agent alone: the card takes its login for all agents, or says what its owner does", async () => {
+    f = await setup({ rightHand: true });
+    const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
+      name: "MacBook",
+      exec: true,
+    });
+    const OLD = "0193aaaa-0000-4000-8000-000000000021";
+    const ALL = "0193aaaa-0000-4000-8000-000000000022";
+    const login = (id: string, shared: boolean, createdAt: string) =>
+      f.db.insert(schema.machineAccounts).values({
+        id,
+        orgId: f.org.id,
+        machineId,
+        kind: "claude_code",
+        label: "Pessoal",
+        email: "ana@example.com",
+        status: "active",
+        createdBy: f.owner.id,
+        shared,
+        createdAt: new Date(createdAt),
+      });
+    await login(OLD, false, "2026-10-01T10:00:00Z");
+    await f.db.insert(schema.agents).values({
+      orgId: f.org.id,
+      name: "Theo",
+      handle: "theo",
+      model: "claude-sonnet-5-5",
+      ownerUserId: f.owner.id,
+      machineId,
+      brain: "claude_code",
+      brainAccountId: OLD,
+    });
+    const ctx = await lodiRun(f, f.owner.id, "coloca o dev na minha conta", false);
+    const ask = () => call(f, ctx, { changes: [{ agent: "@dev", ai_account: "Pessoal" }], reason: "pediu" });
+    expect((await ask()).content).toContain("still signed in for Theo alone");
+    await login(ALL, true, "2026-11-01T10:00:00Z");
+    await ask();
+    const lines = (await cardRows(f, f.owner.id)).rows.flatMap((r) => r.settings ?? []);
+    expect(lines.find((l) => l.field === "ai_account")?.to).toEqual({ brain: "claude_code", accountId: ALL });
+  });
+
   test("another maker's model on Claude Code names that maker, and the workspace's key for it when there is one", async () => {
     f = await setup({ rightHand: true });
     const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {

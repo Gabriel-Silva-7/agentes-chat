@@ -70,6 +70,8 @@ export interface AiChoiceRow {
   group: AiChoiceGroup;
   brain: BrainKind;
   account?: AiHubAccount;
+  /** An account's row: the ids of its logins, whichever of them a choice names. */
+  logins?: readonly string[];
   /** A key's row: the key. "A do workspace": the workspace's default key, which it thinks with. */
   apiKey?: AiHubKey;
   /** Picking it works; else it shows dimmed with `reason`. */
@@ -77,7 +79,8 @@ export interface AiChoiceRow {
   reason?: AccountUseReason | "one_agent";
   /**
    * The viewer's own, signed in for another agent alone: picking it signs in first. `again`: to that login, which then
-   * thinks for all of their agents; `more`: once more, for this agent (a runner too old for the first).
+   * thinks for all of their agents; `more`: once more, a login beside that one (where signing in to it again would sign
+   * its agent out first, or still be for one agent).
    */
   signIn?: "again" | "more";
   selected: boolean;
@@ -198,13 +201,14 @@ export function aiChoiceRows(hub: AiHub | null | undefined, ctx: AiChoiceContext
     const firsts = hubAccountsInOrder(accounts, ctx.viewerId).map((logins) => ({
       logins,
       first:
-        logins.find((l) => l.id === current?.account) ??
+        // Several agents: the login that thinks for all, whichever one of them has now.
+        (target.kind === "agents" ? undefined : logins.find((l) => l.id === current?.account)) ??
         (loginFor(logins, "agentId" in target ? target.agentId : "") as AiHubAccount),
     }));
     for (const { logins, first } of firsts) {
       const alone = oneAgentOnly(first, target);
-      // Someone else's only they can sign in to again; one more sign-in is for one agent, never for several.
-      const signIn = first.againShares ? "again" : target.kind === "agents" ? null : "more";
+      // Someone else's only they can sign in to again. For several agents, one more sign-in only where it is for all.
+      const signIn = first.againShares ? "again" : target.kind === "agents" && !first.moreShares ? null : "more";
       const why = blocked(first, ctx) ?? (alone && !(first.mine && signIn) ? "one_agent" : null);
       rows.push({
         key: first.id,
@@ -212,6 +216,7 @@ export function aiChoiceRows(hub: AiHub | null | undefined, ctx: AiChoiceContext
         group: first.mine ? "yours" : "others",
         brain: first.kind,
         account: first,
+        logins: logins.map((l) => l.id),
         usable: why === null,
         ...(why ? { reason: why } : alone && signIn ? { signIn } : {}),
         selected: !!current?.account && logins.some((l) => l.id === current.account),

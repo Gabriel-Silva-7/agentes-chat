@@ -144,6 +144,30 @@ describe("Quem pensa: the account on the computer and the effort (ADR 0041)", ()
     });
   });
 
+  test("Usar em outros agentes from an account signed in for this agent alone: the way out is under the field", async () => {
+    const name = "Ada Maria Fernanda de Albuquerque Cavalcanti";
+    const one: MachineAccount = {
+      ...work,
+      usedBy: [name],
+      usedByIds: [ADA_ID],
+      shared: false,
+      againShares: true,
+    };
+    const { state } = await onMac({ account: "acct_work", accounts: [one] });
+    const d = await brainDialog();
+    await toScreen(d, "Mais opções");
+    await toScreen(d, "Usar em outros agentes");
+    await settle(4);
+    const c = screen().getByRole("dialog", { name: "Usar em outros agentes" });
+    expect(c.textContent).toContain(`Só entrou para ${name}`);
+    await click(within(c).getByRole("button", { name: "Entrar de novo" }));
+    await settle(8);
+    await signIn(screen().getByRole("dialog", { name: "Trabalho" }), "Entrar com Claude");
+    expect(state.calls.find((x) => x.method === "machines.beginAccountLogin")?.args.at(-1)).toMatchObject({
+      accountId: "acct_work",
+    });
+  });
+
   test("an account made for all of the person's agents there: picked as it is, no sign-in, no move, Desfazer on its note", async () => {
     const shared: MachineAccount = {
       ...work,

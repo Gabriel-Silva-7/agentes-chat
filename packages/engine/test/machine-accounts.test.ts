@@ -33,6 +33,7 @@ import { and, eq, schema } from "@agenteschat/db";
 import { runMigration } from "@agenteschat/db/testing";
 import {
   accountLoginStatus,
+  applyAgentSetup,
   beginAccountLogin,
   ConflictError,
   cancelAccountLogin,
@@ -496,6 +497,7 @@ test("signing in: the person who connected the computer; the code is sealed to i
       keyHint: null,
       shared: false,
       againShares: false,
+      moreShares: false,
       providerOrgId: null,
       serves: "everyone",
       useOrder: null,
@@ -2166,8 +2168,22 @@ test("protocol 107: the runner says an account made for one agent is for all: it
     Object.fromEntries(
       (await listMachineAccounts({ db: f.db }, f.org.id, machineId, f.owner.id)).map((a) => [a.kind, a.againShares]),
     );
-  // Before 107: a ChatGPT one is for all once signed in again, a Devin one never.
+  // Before 107 signing in again empties the folder first: never offered on a login that works, only one more beside it.
+  expect(await again()).toEqual({ claude_code: false, codex: false, devin: false });
+  expect(
+    (await listMachineAccounts({ db: f.db }, f.org.id, machineId, f.owner.id))
+      .map((a) => [a.kind, a.moreShares])
+      .sort(),
+  ).toEqual([
+    ["claude_code", true],
+    ["codex", true],
+    ["devin", false],
+  ]);
+  const status = (to: string) =>
+    f.db.update(schema.machineAccounts).set({ status: to }).where(eq(schema.machineAccounts.machineId, machineId));
+  await status("signed_out");
   expect(await again()).toEqual({ claude_code: true, codex: true, devin: false });
+  await status("active");
   const [theo] = await f.db
     .insert(schema.agents)
     .values({
@@ -2186,6 +2202,22 @@ test("protocol 107: the runner says an account made for one agent is for all: it
     .where(eq(schema.agents.id, f.agent.id));
   const pick = () => setAgentBrain({ db: f.db }, f.owner.id, f.org.id, theo.id, { brain: "codex", account: CODEX });
   expect(await pick().catch((e) => e)).toMatchObject({ code: "account.in_use" });
+  // Another login of that account, for all agents: an app that still names the old one gets it.
+  const MORE = "0193dddd-0000-4000-8000-000000000013";
+  await addAccount(machineId, MORE, "codex", { shared: true, email: "ana@example.com" });
+  await f.db
+    .update(schema.machineAccounts)
+    .set({ email: "ana@example.com" })
+    .where(eq(schema.machineAccounts.id, CODEX));
+  const setup1 = { brain: "codex" as const, model: null, machineId, account: CODEX };
+  const preview = () =>
+    applyAgentSetup({ db: f.db }, f.owner.id, f.org.id, { setup: setup1, agentIds: [theo.id], preview: true });
+  expect(await preview()).toMatchObject([{ status: "applied" }]);
+  await pick();
+  expect([(await agentRow()).brainAccountId, (await agentRow(theo.id)).brainAccountId]).toEqual([CODEX, MORE]);
+  await f.db.update(schema.agents).set({ brain: "model", brainAccountId: null }).where(eq(schema.agents.id, theo.id));
+  await f.db.delete(schema.machineAccounts).where(eq(schema.machineAccounts.id, MORE));
+  expect(await preview()).toMatchObject([{ status: "skipped", reason: "account_single" }]);
   await system(SHARED_ANY_PROTOCOL);
   const sync = () =>
     syncMachineAccounts({ db: f.db, pubsub: f.pubsub }, f.org.id, machineId, [

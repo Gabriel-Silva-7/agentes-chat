@@ -25,6 +25,7 @@ import { planMeterText } from "@agenteschat/client/lib/plan-usage";
 import { planModelById, planName } from "@agenteschat/client/lib/plans";
 import { AUTO, isAuto, providerLabel } from "@agenteschat/client/lib/providers";
 import {
+  Button,
   cx,
   Field,
   Icon,
@@ -35,6 +36,7 @@ import {
   SearchSelect,
   Select,
   type SelectOption,
+  SettingNote,
 } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
@@ -54,7 +56,8 @@ const AgainDialog = lazyDialog(() => import("./AiAccounts").then((m) => m.AgainD
  * this only draws them. Conta is a searchable select: closed, one line (the name, its plan muted, its room); open, each
  * account on two lines (the name over its plan and whose it is), its room at the end and a check on the chosen one. An
  * account that can't think here stays in the list, dimmed, with why; one of the viewer's that signed out offers to sign
- * in again where the caller can, and one signed in for another agent alone always does, then becomes the choice. "Adicionar conta" and "Gerenciar contas" stay at the list's foot, whatever is typed.
+ * in again where the caller can, and one signed in for another agent alone always does, then becomes the choice (under
+ * the field too, when it is the one the choice opened on). "Adicionar conta" and "Gerenciar contas" stay at the list's foot, whatever is typed.
  */
 
 export type AiChoicePart = "account" | "model" | "effort";
@@ -64,8 +67,7 @@ const ALL_PARTS: readonly AiChoicePart[] = ["account", "model", "effort"];
 export function rowOfChoice(rows: readonly AiChoiceRow[], c: AiChoice | null | undefined): AiChoiceRow | undefined {
   if (!c) return undefined;
   return rows.find((r) => {
-    if (r.type === "plan")
-      return c.brain !== "model" && !!c.account && (r.account?.id === c.account || r.account?.sameAs === c.account);
+    if (r.type === "plan") return c.brain !== "model" && !!c.account && r.logins?.includes(c.account) === true;
     if (r.type === "key") return c.brain === "model" && !!r.apiKey && keyChosen(c, r.apiKey);
     if (r.type === "workspace") return c.brain === "model";
     return r.brain === c.brain;
@@ -525,6 +527,25 @@ export function AiChoiceFields({
             }
           />
         </Field>
+      )}
+      {showAccount && !onAccount && row?.signIn && row.account && (
+        <SettingNote
+          icon="info"
+          live
+          action={
+            <Button
+              size="sm"
+              disabled={locked}
+              onClick={() => {
+                if (row.account) signInFirst(row, row.account);
+              }}
+            >
+              {t("aiAccounts.page.signInAgain")}
+            </Button>
+          }
+        >
+          {t("aiHub.choice.oneAgent", { agent: row.account.usedBy[0] ?? "" })}
+        </SettingNote>
       )}
       {(showModel || showEffort) && (
         <div className={cx("aa-pair", !(showModel && showEffort) && "aa-pair--one")}>

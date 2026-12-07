@@ -7481,7 +7481,7 @@ export const useSetupPreview = (orgId: string, setup: AgentSetup | null, agentId
     // Another model or account keeps the last preview on screen until the new one comes (`isPlaceholderData`, shown
     // dimmed): the list never unmounts and the dialog never shrinks under the pointer.
     placeholderData: (prev) => prev,
-    // Each run walks every agent through its rules: once per opening is enough.
+    // Each run walks every agent through its rules: once per opening, and when an account changes, is enough.
     refetchOnWindowFocus: false,
   });
 };

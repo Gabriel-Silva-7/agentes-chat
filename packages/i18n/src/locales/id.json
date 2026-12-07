@@ -16458,7 +16458,7 @@
       "storageDown": "Penyimpanan file tidak merespons. Coba lagi sebentar lagi.",
       "notInConversation": "Tidak ada di percakapan ini.",
       "accountStart": "Komputer tidak bisa memulai proses masuk. Pastikan komputer menyala dan coba lagi.",
-      "accountInUse": "Akun itu masih untuk satu agen saja. Masuk lagi di Akun AI untuk memakainya di semua agen.",
+      "accountInUse": "Akun itu masih untuk satu agen saja. Di Akun AI, masuk lagi ke akun itu atau tambahkan sekali lagi.",
       "noAiYet": "Belum ada AI yang terhubung.",
       "filePurged": "File ini dihapus lebih dari 30 hari lalu dan tidak bisa kembali.",
       "looksSecret": "Itu terlihat seperti kata sandi atau kunci, dan semua orang di sini akan melihatnya. Minta agen untuk memintanya secara pribadi saja.",

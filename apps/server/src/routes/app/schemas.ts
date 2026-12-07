@@ -1321,6 +1321,10 @@ export const MachineAccount = z
     againShares: z.boolean().openapi({
       description: "Not `shared`, and its owner signing in to it again makes it think for all of their agents there.",
     }),
+    moreShares: z.boolean().openapi({
+      description:
+        "Not `shared`, and one more sign-in to the same account there makes a login that thinks for all of its owner's agents.",
+    }),
     providerOrgId: z.string().nullable().openapi({
       description:
         "Claude's organization it is signed in to (opaque, runner protocol 50); only for its owner. Logins of one email in two organizations are two accounts.",

@@ -17619,7 +17619,7 @@
       "storageDown": "Le stockage des fichiers n'a pas répondu. Réessayez dans un instant.",
       "notInConversation": "Absent de cette conversation.",
       "accountStart": "L'ordinateur n'a pas pu lancer la connexion. Vérifiez qu'il est allumé et réessayez.",
-      "accountInUse": "Ce compte est encore réservé à un seul agent. Reconnectez-vous-y dans Comptes IA pour l'utiliser avec tous.",
+      "accountInUse": "Ce compte est encore réservé à un seul agent. Dans Comptes IA, reconnectez-vous-y ou ajoutez-le une fois de plus.",
       "noAiYet": "Aucune IA n'est encore connectée.",
       "filePurged": "Ce fichier a été supprimé il y a plus de 30 jours et ne peut pas revenir.",
       "looksSecret": "Cela ressemble à un mot de passe ou à une clé, et tout le monde ici le verrait. Demandez plutôt à l'agent de vous le demander en privé.",
