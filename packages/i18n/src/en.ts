@@ -3020,6 +3020,17 @@ export const en = {
       unlinkText: "{{assistant}} stops answering you there. You can link it again any time.",
       unlinked: "{{surface}} unlinked",
     },
+    /** Settings › Notifications: the workspace that answers on the linked chat app, for someone in several. */
+    workspace: {
+      /**
+       * The row's name: the workspace's own name follows at the row's end, in a select. A language that can't end on
+       * "in" names the thing instead ("Workspace that answers").
+       */
+      title: "Answering in",
+      hint: "On {{surface}} you talk to one workspace at a time.",
+      /** In the select while the workspace that answered is gone. */
+      choose: "Choose a workspace",
+    },
     /** Settings › Notifications: the unread nudge under the linked chat app's row (ADR 0234). */
     nudge: {
       title: "Unread reminder",

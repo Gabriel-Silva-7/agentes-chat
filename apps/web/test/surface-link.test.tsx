@@ -38,10 +38,14 @@ const link = (over: Partial<SurfaceLink> = {}): SurfaceLink => ({
   ...over,
 });
 
-/** Configurações › Notificações, with the server bridging `name`. */
-async function notifications(surface: NonNullable<ReturnType<typeof seedState>["surface"]> | undefined) {
+/** Configurações › Notificações, with the server bridging `name`, for someone also in each of `others`. */
+async function notifications(
+  surface: NonNullable<ReturnType<typeof seedState>["surface"]> | undefined,
+  others: { id: string; name: string }[] = [],
+) {
   const state = seedState();
   state.surface = surface;
+  state.me?.organizations.push(...others.map((o) => ({ ...o, role: "member" as const })));
   const app = await renderApp(`/org/${ORG_ID}/settings/notifications`, { api: createFakeApi(state) });
   await settle(6);
   const row = () => document.querySelector("#notice-surface-help, #notice-surface-status")?.closest(".ac-setrow");
@@ -207,6 +211,56 @@ describe("the outside chat app's row in Notificações", () => {
       ["link-1", { on: false }],
     ]);
     expect(screen().queryByRole("combobox", { name: "Lembrar depois de" })).toBeNull();
+  });
+
+  test("linked, in several workspaces: Responde em shows the one that answers and changes it at once", async () => {
+    const active = link({ status: "active", expiresAt: null, confirmedAt: new Date().toISOString() });
+    // One workspace, and it answers: nothing to choose.
+    const alone = await notifications({ name: "Example Chat", links: [active] });
+    expect(document.getElementById("notice-surface-workspace-help")).toBeNull();
+    expect(alone.row()).toBeTruthy();
+    cleanup();
+
+    const { state } = await notifications({ name: "Example Chat", links: [{ ...active }] }, [
+      { id: "org-other", name: "Northwind" },
+    ]);
+    const row = document.getElementById("notice-surface-workspace-help")?.closest(".ac-setrow") as HTMLElement;
+    expect(row.querySelector(".ac-setrow__title")?.textContent).toBe("Responde em");
+    expect(document.getElementById("notice-surface-workspace-help")?.textContent).toBe(
+      "No Example Chat você fala com um workspace por vez.",
+    );
+    // Right under the app's own row, before its PIN.
+    expect(row.previousElementSibling?.querySelector("#notice-surface-status")).toBeTruthy();
+    expect(row.nextElementSibling?.querySelector("#notice-surface-pin-help")).toBeTruthy();
+    const choice = within(row).getByRole("combobox", { name: "Responde em" });
+    expect(choice.textContent).toBe("Acme");
+    choice.focus();
+    await act(async () => fireEvent.keyDown(choice, { key: "Enter" }));
+    expect(
+      screen()
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Acme", "Northwind"]);
+    await click(screen().getByRole("option", { name: "Northwind" }));
+    expect(calls(state, "surfaces.setWorkspace")).toEqual([["link-1", "org-other"]]);
+    expect(within(row).getByRole("combobox", { name: "Responde em" }).textContent).toBe("Northwind");
+    // The link itself stays: its sender, its PIN row, its reminder.
+    expect(document.getElementById("notice-surface-status")?.textContent).toBe("+55 (11) 90000-0001 · Ana");
+    expect(calls(state, "surfaces.remove")).toEqual([]);
+
+    // Refused there: the cause, and the choice stays where it was.
+    if (state.surface) state.surface.workspaceError = new ApiError(409, "surface.no_assistant", "no assistant");
+    const again = within(row).getByRole("combobox", { name: "Responde em" });
+    again.focus();
+    await act(async () => fireEvent.keyDown(again, { key: "Enter" }));
+    await click(screen().getByRole("option", { name: "Acme" }));
+    expect(document.body.textContent).toContain("Escolha outro workspace para vincular.");
+    expect(within(row).getByRole("combobox", { name: "Responde em" }).textContent).toBe("Northwind");
+    cleanup();
+
+    // The workspace that answered is gone: the one left is offered, and the select says to choose.
+    await notifications({ name: "Example Chat", links: [{ ...active, orgId: null, orgName: null }] });
+    expect(screen().getByRole("combobox", { name: "Responde em" }).textContent).toBe("Escolha um workspace");
   });
 
   test("linked: Definir PIN chooses it here, typed twice; the page from the chat opens it with ?pin=1", async () => {
@@ -404,9 +458,20 @@ describe("the outside chat app's row in Notificações", () => {
   test("in every language, the list's buttons end their names' lines: the help behind the ⓘ, a state under the name", async () => {
     for (const links of [
       [],
-      [link({ status: "active", display: LONG_DISPLAY, profileName: LONG_PROFILE, expiresAt: null })],
+      [
+        link({
+          status: "active",
+          display: LONG_DISPLAY,
+          profileName: LONG_PROFILE,
+          expiresAt: null,
+          orgId: "org-long",
+          orgName: LONG_WORKSPACE,
+        }),
+      ],
     ]) {
-      const { app, row } = await notifications({ name: LONG_SURFACE, links });
+      const { app, row } = await notifications({ name: LONG_SURFACE, links }, [
+        { id: "org-long", name: LONG_WORKSPACE },
+      ]);
       for (const lang of LOCALE_CODES) {
         await showIn(app.services, lang);
         const phone = document.getElementById("notice-phone-help")?.closest(".ac-setrow");
@@ -422,6 +487,13 @@ describe("the outside chat app's row in Notificações", () => {
         const pin = document.getElementById("notice-surface-pin-help")?.closest(".ac-setrow");
         expect(Boolean(pin)).toBe(links.length > 0);
         expect(pin?.querySelector(".ac-setrow__title")?.textContent ?? "").not.toContain(LONG_SURFACE);
+        // The workspace row between them: its name alone, the workspace's in its select at the row's end.
+        const answers = document.getElementById("notice-surface-workspace-help")?.closest(".ac-setrow");
+        expect(Boolean(answers)).toBe(links.length > 0);
+        expect(answers?.querySelector(".ac-setrow__title")?.textContent ?? "").not.toContain(LONG_SURFACE);
+        expect(answers?.querySelector(".ac-setrow__end > .ac-select:last-child")?.textContent ?? null).toBe(
+          links.length ? LONG_WORKSPACE : null,
+        );
       }
       cleanup();
     }

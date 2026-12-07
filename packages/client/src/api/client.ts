@@ -610,6 +610,11 @@ export interface ApiClient {
     confirm(linkId: string): Promise<SurfaceLink>;
     /** Cancels a pending link or unlinks an active one. `surface.link_gone` (404). */
     remove(linkId: string): Promise<void>;
+    /**
+     * The workspace my active link answers in: one of mine whose assistant may talk to me. The link stays as it is.
+     * `surface.link_gone` (404), `surface.not_allowed` (403), `surface.no_workspace` or `surface.no_assistant` (409).
+     */
+    setWorkspace(linkId: string, orgId: string): Promise<SurfaceLink>;
     /** My unread nudge on an active link. `surface.link_gone` (404). */
     setNudge(linkId: string, input: Partial<SurfaceNudge>): Promise<SurfaceNudge>;
     /** Chooses my PIN (ADR 0226), replacing any. `surface.pin_shape` (400), `surface.link_gone` (404), `rate_limited`. */

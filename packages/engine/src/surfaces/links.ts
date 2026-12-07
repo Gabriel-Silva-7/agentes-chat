@@ -7,11 +7,11 @@ import { emailAssistant, emailLocale, queueEmail } from "../email";
 import { ConflictError, ForbiddenError, isUniqueViolation, NotFoundError, TooManyError } from "../errors";
 import { publishUserEvent } from "../events";
 import { recordOperatorEvent } from "../operator-events";
-import { getMembership } from "../organizations";
+import { getMembership, listMemberships } from "../organizations";
 import { personLocale } from "../requester";
 import { lodiFor, postFromLodi } from "../right-hand-proactive";
-import { surfaceOn } from "./config";
-import { type NudgeSettings, nudgeOf } from "./nudge";
+import { surfaceAllowed, surfaceOn } from "./config";
+import { type NudgeSettings, nudgeOf, unreadFor } from "./nudge";
 
 /**
  * Links between a sender on the outside chat surface and an account (ADR 0187): a code minted in the app, typed on
@@ -168,6 +168,24 @@ export async function claimLink(
 }
 
 /**
+ * What stays the person's when their sender's link moves to another workspace on a new row (a new code confirmed):
+ * the PIN with its tries and locks (ADR 0226), their nudge settings and the day's nudge (ADR 0234), and when they
+ * last wrote.
+ */
+const keptOf = (old: SurfaceLinkRow) => ({
+  pinHash: old.pinHash,
+  pinFailures: old.pinFailures,
+  pinLockedUntil: old.pinLockedUntil,
+  pinLockouts: old.pinLockouts,
+  nudgeOn: old.nudgeOn,
+  nudgeAfterHours: old.nudgeAfterHours,
+  quietFrom: old.quietFrom,
+  quietTo: old.quietTo,
+  nudgedAt: old.nudgedAt,
+  lastSeenAt: old.lastSeenAt,
+});
+
+/**
  * The person confirms a pending link in the app: it becomes the account's one active link on the surface, replacing
  * the old one (or moving this sender's link to another workspace), and the service is told to say so (`linked`).
  */
@@ -203,16 +221,11 @@ export async function confirmLink(deps: LinkDeps, userId: string, linkId: string
         and(eq(surfaceLinks.userId, userId), eq(surfaceLinks.surface, surface.id), eq(surfaceLinks.status, "active")),
       )
       .returning();
-    // The same sender moving to another workspace keeps their PIN (ADR 0226); a new sender chooses one.
+    // The same sender moving to another workspace keeps their PIN and settings; a new sender starts with none.
     const moved = replaced.find((old) => old.externalId === pending.externalId);
     const [active] = await tx
       .update(surfaceLinks)
-      .set({
-        status: "active",
-        confirmedAt: new Date(),
-        pinHash: moved?.pinHash ?? null,
-        pinLockedUntil: moved?.pinLockedUntil ?? null,
-      })
+      .set({ status: "active", confirmedAt: new Date(), ...(moved ? keptOf(moved) : {}) })
       .where(eq(surfaceLinks.id, pending.id))
       .returning();
     if (!active?.orgId) throw new Error("surface link not confirmed");
@@ -230,6 +243,44 @@ export async function confirmLink(deps: LinkDeps, userId: string, linkId: string
   const [view] = await viewsOf(deps.db, eq(surfaceLinks.id, link.id));
   if (!view) throw new NotFoundError("This link is no longer waiting", "surface.link_gone");
   return view;
+}
+
+/**
+ * Moves an active link to another workspace of its account, in place: the row stays, so its PIN, its lock, its nudge
+ * settings and the replies and pages already tied to it stand. `who` says whose link it must be: the signed-in
+ * account's in the app, the sender's on the surface. Checked as a new code is: a member there (`surface.no_workspace`)
+ * whose right hand may talk to them (`surface.no_assistant`). `surface.link_gone` when the link isn't theirs or active.
+ */
+export async function switchLinkWorkspace(
+  deps: LinkDeps,
+  who: { userId: string } | { externalId: string },
+  linkId: string,
+  orgId: string,
+): Promise<{ link: SurfaceLinkRow; view: SurfaceLinkView }> {
+  const surface = requireSurface();
+  const gone = () => new NotFoundError("This link is gone", "surface.link_gone");
+  const mine = and(
+    eq(surfaceLinks.id, linkId),
+    eq(surfaceLinks.surface, surface.id),
+    eq(surfaceLinks.status, "active"),
+    "userId" in who ? eq(surfaceLinks.userId, who.userId) : eq(surfaceLinks.externalId, who.externalId),
+  );
+  const [before] = await deps.db.select().from(surfaceLinks).where(mine);
+  if (!before) throw gone();
+  if (!(await getMembership(deps.db, before.userId, orgId))) {
+    throw new ConflictError("You are not in this workspace", "surface.no_workspace");
+  }
+  if (!(await lodiFor(deps.db, orgId, before.userId))) {
+    throw new ConflictError("The assistant of this workspace can't talk to you", "surface.no_assistant");
+  }
+  const [link] = await deps.db.update(surfaceLinks).set({ orgId }).where(mine).returning();
+  if (!link) throw gone();
+  // Each workspace's open app hears it: the one left and the one that answers now.
+  if (before.orgId !== orgId) await changed(deps, before, "active");
+  await changed(deps, link, "active");
+  const [view] = await viewsOf(deps.db, eq(surfaceLinks.id, link.id));
+  if (!view) throw gone();
+  return { link, view };
 }
 
 /** Cancels the person's pending link or ends their active one. `surface.link_gone` when it isn't theirs (or ran out). */
@@ -437,6 +488,64 @@ export async function activeLinkOf(db: Executor, userId: string): Promise<Surfac
       and(eq(surfaceLinks.surface, surface.id), eq(surfaceLinks.userId, userId), eq(surfaceLinks.status, "active")),
     );
   return row ?? null;
+}
+
+/**
+ * The sender's active link while its account may use the surface, else `surface.unlinked`: an account taken off the
+ * list of who may use it while it is tried keeps its link, which no longer carries anything.
+ */
+export async function requireSenderLink(db: Executor, externalId: string): Promise<SurfaceLinkRow> {
+  const link = await activeLink(db, externalId);
+  const [person] = link ? await db.select({ email: users.email }).from(users).where(eq(users.id, link.userId)) : [];
+  if (!link || !person || !surfaceAllowed(person.email)) {
+    throw new NotFoundError("This sender is not linked", "surface.unlinked");
+  }
+  return link;
+}
+
+/**
+ * The workspaces of an account the surface can answer in, oldest first: those it is a member of whose right hand may
+ * talk to it, as a new code checks. Their number tells the service when its messages must name the workspace.
+ */
+export async function surfaceWorkspaces(db: Database, userId: string): Promise<{ orgId: string; name: string }[]> {
+  const out: { orgId: string; name: string }[] = [];
+  // A few reads per workspace each time it is asked: enough for the handful a person has, one joined query past that.
+  for (const m of await listMemberships(db, userId)) {
+    if (await lodiFor(db, m.orgId, userId)) out.push({ orgId: m.orgId, name: m.orgName });
+  }
+  return out;
+}
+
+/**
+ * What the surface's service lists for a sender to pick from: their link, and each workspace their account can be
+ * answered in with what waits unread there. Names and counts only, never content. `surface.unlinked` without a link.
+ */
+export async function senderWorkspaces(db: Database, externalId: string) {
+  const link = await requireSenderLink(db, externalId);
+  const now = new Date();
+  const workspaces = [];
+  for (const w of await surfaceWorkspaces(db, link.userId)) {
+    workspaces.push({ ...w, current: w.orgId === link.orgId, ...(await unreadFor(db, w.orgId, link.userId, now)) });
+  }
+  return { link, locale: await personLocale(db, link.userId), workspaces };
+}
+
+/**
+ * The sender moves their own link to another workspace of their account, from the surface (`switchLinkWorkspace`'s
+ * checks, and `surface.unlinked` without a link): what the service then says, in its own words.
+ */
+export async function switchSenderWorkspace(
+  deps: LinkDeps,
+  input: { externalId: string; linkId: string; orgId: string },
+) {
+  await requireSenderLink(deps.db, input.externalId);
+  const { link, view } = await switchLinkWorkspace(deps, { externalId: input.externalId }, input.linkId, input.orgId);
+  return {
+    link,
+    orgName: view.orgName ?? "",
+    locale: await personLocale(deps.db, link.userId),
+    workspaces: (await surfaceWorkspaces(deps.db, link.userId)).length,
+  };
 }
 
 /** Caps across every sender on the surface (ADR 0187): past one, the bridge answers `surface.busy`. */

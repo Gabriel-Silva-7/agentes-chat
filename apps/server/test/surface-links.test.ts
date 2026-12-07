@@ -1,6 +1,13 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { desc, eq, schema } from "@agenteschat/db";
-import { enableOperatorEvents, SURFACE_PREFIX, setSurface, sha256, surfaceFromConfig } from "@agenteschat/engine";
+import {
+  createOrganization,
+  enableOperatorEvents,
+  SURFACE_PREFIX,
+  setSurface,
+  sha256,
+  surfaceFromConfig,
+} from "@agenteschat/engine";
 import { createLogger } from "../src/logger";
 import { operatorFetch } from "../src/operator/app";
 import { type Browser, browser, createTestServer, signUp, type TestServer } from "./harness";
@@ -62,6 +69,19 @@ async function call(path: string, json: unknown, token: string | null = BRIDGE) 
   return { status: res.status, code: body.error?.code ?? null, body };
 }
 
+/** A bridge call that is not a POST: the workspaces read, the switch. */
+async function ask(method: "GET" | "PUT", path: string, json?: unknown, token: string | null = BRIDGE) {
+  const res = await bridge(
+    new Request(`http://127.0.0.1${SURFACE_PREFIX}${path}`, {
+      method,
+      headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      ...(json === undefined ? {} : { body: JSON.stringify(json) }),
+    }),
+  );
+  const body = (await res.json()) as Record<string, unknown> & { error?: { code: string } };
+  return { status: res.status, code: body.error?.code ?? null, body };
+}
+
 const claim = (code: string, externalId = "sender-1001", token: string | null = BRIDGE) =>
   call("/links/claim", { externalId, display: "+1 555 0100", profileName: "Ana A.", code }, token);
 
@@ -77,7 +97,14 @@ const list = async (b: Browser = ana) =>
   (await (await b("/api/app/me/surface-links")).json()) as {
     surface: { name: string } | null;
     allowed: boolean;
-    links: { id: string; status: string; display: string | null; profileName: string | null; orgName: string | null }[];
+    links: {
+      id: string;
+      status: string;
+      display: string | null;
+      profileName: string | null;
+      orgName: string | null;
+      pinSet: boolean;
+    }[];
   };
 
 const errorCode = async (res: Response) => ((await res.json()) as { error?: { code: string } }).error?.code;
@@ -172,6 +199,81 @@ test("claim, list, confirm and delete; each claim is audited with the sender onl
 
   expect((await carla(`/api/app/me/surface-links/${linkId}`, { method: "DELETE" })).status).toBe(204);
   expect((await list(carla)).links).toEqual([]);
+});
+
+test("several workspaces of one account: the bridge lists them and moves the sender's link, and so do the settings", async () => {
+  const dora = browser(t);
+  await signUp(dora, "dora@example.com");
+  const one = await workspace(dora, "Dora One");
+  // Made in the engine: the app's own route hands back a workspace still being set up.
+  const [account] = await t.db.select().from(schema.users).where(eq(schema.users.email, "dora@example.com"));
+  const two = (await createOrganization(t.db, account?.id ?? "", { name: "Dora Two", context: "" })).organization.id;
+  const claimed = await claim((await mint(dora, one)).body.code, "sender-dora");
+  const linkId = String(claimed.body.linkId);
+  expect((await dora(`/api/app/me/surface-links/${linkId}/confirm`, { json: {} })).status).toBe(200);
+  await dora(`/api/app/me/surface-links/${linkId}/pin`, { method: "PUT", json: { pin: "482913" } });
+  await dora(`/api/app/me/surface-links/${linkId}/nudge`, { method: "PATCH", json: { afterHours: 8, on: false } });
+
+  const listed = await ask("GET", "/senders/sender-dora/workspaces");
+  expect([listed.status, listed.body]).toEqual([
+    200,
+    {
+      linkId,
+      locale: "pt-BR",
+      workspaces: [
+        { orgId: one, name: "Dora One", current: true, unread: 0, waiting: 0 },
+        { orgId: two, name: "Dora Two", current: false, unread: 0, waiting: 0 },
+      ],
+    },
+  ]);
+  const [read] = await t.db.select().from(schema.surfaceCalls).orderBy(desc(schema.surfaceCalls.id)).limit(1);
+  expect(read).toMatchObject({ method: "GET", status: 200, linkId, orgId: one });
+  expect(read?.externalHash).toBe(sha256("sender-dora").slice(0, 16));
+  expect(JSON.stringify(read)).not.toContain("sender-dora");
+  const nobody = await ask("GET", "/senders/sender-nobody/workspaces");
+  expect([nobody.status, nobody.code]).toEqual([404, "surface.unlinked"]);
+
+  const moved = await ask("PUT", `/links/${linkId}/workspace`, { externalId: "sender-dora", orgId: two });
+  expect([moved.status, moved.body]).toEqual([
+    200,
+    { linkId, orgId: two, orgName: "Dora Two", locale: "pt-BR", workspaces: 2 },
+  ]);
+  const [audit] = await t.db.select().from(schema.surfaceCalls).orderBy(desc(schema.surfaceCalls.id)).limit(1);
+  expect(audit).toMatchObject({ method: "PUT", status: 200, linkId, orgId: two });
+  // The same link: its PIN and its nudge settings are as they were.
+  expect((await list(dora)).links).toMatchObject([
+    { id: linkId, status: "active", orgName: "Dora Two", pinSet: true, nudge: { on: false, afterHours: 8 } },
+  ]);
+
+  // Refused: a workspace of someone else's, a link that is not this sender's, a sender with none, a field it doesn't know.
+  const foreign = await ask("PUT", `/links/${linkId}/workspace`, { externalId: "sender-dora", orgId: anaOrg });
+  expect([foreign.status, foreign.code]).toEqual([409, "surface.no_workspace"]);
+  const anaLink = String((await claim((await mint()).body.code, "sender-ana-ws")).body.linkId);
+  await ana(`/api/app/me/surface-links/${anaLink}/confirm`, { json: {} });
+  const notMine = await ask("PUT", `/links/${linkId}/workspace`, { externalId: "sender-ana-ws", orgId: anaOrg });
+  expect([notMine.status, notMine.code]).toEqual([404, "surface.link_gone"]);
+  const unlinked = await ask("PUT", `/links/${linkId}/workspace`, { externalId: "sender-nobody", orgId: one });
+  expect([unlinked.status, unlinked.code]).toEqual([404, "surface.unlinked"]);
+  const extra = await ask("PUT", `/links/${linkId}/workspace`, { externalId: "sender-dora", orgId: one, userId: "x" });
+  expect([extra.status, extra.code]).toEqual([400, "invalid_request"]);
+  for (const token of [null, OPERATOR]) {
+    const res = await ask("PUT", `/links/${linkId}/workspace`, { externalId: "sender-dora", orgId: one }, token);
+    expect([res.status, res.code]).toEqual([401, "unauthorized"]);
+  }
+  expect((await list(dora)).links[0]?.orgName).toBe("Dora Two");
+
+  // In the settings: my own link only, and only to a workspace of mine.
+  const back = await dora(`/api/app/me/surface-links/${linkId}/workspace`, { method: "PUT", json: { orgId: one } });
+  expect(back.status).toBe(200);
+  expect(await back.json()).toMatchObject({ id: linkId, status: "active", orgId: one, orgName: "Dora One" });
+  const theirs = await ana(`/api/app/me/surface-links/${linkId}/workspace`, { method: "PUT", json: { orgId: anaOrg } });
+  expect([theirs.status, await errorCode(theirs)]).toEqual([404, "surface.link_gone"]);
+  const away = await dora(`/api/app/me/surface-links/${linkId}/workspace`, { method: "PUT", json: { orgId: anaOrg } });
+  expect([away.status, await errorCode(away)]).toEqual([409, "surface.no_workspace"]);
+  expect((await browser(t)(`/api/app/me/surface-links/${linkId}/workspace`, { method: "PUT", json: {} })).status).toBe(
+    401,
+  );
+  await ana(`/api/app/me/surface-links/${anaLink}`, { method: "DELETE" });
 });
 
 test("unlink through the bridge: unlinked, then none", async () => {

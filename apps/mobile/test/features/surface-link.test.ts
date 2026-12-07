@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ApiError, type SurfaceLink, type SurfaceLinks } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { RENEW_BEFORE_MS, surfaceRowOf } from "@agenteschat/client/lib/surface-links";
+import { RENEW_BEFORE_MS, surfaceRowOf, surfaceWorkspaceChoice } from "@agenteschat/client/lib/surface-links";
 import {
   codeIsStale,
   codeLeftText,
@@ -14,6 +14,7 @@ import {
   surfaceRowText,
   surfaceSenderText,
   surfaceTagText,
+  surfaceWorkspaceText,
 } from "../../src/features/me/surface";
 import { translator } from "./fixtures";
 
@@ -283,4 +284,27 @@ test("the nudge's quiet hours on the reader's clock, in every language (ADR 0234
   expect(quietHoursText(await translator("en"), "en-US", nudge)).toBe("10:00 PM to 8:00 AM");
   expect(quietHoursText(await translator("pt-BR"), "pt-BR", nudge)).toBe("22:00 às 8:00");
   expect(quietHoursText(await translator("de"), "de", nudge)).toBe("22:00 bis 8:00");
+});
+
+test("the workspace that answers: its own row for someone in several, picked in the sheet", async () => {
+  const orgs = [
+    { id: "o1", name: "Acme" },
+    { id: "o2", name: "Northwind Industries Holdings and Partners Worldwide Operations" },
+  ];
+  const active = link({ status: "active", expiresAt: null });
+  // One workspace, and it answers: no row. Another one, or the link's own gone: the row.
+  expect(surfaceWorkspaceChoice(active, orgs.slice(0, 1))).toBe(false);
+  expect(surfaceWorkspaceChoice(active, orgs)).toBe(true);
+  expect(surfaceWorkspaceChoice({ orgId: null }, orgs.slice(0, 1))).toBe(true);
+  expect(surfaceWorkspaceChoice({ orgId: null }, [])).toBe(false);
+
+  const en = await translator("en");
+  expect(en("surface.workspace.title")).toBe("Answering in");
+  expect(surfaceWorkspaceText(en, active, orgs)).toBe("Acme");
+  expect(surfaceWorkspaceText(en, { orgId: "o2" }, orgs)).toBe(orgs[1]?.name ?? "");
+  expect(surfaceWorkspaceText(en, { orgId: null }, orgs)).toBe("Choose a workspace");
+  expect(surfaceWorkspaceText(await translator("pt-BR"), { orgId: "gone" }, orgs)).toBe("Escolha um workspace");
+  expect(en("surface.workspace.hint", { surface: SURFACE })).toBe(
+    "On Example Chat you talk to one workspace at a time.",
+  );
 });

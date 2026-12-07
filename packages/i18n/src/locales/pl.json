@@ -2913,6 +2913,11 @@
       "unlinkText": "{{assistant}} przestanie ci tam odpowiadać. Możesz połączyć ponownie w każdej chwili.",
       "unlinked": "{{surface}} rozłączony"
     },
+    "workspace": {
+      "title": "Odpowiada w",
+      "hint": "W {{surface}} rozmawiasz z jedną przestrzenią roboczą naraz.",
+      "choose": "Wybierz przestrzeń roboczą"
+    },
     "nudge": {
       "title": "Przypomnienie o nieprzeczytanych",
       "hint": "Gdy coś czeka nieprzeczytane w aplikacji, {{assistant}} przypomina o tym w {{surface}}, najwyżej raz dziennie. Nie, jeśli telefon dostaje powiadomienia.",

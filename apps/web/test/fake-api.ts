@@ -238,6 +238,7 @@ export interface FakeState {
     mintError?: ApiError;
     confirmError?: ApiError;
     removeError?: ApiError;
+    workspaceError?: ApiError;
     undo?: { unlinked: boolean; display: string | null } | ApiError;
     /** The page a link sent on the surface opens; the decision's answer replaces it, or `decideError` is thrown. */
     page?: SurfacePage | ApiError;
@@ -1870,6 +1871,16 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         if (sf?.removeError) throw sf.removeError;
         if (!sf?.links.some((l) => l.id === linkId)) throw new ApiError(404, "surface.link_gone", "This link is gone");
         sf.links = sf.links.filter((l) => l.id !== linkId);
+      },
+      setWorkspace: async (linkId, orgId) => {
+        log("surfaces.setWorkspace", linkId, orgId);
+        const sf = state.surface;
+        const link = sf?.links.find((l) => l.id === linkId && l.status === "active");
+        if (sf?.workspaceError) throw sf.workspaceError;
+        if (!link) throw new ApiError(404, "surface.link_gone", "This link is gone");
+        link.orgId = orgId;
+        link.orgName = state.me?.organizations.find((o) => o.id === orgId)?.name ?? null;
+        return link;
       },
       setNudge: async (linkId, input) => {
         log("surfaces.setNudge", linkId, input);

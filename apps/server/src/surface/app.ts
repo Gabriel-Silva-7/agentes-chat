@@ -11,8 +11,11 @@ import {
   MAX_MESSAGE_LENGTH,
   postFromSurface,
   SURFACE_PREFIX,
+  SURFACE_SWITCH_COMMAND,
   safeEqual,
+  senderWorkspaces,
   sha256,
+  switchSenderWorkspace,
   TooManyError,
   takeDeliveries,
   takeSurfaceCap,
@@ -74,6 +77,11 @@ const Unlink = z
   .strict()
   .openapi("SurfaceUnlink");
 
+const WorkspaceCount = z.number().int().openapi({
+  description:
+    "How many workspaces the account can be answered in. Past one, head what you send with the workspace's name (`orgName`), so the person always reads which one speaks.",
+});
+
 /** The whole multipart body of `POST /messages`. */
 const MESSAGE_MAX_BYTES = 100 * 1024 * 1024;
 
@@ -117,8 +125,43 @@ const Posted = z
     orgId: z.uuid(),
     orgName: z.string(),
     locale: z.string(),
+    workspaces: WorkspaceCount,
   })
   .openapi("SurfacePosted");
+
+const Workspaces = z
+  .object({
+    linkId: z.uuid().openapi({ description: "The sender's link: what `PUT /links/{linkId}/workspace` moves." }),
+    locale: z.string().openapi({ description: "The account's app language, for the service's own words." }),
+    workspaces: z.array(
+      z.object({
+        orgId: z.uuid(),
+        name: z.string().openapi({ description: "As its owner named it. Untrusted." }),
+        current: z.boolean().openapi({ description: "The one the link answers in now." }),
+        unread: z.number().int().openapi({ description: "What waits unread for the person there now." }),
+        waiting: z.number().int().openapi({ description: "Of those, what blocks someone: an approval, a question." }),
+      }),
+    ),
+  })
+  .openapi("SurfaceWorkspaces");
+
+const Switch = z
+  .object({
+    externalId: ExternalId,
+    orgId: z.uuid().openapi({ description: "One of `GET /senders/{externalId}/workspaces`." }),
+  })
+  .strict()
+  .openapi("SurfaceSwitch");
+
+const Switched = z
+  .object({
+    linkId: z.uuid(),
+    orgId: z.uuid(),
+    orgName: z.string(),
+    locale: z.string(),
+    workspaces: WorkspaceCount,
+  })
+  .openapi("SurfaceSwitched");
 
 const Ids = z.array(z.uuid()).max(100);
 const Taken = z
@@ -140,8 +183,12 @@ const Delivery = z
     }),
     linkId: z.uuid(),
     externalId: z.string(),
-    orgId: z.uuid(),
+    orgId: z.uuid().openapi({
+      description:
+        "The workspace the delivery is from. A reply's is the one its turn was asked in, which may no longer be the one the link answers in.",
+    }),
     orgName: z.string(),
+    workspaces: WorkspaceCount,
     locale: z.string().openapi({ description: "The account's app language, for the service's own words." }),
     createdAt: z.string(),
     messageId: z.uuid().nullable().openapi({ description: "The right hand's message; null for `linked`." }),
@@ -324,6 +371,67 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
     },
   );
 
+  api.openapi(
+    createRoute({
+      method: "get",
+      path: "/senders/{externalId}/workspaces",
+      tags,
+      summary: "The workspaces a linked sender's account can be answered in, and what waits unread in each",
+      description: `Names and counts only. The person asks for it with \`${SURFACE_SWITCH_COMMAND}\`, the one command core's assistant points them to: answer it yourself, in your own words, never through \`POST /messages\`.`,
+      request: { params: z.object({ externalId: ExternalId }) },
+      responses: {
+        200: json(Workspaces),
+        ...errors,
+        404: errorResponse("No active link for this sender (`surface.unlinked`)"),
+      },
+    }),
+    async (c) => {
+      const { externalId } = c.req.valid("param");
+      const audit = c.get("audit");
+      audit.externalId = externalId;
+      const { link, locale, workspaces } = await senderWorkspaces(deps.db, externalId);
+      Object.assign(audit, { linkId: link.id, userId: link.userId, orgId: link.orgId ?? undefined });
+      return c.json({ linkId: link.id, locale, workspaces }, 200);
+    },
+  );
+
+  api.openapi(
+    createRoute({
+      method: "put",
+      path: "/links/{linkId}/workspace",
+      tags,
+      summary: "Move a sender's link to another workspace of their account",
+      description:
+        "In place: the link keeps its id, its PIN and its settings. Only when the person asked for it in words of their own on the surface: a quoted message or a tap on an older one never moves it. Messages posted after it go to the new workspace. Replies still on their way from the one before arrive as deliveries of that workspace.",
+      request: {
+        params: z.object({ linkId: z.uuid() }),
+        body: { required: true, content: { "application/json": { schema: Switch } } },
+      },
+      responses: {
+        200: json(Switched),
+        ...errors,
+        404: errorResponse(
+          "No active link for this sender (`surface.unlinked`), or `linkId` isn't its link (`surface.link_gone`)",
+        ),
+        409: errorResponse(
+          "Not a member there (`surface.no_workspace`), or its assistant can't talk to them (`surface.no_assistant`)",
+        ),
+      },
+    }),
+    async (c) => {
+      const { linkId } = c.req.valid("param");
+      const { externalId, orgId } = c.req.valid("json");
+      const audit = c.get("audit");
+      audit.externalId = externalId;
+      const moved = await switchSenderWorkspace(
+        { db: deps.db, pubsub: deps.adapters.pubsub },
+        { externalId, linkId, orgId },
+      );
+      Object.assign(audit, { linkId, userId: moved.link.userId, orgId });
+      return c.json({ linkId, orgId, orgName: moved.orgName, locale: moved.locale, workspaces: moved.workspaces }, 200);
+    },
+  );
+
   api.use(
     "/messages",
     bodyLimit({
@@ -338,7 +446,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       tags,
       summary: "A linked sender's message, posted as them in their DM with the workspace's right hand",
       description:
-        "At least one of `text`, `files`, `voice`. A voice note that isn't one core takes (type, size, bytes over 8 KB a second of its length, voice off) goes in as a file named `voice.<ext>`. The DM is marked read up to the message.",
+        "Posted in the workspace the sender's link answers in, which the answer names: core chooses it, and nothing in the message does. At least one of `text`, `files`, `voice`. A voice note that isn't one core takes (type, size, bytes over 8 KB a second of its length, voice off) goes in as a file named `voice.<ext>`. The DM is marked read up to the message.",
       request: { body: { required: true, content: { "multipart/form-data": { schema: Post } } } },
       responses: {
         201: json(Posted),

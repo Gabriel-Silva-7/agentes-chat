@@ -33,7 +33,7 @@ import { personLocale } from "../requester";
 import { RIGHT_HAND } from "../right-hand";
 import { lodiFor, postFromLodi } from "../right-hand-proactive";
 import { surfaceOn } from "./config";
-import { activeLinkOf } from "./links";
+import { activeLinkOf, surfaceWorkspaces } from "./links";
 import { unreadFor } from "./nudge";
 import { confirmPageLink, prunePageLinks } from "./pages";
 import { chartOfFile, chartPng, surfaceCharts } from "./pictures";
@@ -61,8 +61,11 @@ export interface SurfaceDeliveryView {
   kind: "reply" | "linked" | "nudge";
   linkId: string;
   externalId: string;
+  /** The workspace the delivery is from, which a reply's may no longer be the one the link answers in. */
   orgId: string;
   orgName: string;
+  /** How many workspaces the account can be answered in: past one, the service heads its message with `orgName`. */
+  workspaces: number;
   locale: string;
   createdAt: string;
   messageId: string | null;
@@ -121,7 +124,8 @@ export async function surfaceOfRun(
 /**
  * Called by the message's `notifications.message` job: a reply of the right hand to a surface turn, in the linked
  * person's DM with it, becomes a delivery (and its fallback job) instead of an in-app notification. False, with
- * nothing written, for anything else.
+ * nothing written, for anything else. The link may answer in another workspace by now: the reply still goes out,
+ * under its own workspace's name, while the person is a member of it.
  */
 export async function queueSurfaceDelivery(db: Database, orgId: string, messageId: string): Promise<boolean> {
   if (!surfaceOn()) return false;
@@ -162,7 +166,7 @@ export async function queueSurfaceDelivery(db: Database, orgId: string, messageI
     );
   if (!member) return false;
   const link = await activeLinkOf(db, turn.userId);
-  if (!link || link.orgId !== orgId) return false;
+  if (!link || !(await getMembership(db, turn.userId, orgId))) return false;
   await db.transaction((tx) => insertReply(tx, { orgId, linkId: link.id, message, inReplyTo: turn.messageId }));
   return true;
 }
@@ -208,7 +212,7 @@ export async function tellSurfaceVoiceDropped(
   const surface = surfaceOn();
   if (!surface || clip.via.kind !== "surface") return;
   const link = await activeLinkOf(deps.db, clip.userId);
-  if (!link || link.orgId !== clip.orgId || link.id !== clip.via.linkId) return;
+  if (!link || link.id !== clip.via.linkId) return;
   const id = await postFromLodi(deps, clip.orgId, clip.userId, { bodyCode: "surfaceVoiceDropped", push: false });
   if (!id) return;
   const [message] = await deps.db
@@ -283,8 +287,9 @@ const openSince = () => new Date(Date.now() - SURFACE_FALLBACK_MS);
 
 /**
  * What the service should send now, oldest first: open rows younger than `SURFACE_FALLBACK_MS`. Each is checked
- * again: a link that ended falls back to the app; a person no longer in the workspace, or a right hand that may no
- * longer talk to them, drops it.
+ * again: a link that ended falls back to the app; a person no longer in the row's workspace, or a right hand that
+ * may no longer talk to them there, drops it. A reply goes out whichever workspace the link answers in now, named by
+ * its own; a `linked` notice or a nudge speaks for the link's workspace, so one from the workspace it left is closed.
  */
 export async function listSurfaceDeliveries(
   deps: DeliveryDeps,
@@ -308,8 +313,14 @@ export async function listSurfaceDeliveries(
     .orderBy(asc(surfaceDeliveries.createdAt))
     .limit(limit);
   const out: SurfaceDeliveryView[] = [];
+  const counts = new Map<string, number>();
+  const workspacesOf = async (userId: string) => {
+    const known = counts.get(userId) ?? (await surfaceWorkspaces(db, userId)).length;
+    counts.set(userId, known);
+    return known;
+  };
   for (const { row, link } of rows) {
-    if (link?.status !== "active" || link.orgId !== row.orgId) {
+    if (link?.status !== "active" || (row.kind !== "reply" && link.orgId !== row.orgId)) {
       await notifyInApp(deps, await close(db, [row.id], "fallback"));
       continue;
     }
@@ -327,17 +338,18 @@ export async function listSurfaceDeliveries(
       externalId: link.externalId,
       orgId: row.orgId,
       orgName: membership.orgName,
+      workspaces: await workspacesOf(link.userId),
       locale: await personLocale(db, link.userId),
       createdAt: row.createdAt.toISOString(),
       inReplyTo: row.inReplyTo,
     };
     if (row.kind === "nudge") {
-      const counts = await unreadFor(db, row.orgId, link.userId, new Date());
-      if (counts.unread === 0) {
+      const waits = await unreadFor(db, row.orgId, link.userId, new Date());
+      if (waits.unread === 0) {
         await close(db, [row.id], "dropped");
         continue;
       }
-      out.push({ ...base, ...NO_CONTENT, nudge: counts });
+      out.push({ ...base, ...NO_CONTENT, nudge: waits });
       continue;
     }
     out.push(
@@ -544,7 +556,7 @@ export async function deliveryFile(deps: DeliveryDeps, deliveryId: string, artif
     // Only the chart asked for is drawn, with no limit of count or time: a picture that was listed is there to read.
     const spec = chartOfFile(message, artifactId);
     const { link } = found;
-    if (!spec || link.status !== "active" || link.orgId !== row.orgId) throw gone();
+    if (!spec || link.status !== "active") throw gone();
     if (!(await getMembership(deps.db, link.userId, row.orgId))) throw gone();
     const locale = await personLocale(deps.db, link.userId);
     const png = await chartPng(spec, locale, await chartTone(deps.db, row.orgId, message.authorAgentId));

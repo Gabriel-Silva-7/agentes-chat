@@ -2735,6 +2735,11 @@
       "unlinkText": "{{assistant}} antwortet dir dort nicht mehr. Du kannst es jederzeit wieder verknüpfen.",
       "unlinked": "{{surface}} getrennt"
     },
+    "workspace": {
+      "title": "Antwortet in",
+      "hint": "In {{surface}} sprichst du immer nur mit einem Workspace.",
+      "choose": "Workspace wählen"
+    },
     "nudge": {
       "title": "Erinnerung an Ungelesenes",
       "hint": "Wenn in der App etwas ungelesen wartet, erinnert dich {{assistant}} auf {{surface}}, höchstens einmal am Tag. Nicht, wenn dein Handy Benachrichtigungen bekommt.",

@@ -65,7 +65,8 @@ the `notifications.message` job runs once for every message a run posts; `meta.v
   that the sender's identity changed (new number, new id, identity key), which also emails the account and leaves a
   line in the person's DM; with the emailed undo; on every path that cuts off AI apps (password reset, a new password,
   "This wasn't me"); on an account block; and with the account. A new confirm replaces the account's old link; the
-  same sender confirmed from another workspace moves the link there. No idle expiry.
+  same sender confirmed from another workspace moves the link there, keeping its PIN and its nudge settings. No idle
+  expiry. Moving between the account's workspaces without a new code is §8.
 - Who sees the settings row is answered per account (`GET /api/app/me/surface-links` → `allowed`), never by the
   instance-wide config, which only says the bridge is on.
 
@@ -142,6 +143,29 @@ Act for someone with no active link, in any conversation but their DM with the r
 not a member of in good standing; read anything but its own deliveries and their files; mint a sign-in, a session, a
 password or email change; decide an approval; write `meta` other than `via` and the forwarded mark.
 
+### 8. Several workspaces of one account
+One sender still reaches one account, and one workspace of it at a time: `surface_links.org_id`. Nothing in the schema
+changes.
+- `GET /senders/{externalId}/workspaces` lists the workspaces the linked account can be answered in (a member, and a
+  right hand that may talk to them: what minting a code checks), each with what waits unread there. Names and counts,
+  never content.
+- `PUT /links/{linkId}/workspace { externalId, orgId }` moves the link in place, with the same checks and only for the
+  sender's own link. The row stays, so the PIN, its lock, the nudge settings, and the pages and replies tied to the
+  link stand. The app does the same from Settings (`PUT /api/app/me/surface-links/{id}/workspace`).
+- The service decides when to call it, from the person's own words on the surface (`/workspaces`, the one command the
+  assistant's instructions name): never the model, which has no tool for it, and never a quoted message or a tap on an
+  older one. Core chooses the workspace of every post from the link alone, and a quoted message of another workspace
+  is dropped from the post rather than followed.
+- A reply is delivered whichever workspace the link answers in by then, while the person is a member of the reply's
+  own: its delivery carries that workspace's id and name. A `linked` notice or a nudge of the workspace the link left
+  is closed unsent. An approval's page (ADR 0226) stays open after a move and decides in the approval's workspace.
+- Posted answers, deliveries and the switch's answer carry `workspaces`, how many the account can be answered in: past
+  one, the service heads what it sends with the workspace's name.
+- On a surface turn of a person with other workspaces, "# Where you are" says which one this conversation answers
+  for and lists the others by name, as quoted data and only those of the same account, with the command that moves
+  them.
+- Several accounts on one sender stay refused (`surface.taken`).
+
 ### Later
 What a surface may send first, and a confirmation for sensitive acts, are later decisions, each with its own ADR. The confirmation is ADR 0226: §6's sensitive classes now wait for the person's PIN on a page linked from the surface. The first thing a surface sends first is the unread nudge, ADR 0234.
 
@@ -151,7 +175,8 @@ What a surface may send first, and a confirmation for sensitive acts, are later 
 - A self-hoster can connect any chat app by writing a small service against this contract.
 - A stolen bridge token can post as any linked person into their own DM with the right hand (which then acts with the
   right hand's grants, minus what §6 refuses, and keeps rules, memories and routines in that person's name, ADR 0250), read every reply to linked people and its files, claim a code someone
-  gives away (the owner still has to confirm, seeing a `display` the token wrote), and unlink anyone. It can't sign in,
+  gives away (the owner still has to confirm, seeing a `display` the token wrote), unlink anyone, read the names of a
+  linked person's workspaces with how much waits unread in each, and move their link between them. It can't sign in,
   read other conversations or workspaces, or reach the operator API. Unsetting the value and restarting stops it.
 - Replies read on a surface are not pushed or put in the inbox, unless the service couldn't send them within 5 minutes.
 - Up to a second of extra delay per reply while the service polls, and one indexed query a second.

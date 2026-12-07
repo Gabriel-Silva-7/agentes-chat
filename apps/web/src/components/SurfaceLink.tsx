@@ -7,6 +7,7 @@ import {
   useRemoveSurfaceLink,
   useSetSurfaceNudge,
   useSetSurfacePin,
+  useSetSurfaceWorkspace,
   useSurfaceLinks,
 } from "@agenteschat/client";
 import { formatTimeLeft } from "@agenteschat/client/lib/actions";
@@ -26,6 +27,7 @@ import {
   RENEW_BEFORE_MS,
   surfaceMarkUrl,
   surfaceRowOf,
+  surfaceWorkspaceChoice,
 } from "@agenteschat/client/lib/surface-links";
 import { formatPhone } from "@agenteschat/i18n/format";
 import {
@@ -97,8 +99,8 @@ function useAssistantName(orgId: string): string | null {
 /**
  * Settings › Notifications › Where they arrive (ADR 0187): the outside chat surface, only for an account the server
  * lets link it. None: Link. A sender waiting on the person's confirm: the line opens the dialog at that step. Linked:
- * the sender as the surface shows it, with its PIN (ADR 0226; `?pin=1`, where the page from the chat sends people,
- * opens it) and Unlink.
+ * the sender as the surface shows it, with the workspace that answers there (for someone in several), its PIN
+ * (ADR 0226; `?pin=1`, where the page from the chat sends people, opens it) and Unlink.
  */
 export function SurfacePrefRow() {
   const { t } = useTranslation();
@@ -157,6 +159,7 @@ export function SurfacePrefRow() {
           </Button>
         )}
       </SettingRow>
+      {row.kind === "active" && <SurfaceWorkspaceRow link={row.link} surface={surface} />}
       {row.kind === "active" && (
         <SettingRow id="notice-surface-pin" title={t("surface.pin.row")} hint={t("surface.pin.text", { surface })}>
           <Button size="sm" onClick={() => setPinOpen(1)}>
@@ -202,6 +205,38 @@ export function SurfacePrefRow() {
         </DialogFooter>
       </Dialog>
     </>
+  );
+}
+
+/**
+ * The workspace that answers on the linked surface, chosen here and saved at once, for someone with more than the one
+ * it answers in. The server says when a workspace's assistant may not talk to them.
+ */
+function SurfaceWorkspaceRow({ link, surface }: { link: SurfaceLink; surface: string }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const { me } = useOrg();
+  const save = useSetSurfaceWorkspace();
+  if (!surfaceWorkspaceChoice(link, me.organizations)) return null;
+  return (
+    <SettingRow
+      id="notice-surface-workspace"
+      title={t("surface.workspace.title")}
+      hint={t("surface.workspace.hint", { surface })}
+    >
+      <Select
+        size="sm"
+        // A workspace that is gone is nothing chosen: the select then says to choose one.
+        value={link.orgId ?? ""}
+        placeholder={t("surface.workspace.choose")}
+        onValueChange={(orgId) =>
+          save.mutate({ linkId: link.id, orgId }, { onError: (e) => toast.show(errorText(t, e), "error") })
+        }
+        options={me.organizations.map((o) => ({ value: o.id, label: o.name }))}
+        disabled={save.isPending}
+        aria-label={t("surface.workspace.title")}
+      />
+    </SettingRow>
   );
 }
 

@@ -2636,6 +2636,11 @@
       "unlinkText": "{{assistant}} berhenti menjawabmu di sana. Kamu bisa menautkannya lagi kapan saja.",
       "unlinked": "Tautan {{surface}} dilepas"
     },
+    "workspace": {
+      "title": "Menjawab di",
+      "hint": "Di {{surface}} kamu berbicara dengan satu ruang kerja dalam satu waktu.",
+      "choose": "Pilih ruang kerja"
+    },
     "nudge": {
       "title": "Pengingat belum dibaca",
       "hint": "Saat ada yang belum dibaca di aplikasi, {{assistant}} mengingatkanmu di {{surface}}, paling banyak sekali sehari. Tidak jika ponselmu menerima notifikasi.",

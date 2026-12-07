@@ -2732,6 +2732,11 @@
       "unlinkText": "{{assistant}} antwoordt je daar niet meer. Je kunt het altijd opnieuw koppelen.",
       "unlinked": "{{surface}} ontkoppeld"
     },
+    "workspace": {
+      "title": "Antwoordt in",
+      "hint": "In {{surface}} praat je met één werkruimte tegelijk.",
+      "choose": "Kies een werkruimte"
+    },
     "nudge": {
       "title": "Herinnering aan ongelezen",
       "hint": "Als er iets ongelezen in de app wacht, herinnert {{assistant}} je eraan op {{surface}}, hooguit één keer per dag. Niet als je telefoon meldingen krijgt.",

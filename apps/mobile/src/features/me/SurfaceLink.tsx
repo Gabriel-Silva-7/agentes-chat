@@ -9,6 +9,7 @@ import {
   useRemoveSurfaceLink,
   useSetSurfaceNudge,
   useSetSurfacePin,
+  useSetSurfaceWorkspace,
   useSurfaceLinks,
 } from "@agenteschat/client";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
@@ -26,6 +27,7 @@ import {
   type SurfaceRow,
   surfaceMarkUrl,
   surfaceRowOf,
+  surfaceWorkspaceChoice,
 } from "@agenteschat/client/lib/surface-links";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -49,17 +51,18 @@ import {
   quietHoursText,
   surfaceRowText,
   surfaceSenderText,
+  surfaceWorkspaceText,
 } from "./surface";
 
 /**
  * The outside chat surface's row in Notificações (ADR 0187), only where this account may link it: none opens the
- * sheet, pending opens it at the confirm, active shows the sender with Unlink, and a row under it to choose the PIN
- * (ADR 0226), which only the signed-in app can do.
+ * sheet, pending opens it at the confirm, active shows the sender with Unlink, then the workspace that answers there
+ * (for someone in several) and a row to choose the PIN (ADR 0226), which only the signed-in app can do.
  */
 export function SurfaceLinkRow() {
   const { t } = useTranslation();
   const toast = useToast();
-  const { orgId } = useOrg();
+  const { orgId, orgs } = useOrg();
   const links = useSurfaceLinks();
   const agents = useAgents(orgId);
   const remove = useRemoveSurfaceLink();
@@ -101,6 +104,9 @@ export function SurfaceLinkRow() {
             ? { remove: { label: t("surface.row.unlink"), onPress: () => unlink(row.link) } }
             : { chevron: true, onPress: () => setOpen(true) })}
         />
+        {row.kind === "active" && surfaceWorkspaceChoice(row.link, orgs) ? (
+          <WorkspaceRow link={row.link} surface={row.surface} />
+        ) : null}
         {row.kind === "active" ? (
           <GroupedRow
             icon="lock"
@@ -121,6 +127,38 @@ export function SurfaceLinkRow() {
         surface={row.surface}
       />
     </>
+  );
+}
+
+/**
+ * The workspace that answers on the linked surface, as on the web: picked in the app's sheet and saved at once. The
+ * server says when a workspace's assistant may not talk to the person.
+ */
+function WorkspaceRow({ link, surface }: { link: SurfaceLink; surface: string }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const { orgs } = useOrg();
+  const save = useSetSurfaceWorkspace();
+  const title = t("surface.workspace.title");
+  const pick = async () => {
+    const picked = await pickOne({
+      title,
+      value: link.orgId,
+      options: orgs.map((o) => ({ key: o.id, label: o.name })),
+    });
+    if (!picked || picked === link.orgId) return;
+    save.mutate({ linkId: link.id, orgId: picked }, { onError: (e) => toast({ title: errorText(t, e), icon: "x" }) });
+  };
+  return (
+    <GroupedRow
+      icon="reply"
+      label={title}
+      value={surfaceWorkspaceText(t, link, orgs)}
+      hint={{ name: t("common.about", { label: title }), text: t("surface.workspace.hint", { surface }) }}
+      menu
+      disabled={save.isPending}
+      onPress={() => void pick()}
+    />
   );
 }
 

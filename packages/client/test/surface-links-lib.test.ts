@@ -18,6 +18,7 @@ import {
   pinMismatch,
   surfaceRowOf,
   surfaceViaName,
+  surfaceWorkspaceChoice,
 } from "../src/lib/surface-links";
 import { appVia, surfaceVia } from "../src/lib/via";
 
@@ -156,4 +157,14 @@ test("a PIN field keeps six digits; choosing one takes the same six twice", () =
   // Said only once the second is whole, never while it is still being typed.
   expect(pinMismatch("482913", "4829")).toBe(false);
   expect(pinMismatch("482913", "482914")).toBe(true);
+});
+
+test("the workspace that answers is offered only where there is another one to pick", () => {
+  const orgs = [{ id: "o1" }, { id: "o2" }];
+  expect(surfaceWorkspaceChoice(link(), [{ id: "o1" }])).toBe(false);
+  expect(surfaceWorkspaceChoice(link(), orgs)).toBe(true);
+  // The workspace that answered is gone, or no longer one of the person's: the one left is offered.
+  expect(surfaceWorkspaceChoice(link({ orgId: null }), [{ id: "o1" }])).toBe(true);
+  expect(surfaceWorkspaceChoice(link({ orgId: "gone" }), [{ id: "o1" }])).toBe(true);
+  expect(surfaceWorkspaceChoice(link({ orgId: null }), [])).toBe(false);
 });

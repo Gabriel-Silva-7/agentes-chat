@@ -109,7 +109,8 @@ async function livePage(
     .from(surfacePageLinks)
     .innerJoin(surfaceLinks, eq(surfaceLinks.id, surfacePageLinks.linkId))
     .where(eq(surfacePageLinks.tokenHash, sha256(token)));
-  if (found?.link.status !== "active" || found.link.orgId !== found.page.orgId) throw gone();
+  // The page is its own workspace's, whichever one the link answers in now: what it decides is checked there.
+  if (found?.link.status !== "active" || found.link.userId !== found.page.userId) throw gone();
   if (!(await getMembership(db, found.page.userId, found.page.orgId))) throw gone();
   let { page } = found;
   if (!page.openedAt) {

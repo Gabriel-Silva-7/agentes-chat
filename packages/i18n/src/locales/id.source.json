@@ -6775,6 +6775,15 @@
   "surface.row.unlinked": {
     "value": "{{surface}} unlinked"
   },
+  "surface.workspace.title": {
+    "value": "Answering in"
+  },
+  "surface.workspace.hint": {
+    "value": "On {{surface}} you talk to one workspace at a time."
+  },
+  "surface.workspace.choose": {
+    "value": "Choose a workspace"
+  },
   "surface.nudge.title": {
     "value": "Unread reminder"
   },

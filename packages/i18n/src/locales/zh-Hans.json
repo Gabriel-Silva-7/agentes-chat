@@ -2636,6 +2636,11 @@
       "unlinkText": "{{assistant}}将不再在那里回复你。你随时可以重新关联。",
       "unlinked": "已取消关联{{surface}}"
     },
+    "workspace": {
+      "title": "回复所在的工作区",
+      "hint": "在 {{surface}} 中，你一次只与一个工作区对话。",
+      "choose": "选择工作区"
+    },
     "nudge": {
       "title": "未读提醒",
       "hint": "当应用中有未读内容时，{{assistant}} 会在 {{surface}} 上提醒你，每天最多一次。如果你的手机能收到推送通知，则不会提醒。",

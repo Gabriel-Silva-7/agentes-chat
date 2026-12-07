@@ -2820,6 +2820,11 @@
       "unlinkText": "{{assistant}} smette di risponderti lì. Puoi collegarlo di nuovo quando vuoi.",
       "unlinked": "{{surface}} scollegato"
     },
+    "workspace": {
+      "title": "Risponde in",
+      "hint": "Su {{surface}} parli con uno spazio di lavoro alla volta.",
+      "choose": "Scegli uno spazio di lavoro"
+    },
     "nudge": {
       "title": "Promemoria dei non letti",
       "hint": "Quando qualcosa resta non letto nell'app, {{assistant}} te lo ricorda su {{surface}}, al massimo una volta al giorno. Non se il telefono riceve le notifiche.",

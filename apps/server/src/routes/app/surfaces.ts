@@ -14,6 +14,7 @@ import {
   sha256,
   surfaceAllowed,
   surfaceOn,
+  switchLinkWorkspace,
   undoSurfaceLink,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -231,6 +232,36 @@ export function surfaceRoutes(deps: AppDeps) {
         return apiError(c, 403, "surface.not_allowed", "Linking isn't open to this account yet");
       }
       return c.json(await confirmLink(linkDeps, user.id, id), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/me/surface-links/{id}/workspace",
+      tags,
+      security,
+      summary: "Choose the workspace my link on the outside chat surface answers in",
+      description:
+        "One of my workspaces whose assistant may talk to me. The link stays as it is: its PIN, its nudge and its sender. What I write on the surface from now on goes there.",
+      request: { params: LinkParams, body: body(z.object({ orgId: z.uuid() })) },
+      responses: {
+        200: json(SurfaceLink),
+        ...errors,
+        403: errorResponse("Not among who may link now (`surface.not_allowed`)"),
+        404: errorResponse("Not my active link (`surface.link_gone`), or off (`surface.off`)"),
+        409: errorResponse("`surface.no_workspace` or `surface.no_assistant`"),
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const user = c.get("user");
+      requireSurface();
+      if (!surfaceAllowed(user.email)) {
+        return apiError(c, 403, "surface.not_allowed", "Linking isn't open to this account yet");
+      }
+      const { view } = await switchLinkWorkspace(linkDeps, { userId: user.id }, id, c.req.valid("json").orgId);
+      return c.json(view, 200);
     },
   );
 

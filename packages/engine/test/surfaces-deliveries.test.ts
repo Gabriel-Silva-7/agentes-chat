@@ -7,6 +7,7 @@ import {
   confirmLink,
   createArtifact,
   createFileArtifact,
+  createOrganization,
   deliveryFile,
   drainOutbox,
   enableSvgRasterizer,
@@ -27,6 +28,7 @@ import {
   setSurface,
   setSvgRasterizer,
   surfaceOfRun,
+  switchLinkWorkspace,
   takeDeliveries,
   tellSurfaceVoiceDropped,
 } from "../src";
@@ -541,4 +543,64 @@ test("a dropped voice note from the surface: the right hand says so in the perso
     via: { kind: "surface", surface: "example chat", linkId: crypto.randomUUID() },
   });
   expect(await deliveries()).toHaveLength(1);
+});
+
+test("after a switch to another workspace, a reply from the one before is still delivered, under its own name", async () => {
+  const view = await link();
+  expect((await listSurfaceDeliveries(deps(), 10)).map((d) => d.workspaces)).toEqual([]);
+  const run = await runOn(await said("quanto vendemos?", { via: view.id }));
+  const early = await reply(run, "Estou vendo");
+  await queueSurfaceDelivery(f.db, f.org.id, early.id);
+  expect((await listSurfaceDeliveries(deps(), 10)).map((d) => [d.orgName, d.workspaces])).toEqual([["Acme", 1]]);
+
+  const { organization: beta } = await createOrganization(f.db, f.owner.id, { name: "Beta", context: "Beta." });
+  await switchLinkWorkspace({ db: f.db }, { userId: f.owner.id }, view.id, beta.id);
+  // One queued before the switch and one posted after it: both go out, each naming the workspace it is from.
+  const late = await reply(run, "Vendemos 42");
+  await runHook(late.id);
+  expect(await notificationsOf()).toEqual([]);
+  const listed = await listSurfaceDeliveries(deps(), 10);
+  expect(listed.map((d) => [d.messageId, d.linkId, d.orgId, d.orgName, d.workspaces])).toEqual([
+    [early.id, view.id, f.org.id, "Acme", 2],
+    [late.id, view.id, f.org.id, "Acme", 2],
+  ]);
+
+  // No longer a member of the workspace the reply is from: not queued, and what was queued is dropped.
+  await f.db
+    .delete(schema.organizationMembers)
+    .where(and(eq(schema.organizationMembers.orgId, f.org.id), eq(schema.organizationMembers.userId, f.owner.id)));
+  expect(await queueSurfaceDelivery(f.db, f.org.id, (await reply(run, "Mais uma")).id)).toBe(false);
+  expect(await listSurfaceDeliveries(deps(), 10)).toEqual([]);
+  expect((await deliveries()).map((d) => d.outcome)).toEqual(["dropped", "dropped"]);
+});
+
+test("a linked notice or a nudge from the workspace the link left is closed, never sent", async () => {
+  const view = await link();
+  const { organization: beta } = await createOrganization(f.db, f.owner.id, { name: "Beta", context: "Beta." });
+  await f.db.insert(surfaceDeliveries).values([
+    { orgId: f.org.id, linkId: view.id, kind: "linked" },
+    { orgId: f.org.id, linkId: view.id, kind: "nudge" },
+  ]);
+  await f.db.insert(notifications).values({
+    orgId: f.org.id,
+    userId: f.owner.id,
+    kind: "agent_reply",
+    groupKey: `test:${crypto.randomUUID()}`,
+  });
+  await switchLinkWorkspace({ db: f.db }, { userId: f.owner.id }, view.id, beta.id);
+  expect(await listSurfaceDeliveries(deps(), 10, { nudges: true })).toEqual([]);
+  expect((await deliveries()).map((d) => d.outcome)).toEqual(["fallback", "fallback"]);
+});
+
+test("a voice note dropped after a switch: the line still goes out, from the workspace it was sent to", async () => {
+  const view = await link();
+  const { organization: beta } = await createOrganization(f.db, f.owner.id, { name: "Beta", context: "Beta." });
+  await switchLinkWorkspace({ db: f.db }, { userId: f.owner.id }, view.id, beta.id);
+  await tellSurfaceVoiceDropped(deps(), {
+    orgId: f.org.id,
+    userId: f.owner.id,
+    via: { kind: "surface", surface: "example chat", linkId: view.id },
+  });
+  const [listed] = await listSurfaceDeliveries(deps(), 10);
+  expect(listed).toMatchObject({ kind: "reply", linkId: view.id, orgId: f.org.id, orgName: "Acme", workspaces: 2 });
 });

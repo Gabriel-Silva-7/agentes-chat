@@ -653,6 +653,14 @@ export function useRemoveSurfaceLink() {
   return useSurfaceLinkMutation((linkId: string) => api.surfaces.remove(linkId));
 }
 
+/** Chooses the workspace my link on the surface answers in; the links are read again after. */
+export function useSetSurfaceWorkspace() {
+  const api = useApi();
+  return useSurfaceLinkMutation((input: { linkId: string; orgId: string }) =>
+    api.surfaces.setWorkspace(input.linkId, input.orgId),
+  );
+}
+
 /** Changes my unread nudge on the surface (ADR 0234); the links are read again after. */
 export function useSetSurfaceNudge() {
   const api = useApi();

@@ -4,6 +4,7 @@ import {
   checkPin,
   claimLink,
   confirmLink,
+  createOrganization,
   decideOnSurfacePage,
   emailPinLink,
   insertMessage,
@@ -23,6 +24,8 @@ import {
   setMySurfacePin,
   setPinFromEmail,
   setSurface,
+  setSurfacePin,
+  switchLinkWorkspace,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -482,4 +485,36 @@ test("an approval someone else decides opens the app: a PIN there couldn't decid
   expect(listed?.card?.kind).toBe("approval");
   expect(listed?.card?.url).not.toContain("/surface-page");
   expect(await f.db.select().from(surfacePageLinks)).toEqual([]);
+});
+
+test("after a switch to another workspace, an approval's page still opens and decides, in the approval's own workspace", async () => {
+  const { token, linkId, targetId } = await page();
+  await setSurfacePin(f.db, { linkId, userId: f.owner.id }, "482913");
+  const first = await openSurfacePage({ db: f.db, now: at(0) }, token, null);
+  const { organization: beta } = await createOrganization(f.db, f.owner.id, { name: "Beta", context: "Beta." });
+  await switchLinkWorkspace({ db: f.db }, { userId: f.owner.id }, linkId, beta.id);
+
+  const again = await openSurfacePage({ db: f.db, now: at(1000) }, token, first.secret);
+  expect(again.view).toMatchObject({ orgId: f.org.id, pin: { set: true }, approval: { id: targetId } });
+  const view = await decideOnSurfacePage({ db: f.db, pubsub: f.pubsub, now: at(2000) }, token, first.secret, {
+    decision: "approve",
+    pin: "482913",
+  });
+  expect(view.approval?.status).toBe("approved");
+  const [decided] = await f.db.select().from(approvals).where(eq(approvals.id, targetId));
+  expect([decided?.orgId, decided?.decidedByUserId]).toEqual([f.org.id, f.owner.id]);
+  // The link answers in the other workspace all along.
+  expect((await f.db.select().from(surfaceLinks))[0]?.orgId).toBe(beta.id);
+
+  // A page minted after the switch for an approval of the workspace before opens too.
+  const other = await approval();
+  const url = await mintPageLink(f.db, {
+    orgId: f.org.id,
+    linkId,
+    userId: f.owner.id,
+    kind: "confirm",
+    targetId: other.id,
+  });
+  const opened = await openSurfacePage({ db: f.db }, new URL(url).searchParams.get("token") ?? "", null);
+  expect(opened.view.approval?.id).toBe(other.id);
 });

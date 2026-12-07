@@ -2727,6 +2727,11 @@
       "unlinkText": "{{assistant}} size orada artık yanıt vermez. İstediğiniz zaman yeniden bağlayabilirsiniz.",
       "unlinked": "{{surface}} bağlantısı kaldırıldı"
     },
+    "workspace": {
+      "title": "Yanıt veren çalışma alanı",
+      "hint": "{{surface}} üzerinde aynı anda tek bir çalışma alanıyla konuşursun.",
+      "choose": "Bir çalışma alanı seç"
+    },
     "nudge": {
       "title": "Okunmamış hatırlatıcısı",
       "hint": "Uygulamada okunmamış bir şey beklediğinde {{assistant}} sana {{surface}} üzerinden hatırlatır, günde en fazla bir kez. Telefonuna bildirim geliyorsa hatırlatmaz.",

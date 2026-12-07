@@ -146,6 +146,92 @@
         "required": ["externalId", "reason"],
         "additionalProperties": false
       },
+      "SurfaceWorkspaces": {
+        "type": "object",
+        "properties": {
+          "linkId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The sender's link: what `PUT /links/{linkId}/workspace` moves."
+          },
+          "locale": {
+            "type": "string",
+            "description": "The account's app language, for the service's own words."
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orgId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "As its owner named it. Untrusted."
+                },
+                "current": {
+                  "type": "boolean",
+                  "description": "The one the link answers in now."
+                },
+                "unread": {
+                  "type": "integer",
+                  "description": "What waits unread for the person there now."
+                },
+                "waiting": {
+                  "type": "integer",
+                  "description": "Of those, what blocks someone: an approval, a question."
+                }
+              },
+              "required": ["orgId", "name", "current", "unread", "waiting"]
+            }
+          }
+        },
+        "required": ["linkId", "locale", "workspaces"]
+      },
+      "SurfaceSwitched": {
+        "type": "object",
+        "properties": {
+          "linkId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orgName": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "workspaces": {
+            "type": "integer",
+            "description": "How many workspaces the account can be answered in. Past one, head what you send with the workspace's name (`orgName`), so the person always reads which one speaks."
+          }
+        },
+        "required": ["linkId", "orgId", "orgName", "locale", "workspaces"]
+      },
+      "SurfaceSwitch": {
+        "type": "object",
+        "properties": {
+          "externalId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands."
+          },
+          "orgId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of `GET /senders/{externalId}/workspaces`."
+          }
+        },
+        "required": ["externalId", "orgId"],
+        "additionalProperties": false
+      },
       "SurfacePosted": {
         "type": "object",
         "properties": {
@@ -171,9 +257,13 @@
           },
           "locale": {
             "type": "string"
+          },
+          "workspaces": {
+            "type": "integer",
+            "description": "How many workspaces the account can be answered in. Past one, head what you send with the workspace's name (`orgName`), so the person always reads which one speaks."
           }
         },
-        "required": ["status", "messageId", "voiceAsFile", "orgId", "orgName", "locale"]
+        "required": ["status", "messageId", "voiceAsFile", "orgId", "orgName", "locale", "workspaces"]
       },
       "SurfaceMessage": {
         "type": "object",
@@ -259,10 +349,15 @@
           },
           "orgId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The workspace the delivery is from. A reply's is the one its turn was asked in, which may no longer be the one the link answers in."
           },
           "orgName": {
             "type": "string"
+          },
+          "workspaces": {
+            "type": "integer",
+            "description": "How many workspaces the account can be answered in. Past one, head what you send with the workspace's name (`orgName`), so the person always reads which one speaks."
           },
           "locale": {
             "type": "string",
@@ -388,6 +483,7 @@
           "externalId",
           "orgId",
           "orgName",
+          "workspaces",
           "locale",
           "createdAt",
           "messageId",
@@ -604,11 +700,154 @@
         }
       }
     },
+    "/senders/{externalId}/workspaces": {
+      "get": {
+        "tags": ["Surface"],
+        "summary": "The workspaces a linked sender's account can be answered in, and what waits unread in each",
+        "description": "Names and counts only. The person asks for it with `/workspaces`, the one command core's assistant points them to: answer it yourself, in your own words, never through `POST /messages`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands."
+            },
+            "required": true,
+            "description": "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands.",
+            "name": "externalId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurfaceWorkspaces"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong bridge token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No active link for this sender (`surface.unlinked`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/links/{linkId}/workspace": {
+      "put": {
+        "tags": ["Surface"],
+        "summary": "Move a sender's link to another workspace of their account",
+        "description": "In place: the link keeps its id, its PIN and its settings. Only when the person asked for it in words of their own on the surface: a quoted message or a tap on an older one never moves it. Messages posted after it go to the new workspace. Replies still on their way from the one before arrive as deliveries of that workspace.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "linkId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurfaceSwitch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurfaceSwitched"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong bridge token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No active link for this sender (`surface.unlinked`), or `linkId` isn't its link (`surface.link_gone`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not a member there (`surface.no_workspace`), or its assistant can't talk to them (`surface.no_assistant`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/messages": {
       "post": {
         "tags": ["Surface"],
         "summary": "A linked sender's message, posted as them in their DM with the workspace's right hand",
-        "description": "At least one of `text`, `files`, `voice`. A voice note that isn't one core takes (type, size, bytes over 8 KB a second of its length, voice off) goes in as a file named `voice.<ext>`. The DM is marked read up to the message.",
+        "description": "Posted in the workspace the sender's link answers in, which the answer names: core chooses it, and nothing in the message does. At least one of `text`, `files`, `voice`. A voice note that isn't one core takes (type, size, bytes over 8 KB a second of its length, voice off) goes in as a file named `voice.<ext>`. The DM is marked read up to the message.",
         "requestBody": {
           "required": true,
           "content": {
