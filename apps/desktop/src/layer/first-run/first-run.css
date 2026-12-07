@@ -131,13 +131,13 @@
 .dk-first__h1:focus {
   outline: none;
 }
-/* One or two lines: balanced, as older Mac web views ignore `pretty` (no word left alone on the last line). */
+/* The card's full width: balanced, two lines would end at half of it. */
 .dk-first__lead {
   margin: var(--space-2) 0 0;
   color: var(--muted);
   font-size: 14.5px;
   line-height: 21px;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 .dk-first__hint,
 .dk-first__foot {

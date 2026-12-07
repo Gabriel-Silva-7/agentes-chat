@@ -148,11 +148,12 @@
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
+/* The card's full width: balanced, two lines would end at half of it. */
 .dk-sh__lead {
   color: var(--muted);
   font-size: 14.5px;
   line-height: 21px;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 /* A paragraph of the body (who asked, what to do in System Settings). */
 .dk-sh__text {
