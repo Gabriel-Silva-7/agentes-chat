@@ -1318,9 +1318,15 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
   display: flex;
   align-items: center;
 }
-/* Each ringed in the surface under it (`--stack-ring` where that isn't the page's). */
+/* Each ringed in the surface under it (`--stack-ring` where that isn't the page's), and a layer of its own, so the next
+   face covers it whole: a tile's hairline (`.ac-avatar--framed::before`, raised) was drawn over the face after it. */
 .ac-avatar-stack > .ac-avatar {
+  --stack-overlap: 6px;
+  isolation: isolate;
   box-shadow: 0 0 0 2px var(--stack-ring, var(--surface));
+}
+.ac-avatar-stack > .ac-avatar--xs {
+  --stack-overlap: 4px;
 }
 /*
  * A raised container names its own face as that surface, resolved on the container itself (its children's `--raised`
@@ -1334,12 +1340,13 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
 :where(.ac-menu, .ac-toast, .ac-glass) {
   --stack-ring: var(--glass-solid);
 }
+/* Every face about a quarter under the next, its ring cutting the one before cleanly. Initials stay whole: one letter
+   in a stack (Avatar), centred in the part that shows. */
 .ac-avatar-stack > .ac-avatar + .ac-avatar {
-  margin-left: -6px;
+  margin-left: calc(-1 * var(--stack-overlap));
 }
-/* Initials fill their tile: the next one starts past it, only its ring overlapping, so no letter is cut. */
-.ac-avatar-stack > .ac-avatar[data-kind="person"]:not(:has(img)) + .ac-avatar {
-  margin-left: 0;
+.ac-avatar-stack > .ac-avatar:has(+ .ac-avatar) > .ac-avatar__initials {
+  translate: calc(var(--stack-overlap) / -2) 0;
 }
 
 /*
