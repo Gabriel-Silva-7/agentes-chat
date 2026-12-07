@@ -157,8 +157,9 @@ changes.
   older one. Core chooses the workspace of every post from the link alone, and a quoted message of another workspace
   is dropped from the post rather than followed.
 - A reply is delivered whichever workspace the link answers in by then, while the person is a member of the reply's
-  own: its delivery carries that workspace's id and name. A `linked` notice or a nudge of the workspace the link left
-  is closed unsent. An approval's page (ADR 0226) stays open after a move and decides in the approval's workspace.
+  own: its delivery carries that workspace's id and name. Only on the link the person's message came on: a reply to a
+  message from a link since replaced (another sender, or the same one by a new code) stays in the app. A `linked`
+  notice or a nudge of the workspace the link left is closed unsent. An approval's page (ADR 0226) stays open after a move and decides in the approval's workspace.
 - Posted answers, deliveries and the switch's answer carry `workspaces`, how many the account can be answered in: past
   one, the service heads what it sends with the workspace's name.
 - On a surface turn of a person with other workspaces, "# Where you are" says which one this conversation answers

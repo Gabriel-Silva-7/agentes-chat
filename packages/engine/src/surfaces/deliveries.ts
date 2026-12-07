@@ -125,7 +125,7 @@ export async function surfaceOfRun(
  * Called by the message's `notifications.message` job: a reply of the right hand to a surface turn, in the linked
  * person's DM with it, becomes a delivery (and its fallback job) instead of an in-app notification. False, with
  * nothing written, for anything else. The link may answer in another workspace by now: the reply still goes out,
- * under its own workspace's name, while the person is a member of it.
+ * under its own workspace's name, while the person is a member of it and the link is the one their message came on.
  */
 export async function queueSurfaceDelivery(db: Database, orgId: string, messageId: string): Promise<boolean> {
   if (!surfaceOn()) return false;
@@ -166,7 +166,8 @@ export async function queueSurfaceDelivery(db: Database, orgId: string, messageI
     );
   if (!member) return false;
   const link = await activeLinkOf(db, turn.userId);
-  if (!link || !(await getMembership(db, turn.userId, orgId))) return false;
+  // Only the link the person wrote on: a sender linked since then never asked this, so the reply stays in the app.
+  if (!link || link.id !== turn.linkId || !(await getMembership(db, turn.userId, orgId))) return false;
   await db.transaction((tx) => insertReply(tx, { orgId, linkId: link.id, message, inReplyTo: turn.messageId }));
   return true;
 }

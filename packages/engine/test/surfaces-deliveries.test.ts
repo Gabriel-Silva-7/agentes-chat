@@ -574,6 +574,21 @@ test("after a switch to another workspace, a reply from the one before is still 
   expect((await deliveries()).map((d) => d.outcome)).toEqual(["dropped", "dropped"]);
 });
 
+test("a reply to a message from a link since replaced stays in the app, whichever workspace the new link answers in", async () => {
+  const old = await link();
+  const run = await runOn(await said("quanto vendemos?", { via: old.id }));
+  await removeLink({ db: f.db }, f.owner.id, old.id);
+  const other = await link(f.owner.id, "sender-4004");
+  expect(other.id).not.toBe(old.id);
+  expect(await queueSurfaceDelivery(f.db, f.org.id, (await reply(run, "Vendemos 42")).id)).toBe(false);
+
+  const { organization: beta } = await createOrganization(f.db, f.owner.id, { name: "Beta", context: "Beta." });
+  await switchLinkWorkspace({ db: f.db }, { userId: f.owner.id }, other.id, beta.id);
+  await runHook((await reply(run, "E 7 devolvidos")).id);
+  expect(await deliveries()).toEqual([]);
+  expect((await notificationsOf()).map((n) => n.kind)).toEqual(["agent_reply"]);
+});
+
 test("a linked notice or a nudge from the workspace the link left is closed, never sent", async () => {
   const view = await link();
   const { organization: beta } = await createOrganization(f.db, f.owner.id, { name: "Beta", context: "Beta." });
