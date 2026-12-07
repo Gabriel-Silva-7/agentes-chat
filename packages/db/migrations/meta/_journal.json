@@ -2801,6 +2801,13 @@
       "when": 1796605339929,
       "tag": "0404_run_and_lane_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 405,
+      "version": "7",
+      "when": 1796678194422,
+      "tag": "0405_lodi_brand_look",
+      "breakpoints": true
     }
   ]
 }

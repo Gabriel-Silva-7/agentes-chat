@@ -106,8 +106,11 @@ export const ONBOARDING_CREW = [
   { color: "rose", eyes: "dots", accessory: "flower" },
   { color: "amber", eyes: "round", accessory: "antenna" },
 ] as const satisfies readonly { color: AgentColorName; eyes: EyeStyle; accessory: AccessoryName }[];
-/** The workspace assistant's own look (`RIGHT_HAND_DEFAULTS` in packages/engine/src/right-hand.ts), drawn whole too. */
-export const ASSISTANT_LOOK = { color: "teal", eyes: "happy", accessory: "headset" } as const satisfies {
+/**
+ * The workspace assistant's own look (`RIGHT_HAND_DEFAULTS` in packages/engine/src/right-hand.ts), drawn whole too.
+ * `agent-teal-happy-headset.png`, the look it had before, stays for the emails already sent.
+ */
+export const ASSISTANT_LOOK = { color: "sky", eyes: "round", accessory: "headset" } as const satisfies {
   color: AgentColorName;
   eyes: EyeStyle;
   accessory: AccessoryName;

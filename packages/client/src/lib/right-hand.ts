@@ -223,7 +223,7 @@ export function sceneTeam<A extends { id: string }>(agents: readonly A[], lead: 
  */
 export const RIGHT_HAND_DEFAULT = {
   name: "Lodi",
-  appearance: { color: "teal", eyes: "happy", accessory: "headset" },
+  appearance: { color: "sky", eyes: "round", accessory: "headset" },
 } as const;
 
 /** Where its name comes from ("lodestar") is told only while it keeps that name: a renamed one has another story. */

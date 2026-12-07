@@ -245,7 +245,7 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
     items: [
       { agentName: "Ada", agentColor: "green", title: "Merge pull request #42: new order form", ageHours: 5 },
       { agentName: "Atlas", agentColor: "amber", title: "Deploy the site to production", ageHours: 4.6 },
-      { agentName: "Lodi", agentColor: "teal", title: "Send the October newsletter to 1,240 customers", ageHours: 4.2 },
+      { agentName: "Lodi", agentColor: "sky", title: "Send the October newsletter to 1,240 customers", ageHours: 4.2 },
       {
         agentName: "Atlas",
         agentColor: "amber",
