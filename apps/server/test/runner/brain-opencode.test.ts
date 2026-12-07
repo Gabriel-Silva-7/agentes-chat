@@ -932,11 +932,11 @@ test.skipIf(!posix)(
     expect(grantOf({ kind: "opencode_key", key: KEY })).toEqual({ kind: "opencode_key", key: KEY });
     expect(grantOf({ kind: "opencode_key", key: "short" })).toBeNull();
 
-    // Made for one agent (an older server): its folder is lent, nothing handed over.
+    // Asked for one agent by an older server: for all of them all the same (protocol 107).
     const one = "0193eeee-0000-7000-8000-0000000000e3";
     await keep(one, false);
-    expect(m.status(one).account?.shared).toBeUndefined();
-    expect(await m.grant("opencode", one)).toBeNull();
+    expect(m.status(one).account?.shared).toBe(true);
+    expect(await m.grant("opencode", one)).toEqual({ kind: "opencode_key", key: KEY });
   },
 );
 
