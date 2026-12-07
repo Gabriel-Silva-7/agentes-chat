@@ -311,7 +311,7 @@ describe("Quem pensa: the one picker", () => {
     expect(sub(at("ChatGPT antigo"))?.textContent).toBe("Só entrou para Theo");
     expect(at("ChatGPT antigo").querySelector(".aa-row__again")?.textContent).toBe("Entrar de novo");
     expect(at("Claude do João").getAttribute("aria-disabled")).toBe("true");
-    expect(at("Claude do João").querySelector(".aa-room")?.textContent).toBe("Só para Theo até João entrar de novo");
+    expect(sub(at("Claude do João"))?.textContent).toBe("Só para Theo até João entrar de novo");
     await click(at("ChatGPT antigo"));
     await settle(8);
     // That account's own sign-in, and nothing saved before it ends.

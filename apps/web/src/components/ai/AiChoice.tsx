@@ -164,7 +164,13 @@ function RowLine({ row, owner }: { row: AiChoiceRow; owner: boolean }) {
 function AccountOption({ row, chosen, again }: { row: AiChoiceRow; chosen: boolean; again: boolean }) {
   const { t } = useTranslation();
   const name = rowName(t, row);
-  const meta = row.signIn ? t("aiHub.choice.oneAgent", { agent: row.account?.usedBy[0] ?? "" }) : rowMeta(t, row, true);
+  // For one agent alone: said where its plan would be, the only line with room for two names.
+  const alone = row.reason === "one_agent";
+  const meta = row.signIn
+    ? t("aiHub.choice.oneAgent", { agent: row.account?.usedBy[0] ?? "" })
+    : alone
+      ? reasonText(t, row)
+      : rowMeta(t, row, true);
   return (
     <>
       <span className="ac-menu__leading" aria-hidden="true">
@@ -183,7 +189,7 @@ function AccountOption({ row, chosen, again }: { row: AiChoiceRow; chosen: boole
           // The whole row signs in again (an option holds no button of its own): drawn as the button it acts as.
           <span className="ac-btn ac-btn--sm aa-row__again">{t("aiAccounts.page.signInAgain")}</span>
         ) : (
-          <RowEnd row={row} />
+          !alone && <RowEnd row={row} />
         )}
         <span className="ac-tz__check" aria-hidden="true">
           {chosen && <Icon name="check" size={16} />}
