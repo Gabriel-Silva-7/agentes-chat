@@ -409,6 +409,10 @@ describe("no AI connected: above the composer", () => {
     await settle(4);
     const panel = within(box).getByRole("region", { name: "Seu plano do Claude" });
     expect(panel.textContent).toContain("Só Ana conecta um plano no MacBook da Ana.");
+    // Both are the panel's actions: the whole width of the card on a phone, one under the other.
+    for (const name of ["Conectar meu computador", "Usar uma chave de API agora"]) {
+      expect(within(panel).getByRole("button", { name }).closest(".ai-panel__act")).not.toBeNull();
+    }
     // Their own computer connects in place, over the plan's panel.
     await click(within(panel).getByRole("button", { name: "Conectar meu computador" }), 4);
     const pairing = screen().getByRole("dialog", { name: "Conectar um dispositivo" });
@@ -418,7 +422,7 @@ describe("no AI connected: above the composer", () => {
     expect(within(box).getByRole("region", { name: "Chave de API" })).toBeTruthy();
   });
 
-  test("no agent, only someone else's computer, and no key to add: Conectar meu computador is the panel's one action", async () => {
+  test("no agent, only someone else's computer, and no key to add: Conectar meu computador is the panel's only action", async () => {
     const { box } = await bareDialog(
       (machines) => {
         const mac = machines.pair({ name: "MacBook da Ana", pairedBy: { id: "u-ana", name: "Ana Souza" } });

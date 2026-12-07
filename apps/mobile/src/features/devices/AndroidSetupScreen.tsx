@@ -294,6 +294,7 @@ export function AndroidSetupScreen({ machineId }: { machineId?: string }) {
                   size="sm"
                   variant="secondary"
                   icon="out"
+                  wide
                   label={t("mobile.devices.android.openDev")}
                   onPress={() => open("wifi")}
                 />

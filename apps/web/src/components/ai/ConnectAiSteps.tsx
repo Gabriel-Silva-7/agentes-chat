@@ -887,7 +887,7 @@ export function PlanWithoutAgent({
             </span>
           )}
           {elsewhere && mayAddKey && keyFitsPlan(kindOf(choice)) && (
-            <span>
+            <span className="ai-panel__act">
               <Button size="sm" onClick={onKey}>
                 {t("connectAi.wait.useKey")}
               </Button>
