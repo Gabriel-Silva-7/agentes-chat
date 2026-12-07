@@ -552,11 +552,22 @@
         const s = style(el);
         if (!hasSurface(s) || s.display === "inline") continue;
         const b = el.getBoundingClientRect();
+        // A frame with its actions inside (a bubble's tab): a tinted action is a plate within the frame, never on or
+        // past its edge (where it also makes the frame overflow), and the words keep the same room at both ends.
+        const plate = [...el.querySelectorAll(":scope > [class*='__actions'] > *")].find(
+          (a) => seen(a) && painted(style(a).backgroundColor),
+        );
+        if (plate) {
+          const p = plate.getBoundingClientRect();
+          const inside = Math.min(p.left - b.left, b.right - p.right);
+          if (inside < 0.5) {
+            out.push({ rule: "pad", node: el, el: sig(el), side: "plate", px: +inside.toFixed(1), text: words(el) });
+            continue;
+          }
+        }
         if (b.width > 320 || el.scrollWidth > el.clientWidth + 1) continue;
         // A face at the start of a pill sits tighter than the words at the other end (`nest` checks its corner).
         if (el.firstElementChild?.matches(".ac-avatar,.ac-rolemark,canvas,[class*='face']")) continue;
-        // A frame split into segments (an event pill's actions, each after a hairline) pads each one, not the whole.
-        if (el.querySelector(":scope > [class*='__actions']")) continue;
         // Words that wrap end where their widest line does, not where the box does: the right side is their rag.
         if (wraps(el)) continue;
         const c = contentRect(el);
