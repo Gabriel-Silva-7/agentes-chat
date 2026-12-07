@@ -6290,6 +6290,21 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
 .ac-on-dark .ac-btn--ghost.ac-btn--glyph:hover::before {
   background: var(--on-dark-plate);
 }
+/*
+ * On the pixel sky (`.ac-on-sky`): colours only, the same in both themes. A rule that reads --ink, --ink2, --plate or
+ * --line takes the sky's. A custom property computes where it is declared, so the theme's tokens built from these
+ * (--action, the button faces --b1-* and --b2-*, --e1, --e2, --chosen-shadow, --focus-color) keep the theme's
+ * colours, unless a rule declares them on the element inside: a pressed button's `--b1-ground: var(--ink)` turns sky
+ * ink under theme-coloured text. It gives no glass face. A kit part goes inside only once a story shows it there in
+ * both themes, pressed included. --success is the one alias of a base this scope re-points.
+ */
+.ac-on-sky {
+  --ink: var(--sky-ink);
+  --ink2: var(--sky-ink2);
+  --plate: var(--sky-glass);
+  --line: var(--sky-line);
+  --success: var(--ink);
+}
 .ac-btn .ac-icon {
   width: var(--control-icon-md);
   height: var(--control-icon-md);

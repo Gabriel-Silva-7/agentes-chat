@@ -3958,6 +3958,23 @@ export interface GifPage {
   next: number | null;
 }
 
+/**
+ * What a page says about itself (Open Graph / oEmbed), read by the server for a link in a message (ADR 0278): the
+ * reader's app never opens the page to show its card. Outside text: shown as words, never as markup.
+ */
+export interface LinkPreview {
+  /** The address asked for. */
+  url: string;
+  title: string | null;
+  description: string | null;
+  /** `og:site_name`, or the oEmbed provider's name. */
+  siteName: string | null;
+  /** https only, absolute: loaded from its site, as `SiteIcon` loads a favicon. */
+  image: string | null;
+  /** The page's declared icon, https only, absolute; null: none declared (`/favicon.ico` may still be there). */
+  icon: string | null;
+}
+
 /** A GIF search: free text, a category, or neither (what is trending); `lang` is the person's (two letters). */
 export interface GifQuery {
   q?: string;

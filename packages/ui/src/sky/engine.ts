@@ -449,6 +449,9 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
   if (typeof ResizeObserver !== "undefined") {
     const ro = new ResizeObserver(() => {
       resize();
+      // A new size has cleared the canvas, and this frame paints before the loop's next one: drawn here, never shown
+      // blank in between (a window resized, a screenshot of the full page).
+      if (sky.dirty) sky.step(0);
       wake();
     });
     ro.observe(host);

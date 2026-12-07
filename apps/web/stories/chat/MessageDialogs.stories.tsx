@@ -4,7 +4,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import { ADA_ID, ATLAS_ID, ENG_ID, NOW, ORG_ID, screen } from "../app";
 import { filesScreen } from "../files/page";
-import { dialogOpen } from "../plays";
+import { dialogOpen, onPage } from "../plays";
 import { edited } from "../shell/shell";
 import { said } from "./said";
 
@@ -170,9 +170,7 @@ export const KeyInMessage: StoryObj = screen(ENG, {
     const box = await page().findByRole("combobox", { name: "Message #eng" }, { timeout: 5000 });
     await userEvent.click(box);
     await userEvent.paste("Use this one: sk-ant-api03-FAKEKEY0000EXAMPLE0000ONLY");
-    const send = document.querySelector<HTMLElement>(".ac-composer__send");
-    await expect(send).toBeTruthy();
-    await userEvent.click(send as HTMLElement);
+    await userEvent.click(await onPage(".ac-composer__send"));
     await dialogOpen("This looks like an API key");
   },
 });

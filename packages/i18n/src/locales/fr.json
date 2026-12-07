@@ -20705,6 +20705,42 @@
       "notDone": "{{to}} n'a pas terminé. {{from}} écrit",
       "handedOff": "{{to}} travaille sur ce que {{from}} lui a confié"
     },
+    "consultLine": {
+      "answering": "Répond à {{name}}",
+      "helping": "Aide {{name}}",
+      "yourApproval": "Attend votre approbation",
+      "yourAnswer": "Attend votre réponse",
+      "waitingApproval": "Attend une approbation",
+      "waitingInput": "Attend une réponse",
+      "waitingComputer": "Attend l'ordinateur",
+      "waitingProvider": "L'IA ne répond pas · réessaie toute seule",
+      "waitingAgents": "A confié une partie à d'autres et attend leur retour",
+      "queued": "Dans la file",
+      "answered": "Écrit, {{name}} a répondu",
+      "done": "Écrit, {{name}} a terminé",
+      "notDone": "Écrit, {{name}} n'a pas terminé",
+      "writing": "Écrit"
+    },
+    "talkCard": {
+      "state": {
+        "answering": "Répond",
+        "working": "Au travail",
+        "waitingApproval": "Attend une approbation",
+        "waitingInput": "Attend une réponse",
+        "waitingComputer": "Attend son ordinateur",
+        "waitingProvider": "L’IA ne répond pas",
+        "waitingYourApproval": "Attend votre approbation",
+        "waitingYourAnswer": "Attend votre réponse",
+        "queued": "Dans la file",
+        "handedOn": "Attend d’autres agents",
+        "noAnswer": "N’a pas répondu",
+        "notFinished": "N’a pas terminé",
+        "stopped": "Arrêté",
+        "neverStarted": "Jamais commencé",
+        "noReply": "A terminé sans répondre",
+        "someAnswered": "{{done}} sur {{total}} ont répondu"
+      }
+    },
     "consultation": {
       "answered": "{{name}} a répondu",
       "expired": "{{name}} n'a pas répondu à temps",
@@ -22977,6 +23013,7 @@
     "state": {
       "working": "Au travail",
       "ok": "Vous attend",
+      "okOther": "Attend une approbation",
       "answer": "Attend une réponse",
       "computerOffline": "Attend l'ordinateur",
       "plan": "Attend l'abonnement",

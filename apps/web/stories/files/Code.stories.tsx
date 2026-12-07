@@ -2,7 +2,7 @@ import type { CodeSession } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { ADA_ID, ATLAS_ID, ENG_ID, NOW, ORG_ID } from "../../test/fake-api";
-import { dialogOpen, press } from "../plays";
+import { dialogOpen, onPage, press } from "../plays";
 import { filesScreen, inEng } from "./page";
 
 const meta = {
@@ -157,8 +157,7 @@ export const RepoPicker: StoryObj = withSessions(code, SESSIONS, true, async () 
 
 /** A session's ⋯: its pull request and Close session. */
 export const SessionMenu: StoryObj = withSessions(`${code}/s-pr`, SESSIONS, true, async () => {
-  const head = document.querySelector<HTMLElement>(".code-head");
-  if (!head) throw new Error("no session header");
+  const head = await onPage(".code-head");
   await userEvent.click(await within(head).findByRole("button", { name: "More" }, { timeout: 5000 }));
   await within(document.body).findByRole("menu", {}, { timeout: 5000 });
 });

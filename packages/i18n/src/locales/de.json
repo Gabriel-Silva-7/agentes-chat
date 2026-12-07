@@ -20078,6 +20078,42 @@
       "notDone": "{{to}} ist nicht fertig geworden. {{from}} schreibt",
       "handedOff": "{{to}} arbeitet an dem, was {{from}} übergeben hat"
     },
+    "consultLine": {
+      "answering": "Antwortet {{name}}",
+      "helping": "Hilft {{name}}",
+      "yourApproval": "Wartet auf deine Freigabe",
+      "yourAnswer": "Wartet auf deine Antwort",
+      "waitingApproval": "Wartet auf eine Freigabe",
+      "waitingInput": "Wartet auf eine Antwort",
+      "waitingComputer": "Wartet auf den Computer",
+      "waitingProvider": "Die KI antwortet nicht · versucht es von selbst erneut",
+      "waitingAgents": "Hat einen Teil weitergegeben und wartet auf Rückmeldung",
+      "queued": "In der Warteschlange",
+      "answered": "Schreibt, {{name}} hat geantwortet",
+      "done": "Schreibt, {{name}} ist fertig",
+      "notDone": "Schreibt, {{name}} ist nicht fertig geworden",
+      "writing": "Schreibt"
+    },
+    "talkCard": {
+      "state": {
+        "answering": "Antwortet",
+        "working": "Arbeitet daran",
+        "waitingApproval": "Wartet auf Freigabe",
+        "waitingInput": "Wartet auf eine Antwort",
+        "waitingComputer": "Wartet auf den Computer",
+        "waitingProvider": "KI antwortet nicht",
+        "waitingYourApproval": "Wartet auf deine Freigabe",
+        "waitingYourAnswer": "Wartet auf deine Antwort",
+        "queued": "In der Warteschlange",
+        "handedOn": "Wartet auf andere Agenten",
+        "noAnswer": "Hat nicht geantwortet",
+        "notFinished": "Nicht fertig geworden",
+        "stopped": "Gestoppt",
+        "neverStarted": "Nie angefangen",
+        "noReply": "Ohne Antwort aufgehört",
+        "someAnswered": "{{done}} von {{total}} haben geantwortet"
+      }
+    },
     "consultation": {
       "answered": "{{name}} hat geantwortet",
       "expired": "{{name}} hat nicht rechtzeitig geantwortet",
@@ -22197,6 +22233,7 @@
     "state": {
       "working": "Arbeitet",
       "ok": "Wartet auf dich",
+      "okOther": "Wartet auf Freigabe",
       "answer": "Wartet auf eine Antwort",
       "computerOffline": "Wartet auf den Computer",
       "plan": "Wartet auf das Abo",

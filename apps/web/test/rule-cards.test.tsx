@@ -98,6 +98,8 @@ const ending = (c: HTMLElement) => c.querySelector(".rq__result-text")?.textCont
 describe("a rule for every agent", () => {
   test("Aplicar a todos accepts the row as the viewer; Só @ada refuses it", async () => {
     const { state } = await go(withCard(seedState(), [row("r1")], spread, "Vale para todos?"));
+    // The rule itself and whom it was told are only in the message's words: they show above the card.
+    expect(document.querySelector('[data-message-id="m-rule"]')?.textContent).toContain("Vale para todos?");
     const card = screen().getByRole("group", { name: "Uma regra para todos os agentes" });
     expect(within(card).getByRole("button", { name: "Só @ada" })).toBeTruthy();
     await click(within(card).getByRole("button", { name: "Aplicar a todos" }));
@@ -135,6 +137,8 @@ describe("instructions that disagree", () => {
     const { state } = await go(
       withCard(seedState(), rows, card, "As instruções de @ada e @atlas dizem coisas diferentes."),
     );
+    // The card names both sides itself: the message's words aren't repeated above it.
+    expect(document.querySelector('[data-message-id="m-rule"]')?.textContent).not.toContain("dizem coisas diferentes");
     const c = screen().getByRole("group", { name: "Instruções que não batem" });
     expect(c.textContent).toContain("- Discounts up to 10%.");
     expect(c.textContent).toContain("@atlas");

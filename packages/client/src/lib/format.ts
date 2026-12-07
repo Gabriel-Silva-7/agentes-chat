@@ -167,6 +167,12 @@ export const keepWhole = (fact: string) => fact.replace(/ /g, "\u00a0");
 /** A row's id as the server writes it (a UUID): a value that means nothing to a person. */
 export const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
+/** A rename's typed name, trimmed, when it is one to save: not empty and not the name it has. Else null. */
+export const newName = (typed: string, current: string | null | undefined) => {
+  const name = typed.trim();
+  return name && name !== (current ?? "").trim() ? name : null;
+};
+
 /** Words written with `<code>` tags, as plain text where the tags can't be drawn. */
 export const stripCodeTags = (words: string) => words.replace(/<\/?code>/g, "");
 

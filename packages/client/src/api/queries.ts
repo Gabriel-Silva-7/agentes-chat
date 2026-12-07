@@ -192,6 +192,7 @@ import type {
   JevKey,
   JevKeyInput,
   JoinRequest,
+  LinkPreview,
   LocalSpeech,
   Machine,
   MachineAccessReduce,
@@ -9075,7 +9076,8 @@ function part<
     | "actions"
     | "actionCards"
     | "agentForYou"
-    | "gifs",
+    | "gifs"
+    | "links",
 >(api: ApiClient, name: K): NonNullable<ApiClient[K]> {
   const value = api[name];
   if (!value) throw new Error(`This API client has no ${name}`);
@@ -9943,6 +9945,29 @@ export function useGifSearch(
     // The words already on screen stay while the next search loads (no flash of the empty state).
     placeholderData: (prev) => prev,
   });
+}
+
+/** How long a link's card is kept by the app: the server keeps it a day, and a page's words rarely change. */
+const LINK_PREVIEW_KEPT_MS = 60 * 60_000;
+
+/**
+ * The card of an address in a message (ADR 0278), read through our server; null while it comes, when there is nothing
+ * to show, and where this server has no previews. Asked once an hour at most per address, never again on a refusal.
+ */
+export function useLinkPreview(orgId: string | null | undefined, url: string | null): LinkPreview | null {
+  const api = useApi();
+  const { data } = useQuery({
+    queryKey: keys.linkPreview(orgId ?? "", url ?? ""),
+    queryFn: () => part(api, "links").preview(orgId ?? "", url ?? ""),
+    enabled: Boolean(orgId && url && api.links),
+    staleTime: LINK_PREVIEW_KEPT_MS,
+    gcTime: LINK_PREVIEW_KEPT_MS,
+    retry: false,
+    refetchOnWindowFocus: false,
+    // A card that doesn't come is no error the person needs to see.
+    meta: { quiet: true },
+  });
+  return data?.preview ?? null;
 }
 
 // ── Databases (ADR 0039) ────────────────────────────────────────────────────

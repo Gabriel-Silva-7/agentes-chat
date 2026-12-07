@@ -19449,6 +19449,42 @@
       "notDone": "{{to}} tidak selesai. {{from}} sedang menulis",
       "handedOff": "{{to}} mengerjakan yang diserahkan {{from}}"
     },
+    "consultLine": {
+      "answering": "Menjawab {{name}}",
+      "helping": "Membantu {{name}}",
+      "yourApproval": "Menunggu persetujuanmu",
+      "yourAnswer": "Menunggu jawabanmu",
+      "waitingApproval": "Menunggu persetujuan",
+      "waitingInput": "Menunggu jawaban",
+      "waitingComputer": "Menunggu komputer",
+      "waitingProvider": "AI tidak merespons · mencoba lagi sendiri",
+      "waitingAgents": "Menyerahkan sebagian dan sedang menunggu kabar",
+      "queued": "Dalam antrean",
+      "answered": "Sedang menulis, {{name}} sudah menjawab",
+      "done": "Sedang menulis, {{name}} sudah selesai",
+      "notDone": "Sedang menulis, {{name}} tidak selesai",
+      "writing": "Sedang menulis"
+    },
+    "talkCard": {
+      "state": {
+        "answering": "Menjawab",
+        "working": "Sedang mengerjakan",
+        "waitingApproval": "Menunggu persetujuan",
+        "waitingInput": "Menunggu jawaban",
+        "waitingComputer": "Menunggu komputernya",
+        "waitingProvider": "AI tidak menjawab",
+        "waitingYourApproval": "Menunggu persetujuanmu",
+        "waitingYourAnswer": "Menunggu jawabanmu",
+        "queued": "Dalam antrean",
+        "handedOn": "Menunggu agen lain",
+        "noAnswer": "Tidak menjawab",
+        "notFinished": "Tidak selesai",
+        "stopped": "Berhenti",
+        "neverStarted": "Tidak dimulai",
+        "noReply": "Selesai tanpa membalas",
+        "someAnswered": "{{done}} dari {{total}} menjawab"
+      }
+    },
     "consultation": {
       "answered": "{{name}} sudah menjawab",
       "expired": "{{name}} tidak menjawab tepat waktu",
@@ -21580,6 +21616,7 @@
     "state": {
       "working": "Bekerja",
       "ok": "Menunggumu",
+      "okOther": "Menunggu persetujuan",
       "answer": "Menunggu jawaban",
       "computerOffline": "Menunggu komputer",
       "plan": "Menunggu kuota paket",

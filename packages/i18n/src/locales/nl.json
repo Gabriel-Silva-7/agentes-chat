@@ -20138,6 +20138,42 @@
       "notDone": "{{to}} is niet klaar gekomen. {{from}} schrijft",
       "handedOff": "{{to}} werkt aan wat {{from}} heeft doorgegeven"
     },
+    "consultLine": {
+      "answering": "Antwoordt {{name}}",
+      "helping": "Helpt {{name}}",
+      "yourApproval": "Wacht op je goedkeuring",
+      "yourAnswer": "Wacht op je antwoord",
+      "waitingApproval": "Wacht op een goedkeuring",
+      "waitingInput": "Wacht op een antwoord",
+      "waitingComputer": "Wacht op de computer",
+      "waitingProvider": "De AI antwoordt niet · probeert het zelf opnieuw",
+      "waitingAgents": "Heeft een deel doorgegeven en wacht op antwoord",
+      "queued": "Staat in de rij",
+      "answered": "Schrijft, {{name}} heeft geantwoord",
+      "done": "Schrijft, {{name}} is klaar",
+      "notDone": "Schrijft, {{name}} is niet klaar gekomen",
+      "writing": "Schrijft"
+    },
+    "talkCard": {
+      "state": {
+        "answering": "Antwoordt",
+        "working": "Bezig",
+        "waitingApproval": "Wacht op goedkeuring",
+        "waitingInput": "Wacht op een antwoord",
+        "waitingComputer": "Wacht op de computer",
+        "waitingProvider": "AI antwoordt niet",
+        "waitingYourApproval": "Wacht op je goedkeuring",
+        "waitingYourAnswer": "Wacht op je antwoord",
+        "queued": "In de rij",
+        "handedOn": "Wacht op andere agents",
+        "noAnswer": "Gaf geen antwoord",
+        "notFinished": "Niet afgemaakt",
+        "stopped": "Gestopt",
+        "neverStarted": "Nooit begonnen",
+        "noReply": "Gestopt zonder antwoord",
+        "someAnswered": "{{done}} van {{total}} gaven antwoord"
+      }
+    },
     "consultation": {
       "answered": "{{name}} heeft geantwoord",
       "expired": "{{name}} antwoordde niet op tijd",
@@ -22376,6 +22412,7 @@
     "state": {
       "working": "Bezig",
       "ok": "Wacht op jou",
+      "okOther": "Wacht op goedkeuring",
       "answer": "Wacht op een antwoord",
       "computerOffline": "Wacht op de computer",
       "plan": "Wacht op het abonnement",

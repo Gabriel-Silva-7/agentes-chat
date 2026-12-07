@@ -21,6 +21,21 @@ export async function plateGone() {
   await waitFor(() => expect(document.querySelector(".ac-msg--focus")).toBeNull(), { timeout: 5000 });
 }
 
+/**
+ * The first element that matches `selector`, once it is on the page. A screen that has settled can still draw a part
+ * a moment later on a slower machine, and a single look for that part then finds nothing.
+ */
+export function onPage(selector: string) {
+  return waitFor(
+    () => {
+      const found = document.querySelector<HTMLElement>(selector);
+      if (!found) throw new Error(`nothing matches ${selector} yet`);
+      return found;
+    },
+    { timeout: 5000 },
+  );
+}
+
 /** Waits for a dialog (named `name` when given) and checks it shows. */
 export async function dialogOpen(name?: string | RegExp) {
   const dialog = await within(document.body).findByRole("dialog", name ? { name } : {}, { timeout: 5000 });

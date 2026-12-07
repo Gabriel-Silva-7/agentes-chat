@@ -20625,6 +20625,42 @@
       "notDone": "{{to}} no terminó. {{from}} está escribiendo",
       "handedOff": "{{to}} trabaja en lo que {{from}} le pasó"
     },
+    "consultLine": {
+      "answering": "Respondiendo a {{name}}",
+      "helping": "Ayudando a {{name}}",
+      "yourApproval": "Espera tu aprobación",
+      "yourAnswer": "Espera tu respuesta",
+      "waitingApproval": "Espera una aprobación",
+      "waitingInput": "Espera una respuesta",
+      "waitingComputer": "Espera la computadora",
+      "waitingProvider": "La IA no responde · lo reintenta sola",
+      "waitingAgents": "Pasó parte del trabajo y espera noticias",
+      "queued": "En la fila",
+      "answered": "Escribiendo, {{name}} respondió",
+      "done": "Escribiendo, {{name}} terminó",
+      "notDone": "Escribiendo, {{name}} no terminó",
+      "writing": "Escribiendo"
+    },
+    "talkCard": {
+      "state": {
+        "answering": "Respondiendo",
+        "working": "Trabajando",
+        "waitingApproval": "Esperando aprobación",
+        "waitingInput": "Esperando una respuesta",
+        "waitingComputer": "Esperando su computadora",
+        "waitingProvider": "La IA no responde",
+        "waitingYourApproval": "Esperando tu aprobación",
+        "waitingYourAnswer": "Esperando tu respuesta",
+        "queued": "En la fila",
+        "handedOn": "Esperando a otros agentes",
+        "noAnswer": "No respondió",
+        "notFinished": "No terminó",
+        "stopped": "Detenido",
+        "neverStarted": "No empezó",
+        "noReply": "Terminó sin responder",
+        "someAnswered": "Respondieron {{done}} de {{total}}"
+      }
+    },
     "consultation": {
       "answered": "{{name}} respondió",
       "expired": "{{name}} no respondió a tiempo",
@@ -22824,6 +22860,7 @@
     "state": {
       "working": "Trabajando",
       "ok": "Esperándote",
+      "okOther": "Espera una aprobación",
       "answer": "Espera una respuesta",
       "computerOffline": "Espera la computadora",
       "plan": "Espera el plan",

@@ -21349,6 +21349,42 @@
       "notDone": "{{to}} nie skończył. {{from}} pisze",
       "handedOff": "{{to}} pracuje nad tym, co przekazał {{from}}"
     },
+    "consultLine": {
+      "answering": "Odpowiada agentowi {{name}}",
+      "helping": "Pomaga agentowi {{name}}",
+      "yourApproval": "Czeka na twoje zatwierdzenie",
+      "yourAnswer": "Czeka na twoją odpowiedź",
+      "waitingApproval": "Czeka na zatwierdzenie",
+      "waitingInput": "Czeka na odpowiedź",
+      "waitingComputer": "Czeka na komputer",
+      "waitingProvider": "AI nie odpowiada · ponowi próbę automatycznie",
+      "waitingAgents": "Przekazał część dalej i czeka na odpowiedź",
+      "queued": "W kolejce",
+      "answered": "Pisze, jest odpowiedź od: {{name}}",
+      "done": "Pisze, {{name}}: gotowe",
+      "notDone": "Pisze, {{name}}: nie skończono",
+      "writing": "Pisze"
+    },
+    "talkCard": {
+      "state": {
+        "answering": "Odpowiada",
+        "working": "Pracuje nad tym",
+        "waitingApproval": "Czeka na zgodę",
+        "waitingInput": "Czeka na odpowiedź",
+        "waitingComputer": "Czeka na komputer",
+        "waitingProvider": "AI nie odpowiada",
+        "waitingYourApproval": "Czeka na twoje zatwierdzenie",
+        "waitingYourAnswer": "Czeka na twoją odpowiedź",
+        "queued": "W kolejce",
+        "handedOn": "Czeka na innych agentów",
+        "noAnswer": "Nie odpowiedział",
+        "notFinished": "Nie skończył",
+        "stopped": "Zatrzymano",
+        "neverStarted": "Nie zaczęto",
+        "noReply": "Skończył bez odpowiedzi",
+        "someAnswered": "Odpowiedziało {{done}} z {{total}}"
+      }
+    },
     "consultation": {
       "answered": "Odpowiedź od: {{name}}",
       "expired": "{{name}} nie odpowiedział na czas",
@@ -23616,6 +23652,7 @@
     "state": {
       "working": "Pracuje",
       "ok": "Czeka na ciebie",
+      "okOther": "Czeka na zgodę",
       "answer": "Czeka na odpowiedź",
       "computerOffline": "Czeka na komputer",
       "plan": "Czeka na limit planu",

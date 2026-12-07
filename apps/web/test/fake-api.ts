@@ -63,6 +63,7 @@ import type {
   JoinApproval,
   JoinClaim,
   JoinRequest,
+  LinkPreview,
   LocalSpeech,
   Me,
   Member,
@@ -406,6 +407,8 @@ export interface FakeState {
   gifResults?: Gif[];
   /** Make `gifs.search` fail with this error (`gifs.off`…). */
   gifsError?: ApiError;
+  /** What `links.preview` answers by address (ADR 0278); an address not here has no card. */
+  linkPreviews?: Record<string, LinkPreview>;
   /** What agents did outside (search kind `action`), as the search returns it. */
   teamActions?: SearchHit[];
   /** My inbox (`notifications.*`); empty unless a test fills it. */
@@ -4063,6 +4066,14 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           gifs: structuredClone(found.slice(offset, offset + limit)),
           next: offset + limit < found.length ? offset + limit : null,
         };
+      },
+    },
+    // Link previews (ADR 0278): the card a test set for the address, else none, like a page with no title.
+    links: {
+      preview: async (orgId, url) => {
+        log("links.preview", orgId, url);
+        const preview = state.linkPreviews?.[url];
+        return { preview: preview ? structuredClone(preview) : null };
       },
     },
     approvals: {

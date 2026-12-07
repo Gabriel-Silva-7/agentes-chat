@@ -225,7 +225,14 @@ describe("the look", () => {
       /\[data-theme="dark"\] \{[^}]*--b1-face: linear-gradient\(180deg, var\(--ink\) 0%, color-mix\(in srgb, var\(--ink\) 90%, var\(--bg\)\) 100%\);/,
     );
     const tokens = readFileSync(`${styles}/tokens.css`, "utf8");
-    for (const lg of ["--control-h-lg: 48px", "--control-r-lg: 14px", "--control-px-lg: 16px", "--control-fs-lg: 15px"])
+    for (const lg of [
+      "--control-h-lg: 48px",
+      "--control-r-lg: var(--radius-lg)",
+      "--radius-lg: 14px",
+      "--control-px-lg: var(--space-4)",
+      "--space-4: 16px",
+      "--control-fs-lg: 15px",
+    ])
       expect(tokens).toContain(lg);
   });
 

@@ -155,6 +155,7 @@ import { ApprovalInline, QuestionCard, ThreadLink, ThreadReplyingLink } from "./
 import { FeedbackOfferRow } from "./FeedbackOffer";
 import { HandedTaskChips, IssueWorkCard } from "./issue-work";
 import { keepOpen, keptOpen } from "./kept-sizes";
+import { LinkPreviews } from "./LinkPreviews";
 import { LocationCard } from "./LocationCard";
 import { cacheContinued } from "./live";
 import {
@@ -766,6 +767,7 @@ function RowBody({
               ) : null}
               {lead}
               {body ? player : null}
+              {body ? <LinkPreviews body={body} align="end" /> : null}
               {body && media ? (
                 <View style={styles.meFiles}>
                   <ChatMedia media={media} align="end" liveId={m.id} />
@@ -1167,6 +1169,7 @@ function RowBody({
                   </View>
                 ) : null}
                 {media ? <ChatMedia media={media} liveId={m.id} /> : null}
+                {body && words ? <LinkPreviews body={body} /> : null}
                 {voiceOf(meta) && !voiced ? <VoiceMessage message={m} /> : null}
                 {isAgent && meta?.speedFallback === true ? <SpeedFallbackLine message={m} /> : null}
                 {isAgent && standIn ? <ModelStandInLine message={m} text={standIn} /> : null}

@@ -19992,6 +19992,42 @@
       "notDone": "{{to}} bitiremedi. {{from}} yazıyor",
       "handedOff": "{{to}}, {{from}} ajanının devrettiği iş üzerinde çalışıyor"
     },
+    "consultLine": {
+      "answering": "{{name}} ajanına yanıt veriyor",
+      "helping": "{{name}} ajanına yardım ediyor",
+      "yourApproval": "Onayınızı bekliyor",
+      "yourAnswer": "Yanıtınızı bekliyor",
+      "waitingApproval": "Bir onay bekliyor",
+      "waitingInput": "Bir yanıt bekliyor",
+      "waitingComputer": "Bilgisayarı bekliyor",
+      "waitingProvider": "Yapay zekâ yanıt vermiyor · kendisi yeniden deneyecek",
+      "waitingAgents": "İşin bir kısmını devretti ve yanıt bekliyor",
+      "queued": "Sırada",
+      "answered": "Yazıyor, {{name}} yanıtladı",
+      "done": "Yazıyor, {{name}} bitirdi",
+      "notDone": "Yazıyor, {{name}} bitiremedi",
+      "writing": "Yazıyor"
+    },
+    "talkCard": {
+      "state": {
+        "answering": "Yanıtlıyor",
+        "working": "Üzerinde çalışıyor",
+        "waitingApproval": "Onay bekliyor",
+        "waitingInput": "Yanıt bekliyor",
+        "waitingComputer": "Bilgisayarını bekliyor",
+        "waitingProvider": "Yapay zekâ yanıt vermiyor",
+        "waitingYourApproval": "Onayınızı bekliyor",
+        "waitingYourAnswer": "Yanıtınızı bekliyor",
+        "queued": "Sırada",
+        "handedOn": "Diğer ajanları bekliyor",
+        "noAnswer": "Yanıt vermedi",
+        "notFinished": "Bitiremedi",
+        "stopped": "Durdu",
+        "neverStarted": "Başlamadı",
+        "noReply": "Yanıt vermeden bitirdi",
+        "someAnswered": "{{total}} ajandan {{done}} tanesi yanıt verdi"
+      }
+    },
     "consultation": {
       "answered": "{{name}} yanıtladı",
       "expired": "{{name}} zamanında yanıt vermedi",
@@ -22111,6 +22147,7 @@
     "state": {
       "working": "Çalışıyor",
       "ok": "Sizi bekliyor",
+      "okOther": "Onay bekliyor",
       "answer": "Yanıt bekliyor",
       "computerOffline": "Bilgisayarı bekliyor",
       "plan": "Plan limitini bekliyor",

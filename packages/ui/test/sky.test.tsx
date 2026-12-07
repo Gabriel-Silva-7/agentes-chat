@@ -239,6 +239,20 @@ describe("the sky's loop", () => {
     }
   });
 
+  test("a new size draws at once, still or moving: the canvas it cleared is never painted blank until a next frame", async () => {
+    for (const reduced of [true, false]) {
+      const page = await skyPage(reduced);
+      try {
+        expect(page.image()?.w).toBe(10);
+        page.resize(80, 40);
+        expect(page.image()?.w).toBe(20);
+        expect(page.draws()).toBe(2);
+      } finally {
+        page.close();
+      }
+    }
+  });
+
   test("hidden and shown again before the observer called (a phone's width and back): on screen, so new options still draw", async () => {
     const page = await skyPage(true);
     try {

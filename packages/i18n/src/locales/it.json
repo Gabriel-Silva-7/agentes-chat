@@ -20720,6 +20720,42 @@
       "notDone": "{{to}} non ha finito. {{from}} sta scrivendo",
       "handedOff": "{{to}} lavora su ciò che {{from}} gli ha passato"
     },
+    "consultLine": {
+      "answering": "Risponde a {{name}}",
+      "helping": "Aiuta {{name}}",
+      "yourApproval": "Aspetta la tua approvazione",
+      "yourAnswer": "Aspetta la tua risposta",
+      "waitingApproval": "Aspetta un'approvazione",
+      "waitingInput": "Aspetta una risposta",
+      "waitingComputer": "Aspetta il computer",
+      "waitingProvider": "L'IA non risponde · riprova da sola",
+      "waitingAgents": "Ha passato una parte ad altri e aspetta notizie",
+      "queued": "In coda",
+      "answered": "Sta scrivendo, {{name}} ha risposto",
+      "done": "Sta scrivendo, {{name}} ha finito",
+      "notDone": "Sta scrivendo, {{name}} non ha finito",
+      "writing": "Sta scrivendo"
+    },
+    "talkCard": {
+      "state": {
+        "answering": "Risponde",
+        "working": "Al lavoro",
+        "waitingApproval": "In attesa di approvazione",
+        "waitingInput": "In attesa di una risposta",
+        "waitingComputer": "In attesa del computer",
+        "waitingProvider": "L'IA non risponde",
+        "waitingYourApproval": "Aspetta la tua approvazione",
+        "waitingYourAnswer": "Aspetta la tua risposta",
+        "queued": "In coda",
+        "handedOn": "In attesa di altri agenti",
+        "noAnswer": "Non ha risposto",
+        "notFinished": "Non ha finito",
+        "stopped": "Fermato",
+        "neverStarted": "Mai iniziato",
+        "noReply": "Ha finito senza rispondere",
+        "someAnswered": "{{done}} su {{total}} hanno risposto"
+      }
+    },
     "consultation": {
       "answered": "{{name}} ha risposto",
       "expired": "{{name}} non ha risposto in tempo",
@@ -22992,6 +23028,7 @@
     "state": {
       "working": "Al lavoro",
       "ok": "Ti aspetta",
+      "okOther": "In attesa di approvazione",
       "answer": "Aspetta una risposta",
       "computerOffline": "Aspetta il computer",
       "plan": "Aspetta il piano",

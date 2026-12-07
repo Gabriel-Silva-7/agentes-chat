@@ -537,6 +537,18 @@ function routineLine(
   return { key: "routine", kind: "routine", id: routine.name, given, needs };
 }
 
+/**
+ * Whether a card's message words carry what it means, so they show with it: Lodi's week in words, why an agent gave no
+ * answer (an Open card with no line of its own), a rule for every agent (the rule, and whom it was told). Every other
+ * card says it all itself, its message's text only the fallback for pushes and the conversation list.
+ */
+export function cardKeepsWords(card: ActionCard | null): boolean {
+  if (card?.kind === "team_week") return true;
+  if (card?.kind === "open_page") return !card.why;
+  if (card?.kind === "rule_choice") return !card.choices.some((c) => c.key === "line");
+  return false;
+}
+
 export function actionCardOf(meta: Record<string, unknown> | null | undefined): ActionCard | null {
   const proposal =
     agentProposalOf(meta) ??

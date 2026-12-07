@@ -103,17 +103,15 @@ describe("agents it asked first: the one talk line, before the reply", () => {
     ).toBe(true);
   });
 
-  test("the line says no answer, subject, place or time: the faces and 'Theo ⇄ Atlas', centred, no hairlines", () => {
+  test("the talk card: 'Theo › Atlas', the question and its state, opening their conversation", () => {
     const pair = source("ConsultGroup.tsx");
-    expect(pair).not.toContain("previewOf");
-    expect(pair).not.toContain("consultSubject");
-    expect(pair).not.toContain("consultTimeText");
-    expect(pair).toContain("<AgentTalkLine");
-    const line = source("AgentTalkLine.tsx");
-    expect(line).not.toContain("hairlineWidth");
-    expect(line).not.toContain("numberOfLines");
-    expect(line).toContain('line: { alignItems: "center", paddingHorizontal: 16, gap: 4 },');
-    expect(line).toContain('t("agentTalk.talking", { from, to })');
+    expect(pair).toContain("<AgentTalkCard");
+    expect(pair).toContain("question={talkCardQuestion(items, pair)}");
+    expect(pair).toContain("foot={quiet ? null : talkCardFoot(t, pair)}");
+    const card = source("AgentTalkCard.tsx");
+    expect(card).toContain('t("agentTalk.talking", {');
+    expect(card).toContain('<Icon name="right" size={14} color={c.faint} />');
+    expect(card).not.toContain("hairlineWidth");
   });
 
   test("a notice whose reply isn't here is the same talk line on its own, not a card with the answer", () => {
@@ -126,7 +124,7 @@ describe("agents it asked first: the one talk line, before the reply", () => {
     const line = source("EventLine.tsx");
     expect(line).toContain("handed={notice.handed}");
     expect(line).toContain("askers={talkSides(talk).askers}");
-    expect(source("ConsultGroup.tsx")).toContain("state={handed && live ? null : talkStateOfPair(pair)}");
+    expect(source("ConsultGroup.tsx")).toContain("const quiet = handed && live;");
     expect(source("screen/useChatRows.ts")).toContain("talkFolds(");
   });
 

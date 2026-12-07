@@ -697,6 +697,38 @@ const coveredBySql = (actorId: string) => sql`(not coalesce((${approvals.approve
         then ${approvals.approvers} -> 'userIds' @> to_jsonb(${approvalCovers.fromUserId})
         else ${approvals.ownerUserId} is not distinct from ${approvalCovers.fromUserId} end)))`;
 
+/**
+ * `notifiedIds` as SQL over `approvals`: whether it was asked of `actorId`, as its inbox item, push and email were (ADR
+ * 0084 addendum of 2026-12-07). What "waits on you" reads: an admin may decide any approval (`decidableBySql`) but is
+ * asked one only when nobody answers for its agent, so someone else's agent never waits on them.
+ */
+export const askedOfSql = (actorId: string) => {
+  const actor = sql`${actorId}::text`;
+  // Holds its `decidingKeys`: the admins, asked when nobody else is.
+  const holds = (who: SQL) => sql`(case when ${approvals.tool} = ${REQUEST_PERMISSION_TOOL}
+      then exists (select 1 from ${agents} pa where pa.id = ${approvals.agentId} and pa.org_id = ${approvals.orgId}
+          and ${managesAgentSql("pa", who)})
+        and (coalesce(${approvals.params} ->> 'permission', '') not like ${`${BROWSER_PROFILE_PREFIX}%`}
+          or ${maySql(approvals.orgId, who, "manage_connectors")})
+    else ${maySql(approvals.orgId, who, "approve_actions")} end)`;
+  // Asked before the admins: the people it names, else its agent's owner (or its owner role's holders); never the
+  // person whose request it was, unless they decide by role.
+  const first = (who: SQL) => sql`((case
+      when jsonb_array_length(coalesce(${approvals.approvers} -> 'userIds', '[]'::jsonb)) > 0
+        then ${approvals.approvers} -> 'userIds' @> to_jsonb(${who})
+      when ${approvals.tool} = ${REQUEST_PERMISSION_TOOL} then false
+      else coalesce(${ownsAgentSql("approvals", who)}, false) end)
+    and (coalesce(${approvals.approvers} ->> 'requestedBy', '') <> ${who}
+      or coalesce((${approvals.approvers} ->> 'requesterDecides')::boolean, false) or ${holds(who)}))`;
+  return sql`((case
+    when coalesce((${approvals.approvers} ->> 'required')::boolean, false)
+      then ${approvals.approvers} -> 'userIds' @> to_jsonb(${actor})
+    when exists (select 1 from organization_members am join ${users} on ${users.id} = am.user_id
+        where am.org_id = ${approvals.orgId} and ${accountInUse} and ${first(sql`am.user_id`)})
+      then ${first(actor)}
+    else ${holds(actor)} end) or ${coveredBySql(actorId)})`;
+};
+
 type Coverable = Pick<Approval, "ownerUserId" | "tool"> &
   Partial<Pick<Approval, "approvers" | "params" | "requestedByUserId" | "highRisk">>;
 

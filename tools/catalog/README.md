@@ -217,7 +217,11 @@ export const Paused: StoryObj = desktopWindow("window=popover&scenario=selfhost&
 wide (plus German at 390 for `long-text`, light at 768 and 1024 for `mid-width`). A `fixed-size` story is pictured at
 1280 only (plus German at 1280) and gets no middle widths. Each is pictured twice. Two equal pictures give the story's
 hash for that mode. Two that still differ after one retry mark it `unstable`. A story that throws is `broken`. A
-picture of one flat colour is `blank`. None of these fails the run on its own: the run's summary lists them.
+picture of one flat colour is `blank`. None of these fails the run on its own: the run's summary lists them. A story
+that throws, shows the error screen or does not finish rendering in time is opened once more, as a wait in a `play` function can run
+out on a busy machine: it is `broken` only when that second try fails too, with the first try's error. One pictured
+on the second try is listed in the summary under "Pictured on a second try" as a warning, never a failure. A run
+spends at most 25 second tries, so a catalog that is broken as a whole still ends in time.
 
 A picture on a plain page is trimmed to what is drawn, with 24 px of page around it. A story that shows a whole
 window marks any element with `data-whole-window` and is pictured as the window shows it.

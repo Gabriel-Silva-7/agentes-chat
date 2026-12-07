@@ -84,6 +84,7 @@ import {
 import { linePrompt } from "./reporting";
 import { wikiPersonOf } from "./requester";
 import { isRightHand, readsAlone, rightHandPerson } from "./right-hand";
+import { autoPostNote } from "./right-hand-proactive";
 import { rightHandPrompt } from "./right-hand-prompt";
 import { seatPlace } from "./right-hand-seats";
 import { isRoutineRoomKey, type RoutineBrief, routineAccessOf, routineBriefOf, routineReportOf } from "./routine-brief";
@@ -3021,12 +3022,14 @@ export function toTurns(
       if (last && last.role === role) last.parts.push({ id: m.id, text });
       else turns.push({ role, parts: [{ id: m.id, text }] });
     }
-    // Its own sticker or GIF, the files it attached, someone undoing (or redoing) what this reply did, or its
-    // mention missing an agent that wasn't here: news for the agent, on the people's side.
+    // Its own sticker or GIF, the files it attached, that the server posted it in its name, someone undoing (or
+    // redoing) what this reply did, or its mention missing an agent that wasn't here: news for the agent, on the
+    // people's side.
     const news = own
       ? [
           media ? ownMediaNote(media, names) : "",
           ownFilesNote(m.meta),
+          autoPostNote(m),
           options.origins?.get(m.id) ?? "",
           notes,
           m.id === latestOwn ? unreachedLine(m.meta, options.canAddAgents === true) : "",

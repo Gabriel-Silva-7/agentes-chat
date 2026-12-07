@@ -168,6 +168,7 @@ import type {
   JoinClaim,
   JoinRequest,
   LearnedSkill,
+  LinkPreview,
   LocalSpeech,
   Machine,
   MachineAccess,
@@ -626,6 +627,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
             lang: query.lang,
           },
         }),
+    },
+    links: {
+      preview: (orgId, url) =>
+        request<{ preview: LinkPreview | null }>(`${org(orgId)}/link-preview`, { query: { url } }),
     },
     reminders: {
       create: (orgId, input) => request<Reminder>(`${org(orgId)}/reminders`, { json: input }),

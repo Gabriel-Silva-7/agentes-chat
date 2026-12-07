@@ -359,13 +359,16 @@ jobs:
         run: |
           echo "::warning::The pictures of quarter $SHARD did not reach the review site."
           printf '\nThe pictures of quarter %s did not reach the review site.\n' "$SHARD" >> catalog-out/note.md
-      # Text only, for the "Catalog" job: the two takes' manifests (ids, hashes, sizes) and the notes.
+      # Text only, for the "Catalog" job: the two takes' manifests (ids, hashes, sizes), what each pictured on a second
+      # try, and the notes.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shard-${{ matrix.shard }}
           path: |
             catalog-out/head/manifest.json
             catalog-out/again/manifest.json
+            catalog-out/head/second-tries.txt
+            catalog-out/again/second-tries.txt
             catalog-out/note.md
           if-no-files-found: error
           retention-days: 3
@@ -448,6 +451,14 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then args+=(--body catalog-out/body.txt --kit "$KIT"); fi
           bun scripts/catalog/compare.ts "${args[@]}"
           cat catalog-out/shards/shard-*/note.md >> catalog-out/result/summary.md 2>/dev/null || true
+          # Pictured, but their first try broke: a warning, never a failure.
+          tries=catalog-out/second-tries.txt
+          sort -u catalog-out/shards/shard-*/*/second-tries.txt > "$tries" 2>/dev/null || true
+          if [ -s "$tries" ]; then
+            { echo; echo "### Pictured on a second try: their first try broke"; echo; sed 's/^/- /' "$tries"; } \
+              >> catalog-out/result/summary.md
+            echo "::warning::Pictured on a second try: $(wc -l < "$tries" | tr -d ' ') (their first try broke; the job's summary lists them)."
+          fi
           echo "compared=true" >> "$GITHUB_OUTPUT"
       - name: Stories and coverage
         run: |

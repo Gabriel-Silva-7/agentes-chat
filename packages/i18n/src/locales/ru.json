@@ -21292,6 +21292,42 @@
       "notDone": "{{to}} не закончил. {{from}} пишет",
       "handedOff": "{{to}} работает над тем, что передал {{from}}"
     },
+    "consultLine": {
+      "answering": "Отвечает агенту {{name}}",
+      "helping": "Помогает агенту {{name}}",
+      "yourApproval": "Ждёт вашего одобрения",
+      "yourAnswer": "Ждёт вашего ответа",
+      "waitingApproval": "Ждёт одобрения",
+      "waitingInput": "Ждёт ответа",
+      "waitingComputer": "Ждёт компьютер",
+      "waitingProvider": "ИИ не отвечает · повторит попытку сам",
+      "waitingAgents": "Передал часть работы и ждёт ответа",
+      "queued": "В очереди",
+      "answered": "Пишет, {{name}} ответил",
+      "done": "Пишет, {{name}} закончил",
+      "notDone": "Пишет, {{name}} не закончил",
+      "writing": "Пишет"
+    },
+    "talkCard": {
+      "state": {
+        "answering": "Отвечает",
+        "working": "Работает",
+        "waitingApproval": "Ждёт одобрения",
+        "waitingInput": "Ждёт ответа",
+        "waitingComputer": "Ждёт компьютер",
+        "waitingProvider": "ИИ не отвечает",
+        "waitingYourApproval": "Ждёт вашего одобрения",
+        "waitingYourAnswer": "Ждёт вашего ответа",
+        "queued": "В очереди",
+        "handedOn": "Ждёт других агентов",
+        "noAnswer": "Не ответил",
+        "notFinished": "Не закончил",
+        "stopped": "Остановлено",
+        "neverStarted": "Не начато",
+        "noReply": "Закончил без ответа",
+        "someAnswered": "Ответили {{done}} из {{total}}"
+      }
+    },
     "consultation": {
       "answered": "{{name}} ответил",
       "expired": "{{name}} не ответил вовремя",
@@ -23525,6 +23561,7 @@
     "state": {
       "working": "Работает",
       "ok": "Ждёт вас",
+      "okOther": "Ждёт одобрения",
       "answer": "Ждёт ответа",
       "computerOffline": "Ждёт компьютер",
       "plan": "Ждёт лимитов тарифа",

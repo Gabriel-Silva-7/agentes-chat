@@ -19453,6 +19453,42 @@
       "notDone": "{{to}} 没有完成。{{from}} 正在撰写",
       "handedOff": "{{to}} 正在处理 {{from}} 交给它的工作"
     },
+    "consultLine": {
+      "answering": "正在回答 {{name}}",
+      "helping": "正在协助 {{name}}",
+      "yourApproval": "正在等你批准",
+      "yourAnswer": "正在等你回答",
+      "waitingApproval": "正在等待批准",
+      "waitingInput": "正在等待回答",
+      "waitingComputer": "正在等待电脑",
+      "waitingProvider": "AI 没有响应 · 会自动重试",
+      "waitingAgents": "把部分工作交了出去，正在等待回复",
+      "queued": "正在排队",
+      "answered": "正在撰写，{{name}} 已回答",
+      "done": "正在撰写，{{name}} 已完成",
+      "notDone": "正在撰写，{{name}} 没有完成",
+      "writing": "正在撰写"
+    },
+    "talkCard": {
+      "state": {
+        "answering": "正在回答",
+        "working": "处理中",
+        "waitingApproval": "等待批准",
+        "waitingInput": "等待回答",
+        "waitingComputer": "等待电脑",
+        "waitingProvider": "AI 没有响应",
+        "waitingYourApproval": "等你批准",
+        "waitingYourAnswer": "等你回答",
+        "queued": "排队中",
+        "handedOn": "等待其他智能体",
+        "noAnswer": "未回答",
+        "notFinished": "未完成",
+        "stopped": "已停止",
+        "neverStarted": "未开始",
+        "noReply": "结束了，没有回复",
+        "someAnswered": "{{total}} 个中 {{done}} 个已回答"
+      }
+    },
     "consultation": {
       "answered": "{{name}} 已回答",
       "expired": "{{name}} 没有及时回答",
@@ -21657,6 +21693,7 @@
     "state": {
       "working": "工作中",
       "ok": "等你处理",
+      "okOther": "等待批准",
       "answer": "等待回答",
       "computerOffline": "等待电脑",
       "plan": "等待套餐重置",

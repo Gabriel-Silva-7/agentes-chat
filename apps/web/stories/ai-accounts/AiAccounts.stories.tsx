@@ -169,7 +169,10 @@ export const AddAccount: StoryObj = list({
   },
 });
 
-/** Add account on a workspace with nothing connected. */
+/**
+ * Add account on a workspace with nothing connected, by an owner with no agent of their own (Ada and Atlas are
+ * João's): it opens on the API key, which every agent without a plan thinks with, as `defaultChoice` decides.
+ */
 export const AddFirstAccount: StoryObj = screen(PATH, {
   state: noKeys,
   prepare: (api) => {

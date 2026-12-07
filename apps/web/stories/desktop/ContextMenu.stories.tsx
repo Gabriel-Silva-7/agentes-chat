@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import { ENG_ID, ORG_ID, screen } from "../app";
-import { rightClick } from "../plays";
+import { onPage, rightClick } from "../plays";
 
 // In the desktop app a right click anywhere opens the app's own menu; a browser keeps its own there.
 const meta = {
@@ -17,9 +17,7 @@ export default meta;
 export const OnThePage: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
   desktop: {},
   play: async () => {
-    const bar = document.querySelector(".titlebar");
-    if (!bar) throw new Error("no title bar");
-    await rightClick(bar);
+    await rightClick(await onPage(".titlebar"));
     await expect(
       await within(document.body).findByRole("menuitem", { name: "Reload" }, { timeout: 5000 }),
     ).toBeVisible();

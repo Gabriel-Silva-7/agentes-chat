@@ -225,6 +225,7 @@ import type {
   JoinClaim,
   JoinRequest,
   LearnedSkill,
+  LinkPreview,
   LiveActivityInput,
   LocalSpeech,
   Machine,
@@ -2597,6 +2598,13 @@ export interface ApiClient {
   gifs?: {
     /** Free text (`q`), a category, or neither (what is trending), at the workspace's rating. */
     search(orgId: string, query: GifQuery): Promise<GifPage>;
+  };
+  /**
+   * Link previews (ADR 0278): what a page says about itself, read by our server for the card under an address in a
+   * message. Every member; rate limited per person (429). `preview` null: nothing to show.
+   */
+  links?: {
+    preview(orgId: string, url: string): Promise<{ preview: LinkPreview | null }>;
   };
   /**
    * AI apps (ADR 0119): the consent page an app's sign-in opens (`/autorizar?req=`), and Settings → AI apps. A

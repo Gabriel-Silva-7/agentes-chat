@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { ATLAS_ID, type FakeState, seedRoles } from "../../test/fake-api";
 import { ORG_ID } from "../app";
-import { dialogOpen, openMenu, press } from "../plays";
+import { dialogOpen, onPage, openMenu, press } from "../plays";
 import { settingsScreen } from "./page";
 
 const meta = {
@@ -163,9 +163,7 @@ export const WhoCan: StoryObj = role(SUPPORT, async () => {
 
 /** Administrator asks first: it lets the role's people do everything. */
 export const TurnOnAdministrator: StoryObj = role(SUPPORT, async () => {
-  const toggle = document.getElementById(`role-${SUPPORT}-admin`);
-  if (!toggle) throw new Error("No Administrator switch");
-  await userEvent.click(toggle);
+  await userEvent.click(await onPage(`#role-${SUPPORT}-admin`));
   await dialogOpen("Turn on Administrator in Support?");
 });
 

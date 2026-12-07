@@ -3,9 +3,6 @@
  * last step's list and beta line, and the way on. The words come in once as each step opens, unless the person asked
  * for less motion.
  */
-.ac-dialog.wiz {
-  overflow: hidden;
-}
 .wiz__art {
   position: relative;
   flex: none;

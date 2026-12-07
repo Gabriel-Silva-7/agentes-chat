@@ -49318,6 +49318,96 @@
   "chat.consult.handedOff": {
     "value": "{{to}} is working on what {{from}} handed off"
   },
+  "chat.consultLine.answering": {
+    "value": "Answering {{name}}"
+  },
+  "chat.consultLine.helping": {
+    "value": "Helping {{name}}"
+  },
+  "chat.consultLine.yourApproval": {
+    "value": "Waiting for your approval"
+  },
+  "chat.consultLine.yourAnswer": {
+    "value": "Waiting for your answer"
+  },
+  "chat.consultLine.waitingApproval": {
+    "value": "Waiting for an approval"
+  },
+  "chat.consultLine.waitingInput": {
+    "value": "Waiting for an answer"
+  },
+  "chat.consultLine.waitingComputer": {
+    "value": "Waiting for the computer"
+  },
+  "chat.consultLine.waitingProvider": {
+    "value": "The AI isn't answering · retries by itself"
+  },
+  "chat.consultLine.waitingAgents": {
+    "value": "Handed part of it on, waiting to hear back"
+  },
+  "chat.consultLine.queued": {
+    "value": "In line"
+  },
+  "chat.consultLine.answered": {
+    "value": "Writing, {{name}} answered"
+  },
+  "chat.consultLine.done": {
+    "value": "Writing, {{name}} is done"
+  },
+  "chat.consultLine.notDone": {
+    "value": "Writing, {{name}} didn't finish"
+  },
+  "chat.consultLine.writing": {
+    "value": "Writing"
+  },
+  "chat.talkCard.state.answering": {
+    "value": "Answering"
+  },
+  "chat.talkCard.state.working": {
+    "value": "Working on it"
+  },
+  "chat.talkCard.state.waitingApproval": {
+    "value": "Waiting for approval"
+  },
+  "chat.talkCard.state.waitingInput": {
+    "value": "Waiting for an answer"
+  },
+  "chat.talkCard.state.waitingComputer": {
+    "value": "Waiting for its computer"
+  },
+  "chat.talkCard.state.waitingProvider": {
+    "value": "AI not answering"
+  },
+  "chat.talkCard.state.waitingYourApproval": {
+    "value": "Waiting for your approval"
+  },
+  "chat.talkCard.state.waitingYourAnswer": {
+    "value": "Waiting for your answer"
+  },
+  "chat.talkCard.state.queued": {
+    "value": "In line"
+  },
+  "chat.talkCard.state.handedOn": {
+    "value": "Waiting on other agents"
+  },
+  "chat.talkCard.state.noAnswer": {
+    "value": "Didn't answer"
+  },
+  "chat.talkCard.state.notFinished": {
+    "value": "Didn't finish"
+  },
+  "chat.talkCard.state.stopped": {
+    "value": "Stopped"
+  },
+  "chat.talkCard.state.neverStarted": {
+    "value": "Never started"
+  },
+  "chat.talkCard.state.noReply": {
+    "value": "Ended without replying"
+  },
+  "chat.talkCard.state.someAnswered": {
+    "value": "{{done}} of {{total}} answered"
+  },
   "chat.consultation.answered": {
     "value": "{{name}} answered"
   },
@@ -54310,6 +54400,9 @@
   },
   "taskManager.state.ok": {
     "value": "Waiting for you"
+  },
+  "taskManager.state.okOther": {
+    "value": "Waits for approval"
   },
   "taskManager.state.answer": {
     "value": "Waits for an answer"

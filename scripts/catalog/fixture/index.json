@@ -129,6 +129,14 @@
       "tags": ["dev", "test"],
       "type": "story"
     },
+    "fixture-flaky--once": {
+      "id": "fixture-flaky--once",
+      "title": "Fixture/Flaky",
+      "name": "Once",
+      "importPath": "./fixture/flaky.stories.tsx",
+      "tags": ["dev", "test"],
+      "type": "story"
+    },
     "fixture-hang--forever": {
       "id": "fixture-hang--forever",
       "title": "Fixture/Hang",

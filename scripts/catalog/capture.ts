@@ -12,7 +12,8 @@
  *
  * A story that throws, shows Storybook's error screen, logs an uncaught exception or stops answering gets `{ error }`
  * instead of a picture; one whose two pictures differ, twice, gets `{ unstable: true }` and where they differ
- * (`differs`). Neither fails the run.
+ * (`differs`). Neither fails the run. A story's first take that ends in an error is tried once more in the same tab
+ * before it is recorded: pictured then, it is listed in `<out>/second-tries.txt` with the first try's error.
  *
  * `--first` names the manifest of a first take of the same stories (its pictures beside it): a picture that differs
  * from the first take's records where (`differs`). Two takes that differ are both kept, never under a hash:
@@ -259,6 +260,8 @@ async function within<T>(ms: number, work: Promise<T>): Promise<T | null> {
 }
 
 type Tab = Awaited<ReturnType<typeof openTab>>;
+/** A story's shot in one look. `secondTry`: the first try's error, when it was pictured on a second try. */
+type Taken = { shot: Shot; png?: Buffer; secondTry?: string };
 type Settled = { done: boolean; rendered: boolean; errors: string[]; errorScreen: boolean } | null;
 
 /**
@@ -408,6 +411,12 @@ export function serve(site: string) {
   }
 }
 
+/**
+ * A catalog broken as a whole (no story renders) would spend a second settle on every look and run past the job's
+ * time with no list of what broke: a run spends this many second tries, then records a first error as it comes.
+ */
+const SECOND_TRIES = 25;
+
 export async function capture(opts: {
   site: string;
   out: string;
@@ -418,6 +427,8 @@ export async function capture(opts: {
   browsers: number;
   first?: string;
   retakes?: number;
+  /** How many second tries one run may spend (`SECOND_TRIES` when left out). */
+  secondTries?: number;
 }) {
   const index = JSON.parse(readFileSync(join(opts.site, "index.json"), "utf8"));
   const shotsIn = (file?: string) =>
@@ -441,6 +452,8 @@ export async function capture(opts: {
   const stories = sliceOf(storiesOf(index, opts.only, opts.ids), parseShard(opts.shard));
   const jobs = stories.flatMap((story) => modesFor(story.tags ?? []).map((mode) => ({ story, mode })));
   const shots = new Map<string, Record<string, Shot>>(stories.map((s) => [s.id, {}]));
+  const secondTries: string[] = [];
+  let triesLeft = opts.secondTries ?? SECOND_TRIES;
   mkdirSync(join(opts.out, "pictures", "takes"), { recursive: true });
 
   const server = serve(opts.site);
@@ -459,12 +472,7 @@ export async function capture(opts: {
     // for good: each take gets a limit, past which its tab is thrown away, and its Chrome too when that no longer
     // answers.
     const limit = SETTLE_MS * (opts.slow ?? 1) + 30_000;
-    const take = async (
-      tab: Tab,
-      story: Entry,
-      mode: Mode,
-      resize: boolean,
-    ): Promise<{ shot: Shot; png?: Buffer } | null> => {
+    const take = async (tab: Tab, story: Entry, mode: Mode, resize: boolean): Promise<Taken | null> => {
       if (resize) {
         const { width, height, scale: deviceScaleFactor, touch } = mode;
         await tab.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile: false });
@@ -479,18 +487,29 @@ export async function capture(opts: {
       const repeat = before && "hash" in before ? before.hash : null;
       let taken: Awaited<ReturnType<typeof stablePicture>> | undefined;
       let retakes = 0;
-      for (let n = 0; n <= (repeat ? (opts.retakes ?? 0) : 0); n++) {
-        const one = await within(
+      let firstError: string | undefined;
+      const once = () =>
+        within(
           limit,
           (async () => {
             const error = await settle(tab, storyUrl(base, story.id, mode));
             return error ? { error } : await stablePicture(tab, mode);
           })(),
         );
+      for (let n = 0; n <= (repeat ? (opts.retakes ?? 0) : 0); n++) {
+        let one = await once();
+        // A play function's wait that runs out on a busy machine fails once and passes on the next load: the first
+        // take gets one second try. Broken twice, it keeps the first error, the one a person goes and reads.
+        if (n === 0 && one && "error" in one && triesLeft > 0) {
+          if (--triesLeft === 0)
+            console.error(`No second try is left in this run (${opts.secondTries ?? SECOND_TRIES} used).`);
+          firstError = one.error;
+          one = await once();
+        }
         if (!one) return null;
         // A retake that breaks (a timeout on the slowed CPU) leaves the last good take.
         if ("error" in one) {
-          if (!taken) return { shot: { error: one.error } };
+          if (!taken) return { shot: { error: firstError ?? one.error } };
           break;
         }
         taken = one;
@@ -499,9 +518,10 @@ export async function capture(opts: {
       }
       if (!taken) throw new Error("No take");
       const again = retakes ? { retakes } : {};
+      const tried = firstError ? { secondTry: firstError } : {};
       if ("takes" in taken) {
         const where = keep(story.id, mode.id, taken.takes);
-        return { shot: { unstable: true, ...(where ? { differs: where } : {}), ...again } };
+        return { shot: { unstable: true, ...(where ? { differs: where } : {}), ...again }, ...tried };
       }
       const { png, flat } = taken;
       const hash = createHash("sha256").update(png).digest("hex");
@@ -519,6 +539,7 @@ export async function capture(opts: {
           ...again,
         },
         png,
+        ...tried,
       };
     };
     const freshTab = async (i: number, dead: Tab) => {
@@ -557,9 +578,9 @@ export async function capture(opts: {
           const record = shots.get(story.id) as Record<string, Shot>;
           const resize = size !== mode.id.replace(/^\w+-/, "");
           size = mode.id.replace(/^\w+-/, "");
-          // Past every take's limit, for what a take's own limit doesn't cover (the resize).
-          const done = await within<{ shot: Shot; png?: Buffer } | null>(
-            limit * (2 + (opts.retakes ?? 0)),
+          // Past every take's limit (a second try, retakes), for what a take's own limit doesn't cover (the resize).
+          const done = await within<Taken | null>(
+            limit * (3 + (opts.retakes ?? 0)),
             take(tab, story, mode, resize).catch((e) => ({
               shot: { error: `Capture failed: ${(e as Error).message}` },
             })),
@@ -573,6 +594,8 @@ export async function capture(opts: {
           if ("hash" in done.shot && done.png)
             writeFileSync(join(opts.out, "pictures", `${done.shot.hash}.png`), done.png);
           record[mode.id] = done.shot;
+          if (done.secondTry)
+            secondTries.push(`${story.title}/${story.name} (${mode.id}): ${done.secondTry.split("\n")[0]}`);
         }
       }),
     );
@@ -593,6 +616,7 @@ export async function capture(opts: {
       })),
     };
     writeFileSync(join(opts.out, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+    writeFileSync(join(opts.out, "second-tries.txt"), secondTries.sort().join("\n") + (secondTries.length ? "\n" : ""));
     return manifest;
   } finally {
     for (const b of browsers) b.close();
@@ -639,8 +663,9 @@ if (import.meta.main) {
   });
   const all = manifest.stories.flatMap((s) => Object.values(s.shots));
   const count = (test: (s: Shot) => boolean) => all.filter(test).length;
+  const secondTries = readFileSync(join(values.out, "second-tries.txt"), "utf8").split("\n").filter(Boolean).length;
   console.log(
-    `${manifest.stories.length} stories, ${all.length} pictures: ${count((s) => "hash" in s)} taken, ${count((s) => "unstable" in s)} unstable, ${count((s) => "error" in s)} broken, ${all.reduce((n, s) => n + ("retakes" in s ? (s.retakes ?? 0) : 0), 0)} retakes, in ${Math.round((Date.now() - started) / 1000)} s`,
+    `${manifest.stories.length} stories, ${all.length} pictures: ${count((s) => "hash" in s)} taken, ${count((s) => "unstable" in s)} unstable, ${count((s) => "error" in s)} broken, ${all.reduce((n, s) => n + ("retakes" in s ? (s.retakes ?? 0) : 0), 0)} retakes, ${secondTries} on a second try, in ${Math.round((Date.now() - started) / 1000)} s`,
   );
   // A killed Chrome's helpers (a crash reporter, an updater) may still hold its log's pipe, which keeps this process
   // waiting on it after the work is done.

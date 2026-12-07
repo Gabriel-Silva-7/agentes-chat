@@ -21175,6 +21175,55 @@ export const en = {
       /** The bar's tip over work handed off. */
       handedOff: "{{to}} is working on what {{from}} handed off",
     },
+    /**
+     * The phone's working line while one agent asked another or handed it work: the step on a line of its own, under
+     * the name of whoever does the work now ("Atlas · 12 s" over "Respondendo ao Theo"), starting with a capital.
+     */
+    consultLine: {
+      /** The agent asked answers whoever asked. */
+      answering: "Answering {{name}}",
+      /** The agent handed work is on it, for whoever handed it. */
+      helping: "Helping {{name}}",
+      /** It waits on the person reading: the step turns amber. */
+      yourApproval: "Waiting for your approval",
+      yourAnswer: "Waiting for your answer",
+      waitingApproval: "Waiting for an approval",
+      waitingInput: "Waiting for an answer",
+      waitingComputer: "Waiting for the computer",
+      waitingProvider: "The AI isn't answering · retries by itself",
+      waitingAgents: "Handed part of it on, waiting to hear back",
+      queued: "In line",
+      /** Whoever asked writes now, under its own name: what the other agent did. */
+      answered: "Writing, {{name}} answered",
+      done: "Writing, {{name}} is done",
+      notDone: "Writing, {{name}} didn't finish",
+      writing: "Writing",
+    },
+    /**
+     * The phone's card for agents asking one another (`AgentTalkCard`). Its footer's state is a line of its own,
+     * so it starts as a sentence does: the pair's words (`chat.consultPair`) written that way (ADR 0122).
+     */
+    talkCard: {
+      /** The footer, while the talk is on: what it is at ("Answering", "Waiting for your approval"), no clock. */
+      state: {
+        answering: "Answering",
+        working: "Working on it",
+        waitingApproval: "Waiting for approval",
+        waitingInput: "Waiting for an answer",
+        waitingComputer: "Waiting for its computer",
+        waitingProvider: "AI not answering",
+        waitingYourApproval: "Waiting for your approval",
+        waitingYourAnswer: "Waiting for your answer",
+        queued: "In line",
+        handedOn: "Waiting on other agents",
+        noAnswer: "Didn't answer",
+        notFinished: "Didn't finish",
+        stopped: "Stopped",
+        neverStarted: "Never started",
+        noReply: "Ended without replying",
+        someAnswered: "{{done}} of {{total}} answered",
+      },
+    },
     /** The card on top of a reply when the agent asked another agent (`meta.consulted`). */
     consultation: {
       answered: "{{name}} answered",
@@ -23603,6 +23652,8 @@ export const en = {
     state: {
       working: "Working",
       ok: "Waiting for you",
+      /** Someone else's ok, not the reader's. */
+      okOther: "Waits for approval",
       answer: "Waits for an answer",
       computerOffline: "Waits for the computer",
       plan: "Waits for the plan",
