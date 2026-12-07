@@ -3060,6 +3060,8 @@ export const en = {
     page: {
       opening: "Opening the page",
       gone: "This link no longer works",
+      /** Under the action's title: the workspace it acts in, by the name its owner gave it. */
+      workspace: "In the workspace {{workspace}}.",
       lead: "Type your PIN to approve it.",
       leadFirst: "Choose a 6-digit PIN to approve it. It confirms actions like this one from {{surface}}.",
       choosePin: "Choose a PIN",

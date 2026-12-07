@@ -2765,6 +2765,7 @@
     "page": {
       "opening": "Seite wird geöffnet",
       "gone": "Dieser Link funktioniert nicht mehr",
+      "workspace": "Im Workspace {{workspace}}.",
       "lead": "Gib deine PIN ein, um es zu genehmigen.",
       "leadFirst": "Wähle eine 6-stellige PIN, um es zu genehmigen. Sie bestätigt Aktionen wie diese über {{surface}}.",
       "choosePin": "PIN wählen",

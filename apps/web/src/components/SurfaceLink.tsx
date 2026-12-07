@@ -28,6 +28,7 @@ import {
   surfaceMarkUrl,
   surfaceRowOf,
   surfaceWorkspaceChoice,
+  surfaceWorkspacesOf,
 } from "@agenteschat/client/lib/surface-links";
 import { formatPhone } from "@agenteschat/i18n/format";
 import {
@@ -159,7 +160,7 @@ export function SurfacePrefRow() {
           </Button>
         )}
       </SettingRow>
-      {row.kind === "active" && <SurfaceWorkspaceRow link={row.link} surface={surface} />}
+      {row.kind === "active" && <SurfaceWorkspaceRow link={row.link} surface={surface} data={links.data} />}
       {row.kind === "active" && (
         <SettingRow id="notice-surface-pin" title={t("surface.pin.row")} hint={t("surface.pin.text", { surface })}>
           <Button size="sm" onClick={() => setPinOpen(1)}>
@@ -210,14 +211,23 @@ export function SurfacePrefRow() {
 
 /**
  * The workspace that answers on the linked surface, chosen here and saved at once, for someone with more than the one
- * it answers in. The server says when a workspace's assistant may not talk to them.
+ * it answers in. Only the workspaces whose assistant may talk to them are offered (`surfaceWorkspacesOf`).
  */
-function SurfaceWorkspaceRow({ link, surface }: { link: SurfaceLink; surface: string }) {
+function SurfaceWorkspaceRow({
+  link,
+  surface,
+  data,
+}: {
+  link: SurfaceLink;
+  surface: string;
+  data: SurfaceLinks | undefined;
+}) {
   const { t } = useTranslation();
   const toast = useToast();
   const { me } = useOrg();
   const save = useSetSurfaceWorkspace();
-  if (!surfaceWorkspaceChoice(link, me.organizations)) return null;
+  const workspaces = surfaceWorkspacesOf(data, me.organizations);
+  if (!surfaceWorkspaceChoice(link, workspaces)) return null;
   return (
     <SettingRow
       id="notice-surface-workspace"
@@ -226,13 +236,13 @@ function SurfaceWorkspaceRow({ link, surface }: { link: SurfaceLink; surface: st
     >
       <Select
         size="sm"
-        // A workspace that is gone is nothing chosen: the select then says to choose one.
-        value={link.orgId ?? ""}
+        // A workspace that is gone, or can no longer answer, is nothing chosen: the select then says to choose one.
+        value={workspaces.some((w) => w.orgId === link.orgId) ? (link.orgId ?? "") : ""}
         placeholder={t("surface.workspace.choose")}
         onValueChange={(orgId) =>
           save.mutate({ linkId: link.id, orgId }, { onError: (e) => toast.show(errorText(t, e), "error") })
         }
-        options={me.organizations.map((o) => ({ value: o.id, label: o.name }))}
+        options={workspaces.map((w) => ({ value: w.orgId, label: w.name }))}
         disabled={save.isPending}
         aria-label={t("surface.workspace.title")}
       />

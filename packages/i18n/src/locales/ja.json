@@ -2666,6 +2666,7 @@
     "page": {
       "opening": "ページを開いています",
       "gone": "このリンクはもう使えません",
+      "workspace": "ワークスペース: {{workspace}}",
       "lead": "承認するには PIN を入力してください。",
       "leadFirst": "承認するには 6 桁の PIN を設定してください。{{surface}} からのこうした操作の確認に使います。",
       "choosePin": "PIN を設定",

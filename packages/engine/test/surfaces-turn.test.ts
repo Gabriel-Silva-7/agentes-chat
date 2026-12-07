@@ -356,6 +356,15 @@ describe("the turn's context", () => {
     expect(line?.text).toContain(
       "A chart written the usual way (```chart) arrives there as a picture, the first 3 of a reply: write it that way instead of drawing one with your own tools or saying you can't show one.",
     );
+    for (const said of [
+      "A table written as Markdown arrives there lined up: write it that way, never aligned by hand inside a code fence.",
+      "Never draw a chart with your own tools there.",
+      "A sticker can't be shown there: send none, and never say you sent one.",
+      `is sent there too while ${f.owner.name}'s latest message here came from Example Chat within a day: so you may say a result will follow there.`,
+      `No page shows an agent's screen or takes control of its computer from there: for either, tell ${f.owner.name} to open the agentes.chat app.`,
+    ]) {
+      expect(line?.text).toContain(said);
+    }
     expect(line?.text).toContain(`wait for ${f.owner.name} to confirm with their PIN on a page linked here`);
     expect(systemText(inApp.system)).not.toContain(ON_SURFACE);
     expect(onSurface.system[0]?.text).toBe(inApp.system[0]?.text ?? "");

@@ -93,7 +93,10 @@ export const surfaceDeliveries = pgTable(
     kind: text().$type<"reply" | "linked" | "nudge">().notNull(),
     messageId: uuid(),
     messageCreatedAt: timestamp({ withTimezone: true }),
-    /** The person's surface message the run read last. */
+    /**
+     * The person's surface message the run read last. Null for a reply that answers none: what the right hand posted
+     * by itself, or its line about a voice note that was dropped.
+     */
     inReplyTo: uuid(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     takenAt: timestamp({ withTimezone: true }),

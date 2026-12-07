@@ -144,6 +144,8 @@ export interface SurfacePageView {
   surface: string;
   /** The workspace the page's approval is in, for the app's settings link. */
   orgId: string;
+  /** Its name: someone with several workspaces reads which one the approval acts in. */
+  orgName: string;
   pin: {
     set: boolean;
     lockedUntil: string | null;
@@ -204,6 +206,7 @@ async function viewOf(
     expiresAt: new Date(opened.getTime() + PAGE_OPEN_MS[page.kind]).toISOString(),
     surface: surfaceOn()?.name ?? "",
     orgId: page.orgId,
+    orgName: (await getMembership(db, page.userId, page.orgId))?.orgName ?? "",
     pin: {
       set: link.pinHash !== null,
       lockedUntil,

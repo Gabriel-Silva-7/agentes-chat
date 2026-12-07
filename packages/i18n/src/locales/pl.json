@@ -2943,6 +2943,7 @@
     "page": {
       "opening": "Otwieranie strony",
       "gone": "Ten link już nie działa",
+      "workspace": "W przestrzeni roboczej {{workspace}}.",
       "lead": "Wpisz PIN, aby to zatwierdzić.",
       "leadFirst": "Wybierz 6-cyfrowy PIN, aby to zatwierdzić. Potwierdza on takie działania z {{surface}}.",
       "choosePin": "Wybierz PIN",

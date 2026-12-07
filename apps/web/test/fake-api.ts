@@ -235,6 +235,8 @@ export interface FakeState {
     name: string;
     allowed?: boolean;
     links: SurfaceLink[];
+    /** The workspaces the link can answer in; unset: the answer names none, as an older server's. */
+    workspaces?: { orgId: string; name: string }[];
     mintError?: ApiError;
     confirmError?: ApiError;
     removeError?: ApiError;
@@ -1839,7 +1841,12 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("surfaces.list");
         const sf = state.surface;
         return sf
-          ? { surface: { name: sf.name }, allowed: sf.allowed ?? true, links: sf.links }
+          ? {
+              surface: { name: sf.name },
+              allowed: sf.allowed ?? true,
+              links: sf.links,
+              ...(sf.workspaces ? { workspaces: sf.workspaces } : {}),
+            }
           : { surface: null, allowed: false, links: [] };
       },
       mintCode: async (orgId) => {

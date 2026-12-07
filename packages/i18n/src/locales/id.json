@@ -2666,6 +2666,7 @@
     "page": {
       "opening": "Membuka halaman",
       "gone": "Tautan ini sudah tidak berlaku",
+      "workspace": "Di ruang kerja {{workspace}}.",
       "lead": "Ketik PIN kamu untuk menyetujuinya.",
       "leadFirst": "Pilih PIN 6 digit untuk menyetujuinya. PIN ini mengonfirmasi tindakan seperti ini dari {{surface}}.",
       "choosePin": "Pilih PIN",

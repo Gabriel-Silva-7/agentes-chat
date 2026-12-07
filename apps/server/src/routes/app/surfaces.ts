@@ -14,6 +14,7 @@ import {
   sha256,
   surfaceAllowed,
   surfaceOn,
+  surfaceWorkspaces,
   switchLinkWorkspace,
   undoSurfaceLink,
 } from "@agenteschat/engine";
@@ -57,6 +58,7 @@ const SurfacePage = z
     expiresAt: z.string(),
     surface: z.string(),
     orgId: z.uuid().openapi({ description: "The approval's workspace: its settings choose the PIN in the app." }),
+    orgName: z.string().openapi({ description: "That workspace's name: where the approval acts." }),
     pin: z.object({
       set: z.boolean().openapi({ description: "False: approving waits until the PIN is chosen somewhere trusted." }),
       lockedUntil: z.string().nullable(),
@@ -148,13 +150,14 @@ export function surfaceRoutes(deps: AppDeps) {
       security,
       summary: "The outside chat surface this server bridges to, whether I may link it, and my links",
       description:
-        "`surface` is null and `allowed` false when the bridge is off. `allowed` decides whether the apps offer linking. `links`: active first, then pending ones younger than 10 minutes.",
+        "`surface` is null and `allowed` false when the bridge is off. `allowed` decides whether the apps offer linking. `links`: active first, then pending ones younger than 10 minutes. `workspaces`: with an active link, the workspaces it can answer in (mine, whose assistant may talk to me), which are the ones `PUT /me/surface-links/{id}/workspace` takes.",
       responses: {
         200: json(
           z.object({
             surface: z.object({ name: z.string() }).nullable(),
             allowed: z.boolean(),
             links: z.array(SurfaceLink),
+            workspaces: z.array(z.object({ orgId: z.uuid(), name: z.string() })),
           }),
         ),
         401: errors[401],
@@ -163,11 +166,11 @@ export function surfaceRoutes(deps: AppDeps) {
     async (c) => {
       const user = c.get("user");
       const surface = surfaceOn();
-      if (!surface) return c.json({ surface: null, allowed: false, links: [] }, 200);
-      return c.json(
-        { surface: { name: surface.name }, allowed: surfaceAllowed(user.email), links: await listLinks(db, user.id) },
-        200,
-      );
+      if (!surface) return c.json({ surface: null, allowed: false, links: [], workspaces: [] }, 200);
+      const links = await listLinks(db, user.id);
+      // Only a linked account chooses where it is answered, so only it pays for the list.
+      const workspaces = links.some((l) => l.status === "active") ? await surfaceWorkspaces(db, user.id) : [];
+      return c.json({ surface: { name: surface.name }, allowed: surfaceAllowed(user.email), links, workspaces }, 200);
     },
   );
 

@@ -261,6 +261,30 @@ describe("the outside chat app's row in Notificações", () => {
     // The workspace that answered is gone: the one left is offered, and the select says to choose.
     await notifications({ name: "Example Chat", links: [{ ...active, orgId: null, orgName: null }] });
     expect(screen().getByRole("combobox", { name: "Responde em" }).textContent).toBe("Escolha um workspace");
+    cleanup();
+
+    // Only the workspaces whose assistant may talk to the person are offered: in three, answered in two.
+    const others = [
+      { id: "org-other", name: "Northwind" },
+      { id: "org-closed", name: "Closed Co" },
+    ];
+    const reachable = [
+      { orgId: ORG_ID, name: "Acme" },
+      { orgId: "org-other", name: "Northwind" },
+    ];
+    await notifications({ name: "Example Chat", links: [{ ...active }], workspaces: reachable }, others);
+    const offered = screen().getByRole("combobox", { name: "Responde em" });
+    offered.focus();
+    await act(async () => fireEvent.keyDown(offered, { key: "Enter" }));
+    expect(
+      screen()
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Acme", "Northwind"]);
+    cleanup();
+    // Answered in the link's own alone: nothing to choose, whatever else the person is a member of.
+    await notifications({ name: "Example Chat", links: [{ ...active }], workspaces: reachable.slice(0, 1) }, others);
+    expect(document.getElementById("notice-surface-workspace-help")).toBeNull();
   });
 
   test("linked: Definir PIN chooses it here, typed twice; the page from the chat opens it with ?pin=1", async () => {

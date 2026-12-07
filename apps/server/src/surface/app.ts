@@ -193,6 +193,10 @@ const Delivery = z
     createdAt: z.string(),
     messageId: z.uuid().nullable().openapi({ description: "The right hand's message; null for `linked`." }),
     inReplyTo: z.uuid().nullable().openapi({ description: "The person's surface message the run read last." }),
+    unprompted: z.boolean().optional().openapi({
+      description:
+        "`true`: the message answers no message from the surface (a result that came later, a follow-up the right hand posts by itself, while the person's last message in the conversation came from the surface within a day). Treat it as a first message: refuse it for a person who told you to stop and outside your chat app's own window (report it unsent, so the app tells them), quote nothing, and count it like any reply. Absent or false: an answer.",
+    }),
     text: z.string().openapi({ description: "The message's Markdown as stored." }),
     files: z.array(
       z.object({ id: z.uuid(), name: z.string(), contentType: z.string(), size: z.number().int() }).openapi({
@@ -523,7 +527,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       tags,
       summary: "What to send now: replies of the right hand to linked people, and links just made",
       description:
-        "Oldest first, only rows not yet taken and younger than 5 minutes: anything older already reached the person in the app. Close each with `POST /deliveries/taken`.",
+        "Oldest first, only rows not yet taken and younger than 5 minutes: anything older already reached the person in the app. A reply marked `unprompted` answers no message from the surface: the right hand posted it by itself. Close each with `POST /deliveries/taken`.",
       request: {
         query: z.object({
           limit: z.coerce.number().int().min(1).max(100).default(50),

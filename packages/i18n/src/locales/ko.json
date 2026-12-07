@@ -2666,6 +2666,7 @@
     "page": {
       "opening": "페이지를 여는 중",
       "gone": "이 링크는 더 이상 작동하지 않습니다",
+      "workspace": "워크스페이스: {{workspace}}",
       "lead": "승인하려면 PIN을 입력하세요.",
       "leadFirst": "승인하려면 6자리 PIN을 정하세요. {{surface}}에서 이런 작업을 확인할 때 씁니다.",
       "choosePin": "PIN 정하기",

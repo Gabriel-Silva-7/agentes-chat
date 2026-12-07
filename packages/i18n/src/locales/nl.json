@@ -2762,6 +2762,7 @@
     "page": {
       "opening": "Pagina openen",
       "gone": "Deze link werkt niet meer",
+      "workspace": "In de werkruimte {{workspace}}.",
       "lead": "Typ je pincode om het goed te keuren.",
       "leadFirst": "Kies een pincode van 6 cijfers om het goed te keuren. Daarmee bevestig je acties zoals deze via {{surface}}.",
       "choosePin": "Kies een pincode",

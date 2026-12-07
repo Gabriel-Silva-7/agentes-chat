@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
-import { desc, eq, schema } from "@agenteschat/db";
+import { and, desc, eq, schema } from "@agenteschat/db";
 import {
   createOrganization,
   enableOperatorEvents,
@@ -105,13 +105,14 @@ const list = async (b: Browser = ana) =>
       orgName: string | null;
       pinSet: boolean;
     }[];
+    workspaces: { orgId: string; name: string }[];
   };
 
 const errorCode = async (res: Response) => ((await res.json()) as { error?: { code: string } }).error?.code;
 
 test("bridge off: the list answers the off shape, every other route surface.off, and auth-config says so", async () => {
   setSurface(null);
-  expect(await list()).toEqual({ surface: null, allowed: false, links: [] });
+  expect(await list()).toEqual({ surface: null, allowed: false, links: [], workspaces: [] });
   const minted = await mint();
   expect([minted.status, minted.body.error?.code]).toEqual([404, "surface.off"]);
   const id = Bun.randomUUIDv7();
@@ -274,6 +275,19 @@ test("several workspaces of one account: the bridge lists them and moves the sen
     401,
   );
   await ana(`/api/app/me/surface-links/${anaLink}`, { method: "DELETE" });
+
+  // What the settings offer to pick: the workspaces the link can answer in, and none for an account with no link.
+  expect((await list(dora)).workspaces).toEqual([
+    { orgId: one, name: "Dora One" },
+    { orgId: two, name: "Dora Two" },
+  ]);
+  expect((await list()).workspaces).toEqual([]);
+  // A workspace whose assistant is gone can't answer: it is no longer offered.
+  await t.db
+    .update(schema.agents)
+    .set({ archivedAt: new Date() })
+    .where(and(eq(schema.agents.orgId, two), eq(schema.agents.builtin, "right_hand")));
+  expect((await list(dora)).workspaces).toEqual([{ orgId: one, name: "Dora One" }]);
 });
 
 test("unlink through the bridge: unlinked, then none", async () => {

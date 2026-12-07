@@ -23,6 +23,7 @@ const linked = (over: Partial<SurfacePage> = {}, approval: Partial<Approval> = {
   expiresAt: new Date(NOW.getTime() + 3_600_000).toISOString(),
   surface: "Example Chat",
   orgId: "org-pin",
+  orgName: "Acme",
   pin: PIN_SET,
   approval: {
     id: "a-1",

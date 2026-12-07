@@ -15,6 +15,7 @@ const page = (over: Partial<SurfacePage> = {}, approval: Partial<NonNullable<Sur
   expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
   surface: "Example Chat",
   orgId: "org-pin",
+  orgName: "Acme",
   pin: { set: true, lockedUntil: null, canChoose: false, resetByEmail: true },
   approval: {
     id: "a-1",
@@ -100,6 +101,8 @@ test("a wrong PIN says how many tries are left; refusing needs none", async () =
     page: page(),
     decideError: new ApiError(403, "surface.pin_wrong", "Wrong PIN", { left: 2 }),
   });
+  // Under the action: the workspace it acts in.
+  expect(document.body.textContent).toContain("No workspace Acme.");
   await type("Seu PIN", "000000");
   await click(/Aprovar/);
   expect(document.body.textContent).toContain("PIN errado. Tentativas restantes: 2.");

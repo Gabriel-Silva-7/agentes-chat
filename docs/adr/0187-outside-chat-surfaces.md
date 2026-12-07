@@ -96,8 +96,24 @@ A reply goes where the person last wrote; a notice goes to one place, and never 
   it, worth telling (the same predicate `notifyMessage` uses: no progress lines, no quiet notices), and the rule lands
   on the surface, it writes one delivery and skips the in-app notification. Everything else is unchanged.
   `insertMessageWithRuns` is untouched.
-- Messages no run posted (the right hand's own unasked posts) are not surface replies; what a surface may send first
-  is a later decision.
+- What the right hand posts later by itself goes there too. A message one of its runs posts in that DM that answers no
+  surface message (the result of work it handed an agent, a follow-up) is also one delivery, listed with
+  `unprompted: true`, while the conversation is on the surface: the latest message the person wrote in that DM came
+  through the bridge less than 24 hours before (`SURFACE_WINDOW_MS`), on the link that is still theirs. The checks are
+  an answer's (the person's own DM with the right hand, their active link, a member of the workspace), and the unique
+  row per message holds, so nothing goes out twice. Never another person's DM or a channel, since only a person's own
+  DM with the right hand holds a message from the bridge, and never a message posted before the link was made.
+- The service treats an unprompted delivery as a first message: refused for a person who sent its stop word and
+  outside its chat app's own window (which may be shorter than core's), quoting nothing, counted like any reply.
+  Refused, it reports it unsent and the person hears of it in the app.
+- Still not sent: anything once the person's last message in that DM is older than the window or came from the app
+  (past the window a first message is the service's own path, as for the unread nudge, ADR 0234), a card that waits
+  on the person from a run they didn't start on the surface (a question, an approval, a secret request: each keeps its
+  own notice in the app, and the PIN page of ADR 0226 stays for what was asked from the surface), and messages no run
+  posted (the right hand's summaries and cards on a schedule), which a surface can't show.
+- Nothing new is stored: an unprompted row is a `reply` with no `in_reply_to` whose message a run posted. The line
+  about a dropped voice note has no `in_reply_to` either, and no run, so it stays an answer.
+- The unread nudge never also fires for it: a message that went out leaves nothing unread in the app.
 
 ### 5. Deliveries are pulled
 `surface_deliveries` (`link_id`, `kind` `reply` | `linked`, `message_id`, `in_reply_to`, `taken_at`, `outcome`), kept
@@ -122,8 +138,10 @@ the app.
 ### 6. The agent knows where it is talking
 - `viaLine` names the surface on the person's messages, and says when one was forwarded.
 - On a surface turn the DM's "# Where you are" (a per-turn block: the cached prefix holds) says the person reads this
-  on the surface: short, plain text with bold, italics, lists and links, files go through, a chart written the usual
-  way arrives as a picture, no cards, blocks, polls or choices.
+  on the surface: short, plain text with bold, italics, lists and links, files go through, a Markdown table arrives
+  lined up, a chart written the usual way arrives as a picture and is never drawn with the agent's own tools, a
+  sticker can't be shown, no cards, blocks, polls or choices, a result that comes later is sent there too (§4), and an
+  agent's screen or taking control of its computer is done in the app, since no page does either.
 - On a surface turn the tool gateway refuses, with one line telling the person to do it in the app: card and block
   tools; anything that needs a person's approval (merge, deploy, rollback, any sensitive tool), whatever the agent's
   approval level; tools whose names send, delete or pay; tools about roles, budgets, billing or money; and routines that
@@ -151,7 +169,8 @@ changes.
   never content.
 - `PUT /links/{linkId}/workspace { externalId, orgId }` moves the link in place, with the same checks and only for the
   sender's own link. The row stays, so the PIN, its lock, the nudge settings, and the pages and replies tied to the
-  link stand. The app does the same from Settings (`PUT /api/app/me/surface-links/{id}/workspace`).
+  link stand. The app does the same from Settings (`PUT /api/app/me/surface-links/{id}/workspace`), where the picker
+  offers only the workspaces the link can answer in (`GET /api/app/me/surface-links` → `workspaces`).
 - The service decides when to call it, from the person's own words on the surface (`/workspaces`, the one command the
   assistant's instructions name): never the model, which has no tool for it, and never a quoted message or a tap on an
   older one. Core chooses the workspace of every post from the link alone, and a quoted message of another workspace
@@ -159,7 +178,7 @@ changes.
 - A reply is delivered whichever workspace the link answers in by then, while the person is a member of the reply's
   own: its delivery carries that workspace's id and name. Only on the link the person's message came on: a reply to a
   message from a link since replaced (another sender, or the same one by a new code) stays in the app. A `linked`
-  notice or a nudge of the workspace the link left is closed unsent. An approval's page (ADR 0226) stays open after a move and decides in the approval's workspace.
+  notice or a nudge of the workspace the link left is closed unsent. An approval's page (ADR 0226) stays open after a move, decides in the approval's workspace and names it.
 - Posted answers, deliveries and the switch's answer carry `workspaces`, how many the account can be answered in: past
   one, the service heads what it sends with the workspace's name.
 - On a surface turn of a person with other workspaces, "# Where you are" says which one this conversation answers
@@ -168,7 +187,7 @@ changes.
 - Several accounts on one sender stay refused (`surface.taken`).
 
 ### Later
-What a surface may send first, and a confirmation for sensitive acts, are later decisions, each with its own ADR. The confirmation is ADR 0226: §6's sensitive classes now wait for the person's PIN on a page linked from the surface. The first thing a surface sends first is the unread nudge, ADR 0234.
+What a surface may send first, and a confirmation for sensitive acts, are later decisions, each with its own ADR. The confirmation is ADR 0226: §6's sensitive classes now wait for the person's PIN on a page linked from the surface. The first thing a surface sends first is the unread nudge, ADR 0234. The second is what the right hand posts by itself while the person's conversation is on the surface (§4).
 
 ## Consequences
 

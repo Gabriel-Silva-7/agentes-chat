@@ -2666,6 +2666,7 @@
     "page": {
       "opening": "正在打开页面",
       "gone": "此链接已失效",
+      "workspace": "工作区：{{workspace}}",
       "lead": "输入你的 PIN 以批准。",
       "leadFirst": "设置一个 6 位 PIN 来批准。它用于确认来自 {{surface}} 的此类操作。",
       "choosePin": "设置 PIN",

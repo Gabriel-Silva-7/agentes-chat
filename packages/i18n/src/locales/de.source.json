@@ -6844,6 +6844,9 @@
   "surface.page.gone": {
     "value": "This link no longer works"
   },
+  "surface.page.workspace": {
+    "value": "In the workspace {{workspace}}."
+  },
   "surface.page.lead": {
     "value": "Type your PIN to approve it."
   },

@@ -288,8 +288,8 @@ test("the nudge's quiet hours on the reader's clock, in every language (ADR 0234
 
 test("the workspace that answers: its own row for someone in several, picked in the sheet", async () => {
   const orgs = [
-    { id: "o1", name: "Acme" },
-    { id: "o2", name: "Northwind Industries Holdings and Partners Worldwide Operations" },
+    { orgId: "o1", name: "Acme" },
+    { orgId: "o2", name: "Northwind Industries Holdings and Partners Worldwide Operations" },
   ];
   const active = link({ status: "active", expiresAt: null });
   // One workspace, and it answers: no row. Another one, or the link's own gone: the row.

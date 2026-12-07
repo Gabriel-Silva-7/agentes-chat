@@ -28,6 +28,7 @@ import {
   surfaceMarkUrl,
   surfaceRowOf,
   surfaceWorkspaceChoice,
+  surfaceWorkspacesOf,
 } from "@agenteschat/client/lib/surface-links";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -72,6 +73,7 @@ export function SurfaceLinkRow() {
   const now = useNow(open ? 5_000 : 60_000);
   const row = surfaceRowOf(links.data, now);
   if (row.kind === "hidden") return null;
+  const workspaces = surfaceWorkspacesOf(links.data, orgs);
   const assistant = rightHandName(agents.data);
   const text = surfaceRowText(t, row, assistant);
   const unlink = (link: SurfaceLink) =>
@@ -104,8 +106,8 @@ export function SurfaceLinkRow() {
             ? { remove: { label: t("surface.row.unlink"), onPress: () => unlink(row.link) } }
             : { chevron: true, onPress: () => setOpen(true) })}
         />
-        {row.kind === "active" && surfaceWorkspaceChoice(row.link, orgs) ? (
-          <WorkspaceRow link={row.link} surface={row.surface} />
+        {row.kind === "active" && surfaceWorkspaceChoice(row.link, workspaces) ? (
+          <WorkspaceRow link={row.link} surface={row.surface} workspaces={workspaces} />
         ) : null}
         {row.kind === "active" ? (
           <GroupedRow
@@ -131,20 +133,27 @@ export function SurfaceLinkRow() {
 }
 
 /**
- * The workspace that answers on the linked surface, as on the web: picked in the app's sheet and saved at once. The
- * server says when a workspace's assistant may not talk to the person.
+ * The workspace that answers on the linked surface, as on the web: picked in the app's sheet and saved at once, among
+ * the workspaces whose assistant may talk to the person.
  */
-function WorkspaceRow({ link, surface }: { link: SurfaceLink; surface: string }) {
+function WorkspaceRow({
+  link,
+  surface,
+  workspaces,
+}: {
+  link: SurfaceLink;
+  surface: string;
+  workspaces: { orgId: string; name: string }[];
+}) {
   const { t } = useTranslation();
   const toast = useToast();
-  const { orgs } = useOrg();
   const save = useSetSurfaceWorkspace();
   const title = t("surface.workspace.title");
   const pick = async () => {
     const picked = await pickOne({
       title,
       value: link.orgId,
-      options: orgs.map((o) => ({ key: o.id, label: o.name })),
+      options: workspaces.map((w) => ({ key: w.orgId, label: w.name })),
     });
     if (!picked || picked === link.orgId) return;
     save.mutate({ linkId: link.id, orgId: picked }, { onError: (e) => toast({ title: errorText(t, e), icon: "x" }) });
@@ -153,7 +162,7 @@ function WorkspaceRow({ link, surface }: { link: SurfaceLink; surface: string })
     <GroupedRow
       icon="reply"
       label={title}
-      value={surfaceWorkspaceText(t, link, orgs)}
+      value={surfaceWorkspaceText(t, link, workspaces)}
       hint={{ name: t("common.about", { label: title }), text: t("surface.workspace.hint", { surface }) }}
       menu
       disabled={save.isPending}

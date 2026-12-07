@@ -26,7 +26,7 @@ import { isMediaAfterReply, mediaOf } from "../media";
 import { messageLink } from "../message-links";
 import { inMillisecondOf, readMarkFor } from "../message-place";
 import { fileIdsOf } from "../messages";
-import { notifyMessage, quietForPeople } from "../notification-producers";
+import { notifyMessage, quietForPeople, waitsOnPerson } from "../notification-producers";
 import { getMembership } from "../organizations";
 import { enqueue } from "../outbox";
 import { personLocale } from "../requester";
@@ -34,12 +34,13 @@ import { RIGHT_HAND } from "../right-hand";
 import { lodiFor, postFromLodi } from "../right-hand-proactive";
 import { surfaceOn } from "./config";
 import { activeLinkOf, surfaceWorkspaces } from "./links";
-import { unreadFor } from "./nudge";
+import { SURFACE_WINDOW_MS, unreadFor } from "./nudge";
 import { confirmPageLink, prunePageLinks } from "./pages";
 import { chartOfFile, chartPng, surfaceCharts } from "./pictures";
 
 /**
- * Replies of the right hand that go out on the outside chat surface (ADR 0187) instead of an in-app notification.
+ * What the right hand posts that goes out on the outside chat surface (ADR 0187) instead of an in-app notification:
+ * its answer to a message from there, and what it posts later by itself while the person's conversation is there.
  * The surface's service pulls them, sends them and says which it sent. Anything it doesn't take within
  * `SURFACE_FALLBACK_MS`, or says it couldn't send, falls back to the in-app notification. Nothing older than that
  * is listed, so a service back from an outage never sends stale replies.
@@ -70,6 +71,11 @@ export interface SurfaceDeliveryView {
   createdAt: string;
   messageId: string | null;
   inReplyTo: string | null;
+  /**
+   * No answer to a message from the surface: a result that came later, a follow-up the right hand posts by itself.
+   * The service treats it as a first message (its own window, the person's stop word) and quotes nothing.
+   */
+  unprompted: boolean;
   text: string;
   files: { id: string; name: string; contentType: string; size: number }[];
   media: { kind: "gif"; id: string; title: string } | { kind: "sticker"; mood: string } | null;
@@ -122,12 +128,49 @@ export async function surfaceOfRun(
 }
 
 /**
- * Called by the message's `notifications.message` job: a reply of the right hand to a surface turn, in the linked
- * person's DM with it, becomes a delivery (and its fallback job) instead of an in-app notification. False, with
- * nothing written, for anything else. The link may answer in another workspace by now: the reply still goes out,
- * under its own workspace's name, while the person is a member of it and the link is the one their message came on.
+ * Whether the DM is on the surface now: the latest message a person wrote in it came through the bridge, within
+ * `SURFACE_WINDOW_MS`. That person and the link they wrote on; null otherwise. Only a person's own DM with the right
+ * hand ever holds such a message (`postFromSurface`), so another DM or a channel is never on the surface.
  */
-export async function queueSurfaceDelivery(db: Database, orgId: string, messageId: string): Promise<boolean> {
+export async function surfaceConversation(
+  db: Executor,
+  orgId: string,
+  channelId: string,
+  at = new Date(),
+): Promise<{ userId: string; linkId: string } | null> {
+  const [latest] = await db
+    .select({ userId: messages.authorUserId, meta: messages.meta })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        eq(messages.channelId, channelId),
+        eq(messages.authorType, "person"),
+        isNull(messages.deletedAt),
+        // The window also bounds the read to the months the partitioned table may hold it in (ADR 0009).
+        gt(messages.createdAt, new Date(at.getTime() - SURFACE_WINDOW_MS)),
+      ),
+    )
+    .orderBy(desc(messages.createdAt))
+    .limit(1);
+  const via = latest?.meta.via as { kind?: unknown; linkId?: unknown } | undefined;
+  if (!latest?.userId || via?.kind !== "surface" || typeof via.linkId !== "string") return null;
+  return { userId: latest.userId, linkId: via.linkId };
+}
+
+/**
+ * Called by the message's `notifications.message` job: what a run of the right hand posts in the linked person's DM
+ * with it becomes a delivery (and its fallback job) instead of an in-app notification, when it answers a surface turn
+ * or, unprompted, while the DM is on the surface (`surfaceConversation`). False, with nothing written, for anything
+ * else. The link may answer in another workspace by now: the message still goes out, under its own workspace's name,
+ * while the person is a member of it and the link is the one their message came on.
+ */
+export async function queueSurfaceDelivery(
+  db: Database,
+  orgId: string,
+  messageId: string,
+  at = new Date(),
+): Promise<boolean> {
   if (!surfaceOn()) return false;
   const [message] = await db
     .select({
@@ -153,7 +196,10 @@ export async function queueSurfaceDelivery(db: Database, orgId: string, messageI
   if (!message?.runId || message.builtin !== RIGHT_HAND || message.channelKind !== "dm") return false;
   if (quietForPeople(message.meta) || isMediaAfterReply(message.meta)) return false;
   const turn = await surfaceOfRun(db, orgId, message.runId);
-  if (!turn) return false;
+  // Unprompted, a card that waits on the person stays in the app: its PIN page is for what they asked from the surface.
+  const place =
+    turn ?? (waitsOnPerson(message.meta) ? null : await surfaceConversation(db, orgId, message.channelId, at));
+  if (!place) return false;
   const [member] = await db
     .select({ id: channelMembers.id })
     .from(channelMembers)
@@ -161,18 +207,26 @@ export async function queueSurfaceDelivery(db: Database, orgId: string, messageI
       and(
         eq(channelMembers.orgId, orgId),
         eq(channelMembers.channelId, message.channelId),
-        eq(channelMembers.userId, turn.userId),
+        eq(channelMembers.userId, place.userId),
       ),
     );
   if (!member) return false;
-  const link = await activeLinkOf(db, turn.userId);
+  const link = await activeLinkOf(db, place.userId);
   // Only the link the person wrote on: a sender linked since then never asked this, so the reply stays in the app.
-  if (!link || link.id !== turn.linkId || !(await getMembership(db, turn.userId, orgId))) return false;
-  await db.transaction((tx) => insertReply(tx, { orgId, linkId: link.id, message, inReplyTo: turn.messageId }));
+  if (!link || link.id !== place.linkId || !(await getMembership(db, place.userId, orgId))) return false;
+  // A job retried late must not send what was posted before the sender was linked.
+  if (!turn && message.createdAt < (link.confirmedAt ?? link.createdAt)) return false;
+  await db.transaction((tx) =>
+    insertReply(tx, { orgId, linkId: link.id, message, inReplyTo: turn?.messageId ?? null }),
+  );
   return true;
 }
 
-/** A reply's delivery and its fallback job. Nothing when the message already has one (a retried job). */
+/**
+ * A reply's delivery and its fallback job. Nothing when the message already has one (a retried job). `inReplyTo` is
+ * null for what answers no message: an unprompted one, which a run posted, or the line about a dropped voice note,
+ * which none did. `listSurfaceDeliveries` tells the two apart by that.
+ */
 async function insertReply(
   tx: Executor,
   input: { orgId: string; linkId: string; message: { id: string; createdAt: Date }; inReplyTo: string | null },
@@ -343,6 +397,8 @@ export async function listSurfaceDeliveries(
       locale: await personLocale(db, link.userId),
       createdAt: row.createdAt.toISOString(),
       inReplyTo: row.inReplyTo,
+      // An answer by a run always names the message it answers (`queueSurfaceDelivery`).
+      unprompted: row.kind === "reply" && row.inReplyTo === null && Boolean(message?.agentRunId),
     };
     if (row.kind === "nudge") {
       const waits = await unreadFor(db, row.orgId, link.userId, new Date());

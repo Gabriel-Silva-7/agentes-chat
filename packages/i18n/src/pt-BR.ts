@@ -2907,6 +2907,7 @@ export const ptBR = {
     page: {
       opening: "Abrindo a página",
       gone: "Este link não funciona mais",
+      workspace: "No workspace {{workspace}}.",
       lead: "Digite seu PIN para aprovar.",
       leadFirst: "Escolha um PIN de 6 dígitos para aprovar. Ele confirma ações como esta pelo {{surface}}.",
       choosePin: "Escolha um PIN",

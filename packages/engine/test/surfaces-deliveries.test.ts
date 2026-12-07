@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { createMemoryRateLimiter } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import {
+  autoPostNote,
   chartFileId,
   claimLink,
   confirmLink,
@@ -22,11 +23,15 @@ import {
   postFromSurface,
   pruneSurfaceRows,
   queueSurfaceDelivery,
+  queueSurfaceNudges,
   readMarkFor,
   removeLink,
   SURFACE_FALLBACK_JOB,
+  SURFACE_WINDOW_MS,
+  setNudge,
   setSurface,
   setSvgRasterizer,
+  surfaceConversation,
   surfaceOfRun,
   switchLinkWorkspace,
   takeDeliveries,
@@ -34,7 +39,7 @@ import {
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 
-const { surfaceDeliveries, notifications, outbox, channelReads, agentRuns, messages } = schema;
+const { surfaceDeliveries, surfaceLinks, notifications, outbox, channelReads, agentRuns, messages } = schema;
 
 let f: Fixture;
 beforeEach(async () => {
@@ -122,6 +127,19 @@ async function reply(
     body,
     meta,
   });
+}
+
+/** A run of the right hand that no message of the person started: an agent's answer woke it in their DM. */
+async function wokenRun(userId = f.owner.id) {
+  const dm = await dmOf(userId);
+  const news = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: dm.id,
+    author: { type: "agent", agentId: (await lodi()).id, runId: null, hop: 1, stretchId: null },
+    body: "ops answered",
+    meta: { notice: { kind: "consult_reply" } },
+  });
+  return runOn(news);
 }
 
 const notificationsOf = (userId = f.owner.id) =>
@@ -534,8 +552,15 @@ test("a dropped voice note from the surface: the right hand says so in the perso
     via: { kind: "surface", surface: "example chat", linkId },
   });
   const [listed] = await listSurfaceDeliveries(deps(), 10);
-  expect(listed).toMatchObject({ kind: "reply", linkId, inReplyTo: null });
+  // It answers the voice note, which is no message: never read as something the right hand said by itself.
+  expect(listed).toMatchObject({ kind: "reply", linkId, inReplyTo: null, unprompted: false });
   expect(listed?.text).toBe("Não consegui entender esse áudio. Pode mandar de novo ou escrever?");
+  // Reading the conversation back, the right hand is told what the line was, so it doesn't apologise for it.
+  const [line] = await f.db
+    .select()
+    .from(messages)
+    .where(and(eq(messages.orgId, f.org.id), eq(messages.id, listed?.messageId ?? "")));
+  expect(autoPostNote(line ?? {})).toContain("an automatic notice that a voice note of theirs had no words");
   // Another link's clip, or one with no link now, tells nobody on the surface.
   await tellSurfaceVoiceDropped(deps(), {
     orgId: f.org.id,
@@ -618,4 +643,112 @@ test("a voice note dropped after a switch: the line still goes out, from the wor
   });
   const [listed] = await listSurfaceDeliveries(deps(), 10);
   expect(listed).toMatchObject({ kind: "reply", linkId: view.id, orgId: f.org.id, orgName: "Acme", workspaces: 2 });
+});
+
+test("what the right hand posts later by itself goes out unprompted while the person's last message came from the surface", async () => {
+  const { id: linkId } = await link();
+  const asked = await said("have ops open example.com and tell me the title", { via: linkId });
+  const promise = await reply(await runOn(asked), "I asked ops. I'll send it here when it answers.");
+  await runHook(promise.id);
+  const result = await reply(await wokenRun(), "The title is Example Domain.");
+  await runHook(result.id);
+  // The job retried: still one row for the message.
+  await runHook(result.id);
+
+  const listed = await listSurfaceDeliveries(deps(), 10);
+  expect(listed.map((d) => [d.messageId, d.inReplyTo, d.unprompted])).toEqual([
+    [promise.id, asked.id, false],
+    [result.id, null, true],
+  ]);
+  expect(listed[1]).toMatchObject({ kind: "reply", linkId, externalId: SENDER, text: "The title is Example Domain." });
+  expect(await f.db.select().from(outbox).where(eq(outbox.kind, SURFACE_FALLBACK_JOB))).toHaveLength(2);
+  expect(await notificationsOf()).toEqual([]);
+  expect(await f.db.select().from(outbox).where(eq(outbox.kind, "push.send"))).toEqual([]);
+});
+
+test("unprompted never goes out when the person last wrote in the app, or their last surface message is past the window", async () => {
+  const { id: linkId } = await link();
+  const dm = await dmOf();
+  await said("from the surface", { via: linkId });
+  expect(await surfaceConversation(f.db, f.org.id, dm.id)).toEqual({ userId: f.owner.id, linkId });
+  const pastWindow = new Date(Date.now() + SURFACE_WINDOW_MS + 60_000);
+  expect(await surfaceConversation(f.db, f.org.id, dm.id, pastWindow)).toBeNull();
+  const late = await reply(await wokenRun(), "Here is the result.");
+  expect(await queueSurfaceDelivery(f.db, f.org.id, late.id, pastWindow)).toBe(false);
+  expect(await queueSurfaceDelivery(f.db, f.org.id, late.id, new Date(Date.now() + SURFACE_WINDOW_MS - 60_000))).toBe(
+    true,
+  );
+  await f.db.delete(surfaceDeliveries);
+
+  await said("now from the app");
+  expect(await surfaceConversation(f.db, f.org.id, dm.id)).toBeNull();
+  const inApp = await reply(await wokenRun(), "Another result.");
+  await runHook(inApp.id);
+  expect(await deliveries()).toEqual([]);
+});
+
+test("unprompted never goes out for another person's DM, a channel, a message from before the link or a link since replaced", async () => {
+  // Posted before the sender was linked: a job that runs late finds the person on the surface, and still keeps it in.
+  const before = await reply(await wokenRun(), "Posted before the link.");
+  const view = await link();
+  await said("oi", { via: view.id });
+  expect(await queueSurfaceDelivery(f.db, f.org.id, before.id)).toBe(false);
+
+  // Bea is not linked: what the right hand tells her never reaches the owner's sender.
+  const bea = await addMember(f.db, f.org.id, "member", "bea");
+  await said("oi", { userId: bea.id });
+  const forBea = await reply(await wokenRun(bea.id), "Bea, your report is ready.");
+  expect(await queueSurfaceDelivery(f.db, f.org.id, forBea.id)).toBe(false);
+  // Linked and on the surface herself: hers goes to her sender, never the owner's.
+  const beaLink = await link(bea.id, "sender-bea");
+  await said("oi de novo", { userId: bea.id, via: beaLink.id });
+  const alsoForBea = await reply(await wokenRun(bea.id), "And the numbers.");
+  expect(await queueSurfaceDelivery(f.db, f.org.id, alsoForBea.id)).toBe(true);
+  expect((await listSurfaceDeliveries(deps(), 10)).map((d) => [d.messageId, d.externalId])).toEqual([
+    [alsoForBea.id, "sender-bea"],
+  ]);
+  await f.db.delete(surfaceDeliveries);
+
+  const ownerRun = await wokenRun();
+  const inChannel = await reply(ownerRun, "Posted in general", {}, f.general.id);
+  expect(await queueSurfaceDelivery(f.db, f.org.id, inChannel.id)).toBe(false);
+
+  // The same account linked from another sender since: that one never wrote here.
+  await link(f.owner.id, "sender-new");
+  const afterRelink = await reply(ownerRun, "For the old sender.");
+  await runHook(afterRelink.id);
+  expect(await deliveries()).toEqual([]);
+});
+
+test("unprompted, a card that waits on the person and a progress line stay in the app", async () => {
+  const { id: linkId } = await link();
+  await said("oi", { via: linkId });
+  const run = await wokenRun();
+  const cards = [
+    await reply(run, "May I send it to Bea?", { approvalId: crypto.randomUUID() }),
+    await reply(run, "Which format?", { questionId: crypto.randomUUID() }),
+    await reply(run, "I need the key.", { secretRequestId: crypto.randomUUID() }),
+    await reply(run, "Still on it", { workUpdate: { id: crypto.randomUUID(), seq: 1 } }),
+  ];
+  for (const m of cards) expect(await queueSurfaceDelivery(f.db, f.org.id, m.id)).toBe(false);
+  expect(await deliveries()).toEqual([]);
+});
+
+test("the reminder never also fires for what went out unprompted: nothing is left unread in the app", async () => {
+  const { id: linkId } = await link();
+  await setNudge(f.db, f.owner.id, linkId, { quietFrom: 0, quietTo: 0 });
+  await f.db.update(surfaceLinks).set({ lastSeenAt: new Date() }).where(eq(surfaceLinks.id, linkId));
+  await said("tell me when ops is done", { via: linkId });
+  const result = await reply(await wokenRun(), "Ops is done.");
+  await runHook(result.id);
+  expect((await deliveries()).map((d) => d.messageId)).toEqual([result.id]);
+  expect(await notificationsOf()).toEqual([]);
+  const later = new Date(Date.now() + 5 * 3_600_000);
+  expect(await queueSurfaceNudges(f.db, later)).toBe(0);
+
+  // The link is otherwise due one: an in-app notification, as a delivery that could not be sent leaves, brings it.
+  await f.db
+    .insert(notifications)
+    .values({ orgId: f.org.id, userId: f.owner.id, kind: "agent_reply", groupKey: "test:unsent" });
+  expect(await queueSurfaceNudges(f.db, later)).toBe(1);
 });

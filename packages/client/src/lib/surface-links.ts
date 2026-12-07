@@ -24,11 +24,20 @@ export function surfaceRowOf(data: SurfaceLinks | null | undefined, now = Date.n
 }
 
 /**
+ * The workspaces the settings offer for the link to answer in: the ones the server says it can. An older server names
+ * none, so every workspace of the person is offered and the server refuses the pick it can't answer in.
+ */
+export const surfaceWorkspacesOf = (
+  data: Pick<SurfaceLinks, "workspaces"> | null | undefined,
+  orgs: readonly { id: string; name: string }[],
+): { orgId: string; name: string }[] => data?.workspaces ?? orgs.map((o) => ({ orgId: o.id, name: o.name }));
+
+/**
  * Whether the settings offer the workspace that answers on the surface: only to someone with a workspace besides the
  * link's (several, or the link's own is gone). Someone whose one workspace answers has nothing to choose.
  */
-export const surfaceWorkspaceChoice = (link: Pick<SurfaceLink, "orgId">, orgs: readonly { id: string }[]) =>
-  orgs.some((o) => o.id !== link.orgId);
+export const surfaceWorkspaceChoice = (link: Pick<SurfaceLink, "orgId">, workspaces: readonly { orgId: string }[]) =>
+  workspaces.some((w) => w.orgId !== link.orgId);
 
 /** While a code waits to come back from the surface, the links are read this often besides the live event. */
 export const LINK_POLL_MS = 3000;

@@ -2855,6 +2855,7 @@
     "page": {
       "opening": "Ouverture de la page",
       "gone": "Ce lien ne fonctionne plus",
+      "workspace": "Dans l'espace de travail {{workspace}}.",
       "lead": "Saisis ton code PIN pour l'approuver.",
       "leadFirst": "Choisis un code PIN à 6 chiffres pour l'approuver. Il confirme les actions comme celle-ci depuis {{surface}}.",
       "choosePin": "Choisis un code PIN",

@@ -495,7 +495,13 @@ test("after a switch to another workspace, an approval's page still opens and de
   await switchLinkWorkspace({ db: f.db }, { userId: f.owner.id }, linkId, beta.id);
 
   const again = await openSurfacePage({ db: f.db, now: at(1000) }, token, first.secret);
-  expect(again.view).toMatchObject({ orgId: f.org.id, pin: { set: true }, approval: { id: targetId } });
+  // It names the approval's workspace, which is no longer the one the link answers in.
+  expect(again.view).toMatchObject({
+    orgId: f.org.id,
+    orgName: f.org.name,
+    pin: { set: true },
+    approval: { id: targetId },
+  });
   const view = await decideOnSurfacePage({ db: f.db, pubsub: f.pubsub, now: at(2000) }, token, first.secret, {
     decision: "approve",
     pin: "482913",

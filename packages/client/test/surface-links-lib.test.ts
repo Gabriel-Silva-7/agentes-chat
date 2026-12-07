@@ -19,6 +19,7 @@ import {
   surfaceRowOf,
   surfaceViaName,
   surfaceWorkspaceChoice,
+  surfaceWorkspacesOf,
 } from "../src/lib/surface-links";
 import { appVia, surfaceVia } from "../src/lib/via";
 
@@ -160,11 +161,26 @@ test("a PIN field keeps six digits; choosing one takes the same six twice", () =
 });
 
 test("the workspace that answers is offered only where there is another one to pick", () => {
-  const orgs = [{ id: "o1" }, { id: "o2" }];
-  expect(surfaceWorkspaceChoice(link(), [{ id: "o1" }])).toBe(false);
-  expect(surfaceWorkspaceChoice(link(), orgs)).toBe(true);
+  const two = [{ orgId: "o1" }, { orgId: "o2" }];
+  expect(surfaceWorkspaceChoice(link(), [{ orgId: "o1" }])).toBe(false);
+  expect(surfaceWorkspaceChoice(link(), two)).toBe(true);
   // The workspace that answered is gone, or no longer one of the person's: the one left is offered.
-  expect(surfaceWorkspaceChoice(link({ orgId: null }), [{ id: "o1" }])).toBe(true);
-  expect(surfaceWorkspaceChoice(link({ orgId: "gone" }), [{ id: "o1" }])).toBe(true);
+  expect(surfaceWorkspaceChoice(link({ orgId: null }), [{ orgId: "o1" }])).toBe(true);
+  expect(surfaceWorkspaceChoice(link({ orgId: "gone" }), [{ orgId: "o1" }])).toBe(true);
   expect(surfaceWorkspaceChoice(link({ orgId: null }), [])).toBe(false);
+});
+
+test("the workspaces offered are the ones the server says can answer; an older server's answer offers every one", () => {
+  const orgs = [
+    { id: "o1", name: "Acme" },
+    { id: "o2", name: "Northwind" },
+  ];
+  const reachable = [{ orgId: "o1", name: "Acme" }];
+  expect(surfaceWorkspacesOf(answer([link()], { workspaces: reachable }), orgs)).toEqual(reachable);
+  // In two workspaces, answered in one: nothing to choose.
+  expect(surfaceWorkspaceChoice(link(), surfaceWorkspacesOf(answer([link()], { workspaces: reachable }), orgs))).toBe(
+    false,
+  );
+  expect(surfaceWorkspacesOf(answer([link()]), orgs)).toEqual([...reachable, { orgId: "o2", name: "Northwind" }]);
+  expect(surfaceWorkspacesOf(undefined, orgs)).toHaveLength(2);
 });

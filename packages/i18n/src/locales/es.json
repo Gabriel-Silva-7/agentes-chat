@@ -2850,6 +2850,7 @@
     "page": {
       "opening": "Abriendo la página",
       "gone": "Este enlace ya no funciona",
+      "workspace": "En el espacio de trabajo {{workspace}}.",
       "lead": "Escribe tu PIN para aprobarlo.",
       "leadFirst": "Elige un PIN de 6 dígitos para aprobarlo. Confirma acciones como esta desde {{surface}}.",
       "choosePin": "Elige un PIN",

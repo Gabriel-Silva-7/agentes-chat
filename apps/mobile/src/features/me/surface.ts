@@ -71,14 +71,14 @@ export function surfaceRowText(
 }
 
 /**
- * The workspace that answers on the surface, as its row shows it: its name as the person's workspaces have it now,
- * and "Choose a workspace" once it is none of theirs.
+ * The workspace that answers on the surface, as its row shows it: its name among the ones the link can answer in
+ * (`surfaceWorkspacesOf`), and "Choose a workspace" once it is none of them.
  */
 export const surfaceWorkspaceText = (
   t: TFunction,
   link: Pick<SurfaceLink, "orgId">,
-  orgs: readonly { id: string; name: string }[],
-) => orgs.find((o) => o.id === link.orgId)?.name ?? t("surface.workspace.choose");
+  workspaces: readonly { orgId: string; name: string }[],
+) => workspaces.find((w) => w.orgId === link.orgId)?.name ?? t("surface.workspace.choose");
 
 /**
  * The tag on a person's message written on the surface, or null. `data`: the links answer, for the surface's name.

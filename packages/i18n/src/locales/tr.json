@@ -2757,6 +2757,7 @@
     "page": {
       "opening": "Sayfa açılıyor",
       "gone": "Bu bağlantı artık çalışmıyor",
+      "workspace": "Çalışma alanı: {{workspace}}",
       "lead": "Onaylamak için PIN'ini yaz.",
       "leadFirst": "Onaylamak için 6 haneli bir PIN seç. {{surface}} üzerinden bunun gibi işlemleri onaylar.",
       "choosePin": "PIN seç",

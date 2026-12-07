@@ -195,6 +195,7 @@ function Confirm({ token, view, title, onUnset }: { token: string; view: Page; t
           />
           <div className="auth__bubble" aria-live="polite">
             <h1 className="auth__title">{title}</h1>
+            {view.orgName && <p className="auth__lead">{t("surface.page.workspace", { workspace: view.orgName })}</p>}
             <p className="auth__lead">
               {choosing ? t("surface.page.leadFirst", { surface: view.surface }) : t("surface.page.lead")}
             </p>

@@ -454,6 +454,11 @@ export interface SurfaceLinks {
   allowed: boolean;
   /** Active first, then pending. */
   links: SurfaceLink[];
+  /**
+   * With an active link: the workspaces it can answer in, mine whose assistant may talk to me. An older server names
+   * none.
+   */
+  workspaces?: { orgId: string; name: string }[];
 }
 
 /** A code to type on the surface, 10 minutes, once. */
@@ -473,6 +478,8 @@ export interface SurfacePage {
   surface: string;
   /** The approval's workspace: its notification settings choose the PIN in the app. */
   orgId: string;
+  /** That workspace's name: where the approval acts. An older server names none. */
+  orgName?: string;
   /**
    * `set` false: approving waits until the PIN is chosen somewhere trusted. `canChoose`: none set and this browser is
    * signed in as the person, so approving here chooses it. `lockedUntil`: wrong ones lock approving until then.
