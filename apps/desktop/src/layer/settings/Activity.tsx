@@ -217,6 +217,7 @@ function ComputerReport({ homeId, onClose }: { homeId: string; onClose: () => vo
         if (!live) return;
         unmount = mountReportPanel(el, {
           words,
+          kitButtons: true,
           lead: words.computerLead,
           report: computerReport(parts, info, about, [], i18n.language),
           onClose: () => close.current(),
@@ -226,6 +227,7 @@ function ComputerReport({ homeId, onClose }: { homeId: string; onClose: () => vo
         if (live)
           unmount = mountReportPanel(el, {
             words,
+            kitButtons: true,
             lead: words.computerLead,
             report: null,
             notes: [words.oldApp],
