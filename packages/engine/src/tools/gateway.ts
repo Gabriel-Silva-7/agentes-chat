@@ -33,6 +33,7 @@ import {
   UUID,
 } from "../authority";
 import { type CostKind, costlyGate, costlyKind, LONG_STEPS, unrequested } from "../brakes";
+import { SEND_DM_TOOL } from "../chat-tools";
 import { CODE_SESSION_HIDDEN_TOOLS } from "../code-session-tools";
 import {
   CONFIDENTIAL_STUB,
@@ -163,10 +164,13 @@ const RISKY_WORDS =
   /deploy|rollback|workflow|actions\.run|delete|remove|destroy|drop|purge|send|email|mail\b|sms|share|publish/i;
 /**
  * Merge, deploy, rollback, sends, deletes and whatever else `alwaysAsks` names: a person covering someone decides
- * these only when that person turned it on (`approval_covers.risky`).
+ * these only when that person turned it on (`approval_covers.risky`). Not the app's own message to a person of the
+ * workspace, which leaves nothing: a connected app's tool carries a prefix and a scope, so it is never taken for it.
  */
 export const highRisk = (tool: string, scope: string) =>
-  !MAIL_QUIET.has(scope) && (alwaysAsks(tool) || ALWAYS_SENSITIVE.test(scope) || RISKY_WORDS.test(`${tool} ${scope}`));
+  !MAIL_QUIET.has(scope) &&
+  !(tool === SEND_DM_TOOL && scope === "") &&
+  (alwaysAsks(tool) || ALWAYS_SENSITIVE.test(scope) || RISKY_WORDS.test(`${tool} ${scope}`));
 
 /**
  * The kinds "Aprovar sempre" keeps for this call (`approval_rules`), the narrowest first: a saved rule of any of them

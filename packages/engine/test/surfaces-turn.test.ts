@@ -317,7 +317,7 @@ describe("the turn's context", () => {
       expect(line?.text).toContain(said);
     }
     expect(line?.text).toContain(
-      `Everything else you may do in the app you may do from there, the same way: what you would do at once you do at once, with no extra confirmation because the message came from Example Chat. When an act asks for an approval, call the tool as usual: a request ${f.owner.name} may decide reaches them there with buttons to approve or refuse, and one that someone else decides waits for that person in the app. Say which in one line, and never ask ${f.owner.name} for a code, a password or a link to confirm anything.`,
+      `Everything else you may do in the app you may do from there, the same way: what you would do at once you do at once, with no extra confirmation because the message came from Example Chat. When an act asks for an approval, call the tool as usual: a request you make in this turn that ${f.owner.name} may decide reaches them there with buttons to approve or refuse. Any other waits in the app: one that someone else decides, one an agent you handed work makes, one you make later by yourself. Say which in one line, and never ask ${f.owner.name} for a code, a password or a link to confirm anything.`,
     );
     expect(line?.text).not.toMatch(/\bPIN\b/);
     expect(systemText(inApp.system)).not.toContain(ON_SURFACE);

@@ -152,7 +152,8 @@ The decision:
    (`setApprovalWording`, `apps/server/src/approval-words.ts`). The push for an approval uses the same title in each
    device's language, where before only an English device read what was asked and every other one read a generic
    line. The app's own message to a person of the workspace (`send_dm`) is no longer worded or rated as a send
-   outside the company.
+   outside the company, in the apps, in the push and in the approval's stored `highRisk`: someone covering the
+   person decides it without the cover's high-risk switch, as they do a `post_message`.
 5. **Removed.** The PIN (choosing it in Settings on the web and the phone, on the page, by an emailed link; its
    tries and locks; the `surface_pin_reset` and `surface_pin_locked` emails), the page (`/surface-page`, its token,
    its cookie, `surface_page_links`' use, the `/surface-page/*` and `/surface-pin` routes,
