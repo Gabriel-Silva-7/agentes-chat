@@ -203,8 +203,11 @@ function ComputerReport({ homeId, onClose }: { homeId: string; onClose: () => vo
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
-    const el = host.current;
-    if (!el || !info) return;
+    // On the dialog itself, over its head and its list: inside the page, the page's scroll fade would cut the scrim.
+    const dialog = host.current?.closest(".ac-dialog");
+    if (!dialog || !info) return;
+    const el = dialog.appendChild(document.createElement("div"));
+    el.className = "dk-report-scrim";
     const words = desktopStrings(systemLocale()).report;
     let unmount = () => {};
     let live = true;
@@ -233,9 +236,10 @@ function ComputerReport({ homeId, onClose }: { homeId: string; onClose: () => vo
     return () => {
       live = false;
       unmount();
+      el.remove();
     };
   }, [store, app, homeId, info, i18n.language]);
-  return <div className="dk-report-scrim" ref={host} />;
+  return <div hidden ref={host} />;
 }
 
 function EntryRow({ entry, showOrg }: { entry: HomeEntry; showOrg: boolean }) {
