@@ -2851,52 +2851,10 @@
       "gone": "Este enlace para deshacer ya no funciona",
       "sender": "Ese remitente"
     },
-    "page": {
-      "opening": "Abriendo la página",
-      "gone": "Este enlace ya no funciona",
-      "workspace": "En el espacio de trabajo {{workspace}}.",
-      "lead": "Escribe tu PIN para aprobarlo.",
-      "leadFirst": "Elige un PIN de 6 dígitos para aprobarlo. Confirma acciones como esta desde {{surface}}.",
-      "choosePin": "Elige un PIN",
-      "repeatPin": "Escríbelo de nuevo",
-      "pin": "Tu PIN",
-      "mismatch": "Los dos PIN no coinciden. Escribe el segundo de nuevo.",
-      "approve": "Aprobar",
-      "refuse": "Rechazar",
-      "forgot": "¿Olvidaste tu PIN?",
-      "emailed": "Te enviamos un enlace por correo. Elige tu PIN ahí y luego vuelve a esta página.",
-      "notYours": "{{who}} decide esto en la app.",
-      "notYoursSomeone": "Quien puede aprobarlo decide esto en la app.",
-      "approved": "Aprobado",
-      "refused": "Rechazado",
-      "expired": "Esta solicitud caducó",
-      "back": "Vuelve a {{surface}}. Tu asistente sigue allí.",
-      "setFirst": "Primero elige tu PIN",
-      "setFirstLead": "Para aprobar desde {{surface}} necesitas un PIN, y un enlace del chat no puede elegirlo. Elígelo en la app, con tu sesión iniciada, y luego vuelve a esta página.",
-      "setFirstLeadEmail": "Para aprobar desde {{surface}} necesitas un PIN, y un enlace del chat no puede elegirlo. Elígelo en la app, con tu sesión iniciada, o con un enlace que te enviamos por correo. Luego vuelve a esta página.",
-      "openApp": "Elegirlo en la app",
-      "emailMe": "Enviarme un enlace"
-    },
-    "pinReset": {
-      "title": "Elige tu PIN",
-      "lead": "Seis dígitos. Lo escribirás para aprobar las acciones que pidas desde tu app de chat.",
-      "button": "Guardar mi PIN",
-      "done": "PIN guardado",
-      "doneLead": "Vuelve a la página de {{surface}} y aprueba con él.",
-      "gone": "Este enlace ya no funciona"
-    },
     "via": "via {{surface}}",
     "viaTip": "Enviado por {{person}} en {{surface}}",
     "forwarded": "reenviado vía {{surface}}",
-    "forwardedTip": "{{person}} reenvió esto desde {{surface}}. Las palabras son de otra persona.",
-    "pin": {
-      "set": "Elegir PIN",
-      "change": "Cambiar PIN",
-      "title": "Tu PIN de {{surface}}",
-      "row": "Tu PIN",
-      "text": "Seis dígitos que escribes para aprobar las acciones que pides desde {{surface}}. Nunca se envía en el chat.",
-      "save": "Guardar PIN"
-    }
+    "forwardedTip": "{{person}} reenvió esto desde {{surface}}. Las palabras son de otra persona."
   },
   "team": {
     "title": "Equipo",
@@ -17501,15 +17459,7 @@
       "undoGone": "Este enlace para deshacer ya se usó o venció. Desvincula desde tu configuración de notificaciones.",
       "codeGone": "Este código es incorrecto, ya se usó o venció después de 10 minutos. Crea un código nuevo y envíalo otra vez.",
       "digitsWrong": "Esos no eran los dígitos correctos, así que la solicitud se canceló. Pídelo otra vez desde la app de chat o crea un código aquí.",
-      "digitsNeeded": "Escribe los dos dígitos que te muestra la app de chat y confirma.",
-      "pageGone": "Este enlace caducó. Pide uno nuevo a tu asistente en el chat.",
-      "pageElsewhere": "Este enlace se abrió en otro dispositivo. Pide uno nuevo a tu asistente en el chat.",
-      "pinWrong": "PIN incorrecto. Intentos restantes: {{left}}.",
-      "pinLocked": "Demasiados PIN incorrectos. Vuelve a intentarlo más tarde o elige un PIN nuevo en la app.",
-      "pinShape": "Tu PIN tiene 6 dígitos.",
-      "pinResetGone": "Este enlace ya se usó o caducó. Pide uno nuevo con “¿Olvidaste tu PIN?”.",
-      "pinUnset": "Primero elige tu PIN. Elígelo en la app, con tu sesión iniciada.",
-      "emailUnverified": "Tu correo aún no está verificado. Elige tu PIN en la app."
+      "digitsNeeded": "Escribe los dos dígitos que te muestra la app de chat y confirma."
     },
     "wallpaper": {
       "notYours": "Esa foto no es tuya.",

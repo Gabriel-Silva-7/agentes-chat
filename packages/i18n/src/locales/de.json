@@ -2766,52 +2766,10 @@
       "gone": "Dieser Link zum Rückgängigmachen funktioniert nicht mehr",
       "sender": "Dieser Absender"
     },
-    "page": {
-      "opening": "Seite wird geöffnet",
-      "gone": "Dieser Link funktioniert nicht mehr",
-      "workspace": "Im Workspace {{workspace}}.",
-      "lead": "Gib deine PIN ein, um es zu genehmigen.",
-      "leadFirst": "Wähle eine 6-stellige PIN, um es zu genehmigen. Sie bestätigt Aktionen wie diese über {{surface}}.",
-      "choosePin": "PIN wählen",
-      "repeatPin": "Noch einmal eingeben",
-      "pin": "Deine PIN",
-      "mismatch": "Die beiden PINs stimmen nicht überein. Gib die zweite noch einmal ein.",
-      "approve": "Genehmigen",
-      "refuse": "Ablehnen",
-      "forgot": "PIN vergessen?",
-      "emailed": "Wir haben dir einen Link per E-Mail geschickt. Wähle dort deine PIN und komm dann zu dieser Seite zurück.",
-      "notYours": "{{who}} entscheidet das in der App.",
-      "notYoursSomeone": "Jemand, der es genehmigen darf, entscheidet das in der App.",
-      "approved": "Genehmigt",
-      "refused": "Abgelehnt",
-      "expired": "Diese Anfrage ist abgelaufen",
-      "back": "Geh zurück zu {{surface}}. Dein Assistent macht dort weiter.",
-      "setFirst": "Wähle zuerst deine PIN",
-      "setFirstLead": "Zum Genehmigen über {{surface}} brauchst du eine PIN, und ein Link aus dem Chat kann sie nicht wählen. Wähle sie angemeldet in der App und komm dann zu dieser Seite zurück.",
-      "setFirstLeadEmail": "Zum Genehmigen über {{surface}} brauchst du eine PIN, und ein Link aus dem Chat kann sie nicht wählen. Wähle sie angemeldet in der App oder über einen Link, den wir dir per E-Mail schicken. Komm dann zu dieser Seite zurück.",
-      "openApp": "In der App wählen",
-      "emailMe": "Link per E-Mail schicken"
-    },
-    "pinReset": {
-      "title": "Wähle deine PIN",
-      "lead": "Sechs Ziffern. Du gibst sie ein, um Aktionen zu genehmigen, um die du über deine Chat-App bittest.",
-      "button": "Meine PIN speichern",
-      "done": "PIN gespeichert",
-      "doneLead": "Geh zurück zur Seite aus {{surface}} und genehmige mit ihr.",
-      "gone": "Dieser Link funktioniert nicht mehr"
-    },
     "via": "via {{surface}}",
     "viaTip": "Gesendet von {{person}} über {{surface}}",
     "forwarded": "weitergeleitet über {{surface}}",
-    "forwardedTip": "{{person}} hat das aus {{surface}} weitergeleitet. Die Worte stammen von jemand anderem.",
-    "pin": {
-      "set": "PIN festlegen",
-      "change": "PIN ändern",
-      "title": "Deine {{surface}}-PIN",
-      "row": "Deine PIN",
-      "text": "Sechs Ziffern, mit denen du Aktionen genehmigst, um die du über {{surface}} bittest. Sie wird nie im Chat gesendet.",
-      "save": "PIN speichern"
-    }
+    "forwardedTip": "{{person}} hat das aus {{surface}} weitergeleitet. Die Worte stammen von jemand anderem."
   },
   "team": {
     "title": "Team",
@@ -17000,15 +16958,7 @@
       "undoGone": "Dieser Rückgängig-Link wurde schon benutzt oder ist abgelaufen. Heb die Verknüpfung stattdessen in deinen Benachrichtigungseinstellungen auf.",
       "codeGone": "Dieser Code ist falsch, schon benutzt oder nach 10 Minuten abgelaufen. Erstelle einen neuen Code und sende ihn noch einmal.",
       "digitsWrong": "Das waren nicht die richtigen Ziffern, deshalb wurde die Anfrage abgebrochen. Frag in der Chat-App noch einmal an oder erstelle hier einen Code.",
-      "digitsNeeded": "Gib die zwei Ziffern ein, die die Chat-App dir zeigt, und bestätige dann.",
-      "pageGone": "Dieser Link ist abgelaufen. Bitte deinen Assistenten im Chat um einen neuen.",
-      "pageElsewhere": "Dieser Link wurde auf einem anderen Gerät geöffnet. Bitte deinen Assistenten im Chat um einen neuen.",
-      "pinWrong": "Falsche PIN. Verbleibende Versuche: {{left}}.",
-      "pinLocked": "Zu viele falsche PINs. Versuch es später noch einmal oder wähle in der App eine neue PIN.",
-      "pinShape": "Deine PIN hat 6 Ziffern.",
-      "pinResetGone": "Dieser Link wurde schon benutzt oder ist abgelaufen. Fordere mit „PIN vergessen?“ einen neuen an.",
-      "pinUnset": "Wähle zuerst deine PIN. Wähle sie angemeldet in der App.",
-      "emailUnverified": "Deine E-Mail-Adresse ist noch nicht bestätigt. Wähle deine PIN stattdessen in der App."
+      "digitsNeeded": "Gib die zwei Ziffern ein, die die Chat-App dir zeigt, und bestätige dann."
     },
     "wallpaper": {
       "notYours": "Dieses Foto gehört nicht dir.",

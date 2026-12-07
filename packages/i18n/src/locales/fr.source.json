@@ -6850,96 +6850,6 @@
   "surface.undo.sender": {
     "value": "That sender"
   },
-  "surface.page.opening": {
-    "value": "Opening the page"
-  },
-  "surface.page.gone": {
-    "value": "This link no longer works"
-  },
-  "surface.page.workspace": {
-    "value": "In the workspace {{workspace}}."
-  },
-  "surface.page.lead": {
-    "value": "Type your PIN to approve it."
-  },
-  "surface.page.leadFirst": {
-    "value": "Choose a 6-digit PIN to approve it. It confirms actions like this one from {{surface}}."
-  },
-  "surface.page.choosePin": {
-    "value": "Choose a PIN"
-  },
-  "surface.page.repeatPin": {
-    "value": "Type it again"
-  },
-  "surface.page.pin": {
-    "value": "Your PIN"
-  },
-  "surface.page.mismatch": {
-    "value": "The two PINs don't match. Type the second one again."
-  },
-  "surface.page.approve": {
-    "value": "Approve"
-  },
-  "surface.page.refuse": {
-    "value": "Refuse"
-  },
-  "surface.page.forgot": {
-    "value": "Forgot your PIN?"
-  },
-  "surface.page.emailed": {
-    "value": "We emailed you a link. Choose your PIN there, then come back to this page."
-  },
-  "surface.page.notYours": {
-    "value": "{{who}} decides this in the app."
-  },
-  "surface.page.notYoursSomeone": {
-    "value": "Someone who can approve it decides this in the app."
-  },
-  "surface.page.approved": {
-    "value": "Approved"
-  },
-  "surface.page.refused": {
-    "value": "Refused"
-  },
-  "surface.page.expired": {
-    "value": "This request ran out"
-  },
-  "surface.page.back": {
-    "value": "Go back to {{surface}}. Your assistant goes on there."
-  },
-  "surface.page.setFirst": {
-    "value": "Set your PIN first"
-  },
-  "surface.page.setFirstLead": {
-    "value": "Approving from {{surface}} takes a PIN, and a link from the chat can't choose one. Choose it in the app, signed in, then come back to this page."
-  },
-  "surface.page.setFirstLeadEmail": {
-    "value": "Approving from {{surface}} takes a PIN, and a link from the chat can't choose one. Choose it in the app, signed in, or with a link we email you. Then come back to this page."
-  },
-  "surface.page.openApp": {
-    "value": "Choose it in the app"
-  },
-  "surface.page.emailMe": {
-    "value": "Email me a link"
-  },
-  "surface.pinReset.title": {
-    "value": "Choose your PIN"
-  },
-  "surface.pinReset.lead": {
-    "value": "Six digits. You'll type it to approve actions you ask for from your chat app."
-  },
-  "surface.pinReset.button": {
-    "value": "Save my PIN"
-  },
-  "surface.pinReset.done": {
-    "value": "PIN saved"
-  },
-  "surface.pinReset.doneLead": {
-    "value": "Go back to the page from {{surface}} and approve with it."
-  },
-  "surface.pinReset.gone": {
-    "value": "This link no longer works"
-  },
   "surface.via": {
     "value": "via {{surface}}"
   },
@@ -6951,24 +6861,6 @@
   },
   "surface.forwardedTip": {
     "value": "{{person}} forwarded this from {{surface}}. The words are someone else's."
-  },
-  "surface.pin.set": {
-    "value": "Set PIN"
-  },
-  "surface.pin.change": {
-    "value": "Change PIN"
-  },
-  "surface.pin.title": {
-    "value": "Your {{surface}} PIN"
-  },
-  "surface.pin.row": {
-    "value": "Your PIN"
-  },
-  "surface.pin.text": {
-    "value": "Six digits you type to approve actions you ask for from {{surface}}. It's never sent in the chat."
-  },
-  "surface.pin.save": {
-    "value": "Save PIN"
   },
   "team.title": {
     "value": "Team"
@@ -41659,30 +41551,6 @@
   },
   "errors.surface.digitsNeeded": {
     "value": "Type the two digits the chat app shows you, then confirm."
-  },
-  "errors.surface.pageGone": {
-    "value": "This link ran out. Ask your assistant in the chat for a new one."
-  },
-  "errors.surface.pageElsewhere": {
-    "value": "This link was opened on another device. Ask your assistant in the chat for a new one."
-  },
-  "errors.surface.pinWrong": {
-    "value": "Wrong PIN. Tries left: {{left}}."
-  },
-  "errors.surface.pinLocked": {
-    "value": "Too many wrong PINs. Try again later, or choose a new PIN in the app."
-  },
-  "errors.surface.pinShape": {
-    "value": "Your PIN has 6 digits."
-  },
-  "errors.surface.pinResetGone": {
-    "value": "This link was already used or ran out. Ask for a new one with “Forgot your PIN?”."
-  },
-  "errors.surface.pinUnset": {
-    "value": "Set your PIN first. Choose it in the app, signed in."
-  },
-  "errors.surface.emailUnverified": {
-    "value": "Your email address isn't verified yet. Choose your PIN in the app instead."
   },
   "errors.wallpaper.notYours": {
     "value": "That photo isn't yours."

@@ -16,9 +16,13 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
+import { serverText } from "@agenteschat/i18n";
+import type { AppLocale } from "@agenteschat/i18n/locale";
 import { normalizeAppearance } from "@agenteschat/tokens/look";
 import { gradientOf, type SkyPair } from "@agenteschat/ui/agent/engine";
 import { workspaceSky } from "@agenteschat/ui/sky/accent";
+import { approvalTitleIn } from "../approval-wording";
+import { getApproval } from "../approvals";
 import { type ArtifactDeps, artifactFile, cleanFileName } from "../artifacts";
 import { markChannelRead } from "../dms";
 import { ForbiddenError, NotFoundError } from "../errors";
@@ -35,7 +39,6 @@ import { lodiFor, postFromLodi } from "../right-hand-proactive";
 import { surfaceOn } from "./config";
 import { activeLinkOf, surfaceWorkspaces } from "./links";
 import { SURFACE_WINDOW_MS, unreadFor } from "./nudge";
-import { confirmPageLink, prunePageLinks } from "./pages";
 import { chartOfFile, chartPng, surfaceCharts } from "./pictures";
 
 /**
@@ -80,6 +83,11 @@ export interface SurfaceDeliveryView {
   files: { id: string; name: string; contentType: string; size: number }[];
   media: { kind: "gif"; id: string; title: string } | { kind: "sticker"; mood: string } | null;
   card: { kind: CardKind; url: string } | null;
+  /**
+   * The card's approval, when the linked person may decide it now: the service shows `title` with its two buttons,
+   * and their tap comes back through `decideSurfaceApproval`. Null for one that waits on someone else.
+   */
+  approval: { id: string; title: string } | null;
   choices: string[] | null;
   /** A nudge's counts as listed (ADR 0234): what waits unread in the workspace, and how much of it blocks someone. */
   nudge: { unread: number; waiting: number } | null;
@@ -193,7 +201,7 @@ export async function queueSurfaceDelivery(db: Database, orgId: string, messageI
   if (!message?.runId || message.builtin !== RIGHT_HAND || message.channelKind !== "dm") return false;
   if (quietForPeople(message.meta) || isMediaAfterReply(message.meta)) return false;
   const turn = await surfaceOfRun(db, orgId, message.runId);
-  // Unprompted, a card stays in the app: an approval's PIN page is for what was asked from the surface, and an
+  // Unprompted, a card stays in the app: a request that waits on the person keeps its own notice there, and an
   // action card or a no-AI line would arrive as words whose buttons the surface can't show.
   const card = waitsOnPerson(message.meta) || Boolean(message.meta.actionCard || message.meta.noAi);
   const place = turn ?? (card ? null : await surfaceConversation(db, orgId, message));
@@ -414,7 +422,16 @@ export async function listSurfaceDeliveries(
   return out;
 }
 
-const NO_CONTENT = { messageId: null, text: "", files: [], media: null, card: null, choices: null, nudge: null };
+const NO_CONTENT = {
+  messageId: null,
+  text: "",
+  files: [],
+  media: null,
+  card: null,
+  approval: null,
+  choices: null,
+  nudge: null,
+};
 
 async function messageOf(db: Executor, orgId: string, id: string, createdAt: Date | null) {
   const [m] = await db
@@ -469,17 +486,30 @@ async function chartsOf(db: Executor, orgId: string, m: StoredMessage, locale: s
 }
 
 /**
- * A reply as the service sends it: its words, its files, its GIF or sticker, and where its card opens in the app. An
- * approval's card the person decides opens instead a page of its own, where they decide it with their PIN (ADR 0226):
- * minted each time it is listed, so a delivery listed twice carries two links, each good for one browser.
+ * An approval card as the person reads it on the surface. The stored body is the server's line in English around the
+ * tool's own title, which the apps never show: they word the card themselves. Here the same words are written in the
+ * person's language (`approvalTitleIn`). `decides`: it is theirs to decide now, so the surface offers its two buttons
+ * (ADR 0226). Null when the request can't be read as the person: the stored body stands.
  */
-async function contentOf(
-  db: Database,
-  orgId: string,
-  m: StoredMessage,
-  link: { id: string; userId: string },
-  locale: string,
-) {
+async function approvalOf(db: Database, orgId: string, userId: string, approvalId: string, locale: AppLocale) {
+  // Whatever keeps it from being read (gone, not theirs to see, a failed read) leaves the stored body: one request
+  // never holds up everyone's replies.
+  const approval = await getApproval(db, userId, orgId, approvalId).catch(() => null);
+  if (!approval) return null;
+  const title = approvalTitleIn(locale, approval);
+  return {
+    id: approval.id,
+    title,
+    text: serverText(locale, "chat.body.approval_request", { title }),
+    decides: approval.canDecide && approval.status === "pending",
+  };
+}
+
+/**
+ * A reply as the service sends it: its words, its files, its GIF or sticker, where its card opens in the app, and the
+ * approval the person may decide from the surface.
+ */
+async function contentOf(db: Database, orgId: string, m: StoredMessage, link: { userId: string }, locale: AppLocale) {
   const { artifacts, artifactVersions, agentQuestions } = schema;
   const ids = fileIdsOf(m.meta);
   const attached = ids.length
@@ -524,30 +554,19 @@ async function contentOf(
           .from(agentQuestions)
           .where(and(eq(agentQuestions.orgId, orgId), eq(agentQuestions.id, meta.questionId)))
       : [];
+  const approval =
+    typeof meta.approvalId === "string" ? await approvalOf(db, orgId, link.userId, meta.approvalId, locale) : null;
   return {
     messageId: m.id,
-    text: charts.text,
+    text: approval?.text ?? charts.text,
     files: [...files, ...charts.files.map(({ body: _, ...file }) => file)],
     media: media
       ? media.kind === "gif"
         ? { kind: "gif" as const, id: media.id, title: media.title }
         : { kind: "sticker" as const, mood: media.mood }
       : null,
-    card: cardKind
-      ? {
-          kind: cardKind,
-          url:
-            (cardKind === "approval" &&
-              typeof meta.approvalId === "string" &&
-              (await confirmPageLink(db, {
-                orgId,
-                linkId: link.id,
-                userId: link.userId,
-                approvalId: meta.approvalId,
-              }))) ||
-            messageLink(orgId, m),
-        }
-      : null,
+    card: cardKind ? { kind: cardKind, url: messageLink(orgId, m) } : null,
+    approval: approval?.decides ? { id: approval.id, title: approval.title } : null,
     choices: question?.choices?.length ? question.choices : null,
     nudge: null,
   };
@@ -643,5 +662,5 @@ export async function pruneSurfaceRows(db: Executor): Promise<number> {
     .delete(surfaceCalls)
     .where(lt(surfaceCalls.at, new Date(now - SURFACE_CALL_KEEP_MS)))
     .returning({ id: surfaceCalls.id });
-  return deliveries.length + calls.length + (await prunePageLinks(db));
+  return deliveries.length + calls.length;
 }

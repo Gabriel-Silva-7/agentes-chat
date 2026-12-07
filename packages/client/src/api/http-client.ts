@@ -275,7 +275,6 @@ import type {
   SurfaceLinkCode,
   SurfaceLinks,
   SurfaceNudge,
-  SurfacePage,
   TalkAsk,
   TaskManagerView,
   TaskOutput,
@@ -729,17 +728,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<SurfaceLink>(`/api/app/me/surface-links/${enc(linkId)}/workspace`, { method: "PUT", json: { orgId } }),
       setNudge: (linkId, input) =>
         request<SurfaceNudge>(`/api/app/me/surface-links/${enc(linkId)}/nudge`, { method: "PATCH", json: input }),
-      setPin: (linkId, pin) =>
-        request<void>(`/api/app/me/surface-links/${enc(linkId)}/pin`, { method: "PUT", json: { pin } }),
       undo: (token) =>
         request<{ unlinked: boolean; surface: string; display: string | null }>("/api/app/surface-undo", {
           json: { token },
         }),
-      openPage: (token) => request<SurfacePage>("/api/app/surface-page/open", { json: { token } }),
-      decidePage: (token, decision, pin) =>
-        request<SurfacePage>("/api/app/surface-page/decide", { json: { token, decision, ...(pin ? { pin } : {}) } }),
-      emailPin: (token) => request<void>("/api/app/surface-page/pin-email", { json: { token } }),
-      pinFromEmail: (token, pin) => request<{ surface: string }>("/api/app/surface-pin", { json: { token, pin } }),
     },
     push: {
       webKey: async () =>

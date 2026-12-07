@@ -672,58 +672,6 @@ export function useSetSurfaceNudge() {
   });
 }
 
-/** Chooses my PIN in the app (ADR 0226), the signed-in session being what lets it. */
-export function useSetSurfacePin() {
-  const api = useApi();
-  return useSurfaceLinkMutation((input: { linkId: string; pin: string }) =>
-    api.surfaces.setPin(input.linkId, input.pin),
-  );
-}
-
-/**
- * A page the surface linked to (ADR 0226), opened once by its token. Read again only when the person comes back to it
- * while it waits on a PIN chosen elsewhere (the app, or the emailed link).
- */
-export function useSurfacePage(token: string | undefined) {
-  const api = useApi();
-  return useQuery({
-    queryKey: ["surface-page", token ?? ""],
-    queryFn: () => api.surfaces.openPage(token ?? ""),
-    enabled: Boolean(token),
-    retry: false,
-    staleTime: Number.POSITIVE_INFINITY,
-    refetchOnWindowFocus: (q) => (q.state.data && !q.state.data.pin.set ? "always" : false),
-    meta: { quiet: true },
-  });
-}
-
-/** Approve with the PIN, or refuse, on that page: the answer is the page as it is now. */
-export function useDecideSurfacePage(token: string) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { decision: "approve" | "refuse"; pin?: string }) =>
-      api.surfaces.decidePage(token, input.decision, input.pin),
-    meta: { silent: true },
-    onSuccess: (page) => qc.setQueryData(["surface-page", token], page),
-  });
-}
-
-/** "Email me a link" (no PIN yet) or "Forgot your PIN?": a link to choose it, to the account's verified address. */
-export function useEmailSurfacePin(token: string) {
-  const api = useApi();
-  return useMutation({ mutationFn: () => api.surfaces.emailPin(token), meta: { silent: true } });
-}
-
-/** The PIN email's link chooses the PIN; works signed out. */
-export function usePinFromEmail() {
-  const api = useApi();
-  return useMutation({
-    mutationFn: (input: { token: string; pin: string }) => api.surfaces.pinFromEmail(input.token, input.pin),
-    meta: { silent: true },
-  });
-}
-
 /** The GitHub "linked" email's "This wasn't me", by its token; works signed out. */
 export function useUndoGitHubLink() {
   const api = useApi();

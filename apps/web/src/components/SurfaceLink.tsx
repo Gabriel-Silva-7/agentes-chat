@@ -6,7 +6,6 @@ import {
   useConfirmSurfaceLink,
   useRemoveSurfaceLink,
   useSetSurfaceNudge,
-  useSetSurfacePin,
   useSetSurfaceWorkspace,
   useSurfaceLinks,
 } from "@agenteschat/client";
@@ -23,8 +22,6 @@ import {
   linkConfirmReady,
   NUDGE_AFTER_HOURS,
   newlyLinked,
-  pinChosen,
-  pinMismatch,
   RENEW_BEFORE_MS,
   surfaceMarkUrl,
   surfaceRowOf,
@@ -48,12 +45,11 @@ import {
   useNow,
 } from "@agenteschat/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { Step } from "@/components/devices/Step";
 import { useOrg } from "@/components/org-context";
-import { PinFields } from "@/components/PinFields";
 import { useImageLoads } from "@/hooks/useImageLoads";
 import { useOpenParam } from "@/lib/open-param";
 import { useToast } from "@/lib/toast";
@@ -105,8 +101,7 @@ function useAssistantName(orgId: string): string | null {
 /**
  * Settings › Notifications › Where they arrive (ADR 0187): the outside chat surface, only for an account the server
  * lets link it. None: Link. A sender waiting on the person's confirm: the line opens the dialog at that step. Linked:
- * the sender as the surface shows it, with the workspace that answers there (for someone in several), its PIN
- * (ADR 0226; `?pin=1`, where the page from the chat sends people, opens it) and Unlink.
+ * the sender as the surface shows it, with the workspace that answers there (for someone in several) and Unlink.
  */
 export function SurfacePrefRow() {
   const { t } = useTranslation();
@@ -116,7 +111,6 @@ export function SurfacePrefRow() {
   const { org } = useOrg();
   const assistant = useAssistantName(org.id) ?? t("rightHand.labelCapitalized");
   const [open, setOpen] = useOpenParam("link");
-  const [pinOpen, setPinOpen] = useOpenParam("pin");
   const [unlinking, setUnlinking] = useState<SurfaceLink | null>(null);
   const row = surfaceRowOf(links.data);
   if (row.kind === "hidden") return null;
@@ -166,20 +160,8 @@ export function SurfacePrefRow() {
         )}
       </SettingRow>
       {row.kind === "active" && <SurfaceWorkspaceRow link={row.link} surface={surface} data={links.data} />}
-      {row.kind === "active" && (
-        <SettingRow id="notice-surface-pin" title={t("surface.pin.row")} hint={t("surface.pin.text", { surface })}>
-          <Button size="sm" onClick={() => setPinOpen(1)}>
-            {row.link.pinSet ? t("surface.pin.change") : t("surface.pin.set")}
-          </Button>
-        </SettingRow>
-      )}
       {row.kind === "active" && <SurfaceNudgeRows link={row.link} surface={surface} assistant={assistant} />}
       <SurfaceLinkDialog open={open !== null} onClose={() => setOpen(null)} />
-      <SurfacePinDialog
-        link={pinOpen !== null && row.kind === "active" ? row.link : null}
-        surface={surface}
-        onClose={() => setPinOpen(null)}
-      />
       <Dialog
         open={unlinking !== null}
         onOpenChange={(o) => !o && !remove.isPending && setUnlinking(null)}
@@ -576,69 +558,6 @@ export function SurfaceLinkDialog({ open, onClose }: { open: boolean; onClose: (
           )}
         </DialogBody>
       )}
-    </Dialog>
-  );
-}
-
-/** Choosing the PIN in the app (ADR 0226): the signed-in session is what lets it, so a link from the chat never can. */
-function SurfacePinDialog({
-  link,
-  surface,
-  onClose,
-}: {
-  link: SurfaceLink | null;
-  surface: string;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const toast = useToast();
-  const save = useSetSurfacePin();
-  const [pin, setPin] = useState("");
-  const [again, setAgain] = useState("");
-  useEffect(() => {
-    if (!link) {
-      setPin("");
-      setAgain("");
-      save.reset();
-    }
-  }, [link, save.reset]);
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!link || save.isPending || !pinChosen(pin, again)) return;
-    save.mutate(
-      { linkId: link.id, pin },
-      {
-        onSuccess: () => {
-          toast.show(t("surface.pinReset.done"));
-          onClose();
-        },
-      },
-    );
-  };
-  const error = pinMismatch(pin, again) ? t("surface.page.mismatch") : save.isError ? errorText(t, save.error) : null;
-  return (
-    <Dialog
-      open={link !== null}
-      onOpenChange={(o) => !o && !save.isPending && onClose()}
-      title={t("surface.pin.title", { surface })}
-      description={t("surface.pin.text", { surface })}
-      closeLabel={t("common.close")}
-      size="sm"
-    >
-      <form onSubmit={submit} noValidate>
-        <DialogBody className="surface-link">
-          <PinFields choosing autoFocus pin={pin} again={again} onPin={setPin} onAgain={setAgain} />
-          {error && <Alert>{error}</Alert>}
-        </DialogBody>
-        <DialogFooter>
-          <Button type="button" onClick={onClose} disabled={save.isPending}>
-            {t("common.cancel")}
-          </Button>
-          <Button type="submit" variant="primary" loading={save.isPending} disabled={!pinChosen(pin, again)}>
-            {t("surface.pin.save")}
-          </Button>
-        </DialogFooter>
-      </form>
     </Dialog>
   );
 }

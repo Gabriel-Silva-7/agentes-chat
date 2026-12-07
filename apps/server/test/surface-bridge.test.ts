@@ -5,12 +5,17 @@ import {
   chartFileId,
   createFileArtifact,
   enableSvgRasterizer,
+  insertMessage,
+  lodiFor,
+  queueSurfaceDelivery,
   SURFACE_PREFIX,
+  setApprovalWording,
   setSurface,
   setSvgRasterizer,
   sha256,
   surfaceFromConfig,
 } from "@agenteschat/engine";
+import { approvalWording } from "../src/approval-words";
 import { createLogger } from "../src/logger";
 import { type OperatorDeps, operatorFetch, serveOperatorApi } from "../src/operator/app";
 import { type Browser, browser, createTestServer, signUp, type TestServer } from "./harness";
@@ -411,4 +416,173 @@ test("deliveries refuse a wrong or operator token and bad bodies", async () => {
   expect((await bridge("/deliveries?limit=0")).status).toBe(400);
   expect((await bridge("/deliveries?limit=101")).status).toBe(400);
   expect((await bridge(`/files/${id}?delivery=${id}`)).status).toBe(404);
+});
+
+// Approvals: what the workspace's rules ask reaches the person on the surface, and they decide it there (ADR 0226).
+
+/** A merge the right hand asks about on a surface turn of Ana's, with its card delivered as the run's job does. */
+async function asked(values: Partial<typeof schema.approvals.$inferInsert> = {}) {
+  await linked();
+  const lodi = await lodiFor(t.db, anaOrg);
+  if (!lodi) throw new Error("no right hand");
+  const posted = await send({ externalId: SENDER, inboundId: `in-ask-${crypto.randomUUID()}`, text: "faz o merge" });
+  const trigger = await stored(posted.body.messageId);
+  // The turn the request is asked on: the run the message started, or one of its own when it joined a run at work.
+  const turn = and(eq(schema.agentRuns.triggerMessageId, trigger.id), eq(schema.agentRuns.agentId, lodi.id));
+  const [run] =
+    (await t.db.select().from(schema.agentRuns).where(turn)).length > 0
+      ? await t.db.select().from(schema.agentRuns).where(turn)
+      : await t.db
+          .insert(schema.agentRuns)
+          .values({
+            orgId: anaOrg,
+            agentId: lodi.id,
+            channelId: trigger.channelId,
+            threadRootId: trigger.id,
+            triggerMessageId: trigger.id,
+            trigger: "dm",
+            hop: 1,
+            status: "waiting_approval",
+          })
+          .returning();
+  const [approval] = await t.db
+    .insert(schema.approvals)
+    .values({
+      orgId: anaOrg,
+      agentId: lodi.id,
+      channelId: trigger.channelId,
+      threadRootId: trigger.id,
+      toolUseId: `tu_${crypto.randomUUID()}`,
+      tool: "gitlab_merge_request_merge",
+      scope: "",
+      params: { iid: 42 },
+      actionHash: crypto.randomUUID(),
+      title: "GitLab: Merge",
+      detail: '{"iid":42}',
+      expiresAt: new Date(Date.now() + 3_600_000),
+      ...values,
+    })
+    .returning();
+  if (!run || !approval) throw new Error("nothing asked");
+  const card = await insertMessage(t.db, {
+    orgId: anaOrg,
+    channelId: trigger.channelId,
+    author: { type: "agent", agentId: lodi.id, runId: run.id, hop: 1 },
+    body: `Approval request: ${approval.title}`,
+    meta: { bodyCode: "approval_request", bodyParams: { title: approval.title }, approvalId: approval.id },
+  });
+  expect(await queueSurfaceDelivery(t.db, anaOrg, card.id)).toBe(true);
+  return { approval, card };
+}
+
+type Offered = { messageId: string | null; text: string; card: { kind: string; url: string } | null } & {
+  approval?: { id: string; title: string };
+};
+const offered = async (messageId: string) =>
+  ((await (await bridge("/deliveries")).json()) as { deliveries: Offered[] }).deliveries.find(
+    (d) => d.messageId === messageId,
+  );
+const decide = async (approvalId: string, json: unknown, token?: string) => {
+  const res = await bridge(`/approvals/${approvalId}/decision`, { json, token });
+  const body = (await res.json()) as { outcome?: string; error?: { code: string } };
+  return [res.status, body.outcome ?? body.error?.code];
+};
+const localeOf = (locale: string) =>
+  t.db.update(schema.users).set({ locale }).where(eq(schema.users.email, "ana@example.com"));
+
+test("an approval reaches the surface in the person's language with what to decide, and their tap decides it", async () => {
+  setApprovalWording(approvalWording);
+  try {
+    await localeOf("pt-BR");
+    const { approval, card } = await asked();
+    const delivery = await offered(card.id);
+    // The app's own words for the request, by the code its cards use; never the stored English line.
+    expect(delivery).toMatchObject({
+      text: "Pedido de aprovação: Fazer um merge",
+      approval: { id: approval.id, title: "Fazer um merge" },
+      card: { kind: "approval" },
+    });
+    expect(delivery?.card?.url).toContain(`/org/${anaOrg}/`);
+    expect(JSON.stringify(delivery)).not.toMatch(/surface-page|\bPIN\b/);
+    await localeOf("en");
+    expect(await offered(card.id)).toMatchObject({
+      text: "Approval request: Merge",
+      approval: { id: approval.id, title: "Merge" },
+    });
+    await localeOf("ja");
+    expect((await offered(card.id))?.approval?.title).toBe("マージ");
+
+    await t.db.delete(schema.surfaceCalls);
+    expect(await decide(approval.id, { externalId: SENDER, decision: "approve" })).toEqual([200, "approved"]);
+    const [row] = await t.db.select().from(schema.approvals).where(eq(schema.approvals.id, approval.id));
+    const [link] = await t.db.select().from(schema.surfaceLinks).where(eq(schema.surfaceLinks.externalId, SENDER));
+    expect([row?.status, row?.decidedByUserId]).toEqual(["approved", link?.userId ?? ""]);
+    const [audit] = await t.db
+      .select()
+      .from(schema.auditLog)
+      .where(and(eq(schema.auditLog.orgId, anaOrg), eq(schema.auditLog.targetId, approval.id)));
+    expect(audit?.action).toBe("approval.approved");
+    expect(audit?.details).toMatchObject({ surface: "example chat" });
+    const [called] = await t.db.select().from(schema.surfaceCalls).orderBy(asc(schema.surfaceCalls.id)).limit(1);
+    expect(called).toMatchObject({
+      route: `${SURFACE_PREFIX}/approvals/:approvalId/decision`,
+      status: 200,
+      orgId: anaOrg,
+      linkId: link?.id ?? "",
+    });
+    // A second tap, either button: nothing more happens, and the card no longer offers anything.
+    expect(await decide(approval.id, { externalId: SENDER, decision: "approve" })).toEqual([200, "already_decided"]);
+    expect(await decide(approval.id, { externalId: SENDER, decision: "refuse" })).toEqual([200, "already_decided"]);
+    expect("approval" in ((await offered(card.id)) ?? {})).toBe(false);
+  } finally {
+    setApprovalWording(null);
+    await localeOf("en");
+  }
+});
+
+test("refusing, a request that ran out, and what isn't this sender's to decide", async () => {
+  const no = await asked();
+  expect(await decide(no.approval.id, { externalId: SENDER, decision: "refuse" })).toEqual([200, "refused"]);
+  const late = await asked({ expiresAt: new Date(Date.now() - 1000) });
+  expect(await decide(late.approval.id, { externalId: SENDER, decision: "approve" })).toEqual([200, "expired"]);
+
+  // Someone else decides it: delivered with nothing to tap, and a call for it answers as a made-up id does.
+  const theirs = await asked({
+    approvers: {
+      userIds: ["user-someone-else"],
+      label: "Bia",
+      requestedBy: null,
+      requesterDecides: false,
+      required: true,
+    },
+  });
+  const delivery = await offered(theirs.card.id);
+  expect(delivery?.card?.kind).toBe("approval");
+  expect("approval" in (delivery ?? {})).toBe(false);
+  for (const id of [theirs.approval.id, crypto.randomUUID()]) {
+    expect(await decide(id, { externalId: SENDER, decision: "approve" })).toEqual([404, "surface.approval_gone"]);
+    expect(await decide(id, { externalId: SENDER, decision: "refuse" })).toEqual([404, "surface.approval_gone"]);
+  }
+  const [untouched] = await t.db.select().from(schema.approvals).where(eq(schema.approvals.id, theirs.approval.id));
+  expect(untouched?.status).toBe("pending");
+
+  // Behind what a message is behind: the token, the sender's link, and a body with nothing extra.
+  const mine = await asked();
+  const body = { externalId: SENDER, decision: "approve" };
+  expect(await decide(mine.approval.id, { ...body, externalId: "sender-nobody" })).toEqual([404, "surface.unlinked"]);
+  for (const token of [OPERATOR, "w".repeat(48)]) {
+    expect((await bridge(`/approvals/${mine.approval.id}/decision`, { json: body, token })).status).toBe(401);
+  }
+  for (const bad of [{ ...body, pin: "482913" }, { ...body, decision: "always" }, { decision: "approve" }, {}]) {
+    expect(await decide(mine.approval.id, bad)).toEqual([400, "invalid_request"]);
+  }
+  expect((await decide("not-a-uuid", body))[0]).toBe(400);
+  setSurface({
+    ...(surfaceFromConfig(t.config) as NonNullable<ReturnType<typeof surfaceFromConfig>>),
+    only: ["x@example.com"],
+  });
+  expect(await decide(mine.approval.id, body)).toEqual([404, "surface.unlinked"]);
+  setSurface(surfaceFromConfig(t.config));
+  const [waiting] = await t.db.select().from(schema.approvals).where(eq(schema.approvals.id, mine.approval.id));
+  expect(waiting?.status).toBe("pending");
 });

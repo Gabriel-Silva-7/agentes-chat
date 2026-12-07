@@ -34,7 +34,6 @@ const link = (over: Partial<SurfaceLink> = {}): SurfaceLink => ({
   createdAt: new Date().toISOString(),
   confirmedAt: null,
   expiresAt: new Date(Date.now() + 9 * 60_000).toISOString(),
-  pinSet: false,
   ...over,
 });
 
@@ -286,9 +285,9 @@ describe("the outside chat app's row in Notificações", () => {
     expect(document.getElementById("notice-surface-workspace-help")?.textContent).toBe(
       "No Example Chat você fala com um workspace por vez.",
     );
-    // Right under the app's own row, before its PIN.
+    // Right under the app's own row, before its reminder.
     expect(row.previousElementSibling?.querySelector("#notice-surface-status")).toBeTruthy();
-    expect(row.nextElementSibling?.querySelector("#notice-surface-pin-help")).toBeTruthy();
+    expect(row.nextElementSibling?.querySelector("#notice-surface-nudge-help")).toBeTruthy();
     const choice = within(row).getByRole("combobox", { name: "Responde em" });
     expect(choice.textContent).toBe("Acme");
     choice.focus();
@@ -301,7 +300,7 @@ describe("the outside chat app's row in Notificações", () => {
     await click(screen().getByRole("option", { name: "Northwind" }));
     expect(calls(state, "surfaces.setWorkspace")).toEqual([["link-1", "org-other"]]);
     expect(within(row).getByRole("combobox", { name: "Responde em" }).textContent).toBe("Northwind");
-    // The link itself stays: its sender, its PIN row, its reminder.
+    // The link itself stays: its sender, its reminder.
     expect(document.getElementById("notice-surface-status")?.textContent).toBe("+55 (11) 90000-0001 · Ana");
     expect(calls(state, "surfaces.remove")).toEqual([]);
 
@@ -344,39 +343,24 @@ describe("the outside chat app's row in Notificações", () => {
     expect(document.getElementById("notice-surface-workspace-help")).toBeNull();
   });
 
-  test("linked: Definir PIN chooses it here, typed twice; the page from the chat opens it with ?pin=1", async () => {
-    const { state } = await notifications({
+  test("linked: nothing asks for a second secret, in the settings or by an old link to them", async () => {
+    await notifications({
       name: "Example Chat",
       links: [link({ status: "active", expiresAt: null, confirmedAt: new Date().toISOString() })],
     });
-    // A row of its own under the linked one, so each keeps its one button.
-    const pinRow = () => document.querySelector("#notice-surface-pin-help")?.closest(".ac-setrow") as HTMLElement;
-    await click(within(pinRow()).getByRole("button", { name: "Definir PIN" }));
-    const dialog = dialogOf("Seu PIN do Example Chat");
-    const save = () => within(dialog).getByRole("button", { name: "Salvar PIN" }) as HTMLButtonElement;
-    const type = async (label: string, value: string) => {
-      await act(async () => fireEvent.change(within(dialog).getByLabelText(label), { target: { value } }));
-      await settle(2);
-    };
-    await type("Escolha um PIN", "4829x13");
-    expect(save().disabled).toBe(true);
-    await type("Digite de novo", "482914");
-    expect(dialog.textContent).toContain("Os dois PINs não são iguais.");
-    await type("Digite de novo", "482913");
-    await click(save());
-    expect(calls(state, "surfaces.setPin")).toEqual([[{ linkId: "link-1", pin: "482913" }]]);
-    expect(document.body.textContent).toContain("PIN salvo");
-    expect(within(pinRow()).getByRole("button", { name: "Trocar PIN" })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/\bPINs?\b/);
     cleanup();
 
-    const state2 = seedState();
-    state2.surface = {
+    // Where a page from the chat used to send people: the settings, with nothing opened over them.
+    const state = seedState();
+    state.surface = {
       name: "Example Chat",
       links: [link({ status: "active", expiresAt: null, confirmedAt: new Date().toISOString() })],
     };
-    await renderApp(`/org/${ORG_ID}/settings/notifications?pin=1`, { api: createFakeApi(state2) });
+    await renderApp(`/org/${ORG_ID}/settings/notifications?pin=1`, { api: createFakeApi(state) });
     await settle(6);
-    expect(dialogOf("Seu PIN do Example Chat")).toBeTruthy();
+    expect(screen().queryByRole("dialog")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/\bPINs?\b/);
   });
 
   test("each failure says what happened with one way out", async () => {
@@ -585,12 +569,7 @@ describe("the outside chat app's row in Notificações", () => {
         expect(document.getElementById("notice-surface-status")?.textContent ?? null).toBe(
           links.length ? `${LONG_DISPLAY} · ${LONG_PROFILE}` : null,
         );
-        // The PIN row sits right under the app's own: its name leaves the app's out, so a long one can't wrap it to a
-        // third line beside its button.
-        const pin = document.getElementById("notice-surface-pin-help")?.closest(".ac-setrow");
-        expect(Boolean(pin)).toBe(links.length > 0);
-        expect(pin?.querySelector(".ac-setrow__title")?.textContent ?? "").not.toContain(LONG_SURFACE);
-        // The workspace row between them: its name alone, the workspace's in its select at the row's end.
+        // The workspace row under the app's own: its name alone, the workspace's in its select at the row's end.
         const answers = document.getElementById("notice-surface-workspace-help")?.closest(".ac-setrow");
         expect(Boolean(answers)).toBe(links.length > 0);
         expect(answers?.querySelector(".ac-setrow__title")?.textContent ?? "").not.toContain(LONG_SURFACE);

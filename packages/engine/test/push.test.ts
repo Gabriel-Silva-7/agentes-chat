@@ -42,6 +42,7 @@ import {
   remindNotifications,
   renderPush,
   sealSecret,
+  setApprovalWording,
   setNoticePref,
   snoozeNotification,
   unregisterPushDevice,
@@ -168,6 +169,14 @@ describe("push text", () => {
       routine: "Deploys",
     });
     expect(fromRoutine.body).toBe("Routine «Deploys»: Deploy api to production. Open the app to review it.");
+    // With the apps' words for the request, a device in any language reads what is asked, with its own risk line.
+    const worded = { kind: "approval", waiting: true, actorName: "Dev", title: "Deploy api to production" } as const;
+    const titleIn = (locale: string) => (locale === "pt-BR" ? "Publicar a api em produção" : "Deploy the api");
+    expect(renderPush("pt-BR", { ...worded, titleIn }).body).toBe("Publicar a api em produção");
+    expect(renderPush("pt-BR", { ...worded, titleIn, highRisk: true }).body).toBe(
+      "Publicar a api em produção. Abra o app para revisar com calma.",
+    );
+    expect(renderPush("en", { ...worded, titleIn }).body).toBe("Deploy the api");
     expect(renderPush("en", { kind: "dm", waiting: false, actorType: "user", text: "hi" }).title).toBe("Someone");
     expect(renderPush("pt-BR", { kind: "routine_waiting_plan", waiting: false, title: "Deploys" })).toEqual({
       title: "Uma rotina está esperando o plano renovar",
@@ -245,6 +254,9 @@ describe("push text", () => {
     expect(approvalIsHighRisk({ tool: "deploy", scope: "railway:deploy" })).toBe(true);
     expect(approvalIsHighRisk({ tool: "send_email", scope: "gmail:send" })).toBe(true);
     expect(approvalIsHighRisk({ tool: "post_message", scope: "chat:send" })).toBe(false);
+    // The app's own message to a person of the workspace; a connected chat app's is still a send outside.
+    expect(approvalIsHighRisk({ tool: "send_dm", scope: "" })).toBe(false);
+    expect(approvalIsHighRisk({ tool: "slack_send_dm", scope: "" })).toBe(true);
   });
 });
 
@@ -548,6 +560,41 @@ describe("push delivery", () => {
       title: "Dev precisa da sua aprovação",
       body: "Rotina «Revisar PRs»: Toque para ver o pedido.",
     });
+  });
+
+  test("an approval's push says what is asked in the device's language once the apps' words are handed in", async () => {
+    f = await setup();
+    const { bia, push, drain } = await withPhone();
+    setApprovalWording((locale, approval) => `[${locale}] ${approval.tool}`);
+    try {
+      const [approval] = await f.db
+        .insert(schema.approvals)
+        .values({
+          orgId: f.org.id,
+          agentId: f.agent.id,
+          channelId: f.general.id,
+          threadRootId: crypto.randomUUID(),
+          toolUseId: "toolu_worded",
+          tool: "github.merge_pull_request",
+          scope: "github:merge",
+          params: { pr: 42 },
+          actionHash: "hash-worded",
+          title: "Merge PR #42",
+          detail: '{"pr":42}',
+          expiresAt: new Date(Date.now() + 3600_000),
+        })
+        .returning();
+      if (!approval) throw new Error("no approval");
+      await notifyApproval(deps(), approval, [bia.id]);
+      await drain();
+      expect(push.sent[0]).toMatchObject({
+        to: TOKEN_BIA,
+        title: "Dev precisa da sua aprovação",
+        body: "[pt-BR] github.merge_pull_request",
+      });
+    } finally {
+      setApprovalWording(null);
+    }
   });
 
   test("an unregistered token is deleted", async () => {

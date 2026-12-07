@@ -2667,52 +2667,10 @@
       "gone": "Tautan pembatalan ini sudah tidak berfungsi",
       "sender": "Pengirim itu"
     },
-    "page": {
-      "opening": "Membuka halaman",
-      "gone": "Tautan ini sudah tidak berlaku",
-      "workspace": "Di ruang kerja {{workspace}}.",
-      "lead": "Ketik PIN kamu untuk menyetujuinya.",
-      "leadFirst": "Pilih PIN 6 digit untuk menyetujuinya. PIN ini mengonfirmasi tindakan seperti ini dari {{surface}}.",
-      "choosePin": "Pilih PIN",
-      "repeatPin": "Ketik sekali lagi",
-      "pin": "PIN kamu",
-      "mismatch": "Kedua PIN tidak sama. Ketik ulang yang kedua.",
-      "approve": "Setujui",
-      "refuse": "Tolak",
-      "forgot": "Lupa PIN?",
-      "emailed": "Kami sudah mengirim tautan lewat email. Pilih PIN kamu di sana, lalu kembali ke halaman ini.",
-      "notYours": "{{who}} yang memutuskan ini di aplikasi.",
-      "notYoursSomeone": "Orang yang bisa menyetujuinya memutuskan ini di aplikasi.",
-      "approved": "Disetujui",
-      "refused": "Ditolak",
-      "expired": "Permintaan ini sudah kedaluwarsa",
-      "back": "Kembali ke {{surface}}. Asistenmu melanjutkan di sana.",
-      "setFirst": "Pilih PIN kamu dulu",
-      "setFirstLead": "Menyetujui dari {{surface}} butuh PIN, dan tautan dari chat tidak bisa memilihnya. Pilih di aplikasi dalam keadaan masuk, lalu kembali ke halaman ini.",
-      "setFirstLeadEmail": "Menyetujui dari {{surface}} butuh PIN, dan tautan dari chat tidak bisa memilihnya. Pilih di aplikasi dalam keadaan masuk, atau lewat tautan yang kami kirim ke email kamu. Lalu kembali ke halaman ini.",
-      "openApp": "Pilih di aplikasi",
-      "emailMe": "Kirim tautan ke email saya"
-    },
-    "pinReset": {
-      "title": "Pilih PIN kamu",
-      "lead": "Enam digit. Kamu akan mengetiknya untuk menyetujui tindakan yang kamu minta dari aplikasi chat.",
-      "button": "Simpan PIN saya",
-      "done": "PIN tersimpan",
-      "doneLead": "Kembali ke halaman dari {{surface}} dan setujui dengan PIN itu.",
-      "gone": "Tautan ini sudah tidak berlaku"
-    },
     "via": "via {{surface}}",
     "viaTip": "Dikirim oleh {{person}} di {{surface}}",
     "forwarded": "diteruskan via {{surface}}",
-    "forwardedTip": "{{person}} meneruskan ini dari {{surface}}. Kata-kata ini milik orang lain.",
-    "pin": {
-      "set": "Atur PIN",
-      "change": "Ganti PIN",
-      "title": "PIN {{surface}} kamu",
-      "row": "PIN kamu",
-      "text": "Enam digit yang kamu ketik untuk menyetujui tindakan yang kamu minta dari {{surface}}. PIN ini tidak pernah dikirim di chat.",
-      "save": "Simpan PIN"
-    }
+    "forwardedTip": "{{person}} meneruskan ini dari {{surface}}. Kata-kata ini milik orang lain."
   },
   "team": {
     "title": "Tim",
@@ -16419,15 +16377,7 @@
       "undoGone": "Tautan pembatalan ini sudah dipakai atau kedaluwarsa. Lepaskan tautan lewat pengaturan notifikasimu saja.",
       "codeGone": "Kode ini salah, sudah dipakai, atau kedaluwarsa setelah 10 menit. Buat kode baru dan kirim lagi.",
       "digitsWrong": "Angkanya tidak tepat, jadi permintaan dibatalkan. Minta lagi dari aplikasi chat, atau buat kode di sini.",
-      "digitsNeeded": "Ketik dua angka yang ditampilkan aplikasi chat, lalu konfirmasi.",
-      "pageGone": "Tautan ini sudah kedaluwarsa. Minta yang baru ke asistenmu di chat.",
-      "pageElsewhere": "Tautan ini sudah dibuka di perangkat lain. Minta yang baru ke asistenmu di chat.",
-      "pinWrong": "PIN salah. Sisa percobaan: {{left}}.",
-      "pinLocked": "Terlalu banyak PIN salah. Coba lagi nanti, atau pilih PIN baru di aplikasi.",
-      "pinShape": "PIN kamu terdiri dari 6 digit.",
-      "pinResetGone": "Tautan ini sudah dipakai atau kedaluwarsa. Minta yang baru lewat “Lupa PIN?”.",
-      "pinUnset": "Pilih PIN kamu dulu. Pilih di aplikasi dalam keadaan masuk.",
-      "emailUnverified": "Alamat email kamu belum diverifikasi. Pilih PIN kamu di aplikasi saja."
+      "digitsNeeded": "Ketik dua angka yang ditampilkan aplikasi chat, lalu konfirmasi."
     },
     "wallpaper": {
       "notYours": "Foto itu bukan milikmu.",

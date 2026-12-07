@@ -44,8 +44,6 @@ export interface SurfaceLinkView {
   expiresAt: string | null;
   /** Pending only: asked for from the surface, so confirming takes the two digits its chat shows, in one try. */
   asked: boolean;
-  /** A PIN confirms actions asked from the surface (ADR 0226). */
-  pinSet: boolean;
   /** The unread nudge's settings (ADR 0234). */
   nudge: NudgeSettings;
 }
@@ -303,14 +301,9 @@ export async function requestLink(
 
 /**
  * What stays the person's when their sender's link moves to another workspace on a new row (a new code confirmed):
- * the PIN with its tries and locks (ADR 0226), their nudge settings and the day's nudge (ADR 0234), and when they
- * last wrote.
+ * their nudge settings and the day's nudge (ADR 0234), and when they last wrote.
  */
 const keptOf = (old: SurfaceLinkRow) => ({
-  pinHash: old.pinHash,
-  pinFailures: old.pinFailures,
-  pinLockedUntil: old.pinLockedUntil,
-  pinLockouts: old.pinLockouts,
   nudgeOn: old.nudgeOn,
   nudgeAfterHours: old.nudgeAfterHours,
   quietFrom: old.quietFrom,
@@ -377,7 +370,7 @@ export async function confirmLink(
         and(eq(surfaceLinks.userId, userId), eq(surfaceLinks.surface, surface.id), eq(surfaceLinks.status, "active")),
       )
       .returning();
-    // The same sender moving to another workspace keeps their PIN and settings; a new sender starts with none.
+    // The same sender moving to another workspace keeps their settings; a new sender starts with the defaults.
     const moved = replaced.find((old) => old.externalId === pending.externalId);
     const [active] = await tx
       .update(surfaceLinks)
@@ -407,8 +400,8 @@ export async function confirmLink(
 }
 
 /**
- * Moves an active link to another workspace of its account, in place: the row stays, so its PIN, its lock, its nudge
- * settings and the replies and pages already tied to it stand. `who` says whose link it must be: the signed-in
+ * Moves an active link to another workspace of its account, in place: the row stays, so its nudge settings and the
+ * replies already tied to it stand. `who` says whose link it must be: the signed-in
  * account's in the app, the sender's on the surface. Checked as a new code is: a member there (`surface.no_workspace`)
  * whose right hand may talk to them (`surface.no_assistant`). `surface.link_gone` when the link isn't theirs or active.
  */
@@ -611,7 +604,6 @@ async function viewsOf(db: Executor, where: SQL | undefined): Promise<SurfaceLin
     confirmedAt: link.confirmedAt?.toISOString() ?? null,
     expiresAt: link.status === "pending" ? pendingExpiry(link.createdAt).toISOString() : null,
     asked: link.status === "pending" && request !== null,
-    pinSet: link.pinHash !== null,
     nudge: nudgeOf(link),
   }));
 }

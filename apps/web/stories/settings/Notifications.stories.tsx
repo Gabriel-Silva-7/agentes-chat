@@ -23,7 +23,7 @@ export const LinkDialog: StoryObj = settingsScreen(`/org/${ORG_ID}/settings/noti
   },
 });
 
-/** A linked outside chat app for someone in two workspaces: the one that answers, then its PIN and its reminder. */
+/** A linked outside chat app for someone in two workspaces: the one that answers, then its reminder. */
 export const LinkedInSeveralWorkspaces: StoryObj = {
   ...settingsScreen(`/org/${ORG_ID}/settings/notifications`, {
     state: (s) => {
@@ -41,7 +41,6 @@ export const LinkedInSeveralWorkspaces: StoryObj = {
             createdAt: "2026-01-10T11:00:00Z",
             confirmedAt: "2026-01-10T11:01:00Z",
             expiresAt: null,
-            pinSet: true,
             nudge: { on: true, afterHours: 4, quietFrom: 22, quietTo: 8 },
           },
         ],

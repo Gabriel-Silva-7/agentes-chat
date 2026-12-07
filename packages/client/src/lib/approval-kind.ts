@@ -29,7 +29,10 @@ export function approvalAction(a: Pick<Approval, "tool" | "scope">): ApprovalAct
   if (text.includes("rollback")) return "rollback";
   if (text.includes("deploy") || text.includes("workflow") || text.includes("actions.run")) return "deploy";
   if (/delete|remove|destroy|drop|purge/.test(text)) return "delete";
-  if (/send|email|mail\b|sms/.test(text) && !text.includes("post_message")) return "send";
+  // The app's own message to a channel or to a person of the workspace leaves nothing.
+  if (/send|email|mail\b|sms/.test(text) && !text.includes("post_message") && !text.startsWith("send_dm ")) {
+    return "send";
+  }
   if (text.includes("share") || text.includes("publish")) return "publish";
   return "other";
 }

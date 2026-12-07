@@ -1,11 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import { resources } from "@agenteschat/i18n";
+import { resources, serverTranslator } from "@agenteschat/i18n";
 import { LOCALE_CODES } from "@agenteschat/i18n/locale";
 import { QueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import i18next from "i18next";
 import { ApiError, type Approval, type ApprovalEmail, cacheApproval, keys } from "../src/index";
-import { aheadPhase, approvalEndedAt, approveAlwaysOffered, emailTitleWords } from "../src/lib/approval-kind";
+import {
+  aheadPhase,
+  approvalEndedAt,
+  approvalRisk,
+  approveAlwaysOffered,
+  emailTitleWords,
+} from "../src/lib/approval-kind";
 import { approvalOriginShort } from "../src/lib/approval-origin";
 import {
   actionName,
@@ -241,10 +247,82 @@ describe("an approval's title", () => {
     expect(title("vault_make_password", "Make a password")).toBe("Criar uma senha");
     expect(title("pg_analytics_query", "Query Analytics · prod")).toBe("Consultar Analytics · prod");
     expect(title("slack_send_message", "Slack: Send message", {}, "custom")).toBe("Enviar uma mensagem para fora");
+    // The app's own message to a person of the workspace leaves nothing: never "para fora", nor a risky send.
+    expect(title("send_dm", "Message bea", { person: "bea", text: "oi" })).toBe("Enviar mensagem direta");
+    expect(approvalRisk({ tool: "send_dm", scope: "" })).toBe("normal");
+    expect(approvalRisk({ tool: "slack_send_dm", scope: "" })).toBe("high");
     expect(title("slack_2_list_channels", "Slack (Acme): List channels", {}, "custom")).toBe("Listar canais");
     expect(
       title("crm_COMPOSIO_MULTI_EXECUTE_TOOL", "CRM: GITHUB_CREATE_AN_ISSUE, SLACK_LIST_CHANNELS", {}, "custom"),
     ).toBe("Criar issue (GitHub), Listar canais (Slack)");
+  });
+
+  test("the server words a title as the apps do, in every language (a push, a line on an outside chat)", () => {
+    const requests = [
+      { tool: "send_dm", title: "Message bea", params: { person: "bea" }, email: null, connector: null },
+      {
+        tool: "post_message",
+        title: "Post in #general",
+        params: { channel: "#general" },
+        email: null,
+        connector: null,
+      },
+      {
+        tool: "github_merge_pull_request",
+        title: "Merge PR #42 in acme/app",
+        connector: "github",
+        email: null,
+        params: { pullNumber: 42, owner: "acme", repo: "app" },
+      },
+      {
+        tool: "delete_branches",
+        title: "Delete 2 branches",
+        params: { repo: "acme/app", branches: ["a", "b"] },
+        email: null,
+        connector: null,
+      },
+      {
+        tool: "request_approval",
+        title: "Approve",
+        params: { action: "deploy", target: "prod" },
+        email: null,
+        connector: null,
+      },
+      { tool: "add_issue_tags", title: "GitHub: add_issue_tags", params: {}, email: null, connector: "github" },
+      {
+        tool: "crm_COMPOSIO_MULTI_EXECUTE_TOOL",
+        title: "CRM: GITHUB_CREATE_AN_ISSUE, SLACK_LIST_CHANNELS",
+        params: {},
+        email: null,
+        connector: "custom",
+      },
+      {
+        tool: "mail_send",
+        scope: "mail:send",
+        title: "Send",
+        params: {},
+        connector: null,
+        email: email({ verb: "send", original: null, cc: ["bia@acme.com"] }),
+      },
+      {
+        tool: "quirky",
+        title: "Acme: Quirky thing",
+        params: {},
+        email: null,
+        connector: "custom",
+        why: "The invoice is ready. Send it.",
+      },
+    ];
+    for (const lng of LOCALE_CODES) {
+      const server = serverTranslator(lng) as unknown as TFunction;
+      for (const request of requests) {
+        expect([lng, request.tool, approvalTitle(server, request)]).toEqual([
+          lng,
+          request.tool,
+          approvalTitle(lang(lng), request),
+        ]);
+      }
+    }
   });
 
   test("a read that names an action reads as the read, never as doing it", () => {

@@ -1,17 +1,18 @@
-# 0226. Confirming from an outside chat surface: a PIN, and page links with short lives
+# 0226. Approving from an outside chat surface: the app's own rules, decided on the surface
 
-- Status: Accepted
+- Status: Accepted (amended 2026-12-07: the PIN and its page are removed. A surface turn follows the app's approval
+  rules and the person decides on the surface itself: the last section, which replaces §1 to §4)
 - Date: 2026-11-24
 - Extends: ADR 0187 (outside chat surfaces; its §6 refusals and its "Later"), ADR 0015 (approvals)
-- Code: db `packages/db/src/schema/surfaces.ts` (`surface_links.pin_hash`, `pin_failures`, `pin_locked_until`,
-  `pin_lockouts`; `surface_page_links`), migrations 0341 and 0342; engine `packages/engine/src/surfaces/turn.ts`
-  (`surfaceGate`, called by the tool gateway), `pages.ts` (`mintPageLink`, `openSurfacePage`, `setSurfacePin`,
-  `setMySurfacePin`, `checkPin`, `decideOnSurfacePage`, `emailPinLink`, `setPinFromEmail`, `prunePageLinks`),
-  `deliveries.ts` (an approval's card opens its page); the `surface_pin_reset` and `surface_pin_locked` emails; routes
-  `apps/server/src/routes/app/surfaces.ts` (`/surface-page/open`, `/surface-page/decide`, `/surface-page/pin-email`,
-  `/surface-pin`, `PUT /me/surface-links/{id}/pin`); web `apps/web/src/pages/SurfacePage.tsx` (`/surface-page`),
-  `SurfacePinResetPage` (`/email-undo?kind=surface-pin`) and the PIN row in Settings › Notifications
-  (`SurfaceLink.tsx`, `?pin=1`); phone `apps/mobile/src/features/me/SurfaceLink.tsx` (the PIN row in Notificações)
+- Code (as amended): engine `packages/engine/src/surfaces/turn.ts` (`surfaceRefuses`, `surfaceRefusal`, called by the
+  tool gateway), `surfaces/approvals.ts` (`decideSurfaceApproval`), `surfaces/deliveries.ts` (a delivery's `approval`),
+  `approval-wording.ts` (`setApprovalWording`, `approvalTitleIn`), `approvals.ts` (`decideApproval`'s `surface`),
+  `push.ts` (an approval's push in the device's language), `context.ts` (the turn's line); server
+  `apps/server/src/surface/app.ts` (`POST /approvals/{approvalId}/decision`, the delivery's `approval`),
+  `apps/server/src/approval-words.ts` (the apps' title words, set at boot); contract
+  `apps/server/test/surface-openapi.json`. Left unused in the database until a later migration drops them:
+  `surface_links.pin_hash`, `pin_failures`, `pin_locked_until`, `pin_lockouts` and `surface_page_links` (migrations 0341
+  and 0342)
 
 ## Context
 
@@ -27,7 +28,9 @@ first open is what makes an old message safe.
 The chat app's own native form (where the chat app offers one) waits on the chat app's business verification. A page
 of ours works with any chat app on the day the bridge is on, and stays as the fallback once a native form exists.
 
-## Decision
+## Decision (as first built; replaced by the amendment at the end)
+
+§1 to §4 are kept as the record of what was built on 2026-11-24. None of it is in the code anymore.
 
 ### 1. What a surface turn confirms instead of refusing
 `surfaceGate` replaces `surfaceRefusal`. On the right hand's own surface turn (the run's latest person message came
@@ -97,7 +100,7 @@ new link starts without one, so a new password (which ends the link) clears it t
   check (`checkPin`) through the bridge.
 - Billing and payment links: paying stays by email, never through a page link from the chat.
 
-## Consequences
+## Consequences (of the first decision; see the amendment for today's)
 
 - A person on the chat app can now delete, send, change roles and settings, merge or deploy through the right hand
   after typing their PIN on a page of ours, where before they had to open the app.
@@ -109,3 +112,67 @@ new link starts without one, so a new password (which ends the link) clears it t
   emailed link chooses the new one itself.
 - Guessing is slow and loud: three tries, then locks that grow to a day, and the person hears of each one by email.
 - Self-hosters with a bridge get the same pages; nothing changes without `SURFACE_BRIDGE_TOKEN`.
+
+## Amended 2026-12-07: no PIN and no page. A surface turn follows the app's rules
+
+In use, asking the assistant from the chat app to message a teammate, which the app does at once, came back as an
+approval request with a link to a page asking for a PIN, every time. A link opened a second time said it had been
+opened on another device. The page and the PIN cost more than they protected: a second secret to choose, remember and
+reset, typed on a page of ours, for acts the workspace's own rules already let the person do. The link to the chat
+app is itself the proof of who writes.
+
+The decision:
+
+1. **A surface turn follows the app's approval rules.** Nothing asks because of where the message came from. The
+   tool gateway no longer turns a call into an approval on a surface turn: what would run at once in the app (the
+   agent's level, "Aprovar sempre", an allowed repository, a routine's own job) runs at once, and what asks someone
+   asks them, by the same code. An approvals level of "never ask" asks nothing here either. Routines that post
+   elsewhere, work that runs apart from the turn, and what an agent the right hand asked or told does are no longer
+   refused: they follow the app's rules too.
+2. **Only cards stay refused**, because a surface can't carry them: `show_block`, `start_poll`, `ask_choices` and the
+   tools that put a card with its own buttons or fields in the conversation (`surfaceRefuses`). The agent reads:
+   "<surface> can't show this card. Say it in words instead, or tell <person> in one line that it is done in the
+   agentes.chat app. Don't try another way." An agent asked or told by a surface turn shows none either, since the
+   right hand passes on what it says in words.
+3. **An approval the person may decide is decided on the surface.** The delivery of its card carries
+   `approval { id, title }` when the linked person may decide it now (`getApproval`'s `canDecide`, the app's rule). The
+   service shows the title with two buttons, approve and refuse. The tap is
+   `POST /api/surface/v1/approvals/{approvalId}/decision { externalId, decision }`, behind what a message is behind: the
+   bridge token, the sender's active link and the account's leave to use the surface. `decideSurfaceApproval` calls
+   `decideApproval` as that person, in the approval's own workspace (the link may answer in another by then): the
+   same rule of who decides, the same record, with `surface` in the audit's details. It answers `approved`,
+   `refused`, `already_decided` (a second tap, or another approver was first) or `expired` (it ran out or was
+   withdrawn). An id that names nothing and an approval that isn't the sender's to decide get one answer, 404
+   `surface.approval_gone`, whatever its state. An approval that waits on someone else is delivered without
+   `approval`: its card opens in the app, for them.
+4. **Every line of it is in the person's language.** The card's stored body is the server's line in English around
+   the tool's own title, which the apps never show: they word the card themselves. A delivery now carries that line
+   in the person's language (`chat.body.approval_request`) with the title the apps' cards show, by the same code:
+   the apps' words live with the apps, so the server process hands them to the engine at boot
+   (`setApprovalWording`, `apps/server/src/approval-words.ts`). The push for an approval uses the same title in each
+   device's language, where before only an English device read what was asked and every other one read a generic
+   line. The app's own message to a person of the workspace (`send_dm`) is no longer worded or rated as a send
+   outside the company.
+5. **Removed.** The PIN (choosing it in Settings on the web and the phone, on the page, by an emailed link; its
+   tries and locks; the `surface_pin_reset` and `surface_pin_locked` emails), the page (`/surface-page`, its token,
+   its cookie, `surface_page_links`' use, the `/surface-page/*` and `/surface-pin` routes,
+   `PUT /me/surface-links/{id}/pin`), `pinSet` on a link, and every string about either in all 14 languages. The four
+   `pin_*` columns of `surface_links` and the table `surface_page_links` stay, unused, until a release later: a deploy
+   migrates while the previous version still serves and reads them (`scripts/check-migrations.ts`). The `screen` and
+   `control` pages of §4 were never built and are not planned on this base.
+
+What still protects an account when someone else holds the person's chat app: the surface's own identity check,
+which ends the link when the sender's identity changes there (ADR 0187 §2), unlinking from the app or by the emailed
+undo, and the workspace's approval rules themselves, which the surface neither loosens nor tightens.
+
+Consequences of the amendment:
+
+- The link is the proof of who writes. Whoever holds the linked chat app acts as the person through the right hand,
+  within what the workspace lets that person do, and decides the approvals that person may decide. Before, the PIN
+  stood between them and the classes of §1.
+- A stolen bridge token can approve or refuse an approval a linked person may decide, once it knows the approval's
+  id, which it learns only from a delivery. Before, it could see the page's link and not the PIN.
+- A person on a version of the phone app from before this still sees its PIN row until they update. Saving there
+  fails, since the route is gone.
+- A PIN email queued before the deploy is no longer rendered, and a link from one already sent opens the plain undo
+  page, which does nothing with it.

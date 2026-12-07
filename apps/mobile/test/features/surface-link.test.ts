@@ -36,7 +36,6 @@ const link = (over: Partial<SurfaceLink> = {}): SurfaceLink => ({
   confirmedAt: null,
   nudge: { on: true, afterHours: 4, quietFrom: 22, quietTo: 8 },
   expiresAt: new Date(NOW + 9 * 60_000).toISOString(),
-  pinSet: false,
   ...over,
 });
 const links = (list: SurfaceLink[], over: Partial<SurfaceLinks> = {}): SurfaceLinks => ({

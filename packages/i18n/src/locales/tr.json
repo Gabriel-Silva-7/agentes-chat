@@ -2758,52 +2758,10 @@
       "gone": "Bu geri alma bağlantısı artık çalışmıyor",
       "sender": "O gönderen"
     },
-    "page": {
-      "opening": "Sayfa açılıyor",
-      "gone": "Bu bağlantı artık çalışmıyor",
-      "workspace": "Çalışma alanı: {{workspace}}",
-      "lead": "Onaylamak için PIN'ini yaz.",
-      "leadFirst": "Onaylamak için 6 haneli bir PIN seç. {{surface}} üzerinden bunun gibi işlemleri onaylar.",
-      "choosePin": "PIN seç",
-      "repeatPin": "Tekrar yaz",
-      "pin": "PIN'in",
-      "mismatch": "İki PIN eşleşmiyor. İkincisini tekrar yaz.",
-      "approve": "Onayla",
-      "refuse": "Reddet",
-      "forgot": "PIN'ini mi unuttun?",
-      "emailed": "Sana e-postayla bir bağlantı gönderdik. PIN'ini orada seç, sonra bu sayfaya dön.",
-      "notYours": "Buna uygulamada {{who}} karar verir.",
-      "notYoursSomeone": "Buna uygulamada onaylama yetkisi olan biri karar verir.",
-      "approved": "Onaylandı",
-      "refused": "Reddedildi",
-      "expired": "Bu isteğin süresi doldu",
-      "back": "{{surface}} uygulamasına dön. Asistanın orada devam eder.",
-      "setFirst": "Önce PIN'ini seç",
-      "setFirstLead": "{{surface}} üzerinden onaylamak için PIN gerekir ve sohbetteki bir bağlantı onu seçemez. PIN'i oturum açtığın uygulamada seç, sonra bu sayfaya dön.",
-      "setFirstLeadEmail": "{{surface}} üzerinden onaylamak için PIN gerekir ve sohbetteki bir bağlantı onu seçemez. PIN'i oturum açtığın uygulamada ya da e-postayla gönderdiğimiz bağlantıyla seç. Sonra bu sayfaya dön.",
-      "openApp": "Uygulamada seç",
-      "emailMe": "Bana bağlantı gönder"
-    },
-    "pinReset": {
-      "title": "PIN'ini seç",
-      "lead": "Altı rakam. Sohbet uygulamandan istediğin işlemleri onaylamak için gireceksin.",
-      "button": "PIN'imi kaydet",
-      "done": "PIN kaydedildi",
-      "doneLead": "{{surface}} üzerinden açılan sayfaya dön ve bu PIN'le onayla.",
-      "gone": "Bu bağlantı artık çalışmıyor"
-    },
     "via": "{{surface}} aracılığıyla",
     "viaTip": "{{person}} tarafından {{surface}} üzerinden gönderildi",
     "forwarded": "{{surface}} üzerinden iletildi",
-    "forwardedTip": "{{person}} bunu {{surface}} üzerinden iletti. Bu sözler başka birine ait.",
-    "pin": {
-      "set": "PIN belirle",
-      "change": "PIN'i değiştir",
-      "title": "{{surface}} PIN'in",
-      "row": "PIN'in",
-      "text": "{{surface}} üzerinden istediğin işlemleri onaylamak için girdiğin altı rakam. Sohbette asla gönderilmez.",
-      "save": "PIN'i kaydet"
-    }
+    "forwardedTip": "{{person}} bunu {{surface}} üzerinden iletti. Bu sözler başka birine ait."
   },
   "team": {
     "title": "Ekip",
@@ -16920,15 +16878,7 @@
       "undoGone": "Bu geri alma bağlantısı zaten kullanılmış ya da süresi dolmuş. Bunun yerine bildirim ayarlarınızdan bağlantıyı kaldırın.",
       "codeGone": "Bu kod yanlış, kullanılmış ya da 10 dakika sonra süresi dolmuş. Yeni bir kod oluşturup tekrar gönderin.",
       "digitsWrong": "Rakamlar doğru değildi, bu yüzden istek iptal edildi. Sohbet uygulamasından yeniden isteyin ya da burada bir kod oluşturun.",
-      "digitsNeeded": "Sohbet uygulamasının gösterdiği iki rakamı yazın, sonra onaylayın.",
-      "pageGone": "Bu bağlantının süresi doldu. Sohbette asistanından yenisini iste.",
-      "pageElsewhere": "Bu bağlantı başka bir cihazda açıldı. Sohbette asistanından yenisini iste.",
-      "pinWrong": "PIN yanlış. Kalan deneme: {{left}}.",
-      "pinLocked": "Çok fazla yanlış PIN. Daha sonra tekrar dene ya da uygulamada yeni bir PIN seç.",
-      "pinShape": "PIN'in 6 hanelidir.",
-      "pinResetGone": "Bu bağlantı zaten kullanıldı ya da süresi doldu. “PIN'ini mi unuttun?” ile yenisini iste.",
-      "pinUnset": "Önce PIN'ini seç. PIN'i oturum açtığın uygulamada seç.",
-      "emailUnverified": "E-posta adresin henüz doğrulanmadı. PIN'ini uygulamada seç."
+      "digitsNeeded": "Sohbet uygulamasının gösterdiği iki rakamı yazın, sonra onaylayın."
     },
     "wallpaper": {
       "notYours": "Bu fotoğraf sizin değil.",

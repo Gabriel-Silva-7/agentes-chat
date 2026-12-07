@@ -5,10 +5,12 @@ import {
   activeLink,
   attachmentDisposition,
   claimLink,
+  decideSurfaceApproval,
   deliveryFile,
   listSurfaceDeliveries,
   MAX_MESSAGE_ATTACHMENTS,
   MAX_MESSAGE_LENGTH,
+  memoryJudging,
   postFromSurface,
   requestLink,
   SURFACE_PREFIX,
@@ -225,7 +227,10 @@ const Delivery = z
       description:
         "`true`: the message answers no message from the surface (a result that came later, a follow-up the right hand posts by itself, while the person's last message in the conversation came from the surface within a day). Treat it as a first message: refuse it for a person who told you to stop and outside your chat app's own window (report it unsent, so the app tells them), quote nothing, and count it like any reply. Absent or false: an answer.",
     }),
-    text: z.string().openapi({ description: "The message's Markdown as stored." }),
+    text: z.string().openapi({
+      description:
+        "The message's Markdown as stored. For an approval's card, the request in one line in the person's language.",
+    }),
     files: z.array(
       z.object({ id: z.uuid(), name: z.string(), contentType: z.string(), size: z.number().int() }).openapi({
         description: "Read the bytes from `GET /files/{artifactId}?delivery={id}`.",
@@ -243,6 +248,16 @@ const Delivery = z
         url: z.string().openapi({ description: "Where the card opens in the app." }),
       })
       .nullable(),
+    approval: z
+      .object({
+        id: z.uuid().openapi({ description: "What `POST /approvals/{approvalId}/decision` takes." }),
+        title: z.string().openapi({ description: "What will happen, in one line, in the person's language." }),
+      })
+      .optional()
+      .openapi({
+        description:
+          "Only on a card of an approval the linked person may decide now. Send `title` with two reply buttons of your chat app, approve and refuse, in place of `text`, and pass the tap to `POST /approvals/{approvalId}/decision`. Absent: nothing to decide here (no approval, or one that waits on someone else, whose card opens in the app).",
+      }),
     choices: z.array(z.string()).nullable().openapi({ description: "A question's choices, to list in words." }),
     nudge: z
       .object({
@@ -256,6 +271,20 @@ const Delivery = z
       }),
   })
   .openapi("SurfaceDelivery");
+
+const Decision = z
+  .object({ externalId: ExternalId, decision: z.enum(["approve", "refuse"]) })
+  .strict()
+  .openapi("SurfaceDecision");
+
+const Decided = z
+  .object({
+    outcome: z.enum(["approved", "refused", "already_decided", "expired"]).openapi({
+      description:
+        "`already_decided`: a second tap, or someone else who may decide it did. `expired`: it ran out or was withdrawn before the tap. Say either in your own words: nothing was done by this call.",
+    }),
+  })
+  .openapi("SurfaceDecided");
 
 const Health = z
   .object({
@@ -473,7 +502,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       tags,
       summary: "Move a sender's link to another workspace of their account",
       description:
-        "In place: the link keeps its id, its PIN and its settings. Only when the person asked for it in words of their own on the surface: a quoted message or a tap on an older one never moves it. Messages posted after it go to the new workspace. Replies still on their way from the one before arrive as deliveries of that workspace.",
+        "In place: the link keeps its id and its settings. Only when the person asked for it in words of their own on the surface: a quoted message or a tap on an older one never moves it. Messages posted after it go to the new workspace. Replies still on their way from the one before arrive as deliveries of that workspace.",
       request: {
         params: z.object({ linkId: z.uuid() }),
         body: { required: true, content: { "application/json": { schema: Switch } } },
@@ -594,7 +623,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       tags,
       summary: "What to send now: replies of the right hand to linked people, and links just made",
       description:
-        "Oldest first, only rows not yet taken and younger than 5 minutes: anything older already reached the person in the app. A reply marked `unprompted` answers no message from the surface: the right hand posted it by itself. Close each with `POST /deliveries/taken`.",
+        "Oldest first, only rows not yet taken and younger than 5 minutes: anything older already reached the person in the app. A reply marked `unprompted` answers no message from the surface: the right hand posted it by itself. A reply with `approval` asks the person to approve or refuse something, with two buttons. Close each with `POST /deliveries/taken`.",
       request: {
         query: z.object({
           limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -608,10 +637,51 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
     }),
     async (c) => {
       const { limit, nudges } = c.req.valid("query");
-      return c.json(
-        { deliveries: await listSurfaceDeliveries(deliveryDeps(), limit, { nudges: nudges === "true" }) },
-        200,
+      const listed = await listSurfaceDeliveries(deliveryDeps(), limit, { nudges: nudges === "true" });
+      // `approval` is left out, not null, where there is none: a service from before it reads the rest as it did.
+      const deliveries = listed.map(({ approval, ...delivery }) => (approval ? { ...delivery, approval } : delivery));
+      return c.json({ deliveries }, 200);
+    },
+  );
+
+  api.openapi(
+    createRoute({
+      method: "post",
+      path: "/approvals/{approvalId}/decision",
+      tags,
+      summary: "A linked sender approves or refuses a request a delivery showed them",
+      description:
+        "The tap on one of the two buttons sent with a delivery's `approval`. Who may decide is the app's own rule, checked again here: the sender's linked account, a member of the approval's workspace, and one who may decide it there. Recorded as that person's decision, marked as made on the surface. What follows (the agent's answer once it has acted, or was told no) is posted in their DM and arrives as a delivery like any reply. Only for a tap of the sender's own: never for a quoted message, a forwarded one or words that only sound like a yes.",
+      request: {
+        params: z.object({ approvalId: z.uuid() }),
+        body: { required: true, content: { "application/json": { schema: Decision } } },
+      },
+      responses: {
+        200: json(Decided),
+        ...errors,
+        404: errorResponse(
+          "No active link for this sender (`surface.unlinked`), or no such approval or not this sender's to decide (`surface.approval_gone`, the same answer for both)",
+        ),
+      },
+    }),
+    async (c) => {
+      const { approvalId } = c.req.valid("param");
+      const { externalId, decision } = c.req.valid("json");
+      const audit = c.get("audit");
+      audit.externalId = externalId;
+      const link = await activeLink(deps.db, externalId);
+      if (link) Object.assign(audit, { linkId: link.id, userId: link.userId, orgId: link.orgId ?? undefined });
+      const decided = await decideSurfaceApproval(
+        {
+          db: deps.db,
+          pubsub: deps.adapters.pubsub,
+          memory: deps.extras?.context ? memoryJudging(deps.extras.context) : undefined,
+        },
+        { externalId, approvalId, decision },
       );
+      audit.orgId = decided.orgId;
+      deps.wakeWorkers?.();
+      return c.json({ outcome: decided.outcome }, 200);
     },
   );
 

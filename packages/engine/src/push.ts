@@ -8,6 +8,8 @@ import {
   type WebPushSender,
 } from "@agenteschat/adapters";
 import { and, asc, type Database, eq, gt, inArray, isNull, lte, notInArray, or, schema } from "@agenteschat/db";
+import { approvalTitleIn, approvalWordingOn } from "./approval-wording";
+import { getApproval } from "./approvals";
 import { errorNumber } from "./errors";
 import { mediaOf } from "./media";
 import { voiceOf } from "./message-preview";
@@ -307,7 +309,8 @@ export function approvalIsHighRisk(approval: { tool: string; scope: string }): b
   if (text.includes("rollback")) return true;
   if (text.includes("deploy") || text.includes("workflow") || text.includes("actions.run")) return true;
   if (/delete|remove|destroy|drop|purge/.test(text)) return true;
-  return /send|email|mail\b|sms/.test(text) && !text.includes("post_message");
+  // Nor the app's own message to a person of the workspace: it leaves nothing.
+  return /send|email|mail\b|sms/.test(text) && !text.includes("post_message") && !text.startsWith("send_dm ");
 }
 
 async function actorName(db: Database, orgId: string, actor: NotificationActor | undefined) {
@@ -470,6 +473,11 @@ export async function deliverPush(
       .where(and(eq(approvals.orgId, row.orgId), eq(approvals.id, source.approvalId)));
     highRisk = approval ? approvalIsHighRisk(approval) : true;
   }
+  // What is asked, in each device's language. Not for a title the notification keeps none of (a confidential thread).
+  const asked =
+    row.kind === "approval" && source.approvalId && latest.title && approvalWordingOn()
+      ? await getApproval(db, row.userId, row.orgId, source.approvalId).catch(() => null)
+      : null;
   const data: Record<string, unknown> = { orgId: row.orgId, kind: row.kind, notificationId: row.id };
   if (deps.server) data.server = deps.server;
   // Whose it is: a phone or browser signed in to this server with several accounts opens it as theirs (ADR 0183).
@@ -491,6 +499,7 @@ export async function deliverPush(
     media: await sentMediaOf(db, row.orgId, row.kind, source, latest),
     suggestedBy: latest.suggestedBy ?? null,
     highRisk,
+    titleIn: asked ? (locale) => approvalTitleIn(locale, asked) : null,
     routine: latest.origin?.kind === "routine" ? latest.origin.routineName : null,
     screen: source.screen ?? null,
     reminder: latest.reminder === true,

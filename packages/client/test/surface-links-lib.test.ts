@@ -14,10 +14,6 @@ import {
   linkConfirmReady,
   linkDigits,
   newlyLinked,
-  PIN_SHAPE,
-  pinChosen,
-  pinDigits,
-  pinMismatch,
   surfaceRowOf,
   surfaceViaName,
   surfaceWorkspaceChoice,
@@ -37,7 +33,6 @@ const link = (extra: Partial<SurfaceLink> = {}): SurfaceLink => ({
   createdAt: "2026-01-10T11:00:00Z",
   confirmedAt: "2026-01-10T11:01:00Z",
   expiresAt: null,
-  pinSet: false,
   ...extra,
 });
 const pending = (expiresAt: string) => link({ id: "p1", status: "pending", confirmedAt: null, expiresAt });
@@ -111,8 +106,6 @@ test("every refusal of linking says its cause in the person's words", () => {
     "surface.taken": en.errors.surface.taken,
     "surface.undo_gone": en.errors.surface.undoGone,
     "surface.code_gone": en.errors.surface.codeGone,
-    "surface.pin_unset": en.errors.surface.pinUnset,
-    "surface.email_unverified": en.errors.surface.emailUnverified,
   };
   for (const [code, line] of Object.entries(lines)) expect(errorText(t.t, new ApiError(409, code, "x"))).toBe(line);
 });
@@ -148,18 +141,6 @@ test("the right hand's name, null while the agents load or when there is none", 
       { builtin: "right_hand", name: "Iris" },
     ]),
   ).toBe("Iris");
-});
-
-test("a PIN field keeps six digits; choosing one takes the same six twice", () => {
-  expect(pinDigits("48 2-9a13 77")).toBe("482913");
-  expect(PIN_SHAPE.test("482913")).toBe(true);
-  expect(PIN_SHAPE.test("48291")).toBe(false);
-  expect(pinChosen("482913", "482913")).toBe(true);
-  expect(pinChosen("482913", "482914")).toBe(false);
-  expect(pinChosen("48291", "48291")).toBe(false);
-  // Said only once the second is whole, never while it is still being typed.
-  expect(pinMismatch("482913", "4829")).toBe(false);
-  expect(pinMismatch("482913", "482914")).toBe(true);
 });
 
 test("the workspace that answers is offered only where there is another one to pick", () => {

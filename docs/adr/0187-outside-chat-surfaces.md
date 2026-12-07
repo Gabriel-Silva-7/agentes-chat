@@ -10,7 +10,7 @@
   claim, requests, confirm, unlink; revoked with `revokeUserApps` and `setUserBlocked`) and `inbound.ts` (`postFromSurface`,
   with `voice_clips.via` carried by the voice job) and `deliveries.ts` (`queueSurfaceDelivery` from the
   `notifications.message` job, which shares `quietForPeople` with `notifyMessage`; the `surface.fallback` job;
-  `pruneSurfaceRows` beside the message partitions upkeep) and `turn.ts` (`surfaceRefusal`, called by the tool gateway;
+  `pruneSurfaceRows` beside the message partitions upkeep) and `approvals.ts` (`decideSurfaceApproval`, ADR 0226) and `turn.ts` (`surfaceRefusal`, called by the tool gateway;
   the turn's line is in `context.ts`; a forwarded message steered into a run counts in `outside.ts`); the `surface_linked`, `surface_unlinked` and `surface_request` emails in `email.ts`, undone by
   `undoSurfaceLink` (`POST /api/app/surface-undo`); server
   `apps/server/src/surface/app.ts` (`createSurfaceApp`), served by `operatorFetch` in
@@ -65,7 +65,7 @@ the `notifications.message` job runs once for every message a run posts; `meta.v
   that the sender's identity changed (new number, new id, identity key), which also emails the account and leaves a
   line in the person's DM; with the emailed undo; on every path that cuts off AI apps (password reset, a new password,
   "This wasn't me"); on an account block; and with the account. A new confirm replaces the account's old link; the
-  same sender confirmed from another workspace moves the link there, keeping its PIN and its nudge settings. No idle
+  same sender confirmed from another workspace moves the link there, keeping its nudge settings. No idle
   expiry. Moving between the account's workspaces without a new code is §8.
 - Who sees the settings row is answered per account (`GET /api/app/me/surface-links` → `allowed`), never by the
   instance-wide config, which only says the bridge is on.
@@ -111,7 +111,7 @@ A reply goes where the person last wrote; a notice goes to one place, and never 
 - Still not sent: anything once the person's last message in that DM is older than the window or came from the app
   (past the window a first message is the service's own path, as for the unread nudge, ADR 0234), a card that waits
   on the person from a run they didn't start on the surface (a question, an approval, a secret request: each keeps its
-  own notice in the app, and the PIN page of ADR 0226 stays for what was asked from the surface), an action card or a
+  own notice in the app; an approval asked on a surface turn is decided there, ADR 0226), an action card or a
   line that says why the right hand couldn't answer from such a run (their buttons are in the app), and messages no
   run posted (the right hand's summaries and cards on a schedule), which a surface can't show.
 - Nothing new is stored: an unprompted row is a `reply` with no `in_reply_to` whose message a run posted. The line
@@ -124,7 +124,10 @@ A reply goes where the person last wrote; a notice goes to one place, and never 
 the app.
 - `GET /deliveries` lists what is not taken and younger than 5 minutes, each read whole at that moment: text, files,
   GIF or sticker, a card's kind and its link into the app, a question's choices, the account's language. Membership and
-  the right hand are checked again when listed.
+  the right hand are checked again when listed. The card of an approval the linked person may decide now also carries
+  `approval { id, title }`, the title in their language, for the service to show with two buttons (ADR 0226).
+- `POST /approvals/{approvalId}/decision { externalId, decision }` is that person's tap: approve or refuse, by the
+  app's own rule of who decides (ADR 0226).
 - `POST /deliveries/taken { sent, unsent }`: `sent` marks the DM read up to that message; `unsent` (the service
   couldn't send it) runs the usual in-app notification. A delivery not taken within 5 minutes gets that notification
   and is no longer listed, so a service back from an outage never sends stale replies. Closing is one conditional
@@ -144,17 +147,16 @@ the app.
   on the surface: short, plain text with bold, italics, lists and links, files go through, a Markdown table arrives
   lined up when it is narrow and as label and value lines otherwise, so tables are kept narrow, a chart written the
   usual way arrives as a picture and is never drawn with the agent's own tools, a sticker can't be shown, no cards,
-  blocks, polls or choices, a result that comes later is sent there too (§4), and an agent's screen or taking control
-  of its computer is done in the app, since no page does either.
-- On a surface turn the tool gateway refuses, with one line telling the person to do it in the app: card and block
-  tools; anything that needs a person's approval (merge, deploy, rollback, any sensitive tool), whatever the agent's
-  approval level; tools whose names send, delete or pay; tools about roles, budgets, billing or money; and routines that
-  post elsewhere or act for another agent; the right hand's catch-all `workspace_action` beyond the person's own status,
-  notifications and time zone, and its proposals to change an agent's settings or instructions; work that runs apart
-  from the turn (an asking reminder, a routine run now, Vault keys for a routine); and a connector's executor unless
-  every action its input names is neither sensitive nor about money or roles. An agent asked or told by a surface turn
-  (`ask_agent`, `tell_agent`, up the chain) is held to the same refusals. Tools stay listed, so the prompt cache holds.
-  A later decision may lift this per act.
+  blocks, polls or choices, a result that comes later is sent there too (§4), an agent's screen or taking control
+  of its computer is done in the app, since no page does either, and everything else is done as in the app, with an
+  approval the person may decide reaching them there with two buttons (ADR 0226).
+- On a surface turn the tool gateway refuses only what the surface can't carry: card and block tools, whose buttons
+  and fields are the app's. The line tells the agent to say it in words, or that it is done in the app. An agent asked
+  or told by a surface turn (`ask_agent`, `tell_agent`, up the chain) shows no card either. Tools stay listed, so the
+  prompt cache holds. Every other call follows the rules of a turn typed in the app: what runs at once there runs at
+  once, and what asks a person there asks them (ADR 0226, amended 2026-12-07, which replaced the wider refusals this
+  section first had: anything needing a person's approval, tools that send, delete or pay, tools about roles, budgets
+  or money, routines that post elsewhere, and work that runs apart from the turn).
 - A forwarded message steered into a running turn makes that run one that read outside content (ADR 0117), as it
   would if it had started the run.
 - The right hand deciding cards for the person (ADR 0139) never acts on a surface conversation: every one is with the
@@ -163,7 +165,8 @@ the app.
 ### 7. What the bridge can never do
 Act for someone with no active link, in any conversation but their DM with the right hand, or in a workspace they are
 not a member of in good standing; read anything but its own deliveries and their files; mint a sign-in, a session, a
-password or email change; decide an approval; write `meta` other than `via` and the forwarded mark; make a link
+password or email change; decide an approval its linked sender couldn't decide in the app (ADR 0226); write `meta`
+other than `via` and the forwarded mark; make a link
 active, or learn whether an email address has an account (§9).
 
 ### 8. Several workspaces of one account
@@ -173,8 +176,7 @@ changes.
   right hand that may talk to them: what minting a code checks), each with what waits unread there. Names and counts,
   never content.
 - `PUT /links/{linkId}/workspace { externalId, orgId }` moves the link in place, with the same checks and only for the
-  sender's own link. The row stays, so the PIN, its lock, the nudge settings, and the pages and replies tied to the
-  link stand. The app does the same from Settings (`PUT /api/app/me/surface-links/{id}/workspace`), where the picker
+  sender's own link. The row stays, so the nudge settings and the replies tied to the link stand. The app does the same from Settings (`PUT /api/app/me/surface-links/{id}/workspace`), where the picker
   offers only the workspaces the link can answer in (`GET /api/app/me/surface-links` → `workspaces`).
 - The service decides when to call it, from the person's own words on the surface (`/workspaces`, the one command the
   assistant's instructions name): never the model, which has no tool for it, and never a quoted message or a tap on an
@@ -183,7 +185,7 @@ changes.
 - A reply is delivered whichever workspace the link answers in by then, while the person is a member of the reply's
   own: its delivery carries that workspace's id and name. Only on the link the person's message came on: a reply to a
   message from a link since replaced (another sender, or the same one by a new code) stays in the app. A `linked`
-  notice or a nudge of the workspace the link left is closed unsent. An approval's page (ADR 0226) stays open after a move, decides in the approval's workspace and names it.
+  notice or a nudge of the workspace the link left is closed unsent. An approval asked before a move is still decided from the surface, in its own workspace, while the person is a member of it (ADR 0226).
 - Posted answers, deliveries and the switch's answer carry `workspaces`, how many the account can be answered in: past
   one, the service heads what it sends with the workspace's name.
 - On a surface turn of a person with other workspaces, "# Where you are" says which one this conversation answers
@@ -222,14 +224,14 @@ they type. Nothing in the schema changes: the request is a `pending` link like a
 - An account made from the surface is a later decision.
 
 ### Later
-What a surface may send first, and a confirmation for sensitive acts, are later decisions, each with its own ADR. The confirmation is ADR 0226: §6's sensitive classes now wait for the person's PIN on a page linked from the surface. The first thing a surface sends first is the unread nudge, ADR 0234. The second is what the right hand posts by itself while the person's conversation is on the surface (§4).
+What a surface may send first, and a confirmation for sensitive acts, are later decisions, each with its own ADR. ADR 0226 settled the confirmation: there is none of its own. A surface turn follows the app's approval rules, and an approval the person may decide is decided on the surface with two buttons. The first thing a surface sends first is the unread nudge, ADR 0234. The second is what the right hand posts by itself while the person's conversation is on the surface (§4).
 
 ## Consequences
 
 - A server without `SURFACE_BRIDGE_TOKEN` runs as before: empty tables, no new listener, no row in the apps.
 - A self-hoster can connect any chat app by writing a small service against this contract.
 - A stolen bridge token can post as any linked person into their own DM with the right hand (which then acts with the
-  right hand's grants, minus what §6 refuses, and keeps rules, memories and routines in that person's name, ADR 0250), read every reply to linked people and its files, claim a code someone
+  right hand's grants, by the workspace's approval rules, and keeps rules, memories and routines in that person's name, ADR 0250), approve or refuse what a linked person may decide (ADR 0226), read every reply to linked people and its files, claim a code someone
   gives away (the owner still has to confirm, seeing a `display` the token wrote), unlink anyone, read the names of a
   linked person's workspaces with how much waits unread in each, and move their link between them. It can't sign in,
   read other conversations or workspaces, or reach the operator API. Unsetting the value and restarting stops it.

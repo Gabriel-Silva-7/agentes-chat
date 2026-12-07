@@ -16,7 +16,6 @@ import {
   senderWorkspaces,
   setNudge,
   setSurface,
-  setSurfacePin,
   setUserBlocked,
   surfaceWorkspaces,
   switchLinkWorkspace,
@@ -354,17 +353,15 @@ test("two confirms racing for one sender: one links, the other is surface.taken,
   expect(await f.db.select().from(schema.surfaceLinks).where(eq(schema.surfaceLinks.status, "active"))).toHaveLength(1);
 });
 
-/** The owner's sender linked in Acme, with a PIN, a lock on it and nudge settings of their own. */
+/** The owner's sender linked in Acme, with nudge settings of their own. */
 async function linkedWithSettings() {
   const { link } = await claim(await codeOf());
   await confirmLink(deps(), f.owner.id, link.id);
-  await setSurfacePin(f.db, { linkId: link.id, userId: f.owner.id }, "482913");
   await setNudge(f.db, f.owner.id, link.id, { on: false, afterHours: 8, quietFrom: 21, quietTo: 6 });
-  const lockedUntil = new Date(Date.now() + 3_600_000);
   const seen = new Date(Date.now() - 60_000);
   await f.db
     .update(schema.surfaceLinks)
-    .set({ pinFailures: 2, pinLockouts: 1, pinLockedUntil: lockedUntil, nudgedAt: seen, lastSeenAt: seen })
+    .set({ nudgedAt: seen, lastSeenAt: seen })
     .where(eq(schema.surfaceLinks.id, link.id));
   const [row] = await links();
   if (!row) throw new Error("no link");
@@ -373,10 +370,6 @@ async function linkedWithSettings() {
 
 /** What a move must leave as it was. */
 const settingsOf = (l: typeof schema.surfaceLinks.$inferSelect) => ({
-  pinHash: l.pinHash,
-  pinFailures: l.pinFailures,
-  pinLockouts: l.pinLockouts,
-  pinLockedUntil: l.pinLockedUntil,
   nudgeOn: l.nudgeOn,
   nudgeAfterHours: l.nudgeAfterHours,
   quietFrom: l.quietFrom,
@@ -388,7 +381,7 @@ const settingsOf = (l: typeof schema.surfaceLinks.$inferSelect) => ({
 const beta = async (ownerId = f.owner.id, name = "Beta") =>
   (await createOrganization(f.db, ownerId, { name, context: `${name}.` })).organization;
 
-test("switching the workspace in place keeps the link: its id, its PIN and lock, its nudge settings", async () => {
+test("switching the workspace in place keeps the link: its id and its nudge settings", async () => {
   const before = await linkedWithSettings();
   const other = await beta();
   const here: RealtimeEvent[] = [];
@@ -397,7 +390,7 @@ test("switching the workspace in place keeps the link: its id, its PIN and lock,
   f.pubsub.subscribe(userTopic(other.id, f.owner.id), (e) => there.push(e));
 
   const { view } = await switchLinkWorkspace(deps(), { userId: f.owner.id }, before.id, other.id);
-  expect(view).toMatchObject({ id: before.id, status: "active", orgId: other.id, orgName: "Beta", pinSet: true });
+  expect(view).toMatchObject({ id: before.id, status: "active", orgId: other.id, orgName: "Beta" });
   expect(view.nudge).toEqual({ on: false, afterHours: 8, quietFrom: 21, quietTo: 6 });
   const [after] = await links();
   expect(after?.id).toBe(before.id);
@@ -454,7 +447,7 @@ test("a switch is refused for a workspace the account isn't in, one whose right 
   expect((await activeLinkOf(f.db, f.owner.id))?.orgId).toBe(f.org.id);
 });
 
-test("moving by a new code keeps the PIN, its lock and the nudge settings; a new sender starts with none", async () => {
+test("moving by a new code keeps the nudge settings; a new sender starts with the defaults", async () => {
   const before = await linkedWithSettings();
   const other = await beta();
   const second = await claim(await codeOf(f.owner.id, other.id));
@@ -468,10 +461,6 @@ test("moving by a new code keeps the PIN, its lock and the nudge settings; a new
   await confirmLink(deps(), f.owner.id, phone.link.id);
   const [fresh] = await links();
   expect(fresh && settingsOf(fresh)).toEqual({
-    pinHash: null,
-    pinFailures: 0,
-    pinLockouts: 0,
-    pinLockedUntil: null,
     nudgeOn: true,
     nudgeAfterHours: 4,
     quietFrom: 22,

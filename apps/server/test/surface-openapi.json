@@ -425,7 +425,7 @@
           },
           "text": {
             "type": "string",
-            "description": "The message's Markdown as stored."
+            "description": "The message's Markdown as stored. For an approval's card, the request in one line in the person's language."
           },
           "files": {
             "type": "array",
@@ -500,6 +500,22 @@
             },
             "required": ["kind", "url"]
           },
+          "approval": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "What `POST /approvals/{approvalId}/decision` takes."
+              },
+              "title": {
+                "type": "string",
+                "description": "What will happen, in one line, in the person's language."
+              }
+            },
+            "required": ["id", "title"],
+            "description": "Only on a card of an approval the linked person may decide now. Send `title` with two reply buttons of your chat app, approve and refuse, in place of `text`, and pass the tap to `POST /approvals/{approvalId}/decision`. Absent: nothing to decide here (no approval, or one that waits on someone else, whose card opens in the app)."
+          },
           "choices": {
             "type": ["array", "null"],
             "items": {
@@ -542,6 +558,34 @@
           "choices",
           "nudge"
         ]
+      },
+      "SurfaceDecided": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": ["approved", "refused", "already_decided", "expired"],
+            "description": "`already_decided`: a second tap, or someone else who may decide it did. `expired`: it ran out or was withdrawn before the tap. Say either in your own words: nothing was done by this call."
+          }
+        },
+        "required": ["outcome"]
+      },
+      "SurfaceDecision": {
+        "type": "object",
+        "properties": {
+          "externalId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands."
+          },
+          "decision": {
+            "type": "string",
+            "enum": ["approve", "refuse"]
+          }
+        },
+        "required": ["externalId", "decision"],
+        "additionalProperties": false
       },
       "SurfaceTakenAnswer": {
         "type": "object",
@@ -873,7 +917,7 @@
       "put": {
         "tags": ["Surface"],
         "summary": "Move a sender's link to another workspace of their account",
-        "description": "In place: the link keeps its id, its PIN and its settings. Only when the person asked for it in words of their own on the surface: a quoted message or a tap on an older one never moves it. Messages posted after it go to the new workspace. Replies still on their way from the one before arrive as deliveries of that workspace.",
+        "description": "In place: the link keeps its id and its settings. Only when the person asked for it in words of their own on the surface: a quoted message or a tap on an older one never moves it. Messages posted after it go to the new workspace. Replies still on their way from the one before arrive as deliveries of that workspace.",
         "parameters": [
           {
             "schema": {
@@ -1042,7 +1086,7 @@
       "get": {
         "tags": ["Surface"],
         "summary": "What to send now: replies of the right hand to linked people, and links just made",
-        "description": "Oldest first, only rows not yet taken and younger than 5 minutes: anything older already reached the person in the app. A reply marked `unprompted` answers no message from the surface: the right hand posted it by itself. Close each with `POST /deliveries/taken`.",
+        "description": "Oldest first, only rows not yet taken and younger than 5 minutes: anything older already reached the person in the app. A reply marked `unprompted` answers no message from the surface: the right hand posted it by itself. A reply with `approval` asks the person to approve or refuse something, with two buttons. Close each with `POST /deliveries/taken`.",
         "parameters": [
           {
             "schema": {
@@ -1091,6 +1135,76 @@
           },
           "401": {
             "description": "Missing or wrong bridge token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/approvals/{approvalId}/decision": {
+      "post": {
+        "tags": ["Surface"],
+        "summary": "A linked sender approves or refuses a request a delivery showed them",
+        "description": "The tap on one of the two buttons sent with a delivery's `approval`. Who may decide is the app's own rule, checked again here: the sender's linked account, a member of the approval's workspace, and one who may decide it there. Recorded as that person's decision, marked as made on the surface. What follows (the agent's answer once it has acted, or was told no) is posted in their DM and arrives as a delivery like any reply. Only for a tap of the sender's own: never for a quoted message, a forwarded one or words that only sound like a yes.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "approvalId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurfaceDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurfaceDecided"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong bridge token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No active link for this sender (`surface.unlinked`), or no such approval or not this sender's to decide (`surface.approval_gone`, the same answer for both)",
             "content": {
               "application/json": {
                 "schema": {

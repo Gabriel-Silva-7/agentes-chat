@@ -395,19 +395,6 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
     display: "+1 202 555 0123",
     url: `${ORG_URL}/settings/notifications?link=1`,
   },
-  surface_pin_reset: {
-    kind: "surface_pin_reset",
-    locale: "en",
-    surface: "Example Chat",
-    url: `${APP}/email-undo?kind=surface-pin&token=${TOKEN}`,
-  },
-  surface_pin_locked: {
-    kind: "surface_pin_locked",
-    locale: "en",
-    surface: "Example Chat",
-    step: 1,
-    url: `${ORG_URL}/settings/notifications`,
-  },
 
   // To the people who run the server
   support_reply: {

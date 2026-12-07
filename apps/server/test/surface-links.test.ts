@@ -103,7 +103,6 @@ const list = async (b: Browser = ana) =>
       display: string | null;
       profileName: string | null;
       orgName: string | null;
-      pinSet: boolean;
       asked: boolean;
     }[];
     workspaces: { orgId: string; name: string }[];
@@ -213,7 +212,6 @@ test("several workspaces of one account: the bridge lists them and moves the sen
   const claimed = await claim((await mint(dora, one)).body.code, "sender-dora");
   const linkId = String(claimed.body.linkId);
   expect((await dora(`/api/app/me/surface-links/${linkId}/confirm`, { json: {} })).status).toBe(200);
-  await dora(`/api/app/me/surface-links/${linkId}/pin`, { method: "PUT", json: { pin: "482913" } });
   await dora(`/api/app/me/surface-links/${linkId}/nudge`, { method: "PATCH", json: { afterHours: 8, on: false } });
 
   const listed = await ask("GET", "/senders/sender-dora/workspaces");
@@ -242,9 +240,9 @@ test("several workspaces of one account: the bridge lists them and moves the sen
   ]);
   const [audit] = await t.db.select().from(schema.surfaceCalls).orderBy(desc(schema.surfaceCalls.id)).limit(1);
   expect(audit).toMatchObject({ method: "PUT", status: 200, linkId, orgId: two });
-  // The same link: its PIN and its nudge settings are as they were.
+  // The same link: its nudge settings are as they were.
   expect((await list(dora)).links).toMatchObject([
-    { id: linkId, status: "active", orgName: "Dora Two", pinSet: true, nudge: { on: false, afterHours: 8 } },
+    { id: linkId, status: "active", orgName: "Dora Two", nudge: { on: false, afterHours: 8 } },
   ]);
 
   // Refused: a workspace of someone else's, a link that is not this sender's, a sender with none, a field it doesn't know.
@@ -508,4 +506,23 @@ test("past 120 claims an hour across senders: surface.busy, and one operator eve
     .from(schema.operatorEvents)
     .where(eq(schema.operatorEvents.type, "surface.cap_reached"));
   expect(events.map((e) => e.data)).toEqual([{ cap: "claims" }]);
+});
+
+test("nothing of the page or the PIN answers anymore, and the links name neither", async () => {
+  const doc = (await (await t.app.request("/api/openapi.json")).json()) as { paths: Record<string, unknown> };
+  const paths = Object.keys(doc.paths).filter((p) => p.includes("surface"));
+  expect(paths.length).toBeGreaterThan(0);
+  expect(paths.filter((p) => /pin|page/.test(p))).toEqual([]);
+  expect(JSON.stringify(Object.entries(doc.paths).filter(([p]) => p.includes("surface")))).not.toMatch(/\bPIN\b/i);
+  for (const [path, method] of [
+    ["/api/app/surface-page/open", "POST"],
+    ["/api/app/surface-page/decide", "POST"],
+    ["/api/app/surface-page/pin-email", "POST"],
+    ["/api/app/surface-pin", "POST"],
+    [`/api/app/me/surface-links/${crypto.randomUUID()}/pin`, "PUT"],
+  ] as const) {
+    const res = await ana(path, { method, json: { token: "x".repeat(32), pin: "482913" } });
+    expect([path, res.status]).toEqual([path, 404]);
+  }
+  expect(JSON.stringify(await list())).not.toMatch(/pin/i);
 });
