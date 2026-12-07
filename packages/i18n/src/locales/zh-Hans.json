@@ -11252,6 +11252,7 @@
       "none": "选择账号",
       "search": "按名称、AI、套餐或所有者搜索",
       "noMatch": "没有匹配的账号。",
+      "oneAgent": "仅为 {{agent}} 登录",
       "noModel": "没有匹配的模型。",
       "empty": "还没有账号。",
       "add": "添加账号",
@@ -11324,7 +11325,9 @@
       "held": "已暂停",
       "owner_left": "{{owner}} 已离开工作区",
       "owner_only": "只有 {{owner}} 使用",
-      "not_allowed": "未向你的智能体开放"
+      "not_allowed": "未向你的智能体开放",
+      "one_agent": "仅供 {{agent}} 使用",
+      "one_agentUntil": "在 {{owner}} 重新登录前仅供 {{agent}} 使用"
     },
     "unnamed": "未命名账号",
     "rename": {
@@ -11434,6 +11437,7 @@
       "refusedReason": "登录被拒绝",
       "refusedReasonHttp": "登录被拒绝（HTTP {{status}}）",
       "signedOutFor_other": "{{agents}} 已退出登录。",
+      "oneAgent": "目前只为 {{agent}} 思考。重新登录后即可用于你的所有智能体。",
       "keyRefused": "密钥被拒绝：请换一个新的。",
       "statusUnknown": "这次电脑没能确认登录状态。它会自动再检查一次。",
       "identityUnknown": "未识别的账号",
@@ -16463,7 +16467,7 @@
       "storageDown": "文件存储没有响应。请稍后再试。",
       "notInConversation": "不在这个对话中。",
       "accountStart": "电脑无法开始登录。请确认电脑已开机后重试。",
-      "accountInUse": "这个账号已在为另一个智能体思考。",
+      "accountInUse": "这个账号目前仍只供一个智能体使用。请在“AI 账号”中重新登录，即可用于所有智能体。",
       "noAiYet": "还没有连接 AI。",
       "filePurged": "这个文件已删除超过 30 天，无法恢复。",
       "looksSecret": "这看起来像密码或密钥，这里的所有人都会看到。请让智能体改为私下向你请求。",

@@ -23,6 +23,7 @@ import {
   type RunnerAccountInfo,
   type ServerFrame,
   SHARED_ACCOUNTS_PROTOCOL,
+  SHARED_ANY_PROTOCOL,
   SHARED_CODEX_PROTOCOL,
   SHARED_GEMINI_PROTOCOL,
   SHARED_GROK_PROTOCOL,
@@ -124,7 +125,7 @@ async function sharedMachine() {
 async function addAccount(
   machineId: string,
   id: string,
-  kind: "claude_code" | "codex" | "opencode" | "antigravity",
+  kind: "claude_code" | "codex" | "opencode" | "antigravity" | "devin",
   over = {},
 ) {
   await f.db.insert(schema.machineAccounts).values({
@@ -494,6 +495,7 @@ test("signing in: the person who connected the computer; the code is sealed to i
       provider: null,
       keyHint: null,
       shared: false,
+      againShares: false,
       providerOrgId: null,
       serves: "everyone",
       useOrder: null,
@@ -2142,6 +2144,62 @@ test("an account the runner no longer says is for all agents: the two agents on 
   await setAgentBrain({ db: f.db }, f.owner.id, f.org.id, f.agent.id, { account: ONE_ID });
   const taken = await setAgentBrain({ db: f.db }, f.owner.id, f.org.id, theo.id, { account: ONE_ID }).catch((e) => e);
   expect(taken).toMatchObject({ code: "account.in_use" });
+});
+
+test("protocol 107: the runner says an account made for one agent is for all: its agent keeps it, another takes it, audited once; only a Claude login still asks to sign in again", async () => {
+  f = await setup();
+  const { machineId } = await ownedMachine(SHARED_ANY_PROTOCOL - 1);
+  const system = async (protocol: number) => {
+    const [m] = await f.db.select().from(schema.machines).where(eq(schema.machines.id, machineId));
+    await f.db
+      .update(schema.machines)
+      .set({ protocol, executors: { ...m?.executors, mode: "system" } })
+      .where(eq(schema.machines.id, machineId));
+  };
+  await system(SHARED_ANY_PROTOCOL - 1);
+  const CODEX = "0193dddd-0000-4000-8000-000000000011";
+  const DEVIN = "0193dddd-0000-4000-8000-000000000012";
+  await addAccount(machineId, CLAUDE_ID, "claude_code", { shared: false });
+  await addAccount(machineId, CODEX, "codex", { shared: false });
+  await addAccount(machineId, DEVIN, "devin", { shared: false });
+  const again = async () =>
+    Object.fromEntries(
+      (await listMachineAccounts({ db: f.db }, f.org.id, machineId, f.owner.id)).map((a) => [a.kind, a.againShares]),
+    );
+  // Before 107: a ChatGPT one is for all once signed in again, a Devin one never.
+  expect(await again()).toEqual({ claude_code: true, codex: true, devin: false });
+  const [theo] = await f.db
+    .insert(schema.agents)
+    .values({
+      orgId: f.org.id,
+      name: "Theo",
+      handle: "theo",
+      model: "claude-sonnet-5-5",
+      ownerUserId: f.owner.id,
+      machineId,
+    })
+    .returning();
+  if (!theo) throw new Error("no agent");
+  await f.db
+    .update(schema.agents)
+    .set({ machineId, brain: "codex", brainAccountId: CODEX })
+    .where(eq(schema.agents.id, f.agent.id));
+  const pick = () => setAgentBrain({ db: f.db }, f.owner.id, f.org.id, theo.id, { brain: "codex", account: CODEX });
+  expect(await pick().catch((e) => e)).toMatchObject({ code: "account.in_use" });
+  await system(SHARED_ANY_PROTOCOL);
+  const sync = () =>
+    syncMachineAccounts({ db: f.db, pubsub: f.pubsub }, f.org.id, machineId, [
+      { id: CLAUDE_ID, kind: "claude_code", loggedIn: true },
+      { id: CODEX, kind: "codex", loggedIn: true, shared: true },
+      { id: DEVIN, kind: "devin", loggedIn: true, shared: true },
+    ]);
+  await sync();
+  await sync();
+  expect(await again()).toEqual({ claude_code: true, codex: false, devin: false });
+  await pick();
+  expect([(await agentRow()).brainAccountId, (await agentRow(theo.id)).brainAccountId]).toEqual([CODEX, CODEX]);
+  const audit = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "account.shared"));
+  expect(audit.map((a) => a.targetId).sort()).toEqual([CODEX, DEVIN]);
 });
 
 test("where each agent is its own OS user, the switch decides: Claude's, ChatGPT's and Gemini's sign-ins and plans' keys for all", async () => {

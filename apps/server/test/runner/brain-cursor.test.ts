@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { spawn } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { MachineRequest } from "@agenteschat/adapters";
 import { accountCodeAad, CURSOR_KEY_PROVIDER } from "@agenteschat/adapters/machine-protocol";
@@ -444,6 +444,49 @@ test.skipIf(!posix)(
       type: "error",
       code: "plan_limit",
     });
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "an account root keeps for all agents: the access token alone in the turn's env, no file, never shown, its own chats",
+  async () => {
+    const root = tempDir("brain-cursor-");
+    dirs.push(root);
+    const { ctx, home } = turnContext(root);
+    const log = path.join(root, "cursor.log");
+    process.env.FAKE_CURSOR_LOG = log;
+    const own = path.join(root, "agent-home");
+    mkdirSync(own);
+    const token = "fake-cursor-access-token-0001";
+    const granted = (grant: object) => ({
+      ...ctx,
+      grant,
+      codex: { ...ctx.codex, accounts: { accountDir: () => null, agentHome: () => own } },
+    });
+    // The chat the agent had in the folder lent to it before: not in this one, so never resumed.
+    mkdirSync(path.dirname(cursorChatsFile(home)), { recursive: true });
+    writeFileSync(cursorChatsFile(home), JSON.stringify({ [`${ACCOUNT}:${SESSION}`]: CHAT }));
+    const seen: unknown[] = [];
+    const scope = { signal: new AbortController().signal, output: () => {}, emit: (f: unknown) => seen.push(f) };
+    const run = async (n: string, grant: object) =>
+      (
+        (await handleRequest(
+          granted(grant) as never,
+          turn({ account: ACCOUNT, runId: RUN.replace(/1$/, n), prompt: "ENV" }),
+          scope as never,
+        )) as { final: CodexBrainEvent }
+      ).final;
+    expect(await run("2", { kind: "cursor_token", token })).toMatchObject({ type: "done" });
+    expect(logOf(log).at(-1)).toMatchObject({ configDir: own, apiKey: null, authToken: token, store: "memory" });
+    expect(logOf(log).at(-1)?.args).not.toContain("--resume");
+    expect(existsSync(path.join(own, "auth.json"))).toBe(false);
+    expect(await run("3", { kind: "cursor_key", key: "key_fake_0000000000000000" })).toMatchObject({ type: "done" });
+    expect(logOf(log).at(-1)).toMatchObject({ apiKey: "key_fake_0000000000000000", authToken: null, store: "memory" });
+    expect(logOf(log).at(-1)?.args).toContain("--resume");
+    expect(JSON.stringify(seen)).not.toContain(token);
+    expect(JSON.stringify(seen)).not.toContain("key_fake_0000000000000000");
+    expect(await run("4", { kind: "none" })).toMatchObject({ type: "error", code: "not_logged_in" });
   },
   20_000,
 );

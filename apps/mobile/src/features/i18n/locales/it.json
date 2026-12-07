@@ -3553,8 +3553,7 @@
       "workspaceSub": "Chiave API del workspace",
       "key": "Chiave API",
       "keyDefault": "predefinita del workspace",
-      "api": "API",
-      "asksMove": "{{agent}} smette di usarlo."
+      "api": "API"
     },
     "missionAi": "IA",
     "missionLocked": "Chi fa il lavoro si sceglie prima di Avvia. Il modello si può cambiare in qualsiasi momento."

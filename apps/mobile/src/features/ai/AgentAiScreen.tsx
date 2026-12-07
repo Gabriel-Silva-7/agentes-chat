@@ -11,7 +11,7 @@ import {
   ownSignInName,
   signInOf,
 } from "@agenteschat/client/lib/ai-accounts";
-import { giveBackLogin, loginHolders } from "@agenteschat/client/lib/ai-choice";
+import { loginFor } from "@agenteschat/client/lib/ai-choice";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { brainLine, thinksWith } from "@agenteschat/client/lib/brain";
 import { advancedContents, effortLevelsFor, viewSpeedFits } from "@agenteschat/client/lib/brain-advanced";
@@ -81,7 +81,6 @@ import {
   modelInput,
   modelRows,
   modelSections,
-  takenFrom,
   thinkingUsage,
 } from "./logic";
 import { openConnectAi } from "./NoAiCard";
@@ -129,8 +128,6 @@ interface Switched {
   others: (Had & { id: string; name: string })[];
   /** The ones the server kept on the old account. */
   missed: string[];
-  /** A login taken from other agents: "Undo" gives it back to them once this one lets go of it. */
-  giveBack?: () => Promise<void>;
 }
 
 /** Opens an agent's AI. */
@@ -204,32 +201,25 @@ export function AgentAiScreen({ agentId }: { agentId: string }) {
         })
       : [];
   const hadNow = (): Had | null => (view ? { brain: view.brain, account: view.account, model: view.model } : null);
-  // Someone else's plan, a login another agent thinks with or one at its limit: it asks first, in a line under the
-  // list (as the web's Quem pensa).
+  // Someone else's plan or one at its limit: it asks first, in a line under the list (as the web's Quem pensa).
   const [asking, setAsking] = useState<MachineAccount | null>(null);
   const lentTo = (a: MachineAccount) => !a.mine && a.ownerId !== agent?.ownerUserId;
   // At its limit: the agent would wait there until the plan renews (the web's Quem pensa asks it too).
   const full = (a: MachineAccount) => a.usage != null && planState(a.usage).state === "limited";
   // Another account picked (or taken from the ask line): switched at once and said under it with "Undo", no toast.
-  // A login made for one agent thinks for one: picking another agent's takes it from that one, and "Undo" gives it
-  // back to them.
   const choose = async (a: MachineAccount | null, asked = false) => {
     const before = hadNow();
     if (!view || !before || (a?.id ?? null) === account) return setAsking(null);
-    const others = a ? takenFrom(a, name) : [];
-    if (a && !asked && (others.length > 0 || lentTo(a) || full(a))) return setAsking(a);
+    if (a && !asked && (lentTo(a) || full(a))) return setAsking(a);
     setAsking(null);
     const input = accountInput(view, a);
     const left = current;
-    const giveBack =
-      a && others.length > 0 ? await giveBackLogin(api.agents, orgId, loginHolders(a, agentId)) : undefined;
-    const saved = await save(others.length > 0 ? { ...input, moveAccount: true } : input, null);
+    const saved = await save(input, null);
     if (!saved) return;
     setSwitched({
       line: accountSaved(t, i18n.language, name, a, input, saved),
       said: a ? accountInLine(t, a) : "",
       before,
-      ...(giveBack ? { giveBack } : {}),
       team: teamOn(left, a),
       from: left ? accountInLine(t, left) : "",
       others: [],
@@ -295,20 +285,17 @@ export function AgentAiScreen({ agentId }: { agentId: string }) {
         names.length > 1 ? t("connectAi.doneAll", { names: namesText(t, names, 2), label: shown.said }) : shown.line,
     });
   };
-  /** "Undo": each agent the switch changed back to what it had, and a login it took back to the agents it left. */
+  /** "Undo": each agent the switch changed back to what it had. */
   const undo = async () => {
     if (!switched) return;
-    const { before, others, giveBack } = switched;
-    // The card goes on the tap; the toast says it's back once the server has it (and the login is given back).
+    const { before, others } = switched;
+    // The card goes on the tap; the toast says it's back once the server has it.
     setSwitched(null);
     await save(
       before.brain === "model"
         ? { brain: "model" }
         : { brain: before.brain, account: before.account, model: before.model },
       t("agentPage.work.brain.v2.undone"),
-      undefined,
-      undefined,
-      giveBack,
     );
     for (const o of others)
       await api.agents
@@ -316,13 +303,11 @@ export function AgentAiScreen({ agentId }: { agentId: string }) {
         .catch(() => undefined);
     if (others.length > 0) refreshAgents();
   };
-  const asked = asking ? takenFrom(asking, name) : [];
   const askLine = asking ? (
     <AskLine
-      icon={lentTo(asking) ? "mail" : full(asking) ? "clock" : "info"}
+      icon={lentTo(asking) ? "mail" : "clock"}
       text={[
         lentTo(asking) ? t("connectAi.chat.told", { name: asking.ownerName?.split(" ")[0] ?? "" }) : null,
-        asked[0] ? t("mobile.aiHub.choice.asksMove", { agent: asked[0] }) : null,
         full(asking) ? t("agentPage.work.brain.v2.fullWait", g) : null,
       ]
         .filter(Boolean)
@@ -410,7 +395,7 @@ export function AgentAiScreen({ agentId }: { agentId: string }) {
               onAccount={(r) => {
                 const id = r.account?.sameAs ?? r.account?.id;
                 const logins = view.accounts.filter((a) => (a.sameAs ?? a.id) === id);
-                const login = logins.find((a) => a.usedByIds?.includes(agentId)) ?? logins[0];
+                const login = loginFor(logins, agentId);
                 if (login) void choose(login);
               }}
               extras={[

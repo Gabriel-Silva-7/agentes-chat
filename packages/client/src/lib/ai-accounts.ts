@@ -52,6 +52,12 @@ export const signInOf = (a: Pick<MachineAccount, "status" | "statusKnown">): "ac
  */
 export const offersSignInAgain = (a: Pick<MachineAccount, "status">) => a.status === "signed_out";
 
+/** The viewer's account signed in for one agent alone, which signing in again opens to all of theirs; else undefined. */
+export const widenLogin = <A extends MachineAccount>(logins: readonly A[]): A | undefined =>
+  logins.some((l) => l.shared === true)
+    ? undefined
+    : logins.find((l) => l.mine && l.status === "active" && l.againShares && l.usedBy.length > 0);
+
 const newest = (usages: (PlanUsage | null)[]) =>
   usages.reduce<PlanUsage | null>(
     (best, u) => (u && (!best || Date.parse(u.at) > Date.parse(best.at)) ? u : best),
@@ -172,9 +178,12 @@ export function signedOutWhy(
   return t("aiAccounts.page.signedOutWhy", { when: whenAt(t, locale, out.at, now), reason });
 }
 
-/** The login "Entrar de novo" signs in again (`signInNote`): a signed-out one, else one couldn't be checked, else the first. */
+/**
+ * The login "Entrar de novo" signs in again (`signInNote`): a signed-out one, else one couldn't be checked, else one for
+ * one agent alone (`widenLogin`), else the first.
+ */
 export const againLogin = <A extends MachineAccount>(g: Pick<PlanAccount<A>, "logins" | "signedOut" | "unknown">) =>
-  g.signedOut[0] ?? g.unknown[0] ?? g.logins[0];
+  g.signedOut[0] ?? g.unknown[0] ?? widenLogin(g.logins) ?? g.logins[0];
 
 /** One account in an agent's account choice: the login it offers, and the agents on any of its logins. */
 export interface AccountChoice<A extends MachineAccount> {
@@ -186,6 +195,8 @@ export interface AccountChoice<A extends MachineAccount> {
    * login from another agent.
    */
   also: boolean;
+  /** The same, where signing in again to `login` makes it think for all of the person's agents there (`againShares`). */
+  widens?: true;
 }
 
 /**
@@ -207,6 +218,7 @@ export function accountChoices<A extends MachineAccount & { machineId?: string }
       free[0];
     const login = own ?? logins[0];
     if (!login) return [];
+    if (!own && login.mine && login.againShares) return [{ login, usedBy, also: false, widens: true }];
     return [{ login, usedBy, also: !own && login.mine && loginPerAgent(login.kind, login.provider) }];
   });
 }
@@ -378,10 +390,11 @@ export function accountAbout(
 
 function aboutRest(
   t: TFunction,
-  { login: a, usedBy, also }: AccountChoice<MachineAccount>,
+  { login: a, usedBy, also, widens }: AccountChoice<MachineAccount>,
   agentName: string,
 ): string | undefined {
   if (!a.mine) return t("agentPage.work.brain.accountOf", { name: a.ownerName?.split(" ")[0] ?? "" });
+  if (widens) return t("aiHub.choice.oneAgent", { agent: joinNames(a.usedBy, t) });
   if (also) return t("agentPage.work.brain.accountAlso", { agents: joinNames(usedBy, t) });
   if (signInOf(a) === "unknown") return t("agentPage.work.brain.accountUnknown");
   // A coding plan's key never signs out: it reads signed out once its endpoint refused it.
@@ -407,7 +420,8 @@ export const lendable = (a: Pick<MachineAccount, "status" | "shared" | "usedBy">
 
 /**
  * What a row of what the person already has does for the agent: `use` it at once; `also` signs the agent in to that
- * account once more (one login per agent); `again` signs a free login of it back in; `move` takes it from the agent
+ * account once more (one login per agent); `again` signs a free login of it back in, or one made for another agent in
+ * again for all of them (`AccountChoice.widens`); `move` takes it from the agent
  * on it; `locked`: someone else's, which only its owner picks (ADR 0041 §4, ADR 0059), unless the viewer may use
  * other people's plans and it is `lendable`.
  */
@@ -423,8 +437,9 @@ const EXISTING_RANK: Record<ExistingAct | "key", number> = { use: 0, also: 1, ag
  * What an account's row does (`ExistingAct`); null for a signed-out login another agent thinks with. Someone else's is
  * `use` where the viewer may use other people's plans (`others`) and it is `lendable`.
  */
-function existingAct({ login: a, also }: AccountChoice<MachineAccount>, others: boolean): ExistingAct | null {
+function existingAct({ login: a, also, widens }: AccountChoice<MachineAccount>, others: boolean): ExistingAct | null {
   if (!a.mine) return others && lendable(a, "") ? "use" : "locked";
+  if (widens) return "again";
   if (also) return "also";
   // One made for all of its owner's agents there is never taken from the others.
   const used = a.usedBy.length > 0 && a.shared !== true;

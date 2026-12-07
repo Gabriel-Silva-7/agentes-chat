@@ -19,6 +19,7 @@ import path from "node:path";
 import type { Readable, Writable } from "node:stream";
 import { AGENT_WORKER_HOMES } from "@agenteschat/adapters/command-policy";
 import {
+  ACCOUNT_BUSY,
   type AccountKind,
   type AgentScope,
   grantedTo,
@@ -391,13 +392,16 @@ export interface SupervisorOptions {
    * (`prepareAgents`: an agent whose check fails is left out, never the whole boot).
    */
   prepareExisting?: (users: AgentUser[]) => void;
-  /** A brain turn's account folder becomes its agent's user's before the turn reaches the worker (`AccountManager.lendTo`). */
+  /**
+   * A brain turn's account folder becomes its agent's user's before the turn reaches the worker
+   * (`AccountManager.lendTurn`); what it returns is called once the request ended. False: it wasn't lent.
+   */
   lend?: (kind: AccountKind, accountId: string, uid: number) => Promise<unknown>;
   /**
    * Protocol 29: what a brain turn or route on an account root keeps gets with it (`AccountManager.grant`); null for
-   * one whose folder is lent instead.
+   * one whose folder is lent instead to the agent's `uid`.
    */
-  grant?: (kind: AccountKind, accountId: string) => Promise<AccountGrant | null>;
+  grant?: (kind: AccountKind, accountId: string, uid: number) => Promise<AccountGrant | null>;
   /** What root launched for this agent on a sign-in with its own user: no stop by uid reaches it. */
   stopAccountScopes?: (uid: number) => void;
   /** Its containers service (ADR 0169), which outlives its worker but not a network it is leaving. */
@@ -586,8 +590,7 @@ export class Supervisor {
     let req = clean as MachineRequest;
     if (!req.agent) throw new RunnerError("bad_request", "This request belongs to an agent");
     if (this.closed) throw new RunnerError("dropped", STOPPING);
-    const now = this.opts.now ?? Date.now;
-    const since = now();
+    const since = (this.opts.now ?? Date.now)();
     const cold = BROWSER_SETUP_OPS.has(req.op) && this.workers.get(String(req.agent.id))?.ready !== true;
     let w = this.entryNow(req.agent);
     if (!w) {
@@ -602,24 +605,46 @@ export class Supervisor {
       }
     }
     let grant: AccountGrant | null = null;
+    let lent: unknown;
     // Its turn, route or Claude Code/Codex task gets the account root keeps with it, or reads the account's folder
     // as the agent's user; a folder it can't have is `account_missing` there.
     const signIn = accountOf(req);
     if (signIn) {
       const { kind, account } = signIn;
-      const failed = (err: unknown) =>
+      const failed = (err: unknown) => {
+        // Another agent's CLI works in the account's folder: lending it would take it from under that one.
+        if (err instanceof RunnerError && err.message === ACCOUNT_BUSY) throw err;
         this.opts.log(
           `[${w.user.user}] couldn't hand it its account: ${err instanceof Error ? err.message : String(err)}`,
         );
-      grant = (await this.opts.grant?.(kind, account).catch(failed)) ?? null;
+      };
+      const granted = async () => (await this.opts.grant?.(kind, account, w.user.uid).catch(failed)) ?? null;
+      grant = await granted();
+      if (!grant) lent = await this.opts.lend?.(kind, account, w.user.uid).catch(failed);
+      // It became everyone's between the two.
+      if (lent === false) grant = await granted();
       if (grant?.kind === "codex_auth") w.codexAuths.add(account);
       if (grant?.kind === "grok_auth") w.grokAuths.add(account);
-      if (!grant) await this.opts.lend?.(kind, account, w.user.uid).catch(failed);
     }
+    try {
+      return await this.sent(w, req, scope, grant, cold ? since : null);
+    } finally {
+      if (typeof lent === "function") lent();
+    }
+  }
+
+  /** The request in its agent's worker, with what root hands it; `since`: when it began waiting for that worker. */
+  private async sent(
+    w: Worker,
+    req: MachineRequest,
+    scope: RequestScope,
+    grant: AccountGrant | null,
+    since: number | null,
+  ): Promise<unknown> {
     await this.ready(w, scope.signal);
     if (!w.ready) throw new RunnerError("internal", "The agent's worker isn't connected right now. Try again.");
     if (req.op === "task.start") this.own(req.taskId, w);
-    const worker = cold ? Math.round(now() - since) : 0;
+    const worker = since === null ? 0 : Math.round((this.opts.now ?? Date.now)() - since);
     const id = String(++this.seq);
     return new Promise((resolve, reject) => {
       const onAbort = () => this.send(w, { type: "cancel", id });

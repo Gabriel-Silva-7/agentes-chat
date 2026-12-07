@@ -14,7 +14,7 @@ const fieldsOf = (input: AgentBrainInput) => Object.keys(input) as Field[];
  * `pending` holds the fields still on their way, which the screen draws over what is saved, so a switch flips and a
  * check moves on the tap. Only that row waits; another one can change meanwhile, and a newer change of the same field
  * wins (the older one's answer says nothing). A failure says so and the row goes back to what is saved. `undo`: what
- * the saved toast's Desfazer saves back, then `giveBack` runs (a login taken from other agents goes back to them).
+ * the saved toast's Desfazer saves back.
  * `scope`: which of the right hand's two AIs (its own cache entry).
  */
 export function useSaveBrain(agentId: string, scope?: BrainScope) {
@@ -32,22 +32,16 @@ export function useSaveBrain(agentId: string, scope?: BrainScope) {
   };
   // Every field this change set is still the newest of its field.
   const newest = (input: AgentBrainInput) => fieldsOf(input).every((k) => live.current[k] === input[k]);
-  /**
-   * `done`: what the toast says once saved; null says nothing (the screen says it in place). `then` runs once the change
-   * is saved, before it is said (a Desfazer's `giveBack`). The saved view, or null.
-   */
+  /** `done`: what the toast says once saved; null says nothing (the screen says it in place). The saved view, or null. */
   const save = async (
     input: AgentBrainInput,
     done: string | ((saved: AgentBrain) => string) | null,
     undo?: AgentBrainInput,
-    giveBack?: () => Promise<void>,
-    then?: () => Promise<void>,
   ): Promise<AgentBrain | null> => {
     put({ ...live.current, ...input });
     try {
       const saved = await api.agents.setBrain(orgId, agentId, { ...(scope ? { scope } : {}), ...input });
       qc.setQueryData(scope ? [...keys.agentBrain(orgId, agentId), scope] : keys.agentBrain(orgId, agentId), saved);
-      await then?.();
       if (newest(input) && done !== null)
         toast({
           title: typeof done === "string" ? done : done(saved),
@@ -56,7 +50,7 @@ export function useSaveBrain(agentId: string, scope?: BrainScope) {
             ? {
                 action: {
                   label: t("agentPage.work.brain.v2.undo"),
-                  onPress: () => void save(undo, t("agentPage.work.brain.v2.undone"), undefined, undefined, giveBack),
+                  onPress: () => void save(undo, t("agentPage.work.brain.v2.undone")),
                 },
               }
             : {}),

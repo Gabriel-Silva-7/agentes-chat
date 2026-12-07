@@ -12559,6 +12559,7 @@
       "none": "Wybierz konto",
       "search": "Szukaj po nazwie, AI, planie lub właścicielu",
       "noMatch": "Brak pasującego konta.",
+      "oneAgent": "Zalogowano tylko dla agenta {{agent}}",
       "noModel": "Brak pasującego modelu.",
       "empty": "Nie ma jeszcze żadnego konta.",
       "add": "Dodaj konto",
@@ -12631,7 +12632,9 @@
       "held": "Wstrzymane",
       "owner_left": "{{owner}} opuścił(a) workspace",
       "owner_only": "Używa go tylko {{owner}}",
-      "not_allowed": "Niedostępne dla twoich agentów"
+      "not_allowed": "Niedostępne dla twoich agentów",
+      "one_agent": "Tylko dla agenta {{agent}}",
+      "one_agentUntil": "Tylko dla agenta {{agent}}, dopóki {{owner}} nie zaloguje się ponownie"
     },
     "unnamed": "Konto bez nazwy",
     "rename": {
@@ -12747,6 +12750,7 @@
       "signedOutFor_few": "{{agents}} są wylogowani.",
       "signedOutFor_many": "{{agents}} są wylogowani.",
       "signedOutFor_other": "{{agents}} są wylogowani.",
+      "oneAgent": "Myśli tylko dla agenta {{agent}}. Zaloguj się ponownie, aby używać go ze wszystkimi swoimi agentami.",
       "keyRefused": "Klucz został odrzucony: zastąp go nowym.",
       "statusUnknown": "Komputer nie zdołał tym razem potwierdzić logowania. Sprawdzi je ponownie sam.",
       "identityUnknown": "konto nierozpoznane",
@@ -18214,7 +18218,7 @@
       "storageDown": "Magazyn plików nie odpowiedział. Spróbuj ponownie za chwilę.",
       "notInConversation": "Nie ma w tej rozmowie.",
       "accountStart": "Komputer nie mógł rozpocząć logowania. Sprawdź, czy jest włączony, i spróbuj ponownie.",
-      "accountInUse": "To konto myśli już dla innego agenta.",
+      "accountInUse": "To konto jest nadal tylko dla jednego agenta. Zaloguj się na nie ponownie w sekcji Konta AI, aby używać go ze wszystkimi.",
       "noAiYet": "Nadal nie ma połączonej AI.",
       "filePurged": "Ten plik usunięto ponad 30 dni temu i nie może wrócić.",
       "looksSecret": "To wygląda na hasło lub klucz, a wszyscy tutaj by to zobaczyli. Lepiej poproś agenta, żeby poprosił o to prywatnie.",

@@ -26,6 +26,7 @@ import { DEFAULT_LIMITS, machineOs, prepareWorkspace } from "./daemon";
 import { type DelegatedBridge, DelegatedTools, delegatedTask, parseBridge, type ToolNotice } from "./delegated-tools";
 import { DesktopManager, type DesktopManagerOptions } from "./desktop";
 import { taskRoomNow } from "./desktop-session";
+import { dropDevinSignIns } from "./devin-home";
 import { setEgressProxy } from "./egress-relay";
 import { RUNNER_VERSION, RunnerError, toMachineError } from "./errors";
 import type { CacheFill, CloneSlots } from "./git";
@@ -577,6 +578,7 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
   const cli = gated("cli");
   const chrome = gated("browser");
   dropAgySignIns(agentAccountsDir(home, "antigravity"));
+  dropDevinSignIns(agentAccountsDir(home, "devin"));
   // The account folders root lends to this agent's user for its turns and tasks (`AccountManager.lendTo`), and its
   // own folder for an account root keeps, whose credential comes with each turn and task (`AccountManager.grant`).
   // What the turns say about the plan's usage goes to root, which keeps the accounts.

@@ -1,6 +1,5 @@
 import { compareInOrder } from "@agenteschat/providers/plans";
 import type { TFunction } from "i18next";
-import type { ApiClient } from "../api/client";
 import type {
   AccountUseReason,
   AgentBrainInput,
@@ -57,8 +56,6 @@ export interface AiChoice {
   /** null: the brain's default. */
   model?: string | null;
   effort?: BrainEffortSetting | null;
-  /** Takes the account from the agent that thinks with it (a login made for one agent, `aiChoiceTakesFrom`). */
-  moveAccount?: true;
 }
 
 /** The picker's sections, in order: Lodi's "A do workspace", the viewer's accounts, others' accounts, API keys. */
@@ -77,7 +74,12 @@ export interface AiChoiceRow {
   apiKey?: AiHubKey;
   /** Picking it works; else it shows dimmed with `reason`. */
   usable: boolean;
-  reason?: AccountUseReason;
+  reason?: AccountUseReason | "one_agent";
+  /**
+   * The viewer's own, signed in for another agent alone: picking it signs in first. `again`: to that login, which then
+   * thinks for all of their agents; `more`: once more, for this agent (a runner too old for the first).
+   */
+  signIn?: "again" | "more";
   selected: boolean;
 }
 
@@ -131,6 +133,32 @@ function blocked(a: AiHubAccount, ctx: AiChoiceContext): AccountUseReason | null
 }
 
 /**
+ * The login of one account that thinks for `agentId`: its own, else one signed in for all agents, else one no agent has
+ * yet.
+ */
+export function loginFor<A extends Pick<AiHubAccount, "status" | "shared" | "usedBy" | "usedByIds">>(
+  logins: readonly A[],
+  agentId: string,
+): A | undefined {
+  const live = logins.filter((l) => l.status === "active");
+  return (
+    logins.find((l) => l.usedByIds?.includes(agentId)) ??
+    live.find((l) => l.shared === true) ??
+    live.find((l) => l.usedBy.length === 0) ??
+    live[0] ??
+    logins[0]
+  );
+}
+
+/** A login made for one agent that can't think for the target: another agent has it, or the target is several. */
+function oneAgentOnly(a: AiHubAccount, target: AiChoiceTarget): boolean {
+  if (a.shared === true || a.usedBy.length === 0) return false;
+  if (target.kind === "agents" && target.agentIds.length > 1) return true;
+  const ids = target.kind === "agents" ? target.agentIds : "agentId" in target ? [target.agentId] : [];
+  return a.usedByIds?.some((id) => !ids.includes(id)) === true;
+}
+
+/**
  * The rows of the "Conta" select for a target, in the picker's order: Lodi's "A do workspace" first, then the viewer's
  * own accounts, others' accounts, then the API keys. Accounts by maker, then in the order of use (`compareInOrder`, the
  * viewer's own first); the logins of one account (`sameAs`) are one row. Accounts the target can't think with stay,
@@ -169,10 +197,15 @@ export function aiChoiceRows(hub: AiHub | null | undefined, ctx: AiChoiceContext
     const accounts = hub.accounts.filter((a) => !ctx.machineId || a.machineId === ctx.machineId);
     const firsts = hubAccountsInOrder(accounts, ctx.viewerId).map((logins) => ({
       logins,
-      first: logins.find((l) => l.id === current?.account) ?? (logins[0] as AiHubAccount),
+      first:
+        logins.find((l) => l.id === current?.account) ??
+        (loginFor(logins, "agentId" in target ? target.agentId : "") as AiHubAccount),
     }));
     for (const { logins, first } of firsts) {
-      const why = blocked(first, ctx);
+      const alone = oneAgentOnly(first, target);
+      // Someone else's only they can sign in to again; one more sign-in is for one agent, never for several.
+      const signIn = first.againShares ? "again" : target.kind === "agents" ? null : "more";
+      const why = blocked(first, ctx) ?? (alone && !(first.mine && signIn) ? "one_agent" : null);
       rows.push({
         key: first.id,
         type: "plan",
@@ -180,7 +213,7 @@ export function aiChoiceRows(hub: AiHub | null | undefined, ctx: AiChoiceContext
         brain: first.kind,
         account: first,
         usable: why === null,
-        ...(why ? { reason: why } : {}),
+        ...(why ? { reason: why } : alone && signIn ? { signIn } : {}),
         selected: !!current?.account && logins.some((l) => l.id === current.account),
       });
     }
@@ -281,21 +314,13 @@ export function aiChoiceBrainInput(choice: AiChoice, scope?: BrainScope): AgentB
     ...(choice.brain !== "model" ? { account: choice.account ?? null } : {}),
     ...(choice.model !== undefined ? { model: choice.model } : {}),
     ...(choice.effort !== undefined ? { effort: choice.effort } : {}),
-    ...(choice.moveAccount ? { moveAccount: true } : {}),
   };
 }
 
-/**
- * A pick that asks first, in a line under the select with one button: someone else's plan (its use counts on their
- * plan), or a login made for one agent that another agent thinks with (`takesFrom`: it moves here).
- */
-export function aiChoiceAsks(row: AiChoiceRow, agentId: string): { owner?: string; takesFrom?: string } | null {
+/** Whose plan a pick is, when it asks first in a line under the select: someone else's, whose use counts there. */
+export function aiChoiceAsks(row: AiChoiceRow): { owner: string } | null {
   const a = row.type === "plan" ? row.account : undefined;
-  if (!a) return null;
-  const others = a.shared === true ? [] : a.usedBy.filter((_, i) => a.usedByIds?.[i] !== agentId);
-  const owner = !a.mine && a.ownerName ? firstName(a.ownerName) : undefined;
-  if (!owner && others.length === 0) return null;
-  return { ...(owner ? { owner } : {}), ...(others[0] ? { takesFrom: others[0] } : {}) };
+  return a && !a.mine && a.ownerName ? { owner: firstName(a.ownerName) } : null;
 }
 
 /** The setup "Usar em outros agentes" applies for a choice (`POST …/agent-setup`). */
@@ -319,34 +344,9 @@ export const accountShortName = (
   a: Pick<AiHubAccount, "label" | "plan" | "email" | "mine" | "named" | "keyHint" | "provider">,
 ) => (!a.mine || a.keyHint != null || isPlanId(a.provider) ? shownLabel(a) : accountTitle(t, a));
 
-/** Why a row is dimmed, in words: its owner by name. */
-export const reasonText = (t: TFunction, row: Pick<AiChoiceRow, "reason" | "account">) =>
-  row.reason ? t(`aiAccounts.useReason.${row.reason}`, { owner: firstName(row.account?.ownerName ?? "") }) : "";
-
-/** The agents a login made for one agent is taken from when `agentId` picks it (`moveAccount`). */
-export const loginHolders = (account: { shared?: boolean; usedByIds?: string[] }, agentId: string) =>
-  account.shared === true ? [] : (account.usedByIds ?? []).filter((id) => id !== agentId);
-
-/**
- * A login taken from other agents, given back by Desfazer: what each of them thinks with is read before the move, and
- * the returned function puts it back, once this agent's own Desfazer has let go of the login. An agent whose AI can't be
- * read (not the person's to change) is left as the move left it.
- */
-export async function giveBackLogin(
-  agents: Pick<ApiClient["agents"], "brain" | "setBrain">,
-  orgId: string,
-  holderIds: readonly string[],
-): Promise<() => Promise<void>> {
-  const before = await Promise.all(
-    holderIds.map((id) =>
-      agents.brain(orgId, id).then(
-        (b) => ({ id, brain: b.brain, account: b.account, model: b.model }),
-        () => null,
-      ),
-    ),
-  );
-  return async () => {
-    for (const b of before)
-      if (b) await agents.setBrain(orgId, b.id, { brain: b.brain, account: b.account, model: b.model });
-  };
+/** Why a row is dimmed, in words: its owner, or the one agent it thinks for, by name. */
+export function reasonText(t: TFunction, { reason, account: a }: Pick<AiChoiceRow, "reason" | "account">): string {
+  const names = { owner: firstName(a?.ownerName ?? ""), agent: a?.usedBy[0] ?? "" };
+  if (reason === "one_agent" && a?.againShares && !a.mine) return t("aiAccounts.useReason.one_agentUntil", names);
+  return reason ? t(`aiAccounts.useReason.${reason}`, names) : "";
 }

@@ -11739,6 +11739,7 @@
       "none": "Kies een account",
       "search": "Zoek op naam, AI, abonnement of eigenaar",
       "noMatch": "Geen account gevonden.",
+      "oneAgent": "Alleen ingelogd voor {{agent}}",
       "noModel": "Geen model gevonden.",
       "empty": "Nog geen account.",
       "add": "Account toevoegen",
@@ -11811,7 +11812,9 @@
       "held": "Geblokkeerd",
       "owner_left": "{{owner}} heeft de workspace verlaten",
       "owner_only": "Alleen {{owner}} gebruikt het",
-      "not_allowed": "Niet open voor je agents"
+      "not_allowed": "Niet open voor je agents",
+      "one_agent": "Alleen voor {{agent}}",
+      "one_agentUntil": "Alleen voor {{agent}} tot {{owner}} opnieuw inlogt"
     },
     "unnamed": "Account zonder naam",
     "rename": {
@@ -11923,6 +11926,7 @@
       "refusedReasonHttp": "de aanmelding is geweigerd (HTTP {{status}})",
       "signedOutFor_one": "{{agents}} is uitgelogd.",
       "signedOutFor_other": "{{agents}} zijn uitgelogd.",
+      "oneAgent": "Denkt alleen voor {{agent}}. Log opnieuw in om het voor al je agents te gebruiken.",
       "keyRefused": "De sleutel is geweigerd: vervang hem door een nieuwe.",
       "statusUnknown": "De computer kon de login deze keer niet bevestigen. Hij controleert het vanzelf opnieuw.",
       "identityUnknown": "account niet herkend",
@@ -17100,7 +17104,7 @@
       "storageDown": "De bestandsopslag reageerde niet. Probeer het zo meteen opnieuw.",
       "notInConversation": "Niet in dit gesprek.",
       "accountStart": "De computer kon het inloggen niet starten. Controleer of hij aanstaat en probeer het opnieuw.",
-      "accountInUse": "Dat account denkt al voor een andere agent.",
+      "accountInUse": "Dat account is nog voor maar één agent. Log er bij AI-accounts opnieuw op in om het voor alle agents te gebruiken.",
       "noAiYet": "Er is nog geen AI verbonden.",
       "filePurged": "Dit bestand is meer dan 30 dagen geleden verwijderd en kan niet terugkomen.",
       "looksSecret": "Dat lijkt op een wachtwoord of sleutel, en iedereen hier zou het zien. Laat de agent er liever privé om vragen.",

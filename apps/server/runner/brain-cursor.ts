@@ -7,7 +7,16 @@ import type { CommandProfile } from "@agenteschat/adapters/command-policy";
 import type { AgentScope } from "@agenteschat/adapters/machine-protocol";
 import { isAccountId } from "@agenteschat/adapters/machine-protocol";
 import { redactSecrets } from "@agenteschat/adapters/secret-box";
-import { ACCOUNT_MISSING_MESSAGE, accountEnv, cursorKeyOf, withoutContainers, withoutSignIns } from "./accounts";
+import {
+  ACCOUNT_MISSING_MESSAGE,
+  ACCOUNT_SIGNED_OUT,
+  type AccountFolders,
+  type AccountGrant,
+  accountEnv,
+  accountSignIn,
+  withoutContainers,
+  withoutSignIns,
+} from "./accounts";
 import {
   CODEX_TOOL_OUTPUT_MAX,
   type CodexBrainEvent,
@@ -62,7 +71,9 @@ import { turnZoneEnv } from "./turn-zone";
  * - No live steering: print mode takes nothing mid-turn, so messages wait for
  *   the turn's end (`brain.steer` answers `unsupported`).
  * - ADR 0041/0059: a turn with an `account` runs with that account's folder as
- *   Cursor's config folder (`accountEnv`), or its sealed `CURSOR_API_KEY`.
+ *   Cursor's config folder (`accountEnv`), or its sealed `CURSOR_API_KEY`. On one root keeps for all agents (protocol
+ *   107) the agent's own folder for it is that config folder, and root hands the turn its key or its access token
+ *   (`CURSOR_AUTH_TOKEN`, which the CLI uses as it is and never refreshes), kept in no file there.
  */
 
 /** The longest prompt argument: Linux refuses a single argument past 128 KiB (`MAX_ARG_STRLEN`). */
@@ -432,8 +443,11 @@ export interface CursorTurnInput {
   system: string;
   prompt: string;
   mcp: { token: string; url?: string };
-  /** The account (its chats are its own): its folder, and its key when it was made with one. */
-  account?: { id: string; home: string; key?: string };
+  /**
+   * The account (its chats are its own): its folder, and its key when it was made with one. `granted`: root keeps it
+   * for all agents, so the folder is the agent's own for it, with the key or the access token root handed over.
+   */
+  account?: { id: string; home: string; key?: string; token?: string; granted?: true };
   profile?: CommandProfile;
   /** Protocol 41: the team's right hand (`cwd` and `folder` its empty `chatFolder`), killed at a tool of Cursor's own. */
   chat?: boolean;
@@ -471,7 +485,12 @@ export async function runCursorTurn(input: CursorTurnInput, opts: CursorTurnOpti
   } catch (err) {
     return fail("cursor_failed", `Couldn't set up the agent's tools for Cursor: ${(err as Error).message}`, true);
   }
-  const chatKey = codexThreadKey(input.sessionId, input.account?.id);
+  // Cursor ends a turn that resumes a chat its folder doesn't have: the agent's own folder for an account root keeps
+  // never had the ones of the folder lent before.
+  const chatKey = codexThreadKey(
+    input.sessionId,
+    input.account && `${input.account.id}${input.account.granted ? "+" : ""}`,
+  );
   const chat = opts.chats.get(chatKey);
   const args = cursorTurnArgs({
     cwd: input.cwd,
@@ -491,15 +510,17 @@ export async function runCursorTurn(input: CursorTurnInput, opts: CursorTurnOpti
     ...(opts.runnerHome ? { [CODEX_MCP_ENV[2]]: opts.runnerHome } : {}),
   };
   const env = input.account ? accountEnv("cursor", input.account.home, base, platform) : base;
-  const key = input.account?.key;
-  if (key) env.CURSOR_API_KEY = key;
-  // The agent's shell could print the key (its env, its file in the lent folder).
-  const redact = key
-    ? (text: string) => redactSecrets(opts.redact ? opts.redact(text) : text, [{ name: "CURSOR_API_KEY", value: key }])
+  if (input.account?.granted) env.AGENT_CLI_CREDENTIAL_STORE = "memory";
+  const name = input.account?.key ? "CURSOR_API_KEY" : "CURSOR_AUTH_TOKEN";
+  const value = input.account?.key ?? input.account?.token;
+  if (value) env[name] = value;
+  // The agent's shell could print it (its env, a key's file in the lent folder).
+  const redact = value
+    ? (text: string) => redactSecrets(opts.redact ? opts.redact(text) : text, [{ name, value }])
     : opts.redact;
   const mapper = new CursorEventMapper({
     ...(input.model ? { model: input.model } : {}),
-    ...(redact ? { redact, hold: Math.max(opts.redactHold ?? 0, key ? key.length - 1 : 0) } : {}),
+    ...(redact ? { redact, hold: Math.max(opts.redactHold ?? 0, value ? value.length - 1 : 0) } : {}),
   });
 
   // Windows: the runner's own copy is `node.exe` and its `index.js` (`cliSpawn`); its own group would open a console.
@@ -593,7 +614,9 @@ export interface CursorBrainContext {
   chats?: CodexThreads;
   bin?: string;
   grants?: string[];
-  accounts?: { accountDir(kind: "cursor", id: string): string | null };
+  accounts?: AccountFolders;
+  /** In a worker, what root handed over for an account it keeps for all agents (`AccountManager.grant`). */
+  grant?: AccountGrant;
   spawn?: Spawn;
 }
 
@@ -629,13 +652,22 @@ export async function handleCursorBrainTurn(
   const accountId: unknown = req.account;
   if (accountId !== undefined && accountId !== null && accountId !== "") {
     if (!isAccountId(accountId)) throw new RunnerError("bad_request", "Invalid account id");
-    const home = ctx.accounts?.accountDir("cursor", accountId);
-    if (!home) {
+    const signIn = await accountSignIn(ctx.accounts, "cursor", accountId, ctx.grant);
+    if (signIn === "signed_out") {
+      scope.emit({ type: "error", code: "not_logged_in", message: ACCOUNT_SIGNED_OUT, retryable: true });
+      return;
+    }
+    if (signIn === "missing") {
       scope.emit({ type: "error", code: "account_missing", message: ACCOUNT_MISSING_MESSAGE.cursor, retryable: false });
       return;
     }
-    const key = await cursorKeyOf(home);
-    account = { id: accountId, home, ...(key ? { key } : {}) };
+    account = {
+      id: accountId,
+      home: signIn.home,
+      ...(signIn.cursorKey ? { key: signIn.cursorKey } : {}),
+      ...(signIn.cursorToken ? { token: signIn.cursorToken } : {}),
+      ...(ctx.grant ? { granted: true } : {}),
+    };
   }
   const secrets = chat ? null : await agentSecrets(ctx.secretsDir, req.agent);
   const file = cursorChatsFile(ctx.runnerHome);

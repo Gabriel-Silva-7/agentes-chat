@@ -11627,6 +11627,7 @@
       "none": "Bir hesap seçin",
       "search": "Ada, yapay zekâya, plana veya sahibine göre arayın",
       "noMatch": "Eşleşen hesap yok.",
+      "oneAgent": "Yalnızca {{agent}} için giriş yapıldı",
       "noModel": "Eşleşen model yok.",
       "empty": "Henüz hesap yok.",
       "add": "Hesap ekle",
@@ -11699,7 +11700,9 @@
       "held": "Askıda",
       "owner_left": "{{owner}} workspace'ten ayrıldı",
       "owner_only": "Yalnızca {{owner}} kullanıyor",
-      "not_allowed": "Ajanlarına açık değil"
+      "not_allowed": "Ajanlarına açık değil",
+      "one_agent": "Yalnızca {{agent}} için",
+      "one_agentUntil": "{{owner}} yeniden giriş yapana kadar yalnızca {{agent}} için"
     },
     "unnamed": "Adsız hesap",
     "rename": {
@@ -11803,6 +11806,7 @@
       "refusedReasonHttp": "giriş reddedildi (HTTP {{status}})",
       "signedOutFor_one": "{{agents}} oturumu kapalı.",
       "signedOutFor_other": "{{agents}} oturumu kapalı.",
+      "oneAgent": "Yalnızca {{agent}} için düşünüyor. Tüm ajanlarınızda kullanmak için yeniden giriş yapın.",
       "keyRefused": "Anahtar reddedildi: yenisiyle değiştirin.",
       "statusUnknown": "Bilgisayar bu sefer girişi doğrulayamadı. Kendiliğinden yeniden kontrol edecek.",
       "identityUnknown": "hesap belirlenemedi",
@@ -16955,7 +16959,7 @@
       "storageDown": "Dosya depolama yanıt vermedi. Birazdan tekrar deneyin.",
       "notInConversation": "Bu sohbette değil.",
       "accountStart": "Bilgisayar girişi başlatamadı. Açık olduğunu kontrol edip tekrar deneyin.",
-      "accountInUse": "Bu hesap zaten başka bir ajan için düşünüyor.",
+      "accountInUse": "Bu hesap hâlâ tek bir ajan için. Hepsinde kullanmak için Yapay zekâ hesapları bölümünde yeniden giriş yapın.",
       "noAiYet": "Henüz bağlı bir yapay zekâ yok.",
       "filePurged": "Bu dosya 30 günden uzun süre önce silindi ve geri gelemez.",
       "looksSecret": "Bu bir parola veya anahtara benziyor ve buradaki herkes görür. Bunun yerine ajandan özelden istemesini isteyin.",

@@ -12448,6 +12448,8 @@ export const en = {
       none: "Pick an account",
       search: "Search by name, AI, plan or owner",
       noMatch: "No account matches.",
+      /** Under an account of the viewer's in the list, beside "Sign in again": it was signed in for another agent alone. */
+      oneAgent: "Signed in for {{agent}} only",
       noModel: "No model matches.",
       empty: "No account yet.",
       /** The account list's foot, under every row. */
@@ -12533,6 +12535,9 @@ export const en = {
       owner_left: "{{owner}} left the workspace",
       owner_only: "Only {{owner}} uses it",
       not_allowed: "Not open to your agents",
+      /** Signed in for one agent alone. `one_agentUntil`: its owner signing in again opens it to all of their agents. */
+      one_agent: "Only for {{agent}}",
+      one_agentUntil: "Only for {{agent}} until {{owner}} signs in again",
     },
     /** An account of the viewer's that says no email and has no name of theirs yet (Claude's token for all agents). */
     unnamed: "Unnamed account",
@@ -12655,6 +12660,8 @@ export const en = {
       refusedReasonHttp: "the sign-in was refused (HTTP {{status}})",
       signedOutFor_one: "{{agents}} is signed out.",
       signedOutFor_other: "{{agents}} are signed out.",
+      /** An account signed in for one agent alone, above its "Sign in again". */
+      oneAgent: "Only thinks for {{agent}}. Sign in again to use it for all your agents.",
       keyRefused: "The key was refused: replace it with a new one.",
       statusUnknown: "The computer couldn't confirm the sign-in this time. It checks again on its own.",
       /** Where an account's email would be: a Claude token made for all agents doesn't say which account it is. */
@@ -17808,7 +17815,7 @@ export const en = {
       storageDown: "The file storage didn't answer. Try again in a moment.",
       notInConversation: "They aren't in this conversation.",
       accountStart: "The computer couldn't start the sign-in. Check that it's on and try again.",
-      accountInUse: "That account already thinks for another agent.",
+      accountInUse: "That account is still for one agent only. Sign in to it again in AI accounts to use it for all.",
       noAiYet: "There's still no AI connected.",
       filePurged: "This file was deleted more than 30 days ago and can't come back.",
       looksSecret:

@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 106;
+export const MACHINE_PROTOCOL_VERSION = 107;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -69,6 +69,13 @@ export const sharedLoginRefused = (code: string, message: string) =>
   code === "unsupported" && message.startsWith(SHARED_LOGIN_REFUSED);
 export const sharedLoginStarting = (code: string, message: string) =>
   code === "unsupported" && message === SHARED_LOGIN_STARTING;
+/**
+ * The runner's refusal of a turn on an account made for one agent before protocol 107, while that agent still works in
+ * its folder: it is everyone's as soon as that work ends, so the server tries the turn again instead of failing it.
+ */
+export const ACCOUNT_BUSY =
+  "Another agent is still finishing work on this account. It will be free for every agent right after.";
+export const accountBusy = (code: string, message: string) => code === "unsupported" && message === ACCOUNT_BUSY;
 /**
  * From this protocol on, the runner runs conversational brain turns
  * (`brain.turn`, ADR 0032): Claude Code thinks for an agent on the machine,
@@ -985,6 +992,14 @@ export const RIGHT_HAND_FOLDER_PROTOCOL = 105;
  * out without a computer below it.
  */
 export const BROWSER_LAYOUT_PROTOCOL = 106;
+/**
+ * From this protocol on, where each agent is its own OS user, every account thinks for all of its owner's agents:
+ * Cursor's and Devin's sign-ins and a Cursor key too (root hands each turn Cursor's access token or key, or a copy of
+ * Devin's sign-in), and a login made for one agent before its kind could be shared, taken over with no new sign-in.
+ * Only a Claude login made for one agent stays so, until its owner signs in again. An older runner lends a Cursor or
+ * Devin account's folder to one agent, so the server reads it as one login per agent there.
+ */
+export const SHARED_ANY_PROTOCOL = 107;
 /** Most servers a computer reports, most Vault keys one server takes, and most tools reported or hidden per server. */
 export const LOCAL_MCP_LIMITS = { servers: 40, keys: 10, needs: 20, tools: 200 } as const;
 /** A server's name as `claude mcp add` takes it, and a variable's name. */

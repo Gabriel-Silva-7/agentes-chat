@@ -10,6 +10,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { isObject } from "@agenteschat/adapters/machine-protocol";
+import { dropCopies, holdCopy } from "./sign-in-copy";
 
 /**
  * A Devin CLI account's home (ADR 0253). The account's folder is the CLI's whole `HOME`, with every XDG folder under
@@ -21,11 +22,13 @@ import { isObject } from "@agenteschat/adapters/machine-protocol";
  * tools' (Claude Code's, Cursor's, Codex's, Windsurf's) from the home, which the agent's commands can write.
  */
 
-/** The CLI's settings file. */
-export const devinConfigFile = (home: string) => path.join(home, ".config", "devin", "config.json");
+/** The CLI's settings, under the account's home. */
+export const DEVIN_CONFIG_FILE = ".config/devin/config.json";
+export const devinConfigFile = (home: string) => path.join(home, DEVIN_CONFIG_FILE);
 
-/** Where the CLI keeps the account's sign-in (a long-lived token, which it writes 644). */
-export const devinCredentialsFile = (home: string) => path.join(home, ".local", "share", "devin", "credentials.toml");
+/** Where the CLI keeps the account's sign-in (a long-lived token, which it writes 644), under its home. */
+export const DEVIN_CREDENTIALS_FILE = ".local/share/devin/credentials.toml";
+export const devinCredentialsFile = (home: string) => path.join(home, DEVIN_CREDENTIALS_FILE);
 
 /**
  * What the CLI imports from other tools, and from the account's Devin Cloud (its personal plugins and MCP servers, which
@@ -168,3 +171,81 @@ export function prepareDevinHome(home: string) {
   const creds = devinCredentialsFile(home);
   if (existsSync(creds)) chmodSync(creds, 0o600);
 }
+
+/**
+ * A Devin sign-in as root hands it to a turn (`devin_auth`): the CLI's sign-in file as it is, and the Devin
+ * organization its settings keep. Its token doesn't expire and nothing refreshes it (the CLI 3000.15.14 docs'
+ * `troubleshooting.mdx`), so copies of it never sign each other out.
+ */
+export interface DevinSignIn {
+  credentials: string;
+  org?: string;
+}
+
+const MAX_CREDENTIALS_CHARS = 16_000;
+
+/** The sign-in `v` holds (a grant off root's frame); null when it holds none. */
+export function devinSignInFrom(v: unknown): DevinSignIn | null {
+  if (!isObject(v) || typeof v.credentials !== "string" || v.credentials.length > MAX_CREDENTIALS_CHARS) return null;
+  if (!/^\s*windsurf_api_key\s*=\s*["'][^"'\s]+["']/m.test(v.credentials)) return null;
+  return { credentials: v.credentials, ...(typeof v.org === "string" && v.org ? { org: v.org } : {}) };
+}
+
+/** The sign-in an account's home keeps; null when it has none. Only for a home no agent's user can write. */
+export function devinSignInOf(home: string): DevinSignIn | null {
+  let credentials: string;
+  try {
+    credentials = readFileSync(devinCredentialsFile(home), "utf8");
+  } catch {
+    return null;
+  }
+  const devin = readConfig(home).devin;
+  return devinSignInFrom({ credentials, org: isObject(devin) ? devin.org_id : undefined });
+}
+
+const DEVIN_HOSTS = ["devin.ai", "windsurf.com", "codeium.com"];
+
+/** An address (or a bare host) of Devin's own, over https. */
+function devinAddress(v: string): boolean {
+  const url = URL.parse(v.includes("://") ? v : `https://${v}`);
+  return url?.protocol === "https:" && DEVIN_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`));
+}
+
+/**
+ * A sign-in out of a home an agent's user could write, as root may keep it: the token and the servers it is for, and
+ * nothing else the file says. Null when one of those servers isn't Devin's own: that user could have put it there.
+ */
+export function cleanDevinSignIn(signIn: DevinSignIn): DevinSignIn | null {
+  let was: unknown;
+  try {
+    was = Bun.TOML.parse(signIn.credentials);
+  } catch {
+    return null;
+  }
+  if (!isObject(was) || typeof was.windsurf_api_key !== "string") return null;
+  const lines = [`windsurf_api_key = ${JSON.stringify(was.windsurf_api_key)}`];
+  for (const name of ["api_server_url", "devin_webapp_host", "devin_api_url"]) {
+    const v = was[name];
+    if (v === undefined || v === "") continue;
+    if (typeof v !== "string" || !devinAddress(v)) return null;
+    lines.push(`${name} = ${JSON.stringify(v)}`);
+  }
+  return devinSignInFrom({ credentials: `${lines.join("\n")}\n`, org: signIn.org });
+}
+
+/** That sign-in in another home: the organization in its settings first, then its file (600). */
+export function placeDevinSignIn(home: string, { credentials, org }: DevinSignIn) {
+  const { devin: _, ...config } = devinConfig(home);
+  const settings = { ...config, ...(org ? { devin: { org_id: org } } : {}) };
+  writeIfChanged(devinConfigFile(home), `${JSON.stringify(settings, null, 2)}\n`);
+  writeIfChanged(devinCredentialsFile(home), credentials);
+}
+
+/** In an agent's worker: its copy of a sign-in root keeps, placed for a turn and gone with its last one (`holdCopy`). */
+export function holdDevinSignIn(home: string, signIn: DevinSignIn): () => void {
+  placeDevinSignIn(home, signIn);
+  return holdCopy(devinCredentialsFile(home));
+}
+
+/** The copies `holdDevinSignIn` left in an agent's folders for Devin accounts (`dropCopies`). */
+export const dropDevinSignIns = (dir: string) => dropCopies(dir, DEVIN_CREDENTIALS_FILE);

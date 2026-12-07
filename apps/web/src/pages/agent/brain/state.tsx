@@ -238,6 +238,7 @@ export function useBrainState(view: AgentBrain, opts: { added: readonly MachineA
     let act: RowAct;
     if (current) act = "current";
     else if (!may) act = "locked";
+    else if (c.widens) act = hold ? "locked" : "again";
     else if (c.also) act = signs && a.mine ? "also" : "locked";
     else if (a.status === "signed_out") {
       // A signed-out login another agent thinks with thinks for nobody until its owner signs it in again.

@@ -596,6 +596,8 @@ export class RunnerDaemon implements RequestObserver {
   private lastExecutors = "";
   /** The browsers last reported to the app (JSON), so a status goes out only when they change. */
   private lastBrowsers = "[]";
+  /** The accounts made for one agent before were offered to all of them since this runner started (`widenAll`). */
+  private widened = false;
   /** The organization's logo cached in `<home>/org-logo.json` (app mode, refreshed on each `welcome`). */
   private logo: CachedLogo | null = null;
   private logoSync: Promise<void> | null = null;
@@ -1812,8 +1814,8 @@ export class RunnerDaemon implements RequestObserver {
           : { stopContainers: (uid: number) => void stopContainers(uid) }),
         toolNotice: (agentId, notice) => accountBrains?.toolNotice(agentId, notice),
         taskStop: (agentId, taskId) => accountBrains?.stopTask(agentId, taskId),
-        lend: (kind, accountId, uid) => this.accounts.lendTo(kind, accountId, uid),
-        grant: (kind, accountId) => this.accounts.grant(kind, accountId),
+        lend: (kind, accountId, uid) => this.accounts.lendTurn(kind, accountId, uid),
+        grant: (kind, accountId, uid) => this.accounts.grant(kind, accountId, uid),
         usage: (kind, accountId, info) =>
           kind === "codex"
             ? this.accounts.noteCodexRateLimits(accountId, info)
@@ -2682,13 +2684,20 @@ export class RunnerDaemon implements RequestObserver {
     if (this.stored?.mode === "system") {
       const users = readAgentUsers(this.opts.home);
       const uids = new Map(users.map((u) => [u.id, u.uid]));
-      const lent = new Map<string, number>();
+      const lent = new Map<string, Set<number>>();
       for (const a of list) {
         const uid = uids.get(a.id);
         if (!uid) continue;
-        for (const id of [a.account, ...(a.accounts ?? [])]) if (id) lent.set(id, uid);
+        for (const id of [a.account, ...(a.accounts ?? [])]) {
+          if (id) lent.set(id, (lent.get(id) ?? new Set()).add(uid));
+        }
       }
-      void this.accounts.keepLent(lent).catch(() => undefined);
+      const widen = !this.widened;
+      this.widened = true;
+      void this.accounts
+        .keepLent(lent)
+        .then(() => (widen ? this.accounts.widenAll() : undefined))
+        .catch(() => undefined);
       const here = new Set(list.map((a) => a.id));
       const gone = this.agents.filter((a) => !here.has(a.id)).map((a) => a.id);
       const deleted = new Set(Array.isArray(deletedIds) ? deletedIds : []);

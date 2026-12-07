@@ -1,5 +1,5 @@
-import type { AiChoiceState, PlanUsage } from "@agenteschat/client";
-import { useAiChoice } from "@agenteschat/client";
+import type { AiChoiceState, AiHubAccount, PlanUsage } from "@agenteschat/client";
+import { keys, useAiChoice } from "@agenteschat/client";
 import {
   AI_CHOICE_GROUPS,
   type AiChoice,
@@ -20,6 +20,7 @@ import {
 } from "@agenteschat/client/lib/brain-advanced";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { firstName } from "@agenteschat/client/lib/format";
+import { planOfAccount } from "@agenteschat/client/lib/no-ai";
 import { planMeterText } from "@agenteschat/client/lib/plan-usage";
 import { planModelById, planName } from "@agenteschat/client/lib/plans";
 import { AUTO, isAuto, providerLabel } from "@agenteschat/client/lib/providers";
@@ -35,11 +36,17 @@ import {
   Select,
   type SelectOption,
 } from "@agenteschat/ui";
+import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useConnectAi } from "@/components/connect-ai-context";
+import { useOrg } from "@/components/org-context";
+import { lazyDialog } from "@/lib/lazy-dialog";
 import { useToast } from "@/lib/toast";
 import "./ai-choice.css";
+
+const AgainDialog = lazyDialog(() => import("./AiAccounts").then((m) => m.AgainDialog));
 
 /*
  * The one "Quem pensa" choice (web): Conta, then Modelo and Esforço, for every place that picks an AI (an agent, Lodi,
@@ -47,7 +54,7 @@ import "./ai-choice.css";
  * this only draws them. Conta is a searchable select: closed, one line (the name, its plan muted, its room); open, each
  * account on two lines (the name over its plan and whose it is), its room at the end and a check on the chosen one. An
  * account that can't think here stays in the list, dimmed, with why; one of the viewer's that signed out offers to sign
- * in again where the caller can. "Adicionar conta" and "Gerenciar contas" stay at the list's foot, whatever is typed.
+ * in again where the caller can, and one signed in for another agent alone always does, then becomes the choice. "Adicionar conta" and "Gerenciar contas" stay at the list's foot, whatever is typed.
  */
 
 export type AiChoicePart = "account" | "model" | "effort";
@@ -157,7 +164,7 @@ function RowLine({ row, owner }: { row: AiChoiceRow; owner: boolean }) {
 function AccountOption({ row, chosen, again }: { row: AiChoiceRow; chosen: boolean; again: boolean }) {
   const { t } = useTranslation();
   const name = rowName(t, row);
-  const meta = rowMeta(t, row, true);
+  const meta = row.signIn ? t("aiHub.choice.oneAgent", { agent: row.account?.usedBy[0] ?? "" }) : rowMeta(t, row, true);
   return (
     <>
       <span className="ac-menu__leading" aria-hidden="true">
@@ -275,6 +282,8 @@ export function AiChoiceFields({
 }) {
   const { t } = useTranslation();
   const toast = useToast();
+  const qc = useQueryClient();
+  const { org } = useOrg();
   const id = useId();
   const [pending, setPending] = useState<AiChoice | null>(null);
   const currentKey = JSON.stringify(state.current);
@@ -299,6 +308,25 @@ export function AiChoiceFields({
 
   // The viewer's own account that signed out: picking it signs in again, where the caller offers that.
   const again = (r: AiChoiceRow) => !!onAgain && r.reason === "signed_out" && r.account?.mine === true;
+  // One signed in for another agent alone: it signs in first, then it is the choice (`signedIn`).
+  const connect = useConnectAi();
+  const [signing, setSigning] = useState<AiHubAccount | null>(null);
+  const [signedIn, setSignedIn] = useState<string | null>(null);
+  const opened = signedIn ? state.rows.find((r) => r.account?.id === signedIn && r.usable && !r.signIn) : undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the account that signed in can be picked
+  useEffect(() => {
+    if (!opened) return;
+    setSignedIn(null);
+    commit(aiChoiceOf(opened, shown ?? null), opened);
+  }, [opened?.key]);
+  const signInFirst = (r: AiChoiceRow, a: AiHubAccount) => {
+    if (r.signIn === "again") return setSigning(a);
+    const { target } = state;
+    connect?.open({
+      plan: planOfAccount(a),
+      ...(target.kind === "agent" || target.kind === "lodi" ? { agentId: target.agentId } : { forNewAgent: true }),
+    });
+  };
   const rowOptions: RowOption[] = state.rows.map((r) => ({
     value: r.key,
     label: rowName(t, r),
@@ -327,6 +355,7 @@ export function AiChoiceFields({
     if (more) return more.onPick();
     const next = state.rows.find((r) => r.key === key);
     if (next && onAgain && again(next)) return onAgain(next);
+    if (next?.signIn && next.account && !onAccount) return signInFirst(next, next.account);
     if (!next || next.key === row?.key) return;
     if (onAccount) return onAccount(next);
     commit(aiChoiceOf(next, shown ?? null), next);
@@ -387,6 +416,26 @@ export function AiChoiceFields({
     g === "yours" || g === "others" || g === "keys" ? t(`aiHub.choice.groups.${g}`) : g;
   return (
     <div className={cx("aa-picker", className)} aria-busy={state.loading || undefined}>
+      {signing && (
+        <Suspense>
+          <AgainDialog
+            account={{
+              key: signing.id,
+              logins: [signing],
+              usedBy: signing.usedBy,
+              usage: null,
+              signedOut: [],
+              unknown: [],
+            }}
+            onClose={() => setSigning(null)}
+            onDone={() => {
+              setSigning(null);
+              setSignedIn(signing.id);
+              void qc.invalidateQueries({ queryKey: keys.aiAccounts(org.id) });
+            }}
+          />
+        </Suspense>
+      )}
       {showAccount && (
         <Field
           label={t("agentPage.work.brain.account")}
@@ -414,7 +463,7 @@ export function AiChoiceFields({
             }
             renderOption={(o) =>
               o.row ? (
-                <AccountOption row={o.row} chosen={o.row.key === row?.key} again={again(o.row)} />
+                <AccountOption row={o.row} chosen={o.row.key === row?.key} again={again(o.row) || !!o.row.signIn} />
               ) : o.extra ? (
                 <ExtraOption extra={o.extra} />
               ) : null

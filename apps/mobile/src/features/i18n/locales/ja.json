@@ -3283,8 +3283,7 @@
       "workspaceSub": "ワークスペースのAPIキー",
       "key": "APIキー",
       "keyDefault": "ワークスペースの既定",
-      "api": "API",
-      "asksMove": "{{agent}} はこのアカウントを使わなくなります。"
+      "api": "API"
     },
     "missionAi": "AI",
     "missionLocked": "作業する人は開始前に選びます。モデルはいつでも変更できます。"

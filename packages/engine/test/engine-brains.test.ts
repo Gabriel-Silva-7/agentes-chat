@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import {
+  ACCOUNT_BUSY,
   ACCOUNTS_PROTOCOL,
   CODEX_WINDOWS_PROTOCOL,
   channelTopic,
@@ -3194,6 +3195,25 @@ test("its runner just started and its shared Claude login still settling: the ru
   await computerAgent(f);
   const { brain, seen } = scriptedComputerBrain((n) =>
     n === 0 ? [sharedLoginRefusal(SHARED_LOGIN_STARTING)] : [{ type: "done", text: "Pronto." }],
+  );
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+    computerDropGraceMs: 0,
+  });
+  await post(f, "@dev oi");
+  await drainOutbox(f.db, handlers);
+  const [run] = await f.db.select().from(schema.agentRuns);
+  expect(run?.status).toBe("done");
+  expect(seen.length).toBe(2);
+});
+
+test("another agent still finishing on the account it picked: the run waits and goes on", async () => {
+  f = await setup();
+  await computerAgent(f);
+  const { brain, seen } = scriptedComputerBrain((n) =>
+    n === 0 ? [sharedLoginRefusal(ACCOUNT_BUSY)] : [{ type: "done", text: "Pronto." }],
   );
   const handlers = createJobHandlers({
     ...f.jobDeps,

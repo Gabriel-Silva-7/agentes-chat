@@ -3,7 +3,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { devinVariant, devinVariantOf } from "@agenteschat/providers/plans";
-import { accountEnv, parseDevinLoginUrl, parseDevinStatus, parseDevinWho } from "../../runner/accounts";
+import { accountEnv, accountSignIn, parseDevinLoginUrl, parseDevinStatus, parseDevinWho } from "../../runner/accounts";
 import { type CodexBrainEvent, CodexThreads } from "../../runner/brain-codex";
 import {
   DevinTurnReader,
@@ -21,6 +21,8 @@ import {
   DEVIN_PLANTED,
   devinConfigFile,
   devinCredentialsFile,
+  devinSignInOf,
+  dropDevinSignIns,
   prepareDevinHome,
 } from "../../runner/devin-home";
 import { parseDevinModels } from "../../runner/executors";
@@ -174,6 +176,34 @@ test.skipIf(!posix)("before a turn: what could be planted goes, the settings are
   expect(Object.keys(DEVIN_NO_IMPORTS)).toEqual(expect.arrayContaining(["claude", "cursor", "cloud"]));
   expect(statSync(devinCredentialsFile(home)).mode & 0o777).toBe(0o600);
 });
+
+test.skipIf(!posix)(
+  "a sign-in root keeps for all agents: its copy is in the agent's folder while a turn runs, and gone after the last",
+  async () => {
+    const root = tempDir("devin-copies-");
+    dirs.push(root);
+    const home = path.join(root, ACCOUNT);
+    const folders = { accountDir: () => null, agentHome: () => home };
+    const grant = { kind: "devin_auth" as const, credentials: 'windsurf_api_key = "fake-devin-token"\n', org: "org-1" };
+    const signIn = async () => {
+      const s = await accountSignIn(folders, "devin", ACCOUNT, grant);
+      if (typeof s === "string") throw new Error(s);
+      return s;
+    };
+    const [first, second] = [await signIn(), await signIn()];
+    prepareDevinHome(home);
+    expect(devinSignInOf(home)).toEqual({ credentials: grant.credentials, org: "org-1" });
+    expect(statSync(devinCredentialsFile(home)).mode & 0o777).toBe(0o600);
+    first.release?.();
+    expect(existsSync(devinCredentialsFile(home))).toBe(true);
+    second.release?.();
+    expect(existsSync(devinCredentialsFile(home))).toBe(false);
+    // A worker killed mid-turn: its copy goes when the next one starts.
+    await signIn();
+    dropDevinSignIns(root);
+    expect(existsSync(devinCredentialsFile(home))).toBe(false);
+  },
+);
 
 test.skipIf(!posix)(
   "before a turn: the agent folder's Devin hooks, MCP servers and settings go, its skills stay",

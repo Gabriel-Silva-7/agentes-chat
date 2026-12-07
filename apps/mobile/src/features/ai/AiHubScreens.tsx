@@ -11,9 +11,9 @@ import {
   useSetAccountPermissions,
   useSetKeyFallback,
 } from "@agenteschat/client";
-import { orderDrop, orderStep, signInNote } from "@agenteschat/client/lib/ai-accounts";
+import { orderDrop, orderStep, signInNote, widenLogin } from "@agenteschat/client/lib/ai-accounts";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { firstName } from "@agenteschat/client/lib/format";
+import { firstName, joinNames } from "@agenteschat/client/lib/format";
 import { groupUsageAccounts, notSharedText } from "@agenteschat/client/lib/plan-usage";
 import { planOf } from "@agenteschat/client/lib/plans";
 import { isEveryone, roleName } from "@agenteschat/client/lib/roles";
@@ -180,6 +180,7 @@ export function AiAccountScreen({ accountId }: { accountId: string }) {
     );
   const plan = planOf(a.provider);
   const signedOut = a.status !== "active";
+  const one = widenLogin(logins);
   // Its agents' parts of its windows: the usage views' row of this account, on a screen of its own.
   const used = groupUsageAccounts(
     (planUsage.data?.accounts ?? []).filter((u) => u.accountId !== null && logins.some((l) => l.id === u.accountId)),
@@ -224,7 +225,7 @@ export function AiAccountScreen({ accountId }: { accountId: string }) {
     ...(a.rights.canManage
       ? [{ label: t("aiAccounts.page.rename"), icon: "pen" as const, sf: "pencil" as const, onPress: () => rename(a) }]
       : []),
-    ...(a.mine && (a.status === "signed_out" || plan)
+    ...(a.mine && (a.status === "signed_out" || plan || one)
       ? [
           {
             label: plan ? t("aiAccounts.page.newKey") : t("aiAccounts.page.signInAgain"),
@@ -295,6 +296,12 @@ export function AiAccountScreen({ accountId }: { accountId: string }) {
               onPress={() => signInAgain(a)}
             />
           ) : null}
+        </View>
+      ) : null}
+      {one && !signedOut && !a.hold ? (
+        <View style={styles.out}>
+          <Text variant="subhead">{t("aiAccounts.page.oneAgent", { agent: joinNames(one.usedBy, t) })}</Text>
+          <Button variant="primary" wide label={t("aiAccounts.page.signInAgain")} onPress={() => signInAgain(a)} />
         </View>
       ) : null}
       {signedOut ? null : (

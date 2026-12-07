@@ -659,11 +659,12 @@ describe("All agents: one login per agent, the key pasted once", () => {
   });
 
   test("one sign-in for all of them where the computer says so: ChatGPT's, Gemini's, Grok's and OpenCode's too", () => {
-    // Where each agent is its own OS user, Claude's, ChatGPT's, Gemini's and Grok's sign-ins and plans' and OpenCode's
-    // keys think for all of them.
+    // Where each agent is its own OS user too, every sign-in and key thinks for all of them.
     expect(SHARED_SIGN_INS).toEqual({
       claude_code: true,
       codex: true,
+      cursor: true,
+      devin: true,
       antigravity: true,
       grok: true,
       opencode: true,

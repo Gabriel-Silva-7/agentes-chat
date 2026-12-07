@@ -12,6 +12,7 @@ import {
   type PlanAccount,
   signInNote,
   unusedCopies,
+  widenLogin,
 } from "@agenteschat/client/lib/ai-accounts";
 import { computerNameOf } from "@agenteschat/client/lib/computer";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -97,7 +98,7 @@ export function AccountMenu({
   // Where its agents go once it's disconnected: another account of its owner's of its kind there, else none.
   const next = nextAccountOf(account.logins, ai.data?.hub?.accounts ?? ai.data?.accounts ?? []);
   const plan = planOf(a.provider);
-  const again = a.mine && (account.logins.some(offersSignInAgain) || Boolean(plan));
+  const again = a.mine && (account.logins.some(offersSignInAgain) || Boolean(plan) || !!widenLogin(account.logins));
   const all = Boolean(plan) && a.status === "active" && a.rights.canUse;
   if (!canManage && !again && !all && copies.length === 0) return null;
   return (
@@ -218,7 +219,7 @@ export function AccountNotes({
   logins: readonly AiHubAccount[];
   /** The detail's title: an identity line that says the same stays out. */
   title: string;
-  /** Signed out: the way back in, as the note's own action, so the fix leads the detail. */
+  /** Signed out, or in for one agent alone: the way in, as the note's own action, so the fix leads the detail. */
   signIn?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
@@ -246,7 +247,8 @@ export function AccountNotes({
         : null;
   const identity = named === title ? null : named;
   const held = account.logins.find((l) => l.hold)?.hold ?? null;
-  if (!note && copies.length === 0 && !identity && !fetchShown && !held) return null;
+  const one = note ? undefined : widenLogin(account.logins);
+  if (!note && !one && copies.length === 0 && !identity && !fetchShown && !held) return null;
   return (
     <div className="aa-notes">
       {note && (
@@ -255,6 +257,11 @@ export function AccountNotes({
           {...(note.state === "out" && signIn ? { action: signIn } : {})}
         >
           {note.text}
+        </SettingNote>
+      )}
+      {one && (
+        <SettingNote icon="info" {...(signIn ? { action: signIn } : {})}>
+          {t("aiAccounts.page.oneAgent", { agent: joinNames(one.usedBy, t) })}
         </SettingNote>
       )}
       {identity && <span className="small muted">{identity}</span>}

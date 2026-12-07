@@ -42,6 +42,7 @@ import {
   providerAppealUrl,
   type RunnerAccountInfo,
   SHARED_ACCOUNTS_PROTOCOL,
+  SHARED_ANY_PROTOCOL,
   SHARED_CODEX_PROTOCOL,
   SHARED_GEMINI_PROTOCOL,
   SHARED_GROK_PROTOCOL,
@@ -195,6 +196,8 @@ export interface MachineAccountView {
   keyHint: string | null;
   /** It thinks for every agent its owner gives it on that computer (protocol 29); else for one. */
   shared: boolean;
+  /** One login for one agent (not `shared`) that its owner signing in again makes one for all of their agents there. */
+  againShares: boolean;
   /** Claude's organization it is signed in to (opaque, protocol 50), for its owner's eyes only; null: not known. */
   providerOrgId: string | null;
   /** Who it thinks for (ADR 0059 §3), as older apps read it: `everyone` while "Usar em agentes" is everyone, else `owner`. */
@@ -304,6 +307,7 @@ function accountView(
   viewerId: string | null,
   ownerName: string | null,
   sameAs = row.id,
+  machine?: Pick<MachineRow, "protocol" | "executors"> | null,
 ): MachineAccountView {
   const mine = viewerId !== null && row.createdBy === viewerId;
   return {
@@ -326,6 +330,7 @@ function accountView(
     provider: row.provider,
     keyHint: mine ? row.keyHint : null,
     shared: row.shared,
+    againShares: !row.shared && !!machine && sharesSignIns(machine, isPlanId(row.provider) ? "key" : kindOf(row)),
     providerOrgId: mine ? row.providerOrgId : null,
     serves: servesOf(row.serves),
     useOrder: row.useOrder,
@@ -377,8 +382,13 @@ export async function listMachineAccounts(
   viewerId: string | null,
 ): Promise<MachineAccountView[]> {
   const rows = await deps.db
-    .select({ account: machineAccounts, ownerName: users.name })
+    .select({
+      account: machineAccounts,
+      ownerName: users.name,
+      machine: { protocol: machines.protocol, executors: machines.executors },
+    })
     .from(machineAccounts)
+    .innerJoin(machines, eq(machines.id, machineAccounts.machineId))
     .leftJoin(users, eq(users.id, machineAccounts.createdBy))
     .where(
       and(
@@ -403,7 +413,7 @@ export async function listMachineAccounts(
       .innerJoin(agents, and(eq(agents.orgId, rightHandBrains.orgId), isNotNull(agents.builtin)))
       .where(and(eq(rightHandBrains.orgId, orgId), inArray(rightHandBrains.brainAccountId, ids))),
   ]);
-  return rows.map(({ account, ownerName }) => {
+  return rows.map(({ account, ownerName, machine }) => {
     const on = [...using, ...people].filter((a) => a.accountId === account.id);
     // Oldest first, as `sameLogins` orders them.
     const first = rows.find((r) => sameAccountRow(r.account, account))?.account.id;
@@ -413,6 +423,7 @@ export async function listMachineAccounts(
       viewerId,
       ownerName,
       first,
+      machine,
     );
   });
 }
@@ -974,6 +985,15 @@ async function settleAccount(
     })
     .where(and(eq(machineAccounts.orgId, orgId), eq(machineAccounts.id, row.id)))
     .returning();
+  // Its agents keep it, and so may any other of its owner's from now on.
+  if (shared && !row.shared)
+    await recordAudit(db, {
+      orgId,
+      actor: { type: "system", id: null },
+      action: "account.shared",
+      target: { type: "machine_account", id: row.id },
+      details: { machineId: machine.id, kind: row.kind, ...(row.provider ? { provider: row.provider } : {}) },
+    });
   // Its people hear it at once, not at the sweep's next look.
   if (row.status === "active" && status === "signed_out")
     await queueTeamWatch(db, orgId, `signed_out:${row.id}:${now.getTime()}`);
@@ -1384,13 +1404,15 @@ const sharedSignInProtocol = (kind: string) =>
         ? SHARED_GROK_PROTOCOL
         : kind === "opencode"
           ? SHARED_OPENCODE_PROTOCOL
-          : SHARED_ACCOUNTS_PROTOCOL;
+          : kind === "cursor" || kind === "devin"
+            ? SHARED_ANY_PROTOCOL
+            : SHARED_ACCOUNTS_PROTOCOL;
 
 /**
  * Whether a new sign-in of that kind on the computer thinks for all of its owner's agents there (protocol 29):
  * every one where the agents are the runner's own user; where each is its own OS user (system mode), as
  * `SHARED_SIGN_INS` says (ChatGPT's from protocol 38, Gemini's from 58, Grok Build's from 67, an OpenCode key from
- * 104, never Cursor's nor Devin's).
+ * 104, Cursor's and Devin's from 107).
  */
 export function sharesSignIns(
   machine: Pick<MachineRow, "protocol" | "executors">,
@@ -1398,8 +1420,6 @@ export function sharesSignIns(
 ): boolean {
   if (machine.protocol < SHARED_ACCOUNTS_PROTOCOL) return false;
   if (machine.executors?.mode !== "system") return true;
-  // Devin's (ADR 0253): one login per agent there, as Cursor's.
-  if (which === "cursor" || which === "devin") return false;
   return machine.protocol >= sharedSignInProtocol(which) && SHARED_SIGN_INS[which];
 }
 

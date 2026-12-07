@@ -11203,6 +11203,7 @@
       "none": "계정 선택",
       "search": "이름, AI, 플랜, 소유자로 검색",
       "noMatch": "일치하는 계정이 없습니다.",
+      "oneAgent": "{{agent}} 전용으로 로그인됨",
       "noModel": "일치하는 모델이 없습니다.",
       "empty": "아직 계정이 없어요.",
       "add": "계정 추가",
@@ -11275,7 +11276,9 @@
       "held": "보류됨",
       "owner_left": "{{owner}} 님이 워크스페이스를 떠났어요",
       "owner_only": "{{owner}} 님만 사용해요",
-      "not_allowed": "내 에이전트에는 열려 있지 않아요"
+      "not_allowed": "내 에이전트에는 열려 있지 않아요",
+      "one_agent": "{{agent}} 전용",
+      "one_agentUntil": "{{owner}} 님이 다시 로그인할 때까지 {{agent}} 전용"
     },
     "unnamed": "이름 없는 계정",
     "rename": {
@@ -11377,6 +11380,7 @@
       "refusedReason": "로그인이 거부됐어요",
       "refusedReasonHttp": "로그인이 거부됐어요 (HTTP {{status}})",
       "signedOutFor_other": "{{agents}}이(가) 로그아웃됐어요.",
+      "oneAgent": "{{agent}} 전용으로만 생각해요. 다시 로그인하면 내 모든 에이전트에서 쓸 수 있어요.",
       "keyRefused": "키가 거부됐어요. 새 키로 바꾸세요.",
       "statusUnknown": "이번에는 컴퓨터가 로그인을 확인하지 못했어요. 알아서 다시 확인해요.",
       "identityUnknown": "어떤 계정인지 알 수 없음",
@@ -16388,7 +16392,7 @@
       "storageDown": "파일 저장소가 응답하지 않았습니다. 잠시 후 다시 시도하세요.",
       "notInConversation": "이 대화에 없어요.",
       "accountStart": "컴퓨터가 로그인을 시작하지 못했어요. 켜져 있는지 확인하고 다시 시도해 주세요.",
-      "accountInUse": "그 계정은 이미 다른 에이전트를 위해 생각하고 있어요.",
+      "accountInUse": "그 계정은 아직 에이전트 하나 전용이에요. AI 계정에서 다시 로그인하면 모두에서 쓸 수 있어요.",
       "noAiYet": "아직 연결된 AI가 없어요.",
       "filePurged": "이 파일은 30일도 더 전에 삭제되어 되돌릴 수 없어요.",
       "looksSecret": "비밀번호나 키처럼 보여요. 여기 있는 모두가 보게 돼요. 대신 에이전트에게 비공개로 요청해 달라고 하세요.",

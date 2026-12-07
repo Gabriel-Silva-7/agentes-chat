@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { isObject } from "@agenteschat/adapters/machine-protocol";
 import { readSmallJson } from "./json-file";
 import { CODEX_MCP_SERVER } from "./mcp";
+import { dropCopies, holdCopy } from "./sign-in-copy";
 
 /**
  * An Antigravity CLI account's home (ADR 0143). `agy` documents no folder of its own to move, so the account's folder
@@ -13,7 +14,9 @@ import { CODEX_MCP_SERVER } from "./mcp";
  * 2026-11-04).
  */
 
-const settingsFile = (home: string) => path.join(home, ".gemini", "antigravity-cli", "settings.json");
+/** The account's settings, under its home. */
+export const AGY_SETTINGS_FILE = ".gemini/antigravity-cli/settings.json";
+const settingsFile = (home: string) => path.join(home, AGY_SETTINGS_FILE);
 const configDir = (home: string) => path.join(home, ".gemini", "config");
 
 /** The agent Lodi's turns run as (`--agent`): no built-in tool, our server's alone. */
@@ -120,52 +123,14 @@ export function placeAgySignIn(home: string, signIn: AgySignIn) {
   writeIfChanged(path.join(home, AGY_SIGN_IN_FILE), JSON.stringify(signIn.auth));
 }
 
-/** Turns of this process on a copy, by home. */
-const holding = new Map<string, number>();
-
-/**
- * In an agent's worker: its copy of a sign-in root keeps, placed for a turn and gone once its last turn on it ends
- * (`release`), so the agent's user keeps no Google sign-in between turns. A worker killed mid-turn leaves its copy
- * until that agent's next worker starts (`dropAgySignIns`), even if the account is removed meanwhile.
- */
+/** In an agent's worker: its copy of a sign-in root keeps, placed for a turn and gone with its last one (`holdCopy`). */
 export function holdAgySignIn(home: string, signIn: AgySignIn): () => void {
   placeAgySignIn(home, signIn);
-  holding.set(home, (holding.get(home) ?? 0) + 1);
-  let released = false;
-  return () => {
-    if (released) return;
-    released = true;
-    const left = (holding.get(home) ?? 1) - 1;
-    if (left > 0) return void holding.set(home, left);
-    holding.delete(home);
-    try {
-      rmSync(path.join(home, AGY_SIGN_IN_FILE), { force: true });
-    } catch {
-      // the turn's own shell may have put anything there, and the turn it ends already ended
-    }
-  };
+  return holdCopy(path.join(home, AGY_SIGN_IN_FILE));
 }
 
-/**
- * A worker starting, before any turn of its own: the copies `holdAgySignIn` left in the agent's folders for Gemini
- * accounts (`dir`, one folder per account) when its last worker was killed mid-turn go. One worker per agent runs at a
- * time, so none of them is in use.
- */
-export function dropAgySignIns(dir: string) {
-  let ids: string[] = [];
-  try {
-    ids = readdirSync(dir);
-  } catch {
-    // no Gemini account here yet
-  }
-  for (const id of ids) {
-    try {
-      rmSync(path.join(dir, id, AGY_SIGN_IN_FILE), { force: true });
-    } catch {
-      // not an account's folder: its own shell may have put anything there
-    }
-  }
-}
+/** The copies `holdAgySignIn` left in an agent's folders for Gemini accounts (`dropCopies`). */
+export const dropAgySignIns = (dir: string) => dropCopies(dir, AGY_SIGN_IN_FILE);
 
 /**
  * macOS: the account's own keychain, `Library/Keychains/login.keychain-db` under its folder. The CLI keeps its sign-in

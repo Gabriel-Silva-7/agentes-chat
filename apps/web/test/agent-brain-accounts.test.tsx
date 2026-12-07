@@ -121,6 +121,29 @@ describe("Quem pensa: the account on the computer and the effort (ADR 0041)", ()
     return open(state, api);
   }
 
+  test("an account signed in for another agent alone: the pick opens its own sign-in again, never one more login", async () => {
+    const one: MachineAccount = {
+      ...work,
+      id: "acct_one",
+      label: "Pessoal",
+      email: "walt@pessoal.com",
+      usedBy: ["Theo"],
+      usedByIds: ["agent-theo"],
+      shared: false,
+      againShares: true,
+    };
+    const { state } = await onMac({ account: "acct_work", accounts: [work, one] });
+    const d = await brainDialog();
+    await pickAccount(d, "Pessoal");
+    await settle(6);
+    expect(brainCalls(state)).toEqual([]);
+    expect(brainScreen(d)).toBe("Entrar de novo no Claude");
+    await signIn(d, "Entrar com Claude");
+    expect(state.calls.find((c) => c.method === "machines.beginAccountLogin")?.args.at(-1)).toMatchObject({
+      accountId: "acct_one",
+    });
+  });
+
   test("an account made for all of the person's agents there: picked as it is, no sign-in, no move, Desfazer on its note", async () => {
     const shared: MachineAccount = {
       ...work,

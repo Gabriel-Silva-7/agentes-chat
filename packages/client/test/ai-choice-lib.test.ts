@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { TFunction } from "i18next";
 import { currentOf } from "../src/api/ai-hub";
 import type { AccountAudience, AiHub, AiHubAccount, AiHubKey, BrainOption, Model } from "../src/api/types";
-import { accountChain } from "../src/lib/ai-accounts";
+import { accountChain, accountChoices, existingAi, widenLogin } from "../src/lib/ai-accounts";
 import {
   type AiChoiceContext,
   aiChoiceBrainInput,
@@ -11,6 +11,8 @@ import {
   aiChoiceOf,
   aiChoiceRows,
   aiChoiceSetup,
+  loginFor,
+  reasonText,
 } from "../src/lib/ai-choice";
 
 const t = ((key: string) => key) as TFunction;
@@ -259,5 +261,62 @@ describe("accountChain follows the one order and the server's word", () => {
       { id: "agent", ownerId: "u_ana", account: "own" },
     );
     expect(chain.map((a) => a.id)).toEqual(["own", "a2", "w0", "w1"]);
+  });
+});
+
+describe("an account signed in for one agent alone", () => {
+  const mine = { ownerId: "u_ana", ownerName: "Ana", mine: true };
+  const old = account("old", { ...mine, shared: false, usedBy: ["Ada"], usedByIds: ["ada"] });
+
+  test("of an account's logins: the agent's own, then the one for all agents, then a free one, never just the oldest", () => {
+    const all = account("all", { ...mine, sameAs: "old" });
+    const free = account("free", { ...mine, shared: false, sameAs: "old" });
+    expect(loginFor([old, free, all], "a1")?.id).toBe("all");
+    expect(loginFor([old, free], "a1")?.id).toBe("free");
+    expect(loginFor([old, all], "ada")?.id).toBe("old");
+    expect(loginFor([old, { ...all, status: "signed_out" }], "a1")?.id).toBe("old");
+    const [row] = aiChoiceRows(hub([old, all]), ctx());
+    expect(row).toMatchObject({ key: "all", usable: true });
+    expect(row?.signIn).toBeUndefined();
+  });
+
+  test("never a pick Save would refuse: the viewer's signs in first, someone else's is dimmed with who can open it", () => {
+    const again = { ...old, againShares: true };
+    const theirs = account("theirs", { shared: false, usedBy: ["Ada"], usedByIds: ["ada"], againShares: true });
+    const row = (a: AiHubAccount, target: AiChoiceContext["target"] = { kind: "agent", agentId: "a1" }) => {
+      const r = aiChoiceRows(hub([a]), ctx({ target }))[0];
+      return [r?.usable, r?.signIn ?? r?.reason ?? null];
+    };
+    for (const target of [
+      { kind: "agent", agentId: "a1" },
+      { kind: "lodi", agentId: "lodi", scope: "mine" },
+      { kind: "newAgent" },
+    ] as const) {
+      const rowOf = (a: AiHubAccount) => {
+        const r = aiChoiceRows(hub([a]), ctx({ target })).find((x) => x.type === "plan");
+        return [r?.usable, r?.signIn ?? r?.reason];
+      };
+      expect(rowOf(again)).toEqual([true, "again"]);
+      expect(rowOf(old)).toEqual([true, "more"]);
+      expect(rowOf(theirs)).toEqual([false, "one_agent"]);
+    }
+    // Its own agent, and an older server that doesn't say whose it is: as it was.
+    expect(row(old, { kind: "agent", agentId: "ada" })).toEqual([true, null]);
+    expect(row({ ...old, usedByIds: undefined })).toEqual([true, null]);
+    // Several agents: one more sign-in would be for one of them.
+    expect(row(again, { kind: "agents", agentIds: ["ada", "a1"] })).toEqual([true, "again"]);
+    expect(row(old, { kind: "agents", agentIds: ["ada", "a1"] })).toEqual([false, "one_agent"]);
+    expect(reasonText(t, { reason: "one_agent", account: theirs })).toBe("aiAccounts.useReason.one_agentUntil");
+    expect(reasonText(t, { reason: "one_agent", account: old })).toBe("aiAccounts.useReason.one_agent");
+  });
+
+  test("Connect an AI and Contas de IA sign in again to that login, never one more where that opens it to all", () => {
+    const again = { ...old, againShares: true };
+    expect(accountChoices([again], [])).toMatchObject([{ also: false, widens: true }]);
+    expect(existingAi({ accounts: [again], account: null }, [])).toMatchObject([{ act: "again" }]);
+    expect(existingAi({ accounts: [old], account: null }, [])).toMatchObject([{ act: "also" }]);
+    expect(widenLogin([again])?.id).toBe("old");
+    expect(widenLogin([again, account("all", mine)])).toBeUndefined();
+    expect(widenLogin([old])).toBeUndefined();
   });
 });

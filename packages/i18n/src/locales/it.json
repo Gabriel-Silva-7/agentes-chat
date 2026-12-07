@@ -12156,6 +12156,7 @@
       "none": "Scegli un account",
       "search": "Cerca per nome, IA, piano o proprietario",
       "noMatch": "Nessun account corrisponde.",
+      "oneAgent": "Accesso fatto solo per {{agent}}",
       "noModel": "Nessun modello corrisponde.",
       "empty": "Ancora nessun account.",
       "add": "Aggiungi account",
@@ -12228,7 +12229,9 @@
       "held": "Sospeso",
       "owner_left": "{{owner}} ha lasciato il workspace",
       "owner_only": "Lo usa solo {{owner}}",
-      "not_allowed": "Non aperto ai tuoi agenti"
+      "not_allowed": "Non aperto ai tuoi agenti",
+      "one_agent": "Solo per {{agent}}",
+      "one_agentUntil": "Solo per {{agent}} finché {{owner}} non accede di nuovo"
     },
     "unnamed": "Account senza nome",
     "rename": {
@@ -12342,6 +12345,7 @@
       "signedOutFor_one": "{{agents}} è disconnesso.",
       "signedOutFor_many": "{{agents}} sono disconnessi.",
       "signedOutFor_other": "{{agents}} sono disconnessi.",
+      "oneAgent": "Pensa solo per {{agent}}. Accedi di nuovo per usarlo con tutti i tuoi agenti.",
       "keyRefused": "La chiave è stata rifiutata: sostituiscila con una nuova.",
       "statusUnknown": "Il computer non è riuscito a confermare l'accesso questa volta. Lo ricontrolla da solo.",
       "identityUnknown": "account non identificato",
@@ -17636,7 +17640,7 @@
       "storageDown": "L'archivio dei file non ha risposto. Riprova tra un momento.",
       "notInConversation": "Non è in questa conversazione.",
       "accountStart": "Il computer non è riuscito ad avviare l'accesso. Controlla che sia acceso e riprova.",
-      "accountInUse": "Questo account pensa già per un altro agente.",
+      "accountInUse": "Questo account è ancora di un solo agente. Accedi di nuovo in Account IA per usarlo con tutti.",
       "noAiYet": "Non c'è ancora nessuna IA collegata.",
       "filePurged": "Questo file è stato eliminato più di 30 giorni fa e non può tornare.",
       "looksSecret": "Sembra una password o una chiave, e tutti qui la vedrebbero. Chiedi piuttosto all'agente di chiedertela in privato.",

@@ -12346,6 +12346,7 @@ export const ptBR = {
       none: "Escolha uma conta",
       search: "Buscar por nome, IA, plano ou dono",
       noMatch: "Nenhuma conta encontrada.",
+      oneAgent: "Só entrou para {{agent}}",
       noModel: "Nenhum modelo encontrado.",
       empty: "Nenhuma conta ainda.",
       /** The account list's foot, under every row. */
@@ -12428,6 +12429,8 @@ export const ptBR = {
       owner_left: "{{owner}} saiu do workspace",
       owner_only: "Só {{owner}} usa",
       not_allowed: "Não liberada para os seus agentes",
+      one_agent: "Só para {{agent}}",
+      one_agentUntil: "Só para {{agent}} até {{owner}} entrar de novo",
     },
     /** An account of the viewer's that says no email and has no name of theirs yet (Claude's token for all agents). */
     unnamed: "Conta sem nome",
@@ -12562,6 +12565,7 @@ export const ptBR = {
       refusedReasonHttp: "o login foi recusado (HTTP {{status}})",
       signedOutFor_one: "{{agents}} ficou sem login.",
       signedOutFor_other: "{{agents}} ficaram sem login.",
+      oneAgent: "Só pensa para {{agent}}. Entre de novo para usar em todos os seus agentes.",
       keyRefused: "A chave foi recusada: troque por uma nova.",
       statusUnknown: "O computador não conseguiu confirmar o login desta vez. Ele confere de novo sozinho.",
       identityUnknown: "conta não identificada",
@@ -17654,7 +17658,7 @@ export const ptBR = {
       storageDown: "O armazenamento de arquivos não respondeu. Tente de novo daqui a pouco.",
       notInConversation: "Não está nesta conversa.",
       accountStart: "O computador não conseguiu iniciar o login. Confira se ele está ligado e tente de novo.",
-      accountInUse: "Essa conta já pensa para outro agente.",
+      accountInUse: "Essa conta ainda é de um agente só. Entre de novo nela em Contas de IA para usar em todos.",
       noAiYet: "Ainda não há IA conectada.",
       filePurged: "Este arquivo foi apagado há mais de 30 dias e não pode voltar.",
       looksSecret:

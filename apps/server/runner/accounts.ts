@@ -10,13 +10,16 @@ import {
   readdirSync,
   readFileSync,
   renameSync,
+  rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
-import { chmod, lchown, lstat, mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { chmod, cp, lchown, lstat, mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { AGENT_WORKER_HOMES, GROK_ACCOUNT_HOMES } from "@agenteschat/adapters/command-policy";
 import {
+  ACCOUNT_BUSY,
   ACCOUNT_KINDS,
   ACCOUNT_LOGIN_TTL_MS,
   type AccountKind,
@@ -62,6 +65,7 @@ import {
 } from "@agenteschat/providers/plans";
 import { type Launcher, PROBE_AGENT_UID } from "./agent-users";
 import {
+  AGY_SETTINGS_FILE,
   AGY_SIGN_IN_FILE,
   type AgySignIn,
   agyAuthOf,
@@ -76,7 +80,17 @@ import {
 import { withGitBash } from "./cli-install";
 import { codexLoginStatusOf } from "./codex-sign-in";
 import { ConsoleDecoder } from "./console-text";
-import { prepareDevinHome } from "./devin-home";
+import {
+  cleanDevinSignIn,
+  DEVIN_CONFIG_FILE,
+  DEVIN_CREDENTIALS_FILE,
+  type DevinSignIn,
+  devinSignInFrom,
+  devinSignInOf,
+  holdDevinSignIn,
+  placeDevinSignIn,
+  prepareDevinHome,
+} from "./devin-home";
 import { egressProxyEnv } from "./egress-relay";
 import { errnoCode, RunnerError } from "./errors";
 import { endTree, killTree } from "./exec";
@@ -155,6 +169,9 @@ import type { TaskSecrets } from "./tasks";
  *   ChatGPT or Gemini one is its CLI's own sign-in there, and `grant` hands what
  *   a turn needs to the agent's worker (protocol 58: a copy of Gemini's, tried
  *   once as the sign-in ends, `agyCopyFails`).
+ * - Protocol 107: every account thinks for all agents there but a Claude login made for one (`oneAgent`). One still
+ *   lent from before becomes root's once no CLI works on it, with no new sign-in (`widen`). That Claude login stays
+ *   with its agent until its owner signs in again, in a folder beside it (`<id>.next`), so it thinks meanwhile.
  * - Claude's own login for all agents (`sharedLogin`; `<id>.method` says
  *   `cli_shared`, read as `cli_login` by everything outside this file): the
  *   folder here stays root's and empty; the CLI's store is the sign-in's OS
@@ -283,7 +300,7 @@ export const ACCOUNT_MISSING_MESSAGE: Record<AccountKind, string> = {
  * token, another API server, a model or a sandbox the runner didn't choose (ADR 0253).
  */
 const STRAY_SIGN_IN =
-  /^(ANTHROPIC_(API_KEY|AUTH_TOKEN|BASE_URL)|CLAUDE_CODE_(OAUTH_TOKEN|USE_\w+|\w+_FILE_DESCRIPTOR)|OPENAI_API_KEY|CODEX_API_KEY|CURSOR_API_KEY|OPENCODE_API_KEY|OPENCODE_AUTH_CONTENT|XAI_API_KEY|GROK_\w+|GEMINI_API_KEY|GOOGLE_API_KEY|GOOGLE_GEMINI_BASE_URL|GOOGLE_GENAI_\w+|AGY_\w+|DEVIN_\w+|WINDSURF_\w+)$/;
+  /^(ANTHROPIC_(API_KEY|AUTH_TOKEN|BASE_URL)|CLAUDE_CODE_(OAUTH_TOKEN|USE_\w+|\w+_FILE_DESCRIPTOR)|OPENAI_API_KEY|CODEX_API_KEY|CURSOR_API_KEY|CURSOR_AUTH_TOKEN|OPENCODE_API_KEY|OPENCODE_AUTH_CONTENT|XAI_API_KEY|GROK_\w+|GEMINI_API_KEY|GOOGLE_API_KEY|GOOGLE_GEMINI_BASE_URL|GOOGLE_GENAI_\w+|AGY_\w+|DEVIN_\w+|WINDSURF_\w+)$/;
 /**
  * Google Cloud's own sign-ins (Application Default Credentials, gcloud's config, Vertex's project): kept out of the
  * Antigravity CLI only, since an agent on another CLI may deploy to Google Cloud with them.
@@ -429,6 +446,51 @@ export async function opencodeKeyOf(dir: string): Promise<string | null> {
   return keyIn(dir, OPENCODE_KEY_FILE);
 }
 
+/**
+ * A Cursor sign-in as its CLI keeps it on Linux, under its config folder: the access token turns think with (a JWT),
+ * the refresh token, and the key a newer sign-in (`session_rt_…`) signs its refreshes with (CLI 2026.11.22, read off
+ * its package).
+ */
+const CURSOR_AUTH_FILE = "cursor/auth.json";
+const MAX_CURSOR_AUTH_CHARS = 64_000;
+/** A newer Cursor sign-in refreshes itself 3 to 5 hours before its access token ends. */
+export const CURSOR_REFRESH_AHEAD_MS = 5 * 3600_000;
+/** An older one never does, and a newer one may be a while from its moment: root's CLI is asked at most this often. */
+const CURSOR_REFRESH_EVERY_MS = 10 * 60_000;
+/** How long that may take: killed halfway, a refresh token already rotated would be lost. */
+const CURSOR_REFRESH_TIMEOUT_MS = 30_000;
+
+interface CursorAuth {
+  accessToken: string;
+  refreshToken: string;
+  dpopKey?: string;
+}
+
+/** A folder's Cursor sign-in, with nothing else its file says; null when it has none. Never through a link or a pipe. */
+export function readCursorAuth(dir: string): CursorAuth | null {
+  const o = readSmallJson(path.join(dir, CURSOR_AUTH_FILE), MAX_CURSOR_AUTH_CHARS) as Record<string, unknown> | null;
+  if (typeof o?.accessToken !== "string" || !CURSOR_TOKEN.test(o.accessToken)) return null;
+  if (typeof o.refreshToken !== "string" || !o.refreshToken) return null;
+  return {
+    accessToken: o.accessToken,
+    refreshToken: o.refreshToken,
+    ...(typeof o.dpopKey === "string" && o.dpopKey ? { dpopKey: o.dpopKey } : {}),
+  };
+}
+
+/** A Cursor access token: one word. */
+const CURSOR_TOKEN = /^[\x21-\x7e]{16,16384}$/;
+
+/** When a Cursor access token ends, as it says itself; never, when it doesn't. */
+function cursorTokenEnds(token: string): number {
+  try {
+    const { exp } = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8"));
+    return typeof exp === "number" ? exp * 1000 : Number.POSITIVE_INFINITY;
+  } catch {
+    return Number.POSITIVE_INFINITY;
+  }
+}
+
 function keyIn(dir: string, file: string): string | null {
   const o = readSmallJson(path.join(dir, file), 1000) as Record<string, unknown> | null;
   return typeof o?.key === "string" && CURSOR_KEY.test(o.key) ? o.key : null;
@@ -516,6 +578,12 @@ export type AccountGrant =
   | { kind: "grok_auth"; auth: string }
   /** An OpenCode key for all agents (protocol 104): root's `opencode-key.json`, in the turn's env alone. */
   | { kind: "opencode_key"; key: string }
+  /** A Cursor API key for all agents (protocol 107): root's `cursor-key.json`, in the turn's env alone. */
+  | { kind: "cursor_key"; key: string }
+  /** A Cursor sign-in for all agents (protocol 107): its access token alone, the refresh token staying with root. */
+  | { kind: "cursor_token"; token: string }
+  /** A Devin sign-in for all agents (protocol 107): what root's CLI keeps, copied in for each turn (`holdDevinSignIn`). */
+  | ({ kind: "devin_auth" } & DevinSignIn)
   /** A Claude sign-in several agents share: its CLI is root's, so a task only prepares here (`tasks.ts`). */
   | { kind: "hosted" }
   | { kind: "none" };
@@ -534,6 +602,14 @@ export function grantOf(v: unknown): AccountGrant | null {
   if (g?.kind === "opencode_key" && typeof g.key === "string" && CURSOR_KEY.test(g.key)) {
     return { kind: "opencode_key", key: g.key };
   }
+  if (g?.kind === "cursor_key" && typeof g.key === "string" && CURSOR_KEY.test(g.key)) {
+    return { kind: "cursor_key", key: g.key };
+  }
+  if (g?.kind === "cursor_token" && typeof g.token === "string" && CURSOR_TOKEN.test(g.token)) {
+    return { kind: "cursor_token", token: g.token };
+  }
+  const devin = g?.kind === "devin_auth" ? devinSignInFrom(g) : null;
+  if (devin) return { kind: "devin_auth", ...devin };
   const agy = g?.kind === "agy_auth" ? agySignInFrom(g) : null;
   if (agy) return { kind: "agy_auth", ...agy };
   const grok = g?.kind === "grok_auth" ? grokAuthOf(g.auth) : null;
@@ -803,6 +879,10 @@ export function grokSandboxFails(dir: string, run: RunCommand = runSync): string
 
 /** A key account's plan and key (`provider.json`); null when the folder isn't one. Never through a link or a pipe. */
 export async function planKeyOf(dir: string): Promise<{ provider: PlanId; key: string } | null> {
+  return readPlanKey(dir);
+}
+
+function readPlanKey(dir: string): { provider: PlanId; key: string } | null {
   const o = readSmallJson(path.join(dir, PROVIDER_FILE), MAX_KEY_CHARS + 200) as Record<string, unknown> | null;
   return isPlanId(o?.provider) && typeof o.key === "string" && o.key ? { provider: o.provider, key: o.key } : null;
 }
@@ -881,15 +961,23 @@ export interface AccountSignIn {
   token?: string;
   /** An OpenCode account's key, its only sign-in: root's for all agents (protocol 104), or the folder's own. */
   opencodeKey?: string;
+  /** A Cursor account's key (root's for all agents, protocol 107, or the folder's own), in the CLI's env. */
+  cursorKey?: string;
+  /** A Cursor sign-in root keeps for all agents (protocol 107): its access token, in the CLI's env. */
+  cursorToken?: string;
   /**
-   * Once the turn or task ends: a ChatGPT sign-in root keeps stops sending its refreshed copies back; a Gemini one's
-   * copy goes with the agent's last turn on it.
+   * Once the turn or task ends: a ChatGPT sign-in root keeps stops sending its refreshed copies back; a Gemini or Devin
+   * one's copy goes with the agent's last turn on it.
    */
   release?: () => void;
 }
 
 /** What a turn or task says when root has nothing to sign its account in with (signed out on the computer). */
 export const ACCOUNT_SIGNED_OUT = "This account is signed out on this computer. Sign in again in AI accounts.";
+/** How that reads in a signed-out mark (`AccountSignOut.said`), however its end was cut. */
+const SIGNED_OUT_HERE = "This account is signed out on this computer";
+/** How long a turn waits for another agent's CLI to leave an account not yet for all agents (`AccountManager.grant`). */
+const BUSY_WAIT_MS = 60_000;
 
 /** Claude Code can't authenticate (not logged in, a revoked token, a bad key). */
 export const AUTH_TEXT =
@@ -928,6 +1016,7 @@ export async function accountSignIn(
   // ponytail: no copy comes back to root, since Google's refresh answers carry no new refresh token; take refreshed
   // copies back as Codex's are if they ever do.
   if (grant?.kind === "agy_auth") release = holdAgySignIn(home, grant);
+  if (grant?.kind === "devin_auth") release = holdDevinSignIn(home, grant);
   if (grant?.kind === "grok_auth") {
     placeGrokAuth(home, grant.auth);
     const send = folders?.grokAuth?.bind(folders);
@@ -937,10 +1026,14 @@ export async function accountSignIn(
     grant?.kind === "key" ? { provider: grant.provider, key: grant.key } : grant ? null : await planKeyOf(home);
   const opencodeKey =
     grant?.kind === "opencode_key" ? grant.key : !grant && kind === "opencode" ? await opencodeKeyOf(home) : null;
+  const cursorKey =
+    grant?.kind === "cursor_key" ? grant.key : !grant && kind === "cursor" ? await cursorKeyOf(home) : null;
   return {
     home,
     ...(planKey ? { planKey } : {}),
     ...(opencodeKey ? { opencodeKey } : {}),
+    ...(cursorKey ? { cursorKey } : {}),
+    ...(grant?.kind === "cursor_token" ? { cursorToken: grant.token } : {}),
     ...(grant?.kind === "token" ? { token: grant.token } : {}),
     ...(release ? { release } : {}),
   };
@@ -1069,6 +1162,116 @@ async function chownTree(dir: string, uid: number, chown: Chown) {
   await walk(dir);
   if (!toRoot) await chmod(dir, 0o700);
 }
+
+/** `rel` under `dir` is a plain file, and every folder on the way a real one: an agent's user could have left a link. */
+function plainFile(dir: string, rel: string): boolean {
+  const parts = rel.split("/");
+  return parts.every((_, i) => {
+    const st = lstatSync(path.join(dir, ...parts.slice(0, i + 1)), { throwIfNoEntry: false });
+    return i === parts.length - 1 ? st?.isFile() === true : st?.isDirectory() === true;
+  });
+}
+
+/**
+ * The sign-in alone out of an account folder an agent's user could write, root's by now: what writes it, clean, in
+ * another folder. Null when there is none. Never a Claude login, which stays in Claude Code's own store (ADR 0059 §2).
+ */
+async function signInOut(kind: AccountKind, dir: string): Promise<((to: string) => void) | null> {
+  const json = (rel: string, data: unknown) => (to: string) => {
+    mkdirSync(path.dirname(path.join(to, rel)), { recursive: true, mode: 0o700 });
+    writeJson(path.join(to, rel), data);
+  };
+  switch (kind) {
+    case "claude_code": {
+      const plan = await planKeyOf(dir);
+      return plan ? json(PROVIDER_FILE, plan) : null;
+    }
+    case "codex": {
+      const auth = readCodexAuth(dir);
+      if (!auth) return null;
+      const { tokens, last_refresh } = JSON.parse(auth.text);
+      return json(CODEX_AUTH_FILE, { auth_mode: "chatgpt", OPENAI_API_KEY: null, tokens, last_refresh });
+    }
+    case "grok": {
+      const auth = readGrokAuth(dir);
+      return auth ? json(GROK_AUTH_FILE, { [auth.issuer]: auth.entry }) : null;
+    }
+    case "opencode": {
+      const key = await opencodeKeyOf(dir);
+      return key ? json(OPENCODE_KEY_FILE, { key }) : null;
+    }
+    case "cursor": {
+      const key = await cursorKeyOf(dir);
+      if (key) return json(CURSOR_KEY_FILE, { key });
+      const auth = plainFile(dir, CURSOR_AUTH_FILE) ? readCursorAuth(dir) : null;
+      return auth ? json(CURSOR_AUTH_FILE, auth) : null;
+    }
+    case "antigravity": {
+      const signIn = plainFile(dir, AGY_SIGN_IN_FILE) && plainFile(dir, AGY_SETTINGS_FILE) ? agySignInOf(dir) : null;
+      return signIn ? (to) => placeAgySignIn(to, signIn) : null;
+    }
+    case "devin": {
+      const kept =
+        plainFile(dir, DEVIN_CREDENTIALS_FILE) && plainFile(dir, DEVIN_CONFIG_FILE) ? devinSignInOf(dir) : null;
+      const signIn = kept ? cleanDevinSignIn(kept) : null;
+      return signIn ? (to) => placeDevinSignIn(to, signIn) : null;
+    }
+  }
+}
+
+/** A process of an agent's user, as `/proc` has it. */
+export interface AgentProcess {
+  pid: number;
+  argv: string[];
+}
+
+/** The processes of `uid` started with an account's folder in their environment (none where there is no `/proc`). */
+export function processesOn(dir: string, uid: number, proc = "/proc"): AgentProcess[] {
+  let pids: string[];
+  try {
+    pids = readdirSync(proc).filter((n) => /^\d+$/.test(n));
+  } catch {
+    return [];
+  }
+  return pids.flatMap((pid) => {
+    try {
+      // Its folder's owner is root for a process that keeps its memory to itself, as Codex does.
+      const status = readFileSync(path.join(proc, pid, "status"), "utf8");
+      if (Number(/^Uid:\s+(\d+)/m.exec(status)?.[1]) !== uid) return [];
+      const env = readFileSync(path.join(proc, pid, "environ"), "utf8").split("\0");
+      if (!env.some((v) => v.endsWith(`=${dir}`) || v.includes(`=${dir}/`))) return [];
+      return [{ pid: Number(pid), argv: readFileSync(path.join(proc, pid, "cmdline"), "utf8").split("\0") }];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/** Each CLI's own executables, by name: what it started (a dev server, a build) inherits its environment too. */
+const CLI_PROGRAMS: Record<AccountKind, readonly string[]> = {
+  claude_code: ["claude", "cli.js"],
+  codex: ["codex", "codex.js"],
+  cursor: ["agent", "cursor-agent"],
+  opencode: ["opencode"],
+  grok: ["grok"],
+  antigravity: ["agy"],
+  devin: ["devin"],
+};
+
+/**
+ * What a CLI leaves waiting between turns, with nothing to lose: Codex's app-server, a warm Claude Code (which reads its
+ * turns off its input, as no task does), Cursor's helper.
+ */
+const WAITING_ARGS = ["app-server", "--input-format", "worker-server"];
+
+const isCliProcess = (kind: AccountKind, { argv }: AgentProcess) =>
+  argv
+    .slice(0, 3)
+    // Claude Code's own installer names its binary by its version.
+    .some(
+      (a) =>
+        CLI_PROGRAMS[kind].includes(path.basename(a)) || (kind === "claude_code" && a.includes("/claude/versions/")),
+    );
 
 // ── Reading what the CLIs print ──────────────────────────────────────────────
 
@@ -1598,8 +1801,16 @@ export interface AccountManagerOptions {
   log?: (line: string) => void;
   /** An account was added or removed, a fresh look changed the list (`hello`, the app's status), or usage moved. */
   onChange?: () => void;
-  /** System mode: folders are lent to agents' users (`lendTo`); `chown` never follows a link (tests: a fake). */
-  lending?: { chown: Chown };
+  /**
+   * System mode: folders are lent to agents' users (`lendTo`); `chown` never follows a link. Tests: a fake one, an
+   * agent's processes on a folder (`processesOn`), and how long another agent's turn waits for it (`BUSY_WAIT_MS`).
+   */
+  lending?: {
+    chown: Chown;
+    processes?: (dir: string, uid: number) => AgentProcess[];
+    kill?: (pid: number, signal: NodeJS.Signals) => void;
+    busyWaitMs?: number;
+  };
   /**
    * System mode: Grok Build's folders, outside `root` (`GROK_ACCOUNT_HOMES`); what root writes beside them stays under
    * `root`. Left out, they are under `root` as every other kind's.
@@ -1681,6 +1892,8 @@ interface Login {
   timer: ReturnType<typeof setTimeout> | null;
   /** Signing in again to an existing account: its folder is never removed by this sign-in. */
   again: boolean;
+  /** Signing in again in a folder of its own (`<id>.next`, its `dir`): the login it replaces thinks until it ends. */
+  beside?: boolean;
   /** `begin` returned its link: from then on its end removes the folder (before, `begin` itself does). */
   started?: boolean;
   /** `begin` waits on this for the printed URL. */
@@ -1714,6 +1927,42 @@ export class AccountManager {
   constructor(private readonly opts: AccountManagerOptions) {
     this.log = opts.log ?? (() => {});
     if (opts.lending && opts.grokRoot) this.moveGrokFolders(opts.grokRoot);
+    if (opts.lending) this.tidyFolders();
+  }
+
+  /**
+   * System mode, before anything looks at the folders: a sign-in beside its login that a stopped runner left,
+   * a coding plan's key from before protocol 50 marked as one, where no agent's user can change it, and, for Cursor and
+   * Devin, a signed-out mark that only an older runner's missing grant made.
+   */
+  private tidyFolders() {
+    for (const kind of ACCOUNT_KINDS) {
+      const inRoot = path.join(this.opts.root, kind);
+      for (const base of new Set([inRoot, this.kindRoot(kind)])) {
+        let names: string[];
+        try {
+          names = readdirSync(base);
+        } catch {
+          continue;
+        }
+        for (const name of names) {
+          const id = name.slice(0, 36);
+          if (!isAccountId(id)) continue;
+          const at = path.join(base, name);
+          try {
+            if (name === `${id}.next` && !existsSync(path.join(at, TOKEN_FILE)))
+              rmSync(at, { recursive: true, force: true });
+            else if (name === `${id}.invalid` && (kind === "cursor" || kind === "devin")) {
+              if (this.signOutOf(kind, id)?.said?.startsWith(SIGNED_OUT_HERE)) rmSync(at, { force: true });
+            } else if (name === id && kind === "claude_code" && this.rawMethod(kind, id) === null) {
+              if (readPlanKey(at)) writeFileSync(this.marker(kind, id, "method"), "api_key", { mode: 0o600 });
+            }
+          } catch (err) {
+            this.log(`account ${id.slice(0, 8)} (${kind}): couldn't tidy its folder (${errnoCode(err) ?? "error"})`);
+          }
+        }
+      }
+    }
   }
 
   /**
@@ -1818,16 +2067,36 @@ export class AccountManager {
   }
 
   /**
-   * A file root keeps beside a folder (`<id>.invalid`, `<id>.lent`, `<id>.shared`, `<id>.method`), out of reach of
-   * whoever the folder is lent to.
+   * What root keeps beside a folder (`<id>.invalid`, `<id>.lent`, `<id>.shared`, `<id>.method`, the folder
+   * `<id>.next`), out of reach of whoever the folder is lent to.
    */
-  private marker(kind: AccountKind, id: string, name: "invalid" | "lent" | "shared" | "method") {
+  private marker(kind: AccountKind, id: string, name: "invalid" | "lent" | "shared" | "method" | "next") {
     return path.join(this.opts.root, kind, `${id}.${name}`);
   }
 
   /** System mode: made for all agents, so root keeps it and never lends it. */
   private isShared(kind: AccountKind, id: string) {
     return this.opts.lending !== undefined && existsSync(this.marker(kind, id, "shared"));
+  }
+
+  /**
+   * System mode: a Claude login made for one agent, the only account that still thinks for one (protocol 107). Said by
+   * root's own files alone, never by how the account is doing: the server lets every agent go of an account that stops
+   * being for all of them.
+   */
+  private oneAgent(kind: AccountKind, id: string) {
+    return (
+      this.opts.lending !== undefined &&
+      kind === "claude_code" &&
+      !this.isShared(kind, id) &&
+      this.rawMethod(kind, id) !== "api_key"
+    );
+  }
+
+  /** Where a Claude token for all agents is: beside the folder while the login it replaces still works there. */
+  private tokenDir(id: string) {
+    const next = this.marker("claude_code", id, "next");
+    return existsSync(path.join(next, TOKEN_FILE)) ? next : this.dirOf("claude_code", id);
   }
 
   /** System mode: the uid the folder is lent to now; 0 once it is root's again; null when it never was lent. */
@@ -1921,7 +2190,8 @@ export class AccountManager {
   /** An account's folder for a brain turn; null when it isn't here (or is still signing in). */
   accountDir(kind: AccountKind, id: string): string | null {
     if (!isAccountKind(kind) || !isAccountId(id)) return null;
-    if (this.logins.get(id)?.state === "waiting") return null;
+    const login = this.logins.get(id);
+    if (login?.state === "waiting" && !login.beside) return null;
     const dir = this.dirOf(kind, id);
     try {
       return statSync(dir).isDirectory() ? dir : null;
@@ -1942,7 +2212,8 @@ export class AccountManager {
    * plan's key as it is, ChatGPT's through `codex login` as root (`grant` hands its `auth.json` to each turn),
    * Gemini's through `agy acp --login` as root (each turn gets a copy of its sign-in file), Grok Build's through
    * `grok login --device-auth` as root (`grok_auth` hands each turn a copy of its `auth.json`, protocol 67), an
-   * OpenCode key as it is (`opencode_key` hands each turn the key, protocol 104).
+   * OpenCode key as it is (`opencode_key` hands each turn the key, protocol 104), Cursor's and Devin's through their
+   * CLIs as root (protocol 107). From protocol 107 on only a Claude login needs `shared` said: any other is for all.
    * `method` (protocol 50, a Claude subscription sign-in): the one to use, or a refusal; never another one. The method
    * a sign-in uses is kept beside its folder (`<id>.method`), and signing in again another way is refused.
    */
@@ -2027,11 +2298,10 @@ export class AccountManager {
     }
     // Elsewhere every folder thinks for all of its owner's agents anyway.
     const forAll =
-      this.opts.lending !== undefined &&
-      shared &&
-      (kind === "claude_code" || kind === "codex" || kind === "antigravity" || kind === "grok" || kind === "opencode");
+      this.opts.lending !== undefined && (shared || kind !== "claude_code" || (provider !== undefined && !enterprise));
     const cliShared = forAll && canCliShare && (method === "cli_login" || keepsCliShare);
-    const dir = this.dirOf(kind, loginId);
+    let dir = this.dirOf(kind, loginId);
+    let beside = false;
     if (again) {
       if (!existsSync(dir) || existsSync(path.join(dir, SIGNING_IN))) {
         throw new RunnerError("not_found", "That account is no longer on this computer");
@@ -2041,9 +2311,11 @@ export class AccountManager {
       if (cliShared && existsSync(path.join(dir, TOKEN_FILE))) {
         throw new RunnerError("bad_request", "This account signs in another way");
       }
+      beside = forAll && !cliShared && this.oneAgent(kind, loginId);
+      if (forAll && !beside) await this.widen(kind, loginId).catch(() => false);
       // What an agent's user could write is never run or written by root, and a sign-in for all agents never
       // keeps one agent's login (nor the other way round): it starts over, as root's.
-      if (this.lentTo(kind, loginId) !== null || forAll !== this.isShared(kind, loginId)) {
+      if (!beside && (this.lentTo(kind, loginId) !== null || forAll !== this.isShared(kind, loginId))) {
         await this.startOver(kind, loginId);
       }
     } else {
@@ -2076,6 +2348,11 @@ export class AccountManager {
       // Until it signs in: a runner that dies mid sign-in leaves this behind, and the list skips (then clears) it.
       await writeFile(path.join(dir, SIGNING_IN), "", { mode: 0o600 });
     }
+    if (beside) {
+      dir = this.marker(kind, loginId, "next");
+      await rm(dir, { recursive: true, force: true });
+      await mkdir(dir, { mode: 0o700 });
+    }
     // The method this sign-in uses; signing in again keeps it, unless an older server's sign-in changes it.
     const signsIn: AuthMethod | typeof CLI_SHARED = cliShared
       ? CLI_SHARED
@@ -2084,8 +2361,7 @@ export class AccountManager {
         : forAll && kind === "claude_code"
           ? "setup_token"
           : "cli_login";
-    await writeFile(this.marker(kind, loginId, "method"), signsIn, { mode: 0o600 });
-    // A Cursor key thinks for one agent there; an OpenCode key for all of them, as a plan's.
+    if (!beside) await writeFile(this.marker(kind, loginId, "method"), signsIn, { mode: 0o600 });
     if (cliKey && pair) return this.beginKey(kind, loginId, dir, cliKey, pair, again, forAll);
     if (provider && pair && !enterprise)
       return this.beginKey(kind, loginId, dir, provider as PlanId, pair, again, forAll);
@@ -2107,10 +2383,11 @@ export class AccountManager {
       startedAt: Date.now(),
       timer: null,
       again,
+      ...(beside ? { beside } : {}),
     };
     // The runner began to stop while this was prepared: `close` ended the sign-ins it knew, and wouldn't end this one.
     if (this.closed) {
-      if (!again) await this.discard(kind, loginId);
+      await this.leave(login);
       throw new RunnerError("internal", "The runner is stopping");
     }
     try {
@@ -2119,7 +2396,7 @@ export class AccountManager {
       else if (kind === "devin") this.spawnInTerminal(login, LOGIN_ARGS.devin);
       else this.spawnLogin(login, email);
     } catch (err) {
-      if (!again) await this.discard(kind, loginId);
+      await this.leave(login);
       const why = err instanceof Error ? err.message : String(err);
       throw new RunnerError(
         "internal",
@@ -2331,6 +2608,8 @@ export class AccountManager {
       for (const name of await readdir(dir)) await rm(path.join(dir, name), { recursive: true, force: true });
       await rm(this.marker(kind, id, "lent"), { force: true });
       await rm(this.marker(kind, id, "shared"), { force: true });
+      await rm(this.marker(kind, id, "next"), { recursive: true, force: true });
+      await rm(`${dir}.clean`, { recursive: true, force: true });
     });
   }
 
@@ -2385,9 +2664,9 @@ export class AccountManager {
     }
   }
 
-  /** Whether an account thinks for all of its owner's agents: every one where they are the runner's own user. */
+  /** Whether an account thinks for all of its owner's agents: every one but a Claude login made for one (`oneAgent`). */
   private sharedFlag(kind: AccountKind, id: string): { shared?: true } {
-    return !this.opts.lending || this.isShared(kind, id) ? { shared: true } : {};
+    return this.oneAgent(kind, id) ? {} : { shared: true };
   }
 
   /** A Cursor or OpenCode API key, kept in the folder (600, written whole): the account thinks with it. Never logged. */
@@ -2611,7 +2890,7 @@ export class AccountManager {
           );
         }
       }
-      if (!login.again && login.started) await this.discard(login.kind, login.id).catch(() => undefined);
+      if (login.started) await this.leave(login).catch(() => undefined);
     })();
   }
 
@@ -2657,6 +2936,7 @@ export class AccountManager {
   private async keepToken(login: Login, token: string): Promise<boolean> {
     try {
       writeJson(path.join(login.dir, TOKEN_FILE), { token });
+      await writeFile(this.marker(login.kind, login.id, "method"), "setup_token", { mode: 0o600 });
       await writeFile(this.marker(login.kind, login.id, "shared"), "", { mode: 0o600 });
     } catch (err) {
       if (login.state === "waiting") {
@@ -2684,6 +2964,7 @@ export class AccountManager {
     login.account = info;
     this.added(info);
     this.log(`account ${login.id.slice(0, 8)} (${login.kind}, for all agents) signed in`);
+    if (login.beside) void this.widen(login.kind, login.id).catch(() => undefined);
     return true;
   }
 
@@ -2737,7 +3018,13 @@ export class AccountManager {
       }, 3000);
       t.unref?.();
     }
-    if (!login.again) await this.discard(login.kind, login.id).catch(() => undefined);
+    await this.leave(login).catch(() => undefined);
+  }
+
+  /** A sign-in that didn't finish leaves nothing: a new one's folder goes, and the one beside a login it would replace. */
+  private async leave(login: Login) {
+    if (login.beside) await rm(login.dir, { recursive: true, force: true });
+    else if (!login.again) await this.discard(login.kind, login.id);
   }
 
   /** A new sign-in that didn't finish: its folder goes, with what root wrote beside it. */
@@ -2797,7 +3084,7 @@ export class AccountManager {
     // ChatGPT's and Gemini's for all agents hold only what root and its CLI wrote there (`keepCodexAuth`): their CLI
     // says, below.
     if (this.isShared(kind, id) && kind === "claude_code" && !cliShared) {
-      return { id, kind, loggedIn: !refused && (await tokenOf(dir)) !== null, ...shared };
+      return { id, kind, loggedIn: !refused && (await tokenOf(this.tokenDir(id))) !== null, ...shared };
     }
     if (refused || this.lentTo(kind, id) !== null) {
       const kept = refused || kind !== "claude_code" ? undefined : claudeKeptPlan(dir);
@@ -2812,7 +3099,8 @@ export class AccountManager {
         const { command, env } = cliShared
           ? this.sharedCli(id)
           : { command: this.command(kind), env: this.env(kind, dir) };
-        const timeout = this.opts.statusTimeoutMs ?? STATUS_TIMEOUT_MS;
+        const timeout =
+          this.opts.statusTimeoutMs ?? (kind === "cursor" ? CURSOR_REFRESH_TIMEOUT_MS : STATUS_TIMEOUT_MS);
         if (kind === "devin") prepareDevinHome(dir);
         const keep = kind === "devin" ? DEVIN_LISTING_KEEP : OUTPUT_KEEP;
         const beforeGrok = kind === "grok" ? readGrokAuth(dir) : null;
@@ -3086,18 +3374,23 @@ export class AccountManager {
         rm(this.marker(kind, id, "lent"), { force: true }),
         rm(this.marker(kind, id, "shared"), { force: true }),
         rm(this.marker(kind, id, "method"), { force: true }),
+        rm(this.marker(kind, id, "next"), { recursive: true, force: true }),
+        rm(`${dir}.clean`, { recursive: true, force: true }),
       ]);
     if (!existsSync(dir)) {
       await markers();
       return false;
     }
+    // Their sign-ins outlive the folder: one still lent becomes root's first, so its CLI can end it.
+    const endsHere = kind === "cursor" || kind === "devin";
+    if (endsHere && this.opts.lending) await this.widen(kind, id).catch(() => false);
     const lent = this.lentTo(kind, id) !== null;
     // A key has no sign-in to end, nor has a token on this computer (only Claude's settings revoke it); a folder an
     // agent's user had is never run as root (deleting it is the sign-out).
     if (this.isCliShared(kind, id)) await this.removeCliShared(id);
     else if (lent) await this.serial(id, () => this.reclaimNow(kind, id));
     else if (
-      !this.isShared(kind, id) &&
+      (endsHere || !this.isShared(kind, id)) &&
       !(kind === "claude_code" && (await planKeyOf(dir))) &&
       !(kind === "cursor" && (await cursorKeyOf(dir))) &&
       kind !== "opencode"
@@ -3167,6 +3460,10 @@ export class AccountManager {
    * reason stays until it signs in again.
    */
   private async markRefused(kind: AccountKind, id: string, seen?: RefusalSeen) {
+    if (seen && kind === "cursor" && (await this.cursorStillIn(id))) {
+      this.log(`account ${id.slice(0, 8)} (cursor): a ${seen.by} was refused, but the sign-in answered again: kept`);
+      return;
+    }
     const check = seen && kind === "claude_code" ? await this.recheck(id) : "skip";
     const tag = `account ${id.slice(0, 8)} (${kind})`;
     const turnSaid = `${seen?.httpStatus ?? ""} ${seen?.message ?? ""}`.trim();
@@ -3232,6 +3529,28 @@ export class AccountManager {
     ).catch(() => null);
   }
 
+  /**
+   * A Cursor sign-in for all agents, asked once more: a long turn can outlive the access token it was given, while
+   * root's own sign-in is fine. Only Cursor's servers know the account's email, so naming it says the sign-in works.
+   */
+  private async cursorStillIn(id: string): Promise<boolean> {
+    const dir = this.dirOf("cursor", id);
+    if (!this.isShared("cursor", id) || (await cursorKeyOf(dir))) return false;
+    const r = await this.cursorStatus(id, dir).catch(() => null);
+    return r !== null && parseCursorStatus(r.status, `${r.stdout}\n${r.stderr}`).email !== undefined;
+  }
+
+  /** `agent status` in root's folder, after its other CLI work: a newer sign-in refreshes there when it is due. */
+  private cursorStatus(id: string, dir: string): Promise<CliResult> {
+    this.cursorAskedAt.set(id, (this.opts.now ?? Date.now)());
+    return this.serial(
+      id,
+      () => runCli(this.command("cursor"), STATUS_ARGS.cursor, this.env("cursor", dir), CURSOR_REFRESH_TIMEOUT_MS),
+      this.cliOps,
+    );
+  }
+  private readonly cursorAskedAt = new Map<string, number>();
+
   /** Why the account was marked signed out (`markRefused`); undefined for an older marker, which says nothing. */
   private signOutOf(kind: AccountKind, id: string): AccountSignOut | undefined {
     return parseAccountSignOut(readSmallJson(this.marker(kind, id, "invalid"), 2000));
@@ -3258,16 +3577,139 @@ export class AccountManager {
     return run;
   }
 
+  /** Requests running on a folder lent for them (`lendTurn`), by account: no CLI of theirs may be there yet. */
+  private readonly lentTurns = new Map<string, number>();
+
+  /**
+   * An account made for one agent before its kind could think for all of them becomes root's, for all of them, with no
+   * new sign-in (protocol 107): the sign-in alone is kept, in a clean folder. Also what a Claude sign-in beside an old
+   * login (`<id>.next`) ends with. False while a CLI still works on the folder, and for an account that isn't here. A
+   * ChatGPT or Cursor sign-in's refresh token changes with each refresh, so none is taken from under a CLI. One with
+   * no sign-in inside reads as signed out, for all agents.
+   */
+  async widen(kind: AccountKind, id: string): Promise<boolean> {
+    const next = this.marker(kind, id, "next");
+    const pending = () => kind === "claude_code" && existsSync(path.join(next, TOKEN_FILE));
+    const done = () => this.isShared(kind, id) && !pending();
+    if (done()) return true;
+    if (!this.opts.lending || this.oneAgent(kind, id)) return false;
+    return this.serial(id, async () => {
+      if (done()) return true;
+      const dir = this.dirOf(kind, id);
+      const clean = `${dir}.clean`;
+      const lent = this.lentTo(kind, id);
+      if (!existsSync(dir) || (lent === null && existsSync(path.join(dir, SIGNING_IN)))) return false;
+      if (this.lentTurns.get(id) || (lent && !(await this.freed(kind, dir, lent)))) return false;
+      if (lent) await this.reclaimNow(kind, id);
+      // Never an agent's: what root and its CLI wrote there is as clean as it gets.
+      if (lent !== null || pending()) {
+        // The sign-in is whole beside the folder before anything in it goes: a runner that dies from here on ends this
+        // next time. The folder itself never goes, as the server takes one missing from the list as removed.
+        if (!existsSync(clean)) {
+          const token = pending() ? await tokenOf(next) : null;
+          const keep = token
+            ? (to: string) => writeJson(path.join(to, TOKEN_FILE), { token })
+            : await signInOut(kind, dir);
+          await rm(`${clean}.tmp`, { recursive: true, force: true });
+          await mkdir(`${clean}.tmp`, { mode: 0o700 });
+          keep?.(`${clean}.tmp`);
+          await rename(`${clean}.tmp`, clean);
+        }
+        for (const name of await readdir(dir)) await rm(path.join(dir, name), { recursive: true, force: true });
+        await cp(clean, dir, { recursive: true });
+      }
+      await writeFile(this.marker(kind, id, "shared"), "", { mode: 0o600 });
+      await rm(this.marker(kind, id, "lent"), { force: true });
+      await rm(next, { recursive: true, force: true });
+      await rm(clean, { recursive: true, force: true });
+      this.knownLoggedIn.delete(id);
+      this.invalidate();
+      this.log(`account ${id.slice(0, 8)} (${kind}) is for all agents now`);
+      return true;
+    });
+  }
+
+  /** Every account (`widen`), as the runner starts: one still busy waits for a turn to ask for it (`grant`). */
+  async widenAll() {
+    if (!this.opts.lending) return;
+    for (const kind of ACCOUNT_KINDS) {
+      const ids = (await readdir(this.kindRoot(kind)).catch(() => [] as string[])).filter(isAccountId);
+      for (const id of ids) {
+        await this.widen(kind, id).catch((err: unknown) =>
+          this.log(`account ${id.slice(0, 8)} (${kind}): not for all agents yet (${errnoCode(err) ?? "error"})`),
+        );
+      }
+    }
+  }
+
+  /**
+   * Whether no CLI of `uid` works on the folder. With none of its turns running (`lentTurns`), what a CLI left waiting
+   * for the next one (`WAITING_ARGS`) is ended; a background task, or a CLI someone started in a terminal, is not.
+   */
+  private async freed(kind: AccountKind, dir: string, uid: number): Promise<boolean> {
+    const { processes = processesOn, kill = process.kill } = this.opts.lending ?? {};
+    const running = () => processes(dir, uid).filter((p) => isCliProcess(kind, p));
+    for (let tries = 0; ; tries++) {
+      const left = running();
+      if (left.length === 0) return true;
+      if (tries === 30 || left.some((p) => !WAITING_ARGS.some((a) => p.argv.includes(a)))) return false;
+      for (const p of tries === 0 || tries === 20 ? left : []) {
+        try {
+          kill(p.pid, tries === 0 ? "SIGTERM" : "SIGKILL");
+        } catch {
+          // gone
+        }
+      }
+      await sleep(100);
+    }
+  }
+
+  /**
+   * What another agent's turn can have while a CLI still works on the folder: a key, or a sign-in whose CLI won't
+   * refresh it soon, read off the folder as it is. Null when only `widen` can hand it over.
+   */
+  private async lentGrant(kind: AccountKind, dir: string): Promise<AccountGrant | null> {
+    const now = (this.opts.now ?? Date.now)();
+    if (kind === "claude_code") {
+      const plan = await planKeyOf(dir);
+      return plan ? { kind: "key", ...plan } : null;
+    }
+    if (kind === "opencode") {
+      const key = await opencodeKeyOf(dir);
+      return key ? { kind: "opencode_key", key } : null;
+    }
+    if (kind === "cursor") {
+      const key = await cursorKeyOf(dir);
+      return key ? { kind: "cursor_key", key } : null;
+    }
+    const codex = kind === "codex" && codexProbeSafe(dir, now) ? readCodexAuth(dir) : null;
+    if (codex) return { kind: "codex_auth", auth: codex.text };
+    const grok = kind === "grok" ? readGrokAuth(dir) : null;
+    return grok && grok.expiresAt > now + 24 * 3600_000 ? { kind: "grok_auth", auth: grok.text } : null;
+  }
+
   /**
    * System mode (protocol 29): what a turn of any agent thinking with this account gets from root, over its
    * worker link: its token, its key or a copy of its CLI's sign-in, or `none` while it has none or a turn's endpoint
-   * refused it. Null for an account made for one agent, whose folder is lent instead (`lendTo`).
+   * refused it. Null for an account whose folder is lent instead (`lendTo`): a Claude login made for one agent, or one
+   * the agent of `uid` still works in (`widen`). Any other agent's turn waits for that one, then is refused
+   * (`ACCOUNT_BUSY`), which the server tries again.
    */
-  async grant(kind: AccountKind, id: string): Promise<AccountGrant | null> {
-    if (!isAccountKind(kind) || !isAccountId(id) || !this.isShared(kind, id)) return null;
+  async grant(kind: AccountKind, id: string, uid?: number): Promise<AccountGrant | null> {
+    if (!this.opts.lending || !isAccountKind(kind) || !isAccountId(id) || this.oneAgent(kind, id)) return null;
+    if (!this.accountDir(kind, id) && !this.isShared(kind, id)) return null;
     // Signing in again keeps what it has until the new one is kept: only a refusal, or nothing kept, is signed out.
     if (existsSync(this.marker(kind, id, "invalid"))) return { kind: "none" };
     if (this.isCliShared(kind, id)) return { kind: "hosted" };
+    const until = Date.now() + (this.opts.lending.busyWaitMs ?? BUSY_WAIT_MS);
+    while (!(await this.widen(kind, id)) && !this.isShared(kind, id)) {
+      const dir = this.accountDir(kind, id);
+      if (!dir || (uid !== undefined && this.lentTo(kind, id) === uid)) return null;
+      const now = await this.lentGrant(kind, dir);
+      if (now) return now;
+      if (Date.now() >= until) throw new RunnerError("unsupported", ACCOUNT_BUSY);
+      await sleep(Math.min(1000, this.opts.lending.busyWaitMs ?? BUSY_WAIT_MS));
+    }
     const dir = this.dirOf(kind, id);
     if (kind === "codex") return this.codexGrant(id, dir);
     if (kind === "opencode") {
@@ -3283,9 +3725,14 @@ export class AccountManager {
       const signIn = await this.agySignIn(id);
       return signIn ? { kind: "agy_auth", ...signIn } : { kind: "none" };
     }
+    if (kind === "cursor") return this.cursorGrant(id, dir);
+    if (kind === "devin") {
+      const signIn = await this.serial(id, async () => devinSignInOf(dir), this.cliOps);
+      return signIn ? { kind: "devin_auth", ...signIn } : { kind: "none" };
+    }
     const plan = await planKeyOf(dir);
     if (plan) return { kind: "key", provider: plan.provider, key: plan.key };
-    const token = await tokenOf(dir);
+    const token = await tokenOf(this.tokenDir(id));
     return token ? { kind: "token", token } : { kind: "none" };
   }
 
@@ -3295,6 +3742,26 @@ export class AccountManager {
    */
   private agySignIn(id: string): Promise<AgySignIn | null> {
     return this.serial(id, async () => agySignInOf(this.dirOf("antigravity", id)), this.cliOps);
+  }
+
+  /**
+   * A Cursor account for all agents: its key, or its sign-in's access token alone. A newer sign-in's refresh changes
+   * its refresh token and the CLI locks nothing across folders, so only root's folder has that one: a turn close to the
+   * token's end has root's CLI refresh it there first, once for all the turns waiting.
+   */
+  private async cursorGrant(id: string, dir: string): Promise<AccountGrant> {
+    const key = await cursorKeyOf(dir);
+    if (key) return { kind: "cursor_key", key };
+    const now = this.opts.now ?? Date.now;
+    const read = () => this.serial(id, async () => readCursorAuth(dir), this.cliOps);
+    let auth = await read();
+    if (auth && cursorTokenEnds(auth.accessToken) - now() < CURSOR_REFRESH_AHEAD_MS) {
+      const asked = this.cursorAskedAt.get(id) ?? Number.NEGATIVE_INFINITY;
+      if (now() - asked >= CURSOR_REFRESH_EVERY_MS) await this.cursorStatus(id, dir).catch(() => null);
+      // After another turn's, when that one asked.
+      auth = await read();
+    }
+    return auth ? { kind: "cursor_token", token: auth.accessToken } : { kind: "none" };
   }
 
   /**
@@ -3394,6 +3861,23 @@ export class AccountManager {
   }
 
   /**
+   * `lendTo` for a request that runs on the folder: until the call it returns is made, once the request ended, the
+   * folder stays that agent's (`widen`). False when it wasn't lent.
+   */
+  async lendTurn(kind: AccountKind, id: string, uid: number): Promise<(() => void) | false> {
+    const count = (by: number) => {
+      const n = (this.lentTurns.get(id) ?? 0) + by;
+      if (n > 0) this.lentTurns.set(id, n);
+      else this.lentTurns.delete(id);
+    };
+    count(1);
+    const lent = await this.lendTo(kind, id, uid).catch(() => false);
+    if (lent) return () => count(-1);
+    count(-1);
+    return false;
+  }
+
+  /**
    * What a terminal as the agent that thinks with this account adds to its shell (ADR 0215): the one variable that
    * points the account's CLI at its folder, so `claude` or `codex` typed there is signed in as the agent's turns
    * are. Only a Claude Code or Codex sign-in made for that agent: their folder is one variable of the CLI's own.
@@ -3405,7 +3889,7 @@ export class AccountManager {
     for (const kind of ["claude_code", "codex"] as const) {
       const dir = this.accountDir(kind, id);
       if (!dir) continue;
-      if (this.isShared(kind, id) || (kind === "claude_code" && (await planKeyOf(dir)))) return {};
+      if (this.opts.lending ? !this.oneAgent(kind, id) : kind === "claude_code" && (await planKeyOf(dir))) return {};
       if (this.opts.lending && !(uid !== undefined && (await this.lendTo(kind, id, uid)))) return {};
       return { [ENV_VAR[kind]]: dir };
     }
@@ -3421,10 +3905,10 @@ export class AccountManager {
   }
 
   /**
-   * The `agents` frame (system mode): `uids` maps each account an agent thinks with to that agent's uid. A
+   * The `agents` frame (system mode): `uids` maps each account to the uids of the agents that think with it. A
    * folder lent to any other user goes back to root now, so an agent never keeps another's sign-in.
    */
-  async keepLent(uids: ReadonlyMap<string, number>) {
+  async keepLent(uids: ReadonlyMap<string, ReadonlySet<number>>) {
     if (!this.opts.lending) return;
     for (const kind of ACCOUNT_KINDS) {
       const entries = await readdir(path.join(this.opts.root, kind)).catch(() => [] as string[]);
@@ -3432,7 +3916,7 @@ export class AccountManager {
         const id = name.endsWith(".lent") ? name.slice(0, -5) : "";
         if (!isAccountId(id)) continue;
         const uid = this.lentTo(kind, id);
-        if (!uid || uids.get(id) === uid) continue;
+        if (!uid || uids.get(id)?.has(uid)) continue;
         await this.serial(id, async () => {
           if (this.lentTo(kind, id) === uid) await this.reclaimNow(kind, id);
         }).catch((err: unknown) =>

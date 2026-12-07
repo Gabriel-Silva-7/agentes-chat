@@ -12131,6 +12131,7 @@
       "none": "Choisir un compte",
       "search": "Rechercher par nom, IA, forfait ou propriétaire",
       "noMatch": "Aucun compte ne correspond.",
+      "oneAgent": "Connecté pour {{agent}} uniquement",
       "noModel": "Aucun modèle ne correspond.",
       "empty": "Aucun compte pour l'instant.",
       "add": "Ajouter un compte",
@@ -12203,7 +12204,9 @@
       "held": "Suspendu",
       "owner_left": "{{owner}} a quitté le workspace",
       "owner_only": "Seul {{owner}} l'utilise",
-      "not_allowed": "Pas ouvert à vos agents"
+      "not_allowed": "Pas ouvert à vos agents",
+      "one_agent": "Uniquement pour {{agent}}",
+      "one_agentUntil": "Uniquement pour {{agent}} tant que {{owner}} ne se reconnecte pas"
     },
     "unnamed": "Compte sans nom",
     "rename": {
@@ -12316,6 +12319,7 @@
       "signedOutFor_one": "{{agents}} est déconnecté.",
       "signedOutFor_many": "{{agents}} sont déconnectés.",
       "signedOutFor_other": "{{agents}} sont déconnectés.",
+      "oneAgent": "Ne pense que pour {{agent}}. Reconnectez-vous pour l'utiliser avec tous vos agents.",
       "keyRefused": "La clé a été refusée : remplacez-la par une nouvelle.",
       "statusUnknown": "L'ordinateur n'a pas pu confirmer la connexion cette fois. Il vérifie de nouveau tout seul.",
       "identityUnknown": "compte non identifié",
@@ -17615,7 +17619,7 @@
       "storageDown": "Le stockage des fichiers n'a pas répondu. Réessayez dans un instant.",
       "notInConversation": "Absent de cette conversation.",
       "accountStart": "L'ordinateur n'a pas pu lancer la connexion. Vérifiez qu'il est allumé et réessayez.",
-      "accountInUse": "Ce compte pense déjà pour un autre agent.",
+      "accountInUse": "Ce compte est encore réservé à un seul agent. Reconnectez-vous-y dans Comptes IA pour l'utiliser avec tous.",
       "noAiYet": "Aucune IA n'est encore connectée.",
       "filePurged": "Ce fichier a été supprimé il y a plus de 30 jours et ne peut pas revenir.",
       "looksSecret": "Cela ressemble à un mot de passe ou à une clé, et tout le monde ici le verrait. Demandez plutôt à l'agent de vous le demander en privé.",

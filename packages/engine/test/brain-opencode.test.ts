@@ -1,5 +1,10 @@
 import { expect, test } from "bun:test";
-import { OPENCODE_PROTOCOL, SHARED_ACCOUNTS_PROTOCOL, SHARED_OPENCODE_PROTOCOL } from "@agenteschat/adapters";
+import {
+  OPENCODE_PROTOCOL,
+  SHARED_ACCOUNTS_PROTOCOL,
+  SHARED_ANY_PROTOCOL,
+  SHARED_OPENCODE_PROTOCOL,
+} from "@agenteschat/adapters";
 import { isOpencodeFreeModel, loginPerAgent, OPENCODE_FREE_MODELS, sharedSignIn } from "@agenteschat/providers/plans";
 import { brainOptions, defaultBrainModel, isBrainKind, normalizeBrainModel } from "../src/brain-settings";
 import { type BrainTurnRequest, type ComputerBrainLink, OpencodeBrain } from "../src/brains/codex";
@@ -248,13 +253,16 @@ test("OpenCode's free tier and accounts: free ids, named OpenCode, a key thinks 
   expect(loginPerAgent("opencode", "zen")).toBe(true);
 });
 
-test("an OpenCode key is kept for all agents, where each is its own OS user from protocol 104", () => {
+test("an OpenCode key is kept for all agents where each is its own OS user from protocol 104, Cursor's and Devin's sign-ins from 107", () => {
   expect(sharedSignIn("opencode", "zen")).toBe(true);
   expect(sharedSignIn("opencode")).toBe(false);
   const system = (protocol: number) => ({ protocol, executors: { mode: "system" as const } });
   expect(sharesSignIns(system(SHARED_OPENCODE_PROTOCOL - 1) as never, "opencode")).toBe(false);
   expect(sharesSignIns(system(SHARED_OPENCODE_PROTOCOL) as never, "opencode")).toBe(true);
-  // Cursor's stays one per agent there.
-  expect(sharesSignIns(system(SHARED_OPENCODE_PROTOCOL) as never, "cursor")).toBe(false);
+  for (const kind of ["cursor", "devin"] as const) {
+    expect(sharesSignIns(system(SHARED_ANY_PROTOCOL - 1) as never, kind)).toBe(false);
+    expect(sharesSignIns(system(SHARED_ANY_PROTOCOL) as never, kind)).toBe(true);
+    expect(sharedSignIn(kind)).toBe(true);
+  }
   expect(sharesSignIns({ protocol: SHARED_ACCOUNTS_PROTOCOL, executors: {} } as never, "opencode")).toBe(true);
 });

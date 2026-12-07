@@ -3424,8 +3424,7 @@
       "workspaceSub": "API-Schlüssel des Workspaces",
       "key": "API-Schlüssel",
       "keyDefault": "Standard des Workspaces",
-      "api": "API",
-      "asksMove": "{{agent}} nutzt es dann nicht mehr."
+      "api": "API"
     },
     "missionAi": "KI",
     "missionLocked": "Wer die Arbeit macht, wird vor dem Start gewählt. Das Modell lässt sich jederzeit ändern."

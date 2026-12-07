@@ -28427,6 +28427,9 @@
   "aiHub.choice.noMatch": {
     "value": "No account matches."
   },
+  "aiHub.choice.oneAgent": {
+    "value": "Signed in for {{agent}} only"
+  },
   "aiHub.choice.noModel": {
     "value": "No model matches."
   },
@@ -28597,6 +28600,12 @@
   },
   "aiAccounts.useReason.not_allowed": {
     "value": "Not open to your agents"
+  },
+  "aiAccounts.useReason.one_agent": {
+    "value": "Only for {{agent}}"
+  },
+  "aiAccounts.useReason.one_agentUntil": {
+    "value": "Only for {{agent}} until {{owner}} signs in again"
   },
   "aiAccounts.unnamed": {
     "value": "Unnamed account"
@@ -28833,6 +28842,9 @@
       "one": "{{agents}} is signed out.",
       "other": "{{agents}} are signed out."
     }
+  },
+  "aiAccounts.page.oneAgent": {
+    "value": "Only thinks for {{agent}}. Sign in again to use it for all your agents."
   },
   "aiAccounts.page.keyRefused": {
     "value": "The key was refused: replace it with a new one."
@@ -41751,7 +41763,7 @@
     "value": "The computer couldn't start the sign-in. Check that it's on and try again."
   },
   "errors.said.accountInUse": {
-    "value": "That account already thinks for another agent."
+    "value": "That account is still for one agent only. Sign in to it again in AI accounts to use it for all."
   },
   "errors.said.noAiYet": {
     "value": "There's still no AI connected."

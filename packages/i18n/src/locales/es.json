@@ -12078,6 +12078,7 @@
       "none": "Elige una cuenta",
       "search": "Buscar por nombre, IA, plan o dueño",
       "noMatch": "Ninguna cuenta coincide.",
+      "oneAgent": "Solo inició sesión para {{agent}}",
       "noModel": "Ningún modelo coincide.",
       "empty": "Todavía no hay ninguna cuenta.",
       "add": "Agregar cuenta",
@@ -12150,7 +12151,9 @@
       "held": "En espera",
       "owner_left": "{{owner}} salió del workspace",
       "owner_only": "Solo {{owner}} la usa",
-      "not_allowed": "No está abierta a tus agentes"
+      "not_allowed": "No está abierta a tus agentes",
+      "one_agent": "Solo para {{agent}}",
+      "one_agentUntil": "Solo para {{agent}} hasta que {{owner}} vuelva a iniciar sesión"
     },
     "unnamed": "Cuenta sin nombre",
     "rename": {
@@ -12257,6 +12260,7 @@
       "signedOutFor_one": "{{agents}} quedó sin sesión.",
       "signedOutFor_many": "{{agents}} quedaron sin sesión.",
       "signedOutFor_other": "{{agents}} quedaron sin sesión.",
+      "oneAgent": "Solo piensa para {{agent}}. Vuelve a iniciar sesión para usarla con todos tus agentes.",
       "keyRefused": "La clave fue rechazada: reemplázala por una nueva.",
       "statusUnknown": "El ordenador no pudo confirmar el inicio de sesión esta vez. Lo vuelve a comprobar solo.",
       "identityUnknown": "cuenta no identificada",
@@ -17536,7 +17540,7 @@
       "storageDown": "El almacenamiento de archivos no respondió. Vuelve a intentarlo en un momento.",
       "notInConversation": "No está en esta conversación.",
       "accountStart": "La computadora no pudo iniciar el inicio de sesión. Revisa que esté encendida e inténtalo de nuevo.",
-      "accountInUse": "Esa cuenta ya piensa para otro agente.",
+      "accountInUse": "Esa cuenta todavía es de un solo agente. Vuelve a iniciar sesión en Cuentas de IA para usarla con todos.",
       "noAiYet": "Todavía no hay IA conectada.",
       "filePurged": "Este archivo se borró hace más de 30 días y no puede volver.",
       "looksSecret": "Eso parece una contraseña o una clave, y todos aquí la verían. Mejor pide al agente que te la pida en privado.",

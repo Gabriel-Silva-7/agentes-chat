@@ -1,4 +1,5 @@
 import {
+  accountBusy,
   type BrainTurnTimings,
   CODEX_FOLDER_PROTOCOL,
   PERMISSION_TOOL,
@@ -6260,6 +6261,8 @@ async function executeRunInner(
           // Failed while the platform restarts or recovers it (a frozen server, a restart): a drop too.
           const machineId = turnPlan.session?.machineId;
           const sharedRefused = error instanceof BrainFailure && sharedLoginRefused(error.code, error.message);
+          // Another agent still works on an account turning everyone's: free as soon as that ends, so a drop too.
+          const busy = error instanceof BrainFailure && accountBusy(error.code, error.message);
           const row =
             machineId !== undefined &&
             error instanceof BrainFailure &&
@@ -6272,9 +6275,10 @@ async function executeRunInner(
           const settling =
             !platform &&
             error instanceof BrainFailure &&
-            sharedRefused &&
-            (sharedLoginStarting(error.code, error.message) ||
-              (row !== null && reconnectedWithin(row, SHARED_LOGIN_SETTLE_MS)));
+            (busy ||
+              (sharedRefused &&
+                (sharedLoginStarting(error.code, error.message) ||
+                  (row !== null && reconnectedWithin(row, SHARED_LOGIN_SETTLE_MS)))));
           const recoveringNow = platform || settling;
           if (machineId && error instanceof BrainFailure && (error.code === "machine_offline" || recoveringNow)) {
             const early = executed.length === 0 && !deltas.text();

@@ -11265,6 +11265,7 @@
       "none": "Pilih akun",
       "search": "Cari menurut nama, AI, paket, atau pemilik",
       "noMatch": "Tidak ada akun yang cocok.",
+      "oneAgent": "Hanya masuk untuk {{agent}}",
       "noModel": "Tidak ada model yang cocok.",
       "empty": "Belum ada akun.",
       "add": "Tambah akun",
@@ -11337,7 +11338,9 @@
       "held": "Ditangguhkan",
       "owner_left": "{{owner}} sudah keluar dari workspace",
       "owner_only": "Hanya {{owner}} yang memakainya",
-      "not_allowed": "Tidak dibuka untuk agenmu"
+      "not_allowed": "Tidak dibuka untuk agenmu",
+      "one_agent": "Hanya untuk {{agent}}",
+      "one_agentUntil": "Hanya untuk {{agent}} sampai {{owner}} masuk lagi"
     },
     "unnamed": "Akun tanpa nama",
     "rename": {
@@ -11439,6 +11442,7 @@
       "refusedReason": "login ditolak",
       "refusedReasonHttp": "login ditolak (HTTP {{status}})",
       "signedOutFor_other": "{{agents}} sudah keluar.",
+      "oneAgent": "Hanya berpikir untuk {{agent}}. Masuk lagi untuk memakainya di semua agenmu.",
       "keyRefused": "Kunci ditolak: ganti dengan yang baru.",
       "statusUnknown": "Komputer tidak bisa memastikan login kali ini. Komputer akan mengeceknya lagi sendiri.",
       "identityUnknown": "akun tidak dikenali",
@@ -16454,7 +16458,7 @@
       "storageDown": "Penyimpanan file tidak merespons. Coba lagi sebentar lagi.",
       "notInConversation": "Tidak ada di percakapan ini.",
       "accountStart": "Komputer tidak bisa memulai proses masuk. Pastikan komputer menyala dan coba lagi.",
-      "accountInUse": "Akun itu sudah berpikir untuk agen lain.",
+      "accountInUse": "Akun itu masih untuk satu agen saja. Masuk lagi di Akun AI untuk memakainya di semua agen.",
       "noAiYet": "Belum ada AI yang terhubung.",
       "filePurged": "File ini dihapus lebih dari 30 hari lalu dan tidak bisa kembali.",
       "looksSecret": "Itu terlihat seperti kata sandi atau kunci, dan semua orang di sini akan melihatnya. Minta agen untuk memintanya secara pribadi saja.",

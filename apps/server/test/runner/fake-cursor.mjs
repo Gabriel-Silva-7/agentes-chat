@@ -1,6 +1,6 @@
 // A fake Cursor CLI (`agent`) for runner tests. Each start appends its argv, cwd and the env that matters
 // (config folder, key, MCP run and token) to $FAKE_CURSOR_LOG (one JSON line).
-// Signed in: $CURSOR_API_KEY, or `auth.json` in $CURSOR_CONFIG_DIR (else $HOME/.cursor).
+// Signed in: $CURSOR_API_KEY, $CURSOR_AUTH_TOKEN, or `auth.json` in $CURSOR_CONFIG_DIR (else $HOME/.cursor).
 // `--version` prints a dated version, `models` a few models (one included in the plan), `status` whether it is
 // signed in, `logout` removes `auth.json`. `login` prints a cursor.com link, then (after $FAKE_CURSOR_LOGIN_MS,
 // default 200 ms) writes `auth.json` and exits 0.
@@ -21,6 +21,8 @@ if (log) {
       cwd: process.cwd(),
       configDir: env.CURSOR_CONFIG_DIR ?? null,
       apiKey: env.CURSOR_API_KEY ?? null,
+      authToken: env.CURSOR_AUTH_TOKEN ?? null,
+      store: env.AGENT_CLI_CREDENTIAL_STORE ?? null,
       run: env.AGENTES_MCP_RUN ?? null,
       token: env.AGENTES_MCP_TOKEN ?? null,
     })}\n`,
@@ -28,7 +30,7 @@ if (log) {
 }
 const config = env.CURSOR_CONFIG_DIR ?? path.join(env.HOME ?? "/nonexistent", ".cursor");
 const auth = path.join(config, "auth.json");
-const signedIn = () => Boolean(env.CURSOR_API_KEY) || existsSync(auth);
+const signedIn = () => Boolean(env.CURSOR_API_KEY ?? env.CURSOR_AUTH_TOKEN) || existsSync(auth);
 const flag = (name) => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
@@ -81,7 +83,7 @@ if (args[0] === "-p") {
   const line = (o) => process.stdout.write(`${JSON.stringify(o)}\n`);
   if (prompt.includes("ENV")) {
     // The agent's shell printing its env: the key shows in the tool's output and the answer.
-    const out = `CURSOR_API_KEY=${env.CURSOR_API_KEY ?? ""}`;
+    const out = `CURSOR_API_KEY=${env.CURSOR_API_KEY ?? ""} CURSOR_AUTH_TOKEN=${env.CURSOR_AUTH_TOKEN ?? ""}`;
     const success = { stdout: `${out}\n`, exitCode: 0 };
     const call = { shellToolCall: { args: { command: "env" }, result: { success } } };
     line({ type: "tool_call", subtype: "completed", call_id: "call_env", tool_call: call, session_id: chat });

@@ -911,7 +911,7 @@ test.skipIf(!posix)(
 );
 
 test.skipIf(!posix)(
-  "a Gemini sign-in for all agents whose copy doesn't sign in fails and says why; for one agent the same CLI signs in",
+  "a Gemini sign-in for all agents whose copy doesn't sign in fails and says why",
   async () => {
     const home = tempDir("agy-accounts-");
     dirs.push(home);
@@ -923,9 +923,9 @@ test.skipIf(!posix)(
       lending: { chown: async () => {} },
     });
     managers.push(m);
-    const signInAs = async (n: number, shared: boolean, again = false) => {
+    const signInAs = async (n: number, again = false) => {
       const id = `0193eeee-0000-7000-8000-0000000000f${n}`;
-      const begun = await m.begin("antigravity", id, again, undefined, undefined, shared);
+      const begun = await m.begin("antigravity", id, again, undefined, undefined, true);
       const aad = accountCodeAad(id, ORG);
       await m.code(id, aad, await sealSecret(begun.publicKey as string, "4/0AbCdEf-code", aad));
       await waitFor(() => m.status(id).state !== "waiting", 8000);
@@ -933,7 +933,7 @@ test.skipIf(!posix)(
     };
     // A CLI whose sign-in holds only in the home it signed in from.
     process.env.FAKE_AGY_BOUND = "1";
-    const bound = await signInAs(1, true);
+    const bound = await signInAs(1);
     expect(bound.status).toMatchObject({
       state: "failed",
       code: "not_kept",
@@ -941,20 +941,19 @@ test.skipIf(!posix)(
     });
     expect(bound.status.error).toContain("a copy of that sign-in doesn't sign in, so it can't think for every agent");
     await waitFor(() => !existsSync(path.join(home, "accounts", "antigravity", bound.id)), 3000);
-    expect((await signInAs(2, false)).status).toMatchObject({ state: "done", account: { loggedIn: true } });
     // A CLI that keeps its sign-in somewhere else than its file, as in a keyring.
     delete process.env.FAKE_AGY_BOUND;
     process.env.FAKE_AGY_KEYRING = "1";
-    const elsewhere = await signInAs(3, true);
+    const elsewhere = await signInAs(3);
     expect(elsewhere.status).toMatchObject({ state: "failed", code: "not_kept" });
     expect(elsewhere.status.error).toContain(`no ${AGY_SIGN_IN_FILE}`);
     expect(elsewhere.status.message).toBeUndefined();
     // Signed in again, one whose copy doesn't sign in leaves the account signed out for every agent, never as signed in
     // with a copy that fails each agent's next turn.
     delete process.env.FAKE_AGY_KEYRING;
-    expect((await signInAs(4, true)).status).toMatchObject({ state: "done" });
+    expect((await signInAs(4)).status).toMatchObject({ state: "done" });
     process.env.FAKE_AGY_BOUND = "1";
-    const again = await signInAs(4, true, true);
+    const again = await signInAs(4, true);
     expect(again.status).toMatchObject({ state: "failed", code: "not_kept" });
     expect(await m.grant("antigravity", again.id)).toEqual({ kind: "none" });
     m.invalidate();

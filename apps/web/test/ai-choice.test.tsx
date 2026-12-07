@@ -282,6 +282,43 @@ describe("Quem pensa: the one picker", () => {
     expect(within(dialog).queryByRole("button", { name: "Sobre Conta" })).toBeNull();
   });
 
+  test("an account signed in for another agent alone: Entrar de novo, then the choice; someone else's is dimmed with who opens it", async () => {
+    const one = { shared: false, usedBy: ["Theo"], usedByIds: ["agent-theo"], againShares: true };
+    const gpt = account("acct_gpt", "ChatGPT antigo", { kind: "codex", plan: "plus", ...one });
+    const theirs = { ...JOAO, kind: "codex" as const, ...one };
+    const state = withRightHand(seedState());
+    const api = createFakeApi(state);
+    const machines = fakeMachinesOf.get(api);
+    machines?.setAiAccounts({ accounts: [WORK, gpt, theirs], computers: [MAC] });
+    machines?.pair({ id: "machine_1", name: "MacBook" });
+    api.agents.brain = async (_org, id, scope) =>
+      fakeAgentBrain(id, {
+        scope: scope ?? "mine",
+        brain: "claude_code",
+        account: "acct_work",
+        accounts: [],
+        computer: { machineId: "machine_1", name: "MacBook", online: true },
+        canUsePlans: true,
+        canEdit: true,
+        workspaceAi: { brain: "model", ownerId: null, servesYou: true },
+      });
+    await renderApp(`/org/${ORG_ID}/agents/${LODI_ID}`, { api });
+    await settle(8);
+    await click(screen().getByRole("button", { name: /^Sua IA/ }));
+    const dialog = screen().getByRole("dialog", { name: "Quem pensa pelo Lodi para você" });
+    const rows = await options(within(dialog).getByRole("combobox", { name: "Conta" }));
+    const at = (label: string) => rows.find((o) => name(o) === label) as HTMLElement;
+    expect(sub(at("ChatGPT antigo"))?.textContent).toBe("Só entrou para Theo");
+    expect(at("ChatGPT antigo").querySelector(".aa-row__again")?.textContent).toBe("Entrar de novo");
+    expect(at("Claude do João").getAttribute("aria-disabled")).toBe("true");
+    expect(at("Claude do João").querySelector(".aa-room")?.textContent).toBe("Só para Theo até João entrar de novo");
+    await click(at("ChatGPT antigo"));
+    await settle(8);
+    // That account's own sign-in, and nothing saved before it ends.
+    expect(screen().getByRole("dialog", { name: "ChatGPT antigo" })).toBeTruthy();
+    expect(state.calls.filter((c) => c.method === "agents.setBrain")).toEqual([]);
+  });
+
   test("a long name ends in an ellipsis on its line, whole in its tooltip", async () => {
     const long = account("acct_long", "Conta compartilhada do time de engenharia de dados e plataforma", {
       ownerName: "Maria Fernanda Albuquerque Cavalcanti",

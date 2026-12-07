@@ -3283,8 +3283,7 @@
       "workspaceSub": "Kunci API workspace",
       "key": "Kunci API",
       "keyDefault": "default workspace",
-      "api": "API",
-      "asksMove": "{{agent}} berhenti memakainya."
+      "api": "API"
     },
     "missionAi": "AI",
     "missionLocked": "Siapa yang mengerjakan dipilih sebelum Mulai. Modelnya bisa diubah kapan saja."

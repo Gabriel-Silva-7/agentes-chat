@@ -560,16 +560,19 @@ export const loginPerAgent = (kind: string, provider?: string | null) =>
  * (protocol 58) a copy of the Google sign-in root's Antigravity CLI keeps; for Grok Build (protocol 67, amended
  * 2026-11-12) a copy of the `auth.json` in root's `GROK_HOME`, whose refreshed copies come back to root too (its
  * sign-in is a grok.com session token with a refresh token, and `GROK_HOME` is its whole store); for OpenCode
- * (protocol 104, amended 2026-12-04) its key, as a coding plan's. Set a kind to false to go back to one login per
- * agent there. Where every agent is the runner's own user, any sign-in thinks for all of them, as the computer's own
+ * (protocol 104, amended 2026-12-04) its key, as a coding plan's; for Cursor (protocol 107, amended 2026-12-07) its
+ * key, or its sign-in's access token; for Devin (protocol 107) a copy of its sign-in. Set a kind to false to go back to
+ * one login per agent there, on runners before protocol 107: from it on every sign-in but Claude's own is for all. Where every agent is the runner's own user, any sign-in thinks for all of them, as the computer's own
  * always has. Accounts made for all agents keep thinking when a kind is switched off, until signed in again or
  * removed.
  */
 export const SHARED_SIGN_INS: Readonly<
-  Record<"claude_code" | "codex" | "antigravity" | "grok" | "opencode" | "key", boolean>
+  Record<"claude_code" | "codex" | "cursor" | "antigravity" | "grok" | "opencode" | "devin" | "key", boolean>
 > = {
   claude_code: true,
   codex: true,
+  cursor: true,
+  devin: true,
   antigravity: true,
   grok: true,
   opencode: true,
@@ -617,7 +620,12 @@ export const sharedSignIn = (kind: string, provider?: string | null) =>
     ? SHARED_SIGN_INS.key
     : kind === "opencode"
       ? provider === "zen" && SHARED_SIGN_INS.opencode
-      : (kind === "claude_code" || kind === "codex" || kind === "antigravity" || kind === "grok") &&
+      : (kind === "claude_code" ||
+          kind === "codex" ||
+          kind === "cursor" ||
+          kind === "antigravity" ||
+          kind === "grok" ||
+          kind === "devin") &&
         SHARED_SIGN_INS[kind];
 
 /**

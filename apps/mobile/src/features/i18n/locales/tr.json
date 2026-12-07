@@ -3424,8 +3424,7 @@
       "workspaceSub": "Çalışma alanının API anahtarı",
       "key": "API anahtarı",
       "keyDefault": "çalışma alanı varsayılanı",
-      "api": "API",
-      "asksMove": "{{agent}} artık bunu kullanmaz."
+      "api": "API"
     },
     "missionAi": "Yapay zeka",
     "missionLocked": "İşi kimin yapacağı Başlat'tan önce seçilir. Model her zaman değiştirilebilir."

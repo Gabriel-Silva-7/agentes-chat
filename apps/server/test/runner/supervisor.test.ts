@@ -16,6 +16,7 @@ import {
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import {
+  ACCOUNT_BUSY,
   type AgentScope,
   type MachineRequest,
   type RunnerFrame,
@@ -502,6 +503,64 @@ test("an OpenCode turn's account is lent as an OpenCode account, never as Claude
   const final = { type: "done", text: "ok" };
   bia.send({ type: "result", id: q.id, ok: true, data: { runId: "run-0000000a", final } });
   expect(await run).toEqual({ runId: "run-0000000a", final });
+});
+
+test("an account busy with another agent refuses the turn and is never lent; one that turned everyone's between the two is granted; a lent one is given back as the turn ends", async () => {
+  const [BUSY, TURNED, LENT] = [1, 2, 3].map((n) => `0193ffff-0000-7000-8000-00000000000${n}`) as [
+    string,
+    string,
+    string,
+  ];
+  const asked: string[] = [];
+  const lends: [string, number][] = [];
+  let ended = 0;
+  const t = setup({
+    grant: async (_kind, id) => {
+      asked.push(id);
+      if (id === BUSY) throw new RunnerError("unsupported", ACCOUNT_BUSY);
+      const twice = asked.filter((a) => a === id).length > 1;
+      return id === TURNED && twice ? { kind: "cursor_key", key: "key_fake_0000000000000000" } : null;
+    },
+    lend: async (_kind, id, uid) => {
+      lends.push([id, uid]);
+      return id === LENT ? () => ended++ : false;
+    },
+  });
+  t.sup.boot();
+  t.sup.attach();
+  const turn = (account: string, runId: string) =>
+    ({
+      op: "brain.turn",
+      kind: "cursor",
+      runId,
+      session: { id: "0193aaaa-0000-7000-8000-000000000001", resume: false },
+      prompt: "hi",
+      account,
+      agent: BIA,
+    }) as unknown as MachineRequest;
+  await expect(handleRequest(t.ctx, turn(BUSY, "run-00000001"), scope().scope)).rejects.toThrow(ACCOUNT_BUSY);
+  expect(lends).toEqual([]);
+  const done = (id: unknown, runId: string) => ({
+    type: "result",
+    id,
+    ok: true,
+    data: { runId, final: { type: "done", text: "ok" } },
+  });
+  const turned = handleRequest(t.ctx, turn(TURNED, "run-00000002"), scope().scope);
+  await waitFor(() => t.workers.length === 1);
+  const bia = t.last(BIA.id);
+  bia.hello();
+  const q = await requestOn(bia);
+  expect(q.grant).toEqual({ kind: "cursor_key", key: "key_fake_0000000000000000" });
+  bia.send(done(q.id, "run-00000002"));
+  await turned;
+  const lent = handleRequest(t.ctx, turn(LENT, "run-00000003"), scope().scope);
+  const q2 = await requestOn(bia, 2);
+  expect(q2.grant).toBeUndefined();
+  expect(ended).toBe(0);
+  bia.send(done(q2.id, "run-00000003"));
+  await lent;
+  expect(ended).toBe(1);
 });
 
 test("an account root keeps goes with each turn as root's own grant, never the server's; usage only for its turn", async () => {

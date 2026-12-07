@@ -14,7 +14,7 @@ import {
   runMayMoveTo,
   shownLabel,
 } from "@agenteschat/client/lib/ai-accounts";
-import type { AiChoice, AiChoiceRow } from "@agenteschat/client/lib/ai-choice";
+import { type AiChoice, type AiChoiceRow, reasonText } from "@agenteschat/client/lib/ai-choice";
 import { effortWithModel } from "@agenteschat/client/lib/brain-advanced";
 import { firstName } from "@agenteschat/client/lib/format";
 import { planMeterText } from "@agenteschat/client/lib/plan-usage";
@@ -207,10 +207,18 @@ export function choiceText(t: TFunction, row: AiChoiceRow, locale: string, now =
   const top = a.usage ? planWindows(a.usage, now.getTime()).filter(planOwn)[0] : undefined;
   return {
     label: hubTitle(t, a),
-    sub: row.usable
-      ? hubLine(t, a)
-      : t(`aiAccounts.useReason.${row.reason ?? "not_allowed"}`, { owner: firstName(a.ownerName ?? "") }),
-    ...(state && state.tone !== "muted" ? { value: state.text } : top ? { value: `${top.used}%` } : {}),
+    sub: row.signIn
+      ? t("aiHub.choice.oneAgent", { agent: a.usedBy[0] ?? "" })
+      : row.usable
+        ? hubLine(t, a)
+        : reasonText(t, row),
+    ...(row.signIn
+      ? { value: t("aiAccounts.page.signInAgain") }
+      : state && state.tone !== "muted"
+        ? { value: state.text }
+        : top
+          ? { value: `${top.used}%` }
+          : {}),
     keywords: [a.provider ? providerLabel(a.provider) : t(`aiAccounts.connect.${a.kind}`), a.ownerName ?? ""].join(" "),
     mark: a.provider ?? a.kind,
   };
