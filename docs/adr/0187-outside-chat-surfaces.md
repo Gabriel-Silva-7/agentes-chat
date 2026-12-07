@@ -110,12 +110,17 @@ the app.
   and is no longer listed, so a service back from an outage never sends stale replies. Closing is one conditional
   update, so the fallback and a late `taken` can't both act.
 - `GET /files/{id}?delivery=` streams a file only when it belongs to that delivery's message.
+- A chart in the reply (a ```chart block, which only the apps draw) is listed as one more file: a PNG of the web's
+  chart card in the dark theme, drawn by core with the brand fonts (`surfaces/pictures.ts`), under an id derived from
+  the message and the chart's place in it, so the contract is unchanged. At most 3 a reply. A chart past those, or one
+  that can't be drawn (no rasterizer, words in a script the fonts don't cover), is written into `text` in the block's
+  place as its title and one short line per label.
 
 ### 6. The agent knows where it is talking
 - `viaLine` names the surface on the person's messages, and says when one was forwarded.
 - On a surface turn the DM's "# Where you are" (a per-turn block: the cached prefix holds) says the person reads this
-  on the surface: short, plain text with bold, italics, lists and links, files go through, no cards, blocks, polls or
-  choices.
+  on the surface: short, plain text with bold, italics, lists and links, files go through, a chart written the usual
+  way arrives as a picture, no cards, blocks, polls or choices.
 - On a surface turn the tool gateway refuses, with one line telling the person to do it in the app: card and block
   tools; anything that needs a person's approval (merge, deploy, rollback, any sensitive tool), whatever the agent's
   approval level; tools whose names send, delete or pay; tools about roles, budgets, billing or money; and routines that

@@ -398,6 +398,7 @@ export * from "./surfaces/inbound";
 export * from "./surfaces/links";
 export * from "./surfaces/nudge";
 export * from "./surfaces/pages";
+export * from "./surfaces/pictures";
 export * from "./surfaces/turn";
 export * from "./talk-asks";
 export * from "./talker";

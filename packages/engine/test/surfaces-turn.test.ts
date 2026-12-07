@@ -352,6 +352,9 @@ describe("the turn's context", () => {
     expect(line?.turn).toBe(true);
     expect(line?.text).toContain(`${f.owner.name} reads this conversation on Example Chat right now`);
     expect(line?.text).toContain("No cards, blocks, polls or choices: ask in words.");
+    expect(line?.text).toContain(
+      "A chart written the usual way (```chart) arrives there as a picture, the first 3 of a reply: write it that way instead of drawing one with your own tools or saying you can't show one.",
+    );
     expect(line?.text).toContain(`wait for ${f.owner.name} to confirm with their PIN on a page linked here`);
     expect(systemText(inApp.system)).not.toContain(ON_SURFACE);
     expect(onSurface.system[0]?.text).toBe(inApp.system[0]?.text ?? "");

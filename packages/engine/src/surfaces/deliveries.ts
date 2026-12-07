@@ -16,7 +16,10 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
-import { type ArtifactDeps, artifactFile } from "../artifacts";
+import { normalizeAppearance } from "@agenteschat/tokens/look";
+import { gradientOf, type SkyPair } from "@agenteschat/ui/agent/engine";
+import { workspaceSky } from "@agenteschat/ui/sky/accent";
+import { type ArtifactDeps, artifactFile, cleanFileName } from "../artifacts";
 import { markChannelRead } from "../dms";
 import { ForbiddenError, NotFoundError } from "../errors";
 import { isMediaAfterReply, mediaOf } from "../media";
@@ -33,6 +36,7 @@ import { surfaceOn } from "./config";
 import { activeLinkOf } from "./links";
 import { unreadFor } from "./nudge";
 import { confirmPageLink, prunePageLinks } from "./pages";
+import { surfaceCharts } from "./pictures";
 
 /**
  * Replies of the right hand that go out on the outside chat surface (ADR 0187) instead of an in-app notification.
@@ -336,7 +340,11 @@ export async function listSurfaceDeliveries(
       out.push({ ...base, ...NO_CONTENT, nudge: counts });
       continue;
     }
-    out.push(message ? { ...base, ...(await contentOf(db, row.orgId, message, link)) } : { ...base, ...NO_CONTENT });
+    out.push(
+      message
+        ? { ...base, ...(await contentOf(db, row.orgId, message, link, base.locale)) }
+        : { ...base, ...NO_CONTENT },
+    );
   }
   return out;
 }
@@ -359,12 +367,55 @@ async function messageOf(db: Executor, orgId: string, id: string, createdAt: Dat
 
 type StoredMessage = NonNullable<Awaited<ReturnType<typeof messageOf>>>;
 
+/** The tones the apps draw an agent's charts in: its own color, or the workspace's for one with none. */
+async function chartTone(db: Executor, orgId: string, agentId: string | null): Promise<SkyPair> {
+  const [agent] = agentId
+    ? await db
+        .select({ appearance: agents.appearance })
+        .from(agents)
+        .where(and(eq(agents.orgId, orgId), eq(agents.id, agentId)))
+    : [];
+  const color = normalizeAppearance(agent?.appearance).color;
+  if (color && color !== "sky") return gradientOf(color);
+  const [org] = await db
+    .select({ accent: schema.organizations.accent })
+    .from(schema.organizations)
+    .where(eq(schema.organizations.id, orgId));
+  return workspaceSky(org?.accent);
+}
+
+/**
+ * A reply's charts as the surface gets them (`surfaceCharts`): pictures, each one more file of the delivery, and the
+ * reply's text with the charts that aren't pictures written out. Listing and serving both read them here, so a
+ * listed picture is the one served.
+ */
+async function chartsOf(db: Executor, orgId: string, m: StoredMessage, locale: string) {
+  if (!m.body.includes("```chart")) return { text: m.body, files: [] };
+  const charts = await surfaceCharts(m, locale, await chartTone(db, orgId, m.authorAgentId));
+  return {
+    text: charts.text,
+    files: charts.pictures.map((p) => ({
+      id: p.id,
+      name: cleanFileName(`${p.title.replace(/\s*[\\/]\s*/g, " ")}.png`),
+      contentType: "image/png",
+      size: p.png.byteLength,
+      body: p.png,
+    })),
+  };
+}
+
 /**
  * A reply as the service sends it: its words, its files, its GIF or sticker, and where its card opens in the app. An
  * approval's card the person decides opens instead a page of its own, where they decide it with their PIN (ADR 0226):
  * minted each time it is listed, so a delivery listed twice carries two links, each good for one browser.
  */
-async function contentOf(db: Database, orgId: string, m: StoredMessage, link: { id: string; userId: string }) {
+async function contentOf(
+  db: Database,
+  orgId: string,
+  m: StoredMessage,
+  link: { id: string; userId: string },
+  locale: string,
+) {
   const { artifacts, artifactVersions, agentQuestions } = schema;
   const ids = fileIdsOf(m.meta);
   const attached = ids.length
@@ -388,6 +439,7 @@ async function contentOf(db: Database, orgId: string, m: StoredMessage, link: { 
     const a = attached.find((x) => x.id === id && x.kind === "file");
     return a ? [{ id: a.id, name: a.name ?? a.title, contentType: a.contentType, size: a.size }] : [];
   });
+  const charts = await chartsOf(db, orgId, m, locale);
   const media = mediaOf(m.meta);
   const meta = m.meta;
   const cardKind: CardKind | null = meta.questionId
@@ -410,8 +462,8 @@ async function contentOf(db: Database, orgId: string, m: StoredMessage, link: { 
       : [];
   return {
     messageId: m.id,
-    text: m.body,
-    files,
+    text: charts.text,
+    files: [...files, ...charts.files.map(({ body: _, ...file }) => file)],
     media: media
       ? media.kind === "gif"
         ? { kind: "gif" as const, id: media.id, title: media.title }
@@ -463,15 +515,16 @@ export async function fallBack(deps: DeliveryDeps, deliveryId: string): Promise<
 }
 
 /**
- * The bytes of one file of a delivery's reply, read as the linked person. `surface.file_gone` when the delivery is
- * unknown or older than `SURFACE_DELIVERY_KEEP_MS`, its link ended, the file isn't on its message, or the bytes are
- * gone: the same answer for each.
+ * The bytes of one file of a delivery's reply, read as the linked person: a file on its message, or one of its charts
+ * as the picture the delivery listed. `surface.file_gone` when the delivery is unknown or older than
+ * `SURFACE_DELIVERY_KEEP_MS`, its link ended, the file isn't on its message, or the bytes are gone: the same answer
+ * for each.
  */
 export async function deliveryFile(deps: DeliveryDeps, deliveryId: string, artifactId: string) {
   const gone = () => new NotFoundError("This file is not available", "surface.file_gone");
   if (!deps.artifacts || !surfaceOn()) throw gone();
   const [found] = await deps.db
-    .select({ row: surfaceDeliveries, userId: surfaceLinks.userId })
+    .select({ row: surfaceDeliveries, userId: surfaceLinks.userId, link: surfaceLinks })
     .from(surfaceDeliveries)
     .innerJoin(surfaceLinks, eq(surfaceLinks.id, surfaceDeliveries.linkId))
     .where(
@@ -484,7 +537,19 @@ export async function deliveryFile(deps: DeliveryDeps, deliveryId: string, artif
     );
   const row = found?.row;
   const message = row?.messageId ? await messageOf(deps.db, row.orgId, row.messageId, row.messageCreatedAt) : null;
-  if (!found || !row || !message || message.deletedAt || !fileIdsOf(message.meta).includes(artifactId)) throw gone();
+  if (!found || !row || !message || message.deletedAt) throw gone();
+  const audit = { linkId: row.linkId, userId: found.userId, orgId: row.orgId };
+  if (!fileIdsOf(message.meta).includes(artifactId)) {
+    // Not a file on the message: one of its charts, by the id its listing derived, or nothing. A picture has no
+    // artifact whose access says who may read it, so the link and the membership are checked as the listing does.
+    const { link } = found;
+    if (link.status !== "active" || link.orgId !== row.orgId) throw gone();
+    if (!(await getMembership(deps.db, link.userId, row.orgId))) throw gone();
+    const locale = await personLocale(deps.db, link.userId);
+    const picture = (await chartsOf(deps.db, row.orgId, message, locale)).files.find((f) => f.id === artifactId);
+    if (!picture) throw gone();
+    return { body: picture.body, contentType: picture.contentType, size: picture.size, name: picture.name, audit };
+  }
   try {
     const file = await artifactFile(deps.artifacts, found.userId, row.orgId, artifactId);
     return {
@@ -492,7 +557,7 @@ export async function deliveryFile(deps: DeliveryDeps, deliveryId: string, artif
       contentType: file.contentType,
       size: file.body.byteLength,
       name: file.filename,
-      audit: { linkId: row.linkId, userId: found.userId, orgId: row.orgId },
+      audit,
     };
   } catch (error) {
     if (error instanceof NotFoundError || error instanceof ForbiddenError) throw gone();

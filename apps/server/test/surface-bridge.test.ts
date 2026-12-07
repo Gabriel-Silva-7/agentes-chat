@@ -1,7 +1,16 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test";
 import { testConfig } from "@agenteschat/config";
 import { and, asc, eq, schema } from "@agenteschat/db";
-import { createFileArtifact, SURFACE_PREFIX, setSurface, sha256, surfaceFromConfig } from "@agenteschat/engine";
+import {
+  chartFileId,
+  createFileArtifact,
+  enableSvgRasterizer,
+  SURFACE_PREFIX,
+  setSurface,
+  setSvgRasterizer,
+  sha256,
+  surfaceFromConfig,
+} from "@agenteschat/engine";
 import { createLogger } from "../src/logger";
 import { type OperatorDeps, operatorFetch, serveOperatorApi } from "../src/operator/app";
 import { type Browser, browser, createTestServer, signUp, type TestServer } from "./harness";
@@ -23,7 +32,10 @@ beforeAll(async () => {
     speechFetch: (async () => Response.json({ text: "Ada, oi" })) as unknown as typeof fetch,
   });
 });
-afterAll(() => t.close());
+afterAll(() => {
+  setSvgRasterizer(null);
+  return t.close();
+});
 beforeEach(() => setSurface(surfaceFromConfig(t.config)));
 afterEach(() => setSurface(null));
 
@@ -278,10 +290,17 @@ async function bridge(path: string, init: { method?: string; json?: unknown; tok
   );
 }
 
-type Listed = { id: string; kind: string; messageId: string | null; inReplyTo: string | null; files: { id: string }[] };
+type Listed = {
+  id: string;
+  kind: string;
+  messageId: string | null;
+  inReplyTo: string | null;
+  files: { id: string; contentType: string; size: number }[];
+};
 const listed = async () => ((await (await bridge("/deliveries")).json()) as { deliveries: Listed[] }).deliveries;
 
-test("the whole loop: a message in, the right hand's reply listed with its file, the bytes read, then taken", async () => {
+test("the whole loop: a message in, the right hand's reply listed with its file and its chart, the bytes read, then taken", async () => {
+  expect(await enableSvgRasterizer()).toBe(true);
   const b = await linked();
   // An AI for the workspace, so the right hand answers (the fake model).
   const credential = await b(`/api/app/organizations/${anaOrg}/credentials`, {
@@ -314,12 +333,24 @@ test("the whole loop: a message in, the right hand's reply listed with its file,
       channelId: answer.channelId,
     },
   );
+  // And a chart, as one it wrote: one more file of the delivery, a picture drawn from the block.
+  const chart = { type: "bar", title: "Vendas", labels: ["Norte", "Sul"], series: [{ values: [12, 8] }] };
   await t.db
     .update(schema.messages)
-    .set({ meta: { ...answer.meta, artifacts: [{ id: file.id, version: 1, title: "resumo.txt" }] } })
+    .set({
+      body: `${answer.body}\n\n\`\`\`chart\n${JSON.stringify(chart)}\n\`\`\``,
+      meta: { ...answer.meta, artifacts: [{ id: file.id, version: 1, title: "resumo.txt" }] },
+    })
     .where(and(eq(schema.messages.orgId, anaOrg), eq(schema.messages.id, answer.id)));
   const withFile = (await listed()).find((d) => d.id === reply.id);
-  expect(withFile?.files.map((x) => x.id)).toEqual([file.id]);
+  const pictureId = chartFileId(answer.id, 0);
+  expect(withFile?.files.map((x) => x.id)).toEqual([file.id, pictureId]);
+  const picture = await bridge(`/files/${pictureId}?delivery=${reply.id}`);
+  expect([picture.status, picture.headers.get("content-type")]).toEqual([200, "image/png"]);
+  expect(picture.headers.get("content-length")).toBe(String(withFile?.files[1]?.size));
+  expect(picture.headers.get("content-disposition")).toContain('filename="Vendas.png"');
+  const drawn = new Uint8Array(await picture.arrayBuffer());
+  expect([drawn.byteLength, ...drawn.subarray(0, 4)]).toEqual([withFile?.files[1]?.size ?? 0, 0x89, 0x50, 0x4e, 0x47]);
 
   const bytes = await bridge(`/files/${file.id}?delivery=${reply.id}`);
   expect(bytes.status).toBe(200);

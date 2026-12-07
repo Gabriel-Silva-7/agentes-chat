@@ -2,12 +2,14 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { createMemoryRateLimiter } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import {
+  chartFileId,
   claimLink,
   confirmLink,
   createArtifact,
   createFileArtifact,
   deliveryFile,
   drainOutbox,
+  enableSvgRasterizer,
   fallBack,
   insertMessage,
   listDms,
@@ -23,6 +25,7 @@ import {
   removeLink,
   SURFACE_FALLBACK_JOB,
   setSurface,
+  setSvgRasterizer,
   surfaceOfRun,
   takeDeliveries,
   tellSurfaceVoiceDropped,
@@ -443,6 +446,53 @@ test("a file's bytes only for a file of that delivery's reply", async () => {
   expect(await errorOf(deliveryFile(deps(), crypto.randomUUID(), mine.id))).toBe("surface.file_gone");
   await removeLink({ db: f.db }, f.owner.id, linkId);
   expect(await errorOf(deliveryFile(deps(), row?.id ?? "", mine.id))).toBe("surface.file_gone");
+});
+
+test("a reply's chart is one more file of its delivery, a PNG read by its derived id; not drawn, it is text", async () => {
+  expect(await enableSvgRasterizer()).toBe(true);
+  try {
+    const { id: linkId } = await link();
+    const run = await runOn(await said("how were sales?", { via: linkId }));
+    const chart = (title: string) =>
+      `\`\`\`chart\n${JSON.stringify({ type: "bar", title, labels: ["North", "South"], series: [{ values: [1200, 800] }] })}\n\`\`\``;
+    const body = `North leads.\n\n${chart("Sales/region")}`;
+    const message = await reply(run, body);
+    await queueSurfaceDelivery(f.db, f.org.id, message.id);
+    const [view] = await listSurfaceDeliveries(deps(), 10);
+    const id = chartFileId(message.id, 0);
+    expect(view?.text).toBe(body);
+    expect(view?.files).toEqual([{ id, name: "Sales region.png", contentType: "image/png", size: expect.any(Number) }]);
+    const [row] = await deliveries();
+    const file = await deliveryFile(deps(), row?.id ?? "", id);
+    expect(file).toMatchObject({ name: "Sales region.png", contentType: "image/png", size: view?.files[0]?.size });
+    expect(file.body.byteLength).toBe(file.size);
+    expect([...file.body.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+    // Listed again, it is the same file.
+    expect((await listSurfaceDeliveries(deps(), 10))[0]?.files).toEqual(view?.files ?? []);
+
+    // An id of no chart of this message: another place in it, another message's chart, any other id.
+    for (const other of [chartFileId(message.id, 1), chartFileId(crypto.randomUUID(), 0), crypto.randomUUID()]) {
+      expect(await errorOf(deliveryFile(deps(), row?.id ?? "", other))).toBe("surface.file_gone");
+    }
+    expect(await errorOf(deliveryFile(deps(), crypto.randomUUID(), id))).toBe("surface.file_gone");
+
+    setSvgRasterizer(null);
+    const plain = await reply(run, chart("Not drawn"));
+    await queueSurfaceDelivery(f.db, f.org.id, plain.id);
+    const undrawn = (await listSurfaceDeliveries(deps(), 10)).find((d) => d.messageId === plain.id);
+    expect(undrawn?.files).toEqual([]);
+    // In the person's language: the fixture's owner reads Portuguese.
+    expect(undrawn?.text).toBe("**Not drawn**\n\n- North · 1.200\n- South · 800");
+    const [, second] = await deliveries();
+    expect(await errorOf(deliveryFile(deps(), second?.id ?? "", chartFileId(plain.id, 0)))).toBe("surface.file_gone");
+
+    // The first reply's picture is still its file, until the link ends.
+    expect((await deliveryFile(deps(), row?.id ?? "", id)).size).toBe(file.size);
+    await removeLink({ db: f.db }, f.owner.id, linkId);
+    expect(await errorOf(deliveryFile(deps(), row?.id ?? "", id))).toBe("surface.file_gone");
+  } finally {
+    setSvgRasterizer(null);
+  }
 });
 
 test("the notifications.message job run twice for one reply makes one delivery and one fallback job", async () => {
