@@ -536,11 +536,12 @@ test.skipIf(!posix)(
     // The agent's worker finds it there.
     expect(lentAccounts(root, grokRoot).accountDir("grok", id)).toBe(dir);
     expect((await m.list()).map((a) => a.id)).toEqual([id]);
-    // Everyone's again, its clean copy made beside it there, and nothing of that left.
+    // Everyone's again, its clean copy made beside it there: only the old folder is left of that, closed.
     const signIn = { key: "fake-access", refresh_token: "fake-refresh", user_id: "u1" };
     writeFileSync(path.join(dir, "auth.json"), JSON.stringify({ "https://accounts.x.ai/sign-in": signIn }));
     expect(await m.widen("grok", id)).toBe(true);
-    expect(readdirSync(grokRoot)).toEqual([id]);
+    expect(readdirSync(grokRoot).sort()).toEqual([id, `${id}.old`]);
+    expect(statSync(`${dir}.old`).mode & 0o777).toBe(0o700);
     expect(statSync(dir).mode & 0o777).toBe(0o700);
   },
 );

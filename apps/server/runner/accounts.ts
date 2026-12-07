@@ -112,6 +112,7 @@ import {
   resolveCommand,
 } from "./executors";
 import { readSmallJson, syncPath, syncTree, writeJson } from "./json-file";
+import { acquireLock } from "./lock";
 import {
   checkClaudeSignIn,
   checkClaudeToken,
@@ -620,6 +621,8 @@ export function grantOf(v: unknown): AccountGrant | null {
 }
 
 const DAY_MS = 24 * 3600_000;
+/** How long root keeps a folder as it was before `widen` took it over (`<id>.old`). */
+export const OLD_LOGIN_KEEP_MS = 14 * DAY_MS;
 /** Codex keeps its ChatGPT sign-in here, in `CODEX_HOME`. */
 const CODEX_AUTH_FILE = "auth.json";
 const MAX_CODEX_AUTH_CHARS = 64_000;
@@ -1143,7 +1146,8 @@ type Chown = (file: string, uid: number, gid: number) => Promise<void>;
  * that has other names (`nlink` > 1) or isn't a file, folder or link goes
  * instead. Back to root is top-down: each folder is root's (700) before it is
  * read, so its last owner can't swap what is read next. To an agent it is
- * bottom-up from a tree only root can change, its top last.
+ * bottom-up from a tree only root can change, its top last. A mount an agent's user left there (a desktop portal's under
+ * `XDG_RUNTIME_DIR`) answers not even root: it stays as it is, behind its folder.
  */
 async function chownTree(dir: string, uid: number, chown: Chown) {
   const toRoot = uid === 0;
@@ -1154,7 +1158,11 @@ async function chownTree(dir: string, uid: number, chown: Chown) {
     }
     for (const name of await readdir(d)) {
       const p = path.join(d, name);
-      const st = await lstat(p);
+      const st = await lstat(p).catch((err: unknown) => {
+        if (errnoCode(err) === "EACCES" || errnoCode(err) === "ENOTCONN") return null;
+        throw err;
+      });
+      if (!st) continue;
       if (st.isDirectory()) await walk(p);
       else if (st.isSymbolicLink() || (st.isFile() && st.nlink === 1)) await chown(p, uid, toRoot ? 0 : -1);
       else await rm(p, { force: true });
@@ -1233,7 +1241,10 @@ export interface AgentProcess {
   argv: string[];
 }
 
-/** The processes of `uid` started with an account's folder in their environment (none where there is no `/proc`). */
+/**
+ * The processes of `uid` started with an account's folder in their environment (none where there is no `/proc`). One
+ * whose environment root may not read (a container without `SYS_PTRACE`) counts: it could be one of them.
+ */
 export function processesOn(dir: string, uid: number, proc = "/proc"): AgentProcess[] {
   let pids: string[];
   try {
@@ -1246,8 +1257,13 @@ export function processesOn(dir: string, uid: number, proc = "/proc"): AgentProc
       // Its folder's owner is root for a process that keeps its memory to itself, as Codex does.
       const status = readFileSync(path.join(proc, pid, "status"), "utf8");
       if (Number(/^Uid:\s+(\d+)/m.exec(status)?.[1]) !== uid) return [];
-      const env = readFileSync(path.join(proc, pid, "environ"), "utf8").split("\0");
-      if (!env.some((v) => v.endsWith(`=${dir}`) || v.includes(`=${dir}/`))) return [];
+      let env: string[] | null = null;
+      try {
+        env = readFileSync(path.join(proc, pid, "environ"), "utf8").split("\0");
+      } catch (err) {
+        if (errnoCode(err) !== "EACCES" && errnoCode(err) !== "EPERM") return [];
+      }
+      if (env && !env.some((v) => v.endsWith(`=${dir}`) || v.includes(`=${dir}/`))) return [];
       return [{ pid: Number(pid), argv: readFileSync(path.join(proc, pid, "cmdline"), "utf8").split("\0") }];
     } catch {
       return [];
@@ -1812,9 +1828,12 @@ export interface AccountManagerOptions {
   /**
    * System mode: folders are lent to agents' users (`lendTo`); `chown` never follows a link. Tests: a fake one, an
    * agent's processes on a folder (`processesOn`), and how long another agent's turn waits for it (`BUSY_WAIT_MS`).
+   * `uids`: this runner's own agents' users, where the runners of several organizations share the folders
+   * (`agentes-runner host`); left out, every agent's user here is its own.
    */
   lending?: {
     chown: Chown;
+    uids?: () => readonly [number, number] | undefined;
     processes?: (dir: string, uid: number) => AgentProcess[];
     kill?: (pid: number, signal: NodeJS.Signals) => void;
     busyWaitMs?: number;
@@ -2633,6 +2652,7 @@ export class AccountManager {
       await rm(this.marker(kind, id, "single"), { force: true });
       await rm(this.marker(kind, id, "next"), { recursive: true, force: true });
       await rm(`${dir}.clean`, { recursive: true, force: true });
+      await rm(`${dir}.old`, { recursive: true, force: true });
     });
   }
 
@@ -3402,6 +3422,8 @@ export class AccountManager {
         rm(this.marker(kind, id, "method"), { force: true }),
         rm(this.marker(kind, id, "next"), { recursive: true, force: true }),
         rm(`${dir}.clean`, { recursive: true, force: true }),
+        // Left by a mount still in it, say: the next runner to start removes it (`widenAll`).
+        rm(`${dir}.old`, { recursive: true, force: true }).catch(() => undefined),
       ]);
     if (!existsSync(dir)) {
       await markers();
@@ -3603,6 +3625,26 @@ export class AccountManager {
     return run;
   }
 
+  /**
+   * `fn` while no other runner on this computer (`agentes-runner host` runs one per organization, all on these folders)
+   * takes over or lends the account's folder. False when one is at it.
+   */
+  private async alone(kind: AccountKind, id: string, fn: () => Promise<boolean>): Promise<boolean> {
+    const lock = acquireLock(path.join(this.opts.root, kind), "account", { file: `${id}.lock` });
+    if (!lock.ok) return false;
+    try {
+      return await fn();
+    } finally {
+      lock.release();
+    }
+  }
+
+  /** Whether `uid` is one of this runner's agents' users: what another runner's agent runs is only known to that one. */
+  private ours(uid: number): boolean {
+    const uids = this.opts.lending?.uids?.();
+    return !uids || (uid >= uids[0] && uid <= uids[1]);
+  }
+
   /** Requests running on a folder lent for them (`lendTurn`), by account: no CLI of theirs may be there yet. */
   private readonly lentTurns = new Map<string, number>();
 
@@ -3612,7 +3654,8 @@ export class AccountManager {
    * login (`<id>.next`) ends with. False while a CLI still works on the folder, and for an account that isn't here. A
    * ChatGPT or Cursor sign-in's refresh token changes with each refresh, so none is taken from under a CLI. A folder
    * with no sign-in root may keep (none, or one whose servers an agent could have put there) is left as it is, with its
-   * agent (`<id>.single`), until its owner signs in again.
+   * agent (`<id>.single`), until its owner signs in again. The folder as it was stays beside it, root's alone
+   * (`<id>.old`), for `OLD_LOGIN_KEEP_MS`: should the sign-in taken out of it turn out not to work, the old one is there.
    */
   async widen(kind: AccountKind, id: string): Promise<boolean> {
     const next = this.marker(kind, id, "next");
@@ -3620,10 +3663,11 @@ export class AccountManager {
     const done = () => this.isShared(kind, id) && !pending();
     if (done()) return true;
     if (!this.opts.lending || this.oneAgent(kind, id)) return false;
-    return this.serial(id, async () => {
+    const take = async () => {
       if (done()) return true;
       const dir = this.dirOf(kind, id);
       const clean = `${dir}.clean`;
+      const old = `${dir}.old`;
       const lent = this.lentTo(kind, id);
       if (!existsSync(dir) || (lent === null && existsSync(path.join(dir, SIGNING_IN)))) return false;
       if (this.lentTurns.get(id) || (lent && !(await this.freed(kind, dir, lent)))) return false;
@@ -3649,25 +3693,40 @@ export class AccountManager {
         if (!left) {
           await rm(clean, { recursive: true, force: true });
           await rm(`${clean}.tmp`, { recursive: true, force: true });
+          await rm(old, { recursive: true, force: true });
+          // The folder as it was: not the Claude login its owner just replaced.
+          if (!token) await mkdir(old, { mode: 0o700 });
           await mkdir(`${clean}.tmp`, { mode: 0o700 });
           keep?.(`${clean}.tmp`);
           syncTree(`${clean}.tmp`);
           await rename(`${clean}.tmp`, clean);
           syncPath(path.dirname(clean));
         }
-        for (const name of await readdir(dir)) await rm(path.join(dir, name), { recursive: true, force: true });
-        await cp(clean, dir, { recursive: true });
+        for (const name of await readdir(dir)) {
+          const from = path.join(dir, name);
+          const drop = () => rm(from, { recursive: true, force: true });
+          // There already: the first try moved it, and this is its half-made copy of the clean one.
+          if (token || lstatSync(path.join(old, name), { throwIfNoEntry: false })) await drop();
+          else await rename(from, path.join(old, name)).catch(drop);
+        }
+        await cp(clean, dir, { recursive: true }).catch(async () => {
+          // A full disk: the sign-in comes before the copy of the old folder.
+          await rm(old, { recursive: true, force: true });
+          await cp(clean, dir, { recursive: true });
+        });
         syncTree(dir);
       }
-      await writeFile(this.marker(kind, id, "shared"), "", { mode: 0o600 });
+      // In this order: stopped between the two, it reads as root's own, never lent, and the next try marks it.
       await rm(this.marker(kind, id, "lent"), { force: true });
+      await writeFile(this.marker(kind, id, "shared"), "", { mode: 0o600 });
       await rm(next, { recursive: true, force: true });
       await rm(clean, { recursive: true, force: true });
       this.knownLoggedIn.delete(id);
       this.invalidate();
       this.log(`account ${id.slice(0, 8)} (${kind}) is for all agents now`);
       return true;
-    });
+    };
+    return this.serial(id, () => this.alone(kind, id, take));
   }
 
   /** The folder changed hands after `clean` was made: `widen` marks it root's before it makes one. */
@@ -3676,12 +3735,27 @@ export class AccountManager {
     return at(this.marker(kind, id, "lent")) > at(clean);
   }
 
-  /** Every account (`widen`), as the runner starts: one still busy waits for a turn to ask for it (`grant`). */
+  /**
+   * Every account (`widen`), as the runner starts: one still busy waits for a turn to ask for it (`grant`). Old folders
+   * kept long enough, or whose account is gone, go.
+   */
   async widenAll() {
     if (!this.opts.lending) return;
     for (const kind of ACCOUNT_KINDS) {
-      const ids = (await readdir(this.kindRoot(kind)).catch(() => [] as string[])).filter(isAccountId);
-      for (const id of ids) {
+      const names = await readdir(this.kindRoot(kind)).catch(() => [] as string[]);
+      for (const name of names) {
+        const id = name.endsWith(".old") ? name.slice(0, -4) : "";
+        if (!isAccountId(id)) continue;
+        const old = `${this.dirOf(kind, id)}.old`;
+        const since = statSync(old, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+        if (existsSync(this.dirOf(kind, id)) && (this.opts.now ?? Date.now)() - since < OLD_LOGIN_KEEP_MS) continue;
+        await rm(old, { recursive: true, force: true }).catch((err: unknown) =>
+          this.log(
+            `account ${id.slice(0, 8)} (${kind}): couldn't remove its old folder (${errnoCode(err) ?? "error"})`,
+          ),
+        );
+      }
+      for (const id of names.filter(isAccountId)) {
         await this.widen(kind, id).catch((err: unknown) =>
           this.log(`account ${id.slice(0, 8)} (${kind}): not for all agents yet (${errnoCode(err) ?? "error"})`),
         );
@@ -3691,7 +3765,8 @@ export class AccountManager {
 
   /**
    * Whether no CLI of `uid` works on the folder. With none of its turns running (`lentTurns`), what a CLI left waiting
-   * for the next one (`WAITING_ARGS`) is ended; a background task, or a CLI someone started in a terminal, is not.
+   * for the next one (`WAITING_ARGS`) is ended; a background task, or a CLI someone started in a terminal, is not, nor
+   * anything of another runner's agent, whose turns only that runner knows.
    */
   private async freed(kind: AccountKind, dir: string, uid: number): Promise<boolean> {
     const { processes = processesOn, kill = process.kill } = this.opts.lending ?? {};
@@ -3699,7 +3774,8 @@ export class AccountManager {
     for (let tries = 0; ; tries++) {
       const left = running();
       if (left.length === 0) return true;
-      if (tries === 30 || left.some((p) => !WAITING_ARGS.some((a) => p.argv.includes(a)))) return false;
+      if (tries === 30 || !this.ours(uid) || left.some((p) => !WAITING_ARGS.some((a) => p.argv.includes(a))))
+        return false;
       for (const p of tries === 0 || tries === 20 ? left : []) {
         try {
           kill(p.pid, tries === 0 ? "SIGTERM" : "SIGKILL");
@@ -3906,11 +3982,10 @@ export class AccountManager {
     if (!chown || !Number.isInteger(uid) || uid <= 0) return false;
     const dir = this.accountDir(kind, id);
     if (!dir || this.isShared(kind, id) || (await lstat(path.join(dir, SIGNING_IN)).catch(() => null))) return false;
-    return this.serial(id, async () => {
+    const lend = async () => {
       // Looked at again here: a `widen` this one waited for may have made it everyone's, or left it half empty.
       if (this.isShared(kind, id)) return false;
       const now = this.lentTo(kind, id);
-      if (now === uid) return true;
       if (existsSync(`${dir}.clean`) || (now && !this.oneAgent(kind, id))) return false;
       if (now) await this.reclaimNow(kind, id);
       for (const [d, mode] of this.parents(kind)) await chmod(d, mode);
@@ -3924,7 +3999,10 @@ export class AccountManager {
       await chownTree(dir, uid, chown);
       this.log(`account ${id.slice(0, 8)} (${kind}) lent to uid ${uid}`);
       return true;
-    });
+    };
+    return this.serial(id, async () =>
+      !this.isShared(kind, id) && this.lentTo(kind, id) === uid ? true : this.alone(kind, id, lend),
+    );
   }
 
   /**
@@ -3983,7 +4061,7 @@ export class AccountManager {
         const id = name.endsWith(".lent") ? name.slice(0, -5) : "";
         if (!isAccountId(id)) continue;
         const uid = this.lentTo(kind, id);
-        if (!uid || uids.get(id)?.has(uid)) continue;
+        if (!uid || !this.ours(uid) || uids.get(id)?.has(uid)) continue;
         await this.serial(id, async () => {
           if (this.lentTo(kind, id) === uid) await this.reclaimNow(kind, id);
         }).catch((err: unknown) =>

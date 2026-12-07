@@ -795,7 +795,14 @@ export class RunnerDaemon implements RequestObserver {
       root: lent?.root ?? path.join(opts.home, "accounts"),
       // A sign-in on a computer with no copy of its CLI new enough: the runner fetches its own first.
       prepare: async (kind) => this.cliReady(kind),
-      ...(lent ? { lending: { chown: lent.chown } } : {}),
+      ...(lent
+        ? {
+            lending: {
+              chown: lent.chown,
+              uids: () => (this.stored?.managedBy === "host" ? this.stored.agentUidRange : undefined),
+            },
+          }
+        : {}),
       ...(lent?.grokRoot ? { grokRoot: lent.grokRoot } : {}),
       ...(lent && !opts.systemAccounts && process.platform === "linux"
         ? { grokSandbox: (dir: string) => grokSandboxFails(dir) }
