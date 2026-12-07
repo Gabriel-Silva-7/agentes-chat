@@ -27,7 +27,7 @@ import { agentOf, usePending } from "../hooks";
 import type { NotchInfo } from "../host/types";
 import { AgentFace, BrandFace, Count } from "../ui/bits";
 import { useToast } from "../ui/Toast";
-import { clock } from "../ui/time";
+import { clock, wingDuration } from "../ui/time";
 
 /** Each wing beside the notch. */
 const WING = 74;
@@ -288,7 +288,7 @@ function Wings({
         ) : done ? (
           <Icon name="check" size={14} className="dk-notch__ok" />
         ) : started !== null ? (
-          <span className="dk-notch__clock">{formatDuration(t, now - started)}</span>
+          <span className="dk-notch__clock">{wingDuration(t, now - started)}</span>
         ) : null}
       </span>
     </>
