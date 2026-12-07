@@ -559,7 +559,8 @@ export function createFakeHost(
         by: "Sam Rivera",
         kind: "computer",
         expiresAt: new Date(Date.now() + 600_000).toISOString(),
-        computer: "Sam's MacBook Pro",
+        // This computer's own name, as the app fills it in (`computer_name`), never the link maker's.
+        computer: "Ana's MacBook",
       };
     },
     askToPair: async () => true,

@@ -433,7 +433,7 @@ describe("pairing from the app", () => {
         expect(el.querySelector('[role="dialog"] [data-screen="pairLink"]')).toBeTruthy();
         expect(rowOf(el, "Asked by")?.textContent).toContain("Sam Rivera");
         expect(rowOf(el, "From")?.textContent).toContain("agentes.tail1234.ts.net");
-        expect(rowOf(el, "This Mac")?.textContent).toContain("Sam's MacBook Pro");
+        expect(rowOf(el, "This Mac")?.textContent).toContain("Ana's MacBook");
         expect(el.querySelector(".dk-sh__lead")?.textContent).toBe("If you didn't ask for this, choose Not now.");
         // Where this setup is, as Get this Mac ready says it: every permission is on here, so it's the only step.
         await until(() => el.querySelector(".dk-sh__step")?.textContent === "This Mac");
