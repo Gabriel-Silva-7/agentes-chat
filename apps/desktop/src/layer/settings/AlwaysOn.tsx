@@ -97,13 +97,6 @@ export function essentialRows(list: readonly Essential[]): Row[] {
   return ranked.map(({ r }) => r);
 }
 
-/**
- * How many rows need the person (off, never optional): what the Overview and its dot say, counting the permissions'
- * one row once.
- */
-export const rowsNeedingYou = (list: readonly Essential[]) =>
-  essentialRows(list).filter((r) => r.state === "off" && !r.optional).length;
-
 /** `chooseReach`: where turning reach on chooses how people get here (the server here's reach row). */
 export function AlwaysOn({ essentials, chooseReach }: { essentials: Essentials; chooseReach?: () => void }) {
   const { t, i18n } = useTranslation();

@@ -67,7 +67,7 @@ import { useToast } from "../ui/Toast";
 import { baseName, clock, shortPath, since } from "../ui/time";
 import { EssentialBanner } from "./popover/EssentialBanner";
 import { BrandHead, PopHead } from "./popover/Head";
-import { HereCard } from "./popover/HereCard";
+import { BACK_SEEN_PREF, HereCard, showsBack } from "./popover/HereCard";
 import { NowList } from "./popover/Now";
 import { bannerEssential, headLine } from "./popover/state";
 import "./popover/popover.css";
@@ -123,6 +123,8 @@ export function Popover() {
   useEffect(() => host.onBadge(setCounts), [host]);
   // The server open now, checked again each time the popover shows (the cover says it as the server opens).
   const [tooOld, setTooOld] = useState<VersionProblem | null>(null);
+  // The "went back" note, dismissed for that version (it comes back for another one).
+  const [backSeen, setBackSeen] = useState(() => readPref(BACK_SEEN_PREF, ""));
   useEffect(() => {
     if (!current) {
       setTooOld(null);
@@ -587,6 +589,12 @@ export function Popover() {
     </Fragment>
   );
 
+  const hereNeeds = local.run && (local.phase === "failing" || (local.phase === "stopped" && !local.held));
+  const required = update.state.required || outdated;
+  const back = showsBack(local, backSeen);
+  // Each warning below counts once, so the head never says All set above one. A required update is an essential.
+  const warnings = [hereNeeds, back, refused, outdated && !update.state.required, tooOld && current, incompatible];
+
   // The head: this computer, and how it is (ADR 0265 §7). Nothing of it at work: the way in and what waits there.
   const fallen = bannerEssential(essentials.list);
   const head = busyHere ? (
@@ -594,7 +602,7 @@ export function Popover() {
       name={machine}
       portrait={works ? macStateOf(homes) : local.phase === "running" ? "online" : "offline"}
       line={headLine({
-        needs: essentials.needs + requests.length + asks.length,
+        needs: essentials.needs + requests.length + asks.length + warnings.filter(Boolean).length,
         pause,
         offline: allOffline && !refused && !outdated,
       })}
@@ -605,8 +613,6 @@ export function Popover() {
 
   // One filled button on the popover (ADR 0265 §7): the first thing, in the order below, that needs the person.
   // Every other button is the bordered default.
-  const hereNeeds = local.run && (local.phase === "failing" || (local.phase === "stopped" && !local.held));
-  const required = update.state.required || outdated;
   const firstNeed = picks[0]
     ? `pick:${picks[0].homeId}`
     : requests[0]
@@ -745,6 +751,11 @@ export function Popover() {
                 also={also}
                 onSettings={() => openPrefs("server")}
                 strong={firstNeed === "here"}
+                back={back}
+                onBackSeen={() => {
+                  writePref(BACK_SEEN_PREF, local.backTo ?? "");
+                  setBackSeen(local.backTo ?? "");
+                }}
               />
             )}
             {allOffline && !refused && !outdated && (

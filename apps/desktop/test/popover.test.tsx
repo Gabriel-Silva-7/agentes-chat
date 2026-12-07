@@ -244,7 +244,7 @@ describe("the menu's banners say only what matters there", () => {
       (el) => {
         const state = el.querySelector(".dk-trayhere__text small");
         expect(state?.textContent).toBe("Not starting");
-        expect(state?.getAttribute("data-tone")).toBe("danger");
+        expect(state?.getAttribute("data-tone")).toBe("warn");
         // No banner says it again, and Start isn't at the row's end too: Try again is under it.
         expect(banners(el).some((b) => b.title === "agentes.chat isn't starting on this Mac")).toBe(false);
         expect([...el.querySelectorAll(".dk-trayhere__row button")].map((b) => b.textContent)).not.toContain(
@@ -548,8 +548,8 @@ describe("this computer's essentials (ADR 0265 §7)", () => {
     writePref(ESSENTIALS_NOTIFIED_PREF, null);
     const first = createFakeHost("popover", "here");
     await withMenu(async () => {
-      // Notifications, Screen Recording and Full Disk Access not allowed yet: three things need the person.
-      await until(() => first.publishedHealth?.needs === 3);
+      // Notifications, Screen Recording and Full Disk Access not allowed yet: one thing, their one Allow.
+      await until(() => first.publishedHealth?.needs === 1);
       await until(() => first.tray === "attention");
       await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
       expect(first.notified.filter((n) => n.title.endsWith(" is off"))).toEqual([]);
@@ -622,6 +622,28 @@ describe("the head, the essentials' banner and the menu (ADR 0265 §7)", () => {
       await until(() => head(el)?.textContent === "All set");
       expect(head(el)?.getAttribute("data-tone")).toBe("ok");
     }, host);
+  });
+
+  test("a warning under the head counts there too: never All set above the server here not starting, or a server too old", async () => {
+    writePref(ESSENTIALS_NOTIFIED_PREF, null);
+    await withMenu(
+      async (el) => {
+        await until(() => head(el)?.textContent === "2 things need you");
+        await press(el, ".dk-req button", "Allow");
+        await until(() => head(el)?.textContent === "1 thing needs you");
+        expect(head(el)?.getAttribute("data-tone")).toBe("warn");
+      },
+      createFakeHost("popover", "here", { macReady: true, here: { phase: "failing" } }),
+    );
+    const tooOld = createFakeHost("popover", "selfhost", { macReady: true });
+    tooOld.checkServer = async (server) =>
+      readInstance(server, { name: "agentes.chat", version: "0.0.1", api: 0, minApi: 0, url: server });
+    // Its folder request, and the banner that says the server needs an update.
+    await withMenu(
+      (el) => until(() => head(el)?.textContent === "2 things need you"),
+      tooOld,
+      (el) => el.querySelector(".dk-req") && banners(el).length > 0,
+    );
   });
 
   test("the first essential off is a banner with its one fix: Screen Recording opens its list in System Settings", async () => {

@@ -19,7 +19,6 @@ import { type Essentials, useEssentials } from "../../ui/essentials";
 import { HeadActions, hintFor } from "../../ui/settings";
 import { Access } from "./Access";
 import { Activity } from "./Activity";
-import { rowsNeedingYou } from "./AlwaysOn";
 import { AppSettings } from "./AppSettings";
 import { Overview } from "./Overview";
 import { ServerHere } from "./Server";
@@ -95,7 +94,7 @@ export function Settings({ section, focus, shownAt }: { section?: LayerSection; 
   const [current, readCurrent] = useCurrentServer();
   const homes = pairedHomes(snap);
   const essentials = useEssentials(update.state, homes);
-  const needs = rowsNeedingYou(essentials.list);
+  const needs = essentials.needs;
   const shown = sectionsOf({
     works: homes.length > 0,
     server: local.run || (local.installed === "app" && local.owner),
