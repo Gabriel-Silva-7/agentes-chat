@@ -14,6 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { AgentWho } from "@/components/AgentAvatar";
 import { ErrorState, LoadingList, LoadingPage } from "@/components/Loading";
 import { lookOf } from "@/lib/look";
 import { Markdown } from "@/lib/markdown";
@@ -36,11 +37,12 @@ function useViewData<T>(key: string[], read: () => Promise<T>, onError: (error: 
   return query;
 }
 
-/** Someone who opens a line of words: the face at the text's size, then the name. */
+/** Someone who opens a line of words: the face at the text's size, then the name. No presence: nobody signed in. */
 function Who({ who }: { who: ViewActor }) {
+  if (who.type === "agent") return <AgentWho name={who.name} appearance={lookOf(who)} />;
   return (
     <span className="ac-who" data-lead="">
-      <Avatar kind={who.type} name={who.name} size="xs" appearance={lookOf(who)} />
+      <Avatar kind="person" name={who.name} size="xs" />
       <b>{who.name}</b>
     </span>
   );
@@ -228,9 +230,11 @@ export function TaskView({
   return (
     <article className="sv-task">
       {onBoard && (
-        <Link to="/v" search={{}} className="ac-link sv-task__back ac-iconline">
-          <Icon name="chevronLeft" size={16} />
-          {t("surface.view.task.all")}
+        <Link to="/v" search={{}} className="ac-link sv-task__back">
+          <span className="ac-iconline sv-task__way">
+            <Icon name="chevronLeft" size={16} />
+            {t("surface.view.task.all")}
+          </span>
         </Link>
       )}
       {task.isPending ? (

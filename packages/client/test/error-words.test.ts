@@ -490,6 +490,11 @@ const PLAIN_LINE = new Set([
   "surface.file_gone",
   "surface.rate_limited",
   "surface.unlinked",
+  // A page opened from the outside chat turns the first two into its closing screens (`viewEnd`), and reads only its
+  // own view.
+  "view.gone",
+  "view.opened",
+  "view.not_allowed",
   // Only the operator API ends an outside collaborator's access (ADR 0191): no person in the apps meets its refusal.
   "outside_access.member",
   // Only the operator API registers the hosts a server answers on (ADR 0194): no person in the apps meets these.

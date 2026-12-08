@@ -42,7 +42,7 @@ import { surfaceOn } from "./config";
 import { activeLinkOf, surfaceWorkspaces } from "./links";
 import { SURFACE_WINDOW_MS, unreadFor } from "./nudge";
 import { chartOfFile, chartPng, surfaceCharts } from "./pictures";
-import { type SurfaceViewLink, viewLinksOf } from "./views";
+import type { SurfaceViewLink } from "./views";
 
 /**
  * What the right hand posts that goes out on the outside chat surface (ADR 0187) instead of an in-app notification:
@@ -646,7 +646,8 @@ async function contentOf(
     card: cardKind ? { kind: cardKind, url: messageLink(orgId, m) } : null,
     approval: approval?.offer ?? null,
     choices: question?.choices?.length ? question.choices : null,
-    views: await viewLinksOf(db, orgId, m, link, locale),
+    // Imported on use: `views.ts` imports this file, and the screens and tasks it reads import far more.
+    views: await (await import("./views")).viewLinksOf(db, orgId, m, link, locale),
     nudge: null,
   };
 }

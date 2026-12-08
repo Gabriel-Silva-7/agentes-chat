@@ -133,10 +133,11 @@ html:not([data-pointer]) .sv-card:focus-visible {
 }
 .sv-task__back {
   align-self: flex-start;
+  font-size: var(--text-md);
+}
+.sv-task__way {
   display: inline-flex;
   gap: var(--space-1);
-  min-height: var(--control-h-sm);
-  font-size: var(--text-md);
 }
 .sv-task__head {
   display: flex;
