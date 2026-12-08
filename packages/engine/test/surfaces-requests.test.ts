@@ -298,6 +298,18 @@ test("3 emails a day per address, whoever asks: a stranger who spent them doesn'
   expect(await emails("surface_request")).toHaveLength(LINK_REQUESTS_PER_DAY.limit + 1);
 });
 
+test("a sender asking again while its request waits takes none of the address's emails: its person's own request is still emailed", async () => {
+  expectAck(await ask(f.owner.email, "sender-stranger"), true);
+  expectAck(await ask(f.owner.email, "sender-stranger"), false);
+  expectAck(await ask(f.owner.email, "sender-stranger"), false);
+  expect(await emails("surface_request")).toHaveLength(1);
+  const mine = await ask();
+  expectAck(mine, true);
+  const sent = await emails("surface_request");
+  expect(sent.map((e) => e.key)).toContain(`surface-request:${mine.link?.id}`);
+  expect(sent).toHaveLength(2);
+});
+
 test("5 tries an hour per sender, typed codes included: past them a request records nothing, with the same answer", async () => {
   for (let i = 0; i < SURFACE_TRIES_PER_SENDER.limit; i++) {
     await rateLimiter.consume(senderTriesKey(SENDER), SURFACE_TRIES_PER_SENDER);

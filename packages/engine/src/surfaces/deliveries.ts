@@ -13,6 +13,7 @@ import {
   isNull,
   lt,
   ne,
+  not,
   schema,
   sql,
 } from "@agenteschat/db";
@@ -362,6 +363,18 @@ async function markSent(deps: DeliveryDeps, rows: Closed[]) {
 const openSince = () => new Date(Date.now() - SURFACE_FALLBACK_MS);
 
 /**
+ * SQL: the delivery is an unprompted reply, one that answers no message and whose message a run posted
+ * (`insertReply`). The message is read in its own millisecond, so the partitioned table opens one month (ADR 0009).
+ */
+const unpromptedRow = sql`(${surfaceDeliveries.kind} = 'reply' and ${surfaceDeliveries.inReplyTo} is null and exists (
+  select 1 from ${messages}
+  where ${messages.orgId} = ${surfaceDeliveries.orgId}
+    and ${messages.id} = ${surfaceDeliveries.messageId}
+    and ${messages.createdAt} >= ${surfaceDeliveries.messageCreatedAt}
+    and ${messages.createdAt} < ${surfaceDeliveries.messageCreatedAt} + interval '1 millisecond'
+    and ${messages.agentRunId} is not null))`;
+
+/**
  * What the service should send now, oldest first: open rows younger than `SURFACE_FALLBACK_MS`. Each is checked
  * again: a link that ended falls back to the app; a person no longer in the row's workspace, or a right hand that
  * may no longer talk to them there, drops it. A reply goes out whichever workspace the link answers in now, named by
@@ -387,6 +400,8 @@ export async function listSurfaceDeliveries(
         isNull(surfaceDeliveries.takenAt),
         gt(surfaceDeliveries.createdAt, openSince()),
         options.nudges ? undefined : ne(surfaceDeliveries.kind, "nudge"),
+        // Left out before the limit counts: however many wait, they never keep the answers behind them unlisted.
+        options.unprompted ? undefined : not(unpromptedRow),
       ),
     )
     .orderBy(asc(surfaceDeliveries.createdAt))

@@ -200,8 +200,9 @@ export const LINK_REQUESTS_PER_DAY = { limit: 3, windowMs: 24 * 3_600_000 };
  * signed-in session.
  *
  * Nothing a sender does for an address keeps another sender's request for it from being recorded: each sender's
- * request waits apart, and a spent day of emails stops only the email. Who asks is never known to be the account's
- * person, so a stranger asking first, or often, must cost that person nothing.
+ * request waits apart, and a spent day of emails stops only the email. Only a request that is recorded takes one of
+ * the day's emails, so a sender asking again while its own waits takes none. Who asks is never known to be the
+ * account's person, so a stranger asking first, or often, must cost that person as little as a limit allows.
  *
  * The address is kept nowhere: the limit's key is its hash, and a failure is rethrown without the query that names
  * it. `link` is for the caller's audit row and never goes in the answer.
@@ -223,8 +224,6 @@ export async function requestLink(
   const sender = `surface:request:sender:${sha256(input.externalId)}`;
   if (!(await rateLimiter.consume(sender, LINK_REQUESTS_PER_DAY)).allowed) return unrecorded;
   const email = input.email.trim().toLowerCase();
-  // Counted for every address, whether it has an account or not.
-  const mailed = (await rateLimiter.consume(`surface:request:address:${sha256(email)}`, LINK_REQUESTS_PER_DAY)).allowed;
   if (!surfaceAllowed(email)) return unrecorded;
   const record = async () => {
     const [user] = await deps.db
@@ -277,7 +276,9 @@ export async function requestLink(
         createdAt: now,
         updatedAt: now,
       });
-      if (deps.publicUrl && mailed) {
+      // Taken only by a request that is recorded: one that found its sender's own still waiting spent none.
+      const address = `surface:request:address:${sha256(email)}`;
+      if (deps.publicUrl && (await rateLimiter.consume(address, LINK_REQUESTS_PER_DAY)).allowed) {
         await queueEmail(tx, {
           orgId: null,
           key: requestId(link.id),

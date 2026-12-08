@@ -107,7 +107,8 @@ A reply goes where the person last wrote; a notice goes to one place, and never 
   the message that put the conversation there was written on that link first.
 - An unprompted delivery is listed only to a service that asks for it (`GET /deliveries?unprompted=true`), as a
   nudge is: one that doesn't ask can't tell it from an answer, and would send it to someone who told it to stop. Not
-  listed, it stays open and falls back to the app like any delivery not taken.
+  listed, it stays open and falls back to the app like any delivery not taken, and never counts in the listing's
+  limit, so however many wait they keep no answer from being listed.
 - The service treats an unprompted delivery as a first message: refused for a person who sent its stop word and
   outside its chat app's own window (which may be shorter than core's), quoting nothing, counted like any reply.
   Refused, it reports it unsent and the person hears of it in the app.
@@ -209,7 +210,8 @@ they type. Nothing in the schema changes: the request is a `pending` link like a
   cap shared by every sender refuses (429 `surface.busy`), before the address is read.
 - Limits: one request waiting per account and sender; 3 a day per sender; and the sender's 5 tries an hour, shared
   with typed codes. Past any of them nothing is recorded and no email goes. An address gets 3 request emails a day,
-  whoever asks: past them a request is still recorded, with no email.
+  whoever asks: past them a request is still recorded, with no email. Only a recorded request takes one, so a sender
+  asking again while its own waits takes none.
 - Who asks is never known to be the account's person, so nothing a sender does for an address keeps another
   sender's request for it from being recorded: a stranger who asks first, or all day, neither holds the account's
   one place nor spends what its person may ask. Each request waits apart with its own digits, and the confirm step

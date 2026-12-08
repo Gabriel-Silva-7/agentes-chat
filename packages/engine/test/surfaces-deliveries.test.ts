@@ -710,6 +710,8 @@ test("a service that doesn't ask for unprompted replies is listed none: they sta
     [false, false],
   ]);
   expect((await listSurfaceDeliveries(deps(), 10, { nudges: true })).map((d) => d.id)).not.toContain(later);
+  // Nor counted in the listing's limit: the answer posted after it still comes.
+  expect((await listSurfaceDeliveries(deps(), 2)).map((d) => d.id)).toEqual(plain.map((d) => d.id));
   // Not closed by being left out: a service that asks still gets it.
   const row = async () => (await deliveries()).find((d) => d.id === later);
   expect((await row())?.takenAt).toBeNull();

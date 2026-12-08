@@ -221,6 +221,7 @@ describe("everything an approval runs with, a line each, where no card is drawn"
     });
     expect(lines("en", { params: {}, connector: "email", email: sent })).toEqual({
       lines: [
+        "From: support@acme.com",
         "To: ana@acme.com, bia@acme.com",
         "Cc: caio@acme.com",
         "Bcc: boss@example.net",
@@ -229,13 +230,16 @@ describe("everything an approval runs with, a line each, where no card is drawn"
       ],
       whole: true,
     });
+    const forward = email({ ...sent, verb: "forward", original: { subject: "Salaries", from: "hr@acme.com" } });
+    expect(lines("en", { params: {}, connector: "email", email: forward }).whole).toBe(false);
     const plain = email({ verb: "send", original: null, subject: "", body: "" });
     expect(lines("pt-BR", { params: {}, connector: "email", email: plain }).lines).toEqual([
+      "De: support@acme.com",
       "Para: ana@acme.com",
       "Assunto: (sem assunto)",
     ]);
-    expect(lines("fr", { params: {}, connector: "email", email: plain }).lines[0]).toBe("À : ana@acme.com");
-    expect(lines("ja", { params: {}, connector: "email", email: plain }).lines[0]).toBe("宛先：ana@acme.com");
+    expect(lines("fr", { params: {}, connector: "email", email: plain }).lines[1]).toBe("À : ana@acme.com");
+    expect(lines("ja", { params: {}, connector: "email", email: plain }).lines[1]).toBe("宛先：ana@acme.com");
   });
 
   test("anything else says its values in full, one level into objects, and the inner tool's name is the title's", () => {

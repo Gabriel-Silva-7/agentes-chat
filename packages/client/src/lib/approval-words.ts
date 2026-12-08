@@ -424,7 +424,7 @@ function readValues(
 
 /**
  * Everything the approved action runs with, a line each, for where its card can't be drawn (an outside chat): an
- * email by every recipient, its subject and its text, anything else by its values in full (`approvalValues`). `whole`
+ * email by its mailbox, every recipient, its subject and its text, anything else by its values in full (`approvalValues`). `whole`
  * is false when a value has no line, so the lines alone don't say what would happen.
  */
 export function approvalLines(t: TFunction, approval: ValuedApproval): { lines: string[]; whole: boolean } {
@@ -438,8 +438,11 @@ export function approvalLines(t: TFunction, approval: ValuedApproval): { lines: 
   const recipients = (["to", "cc", "bcc"] as const).flatMap((field) =>
     mail[field].length > 0 ? [line(tt(`approval.email.${field}`), mail[field].join(", "))] : [],
   );
+  const from = line(tt("approval.email.from"), mail.from || mail.mailbox);
   const subject = line(tt("approval.email.subject"), mail.subject || tt("approval.email.noSubject"));
-  return { lines: [...recipients, subject, ...(mail.body.trim() ? [mail.body.trim()] : [])], whole: true };
+  const text = mail.body.trim();
+  // A reply or a forward also sends the message it answers, whose text the preview doesn't hold.
+  return { lines: [from, ...recipients, subject, ...(text ? [text] : [])], whole: !mail.original };
 }
 
 /** Articles in an action's slug (`GITHUB_CREATE_AN_ISSUE_COMMENT`) that only make its words longer. */

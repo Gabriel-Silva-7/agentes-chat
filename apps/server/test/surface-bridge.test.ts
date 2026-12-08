@@ -626,6 +626,7 @@ test("the person reads all an approval will do before the buttons: every recipie
       id: mail.approval.id,
       title: [
         "Enviar um e-mail para bia@example.com e mais 3",
+        "De: time@example.com",
         "Para: bia@example.com, caio@example.com",
         "Cc: dora@example.com",
         "Cco: fora@example.net",
