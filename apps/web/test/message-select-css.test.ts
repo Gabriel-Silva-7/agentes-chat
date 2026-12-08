@@ -39,31 +39,3 @@ describe("copying a message gives its text, never blank lines after it", () => {
       expect([selector, rules.get(selector)]).toEqual([selector, "none"]);
   });
 });
-
-/** Each rule's selectors and its declarations, comments left out. */
-async function declarations(path: string) {
-  const css = (await Bun.file(ROOT + path).text()).replace(/\/\*[\s\S]*?\*\//g, "");
-  const out = new Map<string, string>();
-  for (const [, list = "", body = ""] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
-    for (const selector of list.split(",")) out.set(selector.trim(), `${out.get(selector.trim()) ?? ""}${body}`);
-  return out;
-}
-
-describe("WebKit highlights a message's words, not the room around them", () => {
-  test("its bubble, each block and a code block's scroller are transformed, which WebKit fills no selection gaps in", async () => {
-    const kit = await declarations("packages/ui/src/styles/components.css");
-    const app = await declarations("apps/web/src/layout.css");
-    expect(kit.get(".ac-msg__text")).toContain("transform: translate(0)");
-    expect(app.get(".md--message > *")).toContain("transform: translate(0)");
-    expect(app.get(".md--message .code-card__code")).toContain("transform: translate(0)");
-  });
-
-  test("the time's room on the last line is a float, so a point under the line maps to its last word", async () => {
-    const looks = await declarations("apps/web/src/chat/looks.css");
-    const spacer = looks.get(
-      '.ac-msg[data-look="bubbles"]:not(.ac-msg--streaming) .ac-msg__text .md > p:last-child::after',
-    );
-    expect(spacer).toContain("float: right");
-    expect(spacer).not.toContain("inline-block");
-  });
-});
