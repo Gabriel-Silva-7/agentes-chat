@@ -113,7 +113,7 @@ describe("a reply's buttons to the pages it sent on the outside chat open the sa
     expect(chips).toMatch(
       /const computer = useWatchableComputer\(agentId\);\s*if \(!agent \|\| !computer\) return null;/,
     );
-    expect(chips).toContain("if (issue.isError || (issue.data && issue.data.id !== id)) return null;");
+    expect(chips).toContain("if (!issue.data || issue.data.id !== id) return null;");
     // A long title wraps instead of being cut on one line.
     expect(chips).toMatch(/numberOfLines=\{3\}>\s*\{title\}/);
   });

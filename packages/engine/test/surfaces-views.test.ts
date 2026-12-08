@@ -243,7 +243,45 @@ describe("asking for a view", () => {
     const [reply] = await f.db.select().from(messages).where(eq(messages.body, "Aqui está."));
     expect(reply?.meta.views).toEqual([{ kind: "board", id: f.org.id }]);
     expect(JSON.stringify(reply?.meta)).not.toContain("#t=");
-    expect((await toolResults())[0]?.content).toContain("reads right in both places");
+    const content = (await toolResults())[0]?.content ?? "";
+    expect(content).toContain("reads right in both places");
+    // How long the link works is the result sentence's to say: the note never contradicts it.
+    expect(content.split("reads right in both places")[1]).not.toMatch(/how long|lasts/);
+  });
+
+  test("the app's reply shows the same pages the outside chat sends: each once, no more than it carries", async () => {
+    const asks = [
+      { view: "board" },
+      { view: "task", task: 1 },
+      { view: "board" },
+      { view: "task", task: 2 },
+      { view: "task", task: 3 },
+    ];
+    await start(
+      {},
+      {
+        reply: (req: ModelRequest) => {
+          const last = JSON.stringify(req.messages.at(-1)?.content);
+          if (last.includes("tool_result")) return { chunks: ["Aqui está."] };
+          if (!last.includes("mostra")) return { chunks: ["ok"] };
+          return { chunks: [], toolUses: asks.map((input) => ({ name: SEND_VIEW_LINK_TOOL, input })) };
+        },
+      },
+    );
+    await link();
+    const tasks = [];
+    for (const title of ["Relatório", "Campanha", "Orçamento"])
+      tasks.push(
+        await createIssue({ db: f.db, pubsub: f.pubsub }, { type: "person", userId: f.owner.id }, f.org.id, { title }),
+      );
+    const sent = await asked();
+    const [reply] = await f.db.select().from(messages).where(eq(messages.body, "Aqui está."));
+    expect(reply?.meta.views).toEqual([
+      { kind: "board", id: f.org.id },
+      { kind: "task", id: tasks[0]?.id, number: 1 },
+      { kind: "task", id: tasks[1]?.id, number: 2 },
+    ]);
+    expect(sent.map((v) => v.kind)).toEqual(["board", "task", "task"]);
   });
 
   test("a task goes on the app's reply with its number, the way the app opens it", async () => {

@@ -452,7 +452,7 @@ import {
 import { billingHold, standingErrorDetail, standingRefusal } from "./standing";
 import { personAskedLately, rerootRun, runStretchOf } from "./stretch";
 import { isStuck, noteStep, STUCK_END_NOTE, STUCK_END_REPLY_NOTE, STUCK_NOTE, type StuckState } from "./stuck";
-import type { SurfaceViewRef } from "./surfaces/views";
+import { type SurfaceViewRef, VIEWS_PER_REPLY } from "./surfaces/views";
 import { archivedAgentsPrompt, FIND_AGENT_TOOL, renamedAgentsPrompt, teammateMeans } from "./team";
 import { linkRunChecks, runChecksForReply } from "./team-actions";
 import { carriesCredential, cliErrorWords, maskCredentials, maskCredentialsExcept, scrubSignIns } from "./tool-detail";
@@ -8425,7 +8425,8 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   if (desktop.length > 0) meta.desktop = { steps: desktop };
   if (phone.length > 0) meta.phone = { steps: phone };
   if (tasks.length > 0) meta.tasks = tasks;
-  if (views.length > 0) meta.views = views;
+  // The outside chat sends at most `VIEWS_PER_REPLY` links: the app shows the same ones.
+  if (views.length > 0) meta.views = views.slice(0, VIEWS_PER_REPLY);
   if (offer) {
     meta.feedbackOffer = offer.view;
     if (offer.send) meta[FEEDBACK_SEND] = { key: `offer:${offer.view.id}`, feedback: offer.send };

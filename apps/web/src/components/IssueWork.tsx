@@ -192,8 +192,8 @@ function TaskViewChip({ id, number }: { id: string; number: number }) {
   const { org } = useOrg();
   const issue = useIssue(org.id, number);
   const inPlace = useInPlace();
-  // A task this person may not open, or one deleted since, has no button.
-  if (issue.isError || (issue.data && issue.data.id !== id)) return null;
+  // A task this person may not open, or one deleted since, has no button, nor one still being checked.
+  if (!issue.data || issue.data.id !== id) return null;
   return (
     <Link
       to="/org/$orgId/issues/$number"

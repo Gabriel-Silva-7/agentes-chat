@@ -18,12 +18,14 @@ const LONG =
   "Revisar a campanha de Natal inteira com todos os anúncios, públicos, orçamentos e relatórios de cada canal antes da reunião de sexta-feira";
 
 /** Lodi's DM with one reply that sent the board, a long-named task and Ada's screen, and two it can't show. */
-async function open(options: { forbidden?: boolean } = {}) {
+async function open(options: { forbidden?: boolean; checking?: boolean } = {}) {
   const state = withRightHand(seedState());
   seedDm(state, { type: "agent", id: LODI_ID });
   const api = createFakeApi(state);
   if (options.forbidden) fakeBrowserOf.get(api)?.forbidden.add(ADA_ID);
   const task = await api.issues.create(ORG_ID, { title: LONG });
+  // Whether this person may open the task never comes back.
+  if (options.checking) api.issues.get = () => new Promise(() => {});
   const reply: Message = {
     id: "m-views",
     channelId: DM,
@@ -74,4 +76,9 @@ test("a reply that sent pages on the outside chat shows the same pages here as b
 test("a screen this person may not watch has no button: the app's own rule, as on its other entries", async () => {
   const { task, chips } = await open({ forbidden: true });
   expect(chips()).toEqual(["Tarefas", `#${task.number} ${LONG}`]);
+});
+
+test("a task still being checked for this person has no button yet, rather than one that may vanish", async () => {
+  const { chips } = await open({ checking: true });
+  expect(chips()).toEqual(["Tarefas", "Tela de Ada"]);
 });

@@ -218,7 +218,7 @@ export interface SurfaceViewRef {
 }
 
 const IN_APP_NOTE =
-  "The same reply in the agentes.chat app carries a button that opens this page there too. Write your line so it reads right in both places: say what it opens, without saying which app the button is in or how long the link lasts.";
+  "The same reply in the agentes.chat app carries a button that opens this page there too. Write your line so it reads right in both places: say what it opens, without saying which app the button is in.";
 
 /**
  * `requestView`, and the same view for the app (`appView`, the reply's `meta.views`): there its button opens the page

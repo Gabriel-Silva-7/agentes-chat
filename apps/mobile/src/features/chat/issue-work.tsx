@@ -175,14 +175,10 @@ function BoardViewChip() {
 function TaskViewChip({ id, number }: { id: string; number: number }) {
   const orgId = useOrgId();
   const issue = useIssue(orgId, number);
-  // A task this person may not open, or one deleted since, has no button.
-  if (issue.isError || (issue.data && issue.data.id !== id)) return null;
+  // A task this person may not open, or one deleted since, has no button, nor one still being checked.
+  if (!issue.data || issue.data.id !== id) return null;
   return (
-    <ViewChip
-      icon="issue"
-      title={`#${number} ${issue.data?.title ?? ""}`.trim()}
-      onPress={() => router.push(`/issues/${number}`)}
-    />
+    <ViewChip icon="issue" title={`#${number} ${issue.data.title}`} onPress={() => router.push(`/issues/${number}`)} />
   );
 }
 
