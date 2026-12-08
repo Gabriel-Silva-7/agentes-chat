@@ -49,8 +49,10 @@ describe("a request card on the compact rhythm", () => {
     expect(last(narrow, ".rq__item > :is(.rq__item-acts, .rq__item-outcome)", "margin-inline-start")).toBe("0");
     // Several requests: the decision for all, and its link, start on the items' column (one column of buttons), back
     // at the card's edge in a narrow card; an item's buttons end it 12 above the next hairline.
-    expect(last(top, ".rq__items ~ .rq__foot", "padding-inline-start")?.replace(/\s+/g, "")).toMatch(
-      /^(calc\(22px\+10px\)|32px)$/,
+    expect(last(top, ".rq__items ~ .rq__foot", "padding-inline-start")).toBe("var(--rq-words)");
+    // The same column where the result's mark stands under a face or a mark: its words, its why and Undo.
+    expect(last(top, ".rq:has(> .rq__head > .rq__face,> .rq__well > .rq__logo,.proposal-row)", "--rq-end")).toBe(
+      "var(--rq-mark)",
     );
     expect(last(narrow, ".rq__items ~ .rq__foot", "padding-inline-start")).toBe("0");
     expect(last(top, ".rq__item:has(> .rq__item-acts)", "padding-bottom")).toBe("var(--space-3)");

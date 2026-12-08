@@ -628,8 +628,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         }),
     },
     links: {
-      preview: (orgId, url) =>
-        request<{ preview: LinkPreview | null }>(`${org(orgId)}/link-preview`, { query: { url } }),
+      preview: (orgId, url, messageId) =>
+        request<{ preview: LinkPreview | null }>(`${org(orgId)}/link-preview`, { query: { url, messageId } }),
     },
     reminders: {
       create: (orgId, input) => request<Reminder>(`${org(orgId)}/reminders`, { json: input }),

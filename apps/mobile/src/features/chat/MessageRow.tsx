@@ -767,7 +767,7 @@ function RowBody({
               ) : null}
               {lead}
               {body ? player : null}
-              {body ? <LinkPreviews body={body} align="end" /> : null}
+              {body && !m.local ? <LinkPreviews body={body} messageId={m.id} align="end" /> : null}
               {body && media ? (
                 <View style={styles.meFiles}>
                   <ChatMedia media={media} align="end" liveId={m.id} />
@@ -1169,7 +1169,7 @@ function RowBody({
                   </View>
                 ) : null}
                 {media ? <ChatMedia media={media} liveId={m.id} /> : null}
-                {body && words ? <LinkPreviews body={body} /> : null}
+                {body && words && !m.local ? <LinkPreviews body={body} messageId={m.id} /> : null}
                 {voiceOf(meta) && !voiced ? <VoiceMessage message={m} /> : null}
                 {isAgent && meta?.speedFallback === true ? <SpeedFallbackLine message={m} /> : null}
                 {isAgent && standIn ? <ModelStandInLine message={m} text={standIn} /> : null}

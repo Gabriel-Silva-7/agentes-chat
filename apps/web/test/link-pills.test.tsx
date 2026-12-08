@@ -55,7 +55,7 @@ describe("a bare address of a known service", () => {
     expect(own.className).toBe("ac-link");
   });
 
-  test("any other site's address is its pill: the site's icon and a few words, a link to the full address", () => {
+  test("any other site's address is its pill: a globe and a few words, a link to the full address; nothing is asked of the site", () => {
     const href = "https://example.com/a/pull/1";
     const site = anchor(body(href));
     expect(site.textContent).toBe("example.com/a/…");
@@ -63,7 +63,8 @@ describe("a bare address of a known service", () => {
     expect(site.getAttribute("href")).toBe(href);
     expect(site.getAttribute("title")).toBe(href);
     expect(site.getAttribute("target")).toBe("_blank");
-    expect(site.querySelector("img")?.getAttribute("src")).toBe("https://example.com/favicon.ico");
+    expect(site.querySelector("svg")).not.toBeNull();
+    expect(site.outerHTML).not.toMatch(/<img|favicon/);
   });
 
   test("a link whose words are another address stays as written, with no pill inside it", () => {

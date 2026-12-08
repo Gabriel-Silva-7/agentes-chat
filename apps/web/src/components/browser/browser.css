@@ -1523,7 +1523,9 @@ html:not([data-pointer]) .brw-trail__ext:focus-visible {
   height: 14px;
   object-fit: contain;
 }
+/* Not part of what is copied with the words beside it. */
 .brw-site-icon--letter {
+  user-select: none;
   color: var(--site-ink);
   font-size: 10px;
   font-weight: 700;

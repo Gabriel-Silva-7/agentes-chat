@@ -318,6 +318,26 @@ const refocus = async () => {
 };
 
 describe("what the workspace is for, first (ADR 0159)", () => {
+  test("where the law asks first, product analytics is a question, and its answer is kept", async () => {
+    const state = newcomer(false);
+    state.authConfig = {
+      ...state.authConfig,
+      analytics: { cookiePrefix: "pa_", cookieDomain: null, asks: true },
+      privacyUrl: "https://example.com/privacy",
+    };
+    if (state.me) Object.assign(state.me.user, { productAnalytics: false, productAnalyticsAsk: true });
+    await open(state, "/onboarding", 10);
+    const note = () => document.querySelector(".onb-usage")?.textContent;
+    expect(note()).toBe(
+      "Para melhorar o app, podemos registrar como você o usa, junto com o seu e-\u2060mail? Nunca o que você escreve. Política de privacidadePermitir · Não permitir",
+    );
+    await click(button("Não permitir"));
+    expect(note()).toBe("Registro de uso desativado. · Ativar");
+    await click(button("Ativar"));
+    expect(note()).toContain("registramos como você o usa");
+    expect(calls(state, "account.setProductAnalytics").map((c) => c.args[0])).toEqual([false, true]);
+  });
+
   test("two answers that say what each view is, a note that it can change, step 1 of 5 on agentes.chat Cloud (of 4 for me)", async () => {
     await open(newcomer(true), "/onboarding", 10);
     expect(heading()).toBe(PURPOSE);

@@ -50,7 +50,7 @@ describe("the approval card in a conversation", () => {
     // The face where the row doesn't draw it beside the card (a DM's bubbles, a screen of its own), the message's name
     // in bubbles, then the words.
     expect(card).toContain("const face = !inRow || !look.faces;");
-    expect(head).toContain("{face && !headless ? <AgentFace agentId={agentId} size={FACE} live={false} /> : null}");
+    expect(head).toContain("{face && !headless ? <AgentFace agentId={agentId} size={ASK_FACE} live={false} /> : null}");
     expect(head.indexOf("<AgentFace")).toBeLessThan(
       head.indexOf("{who ? <View style={styles.who}>{who}</View> : null}"),
     );
@@ -205,7 +205,7 @@ describe("the approval card in a conversation", () => {
     // How it ended where the buttons were: after what it did.
     expect(card.indexOf("{answer ? (")).toBeGreaterThan(card.indexOf("{see ? ("));
     const folded = card.slice(card.indexOf("{answer ? ("), card.indexOf(") : waits && !foot ? ("));
-    expect(folded).toContain("<AskResult answer={answer} />");
+    expect(folded).toContain("<AskResult answer={answer} column={marked || (face && !headless)} />");
     expect(folded).not.toContain("styles.edge");
     // The sky goes fainter once decided.
     expect(fn(asks, "CardSky")).toContain("const opacity = SKY_OPACITY[scheme] * (ended ? SKY_ENDED : 1);");

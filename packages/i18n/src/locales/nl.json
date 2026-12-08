@@ -984,6 +984,9 @@
       "account": "Je account",
       "switchNote": "Je kunt later wisselen zonder iets te verliezen.",
       "usage": {
+        "ask": "Mogen we, om de app te verbeteren, vastleggen hoe je hem gebruikt, samen met je e-⁠mailadres? Nooit wat je schrijft.",
+        "allow": "Toestaan",
+        "deny": "Niet toestaan",
         "on": "Om de app te verbeteren, leggen we vast hoe je hem gebruikt, samen met je e-⁠mailadres. Nooit wat je schrijft.",
         "off": "Gebruiksgegevens staan uit.",
         "turnOff": "Uitzetten",
@@ -5535,7 +5538,11 @@
       "question": "Vroeg",
       "location": "Vroeg om je locatie",
       "browser": "Had je nodig in de browser",
-      "desktop": "Had je nodig op de computer"
+      "desktop": "Had je nodig op de computer",
+      "proposal": "Stelde een wijziging voor",
+      "agent": "Stelde een nieuwe agent voor",
+      "team": "Stelde een team voor",
+      "code": "Stelde een codesessie voor"
     },
     "kindDoneOther": {
       "approval": "Vroeg om goedkeuring",

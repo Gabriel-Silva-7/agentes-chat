@@ -431,7 +431,7 @@ export { WaitMark };
  */
 export interface AskWell {
   /**
-   * The app or thing it goes through: its mark alone, 20 points (no tile inside the card). None where the card's kind
+   * The app or thing it goes through: its mark alone, 20 points, or a face of `ASK_FACE` (no tile inside the card). None where the card's kind
    * already says it: the title and its details then start at the card's edge.
    */
   tile?: ReactNode;
@@ -464,8 +464,8 @@ export const WHERE_MARK = 14;
 
 /**
  * A request card's first line in words: what it asks of this person (`mine`) or of someone ("Asks for your approval",
- * "Asks for approval"), and once decided what it asked ("Asked for your location", `ask.kindDone`). A kind that
- * proposes something (a change, an agent, a team) has no past of its own and keeps its words, said to no one.
+ * "Asks for approval"), and once decided what it asked ("Asked for your location", `ask.kindDone`). A kind
+ * with no past of its own (a first task) keeps its words, said to no one.
  */
 function askWords(t: TFunction, kind: AskKind, mine: boolean, ended: boolean): string {
   if (!ended) return askKindWords(t, kind, mine);
@@ -485,7 +485,7 @@ export interface AskAnswer {
   time?: string | undefined;
   /** A quiet line under it (when one approved ahead goes out, why it was refused). */
   note?: string | null | undefined;
-  /** What can still be done about it (Desfazer, Cancelar): ghost card buttons. */
+  /** What can still be done about it (Desfazer, Cancelar): `text` card buttons, so their words start where the line over them does. */
   actions?: ReactNode;
   /** You approved it just now: the check bursts once in the agent's tones (its color). Never on an old card. */
   celebrate?: string | null | undefined;
@@ -531,6 +531,7 @@ export function AskCard({
   see,
   foot,
   answer,
+  marked = Boolean(well?.tile),
   ended: over = false,
 }: {
   id: string;
@@ -570,6 +571,8 @@ export function AskCard({
   foot?: ReactNode;
   /** Decided: said in place of `foot`; `body` is then what stays to read. */
   answer?: AskAnswer | null | undefined;
+  /** What it shows leads with a mark or a face (`well.tile`, or the rows in `body`): how it ended keeps their column. */
+  marked?: boolean;
   /** Decided with nothing to say at the foot (a card of several requests: each says how it ended, and when). */
   ended?: boolean;
 }) {
@@ -666,7 +669,7 @@ export function AskCard({
               // message's name in bubbles, then what it asks in words. No time: the card reads as a message. When they
               // don't fit one line, the words go under the name, never cut.
               <View style={styles.head}>
-                {face && !headless ? <AgentFace agentId={agentId} size={FACE} live={false} /> : null}
+                {face && !headless ? <AgentFace agentId={agentId} size={ASK_FACE} live={false} /> : null}
                 {who ? <View style={styles.who}>{who}</View> : null}
                 {headless ? null : (
                   <Text variant="cardKind" tone="ink2" style={styles.shrink}>
@@ -737,7 +740,7 @@ export function AskCard({
             {answer ? (
               // Decided: how it ended, who did it and when, on one line in its state's color, where the buttons were.
               <Animated.View entering={reduced ? undefined : ANSWER_IN}>
-                <AskResult answer={answer} />
+                <AskResult answer={answer} column={marked || (face && !headless)} />
               </Animated.View>
             ) : waits && !foot ? (
               // Someone else decides: who, where the buttons would be, at the card's left as the rest of its words.
@@ -825,14 +828,15 @@ export function WhereLine({ where, mark }: { where: string; mark?: ReactNode }) 
  * (green when it went through, red when a person refused or declined it, quiet when it was canceled or ran out), then
  * the time it ended when the answer has one; a quiet line under them (the reason, when one approved ahead goes out),
  * then what can still be done about it. Every request card (`AskCard`) and each request on a card of several say it the
- * same way.
+ * same way. `column`: under a face or what it is about with its mark, its own mark in their column.
  */
-export function AskResult({ answer }: { answer: AskAnswer }) {
+export function AskResult({ answer, column = false }: { answer: AskAnswer; column?: boolean }) {
   const c = useColors();
   const tone = answer.done ? c.ok : answer.refused ? c.danger : c.muted;
+  const under = column ? styles.resultColumn : styles.resultUnder;
   return (
     <View style={styles.result}>
-      <View style={styles.resultLine}>
+      <View style={[styles.resultLine, column && styles.resultMarked]}>
         {answer.done && answer.celebrate ? (
           <LineIcon variant="footnote" size={RESULT_MARK} mark>
             <SparkCheck size={RESULT_MARK} color={c.ok} tone={answer.celebrate} />
@@ -845,11 +849,11 @@ export function AskResult({ answer }: { answer: AskAnswer }) {
         </Text>
       </View>
       {answer.note ? (
-        <Text variant="caption" tone="faint" style={styles.resultUnder}>
+        <Text variant="caption" tone="faint" style={under}>
           {answer.note}
         </Text>
       ) : null}
-      {answer.actions ? <View style={[styles.resultActs, styles.resultUnder]}>{answer.actions}</View> : null}
+      {answer.actions ? <View style={[styles.resultActs, under]}>{answer.actions}</View> : null}
     </View>
   );
 }
@@ -1292,8 +1296,11 @@ const SEE_SLOP = { top: 13, bottom: 13 };
 /** A decided card's check or ×, a step over its footnote's letters, and the room between it and the words. */
 const RESULT_MARK = 15;
 const RESULT_GAP = 6;
-/** The agent's face on a request card's first line. */
-const FACE = 24;
+/** The agent's face on a request card's first line, and the column a mark or a face takes under it. */
+export const ASK_FACE = 24;
+const MARK_GAP = 8;
+/** Where the words beside a face or a mark start, one column down the card. */
+const WORDS = ASK_FACE + MARK_GAP;
 /**
  * The agent's sky on a request card: a hint of its color across the top (48 points, fading out behind the first line),
  * lighter in light than in dark, fainter once decided.
@@ -1319,7 +1326,14 @@ const styles = StyleSheet.create({
   sky: { position: "absolute", top: 0, left: 0, right: 0, height: 48 },
   // The first line: the agent's face, the message's name (`BubbleHeadContext`), then what it asks. It wraps rather than
   // cut: when the words don't fit beside the name, they go under it whole.
-  head: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 4, minHeight: FACE },
+  head: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: MARK_GAP,
+    rowGap: 4,
+    minHeight: ASK_FACE,
+  },
   // Only a name wider than the whole line ends in "…" (its own `numberOfLines`).
   who: { flexShrink: 1, minWidth: 0 },
   // The agent's words outside a conversation: the body's size on a message's line.
@@ -1347,11 +1361,18 @@ const styles = StyleSheet.create({
   // What it asks for in a draft's shape (`well`): its mark, its title and details, "See …" under them, plain in the
   // card (no box, no hairlines). The mark stands on the title's line (20 points), not in the middle of a tall detail.
   object: { alignSelf: "stretch" },
-  lineTop: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  lineMark: { flexShrink: 0, width: 20, height: 20, alignItems: "center", justifyContent: "center" },
-  lineMore: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", marginLeft: 30, height: 22 },
+  lineTop: { flexDirection: "row", alignItems: "flex-start", gap: MARK_GAP },
+  lineMark: { flexShrink: 0, width: ASK_FACE, height: 20, alignItems: "center", justifyContent: "center" },
+  lineMore: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    alignSelf: "flex-start",
+    marginLeft: WORDS,
+    height: 22,
+  },
   // Under the title, on its column (the mark and its gap), to the card's edge.
-  lineDetail: { marginLeft: 30, marginTop: 1 },
+  lineDetail: { marginLeft: WORDS, marginTop: 1 },
   // No mark: the details and "See …" from the card's edge, as the title.
   untiled: { marginLeft: 0 },
   pressed: { opacity: 0.7 },
@@ -1366,7 +1387,9 @@ const styles = StyleSheet.create({
   result: { gap: 4 },
   resultLine: { flexDirection: "row", alignItems: "flex-start", gap: RESULT_GAP },
   resultUnder: { marginLeft: RESULT_MARK + RESULT_GAP },
-  resultActs: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
+  resultMarked: { marginLeft: (ASK_FACE - RESULT_MARK) / 2, gap: (ASK_FACE - RESULT_MARK) / 2 + MARK_GAP },
+  resultColumn: { marginLeft: WORDS },
+  resultActs: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 8 },
   buttons: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   primary: { flexGrow: 1.5, flexShrink: 1, minWidth: 0 },
   secondary: { flexGrow: 1, flexShrink: 1, minWidth: 0 },

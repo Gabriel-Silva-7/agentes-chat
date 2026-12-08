@@ -2427,6 +2427,15 @@
   "onboarding.flow.switchNote": {
     "value": "You can switch later without losing anything."
   },
+  "onboarding.flow.usage.ask": {
+    "value": "To improve the app, can we record how you use it, along with your email? Never what you write."
+  },
+  "onboarding.flow.usage.allow": {
+    "value": "Allow"
+  },
+  "onboarding.flow.usage.deny": {
+    "value": "Don't allow"
+  },
   "onboarding.flow.usage.on": {
     "value": "To improve the app, we record how you use it, along with your email. Never what you write."
   },
@@ -13568,6 +13577,18 @@
   },
   "ask.kindDone.desktop": {
     "value": "Needed you on the computer"
+  },
+  "ask.kindDone.proposal": {
+    "value": "Proposed a change"
+  },
+  "ask.kindDone.agent": {
+    "value": "Proposed a new agent"
+  },
+  "ask.kindDone.team": {
+    "value": "Proposed a team"
+  },
+  "ask.kindDone.code": {
+    "value": "Suggested a code session"
   },
   "ask.kindDoneOther.approval": {
     "value": "Asked for approval"

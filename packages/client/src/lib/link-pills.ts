@@ -230,11 +230,10 @@ export function linkPill(href: string): LinkPill | null {
 }
 
 /**
- * A bare address of any other site, as a pill: the site's own icon (`host`, as written, for its `/favicon.ico`) and a
- * few words (`text`): the site as people say it and the part of the path that names the page.
+ * A bare address of any other site, as a pill: a few words, the site as people say it and the part of the path that
+ * names the page. No host: web and phone load nothing from a site an agent may have written (ADR 0278 §8).
  */
 export interface SitePill {
-  host: string;
   text: string;
 }
 
@@ -270,10 +269,10 @@ export function sitePill(href: string): SitePill | null {
     .filter((p) => p && !/^index\.\w+$/i.test(p));
   const last = pieces[pieces.length - 1];
   const first = pieces[0];
-  if (!last || !first) return { host, text: site };
-  if (pieces.length === 1) return { host, text: isIdPiece(first) ? site : `${site}/${piece(first)}` };
-  if (!isIdPiece(last)) return { host, text: `${site}/…/${piece(last)}` };
-  return { host, text: isIdPiece(first) ? `${site}/…` : `${site}/${piece(first)}/…` };
+  if (!last || !first) return { text: site };
+  if (pieces.length === 1) return { text: isIdPiece(first) ? site : `${site}/${piece(first)}` };
+  if (!isIdPiece(last)) return { text: `${site}/…/${piece(last)}` };
+  return { text: isIdPiece(first) ? `${site}/…` : `${site}/${piece(first)}/…` };
 }
 
 /** What a pill says, as one line. */

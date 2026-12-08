@@ -23,25 +23,33 @@ const hostOf = (href: string) => /^https:\/\/([^/?#:@]+)/i.exec(href)?.[1]?.toLo
 /**
  * The cards of the links in a message's words (`previewLinks`: its first three https addresses, never one of this
  * server), each the page's own words as the server read them (`useLinkPreview`, ADR 0278): its site with its icon, its
- * title, a line or two of what it is and its picture. A link the server can't read shows no card (its words still link
- * it). `align`: my own message's cards stand at the end, under my bubble.
+ * title, a line or two of what it is and its picture. A link the server can't read, or one an agent made up, shows no
+ * card (its words still link it). `align`: my own message's cards stand at the end, under my bubble.
  */
-export function LinkPreviews({ body, align = "start" }: { body: string; align?: "start" | "end" }) {
+export function LinkPreviews({
+  body,
+  messageId,
+  align = "start",
+}: {
+  body: string;
+  messageId: string;
+  align?: "start" | "end";
+}) {
   const links = useMemo(() => previewLinks(body, [serverUrl()]), [body]);
   if (links.length === 0) return null;
   return (
     <>
       {links.map((href) => (
-        <LinkPreviewCard key={href} href={href} align={align} />
+        <LinkPreviewCard key={href} href={href} messageId={messageId} align={align} />
       ))}
     </>
   );
 }
 
 /** One link's card: nothing until the server has read the page, and nothing when it couldn't. */
-function LinkPreviewCard({ href, align }: { href: string; align: "start" | "end" }) {
+function LinkPreviewCard({ href, messageId, align }: { href: string; messageId: string; align: "start" | "end" }) {
   const orgId = useOrgIdMaybe();
-  const preview = useLinkPreview(orgId, href);
+  const preview = useLinkPreview(orgId, href, messageId);
   const frame = useMessageCardFrame();
   const c = useColors();
   // Keyed by the picture it failed for: a card whose page changed its picture tries again.

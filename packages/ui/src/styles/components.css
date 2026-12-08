@@ -1819,7 +1819,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   padding: 0 4px;
   border-radius: var(--radius-sm);
 }
-/* A face before a name in a line of text: text-sized by default (`--who-face` sets another size), centred on the
+/* A face before a name in a line of text: text-sized by default (`--who-face` sets another size, `--who-gap` the room after it), centred on the
    capitals. `font-size: inherit` keeps `em` on the line's size, not the avatar's own 9px. A word's space plus 0.2em
    before it, the same 0.4em after, so the face reads as a word of its own; none before it where it opens its block
    (`data-lead`, set by `AgentWho` and `ActorWho`). */
@@ -1832,7 +1832,9 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   width: var(--who-face, 1.15em);
   height: var(--who-face, 1.15em);
   vertical-align: calc(var(--cap-top) - var(--cap-mid) - var(--who-face, 1.15em) / 2);
-  margin-inline: 0.2em 0.4em;
+  margin-inline: 0.2em var(--who-gap, 0.4em);
+  /* A line that hangs its wrapped words past the face (a negative indent) never moves what is drawn in it. */
+  text-indent: 0;
 }
 .ac-who[data-lead] > .ac-avatar {
   margin-inline-start: 0;
@@ -6365,14 +6367,17 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
  * A main action in a color of its own (`Button tint`, or a `primary` in a `ButtonTint`: an agent asking a person, in
  * its deep tone, `--btn-tint`): a capsule filled with it and white words, 30 tall, flat. Hovered a step darker (a
  * step lighter in dark, as the kit's buttons lift there), pressed darker still; off, the kit's faint plate; busy, the
- * spinner in the words' white. After the sizes, so it keeps its shape at any of them.
+ * spinner in the words' white. After the sizes, so it keeps its shape at any of them. Words longer than its place (a
+ * choice in an agent's own words) wrap, never cut.
  */
 .ac-btn--tint {
   --btn-tint-hover: color-mix(in srgb, var(--btn-tint) 90%, black);
-  height: 30px;
-  padding: 0 var(--control-px-md);
-  border-radius: 999px;
+  height: auto;
+  min-height: 30px;
+  padding: var(--space-1) var(--control-px-md);
+  border-radius: 15px;
   font-size: var(--control-fs-md);
+  white-space: normal;
   background: var(--btn-tint);
   color: var(--on-dark);
   box-shadow: none;

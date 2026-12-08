@@ -1025,6 +1025,9 @@
       "account": "Twoje konto",
       "switchNote": "Możesz to później zmienić bez utraty czegokolwiek.",
       "usage": {
+        "ask": "Czy możemy zapisywać, jak korzystasz z aplikacji, razem z twoim e-⁠mailem, aby ją ulepszać? Nigdy tego, co piszesz.",
+        "allow": "Zezwól",
+        "deny": "Nie zezwalaj",
         "on": "Aby ulepszać aplikację, zapisujemy, jak z niej korzystasz, razem z twoim e-⁠mailem. Nigdy tego, co piszesz.",
         "off": "Dane o użyciu są wyłączone.",
         "turnOff": "Wyłącz",
@@ -5932,7 +5935,11 @@
       "question": "Zadano pytanie",
       "location": "Poproszono o twoją lokalizację",
       "browser": "Potrzebna była twoja pomoc w przeglądarce",
-      "desktop": "Potrzebna była twoja pomoc przy komputerze"
+      "desktop": "Potrzebna była twoja pomoc przy komputerze",
+      "proposal": "Zaproponowano zmianę",
+      "agent": "Zaproponowano nowego agenta",
+      "team": "Zaproponowano zespół",
+      "code": "Zaproponowano sesję kodu"
     },
     "kindDoneOther": {
       "approval": "Poproszono o zatwierdzenie",

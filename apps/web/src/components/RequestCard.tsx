@@ -67,7 +67,7 @@ const ASKS: ReadonlySet<RequestKind> = new Set<RequestKind>([
 
 /**
  * What a decided request asked, in the past tense ("Asked for your approval"): of the viewer only when it was theirs
- * to answer, else said of no one ("Asked for approval"). A kind with no past of its own (a proposal) keeps its words.
+ * to answer, else said of no one ("Asked for approval"). A kind with no past of its own (a first task) keeps its words.
  */
 const askedWords = (t: TFunction, kind: RequestKind, theirs: boolean) =>
   (t as unknown as (keys: string[]) => string)(
@@ -573,7 +573,7 @@ function RequestResult({ answer }: { answer: RequestAnswer }) {
         </span>
       </p>
       {answer.note && <div className="rq__result-note">{answer.note}</div>}
-      {answer.action && <div className="rq__result-acts">{answer.action}</div>}
+      {answer.action && <div className="rq__result-acts ac-acts">{answer.action}</div>}
     </div>
   );
 }

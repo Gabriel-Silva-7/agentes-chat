@@ -50,10 +50,10 @@ describe("quotes in a message", () => {
 describe("a bare link of any other site", () => {
   test("the site as people say it and the piece of the path that names the page", () => {
     expect(sitePill("https://pt.wikipedia.org/wiki/Rio_de_Janeiro")).toEqual({
-      host: "pt.wikipedia.org",
       text: "pt.wikipedia.org/…/Rio_de_Janeiro",
     });
-    expect(sitePill("https://www.example.com")).toEqual({ host: "www.example.com", text: "example.com" });
+    // Words alone: with no host, neither app's pill has a site to load an icon from.
+    expect(sitePill("https://www.example.com")).toEqual({ text: "example.com" });
     expect(sitePill("https://example.com/blog")?.text).toBe("example.com/blog");
     // An id names nothing a person reads: the first piece instead.
     expect(sitePill("https://www.example.com/photo/7674199450029395223")?.text).toBe("example.com/photo/…");

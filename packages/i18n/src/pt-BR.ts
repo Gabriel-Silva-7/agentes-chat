@@ -1043,6 +1043,10 @@ export const ptBR = {
       switchNote: "Dá para trocar depois, sem perder nada.",
       /** `\u2060` (word joiner) keeps "e-mail" on one line. */
       usage: {
+        /** Instead, where the law asks first (the EEA, the UK, Switzerland): off until they allow it. The privacy policy's link follows. */
+        ask: "Para melhorar o app, podemos registrar como você o usa, junto com o seu e-\u2060mail? Nunca o que você escreve.",
+        allow: "Permitir",
+        deny: "Não permitir",
         on: "Para melhorar o app, registramos como você o usa, junto com o seu e-\u2060mail. Nunca o que você escreve.",
         off: "Registro de uso desativado.",
         turnOff: "Desativar",
@@ -5970,6 +5974,10 @@ export const ptBR = {
       location: "Pediu sua localização",
       browser: "Precisou de você no navegador",
       desktop: "Precisou de você no computador",
+      proposal: "Propôs uma mudança",
+      agent: "Propôs um novo agente",
+      team: "Propôs um time",
+      code: "Sugeriu uma sessão de código",
     },
     kindDoneOther: {
       approval: "Pediu aprovação",
