@@ -213,15 +213,13 @@ describe("the page box with no page to show", () => {
     expect(pageNoteOf("unavailable", true, false, false, true).say).toBe("unavailable");
   });
 
-  test("every reason has its words in both languages (the key is built from the reason)", () => {
-    const reasons: (PageGap | "stuck" | "noAnswer")[] = [
+  test("every reason has its words in both languages (the key is built from the reason); a closed one has none", () => {
+    const reasons: (Exclude<PageGap, "closed" | "ended"> | "stuck" | "noAnswer")[] = [
       "reconnecting",
       "offline",
       "no_computer",
-      "closed",
       "unavailable",
       "forbidden",
-      "ended",
       "tooMany",
       "stuck",
       "noAnswer",
@@ -229,6 +227,7 @@ describe("the page box with no page to show", () => {
     for (const keys of [featureKeysPtBR, featureKeysEn]) {
       const words = keys.browser.live.unavailable as Record<string, string>;
       for (const r of reasons) for (const g of ["F", "M"]) expect(words[`${r}${g}`]).toBeTruthy();
+      for (const r of ["closed", "ended"]) for (const g of ["F", "M"]) expect(words[`${r}${g}`]).toBeUndefined();
       const live = keys.browser.live as Record<string, unknown>;
       for (const g of ["F", "M"]) expect(live[`stuckHelp${g}`]).toBeTruthy();
     }
