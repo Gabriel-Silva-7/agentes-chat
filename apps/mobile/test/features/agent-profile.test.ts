@@ -669,6 +669,9 @@ describe("Perfil: the page's order and rhythm", () => {
     );
     expect(card).toContain("kind={entryKind(f.edition, view.machine)}");
     expect(card).toContain("state={entryPortrait(state, f.setup)}");
+    // Offline with no picture kept: the agent on its sky, dimmed as the kept picture is.
+    expect(card).toContain('const face = shows || state.kind === "offline";');
+    expect(card).toContain('state.kind === "offline" && styles.away');
     expect(card).toMatch(/\{picture \? \(\s+<Image/);
     // The frame keeps the screen's proportions, picture or not, and opens the computer as the row does.
     expect(card).toContain(

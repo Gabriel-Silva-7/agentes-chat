@@ -66,6 +66,7 @@ interface Options {
   picture?: DesktopPictureView["picture"];
   agentId?: string;
   prepare?: (api: ApiClient) => Promise<void>;
+  machine?: { online: boolean; lastSeenAt: string };
 }
 
 const openDm = async ({
@@ -75,13 +76,14 @@ const openDm = async ({
   picture,
   agentId = ADA_ID,
   prepare,
+  machine,
 }: Options = {}) => {
   const api = createFakeApi(state);
   await prepare?.(api);
   const fake = fakeBrowserOf.get(api);
   const machines = fakeMachinesOf.get(api);
   if (!fake || !machines) throw new Error("no fakes");
-  const m = machines.pair({ name: "Box", os: "linux" });
+  const m = machines.pair({ name: "Box", os: "linux", ...machine });
   // The right hand's computer is the workspace's own: the server names it, as a target does for any agent here.
   for (const id of new Set([ADA_ID, agentId])) await api.sandbox.setTarget(ORG_ID, id, m.id);
   for (const id of new Set([ADA_ID, agentId]))
@@ -95,6 +97,23 @@ const openDm = async ({
 };
 
 describe("the computer section", () => {
+  test("offline with no picture kept: the agent on its sky, dimmed, and since when under it", async () => {
+    widthIs(DM_SIDE_WIDE_QUERY);
+    const seen = new Date(Date.now() - 30 * 60_000).toISOString();
+    await openDm({
+      machine: { online: false, lastSeenAt: seen },
+      desktop: { available: false, reason: "offline", running: false },
+      picture: null,
+    });
+    const computer = section("Computador") as HTMLElement;
+    expect(computer.querySelector(".dm-side__cover")).toBeNull();
+    expect(computer.querySelector(".ac-computer")).toBeNull();
+    const frame = computer.querySelector(".dm-side__screen") as HTMLElement;
+    expect(frame.hasAttribute("data-away")).toBe(true);
+    expect(frame.querySelector(".dm-side__face")).toBeTruthy();
+    expect(computer.querySelector(".dm-side__using")?.textContent).toMatch(/^Offline desde /);
+  });
+
   test("a computer with nothing to show: its one line saying why, the way to it, and the computer at rest", async () => {
     widthIs(DM_SIDE_WIDE_QUERY);
     await openDm({ desktop: { available: false, reason: "desktop_unavailable", running: false } });

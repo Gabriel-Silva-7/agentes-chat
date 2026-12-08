@@ -106,6 +106,7 @@ export function AgentComputerCard({ agentId, style }: { agentId: string; style?:
   const picture = state.kind === "other" ? null : shot;
   const away = state.kind === "offline" || state.kind === "moving";
   const shows = f.machine?.standby === true || ["screen", "page"].includes(surfaceOf(f));
+  const face = shows || state.kind === "offline";
   return (
     // The lists' own card (`GroupedList`'s corner and relief), at the page's width as every list under it.
     <View style={[styles.card, surface, style]}>
@@ -121,15 +122,23 @@ export function AgentComputerCard({ agentId, style }: { agentId: string; style?:
             accessible={false}
           />
         ) : (
-          <View style={[StyleSheet.absoluteFill, styles.still, { backgroundColor: colors.sunken }]}>
+          // Offline with no picture kept: the agent on its sky, dimmed as a kept picture would be.
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              styles.still,
+              { backgroundColor: colors.sunken },
+              state.kind === "offline" && styles.away,
+            ]}
+          >
             <ComputerSky color={agentLook(dir.anyAgent(agentId)).color} style={StyleSheet.absoluteFill} />
-            {shows || state.kind === "noComputer" ? (
+            {face || state.kind === "noComputer" ? (
               <AgentFace
                 agentId={agentId}
-                size={shows ? 64 : 44}
+                size={face ? 64 : 44}
                 framed={false}
                 live={false}
-                mode={shows ? "idle" : "rest"}
+                mode={face ? "idle" : "rest"}
               />
             ) : (
               // One still frame (lit, dimmed or dark): the sky behind it already moves, on the UI thread, and a

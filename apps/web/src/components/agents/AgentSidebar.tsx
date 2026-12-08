@@ -278,8 +278,9 @@ function ComputerSection({ agent }: { agent: Agent }) {
         </Button>
       )
     );
-  // Nothing can show: the computer's cover in small, its state and the way out on it, in the picture's place.
-  if (!picture && !shows) {
+  // Nothing can show: the computer's cover in small, its state and the way out on it, in the picture's place. Offline
+  // with no picture kept, the agent on its sky instead, dimmed as a kept picture would be.
+  if (!picture && !shows && state.kind !== "offline") {
     return (
       <Section id="computer" icon="computer" title={t("agentComputer.button")}>
         <ComputerCover
