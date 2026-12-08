@@ -94,11 +94,16 @@ export const namesPlace = (text: string) => text.includes("](/") && IDS.some((id
  * (its cached prefix), so this goes with what changes per turn. Null when it names none.
  */
 export function placesNote(prompt: string, locale: AppLocale, to: PlaceFor): string | null {
-  const named = IDS.filter((id) =>
-    id === "vault"
-      ? /\b[Tt]he Vault\b/.test(prompt)
-      : PLACES[id].names[0] === SETTINGS && prompt.includes(placeName(id)),
-  );
+  // Longest first, each taken out once found: "Settings › AI and usage › Plan and billing" doesn't name AI and usage too.
+  let rest = prompt;
+  const named = [...IDS]
+    .sort((a, b) => placeName(b).length - placeName(a).length)
+    .filter((id) => {
+      if (id === "vault") return /\b[Tt]he Vault\b/.test(prompt);
+      if (PLACES[id].names[0] !== SETTINGS || !rest.includes(placeName(id))) return false;
+      rest = rest.split(placeName(id)).join("");
+      return true;
+    });
   if (named.length === 0) return null;
   return `# Places in their app\nName these as their app does, with the link:\n${named
     .map((id) =>

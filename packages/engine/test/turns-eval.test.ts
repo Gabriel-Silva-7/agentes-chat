@@ -134,9 +134,10 @@ const size = (r: ModelRequest) =>
  * that a rule or memory never stops an approval card, only "Aprovar sempre" or the level a person applies
  * (`STOP_ASKING_LINE`, and a word of it on `remember`), adds about 300 (53,052 on the Cloud); the app's places a
  * prompt names, in the person's words with their links (`placesNote`), and `request_secret` asking at once add about
- * 400 (53,461 on the Cloud); the ceiling leaves a little room above them.
+ * 400 (53,461 on the Cloud), and Plan and billing named through AI and usage's page, where it is, adds 52 (53,513 on
+ * the Cloud); the ceiling leaves a little room above them.
  */
-const OI_CEILING_CHARS = 53_520;
+const OI_CEILING_CHARS = 53_600;
 
 test("a DM 'oi' stays under the size ceiling", async () => {
   const [request] = await play(TURNS.find((t) => t.id === "greet-dm") as ScriptedTurn);
