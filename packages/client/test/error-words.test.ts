@@ -486,6 +486,7 @@ const PLAIN_LINE = new Set([
   // Only the outside chat surface's service meets these, on its own bridge routes (ADR 0187).
   "surface.approval_gone",
   "surface.busy",
+  "surface.choose_place",
   "surface.claim_limit",
   "surface.file_gone",
   "surface.rate_limited",
