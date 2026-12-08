@@ -257,11 +257,14 @@ async function deletion(values: Partial<typeof schema.vaultItems.$inferInsert> =
   return { tool: "vault_delete", scope: "vault:write", params: { id: item?.id } };
 }
 
-/** A request of the right hand in the owner's DM with it, and its card as a surface turn's run posts it. */
-async function request(values: Asked = {}) {
+/**
+ * A request of the right hand in a person's DM with it (the owner's by default), and its card as a surface turn's run
+ * posts it.
+ */
+async function request(values: Asked = {}, userId = f.owner.id) {
   const lodi = await lodiFor(f.db, f.org.id);
   if (!lodi) throw new Error("no right hand");
-  const channel = await openPersonAgentDm(f.db, f.org.id, f.owner.id, lodi.id);
+  const channel = await openPersonAgentDm(f.db, f.org.id, userId, lodi.id);
   const [row] = await f.db
     .insert(approvals)
     .values({
@@ -278,14 +281,14 @@ async function request(values: Asked = {}) {
     })
     .returning();
   if (!row) throw new Error("no approval");
-  return { row, lodi, channel };
+  return { row, lodi, channel, userId };
 }
 
 async function cardOf(asked: Awaited<ReturnType<typeof request>>, linkId: string) {
   const ask = await insertMessage(f.db, {
     orgId: f.org.id,
     channelId: asked.channel.id,
-    author: { type: "person", userId: f.owner.id },
+    author: { type: "person", userId: asked.userId },
     body: "apaga esse item",
     meta: { via: { kind: "surface", surface: "example chat", linkId } },
   });
@@ -315,8 +318,8 @@ async function cardOf(asked: Awaited<ReturnType<typeof request>>, linkId: string
 }
 
 /** A request delivered to the link with its card and listed there, as one the person reads on the surface. */
-async function shown(linkId: string, values: Asked = {}) {
-  const asked = await request(values);
+async function shown(linkId: string, values: Asked = {}, userId = f.owner.id) {
+  const asked = await request(values, userId);
   await cardOf(asked, linkId);
   await listSurfaceDeliveries(deps(), 50);
   return asked;
@@ -524,7 +527,7 @@ test("a sender linked to several accounts decides as the one account that may: n
     decideSurfaceApproval(deps(), { externalId, approvalId, decision: "approve" });
 
   // The owner's to decide, and not Bea's: decided as the owner, through the owner's link, though Bea's is current.
-  const owners = await request();
+  const owners = await shown(mine);
   const first = await tap(owners.row.id);
   expect([first.outcome, first.link.id, first.link.userId]).toEqual(["approved", mine, f.owner.id]);
   expect(await decidedBy(owners.row.id)).toBe(f.owner.id);
@@ -535,9 +538,14 @@ test("a sender linked to several accounts decides as the one account that may: n
   expect(audit).toMatchObject({ actorId: f.owner.id, targetId: owners.row.id });
 
   // Bea's alone to decide: decided as Bea, never as the owner who shares the sender.
-  const beas = await request({
-    approvers: { userIds: [bea.id], label: "bea", requestedBy: f.owner.id, requesterDecides: false, required: true },
-  });
+  const beas = await shown(
+    hers,
+    {
+      ...(await deletion({ ownerUserId: bea.id })),
+      approvers: { userIds: [bea.id], label: "bea", requestedBy: f.owner.id, requesterDecides: false, required: true },
+    },
+    bea.id,
+  );
   const second = await tap(beas.row.id);
   expect([second.outcome, second.link.id, second.link.userId]).toEqual(["approved", hers, bea.id]);
   expect(await decidedBy(beas.row.id)).toBe(bea.id);
@@ -552,10 +560,11 @@ test("a sender linked to several accounts decides as the one account that may: n
     requesterDecides: false,
     required: true,
   };
-  for (const shownFor of [mine, hers]) {
-    const messageId = crypto.randomUUID();
-    const both = await request({ approvers: either, messageId });
-    await f.db.insert(surfaceDeliveries).values({ orgId: f.org.id, linkId: shownFor, kind: "reply", messageId });
+  for (const [shownFor, person] of [
+    [mine, f.owner.id],
+    [hers, bea.id],
+  ] as const) {
+    const both = await shown(shownFor, { ...(await deletion({ ownerUserId: person })), approvers: either }, person);
     expect((await tap(both.row.id)).link.id).toBe(shownFor);
   }
 
@@ -567,7 +576,7 @@ test("a sender linked to several accounts decides as the one account that may: n
   // A sender linked to another member alone never decides what only the owner may.
   const carla = await addMember(f.db, f.org.id, "member", "carla");
   await link(carla.id, "sender-carla");
-  const open = await request();
+  const open = await shown(mine);
   expect(await codeOf(tap(open.row.id, "sender-carla"))).toBe("surface.approval_gone");
   // The owner's link ended: what was the owner's is no longer this sender's, whatever Bea's link is.
   await f.db.delete(surfaceLinks).where(eq(surfaceLinks.id, mine));
