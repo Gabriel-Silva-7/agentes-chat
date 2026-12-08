@@ -368,6 +368,7 @@ const styles = StyleSheet.create({
     top: 14,
     flexDirection: "row",
     alignItems: "center",
+    gap: 4,
     height: 20,
     padding: 2,
     borderRadius: 10,
@@ -388,6 +389,6 @@ const styles = StyleSheet.create({
   // Its bottom edge 4 pt above the tip, the arrow under it.
   whoLift: { top: -4, borderTopLeftRadius: 10, borderBottomLeftRadius: 2 },
   whoLiftFlip: { top: -4, borderTopRightRadius: 10, borderBottomRightRadius: 2 },
-  words: { paddingLeft: 4, paddingRight: 6, color: PAPER, fontSize: 11, lineHeight: 14, fontWeight: "600" },
+  words: { paddingRight: 6, color: PAPER, fontWeight: "600" },
   name: { maxWidth: 110 },
 });

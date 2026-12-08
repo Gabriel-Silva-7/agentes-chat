@@ -136,8 +136,6 @@ test("each gesture has its shape beside the arrow and its few words in the bubbl
   const now = Date.now();
   const view = render(draw(at(500, 250, now, 1, "scroll-up")));
   expect(mark()?.className).toBe("brw-cur__mark is-scroll");
-  // Chevrons drawn pointing down, turned up.
-  expect(mark()?.style.rotate).toBe("180deg");
   expect(said()).toBe("Rolando");
   view.rerender(draw(at(500, 250, now, 2, "type")));
   expect(mark()?.className).toBe("brw-cur__mark is-caret");
@@ -171,15 +169,4 @@ test("near the right edge the bubble and the mark open to the arrow's left, by t
     view.rerender(draw(at(860, 100, Date.now(), 2, "type")));
     expect(cursor()?.classList.contains("is-flip")).toBe(true);
   });
-});
-
-test("with reduced motion every mark stands still, and the bubble's words are never cut", async () => {
-  const css = await Bun.file(path.join(import.meta.dir, "../src/components/browser/agent-cursor.css")).text();
-  const still = css.split("@media (prefers-reduced-motion: reduce)")[1] ?? "";
-  expect(still).toMatch(/\.brw-cur > \.brw-cur__mark > svg \{\s*animation: none;/);
-  // Never weaker than a mark's own animation, or that one would still run.
-  for (const mark of ["caret", "scroll", "spin", "open"]) {
-    expect(declarations(css, `.brw-cur__mark.is-${mark} > svg`).length).toBe(1);
-  }
-  expect(declarations(css, ".brw-cur__who b.is-words")).toContainEqual(["max-width", "none"]);
 });

@@ -203,7 +203,9 @@ export function CursorMark({
       )}
       <span className="brw-cur__who">
         <span className="brw-cur__face">
-          <AgentAvatar agentId={agentId} name={name} size="xs" state="idle" />
+          <span className="brw-cur__look">
+            <AgentAvatar agentId={agentId} name={name} size="fill" framed={false} state="idle" />
+          </span>
         </span>
         {gesture?.words ? <b className="is-words">{t(`browser.cursor.${gesture.words}`)}</b> : <b>{name}</b>}
       </span>
