@@ -259,7 +259,7 @@ const Delivery = z
       .optional()
       .openapi({
         description:
-          "Only on the card of one of the few approvals decided from here: a new email from a mailbox of the workspace, code or a background command on a computer, a GitHub pull request's merge, branches deleted on GitHub, an item deleted from the Vault. It is also theirs to decide now, the only request waiting on its card, and one `title` says whole and plainly. Send `title`, whole, with two reply buttons of your chat app, approve and refuse, in place of `text`, and pass the tap to `POST /approvals/{approvalId}/decision`. Absent: nothing to decide here (no approval, any other act, one that waits on someone else, several at once, or one too long or not plain enough to show). Send it as any card, with `card.url`, so the person decides in the app.",
+          "Only on the card of one of the few approvals decided from here: a new email from a mailbox of the workspace, a GitHub pull request's merge, branches deleted on GitHub, an item deleted from the Vault. It is also theirs to decide now, the only request waiting on its card, and one `title` says whole and plainly. Send `title`, whole, with two reply buttons of your chat app, approve and refuse, in place of `text`, and pass the tap to `POST /approvals/{approvalId}/decision`. Absent: nothing to decide here (no approval, any other act, one that waits on someone else, several at once, or one too long or not plain enough to show). Send it as any card, with `card.url`, so the person decides in the app.",
       }),
     choices: z.array(z.string()).nullable().openapi({ description: "A question's choices, to list in words." }),
     nudge: z

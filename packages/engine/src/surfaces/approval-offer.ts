@@ -1,18 +1,13 @@
 import { createHash } from "node:crypto";
-import { SECRET_NAME } from "@agenteschat/adapters";
 import { and, type Database, eq, isNull, schema } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
-import { getAgentCached } from "../agents";
 import { toolPrefixOfConnection } from "../connectors/connections";
 import { exposedToolName } from "../connectors/mcp";
 import { DELETE_BRANCHES_TOOL } from "../git/branches";
 import { parseRepoRef } from "../git/hosts/refs";
 import { parseMailDetail } from "../mail/preview";
 import { isEmailAddress, normalizeAddress } from "../mail/text";
-import { missionOfRun } from "../mission-context";
-import { toolMachineId } from "../right-hand-seats";
-import { SANDBOX_SCOPE } from "../sandbox-scope";
 import { VAULT_WRITE_SCOPE } from "../tools/scopes";
 import { vaultViewer, visibleItem } from "../vault/items";
 import { VAULT_DELETE_TOOL } from "../vault/tools";
@@ -22,7 +17,7 @@ import { VAULT_DELETE_TOOL } from "../vault/tools";
  * request is told by its exact tool and the kind of connection it belongs to, and each text is written here from the
  * arguments that decide what happens. Nothing reads arguments in general: no such reader can tell a value that says
  * what will happen from an id that only points at it. Whatever a writer below doesn't know leaves the request to the
- * app.
+ * app. Code and commands are never listed: they can call a script their text doesn't show.
  */
 
 /** The most characters of that text: what a chat app shows whole above two buttons. */
@@ -39,15 +34,15 @@ interface Offer {
   /** One line each. An undefined value has no line, and one that isn't text leaves the request to the app. */
   fields: [label: string, value: unknown][];
   /** The one value that may take several lines. Always last, under its label: nothing it says can pass for a field. */
-  text?: { label: string; value: unknown; vars?: Record<string, string> };
+  text?: { label: string; value: unknown };
 }
 
 /**
  * Controls (a line break among them), direction marks, characters that take no room or show as a blank, and marks drawn
- * over what is beside them (a strike through a command). Read after NFC, so an accented letter is a letter.
+ * over what is beside them (a strike through a word). Read after NFC, so an accented letter is a letter.
  */
 const HIDDEN = /[\p{C}\p{Zl}\p{Zp}\p{M}\p{Default_Ignorable_Code_Point}\u2800\ufffc\u{1d159}]/u;
-/** Longer than code's own indentation: what follows could sit out of sight. */
+/** Longer than an indentation: what follows could sit out of sight. */
 const LONG_SPACES = /[^\S\n]{17,}/;
 /** More than one blank line in a row, whatever spaces they hold. */
 const BLANK_LINES = /(?:[^\S\n]*\n){3,}/;
@@ -55,7 +50,7 @@ const BLANK_LINES = /(?:[^\S\n]*\n){3,}/;
 const FIELD_SPACES = / {3}|[^\S ]/;
 /** The blocks written right to left: their letters alone reorder what is beside them, with no direction mark. */
 const RIGHT_TO_LEFT = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u;
-const ASCII = /^[\n\x20-\x7e]*$/;
+const ASCII = /^[\x20-\x7e]*$/;
 
 function readable(value: unknown, lines = false): value is string {
   if (typeof value !== "string" || value.length > SURFACE_APPROVAL_MAX) return false;
@@ -65,12 +60,11 @@ function readable(value: unknown, lines = false): value is string {
     : !FIELD_SPACES.test(value) && !RIGHT_TO_LEFT.test(value);
 }
 
-/** A value something is found or run by, where a letter that looks like another names something else. */
+/** A value something is found by, where a letter that looks like another names something else. */
 const exact = (value: unknown) => (typeof value === "string" && !ASCII.test(value) ? null : value);
 
 function written(locale: AppLocale, offer: Offer): string | null {
-  const say = (key: string, vars?: Record<string, string>) =>
-    serverText(locale, key.includes(".") ? key : `surface.approval.${key}`, vars);
+  const say = (key: string) => serverText(locale, key.includes(".") ? key : `surface.approval.${key}`);
   const line = (label: string, value: string) => serverText(locale, "approval.valueLine", { label, value });
   const out = [say(offer.title)];
   for (const [label, value] of offer.fields) {
@@ -79,15 +73,14 @@ function written(locale: AppLocale, offer: Offer): string | null {
     out.push(line(say(label), value.trim() || say("empty")));
   }
   if (offer.text) {
-    const { label, value, vars } = offer.text;
+    const { label, value } = offer.text;
     if (!readable(value, true) || !value.trim()) return null;
-    out.push(line(say(label, vars), "").trimEnd(), value.trim());
+    out.push(line(say(label), "").trimEnd(), value.trim());
   }
   const text = out.join("\n");
   return text.length > SURFACE_APPROVAL_MAX || text.split("\n").length > SURFACE_APPROVAL_LINES ? null : text;
 }
 
-/** `why`, which the computer's tools keep in their arguments, is the agent's reason: it changes nothing they do. */
 const knows = (params: Params, names: string[]) => Object.keys(params).every((name) => names.includes(name));
 
 /** A list whose every item passes `valid`, on one line. Undefined with nothing in it, null when one doesn't. */
@@ -95,65 +88,6 @@ function listed(value: unknown, valid: (item: string) => boolean): string | null
   if (value === undefined) return undefined;
   if (!Array.isArray(value) || !value.every((item) => typeof item === "string" && valid(item))) return null;
   return value.length > 0 ? value.join(", ") : undefined;
-}
-
-const secondsOf = (value: unknown) => (Number.isInteger(value) ? `${value} s` : value === undefined ? value : null);
-
-/**
- * The name of the computer the request runs on, as the tools choose it (`withSandbox`): for the right hand it may be one
- * the person connected. Null with none now, and in a mission's thread, whose computer is the mission's. A request that
- * names a computer is left to the app: the tools take an id or the start of a name there.
- */
-async function computerOf(db: Database, row: Approval): Promise<string | null> {
-  if (await missionOfRun({ db, ...row })) return null;
-  const { agentRuns, machines } = schema;
-  const [run] = row.runId
-    ? await db
-        .select({ triggerMessageId: agentRuns.triggerMessageId })
-        .from(agentRuns)
-        .where(and(eq(agentRuns.orgId, row.orgId), eq(agentRuns.id, row.runId)))
-    : [];
-  const agent = await getAgentCached(db, row.orgId, row.agentId);
-  const machineId = await toolMachineId(db, agent, { channelId: row.channelId, runId: row.runId ?? "", ...run });
-  if (!machineId) return null;
-  const [machine] = await db
-    .select({ name: machines.name })
-    .from(machines)
-    .where(and(eq(machines.orgId, row.orgId), eq(machines.id, machineId), isNull(machines.deletedAt)));
-  return machine?.name.replace(/\s+/g, " ").trim() || null;
-}
-
-async function codeOffer(db: Database, row: Approval): Promise<Offer | null> {
-  const p = row.params;
-  if (!knows(p, ["language", "code", "timeout_seconds", "keys", "why"])) return null;
-  if (p.language !== "python" && p.language !== "node" && p.language !== "bash") return null;
-  return {
-    title: "runCode",
-    fields: [
-      ["computer", await computerOf(db, row)],
-      ["timeLimit", secondsOf(p.timeout_seconds)],
-      ["keys", listed(p.keys, (name) => SECRET_NAME.test(name))],
-    ],
-    text: { label: "code", value: exact(p.code), vars: { language: p.language } },
-  };
-}
-
-/**
- * A command alone: the right hand starts no other kind of task (its seat on a computer holds no AI sign-in). Its title
- * has no line: it changes nothing the command does, and the agent's own words for it could say something else.
- */
-async function taskOffer(db: Database, row: Approval): Promise<Offer | null> {
-  const p = row.params;
-  if (!knows(p, ["title", "command", "executor", "branch", "why"])) return null;
-  if (p.executor !== undefined && p.executor !== "shell") return null;
-  return {
-    title: "startTask",
-    fields: [
-      ["computer", await computerOf(db, row)],
-      ["branch", exact(p.branch)],
-    ],
-    text: { label: "command", value: exact(p.command) },
-  };
 }
 
 function mergeOffer(p: Params): Offer | null {
@@ -225,10 +159,7 @@ async function offerOf(db: Database, userId: string, row: Approval): Promise<Off
   // Approved ahead, it runs later and by itself: when is part of what is decided, and the app shows it.
   if (row.runAt) return null;
   if (!row.connectionId) {
-    if (row.tool === "run_code" && row.scope === SANDBOX_SCOPE) return codeOffer(db, row);
-    if (row.tool === "start_task" && row.scope === SANDBOX_SCOPE) return taskOffer(db, row);
-    if (row.tool === VAULT_DELETE_TOOL && row.scope === VAULT_WRITE_SCOPE) return vaultOffer(db, userId, row);
-    return null;
+    return row.tool === VAULT_DELETE_TOOL && row.scope === VAULT_WRITE_SCOPE ? vaultOffer(db, userId, row) : null;
   }
   const { connectorConnections, mailAccounts } = schema;
   const [connection] = await db

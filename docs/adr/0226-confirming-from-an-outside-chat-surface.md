@@ -143,28 +143,25 @@ The decision:
    | Act | What the text says |
    |---|---|
    | A new email from a mailbox of the workspace | From, every recipient (copies and hidden copies too), subject, text |
-   | `run_code` | the computer's name, time limit, Vault keys, language, code |
-   | `start_task` with a command | the computer's name, branch, command |
    | GitHub's `merge_pull_request` | repository and number, method, commit title and message |
    | `delete_branches` on GitHub | repository, every branch |
    | `vault_delete` | the item's name, with its key name, site or username, when the person sees that item |
 
    No reader of arguments in general decides this, because none can tell a value that says what will happen from an
-   id that only points at it (a stored draft, a message, a customer). What leaves one of these acts to the app:
+   id that only points at it (a stored draft, a message, a customer). Code and commands (`run_code`, `start_task`) are
+   not on the list: they can call a script their text doesn't show. What leaves one of the listed acts to the app:
    - an argument its text doesn't know, or one of the wrong kind; an email whose preview can't be read back or that
-     answers another; a task that is not a plain command; an act approved ahead of its time;
-   - a `computer` argument, which the tools also read as an id or the start of a name, or no computer to run on now. The
-     text names the one the tools would use (`toolMachineId`), which for the right hand may be the person's own;
-   - a line break in any value but the last. Only an email's text, the code or the command takes several lines, and
-     it always comes last, under its own label, so nothing in it can pass for a field or push one out of sight;
+     answers another; an act approved ahead of its time;
+   - a line break in any value but the last. Only an email's text takes several lines, and it always comes last, under
+     its own label, so nothing in it can pass for a field or push one out of sight;
    - more than two line breaks in a row or more than 16 spaces in a row in that last value, more than two spaces in a
      row or any space but the plain one in the others, and more than `SURFACE_APPROVAL_LINES` (20) lines in all, since a
      chat app folds a tall message;
    - a control, zero-width, direction or blank-looking character anywhere, a tab and an emoji built with a joiner or a
      variation selector among them, and a combining mark that is no accent of a letter (so text in a script that needs
      them, such as Thai or Hindi, goes to the app);
-   - anything but ASCII in code, a command, an address or a branch, where a letter that looks like another runs or
-     reaches something else, and a letter written right to left in any value but an email's text;
+   - anything but ASCII in an address or a branch, where a letter that looks like another reaches something else, and a
+     letter written right to left in any value but an email's text;
    - a text longer than `SURFACE_APPROVAL_MAX` (900 characters, under what a chat app shows above two buttons).
 
    A value given with nothing in it is said in words ("(empty)"). The approval must also be the person's to decide now
@@ -175,10 +172,8 @@ The decision:
    bridge token, the sender's active link and the account's leave to use the surface. `decideSurfaceApproval` takes
    only an approval whose card was listed with buttons in a delivery to that very link, sent or not yet reported
    (`offeredOnSurface`), and whose offer, made anew at that moment, says the same. A hash of what it first said is kept
-   on the card's message (`meta.surfaceOffer`), so a Vault item renamed or another computer chosen since leaves the
-   request to the app. Between the tap and the act nothing is compared: a person who moves the right hand to another of
-   their computers in those moments has the code run there. The text shows code, not the files it calls: a script the
-   code names runs as it is then. It calls `decideApproval` as that person, in the approval's own workspace (the link may answer in another by then): the
+   on the card's message (`meta.surfaceOffer`), so a Vault item renamed since leaves the request to the app. It
+   calls `decideApproval` as that person, in the approval's own workspace (the link may answer in another by then): the
    same rule of who decides, the same record, with `surface` in the audit's details. It answers `approved`,
    `refused`, `already_decided` (a second tap, or another approver was first) or `expired` (it ran out or was
    withdrawn). An id that names nothing, an approval that isn't the sender's to decide and one not offered to them with

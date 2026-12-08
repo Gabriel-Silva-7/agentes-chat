@@ -3080,20 +3080,11 @@ export const en = {
      */
     approval: {
       sendEmail: "Send a new email",
-      runCode: "Run code on a computer",
-      startTask: "Start a background command on a computer",
       merge: "Merge a pull request on GitHub",
       deleteBranches: "Delete branches on GitHub",
       deleteSecret: "Delete an item from the Vault",
       /** The email's text, on the lines after this label. */
       text: "Text",
-      computer: "Computer",
-      timeLimit: "Time limit",
-      /** Saved Vault keys the code gets, by name. */
-      keys: "Vault keys",
-      /** {{language}}: bash, python or node. The code is on the lines after this label. */
-      code: "Code ({{language}})",
-      command: "Command",
       name: "Name",
       branch: "Branch",
       repository: "Repository",

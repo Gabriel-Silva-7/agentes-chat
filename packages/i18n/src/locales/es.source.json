@@ -6874,12 +6874,6 @@
   "surface.approval.sendEmail": {
     "value": "Send a new email"
   },
-  "surface.approval.runCode": {
-    "value": "Run code on a computer"
-  },
-  "surface.approval.startTask": {
-    "value": "Start a background command on a computer"
-  },
   "surface.approval.merge": {
     "value": "Merge a pull request on GitHub"
   },
@@ -6891,21 +6885,6 @@
   },
   "surface.approval.text": {
     "value": "Text"
-  },
-  "surface.approval.computer": {
-    "value": "Computer"
-  },
-  "surface.approval.timeLimit": {
-    "value": "Time limit"
-  },
-  "surface.approval.keys": {
-    "value": "Vault keys"
-  },
-  "surface.approval.code": {
-    "value": "Code ({{language}})"
-  },
-  "surface.approval.command": {
-    "value": "Command"
   },
   "surface.approval.name": {
     "value": "Name"

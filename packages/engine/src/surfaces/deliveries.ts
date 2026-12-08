@@ -563,7 +563,7 @@ async function approvalOf(
 /**
  * Keeps on the card what its buttons were first listed with (`meta.surfaceOffer`), and says whether `hash` is that. The
  * first one stands: the service may be sending it while the card is listed again, so a text that changed since (a Vault
- * item renamed, another computer) has no buttons and is decided in the app.
+ * item renamed) has no buttons and is decided in the app.
  */
 async function firstOffer(db: Database, card: StoredMessage, hash: string): Promise<boolean> {
   if (card.meta.surfaceOffer !== undefined) return card.meta.surfaceOffer === hash;

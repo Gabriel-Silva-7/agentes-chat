@@ -465,21 +465,15 @@ test("deliveries refuse a wrong or operator token and bad bodies", async () => {
 
 // Approvals: what the workspace's rules ask reaches the person on the surface, and they decide it there (ADR 0226).
 
-/** A command the right hand asks about on a surface turn of Ana's, with its card delivered as the run's job does. */
+/** An item of the Vault the right hand asks to delete on a surface turn of Ana's, with its card delivered as the run's job does. */
 async function asked(values: Partial<typeof schema.approvals.$inferInsert> = {}) {
   await linked();
   const lodi = await lodiFor(t.db, anaOrg);
   if (!lodi) throw new Error("no right hand");
-  // The computer its code runs on.
-  if ((await t.db.select().from(schema.machines).where(eq(schema.machines.orgId, anaOrg))).length === 0) {
-    await t.db
-      .insert(schema.machines)
-      .values({ orgId: anaOrg, name: "Studio", kind: "host", tokenHash: "fixture-token-hash" });
-  }
   const posted = await send({
     externalId: SENDER,
     inboundId: `in-ask-${crypto.randomUUID()}`,
-    text: "lista os arquivos",
+    text: "apaga esse item",
   });
   const trigger = await stored(posted.body.messageId);
   // The turn the request is asked on: the run the message started, or one of its own when it joined a run at work.
@@ -500,6 +494,10 @@ async function asked(values: Partial<typeof schema.approvals.$inferInsert> = {})
             status: "waiting_approval",
           })
           .returning();
+  const [item] = await t.db
+    .insert(schema.vaultItems)
+    .values({ orgId: anaOrg, kind: "contact", title: "Old test", ownerUserId: trigger.authorUserId })
+    .returning();
   const [approval] = await t.db
     .insert(schema.approvals)
     .values({
@@ -508,12 +506,11 @@ async function asked(values: Partial<typeof schema.approvals.$inferInsert> = {})
       channelId: trigger.channelId,
       threadRootId: trigger.id,
       toolUseId: `tu_${crypto.randomUUID()}`,
-      tool: "run_code",
-      scope: "sandbox:run",
-      params: { language: "bash", code: "ls" },
+      tool: "vault_delete",
+      scope: "vault:write",
+      params: { id: item?.id },
       actionHash: crypto.randomUUID(),
-      title: "Run bash code",
-      detail: "ls",
+      title: "Delete an item",
       expiresAt: new Date(Date.now() + 3_600_000),
       ...values,
     })
@@ -561,10 +558,10 @@ test("an approval reaches the surface in the person's language with what to deci
     // The card's line in the app's own words, by the code its cards use, never the stored English one. Above the
     // buttons, the surface's own text.
     expect(delivery).toMatchObject({
-      text: "Pedido de aprovação: Rodar código bash",
+      text: "Pedido de aprovação: Apagar dados",
       approval: {
         id: approval.id,
-        title: "Executar código em um computador\nComputador: Studio\nCódigo (bash):\nls",
+        title: "Apagar um item do Cofre\nNome: Old test",
       },
       card: { kind: "approval" },
     });
@@ -572,13 +569,11 @@ test("an approval reaches the surface in the person's language with what to deci
     expect(JSON.stringify(delivery)).not.toMatch(/surface-page|\bPIN\b/);
     await localeOf("en");
     expect(await offered(card.id)).toMatchObject({
-      text: "Approval request: Run bash code",
-      approval: { id: approval.id, title: "Run code on a computer\nComputer: Studio\nCode (bash):\nls" },
+      text: "Approval request: Delete data",
+      approval: { id: approval.id, title: "Delete an item from the Vault\nName: Old test" },
     });
     await localeOf("ja");
-    expect((await offered(card.id))?.approval?.title).toBe(
-      "コンピューターでコードを実行\nコンピューター：Studio\nコード（bash）：\nls",
-    );
+    expect((await offered(card.id))?.approval?.title).toBe("Vaultの項目を削除\n名前：Old test");
 
     await t.db.delete(schema.surfaceCalls);
     expect(await decide(approval.id, { externalId: SENDER, decision: "approve" })).toEqual([200, "approved"]);
