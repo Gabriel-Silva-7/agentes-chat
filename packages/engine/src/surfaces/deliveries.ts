@@ -217,7 +217,8 @@ export async function queueSurfaceDelivery(db: Database, orgId: string, messageI
     );
   if (!message?.runId || message.builtin !== RIGHT_HAND || message.channelKind !== "dm") return false;
   if (quietForPeople(message.meta) || isMediaAfterReply(message.meta)) return false;
-  // A relay to a teammate (`queueSurfaceRelay`) has its row already: the app hears of it only if it isn't sent.
+  // A message asked for the outside chat goes there only as its relay, whose row `queueSurfaceRelay` wrote: the app
+  // hears of it only if it isn't sent. One refused has no row and stays in the app, wherever the DM's talk was.
   if (message.meta.surfaceRelay) {
     const [row] = await db
       .select({ id: surfaceDeliveries.id })

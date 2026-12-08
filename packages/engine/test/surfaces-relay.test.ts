@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, isNull, schema } from "@agenteschat/db";
 import {
   claimLink,
   confirmLink,
@@ -161,6 +161,33 @@ test("asked in so many words: the message reaches the linked teammate's chat as 
   expect(await dmNotes()).toHaveLength(1);
 });
 
+test("the right hand is told what became of it, without guessing why the chat could not take it", async () => {
+  const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
+  await link(bia.id, "sender-bia");
+  const outcome = async (sent: boolean) => {
+    const turn = await turnOf(f.owner.id, (await lodi()).id);
+    const tool = (await createChatToolSource({ artifacts: f.artifactDeps, relayWaitMs: 5000 }).tools(turn)).find(
+      (t) => t.name === SEND_DM_TOOL,
+    );
+    const settle = async () => {
+      for (;;) {
+        const [row] = await f.db.select().from(surfaceDeliveries).where(isNull(surfaceDeliveries.outcome));
+        if (row)
+          return takeDeliveries({ db: f.db }, sent ? { sent: [row.id], unsent: [] } : { sent: [], unsent: [row.id] });
+        await Bun.sleep(20);
+      }
+    };
+    const [out] = await Promise.all([tool?.execute({ person: "bia", text: "oi", outside_chat: true }, turn), settle()]);
+    return String(out?.content);
+  };
+  expect(await outcome(false)).toContain(
+    "Bia Souza's Example Chat chat could not take it now, so it is only in the app.",
+  );
+  expect(await outcome(true)).toContain(
+    "It also went to Bia Souza's Example Chat chat, as the message or as a notice there to open it.",
+  );
+});
+
 test("a relay the service sent is told as sent, and stays unread in the app, since `sent` may be only its notice", async () => {
   const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
   await link(bia.id, "sender-bia");
@@ -205,7 +232,7 @@ test("only the person's own words relay: not a forwarded message, nor a run that
     .from(messages)
     .where(eq(messages.id, messageIdOf(fromForward)));
   expect(plain?.body).toBe("a reunião ficou para as 10h");
-  expect(plain?.meta.surfaceRelay).toBeUndefined();
+  expect(plain?.meta.surfaceRelay).toEqual({ byUserId: f.owner.id });
 
   const readPage = async (body: string) => {
     const ctx = await turnOf(f.owner.id, right, { body });
@@ -222,6 +249,49 @@ test("only the person's own words relay: not a forwarded message, nor a run that
   const named = await relay(f.owner.id, "bia", true, await readPage("send Bia on example chat what that page says"));
   expect(named.content).toContain("on its way to Bia Souza's Example Chat chat");
   expect(await f.db.select().from(surfaceDeliveries)).toHaveLength(1);
+
+  // Naming the chat alone is not enough after a page: a line in it could name the chat too.
+  const chatOnly = await relay(f.owner.id, "bia", true, await readPage("put it on example chat, what that page says"));
+  expect(chatOnly.content).toContain(onlyInApp);
+  const byHandle = await relay(f.owner.id, "bia", true, await readPage("tell @bia on Example Chat what it says"));
+  expect(byHandle.content).toContain("on its way");
+  expect(await f.db.select().from(surfaceDeliveries)).toHaveLength(2);
+});
+
+test("a relay refused, by a limit or for not being the person's own words, stays in the app while the teammate's DM is on the surface", async () => {
+  const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
+  await link(bia.id, "sender-bia");
+  const right = (await lodi()).id;
+  for (let i = 0; i < RELAY_PER_PAIR_DAY; i++) await relay(f.owner.id, "bia");
+  // Bia writes to the right hand from her chat: its unprompted posts in her DM would go there.
+  const [own] = await f.db.select().from(schema.surfaceLinks).where(eq(schema.surfaceLinks.userId, bia.id));
+  await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: (await openPersonAgentDm(f.db, f.org.id, bia.id, right)).id,
+    author: { type: "person", userId: bia.id },
+    body: "bom dia",
+    meta: { via: { kind: "surface", linkId: String(own?.id) } },
+  });
+
+  const over = await relay(f.owner.id, "bia");
+  expect(over.content).toContain("so it is only in the app");
+  const forwarded = await turnOf(f.owner.id, right, {
+    body: "send this to Bia on Example Chat: the meeting moved to 10",
+    origin: "surface",
+    meta: { readOutside: true },
+  });
+  const notOwn = await relay(f.owner.id, "bia", true, forwarded);
+  expect(notOwn.content).toContain("It went only to the app");
+
+  await drainOutbox(f.db, f.handlers);
+  const rows = await f.db.select({ messageId: surfaceDeliveries.messageId }).from(surfaceDeliveries);
+  expect(rows.map((r) => r.messageId)).not.toContain(messageIdOf(over));
+  expect(rows.map((r) => r.messageId)).not.toContain(messageIdOf(notOwn));
+  const told = await f.db
+    .select({ id: notifications.id })
+    .from(notifications)
+    .where(and(eq(notifications.userId, bia.id), eq(notifications.kind, "dm")));
+  expect(told.length).toBeGreaterThan(0);
 });
 
 test("a member who may not post gets no relay, and is told so", async () => {
@@ -273,7 +343,7 @@ test("without the flag, or with no linked chat, the message stays in the app as 
     .select()
     .from(messages)
     .where(eq(messages.id, messageIdOf(unlinked)));
-  expect(sent?.meta.surfaceRelay).toBeUndefined();
+  expect(sent?.meta.surfaceRelay).toEqual({ byUserId: f.owner.id });
   // The line naming who asked is there all the same, in the app.
   expect(sent?.body).toStartWith(`${f.owner.name} asked me to tell you:`);
 });

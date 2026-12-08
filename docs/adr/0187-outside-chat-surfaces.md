@@ -245,8 +245,9 @@ gets that, where the teammate has a link. Nothing in the schema changes.
   say when: asked in so many words, never from habit or a guess. Without it `send_dm` is as it was.
 - `send_dm` takes the flag only when the message that started the run is the person's own words (`triggerPerson`):
   not one posted with a token or through an AI app, not a forwarded one, not another agent's. When the run read a
-  page, an email or other outside content, that message must also name the surface itself, so a line in what it read
-  can't send anything there. Otherwise the message goes to the app alone, with no line naming who asked.
+  page, an email or other outside content, that message must also name the surface and the teammate (full or first
+  name, @handle or email, as whole words), so a line in what it read can't send anything there. Otherwise the message
+  goes to the app alone, with no line naming who asked.
 - `planSurfaceRelay` (`surfaces/relay.ts`) lets it out only for a person's own request (never a routine's), to a
   member of the same workspace whose own link is active on an account allowed to use the surface, whom the right hand
   may talk to, and to whom the requester could write a DM in the app anyway (a member who may post). The teammate's
@@ -255,7 +256,9 @@ gets that, where the teammate has a link. Nothing in the schema changes.
 - Limits, counted from the deliveries of the last 24 hours, sent or not: 3 from one person to one teammate
   (`RELAY_PER_PAIR_DAY`: a message and a follow-up or two, never a conversation carried on through the right hand)
   and 10 to one teammate from everyone (`RELAY_PER_RECIPIENT_DAY`: their chat stays theirs, and a busy workspace
-  waits in the app). Past either, the message stays in the app. They are counted again under a lock on the
+  waits in the app). Past either, the message stays in the app. Every message sent with the flag carries
+  `meta.surfaceRelay`, the requester's name only on one allowed out, so one refused stays in the app even while the
+  teammate's own DM is on the surface (§4), instead of going there unprompted past the limits. They are counted again under a lock on the
   teammate when the delivery is written, so runs relaying to them at once can't pass them.
 - The message is the right hand's in the teammate's DM with it, as any `send_dm`, starting with a line in the
   teammate's language that says who asked (`chat.body.surfaceRelay`, "<name> asked me to tell you:"), the same in
@@ -273,7 +276,8 @@ gets that, where the teammate has a link. Nothing in the schema changes.
   once the message or its notice went out. Since that may be the notice alone, a relay's `sent` leaves the DM unread
   in the app, unlike a reply's.
 - The tool waits up to 15 seconds for that report, then tells the right hand what to tell the requester, all of it
-  true: it went to the teammate's chat, the chat refused it (they may have asked it to stop), it is still on its way
+  true: it went to the teammate's chat (as the message, or as a notice there to open it), the chat could not take it
+  now (the service gives no reason, so the tool guesses none), it is still on its way
   (and stays in the app if it can't go), the teammate has no linked chat it may reach, or a limit held it.
 - So a member learns whether a teammate of the same workspace has a linked chat the right hand may reach, and that
   the teammate may have told it to stop. That is accepted: it says nothing about where or what, the teammate chose

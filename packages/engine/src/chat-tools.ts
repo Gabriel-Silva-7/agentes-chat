@@ -83,22 +83,26 @@ function relayNote(name: string, relay: RelayPlan | null, outcome: RelayOutcome 
         : `${RELAY_PER_RECIPIENT_DAY} a day for each person`;
     return ` Not sent to ${chat}: the limit there (${limit}) is reached, so it is only in the app.`;
   }
-  if (outcome === "sent") return ` It also went to ${chat}.`;
-  if (outcome === "unsent")
-    return ` ${chat} did not take it (they may have asked it to stop), so it is only in the app.`;
+  if (outcome === "sent") return ` It also went to ${chat}, as the message or as a notice there to open it.`;
+  if (outcome === "unsent") return ` ${chat} could not take it now, so it is only in the app.`;
   return ` It is on its way to ${chat}: if it can't go, it stays in the app.`;
 }
 
 /**
  * Whether the person behind the call asked for the relay in their own words (`triggerPerson`): never a token's, an AI
  * app's, a forwarded or another agent's message. After the run read a page or an email, the message that asked must
- * name the outside chat itself, so a line in what it read can't be what sent it there.
+ * name the outside chat and the teammate (`to`), so a line in what it read can't be what sent it there.
  */
-async function relayAsked(ctx: ToolContext, requester: string, readOutside: boolean): Promise<boolean> {
+async function relayAsked(
+  ctx: ToolContext,
+  requester: string,
+  readOutside: boolean,
+  to: { name: string; handle: string | null; email: string },
+): Promise<boolean> {
   const surface = surfaceOn();
   const asked = surface ? await triggerPerson(ctx) : null;
   if (!surface || asked?.id !== requester) return false;
-  return !readOutside || asked.body.toLowerCase().includes(surface.name.toLowerCase());
+  return !readOutside || (textNames(asked.body, [surface.name]) && textNames(asked.body, personNames(to)));
 }
 
 /** `send_dm` as the right hand reads it while the server bridges an outside chat: it may reach the teammate there. */
@@ -180,6 +184,24 @@ export const plainName = (v: string) =>
     .toLowerCase()
     .trim()
     .replace(/^@/, "");
+
+/** Whether `text` names one of `names` as whole words, whatever the case, accents or punctuation around them. */
+export function textNames(text: string, names: (string | null)[]): boolean {
+  const spaced = (v: string) =>
+    ` ${plainName(v)
+      .replace(/[^\p{L}\p{N}_]+/gu, " ")
+      .trim()} `;
+  const words = spaced(text);
+  return names.some((n) => n && spaced(n).trim() !== "" && words.includes(spaced(n)));
+}
+
+/** What a person is named by in a message: full name, first name, @handle, email. */
+export const personNames = (p: { name: string; handle: string | null; email?: string }) => [
+  p.name,
+  p.name.split(/\s+/)[0] ?? "",
+  p.handle,
+  p.email ?? null,
+];
 
 /**
  * Who in the organization `who` names: their @handle, email, full name, or a first name only one person
@@ -559,7 +581,7 @@ export function createChatToolSource(deps: {
           const relay: RelayPlan | null =
             input.outside_chat === true &&
             requester &&
-            (await relayAsked(ctx, requester, readOutside)) &&
+            (await relayAsked(ctx, requester, readOutside, to)) &&
             (await isRightHandId(ctx.db, ctx.orgId, ctx.agentId))
               ? await planSurfaceRelay(ctx.db, { orgId: ctx.orgId, requesterId: requester, recipientId: to.userId })
               : null;
@@ -585,9 +607,16 @@ export function createChatToolSource(deps: {
               ...(unreached.length > 0 ? { unreachedAgents: unreached } : {}),
               ...(missed.length > 0 ? { unreachedPeople: missed } : {}),
               ...(readOutside ? { readOutside: true } : {}),
-              // The name as it was sent, so the service's notice names who the message's own line names.
-              ...(relay && "linkId" in relay && asker
-                ? { surfaceRelay: { byUserId: requester, name: asker.name } }
+              // On every send asked for the outside chat, so one refused stays in the app even while the teammate's DM
+              // is on the surface (`queueSurfaceDelivery`). The name only on one that may go: the service's notice
+              // names who the message's own line names, as it was sent.
+              ...(input.outside_chat === true
+                ? {
+                    surfaceRelay: {
+                      byUserId: requester,
+                      ...(relay && "linkId" in relay && asker ? { name: asker.name } : {}),
+                    },
+                  }
                 : {}),
             },
           });
