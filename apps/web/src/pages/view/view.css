@@ -14,7 +14,7 @@
 .sv-bar,
 .sv__main {
   width: 100%;
-  max-width: 640px;
+  max-width: var(--msg-card-w);
   margin-inline: auto;
 }
 .sv-bar {
@@ -73,6 +73,8 @@
   color: var(--ink2);
 }
 .sv-col__count {
+  flex: none;
+  white-space: nowrap;
   font-weight: 500;
   color: var(--muted);
 }
@@ -149,13 +151,6 @@ html:not([data-pointer]) .sv-card:focus-visible {
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
-.sv-text {
-  margin: 0;
-  font-size: var(--text-base);
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 .sv-part {
   display: flex;
   flex-direction: column;
@@ -180,6 +175,21 @@ html:not([data-pointer]) .sv-card:focus-visible {
 .sv-list > li {
   overflow-wrap: anywhere;
 }
+/* Who and what, then when at the list's end edge. */
+.sv-line,
+.sv-said__by {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.sv-line > span {
+  min-width: 0;
+}
+.sv-line .ac-who > b,
+.sv-said__by .ac-who > b {
+  font-weight: 600;
+}
 .sv-list > li[data-done] {
   color: var(--muted);
 }
@@ -199,10 +209,6 @@ html:not([data-pointer]) .sv-card:focus-visible {
   gap: var(--space-1);
 }
 .sv-said__by {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
   margin: 0;
 }
 
@@ -217,12 +223,20 @@ html:not([data-pointer]) .sv-card:focus-visible {
 .sv-stage {
   position: relative;
   flex: 1 1 0;
-  min-height: 180px;
+  min-height: 24dvh;
   overflow: hidden;
   border-radius: var(--radius-section);
   background: var(--sunken);
   box-shadow: inset 0 0 0 1px var(--line2);
-  /* A finger here aims the cursor: the page neither scrolls nor zooms under it. */
+}
+/* Watched, the picture has the desktop's own shape (`DEFAULT_DESKTOP`), and all of it shows on a phone held sideways. */
+.sv-screen[data-mode="watch"] .sv-stage {
+  flex: none;
+  aspect-ratio: 64 / 45;
+  max-height: 64dvh;
+}
+/* A finger here aims the cursor: the page neither scrolls nor zooms under it. */
+.sv-screen[data-mode="control"] .sv-stage {
   touch-action: none;
 }
 .sv-stage__desk {
@@ -255,10 +269,15 @@ html:not([data-pointer]) .sv-card:focus-visible {
 .sv-cursor__art [data-tone="light"] {
   fill: rgb(143 155 255);
 }
+/* One row from 360 wide: the named keys share what the square ones leave, and one that doesn't fit has its own row. */
 .sv-keys {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+.sv-keys > .ac-btn:not(.ac-btn--icon) {
+  flex: 1 1 auto;
+  padding-inline: var(--space-1h);
 }
 .sv-type {
   display: flex;
@@ -272,7 +291,7 @@ html:not([data-pointer]) .sv-card:focus-visible {
 /* The trackpad: a grid of dots, as the phone app's. Every touch on it is the cursor's. */
 .sv-pad {
   flex: none;
-  height: clamp(160px, 30dvh, 224px);
+  height: 28dvh;
   border-radius: var(--radius-section);
   background:
     radial-gradient(circle, var(--line2) 1px, transparent 1.5px) 0 0 / 9px 9px,

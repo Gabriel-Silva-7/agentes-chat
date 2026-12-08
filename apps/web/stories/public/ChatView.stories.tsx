@@ -1,0 +1,86 @@
+import type { SurfaceViewKind } from "@agenteschat/client/lib/surface-view";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor } from "storybook/test";
+import type { FakeState } from "../../test/fake-api";
+import { screenOf, TASK, VIEW_TOKEN, viewOf, viewState } from "../../test/view-fixtures";
+import { screen } from "../app";
+import { press } from "../plays";
+
+const meta = {
+  title: "Web/Public/Page from a chat app",
+  parameters: { covers: { route: "/v" } },
+} satisfies Meta;
+export default meta;
+
+/** The link's secret is in the fragment, which the page reads once as it opens. */
+const withToken = () => window.history.replaceState(window.history.state, "", `#t=${VIEW_TOKEN}`);
+
+/** Opened signed out from the chat app, in the story's language: the page follows the person's. */
+const opened =
+  (kind: SurfaceViewKind, over: Partial<NonNullable<FakeState["view"]>> = {}) =>
+  (state: FakeState) => {
+    state.me = null;
+    state.view = viewState(kind, { view: viewOf(kind, { locale: document.documentElement.lang }), ...over });
+    return state;
+  };
+
+const page = (kind: SurfaceViewKind, over?: Partial<NonNullable<FakeState["view"]>>, path = "/v") =>
+  screen(path, { state: opened(kind, over), prepare: withToken });
+
+/** The canvas has the agent's desktop, and nothing covers it. */
+const screenShown = () =>
+  waitFor(
+    () => {
+      expect(document.querySelector(".sv-stage canvas")).toBeTruthy();
+      expect(document.querySelector(".sv-stage .brw-dim")).toBeNull();
+    },
+    { timeout: 5000 },
+  );
+
+/** An agent's screen, watched: Take control is the one button. */
+export const AgentScreen: StoryObj = {
+  ...screen("/v", { state: opened("screen"), prepare: withToken, agentScreen: true, play: screenShown }),
+  tags: ["long-text"],
+};
+
+/** In control: the cursor over the screen, the keys, the field and the trackpad. */
+export const InControl: StoryObj = {
+  ...screen("/v", {
+    state: opened("screen"),
+    prepare: withToken,
+    agentScreen: true,
+    play: async () => {
+      await screenShown();
+      await press(/^(Take control|Steuerung)/);
+      await waitFor(() => expect(document.querySelector(".sv-pad")).toBeTruthy(), { timeout: 5000 });
+      await screenShown();
+    },
+  }),
+  tags: ["long-text"],
+};
+
+/** Someone else is in control: their screen stays private. */
+export const ScreenHidden: StoryObj = page("screen", { screen: screenOf({ controllerUserId: "u-joao" }) });
+
+/** The board: each column a group, a tap opens a task. */
+export const Board: StoryObj = page("board");
+
+export const BoardEmpty: StoryObj = page("board", { board: { columns: [], tasks: [] } });
+
+/** A task opened from the board, with the way back. */
+export const TaskFromBoard: StoryObj = page("board", {}, `/v?task=${TASK.id}`);
+
+/** A task's own page. */
+export const Task: StoryObj = { ...page("task"), tags: ["long-text"] };
+
+/** The link is past its ten minutes. */
+export const LinkRanOut: StoryObj = screen("/v", {
+  state: (state) => {
+    state.me = null;
+    return state;
+  },
+  prepare: withToken,
+});
+
+/** Opened before, in another browser. */
+export const AlreadyOpened: StoryObj = { ...page("board", { opened: true }), tags: ["long-text"] };

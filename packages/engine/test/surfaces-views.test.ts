@@ -167,6 +167,36 @@ describe("asking for a view", () => {
     expect(await viewLinksOf(f.db, f.org.id, reply, { id: mine, userId: bea.id }, "en")).toEqual([]);
   });
 
+  test("a line the surface never got takes no link with it: the reply that goes out after it has them", async () => {
+    await start();
+    const mine = await link();
+    await asked();
+    const [reply] = await f.db.select().from(messages).where(eq(messages.body, "Aqui está."));
+    const steps = await f.db.select().from(agentRunSteps);
+    const posted = steps.find((s) => s.kind === "message" && s.data.messageId === reply?.id);
+    if (!reply || !posted) throw new Error("no reply");
+    await f.db
+      .update(agentRunSteps)
+      .set({ seq: posted.seq + 1000 })
+      .where(eq(agentRunSteps.id, posted.id));
+    const between = (messageId: string, seq: number) =>
+      f.db.insert(agentRunSteps).values({
+        orgId: f.org.id,
+        runId: posted.runId,
+        seq,
+        kind: "message",
+        data: { messageId },
+      });
+    const links = () => viewLinksOf(f.db, f.org.id, reply, { id: mine, userId: f.owner.id }, "en");
+    await between(crypto.randomUUID(), posted.seq + 500);
+    expect(await links()).toHaveLength(1);
+
+    const sent = crypto.randomUUID();
+    await f.db.insert(surfaceDeliveries).values({ orgId: f.org.id, linkId: mine, kind: "reply", messageId: sent });
+    await between(sent, posted.seq + 501);
+    expect(await links()).toEqual([]);
+  });
+
   test("a task the person can't see is refused to the model, and no link goes out", async () => {
     await start({ view: "task", task: 99 });
     await link();
@@ -227,7 +257,7 @@ describe("opening a link", () => {
   test("it ends at once with the link, with the membership, and with the surface", async () => {
     await start();
     const bea = await addMember(f.db, f.org.id, "member", "bea");
-    const beaLink = await link(bea.id, "sender-bea");
+    await link(bea.id, "sender-bea");
     await fromSurface("mostra aí", "in-1", "sender-bea");
     await drainOutbox(f.db, f.handlers);
     const views = (await list())[0]?.views ?? [];
@@ -240,9 +270,13 @@ describe("opening a link", () => {
     expect(await codeOf(surfaceViewSession(f.db, session))).toBe("view.gone");
     setSurface({ ...SURFACE, only: null });
     expect(await codeOf(surfaceViewSession(f.db, session))).toBe("ok");
+    const standing = (state: "suspended" | "active") =>
+      f.db.update(schema.organizations).set({ standing: state }).where(eq(schema.organizations.id, f.org.id));
+    await standing("suspended");
+    expect(await codeOf(surfaceViewSession(f.db, session))).toBe("view.gone");
+    await standing("active");
     await removeMember(f.db, f.owner.id, f.org.id, bea.id);
     expect(await codeOf(surfaceViewSession(f.db, session))).toBe("view.gone");
-    expect(beaLink).toBeTruthy();
   });
 
   test("unlinking ends the page, and a link not yet opened with it", async () => {

@@ -1,4 +1,4 @@
-import type { ApiClient } from "@agenteschat/client";
+import type { ApiClient, SocketFactory } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { shownWhole } from "@agenteschat/client/lib/message-length";
 import { isAppLocale } from "@agenteschat/i18n/locale";
@@ -14,6 +14,7 @@ import { routeTree } from "@/routeTree.gen";
 import { createFakeApi, type FakeState, fakeLiveOf, NOW, seedState } from "../test/fake-api";
 import { createFakeAuth } from "../test/fake-auth";
 import { FakeSocket, fakeSockets } from "../test/fake-socket";
+import { withAgentScreen } from "./agent-screen";
 import { type DesktopApp, openInDesktopApp } from "./desktop";
 import { englishAnswers, inEnglish } from "./english";
 import { forgetStorage } from "./fresh";
@@ -34,6 +35,8 @@ type ScreenOptions = {
   play?: StoryObj["play"];
   /** The story pictures the root's crash or not-found screen: any other story that lands on one fails. */
   notice?: boolean;
+  /** Agents' desktops show a still picture (`agent-screen.ts`); without it their sockets never answer. */
+  agentScreen?: boolean;
   /** The page inside the desktop app's main window (`desktop.ts`), on a Mac with `{}`. */
   desktop?: DesktopApp;
 };
@@ -109,17 +112,18 @@ async function startApp(path: string, options: ScreenOptions, globals: StoryCont
   queryClient.setDefaultOptions({ ...defaults, queries: { ...defaults.queries, retry: false } });
   // The fake server is always reachable: every socket opens at once (a live file's goes to the fake live server).
   const sockets = fakeSockets({ live: fakeLiveOf.get(api)?.server });
+  const opened: SocketFactory = (url) => {
+    const socket = sockets.factory(url);
+    if (socket instanceof FakeSocket) queueMicrotask(() => socket.open());
+    return socket;
+  };
   const services: AppServices = {
     api,
     auth: createFakeAuth().auth,
     queryClient,
     i18n,
     toasts,
-    createSocket: (url) => {
-      const socket = sockets.factory(url);
-      if (socket instanceof FakeSocket) queueMicrotask(() => socket.open());
-      return socket;
-    },
+    createSocket: options.agentScreen ? withAgentScreen(opened) : opened,
   };
   const router = createRouter({
     routeTree,

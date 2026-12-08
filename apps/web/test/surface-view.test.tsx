@@ -67,8 +67,7 @@ afterEach(() => {
   window.location.hash = "";
 });
 
-const calls = (state: FakeState, method: string) =>
-  state.calls.filter((c) => c.method === method).map((c) => c.args);
+const calls = (state: FakeState, method: string) => state.calls.filter((c) => c.method === method).map((c) => c.args);
 
 /** The page as the chat app's browser opens it: signed out, the link's token after the `#`. */
 async function open(view: FakeState["view"], options: { token?: string | null; search?: string } = {}) {
@@ -112,7 +111,7 @@ test("the token after the # is traded once, taken out of the address, and the se
 test("the board shows each column with its tasks, and a card opens its task", async () => {
   const { state } = await open(viewState("board", { view: viewOf("board", { locale: "pt-BR", title: "Tarefas" }) }));
   const columns = [...document.querySelectorAll(".sv-col")].map((c) => c.getAttribute("aria-label"));
-  expect(columns).toEqual(["A fazer", "Em andamento", "Waiting on the client", "Concluída"]);
+  expect(columns).toEqual(["A fazer", "Em andamento", "Waiting on the client", "Feito"]);
   const card = screen().getByText("Fix the sign-in on Safari").closest("a");
   expect(card?.getAttribute("href")).toBe(`/v?task=${TASK.id}`);
   await click(card as Element);
@@ -136,7 +135,10 @@ test("the board shows each column with its tasks, and a card opens its task", as
 
 test("a task's own page shows that task, with no way to a board", async () => {
   await open(viewState("task", { view: viewOf("task", { locale: "pt-BR" }) }));
-  expect(screen().getByRole("heading", { level: 2, name: "Fix the sign-in on Safari" })).toBeTruthy();
+  // Named once, by the bar.
+  expect(screen().getByRole("heading", { level: 1, name: "#131 Fix the sign-in on Safari" })).toBeTruthy();
+  expect(screen().queryByRole("heading", { level: 2 })).toBeNull();
+  expect(text()).toContain("Sign-in works on Safari 17");
   expect(screen().queryByRole("link", { name: "Todas as tarefas" })).toBeNull();
 });
 
@@ -168,7 +170,9 @@ test("a reload in the same tab goes on with its session, and the same link tappe
 });
 
 test("a page whose person lost what it shows says it closed, and where to ask for a new link", async () => {
-  const { state, app } = await open(viewState("board", { view: viewOf("board", { locale: "pt-BR", title: "Tarefas" }) }));
+  const { state, app } = await open(
+    viewState("board", { view: viewOf("board", { locale: "pt-BR", title: "Tarefas" }) }),
+  );
   if (state.view) state.view.ended = true;
   await act(async () => {
     await app.services.queryClient.refetchQueries({ queryKey: ["surface-view", "data"] });
@@ -216,7 +220,7 @@ test("an agent's screen is watched with the page's secret, and Take control swap
 
   await click(screen().getByRole("button", { name: "Esc" }));
   await click(screen().getByRole("button", { name: "Seta para a esquerda" }));
-  const field = screen().getByLabelText("Digite no computador de Ada") as HTMLInputElement;
+  const field = screen().getByLabelText("Digitar no computador da Ada") as HTMLInputElement;
   await act(async () => fireEvent.change(field, { target: { value: "oi" } }));
   await act(async () => fireEvent.submit(field.closest("form") as HTMLFormElement));
   await settle(2);
@@ -226,6 +230,25 @@ test("an agent's screen is watched with the page's secret, and Take control swap
   await click(screen().getByRole("button", { name: "Devolver" }));
   expect(calls(state, "views.done")).toHaveLength(1);
   expect(screen().queryByRole("application")).toBeNull();
+});
+
+test("control the person holds from the app is only watched here until they take it on the page", async () => {
+  const { state, screens } = await open(
+    viewState("screen", {
+      view: viewOf("screen", { locale: "pt-BR" }),
+      screen: screenOf({
+        controllerUserId: "u-walter",
+        handoff: { screen: "desktop", status: "active", controllerUserId: "u-walter" } as never,
+      }),
+    }),
+  );
+  expect(screens.every((s) => s.url.includes("mode=watch"))).toBe(true);
+  expect(screen().queryByRole("application")).toBeNull();
+  await act(async () => FakeRfb.all.at(-1)?.emit("connect"));
+  await settle(4);
+  await click(screen().getByRole("button", { name: "Assumir o controle" }));
+  expect(calls(state, "views.takeover")).toHaveLength(1);
+  expect(screens.at(-1)?.url).toContain("mode=control");
 });
 
 test("a screen someone else controls stays hidden, with no way to take it", async () => {

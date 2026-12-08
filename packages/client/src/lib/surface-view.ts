@@ -20,6 +20,8 @@ export interface SurfaceView {
   agentName: string | null;
   taskId: string | null;
   expiresAt: string;
+  /** How long until then, from the server's answer: a phone's own clock may be wrong. */
+  closesInMs: number;
   locale: string;
   surface: string;
 }

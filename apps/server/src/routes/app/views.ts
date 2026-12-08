@@ -41,6 +41,10 @@ const View = z
     agentName: z.string().nullable(),
     taskId: z.uuid().nullable().openapi({ description: "The task it shows." }),
     expiresAt: z.string().openapi({ description: "When the page closes." }),
+    closesInMs: z
+      .number()
+      .int()
+      .openapi({ description: "The same, as milliseconds from this answer: a phone's own clock may be wrong." }),
     locale: z.string().openapi({ description: "The person's language: the page is written in it." }),
     surface: z.string().openapi({ description: "The outside chat's name." }),
   })

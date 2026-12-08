@@ -97,7 +97,9 @@ export function ScreenView({
     if (statusError) onError(statusError);
   }, [statusError, onError]);
   const seen = status.data;
-  const mode: DesktopMode = seen ? desktopMode(seen.status, seen.me) : "watch";
+  // Control the person holds from the app is not this page's until they take it here: the server opens no control
+  // stream for it before that.
+  const mode: DesktopMode = seen && view.control ? desktopMode(seen.status, seen.me) : "watch";
   const blocked = seen ? desktopStatusState(seen.status, seen.me) : null;
 
   const box = useRef<HTMLDivElement>(null);

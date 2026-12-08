@@ -91,12 +91,11 @@ export function ViewPage({ task }: { task?: string }) {
     if (locale && locale !== i18n.language) setLocale(locale as LocaleCode, i18n);
   }, [locale, i18n]);
   // Its time is shown in the bar: when it comes, the page says so instead of failing on its next read.
-  const closesAt = view?.expiresAt;
   useEffect(() => {
-    if (!closesAt) return;
-    const timer = setTimeout(() => setEnded("closed"), Math.max(0, Date.parse(closesAt) - Date.now()));
+    if (!view) return;
+    const timer = setTimeout(() => setEnded("closed"), view.closesInMs);
     return () => clearTimeout(timer);
-  }, [closesAt]);
+  }, [view]);
   // Nothing read as the person outlives the page.
   useEffect(() => {
     if (ended) qc.removeQueries({ queryKey: ["surface-view", "data"] });

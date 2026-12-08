@@ -597,7 +597,6 @@ export interface ApiClient {
      */
     undoEmailChange(token: string): Promise<{ email: string }>;
   };
-  /** Linking an outside chat surface to my account (ADR 0187). Per person, not per organization. */
   /**
    * A page opened from a link in an outside chat (ADR 0187 §10). No sign-in: `open` trades the link's token, once,
    * for the `session` every other call carries. `view.gone` (404) once the link or the page ran out, or its person
@@ -615,6 +614,7 @@ export interface ApiClient {
     /** Hands the screen back; `handoff` null when the person held none. */
     done(session: string): Promise<{ handoff: BrowserHandoff | null }>;
   };
+  /** Linking an outside chat surface to my account (ADR 0187). Per person, not per organization. */
   surfaces: {
     /** The surface, whether I may link it, and my links; the "off" shape when the server bridges none. */
     list(): Promise<SurfaceLinks>;

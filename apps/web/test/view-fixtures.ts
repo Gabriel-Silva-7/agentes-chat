@@ -18,6 +18,7 @@ export const viewOf = (kind: SurfaceView["kind"], over: Partial<SurfaceView> = {
   agentName: kind === "screen" ? "Ada" : null,
   taskId: kind === "task" ? "00000000-0000-4000-8000-000000000131" : null,
   expiresAt: at(kind === "screen" ? 30 : 60),
+  closesInMs: (kind === "screen" ? 30 : 60) * 60_000,
   locale: "en",
   surface: "Example Chat",
   ...over,

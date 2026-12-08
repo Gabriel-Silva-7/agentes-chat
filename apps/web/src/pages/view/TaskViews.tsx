@@ -7,6 +7,7 @@ import {
   type ViewTask,
   viewColumns,
 } from "@agenteschat/client/lib/surface-view";
+import { catalogLabel } from "@agenteschat/client/lib/tool-labels";
 import { toolLabel } from "@agenteschat/client/lib/work";
 import { Avatar, Chip, codeAndBold, EmptyState, Icon } from "@agenteschat/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -15,6 +16,7 @@ import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList, LoadingPage } from "@/components/Loading";
 import { lookOf } from "@/lib/look";
+import { Markdown } from "@/lib/markdown";
 
 /** How often an open page asks again: a board or a task changes while someone looks at it. */
 const REFRESH_MS = 30_000;
@@ -34,10 +36,10 @@ function useViewData<T>(key: string[], read: () => Promise<T>, onError: (error: 
   return query;
 }
 
-/** Someone named in a line of words: the face at the text's size, then the name. */
+/** Someone who opens a line of words: the face at the text's size, then the name. */
 function Who({ who }: { who: ViewActor }) {
   return (
-    <span className="ac-who">
+    <span className="ac-who" data-lead="">
       <Avatar kind={who.type} name={who.name} size="xs" appearance={lookOf(who)} />
       <b>{who.name}</b>
     </span>
@@ -75,7 +77,8 @@ export function BoardView({ api, onError }: { api: ViewApi; onError: (error: unk
   const { t } = useTranslation();
   const board = useViewData(["board"], api.board, onError);
   if (board.isPending) return <LoadingList avatar={false} />;
-  if (board.isError) return <ErrorState error={board.error} onRetry={() => void board.refetch()} />;
+  // A refresh that failed leaves what the page already shows.
+  if (!board.data) return <ErrorState error={board.error} onRetry={() => void board.refetch()} />;
   const columns = viewColumns(board.data).filter((c) => c.tasks.length > 0);
   if (columns.length === 0) return <EmptyState icon="issues" title={t("surface.view.board.empty")} />;
   return (
@@ -118,20 +121,23 @@ function When({ at }: { at: string }) {
   );
 }
 
-function TaskBody({ task }: { task: ViewTask }) {
+/** `titled`: the page's bar names the board, so the task says its own name and number. */
+function TaskBody({ task, titled }: { task: ViewTask; titled: boolean }) {
   const { t } = useTranslation();
   const work = task.work;
+  // What an agent does on it now, after all that was done before.
+  const steps = work?.agent && work.state !== "stalled" ? work.steps : [];
   return (
     <>
       <header className="sv-task__head">
-        <h2 className="sv-task__title">{codeAndBold(task.title)}</h2>
+        {titled && <h2 className="sv-task__title">{codeAndBold(task.title)}</h2>}
         <p className="sv-task__facts">
           <Chip icon={STATUS_ICON[task.status]}>{t(`issues.status.${task.status}`)}</Chip>
-          <span className="tabular">#{task.number}</span>
+          {titled && <span className="tabular">#{task.number}</span>}
           <Assignees all={task.assignees} />
         </p>
       </header>
-      {task.description.trim() && <p className="sv-text">{task.description}</p>}
+      {task.description.trim() && <Markdown source={task.description} variant="message" />}
       {task.criteria.length > 0 && (
         <Part title={t("issues.criteria")}>
           <ul className="sv-list">
@@ -145,30 +151,27 @@ function TaskBody({ task }: { task: ViewTask }) {
         </Part>
       )}
       <Part title={t("issues.activity")}>
-        {work?.agent && work.state !== "stalled" && (
-          <ul className="sv-list">
-            {work.steps.map((step) => (
-              <li key={`${step.at}-${step.tool}`} className="sv-line">
-                <Who who={work.agent as ViewActor} />{" "}
-                <span>{t(`toolNames.label.${step.tool}`, { defaultValue: toolLabel(step.tool) })}</span>{" "}
-                <When at={step.at} />
-              </li>
-            ))}
-          </ul>
-        )}
-        {task.activity.length === 0 && !work?.steps.length ? (
+        {task.activity.length === 0 && steps.length === 0 ? (
           <p className="sv-none">{t("issues.noActivity")}</p>
         ) : (
           <ul className="sv-list">
             {task.activity.map((a) => (
               <li key={a.id} className="sv-line">
-                {a.author && <Who who={a.author} />}{" "}
                 <span>
+                  {a.author && <Who who={a.author} />}{" "}
                   {a.kind === "comment"
                     ? a.text
                     : issueEventText(t, { ...a, assignee: a.assignee ?? undefined }, () => a.assignee?.name ?? "")}
-                </span>{" "}
+                </span>
                 <When at={a.createdAt} />
+              </li>
+            ))}
+            {steps.map((step) => (
+              <li key={`${step.at}-${step.tool}`} className="sv-line">
+                <span>
+                  {work?.agent && <Who who={work.agent} />} {catalogLabel(t, step.tool) ?? toolLabel(step.tool)}
+                </span>
+                <When at={step.at} />
               </li>
             ))}
           </ul>
@@ -192,9 +195,10 @@ function TaskBody({ task }: { task: ViewTask }) {
             {task.messages.map((m) => (
               <li key={m.id} className="sv-said">
                 <p className="sv-said__by">
-                  {m.author && <Who who={m.author} />} <When at={m.createdAt} />
+                  <span>{m.author && <Who who={m.author} />}</span>
+                  <When at={m.createdAt} />
                 </p>
-                <p className="sv-text">{m.body}</p>
+                <Markdown source={m.body} variant="message" />
               </li>
             ))}
           </ul>
@@ -231,10 +235,10 @@ export function TaskView({
       )}
       {task.isPending ? (
         <LoadingPage rows={2} />
-      ) : task.isError ? (
+      ) : !task.data ? (
         <ErrorState error={task.error} onRetry={() => void task.refetch()} />
       ) : (
-        <TaskBody task={task.data} />
+        <TaskBody task={task.data} titled={onBoard} />
       )}
     </article>
   );

@@ -7,7 +7,7 @@ import { requireDesktopAccess } from "../desktop";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { getIssue } from "../issues";
 import { publicPageLink } from "../message-links";
-import { getMembership } from "../organizations";
+import { getMembership, requireActiveMembership } from "../organizations";
 import { personLocale } from "../requester";
 import { isRightHand } from "../right-hand";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
@@ -25,7 +25,7 @@ import { surfaceConversation, surfaceOfRun } from "./deliveries";
  * own when views need listing, or closing from somewhere else.
  */
 
-const { verifications, surfaceLinks, users, agents, agentRunSteps } = schema;
+const { verifications, surfaceLinks, surfaceDeliveries, users, agents, agentRunSteps } = schema;
 
 export const SURFACE_VIEW_KINDS = ["screen", "board", "task"] as const;
 export type SurfaceViewKind = (typeof SURFACE_VIEW_KINDS)[number];
@@ -130,8 +130,8 @@ async function standing(db: Database, grant: ViewGrant): Promise<ViewSubject | n
       ),
     );
   if (!link || !surfaceAllowed(link.email)) return null;
-  if (!(await getMembership(db, grant.userId, grant.orgId))) return null;
   try {
+    await requireActiveMembership(db, grant.userId, grant.orgId);
     return await subjectOf(db, grant);
   } catch (error) {
     if (error instanceof NotFoundError || error instanceof ForbiddenError) return null;
@@ -193,7 +193,7 @@ async function requestView(input: Record<string, unknown>, ctx: ToolContext): Pr
   if (!subject) {
     return refused(
       kind === "screen"
-        ? "They may not watch this agent's screen, or it has none to show. Say so in one line."
+        ? "They may not watch this agent's whole screen, or it has none to show (a browser alone shows in the agentes.chat app). Say so in one line."
         : "They can't open this from there right now. Say so in one line.",
     );
   }
@@ -247,7 +247,10 @@ export function createSurfaceViewToolSource(): ToolSource {
 
 // ── Minted as the delivery is listed ──────────────────────────────────────────
 
-/** The views the run asked for before it posted this message and after the one before it, oldest first. */
+/**
+ * The views the run asked for before it posted this message and after its last one that went out on the surface,
+ * oldest first. A line the surface never got (work in progress, a quiet notice) takes no link with it.
+ */
 async function askedBefore(
   db: Executor,
   orgId: string,
@@ -266,7 +269,7 @@ async function askedBefore(
         sql`${agentRunSteps.data}->>'name' = ${SEND_VIEW_LINK_TOOL}`,
         sql`${agentRunSteps.data}->'data' ? 'surfaceView'`,
         sql`${agentRunSteps.seq} < ${posted}`,
-        sql`${agentRunSteps.seq} > coalesce((select max(p.seq) from ${agentRunSteps} p where p.run_id = ${message.agentRunId} and p.kind = 'message' and p.seq < ${posted}), -1)`,
+        sql`${agentRunSteps.seq} > coalesce((select max(p.seq) from ${agentRunSteps} p where p.run_id = ${message.agentRunId} and p.kind = 'message' and p.seq < ${posted} and exists (select 1 from ${surfaceDeliveries} d where d.kind = 'reply' and d.message_id = (p.data->>'messageId')::uuid)), -1)`,
       ),
     )
     .orderBy(asc(agentRunSteps.seq));
@@ -331,6 +334,8 @@ export interface SurfaceViewInfo {
   taskId: string | null;
   /** When the page closes. */
   expiresAt: string;
+  /** The same, as milliseconds from this answer: a phone's own clock may be wrong. */
+  closesInMs: number;
   /** The person's language: the page is written in it. */
   locale: AppLocale;
   /** The outside chat's name, for "ask for a new one in …". */
@@ -352,6 +357,7 @@ async function infoOf(db: Database, session: SurfaceViewSession): Promise<Surfac
     agentName: session.subject.kind === "screen" ? session.subject.name : null,
     taskId: session.kind === "task" ? session.targetId : null,
     expiresAt: session.expiresAt.toISOString(),
+    closesInMs: Math.max(0, session.expiresAt.getTime() - Date.now()),
     locale,
     surface: surfaceOn()?.name ?? "",
   };
