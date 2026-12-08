@@ -54,7 +54,8 @@ export function SideSection({
   id: string;
   title: string;
   icon: IconName;
-  count?: number;
+  /** How many: a number, or a word for more than the list holds ("50+"). */
+  count?: number | string;
   action?: ReactNode;
   /** What the section is for, behind an ⓘ after its title. */
   hint?: { name: string; text: ReactNode };

@@ -28,6 +28,7 @@ import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AgentWorkLine } from "@/components/AgentWorkLine";
 import { ChannelPinsButton } from "@/components/ChannelPins";
+import { ChannelPinsSection, ChannelThreadsSection, useChannelSideRead } from "@/components/ChannelSideSections";
 import { arrivalProps } from "@/components/lodi-cursor/arrivals";
 import { useRowsDrawIn } from "@/components/lodi-cursor/runner";
 import { useNow } from "@/components/missions/MissionBits";
@@ -69,23 +70,29 @@ interface Lists {
 }
 
 /**
- * The channel's right column: its recent files, then its members (a section that folds), grouped by the owner, hoisted roles,
- * agents, online, offline. The groups wait unseen for the files too, so the files coming in never push them down.
- * `onClose`: its header's ×.
+ * The channel's right column, everything about it the header no longer holds: its threads and pins (for a member), its
+ * recent files, then its members (each a section that folds), grouped by the owner, hoisted roles, agents, online,
+ * offline. The sections wait unseen for every read above the members, so one coming in never pushes another down, and
+ * the groups wait for their own. `onClose`: its header's ×.
  */
 export function MembersColumn({
   channel,
+  isMember,
   pending,
   onClose,
   ...lists
-}: Omit<Lists, "channelId"> & { channel: Channel; onClose?: () => void }) {
+}: Omit<Lists, "channelId"> & { channel: Channel; isMember: boolean; onClose?: () => void }) {
   const { t } = useTranslation();
   const files = useRecentFiles(channel.id);
-  const waiting = Boolean(pending) || files.pending;
+  const side = useChannelSideRead(channel.id, isMember);
+  const above = files.pending || side.pending;
+  const waiting = Boolean(pending) || above;
   return (
     <aside className="members-side" aria-label={t("members.column.label", { channel: channel.name })}>
       <SideHead onClose={onClose} />
-      <div className="side-col__scroll">
+      <div className="side-col__scroll" data-pending={above || undefined}>
+        <ChannelThreadsSection channelId={channel.id} read={side} />
+        <ChannelPinsSection read={side} />
         <RecentFiles channelId={channel.id} files={files} />
         {/* Unseen with its count until the files are in too, so their section never pushes it down. */}
         <SideSection
@@ -103,22 +110,20 @@ export function MembersColumn({
 }
 
 /**
- * On a phone, the members slide in from the right over the channel, with the header's buttons a phone has no room
- * for (threads, pins, the channel's settings) and a field that finds people and agents by name or handle.
+ * On a phone, the members slide in from the right over the channel, with the threads and the pins in its head (the
+ * column's sections on a wider screen) and a field that finds people and agents by name or handle.
  */
 export function MembersSheet({
   channel,
   isMember,
-  onDetails,
   onClose,
   ...lists
-}: Omit<Lists, "channelId"> & { channel: Channel; isMember: boolean; onDetails: () => void; onClose: () => void }) {
+}: Omit<Lists, "channelId"> & { channel: Channel; isMember: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const [find, setFind] = useState("");
   const touch = useRef<number | null>(null);
   const sheet = useRef<HTMLElement>(null);
   useModalSheet(sheet, ".members-sheet__scrim");
-  const settings = t("shell.sidebarMenu.channelSettings");
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
@@ -167,15 +172,6 @@ export function MembersSheet({
             <span className="members-sheet__acts">
               {isMember && <ChannelThreadsButton channelId={channel.id} channelName={channel.name} sheet />}
               {isMember && <ChannelPinsButton channelId={channel.id} channelName={channel.name} sheet />}
-              <button
-                type="button"
-                className="ac-btn ac-btn--ghost ac-btn--icon channel__icon"
-                aria-label={settings}
-                title={settings}
-                onClick={onDetails}
-              >
-                <Icon name="cog" />
-              </button>
             </span>
           </div>
           <CloseButton onClick={onClose} />

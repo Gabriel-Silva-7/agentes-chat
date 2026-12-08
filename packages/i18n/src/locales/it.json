@@ -3137,8 +3137,6 @@
   "channel": {
     "teamStalled": "Team fermo",
     "settingsNav": {
-      "label": "Impostazioni del canale",
-      "overview": "Panoramica",
       "permissions": "Permessi",
       "members": "Membri"
     },
@@ -3194,13 +3192,10 @@
     },
     "header": {
       "pins": "Messaggi fissati",
-      "showMembers": "Mostra i membri",
-      "hideMembers": "Nascondi i membri",
+      "showDetails": "Mostra i dettagli",
+      "hideDetails": "Nascondi i dettagli",
       "more": "Altre opzioni"
     },
-    "membersButton_one": "Membri del canale ({{count}})",
-    "membersButton_many": "Membri del canale ({{count}})",
-    "membersButton_other": "Membri del canale ({{count}})",
     "membersAgents": "Agenti",
     "you": "tu",
     "agentState": {
@@ -3273,7 +3268,6 @@
     "topicPlaceholder": "Di cosa parla questo canale?",
     "noTopic": "Nessuna descrizione",
     "nameLabel": "Nome",
-    "nameHelp": "Cambia per tutti. I vecchi link continuano a funzionare.",
     "replyInThreads": "Gli agenti rispondono nei thread",
     "agentsReply": "Gli agenti rispondono",
     "replyWhere": {
@@ -3281,10 +3275,9 @@
       "thread": "In un thread"
     },
     "replyInChannel": "Gli agenti rispondono nel canale",
-    "replyInThreadsHelp": "Un agente chiamato nel canale risponde nel thread sotto quel messaggio, e il canale mostra una riga per il thread. Il lavoro già in corso resta dov'è.",
+    "agentsReplySub": "In un thread, la risposta va sotto il messaggio e il canale mostra una sola riga.",
     "nameTaken": "Esiste già #{{name}}.",
     "nameTakenPersonal": "Esiste già una conversazione di gruppo chiamata “{{name}}”.",
-    "generalName": "#general mantiene il suo nome.",
     "duplicate": "Duplica canale",
     "duplicated": "#{{channel}} creato con le stesse impostazioni.",
     "duplicatedPersonal": "“{{channel}}” creata con le stesse impostazioni.",
@@ -3318,7 +3311,9 @@
     "deleteOrArchive": "Per conservare la conversazione, archivia il canale invece di eliminarlo.",
     "deleteTypeName": "Scrivi {{channel}} per confermare",
     "deleteDone": "#{{channel}} è stato eliminato.",
-    "detailsSub": "{{category}} · {{visibility}}",
+    "memberCount_one": "{{count}} membro",
+    "memberCount_many": "{{count}} membri",
+    "memberCount_other": "{{count}} membri",
     "visibilityPublic": "Pubblico",
     "visibilityPrivate": "Privato",
     "actions": "Azioni per il messaggio di {{name}}",
@@ -14529,6 +14524,9 @@
     "subtitle": "{{kind}} · {{name}} · {{where}} · {{when}}",
     "subtitleSize": "{{kind}} · {{name}} · {{where}} · {{when}} · {{size}}",
     "noChannel": "nessun canale",
+    "sentIn": "{{name}} in <where>{{where}}</where>",
+    "versionShort": "v{{version}}",
+    "closeVersions": "Chiudi le versioni",
     "download": "Scarica",
     "downloadCsv": "Scarica CSV",
     "downloadPdf": "Scarica PDF",
@@ -17681,6 +17679,16 @@
         "pdf_one": "{{count}} commento sul PDF",
         "pdf_many": "{{count}} commenti sul PDF",
         "pdf_other": "{{count}} commenti sul PDF"
+      },
+      "empty": {
+        "title": "Ancora nessun commento",
+        "text": "Commenta il file o chiama un agente con @.",
+        "ask": {
+          "image": "Commenta l'immagine o chiama {{names}} con @ per rivederla.",
+          "video": "Commenta il video o chiama {{names}} con @ per rivederlo.",
+          "pdf": "Commenta il PDF o chiama {{names}} con @ per rivederlo."
+        },
+        "another": "un altro agente"
       },
       "write": {
         "image": "Scrivi sull'immagine…",
@@ -22931,7 +22939,9 @@
     "seeAllFiles": "Vedi tutti",
     "filesEmpty": "I file di questa conversazione appaiono qui.",
     "you": "Tu",
-    "resize": "Larghezza della colonna"
+    "resize": "Larghezza della colonna",
+    "seeAllThreads": "Vedi tutti",
+    "threadBy": "Thread di {{name}}"
   },
   "cliTools": {
     "read": "Ha letto",

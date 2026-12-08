@@ -3176,10 +3176,8 @@ export const ptBR = {
   },
   channel: {
     teamStalled: "Time parado",
-    /** Channel settings' sections, for who manages it (ADR 0134). */
+    /** The channel settings' pages a row opens, for who manages it (ADR 0134): their titles and the rows' names. */
     settingsNav: {
-      label: "Configurações do canal",
-      overview: "Visão geral",
       permissions: "Permissões",
       members: "Membros",
     },
@@ -3239,12 +3237,11 @@ export const ptBR = {
     },
     header: {
       pins: "Mensagens fixadas",
-      showMembers: "Mostrar membros",
-      hideMembers: "Esconder membros",
+      /** The right column's toggle: threads, pins, files and members. */
+      showDetails: "Mostrar detalhes",
+      hideDetails: "Esconder detalhes",
       more: "Mais opções",
     },
-    membersButton_one: "Membros do canal ({{count}})",
-    membersButton_other: "Membros do canal ({{count}})",
     membersAgents: "Agentes",
     you: "você",
     agentState: { idle: "disponível", thinking: "pensando", writing: "escrevendo" },
@@ -3318,16 +3315,14 @@ export const ptBR = {
     topicPlaceholder: "Sobre o que é este canal?",
     noTopic: "Sem descrição",
     nameLabel: "Nome",
-    nameHelp: "Muda para todo mundo. Os links antigos continuam funcionando.",
     replyInThreads: "Agentes respondem em threads",
     agentsReply: "Agentes respondem",
     replyWhere: { channel: "No canal", thread: "Numa thread" },
     replyInChannel: "Agentes respondem no canal",
-    replyInThreadsHelp:
-      "O agente chamado no canal responde na thread abaixo da mensagem, e o canal mostra uma linha para ela. O que já está em andamento fica onde está.",
+    /** Under "Agentes respondem" in the channel's settings, in sight: what the second choice does. */
+    agentsReplySub: "Numa thread, a resposta fica abaixo da mensagem e o canal mostra só uma linha.",
     nameTaken: "Já existe #{{name}}.",
     nameTakenPersonal: "Já existe uma conversa em grupo chamada “{{name}}”.",
-    generalName: "O #general mantém o nome.",
     duplicate: "Duplicar canal",
     duplicated: "#{{channel}} criado com as mesmas configurações.",
     duplicatedPersonal: "“{{channel}}” criada com as mesmas configurações.",
@@ -3361,7 +3356,9 @@ export const ptBR = {
     deleteOrArchive: "Para guardar a conversa, arquive o canal em vez de apagar.",
     deleteTypeName: "Digite {{channel}} para confirmar",
     deleteDone: "#{{channel}} foi apagado.",
-    detailsSub: "{{category}} · {{visibility}}",
+    /** In the channel settings' line under the name, after its department and who can join. */
+    memberCount_one: "{{count}} membro",
+    memberCount_other: "{{count}} membros",
     visibilityPublic: "Público",
     visibilityPrivate: "Privado",
     actions: "Ações da mensagem de {{name}}",
@@ -14839,6 +14836,10 @@ export const ptBR = {
     subtitle: "{{kind}} · {{name}} · {{where}} · {{when}}",
     subtitleSize: "{{kind}} · {{name}} · {{where}} · {{when}} · {{size}}",
     noChannel: "sem canal",
+    /** The viewer's line under the name: who sent the file and where (a way back to the message). */
+    sentIn: "{{name}} em <where>{{where}}</where>",
+    versionShort: "v{{version}}",
+    closeVersions: "Fechar as versões",
     download: "Baixar",
     downloadCsv: "Baixar CSV",
     downloadPdf: "Baixar PDF",
@@ -17757,6 +17758,17 @@ export const ptBR = {
         video_other: "{{count}} comentários no vídeo",
         pdf_one: "{{count}} comentário no PDF",
         pdf_other: "{{count}} comentários no PDF",
+      },
+      /** The comments' column before the file has any: who can be called (`names`, "Ada, Atlas ou outro agente"). */
+      empty: {
+        title: "Nenhum comentário ainda",
+        text: "Comente sobre o arquivo ou chame um agente com @.",
+        ask: {
+          image: "Comente na imagem ou chame {{names}} com @ para revisar.",
+          video: "Comente no vídeo ou chame {{names}} com @ para revisar.",
+          pdf: "Comente no PDF ou chame {{names}} com @ para revisar.",
+        },
+        another: "outro agente",
       },
       write: {
         image: "Escrever sobre a imagem…",
@@ -23391,6 +23403,10 @@ export const ptBR = {
     you: "Você",
     /** The handle on the column's left edge, for a screen reader. */
     resize: "Largura da coluna",
+    /** Opens Threads on this channel's threads. */
+    seeAllThreads: "Ver todas",
+    /** A thread with no title whose first message has no words (a file, a GIF, a card): who started it. */
+    threadBy: "Thread de {{name}}",
   },
   /** A coding agent's own tool calls in a code session, one line each as in a terminal: "Read src/app.ts". */
   cliTools: {

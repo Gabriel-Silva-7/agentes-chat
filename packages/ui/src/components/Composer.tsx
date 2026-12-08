@@ -269,6 +269,40 @@ export interface ComposerAddLabels {
 const thumbnailSrc = (url: string | undefined) => (url?.startsWith("blob:") ? encodeURI(url) : undefined);
 
 /**
+ * A composer before its conversation exists (a file's comments with none yet): the card and its row as `Composer`
+ * draws them, the "+" and send as circles at rest around the placeholder. One button: the press starts the
+ * conversation, and the real composer takes its place with nothing in view moving.
+ */
+export function ComposerStart({
+  placeholder,
+  onStart,
+  className,
+}: {
+  /** The words the composer will show while empty ("Escrever sobre a imagem…"); the button's name too. */
+  placeholder: string;
+  onStart: () => void;
+  className?: string;
+}) {
+  return (
+    <button type="button" className={cx("ac-composer", "ac-composer--start", className)} onClick={onStart}>
+      <span className="ac-composer__row">
+        <span className="ac-composer__tools" aria-hidden="true">
+          <span className="ac-composer__key">
+            <Icon name="plus" />
+          </span>
+        </span>
+        <span className="ac-composer__start-words">{placeholder}</span>
+        <span className="ac-composer__tools" aria-hidden="true">
+          <span className="ac-composer__key ac-composer__key--send">
+            <Icon name="send" />
+          </span>
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/**
  * A file in the composer, as a tile beside the others: an image shows its
  * thumbnail (`preview`, a local object URL); the rest show the type, name and
  * `detail` (the size). A spinner while it uploads, with a bar along its foot once the share sent is known, remove.

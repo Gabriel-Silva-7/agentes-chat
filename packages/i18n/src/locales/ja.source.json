@@ -7468,12 +7468,6 @@
   "channel.teamStalled": {
     "value": "Team stalled"
   },
-  "channel.settingsNav.label": {
-    "value": "Channel settings"
-  },
-  "channel.settingsNav.overview": {
-    "value": "Overview"
-  },
   "channel.settingsNav.permissions": {
     "value": "Permissions"
   },
@@ -7582,20 +7576,14 @@
   "channel.header.pins": {
     "value": "Pinned messages"
   },
-  "channel.header.showMembers": {
-    "value": "Show members"
+  "channel.header.showDetails": {
+    "value": "Show details"
   },
-  "channel.header.hideMembers": {
-    "value": "Hide members"
+  "channel.header.hideDetails": {
+    "value": "Hide details"
   },
   "channel.header.more": {
     "value": "More options"
-  },
-  "channel.membersButton": {
-    "value": {
-      "one": "Channel members ({{count}})",
-      "other": "Channel members ({{count}})"
-    }
   },
   "channel.membersAgents": {
     "value": "Agents"
@@ -7807,9 +7795,6 @@
   "channel.nameLabel": {
     "value": "Name"
   },
-  "channel.nameHelp": {
-    "value": "Changes for everyone. Old links keep working."
-  },
   "channel.replyInThreads": {
     "value": "Agents reply in threads"
   },
@@ -7825,17 +7810,14 @@
   "channel.replyInChannel": {
     "value": "Agents reply in the channel"
   },
-  "channel.replyInThreadsHelp": {
-    "value": "An agent called in the channel answers in the thread under that message, and the channel shows one line for it. Work already going stays where it is."
+  "channel.agentsReplySub": {
+    "value": "In a thread, the answer goes under the message and the channel shows one line."
   },
   "channel.nameTaken": {
     "value": "There is already #{{name}}."
   },
   "channel.nameTakenPersonal": {
     "value": "There is already a group conversation called “{{name}}”."
-  },
-  "channel.generalName": {
-    "value": "#general keeps its name."
   },
   "channel.duplicate": {
     "value": "Duplicate channel"
@@ -7930,8 +7912,11 @@
   "channel.deleteDone": {
     "value": "#{{channel}} was deleted."
   },
-  "channel.detailsSub": {
-    "value": "{{category}} · {{visibility}}"
+  "channel.memberCount": {
+    "value": {
+      "one": "{{count}} member",
+      "other": "{{count}} members"
+    }
   },
   "channel.visibilityPublic": {
     "value": "Public"
@@ -34030,6 +34015,15 @@
   "artifacts.noChannel": {
     "value": "no channel"
   },
+  "artifacts.sentIn": {
+    "value": "{{name}} in <where>{{where}}</where>"
+  },
+  "artifacts.versionShort": {
+    "value": "v{{version}}"
+  },
+  "artifacts.closeVersions": {
+    "value": "Close versions"
+  },
   "artifacts.download": {
     "value": "Download"
   },
@@ -41830,6 +41824,24 @@
       "one": "{{count}} comment on the PDF",
       "other": "{{count}} comments on the PDF"
     }
+  },
+  "files.comments.empty.title": {
+    "value": "No comments yet"
+  },
+  "files.comments.empty.text": {
+    "value": "Comment on the file or call an agent with @."
+  },
+  "files.comments.empty.ask.image": {
+    "value": "Comment on the image or call {{names}} with @ to review it."
+  },
+  "files.comments.empty.ask.video": {
+    "value": "Comment on the video or call {{names}} with @ to review it."
+  },
+  "files.comments.empty.ask.pdf": {
+    "value": "Comment on the PDF or call {{names}} with @ to review it."
+  },
+  "files.comments.empty.another": {
+    "value": "another agent"
   },
   "files.comments.write.image": {
     "value": "Write about the image…"
@@ -54187,6 +54199,12 @@
   },
   "sideColumn.resize": {
     "value": "Column width"
+  },
+  "sideColumn.seeAllThreads": {
+    "value": "See all"
+  },
+  "sideColumn.threadBy": {
+    "value": "Thread by {{name}}"
   },
   "cliTools.read": {
     "value": "Read"

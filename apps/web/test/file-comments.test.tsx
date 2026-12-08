@@ -11,7 +11,7 @@ import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, fakeLiveOf, GENERAL_ID, ORG_ID
 import { renderApp, screen, settle } from "./render";
 
 /*
- * Comments on a picture (ADR 0208), in the viewer: "Comentários N" in its header and its open comments pinned on the
+ * Comments on a picture (ADR 0208), in the viewer: "Comentários" with its count in its header and its open comments pinned on the
  * picture with who wrote them (their words on hover, the resolved ones hidden until asked for); the button opens the
  * file's conversation (ADR 0199) as the viewer's right column, and with it open a click marks a point and a drag an
  * area, which go in the composer as "Sobre o ponto N da imagem" and ride on the message; Resolver on a pinned comment
@@ -203,7 +203,7 @@ async function openViewer(api: ApiClient, fileId: string, search = "") {
 const comments = (dialog: HTMLElement) =>
   within(dialog.querySelector(".ac-details__actions") as HTMLElement).getByRole("button", { name: /^Comentários/ });
 const openComments = async (dialog: HTMLElement) => {
-  // A picture that has comments opens with them already beside it.
+  // A picture opens with its comments already beside it (a wide window).
   if (comments(dialog).getAttribute("aria-pressed") !== "true") await click(comments(dialog));
   await settle(8);
   return await waitFor(() => {
@@ -212,7 +212,7 @@ const openComments = async (dialog: HTMLElement) => {
     return open;
   });
 };
-/** Comentários pressed again: the picture alone, as one with no comments opens. */
+/** Comentários pressed again: the picture alone. */
 const closeComments = async (dialog: HTMLElement) => {
   await waitFor(() => expect(comments(dialog).getAttribute("aria-pressed")).toBe("true"));
   await click(comments(dialog));
@@ -229,12 +229,13 @@ const press = async (from: { clientX: number; clientY: number }, to = from) => {
 };
 
 describe("a picture's comments in the viewer", () => {
-  test("Comentários N in its header and its open comments pinned with who wrote them, their words on hover", async () => {
+  test("Comentários with its count in its header and its open comments pinned with who wrote them, their words on hover", async () => {
     const { api, file } = await pictureWithTalk({ comments: THREE });
     const { dialog } = await openViewer(api, file.id);
     const actions = within(dialog.querySelector(".ac-details__actions") as HTMLElement);
-    // One button for them: no Comentar and Conversa beside it.
-    expect(comments(dialog).textContent).toBe("Comentários3");
+    // One button for them, its icon and the count (its name is its label): no Comentar and Conversa beside it.
+    expect(comments(dialog).getAttribute("aria-label")).toBe("Comentários");
+    expect(comments(dialog).textContent).toBe("3");
     expect(actions.queryByRole("button", { name: "Comentar" })).toBeNull();
     expect(actions.queryByRole("button", { name: /^Conversa/ })).toBeNull();
     // It has comments: they open beside it; Comentários closes them.
@@ -384,11 +385,36 @@ describe("a picture's comments in the viewer", () => {
     await waitFor(() => expect(panel()).toBeTruthy());
   });
 
-  test("one with no comments opens alone, Comentários not pressed", async () => {
-    const { api, file } = await pictureWithTalk({ comments: [] });
+  test("one with no comments opens with them too: who can be called, and a field that starts its conversation", async () => {
+    const { api, state, file } = await pictureWithTalk({ comments: [] });
     const { dialog } = await openViewer(api, file.id);
-    expect(comments(dialog).getAttribute("aria-pressed")).toBe("false");
-    expect(panel()).toBeNull();
+    expect(comments(dialog).getAttribute("aria-pressed")).toBe("true");
+    expect(comments(dialog).textContent).toBe("");
+    const talk = await waitFor(() => {
+      const open = panel();
+      if (!open) throw new Error("the comments aren't open yet");
+      return open;
+    });
+    expect(talk.querySelector(".viewer-talk__none-title")?.textContent).toBe("Nenhum comentário ainda");
+    // The agents' faces are the line's picture (hidden from screen readers); the line names them.
+    expect(talk.querySelector(".viewer-talk__faces")?.getAttribute("aria-hidden")).toBe("true");
+    const faces = [...talk.querySelectorAll(".viewer-talk__face-name")].map((n) => n.textContent ?? "");
+    expect(faces.length).toBeGreaterThan(0);
+    const line = talk.querySelector(".viewer-talk__none-text")?.textContent ?? "";
+    expect(line).toMatch(/^Comente na imagem ou chame .+ com @ para revisar\.$/);
+    for (const name of faces.slice(0, 2)) expect(line).toContain(name);
+    // Nothing is made until the first comment: the field looks like the composer, and a press makes the conversation
+    // and puts the cursor in its real one.
+    expect(state.calls.some((c) => c.method === "artifacts.conversation")).toBe(false);
+    await click(within(talk).getByRole("button", { name: "Escrever sobre a imagem…" }));
+    await settle(8);
+    expect(state.calls.some((c) => c.method === "artifacts.conversation")).toBe(true);
+    await waitFor(() =>
+      expect(
+        within(talk).getByRole("combobox", { name: "Escrever sobre a imagem · use @ para chamar um agente" }),
+      ).toBeTruthy(),
+    );
+    expect(talk.querySelector(".viewer-talk__none")).toBeNull();
   });
 
   test("a file that isn't a picture, a video or a PDF has no Comentários", async () => {

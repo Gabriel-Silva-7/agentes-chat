@@ -7,7 +7,7 @@ import { answersAgentsOnly, askerSpeaksIn } from "./consultations";
 import { addAgentReaction, isValidReaction, normalizeReaction } from "./context/feedback";
 import { openPersonAgentDm } from "./dms";
 import { publishMessageCreated } from "./events";
-import { cutText } from "./format";
+import { cutText, firstName, looseName } from "./format";
 import type { GifMedia } from "./media";
 import type { AgentGifPoster } from "./media-tools";
 import { messageLink } from "./message-links";
@@ -206,8 +206,9 @@ export const personNames = (p: { name: string; handle: string | null; email?: st
 ];
 
 /**
- * Who in the organization `who` names: their @handle, email, full name, or a first name only one person
- * has. Several: the agent asks which one. A blocked account or one waiting for its deletion is nobody, as for
+ * Who in the organization `who` names: their @handle, email, full name, or a first name. A first name nobody has as
+ * written also finds its other spellings (`looseName`: "Deborah" finds "Débora"), then the first names it starts
+ * (4 letters or more). Several: the agent asks which one. A blocked account or one waiting for its deletion is nobody, as for
  * `getMembership`; `includeBlocked` is for acting on their membership (removing them, changing their role).
  */
 export async function findMember(
@@ -231,7 +232,20 @@ export async function findMember(
     (p) => (p.handle && plainName(p.handle) === q) || plainName(p.email) === q || plainName(p.name) === q,
   );
   if (exact.length > 0) return exact;
-  return people.filter((p) => plainName(p.name).split(/\s+/)[0] === q.split(/\s+/)[0] && !q.includes(" "));
+  const loose = looseName(q);
+  if (q.includes(" ")) return people.filter((p) => looseName(p.name) === loose);
+  const first = (p: { name: string }) => plainName(firstName(p.name));
+  const named = people.filter((p) => first(p) === q);
+  if (named.length > 0) return named;
+  // An agent's name finds nobody by another spelling or a start: "Lodi" (an agent) never DMs "Lodiana".
+  const agents = await ctx.db
+    .select({ name: schema.agents.name, handle: schema.agents.handle })
+    .from(schema.agents)
+    .where(eq(schema.agents.orgId, ctx.orgId));
+  if (agents.some((a) => plainName(a.handle) === q || plainName(firstName(a.name)) === q)) return [];
+  const sounds = people.filter((p) => looseName(firstName(p.name)) === loose);
+  if (sounds.length > 0 || q.length < 4) return sounds;
+  return people.filter((p) => first(p).startsWith(q));
 }
 
 /** What `send_dm` does, as the model reads it. */

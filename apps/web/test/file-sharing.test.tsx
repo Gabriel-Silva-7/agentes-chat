@@ -65,13 +65,12 @@ async function drive() {
   return { ...r, api, state, report, manual, minutes };
 }
 
-/** The Drive's details of a file, then its "…" › an item, or its header's Compartilhar (the "…" doesn't repeat it). */
+/** A Drive file in the viewer, then its name's menu › an item (Compartilhar first). */
 async function fromDetails(title: string, item: string) {
   await click(screen().getByRole("button", { name: title }));
   await settle(4);
   const panel = screen().getByRole("dialog", { name: title });
-  if (item === "Compartilhar") await click(within(panel).getByRole("button", { name: "Compartilhar" }));
-  else await pick(panel, /^Mais ações: /, item);
+  await pick(panel, title, item);
   await settle(3);
   return panel;
 }
@@ -296,15 +295,14 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     expect(copied).toEqual([`http://localhost:3000${filePath(ORG_ID, again.manual.id)}`]);
   });
 
-  test("the viewer's header has Compartilhar beside Baixar", async () => {
+  test("the viewer's name opens its menu, Compartilhar first; Baixar stays on the head", async () => {
     const { report } = await drive();
     await click(screen().getByRole("button", { name: "Relatório de visitas" }));
     await settle(6);
     const viewer = screen().getByRole("dialog", { name: "Relatório de visitas" });
-    const share = within(viewer).getByRole("button", { name: "Compartilhar" });
-    const download = within(viewer).getByRole("button", { name: "Baixar" });
-    expect(download.compareDocumentPosition(share) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    await click(share);
+    expect(within(viewer).getByRole("button", { name: "Baixar" })).toBeTruthy();
+    expect(within(viewer).queryByRole("button", { name: "Compartilhar" })).toBeNull();
+    await pick(viewer, "Relatório de visitas", "Compartilhar");
     await settle(3);
     expect(shareDialog("Relatório de visitas")).toBeTruthy();
     expect(report.id).toBeTruthy();
@@ -358,9 +356,9 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     await settle(8);
     await click(screen().getByRole("button", { name: "Relatório de visitas" }));
     await settle(6);
-    // The file opens in the viewer; who sees it is in its "Compartilhar".
+    // The file opens in the viewer; who sees it is in its name's "Compartilhar".
     const panel = screen().getByRole("dialog", { name: "Relatório de visitas" });
-    await click(within(panel).getByRole("button", { name: "Compartilhar" }));
+    await pick(panel, "Relatório de visitas", "Compartilhar");
     await settle(3);
     const dialog = shareDialog("Relatório de visitas");
     expect(names(dialog)).toEqual([
@@ -379,8 +377,8 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     const close = within(dialog).getAllByRole("button", { name: "Fechar" });
     await click(close[close.length - 1] as HTMLElement);
     await settle(2);
-    // Its "…" has no way into a DM I'm not in (neither mine with Atlas nor mine with João).
-    const more = within(panel).getByRole("button", { name: /^Mais ações: / });
+    // Its name's menu has no way into a DM I'm not in (neither mine with Atlas nor mine with João).
+    const more = within(panel).getByRole("button", { name: "Relatório de visitas" });
     more.focus();
     await act(async () => {
       fireEvent.keyDown(more, { key: "Enter" });

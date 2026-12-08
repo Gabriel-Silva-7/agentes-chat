@@ -3257,8 +3257,6 @@
   "channel": {
     "teamStalled": "Zespół stoi",
     "settingsNav": {
-      "label": "Ustawienia kanału",
-      "overview": "Przegląd",
       "permissions": "Uprawnienia",
       "members": "Członkowie"
     },
@@ -3315,14 +3313,10 @@
     },
     "header": {
       "pins": "Przypięte wiadomości",
-      "showMembers": "Pokaż członków",
-      "hideMembers": "Ukryj członków",
+      "showDetails": "Pokaż szczegóły",
+      "hideDetails": "Ukryj szczegóły",
       "more": "Więcej opcji"
     },
-    "membersButton_one": "Członkowie kanału ({{count}})",
-    "membersButton_few": "Członkowie kanału ({{count}})",
-    "membersButton_many": "Członkowie kanału ({{count}})",
-    "membersButton_other": "Członkowie kanału ({{count}})",
     "membersAgents": "Agenci",
     "you": "ty",
     "agentState": {
@@ -3395,7 +3389,6 @@
     "topicPlaceholder": "O czym jest ten kanał?",
     "noTopic": "Brak opisu",
     "nameLabel": "Nazwa",
-    "nameHelp": "Zmienia się dla wszystkich. Stare linki nadal działają.",
     "replyInThreads": "Agenci odpowiadają w wątkach",
     "agentsReply": "Agenci odpowiadają",
     "replyWhere": {
@@ -3403,10 +3396,9 @@
       "thread": "W wątku"
     },
     "replyInChannel": "Agenci odpowiadają na kanale",
-    "replyInThreadsHelp": "Agent wywołany na kanale odpowiada w wątku pod tą wiadomością, a kanał pokazuje dla wątku jedną linię. Praca, która już trwa, zostaje tam, gdzie jest.",
+    "agentsReplySub": "W wątku odpowiedź trafia pod wiadomość, a kanał pokazuje tylko jedną linię.",
     "nameTaken": "Kanał #{{name}} już istnieje.",
     "nameTakenPersonal": "Rozmowa grupowa o nazwie „{{name}}” już istnieje.",
-    "generalName": "#general zachowuje swoją nazwę.",
     "duplicate": "Duplikuj kanał",
     "duplicated": "Utworzono #{{channel}} z tymi samymi ustawieniami.",
     "duplicatedPersonal": "Utworzono „{{channel}}” z tymi samymi ustawieniami.",
@@ -3442,7 +3434,10 @@
     "deleteOrArchive": "Aby zachować rozmowę, zarchiwizuj kanał zamiast go usuwać.",
     "deleteTypeName": "Wpisz {{channel}}, aby potwierdzić",
     "deleteDone": "Kanał #{{channel}} został usunięty.",
-    "detailsSub": "{{category}} · {{visibility}}",
+    "memberCount_one": "{{count}} członek",
+    "memberCount_few": "{{count}} członków",
+    "memberCount_many": "{{count}} członków",
+    "memberCount_other": "{{count}} członków",
     "visibilityPublic": "Publiczny",
     "visibilityPrivate": "Prywatny",
     "actions": "Akcje wiadomości od: {{name}}",
@@ -15045,6 +15040,9 @@
     "subtitle": "{{kind}} · {{name}} · {{where}} · {{when}}",
     "subtitleSize": "{{kind}} · {{name}} · {{where}} · {{when}} · {{size}}",
     "noChannel": "bez kanału",
+    "sentIn": "{{name}} w <where>{{where}}</where>",
+    "versionShort": "v{{version}}",
+    "closeVersions": "Zamknij wersje",
     "download": "Pobierz",
     "downloadCsv": "Pobierz CSV",
     "downloadPdf": "Pobierz PDF",
@@ -18264,6 +18262,16 @@
         "pdf_few": "{{count}} komentarze w pliku PDF",
         "pdf_many": "{{count}} komentarzy w pliku PDF",
         "pdf_other": "{{count}} komentarza w pliku PDF"
+      },
+      "empty": {
+        "title": "Nie ma jeszcze komentarzy",
+        "text": "Skomentuj plik albo przywołaj agenta przez @.",
+        "ask": {
+          "image": "Skomentuj obraz albo przywołaj przez @, żeby go sprawdzić: {{names}}.",
+          "video": "Skomentuj film albo przywołaj przez @, żeby go sprawdzić: {{names}}.",
+          "pdf": "Skomentuj PDF albo przywołaj przez @, żeby go sprawdzić: {{names}}."
+        },
+        "another": "inny agent"
       },
       "write": {
         "image": "Napisz o obrazie…",
@@ -23544,7 +23552,9 @@
     "seeAllFiles": "Zobacz wszystkie",
     "filesEmpty": "Pliki z tej rozmowy pojawią się tutaj.",
     "you": "Ty",
-    "resize": "Szerokość kolumny"
+    "resize": "Szerokość kolumny",
+    "seeAllThreads": "Zobacz wszystkie",
+    "threadBy": "Wątek: {{name}}"
   },
   "cliTools": {
     "read": "Przeczytano",

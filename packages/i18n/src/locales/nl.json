@@ -3024,8 +3024,6 @@
   "channel": {
     "teamStalled": "Team staat stil",
     "settingsNav": {
-      "label": "Kanaalinstellingen",
-      "overview": "Overzicht",
       "permissions": "Rechten",
       "members": "Leden"
     },
@@ -3080,12 +3078,10 @@
     },
     "header": {
       "pins": "Vastgezette berichten",
-      "showMembers": "Leden tonen",
-      "hideMembers": "Leden verbergen",
+      "showDetails": "Details tonen",
+      "hideDetails": "Details verbergen",
       "more": "Meer opties"
     },
-    "membersButton_one": "Kanaalleden ({{count}})",
-    "membersButton_other": "Kanaalleden ({{count}})",
     "membersAgents": "Agents",
     "you": "jij",
     "agentState": {
@@ -3158,7 +3154,6 @@
     "topicPlaceholder": "Waar gaat dit kanaal over?",
     "noTopic": "Geen beschrijving",
     "nameLabel": "Naam",
-    "nameHelp": "Verandert voor iedereen. Oude links blijven werken.",
     "replyInThreads": "Agents antwoorden in threads",
     "agentsReply": "Agents antwoorden",
     "replyWhere": {
@@ -3166,10 +3161,9 @@
       "thread": "In een thread"
     },
     "replyInChannel": "Agents antwoorden in het kanaal",
-    "replyInThreadsHelp": "Een agent die in het kanaal wordt aangeroepen, antwoordt in de thread onder dat bericht, en het kanaal toont er één regel voor. Werk dat al loopt, blijft waar het is.",
+    "agentsReplySub": "In een thread komt het antwoord onder het bericht en toont het kanaal maar één regel.",
     "nameTaken": "Er is al een #{{name}}.",
     "nameTakenPersonal": "Er is al een groepsgesprek met de naam ‘{{name}}’.",
-    "generalName": "#general houdt zijn naam.",
     "duplicate": "Kanaal dupliceren",
     "duplicated": "#{{channel}} gemaakt met dezelfde instellingen.",
     "duplicatedPersonal": "‘{{channel}}’ gemaakt met dezelfde instellingen.",
@@ -3201,7 +3195,8 @@
     "deleteOrArchive": "Wil je het gesprek bewaren, archiveer het kanaal dan.",
     "deleteTypeName": "Typ {{channel}} om te bevestigen",
     "deleteDone": "#{{channel}} is verwijderd.",
-    "detailsSub": "{{category}} · {{visibility}}",
+    "memberCount_one": "{{count}} lid",
+    "memberCount_other": "{{count}} leden",
     "visibilityPublic": "Openbaar",
     "visibilityPrivate": "Privé",
     "actions": "Acties voor het bericht van {{name}}",
@@ -14051,6 +14046,9 @@
     "subtitle": "{{kind}} · {{name}} · {{where}} · {{when}}",
     "subtitleSize": "{{kind}} · {{name}} · {{where}} · {{when}} · {{size}}",
     "noChannel": "geen kanaal",
+    "sentIn": "{{name}} in <where>{{where}}</where>",
+    "versionShort": "v{{version}}",
+    "closeVersions": "Versies sluiten",
     "download": "Downloaden",
     "downloadCsv": "CSV downloaden",
     "downloadPdf": "PDF downloaden",
@@ -17140,6 +17138,16 @@
         "video_other": "{{count}} opmerkingen in de video",
         "pdf_one": "{{count}} opmerking in de PDF",
         "pdf_other": "{{count}} opmerkingen in de PDF"
+      },
+      "empty": {
+        "title": "Nog geen opmerkingen",
+        "text": "Plaats een opmerking bij het bestand of roep een agent op met @.",
+        "ask": {
+          "image": "Plaats een opmerking bij de afbeelding of roep {{names}} op met @ om ernaar te kijken.",
+          "video": "Plaats een opmerking bij de video of roep {{names}} op met @ om ernaar te kijken.",
+          "pdf": "Plaats een opmerking bij de PDF of roep {{names}} op met @ om ernaar te kijken."
+        },
+        "another": "een andere agent"
       },
       "write": {
         "image": "Schrijf over de afbeelding…",
@@ -22326,7 +22334,9 @@
     "seeAllFiles": "Alles bekijken",
     "filesEmpty": "Bestanden uit dit gesprek verschijnen hier.",
     "you": "Jij",
-    "resize": "Kolombreedte"
+    "resize": "Kolombreedte",
+    "seeAllThreads": "Alles bekijken",
+    "threadBy": "Thread van {{name}}"
   },
   "cliTools": {
     "read": "Las",

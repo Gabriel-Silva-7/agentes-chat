@@ -9,7 +9,7 @@ import { COMPACT_QUERY, DESKTOP_QUERY } from "@/components/NavDrawer";
 import { TABLET_QUERY } from "@/components/sidebar-state";
 import { STORAGE_KEYS } from "@/lib/storage";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState, withRightHand } from "./fake-api";
-import { renderApp, screen, settle } from "./render";
+import { openChannelSettings, renderApp, screen, settle } from "./render";
 
 let media: { mockRestore: () => void } | null = null;
 /** Only `query` matches (a desktop, a tablet, a phone). */
@@ -39,7 +39,7 @@ const headText = (head: Element | null | undefined) =>
     .map((n) => n.textContent)
     .filter(Boolean)
     .join(" ");
-const toggle = () => screen().getByRole("button", { name: "Membros do canal (4)" });
+const toggle = () => screen().getByRole("button", { name: "Detalhes" });
 const column = () => screen().queryByRole("complementary", { name: "Membros de #eng" });
 const sheet = () => screen().queryByRole("dialog", { name: "Membros de #eng" });
 /** A member's row, found by the name it shows. */
@@ -63,7 +63,7 @@ describe("the members column", () => {
     await open();
     expect(column()).toBeTruthy();
     expect(toggle().getAttribute("aria-pressed")).toBe("true");
-    expect(toggle().getAttribute("title")).toBe("Esconder membros");
+    expect(toggle().getAttribute("title")).toBe("Esconder detalhes");
     expect(toggle().querySelectorAll(".ac-avatar")).toHaveLength(0);
     await act(async () => fireEvent.click(toggle()));
     expect(column()).toBeNull();
@@ -110,8 +110,8 @@ describe("the members column", () => {
       if (org) org.mode = "personal";
       return state;
     };
-    // The toggle and the column by their count and the channel's name: a personal workspace may word them its way.
-    const button = () => screen().getByRole("button", { name: /\(4\)/ });
+    // The column by the channel's name: a personal workspace may word it its way.
+    const button = () => screen().getByRole("button", { name: "Detalhes" });
     const side = () => screen().queryByRole("complementary", { name: /eng/ });
     await open(personal());
     expect(side()).toBeNull();
@@ -385,7 +385,7 @@ describe("the members column", () => {
     expect(document.querySelector(".members-side")).toBeNull();
   });
 
-  test("on a phone: a sheet with the threads, pins and settings buttons, and a field that finds members", async () => {
+  test("on a phone: a sheet with the threads and pins buttons, and a field that finds members", async () => {
     widthIs(COMPACT_QUERY);
     await open(withRightHand(seedState()));
     expect(column()).toBeNull();
@@ -394,7 +394,8 @@ describe("the members column", () => {
     const panel = sheet() as HTMLElement;
     expect(panel.classList.contains("members-sheet")).toBe(true);
     expect(panel.getAttribute("aria-modal")).toBe("true");
-    expect(within(panel).getByRole("button", { name: "Configurações do canal" })).toBeTruthy();
+    // The settings open from the channel's name, not from here.
+    expect(within(panel).queryByRole("button", { name: "Configurações do canal" })).toBeNull();
     expect(within(panel).getByRole("button", { name: "Mensagens fixadas" })).toBeTruthy();
     expect(within(panel).getByRole("button", { name: /^Threads/ })).toBeTruthy();
     expect(row(panel, "Lodi")).toBeNull();
@@ -405,11 +406,6 @@ describe("the members column", () => {
     );
     expect(row(panel, "Ada")).toBeNull();
     expect(row(panel, "Atlas")).toBeTruthy();
-    // The cog closes the sheet for the channel's details.
-    await act(async () => fireEvent.click(within(panel).getByRole("button", { name: "Configurações do canal" })));
-    await settle(3);
-    expect(sheet()).toBeNull();
-    expect(screen().getByRole("dialog", { name: /eng/ })).toBeTruthy();
   });
 });
 
@@ -579,13 +575,11 @@ describe("answering without a mention, as true for my own messages as who picks 
   };
   /** The details' row line of an agent that answers on its own, and its menu's "Por conta própria" line. */
   const onItsOwn = async () => {
-    await act(async () =>
-      fireEvent.click(within(screen().getByRole("main")).getByRole("button", { name: "Configurações do canal" })),
-    );
+    await openChannelSettings();
     await settle(3);
     const dialog = screen().getByRole("dialog", { name: "#eng" });
-    // Who manages it lands on Visão geral (ADR 0134): its people and agents are under Membros.
-    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Membros" })));
+    // Who manages it lands on the channel's fields (ADR 0134): its people and agents are under the Membros row.
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: /^Membros/ })));
     await settle(2);
     const row = within(dialog).getByText("Atlas").closest(".member-row") as HTMLElement;
     const line = row.querySelector(".small")?.textContent;
@@ -678,5 +672,24 @@ describe("an agent out of office", () => {
     expect(ada.querySelector(".ac-avatar")?.getAttribute("data-state")).toBe("sleeping");
     const atlas = row(column() as HTMLElement, "Atlas") as HTMLElement;
     expect(atlas.querySelector(".ac-avatar")?.getAttribute("data-state")).toBe("idle");
+  });
+});
+
+describe("the column's Threads", () => {
+  test("a thread with no title and no words in its first message (a file, a GIF) is named for who started it", async () => {
+    widthIs(DESKTOP_QUERY);
+    const api = createFakeApi(seedState());
+    await api.threads.create(ORG_ID, {
+      id: "th-file",
+      channelId: ENG_ID,
+      firstMessageId: "m-1",
+      lastMessageId: "m-1",
+      title: "",
+    } as Parameters<typeof api.threads.create>[1]);
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(8);
+    const threads = within(column() as HTMLElement).getByRole("region", { name: "Threads" });
+    const [line] = within(threads).getAllByRole("button", { name: /^Thread de / });
+    expect(line?.querySelector(".side-row__title")?.textContent).toMatch(/^Thread de \S/);
   });
 });

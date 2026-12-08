@@ -3019,8 +3019,6 @@
   "channel": {
     "teamStalled": "Ekip durdu",
     "settingsNav": {
-      "label": "Kanal ayarları",
-      "overview": "Genel bakış",
       "permissions": "İzinler",
       "members": "Üyeler"
     },
@@ -3075,12 +3073,10 @@
     },
     "header": {
       "pins": "Sabitlenen mesajlar",
-      "showMembers": "Üyeleri göster",
-      "hideMembers": "Üyeleri gizle",
+      "showDetails": "Ayrıntıları göster",
+      "hideDetails": "Ayrıntıları gizle",
       "more": "Diğer seçenekler"
     },
-    "membersButton_one": "Kanal üyeleri ({{count}})",
-    "membersButton_other": "Kanal üyeleri ({{count}})",
     "membersAgents": "Ajanlar",
     "you": "siz",
     "agentState": {
@@ -3153,7 +3149,6 @@
     "topicPlaceholder": "Bu kanal ne hakkında?",
     "noTopic": "Açıklama yok",
     "nameLabel": "Ad",
-    "nameHelp": "Herkes için değişir. Eski bağlantılar çalışmaya devam eder.",
     "replyInThreads": "Ajanlar ileti dizilerinde yanıtlar",
     "agentsReply": "Ajanlar nerede yanıtlar",
     "replyWhere": {
@@ -3161,10 +3156,9 @@
       "thread": "İleti dizisinde"
     },
     "replyInChannel": "Ajanlar kanalda yanıtlar",
-    "replyInThreadsHelp": "Kanalda çağrılan bir ajan, o mesajın altındaki ileti dizisinde yanıt verir ve kanal bunun için tek satır gösterir. Süren işler olduğu yerde kalır.",
+    "agentsReplySub": "İleti dizisinde yanıt mesajın altında yer alır ve kanal yalnızca bir satır gösterir.",
     "nameTaken": "#{{name}} zaten var.",
     "nameTakenPersonal": "“{{name}}” adında bir grup sohbeti zaten var.",
-    "generalName": "#general adını korur.",
     "duplicate": "Kanalı çoğalt",
     "duplicated": "#{{channel}} aynı ayarlarla oluşturuldu.",
     "duplicatedPersonal": "“{{channel}}” aynı ayarlarla oluşturuldu.",
@@ -3196,7 +3190,8 @@
     "deleteOrArchive": "Konuşmayı saklamak için kanalı silmek yerine arşivle.",
     "deleteTypeName": "Onaylamak için {{channel}} yaz",
     "deleteDone": "#{{channel}} silindi.",
-    "detailsSub": "{{category}} · {{visibility}}",
+    "memberCount_one": "{{count}} üye",
+    "memberCount_other": "{{count}} üye",
     "visibilityPublic": "Herkese açık",
     "visibilityPrivate": "Özel",
     "actions": "{{name}} mesajı için işlemler",
@@ -13906,6 +13901,9 @@
     "subtitle": "{{kind}} · {{name}} · {{where}} · {{when}}",
     "subtitleSize": "{{kind}} · {{name}} · {{where}} · {{when}} · {{size}}",
     "noChannel": "kanal yok",
+    "sentIn": "{{name}} · <where>{{where}}</where>",
+    "versionShort": "v{{version}}",
+    "closeVersions": "Sürümleri kapat",
     "download": "İndir",
     "downloadCsv": "CSV indir",
     "downloadPdf": "PDF indir",
@@ -16995,6 +16993,16 @@
         "video_other": "Videoda {{count}} yorum",
         "pdf_one": "PDF'te {{count}} yorum",
         "pdf_other": "PDF'te {{count}} yorum"
+      },
+      "empty": {
+        "title": "Henüz yorum yok",
+        "text": "Dosyaya yorum yapın veya @ ile bir ajan çağırın.",
+        "ask": {
+          "image": "Görsele yorum yapın veya incelemesi için @ ile çağırın: {{names}}.",
+          "video": "Videoya yorum yapın veya incelemesi için @ ile çağırın: {{names}}.",
+          "pdf": "PDF'e yorum yapın veya incelemesi için @ ile çağırın: {{names}}."
+        },
+        "another": "başka bir ajan"
       },
       "write": {
         "image": "Görsel hakkında yazın…",
@@ -22075,7 +22083,9 @@
     "seeAllFiles": "Tümünü gör",
     "filesEmpty": "Bu sohbetin dosyaları burada görünür.",
     "you": "Siz",
-    "resize": "Sütun genişliği"
+    "resize": "Sütun genişliği",
+    "seeAllThreads": "Tümünü gör",
+    "threadBy": "{{name}} adlı kişinin ileti dizisi"
   },
   "cliTools": {
     "read": "Okudu",

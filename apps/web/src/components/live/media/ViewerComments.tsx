@@ -1,14 +1,17 @@
-import type { ArtifactDetail, FileMediaKind, LiveSelection } from "@agenteschat/client";
+import type { Agent, ArtifactDetail, FileMediaKind, LiveSelection } from "@agenteschat/client";
 import { keys, useApi, useFileConversation, useThreadMessages } from "@agenteschat/client";
+import { mayAsk } from "@agenteschat/client/lib/audience";
 import { MAX_PREVIEW_BYTES } from "@agenteschat/client/lib/files";
 import { formatPercent } from "@agenteschat/client/lib/format";
-import { Button, cx } from "@agenteschat/ui";
+import { Button, ComposerStart, cx } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AgentAvatar } from "@/components/AgentAvatar";
 import { FileView, usePreviewUrl } from "@/components/artifacts/FileView";
 import { ImageZoom } from "@/components/artifacts/ImageZoom";
 import { useOrg } from "@/components/org-context";
+import { useDirectory } from "@/hooks/useDirectory";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { ChannelSkeleton } from "@/pages/ChannelPage";
 import { ThreadPage } from "@/pages/ThreadPage";
@@ -24,7 +27,9 @@ import "./media.css";
 
 /*
  * A picture's, a video's or a PDF's comments in the viewer (ADR 0208): its pins over the file, and "Comments" opens
- * the file's conversation (ADR 0199) as the viewer's right column. With it open, a press on the file marks it (a
+ * the file's conversation (ADR 0199) as the viewer's right column, open from the start where there is room. The
+ * conversation is made with the first comment (a press on the file, the field, an @), never by looking: until then the
+ * column says there are none yet and holds the field that starts it. With it open, a press on the file marks it (a
  * point, or an area when dragged; a video at that moment, a PDF on that page) and the conversation's composer gets
  * "About area 4 of the image" with the app's picture of the place, which goes up only with the message. "Mark" on the
  * file's bar turns that off and on (kept per person): off, a press zooms, plays or scrolls as with the comments closed.
@@ -85,8 +90,10 @@ export function ViewerComments({
   const version = artifact.shownVersion;
   const content = artifact.content.kind === "file" ? artifact.content : null;
 
-  // ── The conversation (ADR 0199), made on first opening ───────────────────────────────────────────────────────
-  const made = useFileConversation(org.id, artifact, open);
+  // ── The conversation (ADR 0199), made with the first comment ────────────────────────────────────────────────
+  // Opening the file opens its comments: a file only looked at keeps no conversation of its own.
+  const [started, setStarted] = useState(false);
+  const made = useFileConversation(org.id, artifact, open && started);
   const talkRef = artifact.conversation ?? made ?? null;
   useFileTalkLive(fileId, talkRef?.channelId);
   const fileAgent = useFileAgent(artifact);
@@ -117,7 +124,30 @@ export function ViewerComments({
   const video = useRef<VideoHandle | null>(null);
   // The viewer's body the conversation is a column of: its handle sets the column's width there.
   const [body, setBody] = useState<HTMLElement | null>(null);
-  const placeGrip = useCallback((el: HTMLElement | null) => setBody(el?.parentElement ?? null), []);
+  const placeGrip = useCallback((el: HTMLElement | null) => {
+    aside.current = el;
+    setBody(el?.parentElement ?? null);
+  }, []);
+
+  // Started from the empty column's field: the conversation's own field takes the focus as soon as it is drawn.
+  const aside = useRef<HTMLElement | null>(null);
+  const focusField = useRef(false);
+  const rootId = talkRef?.rootId;
+  useEffect(() => {
+    if (!rootId || !focusField.current) return;
+    focusField.current = false;
+    let tries = 0;
+    const find = () => {
+      const field = aside.current?.querySelector<HTMLElement>('[contenteditable="true"], textarea');
+      if (field) field.focus();
+      else if (++tries < 20) requestAnimationFrame(find);
+    };
+    requestAnimationFrame(find);
+  }, [rootId]);
+  const start = useCallback(() => {
+    focusField.current = true;
+    setStarted(true);
+  }, []);
 
   // The draft's picture goes with it.
   useEffect(() => {
@@ -183,6 +213,7 @@ export function ViewerComments({
       const agent = request.agentId === null ? null : fileAgent;
       const words = [agent ? `@${agent.handle}` : "", request.text?.trim() ?? ""].filter(Boolean).join(" ");
       if (words) setPrefill({ text: `${words} `, key: Date.now() });
+      setStarted(true);
       onOpen(true);
     },
     [fileAgent, onOpen],
@@ -208,6 +239,7 @@ export function ViewerComments({
       setDraft({ selection, thumb: null, pictures: null, key });
       setDraftPage(extra.page);
       setFocusId(null);
+      setStarted(true);
       onOpen(true);
       if (!mark || !picture) return;
       const pictures = await takeMarkPictures(picture.source, picture.width, picture.height, mark);
@@ -432,8 +464,10 @@ export function ViewerComments({
             escInside
             headless
           />
-        ) : (
+        ) : started ? (
           <ChannelSkeleton thread panel />
+        ) : (
+          <NoComments media={media} fileAgent={fileAgent} onStart={start} />
         )}
       </aside>
     </>
@@ -511,6 +545,70 @@ function ImageCommentStage({
         marking={marking}
         tools={tools}
       />
+    </div>
+  );
+}
+
+/**
+ * The column before the file has a conversation: "No comments yet" in its middle and, at its foot, the field the
+ * conversation's own takes the place of as soon as it is made (the first word typed there goes in it).
+ */
+/** The faces an empty column shows: the file's agent first, then the others this person may call. */
+const NO_COMMENTS_FACES = 4;
+
+/**
+ * The comments' column before the file has any: the agents one can call here, by face and name, and the conversation's
+ * own field, in its place and look, until the first comment makes the conversation (ADR 0208).
+ */
+function NoComments({
+  media,
+  fileAgent,
+  onStart,
+}: {
+  media: FileMediaKind;
+  fileAgent: Agent | null;
+  onStart: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const dir = useDirectory(org.id);
+  const askable = dir.agents.filter((a) => !a.former && mayAsk(org, a) && a.id !== fileAgent?.id);
+  const agents = [...(fileAgent ? [fileAgent] : []), ...askable].slice(0, NO_COMMENTS_FACES);
+  const others = (fileAgent ? 1 : 0) + askable.length;
+  // Three names at most: two and "another agent" when more could answer, so the line stays short in the column.
+  const named =
+    others > 3
+      ? [...agents.slice(0, 2).map((a) => a.name), t("files.comments.empty.another")]
+      : agents.map((a) => a.name);
+  return (
+    <div className="viewer-talk__none">
+      <div className="viewer-talk__none-body">
+        {agents.length > 0 && (
+          // The line below names them: the faces are its picture.
+          <span className="viewer-talk__faces" aria-hidden="true">
+            {agents.map((a) => (
+              <span key={a.id} className="viewer-talk__face">
+                <AgentAvatar agentId={a.id} name={a.name} size="lg" />
+                <span className="viewer-talk__face-name">{a.name}</span>
+              </span>
+            ))}
+          </span>
+        )}
+        <p className="viewer-talk__none-title">{t("files.comments.empty.title")}</p>
+        <p className="viewer-talk__none-text">
+          {agents.length > 0
+            ? t(`files.comments.empty.ask.${media}` as "files.comments.empty.ask.image", {
+                names: new Intl.ListFormat(i18n.language, { type: "disjunction" }).format(named),
+              })
+            : t("files.comments.empty.text")}
+        </p>
+      </div>
+      <div className="channel__composer viewer-talk__startbar">
+        <ComposerStart
+          placeholder={t(`files.comments.write.${media}` as "files.comments.write.image")}
+          onStart={onStart}
+        />
+      </div>
     </div>
   );
 }

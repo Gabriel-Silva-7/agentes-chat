@@ -200,6 +200,7 @@ import {
   AffixInput,
   AppMark,
   Avatar,
+  AvatarStack,
   Button,
   CloseButton,
   Composer,
@@ -240,6 +241,8 @@ import {
   pastedFiles,
   SavedNote,
   Segmented,
+  SettingRow,
+  SettingRows,
   Skeleton,
   SkeletonConversationRows,
   SkeletonGroup,
@@ -2991,6 +2994,7 @@ function ChannelView({
     ) : (
       <MembersColumn
         channel={channel}
+        isMember={readable}
         people={channelPeople}
         agents={channelAgents}
         pending={!members.data || dir.loading}
@@ -3030,9 +3034,8 @@ function ChannelView({
                     queueMachine={queueMachine}
                     people={channelPeople}
                     agents={channelAgents}
-                    membersOpen={!paneOpen && membersColumn.open}
-                    onMembers={() => toggleColumn(membersColumn)}
-                    onDetails={() => setDetailsOpen(true)}
+                    columnOpen={!paneOpen && membersColumn.open}
+                    onColumn={() => toggleColumn(membersColumn)}
                     onSearch={openSearch}
                     searching={searchOpen}
                   />
@@ -3714,10 +3717,6 @@ function ChannelView({
                   isMember={readable}
                   people={channelPeople}
                   agents={channelAgents}
-                  onDetails={() => {
-                    membersColumn.closeSheet();
-                    setDetailsOpen(true);
-                  }}
                   {...(addsMembers
                     ? {
                         onAdd: () => {
@@ -5787,18 +5786,18 @@ const ACCESS_LABEL = {
   roles: "newChannel.roles",
 } as const;
 
-/** The channel settings' sections, for who manages it (ADR 0134). */
-const SETTINGS_SECTIONS = [
-  { id: "overview", icon: "settings" },
-  { id: "permissions", icon: "shield" },
-  { id: "members", icon: "members" },
-] as const;
-type SettingsSection = (typeof SETTINGS_SECTIONS)[number]["id"];
+/** The pages a channel's settings open to from their rows (ADR 0134), each with a way back: its title's words. */
+type SettingsPage = "main" | "permissions" | "members";
+
+/** Faces before the members' count on their row. */
+const SETTINGS_FACES = 3;
 
 /**
- * "Detalhes do canal": the description edited in place under the name
- * (saves on blur, Enter or close), members grouped as agents and people, one "⋯" per row with how an
- * agent replies and "Tirar do canal".
+ * A channel's settings, for who manages it: one page, its name (not #general's, which never changes) and its
+ * description edited in place (saved on blur, Enter or close), then the app's settings rows: where agents answer, its
+ * department, and its permissions and members, each a row that opens its own page in the dialog with a way back.
+ * Members are grouped as agents and people, one "⋯" per row with how an agent replies and "Tirar do canal". Who
+ * doesn't manage it sees its members alone.
  */
 function ChannelDetails({
   open,
@@ -5832,13 +5831,17 @@ function ChannelDetails({
   // Name: saved on blur or Enter, like the description.
   const [name, setName] = useState(channel.name);
   const [nameError, setNameError] = useState<string | undefined>();
-  const sectorName = sectors.find((g) => g.id === channel.groupId)?.name ?? t("agentGroups.none");
+  const sectorName = sectors.find((g) => g.id === channel.groupId)?.name;
   const [q, setQ] = useState("");
   const [topic, setTopic] = useState(channel.topic);
   const [saved, setSaved] = useState(false);
   const [addingHere, setAdding] = useState(false);
   const adding = addingHere || (startAdding && editable);
-  const [section, setSection] = useState<SettingsSection>("overview");
+  const [page, setPage] = useState<SettingsPage>("main");
+  // Each opening starts on the main page.
+  useEffect(() => {
+    if (open) setPage("main");
+  }, [open]);
   // Who can join (ADR 0125): saved on each change once it means something (a role picked under "Departamentos").
   const [access, setAccess] = useState<ChannelAccess>(() => accessOf(channel));
   const accessKey = `${channel.visibility}:${(channel.audienceRoleIds ?? []).join(",")}`;
@@ -6117,13 +6120,41 @@ function ChannelDetails({
       <Dialog
         open={open && !adding && !removing && !goingPublic && !deleting}
         onOpenChange={(o) => (o ? onOpenChange(o) : leave())}
-        subtitle={t("channel.detailsSub", {
-          category: sectorName,
-          visibility: t(ACCESS_LABEL[accessOf(channel).mode]),
-        })}
+        // A page opened from a row: its title, the channel under it, the way back before them; Esc goes back too.
+        leading={
+          editable && page !== "main" ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon="chevronLeft"
+              aria-label={t("common.back")}
+              onClick={() => setPage("main")}
+            />
+          ) : undefined
+        }
+        onEscapeKeyDown={(e) => {
+          if (!editable || page === "main") return;
+          e.preventDefault();
+          setPage("main");
+        }}
+        subtitle={
+          editable && page !== "main"
+            ? t(modeKey(org, "channel.detailsTitle"), { channel: channel.name })
+            : // Its department only when it has one, and how many are in it once that is known.
+              [
+                sectorName,
+                t(ACCESS_LABEL[accessOf(channel).mode]),
+                roster.isSuccess ? t("channel.memberCount", { count: all.length }) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")
+        }
         title={
           <>
-            {t(modeKey(org, "channel.detailsTitle"), { channel: channel.name })}
+            {editable && page !== "main"
+              ? t(`channel.settingsNav.${page}`)
+              : t(modeKey(org, "channel.detailsTitle"), { channel: channel.name })}
             {editable && <SavedNote shown={saved} label={t("common.saved")} className="channel-topic__saved" />}
           </>
         }
@@ -6131,7 +6162,7 @@ function ChannelDetails({
         closeLabel={t("common.close")}
         actions={
           // Leave, archive and delete in one ⋯ by the close: only deleting is red, archiving is undone any time.
-          editable && channel.name !== "general" ? (
+          editable && page === "main" && channel.name !== "general" ? (
             <MoreMenu disabled={busy} loading={leaving.pending || archive.pending}>
               {channel.isMember && (
                 <MenuItem icon="arrowRight" onSelect={() => leaving.run(channel, () => onOpenChange(false))}>
@@ -6159,112 +6190,113 @@ function ChannelDetails({
         }
       >
         {editable ? (
-          // Discord's channel settings in our words (ADR 0134): a nav on the left, one section at a time.
-          <div className="channel-settings">
-            <nav className="channel-settings__nav" aria-label={t("channel.settingsNav.label")}>
-              <ul>
-                {SETTINGS_SECTIONS.map((s) => (
-                  <li key={s.id}>
-                    <button
-                      type="button"
-                      className="settings__link"
-                      aria-current={section === s.id ? "page" : undefined}
-                      onClick={() => setSection(s.id)}
-                    >
-                      <Icon name={s.icon} size={18} />
-                      {t(`channel.settingsNav.${s.id}`)}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-            <div className="channel-settings__pane">
-              {section === "overview" && (
-                <DialogBody className="channel-category__fields">
-                  <Field
-                    label={t("channel.nameLabel")}
-                    id="channel-edit-name"
-                    hint={{
-                      name: t("common.about", { label: t("channel.nameLabel") }),
-                      text: channel.name === "general" ? t("channel.generalName") : t("channel.nameHelp"),
+          page === "main" ? (
+            <DialogBody>
+              {/* #general keeps its name: the title says which channel this is. */}
+              {channel.name !== "general" && (
+                <Field label={t("channel.nameLabel")} id="channel-edit-name" error={nameError}>
+                  <AffixInput
+                    prefix={groupName ? undefined : "#"}
+                    value={name}
+                    maxLength={groupName ? 80 : undefined}
+                    onChange={(e) => {
+                      setName(groupName ? toGroupName(e.target.value) : toChannelName(e.target.value));
+                      setNameError(undefined);
                     }}
-                    error={nameError}
-                  >
-                    <AffixInput
-                      prefix={groupName ? undefined : "#"}
-                      value={name}
-                      disabled={channel.name === "general"}
-                      maxLength={groupName ? 80 : undefined}
-                      onChange={(e) => {
-                        setName(groupName ? toGroupName(e.target.value) : toChannelName(e.target.value));
-                        setNameError(undefined);
-                      }}
-                      onBlur={saveName}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") e.currentTarget.blur();
-                      }}
-                      autoComplete="off"
-                    />
-                  </Field>
-                  <Field label={t("newChannel.topic")} id="channel-edit-topic">
-                    <Input
-                      value={topic}
-                      onChange={(e) => setTopic(e.target.value)}
-                      onBlur={saveTopic}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") e.currentTarget.blur();
-                      }}
-                      placeholder={t("channel.topicPlaceholder")}
-                      maxLength={250}
-                    />
-                  </Field>
-                  {sectors.length > 0 && (
-                    <Field label={t("agentGroups.group")} id="channel-edit-sector">
-                      <SectorSelect value={channel.groupId ?? null} onChange={moveTo} />
-                    </Field>
-                  )}
-                  {/* Both choices on screen: an off switch said nothing of where agents answer instead. */}
-                  <Field
+                    onBlur={saveName}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.currentTarget.blur();
+                    }}
+                    autoComplete="off"
+                  />
+                </Field>
+              )}
+              <Field label={t("newChannel.topic")} id="channel-edit-topic">
+                <Input
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  onBlur={saveTopic}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
+                  placeholder={t("channel.topicPlaceholder")}
+                  maxLength={250}
+                />
+              </Field>
+              {/* The rows after the fields, from edge to edge of the dialog, the last on its bottom edge. */}
+              <SettingRows dialog>
+                {/* Both choices on screen, and what the second does under the title. */}
+                <SettingRow
+                  className="channel-settings__row"
+                  title={t("channel.agentsReply")}
+                  sub={t("channel.agentsReplySub")}
+                >
+                  <Segmented
+                    size="sm"
                     label={t("channel.agentsReply")}
-                    id="channel-edit-threads"
-                    group
-                    hint={{
-                      name: t("common.about", { label: t("channel.agentsReply") }),
-                      text: t("channel.replyInThreadsHelp"),
-                    }}
+                    value={channel.replyInThreads ? "thread" : "channel"}
+                    options={[
+                      { value: "channel", label: t("channel.replyWhere.channel") },
+                      { value: "thread", label: t("channel.replyWhere.thread") },
+                    ]}
+                    onValueChange={(where) =>
+                      update.mutate(
+                        { replyInThreads: where === "thread" },
+                        {
+                          onSuccess: () => setSaved(true),
+                          onError: (e) => toast.show(errorText(t, e), "error"),
+                        },
+                      )
+                    }
+                    disabled={update.isPending}
+                  />
+                </SettingRow>
+                {sectors.length > 0 && (
+                  <SettingRow
+                    className="channel-settings__row"
+                    title={t("agentGroups.group")}
+                    htmlFor="channel-edit-sector"
                   >
-                    <Segmented
-                      label={t("channel.agentsReply")}
-                      value={channel.replyInThreads ? "thread" : "channel"}
-                      options={[
-                        { value: "channel", label: t("channel.replyWhere.channel") },
-                        { value: "thread", label: t("channel.replyWhere.thread") },
-                      ]}
-                      onValueChange={(where) =>
-                        update.mutate(
-                          { replyInThreads: where === "thread" },
-                          {
-                            onSuccess: () => setSaved(true),
-                            onError: (e) => toast.show(errorText(t, e), "error"),
-                          },
-                        )
-                      }
-                      disabled={!editable || update.isPending}
-                    />
-                  </Field>
-                </DialogBody>
+                    <SectorSelect id="channel-edit-sector" value={channel.groupId ?? null} onChange={moveTo} />
+                  </SettingRow>
+                )}
+                <SettingRow
+                  className="channel-settings__row"
+                  title={t("channel.settingsNav.permissions")}
+                  value={t(ACCESS_LABEL[accessOf(channel).mode])}
+                  onOpen={() => setPage("permissions")}
+                />
+                <SettingRow
+                  className="channel-settings__row"
+                  title={t("channel.settingsNav.members")}
+                  value={
+                    roster.isSuccess && all.length > 0 ? (
+                      <>
+                        <AvatarStack>
+                          {[...all.filter((r) => r.kind === "agent"), ...all.filter((r) => r.kind === "person")]
+                            .slice(0, SETTINGS_FACES)
+                            .map((r) => (
+                              <ActorAvatar key={r.key} actor={{ type: r.kind, id: r.id }} size="xs" name={r.name} />
+                            ))}
+                        </AvatarStack>
+                        {all.length}
+                      </>
+                    ) : undefined
+                  }
+                  onOpen={() => setPage("members")}
+                />
+              </SettingRows>
+            </DialogBody>
+          ) : page === "permissions" ? (
+            <DialogBody className="channel-category__fields">
+              {channel.name !== "general" && (
+                <ChannelAccessChoice value={access} onChange={changeAccess} idPrefix="channel-edit" showError />
               )}
-              {section === "permissions" && (
-                <DialogBody className="channel-category__fields">
-                  {channel.name !== "general" && (
-                    <ChannelAccessChoice value={access} onChange={changeAccess} idPrefix="channel-edit" showError />
-                  )}
-                  <ChannelPermissions channelId={channel.id} />
-                </DialogBody>
-              )}
-              {section === "members" && membersList}
-            </div>
-          </div>
+              <ChannelPermissions channelId={channel.id} />
+            </DialogBody>
+          ) : (
+            membersList
+          )
         ) : (
           <>
             {membersList}

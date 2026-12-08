@@ -14,8 +14,8 @@ import { ThreadLineBody } from "@/components/threads/ThreadLines";
  */
 
 /**
- * "Comments 2" in the viewer's header: opens or closes the file's comments beside it. A mention of me there adds its
- * red number.
+ * The comments' glyph and count in the viewer's header: opens or closes the file's comments beside it. A mention of
+ * me there adds its red number.
  */
 export function ViewerCommentsButton({
   artifact,
@@ -35,13 +35,14 @@ export function ViewerCommentsButton({
       size="sm"
       variant="ghost"
       icon="comment"
+      iconOnly={count === 0 && mentions === 0}
       className="viewer-comments"
       aria-pressed={open}
+      aria-label={t("files.comments.title")}
       title={t("files.comments.title")}
       onClick={onToggle}
     >
-      {/* Like the viewer's other actions: the words go on a narrow screen, the icon and the count stay. */}
-      <span className="artifact-action__label">{t("files.comments.title")}</span>
+      {/* The icon and the count, as the head's other glyphs: its name is its label. */}
       {count > 0 && <CountChip size="sm">{count}</CountChip>}
       {mentions > 0 && (
         <CountBadge

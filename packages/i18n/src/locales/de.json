@@ -3027,8 +3027,6 @@
   "channel": {
     "teamStalled": "Team steht still",
     "settingsNav": {
-      "label": "Kanaleinstellungen",
-      "overview": "Übersicht",
       "permissions": "Berechtigungen",
       "members": "Mitglieder"
     },
@@ -3083,12 +3081,10 @@
     },
     "header": {
       "pins": "Angeheftete Nachrichten",
-      "showMembers": "Mitglieder zeigen",
-      "hideMembers": "Mitglieder ausblenden",
+      "showDetails": "Details zeigen",
+      "hideDetails": "Details ausblenden",
       "more": "Weitere Optionen"
     },
-    "membersButton_one": "Mitglieder des Kanals ({{count}})",
-    "membersButton_other": "Mitglieder des Kanals ({{count}})",
     "membersAgents": "Agenten",
     "you": "du",
     "agentState": {
@@ -3161,7 +3157,6 @@
     "topicPlaceholder": "Worum geht es in diesem Kanal?",
     "noTopic": "Keine Beschreibung",
     "nameLabel": "Name",
-    "nameHelp": "Ändert sich für alle. Alte Links funktionieren weiter.",
     "replyInThreads": "Agenten antworten in Threads",
     "agentsReply": "Agenten antworten",
     "replyWhere": {
@@ -3169,10 +3164,9 @@
       "thread": "In einem Thread"
     },
     "replyInChannel": "Agenten antworten im Kanal",
-    "replyInThreadsHelp": "Ein Agent, der im Kanal gerufen wird, antwortet im Thread unter dieser Nachricht, und der Kanal zeigt dafür eine Zeile. Laufende Arbeit bleibt, wo sie ist.",
+    "agentsReplySub": "In einem Thread steht die Antwort unter der Nachricht, und der Kanal zeigt nur eine Zeile.",
     "nameTaken": "#{{name}} gibt es schon.",
     "nameTakenPersonal": "Es gibt schon eine Gruppenunterhaltung namens „{{name}}“.",
-    "generalName": "#general behält seinen Namen.",
     "duplicate": "Kanal duplizieren",
     "duplicated": "#{{channel}} mit denselben Einstellungen erstellt.",
     "duplicatedPersonal": "„{{channel}}“ mit denselben Einstellungen erstellt.",
@@ -3204,7 +3198,8 @@
     "deleteOrArchive": "Um das Gespräch zu behalten, archiviere den Kanal stattdessen.",
     "deleteTypeName": "Gib {{channel}} zur Bestätigung ein",
     "deleteDone": "#{{channel}} wurde gelöscht.",
-    "detailsSub": "{{category}} · {{visibility}}",
+    "memberCount_one": "{{count}} Mitglied",
+    "memberCount_other": "{{count}} Mitglieder",
     "visibilityPublic": "Öffentlich",
     "visibilityPrivate": "Privat",
     "actions": "Aktionen für die Nachricht von {{name}}",
@@ -13982,6 +13977,9 @@
     "subtitle": "{{kind}} · {{name}} · {{where}} · {{when}}",
     "subtitleSize": "{{kind}} · {{name}} · {{where}} · {{when}} · {{size}}",
     "noChannel": "kein Kanal",
+    "sentIn": "{{name}} in <where>{{where}}</where>",
+    "versionShort": "v{{version}}",
+    "closeVersions": "Versionen schließen",
     "download": "Herunterladen",
     "downloadCsv": "CSV herunterladen",
     "downloadPdf": "PDF herunterladen",
@@ -17075,6 +17073,16 @@
         "video_other": "{{count}} Kommentare im Video",
         "pdf_one": "{{count}} Kommentar im PDF",
         "pdf_other": "{{count}} Kommentare im PDF"
+      },
+      "empty": {
+        "title": "Noch keine Kommentare",
+        "text": "Kommentier die Datei oder ruf einen Agenten mit @.",
+        "ask": {
+          "image": "Kommentier das Bild oder ruf {{names}} mit @, um es zu prüfen.",
+          "video": "Kommentier das Video oder ruf {{names}} mit @, um es zu prüfen.",
+          "pdf": "Kommentier das PDF oder ruf {{names}} mit @, um es zu prüfen."
+        },
+        "another": "einen anderen Agenten"
       },
       "write": {
         "image": "Schreib über das Bild…",
@@ -22161,7 +22169,9 @@
     "seeAllFiles": "Alle ansehen",
     "filesEmpty": "Dateien aus diesem Gespräch erscheinen hier.",
     "you": "Du",
-    "resize": "Spaltenbreite"
+    "resize": "Spaltenbreite",
+    "seeAllThreads": "Alle ansehen",
+    "threadBy": "Thread von {{name}}"
   },
   "cliTools": {
     "read": "Gelesen",

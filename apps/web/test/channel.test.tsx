@@ -5,7 +5,7 @@ setupDom();
 
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedDm, seedState } from "./fake-api";
-import { moreItems, pickMore, renderApp, screen, settle } from "./render";
+import { moreItems, openChannelSettings, pickMore, renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
 
@@ -627,13 +627,11 @@ describe("Canal", () => {
 
   test("channel details: agents and people in groups, no search on a short list", async () => {
     await open();
-    await act(async () =>
-      fireEvent.click(within(screen().getByRole("main")).getByRole("button", { name: "Configurações do canal" })),
-    );
+    await openChannelSettings();
     await settle(3);
     const dialog = screen().getByRole("dialog", { name: "#eng" });
-    // Who manages it lands on Visão geral (ADR 0134): its people and agents are under Membros.
-    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Membros" })));
+    // Who manages it lands on the channel's fields (ADR 0134): its people and agents are under the Membros row.
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: /^Membros/ })));
     await settle(2);
     expect(dialog.textContent).toContain("Agentes");
     expect(dialog.textContent).toContain("Pessoas");
@@ -715,9 +713,7 @@ describe("Canal", () => {
 
   test("admins edit the channel topic from the details", async () => {
     const { state } = await open();
-    await act(async () =>
-      fireEvent.click(within(screen().getByRole("main")).getByRole("button", { name: "Configurações do canal" })),
-    );
+    await openChannelSettings();
     await settle(3);
     const dialog = screen().getByRole("dialog", { name: "#eng" });
     await act(async () =>

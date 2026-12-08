@@ -3257,8 +3257,6 @@
   "channel": {
     "teamStalled": "Команда стоит",
     "settingsNav": {
-      "label": "Настройки канала",
-      "overview": "Обзор",
       "permissions": "Права",
       "members": "Участники"
     },
@@ -3315,14 +3313,10 @@
     },
     "header": {
       "pins": "Закреплённые сообщения",
-      "showMembers": "Показать участников",
-      "hideMembers": "Скрыть участников",
+      "showDetails": "Показать подробности",
+      "hideDetails": "Скрыть подробности",
       "more": "Другие действия"
     },
-    "membersButton_one": "Участники канала ({{count}})",
-    "membersButton_few": "Участники канала ({{count}})",
-    "membersButton_many": "Участники канала ({{count}})",
-    "membersButton_other": "Участники канала ({{count}})",
     "membersAgents": "Агенты",
     "you": "вы",
     "agentState": {
@@ -3395,7 +3389,6 @@
     "topicPlaceholder": "О чём этот канал?",
     "noTopic": "Нет описания",
     "nameLabel": "Название",
-    "nameHelp": "Меняется для всех. Старые ссылки продолжат работать.",
     "replyInThreads": "Агенты отвечают в ветках",
     "agentsReply": "Агенты отвечают",
     "replyWhere": {
@@ -3403,10 +3396,9 @@
       "thread": "В ветке"
     },
     "replyInChannel": "Агенты отвечают в канале",
-    "replyInThreadsHelp": "Агент, которого позвали в канале, отвечает в ветке под этим сообщением, а канал показывает для неё одну строку. Уже начатая работа остаётся на месте.",
+    "agentsReplySub": "В ветке ответ идёт под сообщением, а канал показывает только одну строку.",
     "nameTaken": "#{{name}} уже есть.",
     "nameTakenPersonal": "Групповая беседа «{{name}}» уже есть.",
-    "generalName": "#general сохраняет своё название.",
     "duplicate": "Дублировать канал",
     "duplicated": "#{{channel}} создан с теми же настройками.",
     "duplicatedPersonal": "«{{channel}}» создан с теми же настройками.",
@@ -3442,7 +3434,10 @@
     "deleteOrArchive": "Чтобы сохранить переписку, архивируйте канал вместо удаления.",
     "deleteTypeName": "Введите {{channel}} для подтверждения",
     "deleteDone": "Канал #{{channel}} удален.",
-    "detailsSub": "{{category}} · {{visibility}}",
+    "memberCount_one": "{{count}} участник",
+    "memberCount_few": "{{count}} участника",
+    "memberCount_many": "{{count}} участников",
+    "memberCount_other": "{{count}} участника",
     "visibilityPublic": "Открытый",
     "visibilityPrivate": "Закрытый",
     "actions": "Действия с сообщением {{name}}",
@@ -14990,6 +14985,9 @@
     "subtitle": "{{kind}} · {{name}} · {{where}} · {{when}}",
     "subtitleSize": "{{kind}} · {{name}} · {{where}} · {{when}} · {{size}}",
     "noChannel": "без канала",
+    "sentIn": "{{name}} в <where>{{where}}</where>",
+    "versionShort": "v{{version}}",
+    "closeVersions": "Закрыть версии",
     "download": "Скачать",
     "downloadCsv": "Скачать CSV",
     "downloadPdf": "Скачать PDF",
@@ -18209,6 +18207,16 @@
         "pdf_few": "{{count}} комментария в PDF",
         "pdf_many": "{{count}} комментариев в PDF",
         "pdf_other": "{{count}} комментария в PDF"
+      },
+      "empty": {
+        "title": "Комментариев пока нет",
+        "text": "Прокомментируйте файл или позовите агента через @.",
+        "ask": {
+          "image": "Прокомментируйте изображение или позовите через @ для проверки: {{names}}.",
+          "video": "Прокомментируйте видео или позовите через @ для проверки: {{names}}.",
+          "pdf": "Прокомментируйте PDF или позовите через @ для проверки: {{names}}."
+        },
+        "another": "другой агент"
       },
       "write": {
         "image": "Напишите об изображении…",
@@ -23467,7 +23475,9 @@
     "seeAllFiles": "Показать все",
     "filesEmpty": "Файлы из этого разговора появятся здесь.",
     "you": "Вы",
-    "resize": "Ширина колонки"
+    "resize": "Ширина колонки",
+    "seeAllThreads": "Показать все",
+    "threadBy": "Ветка: {{name}}"
   },
   "cliTools": {
     "read": "Прочитал",

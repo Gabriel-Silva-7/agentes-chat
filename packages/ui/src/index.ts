@@ -153,6 +153,7 @@ export {
   type ComposerFormatLabels,
   type ComposerMentions,
   type ComposerProps,
+  ComposerStart,
   type ComposerSuggestion,
   type ComposerVoice,
   type ComposerWorking,

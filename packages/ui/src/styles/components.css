@@ -3385,6 +3385,11 @@ html:not([data-pointer]) .ac-tab:focus-visible {
 .ac-dialog__lead:has(+ .ac-actline > .ac-dialog__titles) {
   translate: 0 calc(12px - var(--cap-mid) - 50%);
 }
+/* A way back as the lead (a page opened inside the dialog): its glyph on the head's padding line, where a face's edge
+   would be, not the button's box. */
+.ac-dialog__lead > .ac-btn--icon:only-child {
+  margin-inline-start: calc((16px - var(--control-h-sm)) / 2);
+}
 .ac-dialog__acts,
 .ac-dialog__close {
   flex: none;
@@ -4493,6 +4498,36 @@ html:not([data-pointer]) .ac-back:focus-visible {
 }
 .ac-details__title {
   text-wrap: balance;
+}
+/* A title that opens the item's menu (`titleMenu`): its words keep their place, the plate only on hover and while the
+   menu is open. The ▾ follows the last word as a glyph of the line, on its capitals' middle (`Icon inline`). */
+.ac-details__name {
+  display: inline-block;
+  max-width: 100%;
+  margin-inline: calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.ac-details__name:hover,
+.ac-details__name[data-state="open"] {
+  background: var(--plate);
+}
+html:not([data-pointer]) .ac-details__name:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.ac-details__name-words {
+  overflow-wrap: anywhere;
+}
+.ac-details__name-more {
+  margin-inline-start: var(--space-1);
+  color: var(--ink-muted);
 }
 .ac-details__subtitle {
   display: flex;
@@ -8320,6 +8355,42 @@ html:not([data-pointer]) .ac-react:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* `ComposerStart`, the composer before its conversation exists: the card and its row, a button whose press opens the
+   real one in its place. Its circles are drawn at rest (the "+"'s face, send with nothing to send) and its words are
+   the placeholder's, centred on the row while one line and wrapping whole in a narrow column. */
+.ac-composer--start {
+  display: flex;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: text;
+}
+.ac-composer__key {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--composer-btn);
+  height: var(--composer-btn);
+  border-radius: 50%;
+  background: var(--composer-face);
+  color: var(--ink2);
+}
+.ac-composer__key .ac-icon {
+  width: var(--composer-icon);
+  height: var(--composer-icon);
+}
+.ac-composer__key--send {
+  background: var(--composer-rest);
+  color: var(--composer-rest-ink);
+}
+.ac-composer__start-words {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: calc((var(--composer-row) - var(--composer-line)) / 2) var(--space-2);
+  font-size: var(--msg-text);
+  line-height: var(--composer-line);
+  color: var(--faint);
+}
 /* Send: the composer's primary circle (its buttons' size, concentric with the card): a key in the ink once there is
    something to send (or an agent to stop), a quiet circle with a faint arrow until then. */
 .ac-composer__send {
@@ -8690,6 +8761,27 @@ button.ac-voice__play:active {
   flex: none;
   font-size: 13px;
   color: var(--muted);
+}
+/* A sound file on its own (a file's viewer): the same player on a larger card, a reading column wide, its play and
+   wave sized for a page instead of a message. */
+.ac-voice--lg {
+  max-width: 640px;
+  margin-top: 0;
+}
+.ac-voice--lg .ac-voice__card {
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border-radius: 20px 20px 20px 4px;
+}
+.ac-voice--lg .ac-voice__bar {
+  gap: var(--space-4);
+}
+.ac-voice--lg .ac-voice__play {
+  width: 44px;
+  height: 44px;
+}
+.ac-voice--lg .ac-voice__wave {
+  height: 64px;
 }
 
 /* A video (VideoPlayer): stopped, its first frame with a play key and a caption like a picture's tile; playing, a
@@ -13294,6 +13386,16 @@ html:not([data-pointer]) .ac-setrow--open:focus-visible {
 .ac-setrows > .ac-grouphead {
   margin: 0;
   padding: var(--space-4) var(--card-pad) var(--space-2);
+}
+/* `SettingRows dialog`: a dialog's settings rows in its body, after its fields, with no card around them. On the
+   dialog's inset and from edge to edge, so a row's hover reaches the dialog's sides; in a body with nothing under it,
+   the last ends on the dialog's bottom edge. */
+.ac-dialog__body > .ac-setrows--dialog {
+  --card-pad: var(--dialog-pad);
+  margin: 0 calc(-1 * var(--dialog-pad));
+}
+.ac-dialog__body:last-child > .ac-setrows--dialog:last-child {
+  margin-bottom: calc(-1 * var(--dialog-pad));
 }
 /* Enter motion for the live note: only without reduced motion. */
 @media (prefers-reduced-motion: no-preference) {

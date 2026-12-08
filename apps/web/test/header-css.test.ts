@@ -49,7 +49,7 @@ test("the channel header's icons take every icon button's plate on hover, are 32
   // On a phone the nav toggle stays on the name's first row.
   expect(last(phone, ".channel__header:has(>.channel__line)", "align-items")).toBe("flex-start");
   expect(last(phone, ".channel__head-text", "padding-block")).toContain("var(--control-h-md)");
-  const name = ".channel__head-text .channel__title>span";
+  const name = ".channel__name-menu>span";
   expect(last(shipped, name, "text-overflow")).toBeUndefined();
   expect(last(shipped, name, "white-space")).toBeUndefined();
   expect(last(shipped, name, "overflow-wrap")).toBe("anywhere");
@@ -76,11 +76,9 @@ test("the channel header's icons take every icon button's plate on hover, are 32
   expect(last(shipped, ".channel__head-text .channel__topic>span", "border-left")).toBeUndefined();
   expect(last(shipped, ".channel__head-text .channel__topic>span", "color")).toBe("var(--muted)");
 
-  // A phone: the topic, pins, settings and the field go; the search is an icon that opens a sheet.
+  // A phone: the topic and the field go; the search is an icon that opens a sheet.
   expect(last(phone, ".channel__head-text .channel__topic", "display")).toBe("none");
   expect(last(phone, ".channel__acts>.channel__search", "display")).toBe("none");
-  // The cog stays when there is no members sheet to move it into.
-  expect(last(phone, ".channel__acts:has(.channel__members-toggle)>.channel__cog", "display")).toBe("none");
   // The icon shows at every width (the field opens in its place): nothing hides it.
   expect(last(shipped, ".channel__search-icon.ac-btn", "display")).toBeUndefined();
   expect(last(phone, ".channel__search-icon.ac-btn", "display")).toBeUndefined();

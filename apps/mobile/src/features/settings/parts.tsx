@@ -51,14 +51,14 @@ const FIELD_CLEARANCE = 24;
 const ANDROID = Platform.OS === "android";
 
 /**
- * A settings screen: the native bar (back, the title, a line under it, a word that saves on the right) over the
- * grouped gray, which scrolls under it (on Android the bar takes the bars' tone once it does, `useScrolledBar`, and
- * with nothing docked at the foot the three-button navigation keeps its band, `NavBarScrim`). A focused field scrolls
- * clear of the keyboard on both systems (the keyboard library's scroll view: with its provider on, Android no longer
- * resizes the window by itself), and a drag down the page takes the keyboard with it. `largeTitle`: a list of places
- * to go (the workspace's settings, Skills, the audit) takes the pushed lists' large title instead (`PushedLargeTitle`,
- * as Drive and Connectors), with no word in the bar and no form under it. `onRefresh`: a list read from the server is
- * read again on a pull.
+ * A settings screen: the native bar (back, the system's title, a word that saves on the right) over the grouped gray,
+ * what the page is about as its first line; the page scrolls under the bar (on Android the bar takes the bars' tone
+ * once it does, `useScrolledBar`, and with nothing docked at the foot the three-button navigation keeps its band,
+ * `NavBarScrim`). A focused field scrolls clear of the keyboard on both systems (the keyboard library's scroll view:
+ * with its provider on, Android no longer resizes the window by itself), and a drag down the page takes the keyboard
+ * with it. `largeTitle`: a list of places to go (the workspace's settings, Skills, the audit) takes the pushed lists'
+ * large title instead (`PushedLargeTitle`, as Drive and Connectors), with no word in the bar and no form under it.
+ * `onRefresh`: a list read from the server is read again on a pull.
  */
 export function SettingsPage(props: SettingsPageProps) {
   return props.largeTitle ? <LargeTitlePage {...props} /> : <CompactPage {...props} />;
@@ -66,7 +66,11 @@ export function SettingsPage(props: SettingsPageProps) {
 
 interface SettingsPageProps {
   title: string;
-  /** What the page is about (whose role, which channel): the bar's line under its title. */
+  /**
+   * What the page is about (whose role, which channel, a skill's version): a line at the top of the page, under the
+   * system's own title. The navigator's bar has no line under its title, and one drawn there with it floated over the
+   * content as it scrolled under the bar.
+   */
   subtitle?: string | undefined;
   action?: HeaderWordAction;
   /** An icon button on the bar's right in place of a word. Prefer `actions`. */
@@ -168,7 +172,6 @@ function CompactPage({
     <View style={[styles.fill, { backgroundColor: c.grouped }]}>
       <PushedHeader
         title={title}
-        subtitle={subtitle}
         solid={false}
         grouped
         {...(busy && action && ANDROID
@@ -199,6 +202,11 @@ function CompactPage({
           { paddingHorizontal: BODY_SIDE + side, paddingBottom: bottom ? 24 : 24 + insets.bottom },
         ]}
       >
+        {subtitle ? (
+          <Text variant="footnote" tone="muted" style={styles.line}>
+            {subtitle}
+          </Text>
+        ) : null}
         {/* What is there as the screen opens doesn't fade in; what loads while it is watched does (`Loaded`). */}
         <Locked when={locked || busy || frozen} readable={frozen && !locked && !busy}>
           <LayoutAnimationConfig skipEntering>{children}</LayoutAnimationConfig>
@@ -490,6 +498,8 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   body: { paddingHorizontal: BODY_SIDE, paddingTop: 4 },
   gap: { height: 14 },
+  // The page's line, in the lists' text column (the footers'); what follows brings its own room above it.
+  line: { paddingHorizontal: 16, paddingBottom: 8 },
   command: { paddingHorizontal: 14, paddingVertical: 12 },
   mono: { fontFamily: MONO, fontSize: 13, lineHeight: 19 },
   track: { height: 6, borderRadius: 999, overflow: "hidden" },

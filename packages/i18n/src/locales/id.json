@@ -2903,8 +2903,6 @@
   "channel": {
     "teamStalled": "Tim terhenti",
     "settingsNav": {
-      "label": "Pengaturan kanal",
-      "overview": "Ringkasan",
       "permissions": "Izin",
       "members": "Anggota"
     },
@@ -2958,11 +2956,10 @@
     },
     "header": {
       "pins": "Pesan yang disematkan",
-      "showMembers": "Tampilkan anggota",
-      "hideMembers": "Sembunyikan anggota",
+      "showDetails": "Tampilkan detail",
+      "hideDetails": "Sembunyikan detail",
       "more": "Opsi lainnya"
     },
-    "membersButton_other": "Anggota kanal ({{count}})",
     "membersAgents": "Agen",
     "you": "kamu",
     "agentState": {
@@ -3035,7 +3032,6 @@
     "topicPlaceholder": "Kanal ini tentang apa?",
     "noTopic": "Tanpa deskripsi",
     "nameLabel": "Nama",
-    "nameHelp": "Berubah untuk semua orang. Tautan lama tetap berfungsi.",
     "replyInThreads": "Agen membalas di utas",
     "agentsReply": "Agen membalas",
     "replyWhere": {
@@ -3043,10 +3039,9 @@
       "thread": "Di utas"
     },
     "replyInChannel": "Agen membalas di kanal",
-    "replyInThreadsHelp": "Agen yang dipanggil di kanal menjawab di utas di bawah pesan itu, dan kanal menampilkan satu baris untuk utas itu. Pekerjaan yang sudah berjalan tetap di tempatnya.",
+    "agentsReplySub": "Di utas, balasan ada di bawah pesan dan kanal hanya menampilkan satu baris.",
     "nameTaken": "Sudah ada #{{name}}.",
     "nameTakenPersonal": "Sudah ada percakapan grup bernama “{{name}}”.",
-    "generalName": "#general tetap dengan namanya.",
     "duplicate": "Duplikat kanal",
     "duplicated": "#{{channel}} dibuat dengan pengaturan yang sama.",
     "duplicatedPersonal": "“{{channel}}” dibuat dengan pengaturan yang sama.",
@@ -3076,7 +3071,7 @@
     "deleteOrArchive": "Untuk menyimpan percakapannya, arsipkan kanal alih-alih menghapusnya.",
     "deleteTypeName": "Ketik {{channel}} untuk mengonfirmasi",
     "deleteDone": "#{{channel}} telah dihapus.",
-    "detailsSub": "{{category}} · {{visibility}}",
+    "memberCount_other": "{{count}} anggota",
     "visibilityPublic": "Publik",
     "visibilityPrivate": "Privat",
     "actions": "Tindakan untuk pesan {{name}}",
@@ -13461,6 +13456,9 @@
     "subtitle": "{{kind}} · {{name}} · {{where}} · {{when}}",
     "subtitleSize": "{{kind}} · {{name}} · {{where}} · {{when}} · {{size}}",
     "noChannel": "tanpa kanal",
+    "sentIn": "{{name}} di <where>{{where}}</where>",
+    "versionShort": "v{{version}}",
+    "closeVersions": "Tutup versi",
     "download": "Unduh",
     "downloadCsv": "Unduh CSV",
     "downloadPdf": "Unduh PDF",
@@ -16489,6 +16487,16 @@
         "image_other": "{{count}} komentar di gambar",
         "video_other": "{{count}} komentar di video",
         "pdf_other": "{{count}} komentar di PDF"
+      },
+      "empty": {
+        "title": "Belum ada komentar",
+        "text": "Komentari file ini atau panggil agen dengan @.",
+        "ask": {
+          "image": "Komentari gambar ini atau panggil {{names}} dengan @ untuk meninjaunya.",
+          "video": "Komentari video ini atau panggil {{names}} dengan @ untuk meninjaunya.",
+          "pdf": "Komentari PDF ini atau panggil {{names}} dengan @ untuk meninjaunya."
+        },
+        "another": "agen lain"
       },
       "write": {
         "image": "Tulis tentang gambar…",
@@ -21555,7 +21563,9 @@
     "seeAllFiles": "Lihat semua",
     "filesEmpty": "File dari percakapan ini muncul di sini.",
     "you": "Kamu",
-    "resize": "Lebar kolom"
+    "resize": "Lebar kolom",
+    "seeAllThreads": "Lihat semua",
+    "threadBy": "Utas dari {{name}}"
   },
   "cliTools": {
     "read": "Membaca",

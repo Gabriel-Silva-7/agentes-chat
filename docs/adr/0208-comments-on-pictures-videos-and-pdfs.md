@@ -199,3 +199,29 @@ page, away from the conversation and the video.
 - **Its header's mark.** The file's kind shows in the agents' pixel tile with a white icon (`KindMark` in
   `@agenteschat/ui`), one colour a kind (video violet, picture rose, document sky, table green, slides amber, canvas
   indigo, page and code teal, the rest graphite), instead of a grey square.
+
+## Addendum (2026-12-08): the viewer's header, and the comments open with the file
+
+On the web the viewer's header held a row of labelled buttons (Download, Share, Copy text, Upload a new version, Edit,
+Comments N, ⋯) that crowded the file's name, and a picture with no comments opened alone, so the way to comment was a
+button among many.
+
+- **The name is the menu.** The file's name opens the file's menu, as a channel's name opens the channel's: Share,
+  Copy link, where it was posted, then what the view adds (Copy text, Upload a new version, Edit), See versions and
+  Move to trash. The name keeps its accessible name (it names the dialog too) and shows whole on hover. Under it: who
+  sent it, where (a link to that conversation), when, the version when there is more than one, and the size. On the
+  header's right only what is used while looking: Comments (its icon and count, "Comments" its name) and Download.
+- **Versions on request.** See versions opens them as the right column, in the comments' place while they show, with
+  their own ×.
+- **The comments open with the file.** On a wide window a picture, a video or a PDF opens with its comments beside it,
+  even before the first one. Where they would cover the file (a narrow window), only a file that already has comments
+  opens with them, as before. Either way it is settled when the file is read, and after that it is the person's.
+- **Before the first comment** the column shows who can be called: the file's agent first, then the agents the person
+  may ask (at most four faces with their names), a line naming them ("Comment on the image or call Ada, Atlas or
+  another agent with @ to review it") and a start field drawn as the composer. Nothing is created until it is pressed:
+  the press makes the file's conversation (§1) and puts the cursor in its real composer, in the same place.
+- **The place in a set.** "2 of 4" sits under the file, between the arrows; on a phone-sized sheet it leads the line
+  under the name.
+- **Other files.** A sound gets the sound mark and a larger player in the middle. A file with nothing to draw (an
+  archive, one too big to preview) gets a card with its kind's mark, its name, type and size, why there is no preview,
+  and Download. Comments on code, tables, pages, sounds and archives are still to come.

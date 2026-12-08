@@ -3357,10 +3357,8 @@ export const en = {
   channel: {
     /** Above #general's composer, before who is out of budget (`notifications.teamWatch.budget_out`). */
     teamStalled: "Team stalled",
-    /** Channel settings' sections, for who manages it (ADR 0134). */
+    /** The channel settings' pages a row opens, for who manages it (ADR 0134): their titles and the rows' names. */
     settingsNav: {
-      label: "Channel settings",
-      overview: "Overview",
       permissions: "Permissions",
       members: "Members",
     },
@@ -3420,13 +3418,12 @@ export const en = {
     },
     header: {
       pins: "Pinned messages",
-      showMembers: "Show members",
-      hideMembers: "Hide members",
+      /** The right column's toggle: threads, pins, files and members. */
+      showDetails: "Show details",
+      hideDetails: "Hide details",
       /** The header's ⋯: the conversation's own actions, its background among them. */
       more: "More options",
     },
-    membersButton_one: "Channel members ({{count}})",
-    membersButton_other: "Channel members ({{count}})",
     membersAgents: "Agents",
     you: "you",
     agentState: { idle: "available", thinking: "thinking", writing: "writing" },
@@ -3502,17 +3499,15 @@ export const en = {
     topicPlaceholder: "What is this channel about?",
     noTopic: "No description",
     nameLabel: "Name",
-    nameHelp: "Changes for everyone. Old links keep working.",
     replyInThreads: "Agents reply in threads",
     /** Channel settings: where agents called in the channel answer, both choices on screen. */
     agentsReply: "Agents reply",
     replyWhere: { channel: "In the channel", thread: "In a thread" },
     replyInChannel: "Agents reply in the channel",
-    replyInThreadsHelp:
-      "An agent called in the channel answers in the thread under that message, and the channel shows one line for it. Work already going stays where it is.",
+    /** Under "Agents reply" in the channel's settings, in sight: what the second choice does. */
+    agentsReplySub: "In a thread, the answer goes under the message and the channel shows one line.",
     nameTaken: "There is already #{{name}}.",
     nameTakenPersonal: "There is already a group conversation called “{{name}}”.",
-    generalName: "#general keeps its name.",
     duplicate: "Duplicate channel",
     duplicated: "#{{channel}} created with the same settings.",
     duplicatedPersonal: "“{{channel}}” created with the same settings.",
@@ -3547,7 +3542,9 @@ export const en = {
     deleteOrArchive: "To keep the conversation, archive the channel instead.",
     deleteTypeName: "Type {{channel}} to confirm",
     deleteDone: "#{{channel}} was deleted.",
-    detailsSub: "{{category}} · {{visibility}}",
+    /** In the channel settings' line under the name, after its department and who can join. */
+    memberCount_one: "{{count}} member",
+    memberCount_other: "{{count}} members",
     visibilityPublic: "Public",
     visibilityPrivate: "Private",
     actions: "Actions for {{name}}'s message",
@@ -14963,6 +14960,10 @@ export const en = {
     subtitle: "{{kind}} · {{name}} · {{where}} · {{when}}",
     subtitleSize: "{{kind}} · {{name}} · {{where}} · {{when}} · {{size}}",
     noChannel: "no channel",
+    /** The viewer's line under the name: who sent the file and where (a way back to the message). */
+    sentIn: "{{name}} in <where>{{where}}</where>",
+    versionShort: "v{{version}}",
+    closeVersions: "Close versions",
     download: "Download",
     downloadCsv: "Download CSV",
     downloadPdf: "Download PDF",
@@ -17938,6 +17939,17 @@ export const en = {
         video_other: "{{count}} comments on the video",
         pdf_one: "{{count}} comment on the PDF",
         pdf_other: "{{count}} comments on the PDF",
+      },
+      /** The comments' column before the file has any: who can be called (`names`, "Ada, Atlas, or another agent"). */
+      empty: {
+        title: "No comments yet",
+        text: "Comment on the file or call an agent with @.",
+        ask: {
+          image: "Comment on the image or call {{names}} with @ to review it.",
+          video: "Comment on the video or call {{names}} with @ to review it.",
+          pdf: "Comment on the PDF or call {{names}} with @ to review it.",
+        },
+        another: "another agent",
       },
       /** The phone's composer in a picture's, a video's or a PDF's conversation: one line. */
       write: {
@@ -23689,6 +23701,10 @@ export const en = {
     you: "You",
     /** The handle on the column's left edge, for a screen reader. */
     resize: "Column width",
+    /** Opens Threads on this channel's threads. */
+    seeAllThreads: "See all",
+    /** A thread with no title whose first message has no words (a file, a GIF, a card): who started it. */
+    threadBy: "Thread by {{name}}",
   },
   /**
    * A coding agent's own tool calls in a code session, one quiet line each as in a terminal: the verb, then what it
