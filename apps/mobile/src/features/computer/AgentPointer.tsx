@@ -78,7 +78,7 @@ function ringLook(k: number, at: CursorSpot) {
 }
 
 /** A pixel grid of the cursor's (`AGENT_ARROW`, `CURSOR_MARKS`), one point a cell, with its hard shadow. */
-const Pixels = memo(function Pixels({ rows, tone }: { rows: readonly string[]; tone: string }) {
+export const Pixels = memo(function Pixels({ rows, tone }: { rows: readonly string[]; tone: string }) {
   const cells = pixelCells(rows);
   const [wide, tall] = [(rows[0]?.length ?? 0) + DROP, rows.length + DROP];
   return (
