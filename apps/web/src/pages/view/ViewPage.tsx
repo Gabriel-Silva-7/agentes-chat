@@ -3,19 +3,19 @@ import { formatTime } from "@agenteschat/client/lib/format";
 import { type SurfaceView, type ViewEnd, viewApiOf, viewEnd } from "@agenteschat/client/lib/surface-view";
 import { Button } from "@agenteschat/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useSearch } from "@tanstack/react-router";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AuthFrame } from "@/components/AuthLayout";
-import { LoadingPage } from "@/components/Loading";
 import { type LocaleCode, setLocale } from "@/i18n";
 import { takeFragmentParam } from "@/lib/fragment";
+// In this page's chunk, not one of its own: a chunk that reaches only part of a shared chunk splits it and grows the
+// app's first load. noVNC still loads apart, when a screen first shows (`ScreenView`).
+import { ScreenView } from "./ScreenView";
 import { BoardView, TaskView } from "./TaskViews";
 import "./view.css";
-
-// noVNC loads apart, as on the app's own screen: a board or a task never downloads it.
-const ScreenView = lazy(() => import("./ScreenView").then((m) => ({ default: m.ScreenView })));
 
 /**
  * The tab's own storage: it lasts as long as the chat app's browser keeps the page, and no other tab reads it. Holds
@@ -60,6 +60,11 @@ async function openPage(
     if (held?.token === token && viewEnd(error, false) === "opened") return resume(held.session);
     throw error;
   }
+}
+
+/** The `/v` route's page, its task from the address. */
+export function ViewRoutePage() {
+  return <ViewPage task={useSearch({ from: "/v" }).task} />;
 }
 
 /**
@@ -123,9 +128,7 @@ export function ViewPage({ task }: { task?: string }) {
       <ViewBar view={view} />
       <main className="sv__main">
         {view.kind === "screen" ? (
-          <Suspense fallback={<LoadingPage rows={1} />}>
-            <ScreenView api={api} session={session} view={view} onView={setChanged} onError={failed} />
-          </Suspense>
+          <ScreenView api={api} session={session} view={view} onView={setChanged} onError={failed} />
         ) : view.kind === "task" || task ? (
           <TaskView api={api} taskId={view.taskId ?? task ?? ""} onBoard={view.kind === "board"} onError={failed} />
         ) : (
