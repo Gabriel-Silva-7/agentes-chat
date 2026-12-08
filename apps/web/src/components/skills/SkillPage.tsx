@@ -354,7 +354,7 @@ export function SkillPage({ id }: { id: string }) {
               {u.excerpt ? t("skills.one.quoted", { words: u.excerpt }) : t("skills.one.openConversation")}
             </button>
           ) : (
-            <b>{t("skills.one.usedPrivately")}</b>
+            <b className="sk-line__title">{t("skills.one.usedPrivately")}</b>
           )}
         </span>
         <span className="ac-mediarow__body">
@@ -700,7 +700,7 @@ export function SkillPage({ id }: { id: string }) {
                     <li key={e.id} className="sk-line ac-mediarow ac-mediarow--row" data-undone={e.undone || undefined}>
                       <span className="ac-mediarow__face">{byFace(e)}</span>
                       <span className="ac-mediarow__head">
-                        <b>{eventText(e)}</b>
+                        <b className="sk-line__title">{eventText(e)}</b>
                       </span>
                       <span className="ac-mediarow__body">
                         <small>

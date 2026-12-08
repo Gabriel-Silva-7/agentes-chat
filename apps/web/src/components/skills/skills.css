@@ -588,7 +588,7 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
 .sk-line:last-child {
   border-bottom: 0;
 }
-.sk-line[data-undone] .ac-mediarow__head > b {
+.sk-line[data-undone] .sk-line__title {
   color: var(--ink-muted);
   text-decoration: line-through;
 }
@@ -599,7 +599,7 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   place-items: center;
   color: var(--faint);
 }
-.sk-line .ac-mediarow__head > b,
+.sk-line__title,
 .sk-line__open {
   font-size: 14.5px;
   line-height: 20px;
