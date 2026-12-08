@@ -494,9 +494,11 @@ async function asked(values: Partial<typeof schema.approvals.$inferInsert> = {})
             status: "waiting_approval",
           })
           .returning();
+  // Two items that read the same get no buttons.
+  await t.db.delete(schema.vaultItems);
   const [item] = await t.db
     .insert(schema.vaultItems)
-    .values({ orgId: anaOrg, kind: "contact", title: "Old test", ownerUserId: trigger.authorUserId })
+    .values({ orgId: anaOrg, kind: "login", title: "Old test", ownerUserId: trigger.authorUserId })
     .returning();
   const [approval] = await t.db
     .insert(schema.approvals)

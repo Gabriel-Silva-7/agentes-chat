@@ -106,13 +106,15 @@ test("an address with an account: a pending link in its oldest workspace, its di
   const [sent, ...extra] = await emails("surface_request");
   expect(extra).toEqual([]);
   expect(sent?.to).toEqual([f.owner.email]);
-  expect(sent?.template).toMatchObject({
+  // Every field it has: none holds the digits.
+  expect(sent?.template).toEqual({
+    assistant: expect.anything(),
+    kind: "surface_request",
     surface: "Example Chat",
     display: "+1 555 0100",
     locale: "pt-BR",
     url: `https://app.example.com/org/${f.org.id}/settings/notifications?link=1`,
   });
-  expect(JSON.stringify(sent)).not.toContain(asked.digits);
 });
 
 test("no account, an account that may not link, or one with no workspace to answer in: the same answer, nothing recorded, no email", async () => {

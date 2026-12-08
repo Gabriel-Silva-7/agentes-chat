@@ -142,14 +142,16 @@ The decision:
 
    | Act | What the text says |
    |---|---|
-   | A new email from a mailbox of the workspace | From, every recipient (copies and hidden copies too), subject, text |
+   | A new email from a mailbox of the workspace | From, every recipient (copies and hidden copies too), each address in the lowercase it is sent with, subject, text |
    | GitHub's `merge_pull_request` | repository and number, method, commit title and message |
    | `delete_branches` on GitHub | repository, every branch |
-   | `vault_delete` | the item's name, with its key name, site or username, when the person sees that item |
+   | `vault_delete` of a login or key | the item's name, with its key name, site or username, when the person sees that item |
 
    No reader of arguments in general decides this, because none can tell a value that says what will happen from an
    id that only points at it (a stored draft, a message, a customer). Code and commands (`run_code`, `start_task`) are
    not on the list: they can call a script their text doesn't show. What leaves one of the listed acts to the app:
+   - a contact in the Vault, which has only its name to show, and an item that reads the same as another one the person
+     sees there (case, spaces and hidden characters aside);
    - an argument its text doesn't know, or one of the wrong kind; an email whose preview can't be read back or that
      answers another; an act approved ahead of its time;
    - a line break in any value but the last. Only an email's text takes several lines, and it always comes last, under
@@ -172,7 +174,8 @@ The decision:
    bridge token, the sender's active link and the account's leave to use the surface. `decideSurfaceApproval` takes
    only an approval whose card was listed with buttons in a delivery to that very link, sent or not yet reported
    (`offeredOnSurface`), and whose offer, made anew at that moment, says the same. A hash of what it first said is kept
-   on the card's message (`meta.surfaceOffer`), so a Vault item renamed since leaves the request to the app. It
+   on the card's message (`meta.surfaceOffer`), with the Vault item's version in it (`updated_at`, `secret_version`), so
+   an item renamed or changed in any way since leaves the request to the app. It
    calls `decideApproval` as that person, in the approval's own workspace (the link may answer in another by then): the
    same rule of who decides, the same record, with `surface` in the audit's details. It answers `approved`,
    `refused`, `already_decided` (a second tap, or another approver was first) or `expired` (it ran out or was

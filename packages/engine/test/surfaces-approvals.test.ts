@@ -35,7 +35,10 @@ const SENDER = "sender-4004";
 const SURFACE = { id: "example chat", name: "Example Chat", openUrl: "https://chat.example.com/open?text={text}" };
 
 let f: Fixture;
+/** Vault items made by `deletion` in this test: each has a name of its own. */
+let items = 0;
 async function start(options: Parameters<typeof setup>[0] = {}) {
+  items = 0;
   f = await setup({ rightHand: true, ...options });
   setSurface({ ...SURFACE, only: null });
 }
@@ -245,9 +248,10 @@ const ITEM = "Old test";
 const ITEM_TEXT = `Apagar um item do Cofre\nNome: ${ITEM}`;
 /** Deleting an item of the owner's from the Vault. */
 async function deletion(values: Partial<typeof schema.vaultItems.$inferInsert> = {}) {
+  const title = items++ === 0 ? ITEM : `${ITEM} ${items}`;
   const [item] = await f.db
     .insert(schema.vaultItems)
-    .values({ orgId: f.org.id, kind: "contact", title: ITEM, ownerUserId: f.owner.id, ...values })
+    .values({ orgId: f.org.id, kind: "login", title, ownerUserId: f.owner.id, ...values })
     .returning();
   return { tool: "vault_delete", scope: "vault:write", params: { id: item?.id } };
 }
@@ -447,6 +451,19 @@ test("a tap answers the text that was read: one that says something else by then
   // The same words in another language are the same text.
   await f.db.update(schema.users).set({ locale: "en" }).where(eq(schema.users.id, f.owner.id));
   expect((await firstListed())?.approval?.title).toBe("Delete an item from the Vault\nName: Old test");
+  // The same name on an item saved anew, or with another value.
+  const item = (set: Partial<typeof schema.vaultItems.$inferInsert>) => f.db.update(schema.vaultItems).set(set);
+  const [was] = await f.db.select().from(schema.vaultItems);
+  for (const changed of [{ updatedAt: new Date(0) }, { secretVersion: 7 }]) {
+    await item(changed);
+    expect((await firstListed())?.approval).toBeNull();
+    expect(await codeOf(decide(asked.row.id))).toBe("surface.approval_gone");
+    await item({ updatedAt: was?.updatedAt, secretVersion: was?.secretVersion });
+  }
+  // Another item that reads the same, saved once the buttons were out.
+  const twin = await deletion({ title: ITEM });
+  expect(await codeOf(decide(asked.row.id))).toBe("surface.approval_gone");
+  await f.db.delete(schema.vaultItems).where(eq(schema.vaultItems.id, twin.params.id ?? ""));
   expect((await decide(asked.row.id)).outcome).toBe("approved");
 });
 
@@ -592,6 +609,15 @@ test("each listed act says its service, its target and all that changes what it 
     ],
   ]);
   expect(await textOf(letter({ subject: "", cc: [] }))).toContain("\nSubject: (empty)\nText:\n");
+  // As the email goes out: a capital I would pass for an l.
+  const capitals = { to: ["ana@exampIe.com"], cc: [" Bea@exampIe.com"], bcc: ["caio@exampIe.com"] };
+  const detail = mailDetail({ ...LETTER, ...capitals, from: "team@exampIe.com", original: null });
+  expect((await textOf(letter(capitals, { detail })))?.split("\n").slice(1, 5)).toEqual([
+    "From: team@exampie.com",
+    "To: ana@exampie.com",
+    "Cc: bea@exampie.com",
+    "Bcc: caio@exampie.com",
+  ]);
 
   const squash = { ...MERGE, merge_method: "squash", commit_title: "Login", commit_message: "" };
   expect(await both({ connectionId: github, tool: "github_merge_pull_request", params: squash })).toEqual([
@@ -631,7 +657,19 @@ test("a Vault item is named as its person sees it, and one hidden from them is n
     ["Delete an item from the Vault", "Name: Old key (OLD_KEY)"],
     ["Apagar um item do Cofre", "Nome: Old key (OLD_KEY)"],
   ]);
-  expect(await textOf(await deletion({ title: "Ana" }))).toBe("Delete an item from the Vault\nName: Ana");
+  expect(await textOf(await deletion({ title: "Site" }))).toBe("Delete an item from the Vault\nName: Site");
+  // A contact is only a name, and two that read the same could be either.
+  expect(await textOf(await deletion({ kind: "contact", title: "Ana" }))).toBeNull();
+  const bank = await deletion({ title: "Bank", username: "ana" });
+  await deletion({ title: "Bank", username: "bea" });
+  // One the person doesn't see is nothing to them.
+  await deletion({ title: "Bank", username: "ana", ownerUserId: other.id });
+  expect(await textOf(bank)).toBe("Delete an item from the Vault\nName: Bank (ana)");
+  for (const title of ["Bank (ana)", "bank  (Ana) ", "Ba\u200bnk (ana)"]) {
+    const twin = await deletion({ title });
+    expect([title, await textOf(bank), await textOf(twin)]).toEqual([title, null, null]);
+    await f.db.delete(schema.vaultItems).where(eq(schema.vaultItems.id, twin.params.id ?? ""));
+  }
   expect(await textOf(await deletion({ ownerUserId: other.id }))).toBeNull();
   expect(await textOf(await deletion({ title: "Old\nName: Ana" }))).toBeNull();
   expect(await textOf({ ...mine, params: { id: crypto.randomUUID() } })).toBeNull();

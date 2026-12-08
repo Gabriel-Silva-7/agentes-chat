@@ -9,8 +9,10 @@ import { parseRepoRef } from "../git/hosts/refs";
 import { parseMailDetail } from "../mail/preview";
 import { isEmailAddress, normalizeAddress } from "../mail/text";
 import { VAULT_WRITE_SCOPE } from "../tools/scopes";
+import { effectiveColumns, type ItemRow, viewerSees } from "../vault/access";
 import { vaultViewer, visibleItem } from "../vault/items";
 import { VAULT_DELETE_TOOL } from "../vault/tools";
+import { connectionOf, loadVault } from "../vault/views";
 
 /**
  * The few approvals the outside chat surface shows with buttons (ADR 0226), and the text the person decides on. A
@@ -35,6 +37,8 @@ interface Offer {
   fields: [label: string, value: unknown][];
   /** The one value that may take several lines. Always last, under its label: nothing it says can pass for a field. */
   text?: { label: string; value: unknown };
+  /** Not shown, only hashed: what tells that the thing acted on changed since, where its text can stay the same. */
+  version?: unknown;
 }
 
 /**
@@ -83,13 +87,6 @@ function written(locale: AppLocale, offer: Offer): string | null {
 
 const knows = (params: Params, names: string[]) => Object.keys(params).every((name) => names.includes(name));
 
-/** A list whose every item passes `valid`, on one line. Undefined with nothing in it, null when one doesn't. */
-function listed(value: unknown, valid: (item: string) => boolean): string | null | undefined {
-  if (value === undefined) return undefined;
-  if (!Array.isArray(value) || !value.every((item) => typeof item === "string" && valid(item))) return null;
-  return value.length > 0 ? value.join(", ") : undefined;
-}
-
 function mergeOffer(p: Params): Offer | null {
   if (!knows(p, ["owner", "repo", "pullNumber", "merge_method", "commit_title", "commit_message"])) return null;
   const { owner, repo, pullNumber } = p;
@@ -120,7 +117,18 @@ function branchesOffer(p: Params): Offer | null {
   };
 }
 
-const isAddress = (s: string) => ASCII.test(s) && isEmailAddress(normalizeAddress(s));
+const isAddress = (s: unknown): s is string =>
+  typeof s === "string" && ASCII.test(s) && isEmailAddress(normalizeAddress(s));
+
+/**
+ * Addresses on one line, in the lowercase the email goes out with: a capital I passes for an l. Undefined with nothing
+ * in the list, null when one isn't an address.
+ */
+function people(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || !value.every(isAddress)) return null;
+  return value.length > 0 ? value.map(normalizeAddress).join(", ") : undefined;
+}
 
 /** A new email from a mailbox of the workspace. Its From is the one the stored preview holds, never guessed. */
 function emailOffer(row: Approval): Offer | null {
@@ -129,11 +137,10 @@ function emailOffer(row: Approval): Offer | null {
   if (!knows(p, ["to", "cc", "bcc", "subject", "body", "from"])) return null;
   const preview = parseMailDetail(row.detail);
   if (!preview || preview.original || !isAddress(preview.from)) return null;
-  const people = (v: unknown) => listed(v, isAddress);
   return {
     title: "sendEmail",
     fields: [
-      ["approval.email.from", preview.from],
+      ["approval.email.from", normalizeAddress(preview.from)],
       ["approval.email.to", people(p.to) ?? null],
       ["approval.email.cc", people(p.cc)],
       ["approval.email.bcc", people(p.bcc)],
@@ -143,16 +150,37 @@ function emailOffer(row: Approval): Offer | null {
   };
 }
 
+function vaultName(item: ItemRow): string {
+  const about = [item.keyName, item.website, item.username].filter(Boolean).join(", ");
+  return about ? `${item.title} (${about})` : item.title;
+}
+
+const UNSEEN = new RegExp(`${HIDDEN.source}|\\s`, "gu");
+/** Two names with the same one read the same: case, spaces and characters that don't show set nothing apart. */
+const asRead = (name: string) => name.normalize("NFKC").replace(UNSEEN, "").toLowerCase();
+
 /**
  * The item by its name and what tells it from another of that name, as the person sees it in the Vault: one hidden
- * from them is not named to them here either.
+ * from them is not named to them here either. A contact has only its name, which says too little of who it is, and an
+ * item that reads as another one of theirs could be either: both are decided in the app.
  */
 async function vaultOffer(db: Database, userId: string, row: Approval): Promise<Offer | null> {
   const { id } = row.params;
   if (!knows(row.params, ["id"]) || typeof id !== "string") return null;
-  const { item } = await visibleItem(db, row.orgId, id.trim(), await vaultViewer(db, userId, row.orgId));
-  const about = [item.keyName, item.website, item.username].filter(Boolean).join(", ");
-  return { title: "deleteSecret", fields: [["name", about ? `${item.title} (${about})` : item.title]] };
+  const viewer = await vaultViewer(db, userId, row.orgId);
+  const { item } = await visibleItem(db, row.orgId, id.trim(), viewer);
+  if (item.kind === "contact") return null;
+  const name = vaultName(item);
+  const read = asRead(name);
+  const vault = await loadVault(db, row.orgId);
+  const twin = vault.items.some(
+    (other) =>
+      other.id !== item.id &&
+      asRead(vaultName(other)) === read &&
+      viewerSees(other.ownerUserId, effectiveColumns(other, connectionOf(vault, other)), viewer),
+  );
+  if (twin) return null;
+  return { title: "deleteSecret", fields: [["name", name]], version: [item.updatedAt, item.secretVersion] };
 }
 
 async function offerOf(db: Database, userId: string, row: Approval): Promise<Offer | null> {
@@ -190,8 +218,8 @@ async function offerOf(db: Database, userId: string, row: Approval): Promise<Off
 
 /**
  * `text`: what the person reads above the two buttons, in their language, which is all that approving `approvalId` does.
- * `hash` stands for what it says in any language. Null when it isn't one of the few requests listed here, or can't be
- * read whole and plainly there. A failed read is a null too.
+ * `hash` stands for what it says in any language, and for the version of what it acts on. Null when it isn't one of the
+ * few requests listed here, or can't be read whole and plainly there. A failed read is a null too.
  */
 export async function surfaceApprovalText(
   db: Database,
