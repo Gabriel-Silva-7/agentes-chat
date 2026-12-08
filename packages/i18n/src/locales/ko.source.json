@@ -6748,6 +6748,9 @@
   "surface.link.onlyIfAsked": {
     "value": "Link it only if this is you and you asked for it on {{surface}} just now."
   },
+  "surface.link.shared": {
+    "value": "This sender is already linked to another account. Both stay linked, and on {{surface}} you choose which one you talk to."
+  },
   "surface.link.digits": {
     "value": "The two digits from the chat"
   },
@@ -6795,6 +6798,9 @@
   },
   "surface.row.unlinkText": {
     "value": "{{assistant}} stops answering you there. You can link it again any time."
+  },
+  "surface.row.unlinkTextShared": {
+    "value": "{{assistant}} stops answering you there for this account. The other account linked to the same sender stays linked."
   },
   "surface.row.unlinked": {
     "value": "{{surface}} unlinked"
@@ -41603,8 +41609,8 @@
   "errors.surface.linkGone": {
     "value": "This link isn't waiting anymore: it ran out after 10 minutes or was canceled. Make a new code to start again."
   },
-  "errors.surface.taken": {
-    "value": "That sender is linked to another agentes.chat account. Unlink it there, then send a new code."
+  "errors.surface.accountsFull": {
+    "value": "That sender is linked to as many accounts as it can be. Unlink one of them first, then make a new code."
   },
   "errors.surface.undoGone": {
     "value": "This undo link was already used or ran out. Unlink in your notification settings instead."
@@ -51134,6 +51140,9 @@
   },
   "chat.body.surfaceUnlinked": {
     "value": "{{surface}} was unlinked because its identity changed. Link it again in Settings if it was you."
+  },
+  "chat.body.surfaceShared": {
+    "value": "Your {{surface}} was just linked to another agentes.chat account too. Your own link works as before. If that wasn't you, unlink it in Settings."
   },
   "chat.body.surfaceVoiceDropped": {
     "value": "I couldn't make out that voice note. Could you send it again, or type it?"

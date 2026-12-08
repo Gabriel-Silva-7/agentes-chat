@@ -2720,6 +2720,7 @@
       "onlyYou": "Koppel het alleen als jij dit bent.",
       "askedBy": "Deze afzender vroeg om je account te koppelen",
       "onlyIfAsked": "Koppel het alleen als jij dit bent en je er zojuist zelf om vroeg op {{surface}}.",
+      "shared": "Deze afzender is al aan een ander account gekoppeld. Beide blijven gekoppeld, en in {{surface}} kies je met welk account je praat.",
       "digits": "De twee cijfers uit de chat",
       "digitsHint": "Typ de twee cijfers die {{surface}} je toont. Je hebt één poging.",
       "workspace": "Antwoordt in {{workspace}}",
@@ -2738,6 +2739,7 @@
       "unlink": "Ontkoppelen",
       "unlinkTitle": "{{surface}} ontkoppelen?",
       "unlinkText": "{{assistant}} antwoordt je daar niet meer. Je kunt het altijd opnieuw koppelen.",
+      "unlinkTextShared": "{{assistant}} antwoordt je daar niet meer voor dit account. Het andere account dat aan dezelfde afzender is gekoppeld, blijft gekoppeld.",
       "unlinked": "{{surface}} ontkoppeld"
     },
     "workspace": {
@@ -17043,7 +17045,7 @@
       "noAssistant": "De assistent in deze werkruimte mag niet met je praten. Kies een andere werkruimte om te koppelen.",
       "noWorkspace": "Je zit niet meer in deze werkruimte. Kies een andere werkruimte om te koppelen.",
       "linkGone": "Deze koppeling wacht niet meer: hij is na 10 minuten verlopen of geannuleerd. Maak een nieuwe code om opnieuw te beginnen.",
-      "taken": "Die afzender is gekoppeld aan een ander agentes.chat-account. Ontkoppel hem daar en stuur dan een nieuwe code.",
+      "accountsFull": "Die afzender is al aan zoveel accounts gekoppeld als kan. Ontkoppel er eerst een en maak dan een nieuwe code.",
       "undoGone": "Deze ongedaan-maken-link is al gebruikt of verlopen. Ontkoppel in plaats daarvan in je meldingsinstellingen.",
       "codeGone": "Deze code is fout, al gebruikt of na 10 minuten verlopen. Maak een nieuwe code en stuur hem opnieuw.",
       "digitsWrong": "Dat waren niet de juiste cijfers, dus het verzoek is geannuleerd. Vraag het opnieuw vanuit de chat-app of maak hier een code.",
@@ -20798,6 +20800,7 @@
       "issue_work_start": "Wil je taak #{{number}} doen?",
       "issue_taken": "Taak #{{number}} opgepakt.",
       "surfaceUnlinked": "{{surface}} is ontkoppeld omdat de identiteit is veranderd. Koppel het opnieuw in Instellingen als jij het was.",
+      "surfaceShared": "Je {{surface}} is zojuist ook aan een ander agentes.chat-account gekoppeld. Je eigen koppeling werkt zoals voorheen. Was jij het niet? Ontkoppel het dan in Instellingen.",
       "surfaceVoiceDropped": "Ik kon dat spraakbericht niet verstaan. Kun je het opnieuw sturen of typen?",
       "done": "Klaar.",
       "no_reply": "De AI beëindigde zijn beurt zonder een antwoord te schrijven. Wat hij veranderde staat hieronder. Vraag opnieuw om zijn antwoord.",

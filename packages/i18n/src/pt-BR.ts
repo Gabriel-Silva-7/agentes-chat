@@ -2864,6 +2864,8 @@ export const ptBR = {
       onlyYou: "Vincule só se for você.",
       askedBy: "Este remetente pediu para vincular sua conta",
       onlyIfAsked: "Vincule só se for você e se você pediu isso no {{surface}} agora há pouco.",
+      shared:
+        "Este remetente já está vinculado a outra conta. As duas continuam vinculadas, e no {{surface}} você escolhe com qual fala.",
       digits: "Os dois dígitos da conversa",
       digitsHint: "Digite os dois dígitos que o {{surface}} mostra para você. Você tem uma tentativa.",
       workspace: "Responde em {{workspace}}",
@@ -2882,6 +2884,8 @@ export const ptBR = {
       unlink: "Desvincular",
       unlinkTitle: "Desvincular o {{surface}}?",
       unlinkText: "{{assistant}} para de responder você por lá. Você pode vincular de novo quando quiser.",
+      unlinkTextShared:
+        "{{assistant}} para de responder você por lá nesta conta. A outra conta vinculada ao mesmo remetente continua vinculada.",
       unlinked: "{{surface}} desvinculado",
     },
     workspace: {
@@ -17585,8 +17589,8 @@ export const ptBR = {
       noWorkspace: "Você não está mais neste workspace. Escolha outro workspace para vincular.",
       linkGone:
         "Este vínculo não está mais esperando: expirou depois de 10 minutos ou foi cancelado. Gere um novo código para começar de novo.",
-      taken:
-        "Esse remetente está vinculado a outra conta do agentes.chat. Desvincule lá e depois envie um novo código.",
+      accountsFull:
+        "Esse remetente já está vinculado a todas as contas que pode ter. Desvincule uma delas e depois gere um novo código.",
       undoGone: "Este link de desfazer já foi usado ou expirou. Desvincule nas suas configurações de notificações.",
       codeGone:
         "Este código está errado, já foi usado ou expirou depois de 10 minutos. Gere um novo código e envie de novo.",
@@ -21639,6 +21643,8 @@ export const ptBR = {
       issue_taken: "Peguei a tarefa #{{number}}.",
       surfaceUnlinked:
         "{{surface}} foi desvinculado porque a identidade mudou. Vincule de novo em Configurações se foi você.",
+      surfaceShared:
+        "Seu {{surface}} acaba de ser vinculado a outra conta do agentes.chat também. Seu vínculo continua como antes. Se não foi você, desvincule em Configurações.",
       surfaceVoiceDropped: "Não consegui entender esse áudio. Pode mandar de novo ou escrever?",
       done: "Pronto.",
       no_reply:

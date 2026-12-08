@@ -2815,6 +2815,13 @@
       "when": 1796684027863,
       "tag": "0406_product_analytics_choice",
       "breakpoints": true
+    },
+    {
+      "idx": 407,
+      "version": "7",
+      "when": 1796690548721,
+      "tag": "0407_surface_accounts",
+      "breakpoints": true
     }
   ]
 }

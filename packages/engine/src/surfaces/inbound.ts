@@ -11,7 +11,7 @@ import { personLocale } from "../requester";
 import { lodiFor } from "../right-hand-proactive";
 import { acceptVoiceClip, type VoiceDeps } from "../voice";
 import { surfaceOn } from "./config";
-import { requireSenderLink, surfaceWorkspaces, takeSurfaceCap } from "./links";
+import { accountAmong, requireSenderLink, type SurfaceSpeaker, surfaceWorkspaces, takeSurfaceCap } from "./links";
 
 /**
  * A linked sender's message from the outside chat surface (ADR 0187), posted as that person in their DM with the
@@ -62,6 +62,9 @@ export type SurfacePosted = {
   locale: string;
   /** How many workspaces the account can be answered in: past one, the service names the workspace it speaks for. */
   workspaces: number;
+  /** How many accounts the sender is linked to: past one, the service names the account too, by `account`. */
+  accounts: number;
+  account: SurfaceSpeaker | null;
 };
 
 export type SurfaceInboundDeps = Parameters<typeof postPersonMessage>[0] & {
@@ -88,7 +91,8 @@ export async function postFromSurface(deps: SurfaceInboundDeps, input: SurfacePo
   if (!surface) throw new NotFoundError("This sender is not linked", "surface.unlinked");
   const link = await requireSenderLink(db, input.externalId);
   const { userId } = link;
-  // The workspace is the link's, never the service's choice: what a quote or a tap names can't move a message.
+  // The place is the sender's current link and its workspace, never the service's choice: what a quote or a tap
+  // names can't move a message.
   const orgId = link.orgId;
   const membership = orgId ? await getMembership(db, userId, orgId) : null;
   if (!orgId || !membership) throw new ConflictError("The person is not in this workspace", "surface.no_workspace");
@@ -101,6 +105,7 @@ export async function postFromSurface(deps: SurfaceInboundDeps, input: SurfacePo
     orgName: membership.orgName,
     locale: await personLocale(db, userId),
     workspaces: (await surfaceWorkspaces(db, userId)).length,
+    ...(await accountAmong(db, link)),
   });
 
   const sent = await sentWithClientId(db, orgId, userId, clientId);

@@ -706,6 +706,30 @@ export const words: EmailWords = {
         "La solicitud vale 10 minutos, con un solo intento. Si no fuiste tú, ignora este correo. No se vincula nada.",
       why: (surface) => `Recibiste este correo porque alguien en ${surface} pidió vincular tu cuenta de agentes.chat.`,
     },
+    shared: {
+      subject: (surface) => `Otra cuenta se vinculó a tu ${surface}`,
+      preheader: "Tu vínculo sigue como antes. Si no fuiste tú, desvincula el tuyo.",
+      headline: (surface) => `Otra cuenta en tu ${surface}`,
+      body: (surface, display) => [
+        { b: display },
+        ` en ${surface} habla con tu asistente y acaba de vincularse también a otra cuenta de agentes.chat. Quien escribe desde allí elige con qué cuenta habla.`,
+      ],
+      notYou: "¿No fuiste tú? Desvincula el tuyo. Los mensajes de allí dejan de llegar a tu cuenta al instante.",
+      button: "Desvincular el mío",
+      small: "Si fuiste tú, no tienes que hacer nada. Tu vínculo sigue como antes.",
+      why: (surface) => `Recibiste este correo porque ${surface} está vinculado a tu cuenta de agentes.chat.`,
+    },
+    code: {
+      preheader: "Escríbelo en el chat para crear tu cuenta. Es válido por 10 minutos.",
+      body: (surface, display) => [
+        { b: display },
+        ` en ${surface} pidió crear una cuenta de agentes.chat con esta dirección. Si eres tú, escribe este código en el chat de allí.`,
+      ],
+      onlyYou: "¿No fuiste tú? No le des este código a nadie. Quien lo escriba tendrá una cuenta con tu dirección.",
+      small: "Es válido por 10 minutos. Si no fuiste tú, ignora este correo. No se crea ninguna cuenta.",
+      why: (surface) =>
+        `Recibiste este correo porque alguien en ${surface} escribió esta dirección para crear una cuenta de agentes.chat.`,
+    },
   },
   supportReply: {
     subject: "Una respuesta a tu solicitud de ayuda",

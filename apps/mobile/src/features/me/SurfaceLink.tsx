@@ -76,7 +76,7 @@ export function SurfaceLinkRow() {
   const unlink = (link: SurfaceLink) =>
     confirmAction({
       title: t("surface.row.unlinkTitle", { surface: row.surface }),
-      text: rightHandSays(t, "surface.row.unlinkText", assistant),
+      text: rightHandSays(t, link.shared ? "surface.row.unlinkTextShared" : "surface.row.unlinkText", assistant),
       action: t("surface.row.unlink"),
       cancel: t("mobile.common.cancel"),
       onConfirm: () =>
@@ -487,6 +487,11 @@ function ConfirmStep({
       <Text variant="body" tone="muted">
         {link.asked ? t("surface.link.onlyIfAsked", { surface }) : t("surface.link.onlyYou")}
       </Text>
+      {link.shared ? (
+        <Text variant="body" tone="muted">
+          {t("surface.link.shared", { surface })}
+        </Text>
+      ) : null}
       {link.asked ? (
         <>
           <View style={[styles.digits, { backgroundColor: c.sunken, borderColor: c.line }]}>

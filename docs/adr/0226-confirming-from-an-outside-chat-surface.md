@@ -183,7 +183,9 @@ The decision:
    buttons get one answer, 404
    `surface.approval_gone`, whatever its state, and so does one whose workspace takes no change (suspended, or
    being deleted: `requireChangePermission`, the check the app's own routes make before a decision). An approval
-   that waits on someone else is delivered without `approval`: its card opens in the app, for them.
+   that waits on someone else is delivered without `approval`: its card opens in the app, for them. A sender linked to
+   several accounts (ADR 0187 §10) decides as the one account that may: the request is tried as each, with that
+   account's own rights, and never as one through another's.
 4. **Every line of it is in the person's language.** The card's stored body is the server's line in English around
    the tool's own title, which the apps never show: they word the card themselves. A delivery now carries that line
    in the person's language (`chat.body.approval_request`) with the title the apps' cards show, by the same code:

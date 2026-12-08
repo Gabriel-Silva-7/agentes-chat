@@ -56,9 +56,14 @@ import { useToast } from "@/lib/toast";
 
 /**
  * Refusals a fresh code gets past: the link ran out, was canceled (wrong digits cancel one asked for from the
- * surface), or its sender belongs to someone else.
+ * surface), or its sender is linked to as many accounts as it can be and one was unlinked meanwhile.
  */
-const NEW_CODE_FIXES = new Set(["surface.link_gone", "surface.code_gone", "surface.taken", "surface.digits_wrong"]);
+const NEW_CODE_FIXES = new Set([
+  "surface.link_gone",
+  "surface.code_gone",
+  "surface.accounts_full",
+  "surface.digits_wrong",
+]);
 /** Refusals to make a code that a retry can't get past: the way out is elsewhere, so the dialog offers Close. */
 const MINT_FINAL = new Set(["surface.off", "surface.not_allowed", "surface.no_assistant", "surface.no_workspace"]);
 
@@ -165,7 +170,11 @@ export function SurfacePrefRow() {
         open={unlinking !== null}
         onOpenChange={(o) => !o && !remove.isPending && setUnlinking(null)}
         title={t("surface.row.unlinkTitle", { surface })}
-        description={rightHandSays(t, "surface.row.unlinkText", assistant)}
+        description={rightHandSays(
+          t,
+          unlinking?.shared ? "surface.row.unlinkTextShared" : "surface.row.unlinkText",
+          assistant,
+        )}
         closeLabel={t("common.close")}
         size="sm"
       >
@@ -476,6 +485,7 @@ export function SurfaceLinkDialog({ open, onClose }: { open: boolean; onClose: (
             <p className="small surface-link__text">
               {pending.asked ? t("surface.link.onlyIfAsked", { surface }) : t("surface.link.onlyYou")}
             </p>
+            {pending.shared && <p className="small surface-link__text">{t("surface.link.shared", { surface })}</p>}
             {pending.asked ? (
               <>
                 <CodeInput

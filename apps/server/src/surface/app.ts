@@ -5,6 +5,7 @@ import {
   activeLink,
   attachmentDisposition,
   claimLink,
+  confirmSignUp,
   decideSurfaceApproval,
   deliveryFile,
   listSurfaceDeliveries,
@@ -29,7 +30,9 @@ import {
 } from "@agenteschat/engine";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { bodyLimit } from "hono/body-limit";
+import { createProvenAccount, signupPolicy } from "../auth";
 import { apiError, domainErrorResponse, errorResponse, routeOf, validationHook } from "../http/errors";
+import { newWorkspace } from "../new-workspace";
 import { type AppDeps, json } from "../routes/app/context";
 
 /** Whom a bridge call touched, filled by its route as it learns it; written to `surface_calls` after the answer. */
@@ -76,6 +79,10 @@ const Claimed = z
   })
   .openapi("SurfaceClaimed");
 
+const SenderLocale = z.string().max(35).optional().openapi({
+  description:
+    "The language the service speaks with the sender, as a tag (`pt-BR`). For the email to an address with no account and the account made from it. An account that exists keeps its own.",
+});
 const LinkRequest = z
   .object({
     externalId: ExternalId,
@@ -89,9 +96,25 @@ const LinkRequest = z
       description:
         "The address as the person typed it in the surface's own form. Pass it on in this call and keep it nowhere: not in a row, a log or a queue.",
     }),
+    locale: SenderLocale,
   })
   .strict()
   .openapi("SurfaceLinkRequest");
+
+// A new account from the surface (ADR 0187 §11): the form's second step.
+const SignUpCode = LinkRequest.omit({ email: true })
+  .extend({
+    email: z.string().min(1).max(320).openapi({
+      description: "The same address as in the `POST /link-requests` before it, from the form's own memory.",
+    }),
+    code: z
+      .string()
+      .min(1)
+      .max(16)
+      .openapi({ description: "The six digits from the email, as typed. Spaces don't matter." }),
+  })
+  .strict()
+  .openapi("SurfaceSignUpCode");
 
 const LinkRequested = z
   .object({
@@ -103,8 +126,57 @@ const LinkRequested = z
   })
   .openapi("SurfaceLinkRequested");
 
+// Several accounts on one sender (ADR 0187 §10): how an account is named, and what says which one speaks.
+const Account = z
+  .object({
+    email: z.string().openapi({
+      description:
+        "The account's address, masked: its first character, dots and its domain. For the person to tell their accounts apart, never to look anything up.",
+    }),
+    name: z.string().nullable().openapi({ description: "The account's own name, when it has one. Untrusted." }),
+  })
+  .openapi("SurfaceAccount");
+const amongAccounts = {
+  accounts: z.number().int().openapi({
+    description:
+      "How many accounts the sender is linked to. Past one, name the account beside the workspace (`account`), so the person always reads which one speaks.",
+  }),
+  account: Account.extend({
+    current: z.boolean().openapi({
+      description:
+        "Whether the sender talks to this account now. False on the `linked` delivery of an account added beside another: say that it is linked, that they still talk to the one they chose, and how to switch.",
+    }),
+  })
+    .openapi("SurfaceSpeaker")
+    .optional()
+    .openapi({ description: "Only when the sender is linked to several accounts: the one this is from." }),
+};
+/** `account` is left out, not null, where there is one account: a service from before it reads the rest as it did. */
+const amongOf = <T extends { account: (z.infer<typeof Account> & { current: boolean }) | null }>({
+  account,
+  ...rest
+}: T) => (account ? { ...rest, account } : rest);
+const SignedUp = z
+  .object({
+    linkId: z.uuid(),
+    orgId: z.uuid(),
+    orgName: z.string(),
+    locale: z.string().openapi({ description: "The new account's app language, for the service's own words." }),
+    ready: z.boolean().openapi({
+      description:
+        "False while the workspace waits for its plan: its assistant can't answer yet. Say that the account is ready and that its workspace is set up in the app, with `appUrl`.",
+    }),
+    appUrl: z.string().openapi({ description: "Where the person signs in with their address." }),
+    ...amongAccounts,
+  })
+  .openapi("SurfaceSignedUp");
+const UnlinkOne = z.uuid().optional().openapi({
+  description:
+    "With `asked`, when the sender is linked to several accounts and leaves one: that account's link (`accounts[].linkId` of `GET /senders/{externalId}/workspaces`). Without it every link of the sender ends. Ignored with `identity_changed`, which always ends them all.",
+});
+
 const Unlink = z
-  .object({ externalId: ExternalId, reason: z.enum(["asked", "identity_changed"]) })
+  .object({ externalId: ExternalId, reason: z.enum(["asked", "identity_changed"]), linkId: UnlinkOne })
   .strict()
   .openapi("SurfaceUnlink");
 
@@ -157,22 +229,41 @@ const Posted = z
     orgName: z.string(),
     locale: z.string(),
     workspaces: WorkspaceCount,
+    ...amongAccounts,
   })
   .openapi("SurfacePosted");
 
+const Workspace = z.object({
+  orgId: z.uuid(),
+  name: z.string().openapi({ description: "As its owner named it. Untrusted." }),
+  current: z.boolean().openapi({ description: "The one its account's link answers in now." }),
+  unread: z.number().int().openapi({ description: "What waits unread for the person there now." }),
+  waiting: z.number().int().openapi({ description: "Of those, what blocks someone: an approval, a question." }),
+});
 const Workspaces = z
   .object({
-    linkId: z.uuid().openapi({ description: "The sender's link: what `PUT /links/{linkId}/workspace` moves." }),
-    locale: z.string().openapi({ description: "The account's app language, for the service's own words." }),
-    workspaces: z.array(
-      z.object({
-        orgId: z.uuid(),
-        name: z.string().openapi({ description: "As its owner named it. Untrusted." }),
-        current: z.boolean().openapi({ description: "The one the link answers in now." }),
-        unread: z.number().int().openapi({ description: "What waits unread for the person there now." }),
-        waiting: z.number().int().openapi({ description: "Of those, what blocks someone: an approval, a question." }),
+    linkId: z.uuid().openapi({
+      description: "The link of the account the sender talks to now, or of the first listed while they talk to none.",
+    }),
+    locale: z.string().openapi({ description: "That account's app language, for the service's own words." }),
+    workspaces: z.array(Workspace).openapi({ description: "That account's workspaces." }),
+    // Several accounts on one sender (ADR 0187 §10).
+    accounts: z
+      .array(
+        Account.extend({
+          linkId: z.uuid().openapi({ description: "This account's link: what `PUT /links/{linkId}/workspace` takes." }),
+          current: z.boolean().openapi({
+            description:
+              "The account the sender talks to now, listed first. None is while `POST /messages` answers `surface.choose_place`.",
+          }),
+          locale: z.string(),
+          workspaces: z.array(Workspace),
+        }),
+      )
+      .openapi({
+        description:
+          "Every place the sender can talk to, by account: one entry per linked account, the current one first. A place is an account's `linkId` and one of its workspaces. With one account, list its workspaces as before. With several, group the workspaces under each account's masked address and name.",
       }),
-    ),
   })
   .openapi("SurfaceWorkspaces");
 
@@ -191,6 +282,7 @@ const Switched = z
     orgName: z.string(),
     locale: z.string(),
     workspaces: WorkspaceCount,
+    ...amongAccounts,
   })
   .openapi("SurfaceSwitched");
 
@@ -220,6 +312,7 @@ const Delivery = z
     }),
     orgName: z.string(),
     workspaces: WorkspaceCount,
+    ...amongAccounts,
     locale: z.string().openapi({ description: "The account's app language, for the service's own words." }),
     createdAt: z.string(),
     messageId: z.uuid().nullable().openapi({ description: "The right hand's message; null for `linked`." }),
@@ -371,13 +464,15 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       tags,
       summary: "A link code typed on the surface: a pending link the person confirms in the app",
       description:
-        "Never makes a link active. Wrong, used and expired codes all answer `surface.code_gone`; each try counts against the sender's 5 an hour.",
+        "Never makes a link active. Wrong, used and expired codes all answer `surface.code_gone`; each try counts against the sender's 5 an hour. A sender already linked to other accounts adds this one beside them, up to 5 accounts in all: its owner confirms in that account's app, where the confirm step says the sender is linked to another account too. The sender goes on talking to the account they chose until they choose the new one.",
       request: { body: { required: true, content: { "application/json": { schema: Claim } } } },
       responses: {
         201: json(Claimed),
         ...errors,
         404: errorResponse("Wrong, used or expired code (`surface.code_gone`)"),
-        409: errorResponse("The sender is linked to another account (`surface.taken`)"),
+        409: errorResponse(
+          "The sender is linked to 5 accounts already (`surface.accounts_full`): the code stays unspent",
+        ),
         429: errorResponse("`surface.claim_limit` (this sender) or `surface.busy` (all senders), with `retryIn`"),
       },
     }),
@@ -406,7 +501,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       tags,
       summary: "A sender asks, from the surface's own form, to link the account of an email address",
       description:
-        "Never makes a link active, and never tells whether the address has an account. The answer is the same for an address with an account, without one, with one that may not link, with a request of this sender already waiting, and past a limit (5 tries an hour per sender, shared with typed codes, and 3 requests a day per sender): digits that may confirm nothing. Say one fixed line to the person whatever the answer: look at your email, open the app and type these digits. When an account can be linked, it gets an email (at most 3 a day per address, whoever asks: past them the request still waits in the app), and its signed-in owner confirms in the app with the digits, in one try, within 10 minutes. Keep nothing of the call but this answer, and the answer only until it is shown.",
+        "Never makes a link active, and never tells whether the address has an account. The answer is the same for an address with an account, without one, with one that may not link, with a request of this sender already waiting, for a sender linked to 5 accounts already, and past a limit (5 tries an hour per sender, shared with typed codes, and 3 requests a day per sender): digits that may confirm nothing. A sender linked to other accounts adds this one beside them. An address with no account, while anyone may sign up on this server, gets an email with a six-digit code for `POST /link-requests/code`, from the same 3 a day per address. Say the same fixed lines to the person whatever the answer, and take the code in the form's next step: look at your email, if it has a code type it here, if it has a button open the app and type these digits. When an account can be linked, it gets an email (at most 3 a day per address, whoever asks: past them the request still waits in the app), and its signed-in owner confirms in the app with the digits, in one try, within 10 minutes. Keep nothing of the call but this answer, and the answer only until it is shown.",
       request: { body: { required: true, content: { "application/json": { schema: LinkRequest } } } },
       responses: {
         202: json(LinkRequested),
@@ -425,6 +520,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
           publicUrl: deps.adapters.email.delivers === true ? deps.config.PUBLIC_URL : null,
           rateLimiter: deps.adapters.rateLimiter,
           warn: deps.log?.warn,
+          signUp: signupPolicy(deps.config),
         },
         input,
       );
@@ -435,9 +531,57 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
           userId: asked.link.userId,
           orgId: asked.link.orgId ?? undefined,
         });
-        deps.wakeWorkers?.();
       }
+      if (asked.mailed) deps.wakeWorkers?.();
       return c.json({ digits: asked.digits, expiresAt: asked.expiresAt.toISOString() }, 202);
+    },
+  );
+
+  api.openapi(
+    createRoute({
+      method: "post",
+      path: "/link-requests/code",
+      tags,
+      summary: "The code emailed to a new address, typed in the surface's own form: its account is made and linked",
+      description:
+        "The form's step after `POST /link-requests`, only with the code the sender typed there. The right one makes an agentes.chat account with that address, a workspace of its own, and the sender's link to both. The person later signs in to the app with the address and makes a password there. Every other case is one `surface.code_gone`: a wrong, used or expired code (10 minutes, 5 tries), an address that has an account, sign-up closed. So the answer tells nothing of an address until its code is typed right. Typing it creates an account: the form's step shows the server's terms and privacy policy. Keep neither the address nor the code.",
+      request: { body: { required: true, content: { "application/json": { schema: SignUpCode } } } },
+      responses: {
+        201: json(SignedUp),
+        ...errors,
+        404: errorResponse("Anything but the right code (`surface.code_gone`)"),
+        409: errorResponse(
+          "The sender is linked to 5 accounts already (`surface.accounts_full`): the code stays unspent",
+        ),
+        429: errorResponse(
+          "`surface.claim_limit` (this sender, 10 codes an hour) or `surface.busy` (all senders), with `retryIn`",
+        ),
+      },
+    }),
+    async (c) => {
+      const input = c.req.valid("json");
+      const audit = c.get("audit");
+      audit.externalId = input.externalId;
+      const { db, config, auth, adapters } = deps;
+      const { link, ...made } = await confirmSignUp(
+        {
+          db,
+          pubsub: adapters.pubsub,
+          publicUrl: adapters.email.delivers === true ? config.PUBLIC_URL : null,
+          rateLimiter: adapters.rateLimiter,
+          warn: deps.log?.warn,
+          signUp: {
+            policy: signupPolicy(config),
+            createAccount: (input) => createProvenAccount(auth, input),
+            createWorkspace: async (userId, name) =>
+              (await newWorkspace(db, config, userId, { name, mode: "personal" })).organization,
+          },
+        },
+        input,
+      );
+      Object.assign(audit, { linkId: link.id, userId: link.userId, orgId: link.orgId });
+      deps.wakeWorkers?.();
+      return c.json(amongOf({ linkId: link.id, orgId: link.orgId, appUrl: config.PUBLIC_URL, ...made }), 201);
     },
   );
 
@@ -446,8 +590,9 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       method: "post",
       path: "/links/unlink",
       tags,
-      summary: "End a sender's link: they asked, or their identity on the surface changed",
-      description: "Pending links of the sender go too. A second call answers `none`.",
+      summary: "End a sender's links: they asked, or their identity on the surface changed",
+      description:
+        "Every account's link of the sender ends, and the pending ones, or only `linkId`'s when the sender asked to leave one account. A changed identity ends them all, and each account hears of it in its app and by email. `none` when no active link ended, so a second call changes nothing.",
       request: { body: { required: true, content: { "application/json": { schema: Unlink } } } },
       responses: {
         200: json(z.object({ status: z.enum(["unlinked", "none"]) }).openapi("SurfaceUnlinked")),
@@ -455,11 +600,12 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       },
     }),
     async (c) => {
-      const { externalId, reason } = c.req.valid("json");
+      const { externalId, reason, linkId } = c.req.valid("json");
       const audit = c.get("audit");
       audit.externalId = externalId;
       const link = await activeLink(deps.db, externalId);
       if (link) Object.assign(audit, { linkId: link.id, userId: link.userId, orgId: link.orgId ?? undefined });
+      if (linkId && reason === "asked") audit.linkId = linkId;
       const status = await unlinkExternal(
         {
           db: deps.db,
@@ -468,6 +614,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
         },
         externalId,
         reason,
+        linkId,
       );
       deps.wakeWorkers?.();
       return c.json({ status }, 200);
@@ -479,8 +626,9 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       method: "get",
       path: "/senders/{externalId}/workspaces",
       tags,
-      summary: "The workspaces a linked sender's account can be answered in, and what waits unread in each",
-      description: `Names and counts only. The person asks for it with \`${SURFACE_SWITCH_COMMAND}\`, the one command core's assistant points them to: answer it yourself, in your own words, never through \`POST /messages\`.`,
+      summary:
+        "The places a linked sender can talk to: each linked account's workspaces, and what waits unread in each",
+      description: `Names, masked addresses and counts only. A sender linked to several accounts sees them all here and picks a place across them. The person asks for it with \`${SURFACE_SWITCH_COMMAND}\`, the one command core's assistant points them to: answer it yourself, in your own words, never through \`POST /messages\`.`,
       request: { params: z.object({ externalId: ExternalId }) },
       responses: {
         200: json(Workspaces),
@@ -492,9 +640,9 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       const { externalId } = c.req.valid("param");
       const audit = c.get("audit");
       audit.externalId = externalId;
-      const { link, locale, workspaces } = await senderWorkspaces(deps.db, externalId);
+      const { link, locale, workspaces, accounts } = await senderWorkspaces(deps.db, externalId);
       Object.assign(audit, { linkId: link.id, userId: link.userId, orgId: link.orgId ?? undefined });
-      return c.json({ linkId: link.id, locale, workspaces }, 200);
+      return c.json({ linkId: link.id, locale, workspaces, accounts }, 200);
     },
   );
 
@@ -503,9 +651,9 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       method: "put",
       path: "/links/{linkId}/workspace",
       tags,
-      summary: "Move a sender's link to another workspace of their account",
+      summary: "The sender chooses a place: one of their linked accounts, answering in one of its workspaces",
       description:
-        "In place: the link keeps its id and its settings. Only when the person asked for it in words of their own on the surface: a quoted message or a tap on an older one never moves it. Messages posted after it go to the new workspace. Replies still on their way from the one before arrive as deliveries of that workspace.",
+        "In place: the link keeps its id and its settings. `linkId` names the account (the sender's current one, or another of `accounts[].linkId`), which becomes the one the sender talks to, and `orgId` the workspace it answers in. Only when the person asked for it in words of their own on the surface: a quoted message or a tap on an older one never moves it. Messages posted after it go to the new place. Replies still on their way from the one before arrive as deliveries of that workspace and, for another account, of that account.",
       request: {
         params: z.object({ linkId: z.uuid() }),
         body: { required: true, content: { "application/json": { schema: Switch } } },
@@ -514,7 +662,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
         200: json(Switched),
         ...errors,
         404: errorResponse(
-          "No active link for this sender (`surface.unlinked`), or `linkId` isn't its link (`surface.link_gone`)",
+          "No active link for this sender (`surface.unlinked`), or `linkId` isn't a link of this sender (`surface.link_gone`)",
         ),
         409: errorResponse(
           "Not a member there (`surface.no_workspace`), or its assistant can't talk to them (`surface.no_assistant`)",
@@ -531,7 +679,8 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
         { externalId, linkId, orgId },
       );
       Object.assign(audit, { linkId, userId: moved.link.userId, orgId });
-      return c.json({ linkId, orgId, orgName: moved.orgName, locale: moved.locale, workspaces: moved.workspaces }, 200);
+      const { link: _, ...answer } = moved;
+      return c.json(amongOf({ linkId, orgId, ...answer }), 200);
     },
   );
 
@@ -549,13 +698,15 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       tags,
       summary: "A linked sender's message, posted as them in their DM with the workspace's right hand",
       description:
-        "Posted in the workspace the sender's link answers in, which the answer names: core chooses it, and nothing in the message does. At least one of `text`, `files`, `voice`. A voice note that isn't one core takes (type, size, bytes over 8 KB a second of its length, voice off) goes in as a file named `voice.<ext>`. The DM is marked read up to the message.",
+        "Posted in the place the sender talks to now (their current account's link and the workspace it answers in), which the answer names: core chooses it, and nothing in the message does. At least one of `text`, `files`, `voice`. A voice note that isn't one core takes (type, size, bytes over 8 KB a second of its length, voice off) goes in as a file named `voice.<ext>`. The DM is marked read up to the message.",
       request: { body: { required: true, content: { "multipart/form-data": { schema: Post } } } },
       responses: {
         201: json(Posted),
         ...errors,
         404: errorResponse("No active link for this sender (`surface.unlinked`)"),
-        409: errorResponse("`surface.no_workspace` or `surface.no_assistant`"),
+        409: errorResponse(
+          "`surface.no_workspace`, `surface.no_assistant`, or `surface.choose_place`: the account the sender talked to is no longer linked, and others are. Nothing was posted. List their places (`GET /senders/{externalId}/workspaces`) and let them choose",
+        ),
         413: errorResponse("Over 100 MiB, or a file over 50 MB (`surface.too_large`)"),
         429: errorResponse("`surface.rate_limited` (this person, with `retryIn` and `window`) or `surface.busy`"),
       },
@@ -613,7 +764,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
         },
       );
       deps.wakeWorkers?.();
-      return c.json(posted, 201);
+      return c.json(amongOf(posted), 201);
     },
   );
 
@@ -649,7 +800,9 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
         unprompted: unprompted === "true",
       });
       // `approval` is left out, not null, where there is none: a service from before it reads the rest as it did.
-      const deliveries = listed.map(({ approval, ...delivery }) => (approval ? { ...delivery, approval } : delivery));
+      const deliveries = listed.map(({ approval, ...delivery }) =>
+        amongOf(approval ? { ...delivery, approval } : delivery),
+      );
       return c.json({ deliveries }, 200);
     },
   );
@@ -661,7 +814,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       tags,
       summary: "A linked sender approves or refuses a request a delivery showed them",
       description:
-        "The tap on one of the two buttons sent with a delivery's `approval`. Only an approval listed to this link with its `approval`, and that would still say the same now, is decided here: not one whose delivery was reported `unsent` or fell back to the app, nor one that changed since it was first listed. Who may decide is the app's own rule, checked again: the sender's linked account, a member of the approval's workspace, and one who may decide it there. Recorded as that person's decision, marked as made on the surface. What follows (the agent's answer once it has acted, or was told no) is posted in their DM and arrives as a delivery like any reply. Only for the sender's own tap, or their own reply that quotes that message with a plain yes or no: never for a forwarded message or words that only sound like a yes.",
+        "The tap on one of the two buttons sent with a delivery's `approval`. Only an approval listed to this link with its `approval`, and that would still say the same now, is decided here: not one whose delivery was reported `unsent` or fell back to the app, nor one that changed since it was first listed. Who may decide is the app's own rule, checked again: the sender's linked account, a member of the approval's workspace, and one who may decide it there. For a sender linked to several accounts it is tried as each of them, and decided as the one whose own rights allow it: an account never decides through another's. Recorded as that person's decision, marked as made on the surface. What follows (the agent's answer once it has acted, or was told no) is posted in their DM and arrives as a delivery like any reply. Only for the sender's own tap, or their own reply that quotes that message with a plain yes or no: never for a forwarded message or words that only sound like a yes.",
       request: {
         params: z.object({ approvalId: z.uuid() }),
         body: { required: true, content: { "application/json": { schema: Decision } } },
@@ -689,7 +842,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
         },
         { externalId, approvalId, decision },
       );
-      audit.orgId = decided.orgId;
+      Object.assign(audit, { linkId: decided.link.id, userId: decided.link.userId, orgId: decided.orgId });
       deps.wakeWorkers?.();
       return c.json({ outcome: decided.outcome }, 200);
     },

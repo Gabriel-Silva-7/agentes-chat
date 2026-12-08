@@ -3006,6 +3006,9 @@ export const en = {
       askedBy: "This sender asked to link your account",
       /** Under that sender, in place of `onlyYou`. */
       onlyIfAsked: "Link it only if this is you and you asked for it on {{surface}} just now.",
+      /** On the confirm step when the sender is linked to another account too. It never says which account. */
+      shared:
+        "This sender is already linked to another account. Both stay linked, and on {{surface}} you choose which one you talk to.",
       /** The name of the two boxes that take the digits the chat app shows the sender. */
       digits: "The two digits from the chat",
       /** Under the boxes. Wrong digits cancel the request. */
@@ -3032,6 +3035,9 @@ export const en = {
       unlink: "Unlink",
       unlinkTitle: "Unlink {{surface}}?",
       unlinkText: "{{assistant}} stops answering you there. You can link it again any time.",
+      /** In place of `unlinkText` when the sender is linked to another account too: only this account's link ends. */
+      unlinkTextShared:
+        "{{assistant}} stops answering you there for this account. The other account linked to the same sender stays linked.",
       unlinked: "{{surface}} unlinked",
     },
     /** Settings › Notifications: the workspace that answers on the linked chat app, for someone in several. */
@@ -17759,7 +17765,8 @@ export const en = {
       noWorkspace: "You're no longer in this workspace. Pick another workspace to link.",
       linkGone:
         "This link isn't waiting anymore: it ran out after 10 minutes or was canceled. Make a new code to start again.",
-      taken: "That sender is linked to another agentes.chat account. Unlink it there, then send a new code.",
+      accountsFull:
+        "That sender is linked to as many accounts as it can be. Unlink one of them first, then make a new code.",
       undoGone: "This undo link was already used or ran out. Unlink in your notification settings instead.",
       codeGone: "This code is wrong, used or ran out after 10 minutes. Make a new code and send it again.",
       digitsWrong:
@@ -21999,6 +22006,9 @@ export const en = {
       /** An outside chat surface (ADR 0187) unlinked the account on its own; the surface no longer reaches them. */
       surfaceUnlinked:
         "{{surface}} was unlinked because its identity changed. Link it again in Settings if it was you.",
+      /** The person's sender on an outside chat surface was linked to another account too. It never says which. */
+      surfaceShared:
+        "Your {{surface}} was just linked to another agentes.chat account too. Your own link works as before. If that wasn't you, unlink it in Settings.",
       /** A voice note sent from an outside chat surface had no words to post; the line goes back out there. */
       surfaceVoiceDropped: "I couldn't make out that voice note. Could you send it again, or type it?",
       /** Older messages only: a run no longer stands in for a reply the model didn't write. */

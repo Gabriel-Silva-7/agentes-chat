@@ -443,6 +443,11 @@ export interface SurfaceLink {
    * digits the chat there shows, in one try. Absent on a server from before it.
    */
   asked?: boolean;
+  /**
+   * The same sender is linked to another account too, never said which: confirming adds mine beside it, and unlinking
+   * ends only mine. Absent on a server from before it.
+   */
+  shared?: boolean;
   /** The unread nudge on the surface (ADR 0234), the person's own. */
   nudge: SurfaceNudge;
 }

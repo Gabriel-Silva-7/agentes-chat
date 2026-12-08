@@ -5,7 +5,6 @@ import { productAnalyticsOf } from "@agenteschat/config";
 import {
   acceptInvitation,
   accountDeletionPlan,
-  addHostComputer,
   adoptDeviceZone,
   announceMembers,
   announceProfile,
@@ -19,7 +18,6 @@ import {
   cloudNotice,
   countUsers,
   createInvitation,
-  createOrganization,
   type DeletionDeps,
   deriveSecret,
   emailConfirmation,
@@ -44,7 +42,6 @@ import {
   memberPasswordLink,
   myAccount,
   NotFoundError,
-  needsWorkspaceAllowance,
   noticeInvitationAccepted,
   notificationCountsByOrg,
   ONBOARDING_STEPS,
@@ -121,6 +118,7 @@ import { humanCheckRefusal } from "../../http/human-check";
 import { humanPassesFor } from "../../http/human-pass";
 import { imageFile } from "../../http/image-file";
 import { atLoopbackBesidePublic } from "../../http/native-hosts";
+import { newWorkspace } from "../../new-workspace";
 import { releaseOf } from "../../version";
 import { githubAccess, githubAppOf } from "../github-app";
 import {
@@ -1735,17 +1733,12 @@ export function accountRoutes(deps: AppDeps) {
       }
       // Only a workspace made counts against the day's: a refusal (one already waiting for its plan, no allowance) or
       // the one being set up answered again gives its take back.
-      const made = await createOrganization(db, userId, input, {
-        holdForPayment: config.BILLING_HOLD_NEW_WORKSPACES,
-        needsAllowance: await needsWorkspaceAllowance(db, userId, workspacePolicy(config)),
-        onboarding: true,
-      }).catch(async (error: unknown) => {
+      const made = await newWorkspace(db, config, userId, input).catch(async (error: unknown) => {
         await deps.adapters.rateLimiter.release(limitKey);
         throw error;
       });
       const { organization, general, existing } = made;
       if (existing) await deps.adapters.rateLimiter.release(limitKey);
-      if (!existing && config.HOST_COMPUTER_TOKEN) await addHostComputer(db, organization.id);
       if (teamSize || (timezone && isValidTimeZone(timezone))) {
         await updateOrgSettings(db, userId, organization.id, {
           ...(teamSize ? { teamSize } : {}),

@@ -15,9 +15,10 @@ import { users } from "./auth";
 import { organizations } from "./tenancy";
 
 /**
- * A sender on an outside chat surface linked to one account (ADR 0187). Ended links are deleted, never kept as
- * revoked. `org_id` is the workspace answering now: checked against membership on every use, since the person may
- * have left it. A `pending` row older than 10 minutes counts as gone when read; there is no sweep.
+ * A sender on an outside chat surface linked to an account (ADR 0187). An account has one active link; a sender may
+ * have one to each of several accounts, and talks to one of them at a time (`chosen_at`). Ended links are deleted,
+ * never kept as revoked. `org_id` is the workspace answering now: checked against membership on every use, since the
+ * person may have left it. A `pending` row older than 10 minutes counts as gone when read; there is no sweep.
  */
 export const surfaceLinks = pgTable(
   "surface_links",
@@ -40,6 +41,11 @@ export const surfaceLinks = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     confirmedAt: timestamp({ withTimezone: true }),
     lastSeenAt: timestamp({ withTimezone: true }),
+    /**
+     * When the sender chose this link's account as the one they talk to. At most one of their active links has it.
+     * Null for the others, which no message goes to until they are chosen.
+     */
+    chosenAt: timestamp({ withTimezone: true }).defaultNow(),
     /**
      * Unused: nothing reads or writes these four (ADR 0226 decides approvals on the surface itself). They stay until
      * no running version reads them (`scripts/check-migrations.ts`), then a migration drops them.
@@ -65,7 +71,9 @@ export const surfaceLinks = pgTable(
       "surface_links_nudge",
       sql`${t.nudgeAfterHours} between 1 and 24 and ${t.quietFrom} between 0 and 23 and ${t.quietTo} between 0 and 23`,
     ),
-    uniqueIndex("surface_links_one_per_sender").on(t.surface, t.externalId).where(sql`${t.status} = 'active'`),
+    uniqueIndex("surface_links_one_per_sender_account")
+      .on(t.surface, t.externalId, t.userId)
+      .where(sql`${t.status} = 'active'`),
     uniqueIndex("surface_links_one_per_account").on(t.userId, t.surface).where(sql`${t.status} = 'active'`),
     index().on(t.userId),
   ],

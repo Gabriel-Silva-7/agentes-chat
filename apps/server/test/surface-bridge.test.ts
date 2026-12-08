@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test";
 import { testConfig } from "@agenteschat/config";
-import { and, asc, eq, schema } from "@agenteschat/db";
+import { and, asc, desc, eq, schema } from "@agenteschat/db";
 import {
   chartFileId,
   createFileArtifact,
@@ -716,4 +716,56 @@ test("refusing, a request that ran out, and what isn't this sender's to decide",
   setSurface(surfaceFromConfig(t.config));
   const [waiting] = await t.db.select().from(schema.approvals).where(eq(schema.approvals.id, mine.approval.id));
   expect(waiting?.status).toBe("pending");
+});
+
+test("a sender linked to a second account: Ana's request is still hers to decide there, and recorded as hers", async () => {
+  const mine = await asked();
+  const [anaUser] = await t.db.select().from(schema.users).where(eq(schema.users.email, "ana@example.com"));
+  // The same sender links Bruno's account, in his own app, and then chooses it.
+  const bruno = browser(t);
+  await signUp(bruno, "bruno@example.com");
+  const org = await bruno("/api/app/organizations", { json: { name: "Bruno Co", context: "Bruno Co bakes." } });
+  const brunoOrg = ((await org.json()) as { organization: { id: string } }).organization.id;
+  const minted = await bruno(`/api/app/organizations/${brunoOrg}/surface-link/code`, { json: {} });
+  const { code } = (await minted.json()) as { code: string };
+  const claimed = await bridge("/links/claim", {
+    json: { externalId: SENDER, display: null, profileName: null, code },
+  });
+  const { linkId } = (await claimed.json()) as { linkId: string };
+  expect((await bruno(`/api/app/me/surface-links/${linkId}/confirm`, { json: {} })).status).toBe(200);
+  const chosen = await bridge(`/links/${linkId}/workspace`, {
+    method: "PUT",
+    json: { externalId: SENDER, orgId: brunoOrg },
+  });
+  expect(chosen.status).toBe(200);
+  const places = (await (await bridge(`/senders/${SENDER}/workspaces`)).json()) as {
+    accounts: { email: string; current: boolean }[];
+  };
+  expect(places.accounts.map((a) => [a.email, a.current])).toEqual([
+    ["b•••@example.com", true],
+    ["a•••@example.com", false],
+  ]);
+
+  // Her request's delivery names her account now that there are two.
+  worded();
+  const listed = await offered(mine.card.id).finally(unworded);
+  const delivery = listed as (Offered & { accounts?: number; account?: unknown }) | undefined;
+  expect([delivery?.accounts, delivery?.account]).toEqual([
+    2,
+    { email: "a•••@example.com", name: "ana", current: false },
+  ]);
+  expect(delivery?.approval?.id).toBe(mine.approval.id);
+
+  expect(await decide(mine.approval.id, { externalId: SENDER, decision: "approve" })).toEqual([200, "approved"]);
+  const [decided] = await t.db.select().from(schema.approvals).where(eq(schema.approvals.id, mine.approval.id));
+  expect(decided?.decidedByUserId).toBe(anaUser?.id ?? "");
+  const [call] = await t.db.select().from(schema.surfaceCalls).orderBy(desc(schema.surfaceCalls.id)).limit(1);
+  expect(call).toMatchObject({ status: 200, userId: anaUser?.id, orgId: anaOrg });
+  expect(call?.linkId).not.toBe(linkId);
+
+  // Bruno's link ends alone: the sender is back to Ana's account for the tests after this one.
+  const left = await bridge("/links/unlink", { json: { externalId: SENDER, reason: "asked", linkId } });
+  expect(await left.json()).toEqual({ status: "unlinked" });
+  const after = (await (await bridge(`/senders/${SENDER}/workspaces`)).json()) as { accounts: { email: string }[] };
+  expect(after.accounts.map((a) => a.email)).toEqual(["a•••@example.com"]);
 });
