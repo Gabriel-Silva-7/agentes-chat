@@ -89,8 +89,12 @@ export const Repositories: StoryObj = screen(page("?tab=access"), {
   state: withRepos,
   prepare: withGitHub,
   play: async () => {
+    // Scroll only once both lists have loaded: the gone mark lengthens its chip and the merge list adds a line, and
+    // either landing after the scroll would move the whole pane.
     const block = await repoBlock(0);
-    block.getByRole("button", { name: /acme\/legacy/ }).scrollIntoView({ block: "center" });
+    await repoBlock(1);
+    const gone = await block.findByRole("button", { name: /acme\/legacy no longer exists/ }, { timeout: 5000 });
+    gone.scrollIntoView({ block: "center" });
   },
 });
 

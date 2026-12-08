@@ -40,6 +40,7 @@
     "code": "Code",
     "fullScreen": "Volledig scherm",
     "wrapLines": "Regels afbreken",
+    "resizeHint": "Sleep om het formaat te wijzigen · dubbelklik om terug te zetten",
     "raw": "Origineel",
     "table": "Tabel",
     "tableRows_one": "Tabel · {{count}} rij",
@@ -2586,7 +2587,7 @@
     "moveDown": "Omlaag",
     "delete": "Afdeling verwijderen",
     "deleteTitle": "De afdeling {{name}} verwijderen?",
-    "deleteText": "De agents gaan terug naar Agents.",
+    "deleteText": "De agents gaan naar Geen afdeling.",
     "deleteChannels": "De kanalen gaan terug naar Kanalen.",
     "dropHere": "Sleep agents hierheen",
     "moved": "{{name}} zit nu in {{group}}",
@@ -4687,7 +4688,6 @@
     "name": "Naam",
     "namePlaceholder": "bijv. marketing",
     "namePlaceholderPersonal": "bijv. reis",
-    "nameHelp": "Kleine letters, cijfers en koppeltekens. Wordt getoond als #{{name}}.",
     "nameInvalid": "Gebruik kleine letters, cijfers en koppeltekens, beginnend met een letter of cijfer.",
     "nameInvalidPersonal": "Geef het een naam van maximaal 80 tekens, op één regel.",
     "nameTaken": "Er is al een kanaal #{{name}}.",
@@ -6826,6 +6826,8 @@
       "handle": "Vermeldingen"
     },
     "lines": {
+      "changed_one": "{{count}} regel gewijzigd",
+      "changed_other": "{{count}} regels gewijzigd",
       "added_one": "{{count}} nieuwe regel",
       "added_other": "{{count}} nieuwe regels",
       "removed_one": "{{count}} verwijderd",
@@ -7326,7 +7328,8 @@
       "lesson": "Geleerd",
       "recorded": "Vastgelegd",
       "someone": "een persoon",
-      "inChannel": " in #{{channel}}"
+      "inChannel": " in #{{channel}}",
+      "inSession": " in de sessie «{{title}}»"
     }
   },
   "proposals": {
@@ -12538,7 +12541,7 @@
       "agent": "Agent",
       "repo": "Waar te werken",
       "repoPlaceholder": "Repository of project",
-      "repoSearch": "Zoek, of typ owner/name, het adres van een repository of een nieuwe naam",
+      "repoSearch": "Zoek of typ owner/name",
       "newLocal": "Nieuw project op de computer: {{name}}",
       "useRepo": "{{repo}} gebruiken",
       "repoNote": "Een naam zonder owner maakt een project alleen op de computer van de agent, zonder externe repository.",
@@ -12553,15 +12556,26 @@
       "openPr": "PR #{{number}} openen",
       "close": "Sessie sluiten",
       "closeHint": "Verdwijnt uit de lijst: de worktree gaat weg, de branch blijft",
+      "closeHintKeeps": "Verdwijnt uit de lijst: de worktree gaat weg, de branch blijft en wat niet gecommit is, blijft bewaard op de computer",
+      "closeDirtyTitle": "Sessie sluiten zonder op te slaan?",
+      "closeDirty_one": "{{count}} geopend bestand heeft wijzigingen die je niet hebt opgeslagen. Die gaan verloren bij het sluiten.",
+      "closeDirty_other": "{{count}} geopende bestanden hebben wijzigingen die je niet hebt opgeslagen. Die gaan verloren bij het sluiten.",
       "failed": "De worktree kon niet worden voorbereid.",
       "retry": "Opnieuw proberen",
       "githubAccess": "Deze workspace heeft geen toegang tot deze repository. Verbind de plek waar die staat (GitHub, GitLab of Bitbucket) in Instellingen › Connectoren, of start een sessie in een project op de computer (alleen een naam)."
     },
+    "leave": {
+      "title": "Weggaan zonder op te slaan?",
+      "text_one": "{{count}} bestand heeft wijzigingen die je niet hebt opgeslagen. Als je nu weggaat, gaan die verloren.",
+      "text_other": "{{count}} bestanden hebben wijzigingen die je niet hebt opgeslagen. Als je nu weggaat, gaan die verloren."
+    },
+    "writer": {
+      "main": "{{agent}} wijzigt bestanden in het hoofdgesprek. Hier leest het alleen tot dat klaar is.",
+      "other": "{{agent}} wijzigt bestanden in Gesprek {{n}}. Hier leest het alleen tot dat klaar is.",
+      "task": "De taak „{{title}}” wijzigt bestanden. Hier leest {{agent}} alleen tot die klaar is."
+    },
     "panel": {
-      "label": "Sessiepaneel",
-      "screen": "Scherm",
       "terminal": "Terminal",
-      "terminalHeight": "Hoogte van de terminal",
       "notReady": "De worktree wordt nog voorbereid.",
       "agent_preparing": "bereidt de worktree voor",
       "agent_failed": "kon de worktree niet voorbereiden",
@@ -12569,10 +12583,57 @@
       "agent_waiting": "wacht op jou",
       "agent_idle": "is vrij"
     },
+    "overview": {
+      "title": "Overzicht",
+      "label": "Sessieoverzicht",
+      "addScreen": "Scherm",
+      "addScreenLabel": "Scherm van een telefoon tonen",
+      "phones": "Telefoons",
+      "inSession": "In de sessie",
+      "noPhones": "Er is geen telefoon verbonden die je kunt gebruiken.",
+      "connectPhone": "Telefoon koppelen",
+      "sharesNote": "Iedereen in de sessie ziet het scherm van de telefoon.",
+      "more": "Meer opties voor het overzicht",
+      "collapseAll": "Alles inklappen",
+      "expandAll": "Alles uitklappen",
+      "reset": "Terug naar de standaardindeling"
+    },
+    "section": {
+      "changes": "Wijzigingen",
+      "phone": "Telefoon",
+      "more": "Meer opties voor {{name}}",
+      "moveUp": "Omhoog",
+      "moveDown": "Omlaag",
+      "collapse": "Inklappen",
+      "expand": "Uitklappen",
+      "removePhone": "Uit de sessie verwijderen",
+      "moved": "{{name}}: positie {{n}} van {{total}}",
+      "height": "Hoogte van {{name}}",
+      "drag": "Sleep om de volgorde te wijzigen"
+    },
+    "summary": {
+      "changes_one": "+{{added}} −{{removed}} in {{count}} bestand",
+      "changes_other": "+{{added}} −{{removed}} in {{count}} bestanden",
+      "noChanges": "Nog niets veranderd",
+      "on": "aan",
+      "offline": "offline",
+      "paused": "gepauzeerd",
+      "agentUses": "{{name}} gebruikt hem",
+      "personControls": "{{name}} heeft de controle",
+      "elsewhere": "de sessie staat op een andere computer",
+      "watching_one": "{{count}} persoon kijkt mee",
+      "watching_other": "{{count}} mensen kijken mee",
+      "phone": "op {{host}} · {{status}}",
+      "terminalClosed": "Opent een shell in de map van de sessie",
+      "terminalOpen": "{{name}} · geopend",
+      "open": "geopend"
+    },
     "gitTab": {
       "openFile": "Bestand openen",
       "label": "Git",
       "from": "vanaf {{base}}",
+      "startedCached": "Gestart vanaf {{branch}} zoals die was toen de computer de remote voor het laatst bereikte ({{sha}}).",
+      "startedCheckout": "Gestart vanaf de branch {{branch}} van deze computer ({{sha}}), niet vanaf de nieuwste versie op de remote. Controleer vóór de PR dat er alleen commits van deze sessie op staan.",
       "ahead_one": "{{count}}{{more}} commit voor",
       "ahead_other": "{{count}}{{more}} commits voor",
       "refresh": "Opnieuw lezen",
@@ -12631,18 +12692,38 @@
     "tabs": {
       "label": "Tabbladen van de sessie",
       "talk": "Gesprek",
+      "conversationN": "Gesprek {{n}}",
       "terminalN": "Terminal {{n}}",
+      "inOverview": "{{name}} (in het overzicht)",
       "close": "{{name}} sluiten",
-      "add": "Nieuw tabblad"
+      "add": "Nieuw tabblad",
+      "newConversation": "Gesprek",
+      "newConversationHint": "Nog een gesprek in dezelfde worktree",
+      "terminalCount": "Terminal ({{open}} van {{max}})",
+      "terminalsFull": "Deze sessie heeft al {{max}} terminals open. Sluit er een om een nieuwe te openen:",
+      "computerFull": "Op de computer staan al {{max}} terminals open, voor al zijn sessies en agents samen. Sluit er een in een andere sessie om hier een te openen.",
+      "working": "Bezig",
+      "more": "Meer",
+      "moreLabel": "Tabbladen die hier niet passen",
+      "recording": "Opname · {{phone}}",
+      "screenshot": "Screenshot · {{phone}}"
+    },
+    "terminals": {
+      "yours": "Door jou geopend",
+      "by": "Geopend door {{name}}",
+      "someone": "Geopend door iemand",
+      "watched": "Nu geopend in een venster"
     },
     "screen": {
       "computer": "Computer van {{name}}",
       "computer_female": "Computer van {{name}}",
-      "menu": "Schermen die {{name}} gebruikt",
-      "menu_female": "Schermen die {{name}} gebruikt",
-      "computerHint": "Waar de worktree staat",
-      "onHost": "op {{host}}",
-      "exitFull": "Volledig scherm sluiten"
+      "exitFull": "Volledig scherm sluiten",
+      "elsewhere": "De sessie staat op {{computer}}",
+      "elsewhereText": "{{name}} zit nu op een andere computer. Het scherm komt hier terug zodra {{name}} weer op {{computer}} zit.",
+      "elsewhereText_female": "{{name}} zit nu op een andere computer. Het scherm komt hier terug zodra {{name}} weer op {{computer}} zit.",
+      "alt": "Scherm van {{name}}, live: {{state}}.",
+      "altStep": "Laatste stap: {{step}}.",
+      "thisPhone": "deze telefoon"
     },
     "who": {
       "label": "In deze sessie",
@@ -12656,7 +12737,15 @@
     },
     "screenLine": {
       "show": "Bekijk op Scherm",
-      "held": "Een mens bedient het scherm"
+      "held": "Een mens bedient het scherm",
+      "phone": "Getest op {{phone}}",
+      "phoneNow": "Aan het testen op {{phone}}"
+    },
+    "media": {
+      "recorded": "Heeft het scherm van {{phone}} opgenomen",
+      "captured": "Heeft een screenshot van {{phone}} gemaakt",
+      "open": "Openen",
+      "download": "Downloaden"
     },
     "suggestion": {
       "label": "Voorstel voor een codesessie",
@@ -12674,6 +12763,15 @@
       "dm": "Geopend vanuit je gesprek met {{name}}",
       "channel": "Geopend vanuit #{{name}}",
       "see": "Gesprek bekijken"
+    },
+    "link": {
+      "label": "Codesessie «{{title}}»",
+      "state": {
+        "open": "Bezig",
+        "pr": "PR staat open",
+        "merged": "Gemerged",
+        "closed": "Sessie gesloten"
+      }
     }
   },
   "code": {
@@ -14532,7 +14630,7 @@
       "help": "In deze repositories loopt een merge zonder goedkeuringskaart, komt in de audit en laat een bewijs achter in het gesprek. Een agent die altijd vraagt, blijft vragen.",
       "short": "In deze repositories loopt een merge zonder goedkeuringskaart.",
       "dialogTitle": "Waar {{name}} merget zonder te vragen",
-      "dialogDesc": "Alleen repositories die al gebruikt worden. Een merge ergens anders vraagt om goedkeuring."
+      "dialogDesc": "Alleen repositories die {{name}} al gebruikt. Een merge ergens anders heeft goedkeuring nodig."
     },
     "label": "Welke repositories",
     "all": "Alle repositories",
@@ -16187,12 +16285,12 @@
       "off": "uit"
     },
     "many": {
-      "read_one": "{{count}} kijkt",
-      "read_other": "{{count}} kijken",
-      "write_one": "{{count}} wijzigt",
-      "write_other": "{{count}} wijzigen",
-      "approval_one": "{{count}} vraagt om goedkeuring",
-      "approval_other": "{{count}} vragen om goedkeuring",
+      "read_one": "{{count}} kijkt alleen",
+      "read_other": "{{count}} kijken alleen",
+      "write_one": "{{count}} wijzigt dingen",
+      "write_other": "{{count}} wijzigen dingen",
+      "approval_one": "{{count}} heeft goedkeuring nodig",
+      "approval_other": "{{count}} hebben goedkeuring nodig",
       "off_one": "{{count}} uit",
       "off_other": "{{count}} uit"
     },
@@ -17132,7 +17230,13 @@
       "fileChanged": "Dit bestand is op de computer gewijzigd nadat je het opende.",
       "fileLocked": "Dit bestand kan hier niet worden bewerkt.",
       "suggestionGone": "Dit voorstel is al beantwoord.",
-      "suggestionNotYours": "Alleen wie het vroeg, beslist of de sessie opent."
+      "suggestionNotYours": "Alleen wie het vroeg, beslist of de sessie opent.",
+      "devicesFull": "Deze sessie toont al {{max}} telefoons. Verwijder er een om een andere toe te voegen.",
+      "deviceNotAllowed": "Je kunt deze telefoon nog niet gebruiken: vraag het aan de eigenaar.",
+      "deviceGone": "Deze telefoon zit niet meer in de werkruimte.",
+      "terminalNotYours": "Alleen wie deze terminal heeft geopend, wie de sessie heeft geopend of een beheerder kan hem sluiten.",
+      "terminalGone": "Deze terminal is al gesloten.",
+      "tooManyConversations": "Deze sessie heeft al het maximale aantal gesprekken."
     },
     "webhook": {
       "githubNoAccess": "De GitHub van deze workspace kan geen webhooks maken in {{repo}}. Volg de stappen hieronder om hem met de hand te maken.",
@@ -18037,7 +18141,6 @@
       "noTake": "Alleen de eigenaar, een admin of de persoon voor wie {{agent}} werkt kan de controle overnemen.",
       "personControls": "{{name}} heeft de controle",
       "home": "Startscherm",
-      "fullExit": "Volledig scherm sluiten",
       "opening": "Scherm openen…",
       "offline": "{{name}} is nu niet bereikbaar",
       "offlineText": "Het scherm komt vanzelf terug zodra {{host}} de telefoon ziet.",
@@ -18554,6 +18657,7 @@
       "join": "<b>{{name}}</b> wil lid worden van {{org}}",
       "inUse": "<b>{{who}}</b> gebruikt <b>{{deviceName}}</b>",
       "access": "<b>{{who}}</b> vraagt om <b>{{deviceName}}</b> te gebruiken",
+      "sessionLine": "Het is voor een codesessie: iedereen erin, nu of later, ziet het scherm zolang de sessie open is.",
       "waiting": "<b>{{who}}</b> wacht op <b>{{deviceName}}</b>",
       "toolRequest": "<b>{{who}}</b> vraagt je {{tool}} aan te zetten op je <b>{{deviceName}}</b>",
       "cliRequest": "<b>{{who}}</b> vraagt je {{tool}} te installeren op je <b>{{deviceName}}</b>",
@@ -18565,10 +18669,12 @@
       "internetOff": "Uitzetten",
       "internetOffDone": "Agents gebruiken het internet van {{deviceName}} niet meer.",
       "once": "Eén keer toestaan",
+      "onceSession": "Toestaan voor deze sessie",
       "always": "Altijd",
       "no": "Nee",
       "decided": {
         "once": "Eén keer toegestaan.",
+        "onceSession": "Toegestaan voor deze sessie.",
         "always": "{{deviceName}} wordt nu met hen gedeeld.",
         "no": "Je zei nee."
       }
@@ -20284,6 +20390,11 @@
         "checkFailedCommit": "De controle «{{check}}» is niet geslaagd bij commit {{commit}} ({{repo}}) op GitHub",
         "ask": "Vraag om antwoord",
         "asked": "{{asker}} vroeg {{name}} om {{who}} op GitHub te antwoorden"
+      },
+      "codeSession": {
+        "prOpened": "Sessie «{{title}}»: PR #{{number}} geopend",
+        "prMerged": "Sessie «{{title}}»: PR #{{number}} gemerged",
+        "closed": "Sessie «{{title}}» gesloten"
       },
       "show": "Tonen",
       "hide": "Verbergen",
@@ -22352,6 +22463,9 @@
     "unavailable": "De computer van deze agent opent geen terminals",
     "off": "De terminal staat uit op {{computer}}",
     "busy": "Op deze computer staan al zoveel terminals open als hij aankan. Sluit er een en probeer het opnieuw.",
+    "sessionFull": "Deze sessie heeft al {{max}} terminals open. Sluit er een om een nieuwe te openen.",
+    "ownFull": "Deze agent heeft al {{max}} terminals open in zijn eigen map. Sluit er een om een nieuwe te openen.",
+    "machineFull": "Op deze computer staan al {{max}} terminals open, voor al zijn agents en sessies samen. Sluit er een om een nieuwe te openen.",
     "paused": "De computer is gepauzeerd",
     "failed": "Kon de terminal niet openen",
     "agentFolder": "De terminal is geopend in de map van de agent. Werk de computer bij om hem in de map van de sessie te openen."
@@ -22596,7 +22710,7 @@
       "hour": "Elk uur",
       "day": "Elke dag · 8:00",
       "week": "Elke maandag",
-      "manual": "Op verzoek"
+      "manual": "Als je erom vraagt"
     },
     "schedulesInline": {
       "half": "elke 30 minuten",
@@ -22735,7 +22849,7 @@
       "alerted": "gemeld: {{text}}",
       "changed": "Gewijzigd: {{text}}",
       "ask": "Om een wijziging vragen",
-      "askPlaceholder": "Bijv.: een andere periode of een andere vergelijking",
+      "askPlaceholder": "Bijv.: een andere periode",
       "askTo": "aan {{name}}",
       "send": "Versturen",
       "sent": "{{name}} maakt de widget opnieuw.",
@@ -23818,7 +23932,7 @@
       "brought": "{{name}} staat nu in het bestand",
       "notFont": "Dit bestand is geen lettertype. Kies een .ttf, .otf of .woff.",
       "done": "Klaar",
-      "text": "Tekststijl",
+      "text": "Tekstopmaak",
       "glyph": "Aa",
       "weight": "Dikte",
       "weights": {

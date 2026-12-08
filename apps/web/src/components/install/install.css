@@ -861,6 +861,7 @@
     10px / 15px var(--font-mono),
     ui-monospace,
     monospace;
+  font-variant-ligatures: none;
 }
 .isc-term__bar {
   height: 22px;

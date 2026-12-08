@@ -700,6 +700,10 @@ describe("a widget's side panel", () => {
     expect(history[0]?.textContent).toContain("R$ 18.420 · +12%");
     expect(history[0]?.textContent).toContain("avisou: pico de pedidos no app");
     expect(history[1]?.textContent).toContain("A última atualização terminou sem dados.");
+    // Remove stays in view in the footer, under the body that scrolls.
+    const remove = within(panel).getByRole("button", { name: "Tirar do Início" });
+    expect(remove.closest(".ac-dialog__foot")).not.toBeNull();
+    expect(remove.closest(".ac-dialog__body")).toBeNull();
 
     await pick(within(how).getByRole("combobox", { name: "Mudar quando atualiza" }), "Todo dia · 8h");
     expect(last(state, "dashboards.updateWidget")).toEqual([ORG_ID, sales.id, { schedule: "day" }]);

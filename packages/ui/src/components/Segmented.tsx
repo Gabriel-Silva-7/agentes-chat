@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { cx } from "../cx";
+import { useScrollEdges } from "../hooks/useScrollEdges";
 import { Button, type ButtonProps } from "./Button";
 import { CountChip } from "./Chip";
 import { useFieldControl } from "./Field";
@@ -48,6 +49,8 @@ export function Segmented<V extends string>({
 }) {
   const field = useFieldControl({});
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const row = useRef<HTMLDivElement>(null);
+  useScrollEdges(row, [options.length], "x");
   const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
   const chosen = options.findIndex((o) => o.value === value);
   const index = Math.max(0, chosen);
@@ -79,6 +82,7 @@ export function Segmented<V extends string>({
   };
   return (
     <div
+      ref={row}
       role="radiogroup"
       {...(field.labelledBy ? { "aria-labelledby": field.labelledBy } : { "aria-label": label })}
       aria-describedby={field["aria-describedby"]}

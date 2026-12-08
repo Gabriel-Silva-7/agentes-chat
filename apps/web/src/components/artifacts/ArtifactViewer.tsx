@@ -300,6 +300,7 @@ export function ArtifactViewer({
       )}
       <ArtifactMoreMenu
         artifact={a}
+        share={false}
         onVersions={
           versioned
             ? () => {

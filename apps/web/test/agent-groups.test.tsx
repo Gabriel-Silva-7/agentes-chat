@@ -127,7 +127,7 @@ describe("setores on Equipe (ADR 0083, ADR 0148)", () => {
 
     await click(within(await openMenu("Opções de APIs")).getByRole("menuitem", { name: "Excluir setor" }));
     const sure = screen().getByRole("dialog", { name: "Excluir o setor APIs?" });
-    expect(sure.textContent).toContain("Os agentes dele voltam para Agentes.");
+    expect(sure.textContent).toContain("Os agentes dele vão para Sem setor.");
     await click(within(sure).getByRole("button", { name: "Excluir setor" }));
     expect(calls(state, "agentGroups.remove")).toEqual([[INTEGRATIONS]]);
     expect(groupTitles()).toEqual(["Produto", "Sem setor"]);

@@ -54,7 +54,14 @@ export function InstructionsTab() {
                   value={draft.instructions}
                   onChange={(e) => set("instructions", e.target.value)}
                 />
-                <div className="newag__ta-meta" style={{ justifyContent: "flex-end" }}>
+                {/* "See what changed" on the count's line, right under the box: the save bar that comes with a change
+                    sits over whatever is lower on the screen. */}
+                <div className="newag__ta-meta" style={changed ? undefined : { justifyContent: "flex-end" }}>
+                  {changed && (
+                    <Button variant="link" aria-expanded={showDiff} onClick={() => setShowDiff((v) => !v)}>
+                      {showDiff ? t("agentPage.instructions.hideDiff") : t("agentPage.instructions.showDiff")}
+                    </Button>
+                  )}
                   <span className="newag__count ac-num">
                     <span aria-hidden="true">{draft.instructions.length}</span>
                     <span className="ac-visually-hidden">
@@ -62,23 +69,11 @@ export function InstructionsTab() {
                     </span>
                   </span>
                 </div>
-                {changed && (
-                  <div className="agp-stack">
-                    <Button
-                      size="sm"
-                      className="agp-self-start"
-                      aria-expanded={showDiff}
-                      onClick={() => setShowDiff((v) => !v)}
-                    >
-                      {showDiff ? t("agentPage.instructions.hideDiff") : t("agentPage.instructions.showDiff")}
-                    </Button>
-                    {showDiff && (
-                      <ProseDiff
-                        label={t("agentPage.instructions.diff")}
-                        lines={diffLines(saved.instructions.split("\n"), draft.instructions.split("\n"))}
-                      />
-                    )}
-                  </div>
+                {changed && showDiff && (
+                  <ProseDiff
+                    label={t("agentPage.instructions.diff")}
+                    lines={diffLines(saved.instructions.split("\n"), draft.instructions.split("\n"))}
+                  />
                 )}
               </>
             ) : agent.instructions.trim() ? (

@@ -54,6 +54,8 @@ export const en = {
     code: "Code",
     fullScreen: "Full screen",
     wrapLines: "Wrap lines",
+    /** The tip of a handle that resizes a pane (the Code page's list, conversation and terminal). */
+    resizeHint: "Drag to resize · double-click to reset",
     /** A formatted block (JSON) shown as it was written. */
     raw: "Raw",
     table: "Table",
@@ -2824,7 +2826,7 @@ export const en = {
     moveDown: "Move down",
     delete: "Delete department",
     deleteTitle: "Delete the department {{name}}?",
-    deleteText: "Its agents go back to Agents.",
+    deleteText: "Its agents move to No department.",
     /** After deleteText when the department holds channels (ADR 0240). */
     deleteChannels: "Its channels go back to Channels.",
     dropHere: "Drag agents here",
@@ -5266,7 +5268,6 @@ export const en = {
     name: "Name",
     namePlaceholder: "e.g. marketing",
     namePlaceholderPersonal: "e.g. trip",
-    nameHelp: "Lowercase letters, digits and hyphens. Shows as #{{name}}.",
     nameInvalid: "Use lowercase letters, digits and hyphens, starting with a letter or digit.",
     nameInvalidPersonal: "Give it a name of up to 80 characters, on one line.",
     nameTaken: "There is already a #{{name}} channel.",
@@ -7552,6 +7553,8 @@ export const en = {
       handle: "Mentions",
     },
     lines: {
+      changed_one: "{{count}} line changed",
+      changed_other: "{{count}} lines changed",
       added_one: "{{count}} new line",
       added_other: "{{count}} new lines",
       removed_one: "{{count}} removed",
@@ -8083,6 +8086,8 @@ export const en = {
       recorded: "Recorded",
       someone: "a person",
       inChannel: " in #{{channel}}",
+      /** After how a memory came to be, when it came from a code session, not a channel: `title` is the session's. */
+      inSession: " in the session “{{title}}”",
     },
   },
   proposals: {
@@ -13345,7 +13350,7 @@ export const en = {
       agent: "Agent",
       repo: "Where to work",
       repoPlaceholder: "Repository or project",
-      repoSearch: "Search, or type owner/name, a repository's address or a new name",
+      repoSearch: "Search or type owner/name",
       /** A name with no owner: a new project only on the agent's computer, no remote. */
       newLocal: "New project on the computer: {{name}}",
       useRepo: "Use {{repo}}",
@@ -13361,22 +13366,112 @@ export const en = {
       openPr: "Open PR #{{number}}",
       close: "Close the session",
       closeHint: "It leaves the list: the worktree goes, the branch stays",
+      /** Under Close the session in the session's ⋯ menu, where the computer keeps uncommitted work (ADR 0215 §17). */
+      closeHintKeeps:
+        "It leaves the list: the worktree goes, the branch stays, and what isn't committed is kept on the computer",
+      /** Asked before closing the session while open files have changes not saved. */
+      closeDirtyTitle: "Close the session without saving?",
+      closeDirty_one: "{{count}} open file has changes you didn't save. They're lost when it closes.",
+      closeDirty_other: "{{count}} open files have changes you didn't save. They're lost when it closes.",
       failed: "The worktree couldn't be prepared.",
       retry: "Try again",
       githubAccess:
         "This workspace has no access to this repository. Connect where it lives (GitHub, GitLab or Bitbucket) in Settings\u00a0›\u00a0Connectors, or start a session on a project on the computer (just a name).",
     },
+    leave: {
+      /** Asked before leaving the session's page while open files have changes not saved. */
+      title: "Leave without saving?",
+      text_one: "{{count}} file has changes you didn't save. If you leave now, they're lost.",
+      text_other: "{{count}} files have changes you didn't save. If you leave now, they're lost.",
+    },
+    /** A conversation that only reads while another one changes the session's files (ADR 0215 §15). */
+    writer: {
+      /** Under the composer of a conversation that only reads, while the main one changes the files. */
+      main: "{{agent}} is changing files in the main conversation. Here it only reads until that's done.",
+      /** Under the composer of a conversation that only reads, while conversation `n` changes the files. */
+      other: "{{agent}} is changing files in Conversation {{n}}. Here it only reads until that's done.",
+      /** Under the composer of a conversation that only reads, while a task (`title`) changes the files. */
+      task: "The task “{{title}}” is changing files. Here {{agent}} only reads until it ends.",
+    },
     panel: {
-      label: "Session panel",
-      screen: "Screen",
       terminal: "Terminal",
-      terminalHeight: "Terminal height",
       notReady: "The worktree is still being prepared.",
       agent_preparing: "is preparing the worktree",
       agent_failed: "couldn't prepare the worktree",
       agent_working: "is working",
       agent_waiting: "is waiting for you",
       agent_idle: "is free",
+    },
+    /** The session's overview beside its conversation (ADR 0215 §4): changes, each screen, the terminal and files. */
+    overview: {
+      /** The overview's own tab, the first of the session's tabs. */
+      title: "Overview",
+      /** The overview's name, for screen readers. */
+      label: "Session overview",
+      /** The overview's button that adds a phone's screen to the session (ADR 0215 §18). */
+      addScreen: "Screen",
+      addScreenLabel: "Show a phone's screen",
+      /** The heading of that button's menu: the phones this person may show. */
+      phones: "Phones",
+      /** In that menu, beside a phone the session already shows. */
+      inSession: "In the session",
+      noPhones: "No phone you can use is connected.",
+      connectPhone: "Connect a phone",
+      /** At the foot of that menu: a phone added to the session is seen by everyone in it. */
+      sharesNote: "Everyone in the session will see the phone's screen.",
+      more: "More overview options",
+      collapseAll: "Collapse all",
+      expandAll: "Expand all",
+      reset: "Back to the default layout",
+    },
+    /** One section of the overview: its title, its ⋯ menu, its place and its height. */
+    section: {
+      changes: "Changes",
+      /** A phone's section, when its name isn't known. */
+      phone: "Phone",
+      /** The name of a section's ⋯ menu, for screen readers: `name` is the section's title. */
+      more: "More options for {{name}}",
+      moveUp: "Move up",
+      moveDown: "Move down",
+      collapse: "Collapse",
+      expand: "Expand",
+      /** In a phone section's ⋯ menu: the session stops showing that phone. */
+      removePhone: "Remove from the session",
+      /** Said to screen readers after a section moved: `n` is its place now, `total` the sections. */
+      moved: "{{name}}: position {{n}} of {{total}}",
+      /** The name of the line between two sections that shares their height: `name` is the section's title. */
+      height: "Height of {{name}}",
+      /** The tooltip of a section's icon, where its header drags. */
+      drag: "Drag to reorder",
+    },
+    /** A section's line in its header, after its title: what it holds now, in a few words. */
+    summary: {
+      /** The Changes section: lines added and removed, and in how many files. */
+      changes_one: "+{{added}} −{{removed}} in {{count}} file",
+      changes_other: "+{{added}} −{{removed}} in {{count}} files",
+      noChanges: "Nothing changed yet",
+      /** A screen's state: it is on and can be watched. */
+      on: "on",
+      /** A screen's state: its computer isn't connected now. */
+      offline: "offline",
+      /** A screen's state: its computer is paused. */
+      paused: "paused",
+      /** After a screen's state: `name` is the agent using it. */
+      agentUses: "{{name}} is using it",
+      /** After a screen's state: `name` is the person controlling it. */
+      personControls: "{{name}} in control",
+      /** The computer's screen while the agent works on another computer than the session's. */
+      elsewhere: "the session is on another computer",
+      watching_one: "{{count}} person watching",
+      watching_other: "{{count}} people watching",
+      /** A phone's section: `host` is the computer it is connected to, `status` its state in words. */
+      phone: "on {{host}} · {{status}}",
+      /** The Terminal section while no shell is open. */
+      terminalClosed: "Opens a shell in the session's folder",
+      /** The Terminal section while its shell is open: `name` is the terminal's, as its tab says it. */
+      terminalOpen: "{{name}} · open",
+      /** The Terminal section while its shell is open, where the header has little room. */
+      open: "open",
     },
     /** The panel's Git tab: the branch, what isn't committed, its commits, each diff in place. */
     gitTab: {
@@ -13385,6 +13480,11 @@ export const en = {
       label: "Git",
       /** After the branch's name in the tab's head. */
       from: "from {{base}}",
+      /** Under the branch: the worktree started from the remote as the computer last read it (`sha`, 7 characters). */
+      startedCached: "Started from {{branch}} as it was the last time the computer reached the remote ({{sha}}).",
+      /** Under the branch: the worktree started from the computer's own branch, not the remote's newest. */
+      startedCheckout:
+        "Started from this computer's {{branch}} branch ({{sha}}), not the newest on the remote. Before the PR, check that only this session's commits are on it.",
       ahead_one: "{{count}}{{more}} commit ahead",
       ahead_other: "{{count}}{{more}} commits ahead",
       refresh: "Read again",
@@ -13449,18 +13549,63 @@ export const en = {
     tabs: {
       label: "The session's tabs",
       talk: "Conversation",
+      /** The tab of each conversation after the main one (ADR 0215 §16): `n` counts from 2. */
+      conversationN: "Conversation {{n}}",
       terminalN: "Terminal {{n}}",
+      /** In the + menu's list of the session's terminals: the one the overview's Terminal section shows. */
+      inOverview: "{{name}} (in the overview)",
       close: "Close {{name}}",
       add: "New tab",
+      /** In the + menu (New tab): opens another conversation in the session. */
+      newConversation: "Conversation",
+      /** Under the + menu's Conversation item. */
+      newConversationHint: "Another conversation in the same worktree",
+      /** The + menu's Terminal item: the session's open terminals and its cap. */
+      terminalCount: "Terminal ({{open}} of {{max}})",
+      /** Under the + menu's Terminal item at the session's cap (3 today), above its terminals to close. */
+      terminalsFull: "This session already has {{max}} terminals open. Close one to open another:",
+      /** Under the + menu's Terminal item at the computer's cap (10 today), its sessions and agents together. */
+      computerFull:
+        "The computer already has {{max}} terminals open across its sessions and agents. Close one in another session to open one here.",
+      /** A tab's state, in words, in the More menu: its conversation's agent is working. */
+      working: "Working",
+      /** The button that holds the tabs that don't fit. */
+      more: "More",
+      /** The name of the More button's menu, for screen readers. */
+      moreLabel: "Tabs that don't fit here",
+      /** A tab with a phone's screen recording the agent took: `phone` is the phone's name. */
+      recording: "Recording · {{phone}}",
+      /** A tab with a phone's screenshot the agent took: `phone` is the phone's name. */
+      screenshot: "Screenshot · {{phone}}",
+    },
+    /** Under each of the session's terminals in the list at its cap: who opened it, and whether a window shows it. */
+    terminals: {
+      /** Under a terminal in the session's list at its cap: you opened this terminal. */
+      yours: "Opened by you",
+      /** Under a terminal in the session's list at its cap: `name` is whoever opened this terminal. */
+      by: "Opened by {{name}}",
+      /** Under a terminal in the session's list at its cap: whoever opened it is unknown or has left the workspace. */
+      someone: "Opened by someone",
+      /** Under a terminal in the session's list, after who opened it: a window shows this terminal now. */
+      watched: "Open in a window now",
     },
     screen: {
       computer: "{{name}}'s computer",
       computer_female: "{{name}}'s computer",
-      menu: "Screens {{name}} uses",
-      menu_female: "Screens {{name}} uses",
-      computerHint: "Where the worktree is",
-      onHost: "on {{host}}",
       exitFull: "Exit full screen",
+      /** Over the Screen while the agent is on another computer than the session's: `computer` is the session's. */
+      elsewhere: "The session is on {{computer}}",
+      /** Over the Screen while the agent is on another computer: `name` is the agent's, `computer` the session's. */
+      elsewhereText:
+        "{{name}} is on another computer now. The screen comes back here once {{name}} is on {{computer}} again.",
+      elsewhereText_female:
+        "{{name}} is on another computer now. The screen comes back here once {{name}} is on {{computer}} again.",
+      /** A live screen, for screen readers: `name` is the computer's or the phone's, `state` its state in words. */
+      alt: "{{name}}'s screen, live: {{state}}.",
+      /** After that, while the agent works on it: `step` is the agent's last step there. */
+      altStep: "Last step: {{step}}.",
+      /** In place of a phone's name, where this person's list of devices doesn't have it. */
+      thisPhone: "this phone",
     },
     /** Who is in the session: faces beside the git button, a list where they can be taken out. */
     who: {
@@ -13477,6 +13622,21 @@ export const en = {
     screenLine: {
       show: "See on Screen",
       held: "A person has the screen",
+      /** The agent's steps on a phone, as one line under its reply: `phone` is the phone's name. */
+      phone: "Tested on {{phone}}",
+      /** The line in the agent's reply while it still works on a phone: `phone` is the phone's name. */
+      phoneNow: "Testing on {{phone}}",
+    },
+    /** A phone's recording or screenshot the agent took: its line in the conversation and its tab (ADR 0215 §18). */
+    media: {
+      /** A line in the conversation for a recording the agent took: `phone` is the phone's name. */
+      recorded: "Recorded {{phone}}'s screen",
+      /** A line in the conversation for a screenshot the agent took: `phone` is the phone's name. */
+      captured: "Took a screenshot of {{phone}}",
+      /** On a recording's or screenshot's line: opens it in a tab of the session. */
+      open: "Open",
+      /** In a recording's or screenshot's tab: saves the file. */
+      download: "Download",
     },
     /** An agent suggests a session for a change asked in the chat (ADR 0215 §11): the card under its reply. */
     suggestion: {
@@ -13497,6 +13657,21 @@ export const en = {
       dm: "Opened from your conversation with {{name}}",
       channel: "Opened from #{{name}}",
       see: "See conversation",
+    },
+    /** A code session's card in the conversation it was opened from (ADR 0215 §19). */
+    link: {
+      /** The name of a code session's card in a conversation, for screen readers: `title` is the session's. */
+      label: "Code session “{{title}}”",
+      state: {
+        /** A session's state on its card (In progress, PR open, Merged, Session closed), in the state's color. */
+        open: "In progress",
+        /** A session's state on its card, in its color: its PR is open, not merged yet (a state, not a button). */
+        pr: "PR open",
+        /** A session's state on its card, in its color: its PR was merged. */
+        merged: "Merged",
+        /** A session's state on its card, in its color: the session was closed. */
+        closed: "Session closed",
+      },
     },
   },
   code: {
@@ -15436,7 +15611,7 @@ export const en = {
       /** The one line a screen shows, with `help` behind its ⓘ. */
       short: "In these repositories a merge runs with no approval card.",
       dialogTitle: "Where {{name}} merges without asking",
-      dialogDesc: "Only repositories it already uses. A merge anywhere else asks for approval.",
+      dialogDesc: "Only repositories {{name}} already uses. A merge anywhere else asks for approval.",
     },
     label: "Which repositories",
     all: "All repositories",
@@ -16925,12 +17100,12 @@ export const en = {
     },
     one: { read: "only looks", write: "changes things", approval: "asks for approval", off: "off" },
     many: {
-      read_one: "{{count}} looks",
-      read_other: "{{count}} look",
-      write_one: "{{count}} changes",
-      write_other: "{{count}} change",
-      approval_one: "{{count}} asks for approval",
-      approval_other: "{{count}} ask for approval",
+      read_one: "{{count}} only looks",
+      read_other: "{{count}} only look",
+      write_one: "{{count}} changes things",
+      write_other: "{{count}} change things",
+      approval_one: "{{count}} needs approval",
+      approval_other: "{{count}} need approval",
       off_one: "{{count}} off",
       off_other: "{{count}} off",
     },
@@ -17866,6 +18041,17 @@ export const en = {
       fileLocked: "This file can't be edited here.",
       suggestionGone: "This suggestion was answered already.",
       suggestionNotYours: "Only who asked decides whether to open the session.",
+      /** Adding a phone to a session that shows as many as it may: `max` is that cap (4 today). */
+      devicesFull: "This session already shows {{max}} phones. Remove one to add another.",
+      /** Adding to a session a phone the person may not use yet. */
+      deviceNotAllowed: "You can't use this phone yet: ask its owner.",
+      deviceGone: "This phone is no longer in the workspace.",
+      /** Closing one of the session's terminals from its list. */
+      terminalNotYours:
+        "Only whoever opened this terminal, whoever opened the session or an administrator can close it.",
+      terminalGone: "This terminal is already closed.",
+      /** Opening one more conversation in a session that has as many as it may (ADR 0215 §16). */
+      tooManyConversations: "This session already has as many conversations as it takes.",
     },
     webhook: {
       githubNoAccess:
@@ -18888,7 +19074,6 @@ export const en = {
       noTake: "Only its owner, an admin or the person {{agent}} works for can take control.",
       personControls: "{{name}} is in control",
       home: "Home",
-      fullExit: "Exit full screen",
       opening: "Opening the screen…",
       offline: "{{name}} isn't reachable right now",
       offlineText: "It shows again by itself once {{host}} sees it.",
@@ -19505,6 +19690,8 @@ export const en = {
       join: "<b>{{name}}</b> wants to join {{org}}",
       inUse: "<b>{{who}}</b> is using <b>{{deviceName}}</b>",
       access: "<b>{{who}}</b> asks to use <b>{{deviceName}}</b>",
+      /** Under the title of an agent's request to use a phone, when it asks for a code session (ADR 0215 §18). */
+      sessionLine: "It's for a code session: everyone in it, now or later, sees its screen while the session is open.",
       waiting: "<b>{{who}}</b> is waiting for <b>{{deviceName}}</b>",
       toolRequest: "<b>{{who}}</b> asks you to turn on {{tool}} on your <b>{{deviceName}}</b>",
       cliRequest: "<b>{{who}}</b> asks you to install {{tool}} on your <b>{{deviceName}}</b>",
@@ -19524,9 +19711,17 @@ export const en = {
       internetOff: "Turn off",
       internetOffDone: "Agents no longer use the internet of {{deviceName}}.",
       once: "Allow once",
+      /** In place of Allow once on a request for a code session: the yes lasts while the session is open. */
+      onceSession: "Allow for this session",
       always: "Always",
       no: "No",
-      decided: { once: "Allowed once.", always: "{{deviceName}} is shared with them now.", no: "You said no." },
+      decided: {
+        once: "Allowed once.",
+        /** The toast after Allow for this session. */
+        onceSession: "Allowed for this session.",
+        always: "{{deviceName}} is shared with them now.",
+        no: "You said no.",
+      },
     },
   },
   computers: {
@@ -21397,6 +21592,13 @@ export const en = {
         ask: "Ask for a reply",
         /** The line once someone asked (`asker`), in place of the button. */
         asked: "{{asker}} asked {{name}} to reply to {{who}} on GitHub",
+      },
+      /** A code session's milestones, each told once in the conversation it was opened from (ADR 0215 §19). */
+      codeSession: {
+        /** In the conversation a code session was opened from: `title` is the session's, `number` its PR's. */
+        prOpened: "Session “{{title}}”: PR #{{number}} opened",
+        prMerged: "Session “{{title}}”: PR #{{number}} merged",
+        closed: "Session “{{title}}” closed",
       },
       show: "Show",
       hide: "Hide",
@@ -23620,6 +23822,13 @@ export const en = {
     unavailable: "This agent's computer doesn't open terminals",
     off: "The terminal is off on {{computer}}",
     busy: "This computer has as many terminals open as it takes. Close one and open again.",
+    /** A terminal refused at the session's cap (ADR 0215 §4): `max` is that cap (3 today). */
+    sessionFull: "This session already has {{max}} terminals open. Close one to open another.",
+    /** A terminal refused at the cap of the agent's own folder, outside a session: `max` is that cap (3 today). */
+    ownFull: "This agent already has {{max}} terminals open in its own folder. Close one to open another.",
+    /** A terminal refused at the computer's cap, its agents and sessions together: `max` is that cap (10 today). */
+    machineFull:
+      "This computer already has {{max}} terminals open across all its agents and sessions. Close one to open another.",
     paused: "The computer is paused",
     failed: "Couldn't open the terminal",
     /** Its computer's app is too old for the session's folder: the shell started in the agent's own. */
@@ -23865,7 +24074,7 @@ export const en = {
       hour: "Every hour",
       day: "Every day · 8:00",
       week: "Every Monday",
-      manual: "When I ask",
+      manual: "When you ask",
     },
     /** After a name and a time in a widget's footer: "Theo · 12 min ago · every hour". */
     schedulesInline: {
@@ -23999,7 +24208,7 @@ export const en = {
       alerted: "alerted: {{text}}",
       changed: "Changed: {{text}}",
       ask: "Ask for a change",
-      askPlaceholder: "E.g.: another period or another comparison",
+      askPlaceholder: "E.g.: another period",
       askTo: "to {{name}}",
       send: "Send",
       sent: "{{name}} is redoing the widget.",
@@ -25152,8 +25361,9 @@ export const en = {
       brought: "{{name}} is in the file now",
       notFont: "This file isn't a font. Pick a .ttf, .otf or .woff file.",
       done: "Done",
-      text: "Text style",
-      /** The text style menu's button: a sample of letters, as the language writes them. */
+      /** The "Aa" menu: weight, spacing, caps, highlight and effects (not the paragraph style). */
+      text: "Text formatting",
+      /** The text formatting menu's button: a sample of letters, as the language writes them. */
       glyph: "Aa",
       weight: "Weight",
       weights: {

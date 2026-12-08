@@ -80,8 +80,14 @@ test("a long workspace name never widens the settings' nav", () => {
 });
 
 test("an agent's identity on a phone: its card as wide as the page, a long role wrapping inside its tag", () => {
-  for (const sheet of [atRule(css, "@media (max-width: 640px)"), atRule(css, "@container agp-side (max-width: 640px)")])
+  for (const sheet of [
+    atRule(css, "@media (max-width: 640px)"),
+    atRule(css, "@container agp-side (max-width: 640px)"),
+  ]) {
     expect(last(sheet, ".agp-id__fields", "align-self")).toBe("stretch");
+    // The face above the name and role, so a long one is not squeezed beside it (the panel beside a DM too).
+    expect(last(sheet, ".agp-idrow", "flex-direction")).toBe("column");
+  }
   expect(last(top, ".agp-roletag", "height")).toBeUndefined();
   expect(last(top, ".agp-roletag", "min-height")).toBe("28px");
   expect(last(top, ".agp-roletag__text", "white-space")).toBeUndefined();

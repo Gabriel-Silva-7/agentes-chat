@@ -184,10 +184,13 @@ export const ChannelPill = memo(function ChannelPill({
   group,
   roster,
   extraActions,
+  locked = false,
   ...hands
 }: PillHands & {
   title: string;
   subtitle: string | undefined;
+  /** A private channel: a lock where a public one has its #. */
+  locked?: boolean;
   label: string;
   group: { agentIds: string[]; count: number } | null;
   roster: RosterMember[] | undefined;
@@ -203,9 +206,9 @@ export const ChannelPill = memo(function ChannelPill({
       group ? (
         <GroupFace agentIds={group.agentIds} count={group.count} size={32} tile={tile} />
       ) : (
-        <Icon name="hash" size={18} color={c.muted} />
+        <Icon name={locked ? "lock" : "hash"} size={18} color={c.muted} />
       ),
-    [c.muted, group, tile],
+    [c.muted, group, tile, locked],
   );
   const trailing = useMemo(
     () =>

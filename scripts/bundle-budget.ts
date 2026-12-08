@@ -31,9 +31,10 @@ export const BUDGET = {
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
    * an AI account its provider put on hold, a state of its own, and product analytics' note and switch, ADR 0274; 367:
    * the numbers a person names to lead their right hand's weekly card, and the one question asking for them; 368: an
-   * agent's week against its usual, its card row and its page's Desempenho, ADR 0177).
+   * agent's week against its usual, its card row and its page's Desempenho, ADR 0177; 370: a code session's overview,
+   * its conversations, phones and terminals' caps, and its milestones in the chat, ADR 0215 §15–§19).
    */
-  locale: 368,
+  locale: 370,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

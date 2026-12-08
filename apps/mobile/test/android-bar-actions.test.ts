@@ -240,7 +240,7 @@ describe("the conversation's and a computer's title on Android is Material 3's a
     const channel = body(pills, "export const ChannelPill = memo(", "\n});\n");
     expect(channel).toContain('const tile = Platform.OS === "android" ? c.tonal : undefined;');
     expect(channel).toContain("<GroupFace agentIds={group.agentIds} count={group.count} size={32} tile={tile} />");
-    expect(channel).toContain("[c.muted, group, tile],");
+    expect(channel).toContain("[c.muted, group, tile, locked],");
     const face = src("features/shared/GroupFace.tsx");
     // Wherever it stands on Android (the bar, a sheet, a list), the tiles take the tonal step; iOS keeps the sunken tone.
     expect(face).toContain('const fill = tile ?? (Platform.OS === "android" ? c.tonal : c.sunken);');

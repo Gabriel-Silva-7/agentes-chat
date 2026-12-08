@@ -40,6 +40,7 @@
     "code": "代码",
     "fullScreen": "全屏",
     "wrapLines": "自动换行",
+    "resizeHint": "拖动调整大小 · 双击恢复默认",
     "raw": "原始数据",
     "table": "表格",
     "tableRows_other": "表格 · {{count}} 行",
@@ -2497,7 +2498,7 @@
     "moveDown": "下移",
     "delete": "删除部门",
     "deleteTitle": "删除部门“{{name}}”？",
-    "deleteText": "其中的智能体会回到“智能体”。",
+    "deleteText": "其中的智能体会移到“无部门”。",
     "deleteChannels": "其中的频道会回到“频道”。",
     "dropHere": "把智能体拖到这里",
     "moved": "{{name}} 已移到 {{group}}",
@@ -4490,7 +4491,6 @@
     "name": "名称",
     "namePlaceholder": "例如 marketing",
     "namePlaceholderPersonal": "例如 trip",
-    "nameHelp": "小写字母、数字和连字符。显示为 #{{name}}。",
     "nameInvalid": "请使用小写字母、数字和连字符，以字母或数字开头。",
     "nameInvalidPersonal": "请起一个不超过 80 个字符的名字，写在一行内。",
     "nameTaken": "已经有一个 #{{name}} 频道了。",
@@ -6544,6 +6544,7 @@
       "handle": "提及"
     },
     "lines": {
+      "changed_other": "已更改 {{count}} 行",
       "added_other": "新增 {{count}} 行",
       "removed_other": "删除 {{count}} 行",
       "edited": "文字已调整"
@@ -7024,7 +7025,8 @@
       "lesson": "学到的",
       "recorded": "已记录",
       "someone": "某人",
-      "inChannel": "（#{{channel}}）"
+      "inChannel": "（#{{channel}}）",
+      "inSession": "（会话“{{title}}”）"
     }
   },
   "proposals": {
@@ -12036,7 +12038,7 @@
       "agent": "智能体",
       "repo": "在哪里工作",
       "repoPlaceholder": "仓库或项目",
-      "repoSearch": "搜索，或输入 owner/name、仓库地址或一个新名称",
+      "repoSearch": "搜索，或输入 owner/name",
       "newLocal": "电脑上的新项目：{{name}}",
       "useRepo": "使用 {{repo}}",
       "repoNote": "不带 owner 的名称只会在智能体的电脑上创建项目，没有远程仓库。",
@@ -12051,15 +12053,24 @@
       "openPr": "打开 PR #{{number}}",
       "close": "关闭会话",
       "closeHint": "会从列表中移除：工作树会被删除，分支会保留",
+      "closeHintKeeps": "会从列表中移除：工作树会被删除，分支会保留，未提交的内容会保存在电脑上",
+      "closeDirtyTitle": "不保存就关闭会话？",
+      "closeDirty_other": "{{count}} 个打开的文件有未保存的更改。关闭后这些更改会丢失。",
       "failed": "无法准备工作树。",
       "retry": "重试",
       "githubAccess": "此工作区无权访问该仓库。请在设置 › 连接器中连接它所在的平台（GitHub、GitLab 或 Bitbucket），或在电脑上的项目中开始会话（只需一个名称）。"
     },
+    "leave": {
+      "title": "不保存就离开？",
+      "text_other": "{{count}} 个文件有未保存的更改。现在离开，这些更改会丢失。"
+    },
+    "writer": {
+      "main": "{{agent}} 正在主对话中修改文件。在那边完成之前，这里只读取。",
+      "other": "{{agent}} 正在对话 {{n}} 中修改文件。在那边完成之前，这里只读取。",
+      "task": "任务“{{title}}”正在修改文件。在它完成之前，{{agent}} 在这里只读取。"
+    },
     "panel": {
-      "label": "会话面板",
-      "screen": "屏幕",
       "terminal": "终端",
-      "terminalHeight": "终端高度",
       "notReady": "工作树仍在准备中。",
       "agent_preparing": "正在准备工作树",
       "agent_failed": "未能准备好工作树",
@@ -12067,10 +12078,55 @@
       "agent_waiting": "在等你",
       "agent_idle": "现在有空"
     },
+    "overview": {
+      "title": "概览",
+      "label": "会话概览",
+      "addScreen": "屏幕",
+      "addScreenLabel": "显示手机屏幕",
+      "phones": "手机",
+      "inSession": "已在会话中",
+      "noPhones": "没有已连接且你可以使用的手机。",
+      "connectPhone": "连接手机",
+      "sharesNote": "会话中的所有人都会看到手机屏幕。",
+      "more": "更多概览选项",
+      "collapseAll": "全部收起",
+      "expandAll": "全部展开",
+      "reset": "恢复默认布局"
+    },
+    "section": {
+      "changes": "更改",
+      "phone": "手机",
+      "more": "{{name}} 的更多选项",
+      "moveUp": "上移",
+      "moveDown": "下移",
+      "collapse": "收起",
+      "expand": "展开",
+      "removePhone": "移出会话",
+      "moved": "{{name}}：第 {{n}} 个，共 {{total}} 个",
+      "height": "{{name}} 的高度",
+      "drag": "拖动以调整顺序"
+    },
+    "summary": {
+      "changes_other": "{{count}} 个文件中 +{{added}} −{{removed}}",
+      "noChanges": "还没有任何更改",
+      "on": "已开启",
+      "offline": "离线",
+      "paused": "已暂停",
+      "agentUses": "{{name}} 正在使用",
+      "personControls": "{{name}} 正在控制",
+      "elsewhere": "会话在另一台电脑上",
+      "watching_other": "{{count}} 人正在观看",
+      "phone": "连接到 {{host}} · {{status}}",
+      "terminalClosed": "在会话的文件夹中打开终端",
+      "terminalOpen": "{{name}} · 已打开",
+      "open": "已打开"
+    },
     "gitTab": {
       "openFile": "打开文件",
       "label": "Git",
       "from": "基于 {{base}}",
+      "startedCached": "从电脑上次连接远程仓库时的 {{branch}}（{{sha}}）开始。",
+      "startedCheckout": "从这台电脑的 {{branch}} 分支（{{sha}}）开始，而不是远程仓库的最新版本。提交 PR 前，请确认上面只有这个会话的提交。",
       "ahead_other": "领先 {{count}}{{more}} 个提交",
       "refresh": "重新读取",
       "reading": "正在读取电脑上的 git…",
@@ -12126,18 +12182,38 @@
     "tabs": {
       "label": "会话的标签页",
       "talk": "对话",
+      "conversationN": "对话 {{n}}",
       "terminalN": "终端 {{n}}",
+      "inOverview": "{{name}}（在概览中）",
       "close": "关闭 {{name}}",
-      "add": "新建标签页"
+      "add": "新建标签页",
+      "newConversation": "对话",
+      "newConversationHint": "同一工作树中的另一个对话",
+      "terminalCount": "终端（{{open}}/{{max}}）",
+      "terminalsFull": "此会话已打开 {{max}} 个终端。请关闭一个再打开新的：",
+      "computerFull": "这台电脑的会话和智能体合计已打开 {{max}} 个终端。请在其他会话中关闭一个，再在这里打开。",
+      "working": "工作中",
+      "more": "更多",
+      "moreLabel": "放不下的标签页",
+      "recording": "录屏 · {{phone}}",
+      "screenshot": "截图 · {{phone}}"
+    },
+    "terminals": {
+      "yours": "由你打开",
+      "by": "由 {{name}} 打开",
+      "someone": "由他人打开",
+      "watched": "正在某个窗口中显示"
     },
     "screen": {
       "computer": "{{name}} 的电脑",
       "computer_female": "{{name}} 的电脑",
-      "menu": "{{name}} 使用的屏幕",
-      "menu_female": "{{name}} 使用的屏幕",
-      "computerHint": "工作树所在位置",
-      "onHost": "在 {{host}} 上",
-      "exitFull": "退出全屏"
+      "exitFull": "退出全屏",
+      "elsewhere": "会话在 {{computer}} 上",
+      "elsewhereText": "{{name}} 现在在另一台电脑上。{{name}} 回到 {{computer}} 后，屏幕会回到这里。",
+      "elsewhereText_female": "{{name}} 现在在另一台电脑上。{{name}} 回到 {{computer}} 后，屏幕会回到这里。",
+      "alt": "{{name}} 的实时屏幕：{{state}}。",
+      "altStep": "最后一步：{{step}}。",
+      "thisPhone": "这部手机"
     },
     "who": {
       "label": "会话参与者",
@@ -12150,7 +12226,15 @@
     },
     "screenLine": {
       "show": "在“屏幕”中查看",
-      "held": "有人正在控制屏幕"
+      "held": "有人正在控制屏幕",
+      "phone": "已在 {{phone}} 上测试",
+      "phoneNow": "正在 {{phone}} 上测试"
+    },
+    "media": {
+      "recorded": "录制了 {{phone}} 的屏幕",
+      "captured": "截取了 {{phone}} 的屏幕",
+      "open": "打开",
+      "download": "下载"
     },
     "suggestion": {
       "label": "代码会话建议",
@@ -12168,6 +12252,15 @@
       "dm": "从你和 {{name}} 的对话中打开",
       "channel": "从 #{{name}} 打开",
       "see": "查看对话"
+    },
+    "link": {
+      "label": "代码会话“{{title}}”",
+      "state": {
+        "open": "进行中",
+        "pr": "PR 已开启",
+        "merged": "已合并",
+        "closed": "会话已关闭"
+      }
     }
   },
   "code": {
@@ -13946,7 +14039,7 @@
       "help": "在这些仓库中，合并无需审批卡片，会记入审计，并在对话中留下回执。设为“始终询问”的智能体仍会询问。",
       "short": "在这些仓库中，合并无需审批卡片。",
       "dialogTitle": "{{name}}可不经询问直接合并的位置",
-      "dialogDesc": "仅限已在使用的仓库。在其他位置合并需要审批。"
+      "dialogDesc": "仅限 {{name}} 已在使用的仓库。在其他位置合并需要审批。"
     },
     "label": "哪些仓库",
     "all": "所有仓库",
@@ -16495,7 +16588,13 @@
       "fileChanged": "这个文件在你打开之后在电脑上被改动了。",
       "fileLocked": "这个文件不能在这里编辑。",
       "suggestionGone": "这条建议已经有人回应了。",
-      "suggestionNotYours": "只有提出请求的人能决定是否打开会话。"
+      "suggestionNotYours": "只有提出请求的人能决定是否打开会话。",
+      "devicesFull": "此会话已显示 {{max}} 部手机。请先移除一部再添加。",
+      "deviceNotAllowed": "你还不能使用这部手机：请向它的所有者申请。",
+      "deviceGone": "这部手机已不在工作区中。",
+      "terminalNotYours": "只有打开这个终端的人、打开会话的人或管理员可以关闭它。",
+      "terminalGone": "这个终端已经关闭。",
+      "tooManyConversations": "此会话的对话数已达上限。"
     },
     "webhook": {
       "githubNoAccess": "这个工作区的 GitHub 无法在 {{repo}} 中创建 Webhook。请按下面的步骤手动创建。",
@@ -17394,7 +17493,6 @@
       "noTake": "只有所有者、管理员或 {{agent}} 的委托人可以接管控制。",
       "personControls": "{{name}} 正在控制",
       "home": "主屏幕",
-      "fullExit": "退出全屏",
       "opening": "正在打开屏幕…",
       "offline": "现在无法连接 {{name}}",
       "offlineText": "{{host}} 看到手机后，屏幕会自动恢复。",
@@ -17908,6 +18006,7 @@
       "join": "<b>{{name}}</b> 想加入 {{org}}",
       "inUse": "<b>{{who}}</b> 正在使用 <b>{{deviceName}}</b>",
       "access": "<b>{{who}}</b> 请求使用 <b>{{deviceName}}</b>",
+      "sessionLine": "这是为代码会话申请的：会话开启期间，会话中的所有人（现在或之后加入的）都能看到它的屏幕。",
       "waiting": "<b>{{who}}</b> 正在等待 <b>{{deviceName}}</b>",
       "toolRequest": "<b>{{who}}</b> 请你在你的 <b>{{deviceName}}</b> 上打开{{tool}}",
       "cliRequest": "<b>{{who}}</b> 请你在 <b>{{deviceName}}</b> 上安装 {{tool}}",
@@ -17919,10 +18018,12 @@
       "internetOff": "关闭",
       "internetOffDone": "智能体不再使用 {{deviceName}} 的网络。",
       "once": "允许一次",
+      "onceSession": "在此会话中允许",
       "always": "始终允许",
       "no": "不允许",
       "decided": {
         "once": "已允许一次。",
+        "onceSession": "已在此会话中允许。",
         "always": "现在已与他们共享 {{deviceName}}。",
         "no": "你拒绝了。"
       }
@@ -19596,6 +19697,11 @@
         "checkFailedCommit": "GitHub 上提交 {{commit}}（{{repo}}）的检查“{{check}}”未通过",
         "ask": "请求回复",
         "asked": "{{asker}} 请 {{name}} 在 GitHub 上回复 {{who}}"
+      },
+      "codeSession": {
+        "prOpened": "会话“{{title}}”：已创建 PR #{{number}}",
+        "prMerged": "会话“{{title}}”：PR #{{number}} 已合并",
+        "closed": "会话“{{title}}”已关闭"
       },
       "show": "显示",
       "hide": "隐藏",
@@ -21642,6 +21748,9 @@
     "unavailable": "这个智能体的电脑无法打开终端",
     "off": "{{computer}} 上的终端已关闭",
     "busy": "这台电脑打开的终端已达上限。请关闭一个，再重新打开。",
+    "sessionFull": "此会话已打开 {{max}} 个终端。请关闭一个再打开新的。",
+    "ownFull": "这个智能体在自己的文件夹中已打开 {{max}} 个终端。请关闭一个再打开新的。",
+    "machineFull": "这台电脑的所有智能体和会话合计已打开 {{max}} 个终端。请关闭一个再打开新的。",
     "paused": "电脑已暂停",
     "failed": "无法打开终端",
     "agentFolder": "终端已在智能体的文件夹中打开。更新电脑后，才能在会话的文件夹中打开。"
@@ -21868,7 +21977,7 @@
       "hour": "每小时",
       "day": "每天 · 8:00",
       "week": "每周一",
-      "manual": "按需"
+      "manual": "在你要求时"
     },
     "schedulesInline": {
       "half": "每 30 分钟",
@@ -22007,7 +22116,7 @@
       "alerted": "提醒：{{text}}",
       "changed": "已更改：{{text}}",
       "ask": "要求修改",
-      "askPlaceholder": "例如：换个时间段，或换种对比",
+      "askPlaceholder": "例如：换个时间段",
       "askTo": "发给 {{name}}",
       "send": "发送",
       "sent": "{{name}} 正在重做小组件。",
@@ -23074,7 +23183,7 @@
       "brought": "{{name}} 已加入文件",
       "notFont": "这个文件不是字体。请选择 .ttf、.otf 或 .woff 文件。",
       "done": "完成",
-      "text": "文字样式",
+      "text": "文字格式",
       "glyph": "Aa",
       "weight": "粗细",
       "weights": {

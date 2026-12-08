@@ -20,6 +20,7 @@ import { personBehindCall } from "./requester";
 import { bodyCode } from "./run-tools";
 import { replyThreadOf } from "./runs";
 import { type SandboxDeps, withSandbox } from "./sandbox";
+import { sessionFolder, shownPath } from "./session-paths";
 import { cardsLeft, hopOf, NOBODY_READS, REQUEST_SETTINGS_TOOL, whoActs } from "./setup-tools";
 import { recordSkillUse } from "./skill-library";
 import { updateSkillFromSource } from "./skill-updates";
@@ -150,15 +151,20 @@ function skillFileList(files: Awaited<ReturnType<typeof skillFilesOf>>) {
 export function createSkillToolSource(
   deps: SkillDeps & { pubsub?: PubSub; judge?: Judge; computer?: SandboxDeps; context?: ContextDeps },
 ): ToolSource {
-  /** Saves a skill's file on the agent's computer: its path there, or why it couldn't be. */
-  const saveOnComputer = async (ctx: ToolContext, path: string, file: StoredFile) => {
+  /**
+   * Saves a skill's file on the agent's computer: its path there, and the code session's folder it went in
+   * (ADR 0215 §3; `pathIn` places it from that folder, null outside a session), or why it couldn't be.
+   */
+  const saveOnComputer = async (ctx: ToolContext, pathIn: (at: string | null) => string, file: StoredFile) => {
     const computer = deps.computer;
     if (!computer) return { why: "There is no computer here to save it on." };
     const pull = { db: ctx.db, blobs: deps.blobs, publicUrl: computer.publicUrl };
-    return withSandbox(computer, ctx, (c) => copyToComputer(pull, ctx, c, path, file)).then(
-      () => ({ saved: path }),
-      (error: unknown) => ({ why: error instanceof Error ? error.message : String(error) }),
-    );
+    return withSandbox(computer, ctx, async (c) => {
+      const at = sessionFolder(ctx, c);
+      const path = pathIn(at);
+      await copyToComputer(pull, ctx, c, path, file);
+      return { saved: path, at };
+    }).catch((error: unknown) => ({ why: error instanceof Error ? error.message : String(error) }));
   };
   /** Posts an install or update card where it goes (`cardPlace`). */
   const postCard = async (
@@ -304,7 +310,7 @@ export function createSkillToolSource(
     {
       name: "read_skill_file",
       description:
-        "Read a file of one of your skills (references, templates, examples, images): text comes as text, an image as an image you see; other files are saved to .skills/{name}/ on your computer, when you have one. A path ending in / lists that folder.",
+        "Read a file of one of your skills (references, templates, examples, images): text comes as text, an image as an image you see; other files are saved to .skills/{name}/ on your computer (in a code session, under .agentes/skills/ in its folder), when you have one. A path ending in / lists that folder.",
       scope: "skills:read",
       inputSchema: {
         type: "object",
@@ -350,10 +356,16 @@ export function createSkillToolSource(
             image && !ctx.bridge
               ? ` It is too large to show you here (max ${formatBytes(SKILL_LIMITS.imageBytes)}).`
               : "";
-          const result = await saveOnComputer(ctx, `.skills/${skill.name}/${path}`, file.stored);
+          // In a code session it goes under the session's `.agentes/`, which git doesn't track (ADR 0215 §3).
+          const result = await saveOnComputer(
+            ctx,
+            (at) => (at ? `${at}/.agentes/skills/${skill.name}/${path}` : `.skills/${skill.name}/${path}`),
+            file.stored,
+          );
           if ("saved" in result) {
+            const where = result.at ? "in this session's folder" : "in your folder on your computer";
             return {
-              content: `${about}:${tooLarge} saved to ${result.saved} in your folder on your computer: open it there with your own tools${image && ctx.bridge ? ", which show images" : ""}.`,
+              content: `${about}:${tooLarge} saved to ${shownPath(result.saved, result.at)} ${where}: open it there with your own tools${image && ctx.bridge ? ", which show images" : ""}.`,
               data: { path: result.saved },
             };
           }

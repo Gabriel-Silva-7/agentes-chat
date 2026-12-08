@@ -40,6 +40,7 @@
     "code": "コード",
     "fullScreen": "全画面",
     "wrapLines": "行を折り返す",
+    "resizeHint": "ドラッグでサイズを変更 · ダブルクリックで元に戻す",
     "raw": "生データ",
     "table": "表",
     "tableRows_other": "表 · {{count}}行",
@@ -2497,7 +2498,7 @@
     "moveDown": "下へ移動",
     "delete": "部署を削除",
     "deleteTitle": "部署「{{name}}」を削除しますか?",
-    "deleteText": "グループ内のエージェントは「エージェント」に戻ります。",
+    "deleteText": "グループ内のエージェントは「部署なし」に移ります。",
     "deleteChannels": "グループ内のチャンネルは「チャンネル」に戻ります。",
     "dropHere": "ここにエージェントをドラッグ",
     "moved": "{{name}} は {{group}} に移動しました",
@@ -4490,7 +4491,6 @@
     "name": "名前",
     "namePlaceholder": "例: marketing",
     "namePlaceholderPersonal": "例: trip",
-    "nameHelp": "小文字、数字、ハイフンを使えます。#{{name}}と表示されます。",
     "nameInvalid": "小文字、数字、ハイフンを使い、文字か数字で始めてください。",
     "nameInvalidPersonal": "80文字以内、1行で名前を付けてください。",
     "nameTaken": "#{{name}}というチャンネルはすでにあります。",
@@ -6517,6 +6517,7 @@
       "handle": "メンション"
     },
     "lines": {
+      "changed_other": "{{count}}行を変更",
       "added_other": "{{count}}行追加",
       "removed_other": "{{count}}行削除",
       "edited": "文章を調整"
@@ -6980,7 +6981,8 @@
       "lesson": "学習済み",
       "recorded": "記録済み",
       "someone": "ある人",
-      "inChannel": "（#{{channel}}）"
+      "inChannel": "（#{{channel}}）",
+      "inSession": "（セッション「{{title}}」）"
     }
   },
   "proposals": {
@@ -11964,7 +11966,7 @@
       "agent": "エージェント",
       "repo": "作業場所",
       "repoPlaceholder": "リポジトリまたはプロジェクト",
-      "repoSearch": "検索するか、owner/name、リポジトリのアドレス、または新しい名前を入力",
+      "repoSearch": "検索、または owner/name を入力",
       "newLocal": "コンピューター上の新しいプロジェクト: {{name}}",
       "useRepo": "{{repo}}を使う",
       "repoNote": "owner のない名前は、エージェントのコンピューター上だけにプロジェクトを作ります。リモートリポジトリはありません。",
@@ -11979,15 +11981,24 @@
       "openPr": "PR #{{number}}を開く",
       "close": "セッションを閉じる",
       "closeHint": "リストから消えます。ワークツリーは削除され、ブランチは残ります",
+      "closeHintKeeps": "リストから消えます。ワークツリーは削除され、ブランチは残り、未コミットの変更はコンピューターに保管されます",
+      "closeDirtyTitle": "保存せずにセッションを閉じますか？",
+      "closeDirty_other": "開いている{{count}}個のファイルに保存していない変更があります。閉じると失われます。",
       "failed": "ワークツリーを準備できませんでした。",
       "retry": "もう一度試す",
       "githubAccess": "このワークスペースはこのリポジトリにアクセスできません。設定 › コネクタで、リポジトリのある場所（GitHub、GitLab、Bitbucket）を接続するか、コンピューター上のプロジェクト（名前だけ）でセッションを始めてください。"
     },
+    "leave": {
+      "title": "保存せずに移動しますか？",
+      "text_other": "{{count}}個のファイルに保存していない変更があります。今移動すると失われます。"
+    },
+    "writer": {
+      "main": "{{agent}}がメインの会話でファイルを変更しています。それが終わるまで、ここでは読み取りだけを行います。",
+      "other": "{{agent}}が会話{{n}}でファイルを変更しています。それが終わるまで、ここでは読み取りだけを行います。",
+      "task": "タスク「{{title}}」がファイルを変更しています。終わるまで、ここでは{{agent}}は読み取りだけを行います。"
+    },
     "panel": {
-      "label": "セッションパネル",
-      "screen": "画面",
       "terminal": "ターミナル",
-      "terminalHeight": "ターミナルの高さ",
       "notReady": "ワークツリーはまだ準備中です。",
       "agent_preparing": "がワークツリーを準備しています",
       "agent_failed": "はワークツリーを準備できませんでした",
@@ -11995,10 +12006,55 @@
       "agent_waiting": "があなたを待っています",
       "agent_idle": "は対応可能です"
     },
+    "overview": {
+      "title": "概要",
+      "label": "セッションの概要",
+      "addScreen": "画面",
+      "addScreenLabel": "スマートフォンの画面を表示",
+      "phones": "スマートフォン",
+      "inSession": "セッション内",
+      "noPhones": "使えるスマートフォンが接続されていません。",
+      "connectPhone": "スマートフォンを接続",
+      "sharesNote": "セッションの参加者全員がスマートフォンの画面を見られます。",
+      "more": "概要のその他のオプション",
+      "collapseAll": "すべて折りたたむ",
+      "expandAll": "すべて展開",
+      "reset": "既定のレイアウトに戻す"
+    },
+    "section": {
+      "changes": "変更",
+      "phone": "スマートフォン",
+      "more": "{{name}}のその他のオプション",
+      "moveUp": "上へ移動",
+      "moveDown": "下へ移動",
+      "collapse": "折りたたむ",
+      "expand": "展開",
+      "removePhone": "セッションから外す",
+      "moved": "{{name}}: {{total}}件中{{n}}番目",
+      "height": "{{name}}の高さ",
+      "drag": "ドラッグで並べ替え"
+    },
+    "summary": {
+      "changes_other": "{{count}}個のファイルで +{{added}} −{{removed}}",
+      "noChanges": "まだ何も変わっていません",
+      "on": "オン",
+      "offline": "オフライン",
+      "paused": "一時停止中",
+      "agentUses": "{{name}}が使用中",
+      "personControls": "{{name}}が操作中",
+      "elsewhere": "セッションは別のコンピューターにあります",
+      "watching_other": "{{count}}人が視聴中",
+      "phone": "{{host}}に接続 · {{status}}",
+      "terminalClosed": "セッションのフォルダでシェルを開きます",
+      "terminalOpen": "{{name}} · 起動中",
+      "open": "起動中"
+    },
     "gitTab": {
       "openFile": "ファイルを開く",
       "label": "Git",
       "from": "{{base}}から分岐",
+      "startedCached": "コンピューターが最後にリモートに接続したときの{{branch}}（{{sha}}）から開始しました。",
+      "startedCheckout": "リモートの最新版ではなく、このコンピューターの{{branch}}ブランチ（{{sha}}）から開始しました。PRの前に、このセッションのコミットだけが含まれているか確認してください。",
       "ahead_other": "{{count}}{{more}}コミット先行",
       "refresh": "再読み込み",
       "reading": "コンピューターのgitを読み込んでいます…",
@@ -12054,18 +12110,38 @@
     "tabs": {
       "label": "セッションのタブ",
       "talk": "会話",
+      "conversationN": "会話 {{n}}",
       "terminalN": "ターミナル {{n}}",
+      "inOverview": "{{name}}（概要内）",
       "close": "{{name}} を閉じる",
-      "add": "新しいタブ"
+      "add": "新しいタブ",
+      "newConversation": "会話",
+      "newConversationHint": "同じワークツリーでの別の会話",
+      "terminalCount": "ターミナル（{{open}}/{{max}}）",
+      "terminalsFull": "このセッションではすでに{{max}}個のターミナルが開いています。新しく開くには1つ閉じてください：",
+      "computerFull": "このコンピューターでは、セッションとエージェントを合わせてすでに{{max}}個のターミナルが開いています。ここで開くには、別のセッションで1つ閉じてください。",
+      "working": "作業中",
+      "more": "その他",
+      "moreLabel": "ここに収まらないタブ",
+      "recording": "録画 · {{phone}}",
+      "screenshot": "スクリーンショット · {{phone}}"
+    },
+    "terminals": {
+      "yours": "あなたが開きました",
+      "by": "{{name}}が開きました",
+      "someone": "誰かが開きました",
+      "watched": "現在ウィンドウで表示中"
     },
     "screen": {
       "computer": "{{name}}のコンピューター",
       "computer_female": "{{name}}のコンピューター",
-      "menu": "{{name}}が使う画面",
-      "menu_female": "{{name}}が使う画面",
-      "computerHint": "ワークツリーがある場所",
-      "onHost": "{{host}}上",
-      "exitFull": "全画面表示を終了"
+      "exitFull": "全画面表示を終了",
+      "elsewhere": "セッションは{{computer}}にあります",
+      "elsewhereText": "{{name}}は今、別のコンピューターを使っています。{{name}}が{{computer}}に戻ると、画面がここに戻ります。",
+      "elsewhereText_female": "{{name}}は今、別のコンピューターを使っています。{{name}}が{{computer}}に戻ると、画面がここに戻ります。",
+      "alt": "{{name}} のライブ画面: {{state}}。",
+      "altStep": "最後のステップ: {{step}}。",
+      "thisPhone": "このスマートフォン"
     },
     "who": {
       "label": "このセッションの参加者",
@@ -12078,7 +12154,15 @@
     },
     "screenLine": {
       "show": "「画面」で見る",
-      "held": "人が画面を操作中です"
+      "held": "人が画面を操作中です",
+      "phone": "{{phone}}でテストしました",
+      "phoneNow": "{{phone}}でテスト中"
+    },
+    "media": {
+      "recorded": "{{phone}}の画面を録画しました",
+      "captured": "{{phone}}のスクリーンショットを撮りました",
+      "open": "開く",
+      "download": "ダウンロード"
     },
     "suggestion": {
       "label": "コードセッションの提案",
@@ -12096,6 +12180,15 @@
       "dm": "{{name}}との会話から開きました",
       "channel": "#{{name}} から開きました",
       "see": "会話を見る"
+    },
+    "link": {
+      "label": "コードセッション「{{title}}」",
+      "state": {
+        "open": "進行中",
+        "pr": "PRオープン",
+        "merged": "マージ済み",
+        "closed": "セッション終了"
+      }
     }
   },
   "code": {
@@ -13873,7 +13966,7 @@
       "help": "これらのリポジトリでは、マージは承認カードなしで実行され、監査に記録され、会話に記録が残ります。「常に確認する」のエージェントは引き続き確認します。",
       "short": "これらのリポジトリでは、マージは承認カードなしで実行されます。",
       "dialogTitle": "{{name}}が確認なしでマージできる場所",
-      "dialogDesc": "すでに使用しているリポジトリのみです。それ以外の場所でのマージは承認を求めます。"
+      "dialogDesc": "{{name}}がすでに使っているリポジトリのみです。それ以外の場所でのマージには承認が必要です。"
     },
     "label": "対象のリポジトリ",
     "all": "すべてのリポジトリ",
@@ -15518,7 +15611,7 @@
     "many": {
       "read_other": "{{count}}個が閲覧のみ",
       "write_other": "{{count}}個が変更する",
-      "approval_other": "{{count}}個が承認を求める",
+      "approval_other": "{{count}}個は承認が必要",
       "off_other": "{{count}}個がオフ"
     },
     "legend": {
@@ -16426,7 +16519,13 @@
       "fileChanged": "このファイルは、開いた後にコンピューター上で変更されました。",
       "fileLocked": "このファイルはここでは編集できません。",
       "suggestionGone": "この提案にはすでに回答があります。",
-      "suggestionNotYours": "セッションを開くかどうかは依頼した人だけが決められます。"
+      "suggestionNotYours": "セッションを開くかどうかは依頼した人だけが決められます。",
+      "devicesFull": "このセッションにはすでに{{max}}台のスマートフォンが表示されています。追加するには1台外してください。",
+      "deviceNotAllowed": "このスマートフォンはまだ使えません。所有者に依頼してください。",
+      "deviceGone": "このスマートフォンはもうワークスペースにありません。",
+      "terminalNotYours": "このターミナルを閉じられるのは、開いた人、セッションを開いた人、または管理者だけです。",
+      "terminalGone": "このターミナルはすでに閉じています。",
+      "tooManyConversations": "このセッションの会話数は上限に達しています。"
     },
     "webhook": {
       "githubNoAccess": "このワークスペースのGitHubは{{repo}}にWebhookを作成できません。下の手順で手動で作成してください。",
@@ -17325,7 +17424,6 @@
       "noTake": "操作を代われるのは、所有者、管理者、または{{agent}}の依頼者だけです。",
       "personControls": "{{name}}が操作中です",
       "home": "ホーム",
-      "fullExit": "全画面表示を終了",
       "opening": "画面を開いています…",
       "offline": "{{name}}に今は接続できません",
       "offlineText": "{{host}}が電話を見つけると、画面は自動で戻ります。",
@@ -17839,6 +17937,7 @@
       "join": "<b>{{name}}</b>が{{org}}への参加を求めています",
       "inUse": "<b>{{who}}</b>が<b>{{deviceName}}</b>を使用中です",
       "access": "<b>{{who}}</b>が<b>{{deviceName}}</b>の使用を求めています",
+      "sessionLine": "コードセッションのためのリクエストです。セッションが開いている間、今も後からも参加者全員がこの画面を見られます。",
       "waiting": "<b>{{who}}</b>が<b>{{deviceName}}</b>を待っています",
       "toolRequest": "<b>{{who}}</b> があなたの <b>{{deviceName}}</b> で{{tool}}をオンにするよう頼んでいます",
       "cliRequest": "<b>{{who}}</b> が <b>{{deviceName}}</b> に {{tool}} をインストールするよう求めています",
@@ -17850,10 +17949,12 @@
       "internetOff": "オフにする",
       "internetOffDone": "エージェントは {{deviceName}} のインターネットを使わなくなりました。",
       "once": "今回のみ許可",
+      "onceSession": "このセッションで許可",
       "always": "常に許可",
       "no": "許可しない",
       "decided": {
         "once": "今回のみ許可しました。",
+        "onceSession": "このセッションで許可しました。",
         "always": "{{deviceName}}を共有しました。",
         "no": "許可しませんでした。"
       }
@@ -19521,6 +19622,11 @@
         "checkFailedCommit": "GitHubでコミット{{commit}}（{{repo}}）のチェック「{{check}}」が通りませんでした",
         "ask": "返信を頼む",
         "asked": "{{asker}}が{{name}}に、GitHubで{{who}}へ返信するよう頼みました"
+      },
+      "codeSession": {
+        "prOpened": "セッション「{{title}}」: PR #{{number}}を作成しました",
+        "prMerged": "セッション「{{title}}」: PR #{{number}}をマージしました",
+        "closed": "セッション「{{title}}」を閉じました"
       },
       "show": "表示",
       "hide": "隠す",
@@ -21459,6 +21565,9 @@
     "unavailable": "このエージェントのコンピューターではターミナルを開けません",
     "off": "{{computer}}ではターミナルがオフになっています",
     "busy": "このコンピューターで開けるターミナルの数が上限に達しています。1つ閉じてから、もう一度開いてください。",
+    "sessionFull": "このセッションではすでに{{max}}個のターミナルが開いています。新しく開くには1つ閉じてください。",
+    "ownFull": "このエージェントの自分のフォルダでは、すでに{{max}}個のターミナルが開いています。新しく開くには1つ閉じてください。",
+    "machineFull": "このコンピューターでは、すべてのエージェントとセッションを合わせてすでに{{max}}個のターミナルが開いています。新しく開くには1つ閉じてください。",
     "paused": "コンピューターは一時停止中です",
     "failed": "ターミナルを開けませんでした",
     "agentFolder": "ターミナルはエージェントのフォルダで開きました。セッションのフォルダで開くには、コンピューターをアップデートしてください。"
@@ -21824,7 +21933,7 @@
       "alerted": "アラート: {{text}}",
       "changed": "変更: {{text}}",
       "ask": "変更を頼む",
-      "askPlaceholder": "例: 別の期間、または別の比較",
+      "askPlaceholder": "例: 別の期間",
       "askTo": "宛先: {{name}}",
       "send": "送信",
       "sent": "{{name}}がウィジェットを作り直しています。",
@@ -22891,7 +23000,7 @@
       "brought": "{{name}} をファイルに追加しました",
       "notFont": "このファイルはフォントではありません。.ttf、.otf、.woff を選んでください。",
       "done": "完了",
-      "text": "文字のスタイル",
+      "text": "文字の書式",
       "glyph": "Aa",
       "weight": "太さ",
       "weights": {

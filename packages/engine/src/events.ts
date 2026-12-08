@@ -264,6 +264,11 @@ export type ChannelEvent =
        * answer to that request (`failed` when they said no), which ends the line that waited for it.
        */
       requestId?: string;
+      /**
+       * On the end of a call that reached a phone (its result's `data.phoneId`): which phone, so a code session's
+       * people can open its screen from the line (ADR 0215 §18).
+       */
+      phoneId?: string;
     }
   /**
    * A computer brain's own call (Claude Code's Read or Grep, Codex's shell) that ran with no `agent.tool`: the brain

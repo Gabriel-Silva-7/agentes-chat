@@ -284,6 +284,7 @@ html:not([data-pointer]) .ap-conn-mark:focus-visible {
   border-radius: 10px;
   background: var(--sunken);
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 12px;
   line-height: 1.55;
   color: var(--ink2);

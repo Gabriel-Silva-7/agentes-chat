@@ -96,6 +96,18 @@ export const STORAGE_KEYS = {
   liveTalkWidth: "agentes.live.talkWidth",
   /** Prefix (`.<user id>.<org id>`): the width (px) the person dragged the sidebar to there (`SidebarGrip`). */
   sidebarWidth: "agentes.sidebar.width",
+  /**
+   * Prefix (`.<user id>.<org id>`): how that person arranged the Code page there (ADR 0215): the overview's order,
+   * folded sections and heights, the list's and the conversation's widths (JSON, `components/code/layout.ts`). The
+   * other windows follow it.
+   */
+  codeLayout: "agentes.code.layout",
+  /**
+   * Prefix (`.<user id>.<session id>`): that person's tabs in a code session (ADR 0215): its files, terminals and
+   * captures, the one on screen, the terminals' numbers and whether its Terminal was opened (JSON). Read when the
+   * session opens, never followed from another window, forgotten when the session closes.
+   */
+  codeTabs: "agentes.code.tabs",
   /** Prefix (`.<user id>.<org id>`): the width (px) of a conversation's right column, a DM's or a channel's (`PanelGrip`). */
   sideColumnWidth: "agentes.sideColumn.width",
   /** Prefix (`.<user id>.<org id>`): the right column's sections that person folded there (JSON array of ids). */

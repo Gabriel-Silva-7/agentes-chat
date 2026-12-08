@@ -202,6 +202,24 @@ describe("the sky's loop", () => {
     }
   });
 
+  test("what it draws over hears whether it holds still, to draw its own clock's things at one fixed moment", async () => {
+    for (const reduced of [true, false]) {
+      await new Promise((r) => setTimeout(r, 100));
+      const page = canvasPage({ width: 40, height: 40, reduced });
+      const seen: boolean[] = [];
+      const stop = startSky(page.canvas, () => ({ ...opts, after: (f) => void seen.push(f.still) }));
+      try {
+        page.frames(200);
+        expect(seen.length).toBeGreaterThan(0);
+        expect(new Set(seen)).toEqual(new Set([reduced]));
+      } finally {
+        stop();
+        page.frames(100);
+        page.close();
+      }
+    }
+  });
+
   test("moving: about 30 frames a second while on screen, none and no loop off screen", async () => {
     const page = await skyPage(false);
     try {

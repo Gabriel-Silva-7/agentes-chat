@@ -40,6 +40,7 @@
     "code": "Código",
     "fullScreen": "Pantalla completa",
     "wrapLines": "Ajustar líneas",
+    "resizeHint": "Arrastra para cambiar el tamaño · doble clic para restablecerlo",
     "raw": "Original",
     "table": "Tabla",
     "tableRows_one": "Tabla · {{count}} fila",
@@ -2667,7 +2668,7 @@
     "moveDown": "Bajar",
     "delete": "Eliminar departamento",
     "deleteTitle": "¿Eliminar el departamento {{name}}?",
-    "deleteText": "Sus agentes vuelven a Agentes.",
+    "deleteText": "Sus agentes pasan a Sin departamento.",
     "deleteChannels": "Sus canales vuelven a Canales.",
     "dropHere": "Arrastra agentes aquí",
     "moved": "{{name}} pasó a {{group}}",
@@ -4846,7 +4847,6 @@
     "name": "Nombre",
     "namePlaceholder": "ej.: marketing",
     "namePlaceholderPersonal": "ej.: viaje",
-    "nameHelp": "Letras minúsculas, números y guiones. Se muestra como #{{name}}.",
     "nameInvalid": "Usa letras minúsculas, números y guiones, empezando con una letra o un número.",
     "nameInvalidPersonal": "Ponle un nombre de hasta 80 caracteres, en una sola línea.",
     "nameTaken": "Ya existe un canal #{{name}}.",
@@ -7022,6 +7022,9 @@
       "handle": "Menciones"
     },
     "lines": {
+      "changed_one": "{{count}} línea cambiada",
+      "changed_many": "{{count}} líneas cambiadas",
+      "changed_other": "{{count}} líneas cambiadas",
       "added_one": "{{count}} línea nueva",
       "added_many": "{{count}} líneas nuevas",
       "added_other": "{{count}} líneas nuevas",
@@ -7515,7 +7518,8 @@
       "lesson": "Aprendido",
       "recorded": "Registrado",
       "someone": "una persona",
-      "inChannel": " en #{{channel}}"
+      "inChannel": " en #{{channel}}",
+      "inSession": " en la sesión «{{title}}»"
     }
   },
   "proposals": {
@@ -12865,7 +12869,7 @@
       "agent": "Agente",
       "repo": "Dónde trabajar",
       "repoPlaceholder": "Repositorio o proyecto",
-      "repoSearch": "Busca, o escribe owner/name, la dirección del repositorio o un nombre nuevo",
+      "repoSearch": "Busca o escribe owner/name",
       "newLocal": "Proyecto nuevo en la computadora: {{name}}",
       "useRepo": "Usar {{repo}}",
       "repoNote": "Un nombre sin owner crea un proyecto solo en la computadora del agente, sin repositorio remoto.",
@@ -12880,15 +12884,28 @@
       "openPr": "Abrir el PR #{{number}}",
       "close": "Cerrar esta sesión",
       "closeHint": "Sale de la lista: el worktree se borra, la rama queda",
+      "closeHintKeeps": "Sale de la lista: el worktree se borra, la rama queda y lo que no tiene commit se guarda en la computadora",
+      "closeDirtyTitle": "¿Cerrar la sesión sin guardar?",
+      "closeDirty_one": "{{count}} archivo abierto tiene cambios que no guardaste. Se pierden al cerrar la sesión.",
+      "closeDirty_many": "{{count}} archivos abiertos tienen cambios que no guardaste. Se pierden al cerrar la sesión.",
+      "closeDirty_other": "{{count}} archivos abiertos tienen cambios que no guardaste. Se pierden al cerrar la sesión.",
       "failed": "No se pudo preparar el worktree.",
       "retry": "Intentar de nuevo",
       "githubAccess": "Este espacio de trabajo no tiene acceso a este repositorio. Conecta donde está (GitHub, GitLab o Bitbucket) en Configuración › Conectores, o empieza una sesión en un proyecto de la computadora (solo un nombre)."
     },
+    "leave": {
+      "title": "¿Salir sin guardar?",
+      "text_one": "{{count}} archivo tiene cambios que no guardaste. Si sales ahora, se pierden.",
+      "text_many": "{{count}} archivos tienen cambios que no guardaste. Si sales ahora, se pierden.",
+      "text_other": "{{count}} archivos tienen cambios que no guardaste. Si sales ahora, se pierden."
+    },
+    "writer": {
+      "main": "{{agent}} está cambiando archivos en la conversación principal. Aquí solo lee hasta que termine.",
+      "other": "{{agent}} está cambiando archivos en la Conversación {{n}}. Aquí solo lee hasta que termine.",
+      "task": "La tarea “{{title}}” está cambiando archivos. Aquí {{agent}} solo lee hasta que termine."
+    },
     "panel": {
-      "label": "Panel de la sesión",
-      "screen": "Pantalla",
       "terminal": "Terminal",
-      "terminalHeight": "Altura de la terminal",
       "notReady": "El worktree todavía se está preparando.",
       "agent_preparing": "está preparando el worktree",
       "agent_failed": "no pudo preparar el worktree",
@@ -12896,10 +12913,59 @@
       "agent_waiting": "te está esperando",
       "agent_idle": "está libre"
     },
+    "overview": {
+      "title": "Resumen",
+      "label": "Resumen de la sesión",
+      "addScreen": "Pantalla",
+      "addScreenLabel": "Mostrar la pantalla de un teléfono",
+      "phones": "Teléfonos",
+      "inSession": "En la sesión",
+      "noPhones": "No hay ningún teléfono conectado que puedas usar.",
+      "connectPhone": "Conectar un teléfono",
+      "sharesNote": "Todos en la sesión verán la pantalla del teléfono.",
+      "more": "Más opciones del resumen",
+      "collapseAll": "Contraer todo",
+      "expandAll": "Expandir todo",
+      "reset": "Volver al diseño predeterminado"
+    },
+    "section": {
+      "changes": "Cambios",
+      "phone": "Teléfono",
+      "more": "Más opciones de {{name}}",
+      "moveUp": "Subir",
+      "moveDown": "Bajar",
+      "collapse": "Contraer",
+      "expand": "Expandir",
+      "removePhone": "Quitar de la sesión",
+      "moved": "{{name}}: posición {{n}} de {{total}}",
+      "height": "Altura de {{name}}",
+      "drag": "Arrastra para reordenar"
+    },
+    "summary": {
+      "changes_one": "+{{added}} −{{removed}} en {{count}} archivo",
+      "changes_many": "+{{added}} −{{removed}} en {{count}} archivos",
+      "changes_other": "+{{added}} −{{removed}} en {{count}} archivos",
+      "noChanges": "Todavía no cambió nada",
+      "on": "encendida",
+      "offline": "sin conexión",
+      "paused": "en pausa",
+      "agentUses": "{{name}} la está usando",
+      "personControls": "{{name}} tiene el control",
+      "elsewhere": "la sesión está en otra computadora",
+      "watching_one": "{{count}} persona mirando",
+      "watching_many": "{{count}} personas mirando",
+      "watching_other": "{{count}} personas mirando",
+      "phone": "en {{host}} · {{status}}",
+      "terminalClosed": "Abre una terminal en la carpeta de la sesión",
+      "terminalOpen": "{{name}} · abierta",
+      "open": "abierta"
+    },
     "gitTab": {
       "openFile": "Abrir el archivo",
       "label": "Git",
       "from": "desde {{base}}",
+      "startedCached": "Empezó desde {{branch}} tal como estaba la última vez que la computadora se conectó al remoto ({{sha}}).",
+      "startedCheckout": "Empezó desde la rama {{branch}} de esta computadora ({{sha}}), no desde la versión más reciente del remoto. Antes del PR, revisa que solo tenga commits de esta sesión.",
       "ahead_one": "{{count}}{{more}} commit por delante",
       "ahead_many": "{{count}}{{more}} commits por delante",
       "ahead_other": "{{count}}{{more}} commits por delante",
@@ -12961,18 +13027,38 @@
     "tabs": {
       "label": "Pestañas de la sesión",
       "talk": "Conversación",
+      "conversationN": "Conversación {{n}}",
       "terminalN": "Terminal {{n}}",
+      "inOverview": "{{name}} (en el resumen)",
       "close": "Cerrar {{name}}",
-      "add": "Nueva pestaña"
+      "add": "Nueva pestaña",
+      "newConversation": "Conversación",
+      "newConversationHint": "Otra conversación en el mismo worktree",
+      "terminalCount": "Terminal ({{open}} de {{max}})",
+      "terminalsFull": "Esta sesión ya tiene {{max}} terminales abiertas. Cierra una para abrir otra:",
+      "computerFull": "La computadora ya tiene {{max}} terminales abiertas entre sus sesiones y agentes. Cierra una en otra sesión para abrir una aquí.",
+      "working": "Trabajando",
+      "more": "Más",
+      "moreLabel": "Pestañas que no caben aquí",
+      "recording": "Grabación · {{phone}}",
+      "screenshot": "Captura · {{phone}}"
+    },
+    "terminals": {
+      "yours": "Abierta por ti",
+      "by": "Abierta por {{name}}",
+      "someone": "Abierta por alguien",
+      "watched": "Abierta en una ventana ahora"
     },
     "screen": {
       "computer": "Computadora de {{name}}",
       "computer_female": "Computadora de {{name}}",
-      "menu": "Pantallas que usa {{name}}",
-      "menu_female": "Pantallas que usa {{name}}",
-      "computerHint": "Donde está el worktree",
-      "onHost": "en {{host}}",
-      "exitFull": "Salir de pantalla completa"
+      "exitFull": "Salir de pantalla completa",
+      "elsewhere": "La sesión está en {{computer}}",
+      "elsewhereText": "{{name}} está en otra computadora ahora. La pantalla vuelve aquí cuando {{name}} esté de nuevo en {{computer}}.",
+      "elsewhereText_female": "{{name}} está en otra computadora ahora. La pantalla vuelve aquí cuando {{name}} esté de nuevo en {{computer}}.",
+      "alt": "Pantalla de {{name}}, en vivo: {{state}}.",
+      "altStep": "Último paso: {{step}}.",
+      "thisPhone": "este teléfono"
     },
     "who": {
       "label": "En esta sesión",
@@ -12987,7 +13073,15 @@
     },
     "screenLine": {
       "show": "Ver en Pantalla",
-      "held": "Una persona tiene el control de la pantalla"
+      "held": "Una persona tiene el control de la pantalla",
+      "phone": "Probado en {{phone}}",
+      "phoneNow": "Probando en {{phone}}"
+    },
+    "media": {
+      "recorded": "Grabó la pantalla de {{phone}}",
+      "captured": "Tomó una captura de {{phone}}",
+      "open": "Abrir",
+      "download": "Descargar"
     },
     "suggestion": {
       "label": "Sugerencia de sesión de código",
@@ -13005,6 +13099,15 @@
       "dm": "Abierta desde tu conversación con {{name}}",
       "channel": "Abierta desde #{{name}}",
       "see": "Ver conversación"
+    },
+    "link": {
+      "label": "Sesión de código «{{title}}»",
+      "state": {
+        "open": "En curso",
+        "pr": "PR abierto",
+        "merged": "Fusionado",
+        "closed": "Sesión cerrada"
+      }
     }
   },
   "code": {
@@ -14915,7 +15018,7 @@
       "help": "En estos repositorios el merge se hace sin tarjeta de aprobación, queda en la auditoría y deja un recibo en la conversación. Un agente que pregunta siempre sigue preguntando.",
       "short": "En estos repositorios el merge se hace sin tarjeta de aprobación.",
       "dialogTitle": "Dónde {{name}} hace merge sin preguntar",
-      "dialogDesc": "Solo repositorios que ya usa. Un merge en cualquier otro lugar pide aprobación."
+      "dialogDesc": "Solo repositorios que {{name}} ya usa. Un merge en cualquier otro lugar necesita aprobación."
     },
     "label": "Qué repositorios",
     "all": "Todos los repositorios",
@@ -16590,15 +16693,15 @@
       "off": "desactivada"
     },
     "many": {
-      "read_one": "{{count}} mira",
-      "read_many": "{{count}} miran",
-      "read_other": "{{count}} miran",
-      "write_one": "{{count}} cambia",
-      "write_many": "{{count}} cambian",
-      "write_other": "{{count}} cambian",
-      "approval_one": "{{count}} pide aprobación",
-      "approval_many": "{{count}} piden aprobación",
-      "approval_other": "{{count}} piden aprobación",
+      "read_one": "{{count}} solo mira",
+      "read_many": "{{count}} solo miran",
+      "read_other": "{{count}} solo miran",
+      "write_one": "{{count}} cambia cosas",
+      "write_many": "{{count}} cambian cosas",
+      "write_other": "{{count}} cambian cosas",
+      "approval_one": "{{count}} necesita aprobación",
+      "approval_many": "{{count}} necesitan aprobación",
+      "approval_other": "{{count}} necesitan aprobación",
       "off_one": "{{count}} desactivada",
       "off_many": "{{count}} desactivadas",
       "off_other": "{{count}} desactivadas"
@@ -17568,7 +17671,13 @@
       "fileChanged": "Este archivo cambió en el ordenador después de que lo abrieras.",
       "fileLocked": "Este archivo no se puede editar aquí.",
       "suggestionGone": "Esta sugerencia ya fue respondida.",
-      "suggestionNotYours": "Solo quien la pidió decide si se abre la sesión."
+      "suggestionNotYours": "Solo quien la pidió decide si se abre la sesión.",
+      "devicesFull": "Esta sesión ya muestra {{max}} teléfonos. Quita uno para agregar otro.",
+      "deviceNotAllowed": "Todavía no puedes usar este teléfono: pídeselo a su dueño.",
+      "deviceGone": "Este teléfono ya no está en el espacio de trabajo.",
+      "terminalNotYours": "Solo quien abrió esta terminal, quien abrió la sesión o un administrador puede cerrarla.",
+      "terminalGone": "Esta terminal ya está cerrada.",
+      "tooManyConversations": "Esta sesión ya tiene el máximo de conversaciones."
     },
     "webhook": {
       "githubNoAccess": "El GitHub de este workspace no puede crear webhooks en {{repo}}. Sigue los pasos de abajo para crearlo a mano.",
@@ -18479,7 +18588,6 @@
       "noTake": "Solo su dueño, un admin o la persona para quien trabaja {{agent}} puede tomar el control.",
       "personControls": "{{name}} tiene el control",
       "home": "Inicio",
-      "fullExit": "Salir de pantalla completa",
       "opening": "Abriendo la pantalla…",
       "offline": "{{name}} no está disponible ahora",
       "offlineText": "La pantalla vuelve sola en cuanto {{host}} vea el teléfono.",
@@ -18999,6 +19107,7 @@
       "join": "<b>{{name}}</b> quiere unirse a {{org}}",
       "inUse": "<b>{{who}}</b> está usando <b>{{deviceName}}</b>",
       "access": "<b>{{who}}</b> pide usar <b>{{deviceName}}</b>",
+      "sessionLine": "Es para una sesión de código: todos los que estén en ella, ahora o después, ven su pantalla mientras la sesión esté abierta.",
       "waiting": "<b>{{who}}</b> está esperando a <b>{{deviceName}}</b>",
       "toolRequest": "<b>{{who}}</b> te pide activar {{tool}} en tu <b>{{deviceName}}</b>",
       "cliRequest": "<b>{{who}}</b> te pide instalar {{tool}} en tu <b>{{deviceName}}</b>",
@@ -19010,10 +19119,12 @@
       "internetOff": "Desactivar",
       "internetOffDone": "Los agentes ya no usan el internet de {{deviceName}}.",
       "once": "Permitir una vez",
+      "onceSession": "Permitir en esta sesión",
       "always": "Siempre",
       "no": "No",
       "decided": {
         "once": "Permitido una vez.",
+        "onceSession": "Permitido en esta sesión.",
         "always": "{{deviceName}} ya se comparte con ellos.",
         "no": "Dijiste que no."
       }
@@ -20763,6 +20874,11 @@
         "checkFailedCommit": "La verificación «{{check}}» no pasó en el commit {{commit}} ({{repo}}) en GitHub",
         "ask": "Pedir respuesta",
         "asked": "{{asker}} pidió a {{name}} que responda a {{who}} en GitHub"
+      },
+      "codeSession": {
+        "prOpened": "Sesión «{{title}}»: PR #{{number}} abierto",
+        "prMerged": "Sesión «{{title}}»: se hizo merge del PR #{{number}}",
+        "closed": "Sesión «{{title}}» cerrada"
       },
       "show": "Mostrar",
       "hide": "Ocultar",
@@ -22791,6 +22907,9 @@
     "unavailable": "La computadora de este agente no abre terminales",
     "off": "La terminal está desactivada en {{computer}}",
     "busy": "Esta computadora ya tiene abiertas todas las terminales que admite. Cierra una y vuelve a intentarlo.",
+    "sessionFull": "Esta sesión ya tiene {{max}} terminales abiertas. Cierra una para abrir otra.",
+    "ownFull": "Este agente ya tiene {{max}} terminales abiertas en su propia carpeta. Cierra una para abrir otra.",
+    "machineFull": "Esta computadora ya tiene {{max}} terminales abiertas entre todos sus agentes y sesiones. Cierra una para abrir otra.",
     "paused": "La computadora está en pausa",
     "failed": "No se pudo abrir la terminal",
     "agentFolder": "La terminal se abrió en la carpeta del agente. Actualiza la computadora para abrirla en la carpeta de la sesión."
@@ -23053,7 +23172,7 @@
       "hour": "Cada hora",
       "day": "Diario · 8:00",
       "week": "Cada lunes",
-      "manual": "Cuando lo pida"
+      "manual": "Cuando lo pidas"
     },
     "schedulesInline": {
       "half": "cada 30 minutos",
@@ -23192,7 +23311,7 @@
       "alerted": "alertó: {{text}}",
       "changed": "Cambió: {{text}}",
       "ask": "Pedir un cambio",
-      "askPlaceholder": "Ej.: otro período u otra comparación",
+      "askPlaceholder": "Ej.: otro período",
       "askTo": "a {{name}}",
       "send": "Enviar",
       "sent": "{{name}} está rehaciendo el widget.",
@@ -24280,7 +24399,7 @@
       "brought": "{{name}} ya está en el archivo",
       "notFont": "Este archivo no es una fuente. Elige un .ttf, .otf o .woff.",
       "done": "Listo",
-      "text": "Estilo del texto",
+      "text": "Formato del texto",
       "glyph": "Aa",
       "weight": "Grosor",
       "weights": {

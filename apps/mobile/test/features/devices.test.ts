@@ -313,6 +313,19 @@ test("a folder an agent waits for on my computer: its card says No from here, ne
   expect(card).not.toMatch(/allow/i);
 });
 
+test("an agent asks for my phone in a code session: the phone reads the shared words (ADR 0215 §18)", async () => {
+  const en = await translator("en");
+  const pt = await translator("pt-BR");
+  expect(en("devices.notice.onceSession")).toBe("Allow for this session");
+  expect(en("devices.notice.sessionLine")).toBe(
+    "It's for a code session: everyone in it, now or later, sees its screen while the session is open.",
+  );
+  for (const key of ["devices.notice.onceSession", "devices.notice.sessionLine"]) {
+    expect(pt(key)).not.toBe(key);
+    expect(pt(key)).not.toBe(en(key));
+  }
+});
+
 test("a simulator's screen: Start or Shut down from the shared choice, its toast, the computer's refusal in words", () => {
   const source = readFileSync(join(import.meta.dir, "../../src/features/devices/PhoneScreen.tsx"), "utf8");
   expect(source).toContain("const powers = powerChoice(p);");

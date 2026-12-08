@@ -75,6 +75,7 @@
 .mi-hint code,
 .mi-mono {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 10.5px;
   color: var(--ink2);
 }
@@ -304,6 +305,7 @@ code.mi-ref {
   border-radius: 6px;
   background: var(--sunken);
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 12px;
   color: var(--ink2);
 }
@@ -732,6 +734,7 @@ a.mi-ref:hover code {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 10px;
   color: var(--faint);
 }
@@ -809,6 +812,7 @@ a.mi-pr:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 10.5px;
   color: var(--ink2);
 }
@@ -823,6 +827,7 @@ a.mi-pr:hover {
   border-radius: 10px;
   background: var(--raised);
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 10.5px;
   line-height: 1.8;
   white-space: pre-wrap;
@@ -908,6 +913,7 @@ a.mi-pr:hover {
 .mi-evt--auto code,
 .mi-evt__list code {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 12px;
   color: var(--ink2);
   overflow-wrap: anywhere;
@@ -925,6 +931,7 @@ a.mi-pr:hover {
 }
 .mi-evt code {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 10.5px;
   color: var(--ink2);
 }
@@ -998,6 +1005,7 @@ a.mi-pr:hover {
 /* File names in mono, at the weight of any other segmented control (mono at 600 reads heavier). */
 .mi-files__tabs .ac-seg__item {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 12px;
   font-weight: 500;
 }
@@ -1466,6 +1474,7 @@ html:not([data-pointer]) .mi-quiet:focus-visible {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 13px;
   line-height: 1.5;
   color: var(--ink);
@@ -1523,6 +1532,7 @@ html:not([data-pointer]) .mi-quiet:focus-visible {
   border-radius: 10px;
   background: var(--sunken);
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 12.5px;
   line-height: 18px;
   white-space: pre-wrap;

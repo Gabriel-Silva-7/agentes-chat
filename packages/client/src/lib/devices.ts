@@ -1174,26 +1174,31 @@ export type PhoneControlRefusal = "in_use" | "someone" | "unsupported" | "paused
 /** The most text one `text` frame carries (mirror of `PHONE_VIEW.text` in `@agenteschat/adapters`). */
 export const PHONE_TEXT_MAX = 2000;
 
-/** A person's socket to a phone's screen. `text`: its pictures as base64 text frames (the phone app). */
+/**
+ * A person's socket to a phone's screen. `text`: its pictures as base64 text frames (the phone app). `session`: a code
+ * session that shows the phone (ADR 0215 §18), whose people watch it there by the session's consent.
+ */
 export function phoneScreenUrl(
   base: SocketBase,
-  v: { orgId: string; phoneId: string; mode: DesktopMode; text?: boolean },
+  v: { orgId: string; phoneId: string; mode: DesktopMode; text?: boolean; session?: string },
 ) {
   const params: Record<string, string | number> = { orgId: v.orgId, phoneId: v.phoneId, mode: v.mode };
   if (v.text) params.text = 1;
+  if (v.session) params.session = v.session;
   return socketUrl(base, "/api/phone-screen", params);
 }
 
 /**
  * What a phone screen socket's close means (`reason`: the server's, or the computer's error code). `opening`: a
  * control socket that showed no picture yet. Opening it again would wait the whole start again behind the same
- * spinner, each time, so a close that would only try again goes back to watching and says why instead.
+ * spinner, each time, so a close that would only try again goes back to watching and says why instead. `full`: busy
+ * because as many people watch as the phone takes (`too_many_streams`), not for too many opens in a minute.
  */
 export function phoneCloseState(
   code: number,
   reason = "",
   o: { opening?: boolean } = {},
-): { state: PhoneScreenState; retry: DesktopRetry; control?: PhoneControlRefusal } {
+): { state: PhoneScreenState; retry: DesktopRetry; control?: PhoneControlRefusal; full?: true } {
   const next = closeOf(code, reason);
   if (!o.opening || next.control || (next.state !== "connecting" && next.state !== "notReady")) return next;
   // A dropped connection (a server restarting, the network) is no answer about the phone: control opens again.
@@ -1210,7 +1215,7 @@ const watchAgain = (control: PhoneControlRefusal) => ({
 function closeOf(
   code: number,
   reason: string,
-): { state: PhoneScreenState; retry: DesktopRetry; control?: PhoneControlRefusal } {
+): { state: PhoneScreenState; retry: DesktopRetry; control?: PhoneControlRefusal; full?: true } {
   switch (code) {
     case DESKTOP_CLOSE.controlEnded:
       return watchAgain(reason === "in_use" ? "in_use" : reason === "someone_in_control" ? "someone" : "lost");
@@ -1219,6 +1224,7 @@ function closeOf(
     case DESKTOP_CLOSE.notFound:
       return { state: "unavailable", retry: "never" };
     case DESKTOP_CLOSE.tooMany:
+      if (reason === "too_many_streams") return { state: "busy", retry: "later", full: true };
       return { state: "busy", retry: "later" };
     case DESKTOP_CLOSE.unreachable:
       return { state: "offline", retry: "later" };
@@ -1417,6 +1423,11 @@ export interface DeviceNotice {
   /** `device.folder_request`: the folder an agent waits for on this computer (`latest.title`). */
   path: string | null;
   askerId: string | null;
+  /**
+   * `device.access_request` made in a code session (ADR 0215 §18): the session (`source.codeSessionId`). A yes "once"
+   * there lets its agent use the phone while the session is open.
+   */
+  codeSessionId: string | null;
 }
 
 export function deviceNoticeOf(
@@ -1453,6 +1464,7 @@ export function deviceNoticeOf(
     tool,
     path: kind === "device.folder_request" ? str(l.title) : null,
     askerId: tool ? (n.actors?.find((a) => a.type === "user")?.id ?? null) : null,
+    codeSessionId: str(s.codeSessionId),
   };
 }
 

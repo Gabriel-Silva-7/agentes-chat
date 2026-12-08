@@ -366,6 +366,7 @@ export function ChatHeader({
       ) : pillKind === "channel" && channel ? (
         <ChannelPill
           title={channel.name}
+          locked={channel.visibility === "private"}
           subtitle={groupLine ?? hereLine}
           group={group}
           roster={roster.data}

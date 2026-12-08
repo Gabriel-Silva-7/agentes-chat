@@ -949,10 +949,9 @@ html:not([data-pointer]) .issue-table__sort:focus-visible {
   border-radius: var(--radius-sm);
 }
 /*
- * The handle at a column name's end, across the hairline between two columns: dragged, it sizes the column. Nothing
- * shows until the pointer is on it; then a short ink bar, whole while it moves or holds the keyboard. Ink, never the
- * agents' color. It takes the touch for itself (`touch-action`), so a finger on it sizes the column instead of
- * scrolling the table.
+ * The handle at a column name's end (`ColumnGrip`, the kit's `ResizeHandle`, which draws its ink bar and takes the
+ * touch for itself), across the hairline between two columns: dragged, it sizes the column. Here only where it stands
+ * and its bar's length: the name's row is 36 tall, so the bar runs 7 from its ends.
  */
 .issue-table__grip {
   position: absolute;
@@ -960,42 +959,15 @@ html:not([data-pointer]) .issue-table__sort:focus-visible {
   inset-block: 0;
   inset-inline-end: -5px;
   width: 9px;
-  cursor: col-resize;
-  touch-action: none;
 }
 .issue-table__grip::after {
-  content: "";
-  position: absolute;
   inset-block: 7px;
-  inset-inline-start: 3px;
-  width: 3px;
-  border-radius: var(--radius-full);
-  background: transparent;
-  transition: background-color 0.12s;
 }
-.issue-table__grip:hover::after {
-  background: color-mix(in srgb, var(--ink) 35%, transparent);
-}
-.issue-table__grip:active::after {
-  background: var(--ink);
-}
-html:not([data-pointer]) .issue-table__grip:focus-visible {
-  outline: none;
-  border-radius: var(--radius-sm);
-  box-shadow: var(--focus-ring);
-}
-html:not([data-pointer]) .issue-table__grip:focus-visible::after {
-  background: var(--ink);
-}
-/* Under a finger there is no hover to find it by: the bar always shows, faint, in a wider place to press. */
+/* Under a finger there is no hover to find it by: a wider place to press (the kit's bar shows, faint). */
 @media (hover: none) {
   .issue-table__grip {
     inset-inline-end: -10px;
     width: 20px;
-  }
-  .issue-table__grip::after {
-    inset-inline-start: 8px;
-    background: color-mix(in srgb, var(--ink) 18%, transparent);
   }
 }
 /* A folded group: its name and count, no rows; still where a card can be dropped (its `[data-col]`). */

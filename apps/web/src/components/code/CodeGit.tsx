@@ -73,6 +73,16 @@ export function GitPane({ session, onOpen }: { session: CodeSession; onOpen: (op
   const base = session.baseBranch ?? "main";
   const data = log.data;
   const ahead = data?.commits.length ?? 0;
+  // Where the worktree started, said only when that wasn't the remote's newest (ADR 0215 §1 and §3): the remote as the
+  // computer last read it, or the computer's own branch, whose commits a pull request would carry too.
+  const sha = data?.base.sha?.slice(0, 7) ?? null;
+  const from = data?.base.branch ?? base;
+  const started =
+    sha && session.baseFrom === "remote_cached"
+      ? t("codeSessions.gitTab.startedCached", { branch: from, sha })
+      : sha && session.baseFrom === "checkout"
+        ? t("codeSessions.gitTab.startedCheckout", { branch: from, sha })
+        : null;
   return (
     <div className="code-vcs">
       <div className="code-fhead">
@@ -99,6 +109,7 @@ export function GitPane({ session, onOpen }: { session: CodeSession; onOpen: (op
           />
         </span>
       </div>
+      {started && <p className="code-vcs__started">{started}</p>}
       <div className="code-dscroll code-vcs__scroll">
         {log.isPending ? (
           <p className="code-empty">{t("codeSessions.gitTab.reading")}</p>

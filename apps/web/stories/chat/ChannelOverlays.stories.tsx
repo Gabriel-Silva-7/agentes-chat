@@ -99,7 +99,8 @@ const pins: MessagePin[] = [
 const openPins = async () => {
   if (page().queryAllByRole("button", { name: "Pinned messages" }).length === 0) await press(/^Channel members/);
   await press("Pinned messages");
-  await dialogOpen("Pinned messages in #eng");
+  // Under the header's pin a popover; on the phone's members sheet a sheet of its own, by its title.
+  await dialogOpen(/^Pinned (messages )?in #eng$/);
 };
 
 /** The header's pin: every message pinned in #eng. */

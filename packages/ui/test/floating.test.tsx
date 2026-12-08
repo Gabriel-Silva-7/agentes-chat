@@ -3,7 +3,7 @@ import { setupDom } from "../testing/dom";
 
 setupDom();
 
-import { act, fireEvent, render, within } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, within } from "@testing-library/react";
 import { useRef, useState } from "react";
 import {
   Dialog,
@@ -17,6 +17,7 @@ import {
   Select,
   Token,
   timeOptions,
+  useSideWithRoom,
 } from "../src";
 import { TIP_OPEN_MS } from "../src/components/Tip";
 import { EDGE_ROOM, placeList, placeTip, pullToFit, TIP_GAP } from "../src/floating";
@@ -251,6 +252,26 @@ describe("floating layers", () => {
       await act(async () => time.blur());
       expect(document.querySelector(".ac-tip")).toBeNull();
       unmount();
+    } finally {
+      window.matchMedia = was;
+    }
+  });
+
+  test("a menu or a card meant beside its trigger opens under it on a phone, where no side has its room", () => {
+    const was = window.matchMedia;
+    const sides = ["left", "right", "top", "bottom"] as const;
+    try {
+      window.matchMedia = ((query: string) => ({
+        matches: query === "(max-width: 640px)",
+      })) as typeof window.matchMedia;
+      expect(sides.map((side) => renderHook(() => useSideWithRoom(side)).result.current)).toEqual([
+        "bottom",
+        "bottom",
+        "top",
+        "bottom",
+      ]);
+      window.matchMedia = (() => ({ matches: false })) as unknown as typeof window.matchMedia;
+      expect(sides.map((side) => renderHook(() => useSideWithRoom(side)).result.current)).toEqual([...sides]);
     } finally {
       window.matchMedia = was;
     }

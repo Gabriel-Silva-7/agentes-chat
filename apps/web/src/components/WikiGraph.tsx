@@ -13,15 +13,17 @@ import { lookOf } from "@/lib/look";
 export { layoutGraph, type Placed };
 
 const GRAPH_H = 560;
+/** The home's preview: drawn this tall, so its dots read at about their size in the full graph. */
+const MINI_H = 200;
 
 /**
- * The full graph's drawing width for a box of `width` x `height` px: the
- * viewBox takes the box's shape, so the drawing fills it instead of sitting
- * letterboxed in a wide window, and the layout spreads into the extra width.
+ * The graph's drawing width for a box of `width` x `height` px, drawn `drawHeight` tall: the viewBox takes the box's
+ * shape, so the drawing fills it instead of sitting letterboxed in a wide window, and the layout spreads into the
+ * extra width.
  */
-export function graphWidth(width: number, height: number) {
-  if (!(width > 0 && height > 0)) return 960;
-  return Math.round(Math.min(4, Math.max(1, width / height)) * GRAPH_H);
+export function graphWidth(width: number, height: number, drawHeight = GRAPH_H) {
+  if (!(width > 0 && height > 0)) return Math.round(drawHeight * (960 / GRAPH_H));
+  return Math.round(Math.min(4, Math.max(1, width / height)) * drawHeight);
 }
 
 /** Pages linked to `slug` (both directions). */
@@ -64,17 +66,16 @@ export function WikiGraphView({ onOpen, mini = false }: { onOpen?: () => void; m
     };
   }, [data, filter]);
   const [el, setEl] = useState<SVGSVGElement | null>(null);
-  const [fullW, setFullW] = useState(960);
+  const H = mini ? MINI_H : GRAPH_H;
+  const [W, setW] = useState(() => graphWidth(0, 0, H));
   useEffect(() => {
-    if (mini || !el || typeof ResizeObserver === "undefined") return;
-    const measure = () => setFullW(graphWidth(el.clientWidth, el.clientHeight));
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const measure = () => setW(graphWidth(el.clientWidth, el.clientHeight, H));
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [mini, el]);
-  const W = mini ? 520 : fullW;
-  const H = mini ? 200 : GRAPH_H;
+  }, [el, H]);
   const placed = useMemo(() => (filtered ? layoutGraph(filtered, W, H) : []), [filtered, W, H]);
   if (graph.isLoading) return mini ? null : <LoadingCards count={2} />;
   if (!data || !filtered) return mini ? null : <ErrorState error={graph.error} onRetry={() => void graph.refetch()} />;

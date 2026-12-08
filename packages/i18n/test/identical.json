@@ -369,7 +369,8 @@
       "widgets.kinds.rank",
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
-      "routines.github.pathsPlaceholder"
+      "routines.github.pathsPlaceholder",
+      "codeSessions.summary.offline"
     ],
     "es": [
       "surface.approval.pullRequest",
@@ -1242,7 +1243,9 @@
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
       "routines.github.pathsPlaceholder",
-      "channel.routineKind"
+      "channel.routineKind",
+      "codeSessions.tabs.conversationN",
+      "codeSessions.tabs.newConversation"
     ],
     "de": [
       "surface.approval.text",
@@ -1785,7 +1788,9 @@
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
       "routines.github.pathsPlaceholder",
-      "channel.routineKind"
+      "channel.routineKind",
+      "codeSessions.summary.offline",
+      "codeSessions.tabs.screenshot"
     ],
     "it": [
       "surface.approval.branch",
@@ -2219,7 +2224,9 @@
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
       "routines.github.pathsPlaceholder",
-      "channel.routineKind"
+      "channel.routineKind",
+      "codeSessions.summary.offline",
+      "codeSessions.tabs.screenshot"
     ],
     "nl": [
       "surface.approval.branch",
@@ -2937,7 +2944,9 @@
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
       "routines.github.pathsPlaceholder",
-      "channel.routineKind"
+      "channel.routineKind",
+      "codeSessions.summary.offline",
+      "codeSessions.tabs.screenshot"
     ],
     "ja": [
       "live.sheet.args.k",
@@ -3868,7 +3877,8 @@
       "composer.add.tipEmoji",
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
-      "routines.github.pathsPlaceholder"
+      "routines.github.pathsPlaceholder",
+      "codeSessions.summary.offline"
     ],
     "tr": [
       "surface.approval.pullRequest",
@@ -4468,7 +4478,8 @@
       "composer.add.tipAgent",
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
-      "routines.github.pathsPlaceholder"
+      "routines.github.pathsPlaceholder",
+      "codeSessions.summary.offline"
     ],
     "ru": [
       "live.canvas.sizes.short.s",

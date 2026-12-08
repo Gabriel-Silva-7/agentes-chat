@@ -92,7 +92,7 @@ import {
   type DeviceTarget,
   usePowerAction,
 } from "./DevicesSection";
-import { PhoneLive } from "./PhoneLive";
+import { PhoneLiveCard } from "./PhoneLive";
 import { DevicePortrait, Facts, StatusPill, useOwner } from "./parts";
 import { useDevices, useStopPhone, useUpdateComputer, useUpdatePhone } from "./queries";
 import { WhoCanUseRow } from "./WhoCanUse";
@@ -826,7 +826,7 @@ function PhonePage({ phoneId }: { phoneId: string }) {
         <StatusLine status={p.status} host={host.name} hostOs={host.os} action={action} ios={iosOf(p)} />
         <Facts facts={facts} />
       </Card>
-      <PhoneLive key={p.id} phone={p} host={host.name} />
+      <PhoneLiveCard key={p.id} phone={p} host={host.name} />
       <Card aria-label={t("devices.sharing")}>
         <SettingRows>
           {p.audience ? (

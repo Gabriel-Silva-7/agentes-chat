@@ -3,7 +3,9 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
+import { Icon } from "@agenteschat/ui";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { NEW_CHANNEL_EVENT } from "@/components/sidebar-state";
 import {
   ADA_ID,
@@ -187,6 +189,24 @@ describe("what a member's sidebar lists", () => {
     expect(ada.querySelector(".sidebar__kind")?.textContent).toBe("de João");
     expect(ada.getAttribute("title")).toStartWith("Ada · de João");
   });
+});
+
+test("a private channel shows a lock where a public one shows #, in the sidebar and in its header", async () => {
+  const state = seedState();
+  for (const c of state.channels) if (c.id === ENG_ID) c.visibility = "private";
+  await go(state);
+  const glyph = (name: "lock" | "channel") => {
+    const box = document.createElement("div");
+    box.innerHTML = renderToStaticMarkup(<Icon name={name} />);
+    return box.querySelector("svg")?.innerHTML;
+  };
+  const rowIcon = (name: string) =>
+    [...nav().querySelectorAll<HTMLElement>("[data-kind=channel]")]
+      .find((r) => r.querySelector(".sidebar__item-label")?.textContent === name)
+      ?.querySelector(".sidebar__channel-icon")?.innerHTML;
+  expect(rowIcon("eng")).toBe(glyph("lock"));
+  expect(rowIcon("general")).toBe(glyph("channel"));
+  expect(document.querySelector(".channel__title-hash")?.innerHTML).toBe(glyph("lock"));
 });
 
 describe("Equipe, a tile of the tool column", () => {

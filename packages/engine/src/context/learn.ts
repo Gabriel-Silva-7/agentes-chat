@@ -18,6 +18,7 @@ import { recordAgentActions } from "../agent-actions";
 import { handleOf } from "../agents";
 import { othersEditAgent } from "../audience";
 import { steeredByOthers } from "../authority";
+import { cliWorkCall, runCliWork } from "../cli-work";
 import { isConfidentialRun, threadIsConfidential } from "../confidential";
 import { callLine, type LearnSignal, type RunCall, runCalls } from "../continuation";
 import { cutText, cutTextEnd } from "../format";
@@ -563,6 +564,9 @@ export async function learnRun(
   const runTrust = await learnTrust(ctx);
   const conversation = await conversationOf(db, run);
   const calls = await runCalls(db, run);
+  // A computer brain's own calls (ADR 0215 §7) come after the tool calls, one line of work each: it learns from them
+  // too, a fetch as read from outside.
+  const listed = [...calls, ...(await runCliWork(db, run, 40)).map(cliWorkCall)];
   const loaded = [
     ...new Set(
       calls
@@ -591,7 +595,7 @@ export async function learnRun(
     (m, i) =>
       `m${i + 1} ${isTrustedMessage(m) ? "" : "[untrusted] "}[${conversation.names.get(m.id) ?? "?"}]: ${cutText(m.body, 1500)}`,
   );
-  const steps = calls.map(
+  const steps = listed.map(
     (c, i) => `s${i + 1} ${readsOutside(c) ? "[outside] " : ""}${callLine(c.name, c.input, c.result)}`,
   );
   const text = [
@@ -671,7 +675,7 @@ export async function learnRun(
       }),
       calls: refs.flatMap((r) => {
         const m = /^s(\d+)$/.exec(r);
-        const call = m ? calls[Number(m[1]) - 1] : undefined;
+        const call = m ? listed[Number(m[1]) - 1] : undefined;
         return call ? [call] : [];
       }),
     };

@@ -365,6 +365,12 @@
   }
 }
 @media (max-width: 640px) {
+  /* Too narrow to give the face a column: the name and the role go under it, the whole width theirs. */
+  .agp-idrow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
   .agp-cell + .agp-cell::before {
     top: -1px;
     right: 12px;
@@ -457,6 +463,11 @@
   }
 }
 @container agp-side (max-width: 640px) {
+  .agp-idrow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
   .agp-cell + .agp-cell::before {
     top: -1px;
     right: 12px;
@@ -562,7 +573,8 @@
     align-self: center;
   }
   /* In the middle of the title's line, the × itself on the notice's padding. */
-  .outage__close {
+  .outage__close,
+  .outage--wraps > .outage__close {
     grid-column: 3;
     grid-row: 1;
     margin: calc(11px - var(--cap-mid) - var(--control-h-sm) / 2) -12px 0 0;
@@ -576,7 +588,8 @@
     justify-content: flex-end;
   }
   /* A hold's button has a row of its own here: it takes its whole height. */
-  .hold-banner > .outage__acts {
+  .hold-banner > .outage__acts,
+  .outage--wraps > .outage__acts {
     margin-block: 0;
   }
   /* A ghost shows only its words: at the end they stop on the padding line, where the × above stops. */
