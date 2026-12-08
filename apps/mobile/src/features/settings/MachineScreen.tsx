@@ -154,11 +154,12 @@ function MachinePage({ machineId }: { machineId: string }) {
   const m = machines.data?.find((x) => x.id === machineId);
   // Its state, who can use it and its phones (`GET …/devices`); the page reads without them while they load.
   const device = findDevice(useDevices().data?.devices, machineId)?.computer;
-  // Each agent's screen as this person sees it (the agent page's cache): it answers only who may watch it.
+  // Each agent's screen as this person sees it (the agent page's cache): it answers only who may watch it, and only
+  // peeks, as a list wakes no computer in standby.
   const desktops = useQueries({
     queries: (m?.agents ?? []).map((a) => ({
       queryKey: keys.agentDesktop(orgId, a.id),
-      queryFn: () => api.desktop.status(orgId, a.id),
+      queryFn: () => api.desktop.status(orgId, a.id, undefined, true),
       retry: false,
     })),
   });
@@ -166,7 +167,7 @@ function MachinePage({ machineId }: { machineId: string }) {
   const sharedOf = m?.agents.find((a) => a.id === m.sharedSeatOf);
   const sharedDesktop = useQuery({
     queryKey: keys.agentDesktop(orgId, screenId(sharedOf?.id ?? "", SHARED_SEAT)),
-    queryFn: () => api.desktop.status(orgId, sharedOf?.id ?? "", SHARED_SEAT),
+    queryFn: () => api.desktop.status(orgId, sharedOf?.id ?? "", SHARED_SEAT, true),
     enabled: Boolean(sharedOf),
     retry: false,
   });

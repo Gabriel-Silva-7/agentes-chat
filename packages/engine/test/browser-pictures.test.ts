@@ -69,7 +69,7 @@ async function onMac(answer: (r: MachineRequest) => unknown = () => undefined) {
     calls,
     woken,
     at,
-    keep: (runId?: string) => keepAgentPicture(f.db, hub, { ...at, ...(runId ? { runId } : {}) }),
+    keep: () => keepAgentPicture(f.db, hub, at),
     ask: (userId: string) => desktopPicture({ db: f.db, hub }, userId, f.org.id, f.agent.id),
     rows: () => f.db.select().from(schema.agentPictures),
   };
@@ -189,7 +189,7 @@ test("one too large is dropped, and no answer keeps the one from before", async 
   expect((await t.rows()).map((r) => r.data)).toEqual([PICTURE.data]);
 });
 
-test("a thread it works in becoming confidential deletes it, and none is taken for its runs", async () => {
+test("a thread it works in becoming confidential deletes it, and none is taken while that mark stands", async () => {
   const t = await onMac();
   await t.keep();
   const message = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
@@ -200,9 +200,14 @@ test("a thread it works in becoming confidential deletes it, and none is taken f
   await markThreadConfidential(f.db, { orgId: f.org.id, channelId: f.general.id, rootId: run.threadRootId });
   expect(await t.rows()).toEqual([]);
   expect(await t.keep()).toBe(false);
-  // Its turn just ended: still that run's page.
+  // Its turn ended, and a viewer leaves later: the page may still be the one it read there.
   await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, run.id));
-  expect(await t.keep(run.id)).toBe(false);
+  expect(await t.keep()).toBe(false);
+  // Past the days what it read there is kept: pictures again.
+  await f.db
+    .update(schema.agentRuns)
+    .set({ createdAt: new Date(Date.now() - 61 * 86_400_000) })
+    .where(eq(schema.agentRuns.id, run.id));
   expect(await t.keep()).toBe(true);
 });
 

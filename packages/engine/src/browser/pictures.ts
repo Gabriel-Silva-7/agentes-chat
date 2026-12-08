@@ -1,7 +1,7 @@
 import { BROWSER_PICTURE, BROWSER_PICTURE_PROTOCOL } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, inArray, or, schema, sql } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, gte, inArray, schema, sql } from "@agenteschat/db";
 import { getAgentCached } from "../agents";
-import { confidentialThreadSql } from "../confidential";
+import { CONFIDENTIAL_KEEP_DAYS } from "../confidential";
 import type { MachineCaller } from "../machine-hub";
 import { isRightHand } from "../right-hand";
 import { toolAllowScope } from "../tools/scopes";
@@ -9,7 +9,7 @@ import { agentUsesScreen, openHandoffOn } from "./handoff";
 import { agentBrowserStatus } from "./status";
 import { BROWSER_SCOPE } from "./types";
 
-const { agentPictures, agentRuns, agentScopes, agents } = schema;
+const { agentPictures, agentRuns, agentScopes, agents, confidentialThreads } = schema;
 
 /**
  * The last picture of an agent's browser (ADR 0040 §22), what its computer's card and its opening dialog show when
@@ -17,8 +17,6 @@ const { agentPictures, agentRuns, agentScopes, agents } = schema;
  * a computer already online with the browser already open: nothing is ever woken or started for it. The runner keeps
  * none of a page that shows a secret's field.
  */
-
-const LIVE_RUN = ["queued", "running", "waiting_input", "waiting_approval"] as const;
 
 /** The computer each run going on here used its agent's own browser on (`picturesBrowserRun`). */
 // ponytail: this process's runs only; a tool call answered by another replica leaves the picture as it was.
@@ -35,34 +33,39 @@ export function takeBrowserRun(runId: string) {
 }
 
 /**
- * Whether a run of the agent's going on, or `runId` (its turn just ended), answers in a confidential thread (ADR 0190):
- * the page may show what was read there.
+ * Whether the agent answered in a confidential thread (ADR 0190) within the days what was read there is kept: its
+ * browser may still show it, whichever turn or viewer ends now.
  */
-async function worksConfidentially(db: Executor, orgId: string, agentId: string, runId?: string) {
-  const [run] = await db
+async function workedConfidentially(db: Executor, orgId: string, agentId: string) {
+  const [row] = await db
     .select({ id: agentRuns.id })
     .from(agentRuns)
     .where(
       and(
         eq(agentRuns.orgId, orgId),
         eq(agentRuns.agentId, agentId),
-        or(inArray(agentRuns.status, [...LIVE_RUN]), runId ? eq(agentRuns.id, runId) : undefined),
-        confidentialThreadSql(sql`${agentRuns.orgId}`, sql`${agentRuns.threadRootId}`),
+        gte(agentRuns.createdAt, new Date(Date.now() - CONFIDENTIAL_KEEP_DAYS * 86_400_000)),
+        inArray(
+          agentRuns.threadRootId,
+          db
+            .select({ id: confidentialThreads.rootMessageId })
+            .from(confidentialThreads)
+            .where(eq(confidentialThreads.orgId, orgId)),
+        ),
       ),
     )
     .limit(1);
-  return run !== undefined;
+  return row !== undefined;
 }
 
 /**
  * Takes the agent's picture and keeps it in place of the last one, when its browser may be kept now; true when it did.
- * `runId`: the run whose turn just ended. Never the right hand's: its browser is each
- * person's own (ADR 0175).
+ * Never the right hand's: its browser is each person's own (ADR 0175).
  */
 export async function keepAgentPicture(
   db: Database,
   hub: MachineCaller,
-  at: { orgId: string; agentId: string; machineId: string; runId?: string },
+  at: { orgId: string; agentId: string; machineId: string },
 ): Promise<boolean> {
   const { orgId, agentId, machineId } = at;
   const agent = await getAgentCached(db, orgId, agentId);
@@ -73,7 +76,7 @@ export async function keepAgentPicture(
   const mayKeep = async () =>
     (await agentUsesScreen(db, orgId, agentId)) &&
     !(await openHandoffOn(db, orgId, agentId, "browser")) &&
-    !(await worksConfidentially(db, orgId, agentId, at.runId));
+    !(await workedConfidentially(db, orgId, agentId));
   if (!(await mayKeep())) return false;
   const { picture } = await hub.call<"browser.picture">(
     machineId,
