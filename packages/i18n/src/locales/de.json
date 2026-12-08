@@ -2772,7 +2772,30 @@
     "via": "via {{surface}}",
     "viaTip": "Gesendet von {{person}} über {{surface}}",
     "forwarded": "weitergeleitet über {{surface}}",
-    "forwardedTip": "{{person}} hat das aus {{surface}} weitergeleitet. Die Worte stammen von jemand anderem."
+    "forwardedTip": "{{person}} hat das aus {{surface}} weitergeleitet. Die Worte stammen von jemand anderem.",
+    "approval": {
+      "sendEmail": "Eine neue E-Mail senden",
+      "runCode": "Code auf einem Computer ausführen",
+      "startTask": "Einen Befehl im Hintergrund auf einem Computer starten",
+      "merge": "Einen Pull Request auf GitHub mergen",
+      "deleteBranches": "Branches auf GitHub löschen",
+      "deleteSecret": "Einen Eintrag aus dem Vault löschen",
+      "text": "Text",
+      "computer": "Computer",
+      "ownComputer": "der des Agenten",
+      "timeLimit": "Zeitlimit",
+      "keys": "Vault-Schlüssel",
+      "code": "Code ({{language}})",
+      "command": "Befehl",
+      "name": "Name",
+      "branch": "Branch",
+      "repository": "Repository",
+      "pullRequest": "Pull Request",
+      "method": "Merge-Methode",
+      "commitTitle": "Commit-Titel",
+      "commitMessage": "Commit-Nachricht",
+      "empty": "(leer)"
+    }
   },
   "team": {
     "title": "Team",

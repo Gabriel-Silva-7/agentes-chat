@@ -394,6 +394,7 @@ export * from "./streams";
 export * from "./stretch";
 export * from "./stuck";
 export * from "./support-requests";
+export * from "./surfaces/approval-offer";
 export * from "./surfaces/approvals";
 export * from "./surfaces/config";
 export * from "./surfaces/deliveries";

@@ -2673,7 +2673,30 @@
     "via": "{{surface}} 경유",
     "viaTip": "{{person}}님이 {{surface}}에서 보냄",
     "forwarded": "{{surface}}에서 전달됨",
-    "forwardedTip": "{{person}}님이 {{surface}}에서 전달했어요. 다른 사람이 쓴 글이에요."
+    "forwardedTip": "{{person}}님이 {{surface}}에서 전달했어요. 다른 사람이 쓴 글이에요.",
+    "approval": {
+      "sendEmail": "새 이메일 보내기",
+      "runCode": "컴퓨터에서 코드 실행",
+      "startTask": "컴퓨터에서 백그라운드 명령 시작",
+      "merge": "GitHub의 풀 리퀘스트 병합",
+      "deleteBranches": "GitHub의 브랜치 삭제",
+      "deleteSecret": "Vault의 항목 삭제",
+      "text": "본문",
+      "computer": "컴퓨터",
+      "ownComputer": "에이전트 자신의 컴퓨터",
+      "timeLimit": "제한 시간",
+      "keys": "Vault 키",
+      "code": "코드({{language}})",
+      "command": "명령",
+      "name": "이름",
+      "branch": "브랜치",
+      "repository": "저장소",
+      "pullRequest": "풀 리퀘스트",
+      "method": "병합 방식",
+      "commitTitle": "커밋 제목",
+      "commitMessage": "커밋 메시지",
+      "empty": "(비어 있음)"
+    }
   },
   "team": {
     "title": "팀",

@@ -128,11 +128,11 @@ A reply goes where the person last wrote; a notice goes to one place, and never 
 the app.
 - `GET /deliveries` lists what is not taken and younger than 5 minutes, each read whole at that moment: text, files,
   GIF or sticker, a card's kind and its link into the app, a question's choices, the account's language. Membership and
-  the right hand are checked again when listed. The card of an approval the linked person may decide from the surface
-  also carries `approval { id, title }`: what will happen and every value it runs with, in their language, for the
-  service to show whole with two buttons (ADR 0226).
+  the right hand are checked again when listed. The card of one of the few approvals the linked person may decide
+  from the surface also carries `approval { id, title }`: what will happen, in their language, for the service to show
+  whole with two buttons (ADR 0226). Any other approval's card goes out with its link into the app.
 - `POST /approvals/{approvalId}/decision { externalId, decision }` is that person's tap: approve or refuse, by the
-  app's own rule of who decides (ADR 0226).
+  app's own rule of who decides, and only for an approval that link was sent with buttons (ADR 0226).
 - `POST /deliveries/taken { sent, unsent }`: `sent` marks the DM read up to that message; `unsent` (the service
   couldn't send it) runs the usual in-app notification. A delivery not taken within 5 minutes gets that notification
   and is no longer listed, so a service back from an outage never sends stale replies. Closing is one conditional
@@ -154,8 +154,8 @@ the app.
   usual way arrives as a picture and is never drawn with the agent's own tools, a sticker can't be shown, no cards,
   blocks, polls or choices, a result that comes later is sent there too (§4), an agent's screen or taking control
   of its computer is done in the app, since no page does either, and everything else is done as in the app, with an
-  approval the person may decide reaching them there, with two buttons when it is the one request waiting and short
-  enough to be shown whole (ADR 0226).
+  approval the person may decide reaching them there: most as a link to decide in the app, a few simple ones with two
+  buttons, which the agent never promises (ADR 0226).
 - On a surface turn the tool gateway refuses only what the surface can't carry: card and block tools, whose buttons
   and fields are the app's. The line tells the agent to say it in words, or that it is done in the app. An agent asked
   or told by a surface turn (`ask_agent`, `tell_agent`, up the chain) shows no card either. Tools stay listed, so the
@@ -211,7 +211,9 @@ they type. Nothing in the schema changes: the request is a `pending` link like a
 - Limits: one request waiting per account and sender; 3 a day per sender; and the sender's 5 tries an hour, shared
   with typed codes. Past any of them nothing is recorded and no email goes. An address gets 3 request emails a day,
   whoever asks: past them a request is still recorded, with no email. Only a recorded request takes one, so a sender
-  asking again while its own waits takes none.
+  asking again while its own waits takes none. It is taken before the transaction that records the request: the
+  limiter uses a connection of its own, never asked for while one is held with a lock. Two requests of one sender at
+  the same moment may therefore take two and record one.
 - Who asks is never known to be the account's person, so nothing a sender does for an address keeps another
   sender's request for it from being recorded: a stranger who asks first, or all day, neither holds the account's
   one place nor spends what its person may ask. Each request waits apart with its own digits, and the confirm step
@@ -236,14 +238,14 @@ they type. Nothing in the schema changes: the request is a `pending` link like a
 - An account made from the surface is a later decision.
 
 ### Later
-What a surface may send first, and a confirmation for sensitive acts, are later decisions, each with its own ADR. ADR 0226 settled the confirmation: there is none of its own. A surface turn follows the app's approval rules, and an approval the person may decide is decided on the surface with two buttons. The first thing a surface sends first is the unread nudge, ADR 0234. The second is what the right hand posts by itself while the person's conversation is on the surface (§4).
+What a surface may send first, and a confirmation for sensitive acts, are later decisions, each with its own ADR. ADR 0226 settled the confirmation: there is none of its own. A surface turn follows the app's approval rules, and a few simple approvals the person may decide are decided on the surface with two buttons, the rest in the app. The first thing a surface sends first is the unread nudge, ADR 0234. The second is what the right hand posts by itself while the person's conversation is on the surface (§4).
 
 ## Consequences
 
 - A server without `SURFACE_BRIDGE_TOKEN` runs as before: empty tables, no new listener, no row in the apps.
 - A self-hoster can connect any chat app by writing a small service against this contract.
 - A stolen bridge token can post as any linked person into their own DM with the right hand (which then acts with the
-  right hand's grants, by the workspace's approval rules, and keeps rules, memories and routines in that person's name, ADR 0250), approve or refuse what a linked person may decide (ADR 0226), read every reply to linked people and its files, claim a code someone
+  right hand's grants, by the workspace's approval rules, and keeps rules, memories and routines in that person's name, ADR 0250), approve or refuse what a linked person was sent with buttons (ADR 0226), read every reply to linked people and its files, claim a code someone
   gives away (the owner still has to confirm, seeing a `display` the token wrote), unlink anyone, read the names of a
   linked person's workspaces with how much waits unread in each, and move their link between them. It can't sign in,
   read other conversations or workspaces, or reach the operator API. Unsetting the value and restarting stops it.

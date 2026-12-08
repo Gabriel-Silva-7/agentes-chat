@@ -2857,7 +2857,30 @@
     "via": "via {{surface}}",
     "viaTip": "Enviado por {{person}} en {{surface}}",
     "forwarded": "reenviado vía {{surface}}",
-    "forwardedTip": "{{person}} reenvió esto desde {{surface}}. Las palabras son de otra persona."
+    "forwardedTip": "{{person}} reenvió esto desde {{surface}}. Las palabras son de otra persona.",
+    "approval": {
+      "sendEmail": "Enviar un correo nuevo",
+      "runCode": "Ejecutar código en una computadora",
+      "startTask": "Iniciar un comando en segundo plano en una computadora",
+      "merge": "Hacer merge de un pull request en GitHub",
+      "deleteBranches": "Eliminar ramas en GitHub",
+      "deleteSecret": "Eliminar un elemento del Vault",
+      "text": "Texto",
+      "computer": "Computadora",
+      "ownComputer": "la del propio agente",
+      "timeLimit": "Tiempo límite",
+      "keys": "Claves del Vault",
+      "code": "Código ({{language}})",
+      "command": "Comando",
+      "name": "Nombre",
+      "branch": "Rama",
+      "repository": "Repositorio",
+      "pullRequest": "Pull request",
+      "method": "Método de merge",
+      "commitTitle": "Título del commit",
+      "commitMessage": "Mensaje del commit",
+      "empty": "(vacío)"
+    }
   },
   "team": {
     "title": "Equipo",

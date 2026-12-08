@@ -3074,6 +3074,39 @@ export const en = {
     /** The same, for a message the person forwarded there: someone else's words. */
     forwarded: "forwarded via {{surface}}",
     forwardedTip: "{{person}} forwarded this from {{surface}}. The words are someone else's.",
+    /**
+     * The few approvals decided on the chat app itself, as its message says them above two buttons: what it does, then
+     * a line per value (`approval.valueLine`). Plain text, no formatting.
+     */
+    approval: {
+      sendEmail: "Send a new email",
+      runCode: "Run code on a computer",
+      startTask: "Start a background command on a computer",
+      merge: "Merge a pull request on GitHub",
+      deleteBranches: "Delete branches on GitHub",
+      deleteSecret: "Delete an item from the Vault",
+      /** The email's text, on the lines after this label. */
+      text: "Text",
+      computer: "Computer",
+      /** The value of "Computer" when the agent names no other: the one it works on. */
+      ownComputer: "the agent's own",
+      timeLimit: "Time limit",
+      /** Saved Vault keys the code gets, by name. */
+      keys: "Vault keys",
+      /** {{language}}: bash, python or node. The code is on the lines after this label. */
+      code: "Code ({{language}})",
+      command: "Command",
+      name: "Name",
+      branch: "Branch",
+      repository: "Repository",
+      pullRequest: "Pull request",
+      /** How GitHub merges it: merge, squash or rebase, as GitHub's API names them. */
+      method: "Merge method",
+      commitTitle: "Commit title",
+      commitMessage: "Commit message",
+      /** A value given with nothing in it. */
+      empty: "(empty)",
+    },
   },
   team: {
     title: "Team",

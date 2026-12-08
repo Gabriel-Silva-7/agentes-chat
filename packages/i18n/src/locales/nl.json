@@ -2769,7 +2769,30 @@
     "via": "via {{surface}}",
     "viaTip": "Verstuurd door {{person}} via {{surface}}",
     "forwarded": "doorgestuurd via {{surface}}",
-    "forwardedTip": "{{person}} heeft dit doorgestuurd vanuit {{surface}}. Het zijn de woorden van iemand anders."
+    "forwardedTip": "{{person}} heeft dit doorgestuurd vanuit {{surface}}. Het zijn de woorden van iemand anders.",
+    "approval": {
+      "sendEmail": "Een nieuwe e-mail versturen",
+      "runCode": "Code uitvoeren op een computer",
+      "startTask": "Een opdracht op de achtergrond starten op een computer",
+      "merge": "Een pull request mergen op GitHub",
+      "deleteBranches": "Branches verwijderen op GitHub",
+      "deleteSecret": "Een item uit de Vault verwijderen",
+      "text": "Tekst",
+      "computer": "Computer",
+      "ownComputer": "die van de agent zelf",
+      "timeLimit": "Tijdslimiet",
+      "keys": "Vault-sleutels",
+      "code": "Code ({{language}})",
+      "command": "Opdracht",
+      "name": "Naam",
+      "branch": "Branch",
+      "repository": "Repository",
+      "pullRequest": "Pull request",
+      "method": "Merge-methode",
+      "commitTitle": "Committitel",
+      "commitMessage": "Commitbericht",
+      "empty": "(leeg)"
+    }
   },
   "team": {
     "title": "Team",

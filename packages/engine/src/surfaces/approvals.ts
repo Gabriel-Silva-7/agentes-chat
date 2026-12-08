@@ -5,19 +5,21 @@ import type { MemoryJudging } from "../context/items";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { requireChangePermission } from "../organizations";
 import { surfaceOn } from "./config";
+import { offeredOnSurface } from "./deliveries";
 import { requireSenderLink } from "./links";
 
 /**
  * An approval decided on the outside chat surface (ADR 0226): the linked person answers the request the surface
- * showed them. Who may decide is `decideApproval`'s rule, as in the app: the surface adds none and lifts none. The
- * link is what says who answers; nothing else is asked of them.
+ * showed them, and no other (`offeredOnSurface`). Who may decide is `decideApproval`'s rule, as in the app. The link
+ * is what says who answers; nothing else is asked of them.
  */
 
 export type SurfaceDecisionOutcome = "approved" | "refused" | "already_decided" | "expired";
 
 /**
- * One answer for an id that names nothing, a request someone else decides and one whose workspace takes no change
- * (suspended, being deleted): the surface learns none of it.
+ * One answer for an id that names nothing, a request someone else decides, one this link was not offered with buttons
+ * or would no longer be, and one whose workspace takes no change (suspended, being deleted): the surface learns none
+ * of it.
  */
 const gone = () => new NotFoundError("No request for this sender to decide", "surface.approval_gone");
 
@@ -31,7 +33,12 @@ export async function decideSurfaceApproval(
   const { approvals } = schema;
   const stored = () =>
     deps.db
-      .select({ orgId: approvals.orgId, status: approvals.status })
+      .select({
+        id: approvals.id,
+        orgId: approvals.orgId,
+        messageId: approvals.messageId,
+        status: approvals.status,
+      })
       .from(approvals)
       .where(eq(approvals.id, input.approvalId))
       .then(([row]) => row);
@@ -42,6 +49,7 @@ export async function decideSurfaceApproval(
     // The app's routes refuse every change in a workspace being deleted before `decideApproval` runs; this call never
     // passes them.
     await requireChangePermission(deps.db, link.userId, found.orgId, "read");
+    if (!(await offeredOnSurface(deps.db, link, found))) throw gone();
     const decided = await decideApproval(deps, link.userId, found.orgId, input.approvalId, {
       decision: input.decision,
       surface: surface.id,

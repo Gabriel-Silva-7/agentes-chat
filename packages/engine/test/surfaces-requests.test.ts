@@ -310,6 +310,34 @@ test("a sender asking again while its request waits takes none of the address's 
   expect(sent).toHaveLength(2);
 });
 
+test("no limit is counted inside a transaction: the limiter may take a connection of its own", async () => {
+  const open = f.db.transaction.bind(f.db);
+  let inside = 0;
+  const db = Object.assign(Object.create(f.db), {
+    transaction: async (...args: Parameters<typeof open>) => {
+      inside++;
+      try {
+        return await open(...args);
+      } finally {
+        inside--;
+      }
+    },
+  }) as typeof f.db;
+  const counted: number[] = [];
+  const watched: typeof rateLimiter = {
+    ...rateLimiter,
+    consume: (...args) => {
+      counted.push(inside);
+      return rateLimiter.consume(...args);
+    },
+  };
+  const input = { externalId: SENDER, display: null, profileName: null, email: f.owner.email };
+  expectAck(await requestLink({ ...deps(), db, rateLimiter: watched }, input), true);
+  // The sender's hour, everyone's cap, the sender's day and the address's emails.
+  expect(counted).toEqual([0, 0, 0, 0]);
+  expect(await emails("surface_request")).toHaveLength(1);
+});
+
 test("5 tries an hour per sender, typed codes included: past them a request records nothing, with the same answer", async () => {
   for (let i = 0; i < SURFACE_TRIES_PER_SENDER.limit; i++) {
     await rateLimiter.consume(senderTriesKey(SENDER), SURFACE_TRIES_PER_SENDER);

@@ -372,36 +372,29 @@ export const approvalLetterTo = (t: TFunction, letter: NonNullable<ReturnType<ty
  * for a message (`approvalLetter`), without its subject, recipients and text, which its card shows as the message. The details
  * show every one.
  */
-export const approvalValues = (approval: ValuedApproval, options: ValueOptions = {}): [string, string][] =>
-  readValues(approval, options).values;
-
-type ValuedApproval = Pick<Approval, "params" | "connector" | "email"> & Partial<Pick<Approval, "tool">>;
-interface ValueOptions {
-  max?: number;
-  long?: boolean;
-  /** Numbers in the locale's format ("97.000"); grouped from five digits, so a year or an id stays as is. */
-  locale?: string;
-}
-
-/**
- * `approvalValues`, and whether its long form says every value the call holds (`whole`): a list that holds objects
- * and anything deeper than one level into an object have no line.
- */
-function readValues(
-  approval: ValuedApproval,
-  { max = Number.POSITIVE_INFINITY, long = false, locale }: ValueOptions,
-): { values: [string, string][]; whole: boolean } {
+export function approvalValues(
+  approval: Pick<Approval, "params" | "connector" | "email"> & Partial<Pick<Approval, "tool">>,
+  {
+    max = Number.POSITIVE_INFINITY,
+    long = false,
+    locale,
+  }: {
+    max?: number;
+    long?: boolean;
+    /** Numbers in the locale's format ("97.000"); grouped from five digits, so a year or an id stays as is. */
+    locale?: string;
+  } = {},
+): [string, string][] {
   // Grouped from five digits by hand: Hermes reads `useGrouping` as a boolean, so "min2" would group a year.
   const formatNumber = locale
     ? (v: number) =>
         new Intl.NumberFormat(locale, { maximumFractionDigits: 4, useGrouping: Math.abs(v) >= 10000 }).format(v)
     : null;
   // An email is said by its sentence and its letter; its fields aren't values.
-  if (approval.email) return { values: [], whole: true };
+  if (approval.email) return [];
   const skip = innerTool(approval) ? "name" : null;
   const letter = !long && approvalLetter(approval);
   const out: [string, string][] = [];
-  let whole = true;
   const plain = (v: unknown) => typeof v === "string" || typeof v === "number" || typeof v === "boolean";
   const walk = (obj: Record<string, unknown>, top: boolean) => {
     for (const [k, v] of Object.entries(obj)) {
@@ -415,34 +408,10 @@ function readValues(
         const text = v.map(String).join(", ");
         out.push([humanize(k), long || text.length <= 60 ? text : `${text.slice(0, 59)}…`]);
       } else if (top && v && typeof v === "object" && !Array.isArray(v)) walk(v as Record<string, unknown>, false);
-      else if (v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0)) whole = false;
     }
   };
   walk(approval.params ?? {}, true);
-  return { values: out.slice(0, max), whole };
-}
-
-/**
- * Everything the approved action runs with, a line each, for where its card can't be drawn (an outside chat): an
- * email by its mailbox, every recipient, its subject and its text, anything else by its values in full (`approvalValues`). `whole`
- * is false when a value has no line, so the lines alone don't say what would happen.
- */
-export function approvalLines(t: TFunction, approval: ValuedApproval): { lines: string[]; whole: boolean } {
-  const tt = t as unknown as Tt;
-  const line = (label: string, value: string) => tt("approval.valueLine", { label, value });
-  const mail = approval.email;
-  if (!mail) {
-    const { values, whole } = readValues(approval, { long: true });
-    return { lines: values.map(([label, value]) => line(label, value)), whole };
-  }
-  const recipients = (["to", "cc", "bcc"] as const).flatMap((field) =>
-    mail[field].length > 0 ? [line(tt(`approval.email.${field}`), mail[field].join(", "))] : [],
-  );
-  const from = line(tt("approval.email.from"), mail.from || mail.mailbox);
-  const subject = line(tt("approval.email.subject"), mail.subject || tt("approval.email.noSubject"));
-  const text = mail.body.trim();
-  // A reply or a forward also sends the message it answers, whose text the preview doesn't hold.
-  return { lines: [from, ...recipients, subject, ...(text ? [text] : [])], whole: !mail.original };
+  return out.slice(0, max);
 }
 
 /** Articles in an action's slug (`GITHUB_CREATE_AN_ISSUE_COMMENT`) that only make its words longer. */

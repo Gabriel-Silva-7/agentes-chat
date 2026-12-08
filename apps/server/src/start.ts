@@ -97,7 +97,6 @@ import {
   STARTUP_RAMP_MS,
   SURFACE_PREFIX,
   serverLending,
-  setApprovalLines,
   setApprovalWording,
   setFontsDir,
   setMessageLinkBase,
@@ -118,7 +117,7 @@ import {
 import { type AgentesModule, type Edition, type ModuleContext, resolveAdapters } from "@agenteschat/modules";
 import { createModelProviders, enableOpenRouterModels } from "@agenteschat/providers";
 import { createApp } from "./app";
-import { approvalLining, approvalWording } from "./approval-words";
+import { approvalWording } from "./approval-words";
 import { createAuth } from "./auth";
 import { clientVitals } from "./client-vitals";
 import { buildEngine } from "./engine";
@@ -185,7 +184,6 @@ export function applyBootSwitches(config: Config, log?: Logger) {
   setSurface(surfaceFromConfig(config));
   // What the server itself says of an approval (a push, an outside chat surface) reads as the apps' cards do.
   setApprovalWording(approvalWording);
-  setApprovalLines(approvalLining);
   // Where each workspace gets its own computer, the computers people bring are targets, never agents' homes.
   setWorkspaceComputers(config.MACHINE_PROVISIONING === "external");
   setWakeAtRunStart(config.WAKE_AT_RUN_START);

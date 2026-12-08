@@ -2764,7 +2764,30 @@
     "via": "{{surface}} aracılığıyla",
     "viaTip": "{{person}} tarafından {{surface}} üzerinden gönderildi",
     "forwarded": "{{surface}} üzerinden iletildi",
-    "forwardedTip": "{{person}} bunu {{surface}} üzerinden iletti. Bu sözler başka birine ait."
+    "forwardedTip": "{{person}} bunu {{surface}} üzerinden iletti. Bu sözler başka birine ait.",
+    "approval": {
+      "sendEmail": "Yeni bir e-posta gönder",
+      "runCode": "Bir bilgisayarda kod çalıştır",
+      "startTask": "Bir bilgisayarda arka planda komut başlat",
+      "merge": "GitHub'da bir pull request birleştir",
+      "deleteBranches": "GitHub'da dal sil",
+      "deleteSecret": "Vault'tan bir öğe sil",
+      "text": "Metin",
+      "computer": "Bilgisayar",
+      "ownComputer": "ajanın kendi bilgisayarı",
+      "timeLimit": "Süre sınırı",
+      "keys": "Vault anahtarları",
+      "code": "Kod ({{language}})",
+      "command": "Komut",
+      "name": "Ad",
+      "branch": "Dal",
+      "repository": "Depo",
+      "pullRequest": "Pull request",
+      "method": "Birleştirme yöntemi",
+      "commitTitle": "Commit başlığı",
+      "commitMessage": "Commit mesajı",
+      "empty": "(boş)"
+    }
   },
   "team": {
     "title": "Ekip",

@@ -2673,7 +2673,30 @@
     "via": "via {{surface}}",
     "viaTip": "Dikirim oleh {{person}} di {{surface}}",
     "forwarded": "diteruskan via {{surface}}",
-    "forwardedTip": "{{person}} meneruskan ini dari {{surface}}. Kata-kata ini milik orang lain."
+    "forwardedTip": "{{person}} meneruskan ini dari {{surface}}. Kata-kata ini milik orang lain.",
+    "approval": {
+      "sendEmail": "Kirim email baru",
+      "runCode": "Jalankan kode di komputer",
+      "startTask": "Mulai perintah latar belakang di komputer",
+      "merge": "Lakukan merge pull request di GitHub",
+      "deleteBranches": "Hapus branch di GitHub",
+      "deleteSecret": "Hapus item dari Vault",
+      "text": "Teks",
+      "computer": "Komputer",
+      "ownComputer": "milik agen sendiri",
+      "timeLimit": "Batas waktu",
+      "keys": "Kunci Vault",
+      "code": "Kode ({{language}})",
+      "command": "Perintah",
+      "name": "Nama",
+      "branch": "Branch",
+      "repository": "Repositori",
+      "pullRequest": "Pull request",
+      "method": "Metode merge",
+      "commitTitle": "Judul commit",
+      "commitMessage": "Pesan commit",
+      "empty": "(kosong)"
+    }
   },
   "team": {
     "title": "Tim",

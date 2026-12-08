@@ -2951,7 +2951,30 @@
     "via": "через {{surface}}",
     "viaTip": "Отправлено {{person}} через {{surface}}",
     "forwarded": "переслано через {{surface}}",
-    "forwardedTip": "{{person}} переслал(а) это из {{surface}}. Это слова другого человека."
+    "forwardedTip": "{{person}} переслал(а) это из {{surface}}. Это слова другого человека.",
+    "approval": {
+      "sendEmail": "Отправить новое письмо",
+      "runCode": "Запустить код на компьютере",
+      "startTask": "Запустить команду в фоне на компьютере",
+      "merge": "Выполнить merge пул-реквеста на GitHub",
+      "deleteBranches": "Удалить ветки на GitHub",
+      "deleteSecret": "Удалить элемент из Vault",
+      "text": "Текст",
+      "computer": "Компьютер",
+      "ownComputer": "собственный компьютер агента",
+      "timeLimit": "Лимит времени",
+      "keys": "Ключи из Vault",
+      "code": "Код ({{language}})",
+      "command": "Команда",
+      "name": "Название",
+      "branch": "Ветка",
+      "repository": "Репозиторий",
+      "pullRequest": "Пул-реквест",
+      "method": "Способ merge",
+      "commitTitle": "Заголовок коммита",
+      "commitMessage": "Сообщение коммита",
+      "empty": "(пусто)"
+    }
   },
   "team": {
     "title": "Команда",

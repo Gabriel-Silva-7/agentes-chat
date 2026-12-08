@@ -6871,6 +6871,69 @@
   "surface.forwardedTip": {
     "value": "{{person}} forwarded this from {{surface}}. The words are someone else's."
   },
+  "surface.approval.sendEmail": {
+    "value": "Send a new email"
+  },
+  "surface.approval.runCode": {
+    "value": "Run code on a computer"
+  },
+  "surface.approval.startTask": {
+    "value": "Start a background command on a computer"
+  },
+  "surface.approval.merge": {
+    "value": "Merge a pull request on GitHub"
+  },
+  "surface.approval.deleteBranches": {
+    "value": "Delete branches on GitHub"
+  },
+  "surface.approval.deleteSecret": {
+    "value": "Delete an item from the Vault"
+  },
+  "surface.approval.text": {
+    "value": "Text"
+  },
+  "surface.approval.computer": {
+    "value": "Computer"
+  },
+  "surface.approval.ownComputer": {
+    "value": "the agent's own"
+  },
+  "surface.approval.timeLimit": {
+    "value": "Time limit"
+  },
+  "surface.approval.keys": {
+    "value": "Vault keys"
+  },
+  "surface.approval.code": {
+    "value": "Code ({{language}})"
+  },
+  "surface.approval.command": {
+    "value": "Command"
+  },
+  "surface.approval.name": {
+    "value": "Name"
+  },
+  "surface.approval.branch": {
+    "value": "Branch"
+  },
+  "surface.approval.repository": {
+    "value": "Repository"
+  },
+  "surface.approval.pullRequest": {
+    "value": "Pull request"
+  },
+  "surface.approval.method": {
+    "value": "Merge method"
+  },
+  "surface.approval.commitTitle": {
+    "value": "Commit title"
+  },
+  "surface.approval.commitMessage": {
+    "value": "Commit message"
+  },
+  "surface.approval.empty": {
+    "value": "(empty)"
+  },
   "team.title": {
     "value": "Team"
   },
