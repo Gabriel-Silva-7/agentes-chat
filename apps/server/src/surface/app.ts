@@ -253,13 +253,13 @@ const Delivery = z
       .object({
         id: z.uuid().openapi({ description: "What `POST /approvals/{approvalId}/decision` takes." }),
         title: z.string().openapi({
-          description: `What will happen, in the person's language: a first line that names the act, then every value it runs with, a line each (an email's recipients, subject and text). At most ${SURFACE_APPROVAL_MAX} characters. Show all of it: the person decides by what they read here.`,
+          description: `What will happen, in the person's language: a first line that names the act and its service, then a line for each value that decides what it does. The one longer value (an email's text, the code or the command) is last, under its own label. Plain text, not Markdown. At most ${SURFACE_APPROVAL_MAX} characters. Show all of it: the person decides by what they read here.`,
         }),
       })
       .optional()
       .openapi({
         description:
-          "Only on a card of an approval the linked person may decide from here: theirs to decide now, the only request waiting on its card, and short enough for `title` to say everything it will do. Send `title`, whole, with two reply buttons of your chat app, approve and refuse, in place of `text`, and pass the tap to `POST /approvals/{approvalId}/decision`. Absent: nothing to decide here (no approval, one that waits on someone else, several at once, or one too long to show whole). Send it as any card, with `card.url`, so the person decides in the app.",
+          "Only on the card of one of the few approvals decided from here: a new email from a mailbox of the workspace, a GitHub pull request's merge, branches deleted on GitHub, an item deleted from the Vault. It is also theirs to decide now, the only request waiting on its card, and one `title` says whole and plainly. Send `title`, whole, with two reply buttons of your chat app, approve and refuse, in place of `text`, and pass the tap to `POST /approvals/{approvalId}/decision`. Absent: nothing to decide here (no approval, any other act, one that waits on someone else, several at once, or one too long or not plain enough to show). Send it as any card, with `card.url`, so the person decides in the app.",
       }),
     choices: z.array(z.string()).nullable().openapi({ description: "A question's choices, to list in words." }),
     nudge: z
@@ -661,7 +661,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       tags,
       summary: "A linked sender approves or refuses a request a delivery showed them",
       description:
-        "The tap on one of the two buttons sent with a delivery's `approval`. Who may decide is the app's own rule, checked again here: the sender's linked account, a member of the approval's workspace, and one who may decide it there. Recorded as that person's decision, marked as made on the surface. What follows (the agent's answer once it has acted, or was told no) is posted in their DM and arrives as a delivery like any reply. Only for a tap of the sender's own: never for a quoted message, a forwarded one or words that only sound like a yes.",
+        "The tap on one of the two buttons sent with a delivery's `approval`. Only an approval listed to this link with its `approval`, and that would still say the same now, is decided here: not one whose delivery was reported `unsent` or fell back to the app, nor one that changed since it was first listed. Who may decide is the app's own rule, checked again: the sender's linked account, a member of the approval's workspace, and one who may decide it there. Recorded as that person's decision, marked as made on the surface. What follows (the agent's answer once it has acted, or was told no) is posted in their DM and arrives as a delivery like any reply. Only for the sender's own tap, or their own reply that quotes that message with a plain yes or no: never for a forwarded message or words that only sound like a yes.",
       request: {
         params: z.object({ approvalId: z.uuid() }),
         body: { required: true, content: { "application/json": { schema: Decision } } },
@@ -670,7 +670,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
         200: json(Decided),
         ...errors,
         404: errorResponse(
-          "No active link for this sender (`surface.unlinked`), or no such approval, one that is not this sender's to decide, or one whose workspace takes no change now (`surface.approval_gone`, the same answer for each)",
+          "No active link for this sender (`surface.unlinked`), or no such approval, one that is not this sender's to decide, one not offered to them with buttons or no longer so, or one whose workspace takes no change now (`surface.approval_gone`, the same answer for each)",
         ),
       },
     }),

@@ -170,7 +170,7 @@ describe("push text", () => {
       highRisk: true,
       routine: "Deploys",
     });
-    expect(fromRoutine.body).toBe("Routine «Deploys»: Deploy api to production. Open the app to review it.");
+    expect(fromRoutine.body).toBe("Routine “Deploys”: Deploy api to production. Open the app to review it.");
     // With the apps' words for the request, a device in any language reads what is asked, with its own risk line.
     const worded = { kind: "approval", waiting: true, actorName: "Dev", title: "Deploy api to production" } as const;
     const titleIn = (locale: string) => (locale === "pt-BR" ? "Publicar a api em produção" : "Deploy the api");

@@ -1037,7 +1037,7 @@
       "title": "Hoe heet je werkruimte?",
       "lead": "Hier praten het team en de agents.",
       "zone": "Tijdzone: {{zone}}",
-      "zoneChange": "wijzigen",
+      "zoneChange": "Wijzigen",
       "logoHelp": "Een PNG met transparante achtergrond ziet er het mooist uit. Hij staat voor iedereen in de zijbalk.",
       "logoPick": "Het logo kiezen",
       "logoChange": "Het logo wijzigen",
@@ -2316,6 +2316,7 @@
     "phoneOpen": "Openen",
     "mac": "Mac-app",
     "macHelp": "Zolang de app open is, ook op de achtergrond",
+    "macGet": "Downloaden",
     "on": "Aan",
     "failed": "Kon dat niet opslaan. Probeer het opnieuw.",
     "loadFailed": "Kon je keuzes nu niet laden.",
@@ -2769,7 +2770,22 @@
     "via": "via {{surface}}",
     "viaTip": "Verstuurd door {{person}} via {{surface}}",
     "forwarded": "doorgestuurd via {{surface}}",
-    "forwardedTip": "{{person}} heeft dit doorgestuurd vanuit {{surface}}. Het zijn de woorden van iemand anders."
+    "forwardedTip": "{{person}} heeft dit doorgestuurd vanuit {{surface}}. Het zijn de woorden van iemand anders.",
+    "approval": {
+      "sendEmail": "Een nieuwe e-mail versturen",
+      "merge": "Een pull request mergen op GitHub",
+      "deleteBranches": "Branches verwijderen op GitHub",
+      "deleteSecret": "Een item uit de Vault verwijderen",
+      "text": "Tekst",
+      "name": "Naam",
+      "branch": "Branch",
+      "repository": "Repository",
+      "pullRequest": "Pull request",
+      "method": "Merge-methode",
+      "commitTitle": "Committitel",
+      "commitMessage": "Commitbericht",
+      "empty": "(leeg)"
+    }
   },
   "team": {
     "title": "Team",
@@ -4197,7 +4213,7 @@
     "risky": {
       "title": "Alleen wat riskant is",
       "text": "Vraagt voor verwijderen, verzenden of betalen.",
-      "when": "Alleen bij risico"
+      "when": "Alleen wat riskant is"
     },
     "never": {
       "title": "Nooit vragen",
@@ -8215,7 +8231,6 @@
   "members": {
     "column": {
       "label": "Leden van #{{channel}}",
-      "group": "{{name}} — {{count}}",
       "ownerTitle": "Eigenaar van de workspace",
       "more": "Nog {{count}} tonen",
       "find": "Mensen en agents zoeken"
@@ -11221,6 +11236,7 @@
       "editTitle": "Terugkerende afspraak wijzigen",
       "deleteTitle": "Terugkerende afspraak verwijderen",
       "body": "Deze afspraak herhaalt zich. Wat wil je wijzigen?",
+      "deleteBody": "Deze afspraak herhaalt zich. Welke afspraken wil je verwijderen?",
       "this": "Deze afspraak",
       "following": "Deze en volgende",
       "all": "Alle afspraken"
@@ -22147,11 +22163,20 @@
     "owner": "Verantwoordelijke",
     "usage": "Deze maand",
     "spentOf": "{{spent}} van {{limit}}",
-    "tasks": "Recente taken",
+    "pictureNow": "Zojuist bijgewerkt",
+    "pictureAt": "Bijgewerkt {{time}}",
     "usingBrowser": "Gebruikt Chrome",
     "usingScreen": "Gebruikt de computer",
     "screenOff": "Het scherm staat uit",
     "screenOffHelp": "Het gaat aan zodra iemand kijkt."
+  },
+  "sideColumn": {
+    "title": "Details",
+    "files": "Recente bestanden",
+    "seeAllFiles": "Alles bekijken",
+    "filesEmpty": "Bestanden uit dit gesprek verschijnen hier.",
+    "you": "Jij",
+    "resize": "Kolombreedte"
   },
   "cliTools": {
     "read": "Las",

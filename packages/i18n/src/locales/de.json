@@ -1037,7 +1037,7 @@
       "title": "Wie heißt dein Workspace?",
       "lead": "Hier reden das Team und die Agenten miteinander.",
       "zone": "Zeitzone: {{zone}}",
-      "zoneChange": "ändern",
+      "zoneChange": "Ändern",
       "logoHelp": "Ein PNG mit transparentem Hintergrund sieht am besten aus. Es erscheint für alle in der Seitenleiste.",
       "logoPick": "Logo auswählen",
       "logoChange": "Logo ändern",
@@ -2319,6 +2319,7 @@
     "phoneOpen": "Öffnen",
     "mac": "Mac-App",
     "macHelp": "Solange die App offen ist, auch im Hintergrund",
+    "macGet": "Herunterladen",
     "on": "An",
     "failed": "Das konnte nicht gespeichert werden. Versuch es noch einmal.",
     "loadFailed": "Deine Auswahl konnte gerade nicht geladen werden.",
@@ -2772,7 +2773,22 @@
     "via": "via {{surface}}",
     "viaTip": "Gesendet von {{person}} über {{surface}}",
     "forwarded": "weitergeleitet über {{surface}}",
-    "forwardedTip": "{{person}} hat das aus {{surface}} weitergeleitet. Die Worte stammen von jemand anderem."
+    "forwardedTip": "{{person}} hat das aus {{surface}} weitergeleitet. Die Worte stammen von jemand anderem.",
+    "approval": {
+      "sendEmail": "Eine neue E-Mail senden",
+      "merge": "Einen Pull Request auf GitHub mergen",
+      "deleteBranches": "Branches auf GitHub löschen",
+      "deleteSecret": "Einen Eintrag aus dem Vault löschen",
+      "text": "Text",
+      "name": "Name",
+      "branch": "Branch",
+      "repository": "Repository",
+      "pullRequest": "Pull Request",
+      "method": "Merge-Methode",
+      "commitTitle": "Commit-Titel",
+      "commitMessage": "Commit-Nachricht",
+      "empty": "(leer)"
+    }
   },
   "team": {
     "title": "Team",
@@ -4198,7 +4214,7 @@
     "risky": {
       "title": "Nur Riskantes",
       "text": "Fragt vor dem Löschen, Senden oder Bezahlen.",
-      "when": "Nur bei Riskantem"
+      "when": "Nur Riskantes"
     },
     "never": {
       "title": "Nie fragen",
@@ -8180,7 +8196,6 @@
   "members": {
     "column": {
       "label": "Mitglieder von #{{channel}}",
-      "group": "{{name}} — {{count}}",
       "ownerTitle": "Inhaber des Workspace",
       "more": "{{count}} weitere zeigen",
       "find": "Personen und Agenten suchen"
@@ -11180,6 +11195,7 @@
       "editTitle": "Wiederkehrenden Termin ändern",
       "deleteTitle": "Wiederkehrenden Termin löschen",
       "body": "Dieser Termin wiederholt sich. Was möchtest du ändern?",
+      "deleteBody": "Dieser Termin wiederholt sich. Welche Termine möchtest du löschen?",
       "this": "Diesen Termin",
       "following": "Diesen und alle folgenden",
       "all": "Alle Termine"
@@ -21982,11 +21998,20 @@
     "owner": "Verantwortlich",
     "usage": "Diesen Monat",
     "spentOf": "{{spent}} von {{limit}}",
-    "tasks": "Letzte Aufgaben",
+    "pictureNow": "Gerade aktualisiert",
+    "pictureAt": "Aktualisiert {{time}}",
     "usingBrowser": "Nutzt Chrome",
     "usingScreen": "Nutzt den Computer",
     "screenOff": "Der Bildschirm ist aus",
     "screenOffHelp": "Er geht an, wenn jemand zusieht."
+  },
+  "sideColumn": {
+    "title": "Details",
+    "files": "Neueste Dateien",
+    "seeAllFiles": "Alle ansehen",
+    "filesEmpty": "Dateien aus diesem Gespräch erscheinen hier.",
+    "you": "Du",
+    "resize": "Spaltenbreite"
   },
   "cliTools": {
     "read": "Gelesen",

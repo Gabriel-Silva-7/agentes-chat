@@ -31,13 +31,13 @@ export const codeLeftText = (t: TFunction, deadline: number, now: number) =>
   t("openOnPhone.validFor", { time: formatTimeLeft(Math.max(0, deadline - now)) });
 
 /**
- * Who the consent line and the sheet name: null only while the agents load. A workspace with no right hand, or agents
- * that failed to load, gets the generic label, and the server's confirm says why when it refuses.
+ * Who the consent line and the sheet name: undefined only while the agents load. A workspace with no right hand, or
+ * agents that failed to load, gets null (the generic label), and the server's confirm says why when it refuses.
  */
-export const linkAssistant = (
-  agents: { isPending: boolean; data?: readonly Pick<Agent, "builtin" | "name">[] | undefined },
-  fallback: string,
-) => (agents.isPending ? null : (rightHandName(agents.data) ?? fallback));
+export const linkAssistant = (agents: {
+  isPending: boolean;
+  data?: readonly Pick<Agent, "builtin" | "name">[] | undefined;
+}) => (agents.isPending ? undefined : rightHandName(agents.data));
 
 /** A pending link whose 10 minutes ran out on this device's clock; a link removed by "Not me" has not. */
 export const linkRanOut = (link: Pick<SurfaceLink, "expiresAt">, now: number) =>

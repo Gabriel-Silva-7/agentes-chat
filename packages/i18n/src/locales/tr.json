@@ -1036,7 +1036,7 @@
       "title": "Çalışma alanınızın adı ne?",
       "lead": "Ekibin ve ajanların konuştuğu yer.",
       "zone": "Saat dilimi: {{zone}}",
-      "zoneChange": "değiştir",
+      "zoneChange": "Değiştir",
       "logoHelp": "Şeffaf arka planlı bir PNG en iyi görünür. Kenar çubuğunda herkese gösterilir.",
       "logoPick": "Logoyu seç",
       "logoChange": "Logoyu değiştir",
@@ -2311,6 +2311,7 @@
     "phoneOpen": "Aç",
     "mac": "Mac uygulaması",
     "macHelp": "Uygulama açıkken, arka planda bile",
+    "macGet": "İndir",
     "on": "Açık",
     "failed": "Kaydedilemedi. Tekrar deneyin.",
     "loadFailed": "Seçimleriniz şu an yüklenemedi.",
@@ -2764,7 +2765,22 @@
     "via": "{{surface}} aracılığıyla",
     "viaTip": "{{person}} tarafından {{surface}} üzerinden gönderildi",
     "forwarded": "{{surface}} üzerinden iletildi",
-    "forwardedTip": "{{person}} bunu {{surface}} üzerinden iletti. Bu sözler başka birine ait."
+    "forwardedTip": "{{person}} bunu {{surface}} üzerinden iletti. Bu sözler başka birine ait.",
+    "approval": {
+      "sendEmail": "Yeni bir e-posta gönder",
+      "merge": "GitHub'da bir pull request birleştir",
+      "deleteBranches": "GitHub'da dal sil",
+      "deleteSecret": "Vault'tan bir öğe sil",
+      "text": "Metin",
+      "name": "Ad",
+      "branch": "Dal",
+      "repository": "Depo",
+      "pullRequest": "Pull request",
+      "method": "Birleştirme yöntemi",
+      "commitTitle": "Commit başlığı",
+      "commitMessage": "Commit mesajı",
+      "empty": "(boş)"
+    }
   },
   "team": {
     "title": "Ekip",
@@ -4171,7 +4187,7 @@
     "risky": {
       "title": "Yalnızca riskli olanlar",
       "text": "Silmeden, göndermeden veya ödemeden önce sorar.",
-      "when": "Yalnızca riskliyse"
+      "when": "Yalnızca riskli olanlar"
     },
     "never": {
       "title": "Hiç sorma",
@@ -8125,7 +8141,6 @@
   "members": {
     "column": {
       "label": "#{{channel}} üyeleri",
-      "group": "{{name}} — {{count}}",
       "ownerTitle": "Çalışma alanının sahibi",
       "more": "{{count}} tane daha göster",
       "find": "Kişi ve ajan ara"
@@ -11109,6 +11124,7 @@
       "editTitle": "Yinelenen etkinliği değiştir",
       "deleteTitle": "Yinelenen etkinliği sil",
       "body": "Bu etkinlik yineleniyor. Neyi değiştirmek istiyorsunuz?",
+      "deleteBody": "Bu etkinlik yineleniyor. Hangi etkinlikleri silmek istiyorsunuz?",
       "this": "Bu etkinlik",
       "following": "Bu ve sonrakiler",
       "all": "Tüm etkinlikler"
@@ -21896,11 +21912,20 @@
     "owner": "Sorumlu",
     "usage": "Bu ay",
     "spentOf": "{{spent}} / {{limit}}",
-    "tasks": "Son görevler",
+    "pictureNow": "Az önce güncellendi",
+    "pictureAt": "{{time}} güncellendi",
     "usingBrowser": "Chrome kullanıyor",
     "usingScreen": "Bilgisayarı kullanıyor",
     "screenOff": "Ekran kapalı",
     "screenOffHelp": "Biri izleyince açılır."
+  },
+  "sideColumn": {
+    "title": "Ayrıntılar",
+    "files": "Son dosyalar",
+    "seeAllFiles": "Tümünü gör",
+    "filesEmpty": "Bu sohbetin dosyaları burada görünür.",
+    "you": "Siz",
+    "resize": "Sütun genişliği"
   },
   "cliTools": {
     "read": "Okudu",

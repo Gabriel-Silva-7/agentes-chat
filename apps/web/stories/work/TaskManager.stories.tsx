@@ -82,7 +82,7 @@ const busy = (): TaskManagerView => ({
       status: "waiting_approval",
       label: "Review PR #231",
       requester: { userId: "u-joao", name: "João" },
-      now: using("github_merge_pull_request", "PR #231", "github", "GitHub"),
+      now: using("github_merge_pull_request", "PR #231", "GitHub", "github"),
       startedAt: ago(18),
       createdAt: ago(18),
     }),

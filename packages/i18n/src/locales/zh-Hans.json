@@ -2236,6 +2236,7 @@
     "phoneOpen": "打开",
     "mac": "Mac 应用",
     "macHelp": "应用打开时，即使在后台也会收到",
+    "macGet": "下载",
     "on": "开启",
     "failed": "无法保存。请重试。",
     "loadFailed": "暂时无法加载你的选择。",
@@ -2673,7 +2674,22 @@
     "via": "通过 {{surface}}",
     "viaTip": "由 {{person}} 通过 {{surface}} 发送",
     "forwarded": "通过 {{surface}} 转发",
-    "forwardedTip": "{{person}} 从 {{surface}} 转发了这条消息。这是别人的话。"
+    "forwardedTip": "{{person}} 从 {{surface}} 转发了这条消息。这是别人的话。",
+    "approval": {
+      "sendEmail": "发送新邮件",
+      "merge": "合并 GitHub 上的拉取请求",
+      "deleteBranches": "删除 GitHub 上的分支",
+      "deleteSecret": "从 Vault 中删除一个项目",
+      "text": "正文",
+      "name": "名称",
+      "branch": "分支",
+      "repository": "仓库",
+      "pullRequest": "拉取请求",
+      "method": "合并方式",
+      "commitTitle": "提交标题",
+      "commitMessage": "提交说明",
+      "empty": "（空）"
+    }
   },
   "team": {
     "title": "团队",
@@ -4010,7 +4026,7 @@
     "risky": {
       "title": "仅有风险的操作",
       "text": "删除、发送或付款前先询问。",
-      "when": "仅在有风险时"
+      "when": "仅有风险的操作"
     },
     "never": {
       "title": "从不询问",
@@ -7893,7 +7909,6 @@
   "members": {
     "column": {
       "label": "#{{channel}} 的成员",
-      "group": "{{name}} — {{count}}",
       "ownerTitle": "工作区所有者",
       "more": "再显示 {{count}} 个",
       "find": "查找人员和智能体"
@@ -10752,6 +10767,7 @@
       "editTitle": "修改重复日程",
       "deleteTitle": "删除重复日程",
       "body": "这个日程会重复。你想修改哪些？",
+      "deleteBody": "这个日程会重复。你想删除哪些？",
       "this": "仅此日程",
       "following": "此日程及之后的日程",
       "all": "所有日程"
@@ -21444,11 +21460,20 @@
     "owner": "负责人",
     "usage": "本月",
     "spentOf": "{{spent}} / {{limit}}",
-    "tasks": "最近的任务",
+    "pictureNow": "刚刚更新",
+    "pictureAt": "更新于 {{time}}",
     "usingBrowser": "正在使用 Chrome",
     "usingScreen": "正在使用电脑",
     "screenOff": "屏幕已关闭",
     "screenOffHelp": "有人观看时屏幕会打开。"
+  },
+  "sideColumn": {
+    "title": "详情",
+    "files": "最近的文件",
+    "seeAllFiles": "查看全部",
+    "filesEmpty": "此对话中的文件会显示在这里。",
+    "you": "你",
+    "resize": "栏宽"
   },
   "cliTools": {
     "read": "读取了",

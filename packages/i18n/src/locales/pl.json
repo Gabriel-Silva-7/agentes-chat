@@ -1082,7 +1082,7 @@
       "title": "Jak nazywa się twoja przestrzeń robocza?",
       "lead": "To tu rozmawiają zespół i agenci.",
       "zone": "Strefa czasowa: {{zone}}",
-      "zoneChange": "zmień",
+      "zoneChange": "Zmień",
       "logoHelp": "Najlepiej wygląda PNG z przezroczystym tłem. Wszyscy widzą je na pasku bocznym.",
       "logoPick": "Wybierz logo",
       "logoChange": "Zmień logo",
@@ -2465,6 +2465,7 @@
     "phoneOpen": "Otwórz",
     "mac": "Aplikacja na Maca",
     "macHelp": "Gdy aplikacja jest otwarta, nawet w tle",
+    "macGet": "Pobierz",
     "on": "Włączone",
     "failed": "Nie udało się tego zapisać. Spróbuj ponownie.",
     "loadFailed": "Nie udało się teraz wczytać twoich wyborów.",
@@ -2950,7 +2951,22 @@
     "via": "przez {{surface}}",
     "viaTip": "Wysłane przez {{person}} na {{surface}}",
     "forwarded": "przekazane przez {{surface}}",
-    "forwardedTip": "{{person}} przekazał(a) to z {{surface}}. To słowa kogoś innego."
+    "forwardedTip": "{{person}} przekazał(a) to z {{surface}}. To słowa kogoś innego.",
+    "approval": {
+      "sendEmail": "Wyślij nowy e-mail",
+      "merge": "Wykonaj merge pull requesta na GitHubie",
+      "deleteBranches": "Usuń gałęzie na GitHubie",
+      "deleteSecret": "Usuń element z Vault",
+      "text": "Treść",
+      "name": "Nazwa",
+      "branch": "Gałąź",
+      "repository": "Repozytorium",
+      "pullRequest": "Pull request",
+      "method": "Metoda merge",
+      "commitTitle": "Tytuł commita",
+      "commitMessage": "Wiadomość commita",
+      "empty": "(puste)"
+    }
   },
   "team": {
     "title": "Zespół",
@@ -4515,7 +4531,7 @@
     "risky": {
       "title": "Tylko to, co ryzykowne",
       "text": "Pyta przed usunięciem, wysłaniem lub płatnością.",
-      "when": "Tylko przy ryzyku"
+      "when": "Tylko to, co ryzykowne"
     },
     "never": {
       "title": "Nigdy nie pytaj",
@@ -8751,7 +8767,6 @@
   "members": {
     "column": {
       "label": "Członkowie #{{channel}}",
-      "group": "{{name}} — {{count}}",
       "ownerTitle": "Właściciel workspace",
       "more": "Pokaż jeszcze {{count}}",
       "find": "Szukaj osób i agentów"
@@ -12005,6 +12020,7 @@
       "editTitle": "Zmień wydarzenie cykliczne",
       "deleteTitle": "Usuń wydarzenie cykliczne",
       "body": "To wydarzenie się powtarza. Co chcesz zmienić?",
+      "deleteBody": "To wydarzenie się powtarza. Które wydarzenia chcesz usunąć?",
       "this": "To wydarzenie",
       "following": "To i następne",
       "all": "Wszystkie wydarzenia"
@@ -23355,11 +23371,20 @@
     "owner": "Osoba odpowiedzialna",
     "usage": "W tym miesiącu",
     "spentOf": "{{spent}} z {{limit}}",
-    "tasks": "Ostatnie zadania",
+    "pictureNow": "Zaktualizowano przed chwilą",
+    "pictureAt": "Zaktualizowano {{time}}",
     "usingBrowser": "Używa Chrome",
     "usingScreen": "Używa komputera",
     "screenOff": "Ekran jest wyłączony",
     "screenOffHelp": "Włącza się, gdy ktoś ogląda."
+  },
+  "sideColumn": {
+    "title": "Szczegóły",
+    "files": "Ostatnie pliki",
+    "seeAllFiles": "Zobacz wszystkie",
+    "filesEmpty": "Pliki z tej rozmowy pojawią się tutaj.",
+    "you": "Ty",
+    "resize": "Szerokość kolumny"
   },
   "cliTools": {
     "read": "Przeczytano",

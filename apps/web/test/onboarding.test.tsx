@@ -412,7 +412,7 @@ describe("a team's workspace named before it exists (ADR 0162)", () => {
     expect(nameField().getAttribute("spellcheck")).toBe("false");
     // No logo yet: the name's letter, and the way to pick one.
     expect(button("Escolher o logo").textContent).toBe("A");
-    expect(document.querySelector(".onb__zone")?.textContent).toMatch(/^Fuso horário: .+ · trocar$/);
+    expect(document.querySelector(".onb__zone")?.textContent).toMatch(/^Fuso horário: .+ · Trocar$/);
     expect(calls(state, "orgs.create")).toEqual([]);
     // An empty name makes nothing.
     await type("Nome", "  ");
@@ -437,7 +437,7 @@ describe("a team's workspace named before it exists (ADR 0162)", () => {
     await type("Nome", "Acme Clínicas");
 
     // Another zone: "change" opens the selector in place.
-    await click(button("trocar"), 4);
+    await click(button("Trocar"), 4);
     const zoneBox = screen().getByRole("combobox", { name: "Fuso horário" });
     await click(zoneBox, 2);
     const search = screen().getByRole("combobox", { name: "Buscar fuso" });
@@ -641,6 +641,18 @@ describe("the work its first agent does (ADR 0264)", () => {
     expect(screen().queryByRole("dialog")).toBeNull();
     expect(place()).toBe("Acme Clínicas · horário de Brasília · Trocar");
     expect(heading()).toBe(AREAS);
+  });
+
+  test("the footer's zone keeps its own case in every language, and its Change starts with a capital", async () => {
+    const state = settingUp();
+    const { services } = await open(state);
+    const place = () => document.querySelector(".onb-place-line")?.textContent;
+    await showIn(services, "en");
+    expect(place()).toBe("Acme · Brasília time · Change");
+    await showIn(services, "de");
+    expect(place()).toMatch(/^Acme · [A-ZÄÖÜ].* · Ändern$/);
+    await showIn(services, "pt-BR");
+    expect(place()).toMatch(/^Acme · .*[Bb]rasília.* · Trocar$/);
   });
 
   test("Ask your AI opens one dialog: your AI and the agents of another app, each a group of flat rows", async () => {
@@ -1898,7 +1910,7 @@ describe("the worst case, measured by CI's geometry in German and Russian too", 
     await click(button(/^Continuar/), 8);
     expect(heading()).toBe(NAME);
     await type("Nome", LONG);
-    await click(button("trocar"), 4);
+    await click(button("Trocar"), 4);
     await languages(first.services);
     cleanup();
 

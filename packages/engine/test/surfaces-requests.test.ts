@@ -106,13 +106,15 @@ test("an address with an account: a pending link in its oldest workspace, its di
   const [sent, ...extra] = await emails("surface_request");
   expect(extra).toEqual([]);
   expect(sent?.to).toEqual([f.owner.email]);
-  expect(sent?.template).toMatchObject({
+  // Every field it has: none holds the digits.
+  expect(sent?.template).toEqual({
+    assistant: expect.anything(),
+    kind: "surface_request",
     surface: "Example Chat",
     display: "+1 555 0100",
     locale: "pt-BR",
     url: `https://app.example.com/org/${f.org.id}/settings/notifications?link=1`,
   });
-  expect(JSON.stringify(sent)).not.toContain(asked.digits);
 });
 
 test("no account, an account that may not link, or one with no workspace to answer in: the same answer, nothing recorded, no email", async () => {
@@ -308,6 +310,34 @@ test("a sender asking again while its request waits takes none of the address's 
   const sent = await emails("surface_request");
   expect(sent.map((e) => e.key)).toContain(`surface-request:${mine.link?.id}`);
   expect(sent).toHaveLength(2);
+});
+
+test("no limit is counted inside a transaction: the limiter may take a connection of its own", async () => {
+  const open = f.db.transaction.bind(f.db);
+  let inside = 0;
+  const db = Object.assign(Object.create(f.db), {
+    transaction: async (...args: Parameters<typeof open>) => {
+      inside++;
+      try {
+        return await open(...args);
+      } finally {
+        inside--;
+      }
+    },
+  }) as typeof f.db;
+  const counted: number[] = [];
+  const watched: typeof rateLimiter = {
+    ...rateLimiter,
+    consume: (...args) => {
+      counted.push(inside);
+      return rateLimiter.consume(...args);
+    },
+  };
+  const input = { externalId: SENDER, display: null, profileName: null, email: f.owner.email };
+  expectAck(await requestLink({ ...deps(), db, rateLimiter: watched }, input), true);
+  // The sender's hour, everyone's cap, the sender's day and the address's emails.
+  expect(counted).toEqual([0, 0, 0, 0]);
+  expect(await emails("surface_request")).toHaveLength(1);
 });
 
 test("5 tries an hour per sender, typed codes included: past them a request records nothing, with the same answer", async () => {

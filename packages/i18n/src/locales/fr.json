@@ -1060,7 +1060,7 @@
       "title": "Comment s'appelle votre espace de travail ?",
       "lead": "C'est là que l'équipe et les agents se parlent.",
       "zone": "Fuseau horaire : {{zone}}",
-      "zoneChange": "changer",
+      "zoneChange": "Changer",
       "logoHelp": "Un PNG à fond transparent rend le mieux. Il s'affiche dans la barre latérale pour tout le monde.",
       "logoPick": "Choisir le logo",
       "logoChange": "Changer le logo",
@@ -2393,6 +2393,7 @@
     "phoneOpen": "Ouvrir",
     "mac": "App Mac",
     "macHelp": "Tant que l'app est ouverte, même en arrière-plan",
+    "macGet": "Télécharger",
     "on": "Activé",
     "failed": "Impossible d'enregistrer. Réessayez.",
     "loadFailed": "Impossible de charger vos choix pour le moment.",
@@ -2862,7 +2863,22 @@
     "via": "via {{surface}}",
     "viaTip": "Envoyé par {{person}} sur {{surface}}",
     "forwarded": "transféré via {{surface}}",
-    "forwardedTip": "{{person}} a transféré ceci depuis {{surface}}. Ce sont les mots de quelqu'un d'autre."
+    "forwardedTip": "{{person}} a transféré ceci depuis {{surface}}. Ce sont les mots de quelqu'un d'autre.",
+    "approval": {
+      "sendEmail": "Envoyer un nouvel e-mail",
+      "merge": "Faire le merge d'une pull request sur GitHub",
+      "deleteBranches": "Supprimer des branches sur GitHub",
+      "deleteSecret": "Supprimer un élément du Vault",
+      "text": "Texte",
+      "name": "Nom",
+      "branch": "Branche",
+      "repository": "Dépôt",
+      "pullRequest": "Pull request",
+      "method": "Méthode de merge",
+      "commitTitle": "Titre du commit",
+      "commitMessage": "Message du commit",
+      "empty": "(vide)"
+    }
   },
   "team": {
     "title": "Équipe",
@@ -4355,7 +4371,7 @@
     "risky": {
       "title": "Seulement ce qui est risqué",
       "text": "Demande avant de supprimer, envoyer ou payer.",
-      "when": "Seulement si c’est risqué"
+      "when": "Seulement ce qui est risqué"
     },
     "never": {
       "title": "Ne jamais demander",
@@ -8466,7 +8482,6 @@
   "members": {
     "column": {
       "label": "Membres de #{{channel}}",
-      "group": "{{name}} — {{count}}",
       "ownerTitle": "Propriétaire du workspace",
       "more": "Afficher {{count}} de plus",
       "find": "Chercher des personnes et des agents"
@@ -11596,6 +11611,7 @@
       "editTitle": "Modifier l'événement récurrent",
       "deleteTitle": "Supprimer l'événement récurrent",
       "body": "Cet événement se répète. Que voulez-vous modifier ?",
+      "deleteBody": "Cet événement se répète. Quels événements voulez-vous supprimer ?",
       "this": "Cet événement",
       "following": "Celui-ci et les suivants",
       "all": "Tous les événements"
@@ -22732,11 +22748,20 @@
     "owner": "Responsable",
     "usage": "Ce mois-ci",
     "spentOf": "{{spent}} sur {{limit}}",
-    "tasks": "Tâches récentes",
+    "pictureNow": "Mise à jour à l'instant",
+    "pictureAt": "Mise à jour {{time}}",
     "usingBrowser": "Utilise Chrome",
     "usingScreen": "Utilise l’ordinateur",
     "screenOff": "L’écran est éteint",
     "screenOffHelp": "Il s’allume quand quelqu’un regarde."
+  },
+  "sideColumn": {
+    "title": "Détails",
+    "files": "Fichiers récents",
+    "seeAllFiles": "Tout voir",
+    "filesEmpty": "Les fichiers de cette conversation apparaissent ici.",
+    "you": "Vous",
+    "resize": "Largeur de la colonne"
   },
   "cliTools": {
     "read": "A lu",

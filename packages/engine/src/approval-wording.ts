@@ -21,18 +21,3 @@ export const approvalWordingOn = (): boolean => current !== null;
 
 export const approvalTitleIn = (locale: AppLocale, approval: WordedApproval): string =>
   current?.(locale, approval).trim() || approval.title;
-
-/**
- * Everything an approval's action runs with, a line each in a person's language, and whether the lines say all of it
- * (`whole`). The apps' own reading of a request's values (their card's details), handed in beside the title's.
- */
-export type ApprovalLines = (locale: AppLocale, approval: WordedApproval) => { lines: string[]; whole: boolean };
-
-let lines: ApprovalLines | null = null;
-
-export function setApprovalLines(reading: ApprovalLines | null): void {
-  lines = reading;
-}
-
-/** Null where nothing was handed in: then nothing says what the action runs with. */
-export const approvalLinesIn = (locale: AppLocale, approval: WordedApproval) => lines?.(locale, approval) ?? null;

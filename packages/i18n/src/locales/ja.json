@@ -2236,6 +2236,7 @@
     "phoneOpen": "開く",
     "mac": "Macアプリ",
     "macHelp": "アプリが開いている間。バックグラウンドでも届きます",
+    "macGet": "ダウンロード",
     "on": "オン",
     "failed": "保存できませんでした。もう一度お試しください。",
     "loadFailed": "今は設定を読み込めませんでした。",
@@ -2673,7 +2674,22 @@
     "via": "{{surface}}経由",
     "viaTip": "{{person}}が{{surface}}から送信",
     "forwarded": "{{surface}}から転送",
-    "forwardedTip": "{{person}}が{{surface}}から転送しました。ほかの人の言葉です。"
+    "forwardedTip": "{{person}}が{{surface}}から転送しました。ほかの人の言葉です。",
+    "approval": {
+      "sendEmail": "新しいメールを送信",
+      "merge": "GitHubのプルリクエストをマージ",
+      "deleteBranches": "GitHubのブランチを削除",
+      "deleteSecret": "Vaultの項目を削除",
+      "text": "本文",
+      "name": "名前",
+      "branch": "ブランチ",
+      "repository": "リポジトリ",
+      "pullRequest": "プルリクエスト",
+      "method": "マージ方法",
+      "commitTitle": "コミットのタイトル",
+      "commitMessage": "コミットメッセージ",
+      "empty": "（空）"
+    }
   },
   "team": {
     "title": "チーム",
@@ -4008,7 +4024,7 @@
     "risky": {
       "title": "リスクのあるものだけ",
       "text": "削除、送信、支払いの前に確認します。",
-      "when": "リスクがあるときだけ"
+      "when": "リスクのあるものだけ"
     },
     "never": {
       "title": "確認しない",
@@ -7856,7 +7872,6 @@
   "members": {
     "column": {
       "label": "#{{channel}} のメンバー",
-      "group": "{{name}} — {{count}}",
       "ownerTitle": "ワークスペースのオーナー",
       "more": "さらに {{count}} 件表示",
       "find": "人とエージェントを検索"
@@ -10709,6 +10724,7 @@
       "editTitle": "繰り返しの予定を変更",
       "deleteTitle": "繰り返しの予定を削除",
       "body": "この予定は繰り返します。どれを変更しますか？",
+      "deleteBody": "この予定は繰り返します。どれを削除しますか？",
       "this": "この予定",
       "following": "この予定以降",
       "all": "すべての予定"
@@ -21275,11 +21291,20 @@
     "owner": "担当者",
     "usage": "今月",
     "spentOf": "{{spent}} / {{limit}}",
-    "tasks": "最近のタスク",
+    "pictureNow": "たった今更新",
+    "pictureAt": "{{time}} に更新",
     "usingBrowser": "Chrome を使用中",
     "usingScreen": "コンピューターを使用中",
     "screenOff": "画面はオフです",
     "screenOffHelp": "誰かが見ると画面がオンになります。"
+  },
+  "sideColumn": {
+    "title": "詳細",
+    "files": "最近のファイル",
+    "seeAllFiles": "すべて見る",
+    "filesEmpty": "この会話のファイルがここに表示されます。",
+    "you": "あなた",
+    "resize": "列の幅"
   },
   "cliTools": {
     "read": "読み取り",

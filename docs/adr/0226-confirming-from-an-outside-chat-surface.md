@@ -5,7 +5,8 @@
 - Date: 2026-11-24
 - Extends: ADR 0187 (outside chat surfaces; its §6 refusals and its "Later"), ADR 0015 (approvals)
 - Code (as amended): engine `packages/engine/src/surfaces/turn.ts` (`surfaceRefuses`, `surfaceRefusal`, called by the
-  tool gateway), `surfaces/approvals.ts` (`decideSurfaceApproval`), `surfaces/deliveries.ts` (a delivery's `approval`),
+  tool gateway), `surfaces/approvals.ts` (`decideSurfaceApproval`), `surfaces/approval-offer.ts` (the
+  acts with buttons and their texts), `surfaces/deliveries.ts` (a delivery's `approval`, `offeredOnSurface`),
   `approval-wording.ts` (`setApprovalWording`, `approvalTitleIn`), `approvals.ts` (`decideApproval`'s `surface`),
   `push.ts` (an approval's push in the device's language), `context.ts` (the turn's line); server
   `apps/server/src/surface/app.ts` (`POST /approvals/{approvalId}/decision`, the delivery's `approval`),
@@ -134,22 +135,52 @@ The decision:
    "<surface> can't show this card. Say it in words instead, or tell <person> in one line that it is done in the
    agentes.chat app. Don't try another way." An agent asked or told by a surface turn shows none either, since the
    right hand passes on what it says in words.
-3. **An approval the person may decide is decided on the surface, when they can read there all it will do.** The
-   delivery of its card carries `approval { id, title }` when the linked person may decide it now (`getApproval`'s
-   `canDecide`, the app's rule) and `title` says everything: a first line that names the act, then every value it
-   runs with, a line each (`approvalLines`, the apps' own reading of a request's values in full; for an email every
-   recipient, copies and hidden copies included, its subject and its text). It is left out, and the card goes out
-   with its link into the app like any card, when a value has no line (a list of objects, anything nested deeper
-   than one level), when a mail approval's stored recipients or subject were cut, when all of it is longer than
-   `SURFACE_APPROVAL_MAX` (900 characters, under what a chat app shows above two buttons), or when another request
-   waits on the same card (the run waits for every one of them, so a tap would answer one and leave the rest
-   unseen). The service shows the title whole with two buttons, approve and refuse. The tap is
+3. **A few acts are decided on the surface, each with a text of its own. Every other is decided in the app.** The
+   delivery of an approval's card carries `approval { id, title }` only for the acts below, each told by its exact
+   tool and the kind of connection it belongs to, never by a name a connector or an argument chooses
+   (`surfaceApprovalText`):
+
+   | Act | What the text says |
+   |---|---|
+   | A new email from a mailbox of the workspace | From, every recipient (copies and hidden copies too), each address in the lowercase it is sent with, subject, text |
+   | GitHub's `merge_pull_request` | repository and number, method, commit title and message |
+   | `delete_branches` on GitHub | repository, every branch |
+   | `vault_delete` of a login or key | the item's name, with its key name, site or username, when the person sees that item |
+
+   No reader of arguments in general decides this, because none can tell a value that says what will happen from an
+   id that only points at it (a stored draft, a message, a customer). Code and commands (`run_code`, `start_task`) are
+   not on the list: they can call a script their text doesn't show. What leaves one of the listed acts to the app:
+   - a contact in the Vault, which has only its name to show, and an item that reads the same as another one the person
+     sees there (case, spaces and hidden characters aside);
+   - an argument its text doesn't know, or one of the wrong kind; an email whose preview can't be read back or that
+     answers another; an act approved ahead of its time;
+   - a line break in any value but the last. Only an email's text takes several lines, and it always comes last, under
+     its own label, so nothing in it can pass for a field or push one out of sight;
+   - more than two line breaks in a row or more than 16 spaces in a row in that last value, more than two spaces in a
+     row or any space but the plain one in the others, and more than `SURFACE_APPROVAL_LINES` (20) lines in all, since a
+     chat app folds a tall message;
+   - a control, zero-width, direction or blank-looking character anywhere, a tab and an emoji built with a joiner or a
+     variation selector among them, and a combining mark that is no accent of a letter (so text in a script that needs
+     them, such as Thai or Hindi, goes to the app);
+   - anything but ASCII in an address or a branch, where a letter that looks like another reaches something else, and a
+     letter written right to left in any value but an email's text;
+   - a text longer than `SURFACE_APPROVAL_MAX` (900 characters, under what a chat app shows above two buttons).
+
+   A value given with nothing in it is said in words ("(empty)"). The approval must also be the person's to decide now
+   (`getApproval`'s `canDecide`, the app's rule) and the only request waiting on its card (the run waits for every one
+   of them, so a tap would answer one and leave the rest unseen). Otherwise the card goes out with its link into the
+   app, like any card. The service shows the title whole with two buttons, approve and refuse. The tap is
    `POST /api/surface/v1/approvals/{approvalId}/decision { externalId, decision }`, behind what a message is behind: the
-   bridge token, the sender's active link and the account's leave to use the surface. `decideSurfaceApproval` calls
-   `decideApproval` as that person, in the approval's own workspace (the link may answer in another by then): the
+   bridge token, the sender's active link and the account's leave to use the surface. `decideSurfaceApproval` takes
+   only an approval whose card was listed with buttons in a delivery to that very link, sent or not yet reported
+   (`offeredOnSurface`), and whose offer, made anew at that moment, says the same. A hash of what it first said is kept
+   on the card's message (`meta.surfaceOffer`), with the Vault item's version in it (`updated_at`, `secret_version`), so
+   an item renamed or changed in any way since leaves the request to the app. It
+   calls `decideApproval` as that person, in the approval's own workspace (the link may answer in another by then): the
    same rule of who decides, the same record, with `surface` in the audit's details. It answers `approved`,
    `refused`, `already_decided` (a second tap, or another approver was first) or `expired` (it ran out or was
-   withdrawn). An id that names nothing and an approval that isn't the sender's to decide get one answer, 404
+   withdrawn). An id that names nothing, an approval that isn't the sender's to decide and one not offered to them with
+   buttons get one answer, 404
    `surface.approval_gone`, whatever its state, and so does one whose workspace takes no change (suspended, or
    being deleted: `requireChangePermission`, the check the app's own routes make before a decision). An approval
    that waits on someone else is delivered without `approval`: its card opens in the app, for them.
@@ -177,9 +208,9 @@ undo, and the workspace's approval rules themselves, which the surface neither l
 Consequences of the amendment:
 
 - The link is the proof of who writes. Whoever holds the linked chat app acts as the person through the right hand,
-  within what the workspace lets that person do, and decides the approvals that person may decide. Before, the PIN
+  within what the workspace lets that person do, and decides the few approvals of §3 that person may decide. Before, the PIN
   stood between them and the classes of §1.
-- A stolen bridge token can approve or refuse an approval a linked person may decide, once it knows the approval's
+- A stolen bridge token can approve or refuse an approval a linked person was sent with buttons, once it knows the approval's
   id, which it learns only from a delivery. Before, it could see the page's link and not the PIN.
 - A person on a version of the phone app from before this still sees its PIN row until they update. Saving there
   fails, since the route is gone.

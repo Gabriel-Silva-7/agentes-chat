@@ -834,6 +834,16 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 .rq-open {
   max-width: var(--msg-card-w);
 }
+/* Inside a message (an agent's "can't answer now" under its name), a request starts on the message's words, its actions
+   under it from the same edge: only a conversation's own automatic line is centred. Bubbles place it on their side
+   (looks.css). Decided, it keeps the place (`RequestDone`). */
+.ac-msg__body > :is(.rq-open, .rq-done) {
+  align-items: flex-start;
+}
+.ac-msg__body > :is(.rq-open, .rq-done) > .ac-eventpill__frame,
+.ac-msg__body > :is(.rq-open, .rq-done) .ac-eventpill__actions {
+  justify-content: flex-start;
+}
 .rq-open .rq__details {
   align-self: stretch;
   margin-top: 0;

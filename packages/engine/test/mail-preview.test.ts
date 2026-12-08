@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mailDetail, mailHeadersCut, parseMailDetail, withoutReplyPrefix } from "../src";
+import { mailDetail, parseMailDetail, withoutReplyPrefix } from "../src";
 
 test("a mail approval's detail reads back as the email it writes", () => {
   const preview = {
@@ -22,33 +22,6 @@ test("a mail approval's detail reads back as the email it writes", () => {
     subject: "Question",
     from: null,
   });
-});
-
-test("a detail whose recipients or subject were stored cut says so when read back", () => {
-  const preview = {
-    from: "a@acme.com",
-    to: ["ana@acme.com"],
-    cc: [],
-    bcc: [],
-    subject: "Hi",
-    body: "",
-    original: null,
-  };
-  const back = (p: typeof preview) => {
-    const read = parseMailDetail(mailDetail(p));
-    if (!read) throw new Error("not an email");
-    return read;
-  };
-  const many = Array.from({ length: 40 }, (_, i) => `person-${i}@acme.com`);
-  expect(mailHeadersCut(back(preview))).toBe(false);
-  for (const field of ["to", "cc", "bcc"] as const) {
-    const read = back({ ...preview, [field]: many });
-    expect(read[field].length).toBeLessThan(many.length);
-    expect(mailHeadersCut(read)).toBe(true);
-  }
-  expect(mailHeadersCut(back({ ...preview, subject: "word ".repeat(200) }))).toBe(true);
-  // A long text is the caller's to cut, and never a header's.
-  expect(mailHeadersCut(back({ ...preview, body: "word ".repeat(2000) }))).toBe(false);
 });
 
 test("other details aren't read as an email", () => {

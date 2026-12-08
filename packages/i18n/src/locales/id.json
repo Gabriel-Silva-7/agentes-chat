@@ -1013,7 +1013,7 @@
       "title": "Apa nama ruang kerjamu?",
       "lead": "Tempat tim dan agen berbicara.",
       "zone": "Zona waktu: {{zone}}",
-      "zoneChange": "ubah",
+      "zoneChange": "Ubah",
       "logoHelp": "PNG dengan latar transparan terlihat paling bagus. Logo tampil di bilah samping untuk semua orang.",
       "logoPick": "Pilih logo",
       "logoChange": "Ganti logo",
@@ -2236,6 +2236,7 @@
     "phoneOpen": "Buka",
     "mac": "Aplikasi Mac",
     "macHelp": "Selama aplikasi terbuka, bahkan di latar belakang",
+    "macGet": "Unduh",
     "on": "Aktif",
     "failed": "Tidak bisa menyimpan. Coba lagi.",
     "loadFailed": "Tidak bisa memuat pilihanmu saat ini.",
@@ -2673,7 +2674,22 @@
     "via": "via {{surface}}",
     "viaTip": "Dikirim oleh {{person}} di {{surface}}",
     "forwarded": "diteruskan via {{surface}}",
-    "forwardedTip": "{{person}} meneruskan ini dari {{surface}}. Kata-kata ini milik orang lain."
+    "forwardedTip": "{{person}} meneruskan ini dari {{surface}}. Kata-kata ini milik orang lain.",
+    "approval": {
+      "sendEmail": "Kirim email baru",
+      "merge": "Lakukan merge pull request di GitHub",
+      "deleteBranches": "Hapus branch di GitHub",
+      "deleteSecret": "Hapus item dari Vault",
+      "text": "Teks",
+      "name": "Nama",
+      "branch": "Branch",
+      "repository": "Repositori",
+      "pullRequest": "Pull request",
+      "method": "Metode merge",
+      "commitTitle": "Judul commit",
+      "commitMessage": "Pesan commit",
+      "empty": "(kosong)"
+    }
   },
   "team": {
     "title": "Tim",
@@ -4025,7 +4041,7 @@
     "risky": {
       "title": "Hanya yang berisiko",
       "text": "Bertanya sebelum menghapus, mengirim, atau membayar.",
-      "when": "Hanya jika berisiko"
+      "when": "Hanya yang berisiko"
     },
     "never": {
       "title": "Jangan pernah tanya",
@@ -7891,7 +7907,6 @@
   "members": {
     "column": {
       "label": "Anggota #{{channel}}",
-      "group": "{{name}} — {{count}}",
       "ownerTitle": "Pemilik workspace",
       "more": "Tampilkan {{count}} lagi",
       "find": "Cari orang dan agen"
@@ -10765,6 +10780,7 @@
       "editTitle": "Ubah acara berulang",
       "deleteTitle": "Hapus acara berulang",
       "body": "Acara ini berulang. Apa yang ingin kamu ubah?",
+      "deleteBody": "Acara ini berulang. Acara mana yang ingin kamu hapus?",
       "this": "Acara ini",
       "following": "Acara ini dan berikutnya",
       "all": "Semua acara"
@@ -21381,11 +21397,20 @@
     "owner": "Penanggung jawab",
     "usage": "Bulan ini",
     "spentOf": "{{spent}} dari {{limit}}",
-    "tasks": "Tugas terbaru",
+    "pictureNow": "Baru saja diperbarui",
+    "pictureAt": "Diperbarui {{time}}",
     "usingBrowser": "Menggunakan Chrome",
     "usingScreen": "Menggunakan komputer",
     "screenOff": "Layar mati",
     "screenOffHelp": "Layar menyala saat ada yang menonton."
+  },
+  "sideColumn": {
+    "title": "Detail",
+    "files": "File terbaru",
+    "seeAllFiles": "Lihat semua",
+    "filesEmpty": "File dari percakapan ini muncul di sini.",
+    "you": "Kamu",
+    "resize": "Lebar kolom"
   },
   "cliTools": {
     "read": "Membaca",

@@ -235,10 +235,8 @@ export async function requestLink(
     if (!user || !home) return null;
     const taken = await activeLink(deps.db, input.externalId);
     if (taken && taken.userId !== user.id) return null;
-    return deps.db.transaction(async (tx) => {
-      // One request per account and sender at a time: a second one waits here, then finds the first.
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`surface-request:${user.id}`}))`);
-      const [waiting] = await tx
+    const waiting = async (db: Executor) => {
+      const rows = await db
         .select({ id: surfaceLinks.id })
         .from(surfaceLinks)
         .innerJoin(verifications, requestOfLink)
@@ -252,7 +250,18 @@ export async function requestLink(
           ),
         )
         .limit(1);
-      if (waiting) return null;
+      return rows.length > 0;
+    };
+    if (await waiting(deps.db)) return null;
+    // Before the transaction: the limiter takes a connection of its own, never while this holds the lock below. Two
+    // requests of one sender at the same moment may each take an email here and record one.
+    const address = `surface:request:address:${sha256(email)}`;
+    const mailFrom =
+      deps.publicUrl && (await rateLimiter.consume(address, LINK_REQUESTS_PER_DAY)).allowed ? deps.publicUrl : null;
+    return deps.db.transaction(async (tx) => {
+      // One request per account and sender at a time: a second one waits here, then finds the first.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`surface-request:${user.id}`}))`);
+      if (await waiting(tx)) return null;
       await dropStalePending(tx, user.id);
       const [link] = await tx
         .insert(surfaceLinks)
@@ -276,9 +285,7 @@ export async function requestLink(
         createdAt: now,
         updatedAt: now,
       });
-      // Taken only by a request that is recorded: one that found its sender's own still waiting spent none.
-      const address = `surface:request:address:${sha256(email)}`;
-      if (deps.publicUrl && (await rateLimiter.consume(address, LINK_REQUESTS_PER_DAY)).allowed) {
+      if (mailFrom) {
         await queueEmail(tx, {
           orgId: null,
           key: requestId(link.id),
@@ -289,7 +296,7 @@ export async function requestLink(
             locale: emailLocale(user.locale),
             surface: surface.name,
             display: shownAs(link),
-            url: `${deps.publicUrl.replace(/\/$/, "")}/org/${home.orgId}/settings/notifications?link=1`,
+            url: `${mailFrom.replace(/\/$/, "")}/org/${home.orgId}/settings/notifications?link=1`,
           },
         });
       }
