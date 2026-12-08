@@ -12,7 +12,6 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { fileIcon, formatBytes, isPreviewImage, mediaKindOfArtifact, previewKind } from "@agenteschat/client/lib/files";
 import { keepWhole, relativeTime } from "@agenteschat/client/lib/format";
 import {
-  type AgentColor,
   Alert,
   Button,
   Chip,
@@ -41,6 +40,7 @@ import type { FilePanelPlace } from "@/lib/open-param";
 import { useToast } from "@/lib/toast";
 import { ArtifactMoreMenu, type DownloadFormat, useArtifactDownload, useDeleteArtifact } from "./ArtifactActions";
 import { fileSaver } from "./fileSaver";
+import { markColor } from "./kind-mark";
 import { useFileShare } from "./ShareDialog";
 import { UploadButton, useDriveUpload } from "./Upload";
 import { useAuthorName, type ViewerCommentsAt, type ViewerItem } from "./viewer-context";
@@ -60,20 +60,6 @@ export { fileSaver };
 
 /** Where the viewer is a phone's full-screen sheet (DetailsDialog's CSS): no room for "2 de 4" beside the title. */
 const SHEET_QUERY = "(max-width: 640px)";
-
-/** Each kind's color in its mark's dither (the agents' colors): what a file is, told at a glance. Others: graphite. */
-const MARK_COLOR: Partial<Record<string, AgentColor>> = {
-  image: "rose",
-  video: "violet",
-  document: "sky",
-  table: "green",
-  spreadsheet: "green",
-  slides: "amber",
-  canvas: "indigo",
-  diagram: "indigo",
-  page: "teal",
-  code: "teal",
-};
 
 /** A live file opened from inside the viewer, over it (the live editor comes only then). */
 const FilePanel = lazyDialog(() => import("@/components/live/FilePanel").then((m) => m.FilePanel));
@@ -416,7 +402,7 @@ export function ArtifactViewer({
           t("artifacts.loading")
         )
       }
-      icon={kindIcon ? <KindMark color={MARK_COLOR[kindIcon] ?? "graphite"} icon={kindIcon} /> : undefined}
+      icon={kindIcon ? <KindMark color={markColor(kindIcon)} icon={kindIcon} /> : undefined}
       subtitle={
         a
           ? [

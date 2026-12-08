@@ -1,5 +1,5 @@
-import { approvalLines, approvalTitle } from "@agenteschat/client/lib/approval-words";
-import type { ApprovalLines, ApprovalWording } from "@agenteschat/engine";
+import { approvalTitle } from "@agenteschat/client/lib/approval-words";
+import type { ApprovalWording } from "@agenteschat/engine";
 import { serverTranslator } from "@agenteschat/i18n";
 
 /**
@@ -8,7 +8,3 @@ import { serverTranslator } from "@agenteschat/i18n";
  */
 export const approvalWording: ApprovalWording = (locale, approval) =>
   approvalTitle(serverTranslator(locale) as unknown as Parameters<typeof approvalTitle>[0], approval);
-
-/** What the approved action runs with, a line each, as the apps' cards read a request's values. */
-export const approvalLining: ApprovalLines = (locale, approval) =>
-  approvalLines(serverTranslator(locale) as unknown as Parameters<typeof approvalLines>[0], approval);

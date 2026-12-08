@@ -171,6 +171,11 @@ html:not([data-pointer]) .ap-card:focus-visible {
   gap: 8px;
   min-width: 0;
 }
+/* The tool's exact name: one long word, so it breaks anywhere. */
+.ap-exact__via > code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .ap-conn {
   display: flex;
   align-items: center;

@@ -14,6 +14,7 @@ import {
   lt,
   ne,
   not,
+  or,
   schema,
   sql,
 } from "@agenteschat/db";
@@ -22,12 +23,11 @@ import type { AppLocale } from "@agenteschat/i18n/locale";
 import { normalizeAppearance } from "@agenteschat/tokens/look";
 import { gradientOf, type SkyPair } from "@agenteschat/ui/agent/engine";
 import { workspaceSky } from "@agenteschat/ui/sky/accent";
-import { approvalLinesIn, approvalTitleIn } from "../approval-wording";
+import { approvalTitleIn } from "../approval-wording";
 import { getApproval } from "../approvals";
 import { type ArtifactDeps, artifactFile, cleanFileName } from "../artifacts";
 import { markChannelRead } from "../dms";
 import { ForbiddenError, NotFoundError } from "../errors";
-import { mailHeadersCut } from "../mail/preview";
 import { isMediaAfterReply, mediaOf } from "../media";
 import { messageLink } from "../message-links";
 import { inMillisecondOf, postedBySql, readMarkFor } from "../message-place";
@@ -38,6 +38,7 @@ import { enqueue } from "../outbox";
 import { personLocale } from "../requester";
 import { RIGHT_HAND } from "../right-hand";
 import { lodiFor, postFromLodi } from "../right-hand-proactive";
+import { surfaceApprovalText } from "./approval-offer";
 import { surfaceOn } from "./config";
 import { activeLinkOf, surfaceWorkspaces } from "./links";
 import { SURFACE_WINDOW_MS, unreadFor } from "./nudge";
@@ -67,11 +68,6 @@ export const SURFACE_FALLBACK_MS = 5 * 60_000;
 export const SURFACE_FALLBACK_JOB = "surface.fallback";
 export const SURFACE_DELIVERY_KEEP_MS = 7 * 24 * 3600_000;
 const SURFACE_CALL_KEEP_MS = 90 * 24 * 3600_000;
-/**
- * The most characters an approval's title and values may fill together for the surface to show them whole above its
- * two buttons. Under what a mail approval keeps of an email's text, so one that fits was never stored cut.
- */
-export const SURFACE_APPROVAL_MAX = 900;
 
 export type DeliveryDeps = { db: Database; pubsub?: PubSub; artifacts?: ArtifactDeps };
 type Outcome = "sent" | "unsent" | "fallback" | "dropped";
@@ -101,9 +97,9 @@ export interface SurfaceDeliveryView {
   media: { kind: "gif"; id: string; title: string } | { kind: "sticker"; mood: string } | null;
   card: { kind: CardKind; url: string } | null;
   /**
-   * The card's approval, when the linked person may decide it from the surface: the service shows `title` (what will
-   * happen, then every value it runs with, a line each) with its two buttons, and their tap comes back through
-   * `decideSurfaceApproval`. Null for one decided in the app (`approvalOf`), whose card goes out with its link.
+   * The card's approval, when it is one of the few the linked person may decide from the surface: the service shows
+   * `title` (`surfaceApprovalText`) with its two buttons, and their tap comes back through `decideSurfaceApproval`.
+   * Null for one decided in the app (`approvalOf`), whose card goes out with its link.
    */
   approval: { id: string; title: string } | null;
   choices: string[] | null;
@@ -528,11 +524,10 @@ async function chartsOf(db: Executor, orgId: string, m: StoredMessage, locale: s
  * tool's own title, which the apps never show: they word the card themselves. Here the same words are written in the
  * person's language (`approvalTitleIn`). Null when the request can't be read as the person: the stored body stands.
  *
- * `offer`: what the surface shows above its two buttons (ADR 0226), the title and under it every value the action runs
- * with (`approvalLinesIn`). Only when the person would decide knowing all of it: it is theirs to decide now, every
- * value has its line and none was stored cut, all of it fits in `SURFACE_APPROVAL_MAX`, and no other request waits
- * on `messageId`, its card (a run waits for every request of a card, so one answered there would leave the others
- * unseen). Null otherwise: the card goes out with its link, and the app shows the rest.
+ * `offer`: what the surface shows above its two buttons (ADR 0226). Only for a request it has a text for
+ * (`surfaceApprovalText`), theirs to decide now, with no other request waiting on `messageId`, its card (a run waits
+ * for every request of a card, so one answered there would leave the others unseen). Null otherwise: the card goes
+ * out with its link, and the app shows the rest.
  */
 async function approvalOf(
   db: Database,
@@ -545,14 +540,11 @@ async function approvalOf(
   // never holds up everyone's replies.
   const approval = await getApproval(db, userId, orgId, card.approvalId).catch(() => null);
   if (!approval) return null;
-  const title = approvalTitleIn(locale, approval);
-  const text = serverText(locale, "chat.body.approval_request", { title });
-  const said = approvalLinesIn(locale, approval);
-  const shown = [title, ...(said?.lines ?? [])].join("\n");
-  const whole = said?.whole && !(approval.email && mailHeadersCut(approval.email));
-  if (!approval.canDecide || approval.status !== "pending" || !whole || shown.length > SURFACE_APPROVAL_MAX) {
-    return { text, offer: null };
-  }
+  const text = serverText(locale, "chat.body.approval_request", { title: approvalTitleIn(locale, approval) });
+  // Of a pending request alone.
+  if (!approval.canDecide) return { text, offer: null };
+  const shown = await surfaceApprovalText(db, userId, locale, approval.id);
+  if (!shown) return { text, offer: null };
   const [another] = await db
     .select({ id: approvals.id })
     .from(approvals)
@@ -565,7 +557,68 @@ async function approvalOf(
       ),
     )
     .limit(1);
-  return { text, offer: another ? null : { id: approval.id, title: shown } };
+  return { text, offer: another ? null : { id: approval.id, title: shown.text, hash: shown.hash } };
+}
+
+/**
+ * Keeps on the card what its buttons were first listed with (`meta.surfaceOffer`), and says whether `hash` is that. The
+ * first one stands: the service may be sending it while the card is listed again, so a text that changed since (a Vault
+ * item renamed) has no buttons and is decided in the app.
+ */
+async function firstOffer(db: Database, card: StoredMessage, hash: string): Promise<boolean> {
+  if (card.meta.surfaceOffer !== undefined) return card.meta.surfaceOffer === hash;
+  const kept = sql`coalesce(${messages.meta} -> 'surfaceOffer', to_jsonb(${hash}::text))`;
+  const [row] = await db
+    .update(messages)
+    .set({ meta: sql`jsonb_set(${messages.meta}, '{surfaceOffer}', ${kept})` })
+    .where(
+      and(
+        eq(messages.orgId, card.orgId),
+        eq(messages.id, card.id),
+        inMillisecondOf(messages.createdAt, card.createdAt),
+      ),
+    )
+    .returning({ meta: messages.meta });
+  return row?.meta.surfaceOffer === hash;
+}
+
+/**
+ * Whether `approval` went to this link with buttons and would again, saying the same: its card was listed with them
+ * (`firstOffer`) in a delivery there that was sent or may be on its way, and the offer made anew is that one. A settled
+ * one is offered no more: that it was is enough.
+ */
+export async function offeredOnSurface(
+  db: Database,
+  link: { id: string; userId: string },
+  approval: Pick<typeof approvals.$inferSelect, "id" | "orgId" | "messageId" | "status">,
+): Promise<boolean> {
+  if (!approval.messageId) return false;
+  const [row] = await db
+    .select({ at: surfaceDeliveries.messageCreatedAt })
+    .from(surfaceDeliveries)
+    .where(
+      and(
+        eq(surfaceDeliveries.orgId, approval.orgId),
+        eq(surfaceDeliveries.linkId, link.id),
+        eq(surfaceDeliveries.kind, "reply"),
+        eq(surfaceDeliveries.messageId, approval.messageId),
+        or(isNull(surfaceDeliveries.outcome), eq(surfaceDeliveries.outcome, "sent")),
+      ),
+    );
+  const card = row ? await messageOf(db, approval.orgId, approval.messageId, row.at) : null;
+  // A request that joined another's card is never the one its delivery offers.
+  if (!card || card.deletedAt || card.meta.approvalId !== approval.id) return false;
+  if (card.meta.surfaceOffer === undefined) return false;
+  if (approval.status !== "pending") return true;
+  const locale = await personLocale(db, link.userId);
+  const shown = await approvalOf(
+    db,
+    approval.orgId,
+    link.userId,
+    { approvalId: approval.id, messageId: card.id },
+    locale,
+  );
+  return shown?.offer?.hash === card.meta.surfaceOffer;
 }
 
 /**
@@ -621,6 +674,8 @@ async function contentOf(db: Database, orgId: string, m: StoredMessage, link: { 
     typeof meta.approvalId === "string"
       ? await approvalOf(db, orgId, link.userId, { approvalId: meta.approvalId, messageId: m.id }, locale)
       : null;
+  const offer = approval?.offer;
+  const offered = offer ? await firstOffer(db, m, offer.hash).catch(() => false) : false;
   return {
     messageId: m.id,
     text: approval?.text ?? charts.text,
@@ -631,7 +686,7 @@ async function contentOf(db: Database, orgId: string, m: StoredMessage, link: { 
         : { kind: "sticker" as const, mood: media.mood }
       : null,
     card: cardKind ? { kind: cardKind, url: messageLink(orgId, m) } : null,
-    approval: approval?.offer ?? null,
+    approval: offer && offered ? { id: offer.id, title: offer.title } : null,
     choices: question?.choices?.length ? question.choices : null,
     nudge: null,
   };

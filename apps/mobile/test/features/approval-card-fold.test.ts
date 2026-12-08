@@ -120,12 +120,12 @@ describe("the approval card in a conversation", () => {
       levels.map((level) => [tr("approvalsLevel.whenAsks"), tr(`approvalsLevel.${level}.when`)]);
     expect(said(pt)).toEqual([
       ["Perguntar antes de agir", "Sempre"],
-      ["Perguntar antes de agir", "Só no arriscado"],
+      ["Perguntar antes de agir", "Só o arriscado"],
       ["Perguntar antes de agir", "Nunca"],
     ]);
     expect(said(en)).toEqual([
       ["Ask before acting", "Always"],
-      ["Ask before acting", "Only when risky"],
+      ["Ask before acting", "Only what is risky"],
       ["Ask before acting", "Never"],
     ]);
     for (const [tr, verb] of [
@@ -155,8 +155,8 @@ describe("the approval card in a conversation", () => {
     expect(src("ai/OfferApprovals.tsx")).toContain("{oneAgent ? <WhenAsksLink approval={oneAgent} /> : null}");
     const pt = await translator("pt-BR");
     const en = await translator("en");
-    expect(pt("approvalsLevel.whenAsksLine", { level: "Só no arriscado · como o workspace" })).toBe(
-      "Perguntar antes de agir: Só no arriscado · como o workspace",
+    expect(pt("approvalsLevel.whenAsksLine", { level: "Só o arriscado · como o workspace" })).toBe(
+      "Perguntar antes de agir: Só o arriscado · como o workspace",
     );
     expect(en("approvalsLevel.whenAsksLine", { level: "Never" })).toBe("Ask before acting: Never");
   });

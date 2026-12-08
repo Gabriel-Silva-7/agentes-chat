@@ -85,7 +85,7 @@ describe("the outside chat app's row in Notificações", () => {
     expect(app.router.state.location.search).toMatchObject({ link: 1 });
     expect(calls(state, "surfaces.mintCode")).toEqual([[ORG_ID]]);
 
-    const dialog = dialogOf("Fale com Seu braço direito no Example Chat");
+    const dialog = dialogOf("Fale com seu braço direito no Example Chat");
     expect(
       within(dialog).getByRole("img", { name: "QR code que abre o Example Chat com o seu código digitado" }),
     ).toBeTruthy();

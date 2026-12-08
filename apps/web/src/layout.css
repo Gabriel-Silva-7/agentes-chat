@@ -505,8 +505,7 @@ p {
   .shell__main,
   .shell__main .page-split > *,
   .issues-col > .issues-col__cards,
-  .members-side,
-  .dm-side__scroll,
+  .side-col__scroll,
   .thread-panel__page,
   .wiki-nav,
   .wiki__center,
@@ -911,6 +910,7 @@ html:not([data-pointer]) .sidebar__user:focus-visible {
 /* Under the header: the conversation's column, and the members column beside it, so the header and its line
    span both (Discord's). */
 .channel__body {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -1118,10 +1118,6 @@ span.work-line {
   flex: none;
   color: var(--faint);
   font-variant-numeric: tabular-nums;
-}
-/* In the role tag's place, at its height (its 1px above included): the row doesn't move when work starts or ends. */
-.members-side__line.work-line {
-  margin-top: 1px;
 }
 .sidebar__item[data-status="active"] .work-line__time {
   color: var(--muted);
@@ -6028,10 +6024,11 @@ html:not([data-pointer]) .tr-ok:focus-visible {
   font-weight: 600;
 }
 /* The unread pill stands whole inside the sidebar, 4 in from its edge: flush with the edge it was cut in half by the
-   window, and the phone's drawer drew its frame through it. */
+   window, and the phone's drawer drew its frame through it. A mark over the row, not its hover plate under it. */
 .sidebar__item[data-kind="channel"][data-unread="true"]::before {
   content: "";
   position: absolute;
+  z-index: 1;
   left: -8px;
   top: 50%;
   width: 4px;
@@ -7211,15 +7208,15 @@ html:not([data-pointer]) .run-continue:focus-visible {
   .working-tail .ac-typing__step .ac-turn__in {
     animation:
       ac-turn-in var(--dur-panel) var(--out) both,
-      working-tail-shine 2.8s linear infinite;
+      working-tail-shine 2.8s var(--shine-ease, linear) infinite;
   }
   .working-tail .ac-typing__step .ac-turn__in[data-first] {
     animation:
       ac-fade-in 160ms ease-out both,
-      working-tail-shine 2.8s linear infinite;
+      working-tail-shine 2.8s var(--shine-ease, linear) infinite;
   }
   .working-tail__words:not(:has(.ac-typing__step)) > .ac-typing__text {
-    animation: working-tail-shine 2.8s linear infinite;
+    animation: working-tail-shine 2.8s var(--shine-ease, linear) infinite;
   }
 }
 @keyframes working-tail-shine {

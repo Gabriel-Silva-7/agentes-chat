@@ -1,9 +1,8 @@
 import { afterEach, expect, test } from "bun:test";
 import { createMemoryRateLimiter } from "@agenteschat/adapters";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, isNull, schema } from "@agenteschat/db";
 import type { ModelRequest } from "@agenteschat/providers";
 import {
-  type ApprovalLines,
   claimLink,
   confirmLink,
   createOrganization,
@@ -19,10 +18,12 @@ import {
   postPersonMessage,
   queueSurfaceDelivery,
   removeMember,
+  SANDBOX_SCOPE,
+  SURFACE_APPROVAL_LINES,
   SURFACE_APPROVAL_MAX,
-  setApprovalLines,
   setApprovalWording,
   setSurface,
+  surfaceApprovalText,
   switchLinkWorkspace,
   type ToolSource,
 } from "../src";
@@ -34,24 +35,18 @@ const SENDER = "sender-4004";
 const SURFACE = { id: "example chat", name: "Example Chat", openUrl: "https://chat.example.com/open?text={text}" };
 
 let f: Fixture;
+/** Vault items made by `deletion` in this test: each has a name of its own. */
+let items = 0;
 async function start(options: Parameters<typeof setup>[0] = {}) {
+  items = 0;
   f = await setup({ rightHand: true, ...options });
   setSurface({ ...SURFACE, only: null });
 }
 afterEach(async () => {
   setSurface(null);
   setApprovalWording(null);
-  setApprovalLines(null);
   await f.close();
 });
-
-/** A stand-in for the apps' reading of a request's values, handed in by the server process: each value, a line. */
-const valueLines =
-  (whole = true): ApprovalLines =>
-  (_locale, approval) => ({
-    lines: Object.entries(approval.params).map(([key, value]) => `${key}: ${String(value)}`),
-    whole,
-  });
 
 async function link(userId = f.owner.id, externalId = SENDER) {
   const { code } = await mintLinkCode(f.db, userId, f.org.id);
@@ -128,13 +123,35 @@ test("a surface turn messages a teammate at once, as a turn in the app does: not
   ]);
 });
 
+/** A connection of the workspace: GitHub's own, or a server connected by address. */
+async function connect(connector = "github", toolPrefix = connector, ownerUserId: string | null = null) {
+  const [row] = await f.db
+    .insert(schema.connectorConnections)
+    .values({
+      orgId: f.org.id,
+      connector,
+      toolPrefix,
+      label: toolPrefix,
+      ownerUserId,
+      serverUrl: "https://mcp.example.com/",
+      authType: "none",
+    })
+    .returning();
+  if (!row) throw new Error("no connection");
+  return row.id;
+}
+
+let mergeOn: string;
 const merge: ToolSource = {
   name: "fixture",
   tools: async () => [
     {
       name: "github_merge_pull_request",
       description: "Merge a pull request",
-      scope: "",
+      scope: "github:pr.merge",
+      connectionId: mergeOn,
+      sensitive: true,
+      // As GitHub's own schema: nothing in it refuses an argument it doesn't name.
       inputSchema: { type: "object", properties: { pullNumber: { type: "number" } } },
       describe: (input) => ({ title: `Merge pull request #${String(input.pullNumber)}` }),
       execute: async () => ({ content: "merged" }),
@@ -155,7 +172,12 @@ test("what the workspace's rules ask is asked on the surface: delivered with the
           toolUses: [
             {
               name: "github_merge_pull_request",
-              input: { pullNumber: 42, why: "The pull request passed review and every check, so it is ready." },
+              input: {
+                owner: "acme",
+                repo: "app",
+                pullNumber: 42,
+                why: "The pull request passed review and every check, so it is ready.",
+              },
             },
           ],
         };
@@ -167,7 +189,11 @@ test("what the workspace's rules ask is asked on the surface: delivered with the
   setApprovalWording(
     (locale, approval) => `[${locale}] ${approval.tool} ${JSON.stringify(approval.params.pullNumber)}`,
   );
-  setApprovalLines(valueLines());
+  mergeOn = await connect();
+  const lodi = await lodiFor(f.db, f.org.id);
+  await f.db
+    .insert(schema.agentScopes)
+    .values({ orgId: f.org.id, agentId: lodi?.id ?? "", scope: "github:pr.merge", connectionId: mergeOn });
   await link();
   const posted = await fromSurface("faz o merge do PR 42", "in-1");
   await drainOutbox(f.db, f.handlers);
@@ -182,8 +208,11 @@ test("what the workspace's rules ask is asked on the surface: delivered with the
   expect(card).toMatchObject({
     inReplyTo: posted.messageId,
     locale: "pt-BR",
-    // What it will do, then each value it runs with: what the person reads above the two buttons.
-    approval: { id: asked.id, title: "[pt-BR] github_merge_pull_request 42\npullNumber: 42" },
+    // What the person reads above the two buttons is the surface's own text, never the card's title.
+    approval: {
+      id: asked.id,
+      title: "Fazer merge de um pull request no GitHub\nPull request: acme/app#42\nMétodo de merge: merge",
+    },
     // The line in the person's language, never the stored English one.
     text: "Pedido de aprovação: [pt-BR] github_merge_pull_request 42",
   });
@@ -213,8 +242,22 @@ test("what the workspace's rules ask is asked on the surface: delivered with the
   ]);
 });
 
+type Asked = Partial<typeof approvals.$inferInsert>;
+
+const ITEM = "Old test";
+const ITEM_TEXT = `Apagar um item do Cofre\nNome: ${ITEM}`;
+/** Deleting an item of the owner's from the Vault. */
+async function deletion(values: Partial<typeof schema.vaultItems.$inferInsert> = {}) {
+  const title = items++ === 0 ? ITEM : `${ITEM} ${items}`;
+  const [item] = await f.db
+    .insert(schema.vaultItems)
+    .values({ orgId: f.org.id, kind: "login", title, ownerUserId: f.owner.id, ...values })
+    .returning();
+  return { tool: "vault_delete", scope: "vault:write", params: { id: item?.id } };
+}
+
 /** A request of the right hand in the owner's DM with it, and its card as a surface turn's run posts it. */
-async function request(values: Partial<typeof approvals.$inferInsert> = {}) {
+async function request(values: Asked = {}) {
   const lodi = await lodiFor(f.db, f.org.id);
   if (!lodi) throw new Error("no right hand");
   const channel = await openPersonAgentDm(f.db, f.org.id, f.owner.id, lodi.id);
@@ -226,12 +269,9 @@ async function request(values: Partial<typeof approvals.$inferInsert> = {}) {
       channelId: channel.id,
       threadRootId: crypto.randomUUID(),
       toolUseId: `tu_${crypto.randomUUID()}`,
-      tool: "vault_delete",
-      scope: "",
-      params: { key: "OLD_KEY" },
+      ...(await deletion()),
       actionHash: crypto.randomUUID(),
-      title: "Delete the key OLD_KEY",
-      detail: '{"key":"OLD_KEY"}',
+      title: "Delete an item",
       expiresAt: new Date(Date.now() + 3_600_000),
       ...values,
     })
@@ -245,7 +285,7 @@ async function cardOf(asked: Awaited<ReturnType<typeof request>>, linkId: string
     orgId: f.org.id,
     channelId: asked.channel.id,
     author: { type: "person", userId: f.owner.id },
-    body: "apaga a chave antiga",
+    body: "apaga esse item",
     meta: { via: { kind: "surface", surface: "example chat", linkId } },
   });
   const [run] = await f.db
@@ -268,8 +308,17 @@ async function cardOf(asked: Awaited<ReturnType<typeof request>>, linkId: string
     body: `Approval request: ${asked.row.title}`,
     meta: { bodyCode: "approval_request", bodyParams: { title: asked.row.title }, approvalId: asked.row.id },
   });
+  await f.db.update(approvals).set({ messageId: card.id }).where(eq(approvals.id, asked.row.id));
   expect(await queueSurfaceDelivery(f.db, f.org.id, card.id)).toBe(true);
   return card;
+}
+
+/** A request delivered to the link with its card and listed there, as one the person reads on the surface. */
+async function shown(linkId: string, values: Asked = {}) {
+  const asked = await request(values);
+  await cardOf(asked, linkId);
+  await listSurfaceDeliveries(deps(), 50);
+  return asked;
 }
 
 const someoneElse = async () => {
@@ -286,109 +335,141 @@ test("a request that waits on someone else carries nothing to decide, and its li
   expect(listed?.approval).toBeNull();
   expect(listed?.card?.kind).toBe("approval");
   // No wording handed in (the engine alone): the stored title, inside the person's own line.
-  expect(listed?.text).toBe("Pedido de aprovação: Delete the key OLD_KEY");
+  expect(listed?.text).toBe("Pedido de aprovação: Delete an item");
   expect(JSON.stringify(listed)).not.toContain("surface-page");
 });
 
 const firstListed = async () => (await listSurfaceDeliveries(deps(), 10))[0];
-const setParams = (id: string, params: Record<string, unknown>) =>
-  f.db.update(approvals).set({ params }).where(eq(approvals.id, id));
 
-test("the buttons come only with every value the action runs with, shown whole: otherwise the card and its link", async () => {
+test("the buttons come with a text that fits whole: otherwise the card and its link, and no tap decides it", async () => {
   await start();
   const linkId = await link();
-  const asked = await request({ params: { key: "OLD_KEY", vault: "billing" } });
-  await cardOf(asked, linkId);
-  const TITLE = "Delete the key OLD_KEY";
-
-  // Nothing reads the values (the engine alone): a title can't stand for what it would delete.
-  const bare = await firstListed();
-  expect(bare?.approval).toBeNull();
-  expect(bare?.card?.kind).toBe("approval");
-  expect(bare?.card?.url).toContain(`/org/${f.org.id}/`);
-
-  setApprovalLines(valueLines());
+  const asked = await shown(linkId);
   const whole = await firstListed();
-  expect(whole?.approval).toEqual({ id: asked.row.id, title: `${TITLE}\nkey: OLD_KEY\nvault: billing` });
+  expect(whole?.approval).toEqual({ id: asked.row.id, title: ITEM_TEXT });
   // The card's own line stays the one line it was.
-  expect(whole?.text).toBe(`Pedido de aprovação: ${TITLE}`);
+  expect(whole?.text).toBe("Pedido de aprovação: Delete an item");
 
-  // A value the lines leave out (a list of objects, something nested deeper).
-  setApprovalLines(valueLines(false));
-  expect((await firstListed())?.approval).toBeNull();
-  expect((await firstListed())?.card?.kind).toBe("approval");
-
-  // Everything shown fits in what the surface can show, to the character.
-  setApprovalLines(valueLines());
-  const room = SURFACE_APPROVAL_MAX - `${TITLE}\nkey: `.length;
-  await setParams(asked.row.id, { key: "k".repeat(room) });
-  expect((await firstListed())?.approval?.title).toHaveLength(SURFACE_APPROVAL_MAX);
-  await setParams(asked.row.id, { key: "k".repeat(room + 1) });
+  // To the character.
+  const room = SURFACE_APPROVAL_MAX - ITEM_TEXT.length + ITEM.length;
+  const offerOf = async (id: string) =>
+    (await listSurfaceDeliveries(deps(), 50)).find((d) => d.approval?.id === id)?.approval?.title;
+  const full = await shown(linkId, await deletion({ title: "k".repeat(room) }));
+  expect(await offerOf(full.row.id)).toHaveLength(SURFACE_APPROVAL_MAX);
+  await f.db.delete(surfaceDeliveries);
+  const over = await shown(linkId, await deletion({ title: "k".repeat(room + 1) }));
   const long = await firstListed();
   expect(long?.approval).toBeNull();
   expect(long?.card).toMatchObject({ kind: "approval" });
-  // Still theirs to decide: only where they decide it changed.
-  expect(await decide(asked.row.id)).toEqual({ outcome: "approved", orgId: f.org.id });
+  expect(long?.card?.url).toContain(`/org/${f.org.id}/`);
+  expect(await codeOf(decide(over.row.id))).toBe("surface.approval_gone");
+  expect(await codeOf(decide(over.row.id, "refuse"))).toBe("surface.approval_gone");
+  expect((await f.db.select().from(approvals).where(eq(approvals.id, over.row.id)))[0]?.status).toBe("pending");
 });
 
 test("two requests waiting on one card are decided in the app: the surface offers buttons for neither", async () => {
   await start();
   const linkId = await link();
-  setApprovalLines(valueLines());
   const first = await request();
   const card = await cardOf(first, linkId);
-  await f.db.update(approvals).set({ messageId: card.id }).where(eq(approvals.id, first.row.id));
   expect((await firstListed())?.approval?.id).toBe(first.row.id);
 
-  const second = await request({ messageId: card.id, params: { key: "OTHER_KEY" } });
+  const second = await request({ messageId: card.id });
   const both = await firstListed();
   expect(both?.approval).toBeNull();
   expect(both?.card?.kind).toBe("approval");
+  // Buttons sent before the second one joined decide neither, and the one that joined never had any.
+  expect(await codeOf(decide(first.row.id))).toBe("surface.approval_gone");
+  expect(await codeOf(decide(second.row.id))).toBe("surface.approval_gone");
 
   // Once the other is settled, the one left is the only thing a tap would answer.
   await f.db.update(approvals).set({ status: "refused" }).where(eq(approvals.id, second.row.id));
   expect((await firstListed())?.approval?.id).toBe(first.row.id);
 });
 
-test("an email whose recipients were stored cut is decided in the app, however short the rest", async () => {
+test("only a request this link was sent with buttons is decided from it", async () => {
   await start();
   const linkId = await link();
-  setApprovalLines(valueLines());
-  const [mailbox] = await f.db
-    .insert(schema.mailAccounts)
-    .values({ orgId: f.org.id, provider: "imap", via: "imap", address: "team@example.com" })
-    .returning();
-  const letter = (to: string[]) => ({
-    connectionId: mailbox?.id ?? "",
-    tool: "mail_team_send",
-    params: {},
-    title: "Send email",
-    detail: mailDetail({
-      from: "team@example.com",
-      to,
-      cc: [],
-      bcc: [],
-      subject: "Hi",
-      body: "Hello.",
-      original: null,
-    }),
-  });
-  const short = await request(letter(["ana@example.com", "bea@example.com"]));
-  await cardOf(short, linkId);
-  expect((await firstListed())?.approval?.id).toBe(short.row.id);
+  // Theirs to decide and one of the listed acts, never delivered: no card, and a card no delivery took out.
+  const undelivered = await request();
+  expect(await codeOf(decide(undelivered.row.id))).toBe("surface.approval_gone");
+  await cardOf(undelivered, linkId);
   await f.db.delete(surfaceDeliveries);
+  expect(await codeOf(decide(undelivered.row.id))).toBe("surface.approval_gone");
+  // Delivered as a link alone: not from the list.
+  const withheld = await shown(linkId, CODE);
+  expect((await firstListed())?.approval).toBeNull();
+  expect(await codeOf(decide(withheld.row.id))).toBe("surface.approval_gone");
+  // Its state is told to nobody either.
+  await f.db.update(approvals).set({ status: "approved" }).where(eq(approvals.id, withheld.row.id));
+  expect(await codeOf(decide(withheld.row.id))).toBe("surface.approval_gone");
+  // Delivered to a link the account no longer has.
+  const before = await shown(linkId);
+  await link(f.owner.id, "sender-new");
+  expect(await codeOf(decide(before.row.id, "approve", "sender-new"))).toBe("surface.approval_gone");
+  const states = await f.db.select({ id: approvals.id, by: approvals.decidedByUserId }).from(approvals);
+  expect(states.map((a) => a.by)).toEqual([null, null, null]);
+});
 
-  const many = await request(letter(Array.from({ length: 40 }, (_, i) => `person-${i}@example.com`)));
-  await cardOf(many, linkId);
-  const listed = await firstListed();
-  expect(listed?.approval).toBeNull();
-  expect(listed?.card?.kind).toBe("approval");
+test("a request listed as a link alone, or whose buttons never arrived, is decided in the app", async () => {
+  await start();
+  const linkId = await link();
+  const closeAs = (outcome: "sent" | "unsent" | "fallback" | "dropped") =>
+    f.db.update(surfaceDeliveries).set({ takenAt: new Date(), outcome }).where(isNull(surfaceDeliveries.takenAt));
+  // Sent while two waited on its card, so with no buttons. The other one settled, no tap can be theirs.
+  const first = await request();
+  const card = await cardOf(first, linkId);
+  const second = await request({ messageId: card.id });
+  expect((await firstListed())?.approval).toBeNull();
+  await closeAs("sent");
+  await f.db.update(approvals).set({ status: "refused" }).where(eq(approvals.id, second.row.id));
+  expect(await codeOf(decide(first.row.id))).toBe("surface.approval_gone");
+  // Queued and never listed.
+  const unlisted = await request();
+  await cardOf(unlisted, linkId);
+  expect(await codeOf(decide(unlisted.row.id))).toBe("surface.approval_gone");
+  for (const outcome of ["unsent", "fallback", "dropped"] as const) {
+    const asked = await shown(linkId);
+    await closeAs(outcome);
+    expect([outcome, await codeOf(decide(asked.row.id))]).toEqual([outcome, "surface.approval_gone"]);
+  }
+  const sent = await shown(linkId);
+  await closeAs("sent");
+  expect((await decide(sent.row.id)).outcome).toBe("approved");
+});
+
+test("a tap answers the text that was read: one that says something else by then is decided in the app", async () => {
+  await start();
+  const linkId = await link();
+  const asked = await shown(linkId);
+  const rename = (title: string) => f.db.update(schema.vaultItems).set({ title });
+  await rename("Lawyer");
+  // Listed again, the new text never takes the place of the one that may be on its way.
+  expect((await firstListed())?.approval).toBeNull();
+  expect(await codeOf(decide(asked.row.id))).toBe("surface.approval_gone");
+  await rename(ITEM);
+  // The same words in another language are the same text.
+  await f.db.update(schema.users).set({ locale: "en" }).where(eq(schema.users.id, f.owner.id));
+  expect((await firstListed())?.approval?.title).toBe("Delete an item from the Vault\nName: Old test");
+  // The same name on an item saved anew, or with another value.
+  const item = (set: Partial<typeof schema.vaultItems.$inferInsert>) => f.db.update(schema.vaultItems).set(set);
+  const [was] = await f.db.select().from(schema.vaultItems);
+  for (const changed of [{ updatedAt: new Date(0) }, { secretVersion: 7 }]) {
+    await item(changed);
+    expect((await firstListed())?.approval).toBeNull();
+    expect(await codeOf(decide(asked.row.id))).toBe("surface.approval_gone");
+    await item({ updatedAt: was?.updatedAt, secretVersion: was?.secretVersion });
+  }
+  // Another item that reads the same, saved once the buttons were out.
+  const twin = await deletion({ title: ITEM });
+  expect(await codeOf(decide(asked.row.id))).toBe("surface.approval_gone");
+  await f.db.delete(schema.vaultItems).where(eq(schema.vaultItems.id, twin.params.id ?? ""));
+  expect((await decide(asked.row.id)).outcome).toBe("approved");
 });
 
 test("a workspace being deleted takes no decision from the surface, as it takes none in the app", async () => {
   await start();
-  await link();
-  const mine = await request();
+  const mine = await shown(await link());
   await f.db
     .update(schema.organizations)
     .set({ deletionDueAt: new Date(Date.now() + 86_400_000) })
@@ -403,8 +484,8 @@ test("a workspace being deleted takes no decision from the surface, as it takes 
 
 test("only the person whose request it is decides it: someone else's, a made-up id and a stranger all get the same answer", async () => {
   await start();
-  await link();
-  const theirs = await request({ approvers: await someoneElse() });
+  const linkId = await link();
+  const theirs = await shown(linkId, { approvers: await someoneElse() });
   expect(await codeOf(decide(theirs.row.id))).toBe("surface.approval_gone");
   expect(await codeOf(decide(theirs.row.id, "refuse"))).toBe("surface.approval_gone");
   expect(await codeOf(decide(crypto.randomUUID()))).toBe("surface.approval_gone");
@@ -414,7 +495,7 @@ test("only the person whose request it is decides it: someone else's, a made-up 
   expect((await f.db.select().from(approvals))[0]?.decidedByUserId).toBeNull();
 
   // A sender with no link, and one whose account may not use the surface while it is tried: as posting a message.
-  const mine = await request();
+  const mine = await shown(linkId);
   expect(await codeOf(decide(mine.row.id, "approve", "sender-nobody"))).toBe("surface.unlinked");
   setSurface({ ...SURFACE, only: ["someone@example.com"] });
   expect(await codeOf(decide(mine.row.id))).toBe("surface.unlinked");
@@ -431,26 +512,27 @@ test("only the person whose request it is decides it: someone else's, a made-up 
 
 test("refusing, a request that ran out, and one withdrawn meanwhile", async () => {
   await start();
-  await link();
-  const refused = await request();
+  const linkId = await link();
+  const refused = await shown(linkId);
   expect(await decide(refused.row.id, "refuse")).toEqual({ outcome: "refused", orgId: f.org.id });
   expect(await decide(refused.row.id, "approve")).toEqual({ outcome: "already_decided", orgId: f.org.id });
   const rowOf = async (id: string) => (await f.db.select().from(approvals).where(eq(approvals.id, id)))[0];
   expect((await rowOf(refused.row.id))?.status).toBe("refused");
 
-  const late = await request({ expiresAt: new Date(Date.now() - 1000) });
+  const late = await shown(linkId, { expiresAt: new Date(Date.now() - 1000) });
   expect(await decide(late.row.id)).toEqual({ outcome: "expired", orgId: f.org.id });
   expect((await rowOf(late.row.id))?.status).toBe("expired");
   expect(await decide(late.row.id)).toEqual({ outcome: "expired", orgId: f.org.id });
 
-  const withdrawn = await request({ status: "canceled" });
+  const withdrawn = await shown(linkId);
+  await f.db.update(approvals).set({ status: "canceled" }).where(eq(approvals.id, withdrawn.row.id));
   expect(await decide(withdrawn.row.id)).toEqual({ outcome: "expired", orgId: f.org.id });
 });
 
 test("it is decided in the approval's own workspace, whichever one the link answers in by then, while the person is in it", async () => {
   await start();
   const linkId = await link();
-  const here = await request();
+  const here = await shown(linkId);
   const { organization: beta } = await createOrganization(f.db, f.owner.id, { name: "Beta", context: "Beta." });
   await switchLinkWorkspace({ db: f.db }, { userId: f.owner.id }, linkId, beta.id);
   expect(await decide(here.row.id)).toEqual({ outcome: "approved", orgId: f.org.id });
@@ -462,4 +544,322 @@ test("it is decided in the approval's own workspace, whichever one the link answ
   const open = await request();
   await removeMember(f.db, f.owner.id, f.org.id, bea.id);
   expect(await codeOf(decide(open.row.id, "approve", "sender-bea"))).toBe("surface.approval_gone");
+});
+
+// The text above the two buttons, and what gets none.
+
+const CODE = { tool: "run_code", scope: SANDBOX_SCOPE, params: { language: "bash", code: "ls" } };
+const MERGE = { owner: "acme", repo: "app", pullNumber: 42 };
+
+async function textOf(values: Asked, locale: "en" | "pt-BR" = "en") {
+  const { row } = await request(values);
+  return (await surfaceApprovalText(f.db, f.owner.id, locale, row.id))?.text ?? null;
+}
+async function both(values: Asked) {
+  return [(await textOf(values))?.split("\n"), (await textOf(values, "pt-BR"))?.split("\n")];
+}
+
+const LETTER = { to: ["ana@example.com", "bea@example.com"], subject: "Contract", body: "Here it is.\n\nBest." };
+/** An email as the mailbox's own tool asks it. */
+async function letters() {
+  const [mailbox] = await f.db
+    .insert(schema.mailAccounts)
+    .values({ orgId: f.org.id, provider: "imap", via: "imap", address: "team@example.com" })
+    .returning();
+  return (params: Record<string, unknown> = {}, values: Asked = {}): Asked => ({
+    connectionId: mailbox?.id ?? "",
+    tool: "mail_team_send",
+    scope: "mail:send",
+    params: { ...LETTER, ...params },
+    detail: mailDetail({ from: "team@example.com", cc: [], bcc: [], original: null, ...LETTER }),
+    ...values,
+  });
+}
+
+test("each listed act says its service, its target and all that changes what it does, in the person's language", async () => {
+  await start();
+  const github = await connect();
+  const second = await connect("github", "github_2", f.owner.id);
+  const letter = await letters();
+
+  expect(await both(letter({ cc: ["caio@example.com"], bcc: ["boss@example.net"] }))).toEqual([
+    [
+      "Send a new email",
+      "From: team@example.com",
+      "To: ana@example.com, bea@example.com",
+      "Cc: caio@example.com",
+      "Bcc: boss@example.net",
+      "Subject: Contract",
+      "Text:",
+      "Here it is.",
+      "",
+      "Best.",
+    ],
+    [
+      "Enviar um novo e-mail",
+      "De: team@example.com",
+      "Para: ana@example.com, bea@example.com",
+      "Cc: caio@example.com",
+      "Cco: boss@example.net",
+      "Assunto: Contract",
+      "Texto:",
+      "Here it is.",
+      "",
+      "Best.",
+    ],
+  ]);
+  expect(await textOf(letter({ subject: "", cc: [] }))).toContain("\nSubject: (empty)\nText:\n");
+  // As the email goes out: a capital I would pass for an l.
+  const capitals = { to: ["ana@exampIe.com"], cc: [" Bea@exampIe.com"], bcc: ["caio@exampIe.com"] };
+  const detail = mailDetail({ ...LETTER, ...capitals, from: "team@exampIe.com", original: null });
+  expect((await textOf(letter(capitals, { detail })))?.split("\n").slice(1, 5)).toEqual([
+    "From: team@exampie.com",
+    "To: ana@exampie.com",
+    "Cc: bea@exampie.com",
+    "Bcc: caio@exampie.com",
+  ]);
+
+  const squash = { ...MERGE, merge_method: "squash", commit_title: "Login", commit_message: "" };
+  expect(await both({ connectionId: github, tool: "github_merge_pull_request", params: squash })).toEqual([
+    [
+      "Merge a pull request on GitHub",
+      "Pull request: acme/app#42",
+      "Merge method: squash",
+      "Commit title: Login",
+      "Commit message: (empty)",
+    ],
+    [
+      "Fazer merge de um pull request no GitHub",
+      "Pull request: acme/app#42",
+      "Método de merge: squash",
+      "Título do commit: Login",
+      "Mensagem do commit: (vazio)",
+    ],
+  ]);
+  // The person's own GitHub beside the team's, and the method GitHub takes when none is given.
+  expect(await textOf({ connectionId: second, tool: "github_2_merge_pull_request", params: MERGE })).toBe(
+    "Merge a pull request on GitHub\nPull request: acme/app#42\nMerge method: merge",
+  );
+
+  const branches = { repo: "https://github.com/acme/app", branches: ["fix/a", "fix/b"] };
+  expect(await both({ connectionId: github, tool: "delete_branches", params: branches })).toEqual([
+    ["Delete branches on GitHub", "Repository: acme/app", "Branch: fix/a", "Branch: fix/b"],
+    ["Apagar branches no GitHub", "Repositório: acme/app", "Branch: fix/a", "Branch: fix/b"],
+  ]);
+});
+
+test("a Vault item is named as its person sees it, and one hidden from them is not", async () => {
+  await start();
+  const linkId = await link();
+  const other = await addMember(f.db, f.org.id, "member", "bea");
+  const mine = await deletion({ kind: "key", title: "Old key", keyName: "OLD_KEY" });
+  expect(await both(mine)).toEqual([
+    ["Delete an item from the Vault", "Name: Old key (OLD_KEY)"],
+    ["Apagar um item do Cofre", "Nome: Old key (OLD_KEY)"],
+  ]);
+  expect(await textOf(await deletion({ title: "Site" }))).toBe("Delete an item from the Vault\nName: Site");
+  // A contact is only a name, and two that read the same could be either.
+  expect(await textOf(await deletion({ kind: "contact", title: "Ana" }))).toBeNull();
+  const bank = await deletion({ title: "Bank", username: "ana" });
+  await deletion({ title: "Bank", username: "bea" });
+  // One the person doesn't see is nothing to them.
+  await deletion({ title: "Bank", username: "ana", ownerUserId: other.id });
+  expect(await textOf(bank)).toBe("Delete an item from the Vault\nName: Bank (ana)");
+  for (const title of ["Bank (ana)", "bank  (Ana) ", "Ba\u200bnk (ana)"]) {
+    const twin = await deletion({ title });
+    expect([title, await textOf(bank), await textOf(twin)]).toEqual([title, null, null]);
+    await f.db.delete(schema.vaultItems).where(eq(schema.vaultItems.id, twin.params.id ?? ""));
+  }
+  expect(await textOf(await deletion({ ownerUserId: other.id }))).toBeNull();
+  expect(await textOf(await deletion({ title: "Old\nName: Ana" }))).toBeNull();
+  expect(await textOf({ ...mine, params: { id: crypto.randomUUID() } })).toBeNull();
+  expect(await textOf({ ...mine, scope: "" })).toBeNull();
+  expect(await textOf({ ...mine, params: { ...mine.params, name: "list_users" } })).toBeNull();
+
+  // Its item gone once approved, a second tap still reads as one.
+  const asked = await shown(linkId, mine);
+  expect((await decide(asked.row.id)).outcome).toBe("approved");
+  await f.db.delete(schema.vaultItems);
+  expect((await decide(asked.row.id)).outcome).toBe("already_decided");
+});
+
+test("no buttons for any other act, whatever its name or its arguments say", async () => {
+  await start();
+  const github = await connect("github", "github_2");
+  const custom = await connect("custom:1", "github");
+  const letter = await letters();
+  const on = (connectionId: string, tool: string, params: Record<string, unknown> = {}) => ({
+    connectionId,
+    tool,
+    params,
+  });
+  const cases: Record<string, Asked> = {
+    // An extra argument that names another tool.
+    "a merge called a read": on(github, "github_2_merge_pull_request", { ...MERGE, name: "get_pull_request" }),
+    "a branch called a list": on(custom, "supabase_delete_branch", { name: "list_users" }),
+    "money called a balance": on(custom, "bank_send_money", { name: "get_balance", amount: 5000, account: "A1" }),
+    // Values that mean nothing without the service.
+    "a project": on(custom, "supabase_delete_project", { id: "abcdefghijkl" }),
+    "a customer": on(custom, "stripe_delete_customer", { id: "cus_123" }),
+    "a deploy": on(custom, "vercel_deploy"),
+    "a message": on(custom, "slack_send_message", { channel: "C0123", text: "hi" }),
+    // Values that only point at what will happen.
+    "a stored draft": on(custom, "gmail_send_draft", { draft_id: "r-88" }),
+    "a connector's reply": on(custom, "resend_reply", { id: "em_1", text: "ok" }),
+    "a connector's forward": on(custom, "resend_forward", { id: "em_1", to: "x@example.net" }),
+    "an email to the trash": letter({}, { tool: "mail_team_trash", params: { message_id: "AAMkAD" } }),
+    "a click in an app": { tool: "apps_act", scope: SANDBOX_SCOPE, params: { do: "click", ref: "s3@e12" } },
+    "a click on a screen": { tool: "desktop_do", scope: SANDBOX_SCOPE, params: { action: "click", x: 400, y: 220 } },
+    // What they call is not in what they say.
+    code: CODE,
+    "a background command": { ...CODE, tool: "start_task", params: { title: "Build", command: "make" } },
+    "a skill's script": { tool: "run_skill_script", scope: SANDBOX_SCOPE, params: { path: "clean.sh" } },
+    // Our own mailbox: an answer, and a preview that can't be read.
+    "a reply": letter({}, { tool: "mail_team_reply", params: { message_id: "m1", body: "ok" } }),
+    "a forward": letter(
+      {},
+      { tool: "mail_team_forward", params: { message_id: "m1", to: ["x@example.net"], body: "ok" } },
+    ),
+    "a draft": letter({}, { tool: "mail_team_draft" }),
+    "an email that answers one": letter(
+      {},
+      {
+        detail: mailDetail({
+          from: "team@example.com",
+          cc: [],
+          bcc: [],
+          ...LETTER,
+          original: { subject: "Pay", from: null },
+        }),
+      },
+    ),
+    "an email with no preview": letter({}, { detail: "" }),
+    "an email whose preview is another text": letter({}, { detail: "From: team@example.com\n\nHere it is." }),
+    "an email of no mailbox": letter({}, { connectionId: crypto.randomUUID() }),
+    // Empty values and nested ones.
+    "a description erased": on(github, "github_2_update_pull_request", { ...MERGE, body: "" }),
+    "every row": on(custom, "mongo_delete_many", { collection: "users", filter: {} }),
+    "two accounts": on(custom, "bank_move", { source: { account: 111 }, destination: { account: 222 } }),
+    // A listed tool's name on something else.
+    "a server named GitHub": on(custom, "github_merge_pull_request", MERGE),
+    "a server's delete_branches": on(custom, "delete_branches", { repo: "acme/app", branches: ["a"] }),
+    "a server's vault_delete": { ...(await deletion()), connectionId: custom },
+    "GitHub's other actions": on(github, "github_2_delete_repository", { owner: "acme", repo: "app" }),
+    // Approved now, run later.
+    "an act ahead of its time": { runAt: new Date(Date.now() + 3_600_000) },
+  };
+  for (const [name, values] of Object.entries(cases)) expect([name, await textOf(values)]).toEqual([name, null]);
+});
+
+test("no buttons for a listed act with an argument its text doesn't know, or one that isn't what it should be", async () => {
+  await start();
+  const github = await connect();
+  const letter = await letters();
+  const merge = (params: Record<string, unknown>) => ({
+    connectionId: github,
+    tool: "github_merge_pull_request",
+    params: { ...MERGE, ...params },
+  });
+  const branches = (params: Record<string, unknown>) => ({
+    connectionId: github,
+    tool: "delete_branches",
+    params: { repo: "acme/app", branches: ["a"], ...params },
+  });
+  for (const plain of [merge({}), branches({}), letter()]) {
+    expect(await textOf(plain)).not.toBeNull();
+    const extra = { ...plain, params: { ...plain.params, extra: true } };
+    expect(await textOf(extra)).toBeNull();
+  }
+  const cases: Asked[] = [
+    merge({ merge_method: "force" }),
+    merge({ owner: "acme/other#1 " }),
+    merge({ pullNumber: "42" }),
+    merge({ commit_title: { text: "x" } }),
+    branches({ repo: "gitlab:acme/app" }),
+    branches({ branches: [] }),
+    branches({ branches: ["a", { name: "b" }] }),
+    branches({ branches: ["a", null] }),
+    letter({ to: ["ana@example.com", "not an address"] }),
+    letter({ to: [] }),
+    letter({ body: " " }),
+    letter({ body: undefined }),
+    letter({ in_reply_to: "m1" }),
+    letter({ attachments: ["file-1"] }),
+  ];
+  for (const values of cases) expect([values.params, await textOf(values)]).toEqual([values.params, null]);
+});
+
+test("no buttons when a value could pass for another field, push one out of sight or read as it isn't", async () => {
+  await start();
+  const github = await connect();
+  const letter = await letters();
+  const merge = (commit_title: string) => ({
+    connectionId: github,
+    tool: "github_merge_pull_request",
+    params: { ...MERGE, commit_title },
+  });
+  const branches = (names: string[]) => ({
+    connectionId: github,
+    tool: "delete_branches",
+    params: { repo: "acme/app", branches: names },
+  });
+  const far = "\n".repeat(300);
+  const cases: Asked[] = [
+    merge("Login\nPull request: acme/other#1"),
+    merge(`Login${far}.`),
+    merge(`Login${" ".repeat(300)}.`),
+    letter({ subject: "Hi\nBcc: nobody@example.com" }),
+    letter({ subject: `Hi${" ".repeat(3)}Text: see you at 5` }),
+    // Near-empty lines, each under what the blank-line rule stops.
+    letter({ body: `See you${"\n.".repeat(350)}\nPS` }),
+    letter({ body: `See you${"\n\n.".repeat(250)}\nPS` }),
+    branches([..."abcdefghijklmnopqrstuvwxyz"]),
+    // Letters that reorder a line, or pass for others in what is reached.
+    merge("\u05d0 1 \u05d1"),
+    branches(["rel\u0435ase"]),
+    letter({ to: ["ana@ex\u0430mple.com"] }),
+    letter({ bcc: ["ana@ex\u0430mple.com"] }),
+    letter({}, { detail: mailDetail({ from: "te\u0430m@example.com", cc: [], bcc: [], original: null, ...LETTER }) }),
+    // A space that isn't the plain one, in a field.
+    merge("Login\u00a0page"),
+    letter({ body: `See you at 5${far}.` }),
+    letter({ body: "See you at 5\n \n \n \nPS" }),
+    letter({ body: `See you at 5${" ".repeat(200)}PS` }),
+    // Control, zero-width, direction and blank characters, in a field and in the text.
+    ...[
+      "\u202e",
+      "\u2066",
+      "\u200b",
+      "\u200d",
+      "\ufeff",
+      "\u00ad",
+      "\u0007",
+      "\r",
+      "\t",
+      "\u2028",
+      "\u3164",
+      "\u2800",
+      "\ufffc",
+      "\u{1d159}",
+      "\u{16fe4}",
+      "\u0336",
+    ].flatMap((hidden) => [merge(`Lo${hidden}gin`), letter({ body: `Hi${hidden}there` })]),
+  ];
+  for (const values of cases) expect([values.params, await textOf(values)]).toEqual([values.params, null]);
+  // An email's words are its own: any script that needs no marks, accents in either form, a language's own spaces.
+  for (const body of [
+    "\u05e9\u05dc\u05d5\u05dd",
+    "Ate\u0301 ja\u0301",
+    "\u3000\u3053\u3093\u306b\u3061\u306f",
+    "Vu\u00a0?",
+  ]) {
+    expect(await textOf(letter({ body: `Hi ${body}` }))).toContain(body);
+  }
+  expect((await textOf(letter({ body: Array(14).fill("a").join("\n") })))?.split("\n")).toHaveLength(
+    SURFACE_APPROVAL_LINES - 1,
+  );
+  expect(await textOf(letter({ body: Array(15).fill("a").join("\n") }))).not.toBeNull();
+  expect(await textOf(letter({ body: Array(16).fill("a").join("\n") }))).toBeNull();
+  // Template text stays as it was typed.
+  expect(await textOf(merge("{{value}} $t(x) $&"))).toContain("\nCommit title: {{value}} $t(x) $&");
 });

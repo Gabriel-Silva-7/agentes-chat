@@ -39,8 +39,9 @@ export const UNSEEN: Record<string, string> = {
   "components/artifacts/ArtifactCard.tsx#Tile": "a right click on a link or a picture: the menu is pictured",
   "components/live/LiveHeader.tsx#LiveHeader": "a right click on a link or a picture: the menu is pictured",
   "pages/ChannelPage.tsx#TimelineMessage": "a right click on a link or a picture: the menu is pictured",
-  "css/html[data-sight=away] *, html[data-sight=away] *::before, html[data-sight=away] *::after, html[data-sight=hidden] *, html[data-sight=hidden] *::before, html[data-sight=hidden] *::after":
-    "loops end with nobody looking, in a browser tab too: a still picture is the same",
+  "css/html[data-sight=hidden] *, html[data-sight=hidden] *::before, html[data-sight=hidden] *::after":
+    "loops end out of sight, in a browser tab too: a still picture is the same",
+  "css/html[data-sight=away]": "the frame rate of a light over words while another window has the focus",
   "css/:fullscreen": "an element in the browser engine's own full screen, which a story can't enter",
   "css/.titlebar-strip": "an empty strip that drags the window: nothing is drawn",
   "css/html:is([data-fullscreen], [data-desktop=windows], [data-desktop=linux]) .titlebar-strip":

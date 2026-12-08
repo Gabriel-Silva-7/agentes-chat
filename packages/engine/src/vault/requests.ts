@@ -298,7 +298,7 @@ export async function saveSecretRequestToVault(
         kind,
         ownerUserId,
         ...fields,
-        match: "exact",
+        match: kind === "login" ? "site" : "exact",
         keyHint,
         ...sealed,
         ...access,

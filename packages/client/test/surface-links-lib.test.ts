@@ -7,7 +7,7 @@ import { applyUnreadEvent } from "../src/api/queries";
 import type { SurfaceLink, SurfaceLinks } from "../src/api/types";
 import { ApiError } from "../src/index";
 import { errorText } from "../src/lib/errors";
-import { rightHandName } from "../src/lib/right-hand";
+import { type RightHandSentence, rightHandName, rightHandSays } from "../src/lib/right-hand";
 import {
   CODE_TTL_MS,
   codeDeadline,
@@ -141,6 +141,43 @@ test("the right hand's name, null while the agents load or when there is none", 
       { builtin: "right_hand", name: "Iris" },
     ]),
   ).toBe("Iris");
+});
+
+test("a sentence names the right hand by its name, else in the generic words, capitalized only at its start", () => {
+  const keys: RightHandSentence[] = [
+    "surface.link.consent",
+    "surface.link.title",
+    "surface.link.doneText",
+    "surface.row.hint",
+    "surface.row.none",
+    "surface.row.unlinkText",
+    "surface.nudge.hint",
+  ];
+  const wrong: string[] = [];
+  for (const lng of Object.keys(resources)) {
+    const i18n = i18next.createInstance();
+    void i18n.init({ lng, resources, initAsync: false, interpolation: { escapeValue: false } });
+    const t = i18n.t;
+    const generic = t("rightHand.label");
+    const capitalized = t("rightHand.labelCapitalized");
+    for (const key of keys) {
+      const named = rightHandSays(t, key, "iris", { surface: "Example Chat" });
+      const said = rightHandSays(t, key, null, { surface: "Example Chat" });
+      // The brand is always written in lower case, even where it starts a sentence.
+      const lowerStart = !said.startsWith("agentes.chat") && said.charAt(0) !== said.charAt(0).toLocaleUpperCase(lng);
+      const midCapital = capitalized !== generic && said.indexOf(capitalized, 1) !== -1;
+      if (!named.includes("iris") || !said.toLowerCase().includes(generic.toLowerCase()) || lowerStart || midCapital) {
+        wrong.push(`${lng} ${key}: ${said}`);
+      }
+    }
+  }
+  expect(wrong).toEqual([]);
+  const t = i18next.createInstance();
+  void t.init({ lng: "en", resources, initAsync: false, interpolation: { escapeValue: false } });
+  expect(rightHandSays(t.t, "surface.link.title", null, { surface: "Example Chat" })).toBe(
+    "Talk to your right hand on Example Chat",
+  );
+  expect(rightHandSays(t.t, "surface.link.doneText", null)).toBe("Your right hand answers you there from now on.");
 });
 
 test("the workspace that answers is offered only where there is another one to pick", () => {

@@ -550,7 +550,16 @@ export {
   zonedInstant,
 } from "./recurrence";
 export { fold, matchesWords } from "./search";
-export { IDLE_MS, lastInputAt, onSight, type Sight, sight, watchSight } from "./sight";
+export {
+  IDLE_MS,
+  lastInputAt,
+  onSight,
+  outOfSight,
+  type Sight,
+  setWindowSeen,
+  sight,
+  watchSight,
+} from "./sight";
 export { workspaceSky } from "./sky/accent";
 export { pixelBurst, pixelConfetti, pixelVeil } from "./sky/burst";
 export { ditherCells, ditherSvg, ditherTones, ditherUrl } from "./sky/dither";
