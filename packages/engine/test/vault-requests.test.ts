@@ -229,6 +229,9 @@ describe("what the person already keeps answers the card in one press", () => {
     expect(await saved(asked)).toEqual([{ id: mine.id, title: "github.com", username: "bruno@example.com" }]);
     await expect(saved(asked, v.dora.id)).rejects.toMatchObject({ name: "NotFoundError" });
     expect(await saved(await open({ username: "other@example.com" }))).toEqual([]);
+    // A look-alike site a page may have named: none of the real site's logins.
+    for (const site of ["https://github.com.example.net", "https://xn--gthub-n4a.com", "http://github.com"])
+      expect(await saved(await open({ site }))).toEqual([]);
     expect(await saved(await open({ codeDigits: 6 }))).toEqual([]);
     expect(await saved(await request())).toEqual([]);
     // Who manages credentials shares the team's.
@@ -247,6 +250,8 @@ describe("what the person already keeps answers the card in one press", () => {
     expect(item.access.agentIds.sort()).toEqual([v.dev.id, v.infra.id].sort());
     const run = await runAskedBy(v, v.dev.id, v.bruno.id);
     expect((await releaseVaultLogin(v.deps, run, mine.id, "https://github.com/login")).password).toBe(PASSWORD);
+    // Shared for its own site: never typed on another page.
+    await expect(releaseVaultLogin(v.deps, run, mine.id, "https://github.com.example.net/login")).rejects.toThrow();
     const [row] = await v.f.db.select().from(schema.secretRequests).where(eq(schema.secretRequests.id, asked));
     expect(secretResult(row).content).toContain(mine.id);
     expect(secretResult(row).isError).toBeUndefined();

@@ -24,6 +24,19 @@ test("a place reads in the person's language, with its full link", () => {
   expect(localizePlaces(other, "pt-BR", to)).toBe(other);
 });
 
+test("a place with no line of its own is named through the page that holds it", () => {
+  expect(placeName("billing", "pt-BR")).toBe("Configurações › IA e uso › Plano e cobrança");
+  expect(placeName("voice", "pt-BR")).toBe("Configurações › Workspace › Voz");
+  // A personal workspace's page for it is About you, and its Devices has a line of its own anywhere.
+  const personal = { ...to, personal: true };
+  expect(localizePlaces(place("voice"), "pt-BR", personal)).toBe(
+    "[Configurações › Sobre você › Voz](/org/org-1/settings/voice)",
+  );
+  expect(localizePlaces(place("devices"), "pt-BR", personal)).toBe(
+    "[Configurações › Dispositivos](/org/org-1/settings/devices)",
+  );
+});
+
 test("every language names the Vault's place from its own app", () => {
   for (const code of LOCALE_CODES) expect(placeName("vault", code)).toMatch(/^\S[^.]* › \S[^.]*$/);
   expect(placeName("vault", "pt-BR")).toBe("Configurações › Cofre");
@@ -32,7 +45,17 @@ test("every language names the Vault's place from its own app", () => {
 test("a prompt's places come as one note, the Vault by its own name; a prompt with none gets nothing", () => {
   const note = placesNote(`The Vault holds logins. A server is connected under ${placeName("devices")}.`, "pt-BR", to);
   expect(note).toContain("- Settings › Vault: [Configurações › Cofre](/org/org-1/settings/vault)");
-  expect(note).toContain("- Settings › Devices: [Configurações › Dispositivos](/org/org-1/settings/devices)");
+  // A self-hosted server lists Devices under Advanced, Cloud as a line of its own.
+  expect(note).toContain(
+    "- Settings › Devices: [Configurações › Avançado › Dispositivos](/org/org-1/settings/devices)",
+  );
+  setPlacesUrl("", true);
+  expect(placesNote(`Under ${placeName("devices")}.`, "pt-BR", to)).toContain(
+    "- Settings › Devices: [Configurações › Dispositivos](/org/org-1/settings/devices)",
+  );
+  expect(placesNote(`Under ${placeName("devices")}.`, "en", to)).toContain(
+    "- [Settings › Devices](/org/org-1/settings/devices)",
+  );
   expect(note).not.toContain("Connectors");
   expect(placesNote("Answer in one line.", "pt-BR", to)).toBeNull();
 });

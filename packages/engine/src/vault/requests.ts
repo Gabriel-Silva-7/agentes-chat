@@ -150,15 +150,20 @@ export async function shareSavedWithRequest(
     await tx
       .update(vaultItems)
       .set({
-        audienceEveryone: access.audienceEveryone,
-        audienceRoleIds: access.audienceRoleIds,
-        audienceUserIds: access.audienceUserIds,
-        allAgents: access.allAgents,
-        // On the row as it is now: two cards answered at once each add their agent.
-        agentIds: item.accessFromConnection
-          ? access.agentIds
-          : sql`array_append(array_remove(${vaultItems.agentIds}, ${row.agentId}::uuid), ${row.agentId}::uuid)`,
-        accessFromConnection: false,
+        // Only the agent is added, on the row as it is now: two cards answered at once each add theirs, and a change
+        // of audience made meanwhile stays. An item on its connection's access takes that access as its own first.
+        ...(item.accessFromConnection
+          ? {
+              audienceEveryone: access.audienceEveryone,
+              audienceRoleIds: access.audienceRoleIds,
+              audienceUserIds: access.audienceUserIds,
+              allAgents: access.allAgents,
+              agentIds: access.agentIds,
+              accessFromConnection: false,
+            }
+          : {
+              agentIds: sql`array_append(array_remove(${vaultItems.agentIds}, ${row.agentId}::uuid), ${row.agentId}::uuid)`,
+            }),
         updatedAt: deps.now?.() ?? new Date(),
       })
       .where(and(eq(vaultItems.orgId, orgId), eq(vaultItems.id, item.id)));

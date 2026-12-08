@@ -14,7 +14,8 @@ const PLACES = {
   about_you: { path: "/settings/general", names: [SETTINGS, "settings.section.generalPersonal"] },
   workspace: { path: "/settings/general", names: [SETTINGS, "settings.group.org"] },
   ai: { path: "/settings/usage", names: [SETTINGS, "settings.section.usage"] },
-  billing: { path: "/settings/billing", names: [SETTINGS, "settings.section.billing"] },
+  /** A part of AI and usage's page, with no line of its own. */
+  billing: { path: "/settings/billing", names: [SETTINGS, "settings.section.usage", "settings.section.billing"] },
   connectors: { path: "/settings/connectors", names: [SETTINGS, CONNECTORS] },
   connectors_browse: { path: "/settings/connectors", names: [SETTINGS, CONNECTORS, "connectors.store.browse"] },
   connectors_address: { path: "/settings/connectors", names: [SETTINGS, CONNECTORS, "connectors.otherConnect"] },
@@ -23,7 +24,8 @@ const PLACES = {
   vault: { path: "/settings/vault", names: [SETTINGS, "settings.section.vault"] },
   vault_connections: { path: "/settings/vault", names: [SETTINGS, "settings.section.vault", "vault.tab.connections"] },
   devices: { path: "/settings/devices", names: [SETTINGS, "settings.section.devices"] },
-  voice: { path: "/settings/voice", names: [SETTINGS, "settings.section.voice"] },
+  /** A tab of the workspace's page (self-hosted only). */
+  voice: { path: "/settings/voice", names: [SETTINGS, "settings.group.org", "settings.section.voice"] },
   routines: { path: "/routines", names: ["shell.routines"] },
   /** On the page of the agent the text is for (`{agentId}`). */
   agent_access: { path: "/agents/{agentId}?tab=access", names: ["agentPage.tabs.access"] },
@@ -33,9 +35,24 @@ const PLACES = {
 export type Place = keyof typeof PLACES;
 const IDS = Object.keys(PLACES) as Place[];
 
-/** A place's name as the app shows it in `locale` ("Settings › Vault", "Configurações › Cofre"), with no link. */
-export const placeName = (id: Place, locale: AppLocale = "en") =>
-  PLACES[id].names.map((key) => serverText(locale, key)).join(" › ");
+/**
+ * Where the list differs: a self-hosted team's Devices has no line of its own (it is under Advanced), and a personal
+ * workspace's page that holds Voice is About you.
+ */
+const SELF_HOSTED_TEAM: Partial<Record<Place, readonly string[]>> = {
+  devices: [SETTINGS, "settings.advanced", "settings.section.devices"],
+};
+const PERSONAL: Partial<Record<Place, readonly string[]>> = {
+  voice: [SETTINGS, "settings.section.generalPersonal", "settings.section.voice"],
+};
+
+const nameOf = (names: readonly string[], locale: AppLocale) => names.map((key) => serverText(locale, key)).join(" › ");
+
+/**
+ * A place's name as English texts write it ("Settings › Vault", "Configurações › Cofre"), with no link. The same on
+ * every server: a text built as the engine loads holds it, and the person reads `shownName`.
+ */
+export const placeName = (id: Place, locale: AppLocale = "en") => nameOf(PLACES[id].names, locale);
 
 /**
  * A place inside a tool's answer: the Tool Gateway puts it in the words of the person behind the run, with its full
@@ -44,18 +61,26 @@ export const placeName = (id: Place, locale: AppLocale = "en") =>
 export const place = (id: Place) => `[${placeName(id)}](${PLACES[id].path})`;
 
 let base = "";
-/** This server's own address, at boot: what a place's link starts with. */
-export function setPlacesUrl(publicUrl: string) {
+let cloud = false;
+/** This server's own address, at boot: what a place's link starts with. `agentesCloud`: whose settings list it shows. */
+export function setPlacesUrl(publicUrl: string, agentesCloud = false) {
   base = withoutTrailingSlashes(publicUrl);
+  cloud = agentesCloud;
 }
 
 interface PlaceFor {
   orgId: string;
   agentId: string;
+  /** A personal workspace (ADR 0159): its settings list has its own words and order. */
+  personal?: boolean;
 }
 
-const linked = (id: Place, locale: AppLocale, { orgId, agentId }: PlaceFor) =>
-  `[${placeName(id, locale)}](${base}/org/${orgId}${PLACES[id].path.replace("{agentId}", agentId)})`;
+/** A place's name as this server's app shows it to the person, in their workspace. */
+const shownName = (id: Place, locale: AppLocale, { personal }: Pick<PlaceFor, "personal">) =>
+  nameOf((personal ? PERSONAL[id] : !cloud && SELF_HOSTED_TEAM[id]) || PLACES[id].names, locale);
+
+const linked = (id: Place, locale: AppLocale, { orgId, agentId, personal }: PlaceFor) =>
+  `[${shownName(id, locale, { personal })}](${base}/org/${orgId}${PLACES[id].path.replace("{agentId}", agentId)})`;
 
 /** `text` with each `place` in it as `locale` names it and a link that opens it; anything else is left as it is. */
 export const localizePlaces = (text: string, locale: AppLocale, to: PlaceFor) =>
@@ -76,6 +101,10 @@ export function placesNote(prompt: string, locale: AppLocale, to: PlaceFor): str
   );
   if (named.length === 0) return null;
   return `# Places in their app\nName these as their app does, with the link:\n${named
-    .map((id) => (locale === "en" ? `- ${linked(id, locale, to)}` : `- ${placeName(id)}: ${linked(id, locale, to)}`))
+    .map((id) =>
+      placeName(id) === shownName(id, locale, to)
+        ? `- ${linked(id, locale, to)}`
+        : `- ${placeName(id)}: ${linked(id, locale, to)}`,
+    )
     .join("\n")}`;
 }

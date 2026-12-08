@@ -3108,7 +3108,11 @@ async function executeRunInner(
     // Per turn, like memory: a live computer session reads "# This turn", never a later system prompt.
     if (archived) system.push({ turn: true, found: true, text: archived });
     if (renamed) system.push({ turn: true, found: true, text: renamed });
-    const places = placesNote(system.map((b) => b.text).join("\n"), context.appLocale, run);
+    const places = placesNote(system.map((b) => b.text).join("\n"), context.appLocale, {
+      orgId: run.orgId,
+      agentId: run.agentId,
+      personal: context.personal,
+    });
     if (places) system.push({ turn: true, found: true, text: places });
     const stats = {
       ...context.stats,
