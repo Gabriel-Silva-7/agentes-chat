@@ -96,7 +96,8 @@ export const surfaceDeliveries = pgTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     /** Null once the link ended: the row stays so the reply still reaches the person in the app. */
     linkId: uuid().references(() => surfaceLinks.id, { onDelete: "set null" }),
-    kind: text().$type<"reply" | "linked" | "nudge">().notNull(),
+    /** `reaction`: an agent reacted to the person's own message from the surface (`messageId`). */
+    kind: text().$type<"reply" | "linked" | "nudge" | "reaction">().notNull(),
     messageId: uuid(),
     messageCreatedAt: timestamp({ withTimezone: true }),
     /**
@@ -109,7 +110,7 @@ export const surfaceDeliveries = pgTable(
     outcome: text().$type<"sent" | "unsent" | "fallback" | "dropped">(),
   },
   (t) => [
-    check("surface_deliveries_kind", sql`${t.kind} in ('reply', 'linked', 'nudge')`),
+    check("surface_deliveries_kind", sql`${t.kind} in ('reply', 'linked', 'nudge', 'reaction')`),
     check("surface_deliveries_outcome", sql`${t.outcome} in ('sent', 'unsent', 'fallback', 'dropped')`),
     index("surface_deliveries_open").on(t.createdAt).where(sql`${t.takenAt} is null`),
     // A retried `notifications.message` job finds the reply's row instead of sending it twice.

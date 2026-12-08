@@ -314,6 +314,7 @@ describe("the turn's context", () => {
       "A table written as Markdown is fine there: it arrives lined up when it is narrow, otherwise as label and value lines. Keep tables narrow, and never align one by hand inside a code fence.",
       "Never draw a chart with your own tools there.",
       "A sticker can't be shown there: send none, and never say you sent one.",
+      `A reaction you add with the react tool to a message ${f.owner.name} sent from Example Chat shows on it there too.`,
       `is sent there too while ${f.owner.name}'s latest message here came from Example Chat within a day: so you may say a result will follow there.`,
       `You can send ${f.owner.name} a link that opens one page of ours inside Example Chat, with no sign-in: an agent's live screen (where ${f.owner.name} may also take control of it), the board of tasks, or one task. Call send_view_link when ${f.owner.name} asks to see, watch or open any of these, or to take control of an agent's computer: the link goes with your reply as a button, works once and only for ${f.owner.name}, and closes by itself. Say in one line what it opens, never write such a link yourself, and never send ${f.owner.name} to the agentes.chat app for these.`,
     ]) {

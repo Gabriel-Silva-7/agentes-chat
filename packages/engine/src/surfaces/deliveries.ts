@@ -45,6 +45,7 @@ import { surfaceOn } from "./config";
 import { accountAmong, activeLinkOf, type SurfaceSpeaker, surfaceWorkspaces } from "./links";
 import { SURFACE_WINDOW_MS, unreadFor } from "./nudge";
 import { chartOfFile, chartPng, surfaceCharts } from "./pictures";
+import { surfaceReactionOn } from "./reactions";
 import type { SurfaceViewLink } from "./views";
 
 /**
@@ -79,8 +80,11 @@ type CardKind = "question" | "approval" | "secret" | "block" | "poll" | "choices
 
 export interface SurfaceDeliveryView {
   id: string;
-  /** `relay`: a reply row whose message the right hand sent a teammate when asked to reach their chat (§13). */
-  kind: "reply" | "linked" | "nudge" | "relay";
+  /**
+   * `relay`: a reply row whose message the right hand sent a teammate when asked to reach their chat (§13).
+   * `reaction`: an agent reacted to the person's own message from the surface (`messageId`).
+   */
+  kind: "reply" | "linked" | "nudge" | "relay" | "reaction";
   linkId: string;
   externalId: string;
   /** The workspace the delivery is from, which a reply's may no longer be the one the link answers in. */
@@ -124,6 +128,11 @@ export interface SurfaceDeliveryView {
   nudge: { unread: number; waiting: number } | null;
   /** A relay's requester, by the name the workspace knows them by. */
   relay: { from: string } | null;
+  /**
+   * A reaction's emoji as the agents' reaction on the person's message (`messageId`) is now, null when taken away, and
+   * the service's own id that message was posted with, when core has it.
+   */
+  reaction?: { emoji: string | null; inboundId: string | null };
 }
 
 /**
@@ -427,7 +436,7 @@ export async function listSurfaceDeliveries(
    * Nudges go only to a service that asks for them: an older one can't read their kind. Unprompted replies too: one
    * that doesn't ask can't tell them from answers, and would send them to someone who told it to stop.
    */
-  options: { nudges?: boolean; unprompted?: boolean } = {},
+  options: { nudges?: boolean; unprompted?: boolean; reactions?: boolean } = {},
 ): Promise<SurfaceDeliveryView[]> {
   const { db } = deps;
   if (!surfaceOn()) return [];
@@ -440,6 +449,8 @@ export async function listSurfaceDeliveries(
         isNull(surfaceDeliveries.takenAt),
         gt(surfaceDeliveries.createdAt, openSince()),
         options.nudges ? undefined : ne(surfaceDeliveries.kind, "nudge"),
+        // Reactions too: an older service would read one as a reply and send the person's own words back.
+        options.reactions ? undefined : ne(surfaceDeliveries.kind, "reaction"),
         // Left out before the limit counts: however many wait, they never keep the answers behind them unlisted.
         options.unprompted ? undefined : not(unpromptedRow),
       ),
@@ -490,6 +501,21 @@ export async function listSurfaceDeliveries(
         continue;
       }
       out.push({ ...base, ...NO_CONTENT, nudge: waits });
+      continue;
+    }
+    if (row.kind === "reaction") {
+      if (!message || message.deletedAt) {
+        await close(db, [row.id], "dropped");
+        continue;
+      }
+      const emoji = await surfaceReactionOn(db, row.orgId, message.id);
+      const inboundId = (message.meta.via as { inboundId?: unknown } | undefined)?.inboundId;
+      out.push({
+        ...base,
+        ...NO_CONTENT,
+        messageId: message.id,
+        reaction: { emoji, inboundId: typeof inboundId === "string" ? inboundId : null },
+      });
       continue;
     }
     const relay = unprompted && message ? relayOf(message.meta.surfaceRelay) : null;
