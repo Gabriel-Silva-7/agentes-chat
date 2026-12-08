@@ -75,7 +75,8 @@ type CardKind = "question" | "approval" | "secret" | "block" | "poll" | "choices
 
 export interface SurfaceDeliveryView {
   id: string;
-  kind: "reply" | "linked" | "nudge";
+  /** `relay`: a reply row whose message the right hand sent a teammate when asked to reach their chat (§10). */
+  kind: "reply" | "linked" | "nudge" | "relay";
   linkId: string;
   externalId: string;
   /** The workspace the delivery is from, which a reply's may no longer be the one the link answers in. */
@@ -105,6 +106,8 @@ export interface SurfaceDeliveryView {
   choices: string[] | null;
   /** A nudge's counts as listed (ADR 0234): what waits unread in the workspace, and how much of it blocks someone. */
   nudge: { unread: number; waiting: number } | null;
+  /** A relay's requester, by the name the workspace knows them by. */
+  relay: { from: string } | null;
 }
 
 /**
@@ -214,6 +217,14 @@ export async function queueSurfaceDelivery(db: Database, orgId: string, messageI
     );
   if (!message?.runId || message.builtin !== RIGHT_HAND || message.channelKind !== "dm") return false;
   if (quietForPeople(message.meta) || isMediaAfterReply(message.meta)) return false;
+  // A relay to a teammate (`queueSurfaceRelay`) has its row already: the app hears of it only if it isn't sent.
+  if (message.meta.surfaceRelay) {
+    const [row] = await db
+      .select({ id: surfaceDeliveries.id })
+      .from(surfaceDeliveries)
+      .where(and(eq(surfaceDeliveries.kind, "reply"), eq(surfaceDeliveries.messageId, message.id)));
+    return Boolean(row);
+  }
   const turn = await surfaceOfRun(db, orgId, message.runId);
   // Unprompted, a card stays in the app: a request that waits on the person keeps its own notice there, and an
   // action card or a no-AI line would arrive as words whose buttons the surface can't show.
@@ -245,10 +256,10 @@ export async function queueSurfaceDelivery(db: Database, orgId: string, messageI
  * null for what answers no message: an unprompted one, which a run posted, or the line about a dropped voice note,
  * which none did. `listSurfaceDeliveries` tells the two apart by that.
  */
-async function insertReply(
+export async function insertReply(
   tx: Executor,
   input: { orgId: string; linkId: string; message: { id: string; createdAt: Date }; inReplyTo: string | null },
-) {
+): Promise<string | null> {
   const [row] = await tx
     .insert(surfaceDeliveries)
     .values({
@@ -264,7 +275,7 @@ async function insertReply(
       where: sql`${surfaceDeliveries.kind} = 'reply'`,
     })
     .returning({ id: surfaceDeliveries.id });
-  if (!row) return;
+  if (!row) return null;
   await enqueue(tx, {
     orgId: input.orgId,
     kind: SURFACE_FALLBACK_JOB,
@@ -272,6 +283,7 @@ async function insertReply(
     runAt: new Date(Date.now() + SURFACE_FALLBACK_MS),
     dedupeKey: `surface.fallback:${row.id}`,
   });
+  return row.id;
 }
 
 /**
@@ -447,9 +459,14 @@ export async function listSurfaceDeliveries(
       out.push({ ...base, ...NO_CONTENT, nudge: waits });
       continue;
     }
+    const relay = unprompted && message ? await relayOf(db, message.meta.surfaceRelay) : null;
     out.push(
       message
-        ? { ...base, ...(await contentOf(db, row.orgId, message, link, base.locale)) }
+        ? {
+            ...base,
+            ...(await contentOf(db, row.orgId, message, link, base.locale)),
+            ...(relay ? { kind: "relay" as const, relay } : {}),
+          }
         : { ...base, ...NO_CONTENT },
     );
   }
@@ -465,7 +482,16 @@ const NO_CONTENT = {
   approval: null,
   choices: null,
   nudge: null,
+  relay: null,
 };
+
+/** Who asked for a relay (`meta.surfaceRelay`), by their name now; null for any other message. */
+async function relayOf(db: Executor, mark: unknown): Promise<{ from: string } | null> {
+  const by = (mark as { byUserId?: unknown } | undefined)?.byUserId;
+  if (typeof by !== "string") return null;
+  const [person] = await db.select({ name: schema.users.name }).from(schema.users).where(eq(schema.users.id, by));
+  return person ? { from: person.name } : null;
+}
 
 async function messageOf(db: Executor, orgId: string, id: string, createdAt: Date | null) {
   const [m] = await db
@@ -689,6 +715,7 @@ async function contentOf(db: Database, orgId: string, m: StoredMessage, link: { 
     approval: offer && offered ? { id: offer.id, title: offer.title } : null,
     choices: question?.choices?.length ? question.choices : null,
     nudge: null,
+    relay: null,
   };
 }
 

@@ -305,6 +305,9 @@ describe("the turn's context", () => {
     expect(line?.text).toContain(`${f.owner.name} reads this conversation on Example Chat right now`);
     expect(line?.text).toContain("No cards, blocks, polls or choices: ask in words.");
     expect(line?.text).toContain(
+      "asks in so many words to reach a teammate on Example Chat, send_dm with outside_chat sends it to their linked Example Chat chat too",
+    );
+    expect(line?.text).toContain(
       "A chart written the usual way (```chart) arrives there as a picture, the first 3 of a reply: write it that way instead of drawing one with your own tools or saying you can't show one.",
     );
     for (const said of [

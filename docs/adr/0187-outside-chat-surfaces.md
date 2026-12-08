@@ -10,7 +10,7 @@
   claim, requests, confirm, unlink; revoked with `revokeUserApps` and `setUserBlocked`) and `inbound.ts` (`postFromSurface`,
   with `voice_clips.via` carried by the voice job) and `deliveries.ts` (`queueSurfaceDelivery` from the
   `notifications.message` job, which shares `quietForPeople` with `notifyMessage`; the `surface.fallback` job;
-  `pruneSurfaceRows` beside the message partitions upkeep) and `approvals.ts` (`decideSurfaceApproval`, ADR 0226) and `turn.ts` (`surfaceRefusal`, called by the tool gateway;
+  `pruneSurfaceRows` beside the message partitions upkeep) and `approvals.ts` (`decideSurfaceApproval`, ADR 0226) and `relay.ts` (`planSurfaceRelay`, §10, called by `send_dm` in `chat-tools.ts`) and `turn.ts` (`surfaceRefusal`, called by the tool gateway;
   the turn's line is in `context.ts`; a forwarded message steered into a run counts in `outside.ts`); the `surface_linked`, `surface_unlinked` and `surface_request` emails in `email.ts`, undone by
   `undoSurfaceLink` (`POST /api/app/surface-undo`); server
   `apps/server/src/surface/app.ts` (`createSurfaceApp`), served by `operatorFetch` in
@@ -237,8 +237,43 @@ they type. Nothing in the schema changes: the request is a `pending` link like a
   answer only until it is shown.
 - An account made from the surface is a later decision.
 
+### 10. A message to a teammate's chat, asked for in so many words
+Added 2026-12-08. A person who tells the right hand to reach a teammate on the surface ("send it to her <surface>")
+gets that, where the teammate has a link. Nothing in the schema changes.
+- The model decides it from the person's words and says so with `send_dm`'s `outside_chat` flag, listed only to the
+  right hand and only while the bridge is on. The flag's own description and one sentence of the surface turn's line
+  say when: asked in so many words, never from habit or a guess. Without it `send_dm` is as it was.
+- `planSurfaceRelay` (`surfaces/relay.ts`) lets it out only for a person's own request (never a routine's), to a
+  member of the same workspace whose own link is active on an account allowed to use the surface, whom the right hand
+  may talk to, and to whom the requester could write a DM in the app anyway (a member who may post). The teammate's
+  consent is their link: linking says the right hand may write to them there about their workspaces. Their stop word
+  is the service's to keep (below).
+- Limits, counted from the deliveries of the last 24 hours, sent or not: 3 from one person to one teammate
+  (`RELAY_PER_PAIR_DAY`: a message and a follow-up or two, never a conversation carried on through the right hand)
+  and 10 to one teammate from everyone (`RELAY_PER_RECIPIENT_DAY`: their chat stays theirs, and a busy workspace
+  waits in the app). Past either, the message stays in the app.
+- The message is the right hand's in the teammate's DM with it, as any `send_dm`, starting with a line in the
+  teammate's language that says who asked (`chat.body.surfaceRelay`, "<name> asked me to tell you:"), the same in
+  the app and on the surface. It carries `meta.surfaceRelay { byUserId }`, which no client can write.
+- Its delivery is written by the tool before the message's `notifications.message` job, which then sends no in-app
+  notification: as for a reply, the teammate hears of it in the app only when it isn't sent (`unsent`, or not taken in
+  5 minutes). The row is a `reply` with no `in_reply_to` whose message a run posted, so it is unprompted and listed
+  only to a service that asks for unprompted deliveries: an older service never sends it past the stop word. It is
+  listed as `kind: "relay"` with `relay { from }` (the requester's name now) beside `orgName`, so the service can tell
+  it from a reply.
+- The service treats it as a first message: refused after the teammate's stop word, and outside its chat app's own
+  window sent as a notice of its own that names the requester and the workspace, with the waiting message sent once
+  the teammate opens the window. It reports the delivery `sent`
+  once the message or its notice went out.
+- The tool waits up to 15 seconds for that report, then tells the right hand what to tell the requester, all of it
+  true: it went to the teammate's chat, the chat refused it (they may have asked it to stop), it is still on its way
+  (and stays in the app if it can't go), the teammate has no linked chat it may reach, or a limit held it.
+- So a member learns whether a teammate of the same workspace has a linked chat the right hand may reach, and that
+  the teammate may have told it to stop. That is accepted: it says nothing about where or what, the teammate chose
+  to link, and members of a workspace already see each other there.
+
 ### Later
-What a surface may send first, and a confirmation for sensitive acts, are later decisions, each with its own ADR. ADR 0226 settled the confirmation: there is none of its own. A surface turn follows the app's approval rules, and a few simple approvals the person may decide are decided on the surface with two buttons, the rest in the app. The first thing a surface sends first is the unread nudge, ADR 0234. The second is what the right hand posts by itself while the person's conversation is on the surface (§4).
+What a surface may send first, and a confirmation for sensitive acts, are later decisions, each with its own ADR. ADR 0226 settled the confirmation: there is none of its own. A surface turn follows the app's approval rules, and a few simple approvals the person may decide are decided on the surface with two buttons, the rest in the app. The first thing a surface sends first is the unread nudge, ADR 0234. The second is what the right hand posts by itself while the person's conversation is on the surface (§4). The third is a message a teammate asked the right hand, in so many words, to send there (§10).
 
 ## Consequences
 

@@ -380,8 +380,8 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["reply", "linked", "nudge"],
-            "description": "`linked`: say in your own words that the link is active. `nudge` (only with `nudges=true`): tell the person something waits unread in the app, by `nudge`'s counts."
+            "enum": ["reply", "linked", "nudge", "relay"],
+            "description": "`linked`: say in your own words that the link is active. `nudge` (only with `nudges=true`): tell the person something waits unread in the app, by `nudge`'s counts. `relay` (only with `unprompted=true`, and always `unprompted`): a message the right hand sends this person because a teammate asked it, in so many words, to reach them here. Its `text` already starts with a line in the person's language naming who asked. Outside your chat app's window, send your template that names `relay.from` and `orgName`, then `text` once the person opens the window."
           },
           "linkId": {
             "type": "string",
@@ -537,6 +537,17 @@
             },
             "required": ["unread", "waiting"],
             "description": "A nudge's counts; null for every other kind. Core already checked the person's settings, quiet hours, the day's one nudge and their phone's pushes: send it or report it unsent, never in-app."
+          },
+          "relay": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "The name of the teammate who asked, as the workspace knows them."
+              }
+            },
+            "required": ["from"],
+            "description": "Only on a `relay`. Report it `sent` once the message or your template that announces it went out, and `unsent` when you refuse it (the person sent your stop word) or can't send it, then the app tells the person. Report it at once: the right hand waits 15 seconds to tell the teammate who asked whether it went."
           }
         },
         "required": [

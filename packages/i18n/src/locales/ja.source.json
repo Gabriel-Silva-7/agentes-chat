@@ -51132,6 +51132,9 @@
   "chat.body.surfaceUnlinked": {
     "value": "{{surface}} was unlinked because its identity changed. Link it again in Settings if it was you."
   },
+  "chat.body.surfaceRelay": {
+    "value": "{{name}} asked me to tell you:"
+  },
   "chat.body.surfaceVoiceDropped": {
     "value": "I couldn't make out that voice note. Could you send it again, or type it?"
   },
