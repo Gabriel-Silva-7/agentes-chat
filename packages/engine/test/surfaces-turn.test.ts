@@ -311,6 +311,7 @@ describe("the turn's context", () => {
       "A table written as Markdown is fine there: it arrives lined up when it is narrow, otherwise as label and value lines. Keep tables narrow, and never align one by hand inside a code fence.",
       "Never draw a chart with your own tools there.",
       "A sticker can't be shown there: send none, and never say you sent one.",
+      `A reaction you add with the react tool to a message ${f.owner.name} sent from Example Chat shows on it there too.`,
       `is sent there too while ${f.owner.name}'s latest message here came from Example Chat within a day: so you may say a result will follow there.`,
       `No page shows an agent's screen or takes control of its computer from there: for either, tell ${f.owner.name} to open the agentes.chat app.`,
     ]) {

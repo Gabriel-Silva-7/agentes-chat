@@ -359,6 +359,47 @@
         "required": ["externalId", "inboundId"],
         "additionalProperties": false
       },
+      "SurfaceReacted": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["applied", "dropped"],
+            "description": "`dropped`: nothing changed, quietly. The message is not in the sender's conversation with the assistant in the workspace their link answers in, or is gone, or the emoji is one the app can't store (`replaces` is still taken away)."
+          }
+        },
+        "required": ["status"]
+      },
+      "SurfaceReaction": {
+        "type": "object",
+        "properties": {
+          "externalId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands."
+          },
+          "messageId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The core message the reaction is on: the one a message you sent carried (any part of a reply you split), or the one a message you posted became."
+          },
+          "emoji": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "The emoji now. Null: the person took their reaction away."
+          },
+          "replaces": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "The emoji this sender's reaction on the message had before, as you last passed it here: core takes it away first. Required to change or take one away, since the chat says only what it is now."
+          }
+        },
+        "required": ["externalId", "messageId", "emoji"],
+        "additionalProperties": false
+      },
       "SurfaceDeliveries": {
         "type": "object",
         "properties": {
@@ -380,8 +421,8 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["reply", "linked", "nudge"],
-            "description": "`linked`: say in your own words that the link is active. `nudge` (only with `nudges=true`): tell the person something waits unread in the app, by `nudge`'s counts."
+            "enum": ["reply", "linked", "nudge", "reaction"],
+            "description": "`linked`: say in your own words that the link is active. `nudge` (only with `nudges=true`): tell the person something waits unread in the app, by `nudge`'s counts. `reaction` (only with `reactions=true`): set your reaction on the person's own message `messageId` to `reaction.emoji`."
           },
           "linkId": {
             "type": "string",
@@ -412,7 +453,7 @@
           "messageId": {
             "type": ["string", "null"],
             "format": "uuid",
-            "description": "The right hand's message; null for `linked`."
+            "description": "The right hand's message. For `reaction`, the person's own message from the surface it is on. Null for `linked` and `nudge`."
           },
           "inReplyTo": {
             "type": ["string", "null"],
@@ -537,6 +578,17 @@
             },
             "required": ["unread", "waiting"],
             "description": "A nudge's counts; null for every other kind. Core already checked the person's settings, quiet hours, the day's one nudge and their phone's pushes: send it or report it unsent, never in-app."
+          },
+          "reaction": {
+            "type": "object",
+            "properties": {
+              "emoji": {
+                "type": ["string", "null"],
+                "description": "The emoji to show, as one emoji character. Null: take your reaction on the message away."
+              }
+            },
+            "required": ["emoji"],
+            "description": "Only on a `reaction`: an agent reacted to the person's own message, read as it is now. Send it as your chat app's reaction to the message the person sent there that became `messageId`, and close it like any delivery. Never a message: nothing is quoted, nothing counts as a reply or against a spending limit, and core tells nobody in the app whatever you report. Refuse it (report it unsent) for a person who told you to stop, outside your chat app's own window, and for a message you have no record of. Core lists one only for a message that came through the surface on the person's link, while their last message there is younger than 23 hours."
           }
         },
         "required": [
@@ -1082,6 +1134,85 @@
         }
       }
     },
+    "/reactions": {
+      "post": {
+        "tags": ["Surface"],
+        "summary": "A linked sender's reaction in the chat, added, changed or taken away, as their own in the app",
+        "description": "As the person's own reaction in the app, with the app's checks: only on a message of their conversation with the assistant in the workspace their link answers in. A reaction to something with no core message (a line of your own, a template) is yours to drop: never call this for it. Never a message: no run starts, nothing is marked read.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurfaceReaction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurfaceReacted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong bridge token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No active link for this sender (`surface.unlinked`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`surface.no_workspace` or `surface.no_assistant`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`surface.rate_limited` (30 a minute for this person, with `retryIn`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/deliveries": {
       "get": {
         "tags": ["Surface"],
@@ -1121,6 +1252,18 @@
             "required": false,
             "description": "`true`: list replies marked `unprompted` too. Ask only if you treat each as a first message. Without it none is listed: each falls back to the app, as a delivery that is not taken does.",
             "name": "unprompted",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "default": "false",
+              "description": "`true`: list `reaction` deliveries too. Without it none is listed, and none falls back to the app: a reaction is never a notice there."
+            },
+            "required": false,
+            "description": "`true`: list `reaction` deliveries too. Without it none is listed, and none falls back to the app: a reaction is never a notice there.",
+            "name": "reactions",
             "in": "query"
           }
         ],

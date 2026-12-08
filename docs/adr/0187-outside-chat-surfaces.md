@@ -10,7 +10,8 @@
   claim, requests, confirm, unlink; revoked with `revokeUserApps` and `setUserBlocked`) and `inbound.ts` (`postFromSurface`,
   with `voice_clips.via` carried by the voice job) and `deliveries.ts` (`queueSurfaceDelivery` from the
   `notifications.message` job, which shares `quietForPeople` with `notifyMessage`; the `surface.fallback` job;
-  `pruneSurfaceRows` beside the message partitions upkeep) and `approvals.ts` (`decideSurfaceApproval`, ADR 0226) and `turn.ts` (`surfaceRefusal`, called by the tool gateway;
+  `pruneSurfaceRows` beside the message partitions upkeep) and `reactions.ts` (§11: `reactFromSurface`, and
+  `queueSurfaceReaction` from `addAgentReaction`, migration 0407) and `approvals.ts` (`decideSurfaceApproval`, ADR 0226) and `turn.ts` (`surfaceRefusal`, called by the tool gateway;
   the turn's line is in `context.ts`; a forwarded message steered into a run counts in `outside.ts`); the `surface_linked`, `surface_unlinked` and `surface_request` emails in `email.ts`, undone by
   `undoSurfaceLink` (`POST /api/app/surface-undo`); server
   `apps/server/src/surface/app.ts` (`createSurfaceApp`), served by `operatorFetch` in
@@ -151,7 +152,7 @@ the app.
 - On a surface turn the DM's "# Where you are" (a per-turn block: the cached prefix holds) says the person reads this
   on the surface: short, plain text with bold, italics, lists and links, files go through, a Markdown table arrives
   lined up when it is narrow and as label and value lines otherwise, so tables are kept narrow, a chart written the
-  usual way arrives as a picture and is never drawn with the agent's own tools, a sticker can't be shown, no cards,
+  usual way arrives as a picture and is never drawn with the agent's own tools, a sticker can't be shown, a reaction it adds to the person's message from there shows there too (§11), no cards,
   blocks, polls or choices, a result that comes later is sent there too (§4), an agent's screen or taking control
   of its computer is done in the app, since no page does either, and everything else is done as in the app, with an
   approval the person may decide reaching them there: most as a link to decide in the app, a few simple ones with two
@@ -172,7 +173,7 @@ the app.
 Act for someone with no active link, in any conversation but their DM with the right hand, or in a workspace they are
 not a member of in good standing; read anything but its own deliveries and their files; mint a sign-in, a session, a
 password or email change; decide an approval its linked sender couldn't decide in the app (ADR 0226); write `meta`
-other than `via` and the forwarded mark; make a link
+other than `via` and the forwarded mark; react but as the linked person, on a message of that DM (§11); make a link
 active, or learn whether an email address has an account (§9).
 
 ### 8. Several workspaces of one account
@@ -236,6 +237,38 @@ they type. Nothing in the schema changes: the request is a `pending` link like a
   failed query is rethrown without its parameters. The service keeps nothing of the call but the answer, and the
   answer only until it is shown.
 - An account made from the surface is a later decision.
+
+### 11. Reactions, both ways
+A reaction in the chat and one in the app are the same reaction, for the person's and for the agents'. Nothing new is
+stored but the delivery's kind: `surface_deliveries.kind` takes `reaction` (migration 0407).
+- In: `POST /reactions { externalId, messageId, emoji, replaces? }` is the linked sender's reaction added
+  (`emoji`), changed (`emoji` and `replaces`) or taken away (`emoji` null, `replaces`). The chat says only what a
+  reaction is now, so the service passes the one it last passed for that message as `replaces`. `messageId` is the core
+  message the service knows the chat message by: the one a message it sent carried (any part of a reply it split goes
+  to that one message), or the one a message it posted became. A reaction to something with no core message (a line
+  of the service's own, a template) never reaches core. The checks are a post's (§3: the active link, a member, a
+  right hand that may talk to them, 30 a minute), and the reaction is the person's own through `addReaction` and
+  `removeReaction`: access, realtime `message.reactions`, a 👍 or 👎 on an agent's reply as feedback, and the author of
+  a person's message told, as in the app. Only on a message of their DM with the right hand in the workspace their
+  link answers in (§7): one elsewhere, or gone, answers `dropped` and changes nothing, and so does an emoji the app
+  can't store (`replaces` still goes). Never a message: no run, no read mark.
+- Out: when an agent reacts (the `react` tool, or the router's acknowledgement) to a person's own message that came
+  through the bridge (`meta.via.kind = "surface"`), on the link that is still theirs, while they are a member and their
+  latest message there on that link is younger than 23 hours (`SURFACE_REACTION_WINDOW_MS`, an hour inside the chat's
+  own window as the service counts it), one `reaction` delivery is queued for that message. One open row per message:
+  the listing reads the reaction as it is then, the latest any agent gave there (the chat holds one reaction per
+  sender, and every agent speaks there as one account), with `+1` and `-1` as 👍 and 👎, or null when none is left. No
+  path takes an agent's reaction away today, so a null is only the contract's.
+- Listed only to a service that asks (`GET /deliveries?reactions=true`): an older one would read it as a reply and
+  send the person's own words back. The service sends it as its chat app's reaction to the message the person sent
+  there, and refuses it, reporting it unsent, for a person who sent its stop word, outside its window, or for a message
+  it has no record of. Never a message: nothing quoted, nothing counted as a reply or against a spending limit. Sent,
+  unsent, taken late or not at all, it never becomes an in-app notification, and the agent's reaction
+  tells the person nothing in the app once its delivery is queued: the message in the app shows it.
+- A reaction a person makes in the app never goes out: they would see their own reaction twice, and the chat has no
+  way to show it as theirs.
+- What the agent reads: on a surface turn, the turn's line says a reaction it adds with `react` to the person's message
+  from the surface shows there too (§6).
 
 ### Later
 What a surface may send first, and a confirmation for sensitive acts, are later decisions, each with its own ADR. ADR 0226 settled the confirmation: there is none of its own. A surface turn follows the app's approval rules, and a few simple approvals the person may decide are decided on the surface with two buttons, the rest in the app. The first thing a surface sends first is the unread nudge, ADR 0234. The second is what the right hand posts by itself while the person's conversation is on the surface (§4).

@@ -12,6 +12,7 @@ import {
   MAX_MESSAGE_LENGTH,
   memoryJudging,
   postFromSurface,
+  reactFromSurface,
   requestLink,
   SURFACE_APPROVAL_MAX,
   SURFACE_PREFIX,
@@ -208,9 +209,9 @@ const Taken = z
 const Delivery = z
   .object({
     id: z.uuid(),
-    kind: z.enum(["reply", "linked", "nudge"]).openapi({
+    kind: z.enum(["reply", "linked", "nudge", "reaction"]).openapi({
       description:
-        "`linked`: say in your own words that the link is active. `nudge` (only with `nudges=true`): tell the person something waits unread in the app, by `nudge`'s counts.",
+        "`linked`: say in your own words that the link is active. `nudge` (only with `nudges=true`): tell the person something waits unread in the app, by `nudge`'s counts. `reaction` (only with `reactions=true`): set your reaction on the person's own message `messageId` to `reaction.emoji`.",
     }),
     linkId: z.uuid(),
     externalId: z.string(),
@@ -222,7 +223,10 @@ const Delivery = z
     workspaces: WorkspaceCount,
     locale: z.string().openapi({ description: "The account's app language, for the service's own words." }),
     createdAt: z.string(),
-    messageId: z.uuid().nullable().openapi({ description: "The right hand's message; null for `linked`." }),
+    messageId: z.uuid().nullable().openapi({
+      description:
+        "The right hand's message. For `reaction`, the person's own message from the surface it is on. Null for `linked` and `nudge`.",
+    }),
     inReplyTo: z.uuid().nullable().openapi({ description: "The person's surface message the run read last." }),
     unprompted: z.boolean().optional().openapi({
       description:
@@ -272,8 +276,47 @@ const Delivery = z
         description:
           "A nudge's counts; null for every other kind. Core already checked the person's settings, quiet hours, the day's one nudge and their phone's pushes: send it or report it unsent, never in-app.",
       }),
+    reaction: z
+      .object({
+        emoji: z.string().nullable().openapi({
+          description: "The emoji to show, as one emoji character. Null: take your reaction on the message away.",
+        }),
+      })
+      .optional()
+      .openapi({
+        description:
+          "Only on a `reaction`: an agent reacted to the person's own message, read as it is now. Send it as your chat app's reaction to the message the person sent there that became `messageId`, and close it like any delivery. Never a message: nothing is quoted, nothing counts as a reply or against a spending limit, and core tells nobody in the app whatever you report. Refuse it (report it unsent) for a person who told you to stop, outside your chat app's own window, and for a message you have no record of. Core lists one only for a message that came through the surface on the person's link, while their last message there is younger than 23 hours.",
+      }),
   })
   .openapi("SurfaceDelivery");
+
+const ReactionEmoji = z.string().min(1).max(32);
+const Reaction = z
+  .object({
+    externalId: ExternalId,
+    messageId: z.uuid().openapi({
+      description:
+        "The core message the reaction is on: the one a message you sent carried (any part of a reply you split), or the one a message you posted became.",
+    }),
+    emoji: ReactionEmoji.nullable().openapi({
+      description: "The emoji now. Null: the person took their reaction away.",
+    }),
+    replaces: ReactionEmoji.nullable().optional().openapi({
+      description:
+        "The emoji this sender's reaction on the message had before, as you last passed it here: core takes it away first. Required to change or take one away, since the chat says only what it is now.",
+    }),
+  })
+  .strict()
+  .openapi("SurfaceReaction");
+
+const Reacted = z
+  .object({
+    status: z.enum(["applied", "dropped"]).openapi({
+      description:
+        "`dropped`: nothing changed, quietly. The message is not in the sender's conversation with the assistant in the workspace their link answers in, or is gone, or the emoji is one the app can't store (`replaces` is still taken away).",
+    }),
+  })
+  .openapi("SurfaceReacted");
 
 const Decision = z
   .object({ externalId: ExternalId, decision: z.enum(["approve", "refuse"]) })
@@ -617,6 +660,38 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
     },
   );
 
+  api.openapi(
+    createRoute({
+      method: "post",
+      path: "/reactions",
+      tags,
+      summary: "A linked sender's reaction in the chat, added, changed or taken away, as their own in the app",
+      description:
+        "As the person's own reaction in the app, with the app's checks: only on a message of their conversation with the assistant in the workspace their link answers in. A reaction to something with no core message (a line of your own, a template) is yours to drop: never call this for it. Never a message: no run starts, nothing is marked read.",
+      request: { body: { required: true, content: { "application/json": { schema: Reaction } } } },
+      responses: {
+        200: json(Reacted),
+        ...errors,
+        404: errorResponse("No active link for this sender (`surface.unlinked`)"),
+        409: errorResponse("`surface.no_workspace` or `surface.no_assistant`"),
+        429: errorResponse("`surface.rate_limited` (30 a minute for this person, with `retryIn`)"),
+      },
+    }),
+    async (c) => {
+      const input = c.req.valid("json");
+      const audit = c.get("audit");
+      audit.externalId = input.externalId;
+      const link = await activeLink(deps.db, input.externalId);
+      if (link) Object.assign(audit, { linkId: link.id, userId: link.userId, orgId: link.orgId ?? undefined });
+      const reacted = await reactFromSurface(
+        { db: deps.db, pubsub: deps.adapters.pubsub, rateLimiter: deps.adapters.rateLimiter },
+        input,
+      );
+      deps.wakeWorkers?.();
+      return c.json({ status: reacted.status }, 200);
+    },
+  );
+
   const deliveryDeps = () => ({ db: deps.db, pubsub: deps.adapters.pubsub, artifacts: deps.extras?.artifacts });
 
   api.openapi(
@@ -638,15 +713,20 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
             description:
               "`true`: list replies marked `unprompted` too. Ask only if you treat each as a first message. Without it none is listed: each falls back to the app, as a delivery that is not taken does.",
           }),
+          reactions: z.enum(["true", "false"]).default("false").openapi({
+            description:
+              "`true`: list `reaction` deliveries too. Without it none is listed, and none falls back to the app: a reaction is never a notice there.",
+          }),
         }),
       },
       responses: { 200: json(z.object({ deliveries: z.array(Delivery) }).openapi("SurfaceDeliveries")), ...errors },
     }),
     async (c) => {
-      const { limit, nudges, unprompted } = c.req.valid("query");
+      const { limit, nudges, unprompted, reactions } = c.req.valid("query");
       const listed = await listSurfaceDeliveries(deliveryDeps(), limit, {
         nudges: nudges === "true",
         unprompted: unprompted === "true",
+        reactions: reactions === "true",
       });
       // `approval` is left out, not null, where there is none: a service from before it reads the rest as it did.
       const deliveries = listed.map(({ approval, ...delivery }) => (approval ? { ...delivery, approval } : delivery));

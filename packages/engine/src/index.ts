@@ -402,6 +402,7 @@ export * from "./surfaces/inbound";
 export * from "./surfaces/links";
 export * from "./surfaces/nudge";
 export * from "./surfaces/pictures";
+export * from "./surfaces/reactions";
 export * from "./surfaces/turn";
 export * from "./talk-asks";
 export * from "./talker";

@@ -43,6 +43,7 @@ import { surfaceOn } from "./config";
 import { activeLinkOf, surfaceWorkspaces } from "./links";
 import { SURFACE_WINDOW_MS, unreadFor } from "./nudge";
 import { chartOfFile, chartPng, surfaceCharts } from "./pictures";
+import { surfaceReactionOn } from "./reactions";
 
 /**
  * What the right hand posts that goes out on the outside chat surface (ADR 0187) instead of an in-app notification:
@@ -75,7 +76,7 @@ type CardKind = "question" | "approval" | "secret" | "block" | "poll" | "choices
 
 export interface SurfaceDeliveryView {
   id: string;
-  kind: "reply" | "linked" | "nudge";
+  kind: "reply" | "linked" | "nudge" | "reaction";
   linkId: string;
   externalId: string;
   /** The workspace the delivery is from, which a reply's may no longer be the one the link answers in. */
@@ -105,6 +106,8 @@ export interface SurfaceDeliveryView {
   choices: string[] | null;
   /** A nudge's counts as listed (ADR 0234): what waits unread in the workspace, and how much of it blocks someone. */
   nudge: { unread: number; waiting: number } | null;
+  /** A reaction's emoji as the agents' reaction on the person's message (`messageId`) is now, null when taken away. */
+  reaction?: { emoji: string | null };
 }
 
 /**
@@ -383,7 +386,7 @@ export async function listSurfaceDeliveries(
    * Nudges go only to a service that asks for them: an older one can't read their kind. Unprompted replies too: one
    * that doesn't ask can't tell them from answers, and would send them to someone who told it to stop.
    */
-  options: { nudges?: boolean; unprompted?: boolean } = {},
+  options: { nudges?: boolean; unprompted?: boolean; reactions?: boolean } = {},
 ): Promise<SurfaceDeliveryView[]> {
   const { db } = deps;
   if (!surfaceOn()) return [];
@@ -396,6 +399,8 @@ export async function listSurfaceDeliveries(
         isNull(surfaceDeliveries.takenAt),
         gt(surfaceDeliveries.createdAt, openSince()),
         options.nudges ? undefined : ne(surfaceDeliveries.kind, "nudge"),
+        // Reactions too: an older service would read one as a reply and send the person's own words back.
+        options.reactions ? undefined : ne(surfaceDeliveries.kind, "reaction"),
         // Left out before the limit counts: however many wait, they never keep the answers behind them unlisted.
         options.unprompted ? undefined : not(unpromptedRow),
       ),
@@ -445,6 +450,15 @@ export async function listSurfaceDeliveries(
         continue;
       }
       out.push({ ...base, ...NO_CONTENT, nudge: waits });
+      continue;
+    }
+    if (row.kind === "reaction") {
+      if (!message || message.deletedAt) {
+        await close(db, [row.id], "dropped");
+        continue;
+      }
+      const emoji = await surfaceReactionOn(db, row.orgId, message.id);
+      out.push({ ...base, ...NO_CONTENT, messageId: message.id, reaction: { emoji } });
       continue;
     }
     out.push(

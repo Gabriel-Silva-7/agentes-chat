@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:te
 import { testConfig } from "@agenteschat/config";
 import { and, asc, eq, schema } from "@agenteschat/db";
 import {
+  addAgentReaction,
   chartFileId,
   createFileArtifact,
   enableSvgRasterizer,
@@ -716,4 +717,39 @@ test("refusing, a request that ran out, and what isn't this sender's to decide",
   setSurface(surfaceFromConfig(t.config));
   const [waiting] = await t.db.select().from(schema.approvals).where(eq(schema.approvals.id, mine.approval.id));
   expect(waiting?.status).toBe("pending");
+});
+
+test("reactions both ways: the sender's in the chat is theirs in the app, an agent's on their message is listed when asked", async () => {
+  await linked();
+  const lodi = await lodiFor(t.db, anaOrg);
+  if (!lodi) throw new Error("no right hand");
+  const posted = await send({ externalId: SENDER, inboundId: `in-react-${crypto.randomUUID()}`, text: "valeu" });
+  const messageId = String(posted.body.messageId);
+  const reacted = await bridge("/reactions", { json: { externalId: SENDER, messageId, emoji: "🙏" } });
+  expect([reacted.status, await reacted.json()]).toEqual([200, { status: "applied" }]);
+  const rows = await t.db
+    .select()
+    .from(schema.messageReactions)
+    .where(eq(schema.messageReactions.messageId, messageId));
+  expect(rows.map((r) => [r.reaction, r.userId !== null])).toEqual([["🙏", true]]);
+  const changed = await bridge("/reactions", { json: { externalId: SENDER, messageId, emoji: null, replaces: "🙏" } });
+  expect(await changed.json()).toEqual({ status: "applied" });
+  expect(
+    await t.db.select().from(schema.messageReactions).where(eq(schema.messageReactions.messageId, messageId)),
+  ).toEqual([]);
+
+  const extra = await bridge("/reactions", { json: { externalId: SENDER, messageId, emoji: "👍", orgId: anaOrg } });
+  expect(extra.status).toBe(400);
+  const stranger = await bridge("/reactions", { json: { externalId: "sender-none", messageId, emoji: "👍" } });
+  expect(((await stranger.json()) as { error: { code: string } }).error.code).toBe("surface.unlinked");
+
+  await addAgentReaction(t.db, { orgId: anaOrg, agentId: lodi.id, messageId, reaction: "+1" });
+  const plain = (await listed()).filter((d) => d.messageId === messageId);
+  expect(plain.some((d) => d.kind === "reaction")).toBe(false);
+  const asking = (await (await bridge("/deliveries?reactions=true")).json()) as {
+    deliveries: (Listed & { reaction?: { emoji: string | null } })[];
+  };
+  const mine = asking.deliveries.find((d) => d.kind === "reaction" && d.messageId === messageId);
+  expect(mine).toMatchObject({ kind: "reaction", reaction: { emoji: "👍" } });
+  await bridge("/deliveries/taken", { json: { sent: [mine?.id], unsent: [] } });
 });
