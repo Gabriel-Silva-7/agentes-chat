@@ -723,7 +723,8 @@ test("reactions both ways: the sender's in the chat is theirs in the app, an age
   await linked();
   const lodi = await lodiFor(t.db, anaOrg);
   if (!lodi) throw new Error("no right hand");
-  const posted = await send({ externalId: SENDER, inboundId: `in-react-${crypto.randomUUID()}`, text: "valeu" });
+  const inboundId = `in-react-${crypto.randomUUID()}`;
+  const posted = await send({ externalId: SENDER, inboundId, text: "valeu" });
   const messageId = String(posted.body.messageId);
   const reacted = await bridge("/reactions", { json: { externalId: SENDER, messageId, emoji: "🙏" } });
   expect([reacted.status, await reacted.json()]).toEqual([200, { status: "applied" }]);
@@ -740,6 +741,13 @@ test("reactions both ways: the sender's in the chat is theirs in the app, an age
 
   const extra = await bridge("/reactions", { json: { externalId: SENDER, messageId, emoji: "👍", orgId: anaOrg } });
   expect(extra.status).toBe(400);
+  // The id it was posted with names the same message, and only one of the two is taken.
+  const both = await bridge("/reactions", { json: { externalId: SENDER, messageId, inboundId, emoji: "👍" } });
+  const neither = await bridge("/reactions", { json: { externalId: SENDER, emoji: "👍" } });
+  expect([both.status, neither.status]).toEqual([400, 400]);
+  const byInbound = await bridge("/reactions", { json: { externalId: SENDER, inboundId, emoji: "👀" } });
+  expect(await byInbound.json()).toEqual({ status: "applied" });
+  await bridge("/reactions", { json: { externalId: SENDER, inboundId, emoji: null, replaces: "👀" } });
   const stranger = await bridge("/reactions", { json: { externalId: "sender-none", messageId, emoji: "👍" } });
   expect(((await stranger.json()) as { error: { code: string } }).error.code).toBe("surface.unlinked");
 
@@ -747,9 +755,9 @@ test("reactions both ways: the sender's in the chat is theirs in the app, an age
   const plain = (await listed()).filter((d) => d.messageId === messageId);
   expect(plain.some((d) => d.kind === "reaction")).toBe(false);
   const asking = (await (await bridge("/deliveries?reactions=true")).json()) as {
-    deliveries: (Listed & { reaction?: { emoji: string | null } })[];
+    deliveries: (Listed & { reaction?: { emoji: string | null; inboundId: string | null } })[];
   };
   const mine = asking.deliveries.find((d) => d.kind === "reaction" && d.messageId === messageId);
-  expect(mine).toMatchObject({ kind: "reaction", reaction: { emoji: "👍" } });
+  expect(mine).toMatchObject({ kind: "reaction", reaction: { emoji: "👍", inboundId } });
   await bridge("/deliveries/taken", { json: { sent: [mine?.id], unsent: [] } });
 });

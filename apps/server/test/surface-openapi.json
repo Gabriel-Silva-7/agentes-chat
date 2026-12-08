@@ -382,7 +382,13 @@
           "messageId": {
             "type": "string",
             "format": "uuid",
-            "description": "The core message the reaction is on: the one a message you sent carried (any part of a reply you split), or the one a message you posted became."
+            "description": "The core message the reaction is on: the one a message you sent carried (any part of a reply you split), or the one a message you posted became. Send it or `inboundId`, not both."
+          },
+          "inboundId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "In place of `messageId`, for the person's own message: the `inboundId` you posted it with (a voice note, whose `messageId` you never got, too)."
           },
           "emoji": {
             "type": ["string", "null"],
@@ -397,7 +403,7 @@
             "description": "The emoji this sender's reaction on the message had before, as you last passed it here: core takes it away first. Required to change or take one away, since the chat says only what it is now."
           }
         },
-        "required": ["externalId", "messageId", "emoji"],
+        "required": ["externalId", "emoji"],
         "additionalProperties": false
       },
       "SurfaceDeliveries": {
@@ -584,10 +590,14 @@
             "properties": {
               "emoji": {
                 "type": ["string", "null"],
-                "description": "The emoji to show, as one emoji character. Null: take your reaction on the message away."
+                "description": "The emoji to show, as one emoji character. Null: take your reaction on the message away. Report it unsent when your chat app refuses it."
+              },
+              "inboundId": {
+                "type": ["string", "null"],
+                "description": "Your own id of the person's message, as `POST /messages` took it: a voice note's `messageId` was never answered to you, so find it by this one. Null for a message posted before core kept it."
               }
             },
-            "required": ["emoji"],
+            "required": ["emoji", "inboundId"],
             "description": "Only on a `reaction`: an agent reacted to the person's own message, read as it is now. Send it as your chat app's reaction to the message the person sent there that became `messageId`, and close it like any delivery. Never a message: nothing is quoted, nothing counts as a reply or against a spending limit, and core tells nobody in the app whatever you report. Refuse it (report it unsent) for a person who told you to stop, outside your chat app's own window, and for a message you have no record of. Core lists one only for a message that came through the surface on the person's link, while their last message there is younger than 23 hours."
           }
         },

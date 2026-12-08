@@ -1,25 +1,30 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { createMemoryRateLimiter } from "@agenteschat/adapters";
+import { createMemoryRateLimiter, type SpeechProviderId } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import {
   addAgentReaction,
   addReaction,
   claimLink,
   confirmLink,
+  createOrganization,
   insertMessage,
   listReactions,
   listSurfaceDeliveries,
   lodiFor,
   mintLinkCode,
   openPersonAgentDm,
+  postFromSurface,
   reactFromSurface,
   SURFACE_REACTION_WINDOW_MS,
   setSurface,
+  switchLinkWorkspace,
   takeDeliveries,
+  transcribeVoiceClip,
+  type VoiceDeps,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 
-const { surfaceDeliveries, notifications } = schema;
+const { surfaceDeliveries, notifications, voiceClips } = schema;
 
 let f: Fixture;
 beforeEach(async () => {
@@ -151,4 +156,84 @@ test("out: nothing for a message typed in the app, a person's reaction, an ended
   const old = await said("e agora?", { via: crypto.randomUUID() });
   await addAgentReaction(f.db, { orgId: f.org.id, agentId, messageId: old.id, reaction: "👀" });
   expect(await queued()).toBe(0);
+});
+
+test("a voice note, whose message id the service never got: reacted to and listed by the id it was posted with", async () => {
+  const linked = await link();
+  const voice: VoiceDeps = {
+    db: f.db,
+    pubsub: f.pubsub,
+    blobs: f.artifactDeps.blobs,
+    engines: () => [
+      {
+        id: "groq" as SpeechProviderId,
+        model: "fake",
+        nanoUsdPerHour: 0,
+        minBilledSeconds: 0,
+        file: async () => ({ text: "valeu" }),
+      },
+    ],
+    limits: null,
+    retentionDays: 90,
+  };
+  const posted = await postFromSurface(
+    {
+      db: f.db,
+      pubsub: f.pubsub,
+      judge: f.context.judge,
+      artifacts: f.artifactDeps,
+      voice,
+      rateLimiter: createMemoryRateLimiter(),
+    },
+    {
+      externalId: SENDER,
+      inboundId: "in-voice-1",
+      files: [],
+      voice: { type: "audio/ogg", bytes: new Uint8Array(4000), durationMs: 2500 },
+    },
+  );
+  expect(posted).toMatchObject({ status: "queued", messageId: null });
+  const byInbound = (emoji: string | null, inboundId = "in-voice-1") =>
+    reactFromSurface(
+      { db: f.db, pubsub: f.pubsub, rateLimiter: createMemoryRateLimiter() },
+      { externalId: SENDER, inboundId, emoji },
+    );
+  // Its job hasn't posted it yet: nothing to react to.
+  expect((await byInbound("👍")).status).toBe("dropped");
+
+  const [clip] = await f.db.select().from(voiceClips).where(eq(voiceClips.userId, f.owner.id));
+  await transcribeVoiceClip(voice, clip?.id ?? "", { finalAttempt: false });
+  const [sent] = await f.db.select().from(voiceClips).where(eq(voiceClips.userId, f.owner.id));
+  const messageId = sent?.messageId ?? "";
+  expect((await byInbound("👍")).status).toBe("applied");
+  expect(await mine(messageId)).toEqual(["+1"]);
+  expect((await byInbound("👍", "in-voice-unknown")).status).toBe("dropped");
+
+  await addAgentReaction(f.db, { orgId: f.org.id, agentId: (await lodi()).id, messageId, reaction: "🙏" });
+  const row = (await listSurfaceDeliveries({ db: f.db }, 50, { reactions: true })).find((d) => d.kind === "reaction");
+  expect(row).toMatchObject({ messageId, linkId: linked.id, reaction: { emoji: "🙏", inboundId: "in-voice-1" } });
+});
+
+test("out: a newer reaction while one is already listed is queued too, so it still reaches the chat", async () => {
+  const linked = await link();
+  const agentId = (await lodi()).id;
+  const asked = await said("pode enviar", { via: linked.id });
+  await addAgentReaction(f.db, { orgId: f.org.id, agentId, messageId: asked.id, reaction: "👀" });
+  const [first] = await listSurfaceDeliveries({ db: f.db }, 50, { reactions: true });
+  expect(first?.reaction?.emoji).toBe("👀");
+
+  await addAgentReaction(f.db, { orgId: f.org.id, agentId, messageId: asked.id, reaction: "✅" });
+  await takeDeliveries({ db: f.db }, { sent: [first?.id ?? ""], unsent: [] });
+  const next = await listSurfaceDeliveries({ db: f.db }, 50, { reactions: true });
+  expect(next.map((d) => d.reaction?.emoji)).toEqual(["✅"]);
+});
+
+test("out: after the link moved to another workspace, an agent's reaction in the one before is told in the app", async () => {
+  const linked = await link();
+  const asked = await said("ok", { via: linked.id });
+  const { organization: beta } = await createOrganization(f.db, f.owner.id, { name: "Beta", context: "Beta." });
+  await switchLinkWorkspace({ db: f.db }, { userId: f.owner.id }, linked.id, beta.id);
+  await addAgentReaction(f.db, { orgId: f.org.id, agentId: (await lodi()).id, messageId: asked.id, reaction: "👀" });
+  expect((await f.db.select().from(surfaceDeliveries)).filter((d) => d.kind === "reaction")).toEqual([]);
+  expect((await f.db.select().from(notifications)).length).toBeGreaterThan(0);
 });

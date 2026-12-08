@@ -240,13 +240,16 @@ they type. Nothing in the schema changes: the request is a `pending` link like a
 
 ### 11. Reactions, both ways
 A reaction in the chat and one in the app are the same reaction, for the person's and for the agents'. Nothing new is
-stored but the delivery's kind: `surface_deliveries.kind` takes `reaction` (migration 0407).
-- In: `POST /reactions { externalId, messageId, emoji, replaces? }` is the linked sender's reaction added
+stored but the delivery's kind, `surface_deliveries.kind` takes `reaction` (migration 0407), and the service's own id
+of a message from the surface, in its `meta.via.inboundId`.
+- In: `POST /reactions { externalId, messageId or inboundId, emoji, replaces? }` is the linked sender's reaction added
   (`emoji`), changed (`emoji` and `replaces`) or taken away (`emoji` null, `replaces`). The chat says only what a
   reaction is now, so the service passes the one it last passed for that message as `replaces`. `messageId` is the core
   message the service knows the chat message by: the one a message it sent carried (any part of a reply it split goes
-  to that one message), or the one a message it posted became. A reaction to something with no core message (a line
-  of the service's own, a template) never reaches core. The checks are a post's (§3: the active link, a member, a
+  to that one message), or the one a message it posted became. For the person's own message the service may send
+  `inboundId` instead, the id it posted the message with: a voice note's message is posted later by its job, so the
+  service never learns its `messageId`. A reaction to something with no core message (a line of the service's own, a
+  template) never reaches core. The checks are a post's (§3: the active link, a member, a
   right hand that may talk to them, 30 a minute), and the reaction is the person's own through `addReaction` and
   `removeReaction`: access, realtime `message.reactions`, a 👍 or 👎 on an agent's reply as feedback, and the author of
   a person's message told, as in the app. Only on a message of their DM with the right hand in the workspace their
@@ -255,10 +258,11 @@ stored but the delivery's kind: `surface_deliveries.kind` takes `reaction` (migr
 - Out: when an agent reacts (the `react` tool, or the router's acknowledgement) to a person's own message that came
   through the bridge (`meta.via.kind = "surface"`), on the link that is still theirs, while they are a member and their
   latest message there on that link is younger than 23 hours (`SURFACE_REACTION_WINDOW_MS`, an hour inside the chat's
-  own window as the service counts it), one `reaction` delivery is queued for that message. One open row per message:
-  the listing reads the reaction as it is then, the latest any agent gave there (the chat holds one reaction per
-  sender, and every agent speaks there as one account), with `+1` and `-1` as 👍 and 👎, or null when none is left. No
-  path takes an agent's reaction away today, so a null is only the contract's.
+  own window as the service counts it), and in the workspace the link answers in, one `reaction` delivery is queued
+  for that message, one per reaction: an open row may already be on its way with the one before. The listing reads
+  the reaction as it is then, the latest any agent gave there (the chat holds one reaction per sender, and every agent
+  speaks there as one account), with `+1` and `-1` as 👍 and 👎, or null when none is left, and the message's
+  `inboundId` when core has it. No path takes an agent's reaction away today, so a null is only the contract's.
 - Listed only to a service that asks (`GET /deliveries?reactions=true`): an older one would read it as a reply and
   send the person's own words back. The service sends it as its chat app's reaction to the message the person sent
   there, and refuses it, reporting it unsent, for a person who sent its stop word, outside its window, or for a message

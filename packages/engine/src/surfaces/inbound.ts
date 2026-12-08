@@ -141,6 +141,9 @@ export async function postFromSurface(deps: SurfaceInboundDeps, input: SurfacePo
     kind: "surface",
     surface: surface.id,
     linkId: link.id,
+    // What the service knows the person's chat message by, for a reaction to it either way (§11): a voice note's core
+    // message comes later, from its job, so the service never learns its id.
+    inboundId: input.inboundId,
     ...(input.forwarded ? { forwarded: true } : {}),
   };
   // Files this call stored that no message will show: a refused post, or a resend that lost the race to the first.

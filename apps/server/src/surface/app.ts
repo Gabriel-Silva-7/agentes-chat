@@ -279,7 +279,12 @@ const Delivery = z
     reaction: z
       .object({
         emoji: z.string().nullable().openapi({
-          description: "The emoji to show, as one emoji character. Null: take your reaction on the message away.",
+          description:
+            "The emoji to show, as one emoji character. Null: take your reaction on the message away. Report it unsent when your chat app refuses it.",
+        }),
+        inboundId: z.string().nullable().openapi({
+          description:
+            "Your own id of the person's message, as `POST /messages` took it: a voice note's `messageId` was never answered to you, so find it by this one. Null for a message posted before core kept it.",
         }),
       })
       .optional()
@@ -294,9 +299,13 @@ const ReactionEmoji = z.string().min(1).max(32);
 const Reaction = z
   .object({
     externalId: ExternalId,
-    messageId: z.uuid().openapi({
+    messageId: z.uuid().optional().openapi({
       description:
-        "The core message the reaction is on: the one a message you sent carried (any part of a reply you split), or the one a message you posted became.",
+        "The core message the reaction is on: the one a message you sent carried (any part of a reply you split), or the one a message you posted became. Send it or `inboundId`, not both.",
+    }),
+    inboundId: z.string().min(1).max(256).optional().openapi({
+      description:
+        "In place of `messageId`, for the person's own message: the `inboundId` you posted it with (a voice note, whose `messageId` you never got, too).",
     }),
     emoji: ReactionEmoji.nullable().openapi({
       description: "The emoji now. Null: the person took their reaction away.",
@@ -307,6 +316,7 @@ const Reaction = z
     }),
   })
   .strict()
+  .refine((r) => (r.messageId === undefined) !== (r.inboundId === undefined), "Send `messageId` or `inboundId`")
   .openapi("SurfaceReaction");
 
 const Reacted = z

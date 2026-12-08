@@ -3,11 +3,11 @@ import { and, type Database, desc, eq, gt, isNotNull, isNull, schema, sql } from
 import { addReaction, isValidReaction, normalizeReaction, removeReaction } from "../context/feedback";
 import { personAgentDmKey } from "../dms";
 import { ConflictError, NotFoundError, TooManyError } from "../errors";
-import { getMessage, type Message } from "../messages";
+import { getMessage, type Message, sentWithClientId } from "../messages";
 import { getMembership } from "../organizations";
 import { lodiFor } from "../right-hand-proactive";
 import { surfaceOn } from "./config";
-import { SURFACE_FALLBACK_MS } from "./deliveries";
+import { surfaceClientId } from "./inbound";
 import { activeLinkOf, requireSenderLink } from "./links";
 
 /**
@@ -30,7 +30,9 @@ const EMOJI_OF: Record<string, string> = { "+1": "👍", "-1": "👎" };
 export interface SurfaceReactionInput {
   externalId: string;
   /** The core message the reaction is on, as the service knows it from what it sent and received. */
-  messageId: string;
+  messageId?: string;
+  /** In place of `messageId`, for the person's own message: the id it was posted with, as `POST /messages`'s. */
+  inboundId?: string;
   /** The emoji now, or null when the person took their reaction away. */
   emoji: string | null;
   /** The emoji this sender's reaction on the message had before, as last passed here: taken away first. */
@@ -47,7 +49,8 @@ export async function reactFromSurface(
   input: SurfaceReactionInput,
 ): Promise<{ status: "applied" | "dropped"; userId: string; linkId: string; orgId: string }> {
   const { db, pubsub } = deps;
-  if (!surfaceOn()) throw new NotFoundError("This sender is not linked", "surface.unlinked");
+  const surface = surfaceOn();
+  if (!surface) throw new NotFoundError("This sender is not linked", "surface.unlinked");
   const link = await requireSenderLink(db, input.externalId);
   const { userId } = link;
   const orgId = link.orgId;
@@ -65,7 +68,11 @@ export async function reactFromSurface(
     });
   }
   const done = (status: "applied" | "dropped") => ({ status, userId, linkId: link.id, orgId });
-  const message = await getMessage(db, orgId, input.messageId);
+  const message = input.inboundId
+    ? await sentWithClientId(db, orgId, userId, surfaceClientId(surface.id, input.inboundId)).catch(() => null)
+    : input.messageId
+      ? await getMessage(db, orgId, input.messageId)
+      : null;
   const [dm] = await db
     .select({ id: channels.id })
     .from(channels)
@@ -86,8 +93,7 @@ export async function reactFromSurface(
 /**
  * Called when an agent reacts: a `reaction` delivery when the message is the person's own from the surface, on the
  * link that is still theirs, while they are a member and their conversation there is open
- * (`SURFACE_REACTION_WINDOW_MS`). False, with nothing written, otherwise. One open row per message: its listing reads
- * the reaction as it is then.
+ * (`SURFACE_REACTION_WINDOW_MS`). False, with nothing written, otherwise.
  */
 export async function queueSurfaceReaction(
   db: Database,
@@ -99,7 +105,10 @@ export async function queueSurfaceReaction(
   const userId = message.authorUserId;
   if (message.authorType !== "person" || !userId || via?.kind !== "surface") return false;
   const link = await activeLinkOf(db, userId);
-  if (!link || link.id !== via.linkId || !(await getMembership(db, userId, orgId))) return false;
+  // A link that answers in another workspace now: the reaction is the app's alone, told there as any other.
+  if (!link || link.id !== via.linkId || link.orgId !== orgId || !(await getMembership(db, userId, orgId))) {
+    return false;
+  }
   const now = Date.now();
   const [open] = await db
     .select({ id: messages.id })
@@ -118,19 +127,8 @@ export async function queueSurfaceReaction(
     )
     .limit(1);
   if (!open) return false;
-  const [waiting] = await db
-    .select({ id: surfaceDeliveries.id })
-    .from(surfaceDeliveries)
-    .where(
-      and(
-        eq(surfaceDeliveries.kind, "reaction"),
-        eq(surfaceDeliveries.messageId, message.id),
-        isNull(surfaceDeliveries.takenAt),
-        gt(surfaceDeliveries.createdAt, new Date(now - SURFACE_FALLBACK_MS)),
-      ),
-    )
-    .limit(1);
-  if (waiting) return true;
+  // A row for every reaction, even with one open: an open row may already be listed and on its way with the one
+  // before. Each listing reads the reaction as it is then, so a second row only sends the same emoji again.
   await db.insert(surfaceDeliveries).values({
     orgId,
     linkId: link.id,

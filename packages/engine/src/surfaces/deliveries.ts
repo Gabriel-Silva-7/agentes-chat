@@ -106,8 +106,11 @@ export interface SurfaceDeliveryView {
   choices: string[] | null;
   /** A nudge's counts as listed (ADR 0234): what waits unread in the workspace, and how much of it blocks someone. */
   nudge: { unread: number; waiting: number } | null;
-  /** A reaction's emoji as the agents' reaction on the person's message (`messageId`) is now, null when taken away. */
-  reaction?: { emoji: string | null };
+  /**
+   * A reaction's emoji as the agents' reaction on the person's message (`messageId`) is now, null when taken away, and
+   * the service's own id that message was posted with, when core has it.
+   */
+  reaction?: { emoji: string | null; inboundId: string | null };
 }
 
 /**
@@ -458,7 +461,13 @@ export async function listSurfaceDeliveries(
         continue;
       }
       const emoji = await surfaceReactionOn(db, row.orgId, message.id);
-      out.push({ ...base, ...NO_CONTENT, messageId: message.id, reaction: { emoji } });
+      const inboundId = (message.meta.via as { inboundId?: unknown } | undefined)?.inboundId;
+      out.push({
+        ...base,
+        ...NO_CONTENT,
+        messageId: message.id,
+        reaction: { emoji, inboundId: typeof inboundId === "string" ? inboundId : null },
+      });
       continue;
     }
     out.push(
