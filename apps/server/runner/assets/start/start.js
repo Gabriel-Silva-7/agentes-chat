@@ -169,10 +169,10 @@ function drawSky(now) {
   const s = (a[2] - a[0]) / 1.4;
   const ax = Math.round((a[0] + a[2]) / 2);
   const foot = Math.round(a[3] - s * 0.2);
-  // The words' box, and whether a point is within `m` screen pixels of it.
+  // The words' box, and how many screen pixels a point is from it.
   const words = ["name", "says", "now"].map(box);
   const t = [0, 1, 2, 3].map((i) => (i < 2 ? Math.min : Math.max)(...words.map((b) => b[i])));
-  const near = (x, y, m) => x > t[0] - m / P && x < t[2] + m / P && y > t[1] - m / P && y < t[3] + m / P;
+  const away = (x, y) => P * Math.max(t[0] - x, x - t[2], t[1] - y, y - t[3]);
   // Tones stay flat for most of their band and dither only where two meet.
   const pick = (list, f, x, y) => {
     const c = clamp(f, 0, list.length - 1);
@@ -207,7 +207,7 @@ function drawSky(now) {
       const y = 2 + Math.floor(rand() * foot * 0.86);
       const big = rand() < 0.1;
       const lit = big || rand() < 0.35;
-      if (near(x, y, 24) || Math.hypot(x - ax, y - cy) < R + 5) continue;
+      if (away(x, y) < 24 || Math.hypot(x - ax, y - cy) < R + 5) continue;
       back.buf[y * w + x] = star[lit ? 1 : 0];
       if (big) for (const d of [1, -1, w, -w]) back.buf[y * w + x + d] = star[0];
     }
@@ -227,7 +227,8 @@ function drawSky(now) {
       if (d <= 1) {
         const hole = phase === "night" && CRATERS.some(([ox, oy, r]) => Math.hypot(dx - ox, dy - oy) < r);
         back.buf[y * w + x] = hole ? crater : pick(discTones, (dy + 0.75) * 0.75, x, y);
-      } else if ((1.28 - d) * 1.7 > threshold(x, y) && !near(x, y, 16)) back.buf[y * w + x] = glow[toneOf(y)];
+      } else if ((1.28 - d) * 1.7 * clamp((away(x, y) - 16) / 48) > threshold(x, y))
+        back.buf[y * w + x] = glow[toneOf(y)];
     }
 
   /** Puffs side by side from `from` to `to`, light on their crests and darker inside. `seat`: the crest of its own at an x. */
@@ -269,7 +270,7 @@ function drawSky(now) {
     const x = (u + (rand() - 0.5) * 0.05) * w;
     const half = (len * w) / 2;
     const y = Math.round((v + rand() * 0.04) * h);
-    if ([x - half, x, x + half].some((at) => near(at, y, size * 0.5 * P))) continue;
+    if ([x - half, x, x + half].some((at) => away(at, y) < size * 0.5 * P)) continue;
     const tone = sky[toneOf(y)];
     const list = [mixHex(tone, far, bright ? 0.8 : 0.34), mixHex(tone, far, bright ? 0.5 : 0.2)].map(px);
     bank(back.buf, x - half, x + half, y, size * 0.5, list, size * 0.75, { flat: true });
@@ -302,6 +303,7 @@ function drawFace(blink = false) {
     color: look.color,
     eyes: look.eyes,
     cells: 26,
+    overlap: 1.5,
     pose: { turn: [0.3, 0], blink },
     after: (ctx, side, frame) => drawAccessory(ctx, side, look.accessory, frame),
   });
@@ -353,8 +355,13 @@ function draw() {
   el("hello").textContent = words.hello || "";
   el("ask").textContent = words.ask || "";
   // The dotted font has no AM and PM but English's.
-  const hourCycle = locale === "en" ? "h12" : "h23";
-  el("clock").textContent = part({ hour: "2-digit", minute: "2-digit", hourCycle }).format(now);
+  const hours = locale === "en" ? { hour: "numeric", hourCycle: "h12" } : { hour: "2-digit", hourCycle: "h23" };
+  // Its colon is two crosses that read as a double dagger: the page draws its own (an empty <i>).
+  el("clock").replaceChildren(
+    ...part({ ...hours, minute: "2-digit" })
+      .formatToParts(now)
+      .map((p) => (p.type === "literal" && p.value.trim() ? document.createElement("i") : p.value)),
+  );
   const zone = part().resolvedOptions().timeZone || "UTC";
   // "Etc/GMT+3" is three hours behind: such a zone shows its offset, never its name.
   const city = /^(?!Etc\/).+\//.test(zone)
@@ -376,14 +383,22 @@ function draw() {
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 let next;
-/** Nothing runs between minutes: the clock moves, the agent blinks once, and the page is still again. */
+let shown;
+/**
+ * The page is still between minutes: at each one the clock moves and the agent blinks once. It looks at the time twice
+ * a minute, so a computer back from sleep is not long in last night's sky. A hidden tab has no timer.
+ */
 function tick() {
-  draw();
-  if (!still.matches) {
-    setTimeout(() => drawFace(true), 400);
-    setTimeout(() => drawFace(), 530);
+  const minute = Math.floor(Date.now() / 60000);
+  if (minute !== shown) {
+    shown = minute;
+    draw();
+    if (!still.matches) {
+      setTimeout(() => drawFace(true), 400);
+      setTimeout(() => drawFace(), 530);
+    }
   }
-  next = setTimeout(tick, 60000 - (Date.now() % 60000));
+  if (!document.hidden) next = setTimeout(tick, 30000 - (Date.now() % 30000));
 }
 addEventListener("resize", draw);
 // A hidden tab does nothing. Coming back, it loads the file again: the runner rewrites it when the agent's details change.

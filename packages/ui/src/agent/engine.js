@@ -513,7 +513,8 @@ const noise = (x, y) => {
  * Draws a whole agent on a 2D canvas at (x, y), side `s` (canvas pixels).
  * Options: `color`, `eyes` (style), `pose` (see eyeShapes; `turn` and
  * `squash` also turn and breathe the body), `cells` (dither grid, default
- * from the size), `deep` tones, `progress` (0..1: the body forming from the
+ * from the size), `overlap` (pixels a cell runs under the next, default 0.5; over 1 leaves no faint lines between the
+ * cells of a big turned body), `deep` tones, `progress` (0..1: the body forming from the
  * sky, cells arriving from the bottom-left with noise; eyes show once formed),
  * `withEyes` (default true) and `after(ctx, s, frame)`, called in the body's
  * own space (0..s) to draw on it (accessories).
@@ -522,6 +523,7 @@ export function drawAgent(ctx, x, y, s, opts = {}) {
   const n = opts.cells ?? ditherCells(s);
   const tones = bodyTones(opts.color, opts.deep);
   const progress = opts.progress ?? 1;
+  const over = opts.overlap ?? 0.5;
   const pose = opts.pose ?? {};
   const frame = bodyFrame(pose);
   const p = s / n;
@@ -579,7 +581,7 @@ export function drawAgent(ctx, x, y, s, opts = {}) {
       } else ctx.fillStyle = tone;
       const x0 = Math.round(cx * p);
       const y0 = Math.round(cy * p);
-      ctx.fillRect(x0, y0, Math.round((cx + 1) * p) - x0 + 0.5, Math.round((cy + 1) * p) - y0 + 0.5);
+      ctx.fillRect(x0, y0, Math.round((cx + 1) * p) - x0 + over, Math.round((cy + 1) * p) - y0 + over);
     }
   ctx.restore();
   if (opts.withEyes !== false && progress > 0.92) drawEyes(ctx, 0, 0, s, eyeShapes(opts.eyes, pose));

@@ -126,5 +126,6 @@ The `agents` frame already carried each agent's `look`; it gains an optional `ac
 without it, or without a look, the page shows the apps' default agent. A new name, look or accent sends the frame
 again, the runner rewrites the file, and an open tab shows it when it next becomes visible.
 
-Nothing runs between minutes: the sky is two still canvases drawn again only at a new time of day or size, each
-minute moves the clock and blinks the agent once (never with reduced motion), and a hidden tab has no timer.
+Nothing is drawn between minutes: the sky is two still canvases drawn again only at a new time of day or size, and
+each minute moves the clock and blinks the agent once (never with reduced motion). The page looks at the time every
+30 seconds, as before, so a computer back from sleep soon shows the right sky. A hidden tab has no timer.

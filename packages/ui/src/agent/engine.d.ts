@@ -45,6 +45,7 @@ export interface DrawAgentOptions {
   eyes?: EyeStyle;
   pose?: Pose;
   cells?: number;
+  overlap?: number;
   deep?: boolean;
   progress?: number;
   withEyes?: boolean;

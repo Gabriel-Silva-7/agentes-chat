@@ -21,7 +21,7 @@ export const START_WORDS: Record<AppLocale, StartWords> = {
   en: {
     title: "New Tab",
     hello: "Hi! This is where I work.",
-    ask: "Ask me for something in the chat and watch it here.",
+    ask: "Give me a task in the chat and watch it here.",
     hint: "This computer's address on the internet",
   },
   "pt-BR": {
