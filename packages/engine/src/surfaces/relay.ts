@@ -1,4 +1,4 @@
-import { and, count, type Database, type Executor, eq, gt, isNull, schema, sql } from "@agenteschat/db";
+import { and, count, type Database, type Executor, eq, gt, isNull, or, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { can, getMembership } from "../organizations";
@@ -17,7 +17,10 @@ const { surfaceDeliveries, surfaceLinks, messages, users } = schema;
 
 /** From one person to one teammate a day: a message and a follow-up or two, never a running conversation. */
 export const RELAY_PER_PAIR_DAY = 3;
-/** To one teammate a day from the whole workspace: their chat stays theirs, and the rest waits in the app. */
+/**
+ * To one chat a day from every workspace, whichever of its accounts each went to: their chat stays theirs, and the
+ * rest waits in the app.
+ */
 export const RELAY_PER_RECIPIENT_DAY = 10;
 const DAY_MS = 24 * 3600_000;
 
@@ -50,13 +53,21 @@ export async function planSurfaceRelay(
   ) {
     return refused("unlinked");
   }
-  const over = await relayLimit(db, input.recipientId, input.requesterId);
+  const over = await relayLimit(db, link, input.recipientId, input.requesterId);
   return over ? refused(over) : { linkId: link.id, locale };
 }
 
-/** Which of the day's limits a relay from `requesterId` to `recipientId` would pass, if any. */
-async function relayLimit(db: Executor, recipientId: string, requesterId: string): Promise<RelayRefusal | null> {
-  // Every relay queued in the last day to the recipient, on any link of theirs and from any workspace, sent or not.
+type RelayChat = { surface: string; externalId: string };
+
+/** Which of the day's limits a relay from `requesterId` to `recipientId`, on their link to `chat`, would pass, if any. */
+async function relayLimit(
+  db: Executor,
+  chat: RelayChat,
+  recipientId: string,
+  requesterId: string,
+): Promise<RelayRefusal | null> {
+  // Every relay queued in the last day to the recipient on any link of theirs, or to the same chat on any account it
+  // is linked to (up to `ACCOUNTS_PER_SENDER`), from any workspace, sent or not.
   const [sent] = await db
     .select({
       all: count(),
@@ -75,7 +86,10 @@ async function relayLimit(db: Executor, recipientId: string, requesterId: string
     )
     .where(
       and(
-        eq(surfaceLinks.userId, recipientId),
+        or(
+          eq(surfaceLinks.userId, recipientId),
+          and(eq(surfaceLinks.surface, chat.surface), eq(surfaceLinks.externalId, chat.externalId)),
+        ),
         eq(surfaceDeliveries.kind, "reply"),
         isNull(surfaceDeliveries.inReplyTo),
         gt(surfaceDeliveries.createdAt, new Date(Date.now() - DAY_MS)),
@@ -93,7 +107,8 @@ export const relayLine = (locale: AppLocale, requesterName: string) =>
 
 /**
  * The relay's delivery, written before the message's `notifications.message` job, which then leaves it alone. The
- * day's limits are counted again under a lock on the recipient, so runs relaying to them at once can't pass them.
+ * day's limits are counted again under a lock on the chat, so runs relaying to it at once, on any of its accounts,
+ * can't pass them. A link that ended since it was planned is refused as `unlinked`.
  */
 export async function queueSurfaceRelay(
   db: Database,
@@ -106,8 +121,15 @@ export async function queueSurfaceRelay(
   },
 ): Promise<{ deliveryId: string | null } | { refused: RelayRefusal }> {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`surface-relay:${input.recipientId}`}))`);
-    const over = await relayLimit(tx, input.recipientId, input.requesterId);
+    const [chat] = await tx
+      .select({ surface: surfaceLinks.surface, externalId: surfaceLinks.externalId })
+      .from(surfaceLinks)
+      .where(eq(surfaceLinks.id, input.linkId));
+    if (!chat) return { refused: "unlinked" };
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`surface-relay:${chat.surface}:${chat.externalId}`}))`,
+    );
+    const over = await relayLimit(tx, chat, input.recipientId, input.requesterId);
     if (over) return { refused: over };
     return {
       deliveryId: await insertReply(tx, {

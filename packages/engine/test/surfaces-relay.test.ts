@@ -391,3 +391,19 @@ test("the day's limits: a few from one person, a few more from everyone, then on
   expect(last).toContain(`limit there (${RELAY_PER_RECIPIENT_DAY} a day for each person)`);
   expect(await f.db.select().from(surfaceDeliveries)).toHaveLength(RELAY_PER_RECIPIENT_DAY);
 });
+
+test("a chat linked to several accounts gets the day's relays once, not once for each account", async () => {
+  const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
+  const caio = await addMember(f.db, f.org.id, "member", "Caio Lima");
+  await link(bia.id, "sender-shared");
+  await link(caio.id, "sender-shared");
+  for (let n = 0; n < RELAY_PER_RECIPIENT_DAY; n++) {
+    const someone = await addMember(f.db, f.org.id, "member", `Colleague ${n}`);
+    expect((await relay(someone.id, n % 2 ? "caio" : "bia")).content).toContain("on its way");
+  }
+  const late = await addMember(f.db, f.org.id, "member", "Colleague late");
+  expect((await relay(late.id, "caio")).content).toContain(
+    `limit there (${RELAY_PER_RECIPIENT_DAY} a day for each person)`,
+  );
+  expect(await f.db.select().from(surfaceDeliveries)).toHaveLength(RELAY_PER_RECIPIENT_DAY);
+});

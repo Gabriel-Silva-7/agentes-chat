@@ -210,6 +210,13 @@ export async function surfaceConversation(
   return { userId: latest.userId, linkId: via.linkId };
 }
 
+/** Whether a person other than `userId` started the run, or created the routine it runs for. */
+export async function startedByAnother(db: Executor, orgId: string, runId: string, userId: string): Promise<boolean> {
+  const authority = await runAuthorityById(db, orgId, runId);
+  const starter = authority.personId ?? routineCreatorOf(authority);
+  return Boolean(starter && starter !== userId);
+}
+
 /**
  * Called by the message's `notifications.message` job: what a run of the right hand posts in the linked person's DM
  * with it becomes a delivery (and its fallback job) instead of an in-app notification, when it answers a surface turn
@@ -259,11 +266,7 @@ export async function queueSurfaceDelivery(db: Database, orgId: string, messageI
   if (!place) return false;
   // Unprompted, never what a run another member started posts: their request reaches this chat only as a relay, with
   // its rules and limits (`queueSurfaceRelay`). A run of this person's own, or one nobody is behind, goes as before.
-  if (!turn) {
-    const authority = await runAuthorityById(db, orgId, message.runId);
-    const starter = authority.personId ?? routineCreatorOf(authority);
-    if (starter && starter !== place.userId) return false;
-  }
+  if (!turn && (await startedByAnother(db, orgId, message.runId, place.userId))) return false;
   const [member] = await db
     .select({ id: channelMembers.id })
     .from(channelMembers)

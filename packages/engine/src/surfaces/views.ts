@@ -12,7 +12,7 @@ import { personLocale } from "../requester";
 import { isRightHand } from "../right-hand";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { SEND_VIEW_LINK_TOOL, surfaceAllowed, surfaceOn } from "./config";
-import { surfaceConversation, surfaceOfRun } from "./deliveries";
+import { startedByAnother, surfaceConversation, surfaceOfRun } from "./deliveries";
 
 /**
  * Pages of ours that open from a link in the outside chat, each built for one view (ADR 0187 §12): an agent's live
@@ -150,14 +150,18 @@ export function viewTitle(locale: AppLocale, subject: ViewSubject): string {
 
 /**
  * The linked person a run of the right hand may send a view link to: the one whose surface message it answers, or,
- * for what it posts later by itself, the one whose conversation here is on the surface now. Null for any other run.
+ * for what it posts later by itself, the one whose conversation here is on the surface now, unless another member
+ * started the run. Null for any other run.
  */
 async function viewReader(ctx: ToolContext): Promise<{ userId: string; linkId: string } | null> {
   const turn = await surfaceOfRun(ctx.db, ctx.orgId, ctx.runId);
   if (turn) return turn;
   // Every message posted so far counts: the newest id there can be stands for "now".
   const now = { id: "ffffffff-ffff-ffff-ffff-ffffffffffff", channelId: ctx.channelId, createdAt: new Date() };
-  return surfaceConversation(ctx.db, ctx.orgId, now);
+  const place = await surfaceConversation(ctx.db, ctx.orgId, now);
+  // As `queueSurfaceDelivery` keeps it: what a run another member started posts here stays in the app.
+  if (!place || (await startedByAnother(ctx.db, ctx.orgId, ctx.runId, place.userId))) return null;
+  return place;
 }
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");

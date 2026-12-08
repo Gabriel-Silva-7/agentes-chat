@@ -863,7 +863,9 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
         200: json(Reacted),
         ...errors,
         404: errorResponse("No active link for this sender (`surface.unlinked`)"),
-        409: errorResponse("`surface.no_workspace` or `surface.no_assistant`"),
+        409: errorResponse(
+          "`surface.no_workspace`, `surface.no_assistant`, or `surface.choose_place`: the account the sender talked to is no longer linked, and others are. Nothing changed",
+        ),
         429: errorResponse("`surface.rate_limited` (30 a minute for this person, with `retryIn`)"),
       },
     }),

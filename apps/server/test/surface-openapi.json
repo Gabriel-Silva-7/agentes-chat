@@ -1513,7 +1513,7 @@
             }
           },
           "409": {
-            "description": "`surface.no_workspace` or `surface.no_assistant`",
+            "description": "`surface.no_workspace`, `surface.no_assistant`, or `surface.choose_place`: the account the sender talked to is no longer linked, and others are. Nothing changed",
             "content": {
               "application/json": {
                 "schema": {

@@ -11,6 +11,7 @@ import {
   DESKTOP_SCOPE,
   drainOutbox,
   grantScopes,
+  insertMessage,
   listSurfaceDeliveries,
   lodiFor,
   markViewControl,
@@ -38,7 +39,7 @@ import {
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
 
-const { verifications, surfaceDeliveries, agentRunSteps, messages } = schema;
+const { verifications, surfaceDeliveries, agentRuns, agentRunSteps, messages } = schema;
 
 const SENDER = "sender-5005";
 const SURFACE = { id: "example chat", name: "Example Chat", openUrl: "https://chat.example.com/open?text={text}" };
@@ -142,6 +143,43 @@ describe("asking for a view", () => {
     const [result] = await toolResults();
     expect(result?.isError).toBe(true);
     expect(await list()).toEqual([]);
+  });
+
+  test("a run another member started gets no link, though the DM is on the surface: its post stays in the app", async () => {
+    await start();
+    await link();
+    const lodi = await lodiFor(f.db, f.org.id);
+    if (!lodi) throw new Error("no right hand");
+    const bea = await addMember(f.db, f.org.id, "member", "bea");
+    const dm = await openPersonAgentDm(f.db, f.org.id, f.owner.id, lodi.id);
+    // The person's own word on the surface comes first, so it steers no run started after it.
+    await fromSurface("bom dia", "in-own");
+    const asked = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: dm.id,
+      author: { type: "person", userId: bea.id },
+      body: "mostra o quadro",
+      createdAt: new Date(Date.now() - 60_000),
+    });
+    const [run] = await f.db
+      .insert(agentRuns)
+      .values({
+        orgId: f.org.id,
+        agentId: lodi.id,
+        channelId: dm.id,
+        threadRootId: asked.id,
+        triggerMessageId: asked.id,
+        trigger: "dm",
+        hop: 1,
+        status: "running",
+      })
+      .returning();
+    if (!run) throw new Error("no run");
+    const ctx = { db: f.db, orgId: f.org.id, agentId: lodi.id, runId: run.id, channelId: dm.id } as never;
+    const [tool] = await createSurfaceViewToolSource().tools(ctx);
+    const out = await tool?.execute({ view: "board" }, ctx);
+    expect(out?.isError).toBe(true);
+    expect(out?.content).toContain("Nobody reads this conversation on an outside chat");
   });
 
   test("only the right hand has the tool, and only where a surface is on", async () => {
