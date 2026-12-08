@@ -13,6 +13,7 @@ import {
   mixHex,
   rgbOf,
 } from "@agenteschat/ui/agent/engine";
+import { cityOf } from "@agenteschat/ui/timezones";
 
 const el = (id) => document.getElementById(id);
 const WHITE = "#ffffff";
@@ -365,7 +366,7 @@ function draw() {
   const zone = part().resolvedOptions().timeZone || "UTC";
   // "Etc/GMT+3" is three hours behind: such a zone shows its offset, never its name.
   const city = /^(?!Etc\/).+\//.test(zone)
-    ? zone.split("/").pop().replaceAll("_", " ")
+    ? cityOf(zone)
     : part({ timeZoneName: "shortOffset" })
         .formatToParts(now)
         .find((p) => p.type === "timeZoneName")?.value;

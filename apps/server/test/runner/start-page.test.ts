@@ -4,6 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { isStartPage, START_FILE } from "@agenteschat/adapters/browser-start";
 import { accentSky } from "@agenteschat/tokens/accent";
+import { cityOf } from "@agenteschat/ui/timezones";
 import { parseAgents } from "../../runner/access";
 import { chromeLaunchArgs, domainAllowed, isWebPage } from "../../runner/browser";
 import { START_WORDS } from "../../runner/page-words";
@@ -152,4 +153,12 @@ test("Chrome opens on the start page file; it and Chrome's new tab page are the 
     "https://shop.example/",
   );
   expect(chromeLaunchArgs(null, "/profile")).not.toContain("--force-webrtc-ip-handling-policy=disable_non_proxied_udp");
+});
+
+test("a city is written with its accents", () => {
+  expect(["America/Sao_Paulo", "America/New_York", "America/Bogota"].map(cityOf)).toEqual([
+    "São Paulo",
+    "New York",
+    "Bogotá",
+  ]);
 });
