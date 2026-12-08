@@ -2711,6 +2711,7 @@
       "onlyYou": "Yalnızca bu sizseniz bağlayın.",
       "askedBy": "Bu gönderen hesabınızı bağlamak istedi",
       "onlyIfAsked": "Yalnızca bu sizseniz ve bunu az önce {{surface}} üzerinden siz istediyseniz bağlayın.",
+      "shared": "Bu gönderen zaten başka bir hesaba bağlı. İkisi de bağlı kalır ve {{surface}} üzerinde hangisiyle konuşacağınızı siz seçersiniz.",
       "digits": "Sohbetteki iki rakam",
       "digitsHint": "{{surface}} uygulamasının size gösterdiği iki rakamı yazın. Tek deneme hakkınız var.",
       "workspace": "{{workspace}} içinde yanıtlar",
@@ -2729,6 +2730,7 @@
       "unlink": "Bağlantıyı kaldır",
       "unlinkTitle": "{{surface}} bağlantısı kaldırılsın mı?",
       "unlinkText": "{{assistant}} size orada artık yanıt vermez. İstediğiniz zaman yeniden bağlayabilirsiniz.",
+      "unlinkTextShared": "{{assistant}} bu hesap için size orada artık yanıt vermez. Aynı gönderene bağlı diğer hesap bağlı kalır.",
       "unlinked": "{{surface}} bağlantısı kaldırıldı"
     },
     "workspace": {
@@ -16874,7 +16876,7 @@
       "noAssistant": "Bu çalışma alanındaki asistan sizinle konuşacak şekilde ayarlı değil. Bağlamak için başka bir çalışma alanı seçin.",
       "noWorkspace": "Artık bu çalışma alanında değilsiniz. Bağlamak için başka bir çalışma alanı seçin.",
       "linkGone": "Bu bağlantı artık beklemiyor: 10 dakika sonra süresi doldu ya da iptal edildi. Yeniden başlamak için yeni bir kod oluşturun.",
-      "taken": "Bu gönderen başka bir agentes.chat hesabına bağlı. Önce oradaki bağlantıyı kaldırın, sonra yeni bir kod gönderin.",
+      "accountsFull": "Bu gönderen bağlanabileceği kadar hesaba zaten bağlı. Önce bunlardan birinin bağlantısını kaldırın, sonra yeni bir kod oluşturun.",
       "undoGone": "Bu geri alma bağlantısı zaten kullanılmış ya da süresi dolmuş. Bunun yerine bildirim ayarlarınızdan bağlantıyı kaldırın.",
       "codeGone": "Bu kod yanlış, kullanılmış ya da 10 dakika sonra süresi dolmuş. Yeni bir kod oluşturup tekrar gönderin.",
       "digitsWrong": "Rakamlar doğru değildi, bu yüzden istek iptal edildi. Sohbet uygulamasından yeniden isteyin ya da burada bir kod oluşturun.",
@@ -20616,6 +20618,7 @@
       "issue_work_start": "Lütfen #{{number}} görevini yap.",
       "issue_taken": "#{{number}} görevini aldım.",
       "surfaceUnlinked": "{{surface}} kimliği değiştiği için ayrıldı. Sensen Ayarlar'dan yeniden bağla.",
+      "surfaceShared": "{{surface}} az önce başka bir agentes.chat hesabına da bağlandı. Senin bağlantın eskisi gibi çalışıyor. Sen değilsen bağlantını Ayarlar'dan kaldır.",
       "surfaceVoiceDropped": "O sesli mesajı anlayamadım. Tekrar gönderebilir ya da yazabilir misin?",
       "done": "Bitti.",
       "no_reply": "Yapay zeka yanıt yazmadan sırasını bitirdi. Değiştirdikleri aşağıda. Yanıtını yeniden isteyin.",

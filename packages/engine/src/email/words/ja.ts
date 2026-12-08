@@ -690,6 +690,19 @@ export const words: EmailWords = {
       why: (surface) =>
         `${surface} でどなたかが agentes.chat アカウントの連携を依頼したため、このメールをお送りしています。`,
     },
+    shared: {
+      subject: (surface) => `お使いの ${surface} に別のアカウントが連携されました`,
+      preheader: "あなたの連携はこれまでどおり使えます。心当たりがなければ、あなたの連携を解除してください。",
+      headline: (surface) => `${surface} に別のアカウントが連携されました`,
+      body: (surface, display) => [
+        { b: display },
+        `（${surface}）はあなたのアシスタントと話せます。たった今、別の agentes.chat アカウントにも連携されました。そこから書く人が、どのアカウントと話すかを選びます。`,
+      ],
+      notYou: "心当たりがありませんか？あなたの連携を解除してください。そこからのメッセージはすぐにアカウントに届かなくなります。",
+      button: "自分の連携を解除",
+      small: "ご自身で行った場合は何もする必要はありません。あなたの連携はこれまでどおり使えます。",
+      why: (surface) => `${surface} が agentes.chat アカウントに連携されているため、このメールをお送りしています。`,
+    },
   },
   supportReply: {
     subject: "お問い合わせへの回答",

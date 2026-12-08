@@ -145,6 +145,7 @@ describe("every email, in both languages", () => {
       surface_linked: true,
       surface_unlinked: true,
       surface_request: true,
+      surface_shared: true,
       workspace_deleting: true,
       workspace_restored: true,
       account_deleted: true,

@@ -2897,6 +2897,7 @@
       "onlyYou": "Połącz tylko, jeśli to ty.",
       "askedBy": "Ten nadawca poprosił o połączenie twojego konta",
       "onlyIfAsked": "Połącz tylko, jeśli to ty i ta prośba przed chwilą wyszła od ciebie w {{surface}}.",
+      "shared": "Ten nadawca jest już połączony z innym kontem. Oba pozostają połączone, a w {{surface}} wybierasz, z którym rozmawiasz.",
       "digits": "Dwie cyfry z czatu",
       "digitsHint": "Wpisz dwie cyfry, które pokazuje ci {{surface}}. Masz jedną próbę.",
       "workspace": "Odpowiada w {{workspace}}",
@@ -2915,6 +2916,7 @@
       "unlink": "Rozłącz",
       "unlinkTitle": "Rozłączyć {{surface}}?",
       "unlinkText": "{{assistant}} przestanie ci tam odpowiadać. Możesz połączyć ponownie w każdej chwili.",
+      "unlinkTextShared": "{{assistant}} przestanie ci tam odpowiadać dla tego konta. Drugie konto połączone z tym samym nadawcą pozostaje połączone.",
       "unlinked": "{{surface}} rozłączony"
     },
     "workspace": {
@@ -18133,7 +18135,7 @@
       "noAssistant": "Asystent w tej przestrzeni roboczej nie ma ustawionej rozmowy z tobą. Wybierz inną przestrzeń roboczą do połączenia.",
       "noWorkspace": "Nie należysz już do tej przestrzeni roboczej. Wybierz inną przestrzeń roboczą do połączenia.",
       "linkGone": "To połączenie już nie czeka: wygasło po 10 minutach albo zostało anulowane. Utwórz nowy kod, aby zacząć od nowa.",
-      "taken": "Ten nadawca jest połączony z innym kontem agentes.chat. Odłącz go tam, a potem wyślij nowy kod.",
+      "accountsFull": "Ten nadawca jest już połączony z tyloma kontami, z iloma może. Najpierw odłącz jedno z nich, a potem utwórz nowy kod.",
       "undoGone": "Ten link do cofnięcia został już użyty albo wygasł. Odłącz zamiast tego w ustawieniach powiadomień.",
       "codeGone": "Ten kod jest błędny, już użyty albo wygasł po 10 minutach. Utwórz nowy kod i wyślij go ponownie.",
       "digitsWrong": "To nie były właściwe cyfry, więc prośba została anulowana. Poproś ponownie z aplikacji czatu albo utwórz kod tutaj.",
@@ -21998,6 +22000,7 @@
       "issue_work_start": "Zrób proszę zadanie #{{number}}.",
       "issue_taken": "Biorę zadanie #{{number}}.",
       "surfaceUnlinked": "{{surface}} odłączono, bo zmieniła się tożsamość. Połącz ponownie w Ustawieniach, jeśli to Ty.",
+      "surfaceShared": "{{surface}}, z którego piszesz, właśnie połączono też z innym kontem agentes.chat. Twoje połączenie działa jak dotąd. Jeśli to nie Ty, odłącz je w Ustawieniach.",
       "surfaceVoiceDropped": "Nie udało mi się zrozumieć tej wiadomości głosowej. Wyślesz ją jeszcze raz albo napiszesz?",
       "done": "Gotowe.",
       "no_reply": "AI zakończyło swoją turę bez napisania odpowiedzi. To, co zmieniło, jest poniżej. Poproś ponownie o odpowiedź.",

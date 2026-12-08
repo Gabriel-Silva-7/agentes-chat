@@ -715,6 +715,19 @@ export const words: EmailWords = {
       why: (surface) =>
         `Je krijgt deze e-mail omdat iemand op ${surface} vroeg om je agentes.chat-account te koppelen.`,
     },
+    shared: {
+      subject: (surface) => `Er is nog een account gekoppeld aan je ${surface}`,
+      preheader: "Je eigen koppeling werkt zoals voorheen. Was jij het niet? Ontkoppel die van jou.",
+      headline: (surface) => `Nog een account op je ${surface}`,
+      body: (surface, display) => [
+        { b: display },
+        ` op ${surface} praat met je assistent en is zojuist ook aan een ander agentes.chat-account gekoppeld. Wie van daaruit schrijft, kiest met welk account er wordt gepraat.`,
+      ],
+      notYou: "Was jij het niet? Ontkoppel die van jou. Berichten van daar bereiken je account dan meteen niet meer.",
+      button: "Mijn koppeling verbreken",
+      small: "Was jij het wel? Dan hoef je niets te doen. Je koppeling werkt zoals voorheen.",
+      why: (surface) => `Je krijgt deze e-mail omdat ${surface} aan je agentes.chat-account is gekoppeld.`,
+    },
   },
   supportReply: {
     subject: "Een antwoord op je hulpvraag",

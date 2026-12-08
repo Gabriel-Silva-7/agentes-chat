@@ -34,7 +34,7 @@ const KNOWN = {
   "surface.no_assistant": "errors.surface.noAssistant",
   "surface.no_workspace": "errors.surface.noWorkspace",
   "surface.link_gone": "errors.surface.linkGone",
-  "surface.taken": "errors.surface.taken",
+  "surface.accounts_full": "errors.surface.accountsFull",
   "surface.undo_gone": "errors.surface.undoGone",
   "surface.code_gone": "errors.surface.codeGone",
   "surface.digits_wrong": "errors.surface.digitsWrong",

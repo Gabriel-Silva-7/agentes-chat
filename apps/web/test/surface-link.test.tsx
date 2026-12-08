@@ -234,6 +234,38 @@ describe("the outside chat app's row in Notificações", () => {
     expect(calls(state, "surfaces.mintCode")).toHaveLength(1);
   });
 
+  test("a sender linked to another account too: the confirm step says so, and unlinking says only this account's link ends", async () => {
+    const waiting = await notifications({ name: "Example Chat", links: [link({ shared: true })] });
+    await click(waiting.row() as HTMLElement);
+    const confirm = dialogOf("Este é o seu Example Chat?");
+    // Between who may link and the consent, which stays the last line above Confirm.
+    expect([...confirm.querySelectorAll(".surface-link > p")].map((p) => p.textContent)).toEqual([
+      "Vincule só se for você.",
+      "Este remetente já está vinculado a outra conta. As duas continuam vinculadas, e no Example Chat você escolhe com qual fala.",
+      "Seu braço direito do agentes.chat pode mandar mensagens no Example Chat sobre seus workspaces, e ligar só quando for urgente e você permitir. Escreva parar para desativar.",
+    ]);
+    cleanup();
+
+    const linked = await notifications({
+      name: "Example Chat",
+      links: [link({ status: "active", shared: true, expiresAt: null, confirmedAt: new Date().toISOString() })],
+    });
+    await click(within(linked.row() as HTMLElement).getByRole("button", { name: "Desvincular" }));
+    expect(dialogOf("Desvincular o Example Chat?").textContent).toContain(
+      "Seu braço direito para de responder você por lá nesta conta. A outra conta vinculada ao mesmo remetente continua vinculada.",
+    );
+    cleanup();
+    // Not shared: the words are the usual ones.
+    const alone = await notifications({
+      name: "Example Chat",
+      links: [link({ status: "active", expiresAt: null, confirmedAt: new Date().toISOString() })],
+    });
+    await click(within(alone.row() as HTMLElement).getByRole("button", { name: "Desvincular" }));
+    expect(dialogOf("Desvincular o Example Chat?").textContent).toContain(
+      "Seu braço direito para de responder você por lá. Você pode vincular de novo quando quiser.",
+    );
+  });
+
   test("linked: Desvincular asks first, then the row goes back to Vincular", async () => {
     const { state, row } = await notifications({
       name: "Example Chat",
@@ -392,21 +424,23 @@ describe("the outside chat app's row in Notificações", () => {
     expect(dialog.textContent).toContain("Seu código KQ7M-3XP2");
     cleanup();
 
-    // The sender belongs to someone else: a new code is the way on.
-    const taken = await notifications({
+    // The sender is linked to as many accounts as it can be: once one is unlinked, a new code is the way on.
+    const full = await notifications({
       name: "Example Chat",
-      links: [link()],
-      confirmError: new ApiError(409, "surface.taken", "taken"),
+      links: [link({ shared: true })],
+      confirmError: new ApiError(409, "surface.accounts_full", "full"),
     });
-    await click(taken.row() as HTMLElement);
+    await click(full.row() as HTMLElement);
     await click(within(dialogOf(/Example Chat\?/)).getByRole("button", { name: "Sim, vincular" }));
     dialog = screen().getByRole("dialog");
-    expect(within(dialog).getByRole("alert").textContent).toContain("vinculado a outra conta do agentes.chat");
-    if (taken.state.surface) {
-      taken.state.surface.confirmError = undefined;
+    expect(within(dialog).getByRole("alert").textContent).toBe(
+      "Esse remetente já está vinculado a todas as contas que pode ter. Desvincule uma delas e depois gere um novo código.",
+    );
+    if (full.state.surface) {
+      full.state.surface.confirmError = undefined;
     }
     await click(within(dialog).getByRole("button", { name: "Gerar um novo código" }));
-    expect(calls(taken.state, "surfaces.remove")).toEqual([["link-1"]]);
+    expect(calls(full.state, "surfaces.remove")).toEqual([["link-1"]]);
     expect(dialogOf(/Fale com/).textContent).toContain("Seu código KQ7M-3XP1");
     cleanup();
 
@@ -537,6 +571,29 @@ describe("the outside chat app's row in Notificações", () => {
       expect(lines.slice(0, 2).every((line) => line.includes(LONG_SURFACE))).toBe(true);
       expect(dialog.querySelector(".dv-steps")).toBeNull();
     }
+  });
+
+  // The same step for a sender linked to another account too: one more line, which names the app in every language.
+  test("at the longest name, in every language: an asked link of a shared sender says so before the digits", async () => {
+    const { app, row } = await notifications({
+      name: LONG_SURFACE,
+      links: [
+        link({ asked: true, shared: true, display: LONG_HANDLE, profileName: LONG_PROFILE, orgName: LONG_WORKSPACE }),
+      ],
+    });
+    await click(row() as HTMLElement);
+    const seen = new Set<string>();
+    for (const lang of LOCALE_CODES) {
+      await showIn(app.services, lang);
+      const dialog = screen().getByRole("dialog");
+      const lines = [...dialog.querySelectorAll(".surface-link > p")].map((p) => p.textContent ?? "");
+      expect(lines).toHaveLength(4);
+      expect(lines.slice(0, 3).every((line) => line.includes(LONG_SURFACE))).toBe(true);
+      expect(within(within(dialog).getByRole("group")).getAllByRole("textbox")).toHaveLength(2);
+      seen.add(lines[1] ?? "");
+    }
+    // Each language says it in its own words.
+    expect(seen.size).toBe(LOCALE_CODES.length);
   });
 
   // The worst case for CI's geometry check (the capture keeps each language's list): the longest name with its long

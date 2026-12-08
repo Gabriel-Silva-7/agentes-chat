@@ -63,8 +63,9 @@ const fromSurface = (text: string, inboundId: string) =>
   );
 
 const deps = () => ({ db: f.db, pubsub: f.pubsub });
+/** The answer without the link it was decided through, which only the test of several accounts looks at. */
 const decide = (approvalId: string, decision: "approve" | "refuse" = "approve", externalId = SENDER) =>
-  decideSurfaceApproval(deps(), { externalId, approvalId, decision });
+  decideSurfaceApproval(deps(), { externalId, approvalId, decision }).then(({ link: _, ...answer }) => answer);
 const codeOf = (p: Promise<unknown>) =>
   p.then(
     () => "ok",
@@ -301,6 +302,54 @@ test("only the person whose request it is decides it: someone else's, a made-up 
   await link(bea.id, "sender-bea");
   expect(await codeOf(decide(mine.row.id, "approve", "sender-bea"))).toBe("surface.approval_gone");
   expect((await f.db.select().from(approvals).where(eq(approvals.id, mine.row.id)))[0]?.status).toBe("pending");
+});
+
+test("a sender linked to several accounts decides as the one account that may: never through another's link", async () => {
+  await start();
+  const mine = await link();
+  const bea = await addMember(f.db, f.org.id, "member", "bea");
+  // The same sender, linked to Bea's account too, which is the one it talks to now.
+  const hers = await link(bea.id);
+  const decidedBy = async (id: string) =>
+    (await f.db.select().from(approvals).where(eq(approvals.id, id)))[0]?.decidedByUserId;
+  const tap = (approvalId: string, externalId = SENDER) =>
+    decideSurfaceApproval(deps(), { externalId, approvalId, decision: "approve" });
+
+  // The owner's to decide, and not Bea's: decided as the owner, through the owner's link, though Bea's is current.
+  const owners = await request();
+  const first = await tap(owners.row.id);
+  expect([first.outcome, first.link.id, first.link.userId]).toEqual(["approved", mine, f.owner.id]);
+  expect(await decidedBy(owners.row.id)).toBe(f.owner.id);
+  const [audit] = await f.db
+    .select()
+    .from(auditLog)
+    .where(and(eq(auditLog.orgId, f.org.id), eq(auditLog.action, "approval.approved")));
+  expect(audit).toMatchObject({ actorId: f.owner.id, targetId: owners.row.id });
+
+  // Bea's alone to decide: decided as Bea, never as the owner who shares the sender.
+  const beas = await request({
+    approvers: { userIds: [bea.id], label: "bea", requestedBy: f.owner.id, requesterDecides: false, required: true },
+  });
+  const second = await tap(beas.row.id);
+  expect([second.outcome, second.link.id, second.link.userId]).toEqual(["approved", hers, bea.id]);
+  expect(await decidedBy(beas.row.id)).toBe(bea.id);
+  // A second tap reaches the account that decided it.
+  expect((await tap(beas.row.id)).outcome).toBe("already_decided");
+
+  // Neither account may decide it: the sender they share adds nothing.
+  const theirs = await request({ approvers: await someoneElse() });
+  expect(await codeOf(tap(theirs.row.id))).toBe("surface.approval_gone");
+  expect(await decidedBy(theirs.row.id)).toBeNull();
+
+  // A sender linked to another member alone never decides what only the owner may.
+  const carla = await addMember(f.db, f.org.id, "member", "carla");
+  await link(carla.id, "sender-carla");
+  const open = await request();
+  expect(await codeOf(tap(open.row.id, "sender-carla"))).toBe("surface.approval_gone");
+  // The owner's link ended: what was the owner's is no longer this sender's, whatever Bea's link is.
+  await f.db.delete(surfaceLinks).where(eq(surfaceLinks.id, mine));
+  expect(await codeOf(tap(open.row.id))).toBe("surface.approval_gone");
+  expect(await decidedBy(open.row.id)).toBeNull();
 });
 
 test("refusing, a request that ran out, and one withdrawn meanwhile", async () => {

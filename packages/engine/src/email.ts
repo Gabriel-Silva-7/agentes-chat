@@ -245,6 +245,11 @@ export type EmailTemplate =
    * the app's settings on the confirm step, where the signed-in person types the digits the chat shows.
    */
   | ({ kind: "surface_request"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
+  /**
+   * The account's sender on the surface was linked to another account too (`confirmLink`), which the email never
+   * names: `display` is how the surface shows the sender, `url` the undo page that ends this account's own link.
+   */
+  | ({ kind: "surface_shared"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
   /** The surface unlinked the account because the sender's identity there changed. `url`: the server, for the pictures. */
   | ({ kind: "surface_unlinked"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
   /**
@@ -1056,6 +1061,23 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         [
           { p: c.body(t.surface, inertSender(t.display)) },
           { note: c.onlyYou(t.surface) },
+          { button: c.button, url: t.url },
+          { small: c.small },
+          fallback(t.url),
+        ],
+        c.why(t.surface),
+        { crew: surfaceCrew(t.assistant), phone: { alt: w.surface.linked.picture, on: true } },
+      );
+    }
+    case "surface_shared": {
+      const c = w.surface.shared;
+      return doc(
+        c.subject(t.surface),
+        c.preheader,
+        c.headline(t.surface),
+        [
+          { p: c.body(t.surface, inertSender(t.display)) },
+          { note: c.notYou },
           { button: c.button, url: t.url },
           { small: c.small },
           fallback(t.url),

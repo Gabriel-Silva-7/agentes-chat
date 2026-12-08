@@ -757,6 +757,23 @@ export const en = {
       why: (surface: string) =>
         `You got this email because someone on ${surface} asked to link your agentes.chat account.`,
     },
+    /**
+     * The account's sender was linked to another account too (`confirmLink`). It never says which account. `url`: the
+     * undo page that ends this account's own link.
+     */
+    shared: {
+      subject: (surface: string) => `Another account was linked to your ${surface}`,
+      preheader: "Your own link works as before. If that wasn't you, unlink yours.",
+      headline: (surface: string) => `Another account on your ${surface}`,
+      body: (surface: string, display: string): Text => [
+        { b: display },
+        ` on ${surface} talks to your assistant, and was just linked to another agentes.chat account too. Whoever writes from there chooses which account they talk to.`,
+      ],
+      notYou: "Wasn't you? Unlink yours. Messages from there stop reaching your account at once.",
+      button: "Unlink mine",
+      small: "If it was you, there's nothing to do. Your link works as before.",
+      why: (surface: string) => `You got this email because ${surface} is linked to your agentes.chat account.`,
+    },
   },
   /** The answer of whoever runs the server to a member's request for help (ADR 0056). */
   supportReply: {

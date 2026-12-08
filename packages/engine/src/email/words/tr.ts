@@ -702,6 +702,19 @@ export const words: EmailWords = {
         "İstek 10 dakika geçerlidir ve tek deneme hakkı vardır. Sen değilsen bu e-postayı yok say. Hiçbir şey bağlanmaz.",
       why: (surface) => `Bu e-postayı, biri ${surface} üzerinden agentes.chat hesabını bağlamak istediği için aldın.`,
     },
+    shared: {
+      subject: (surface) => `${surface} başka bir hesaba daha bağlandı`,
+      preheader: "Senin bağlantın eskisi gibi çalışıyor. Sen değilsen kendi bağlantını kaldır.",
+      headline: (surface) => `${surface} başka bir hesaba daha bağlandı`,
+      body: (surface, display) => [
+        { b: display },
+        ` (${surface}) asistanınla konuşuyor ve az önce başka bir agentes.chat hesabına da bağlandı. Oradan yazan kişi hangi hesapla konuşacağını seçer.`,
+      ],
+      notYou: "Sen değil misin? Kendi bağlantını kaldır. Oradan gelen mesajlar hesabına hemen ulaşmaz olur.",
+      button: "Bağlantımı kaldır",
+      small: "Sensen yapman gereken bir şey yok. Bağlantın eskisi gibi çalışıyor.",
+      why: (surface) => `Bu e-postayı ${surface} agentes.chat hesabına bağlı olduğu için aldın.`,
+    },
   },
   supportReply: {
     subject: "Yardım talebinize bir yanıt",

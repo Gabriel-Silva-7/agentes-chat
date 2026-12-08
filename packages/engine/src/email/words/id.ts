@@ -678,6 +678,19 @@ export const words: EmailWords = {
       why: (surface) =>
         `Kamu menerima email ini karena seseorang di ${surface} meminta menautkan akun agentes.chat kamu.`,
     },
+    shared: {
+      subject: (surface) => `Akun lain ditautkan ke ${surface} kamu`,
+      preheader: "Tautanmu tetap berfungsi seperti biasa. Kalau bukan kamu, putuskan tautanmu.",
+      headline: (surface) => `Akun lain di ${surface} kamu`,
+      body: (surface, display) => [
+        { b: display },
+        ` di ${surface} bicara dengan asistenmu, dan baru saja ditautkan ke akun agentes.chat lain juga. Siapa pun yang menulis dari sana memilih akun mana yang diajak bicara.`,
+      ],
+      notYou: "Bukan kamu? Putuskan tautanmu. Pesan dari sana langsung berhenti masuk ke akunmu.",
+      button: "Putuskan tautanku",
+      small: "Kalau itu kamu, tidak perlu melakukan apa-apa. Tautanmu tetap berfungsi seperti biasa.",
+      why: (surface) => `Kamu menerima email ini karena ${surface} ditautkan ke akun agentes.chat kamu.`,
+    },
   },
   supportReply: {
     subject: "Jawaban untuk permintaan bantuanmu",

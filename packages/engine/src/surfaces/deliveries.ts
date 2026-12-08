@@ -37,7 +37,7 @@ import { personLocale } from "../requester";
 import { RIGHT_HAND } from "../right-hand";
 import { lodiFor, postFromLodi } from "../right-hand-proactive";
 import { surfaceOn } from "./config";
-import { activeLinkOf, surfaceWorkspaces } from "./links";
+import { accountAmong, activeLinkOf, type SurfaceAccount, surfaceWorkspaces } from "./links";
 import { SURFACE_WINDOW_MS, unreadFor } from "./nudge";
 import { chartOfFile, chartPng, surfaceCharts } from "./pictures";
 
@@ -70,6 +70,13 @@ export interface SurfaceDeliveryView {
   orgName: string;
   /** How many workspaces the account can be answered in: past one, the service heads its message with `orgName`. */
   workspaces: number;
+  /**
+   * How many accounts the sender is linked to, and this delivery's account among them (null with one): past one, the
+   * service names the account beside the workspace, since a delivery may come from an account the sender isn't
+   * talking to now.
+   */
+  accounts: number;
+  account: SurfaceAccount | null;
   locale: string;
   createdAt: string;
   messageId: string | null;
@@ -398,6 +405,7 @@ export async function listSurfaceDeliveries(
       orgId: row.orgId,
       orgName: membership.orgName,
       workspaces: await workspacesOf(link.userId),
+      ...(await accountAmong(db, link)),
       locale: await personLocale(db, link.userId),
       createdAt: row.createdAt.toISOString(),
       inReplyTo: row.inReplyTo,

@@ -686,6 +686,19 @@ export const ptBR: Words = {
       why: (surface) =>
         `Você recebeu este e-mail porque alguém no ${surface} pediu para vincular sua conta do agentes.chat.`,
     },
+    shared: {
+      subject: (surface) => `Outra conta foi vinculada ao seu ${surface}`,
+      preheader: "Seu vínculo continua como antes. Se não foi você, desvincule o seu.",
+      headline: (surface) => `Outra conta no seu ${surface}`,
+      body: (surface, display) => [
+        { b: display },
+        ` no ${surface} fala com seu assistente e acaba de ser vinculado a outra conta do agentes.chat também. Quem escreve de lá escolhe com qual conta fala.`,
+      ],
+      notYou: "Não foi você? Desvincule o seu. As mensagens de lá param de chegar à sua conta na hora.",
+      button: "Desvincular o meu",
+      small: "Se foi você, não precisa fazer nada. Seu vínculo continua como antes.",
+      why: (surface) => `Você recebeu este e-mail porque ${surface} está vinculado à sua conta do agentes.chat.`,
+    },
   },
   supportReply: {
     subject: "Uma resposta ao seu pedido de ajuda",

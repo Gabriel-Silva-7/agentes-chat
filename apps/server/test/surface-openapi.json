@@ -184,6 +184,11 @@
           "reason": {
             "type": "string",
             "enum": ["asked", "identity_changed"]
+          },
+          "linkId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "With `asked`, when the sender is linked to several accounts and leaves one: that account's link (`accounts[].linkId` of `GET /senders/{externalId}/workspaces`). Without it every link of the sender ends. Ignored with `identity_changed`, which always ends them all."
           }
         },
         "required": ["externalId", "reason"],
@@ -195,11 +200,11 @@
           "linkId": {
             "type": "string",
             "format": "uuid",
-            "description": "The sender's link: what `PUT /links/{linkId}/workspace` moves."
+            "description": "The link of the account the sender talks to now."
           },
           "locale": {
             "type": "string",
-            "description": "The account's app language, for the service's own words."
+            "description": "That account's app language, for the service's own words."
           },
           "workspaces": {
             "type": "array",
@@ -216,7 +221,7 @@
                 },
                 "current": {
                   "type": "boolean",
-                  "description": "The one the link answers in now."
+                  "description": "The one its account's link answers in now."
                 },
                 "unread": {
                   "type": "integer",
@@ -228,10 +233,83 @@
                 }
               },
               "required": ["orgId", "name", "current", "unread", "waiting"]
-            }
+            },
+            "description": "That account's workspaces."
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SurfaceAccount"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "linkId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "This account's link: what `PUT /links/{linkId}/workspace` takes."
+                    },
+                    "current": {
+                      "type": "boolean",
+                      "description": "The account the sender talks to now. Listed first."
+                    },
+                    "locale": {
+                      "type": "string"
+                    },
+                    "workspaces": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "orgId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "As its owner named it. Untrusted."
+                          },
+                          "current": {
+                            "type": "boolean",
+                            "description": "The one its account's link answers in now."
+                          },
+                          "unread": {
+                            "type": "integer",
+                            "description": "What waits unread for the person there now."
+                          },
+                          "waiting": {
+                            "type": "integer",
+                            "description": "Of those, what blocks someone: an approval, a question."
+                          }
+                        },
+                        "required": ["orgId", "name", "current", "unread", "waiting"]
+                      }
+                    }
+                  },
+                  "required": ["linkId", "current", "locale", "workspaces"]
+                }
+              ]
+            },
+            "description": "Every place the sender can talk to, by account: one entry per linked account, the current one first. A place is an account's `linkId` and one of its workspaces. With one account, list its workspaces as before. With several, group the workspaces under each account's masked address and name."
           }
         },
-        "required": ["linkId", "locale", "workspaces"]
+        "required": ["linkId", "locale", "workspaces", "accounts"]
+      },
+      "SurfaceAccount": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The account's address, masked: its first character, dots and its domain. For the person to tell their accounts apart, never to look anything up."
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "The account's own name, when it has one. Untrusted."
+          }
+        },
+        "required": ["email", "name"]
       },
       "SurfaceSwitched": {
         "type": "object",
@@ -253,9 +331,23 @@
           "workspaces": {
             "type": "integer",
             "description": "How many workspaces the account can be answered in. Past one, head what you send with the workspace's name (`orgName`), so the person always reads which one speaks."
+          },
+          "accounts": {
+            "type": "integer",
+            "description": "How many accounts the sender is linked to. Past one, name the account beside the workspace (`account`), so the person always reads which one speaks."
+          },
+          "account": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SurfaceAccount"
+              },
+              {
+                "description": "Only when the sender is linked to several accounts: the one this is from."
+              }
+            ]
           }
         },
-        "required": ["linkId", "orgId", "orgName", "locale", "workspaces"]
+        "required": ["linkId", "orgId", "orgName", "locale", "workspaces", "accounts"]
       },
       "SurfaceSwitch": {
         "type": "object",
@@ -304,9 +396,23 @@
           "workspaces": {
             "type": "integer",
             "description": "How many workspaces the account can be answered in. Past one, head what you send with the workspace's name (`orgName`), so the person always reads which one speaks."
+          },
+          "accounts": {
+            "type": "integer",
+            "description": "How many accounts the sender is linked to. Past one, name the account beside the workspace (`account`), so the person always reads which one speaks."
+          },
+          "account": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SurfaceAccount"
+              },
+              {
+                "description": "Only when the sender is linked to several accounts: the one this is from."
+              }
+            ]
           }
         },
-        "required": ["status", "messageId", "voiceAsFile", "orgId", "orgName", "locale", "workspaces"]
+        "required": ["status", "messageId", "voiceAsFile", "orgId", "orgName", "locale", "workspaces", "accounts"]
       },
       "SurfaceMessage": {
         "type": "object",
@@ -401,6 +507,20 @@
           "workspaces": {
             "type": "integer",
             "description": "How many workspaces the account can be answered in. Past one, head what you send with the workspace's name (`orgName`), so the person always reads which one speaks."
+          },
+          "accounts": {
+            "type": "integer",
+            "description": "How many accounts the sender is linked to. Past one, name the account beside the workspace (`account`), so the person always reads which one speaks."
+          },
+          "account": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SurfaceAccount"
+              },
+              {
+                "description": "Only when the sender is linked to several accounts: the one this is from."
+              }
+            ]
           },
           "locale": {
             "type": "string",
@@ -547,6 +667,7 @@
           "orgId",
           "orgName",
           "workspaces",
+          "accounts",
           "locale",
           "createdAt",
           "messageId",
@@ -667,7 +788,7 @@
       "post": {
         "tags": ["Surface"],
         "summary": "A link code typed on the surface: a pending link the person confirms in the app",
-        "description": "Never makes a link active. Wrong, used and expired codes all answer `surface.code_gone`; each try counts against the sender's 5 an hour.",
+        "description": "Never makes a link active. Wrong, used and expired codes all answer `surface.code_gone`; each try counts against the sender's 5 an hour. A sender already linked to other accounts adds this one beside them, up to 5 accounts in all: its owner confirms in that account's app, where the confirm step says the sender is linked to another account too.",
         "requestBody": {
           "required": true,
           "content": {
@@ -720,7 +841,7 @@
             }
           },
           "409": {
-            "description": "The sender is linked to another account (`surface.taken`)",
+            "description": "The sender is linked to 5 accounts already (`surface.accounts_full`): the code stays unspent",
             "content": {
               "application/json": {
                 "schema": {
@@ -746,7 +867,7 @@
       "post": {
         "tags": ["Surface"],
         "summary": "A sender asks, from the surface's own form, to link the account of an email address",
-        "description": "Never makes a link active, and never tells whether the address has an account. The answer is the same for an address with an account, without one, with one that may not link, with a request already waiting, and past a limit (5 tries an hour per sender, shared with typed codes, and 3 requests a day per sender and per address): digits that may confirm nothing. Say one fixed line to the person whatever the answer: look at your email, open the app and type these digits. When an account can be linked, it gets an email, and its signed-in owner confirms in the app with the digits, in one try, within 10 minutes. Keep nothing of the call but this answer, and the answer only until it is shown.",
+        "description": "Never makes a link active, and never tells whether the address has an account. The answer is the same for an address with an account, without one, with one that may not link, with a request already waiting, for a sender linked to 5 accounts already, and past a limit (5 tries an hour per sender, shared with typed codes, and 3 requests a day per sender and per address): digits that may confirm nothing. A sender linked to other accounts adds this one beside them. Say one fixed line to the person whatever the answer: look at your email, open the app and type these digits. When an account can be linked, it gets an email, and its signed-in owner confirms in the app with the digits, in one try, within 10 minutes. Keep nothing of the call but this answer, and the answer only until it is shown.",
         "requestBody": {
           "required": true,
           "content": {
@@ -804,8 +925,8 @@
     "/links/unlink": {
       "post": {
         "tags": ["Surface"],
-        "summary": "End a sender's link: they asked, or their identity on the surface changed",
-        "description": "Pending links of the sender go too. A second call answers `none`.",
+        "summary": "End a sender's links: they asked, or their identity on the surface changed",
+        "description": "Every account's link of the sender ends, and the pending ones, or only `linkId`'s when the sender asked to leave one account. A changed identity ends them all, and each account hears of it in its app and by email. `none` when no active link ended, so a second call changes nothing.",
         "requestBody": {
           "required": true,
           "content": {
@@ -853,8 +974,8 @@
     "/senders/{externalId}/workspaces": {
       "get": {
         "tags": ["Surface"],
-        "summary": "The workspaces a linked sender's account can be answered in, and what waits unread in each",
-        "description": "Names and counts only. The person asks for it with `/workspaces`, the one command core's assistant points them to: answer it yourself, in your own words, never through `POST /messages`.",
+        "summary": "The places a linked sender can talk to: each linked account's workspaces, and what waits unread in each",
+        "description": "Names, masked addresses and counts only. A sender linked to several accounts sees them all here and picks a place across them. The person asks for it with `/workspaces`, the one command core's assistant points them to: answer it yourself, in your own words, never through `POST /messages`.",
         "parameters": [
           {
             "schema": {
@@ -916,8 +1037,8 @@
     "/links/{linkId}/workspace": {
       "put": {
         "tags": ["Surface"],
-        "summary": "Move a sender's link to another workspace of their account",
-        "description": "In place: the link keeps its id and its settings. Only when the person asked for it in words of their own on the surface: a quoted message or a tap on an older one never moves it. Messages posted after it go to the new workspace. Replies still on their way from the one before arrive as deliveries of that workspace.",
+        "summary": "The sender chooses a place: one of their linked accounts, answering in one of its workspaces",
+        "description": "In place: the link keeps its id and its settings. `linkId` names the account (the sender's current one, or another of `accounts[].linkId`), which becomes the one the sender talks to, and `orgId` the workspace it answers in. Only when the person asked for it in words of their own on the surface: a quoted message or a tap on an older one never moves it. Messages posted after it go to the new place. Replies still on their way from the one before arrive as deliveries of that workspace and, for another account, of that account.",
         "parameters": [
           {
             "schema": {
@@ -971,7 +1092,7 @@
             }
           },
           "404": {
-            "description": "No active link for this sender (`surface.unlinked`), or `linkId` isn't its link (`surface.link_gone`)",
+            "description": "No active link for this sender (`surface.unlinked`), or `linkId` isn't a link of this sender (`surface.link_gone`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -997,7 +1118,7 @@
       "post": {
         "tags": ["Surface"],
         "summary": "A linked sender's message, posted as them in their DM with the workspace's right hand",
-        "description": "Posted in the workspace the sender's link answers in, which the answer names: core chooses it, and nothing in the message does. At least one of `text`, `files`, `voice`. A voice note that isn't one core takes (type, size, bytes over 8 KB a second of its length, voice off) goes in as a file named `voice.<ext>`. The DM is marked read up to the message.",
+        "description": "Posted in the place the sender talks to now (their current account's link and the workspace it answers in), which the answer names: core chooses it, and nothing in the message does. At least one of `text`, `files`, `voice`. A voice note that isn't one core takes (type, size, bytes over 8 KB a second of its length, voice off) goes in as a file named `voice.<ext>`. The DM is marked read up to the message.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1150,7 +1271,7 @@
       "post": {
         "tags": ["Surface"],
         "summary": "A linked sender approves or refuses a request a delivery showed them",
-        "description": "The tap on one of the two buttons sent with a delivery's `approval`. Who may decide is the app's own rule, checked again here: the sender's linked account, a member of the approval's workspace, and one who may decide it there. Recorded as that person's decision, marked as made on the surface. What follows (the agent's answer once it has acted, or was told no) is posted in their DM and arrives as a delivery like any reply. Only for a tap of the sender's own: never for a quoted message, a forwarded one or words that only sound like a yes.",
+        "description": "The tap on one of the two buttons sent with a delivery's `approval`. Who may decide is the app's own rule, checked again here: the sender's linked account, a member of the approval's workspace, and one who may decide it there. For a sender linked to several accounts it is tried as each of them, and decided as the one whose own rights allow it: an account never decides through another's. Recorded as that person's decision, marked as made on the surface. What follows (the agent's answer once it has acted, or was told no) is posted in their DM and arrives as a delivery like any reply. Only for a tap of the sender's own: never for a quoted message, a forwarded one or words that only sound like a yes.",
         "parameters": [
           {
             "schema": {
