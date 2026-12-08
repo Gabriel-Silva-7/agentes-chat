@@ -20677,6 +20677,7 @@
       "issue_taken": "#{{number}} görevini aldım.",
       "surfaceUnlinked": "{{surface}} kimliği değiştiği için ayrıldı. Sensen Ayarlar'dan yeniden bağla.",
       "surfaceShared": "{{surface}} az önce başka bir agentes.chat hesabına da bağlandı. Senin bağlantın eskisi gibi çalışıyor. Sen değilsen bağlantını Ayarlar'dan kaldır.",
+      "surfaceRelay": "{{name}} sana şunu söylememi istedi:",
       "surfaceVoiceDropped": "O sesli mesajı anlayamadım. Tekrar gönderebilir ya da yazabilir misin?",
       "done": "Bitti.",
       "no_reply": "Yapay zeka yanıt yazmadan sırasını bitirdi. Değiştirdikleri aşağıda. Yanıtını yeniden isteyin.",

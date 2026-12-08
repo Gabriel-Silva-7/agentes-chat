@@ -14,13 +14,24 @@ import { messageLink } from "./message-links";
 import { insertMessage, messageView, unreachedAgents, unreachedNote, unreachedPeople } from "./messages";
 import { enqueue } from "./outbox";
 import { runReadOutsideById } from "./outside";
-import { actingRoutineOfCall, personBehindCall } from "./requester";
+import { actingRoutineOfCall, personBehindCall, triggerPerson } from "./requester";
 import { isRightHandId } from "./right-hand";
 import { isRoutineRoomKey } from "./routine-brief";
 import { personCanPost } from "./routine-state";
 import type { ArtifactLink } from "./run-tools";
 import { replyThreadOf } from "./runs";
 import { accountInUse } from "./standing";
+import { surfaceOn } from "./surfaces/config";
+import {
+  planSurfaceRelay,
+  queueSurfaceRelay,
+  RELAY_PER_PAIR_DAY,
+  RELAY_PER_RECIPIENT_DAY,
+  type RelayOutcome,
+  type RelayPlan,
+  relayLine,
+  relayOutcome,
+} from "./surfaces/relay";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import { withWikiLinks } from "./wiki-links";
 import { movableRun, moveRun } from "./works";
@@ -52,6 +63,61 @@ const origin = (ctx: ToolContext) => ({
   fromChannelId: ctx.channelId,
   fromMessageId: ctx.triggerMessageId,
   fromThreadId: ctx.threadRootId,
+});
+
+/** How long `send_dm` waits for the outside chat's service to take a relay: it polls about once a second. */
+const RELAY_WAIT_MS = 15_000;
+
+/** What `send_dm` tells the agent became of `outside_chat`, so it tells the person who asked the truth. */
+function relayNote(name: string, relay: RelayPlan | null, outcome: RelayOutcome | null): string {
+  const chat = `${name}'s ${surfaceOn()?.name ?? "outside"} chat`;
+  if (!relay)
+    return ` It went only to the app: only a person's own words to the workspace's assistant can send it to ${chat}.`;
+  if ("refused" in relay) {
+    if (relay.refused === "unlinked") return ` ${name} has no linked chat you may reach, so it is only in the app.`;
+    if (relay.refused === "requester")
+      return ` It went only to the app: the person who asked may not post in this workspace, so it can't go to ${chat}.`;
+    const limit =
+      relay.refused === "pair_limit"
+        ? `${RELAY_PER_PAIR_DAY} a day from the same person`
+        : `${RELAY_PER_RECIPIENT_DAY} a day for each person`;
+    return ` Not sent to ${chat}: the limit there (${limit}) is reached, so it is only in the app.`;
+  }
+  if (outcome === "sent") return ` It also went to ${chat}, as the message or as a notice there to open it.`;
+  if (outcome === "unsent") return ` ${chat} could not take it now, so it is only in the app.`;
+  return ` It is on its way to ${chat}: if it can't go, it stays in the app.`;
+}
+
+/**
+ * Whether the person behind the call asked for the relay in their own words (`triggerPerson`): never a token's, an AI
+ * app's, a forwarded or another agent's message. After the run read a page or an email, the message that asked must
+ * name the outside chat and the teammate (`to`), so a line in what it read can't be what sent it there.
+ */
+async function relayAsked(
+  ctx: ToolContext,
+  requester: string,
+  readOutside: boolean,
+  to: { name: string; handle: string | null; email: string },
+): Promise<boolean> {
+  const surface = surfaceOn();
+  const asked = surface ? await triggerPerson(ctx) : null;
+  if (!surface || asked?.id !== requester) return false;
+  return !readOutside || (textNames(asked.body, [surface.name]) && textNames(asked.body, personNames(to)));
+}
+
+/** `send_dm` as the right hand reads it while the server bridges an outside chat: it may reach the teammate there. */
+const withOutsideChat = (tool: ToolDefinition, surface: string): ToolDefinition => ({
+  ...tool,
+  inputSchema: {
+    ...tool.inputSchema,
+    properties: {
+      ...(tool.inputSchema.properties as Record<string, unknown>),
+      outside_chat: {
+        type: "boolean",
+        description: `true only when the person asked in so many words to reach them on ${surface} ("send it to her ${surface}"): it also goes to their linked ${surface} chat, under a line in their language saying who asked, so write only what to say. Never from habit or a guess. The result says where it went: tell the person exactly that.`,
+      },
+    },
+  },
 });
 
 /** Posting where the run already is: a reply. */
@@ -119,6 +185,24 @@ export const plainName = (v: string) =>
     .trim()
     .replace(/^@/, "");
 
+/** Whether `text` names one of `names` as whole words, whatever the case, accents or punctuation around them. */
+export function textNames(text: string, names: (string | null)[]): boolean {
+  const spaced = (v: string) =>
+    ` ${plainName(v)
+      .replace(/[^\p{L}\p{N}_]+/gu, " ")
+      .trim()} `;
+  const words = spaced(text);
+  return names.some((n) => n && spaced(n).trim() !== "" && words.includes(spaced(n)));
+}
+
+/** What a person is named by in a message: full name, first name, @handle, email. */
+export const personNames = (p: { name: string; handle: string | null; email?: string }) => [
+  p.name,
+  p.name.split(/\s+/)[0] ?? "",
+  p.handle,
+  p.email ?? null,
+];
+
 /**
  * Who in the organization `who` names: their @handle, email, full name, or a first name only one person
  * has. Several: the agent asks which one. A blocked account or one waiting for its deletion is nobody, as for
@@ -175,6 +259,8 @@ export function createChatToolSource(deps: {
   artifacts: ArtifactDeps;
   /** `post_message`'s and `send_dm`'s GIF (`createAgentGifPoster`); absent: they have no `gif`. */
   gif?: AgentGifPoster;
+  /** How long `send_dm` waits to tell what became of a relay to a teammate's outside chat (`relayOutcome`). */
+  relayWaitMs?: number;
 }): ToolSource {
   const tools: ToolDefinition[] = [
     {
@@ -489,12 +575,29 @@ export function createChatToolSource(deps: {
             body: text,
           });
           const missed = await unreachedPeople(ctx.db, { orgId: ctx.orgId, channelId: dm.id, body: text });
+          const readOutside = await runReadOutsideById(ctx.db, ctx.orgId, ctx.runId);
+          // Asked to reach them on the outside chat (ADR 0187 §13): only the right hand, only in the person's own words
+          // (`relayAsked`), so a page, an email, a forwarded message or another agent can't send it there.
+          const relay: RelayPlan | null =
+            input.outside_chat === true &&
+            requester &&
+            (await relayAsked(ctx, requester, readOutside, to)) &&
+            (await isRightHandId(ctx.db, ctx.orgId, ctx.agentId))
+              ? await planSurfaceRelay(ctx.db, { orgId: ctx.orgId, requesterId: requester, recipientId: to.userId })
+              : null;
+          const [asker] =
+            relay && requester
+              ? await ctx.db
+                  .select({ name: schema.users.name })
+                  .from(schema.users)
+                  .where(eq(schema.users.id, requester))
+              : [];
           const message = await insertMessage(ctx.db, {
             orgId: ctx.orgId,
             channelId: dm.id,
             threadId: null,
             author: { type: "agent", agentId: ctx.agentId, runId: ctx.runId, hop: run?.hop ?? 0 },
-            body: text,
+            body: relay && asker ? `${relayLine(relay.locale, asker.name)}${text ? `\n\n${text}` : ""}` : text,
             // Started by the agent on someone's behalf: the person is notified (an agent's reply isn't).
             meta: {
               ...(files.length > 0 ? { artifacts: files } : {}),
@@ -503,9 +606,33 @@ export function createChatToolSource(deps: {
               agentDm: origin(ctx),
               ...(unreached.length > 0 ? { unreachedAgents: unreached } : {}),
               ...(missed.length > 0 ? { unreachedPeople: missed } : {}),
-              ...((await runReadOutsideById(ctx.db, ctx.orgId, ctx.runId)) ? { readOutside: true } : {}),
+              ...(readOutside ? { readOutside: true } : {}),
+              // On every send asked for the outside chat, so one refused stays in the app even while the teammate's DM
+              // is on the surface (`queueSurfaceDelivery`). The name only on one that may go: the service's notice
+              // names who the message's own line names, as it was sent.
+              ...(input.outside_chat === true
+                ? {
+                    surfaceRelay: {
+                      byUserId: requester,
+                      ...(relay && "linkId" in relay && asker ? { name: asker.name } : {}),
+                    },
+                  }
+                : {}),
             },
           });
+          const queued =
+            relay && "linkId" in relay && requester
+              ? await queueSurfaceRelay(ctx.db, {
+                  orgId: ctx.orgId,
+                  linkId: relay.linkId,
+                  requesterId: requester,
+                  recipientId: to.userId,
+                  message,
+                })
+              : null;
+          const deliveryId = queued && "deliveryId" in queued ? queued.deliveryId : null;
+          const relayed: RelayPlan | null =
+            queued && "refused" in queued && relay ? { refused: queued.refused, locale: relay.locale } : relay;
           await enqueue(ctx.db, {
             orgId: ctx.orgId,
             kind: "notifications.message",
@@ -520,6 +647,7 @@ export function createChatToolSource(deps: {
             target: { type: "message", id: message.id },
             details: {
               toUserId: to.userId,
+              ...(relayed ? { outsideChat: "linkId" in relayed ? "queued" : relayed.refused } : {}),
               fromChannelId: ctx.channelId,
               requesterUserId: requester,
               artifactIds: files.map((f) => f.id),
@@ -532,8 +660,16 @@ export function createChatToolSource(deps: {
             if (view) await publishMessageCreated(deps.pubsub, view);
           }
           const note = unreachedNote(unreached, `your DM with ${to.name}`, false, missed, routine !== null);
+          const outside =
+            input.outside_chat === true
+              ? relayNote(
+                  to.name,
+                  relayed,
+                  deliveryId ? await relayOutcome(ctx.db, deliveryId, deps.relayWaitMs ?? RELAY_WAIT_MS) : null,
+                )
+              : "";
           return {
-            content: `Sent to ${to.name} in your DM with them${gif ? " with a GIF" : ""}${files.length > 0 ? ` with ${files.length} file(s)` : ""}: ${messageLink(ctx.orgId, message)}. Tell the person who asked.${note ? ` ${note}` : ""}`,
+            content: `Sent to ${to.name} in your DM with them${gif ? " with a GIF" : ""}${files.length > 0 ? ` with ${files.length} file(s)` : ""}: ${messageLink(ctx.orgId, message)}.${outside} Tell the person who asked.${note ? ` ${note}` : ""}`,
             data: { message: { id: message.id, channelId: dm.id } },
           };
         } catch (error) {
@@ -560,8 +696,15 @@ export function createChatToolSource(deps: {
     name: "chat",
     tools: async (ctx) => {
       const gif = ctx.runId && deps.gif ? await deps.gif.offered(ctx) : false;
+      const surface = surfaceOn();
+      const listed = gif ? toolsWithGif : tools;
+      // The right hand alone may reach a teammate's linked outside chat (ADR 0187 §13), and only while there is one.
+      const own =
+        surface && (await isRightHandId(ctx.db, ctx.orgId, ctx.agentId))
+          ? listed.map((tool) => (tool.name === SEND_DM_TOOL ? withOutsideChat(tool, surface.name) : tool))
+          : listed;
       // A personal workspace (ADR 0159): the people here are the person and maybe their family.
-      return inWorkspaceWords(ctx.db, ctx.orgId, gif ? toolsWithGif : tools, gif ? personalWithGif : SEND_DM_PERSONAL);
+      return inWorkspaceWords(ctx.db, ctx.orgId, own, gif ? personalWithGif : SEND_DM_PERSONAL);
     },
   };
 }

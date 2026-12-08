@@ -21679,6 +21679,7 @@ export const ptBR = {
         "{{surface}} foi desvinculado porque a identidade mudou. Vincule de novo em Configurações se foi você.",
       surfaceShared:
         "Seu {{surface}} acaba de ser vinculado a outra conta do agentes.chat também. Seu vínculo continua como antes. Se não foi você, desvincule em Configurações.",
+      surfaceRelay: "{{name}} pediu para eu te dizer:",
       surfaceVoiceDropped: "Não consegui entender esse áudio. Pode mandar de novo ou escrever?",
       done: "Pronto.",
       no_reply:

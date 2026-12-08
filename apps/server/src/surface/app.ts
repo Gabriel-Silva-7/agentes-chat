@@ -301,9 +301,9 @@ const Taken = z
 const Delivery = z
   .object({
     id: z.uuid(),
-    kind: z.enum(["reply", "linked", "nudge"]).openapi({
+    kind: z.enum(["reply", "linked", "nudge", "relay"]).openapi({
       description:
-        "`linked`: say in your own words that the link is active. `nudge` (only with `nudges=true`): tell the person something waits unread in the app, by `nudge`'s counts.",
+        "`linked`: say in your own words that the link is active. `nudge` (only with `nudges=true`): tell the person something waits unread in the app, by `nudge`'s counts. `relay` (only with `unprompted=true`, and always `unprompted`): a message the right hand sends this person because a teammate asked it, in so many words, to reach them here. Its `text` already starts with a line in the person's language naming who asked. Outside your chat app's window, send your template that names `relay.from` and `orgName`, then `text` once the person opens the window.",
     }),
     linkId: z.uuid(),
     externalId: z.string(),
@@ -384,6 +384,15 @@ const Delivery = z
       .openapi({
         description:
           "A nudge's counts; null for every other kind. Core already checked the person's settings, quiet hours, the day's one nudge and their phone's pushes: send it or report it unsent, never in-app.",
+      }),
+    relay: z
+      .object({
+        from: z.string().openapi({ description: "The name of the teammate who asked, as the workspace knows them." }),
+      })
+      .optional()
+      .openapi({
+        description:
+          "Only on a `relay`. Report it `sent` once the message or your template that announces it went out, and `unsent` when you refuse it (the person sent your stop word) or can't send it, then the app tells the person. Report it at once: the right hand waits 15 seconds to tell the teammate who asked whether it went.",
       }),
   })
   .openapi("SurfaceDelivery");
@@ -819,13 +828,14 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
         nudges: nudges === "true",
         unprompted: unprompted === "true",
       });
-      // `approval` and `views` are left out, not null or empty, where there is none: a service from before them reads
-      // the rest as it did.
-      const deliveries = listed.map(({ approval, views, ...delivery }) =>
+      // `approval`, `views` and `relay` are left out, not null or empty, where there is none: a service from before them
+      // reads the rest as it did.
+      const deliveries = listed.map(({ approval, views, relay, ...delivery }) =>
         amongOf({
           ...delivery,
           ...(approval ? { approval } : {}),
           ...(views.length > 0 ? { views } : {}),
+          ...(relay ? { relay } : {}),
         }),
       );
       return c.json({ deliveries }, 200);

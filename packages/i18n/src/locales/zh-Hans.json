@@ -20144,6 +20144,7 @@
       "issue_taken": "接手了任务 #{{number}}。",
       "surfaceUnlinked": "{{surface}} 因身份变更已解除关联。如果是你，请在设置中重新关联。",
       "surfaceShared": "你的 {{surface}} 刚刚又关联到了另一个 agentes.chat 账号。你自己的关联照常可用。如果不是你，请在设置中解除关联。",
+      "surfaceRelay": "{{name}} 让我转告你：",
       "surfaceVoiceDropped": "我没听清那条语音消息。可以再发一次，或者打字告诉我吗？",
       "done": "完成。",
       "no_reply": "AI 结束了这一轮，但没有写回复。它所做的更改在下方。请再次向它要回复。",

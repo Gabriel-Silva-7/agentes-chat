@@ -51192,6 +51192,9 @@
   "chat.body.surfaceShared": {
     "value": "Your {{surface}} was just linked to another agentes.chat account too. Your own link works as before. If that wasn't you, unlink it in Settings."
   },
+  "chat.body.surfaceRelay": {
+    "value": "{{name}} asked me to tell you:"
+  },
   "chat.body.surfaceVoiceDropped": {
     "value": "I couldn't make out that voice note. Could you send it again, or type it?"
   },

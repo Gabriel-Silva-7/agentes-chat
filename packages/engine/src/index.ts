@@ -402,6 +402,7 @@ export * from "./surfaces/inbound";
 export * from "./surfaces/links";
 export * from "./surfaces/nudge";
 export * from "./surfaces/pictures";
+export * from "./surfaces/relay";
 export * from "./surfaces/turn";
 export * from "./surfaces/view-data";
 export * from "./surfaces/views";

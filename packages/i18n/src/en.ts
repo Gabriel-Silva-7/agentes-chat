@@ -22050,6 +22050,8 @@ export const en = {
       /** The person's sender on an outside chat surface was linked to another account too. It never says which. */
       surfaceShared:
         "Your {{surface}} was just linked to another agentes.chat account too. Your own link works as before. If that wasn't you, unlink it in Settings.",
+      /** Starts a message the right hand passes on to a teammate's outside chat when asked to (ADR 0187 §13). */
+      surfaceRelay: "{{name}} asked me to tell you:",
       /** A voice note sent from an outside chat surface had no words to post; the line goes back out there. */
       surfaceVoiceDropped: "I couldn't make out that voice note. Could you send it again, or type it?",
       /** Older messages only: a run no longer stands in for a reply the model didn't write. */

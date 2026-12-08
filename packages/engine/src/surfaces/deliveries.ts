@@ -27,6 +27,7 @@ import { workspaceSky } from "@agenteschat/ui/sky/accent";
 import { approvalTitleIn } from "../approval-wording";
 import { getApproval } from "../approvals";
 import { type ArtifactDeps, artifactFile, cleanFileName } from "../artifacts";
+import { runAuthorityById } from "../authority";
 import { markChannelRead } from "../dms";
 import { ForbiddenError, NotFoundError } from "../errors";
 import { isMediaAfterReply, mediaOf } from "../media";
@@ -36,7 +37,7 @@ import { fileIdsOf } from "../messages";
 import { notifyMessage, quietForPeople, waitsOnPerson } from "../notification-producers";
 import { getMembership } from "../organizations";
 import { enqueue } from "../outbox";
-import { personLocale } from "../requester";
+import { personLocale, routineCreatorOf } from "../requester";
 import { RIGHT_HAND } from "../right-hand";
 import { lodiFor, postFromLodi } from "../right-hand-proactive";
 import { surfaceApprovalText } from "./approval-offer";
@@ -78,7 +79,8 @@ type CardKind = "question" | "approval" | "secret" | "block" | "poll" | "choices
 
 export interface SurfaceDeliveryView {
   id: string;
-  kind: "reply" | "linked" | "nudge";
+  /** `relay`: a reply row whose message the right hand sent a teammate when asked to reach their chat (§13). */
+  kind: "reply" | "linked" | "nudge" | "relay";
   linkId: string;
   externalId: string;
   /** The workspace the delivery is from, which a reply's may no longer be the one the link answers in. */
@@ -120,6 +122,8 @@ export interface SurfaceDeliveryView {
   views: SurfaceViewLink[];
   /** A nudge's counts as listed (ADR 0234): what waits unread in the workspace, and how much of it blocks someone. */
   nudge: { unread: number; waiting: number } | null;
+  /** A relay's requester, by the name the workspace knows them by. */
+  relay: { from: string } | null;
 }
 
 /**
@@ -229,12 +233,28 @@ export async function queueSurfaceDelivery(db: Database, orgId: string, messageI
     );
   if (!message?.runId || message.builtin !== RIGHT_HAND || message.channelKind !== "dm") return false;
   if (quietForPeople(message.meta) || isMediaAfterReply(message.meta)) return false;
+  // A message asked for the outside chat goes there only as its relay, whose row `queueSurfaceRelay` wrote: the app
+  // hears of it only if it isn't sent. One refused has no row and stays in the app, wherever the DM's talk was.
+  if (message.meta.surfaceRelay) {
+    const [row] = await db
+      .select({ id: surfaceDeliveries.id })
+      .from(surfaceDeliveries)
+      .where(and(eq(surfaceDeliveries.kind, "reply"), eq(surfaceDeliveries.messageId, message.id)));
+    return Boolean(row);
+  }
   const turn = await surfaceOfRun(db, orgId, message.runId);
   // Unprompted, a card stays in the app: a request that waits on the person keeps its own notice there, and an
   // action card or a no-AI line would arrive as words whose buttons the surface can't show.
   const card = waitsOnPerson(message.meta) || Boolean(message.meta.actionCard || message.meta.noAi);
   const place = turn ?? (card ? null : await surfaceConversation(db, orgId, message));
   if (!place) return false;
+  // Unprompted, never what a run another member started posts: their request reaches this chat only as a relay, with
+  // its rules and limits (`queueSurfaceRelay`). A run of this person's own, or one nobody is behind, goes as before.
+  if (!turn) {
+    const authority = await runAuthorityById(db, orgId, message.runId);
+    const starter = authority.personId ?? routineCreatorOf(authority);
+    if (starter && starter !== place.userId) return false;
+  }
   const [member] = await db
     .select({ id: channelMembers.id })
     .from(channelMembers)
@@ -260,10 +280,10 @@ export async function queueSurfaceDelivery(db: Database, orgId: string, messageI
  * null for what answers no message: an unprompted one, which a run posted, or the line about a dropped voice note,
  * which none did. `listSurfaceDeliveries` tells the two apart by that.
  */
-async function insertReply(
+export async function insertReply(
   tx: Executor,
   input: { orgId: string; linkId: string; message: { id: string; createdAt: Date }; inReplyTo: string | null },
-) {
+): Promise<string | null> {
   const [row] = await tx
     .insert(surfaceDeliveries)
     .values({
@@ -279,7 +299,7 @@ async function insertReply(
       where: sql`${surfaceDeliveries.kind} = 'reply'`,
     })
     .returning({ id: surfaceDeliveries.id });
-  if (!row) return;
+  if (!row) return null;
   await enqueue(tx, {
     orgId: input.orgId,
     kind: SURFACE_FALLBACK_JOB,
@@ -287,6 +307,7 @@ async function insertReply(
     runAt: new Date(Date.now() + SURFACE_FALLBACK_MS),
     dedupeKey: `surface.fallback:${row.id}`,
   });
+  return row.id;
 }
 
 /**
@@ -341,12 +362,20 @@ async function notifyInApp(deps: DeliveryDeps, rows: Closed[]) {
   }
 }
 
-/** The surface showed the reply: the DM reads as read up to it, never moving the mark back. */
+/**
+ * The surface showed the reply: the DM reads as read up to it, never moving the mark back. A relay stays unread: its
+ * `sent` may be only the notice that it waits, and it has no other mark in the app.
+ */
 async function markSent(deps: DeliveryDeps, rows: Closed[]) {
   for (const row of rows) {
     if (row.kind !== "reply" || !row.messageId || !row.messageCreatedAt || !row.linkId) continue;
     const [place] = await deps.db
-      .select({ channelId: messages.channelId, userId: surfaceLinks.userId, readAt: schema.channelReads.lastReadAt })
+      .select({
+        channelId: messages.channelId,
+        userId: surfaceLinks.userId,
+        readAt: schema.channelReads.lastReadAt,
+        meta: messages.meta,
+      })
       .from(messages)
       .innerJoin(surfaceLinks, eq(surfaceLinks.id, row.linkId))
       .leftJoin(
@@ -361,7 +390,7 @@ async function markSent(deps: DeliveryDeps, rows: Closed[]) {
         ),
       );
     const mark = readMarkFor({ id: row.messageId, createdAt: row.messageCreatedAt });
-    if (!place || (place.readAt && place.readAt >= mark)) continue;
+    if (!place || place.meta.surfaceRelay || (place.readAt && place.readAt >= mark)) continue;
     try {
       await markChannelRead(deps.db, place.userId, row.orgId, place.channelId, mark, deps.pubsub);
     } catch (error) {
@@ -463,9 +492,14 @@ export async function listSurfaceDeliveries(
       out.push({ ...base, ...NO_CONTENT, nudge: waits });
       continue;
     }
+    const relay = unprompted && message ? relayOf(message.meta.surfaceRelay) : null;
     out.push(
       message
-        ? { ...base, ...(await contentOf(db, row.orgId, message, link, base.locale)) }
+        ? {
+            ...base,
+            ...(await contentOf(db, row.orgId, message, link, base.locale)),
+            ...(relay ? { kind: "relay" as const, relay } : {}),
+          }
         : { ...base, ...NO_CONTENT },
     );
   }
@@ -482,6 +516,13 @@ const NO_CONTENT = {
   choices: null,
   views: [],
   nudge: null,
+  relay: null,
+};
+
+/** Who asked for a relay (`meta.surfaceRelay`), by the name its message's line carries; null for any other message. */
+const relayOf = (mark: unknown): { from: string } | null => {
+  const name = (mark as { name?: unknown } | undefined)?.name;
+  return typeof name === "string" ? { from: name } : null;
 };
 
 async function messageOf(db: Executor, orgId: string, id: string, createdAt: Date | null) {
@@ -714,6 +755,7 @@ async function contentOf(
     // Imported on use: `views.ts` imports this file, and the screens and tasks it reads import far more.
     views: await (await import("./views")).viewLinksOf(db, orgId, m, link, locale),
     nudge: null,
+    relay: null,
   };
 }
 
