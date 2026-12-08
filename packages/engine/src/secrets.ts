@@ -159,6 +159,12 @@ export function secretLabelOf(row: Pick<SecretRequestRow, "label" | "site" | "na
 /** What the model hears back once the request is closed. Never the value. */
 export function secretResult(row: SecretRequestRow | undefined): { content: string; isError?: boolean } {
   if (!row) return { content: "The secret request is gone.", isError: true };
+  if (row.vaultItemId)
+    return {
+      content: row.site
+        ? `The person shared a login they keep in the Vault with you instead of typing it: ${row.vaultItemId}, for ${new URL(row.site).host}. Sign in with it now (a type_secret step, or browser_type_secret, with \`login\` set to that id); vault_list shows its username.`
+        : `The person shared the key ${row.name} they keep in the Vault with you instead of typing it: give it to a command through run_code's \`keys\`, by that name. It isn't in your commands' environment otherwise.`,
+    };
   if (row.status === "delivered" && row.removedAt)
     return {
       content: `${row.name} was replaced or removed before this run could use it. Ask the person for it again if needed.`,
@@ -173,8 +179,9 @@ export function secretResult(row: SecretRequestRow | undefined): { content: stri
         const code = row.codeDigits
           ? ` It is a ${row.codeDigits}-digit code: type it now, into the code field (a plain text box too); when the site shows one box per digit, give \`targets\` with every box in order.`
           : "";
-        const user = row.username
-          ? ` The account is ${JSON.stringify(row.username)}: type that yourself (a \`fill\` step) where the site asks for it.`
+        const account = row.typedUsername ?? row.username;
+        const user = account
+          ? ` The account is ${JSON.stringify(account)}: type that yourself (a \`fill\` step) where the site asks for it.`
           : "";
         return {
           content: `${row.name} was delivered to your computer for ${host}${row.replaces ? ", replacing the one you had" : ""}: your browser types it there (browser_type_secret, or a type_secret step), only into a password or code field on that site, within ${SITE_SECRET_TTL_TEXT} (it is kept in your computer's memory only). It isn't in your commands' environment; for a command, ask for it again without \`site\`.${code}${user}`,
@@ -272,7 +279,7 @@ const closedRequest = (row: SecretRequestRow) =>
   });
 
 /** `closedRequest` as the request stands now: what ended it happened after `row` was read. */
-async function closedNow(db: Database, row: SecretRequestRow) {
+export async function closedNow(db: Database, row: SecretRequestRow) {
   const [current] = await db.select().from(secretRequests).where(eq(secretRequests.id, row.id));
   return closedRequest(current ?? row);
 }
@@ -430,7 +437,7 @@ async function onRequestComputer<T>(
   );
 }
 
-async function loadForRequester(db: Database, actorId: string, orgId: string, requestId: string) {
+export async function loadForRequester(db: Database, actorId: string, orgId: string, requestId: string) {
   // Asked as a member: someone removed since, or in a closed workspace, can't read or answer it.
   await requireActiveMembership(db, actorId, orgId);
   const [row] = await db
@@ -493,7 +500,7 @@ export async function discardClosedSecret(deps: SandboxDeps, orgId: string, requ
     .select()
     .from(secretRequests)
     .where(and(eq(secretRequests.id, requestId), eq(secretRequests.orgId, orgId)));
-  if (!row || !["declined", "expired", "canceled"].includes(row.status)) return;
+  if (!row || (!row.vaultItemId && !["declined", "expired", "canceled"].includes(row.status))) return;
   await onRequestComputer(
     deps,
     row,
@@ -514,8 +521,11 @@ export async function deliverSecret(
   orgId: string,
   requestId: string,
   rawBox: unknown,
+  /** The username the person typed beside a site's password the agent named no account for. */
+  username = "",
 ): Promise<SecretRequestView> {
   const row = await loadForRequester(deps.db, actorId, orgId, requestId);
+  const typedUsername = (row.site && !row.codeDigits && username.trim()) || null;
   if (statusOf(row) !== "pending") throw closedRequest(row);
   const box = parseSecretBox(rawBox);
   if (!box) throw new ValidationError("Invalid secret box");
@@ -559,7 +569,7 @@ export async function deliverSecret(
       const now = new Date(Math.max(Date.now(), (previous?.deliveredAt?.getTime() ?? 0) + 1));
       const [updated] = await tx
         .update(secretRequests)
-        .set({ status: "delivered", deliveredAt: now, deliveredSize: reply.size ?? null })
+        .set({ status: "delivered", deliveredAt: now, deliveredSize: reply.size ?? null, typedUsername })
         .where(
           and(
             eq(secretRequests.id, row.id),
@@ -701,6 +711,30 @@ export async function activateDeliveredSecret(
     await publishSecret(deps, finalized.finished, "secret.updated");
     for (const replaced of finalized.old) await publishSecret(deps, replaced, "secret.updated");
   }
+}
+
+/**
+ * Answered by sharing what the person keeps in the Vault (`vault/requests.ts`): delivered, with nothing on the computer
+ * (`removedAt`), so no list of what it holds counts it. Its run goes on. Null: it was answered or ended meanwhile.
+ */
+export async function settleWithVaultItem(tx: Executor, row: SecretRequestRow, vaultItemId: string) {
+  const now = new Date();
+  const [settled] = await tx
+    .update(secretRequests)
+    .set({ status: "delivered", deliveredAt: now, removedAt: now, vaultItemId })
+    .where(
+      and(
+        eq(secretRequests.id, row.id),
+        eq(secretRequests.status, "pending"),
+        sql`${secretRequests.expiresAt} > now()`,
+      ),
+    )
+    .returning();
+  if (!settled) return null;
+  await syncSecretMessage(tx, settled);
+  await enqueue(tx, resumeJob(settled));
+  await enqueueSecretDiscard(tx, settled);
+  return settled;
 }
 
 /** The person says no: the run goes on without it; a durable job removes the runner key. */

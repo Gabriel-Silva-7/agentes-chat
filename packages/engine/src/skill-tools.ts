@@ -16,6 +16,7 @@ import { cutText, formatBytes } from "./format";
 import type { Judge } from "./judge";
 import { insertMessage, messageView } from "./messages";
 import { can, getMembership } from "./organizations";
+import { place } from "./places";
 import { personBehindCall } from "./requester";
 import { bodyCode } from "./run-tools";
 import { replyThreadOf } from "./runs";
@@ -493,8 +494,7 @@ export function createSkillToolSource(
               : null;
             if (!verdict)
               return {
-                content:
-                  "This turn read outside content, and the check that lets a skill through after it couldn't run (no AI account with an API key for it, and Jev didn't answer). Don't try again in this turn: tell the person it wasn't made for that reason, and that an admin can add an AI account with an API key in Settings › AI and usage, or they can write the skill themselves on the Skills page.",
+                content: `This turn read outside content, and the check that lets a skill through after it couldn't run (no AI account with an API key for it, and Jev didn't answer). Don't try again in this turn: tell the person it wasn't made for that reason, and that an admin can add an AI account with an API key in ${place("ai")}, or they can write the skill themselves on the Skills page.`,
                 isError: true,
                 data: { code: "skill.outside_content" },
               };

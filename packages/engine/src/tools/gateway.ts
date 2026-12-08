@@ -56,7 +56,8 @@ import { gitVerbOf } from "../git/hosts/refs";
 import { mergeReposOfCall, recordMergeDone, reposOfGithubCall } from "../git/repos";
 import { recordRead } from "../outbound";
 import { ownerOnlyPerson, personalLostNote } from "../personal-use";
-import { relayedRefusal, routineCreatorOf } from "../requester";
+import { localizePlaces, namesPlace, place } from "../places";
+import { lineLocale, relayedRefusal, routineCreatorOf } from "../requester";
 import { isRightHand, RIGHT_HAND_NOT_OFFERED } from "../right-hand";
 import { type RoutineBrief, routineBriefOf } from "../routine-brief";
 import { keysOfCall, RUN_CODE_TOOL, routineKeysAllowed, routineKeysKind } from "../routine-keys";
@@ -494,17 +495,17 @@ async function refusalOf(
 ) {
   const of = access.of;
   if (access.state === "denied") {
-    return `${of === tool ? "this tool" : of.name} is turned off for this agent, not for good: an admin can turn it back on, on the agent's page in Tools and access (in Portuguese, Ferramentas e acesso). Say so in plain words (the person asking may be that admin), never that it can't be done`;
+    return `${of === tool ? "this tool" : of.name} is turned off for this agent, not for good: an admin can turn it back on, on the agent's page in ${place("agent_access")}. Say so in plain words (the person asking may be that admin), never that it can't be done`;
   }
   if (of === tool && holdsConnection(granted, tool.connectionId)) {
     const level = /^custom:[^:]+:(read|write)$/.exec(tool.scope)?.[1];
-    return `${tool.name} exists, but this agent's access to ${tool.connectorLabel ?? "its connector"} doesn't cover it (it needs ${level ? `${level} access` : `the scope ${tool.scope}`}). Only an admin can change that, on the agent's page in Tools and access (in Portuguese, Ferramentas e acesso): say so (the person asking may be that admin), never that the tool doesn't exist`;
+    return `${tool.name} exists, but this agent's access to ${tool.connectorLabel ?? "its connector"} doesn't cover it (it needs ${level ? `${level} access` : `the scope ${tool.scope}`}). Only an admin can change that, on the agent's page in ${place("agent_access")}: say so (the person asking may be that admin), never that the tool doesn't exist`;
   }
   const permission = of === tool && tool.connectionId ? `connector:${tool.connectionId}` : of.scope;
   if ((await missingPermissions(ctx)).some((m) => m.id === permission)) {
     return `this agent lacks the scope ${of.scope}. If the request needs it, call ${REQUEST_PERMISSION_TOOL} now with permission "${permission}": a card asks a person and your work goes on once they decide. Never ask the person to try again`;
   }
-  return `this agent lacks the scope ${of.scope}, which ${REQUEST_PERMISSION_TOOL} can't offer. Only an admin can give it, on the agent's page in Tools and access (in Portuguese, Ferramentas e acesso): say so, never ask the person to try again`;
+  return `this agent lacks the scope ${of.scope}, which ${REQUEST_PERMISSION_TOOL} can't offer. Only an admin can give it, on the agent's page in ${place("agent_access")}: say so, never ask the person to try again`;
 }
 
 /** `permission_prompt`'s question (Claude Code and Codex commands): a new command, or the state of one asked. */
@@ -650,6 +651,13 @@ const stubbed = (output: ToolOutput): ToolOutput => ({
 
 /** A source of tools slower than this to list is told (`ToolContext.slowSource`): a run waits on its tools. */
 export const SLOW_TOOL_SOURCE_MS = 500;
+
+/** A tool's answer with the app's places in it as the person behind the run knows them (`places.ts`). */
+async function withPlaces(ctx: ToolContext, output: ToolOutput): Promise<ToolOutput> {
+  if (!namesPlace(output.content)) return output;
+  const locale = await lineLocale(ctx.db, ctx.orgId, null, ctx.runId || null).catch(() => "en" as const);
+  return { ...output, content: localizePlaces(output.content, locale, ctx) };
+}
 
 export function createToolGateway(deps: {
   sources: ToolSource[];
@@ -1245,7 +1253,7 @@ export function createToolGateway(deps: {
         return `The tool ${approval.tool} is no longer available (its connector was removed or changed since the approval): say so, and that once it's connected again, asking again runs it`;
       const access = accessWithNeeds(await freshGrantedKeys(ctx.db, ctx.orgId, ctx.agentId), tool);
       if (!isAllowed(access.state))
-        return `Not allowed: this agent lost the scope ${access.of.scope} since the approval. An admin can give it back on the agent's page in Tools and access (in Portuguese, Ferramentas e acesso); then asking again runs it`;
+        return `Not allowed: this agent lost the scope ${access.of.scope} since the approval. An admin can give it back on the agent's page in ${place("agent_access")}; then asking again runs it`;
       // Approved before its thread turned confidential (ADR 0190): the lock decides now, as for a call made now.
       const sealed = ctx.runId ? await runConfidentiality(ctx.db, ctx.orgId, ctx.runId) : null;
       if (sealed?.connectionIds) {
@@ -1513,7 +1521,11 @@ export function createToolGateway(deps: {
             outcome,
             outcome === "done" ? { about: callSubject(output) } : { reason: shown(output.content), refusal },
           );
-        return { type: "result" as const, output, ...(autoApproved ? { autoApproved } : {}) };
+        return {
+          type: "result" as const,
+          output: await withPlaces(ctx, output),
+          ...(autoApproved ? { autoApproved } : {}),
+        };
       };
 
       const unknown = { code: "tool.unknown" };
@@ -1817,7 +1829,7 @@ export function createToolGateway(deps: {
 
       // Its tool_result step, audit and team action are the approved action's own (`runApproved`).
       if (ahead) {
-        const output = withRepo(await runApproved(ctx, ahead, call.toolUseId));
+        const output = await withPlaces(ctx, withRepo(await runApproved(ctx, ahead, call.toolUseId)));
         const [ran] = await ctx.db.select().from(approvals).where(eq(approvals.id, ahead.id));
         return { type: "result", output, ...(ran ? { ran } : {}) };
       }
@@ -1978,7 +1990,7 @@ export function createToolGateway(deps: {
     async executeApproved(ctx: ToolContext, approval: Approval): Promise<ToolOutput> {
       const runAt = approval.runAt;
       if (approval.status === "approved" && runAt) return { content: await aheadNote(ctx, { ...approval, runAt }) };
-      return runApproved(ctx, approval, approval.toolUseId);
+      return withPlaces(ctx, await runApproved(ctx, approval, approval.toolUseId));
     },
   };
 

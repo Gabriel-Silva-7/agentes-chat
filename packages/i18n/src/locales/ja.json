@@ -5234,6 +5234,8 @@
     },
     "card": {
       "save": "Vaultに保存",
+      "already": "すでにVaultにあります。{{agent}}と共有:",
+      "another": "別のものを入力",
       "saveFor": "{{agent}}用にVaultに保存",
       "saveText": "次回からは、あなたに聞かずにエージェントが使います。",
       "scope": "保存先",
@@ -11876,6 +11878,7 @@
     "agentKeywords": "エージェント オプション 設定 agent settings",
     "settingsKeywords": "設定 環境設定 オプション settings",
     "keysKeywords": "モデル ai キー api プラン プロバイダー claude codex chatgpt key",
+    "vaultKeywords": "パスワード ログイン キー シークレット 認証情報 vault cofre password login key senha",
     "themeOption": "テーマ: {{theme}}",
     "themeKeywords": "テーマ 外観 ライト ダーク 夜間モード theme dark light",
     "accountKeywords": "テーマ 外観 ライト ダーク 夜間モード 言語 theme language",

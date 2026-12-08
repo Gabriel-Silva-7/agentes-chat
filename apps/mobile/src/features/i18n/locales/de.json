@@ -1119,7 +1119,7 @@
       "usage": "Kosten, Ausgaben, Plan, Tokens, Budget",
       "connectors": "Integrationen, MCP, Dienste",
       "skills": "Fähigkeiten",
-      "vault": "Passwörter, Schlüssel, Logins, Geheimnisse",
+      "vault": "Passwörter, Passwort, Schlüssel, Logins, Geheimnisse, vault, cofre, password, login, key, senha",
       "access": "Berechtigungen, Zugriff der Agenten",
       "apps": "KI-Apps, MCP",
       "computers": "Geräte, Rechner, Computer, Handy",

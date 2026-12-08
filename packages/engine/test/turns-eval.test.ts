@@ -132,10 +132,11 @@ const size = (r: ModelRequest) =>
  * Cloud), and the chart line naming a bar's columns and stacks and drawing the style asked for adds about 400 (52,464
  * on the Cloud), and the short map of the app every agent reads (`PRODUCT_TOUR`) adds 291 (52,755 on the Cloud), and
  * that a rule or memory never stops an approval card, only "Aprovar sempre" or the level a person applies
- * (`STOP_ASKING_LINE`, and a word of it on `remember`), adds about 300 (53,052 on the Cloud); the ceiling leaves a
- * little room above them.
+ * (`STOP_ASKING_LINE`, and a word of it on `remember`), adds about 300 (53,052 on the Cloud); the app's places a
+ * prompt names, in the person's words with their links (`placesNote`), and `request_secret` asking at once add about
+ * 400 (53,461 on the Cloud); the ceiling leaves a little room above them.
  */
-const OI_CEILING_CHARS = 53_110;
+const OI_CEILING_CHARS = 53_520;
 
 test("a DM 'oi' stays under the size ceiling", async () => {
   const [request] = await play(TURNS.find((t) => t.id === "greet-dm") as ScriptedTurn);

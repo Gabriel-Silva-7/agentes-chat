@@ -1,5 +1,6 @@
 import { SECRET_NAME, vaultRule, vaultRuleLabel } from "@agenteschat/adapters";
 import { cutText } from "../format";
+import { place as appPlace } from "../places";
 import type { ToolOutput } from "../tools/types";
 import { neutralizeUntrusted } from "../untrusted";
 import type { VaultPlace } from "./service";
@@ -81,15 +82,18 @@ export function vaultPlaceName(place: VaultPlace): string {
   return label ? `${place.name} · ${JSON.stringify(label)}` : place.name;
 }
 
-const NOT_FOUND =
-  "No Vault item like that is shared with you. Look with vault_list, or ask the person to save it in Settings, Vault.";
+/** The way on when a login or a key is missing: the card itself, in the same turn (`request_secret`), never steps. */
+export const ASK_CARD =
+  "Need a login or a key that isn't here: call request_secret now, in this turn. Its card asks for it, or offers the one the person keeps in the Vault to share with you in one press.";
+
+const NOT_FOUND = `No Vault item like that is shared with you. Look with vault_list. ${ASK_CARD}`;
 
 export const refuse = {
   notFound: (message = NOT_FOUND) => new VaultRefusal("not_found", message),
   notShared: (item: VaultItemNaming) =>
     new VaultRefusal(
       "not_shared",
-      `${named(item)} is in the Vault but not shared with you. Someone who manages it can add you in Settings, Vault.`,
+      `${named(item)} is in the Vault but not shared with you. Call request_secret for it now: when the person manages it, its card shares it with you in one press. Otherwise someone who manages it adds you in ${appPlace("vault")}.`,
     ),
   wrongSite: (label: string, host: string) =>
     new VaultRefusal("wrong_site", `This login is for ${label}. The page is on ${host}, so it isn't typed there.`),
@@ -101,10 +105,7 @@ export const refuse = {
       `${named(item)} is gone from ${source} since the last sync. Ask the person to put it back, or use another one.`,
     ),
   noValue: (item: VaultItemNaming) =>
-    new VaultRefusal(
-      "no_value",
-      `${named(item)} has nothing saved to use. Ask the person to add it in Settings, Vault.`,
-    ),
+    new VaultRefusal("no_value", `${named(item)} has nothing saved to use. Call request_secret for it now.`),
   sourceError: (source: string, reason: string) =>
     new VaultRefusal("source_error", `Couldn't read it from ${source}: ${reason}`),
   sourceWrite: (place: VaultPlace, reason: string) =>
@@ -112,7 +113,7 @@ export const refuse = {
   readOnly: (place: VaultPlace) =>
     new VaultRefusal(
       "read_only",
-      `This ${place.name} token can only read, so nothing was saved or changed in ${vaultPlaceName(place)}. Tell the person: someone who manages that connection creates a token that can also write there and reconnects it in Settings, Vault, Connections. Until then, new logins go in the Vault (\`save_in\`: "vault").`,
+      `This ${place.name} token can only read, so nothing was saved or changed in ${vaultPlaceName(place)}. Tell the person: someone who manages that connection creates a token that can also write there and reconnects it in ${appPlace("vault_connections")}. Until then, new logins go in the Vault (\`save_in\`: "vault").`,
     ),
   noPerson: () =>
     new VaultRefusal(

@@ -1223,7 +1223,7 @@ export const featureKeysEn = {
       usage: "costs, spend, plan, tokens, budget",
       connectors: "integrations, MCP, services",
       skills: "abilities",
-      vault: "passwords, keys, logins, secrets",
+      vault: "passwords, keys, logins, secrets, vault, cofre, senha",
       access: "permissions, agents' access",
       apps: "AI apps, MCP",
       computers: "devices, machines, computer, phone",

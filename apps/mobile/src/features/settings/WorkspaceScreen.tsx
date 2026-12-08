@@ -23,7 +23,7 @@ import { useLitPage, useOpenPage } from "../shared/SplitPanes";
 import { usePersonalView } from "./hooks";
 import {
   areaValues,
-  GROUP_LABEL,
+  groupLabel,
   PERSONAL_ICON,
   personalSections,
   SECTION_SHORT,
@@ -144,9 +144,10 @@ export function SectionGroups({
         const rows = areas.filter((s) => s.group === group);
         const more = extra?.[group];
         if (rows.length === 0 && !more) return null;
+        const title = group === untitled ? null : groupLabel(group);
         return (
           <Fragment key={group}>
-            {group === untitled ? <Gap /> : <GroupedHeader>{t(GROUP_LABEL[group])}</GroupedHeader>}
+            {title ? <GroupedHeader>{t(title)}</GroupedHeader> : <Gap />}
             <GroupedList>
               {rows.map((s) =>
                 s.id === "general" ? (

@@ -1041,7 +1041,7 @@
       "usage": "费用, 开销, 套餐, token, 预算",
       "connectors": "集成, MCP, 服务",
       "skills": "技能",
-      "vault": "密码, 密钥, 登录, 机密",
+      "vault": "密码, 密钥, 登录, 机密, vault, cofre, password, login, key, senha",
       "access": "权限, 智能体访问",
       "apps": "AI 应用, MCP",
       "computers": "设备, 机器, 电脑, 手机",

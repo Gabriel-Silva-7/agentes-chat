@@ -39,7 +39,12 @@ export {
   vaultPlaceName,
   vaultRefusalOutput,
 } from "./refusals";
-export { saveSecretRequestToVault } from "./requests";
+export {
+  type SecretRequestSaved,
+  savedForSecretRequest,
+  saveSecretRequestToVault,
+  shareSavedWithRequest,
+} from "./requests";
 export * from "./service";
 export { enqueueVaultSyncs, runVaultSync, VAULT_SYNC_EVERY_MS, VAULT_SYNC_JOB } from "./sync";
 export { recordVaultUse } from "./uses";

@@ -6086,6 +6086,10 @@ export const en = {
     },
     card: {
       save: "Save to the Vault",
+      /** Over the saved logins or keys an agent's request offers, each a button that shares it with that agent. */
+      already: "Already in the Vault. Share it with {{agent}}:",
+      /** Under them: opens the fields instead. */
+      another: "Type another one",
       /** The one line on a secret request's card (ADR 0273): the agent that asked, the one that will use it. */
       saveFor: "Save to the Vault for {{agent}}",
       /** Under “Save to the Vault” on the request card: why it helps. */
@@ -13238,6 +13242,8 @@ export const en = {
     agentKeywords: "agent options settings",
     settingsKeywords: "settings preferences options",
     keysKeywords: "model ai api key plan claude codex chatgpt provider",
+    /** Finds the Vault in ⌘K: what it keeps, in this language, with the English and Portuguese words people also type. */
+    vaultKeywords: "password login key secret credential vault cofre senha",
     themeOption: "Theme: {{theme}}",
     themeKeywords: "theme appearance light dark night mode",
     accountKeywords: "theme appearance light dark night mode language idioma",

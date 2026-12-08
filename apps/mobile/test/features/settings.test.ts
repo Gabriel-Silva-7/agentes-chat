@@ -103,16 +103,16 @@ describe("the workspace's settings on the phone: who opens what (the web's sub-n
       "ai:usage",
       "connectors:connectors",
       "connectors:skills",
-      "connectors:vault",
       "connectors:access",
       "connectors:apps",
       "connectors:integrations",
+      "vault:vault",
       "advanced:computers",
       "advanced:storage",
       "advanced:import",
       "advanced:audit",
     ]);
-    expect(SETTINGS_GROUPS).toEqual(["org", "people", "ai", "connectors", "advanced"]);
+    expect(SETTINGS_GROUPS).toEqual(["org", "people", "ai", "connectors", "vault", "advanced"]);
     // A group goes by the words the web's list shows for that entry.
     expect(GROUP_LABEL).toEqual({
       org: "mobile.settings.group.org",
@@ -143,15 +143,15 @@ describe("the workspace's settings on the phone: who opens what (the web's sub-n
     // No Geral (what the agents know of the workspace) or GIFs: those are the workspace's, for admins. Uso stays:
     // their own plans' meters, in percentages (ADR 0063).
     // The Vault and Skills are every member's (ADR 0144): their own items, and the team's shared with them.
-    expect(ids(["read", "post"])).toEqual(["members", "usage", "connectors", "skills", "vault", "apps", "computers"]);
+    expect(ids(["read", "post"])).toEqual(["members", "usage", "connectors", "skills", "apps", "vault", "computers"]);
     expect(ids(["read", "manage_agents"])).toEqual([
       "members",
       "usage",
       "connectors",
       "skills",
-      "vault",
       "access",
       "apps",
+      "vault",
       "computers",
     ]);
     expect(ids(["read", "configure"])).toEqual(expect.arrayContaining(["general", "media", "storage"]));

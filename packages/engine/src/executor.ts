@@ -330,6 +330,7 @@ import { forgetRunReads, holdsRunReads } from "./outbound";
 import { enqueue, PermanentJobError } from "./outbox";
 import { type OutsideMemo, personWords, runReadOutside } from "./outside";
 import { assertPersonUnderLimit } from "./person-usage";
+import { placesNote } from "./places";
 import { computerTurnParts, createProfiler, type Span, type StageTiming, spanUnionMs } from "./profile";
 import { ASK_USER_TOOL, QUESTION_MAX_CHARS, questionResult } from "./questions";
 import {
@@ -3107,6 +3108,8 @@ async function executeRunInner(
     // Per turn, like memory: a live computer session reads "# This turn", never a later system prompt.
     if (archived) system.push({ turn: true, found: true, text: archived });
     if (renamed) system.push({ turn: true, found: true, text: renamed });
+    const places = placesNote(system.map((b) => b.text).join("\n"), context.appLocale, run);
+    if (places) system.push({ turn: true, found: true, text: places });
     const stats = {
       ...context.stats,
       model: agent.model,

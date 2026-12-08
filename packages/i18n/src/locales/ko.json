@@ -5232,6 +5232,8 @@
     },
     "card": {
       "save": "Vault에 저장",
+      "already": "이미 Vault에 있어요. {{agent}}에게 공유:",
+      "another": "다른 것 입력",
       "saveFor": "{{agent}}용으로 Vault에 저장",
       "saveText": "다음부터는 에이전트가 나에게 묻지 않고 사용해요.",
       "scope": "저장 방식",
@@ -11870,6 +11872,7 @@
     "agentKeywords": "에이전트 옵션 설정 agent settings",
     "settingsKeywords": "설정 환경설정 옵션 settings",
     "keysKeywords": "모델 ai 키 api 플랜 제공업체 claude codex chatgpt key",
+    "vaultKeywords": "비밀번호 로그인 키 비밀 vault cofre password login key senha",
     "themeOption": "테마: {{theme}}",
     "themeKeywords": "테마 모양 라이트 다크 야간 모드 theme dark light",
     "accountKeywords": "테마 모양 라이트 다크 야간 모드 언어 theme language",

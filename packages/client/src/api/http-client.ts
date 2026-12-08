@@ -12,6 +12,7 @@ import { createLiveApi } from "../live/api";
 import { consultSeeds } from "../realtime/consults";
 import { steerStore } from "../realtime/steer";
 import type {
+  SecretRequestSaved,
   VaultConnection,
   VaultImportResult,
   VaultItem,
@@ -2230,8 +2231,14 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     },
     secrets: {
       get: (orgId, requestId) => request<SecretRequest>(`${org(orgId)}/secret-requests/${enc(requestId)}`),
-      deliver: (orgId, requestId, box) =>
-        request<SecretRequest>(`${org(orgId)}/secret-requests/${enc(requestId)}/deliver`, { json: { box } }),
+      deliver: (orgId, requestId, box, username) =>
+        request<SecretRequest>(`${org(orgId)}/secret-requests/${enc(requestId)}/deliver`, {
+          json: { box, ...(username ? { username } : {}) },
+        }),
+      saved: async (orgId, requestId) =>
+        (await request<{ items: SecretRequestSaved[] }>(`${org(orgId)}/secret-requests/${enc(requestId)}/saved`)).items,
+      share: (orgId, requestId, itemId) =>
+        request<SecretRequest>(`${org(orgId)}/secret-requests/${enc(requestId)}/share`, { json: { itemId } }),
       decline: (orgId, requestId) =>
         request<SecretRequest>(`${org(orgId)}/secret-requests/${enc(requestId)}/decline`, { json: {} }),
       list: async (orgId, agentId) =>

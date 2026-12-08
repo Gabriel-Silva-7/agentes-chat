@@ -16,6 +16,7 @@ import {
   EVERY_TOOL,
   grantScopes,
   listApprovals,
+  localizePlaces,
   postPersonMessage,
   rankTools,
   storeCustomConnection,
@@ -312,13 +313,18 @@ const connectorDeps = (): ConnectorDeps => ({
 const TO_GET =
   "Connectors you don't have yet. If the person wants one, offer it with offer_connect_app (a card that opens the app's own connect dialog) or say how to get it, never that it doesn't exist.";
 const SENTRY = "- Sentry: Sentry errors, issues and releases.";
-const CONNECT_SENTRY = `${SENTRY} Not connected in this workspace: an admin connects it in Settings › Connectors and MCPs › Browse connectors › Sentry (in Portuguese, Configurações › Conectores e MCPs › Ver conectores › Sentry).`;
+/** What the run reads: the app's places as the person behind it (pt-BR here) knows them. */
+const here = (text: string) => localizePlaces(text, "pt-BR", { orgId: f.org.id, agentId: f.agent.id });
+const connectSentry = () =>
+  here(
+    `${SENTRY} Not connected in this workspace: an admin connects it in [Settings › Connectors › Browse connectors](/settings/connectors), under Sentry.`,
+  );
 
 test("a search for an app the workspace hasn't connected says it exists and how an admin connects it, after any other match", async () => {
   f = await setup({ artifactTools: true, catalog: { oauthApps: {} } });
   const ctx = await nothingLoaded();
-  expect(await findTools(ctx, "sentry")).toEndWith(`\n\n${TO_GET}\n${CONNECT_SENTRY}`);
-  expect(await findTools(ctx, "connect sentry")).toEndWith(`\n\n${TO_GET}\n${CONNECT_SENTRY}`);
+  expect(await findTools(ctx, "sentry")).toEndWith(`\n\n${TO_GET}\n${connectSentry()}`);
+  expect(await findTools(ctx, "connect sentry")).toEndWith(`\n\n${TO_GET}\n${connectSentry()}`);
   // Through Composio, on a server without it: it exists, and this server can't connect it.
   const drive = await findTools(ctx, "google drive");
   // The workspace's own Drive matches the word: Google Drive still closes the answer.
@@ -327,7 +333,7 @@ test("a search for an app the workspace hasn't connected says it exists and how 
     `\n\n${TO_GET}\n- Google Drive: Google Drive files and folders: search, read, create, upload and share. Not available on this installation: whoever runs the installation has to turn it on first.`,
   );
   expect(await findTools(ctx, "set up github")).toContain(
-    "- GitHub: Repositories, pull requests, issues and Actions. Not connected in this workspace: an admin connects it in Settings › Connectors and MCPs › Browse connectors › GitHub",
+    `- GitHub: Repositories, pull requests, issues and Actions. Not connected in this workspace: an admin connects it in [Configurações › Conectores › Ver conectores](/org/${f.org.id}/settings/connectors), under GitHub.`,
   );
   expect(await findTools(ctx, "create an issue")).not.toContain(TO_GET);
 });
@@ -362,7 +368,9 @@ test("an app connected in the workspace but not given to the agent says an admin
   await f.db.delete(schema.agentScopes).where(eq(schema.agentScopes.connectionId, sentry.id));
   const text = await findTools(ctx, "sentry");
   expect(text).toEndWith(
-    `\n\n${TO_GET}\n${SENTRY} Connected in this workspace but not given to you: an admin gives you access on your page, in Tools and access (in Portuguese, Ferramentas e acesso).`,
+    here(
+      `\n\n${TO_GET}\n${SENTRY} Connected in this workspace but not given to you: an admin gives you access on your page, in [Tools and access](/agents/{agentId}?tab=access).`,
+    ),
   );
   // The catalog's name only, never the connection's own label or key.
   const toGet = text.slice(text.indexOf(TO_GET));
@@ -395,10 +403,12 @@ test("an app this installation can't connect says whoever runs it turns it on; o
     `No other tool matches "gmail". Try other words (Issues).\n\n${TO_GET}\n- Gmail: Read, organize and answer Gmail email. Not available on this installation: whoever runs the installation has to turn it on first.`,
   );
   expect(await findTools(ctx, "icloud")).toEndWith(
-    "\n- iCloud: iCloud email, custom domains included. Not connected in this workspace: an admin connects it in Settings › Connectors and MCPs › Browse connectors › iCloud (in Portuguese, Configurações › Conectores e MCPs › Ver conectores › iCloud).",
+    here(
+      "\n- iCloud: iCloud email, custom domains included. Not connected in this workspace: an admin connects it in [Settings › Connectors › Browse connectors](/settings/connectors), under iCloud.",
+    ),
   );
   expect(await findTools(ctx, "send an e-mail")).toContain(
-    "\n- Email: A mailbox: Gmail, Outlook, iCloud or another provider. Not connected in this workspace: an admin connects it in Settings › Connectors and MCPs › Browse connectors › Email",
+    `\n- Email: A mailbox: Gmail, Outlook, iCloud or another provider. Not connected in this workspace: an admin connects it in [Configurações › Conectores › Ver conectores](/org/${f.org.id}/settings/connectors), under Email.`,
   );
 });
 
@@ -406,7 +416,9 @@ test("an app whose maker hasn't approved agentes.chat says so, and how an admin 
   f = await setup({ issueTools: true, catalog: { oauthApps: {} } });
   const ctx = await nothingLoaded();
   expect(await findTools(ctx, "figma")).toEndWith(
-    `\n\n${TO_GET}\n- Figma: Figma designs, components and variables. Not open to agentes.chat yet: it only lets apps it approved connect in one click. If it gives an API key, an admin connects it with that by its address, in Settings › Connectors and MCPs › Add MCP (in Portuguese, Configurações › Conectores e MCPs › Adicionar MCP).`,
+    here(
+      `\n\n${TO_GET}\n- Figma: Figma designs, components and variables. Not open to agentes.chat yet: it only lets apps it approved connect in one click. If it gives an API key, an admin connects it with that by its address, in [Settings › Connectors › Connect by address](/settings/connectors).`,
+    ),
   );
 });
 
@@ -423,8 +435,9 @@ test("a mailbox that needs reconnecting says an admin reconnects it, never to co
     status: "needs_reconnect",
   });
   const ctx = await nothingLoaded();
-  const RECONNECT =
-    "Connected in this workspace but needs reconnecting: an admin clicks Reconnect on its row in Settings › Connectors and MCPs (in Portuguese, Configurações › Conectores e MCPs › Reconectar).";
+  const RECONNECT = here(
+    "Connected in this workspace but needs reconnecting: an admin reconnects it on its row in [Settings › Connectors](/settings/connectors).",
+  );
   const text = await findTools(ctx, "icloud");
   expect(text).toEndWith(`\n- iCloud: iCloud email, custom domains included. ${RECONNECT}`);
   for (const detail of ["ana@icloud.example.com", "Caixa da Ana"]) expect(text).not.toContain(detail);
@@ -474,7 +487,7 @@ test("what another workspace connected never shows: the search answers for this 
     apiKey: "not-a-real-key-bia",
   });
   const text = await findTools(await nothingLoaded(), "sentry");
-  expect(text).toEndWith(`\n\n${TO_GET}\n${CONNECT_SENTRY}`);
+  expect(text).toEndWith(`\n\n${TO_GET}\n${connectSentry()}`);
   for (const detail of [theirs.id, "Sentry da Bia", "not-a-real-key-bia", "Bia Labs"]) {
     expect(text).not.toContain(detail);
   }

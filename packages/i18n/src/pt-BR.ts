@@ -5889,6 +5889,10 @@ export const ptBR = {
     card: {
       save: "Salvar no Cofre",
       saveText: "Da próxima vez, seus agentes usam sem pedir a você.",
+      /** Over the saved logins or keys an agent's request offers, each a button that shares it with that agent. */
+      already: "Já está no Cofre. Compartilhar com {{agent}}:",
+      /** Under them: opens the fields instead. */
+      another: "Digitar outro acesso",
       /** The one line on a secret request's card (ADR 0273): the agent that asked, the one that will use it. */
       saveFor: "Guardar no Cofre para {{agent}}",
       scope: "Salvar como",
@@ -10259,10 +10263,10 @@ export const ptBR = {
     },
     /** Vault keys a routine's commands may use without asking (`vault:NAME` own actions, ADR 0144 §2). */
     vaultKeys: {
-      title: "Chaves do Vault que usa",
+      title: "Chaves do Cofre que usa",
       hint: "Só nesta rotina, só em comandos dela.",
       /** One key in a sentence of actions ("Faz sozinha: …"). */
-      named: "a chave {{key}} do Vault",
+      named: "a chave {{key}} do Cofre",
       remove: "Voltar a pedir antes de usar {{key}}",
     },
     /** Actions prepared for its runs (`schedule_action`), on its page. */
@@ -13146,6 +13150,7 @@ export const ptBR = {
     agentKeywords: "agente opções configurações",
     settingsKeywords: "configurações ajustes preferências",
     keysKeywords: "modelo ia chave api plano claude codex chatgpt provedor",
+    vaultKeywords: "cofre senha login chave segredo credencial acesso vault password key",
     themeOption: "Tema: {{theme}}",
     themeKeywords: "tema aparência claro escuro modo noturno",
     accountKeywords: "tema aparência claro escuro modo noturno idioma língua language",
@@ -21127,7 +21132,7 @@ export const ptBR = {
           vault: "o Cofre não liberou {{keys}} para esta execução",
         },
         fix: {
-          notLent: "Adicione em Chaves do Vault que usa, na rotina.",
+          notLent: "Adicione em Chaves do Cofre que usa, na rotina.",
           computer: "Confira se o computador está ligado e com o programa do agentes.chat atualizado.",
           vaultOff: "Ative Ver o Cofre nas ferramentas do agente.",
           creator: "Dê a essa pessoa um cargo com Criar rotinas.",

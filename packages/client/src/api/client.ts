@@ -17,6 +17,7 @@ import type { WorkAreaAnswer } from "../lib/work-area";
 import type { LiveApi } from "../live/api";
 import type { LiveRefInput } from "../live/types";
 import type {
+  SecretRequestSaved,
   SecretToVaultInput,
   VaultAccess,
   VaultConnectInput,
@@ -1789,7 +1790,12 @@ export interface ApiClient {
   secrets: {
     /** The request as it stands now (only the person asked): what a refused answer reads to end its card. */
     get(orgId: string, requestId: string): Promise<SecretRequest>;
-    deliver(orgId: string, requestId: string, box: SecretBox): Promise<SecretRequest>;
+    /** `username`: the account typed beside a site's password the agent named none for. */
+    deliver(orgId: string, requestId: string, box: SecretBox, username?: string): Promise<SecretRequest>;
+    /** What the person already keeps in the Vault that answers it. Optional so older fakes type-check. */
+    saved?(orgId: string, requestId: string): Promise<SecretRequestSaved[]>;
+    /** Shares one of `saved` with the agent that asked, which goes on with it. */
+    share?(orgId: string, requestId: string, itemId: string): Promise<SecretRequest>;
     decline(orgId: string, requestId: string): Promise<SecretRequest>;
     /** Names on the agent's computers (its owner or an admin). */
     list(orgId: string, agentId: string): Promise<AgentSecret[]>;

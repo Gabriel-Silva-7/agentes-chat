@@ -672,8 +672,9 @@ describe("Configurações do workspace", () => {
       "Pessoas",
       // The AI accounts and their meters, in percentages (ADR 0063).
       "IA e uso",
-      // With the Vault as a tab: their own logins, keys and contacts (ADR 0144).
       "Conectores",
+      // Their own logins, keys and contacts (ADR 0144).
+      "Cofre",
     ]);
     // What no entry holds is under Advanced: the devices on a self-hosted server, and AGPL's legal notices and the
     // attribution, for everyone (the section 7(b) term in NOTICE).
@@ -681,7 +682,7 @@ describe("Configurações do workspace", () => {
     expect(
       within(nav)
         .getAllByRole("link")
-        .slice(4)
+        .slice(5)
         .map((l) => l.lastChild?.textContent),
     ).toEqual(["Dispositivos", "Sobre o agentes.chat"]);
     // Settings opens on their account: what the agents know of the workspace is not theirs to read.

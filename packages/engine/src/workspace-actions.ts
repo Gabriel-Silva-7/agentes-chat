@@ -74,6 +74,7 @@ import {
   ROLE_PERMISSIONS,
   type RolePermission,
 } from "./permissions";
+import { place } from "./places";
 import { personBehindCall, relayedRefusal, relayedRequest } from "./requester";
 import { liveLodiSwitches } from "./right-hand-lane";
 import {
@@ -1690,7 +1691,7 @@ const removeAiKeyAction: WorkspaceAction = {
   async resolve(ctx, person, input) {
     // A key's name is for who manages keys: nobody else gets a card that names one.
     if (!can(await getMembership(ctx.db, person, ctx.orgId), "manage_credentials"))
-      return "Nothing was posted: their roles don't let them manage AI keys. Tell them someone who may removes it in Settings › AI and usage.";
+      return `Nothing was posted: their roles don't let them manage AI keys. Tell them someone who may removes it in ${place("ai")}.`;
     const [here] = await ctx.db
       .select({ dmKey: channels.dmKey })
       .from(channels)
@@ -2005,7 +2006,7 @@ const computerHelpAction: WorkspaceAction = {
         type: "string",
         minLength: 1,
         maxLength: 120,
-        description: "Its name, as Settings › Devices shows it. Leave it out when they have one computer.",
+        description: "Its name, as the app's list of devices shows it. Leave it out when they have one computer.",
       },
       use: { enum: [...HELP_USES] },
     },
@@ -2020,7 +2021,7 @@ const computerHelpAction: WorkspaceAction = {
     const name = str(input.computer).toLowerCase();
     const hit = name ? mine.filter((m) => m.name.toLowerCase() === name) : mine;
     if (mine.length === 0)
-      return "They have no computer of their own connected here that can help: they connect one in Settings › Devices.";
+      return `They have no computer of their own connected here that can help: they connect one in ${place("devices")}.`;
     if (hit.length !== 1 || !hit[0])
       return `${name ? `No computer of theirs is called "${str(input.computer)}"` : "They have several computers"}. Theirs: ${mine.map((m) => m.name).join(", ")}. Ask which one.`;
     const use = HELP_USES.find((u) => u === input.use) ?? "help";
@@ -2083,7 +2084,7 @@ const ownLevels = (db: Database, orgId: string) =>
 
 const workspaceApprovalsAction: WorkspaceAction = {
   id: "set_approvals_level",
-  does: `When the workspace's agents ask a person before acting (Settings › Aprovações), for every agent that follows the workspace; every_agent also clears each agent's own choice. ${LEVELS_SAID} Use it when a person says so for the team ("just approve everything from now on", "pode aprovar tudo daqui pra frente", "always ask me first").`,
+  does: `When the workspace's agents ask a person before acting, for every agent that follows the workspace; every_agent also clears each agent's own choice. ${LEVELS_SAID} Use it when a person says so for the team ("just approve everything from now on", "pode aprovar tudo daqui pra frente", "always ask me first").`,
   input: {
     type: "object",
     properties: {

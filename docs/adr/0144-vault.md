@@ -5,6 +5,8 @@
 - Amended 2026-11-16: §2, a run a routine's work or report woke uses the keys listed for that routine
 - Addendum, 2026-11-10: §9, logins agents save in a connected password manager (sources may write)
 - Addendum, 2026-11-11: §11, keys from a .env file, and moving an item between Personal and Team
+- Amended 2026-12-08: §6, the card asks at once, takes a username, and shares what the person already keeps; §7, the
+  Vault is a line of Settings of its own
 - Date: 2026-11-03
 - Amends: ADR 0027 (§7: a site's password is kept in the runner's memory only, never in `store.json`; a request may
   carry a username and ask for a code; the card can save the value to the Vault), ADR 0040 and 0054 (the browser
@@ -206,6 +208,15 @@ shows.
   one the apps derive from the kind and site, on the card, in notifications, the Vault, the audit and Atividade.
 - A **code** mode (`digits`), with one box per digit, typed by the runner into one field or one field per digit.
 
+*Amended 2026-12-08:* what an agent needs from a person is one ready card, never steps. An agent that lacks a login or
+a key calls `request_secret` in the same turn, and every refusal of the Vault's says so instead of "save it in
+Settings". A site's login asked with no username takes the username on the card too, beside the password: it goes to
+the agent with the delivery and to the saved login (`typed_username`), never into the card others read. When the person
+already keeps a login for that site (of that username, when given) or a key of that name, which they manage and the
+agent can't use yet, the card lists it first: one press shares it with that agent and answers the request
+(`vault_item_id`, nothing sent to the computer), and "Type another one" opens the fields. One the Vault already shares
+with the agent opens no card at all: the agent hears to use it, once per run, and a second ask opens the card.
+
 A site's password from a request is no longer written to `store.json`: the runner keeps it in memory for 15
 minutes (`SITE_SECRET_TTL_MS`, the protocol's), and drops any site entry left in the file when it loads. The server
 counts it gone after the same 15 minutes: the agent isn't told it still holds it, the agent's page doesn't list it,
@@ -217,7 +228,8 @@ unchanged.
 
 In Portuguese the feature is called **Cofre**; every other language keeps **Vault** as its name.
 
-Settings › Vault, on the web and the phone: Team, Personal and Connections, each item with who may use it and its
+Settings › Vault, on the web and the phone, a line of its own in the main list (*amended 2026-12-08*: it was a tab of
+Connectors, and people looking for it didn't find it there; its address is the same): Team, Personal and Connections, each item with who may use it and its
 last use (a contact by its title and description: the list carries no contact's details, so it opens no contact's
 seal); an item's page with its fields (a password or a key always behind its dots, §2; a contact whose saved
 details don't open on this server says so, and is never changed on top of nothing, for a person to save them again),

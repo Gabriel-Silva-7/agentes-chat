@@ -14,13 +14,12 @@ export const SETTINGS_PARTS: Readonly<Record<string, string>> = {
   media: "general",
   voice: "general",
   billing: "usage",
-  vault: "connectors",
   access: "connectors",
   integrations: "connectors",
 };
 
-/** A team's entries, in order: Your account, Workspace, People, Roles, AI and usage, Connectors. */
-export const TEAM_SETTINGS = ["account", "general", "members", "roles", "usage", "connectors"] as const;
+/** A team's entries, in order: Your account, Workspace, People, Roles, AI and usage, Connectors, Vault. */
+export const TEAM_SETTINGS = ["account", "general", "members", "roles", "usage", "connectors", "vault"] as const;
 
 /**
  * A team's short list: its entries, and Devices where the workspace's computers are the product's (Cloud). Where

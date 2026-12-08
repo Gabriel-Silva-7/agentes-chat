@@ -1119,7 +1119,7 @@
       "usage": "maliyet, harcama, plan, token, bütçe",
       "connectors": "entegrasyonlar, MCP, hizmetler",
       "skills": "beceriler",
-      "vault": "şifreler, anahtarlar, girişler, sırlar",
+      "vault": "şifreler, parola, anahtarlar, girişler, sırlar, vault, cofre, password, login, key, senha",
       "access": "izinler, ajan erişimi",
       "apps": "yapay zekâ uygulamaları, MCP",
       "computers": "cihazlar, makineler, bilgisayar, telefon",

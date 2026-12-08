@@ -317,6 +317,7 @@ export * from "./permissions";
 export * from "./person-usage";
 export * from "./person-usage-report";
 export * from "./pins";
+export { localizePlaces, place, placeName, placesNote, setPlacesUrl } from "./places";
 export * from "./plan-models";
 export * from "./plan-move";
 export * from "./plan-usage";

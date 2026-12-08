@@ -1177,7 +1177,7 @@ export const featureKeysPtBR = {
       usage: "custos, gastos, plano, tokens, orçamento",
       connectors: "integrações, MCP, serviços",
       skills: "habilidades",
-      vault: "senhas, chaves, logins, segredos",
+      vault: "senhas, chaves, logins, segredos, acessos, vault, password, key",
       access: "permissões, acesso dos agentes",
       apps: "apps de IA, MCP",
       computers: "dispositivos, máquinas, computador, celular",

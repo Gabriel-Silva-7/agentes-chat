@@ -5462,6 +5462,8 @@
     },
     "card": {
       "save": "Opslaan in de Vault",
+      "already": "Staat al in de Vault. Delen met {{agent}}:",
+      "another": "Iets anders typen",
       "saveFor": "Opslaan in de Vault voor {{agent}}",
       "saveText": "De volgende keer gebruiken je agenten het zonder het jou te vragen.",
       "scope": "Opslaan als",
@@ -12450,6 +12452,7 @@
     "agentKeywords": "agent opties instellingen settings",
     "settingsKeywords": "instellingen voorkeuren opties settings",
     "keysKeywords": "model ai sleutel api abonnement aanbieder claude codex chatgpt key",
+    "vaultKeywords": "wachtwoord inlog sleutel geheim vault cofre password login key senha",
     "themeOption": "Thema: {{theme}}",
     "themeKeywords": "thema uiterlijk licht donker nachtmodus theme dark light",
     "accountKeywords": "thema uiterlijk licht donker nachtmodus taal theme language",

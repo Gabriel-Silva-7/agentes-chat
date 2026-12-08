@@ -2727,7 +2727,7 @@
     "value": "abilities"
   },
   "settingsSearch.words.vault": {
-    "value": "passwords, keys, logins, secrets"
+    "value": "passwords, keys, logins, secrets, vault, cofre, senha"
   },
   "settingsSearch.words.access": {
     "value": "permissions, agents' access"

@@ -108,6 +108,7 @@ import {
 } from "./media-review";
 import { missionOfRun, type RunMission, runActsForMission } from "./mission-context";
 import { recordTaskFinished } from "./operator-events";
+import { place } from "./places";
 import { askedInOwnWords } from "./requester";
 import { isRightHandId } from "./right-hand";
 import { machineScope, runSeatId, seatIdOf } from "./right-hand-seats";
@@ -257,8 +258,7 @@ export const ROUTINE_KEYS_REFUSAL =
  * A run a routine's work or report woke whose keys that routine doesn't list (ADR 0144 §2, amended 2026-11-16). It
  * says what a person sets up, once, so the agent stops retrying and stops asking for a go-ahead no message can give.
  */
-export const ROUTINE_KEYS_NOT_LENT =
-  "A routine's work started this run, so its commands get only the Vault keys that routine's creator listed for the routine. A go-ahead in the chat doesn't change it, and retrying won't either. Tell the person once what to set up: the routine's creator adds the key to the routine's Vault keys (they can ask the routine's agent to add it), and shares the key with you in Settings, Vault.";
+export const ROUTINE_KEYS_NOT_LENT = `A routine's work started this run, so its commands get only the Vault keys that routine's creator listed for the routine. A go-ahead in the chat doesn't change it, and retrying won't either. Tell the person once what to set up: the routine's creator adds the key to the routine's Vault keys (they can ask the routine's agent to add it), and shares the key with you in ${place("vault")}.`;
 
 /** A routine's own run whose keys nobody allowed (the gateway asks first, so this is the last line). */
 export const ROUTINE_KEYS_UNLISTED =

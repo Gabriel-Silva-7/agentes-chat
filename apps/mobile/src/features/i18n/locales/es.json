@@ -1197,7 +1197,7 @@
       "usage": "costos, gastos, plan, tokens, presupuesto",
       "connectors": "integraciones, MCP, servicios",
       "skills": "habilidades",
-      "vault": "contraseñas, claves, inicios de sesión, secretos",
+      "vault": "contraseñas, claves, inicios de sesión, secretos, accesos, vault, cofre, password, login, key, senha",
       "access": "permisos, acceso de los agentes",
       "apps": "apps de IA, MCP",
       "computers": "dispositivos, máquinas, computadora, teléfono",

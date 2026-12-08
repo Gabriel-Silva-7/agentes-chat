@@ -1119,7 +1119,7 @@
       "usage": "kosten, uitgaven, abonnement, tokens, budget",
       "connectors": "integraties, MCP, diensten",
       "skills": "vaardigheden",
-      "vault": "wachtwoorden, sleutels, logins, geheimen",
+      "vault": "wachtwoorden, sleutels, logins, geheimen, vault, cofre, password, login, key, senha",
       "access": "rechten, toegang van agents",
       "apps": "AI-apps, MCP",
       "computers": "apparaten, machines, computer, telefoon",

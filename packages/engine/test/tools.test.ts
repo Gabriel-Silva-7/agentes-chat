@@ -16,6 +16,7 @@ import {
   isSensitive,
   listApprovals,
   listMessages,
+  localizePlaces,
   postPersonMessage,
   setAgentScopes,
   type ToolContext,
@@ -111,8 +112,11 @@ describe("Tool Gateway", () => {
     expect(await call("github_merge_pr", { repo: "a/b", pr: 1 })).toEqual({
       type: "result",
       output: {
-        content:
-          "Not allowed: this agent lacks the scope github:pr.merge, which request_permission can't offer. Only an admin can give it, on the agent's page in Tools and access (in Portuguese, Ferramentas e acesso): say so, never ask the person to try again",
+        content: localizePlaces(
+          "Not allowed: this agent lacks the scope github:pr.merge, which request_permission can't offer. Only an admin can give it, on the agent's page in [Tools and access](/agents/{agentId}?tab=access): say so, never ask the person to try again",
+          "pt-BR",
+          ctx,
+        ),
         isError: true,
         data: { refusal: "noAccess" },
       },

@@ -1,6 +1,7 @@
 import { vaultRule, vaultRuleLabel } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import { cutText } from "../format";
+import { place as appPlace } from "../places";
 import { VAULT_LIST_TOOL, VAULT_READ_SCOPE, VAULT_SAVE_TOOL, VAULT_WRITE_SCOPE } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
@@ -25,6 +26,7 @@ import {
   vaultPlaceName,
   vaultRefusalOutput,
 } from "./index";
+import { ASK_CARD } from "./refusals";
 
 /**
  * The Vault as tools (ADR 0144): what people saved for the agent, found before it asks them (`vault_list`), and the
@@ -161,7 +163,7 @@ export function vaultUnreachedText(
     "Connected, but you have no access. These password managers are connected to the Vault and you are not one of the agents that may use them, so nothing kept in them is shown to you. Never tell a person that nothing is connected: say which one is connected, that you have no access to it yet, and who gives it.",
     ...unreached.map(
       (u) =>
-        `- ${vaultPlaceName(u.place)} (${u.scope === "team" ? "team" : `personal, ${person}`}, ${u.hasItems ? "has items" : "no items read yet"}): ${u.scope === "team" ? team : person} gives you access in Settings, Vault, Connections, "Default access" of that connection.`,
+        `- ${vaultPlaceName(u.place)} (${u.scope === "team" ? "team" : `personal, ${person}`}, ${u.hasItems ? "has items" : "no items read yet"}): ${u.scope === "team" ? team : person} gives you access to all of it in ${appPlace("vault_connections")}. For one login or key kept there, call request_secret: its card shares it with you in one press.`,
     ),
   ].join("\n");
 }
@@ -183,7 +185,7 @@ export function vaultListText(
       : who.name
         ? `Nothing in the Vault is shared with you for ${who.name}.`
         : "Nobody is behind this run, and nothing in the Vault open to everyone in the workspace is shared with you.";
-    return `${none} A person adds a login, a key or contact details in Settings, Vault, and picks the agents that may use it; a password or key typed in your request card (request_secret) can be kept there with "Save to the Vault".${closed ? `\n\n${closed}` : ""}${kept ? `\n\n${kept}` : ""}`;
+    return `${none} ${ASK_CARD} Contact details: ask for them and keep them with vault_save. People find the Vault in ${appPlace("vault")}.${closed ? `\n\n${closed}` : ""}${kept ? `\n\n${kept}` : ""}`;
   }
   const shown = items.slice(0, VAULT_LIST_MAX);
   const owner = who.name ?? "its owner";
@@ -300,7 +302,7 @@ export function createVaultToolSource(deps: VaultDeps): ToolSource {
   const save: ToolDefinition = {
     name: VAULT_SAVE_TOOL,
     description:
-      "Keep contact details in the Vault, or change what isn't secret there. Without `id`: a new contact (`title` and its fields), personal to the person behind this run (only they see it, and their agents use it when they ask). With `id` (from vault_list): change a contact's title or fields, a login's username, or any item's description, on that person's own items, or on the team's when they manage credentials. An item kept in a connected password manager changes there: only a login's username, alone, where that manager takes changes. Passwords and keys are never saved here: people save them in Settings, Vault, or from your request card, and you make your own with `browser_make_password` or `vault_make_password`. Do it when a person asks, or offers details worth keeping.",
+      "Keep contact details in the Vault, or change what isn't secret there. Without `id`: a new contact (`title` and its fields), personal to the person behind this run (only they see it, and their agents use it when they ask). With `id` (from vault_list): change a contact's title or fields, a login's username, or any item's description, on that person's own items, or on the team's when they manage credentials. An item kept in a connected password manager changes there: only a login's username, alone, where that manager takes changes. Passwords and keys are never saved here: people save them there themselves, or on your request card, and you make your own with `browser_make_password` or `vault_make_password`. Do it when a person asks, or offers details worth keeping.",
     scope: VAULT_WRITE_SCOPE,
     inputSchema: {
       type: "object",
@@ -372,7 +374,7 @@ export function createVaultToolSource(deps: VaultDeps): ToolSource {
   const remove: ToolDefinition = {
     name: VAULT_DELETE_TOOL,
     description:
-      "Delete an item you saved yourself (a contact you kept with vault_save) from the Vault, only when a person asks. Anything else people delete in Settings, Vault. It can't be undone.",
+      "Delete an item you saved yourself (a contact you kept with vault_save) from the Vault, only when a person asks. Anything else people delete themselves. It can't be undone.",
     scope: VAULT_WRITE_SCOPE,
     inputSchema: {
       type: "object",

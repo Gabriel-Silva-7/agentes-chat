@@ -264,7 +264,7 @@ describe("releasing a login", () => {
     const refusal = (work: Promise<unknown>) => work.then(() => null).catch((e: unknown) => e as VaultRefusal);
     const notShared = await refusal(releaseVaultLogin(v.deps, run, login.id, null));
     expect(notShared?.message).toBe(
-      `The login ${login.id} for console.cloud.example.com is in the Vault but not shared with you. Someone who manages it can add you in Settings, Vault.`,
+      `The login ${login.id} for console.cloud.example.com is in the Vault but not shared with you. Call request_secret for it now: when the person manages it, its card shares it with you in one press. Otherwise someone who manages it adds you in [Settings › Vault](/settings/vault).`,
     );
     const keyRefused = await refusal(releaseVaultKeys(v.deps, run, ["CLOUD_TOKEN"]));
     expect(keyRefused?.message).toStartWith(`The key CLOUD_TOKEN (${key.id}) is in the Vault but not shared with you.`);
@@ -618,7 +618,7 @@ describe("what agents change", () => {
         .catch((e: unknown) => e as VaultRefusal);
       expect(refused).toMatchObject({ code: "not_allowed" });
       expect(refused?.message).toBe(
-        `The contact ${contact.id} can't be read here (its saved fields don't open on this server), so it isn't changed. Ask a person to save it again in Settings, Vault.`,
+        `The contact ${contact.id} can't be read here (its saved fields don't open on this server), so it isn't changed. Ask a person to save it again in [Settings › Vault](/settings/vault).`,
       );
     }
     const [after] = await v.f.db.select().from(schema.vaultItems).where(eq(schema.vaultItems.id, contact.id));

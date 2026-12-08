@@ -2,6 +2,7 @@ import type { PubSub } from "@agenteschat/adapters";
 import { planState, planWindows, windowReadAt } from "@agenteschat/ui/plan-state";
 import { ago, zoneOf } from "./context";
 import { defaultAccountLabel } from "./machine-accounts";
+import { place } from "./places";
 import { type AgentPlanUsageView, type ApiAgentUsage, agentUsageFor, type PlanAccountUsage } from "./plan-usage";
 import { personBehindCall } from "./requester";
 import { describeWhen } from "./schedule";
@@ -112,7 +113,7 @@ export function createUsageToolSource(deps: { pubsub?: PubSub } = {}): ToolSourc
             : "No plan thinks for you right now.",
         tokensText(view),
         api && (onApi || view.sources.some((s) => s.type === "api")) ? budgetText(api, zone, now) : "",
-        "People see the same on your page's Usage tab and in Settings › Budget and usage (in Portuguese, Uso and Configurações › Orçamento e uso). Amounts in US$ are there too, for people allowed to see the workspace's costs, never here.",
+        `People see the same on your page, in ${place("agent_usage")}, and in ${place("ai")}. Amounts in US$ are there too, for people allowed to see the workspace's costs, never here.`,
       ];
       return { content: parts.filter(Boolean).join("\n\n") };
     },

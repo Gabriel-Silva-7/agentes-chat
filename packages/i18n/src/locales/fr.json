@@ -5643,6 +5643,8 @@
     },
     "card": {
       "save": "Enregistrer dans le Vault",
+      "already": "Déjà dans le Vault. Partager avec {{agent}} :",
+      "another": "En saisir un autre",
       "saveFor": "Enregistrer dans le Vault pour {{agent}}",
       "saveText": "La prochaine fois, vos agents l'utilisent sans vous le demander.",
       "scope": "Enregistrer en tant que",
@@ -12854,6 +12856,7 @@
     "agentKeywords": "agent options paramètres settings",
     "settingsKeywords": "paramètres réglages préférences settings",
     "keysKeywords": "modèle ia clé api forfait fournisseur claude codex chatgpt key",
+    "vaultKeywords": "mot de passe identifiant clé connexion secret vault cofre password login key senha",
     "themeOption": "Thème : {{theme}}",
     "themeKeywords": "thème apparence clair sombre mode nuit theme dark light",
     "accountKeywords": "thème apparence clair sombre mode nuit langue theme language",

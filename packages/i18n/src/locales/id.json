@@ -5252,6 +5252,8 @@
     },
     "card": {
       "save": "Simpan ke Vault",
+      "already": "Sudah ada di Vault. Bagikan ke {{agent}}:",
+      "another": "Ketik yang lain",
       "saveFor": "Simpan ke Vault untuk {{agent}}",
       "saveText": "Lain kali agenmu menggunakannya tanpa bertanya kepadamu.",
       "scope": "Simpan sebagai",
@@ -11935,6 +11937,7 @@
     "agentKeywords": "agen opsi pengaturan agent settings",
     "settingsKeywords": "pengaturan preferensi opsi settings",
     "keysKeywords": "model ai kunci api paket penyedia claude codex chatgpt key",
+    "vaultKeywords": "kata sandi login masuk kunci rahasia vault cofre password key senha",
     "themeOption": "Tema: {{theme}}",
     "themeKeywords": "tema tampilan terang gelap mode malam theme dark light",
     "accountKeywords": "tema tampilan terang gelap mode malam bahasa theme language",

@@ -14,6 +14,8 @@ import {
   supersedeOlderSecretRequests,
 } from "./secrets";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
+import { vaultItemName } from "./vault/refusals";
+import { unusedSharedItem } from "./vault/requests";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
@@ -43,6 +45,13 @@ export function secretSite(raw: string): string | null {
 /** Asking again under a held name is how a refused key gets replaced: the newest delivery wins on the computer. */
 const AGAIN =
   "If a key you were given is refused (a 401, or a 403 saying the key is invalid or expired), first check you sent it as the API's docs say (header, prefix, test or live address); if you did, ask once for a new one under the same `name`, with a `purpose` that says in one line, in the person's language, what failed: it replaces the old one. If the new one is refused too, don't ask again: say what failed and stop.";
+
+/** When to ask: at once, with the card itself, never as steps or an offer in words. */
+const ASK_NOW =
+  "Call it in the same turn you find you need it: the card is the request, never an offer in words or steps in settings. It asks for the username when you give none, offers what they keep in the Vault in one press, and you go on once it is answered.";
+
+/** The answer's code when the Vault already has it for the agent: said once per run and name, then the card opens. */
+const IN_VAULT = "secret.in_vault";
 
 const failed = (error: unknown): ToolOutput => ({
   content: `Failed: ${error instanceof Error ? error.message : String(error)}`,
@@ -75,7 +84,7 @@ export function requestSecretTool(opts: {
     type: "string",
     maxLength: MAX_SECRET_USERNAME,
     description:
-      "With `site`: the account's username or email. Always give it when you know it (the address you typed, your own mailbox's): the card shows it and keeps it with the password.",
+      "With `site`: the account's username or email, only when you know it (the address you typed, your own mailbox's): the card shows it and keeps it with the password. Without it, the card asks the person for both.",
   } as const;
   const code = {
     type: "object",
@@ -101,7 +110,8 @@ export function requestSecretTool(opts: {
     description: [
       opts.browserOnly
         ? "Ask the person who asked you for a password or code to sign in on a site in your browser, and whenever they ask to send one privately. They type it in a private card; it goes encrypted straight to your computer, never through the chat or you, and it will only ever be typed on that one site (`site`, the login page's address). Never ask for passwords or codes in a normal message. `name` is UPPER_SNAKE_CASE. Give `label`, `username` when you know the account, and `code` for a one-time code. Your run pauses until they answer (15 minutes at most); you then get only whether it arrived. Type it with `browser_type_secret`. Not for an account you make yourself: `browser_make_password`."
-        : "Ask the person who asked you for a secret your computer needs: a key no connector covers, the code that finishes a sign-in, .env values. They type it in a private card; it goes encrypted straight to your computer, never through the chat or you. Never ask for passwords, tokens or codes in a normal message. `name` is UPPER_SNAKE_CASE; `target` is `env` (an environment variable in your commands) or `file` (a path in your workspace, e.g. `.npmrc` or `.env`, written with mode 600). Give `label`. For a site your browser signs in to, give `site` (and `username` when you know it, or `code` for a one-time code). Your run pauses until they answer (15 minutes at most); you then get only whether it arrived. Use it by name, never print it. Look in the Vault first (`vault_list`) when you have it: a saved login or key needs no request. Not for a password you can make yourself: `browser_make_password`, `vault_make_password`.",
+        : "Ask the person who asked you for a secret your computer needs: a key no connector covers, the code that finishes a sign-in, .env values. They type it in a private card; it goes encrypted straight to your computer, never through the chat or you. Never ask for passwords, tokens or codes in a normal message. `name` is UPPER_SNAKE_CASE; `target` is `env` (an environment variable in your commands) or `file` (a path in your workspace, e.g. `.npmrc` or `.env`, written with mode 600). Give `label`. For a site your browser signs in to, give `site` (and `username` when you know it, or `code` for a one-time code). Your run pauses until they answer (15 minutes at most); you then get only whether it arrived. Use it by name, never print it. Not for a password you can make yourself: `browser_make_password`, `vault_make_password`.",
+      ASK_NOW,
       AGAIN,
     ].join(" "),
     scope: opts.scope,
@@ -217,6 +227,24 @@ export function requestSecretTool(opts: {
           return {
             content: `${name} was already delivered to your computer in this task: use it by name, don't ask again.`,
           };
+        }
+        // What the Vault already shares with the agent needs no card, unless this run tried it.
+        if (!given && !file && digits === null && !(await saidInVault(ctx, name))) {
+          const item = await unusedSharedItem(ctx.db, {
+            orgId: ctx.orgId,
+            agentId: ctx.agentId,
+            runId: ctx.runId,
+            requestedForUserId: requester,
+            name,
+            site: origin,
+            username: user || null,
+          });
+          if (item) {
+            return {
+              content: `No card was opened: the Vault already shares ${vaultItemName(item)} with you. ${origin ? "Sign in with it (a type_secret step, or browser_type_secret, with `login` set to its id; vault_list shows its username)" : "Give it to a command through run_code's `keys`, by its name"}. If it is refused or can't be used there, call request_secret again: the card opens.`,
+              data: { code: IN_VAULT, name },
+            };
+          }
         }
         const open = await ctx.db
           .select({ id: schema.secretRequests.id })
@@ -346,6 +374,24 @@ async function triedSince(ctx: ToolContext, since: Date) {
     )
     .limit(1);
   return call !== undefined;
+}
+
+/** Whether this run already heard that the Vault has `name` for it. */
+async function saidInVault(ctx: ToolContext, name: string) {
+  const steps = schema.agentRunSteps;
+  const [said] = await ctx.db
+    .select({ id: steps.id })
+    .from(steps)
+    .where(
+      and(
+        eq(steps.runId, ctx.runId),
+        eq(steps.kind, "tool_result"),
+        sql`${steps.data}->'data'->>'code' = ${IN_VAULT}`,
+        sql`${steps.data}->'data'->>'name' = ${name}`,
+      ),
+    )
+    .limit(1);
+  return said !== undefined;
 }
 
 /** `code.digits` as the request keeps it, or null when it isn't a whole number of boxes the card can show. */

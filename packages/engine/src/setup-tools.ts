@@ -44,6 +44,7 @@ import { insertMessage, messageView, parseMentionHandles } from "./messages";
 import { adminsOf } from "./notification-producers";
 import { can, getMembership } from "./organizations";
 import type { RolePermission } from "./permissions";
+import { place } from "./places";
 import { offerProxyTool } from "./proxy-card";
 import { personBehindCall, relayedRefusal, relayedRequest } from "./requester";
 import { isRightHand } from "./right-hand";
@@ -118,7 +119,7 @@ export const APP_PAGES = {
   delete_workspace: "Deleting this workspace (owners): its email code, typed name and grace period",
   delete_account: "Deleting their whole account, not one workspace: it goes at once and for good after its email code",
   account: "Their profile, password and sign-in methods",
-  ai_accounts: "AI accounts and API keys (Settings › AI and usage), typed only in our dialogs",
+  ai_accounts: "AI accounts and API keys, typed only in our dialogs",
   workspace: "Workspace settings: name, logo, time zone and the context every agent reads",
   members: "People: members, invitations, requests to join",
   roles: "Roles and what each may do",
@@ -140,8 +141,8 @@ export const APP_PAGES = {
   issues: "Issues",
   calendar: "Calendar",
   vault: "The Vault: saved passwords and contact details, password managers, who may use each",
-  ai_apps: "AI apps signed in to their account and their personal tokens (Settings › AI apps)",
-  approval_settings: "Who approves for them while away, and whether you may approve for them (Settings › Approvals)",
+  ai_apps: "AI apps signed in to their account and their personal tokens",
+  approval_settings: "Who approves for them while away, and whether you may approve for them",
   media: "GIFs and stickers for the workspace (Settings)",
   voice: "Voice messages and the speech key (Settings)",
   agent: "An agent's page (instructions, memory, access, its own delete): needs `agent`",
@@ -1021,7 +1022,7 @@ export function createSetupToolSource(deps: {
             const near = where ? [] : catalogNear(app, deps.catalog);
             return {
               content: where
-                ? `This isn't connected with a card: a person who manages connectors does it in Settings › Connectors and MCPs › Browse connectors › ${where} (in Portuguese, Configurações › Conectores e MCPs › Ver conectores › ${where === "Email" ? "Email" : "Banco de dados"}). Tell the person exactly this.`
+                ? `This isn't connected with a card: a person who manages connectors does it in ${place("connectors_browse")}, under ${where}. Tell the person exactly this.`
                 : near.length
                   ? `"${app}" isn't in the catalog by that name. Closest: ${near.join(", ")}. If the person meant one of them, call again with it as \`app\` (when more than one could be it, ask which in one short line). Otherwise ask for its MCP server's https address and pass it as \`url\`.`
                   : `"${app}" isn't in the catalog. Ask the person for its MCP server's https address and pass it as \`url\`.`,
@@ -1648,7 +1649,7 @@ function rightHandCards(deps: { pubsub?: PubSub }): ToolDefinition[] {
                   ? "Weekly card: off."
                   : `Weekly card: every ${WEEK_DAYS[next.day]} at ${next.weekHour}:00 (${next.timezone}), when there is something to say.`,
               ...ownSwitches.map((o) => `${o.name}: ${next[o.pref] ? "off" : "on"}.`),
-              "They can change each in Settings › Lodi.",
+              "They can change each on your page.",
             ]
               .filter(Boolean)
               .join(" "),

@@ -6,6 +6,7 @@ import type { WorkspaceComputer } from "./context";
 import { genderLine } from "./format";
 import { can, getMembership } from "./organizations";
 import type { RolePermission } from "./permissions";
+import { placeName } from "./places";
 import { type LodiLane, type LodiSwitch, liveLodiSwitches, lodiPromptBlocks } from "./right-hand-lane";
 import type { SeatState } from "./right-hand-seats";
 import { accountInUse, isBillingHold, orgStanding } from "./standing";
@@ -307,13 +308,13 @@ export async function rightHandPrompt(
       : "",
     !workspace[0]?.context.trim()
       ? personal
-        ? "Their agents know nothing about them yet (the areas of their life they want help with, how they like things done), which every agent reads: ask, and say it goes in Settings › About you."
-        : "The workspace has no context yet (what the company does, for whom, its house rules), which every agent reads: ask, and say it goes in Settings › Workspace."
+        ? `Their agents know nothing about them yet (the areas of their life they want help with, how they like things done), which every agent reads: ask, and say it goes in ${placeName("about_you")}.`
+        : `The workspace has no context yet (what the company does, for whom, its house rules), which every agent reads: ask, and say it goes in ${placeName("workspace")}.`
       : "",
     computers.length === 0
       ? deps.workspaceComputer
-        ? `This workspace's computer isn't ready yet, so the agents can't browse or run code. Nobody sets it up: ${unpaid ? "it comes by itself once the plan is paid (Settings › Plan and billing)" : "it is on its way, and Settings › Devices shows how far it is"}.`
-        : "No computer is ready for the agents yet, so they can't browse or run code: say where it is set up (Settings › Devices)."
+        ? `This workspace's computer isn't ready yet, so the agents can't browse or run code. Nobody sets it up: ${unpaid ? `it comes by itself once the plan is paid (${placeName("billing")})` : `it is on its way, and ${placeName("devices")} shows how far it is`}.`
+        : `No computer is ready for the agents yet, so they can't browse or run code: say where it is set up (${placeName("devices")}).`
       : "",
   ].filter(Boolean);
   // What the team's agents lack, which no row of the first-run checklist shows.

@@ -1041,7 +1041,7 @@
       "usage": "비용, 지출, 요금제, 토큰, 예산",
       "connectors": "연동, MCP, 서비스",
       "skills": "스킬",
-      "vault": "비밀번호, 키, 로그인, 비밀",
+      "vault": "비밀번호, 키, 로그인, 비밀, vault, cofre, password, login, key, senha",
       "access": "권한, 에이전트 접근",
       "apps": "AI 앱, MCP",
       "computers": "기기, 머신, 컴퓨터, 휴대폰",

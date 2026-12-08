@@ -1186,6 +1186,10 @@ export const secretRequests = pgTable(
     site: text(),
     /** A site password's username, when the agent knows it: the card prefills "Save to the Vault" with it (ADR 0144). */
     username: text(),
+    /** The username the person typed on the card: for the agent alone, never in the card other people see. */
+    typedUsername: text(),
+    /** Answered by sharing this Vault item with the agent: nothing went to the computer (ADR 0144 §6). */
+    vaultItemId: uuid(),
     /** A one-time code typed into this many boxes (ADR 0144); null unless the request is for a code. Never saved. */
     codeDigits: smallint(),
     /** The computer's public key for this request (raw P-256, base64). */

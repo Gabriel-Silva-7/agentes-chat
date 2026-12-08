@@ -13383,6 +13383,12 @@
   "vault.card.save": {
     "value": "Save to the Vault"
   },
+  "vault.card.already": {
+    "value": "Already in the Vault. Share it with {{agent}}:"
+  },
+  "vault.card.another": {
+    "value": "Type another one"
+  },
   "vault.card.saveFor": {
     "value": "Save to the Vault for {{agent}}"
   },
@@ -30103,6 +30109,9 @@
   },
   "palette.keysKeywords": {
     "value": "model ai api key plan claude codex chatgpt provider"
+  },
+  "palette.vaultKeywords": {
+    "value": "password login key secret credential vault cofre senha"
   },
   "palette.themeOption": {
     "value": "Theme: {{theme}}"

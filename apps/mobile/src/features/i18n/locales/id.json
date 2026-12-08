@@ -1041,7 +1041,7 @@
       "usage": "biaya, pengeluaran, paket, token, anggaran",
       "connectors": "integrasi, MCP, layanan",
       "skills": "keterampilan",
-      "vault": "kata sandi, kunci, login, rahasia",
+      "vault": "kata sandi, kunci, login, rahasia, vault, cofre, password, login, key, senha",
       "access": "izin, akses agen",
       "apps": "aplikasi AI, MCP",
       "computers": "perangkat, mesin, komputer, ponsel",

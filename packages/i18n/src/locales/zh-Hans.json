@@ -5234,6 +5234,8 @@
     },
     "card": {
       "save": "保存到 Vault",
+      "already": "已在 Vault 中。共享给 {{agent}}：",
+      "another": "输入其他的",
       "saveFor": "为 {{agent}} 保存到 Vault",
       "saveText": "下次，你的智能体会直接使用，无需再问你。",
       "scope": "保存为",
@@ -11948,6 +11950,7 @@
     "agentKeywords": "智能体 选项 设置 agent settings",
     "settingsKeywords": "设置 偏好 选项 settings",
     "keysKeywords": "模型 ai 密钥 api 套餐 提供商 claude codex chatgpt key",
+    "vaultKeywords": "密码 登录 密钥 机密 凭据 vault cofre password login key senha",
     "themeOption": "主题：{{theme}}",
     "themeKeywords": "主题 外观 浅色 深色 夜间模式 theme dark light",
     "accountKeywords": "主题 外观 浅色 深色 夜间模式 语言 theme language",

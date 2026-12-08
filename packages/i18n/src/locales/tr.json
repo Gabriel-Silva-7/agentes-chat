@@ -5434,6 +5434,8 @@
     },
     "card": {
       "save": "Vault'a kaydet",
+      "already": "Zaten Vault'ta. {{agent}} ile paylaş:",
+      "another": "Başka birini yaz",
       "saveFor": "{{agent}} için Vault'a kaydet",
       "saveText": "Bir dahaki sefere ajanlarınız size sormadan kullanır.",
       "scope": "Şu şekilde kaydet",
@@ -12308,6 +12310,7 @@
     "agentKeywords": "ajan seçenekler ayarlar agent settings",
     "settingsKeywords": "ayarlar tercihler seçenekler settings",
     "keysKeywords": "model yapay zeka anahtar api plan sağlayıcı claude codex chatgpt key",
+    "vaultKeywords": "parola şifre giriş anahtar gizli vault cofre password login key senha",
     "themeOption": "Tema: {{theme}}",
     "themeKeywords": "tema görünüm açık koyu gece modu theme dark light",
     "accountKeywords": "tema görünüm açık koyu gece modu dil theme language",
