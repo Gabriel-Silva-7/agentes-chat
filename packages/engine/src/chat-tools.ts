@@ -14,7 +14,7 @@ import { messageLink } from "./message-links";
 import { insertMessage, messageView, unreachedAgents, unreachedNote, unreachedPeople } from "./messages";
 import { enqueue } from "./outbox";
 import { runReadOutsideById } from "./outside";
-import { actingRoutineOfCall, personBehindCall } from "./requester";
+import { actingRoutineOfCall, personBehindCall, triggerPerson } from "./requester";
 import { isRightHandId } from "./right-hand";
 import { isRoutineRoomKey } from "./routine-brief";
 import { personCanPost } from "./routine-state";
@@ -72,9 +72,11 @@ const RELAY_WAIT_MS = 15_000;
 function relayNote(name: string, relay: RelayPlan | null, outcome: RelayOutcome | null): string {
   const chat = `${name}'s ${surfaceOn()?.name ?? "outside"} chat`;
   if (!relay)
-    return " It did not go to their outside chat: only a person's own request to the workspace's assistant does.";
+    return ` It went only to the app: only a person's own words to the workspace's assistant can send it to ${chat}.`;
   if ("refused" in relay) {
     if (relay.refused === "unlinked") return ` ${name} has no linked chat you may reach, so it is only in the app.`;
+    if (relay.refused === "requester")
+      return ` It went only to the app: the person who asked may not post in this workspace, so it can't go to ${chat}.`;
     const limit =
       relay.refused === "pair_limit"
         ? `${RELAY_PER_PAIR_DAY} a day from the same person`
@@ -85,6 +87,18 @@ function relayNote(name: string, relay: RelayPlan | null, outcome: RelayOutcome 
   if (outcome === "unsent")
     return ` ${chat} did not take it (they may have asked it to stop), so it is only in the app.`;
   return ` It is on its way to ${chat}: if it can't go, it stays in the app.`;
+}
+
+/**
+ * Whether the person behind the call asked for the relay in their own words (`triggerPerson`): never a token's, an AI
+ * app's, a forwarded or another agent's message. After the run read a page or an email, the message that asked must
+ * name the outside chat itself, so a line in what it read can't be what sent it there.
+ */
+async function relayAsked(ctx: ToolContext, requester: string, readOutside: boolean): Promise<boolean> {
+  const surface = surfaceOn();
+  const asked = surface ? await triggerPerson(ctx) : null;
+  if (!surface || asked?.id !== requester) return false;
+  return !readOutside || asked.body.toLowerCase().includes(surface.name.toLowerCase());
 }
 
 /** `send_dm` as the right hand reads it while the server bridges an outside chat: it may reach the teammate there. */
@@ -539,11 +553,13 @@ export function createChatToolSource(deps: {
             body: text,
           });
           const missed = await unreachedPeople(ctx.db, { orgId: ctx.orgId, channelId: dm.id, body: text });
-          // Asked to reach them on the outside chat (ADR 0187 §10): only the right hand, only for a person's request.
+          const readOutside = await runReadOutsideById(ctx.db, ctx.orgId, ctx.runId);
+          // Asked to reach them on the outside chat (ADR 0187 §10): only the right hand, only in the person's own words
+          // (`relayAsked`), so a page, an email, a forwarded message or another agent can't send it there.
           const relay: RelayPlan | null =
             input.outside_chat === true &&
             requester &&
-            surfaceOn() &&
+            (await relayAsked(ctx, requester, readOutside)) &&
             (await isRightHandId(ctx.db, ctx.orgId, ctx.agentId))
               ? await planSurfaceRelay(ctx.db, { orgId: ctx.orgId, requesterId: requester, recipientId: to.userId })
               : null;
@@ -568,14 +584,26 @@ export function createChatToolSource(deps: {
               agentDm: origin(ctx),
               ...(unreached.length > 0 ? { unreachedAgents: unreached } : {}),
               ...(missed.length > 0 ? { unreachedPeople: missed } : {}),
-              ...((await runReadOutsideById(ctx.db, ctx.orgId, ctx.runId)) ? { readOutside: true } : {}),
-              ...(relay && "linkId" in relay ? { surfaceRelay: { byUserId: requester } } : {}),
+              ...(readOutside ? { readOutside: true } : {}),
+              // The name as it was sent, so the service's notice names who the message's own line names.
+              ...(relay && "linkId" in relay && asker
+                ? { surfaceRelay: { byUserId: requester, name: asker.name } }
+                : {}),
             },
           });
-          const deliveryId =
-            relay && "linkId" in relay
-              ? await queueSurfaceRelay(ctx.db, { orgId: ctx.orgId, linkId: relay.linkId, message })
+          const queued =
+            relay && "linkId" in relay && requester
+              ? await queueSurfaceRelay(ctx.db, {
+                  orgId: ctx.orgId,
+                  linkId: relay.linkId,
+                  requesterId: requester,
+                  recipientId: to.userId,
+                  message,
+                })
               : null;
+          const deliveryId = queued && "deliveryId" in queued ? queued.deliveryId : null;
+          const relayed: RelayPlan | null =
+            queued && "refused" in queued && relay ? { refused: queued.refused, locale: relay.locale } : relay;
           await enqueue(ctx.db, {
             orgId: ctx.orgId,
             kind: "notifications.message",
@@ -590,7 +618,7 @@ export function createChatToolSource(deps: {
             target: { type: "message", id: message.id },
             details: {
               toUserId: to.userId,
-              ...(relay ? { outsideChat: "linkId" in relay ? "queued" : relay.refused } : {}),
+              ...(relayed ? { outsideChat: "linkId" in relayed ? "queued" : relayed.refused } : {}),
               fromChannelId: ctx.channelId,
               requesterUserId: requester,
               artifactIds: files.map((f) => f.id),
@@ -607,7 +635,7 @@ export function createChatToolSource(deps: {
             input.outside_chat === true
               ? relayNote(
                   to.name,
-                  relay,
+                  relayed,
                   deliveryId ? await relayOutcome(ctx.db, deliveryId, deps.relayWaitMs ?? RELAY_WAIT_MS) : null,
                 )
               : "";

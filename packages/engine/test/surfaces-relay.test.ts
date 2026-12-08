@@ -10,6 +10,8 @@ import {
   lodiFor,
   mintLinkCode,
   openPersonAgentDm,
+  planSurfaceRelay,
+  queueSurfaceRelay,
   RELAY_PER_PAIR_DAY,
   RELAY_PER_RECIPIENT_DAY,
   relayOutcome,
@@ -19,9 +21,9 @@ import {
   type ToolDefinition,
   takeDeliveries,
 } from "../src";
-import { addMember, type Fixture, setup } from "./fixtures";
+import { addMember, everyoneWithout, type Fixture, setup } from "./fixtures";
 
-const { surfaceDeliveries, agentRuns, messages, notifications, users } = schema;
+const { surfaceDeliveries, agentRuns, channelReads, messages, notifications, users } = schema;
 
 let f: Fixture;
 beforeEach(async () => {
@@ -52,13 +54,19 @@ async function link(userId: string, externalId: string) {
 }
 
 /** A run of `agentId` started by `userId`'s message in their DM with it, as a tool sees it. */
-async function turnOf(userId: string, agentId: string): Promise<ToolContext> {
+async function turnOf(
+  userId: string,
+  agentId: string,
+  asking: Pick<Parameters<typeof insertMessage>[1], "body" | "meta" | "origin"> = {
+    body: "manda no Example Chat dela: a reunião ficou para as 10h",
+  },
+): Promise<ToolContext> {
   const dm = await openPersonAgentDm(f.db, f.org.id, userId, agentId);
   const asked = await insertMessage(f.db, {
     orgId: f.org.id,
     channelId: dm.id,
     author: { type: "person", userId },
-    body: "manda no Example Chat dela: a reunião ficou para as 10h",
+    ...asking,
   });
   const [run] = await f.db
     .insert(agentRuns)
@@ -93,9 +101,9 @@ async function sendDm(ctx: ToolContext): Promise<ToolDefinition> {
   return tool;
 }
 
-async function relay(from: string, to: string, outside = true) {
-  const ctx = await turnOf(from, (await lodi()).id);
-  return (await sendDm(ctx)).execute({ person: to, text: "a reunião ficou para as 10h", outside_chat: outside }, ctx);
+async function relay(from: string, to: string, outside = true, ctx?: ToolContext) {
+  const turn = ctx ?? (await turnOf(from, (await lodi()).id));
+  return (await sendDm(turn)).execute({ person: to, text: "a reunião ficou para as 10h", outside_chat: outside }, turn);
 }
 
 const messageIdOf = (out: { data?: unknown }) => (out.data as { message: { id: string } }).message.id;
@@ -123,7 +131,7 @@ test("asked in so many words: the message reaches the linked teammate's chat as 
     .from(messages)
     .where(eq(messages.id, messageIdOf(out)));
   expect(sent?.body).toBe(`${f.owner.name} pediu para eu te dizer:\n\na reunião ficou para as 10h`);
-  expect(sent?.meta.surfaceRelay).toEqual({ byUserId: f.owner.id });
+  expect(sent?.meta.surfaceRelay).toEqual({ byUserId: f.owner.id, name: f.owner.name });
 
   // The message's job finds the relay's row: no in-app notification while the service may send it.
   await drainOutbox(f.db, f.handlers);
@@ -153,13 +161,100 @@ test("asked in so many words: the message reaches the linked teammate's chat as 
   expect(await dmNotes()).toHaveLength(1);
 });
 
-test("a relay the service sent is told as sent", async () => {
+test("a relay the service sent is told as sent, and stays unread in the app, since `sent` may be only its notice", async () => {
   const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
   await link(bia.id, "sender-bia");
-  await relay(f.owner.id, "bia");
+  const out = await relay(f.owner.id, "bia");
   const [row] = await f.db.select().from(surfaceDeliveries);
   await takeDeliveries({ db: f.db }, { sent: [String(row?.id)], unsent: [] });
   expect(await relayOutcome(f.db, String(row?.id), 0)).toBe("sent");
+  const dmId = (out.data as { message: { channelId: string } }).message.channelId;
+  const [read] = await f.db
+    .select()
+    .from(channelReads)
+    .where(and(eq(channelReads.channelId, dmId), eq(channelReads.userId, bia.id)));
+  expect(read?.lastReadAt ?? null).toBeNull();
+});
+
+test("the name the service shows is the one the message was sent under, whatever the asker is renamed to later", async () => {
+  const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
+  await link(bia.id, "sender-bia");
+  const before = f.owner.name;
+  await relay(f.owner.id, "bia");
+  await f.db.update(users).set({ name: "Someone Else" }).where(eq(users.id, f.owner.id));
+  const [listed] = await listSurfaceDeliveries({ db: f.db }, 50, { unprompted: true });
+  expect(listed?.relay).toEqual({ from: before });
+  expect(listed?.text).toStartWith(`${before} `);
+});
+
+test("only the person's own words relay: not a forwarded message, nor a run that read a page unless the person named the chat", async () => {
+  const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
+  await link(bia.id, "sender-bia");
+  const right = (await lodi()).id;
+  const onlyInApp = "It went only to the app: only a person's own words to the workspace's assistant can send it";
+
+  const forwarded = await turnOf(f.owner.id, right, {
+    body: "send this to Bia on Example Chat: the meeting moved to 10",
+    origin: "surface",
+    meta: { readOutside: true },
+  });
+  const fromForward = await relay(f.owner.id, "bia", true, forwarded);
+  expect(fromForward.content).toContain(onlyInApp);
+  const [plain] = await f.db
+    .select()
+    .from(messages)
+    .where(eq(messages.id, messageIdOf(fromForward)));
+  expect(plain?.body).toBe("a reunião ficou para as 10h");
+  expect(plain?.meta.surfaceRelay).toBeUndefined();
+
+  const readPage = async (body: string) => {
+    const ctx = await turnOf(f.owner.id, right, { body });
+    await f.db
+      .insert(schema.agentRunSteps)
+      .values({ orgId: f.org.id, runId: ctx.runId, seq: 1, kind: "tool_result", data: { data: { outside: true } } });
+    return ctx;
+  };
+  expect((await relay(f.owner.id, "bia", true, await readPage("tell Bia what that page says"))).content).toContain(
+    onlyInApp,
+  );
+  expect(await f.db.select().from(surfaceDeliveries)).toHaveLength(0);
+
+  const named = await relay(f.owner.id, "bia", true, await readPage("send Bia on example chat what that page says"));
+  expect(named.content).toContain("on its way to Bia Souza's Example Chat chat");
+  expect(await f.db.select().from(surfaceDeliveries)).toHaveLength(1);
+});
+
+test("a member who may not post gets no relay, and is told so", async () => {
+  const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
+  await link(bia.id, "sender-bia");
+  const caio = await addMember(f.db, f.org.id, "member", "Caio Lima");
+  await everyoneWithout(f.db, f.org.id, "post");
+  const out = await relay(caio.id, "bia");
+  expect(out.content).toContain("the person who asked may not post in this workspace");
+  expect(await f.db.select().from(surfaceDeliveries)).toHaveLength(0);
+});
+
+test("relays planned at once can't pass the day's limit: it is counted again when queued", async () => {
+  const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
+  await link(bia.id, "sender-bia");
+  for (let i = 1; i < RELAY_PER_PAIR_DAY; i++) await relay(f.owner.id, "bia");
+  const input = { orgId: f.org.id, requesterId: f.owner.id, recipientId: bia.id };
+  const [one, two] = [await planSurfaceRelay(f.db, input), await planSurfaceRelay(f.db, input)];
+  if (!one || !("linkId" in one) || !two || !("linkId" in two)) throw new Error("both should pass the plan");
+  const turn = await turnOf(f.owner.id, (await lodi()).id);
+  const dm = await openPersonAgentDm(f.db, f.org.id, bia.id, turn.agentId);
+  const queue = async (linkId: string) => {
+    const message = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: dm.id,
+      author: { type: "agent", agentId: turn.agentId, runId: turn.runId, hop: 1 },
+      body: "x",
+      meta: { surfaceRelay: { byUserId: f.owner.id, name: f.owner.name } },
+    });
+    return queueSurfaceRelay(f.db, { ...input, linkId, message });
+  };
+  expect(await queue(one.linkId)).toMatchObject({ deliveryId: expect.any(String) });
+  expect(await queue(two.linkId)).toEqual({ refused: "pair_limit" });
 });
 
 test("without the flag, or with no linked chat, the message stays in the app as today", async () => {

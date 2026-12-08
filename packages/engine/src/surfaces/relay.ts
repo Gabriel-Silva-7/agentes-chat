@@ -1,4 +1,4 @@
-import { and, count, type Database, eq, gt, isNull, schema, sql } from "@agenteschat/db";
+import { and, count, type Database, type Executor, eq, gt, isNull, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { can, getMembership } from "../organizations";
@@ -21,7 +21,7 @@ export const RELAY_PER_PAIR_DAY = 3;
 export const RELAY_PER_RECIPIENT_DAY = 10;
 const DAY_MS = 24 * 3600_000;
 
-export type RelayRefusal = "unlinked" | "pair_limit" | "recipient_limit";
+export type RelayRefusal = "unlinked" | "requester" | "pair_limit" | "recipient_limit";
 export type RelayPlan = { linkId: string; locale: AppLocale } | { refused: RelayRefusal; locale: AppLocale };
 
 /**
@@ -40,22 +40,27 @@ export async function planSurfaceRelay(
     ? await db.select({ email: users.email }).from(users).where(eq(users.id, input.recipientId))
     : [];
   const requester = await getMembership(db, input.requesterId, input.orgId);
+  if (!requester || !can(requester, "post")) return refused("requester");
   if (
     !link ||
     !person ||
     !surfaceAllowed(person.email) ||
-    !requester ||
-    !can(requester, "post") ||
     !(await getMembership(db, input.recipientId, input.orgId)) ||
     !(await lodiFor(db, input.orgId, input.recipientId))
   ) {
     return refused("unlinked");
   }
+  const over = await relayLimit(db, input.recipientId, input.requesterId);
+  return over ? refused(over) : { linkId: link.id, locale };
+}
+
+/** Which of the day's limits a relay from `requesterId` to `recipientId` would pass, if any. */
+async function relayLimit(db: Executor, recipientId: string, requesterId: string): Promise<RelayRefusal | null> {
   // Every relay queued in the last day to the recipient, on any link of theirs and from any workspace, sent or not.
   const [sent] = await db
     .select({
       all: count(),
-      pair: sql<number>`count(*) filter (where ${messages.meta} -> 'surfaceRelay' ->> 'byUserId' = ${input.requesterId})`,
+      pair: sql<number>`count(*) filter (where ${messages.meta} -> 'surfaceRelay' ->> 'byUserId' = ${requesterId})`,
     })
     .from(surfaceDeliveries)
     .innerJoin(surfaceLinks, eq(surfaceLinks.id, surfaceDeliveries.linkId))
@@ -70,28 +75,49 @@ export async function planSurfaceRelay(
     )
     .where(
       and(
-        eq(surfaceLinks.userId, input.recipientId),
+        eq(surfaceLinks.userId, recipientId),
         eq(surfaceDeliveries.kind, "reply"),
         isNull(surfaceDeliveries.inReplyTo),
         gt(surfaceDeliveries.createdAt, new Date(Date.now() - DAY_MS)),
         sql`${messages.meta} ? 'surfaceRelay'`,
       ),
     );
-  if (Number(sent?.pair ?? 0) >= RELAY_PER_PAIR_DAY) return refused("pair_limit");
-  if (Number(sent?.all ?? 0) >= RELAY_PER_RECIPIENT_DAY) return refused("recipient_limit");
-  return { linkId: link.id, locale };
+  if (Number(sent?.pair ?? 0) >= RELAY_PER_PAIR_DAY) return "pair_limit";
+  if (Number(sent?.all ?? 0) >= RELAY_PER_RECIPIENT_DAY) return "recipient_limit";
+  return null;
 }
 
 /** The line a relayed message starts with, in the recipient's language, in the app and on the surface alike. */
 export const relayLine = (locale: AppLocale, requesterName: string) =>
   serverText(locale, "chat.body.surfaceRelay", { name: requesterName });
 
-/** The relay's delivery, written before the message's `notifications.message` job, which then leaves it alone. */
+/**
+ * The relay's delivery, written before the message's `notifications.message` job, which then leaves it alone. The
+ * day's limits are counted again under a lock on the recipient, so runs relaying to them at once can't pass them.
+ */
 export async function queueSurfaceRelay(
   db: Database,
-  input: { orgId: string; linkId: string; message: { id: string; createdAt: Date } },
-): Promise<string | null> {
-  return db.transaction((tx) => insertReply(tx, { ...input, inReplyTo: null }));
+  input: {
+    orgId: string;
+    linkId: string;
+    requesterId: string;
+    recipientId: string;
+    message: { id: string; createdAt: Date };
+  },
+): Promise<{ deliveryId: string | null } | { refused: RelayRefusal }> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`surface-relay:${input.recipientId}`}))`);
+    const over = await relayLimit(tx, input.recipientId, input.requesterId);
+    if (over) return { refused: over };
+    return {
+      deliveryId: await insertReply(tx, {
+        orgId: input.orgId,
+        linkId: input.linkId,
+        message: input.message,
+        inReplyTo: null,
+      }),
+    };
+  });
 }
 
 export type RelayOutcome = "sent" | "unsent" | "waiting";

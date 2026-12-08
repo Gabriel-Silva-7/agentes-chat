@@ -243,6 +243,10 @@ gets that, where the teammate has a link. Nothing in the schema changes.
 - The model decides it from the person's words and says so with `send_dm`'s `outside_chat` flag, listed only to the
   right hand and only while the bridge is on. The flag's own description and one sentence of the surface turn's line
   say when: asked in so many words, never from habit or a guess. Without it `send_dm` is as it was.
+- `send_dm` takes the flag only when the message that started the run is the person's own words (`triggerPerson`):
+  not one posted with a token or through an AI app, not a forwarded one, not another agent's. When the run read a
+  page, an email or other outside content, that message must also name the surface itself, so a line in what it read
+  can't send anything there. Otherwise the message goes to the app alone, with no line naming who asked.
 - `planSurfaceRelay` (`surfaces/relay.ts`) lets it out only for a person's own request (never a routine's), to a
   member of the same workspace whose own link is active on an account allowed to use the surface, whom the right hand
   may talk to, and to whom the requester could write a DM in the app anyway (a member who may post). The teammate's
@@ -251,20 +255,23 @@ gets that, where the teammate has a link. Nothing in the schema changes.
 - Limits, counted from the deliveries of the last 24 hours, sent or not: 3 from one person to one teammate
   (`RELAY_PER_PAIR_DAY`: a message and a follow-up or two, never a conversation carried on through the right hand)
   and 10 to one teammate from everyone (`RELAY_PER_RECIPIENT_DAY`: their chat stays theirs, and a busy workspace
-  waits in the app). Past either, the message stays in the app.
+  waits in the app). Past either, the message stays in the app. They are counted again under a lock on the
+  teammate when the delivery is written, so runs relaying to them at once can't pass them.
 - The message is the right hand's in the teammate's DM with it, as any `send_dm`, starting with a line in the
   teammate's language that says who asked (`chat.body.surfaceRelay`, "<name> asked me to tell you:"), the same in
-  the app and on the surface. It carries `meta.surfaceRelay { byUserId }`, which no client can write.
+  the app and on the surface. It carries `meta.surfaceRelay { byUserId, name }`, which no client can write: the name as the line
+  carries it, so a later rename doesn't make the service's notice name someone else.
 - Its delivery is written by the tool before the message's `notifications.message` job, which then sends no in-app
   notification: as for a reply, the teammate hears of it in the app only when it isn't sent (`unsent`, or not taken in
   5 minutes). The row is a `reply` with no `in_reply_to` whose message a run posted, so it is unprompted and listed
   only to a service that asks for unprompted deliveries: an older service never sends it past the stop word. It is
-  listed as `kind: "relay"` with `relay { from }` (the requester's name now) beside `orgName`, so the service can tell
+  listed as `kind: "relay"` with `relay { from }` (the requester's name as sent) beside `orgName`, so the service can tell
   it from a reply.
 - The service treats it as a first message: refused after the teammate's stop word, and outside its chat app's own
   window sent as a notice of its own that names the requester and the workspace, with the waiting message sent once
   the teammate opens the window. It reports the delivery `sent`
-  once the message or its notice went out.
+  once the message or its notice went out. Since that may be the notice alone, a relay's `sent` leaves the DM unread
+  in the app, unlike a reply's.
 - The tool waits up to 15 seconds for that report, then tells the right hand what to tell the requester, all of it
   true: it went to the teammate's chat, the chat refused it (they may have asked it to stop), it is still on its way
   (and stays in the app if it can't go), the teammate has no linked chat it may reach, or a limit held it.

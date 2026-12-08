@@ -338,12 +338,20 @@ async function notifyInApp(deps: DeliveryDeps, rows: Closed[]) {
   }
 }
 
-/** The surface showed the reply: the DM reads as read up to it, never moving the mark back. */
+/**
+ * The surface showed the reply: the DM reads as read up to it, never moving the mark back. A relay stays unread: its
+ * `sent` may be only the notice that it waits, and it has no other mark in the app.
+ */
 async function markSent(deps: DeliveryDeps, rows: Closed[]) {
   for (const row of rows) {
     if (row.kind !== "reply" || !row.messageId || !row.messageCreatedAt || !row.linkId) continue;
     const [place] = await deps.db
-      .select({ channelId: messages.channelId, userId: surfaceLinks.userId, readAt: schema.channelReads.lastReadAt })
+      .select({
+        channelId: messages.channelId,
+        userId: surfaceLinks.userId,
+        readAt: schema.channelReads.lastReadAt,
+        meta: messages.meta,
+      })
       .from(messages)
       .innerJoin(surfaceLinks, eq(surfaceLinks.id, row.linkId))
       .leftJoin(
@@ -358,7 +366,7 @@ async function markSent(deps: DeliveryDeps, rows: Closed[]) {
         ),
       );
     const mark = readMarkFor({ id: row.messageId, createdAt: row.messageCreatedAt });
-    if (!place || (place.readAt && place.readAt >= mark)) continue;
+    if (!place || place.meta.surfaceRelay || (place.readAt && place.readAt >= mark)) continue;
     try {
       await markChannelRead(deps.db, place.userId, row.orgId, place.channelId, mark, deps.pubsub);
     } catch (error) {
@@ -459,7 +467,7 @@ export async function listSurfaceDeliveries(
       out.push({ ...base, ...NO_CONTENT, nudge: waits });
       continue;
     }
-    const relay = unprompted && message ? await relayOf(db, message.meta.surfaceRelay) : null;
+    const relay = unprompted && message ? relayOf(message.meta.surfaceRelay) : null;
     out.push(
       message
         ? {
@@ -485,13 +493,11 @@ const NO_CONTENT = {
   relay: null,
 };
 
-/** Who asked for a relay (`meta.surfaceRelay`), by their name now; null for any other message. */
-async function relayOf(db: Executor, mark: unknown): Promise<{ from: string } | null> {
-  const by = (mark as { byUserId?: unknown } | undefined)?.byUserId;
-  if (typeof by !== "string") return null;
-  const [person] = await db.select({ name: schema.users.name }).from(schema.users).where(eq(schema.users.id, by));
-  return person ? { from: person.name } : null;
-}
+/** Who asked for a relay (`meta.surfaceRelay`), by the name its message's line carries; null for any other message. */
+const relayOf = (mark: unknown): { from: string } | null => {
+  const name = (mark as { name?: unknown } | undefined)?.name;
+  return typeof name === "string" ? { from: name } : null;
+};
 
 async function messageOf(db: Executor, orgId: string, id: string, createdAt: Date | null) {
   const [m] = await db
