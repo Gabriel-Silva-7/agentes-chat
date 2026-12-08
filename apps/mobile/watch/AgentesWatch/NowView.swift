@@ -340,16 +340,25 @@ private struct BalloonTail: Shape {
   }
 }
 
-/// Where a swipe of the strip comes to rest: always a whole cell from the start, so the face that lands is exactly in
-/// the middle (the strip's ends are room inside its content, laid out exactly, so offset 0 is the first face there).
+/// Where the strip comes to rest: always a whole cell from the start, so the face that lands is exactly in the middle
+/// (the strip's ends are room inside its content, so offset 0 is the first face there). A swipe names the region it
+/// would show; a scroll to a face (opening on one, a tap on a side one) names that face's frame and the point of the
+/// strip it goes to, so the offset that implies is worked out first.
 private struct CellSnap: ScrollTargetBehavior {
   var cell: CGFloat
 
   func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
     guard cell > 0 else { return }
-    let last = max(0, context.contentSize.width - context.containerSize.width)
-    let x = (target.rect.minX / cell).rounded() * cell
-    target.rect.origin.x = min(max(0, x), last)
+    let size = context.containerSize
+    var origin = target.rect.origin
+    if let anchor = target.anchor {
+      origin.x += anchor.x * (target.rect.width - size.width)
+      origin.y += anchor.y * (target.rect.height - size.height)
+    }
+    let last = max(0, context.contentSize.width - size.width)
+    origin.x = min(max(0, (origin.x / cell).rounded() * cell), last)
+    target.rect = CGRect(origin: origin, size: size)
+    target.anchor = nil
   }
 }
 
@@ -377,8 +386,8 @@ private struct FaceStrip: View {
       let side = max(36, min(geo.size.height - 2, geo.size.width * 0.46, 96).rounded())
       ScrollViewReader { reader in
         ScrollView(.horizontal) {
-          // Not lazy: a lazy stack guesses where faces it hasn't drawn are, and the strip's ends aren't a face wide, so
-          // it brought the one asked for near the middle, not to it. Faces away from the middle stand still instead.
+          // Not lazy: the snap stops at the strip's real width, which a lazy stack only estimates. Faces away from the
+          // middle stand still instead.
           HStack(spacing: 0) {
             Color.clear.frame(width: room, height: 1)
             ForEach(Array(all.enumerated()), id: \.element.id) { index, standing in
