@@ -2351,6 +2351,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 }
 .table-card__label {
   min-width: 0;
+  user-select: none;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -2573,6 +2574,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--faint);
+  user-select: none;
 }
 .code-card__code,
 .code-viewer__code {
@@ -3510,6 +3512,11 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 }
 .md--message > * + * {
   margin-top: 12px;
+}
+/* Each block, and a code block's own scroller, highlights only its words in WebKit (the bubble's rule in components.css). */
+.md--message > *,
+.md--message .code-card__code {
+  transform: translate(0);
 }
 .md-run {
   word-break: break-all;

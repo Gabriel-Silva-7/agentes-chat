@@ -1428,9 +1428,19 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
 .ac-msg .ac-reacts,
 .ac-msg .ac-receipt,
 .ac-msg .thread-line,
+.ac-msg .ac-btn,
+.ac-msg .ac-tools__head,
 .ac-msg__own-time {
   -webkit-user-select: none;
   user-select: none;
+}
+/*
+ * WebKit (Safari, the desktop app) paints a selection that goes on past a line or a block over the room around the
+ * words: the line's end to the box's edge, the gap to the next block, a bubble's padding and the time in it. It paints
+ * none of that in a transformed box. The selection itself is held to the words (apps/web `holdSelectionsToWords`).
+ */
+.ac-msg__text {
+  transform: translate(0);
 }
 /*
  * The cards in a message (its tools, what it changed, a request, a file) are `--msg-card-w` wide (tokens.css). The row's
