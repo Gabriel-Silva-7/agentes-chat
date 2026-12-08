@@ -983,6 +983,9 @@
       "account": "Hesabın",
       "switchNote": "Daha sonra hiçbir şey kaybetmeden değiştirebilirsiniz.",
       "usage": {
+        "ask": "Uygulamayı geliştirmek için onu nasıl kullandığınızı e-⁠posta adresinizle birlikte kaydedebilir miyiz? Yazdıklarınızı asla kaydetmeyiz.",
+        "allow": "İzin ver",
+        "deny": "İzin verme",
         "on": "Uygulamayı geliştirmek için onu nasıl kullandığınızı e-⁠posta adresinizle birlikte kaydediyoruz. Yazdıklarınızı asla kaydetmeyiz.",
         "off": "Kullanım verileri kapalı.",
         "turnOff": "Kapat",
@@ -5540,7 +5543,11 @@
       "question": "Sordu",
       "location": "Konumunuzu istedi",
       "browser": "Tarayıcıda size ihtiyacı vardı",
-      "desktop": "Bilgisayarda size ihtiyacı vardı"
+      "desktop": "Bilgisayarda size ihtiyacı vardı",
+      "proposal": "Bir değişiklik önerdi",
+      "agent": "Yeni bir ajan önerdi",
+      "team": "Bir ekip önerdi",
+      "code": "Bir kod oturumu önerdi"
     },
     "kindDoneOther": {
       "approval": "Onay istedi",
@@ -5642,6 +5649,7 @@
       "doneRoutine": "Onaylandı. {{routine}} bunu bir daha sormaz.",
       "undoRoutine": "Geri almak için rutinin ayarlarına gidin."
     },
+    "valueLine": "{{label}}: {{value}}",
     "email": {
       "from": "Kimden",
       "to": "Kime",

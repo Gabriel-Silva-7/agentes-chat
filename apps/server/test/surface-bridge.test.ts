@@ -7,15 +7,17 @@ import {
   enableSvgRasterizer,
   insertMessage,
   lodiFor,
+  mailDetail,
   queueSurfaceDelivery,
   SURFACE_PREFIX,
+  setApprovalLines,
   setApprovalWording,
   setSurface,
   setSvgRasterizer,
   sha256,
   surfaceFromConfig,
 } from "@agenteschat/engine";
-import { approvalWording } from "../src/approval-words";
+import { approvalLining, approvalWording } from "../src/approval-words";
 import { createLogger } from "../src/logger";
 import { type OperatorDeps, operatorFetch, serveOperatorApi } from "../src/operator/app";
 import { type Browser, browser, createTestServer, signUp, type TestServer } from "./harness";
@@ -396,6 +398,50 @@ test("a nudge is listed only with nudges=true, and taken like any delivery (ADR 
   expect(await taken.json()).toEqual({ sent: 0, unsent: 1, late: [] });
 });
 
+test("what the right hand posted by itself is listed only with unprompted=true", async () => {
+  await linked();
+  const lodi = await lodiFor(t.db, anaOrg);
+  const [link] = await t.db.select().from(schema.surfaceLinks).where(eq(schema.surfaceLinks.externalId, SENDER));
+  if (!lodi || !link) throw new Error("no right hand or link");
+  const posted = await send({ externalId: SENDER, inboundId: `in-later-${crypto.randomUUID()}`, text: "me avisa" });
+  const trigger = await stored(posted.body.messageId);
+  // A run no message of the person started (an agent's answer woke it), and what it says in their DM.
+  const [run] = await t.db
+    .insert(schema.agentRuns)
+    .values({
+      orgId: anaOrg,
+      agentId: lodi.id,
+      channelId: trigger.channelId,
+      threadRootId: trigger.id,
+      triggerMessageId: crypto.randomUUID(),
+      trigger: "dm",
+      hop: 1,
+      status: "done",
+    })
+    .returning();
+  const later = await insertMessage(t.db, {
+    orgId: anaOrg,
+    channelId: trigger.channelId,
+    author: { type: "agent", agentId: lodi.id, runId: run?.id ?? "", hop: 1 },
+    body: "Ficou pronto.",
+  });
+  expect(await queueSurfaceDelivery(t.db, anaOrg, later.id)).toBe(true);
+
+  expect((await listed()).some((d) => d.messageId === later.id)).toBe(false);
+  expect(
+    ((await (await bridge("/deliveries?nudges=true")).json()) as { deliveries: Listed[] }).deliveries.some(
+      (d) => d.messageId === later.id,
+    ),
+  ).toBe(false);
+  const asking = (await (await bridge("/deliveries?unprompted=true")).json()) as {
+    deliveries: (Listed & { unprompted?: boolean })[];
+  };
+  const mine = asking.deliveries.find((d) => d.messageId === later.id);
+  expect(mine).toMatchObject({ kind: "reply", inReplyTo: null, unprompted: true });
+  expect((await bridge("/deliveries?unprompted=yes")).status).toBe(400);
+  await bridge("/deliveries/taken", { json: { sent: [mine?.id], unsent: [] } });
+});
+
 test("deliveries refuse a wrong or operator token and bad bodies", async () => {
   for (const token of [OPERATOR, "w".repeat(48)]) {
     expect((await bridge("/deliveries", { token })).status).toBe(401);
@@ -490,16 +536,27 @@ const decide = async (approvalId: string, json: unknown, token?: string) => {
 const localeOf = (locale: string) =>
   t.db.update(schema.users).set({ locale }).where(eq(schema.users.email, "ana@example.com"));
 
-test("an approval reaches the surface in the person's language with what to decide, and their tap decides it", async () => {
+/** The apps' own words for a request and for its values, as the server process hands them in at boot. */
+const worded = () => {
   setApprovalWording(approvalWording);
+  setApprovalLines(approvalLining);
+};
+const unworded = () => {
+  setApprovalWording(null);
+  setApprovalLines(null);
+};
+
+test("an approval reaches the surface in the person's language with what to decide, and their tap decides it", async () => {
+  worded();
   try {
     await localeOf("pt-BR");
     const { approval, card } = await asked();
     const delivery = await offered(card.id);
-    // The app's own words for the request, by the code its cards use; never the stored English line.
+    // The app's own words for the request, by the code its cards use; never the stored English line. Under them,
+    // what it runs with.
     expect(delivery).toMatchObject({
       text: "Pedido de aprovação: Fazer um merge",
-      approval: { id: approval.id, title: "Fazer um merge" },
+      approval: { id: approval.id, title: "Fazer um merge\nIid: 42" },
       card: { kind: "approval" },
     });
     expect(delivery?.card?.url).toContain(`/org/${anaOrg}/`);
@@ -507,10 +564,10 @@ test("an approval reaches the surface in the person's language with what to deci
     await localeOf("en");
     expect(await offered(card.id)).toMatchObject({
       text: "Approval request: Merge",
-      approval: { id: approval.id, title: "Merge" },
+      approval: { id: approval.id, title: "Merge\nIid: 42" },
     });
     await localeOf("ja");
-    expect((await offered(card.id))?.approval?.title).toBe("マージ");
+    expect((await offered(card.id))?.approval?.title).toBe("マージ\nIid：42");
 
     await t.db.delete(schema.surfaceCalls);
     expect(await decide(approval.id, { externalId: SENDER, decision: "approve" })).toEqual([200, "approved"]);
@@ -535,7 +592,69 @@ test("an approval reaches the surface in the person's language with what to deci
     expect(await decide(approval.id, { externalId: SENDER, decision: "refuse" })).toEqual([200, "already_decided"]);
     expect("approval" in ((await offered(card.id)) ?? {})).toBe(false);
   } finally {
-    setApprovalWording(null);
+    unworded();
+    await localeOf("en");
+  }
+});
+
+test("the person reads all an approval will do before the buttons: every recipient of an email, its subject and its text", async () => {
+  worded();
+  try {
+    await localeOf("pt-BR");
+    const [mailbox] = await t.db
+      .insert(schema.mailAccounts)
+      .values({ orgId: anaOrg, provider: "imap", via: "imap", address: "time@example.com" })
+      .returning();
+    const letter = {
+      from: "time@example.com",
+      to: ["bia@example.com", "caio@example.com"],
+      cc: ["dora@example.com"],
+      bcc: ["fora@example.net"],
+      subject: "Contrato",
+      body: "Segue o contrato.\nAbraço.",
+      original: null,
+    };
+    const mail = await asked({
+      connectionId: mailbox?.id ?? "",
+      tool: "mail_time_send",
+      params: {},
+      title: 'Send email to bia@example.com: "Contrato"',
+      detail: mailDetail(letter),
+    });
+    // Nobody is "and 3 more": the hidden copy is named like the rest.
+    expect((await offered(mail.card.id))?.approval).toEqual({
+      id: mail.approval.id,
+      title: [
+        "Enviar um e-mail para bia@example.com e mais 3",
+        "De: time@example.com",
+        "Para: bia@example.com, caio@example.com",
+        "Cc: dora@example.com",
+        "Cco: fora@example.net",
+        "Assunto: Contrato",
+        "Segue o contrato.\nAbraço.",
+      ].join("\n"),
+    });
+
+    // Too long to read whole above two buttons: the card, with its link, and the app shows it all.
+    const long = await asked({
+      connectionId: mailbox?.id ?? "",
+      tool: "mail_time_send",
+      params: {},
+      title: 'Send email to bia@example.com: "Contrato"',
+      detail: mailDetail({ ...letter, body: "Segue o contrato. ".repeat(60) }),
+    });
+    const card = await offered(long.card.id);
+    expect("approval" in (card ?? {})).toBe(false);
+    expect(card?.card?.kind).toBe("approval");
+    expect(card?.card?.url).toContain(`/org/${anaOrg}/`);
+
+    // Values the lines can't say (a list of objects): never decided from a title alone.
+    const nested = await asked({ params: { iid: 42, steps: [{ run: "deploy" }] } });
+    expect("approval" in ((await offered(nested.card.id)) ?? {})).toBe(false);
+    // Still decided by them, in the app or by a call: only the buttons are withheld.
+    expect(await decide(nested.approval.id, { externalId: SENDER, decision: "refuse" })).toEqual([200, "refused"]);
+  } finally {
+    unworded();
     await localeOf("en");
   }
 });

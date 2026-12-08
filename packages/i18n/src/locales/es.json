@@ -1004,6 +1004,9 @@
       "account": "Tu cuenta",
       "switchNote": "Puedes cambiarlo después sin perder nada.",
       "usage": {
+        "ask": "Para mejorar la app, ¿podemos registrar cómo la usas, junto con tu correo? Nunca lo que escribes.",
+        "allow": "Permitir",
+        "deny": "No permitir",
         "on": "Para mejorar la app, registramos cómo la usas, junto con tu correo. Nunca lo que escribes.",
         "off": "Los datos de uso están desactivados.",
         "turnOff": "Desactivar",
@@ -5741,7 +5744,11 @@
       "question": "Preguntó",
       "location": "Pidió tu ubicación",
       "browser": "Te necesitó en el navegador",
-      "desktop": "Te necesitó en la computadora"
+      "desktop": "Te necesitó en la computadora",
+      "proposal": "Propuso un cambio",
+      "agent": "Propuso un nuevo agente",
+      "team": "Propuso un equipo",
+      "code": "Sugirió una sesión de código"
     },
     "kindDoneOther": {
       "approval": "Pidió aprobación",
@@ -5849,6 +5856,7 @@
       "doneRoutine": "Aprobado. {{routine}} no volverá a pedir esto.",
       "undoRoutine": "Para deshacerlo, ve a la configuración de la rutina."
     },
+    "valueLine": "{{label}}: {{value}}",
     "email": {
       "from": "De",
       "to": "Para",

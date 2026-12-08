@@ -184,20 +184,25 @@ export async function claimLink(
 /** One sender's tries to reach an account in an hour, codes typed and links asked for together. */
 export const SURFACE_TRIES_PER_SENDER = { limit: 5, windowMs: 3_600_000 };
 export const senderTriesKey = (externalId: string) => `surface:claim:${sha256(externalId)}`;
-/** Links asked for in a day, counted for the sender and for the address apart. */
+/** In a day: the links a sender may ask for, and apart from it the request emails an address gets. */
 export const LINK_REQUESTS_PER_DAY = { limit: 3, windowMs: 24 * 3_600_000 };
 
 /**
  * A sender asks, from the surface's own form, to link the account of `email`. The answer is the same whatever the
  * address: two digits for the service to show in the chat, and when they stop working. Whether anything was recorded
- * shows nowhere in it: not for an address with no account, an account that may not link, a request already waiting
- * for that account, a sender linked to another account, or a limit reached (5 tries an hour and 3 requests a day per
- * sender, 3 a day per address). Only the cap shared by every sender refuses (`surface.busy`), before the address is
- * read.
+ * shows nowhere in it: not for an address with no account, an account that may not link, a request of this sender
+ * already waiting for that account, a sender linked to another account, or a limit reached (5 tries an hour and 3
+ * requests a day per sender). Only the cap shared by every sender refuses (`surface.busy`), before the address is read.
  *
  * Recorded, it is a pending link in the account's oldest workspace the surface can answer in, with the hash of the
- * digits beside it, and an email to the account that opens the app's settings on the confirm step. Nothing makes it
- * active but `confirmLink` with the right digits, from that account's signed-in session.
+ * digits beside it, and an email to the account that opens the app's settings on the confirm step (3 emails a day
+ * per address, whoever asks). Nothing makes it active but `confirmLink` with the right digits, from that account's
+ * signed-in session.
+ *
+ * Nothing a sender does for an address keeps another sender's request for it from being recorded: each sender's
+ * request waits apart, and a spent day of emails stops only the email. Only a request that is recorded takes one of
+ * the day's emails, so a sender asking again while its own waits takes none. Who asks is never known to be the
+ * account's person, so a stranger asking first, or often, must cost that person as little as a limit allows.
  *
  * The address is kept nowhere: the limit's key is its hash, and a failure is rethrown without the query that names
  * it. `link` is for the caller's audit row and never goes in the answer.
@@ -219,9 +224,6 @@ export async function requestLink(
   const sender = `surface:request:sender:${sha256(input.externalId)}`;
   if (!(await rateLimiter.consume(sender, LINK_REQUESTS_PER_DAY)).allowed) return unrecorded;
   const email = input.email.trim().toLowerCase();
-  if (!(await rateLimiter.consume(`surface:request:address:${sha256(email)}`, LINK_REQUESTS_PER_DAY)).allowed) {
-    return unrecorded;
-  }
   if (!surfaceAllowed(email)) return unrecorded;
   const record = async () => {
     const [user] = await deps.db
@@ -234,7 +236,7 @@ export async function requestLink(
     const taken = await activeLink(deps.db, input.externalId);
     if (taken && taken.userId !== user.id) return null;
     return deps.db.transaction(async (tx) => {
-      // One request per account at a time: a second one waits here, then finds the first.
+      // One request per account and sender at a time: a second one waits here, then finds the first.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`surface-request:${user.id}`}))`);
       const [waiting] = await tx
         .select({ id: surfaceLinks.id })
@@ -244,6 +246,7 @@ export async function requestLink(
           and(
             eq(surfaceLinks.userId, user.id),
             eq(surfaceLinks.surface, surface.id),
+            eq(surfaceLinks.externalId, input.externalId),
             eq(surfaceLinks.status, "pending"),
             gt(surfaceLinks.createdAt, pendingSince()),
           ),
@@ -273,7 +276,9 @@ export async function requestLink(
         createdAt: now,
         updatedAt: now,
       });
-      if (deps.publicUrl) {
+      // Taken only by a request that is recorded: one that found its sender's own still waiting spent none.
+      const address = `surface:request:address:${sha256(email)}`;
+      if (deps.publicUrl && (await rateLimiter.consume(address, LINK_REQUESTS_PER_DAY)).allowed) {
         await queueEmail(tx, {
           orgId: null,
           key: requestId(link.id),

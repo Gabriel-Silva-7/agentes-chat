@@ -13,6 +13,7 @@ import {
   memoryJudging,
   postFromSurface,
   requestLink,
+  SURFACE_APPROVAL_MAX,
   SURFACE_PREFIX,
   SURFACE_SWITCH_COMMAND,
   SURFACE_TRIES_PER_SENDER,
@@ -226,7 +227,7 @@ const Delivery = z
     inReplyTo: z.uuid().nullable().openapi({ description: "The person's surface message the run read last." }),
     unprompted: z.boolean().optional().openapi({
       description:
-        "`true`: the message answers no message from the surface (a result that came later, a follow-up the right hand posts by itself, while the person's last message in the conversation came from the surface within a day). Treat it as a first message: refuse it for a person who told you to stop and outside your chat app's own window (report it unsent, so the app tells them), quote nothing, and count it like any reply. Absent or false: an answer.",
+        "`true` (only with `unprompted=true`): the message answers no message from the surface (a result that came later, a follow-up the right hand posts by itself, while the person's last message in the conversation came from the surface within a day). Treat it as a first message: refuse it for a person who told you to stop and outside your chat app's own window (report it unsent, so the app tells them), quote nothing, and count it like any reply. Absent or false: an answer.",
     }),
     text: z.string().openapi({
       description:
@@ -252,12 +253,14 @@ const Delivery = z
     approval: z
       .object({
         id: z.uuid().openapi({ description: "What `POST /approvals/{approvalId}/decision` takes." }),
-        title: z.string().openapi({ description: "What will happen, in one line, in the person's language." }),
+        title: z.string().openapi({
+          description: `What will happen, in the person's language: a first line that names the act, then every value it runs with, a line each (an email's recipients, subject and text). At most ${SURFACE_APPROVAL_MAX} characters. Show all of it: the person decides by what they read here.`,
+        }),
       })
       .optional()
       .openapi({
         description:
-          "Only on a card of an approval the linked person may decide now. Send `title` with two reply buttons of your chat app, approve and refuse, in place of `text`, and pass the tap to `POST /approvals/{approvalId}/decision`. Absent: nothing to decide here (no approval, or one that waits on someone else, whose card opens in the app).",
+          "Only on a card of an approval the linked person may decide from here: theirs to decide now, the only request waiting on its card, and short enough for `title` to say everything it will do. Send `title`, whole, with two reply buttons of your chat app, approve and refuse, in place of `text`, and pass the tap to `POST /approvals/{approvalId}/decision`. Absent: nothing to decide here (no approval, one that waits on someone else, several at once, or one too long to show whole). Send it as any card, with `card.url`, so the person decides in the app.",
       }),
     choices: z.array(z.string()).nullable().openapi({ description: "A question's choices, to list in words." }),
     // Views (ADR 0187 §10): links to pages of core's own, sent with a reply.
@@ -423,7 +426,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       tags,
       summary: "A sender asks, from the surface's own form, to link the account of an email address",
       description:
-        "Never makes a link active, and never tells whether the address has an account. The answer is the same for an address with an account, without one, with one that may not link, with a request already waiting, and past a limit (5 tries an hour per sender, shared with typed codes, and 3 requests a day per sender and per address): digits that may confirm nothing. Say one fixed line to the person whatever the answer: look at your email, open the app and type these digits. When an account can be linked, it gets an email, and its signed-in owner confirms in the app with the digits, in one try, within 10 minutes. Keep nothing of the call but this answer, and the answer only until it is shown.",
+        "Never makes a link active, and never tells whether the address has an account. The answer is the same for an address with an account, without one, with one that may not link, with a request of this sender already waiting, and past a limit (5 tries an hour per sender, shared with typed codes, and 3 requests a day per sender): digits that may confirm nothing. Say one fixed line to the person whatever the answer: look at your email, open the app and type these digits. When an account can be linked, it gets an email (at most 3 a day per address, whoever asks: past them the request still waits in the app), and its signed-in owner confirms in the app with the digits, in one try, within 10 minutes. Keep nothing of the call but this answer, and the answer only until it is shown.",
       request: { body: { required: true, content: { "application/json": { schema: LinkRequest } } } },
       responses: {
         202: json(LinkRequested),
@@ -643,7 +646,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       tags,
       summary: "What to send now: replies of the right hand to linked people, and links just made",
       description:
-        "Oldest first, only rows not yet taken and younger than 5 minutes: anything older already reached the person in the app. A reply marked `unprompted` answers no message from the surface: the right hand posted it by itself. A reply with `approval` asks the person to approve or refuse something, with two buttons. A reply with `views` carries links to pages that open inside the chat app. Close each with `POST /deliveries/taken`.",
+        "Oldest first, only rows not yet taken and younger than 5 minutes: anything older already reached the person in the app. A reply marked `unprompted` answers no message from the surface: the right hand posted it by itself, and it is listed only with `unprompted=true`. A reply with `approval` asks the person to approve or refuse something, with two buttons. A reply with `views` carries links to pages that open inside the chat app. Close each with `POST /deliveries/taken`.",
       request: {
         query: z.object({
           limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -651,13 +654,20 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
             .enum(["true", "false"])
             .default("false")
             .openapi({ description: "`true`: list `nudge` deliveries too (ADR 0234). Without it none is listed." }),
+          unprompted: z.enum(["true", "false"]).default("false").openapi({
+            description:
+              "`true`: list replies marked `unprompted` too. Ask only if you treat each as a first message. Without it none is listed: each falls back to the app, as a delivery that is not taken does.",
+          }),
         }),
       },
       responses: { 200: json(z.object({ deliveries: z.array(Delivery) }).openapi("SurfaceDeliveries")), ...errors },
     }),
     async (c) => {
-      const { limit, nudges } = c.req.valid("query");
-      const listed = await listSurfaceDeliveries(deliveryDeps(), limit, { nudges: nudges === "true" });
+      const { limit, nudges, unprompted } = c.req.valid("query");
+      const listed = await listSurfaceDeliveries(deliveryDeps(), limit, {
+        nudges: nudges === "true",
+        unprompted: unprompted === "true",
+      });
       // `approval` and `views` are left out, not null or empty, where there is none: a service from before them reads
       // the rest as it did.
       const deliveries = listed.map(({ approval, views, ...delivery }) => ({
@@ -685,7 +695,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
         200: json(Decided),
         ...errors,
         404: errorResponse(
-          "No active link for this sender (`surface.unlinked`), or no such approval or not this sender's to decide (`surface.approval_gone`, the same answer for both)",
+          "No active link for this sender (`surface.unlinked`), or no such approval, one that is not this sender's to decide, or one whose workspace takes no change now (`surface.approval_gone`, the same answer for each)",
         ),
       },
     }),

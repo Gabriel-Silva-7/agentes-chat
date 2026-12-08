@@ -3,6 +3,7 @@ import { createMemoryRateLimiter } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import type { ModelRequest } from "@agenteschat/providers";
 import {
+  type ApprovalLines,
   claimLink,
   confirmLink,
   createOrganization,
@@ -11,12 +12,15 @@ import {
   insertMessage,
   listSurfaceDeliveries,
   lodiFor,
+  mailDetail,
   mintLinkCode,
   openPersonAgentDm,
   postFromSurface,
   postPersonMessage,
   queueSurfaceDelivery,
   removeMember,
+  SURFACE_APPROVAL_MAX,
+  setApprovalLines,
   setApprovalWording,
   setSurface,
   switchLinkWorkspace,
@@ -37,8 +41,17 @@ async function start(options: Parameters<typeof setup>[0] = {}) {
 afterEach(async () => {
   setSurface(null);
   setApprovalWording(null);
+  setApprovalLines(null);
   await f.close();
 });
+
+/** A stand-in for the apps' reading of a request's values, handed in by the server process: each value, a line. */
+const valueLines =
+  (whole = true): ApprovalLines =>
+  (_locale, approval) => ({
+    lines: Object.entries(approval.params).map(([key, value]) => `${key}: ${String(value)}`),
+    whole,
+  });
 
 async function link(userId = f.owner.id, externalId = SENDER) {
   const { code } = await mintLinkCode(f.db, userId, f.org.id);
@@ -154,6 +167,7 @@ test("what the workspace's rules ask is asked on the surface: delivered with the
   setApprovalWording(
     (locale, approval) => `[${locale}] ${approval.tool} ${JSON.stringify(approval.params.pullNumber)}`,
   );
+  setApprovalLines(valueLines());
   await link();
   const posted = await fromSurface("faz o merge do PR 42", "in-1");
   await drainOutbox(f.db, f.handlers);
@@ -168,7 +182,8 @@ test("what the workspace's rules ask is asked on the surface: delivered with the
   expect(card).toMatchObject({
     inReplyTo: posted.messageId,
     locale: "pt-BR",
-    approval: { id: asked.id, title: "[pt-BR] github_merge_pull_request 42" },
+    // What it will do, then each value it runs with: what the person reads above the two buttons.
+    approval: { id: asked.id, title: "[pt-BR] github_merge_pull_request 42\npullNumber: 42" },
     // The line in the person's language, never the stored English one.
     text: "Pedido de aprovação: [pt-BR] github_merge_pull_request 42",
   });
@@ -273,6 +288,117 @@ test("a request that waits on someone else carries nothing to decide, and its li
   // No wording handed in (the engine alone): the stored title, inside the person's own line.
   expect(listed?.text).toBe("Pedido de aprovação: Delete the key OLD_KEY");
   expect(JSON.stringify(listed)).not.toContain("surface-page");
+});
+
+const firstListed = async () => (await listSurfaceDeliveries(deps(), 10))[0];
+const setParams = (id: string, params: Record<string, unknown>) =>
+  f.db.update(approvals).set({ params }).where(eq(approvals.id, id));
+
+test("the buttons come only with every value the action runs with, shown whole: otherwise the card and its link", async () => {
+  await start();
+  const linkId = await link();
+  const asked = await request({ params: { key: "OLD_KEY", vault: "billing" } });
+  await cardOf(asked, linkId);
+  const TITLE = "Delete the key OLD_KEY";
+
+  // Nothing reads the values (the engine alone): a title can't stand for what it would delete.
+  const bare = await firstListed();
+  expect(bare?.approval).toBeNull();
+  expect(bare?.card?.kind).toBe("approval");
+  expect(bare?.card?.url).toContain(`/org/${f.org.id}/`);
+
+  setApprovalLines(valueLines());
+  const whole = await firstListed();
+  expect(whole?.approval).toEqual({ id: asked.row.id, title: `${TITLE}\nkey: OLD_KEY\nvault: billing` });
+  // The card's own line stays the one line it was.
+  expect(whole?.text).toBe(`Pedido de aprovação: ${TITLE}`);
+
+  // A value the lines leave out (a list of objects, something nested deeper).
+  setApprovalLines(valueLines(false));
+  expect((await firstListed())?.approval).toBeNull();
+  expect((await firstListed())?.card?.kind).toBe("approval");
+
+  // Everything shown fits in what the surface can show, to the character.
+  setApprovalLines(valueLines());
+  const room = SURFACE_APPROVAL_MAX - `${TITLE}\nkey: `.length;
+  await setParams(asked.row.id, { key: "k".repeat(room) });
+  expect((await firstListed())?.approval?.title).toHaveLength(SURFACE_APPROVAL_MAX);
+  await setParams(asked.row.id, { key: "k".repeat(room + 1) });
+  const long = await firstListed();
+  expect(long?.approval).toBeNull();
+  expect(long?.card).toMatchObject({ kind: "approval" });
+  // Still theirs to decide: only where they decide it changed.
+  expect(await decide(asked.row.id)).toEqual({ outcome: "approved", orgId: f.org.id });
+});
+
+test("two requests waiting on one card are decided in the app: the surface offers buttons for neither", async () => {
+  await start();
+  const linkId = await link();
+  setApprovalLines(valueLines());
+  const first = await request();
+  const card = await cardOf(first, linkId);
+  await f.db.update(approvals).set({ messageId: card.id }).where(eq(approvals.id, first.row.id));
+  expect((await firstListed())?.approval?.id).toBe(first.row.id);
+
+  const second = await request({ messageId: card.id, params: { key: "OTHER_KEY" } });
+  const both = await firstListed();
+  expect(both?.approval).toBeNull();
+  expect(both?.card?.kind).toBe("approval");
+
+  // Once the other is settled, the one left is the only thing a tap would answer.
+  await f.db.update(approvals).set({ status: "refused" }).where(eq(approvals.id, second.row.id));
+  expect((await firstListed())?.approval?.id).toBe(first.row.id);
+});
+
+test("an email whose recipients were stored cut is decided in the app, however short the rest", async () => {
+  await start();
+  const linkId = await link();
+  setApprovalLines(valueLines());
+  const [mailbox] = await f.db
+    .insert(schema.mailAccounts)
+    .values({ orgId: f.org.id, provider: "imap", via: "imap", address: "team@example.com" })
+    .returning();
+  const letter = (to: string[]) => ({
+    connectionId: mailbox?.id ?? "",
+    tool: "mail_team_send",
+    params: {},
+    title: "Send email",
+    detail: mailDetail({
+      from: "team@example.com",
+      to,
+      cc: [],
+      bcc: [],
+      subject: "Hi",
+      body: "Hello.",
+      original: null,
+    }),
+  });
+  const short = await request(letter(["ana@example.com", "bea@example.com"]));
+  await cardOf(short, linkId);
+  expect((await firstListed())?.approval?.id).toBe(short.row.id);
+  await f.db.delete(surfaceDeliveries);
+
+  const many = await request(letter(Array.from({ length: 40 }, (_, i) => `person-${i}@example.com`)));
+  await cardOf(many, linkId);
+  const listed = await firstListed();
+  expect(listed?.approval).toBeNull();
+  expect(listed?.card?.kind).toBe("approval");
+});
+
+test("a workspace being deleted takes no decision from the surface, as it takes none in the app", async () => {
+  await start();
+  await link();
+  const mine = await request();
+  await f.db
+    .update(schema.organizations)
+    .set({ deletionDueAt: new Date(Date.now() + 86_400_000) })
+    .where(eq(schema.organizations.id, f.org.id));
+  expect(await codeOf(decide(mine.row.id))).toBe("surface.approval_gone");
+  expect(await codeOf(decide(mine.row.id, "refuse"))).toBe("surface.approval_gone");
+  expect((await f.db.select().from(approvals).where(eq(approvals.id, mine.row.id)))[0]?.status).toBe("pending");
+  // Restored, it is theirs to decide again.
+  await f.db.update(schema.organizations).set({ deletionDueAt: null }).where(eq(schema.organizations.id, f.org.id));
+  expect(await decide(mine.row.id)).toEqual({ outcome: "approved", orgId: f.org.id });
 });
 
 test("only the person whose request it is decides it: someone else's, a made-up id and a stranger all get the same answer", async () => {

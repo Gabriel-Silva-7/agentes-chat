@@ -13,25 +13,25 @@ const hostOf = (href: string) => /^https:\/\/([^/?#:@]+)/i.exec(href)?.[1]?.toLo
 /**
  * The cards of the links in a message's words (`previewLinks`: its first three https addresses, never one of this
  * server), each the page's own words as the server read them (`useLinkPreview`, ADR 0278): its site with its icon, its
- * title, a line or two of what it is and its picture. A link the server can't read shows no card (its words still link
- * it).
+ * title, a line or two of what it is and its picture. A link the server can't read, or one an agent made up, shows no
+ * card (its words still link it).
  */
-export function LinkPreviews({ body }: { body: string }) {
+export function LinkPreviews({ body, messageId }: { body: string; messageId: string }) {
   const links = useMemo(() => previewLinks(body, ownOrigins()), [body]);
   if (links.length === 0) return null;
   return (
     <div className="link-previews">
       {links.map((href) => (
-        <LinkPreviewCard key={href} href={href} />
+        <LinkPreviewCard key={href} href={href} messageId={messageId} />
       ))}
     </div>
   );
 }
 
 /** One link's card: nothing until the server has read the page, and nothing when it couldn't. */
-function LinkPreviewCard({ href }: { href: string }) {
+function LinkPreviewCard({ href, messageId }: { href: string; messageId: string }) {
   const orgId = useOrgIfAny()?.org.id ?? null;
-  const preview = useLinkPreview(orgId, href);
+  const preview = useLinkPreview(orgId, href, messageId);
   // Keyed by the picture it failed for: a card whose page changed its picture tries again.
   const [broken, setBroken] = useState<string | null>(null);
   const host = hostOf(href);

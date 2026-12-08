@@ -393,7 +393,7 @@ test("a link asked for from the surface: the bridge answers the same whatever th
     account: await request("Iris@Example.com", "sender-iris"),
     none: await request("nobody@example.com", "sender-ask-1"),
     notAllowed: await request("fabio@example.com", "sender-ask-2"),
-    waiting: await request("iris@example.com", "sender-ask-3"),
+    waiting: await request("iris@example.com", "sender-iris"),
     notAnAddress: await request("not an address", "sender-ask-4"),
   };
   // Three more from one sender: the day's fourth is past its limit.

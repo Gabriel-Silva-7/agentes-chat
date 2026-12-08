@@ -32,9 +32,21 @@ test("GET /link-preview: a member gets what a page says about itself, read once 
   });
   const owner = browser(t);
   await signUp(owner, "owner@example.com");
-  const { orgId } = await seedOrg(owner);
-  const ask = (b: typeof owner, url: string) =>
-    b(`/api/app/organizations/${orgId}/link-preview?url=${encodeURIComponent(url)}`);
+  const { orgId, channelId } = await seedOrg(owner);
+  const links = [PAGE, "http://news.example.com/story", "https://intranet.example.com/", "https://gone.example.com/"];
+  const sent = await owner(`/api/app/organizations/${orgId}/channels/${channelId}/messages`, {
+    method: "POST",
+    json: { body: links.join(" ") },
+  });
+  const { id: messageId } = (await sent.json()) as { id: string };
+  const preview = (b: typeof owner, query: Record<string, string>) =>
+    b(`/api/app/organizations/${orgId}/link-preview?${new URLSearchParams(query)}`);
+  const ask = (b: typeof owner, url: string) => preview(b, { url, messageId });
+
+  // With no message (an app from before this), or an address that isn't in it, no page is read.
+  expect(await (await preview(owner, { url: PAGE })).json()).toEqual({ preview: null });
+  expect(await (await ask(owner, "https://news.example.com/elsewhere")).json()).toEqual({ preview: null });
+  expect(web.asked.filter((u) => new URL(u).host === "news.example.com")).toEqual([]);
 
   const res = await ask(owner, PAGE);
   expect(res.status).toBe(200);
@@ -54,7 +66,7 @@ test("GET /link-preview: a member gets what a page says about itself, read once 
   expect(web.asked.filter((u) => u === PAGE)).toHaveLength(1);
 
   // Nothing to show: not https, a private network, a page that isn't there. Never an error.
-  for (const url of ["http://news.example.com/story", "https://intranet.example.com/", "https://gone.example.com/"]) {
+  for (const url of links.slice(1)) {
     const none = await ask(owner, url);
     expect(none.status).toBe(200);
     expect(await none.json()).toEqual({ preview: null });

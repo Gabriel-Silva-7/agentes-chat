@@ -593,26 +593,53 @@ function onQueryEvent(cache: QueryCache, hash: string, types: readonly QueryEven
 }
 export const useAuthConfig = () => useQuery(authConfigQuery(useApi()));
 
+/** When this app started: a `me` from before it is the device's snapshot (`snapshot.ts`), not the server's answer. */
+const STARTED_AT = Date.now();
+
+/**
+ * Who the apps' trackers run for (ADR 0274), as the server said since this app started: the snapshot's `me` may be from
+ * before they turned it off elsewhere, or from a place where nobody asks first. `personId` undefined: not known yet
+ * (the server didn't answer); null: nobody is signed in.
+ */
+export function useAnalyticsPerson() {
+  const { data, dataUpdatedAt } = useMe();
+  const known = data !== undefined && dataUpdatedAt >= STARTED_AT;
+  const user = data?.user;
+  return {
+    personId: known ? (user?.id ?? null) : undefined,
+    allows: user?.productAnalytics !== false,
+    unasked: user?.productAnalyticsAsk === true,
+  };
+}
+
 /**
  * The person's product analytics switch (ADR 0274; the onboarding's line, the account's settings): `shown` only where
- * the server collects, `on` as `me` says it. Turning it off stops at once, before the server answers; a save that fails
- * puts it back.
+ * the server collects, `on` as `me` says it, `ask` while the law wants their yes first and they didn't answer. Turning it
+ * off stops at once, before the server answers (a save that fails puts it back); turning it on waits for the server to
+ * have their yes.
  */
 export function useAnalyticsSwitch() {
   const api = useApi();
   const qc = useQueryClient();
-  const shown = Boolean(useAuthConfig().data?.productAnalytics);
-  const on = useMe().data?.user.productAnalytics !== false;
-  const put = (value: boolean) => {
+  const shown = Boolean(useAuthConfig().data?.analytics);
+  const user = useMe().data?.user;
+  const on = user?.productAnalytics !== false;
+  const ask = user?.productAnalyticsAsk === true;
+  const put = (choice: Pick<Me["user"], "productAnalytics" | "productAnalyticsAsk">) => {
     const now = qc.getQueryData<Me>(keys.me);
-    if (now) qc.setQueryData<Me>(keys.me, { ...now, user: { ...now.user, productAnalytics: value } });
+    if (now) qc.setQueryData<Me>(keys.me, { ...now, user: { ...now.user, ...choice } });
   };
+  const chosen = (value: boolean) => put({ productAnalytics: value, productAnalyticsAsk: false });
   const save = useMutation({
     mutationFn: (value: boolean) => api.account.setProductAnalytics(value),
-    onMutate: (value) => put(value),
-    onError: (_e, value) => put(!value),
+    onMutate: (value) => {
+      if (!value) chosen(false);
+      return { productAnalytics: on, productAnalyticsAsk: ask };
+    },
+    onSuccess: (_r, value) => chosen(value),
+    onError: (_e, _value, was) => was && put(was),
   });
-  return { shown, on, set: (value: boolean) => save.mutate(value), saving: save.isPending };
+  return { shown, on, ask, set: (value: boolean) => save.mutate(value), saving: save.isPending };
 }
 
 /**
@@ -9910,14 +9937,15 @@ const LINK_PREVIEW_KEPT_MS = 60 * 60_000;
 
 /**
  * The card of an address in a message (ADR 0278), read through our server; null while it comes, when there is nothing
- * to show, and where this server has no previews. Asked once an hour at most per address, never again on a refusal.
+ * to show, and where this server has no previews. Asked once an hour at most per address and message, never again on a
+ * refusal.
  */
-export function useLinkPreview(orgId: string | null | undefined, url: string | null): LinkPreview | null {
+export function useLinkPreview(orgId: string | null | undefined, url: string, messageId: string): LinkPreview | null {
   const api = useApi();
   const { data } = useQuery({
-    queryKey: keys.linkPreview(orgId ?? "", url ?? ""),
-    queryFn: () => part(api, "links").preview(orgId ?? "", url ?? ""),
-    enabled: Boolean(orgId && url && api.links),
+    queryKey: keys.linkPreview(orgId ?? "", url, messageId),
+    queryFn: () => part(api, "links").preview(orgId ?? "", url, messageId),
+    enabled: Boolean(orgId && api.links),
     staleTime: LINK_PREVIEW_KEPT_MS,
     gcTime: LINK_PREVIEW_KEPT_MS,
     retry: false,

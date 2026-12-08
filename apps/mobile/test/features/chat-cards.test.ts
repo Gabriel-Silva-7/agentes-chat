@@ -476,21 +476,24 @@ describe("the secret card on the phone", () => {
     // The title and the detail wrap whole ("Ver …" is one word on one line).
     expect(line.slice(0, line.indexOf("{more ?"))).not.toContain("numberOfLines");
     expect(line.slice(line.indexOf("{well.detail"), line.indexOf("{more ?"))).not.toContain("numberOfLines");
-    expect(asks).toContain('lineTop: { flexDirection: "row", alignItems: "flex-start", gap: 10 }');
+    expect(asks).toContain('lineTop: { flexDirection: "row", alignItems: "flex-start", gap: MARK_GAP }');
     // The detail spans the whole width under the title, and "Ver …" comes after it, on its edge: never a column
     // beside the words.
-    expect(asks).toContain("lineDetail: { marginLeft: 30, marginTop: 1 }");
+    expect(asks).toContain("lineDetail: { marginLeft: WORDS, marginTop: 1 }");
     expect(line.indexOf("{more ?")).toBeGreaterThan(line.indexOf("{well.detail"));
     expect(line.slice(line.indexOf("<View style={styles.lineTop}>"), line.indexOf("{well.detail"))).not.toContain(
       "lineMore",
     );
-    expect(asks).toContain(
-      'lineMore: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", marginLeft: 30',
-    );
+    expect(asks.slice(asks.indexOf("lineMore: {"), asks.indexOf("lineDetail: {"))).toContain("marginLeft: WORDS,");
     // The agent's words and the detail are formatted text: code between backticks is drawn as code.
     expect(line).toContain("<Spans inline={parseInline(well.detail)} />");
     expect(asks).toContain("<Spans inline={parseInline(lead)} />");
-    expect(asks).toContain("lineMark: { flexShrink: 0, width: 20, height: 20,");
+    // One column of words down the card: the first line's, the title's and, once decided, how it ended, its why and
+    // Undo (words with no side room of their own).
+    expect(asks).toContain("lineMark: { flexShrink: 0, width: ASK_FACE, height: 20,");
+    expect(asks).toContain("resultColumn: { marginLeft: WORDS }");
+    for (const file of ["agents/InstructionProposalCard.tsx", "agents/RightHandDelegate.tsx"])
+      expect(source(`../${file}`)).not.toContain('variant="ghost"');
     // Nothing counts down on a request (ADR 0273): no fuse and no time left anywhere on the card.
     for (const gone of ["expiry", "ExpiryLine", "<Fuse"]) expect([gone, asks.includes(gone)]).toEqual([gone, false]);
     expect(asks).toContain('const waits = waitsFor && waitsFor !== "you" && !ended ? waitsFor : null;');

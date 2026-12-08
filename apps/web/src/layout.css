@@ -3835,25 +3835,17 @@ html:not([data-pointer]) .channel-ref:focus-visible {
 [data-theme="dark"] .link-pill__mark {
   background: color-mix(in srgb, var(--connector-color, var(--ink)) 75%, var(--ink));
 }
-/* Any other site's address (SitePill): the site's own icon where a service's logo stands, on a paper tile so a dark
-   icon reads on a dark plate, and the words' own weight (an address, not a name). */
+/* Any other site's address (SitePill): a globe where a service's logo stands, and the words' own weight (an address,
+   not a name). */
 .link-pill--site {
   font-weight: inherit;
 }
-.link-pill__favicon {
+.link-pill__globe {
   position: absolute;
   top: 0.27em;
   left: 3px;
   width: 1em;
   height: 1em;
-  border-radius: 3px;
-  object-fit: contain;
-}
-img.link-pill__favicon {
-  background: var(--site-paper, #fff);
-}
-/* No icon of its own: the globe, centred in the icon's place. */
-span.link-pill__favicon {
   display: flex;
   align-items: center;
   justify-content: center;

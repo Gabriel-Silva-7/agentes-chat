@@ -189,6 +189,9 @@ describe("a teammate's settings, on the right hand's card", () => {
     const { state } = await go(withCard(seedState(), settingsRow(byReview())));
     const applied = card("Mudar as configurações da Ada");
     expect(applied.classList.contains("rq--ended")).toBe(true);
+    // Over, its first line says so; Undo is in the kit's row of actions, its words on the column of those above it.
+    expect(applied.querySelector(".rq__kind")?.textContent).toBe("Propôs uma mudança");
+    expect(applied.querySelector(".rq__result-acts.ac-acts > .ac-btn--ghost")?.textContent).toBe("Desfazer");
     expect([...applied.querySelectorAll(".rq__setting dt")].map((dt) => dt.textContent)).toEqual([
       "Modelo",
       "Orçamento mensal",
@@ -267,7 +270,7 @@ describe("a teammate's settings, on the right hand's card", () => {
     });
     await go(state, `dm/agent/${ADA_ID}`);
     const c = card("Mudar as configurações da Ada");
-    for (const shown of ["Propõe uma mudança", "Preciso da skill excel", "Ada · Configurações"])
+    for (const shown of ["Propôs uma mudança", "Preciso da skill excel", "Ada · Configurações"])
       expect(c.textContent).toContain(shown);
     const lines = [...c.querySelectorAll(".rq__setting")].map((l) =>
       [l.querySelector("dt"), l.querySelector("s"), l.querySelector("b")].map((x) => x?.textContent),

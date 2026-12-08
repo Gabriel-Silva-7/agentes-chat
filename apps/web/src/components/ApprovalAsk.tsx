@@ -627,7 +627,7 @@ function GroupItem({
             </div>
           )}
           {!replaced && (place?.waitsOn || (ahead === "scheduled" && approval.canCancel)) && (
-            <div className="rq__result-acts">
+            <div className="rq__result-acts ac-acts">
               {place?.waitsOn && <HeldLine approval={approval} waitsOn={place.waitsOn} />}
               {ahead === "scheduled" && approval.canCancel && <CancelAhead id={approval.id} />}
             </div>

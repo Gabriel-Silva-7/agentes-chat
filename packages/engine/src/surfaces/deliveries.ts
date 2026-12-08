@@ -13,6 +13,7 @@ import {
   isNull,
   lt,
   ne,
+  not,
   schema,
   sql,
 } from "@agenteschat/db";
@@ -21,11 +22,12 @@ import type { AppLocale } from "@agenteschat/i18n/locale";
 import { normalizeAppearance } from "@agenteschat/tokens/look";
 import { gradientOf, type SkyPair } from "@agenteschat/ui/agent/engine";
 import { workspaceSky } from "@agenteschat/ui/sky/accent";
-import { approvalTitleIn } from "../approval-wording";
+import { approvalLinesIn, approvalTitleIn } from "../approval-wording";
 import { getApproval } from "../approvals";
 import { type ArtifactDeps, artifactFile, cleanFileName } from "../artifacts";
 import { markChannelRead } from "../dms";
 import { ForbiddenError, NotFoundError } from "../errors";
+import { mailHeadersCut } from "../mail/preview";
 import { isMediaAfterReply, mediaOf } from "../media";
 import { messageLink } from "../message-links";
 import { inMillisecondOf, postedBySql, readMarkFor } from "../message-place";
@@ -50,12 +52,27 @@ import { type SurfaceViewLink, viewLinksOf } from "./views";
  * is listed, so a service back from an outage never sends stale replies.
  */
 
-const { surfaceDeliveries, surfaceLinks, surfaceCalls, messages, agentRuns, agents, channels, channelMembers } = schema;
+const {
+  surfaceDeliveries,
+  surfaceLinks,
+  surfaceCalls,
+  messages,
+  agentRuns,
+  agents,
+  channels,
+  channelMembers,
+  approvals,
+} = schema;
 
 export const SURFACE_FALLBACK_MS = 5 * 60_000;
 export const SURFACE_FALLBACK_JOB = "surface.fallback";
 export const SURFACE_DELIVERY_KEEP_MS = 7 * 24 * 3600_000;
 const SURFACE_CALL_KEEP_MS = 90 * 24 * 3600_000;
+/**
+ * The most characters an approval's title and values may fill together for the surface to show them whole above its
+ * two buttons. Under what a mail approval keeps of an email's text, so one that fits was never stored cut.
+ */
+export const SURFACE_APPROVAL_MAX = 900;
 
 export type DeliveryDeps = { db: Database; pubsub?: PubSub; artifacts?: ArtifactDeps };
 type Outcome = "sent" | "unsent" | "fallback" | "dropped";
@@ -85,8 +102,9 @@ export interface SurfaceDeliveryView {
   media: { kind: "gif"; id: string; title: string } | { kind: "sticker"; mood: string } | null;
   card: { kind: CardKind; url: string } | null;
   /**
-   * The card's approval, when the linked person may decide it now: the service shows `title` with its two buttons,
-   * and their tap comes back through `decideSurfaceApproval`. Null for one that waits on someone else.
+   * The card's approval, when the linked person may decide it from the surface: the service shows `title` (what will
+   * happen, then every value it runs with, a line each) with its two buttons, and their tap comes back through
+   * `decideSurfaceApproval`. Null for one decided in the app (`approvalOf`), whose card goes out with its link.
    */
   approval: { id: string; title: string } | null;
   choices: string[] | null;
@@ -351,6 +369,18 @@ async function markSent(deps: DeliveryDeps, rows: Closed[]) {
 const openSince = () => new Date(Date.now() - SURFACE_FALLBACK_MS);
 
 /**
+ * SQL: the delivery is an unprompted reply, one that answers no message and whose message a run posted
+ * (`insertReply`). The message is read in its own millisecond, so the partitioned table opens one month (ADR 0009).
+ */
+const unpromptedRow = sql`(${surfaceDeliveries.kind} = 'reply' and ${surfaceDeliveries.inReplyTo} is null and exists (
+  select 1 from ${messages}
+  where ${messages.orgId} = ${surfaceDeliveries.orgId}
+    and ${messages.id} = ${surfaceDeliveries.messageId}
+    and ${messages.createdAt} >= ${surfaceDeliveries.messageCreatedAt}
+    and ${messages.createdAt} < ${surfaceDeliveries.messageCreatedAt} + interval '1 millisecond'
+    and ${messages.agentRunId} is not null))`;
+
+/**
  * What the service should send now, oldest first: open rows younger than `SURFACE_FALLBACK_MS`. Each is checked
  * again: a link that ended falls back to the app; a person no longer in the row's workspace, or a right hand that
  * may no longer talk to them there, drops it. A reply goes out whichever workspace the link answers in now, named by
@@ -359,8 +389,11 @@ const openSince = () => new Date(Date.now() - SURFACE_FALLBACK_MS);
 export async function listSurfaceDeliveries(
   deps: DeliveryDeps,
   limit: number,
-  /** Nudges go only to a service that asks for them: an older one can't read their kind. */
-  options: { nudges?: boolean } = {},
+  /**
+   * Nudges go only to a service that asks for them: an older one can't read their kind. Unprompted replies too: one
+   * that doesn't ask can't tell them from answers, and would send them to someone who told it to stop.
+   */
+  options: { nudges?: boolean; unprompted?: boolean } = {},
 ): Promise<SurfaceDeliveryView[]> {
   const { db } = deps;
   if (!surfaceOn()) return [];
@@ -373,6 +406,8 @@ export async function listSurfaceDeliveries(
         isNull(surfaceDeliveries.takenAt),
         gt(surfaceDeliveries.createdAt, openSince()),
         options.nudges ? undefined : ne(surfaceDeliveries.kind, "nudge"),
+        // Left out before the limit counts: however many wait, they never keep the answers behind them unlisted.
+        options.unprompted ? undefined : not(unpromptedRow),
       ),
     )
     .orderBy(asc(surfaceDeliveries.createdAt))
@@ -396,6 +431,10 @@ export async function listSurfaceDeliveries(
       await close(db, [row.id], "dropped");
       continue;
     }
+    // An answer by a run always names the message it answers (`queueSurfaceDelivery`).
+    const unprompted = row.kind === "reply" && row.inReplyTo === null && Boolean(message?.agentRunId);
+    // Left open: its fallback job hands it to the app, as one that was never taken.
+    if (unprompted && !options.unprompted) continue;
     const base = {
       id: row.id,
       kind: row.kind,
@@ -407,8 +446,7 @@ export async function listSurfaceDeliveries(
       locale: await personLocale(db, link.userId),
       createdAt: row.createdAt.toISOString(),
       inReplyTo: row.inReplyTo,
-      // An answer by a run always names the message it answers (`queueSurfaceDelivery`).
-      unprompted: row.kind === "reply" && row.inReplyTo === null && Boolean(message?.agentRunId),
+      unprompted,
     };
     if (row.kind === "nudge") {
       const waits = await unreadFor(db, row.orgId, link.userId, new Date());
@@ -495,21 +533,46 @@ async function chartsOf(db: Executor, orgId: string, m: StoredMessage, locale: s
 /**
  * An approval card as the person reads it on the surface. The stored body is the server's line in English around the
  * tool's own title, which the apps never show: they word the card themselves. Here the same words are written in the
- * person's language (`approvalTitleIn`). `decides`: it is theirs to decide now, so the surface offers its two buttons
- * (ADR 0226). Null when the request can't be read as the person: the stored body stands.
+ * person's language (`approvalTitleIn`). Null when the request can't be read as the person: the stored body stands.
+ *
+ * `offer`: what the surface shows above its two buttons (ADR 0226), the title and under it every value the action runs
+ * with (`approvalLinesIn`). Only when the person would decide knowing all of it: it is theirs to decide now, every
+ * value has its line and none was stored cut, all of it fits in `SURFACE_APPROVAL_MAX`, and no other request waits
+ * on `messageId`, its card (a run waits for every request of a card, so one answered there would leave the others
+ * unseen). Null otherwise: the card goes out with its link, and the app shows the rest.
  */
-async function approvalOf(db: Database, orgId: string, userId: string, approvalId: string, locale: AppLocale) {
+async function approvalOf(
+  db: Database,
+  orgId: string,
+  userId: string,
+  card: { approvalId: string; messageId: string },
+  locale: AppLocale,
+) {
   // Whatever keeps it from being read (gone, not theirs to see, a failed read) leaves the stored body: one request
   // never holds up everyone's replies.
-  const approval = await getApproval(db, userId, orgId, approvalId).catch(() => null);
+  const approval = await getApproval(db, userId, orgId, card.approvalId).catch(() => null);
   if (!approval) return null;
   const title = approvalTitleIn(locale, approval);
-  return {
-    id: approval.id,
-    title,
-    text: serverText(locale, "chat.body.approval_request", { title }),
-    decides: approval.canDecide && approval.status === "pending",
-  };
+  const text = serverText(locale, "chat.body.approval_request", { title });
+  const said = approvalLinesIn(locale, approval);
+  const shown = [title, ...(said?.lines ?? [])].join("\n");
+  const whole = said?.whole && !(approval.email && mailHeadersCut(approval.email));
+  if (!approval.canDecide || approval.status !== "pending" || !whole || shown.length > SURFACE_APPROVAL_MAX) {
+    return { text, offer: null };
+  }
+  const [another] = await db
+    .select({ id: approvals.id })
+    .from(approvals)
+    .where(
+      and(
+        eq(approvals.orgId, orgId),
+        eq(approvals.messageId, card.messageId),
+        eq(approvals.status, "pending"),
+        ne(approvals.id, approval.id),
+      ),
+    )
+    .limit(1);
+  return { text, offer: another ? null : { id: approval.id, title: shown } };
 }
 
 /**
@@ -568,7 +631,9 @@ async function contentOf(
           .where(and(eq(agentQuestions.orgId, orgId), eq(agentQuestions.id, meta.questionId)))
       : [];
   const approval =
-    typeof meta.approvalId === "string" ? await approvalOf(db, orgId, link.userId, meta.approvalId, locale) : null;
+    typeof meta.approvalId === "string"
+      ? await approvalOf(db, orgId, link.userId, { approvalId: meta.approvalId, messageId: m.id }, locale)
+      : null;
   return {
     messageId: m.id,
     text: approval?.text ?? charts.text,
@@ -579,7 +644,7 @@ async function contentOf(
         : { kind: "sticker" as const, mood: media.mood }
       : null,
     card: cardKind ? { kind: cardKind, url: messageLink(orgId, m) } : null,
-    approval: approval?.decides ? { id: approval.id, title: approval.title } : null,
+    approval: approval?.offer ?? null,
     choices: question?.choices?.length ? question.choices : null,
     views: await viewLinksOf(db, orgId, m, link, locale),
     nudge: null,

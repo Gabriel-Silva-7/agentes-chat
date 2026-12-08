@@ -769,7 +769,7 @@ describe("the right hand's rule card", () => {
 });
 
 describe("cards whose message words carry their meaning", () => {
-  test("an Open card with no line of its own and a rule for every agent keep their words; the others don't", () => {
+  test("an Open card with no line of its own keeps its words; the others don't", () => {
     const open = (why: string) =>
       actionCardOf({ actionCard: { kind: "open_page", forUserId: null, params: { page: "roles", why } } });
     expect(cardKeepsWords(open(""))).toBe(true);
@@ -786,7 +786,7 @@ describe("cards whose message words carry their meaning", () => {
           ],
         },
       });
-    expect(cardKeepsWords(rule("all"))).toBe(true);
+    expect(cardKeepsWords(rule("all"))).toBe(false);
     expect(cardKeepsWords(rule("line"))).toBe(false);
     expect(cardKeepsWords(null)).toBe(false);
   });

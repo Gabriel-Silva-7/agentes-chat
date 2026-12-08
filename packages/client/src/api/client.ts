@@ -2610,10 +2610,11 @@ export interface ApiClient {
   };
   /**
    * Link previews (ADR 0278): what a page says about itself, read by our server for the card under an address in a
-   * message. Every member; rate limited per person (429). `preview` null: nothing to show.
+   * message (`messageId`). Every member; rate limited per person (429). `preview` null: nothing to show, or an address
+   * an agent made up.
    */
   links?: {
-    preview(orgId: string, url: string): Promise<{ preview: LinkPreview | null }>;
+    preview(orgId: string, url: string, messageId: string): Promise<{ preview: LinkPreview | null }>;
   };
   /**
    * AI apps (ADR 0119): the consent page an app's sign-in opens (`/autorizar?req=`), and Settings → AI apps. A

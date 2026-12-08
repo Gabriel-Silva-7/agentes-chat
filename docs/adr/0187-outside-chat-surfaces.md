@@ -105,6 +105,10 @@ A reply goes where the person last wrote; a notice goes to one place, and never 
   row per message holds, so nothing goes out twice. Never another person's DM or a channel, since only a person's own
   DM with the right hand holds a message from the bridge, and never a message posted before the link was made, since
   the message that put the conversation there was written on that link first.
+- An unprompted delivery is listed only to a service that asks for it (`GET /deliveries?unprompted=true`), as a
+  nudge is: one that doesn't ask can't tell it from an answer, and would send it to someone who told it to stop. Not
+  listed, it stays open and falls back to the app like any delivery not taken, and never counts in the listing's
+  limit, so however many wait they keep no answer from being listed.
 - The service treats an unprompted delivery as a first message: refused for a person who sent its stop word and
   outside its chat app's own window (which may be shorter than core's), quoting nothing, counted like any reply.
   Refused, it reports it unsent and the person hears of it in the app.
@@ -124,8 +128,9 @@ A reply goes where the person last wrote; a notice goes to one place, and never 
 the app.
 - `GET /deliveries` lists what is not taken and younger than 5 minutes, each read whole at that moment: text, files,
   GIF or sticker, a card's kind and its link into the app, a question's choices, the account's language. Membership and
-  the right hand are checked again when listed. The card of an approval the linked person may decide now also carries
-  `approval { id, title }`, the title in their language, for the service to show with two buttons (ADR 0226).
+  the right hand are checked again when listed. The card of an approval the linked person may decide from the surface
+  also carries `approval { id, title }`: what will happen and every value it runs with, in their language, for the
+  service to show whole with two buttons (ADR 0226).
 - `POST /approvals/{approvalId}/decision { externalId, decision }` is that person's tap: approve or refuse, by the
   app's own rule of who decides (ADR 0226).
 - `POST /deliveries/taken { sent, unsent }`: `sent` marks the DM read up to that message; `unsent` (the service
@@ -149,7 +154,8 @@ the app.
   usual way arrives as a picture and is never drawn with the agent's own tools, a sticker can't be shown, no cards,
   blocks, polls or choices, a result that comes later is sent there too (§4), an agent's screen or taking control
   of its computer is done in the app, since no page does either, and everything else is done as in the app, with an
-  approval the person may decide reaching them there with two buttons (ADR 0226).
+  approval the person may decide reaching them there, with two buttons when it is the one request waiting and short
+  enough to be shown whole (ADR 0226).
 - On a surface turn the tool gateway refuses only what the surface can't carry: card and block tools, whose buttons
   and fields are the app's. The line tells the agent to say it in words, or that it is done in the app. An agent asked
   or told by a surface turn (`ask_agent`, `tell_agent`, up the chain) shows no card either. Tools stay listed, so the
@@ -200,10 +206,16 @@ they type. Nothing in the schema changes: the request is a `pending` link like a
 - `POST /link-requests { externalId, display, profileName, email }` always answers 202 `{ digits, expiresAt }`: two
   digits for the service to show in the chat, and when they stop working. The answer is the same for an address with
   an account, with none, with one that may not link (`SURFACE_ONLY`) or has no workspace the surface can answer in,
-  with a request already waiting, for a sender linked to another account, and past a limit. Only the cap shared by
-  every sender refuses (429 `surface.busy`), before the address is read.
-- Limits: one request waiting per account; 3 a day per address and 3 a day per sender; and the sender's 5 tries an
-  hour, shared with typed codes. Past any of them nothing is recorded and no email goes.
+  with a request of that sender already waiting, for a sender linked to another account, and past a limit. Only the
+  cap shared by every sender refuses (429 `surface.busy`), before the address is read.
+- Limits: one request waiting per account and sender; 3 a day per sender; and the sender's 5 tries an hour, shared
+  with typed codes. Past any of them nothing is recorded and no email goes. An address gets 3 request emails a day,
+  whoever asks: past them a request is still recorded, with no email. Only a recorded request takes one, so a sender
+  asking again while its own waits takes none.
+- Who asks is never known to be the account's person, so nothing a sender does for an address keeps another
+  sender's request for it from being recorded: a stranger who asks first, or all day, neither holds the account's
+  one place nor spends what its person may ask. Each request waits apart with its own digits, and the confirm step
+  shows whose it is.
 - Recorded, the link answers in the account's oldest workspace the surface can answer in (§8 moves it after), and the
   account is emailed (`surface_request`): who asks, and a button that opens the app's settings on the confirm step
   (`/org/{orgId}/settings/notifications?link=1`). The email carries no digits and its link confirms nothing.

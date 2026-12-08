@@ -221,6 +221,7 @@ export * from "./judge";
 export * from "./key-line";
 export * from "./kpis";
 export * from "./limits";
+export * from "./link-preview-scope";
 export * from "./link-previews";
 export * from "./live";
 export * from "./live-activity";

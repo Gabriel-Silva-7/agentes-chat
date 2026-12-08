@@ -186,7 +186,7 @@ export function SecretCard({ request }: { request: SecretRequest }) {
         time: endedAt ? when.short(endedAt) : undefined,
         note: kept === "saved" ? t("mobile.vault.card.saved") : null,
         actions: r.supersededBy ? (
-          <Button variant="ghost" size="card" label={t("secret.seeNewer")} onPress={() => void showNewer()} />
+          <Button variant="text" size="card" label={t("secret.seeNewer")} onPress={() => void showNewer()} />
         ) : null,
       };
   // Who will use it is the agent that asked: the line says so, and the card asks nothing more (ADR 0273).
