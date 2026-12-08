@@ -16,10 +16,11 @@ import {
   runRoutineNow,
   setAgentBrain,
 } from "../src";
+import { computerBrainUnavailable } from "../src/brains/select";
 import { listMachineAccounts, recheckStuckPlans } from "../src/machine-accounts";
 import type { MachineCaller } from "../src/machine-hub";
 import { outOfOffice } from "../src/out-of-office";
-import { wakeOnRoom } from "../src/usage-pause";
+import { REPARK_STEADY_MS, wakeOnRoom } from "../src/usage-pause";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
 
@@ -237,10 +238,18 @@ test("credits bought while work waits wake it; the same reading after a refusal 
   await drain();
   expect(seen).toEqual([OWN1]);
   expect(await wake(bought)).toEqual([]);
+  // Another replica never saw the refusal, past the re-park's quiet time: the wait itself says it was refused on
+  // these credits, and only credits that come since wake it.
+  clearPlanLimits();
+  const later = Date.now() + REPARK_STEADY_MS + 60_000;
+  const again = { ...bought, at: new Date(later).toISOString() };
+  const wakeLater = (prev: PlanUsage) => wakeOnRoom(fx.db, fx.org.id, machineId, "codex", OWN1, again, later, prev);
+  expect(await wakeLater(bought)).toEqual([]);
+  expect(await wakeLater(week(100, NONE))).toHaveLength(1);
 });
 
 test("a runner that doesn't read credits: a full week is tried once, and a refusal holds with the week's reset", async () => {
-  const { fx } = await world({ [OWN1]: week(100) });
+  const { fx, machineId } = await world({ [OWN1]: week(100) });
   const { seen, drain } = codex(fx, () => refused);
   // Until a turn says so, it isn't shown as having room.
   expect(await isOut(fx)).toBe(true);
@@ -253,6 +262,18 @@ test("a runner that doesn't read credits: a full week is tried once, and a refus
     ["plan_limit", RESET],
     ["plan_limit", RESET],
   ]);
+  // A refusal with no reset of its own holds until the week's, not only for the unknown reset's half hour.
+  const hour = Date.now() + 3_600_000;
+  const account = { id: OWN1, label: "c001", status: "active" as const };
+  const at = await status(machineId);
+  const held = computerBrainUnavailable("codex", machineId, at, hour, account, true, week(100), undefined, true);
+  expect(held?.code).toBe("plan_limit");
+  // A fresh process's sweep doesn't ask again what was refused.
+  clearPlanLimits();
+  const hub = { status, call: async () => ({}) } as unknown as Pick<MachineCaller, "call" | "status">;
+  await recheckStuckPlans({ db: fx.db, hub }, Date.now());
+  await drain();
+  expect(seen).toEqual([OWN1]);
 });
 
 test("a runner that doesn't read credits: work already parked is tried once by the sweep, and goes on", async () => {

@@ -234,7 +234,8 @@ export async function wakePlanWaits(
   key: string,
   model: string | null,
   now = Date.now(),
-  room?: { at: number; usage?: PlanUsage; kind?: BrainKind; paid?: boolean },
+  /** `came`: the paid usage is new since the reading before, so waits it refused before go on too (`paidRefused`). */
+  room?: { at: number; usage?: PlanUsage; kind?: BrainKind; paid?: boolean; came?: boolean },
 ): Promise<string[]> {
   const { agentRuns, agents } = schema;
   const fields = {
@@ -248,6 +249,7 @@ export async function wakePlanWaits(
     createdAt: agentRuns.createdAt,
     brainAccountLentBy: runLentBy,
     builtin: agents.builtin,
+    paidRefused: sql<boolean>`coalesce(${runState}->'waitingForBrain' ? 'paidRefused', false)`,
   };
   const parked = (code: SQL) =>
     and(
@@ -269,7 +271,7 @@ export async function wakePlanWaits(
       .where(parked(sql`${runState}->'waitingForBrain'->>'code' = 'plan_limit'`))
       .orderBy(agentRuns.createdAt)
       .limit(100)
-  ).filter((r) => !room?.paid || paysExtraUsage(r));
+  ).filter((r) => !room?.paid || (paysExtraUsage(r) && (room.came === true || !r.paidRefused)));
   // Pauses have a query of their own, so the ones the reading leaves paused never take the limit waits' places.
   const reading = room?.usage;
   const pauses = reading
@@ -308,8 +310,9 @@ export async function wakePlanWaits(
  * with no window full and no refusal, the plan has room again, so the runs parked on its limit go on now
  * (`wakePlanWaits`), instead of waiting for a reset that already happened, and so does the long work it puts back under
  * the pause line. Full windows with paid usage to go on into (`paidUsageOpen`) are room too, for the agents that may
- * spend it: not after a refusal here, unless the paid usage came since the reading before (`prev`), so a plan that
- * refuses with credits on it isn't asked at every reading.
+ * spend it: not after a refusal here, nor for a wait refused while its reading already had paid usage (`paidRefused`,
+ * on any replica), unless the paid usage came since the reading before (`prev`), so a plan that refuses with credits
+ * on it isn't asked at every reading.
  */
 export async function wakeOnRoom(
   db: Executor,
@@ -328,12 +331,12 @@ export async function wakeOnRoom(
   if (paid && !came && planRefusedHere(machineId, kind, accountId, now)) return [];
   forgetPlanLimit(machineId, kind, accountId);
   const key = usageWaitKey({ code: "plan_limit", machineId, kind, accountId });
-  return wakePlanWaits(db, orgId, key, null, now, { at, usage, kind, paid });
+  return wakePlanWaits(db, orgId, key, null, now, { at, usage, kind, paid, came });
 }
 
 /**
  * Work parked on a ChatGPT plan whose runner doesn't read credits goes on once per process to find out whether there
- * are some (`paidUsageOpen`): refused, it parks again quietly and the refusal holds.
+ * are some (`paidUsageOpen`): refused, it parks again quietly and the refusal holds (`paidRefused`: never tried again).
  */
 export async function tryUnknownCredits(
   db: Executor,

@@ -171,7 +171,9 @@ export function claudeUsage(response: unknown, now = Date.now()): PlanUsage | nu
  * Codex's `rateLimits.credits` (0.172.0's `RateLimitSnapshot`). `hasCredits` or `unlimited`: OpenAI lets turns go on
  * into them once a window is full, with nothing to turn on. A workspace's spend cap (`spendControlReached`, an
  * `individualLimit` with nothing left, a `workspace_*` reached type) closes them whatever the balance. A full read
- * with none has none; a turn's update is sparse, and what it doesn't say stays as it was (`prev`).
+ * with none has none; a turn's update is sparse, and what it doesn't say stays as it was (`prev`). A turn's update
+ * may close them but never opens them: its credits come from response headers that never carry the spend cap
+ * (`codex-api/src/rate_limits.rs`), so only a full read can say no cap is reached.
  */
 function codexCredits(
   limits: Record<string, unknown>,
@@ -188,7 +190,8 @@ function codexCredits(
     limits.spendControlReached === true || (cap !== undefined && cap <= 0) || reached.startsWith("workspace_");
   const unlimited = said ? said.unlimited === true : kept?.unlimited === true;
   const balance = said ? numeric(said.balance) : kept?.balance;
-  const left = !closed && (said ? unlimited || said.hasCredits === true : kept?.left === true);
+  const opens = source === "probe" || prev?.left === true;
+  const left = !closed && (said ? opens && (unlimited || said.hasCredits === true) : kept?.left === true);
   const ended =
     !left &&
     (reached.endsWith("_credits_depleted") || (!closed && full && (prev?.left === true || prev?.ended === true)));

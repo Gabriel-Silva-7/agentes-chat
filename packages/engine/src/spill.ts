@@ -85,8 +85,9 @@ export async function spillPlan(
     machineId,
     account,
   );
-  // The plan there is the owner's own (`planIsOwners`), never a lent one.
-  if (computerBrainUnavailable(plan.kind, machineId, status, Date.now(), account, ownersPlan, usage, model, true))
+  // The plan there is the agent's owner's own, never a lent one; the right hand's owner isn't the person it answers.
+  const mayPay = !isRightHand(agent);
+  if (computerBrainUnavailable(plan.kind, machineId, status, Date.now(), account, ownersPlan, usage, model, mayPay))
     return null;
   // What kept its own computer from thinking (offline, paused) isn't this one's.
   const { account: _home, usage: _homeUsage, unavailable: _away, ...rest } = plan;

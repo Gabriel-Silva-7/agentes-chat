@@ -299,6 +299,10 @@ test("Codex's credits: what is left, unlimited, none, and a workspace's spend ca
   const read = codexUsage(codexLimits(), "probe", NOW) as PlanUsage;
   expect(credits({ credits: null, spendControlReached: null }, "turn", read)).toEqual(some);
   expect(credits({ credits: null, spendControlReached: null }, "turn")).toBeUndefined();
+  // A turn's headers carry credits but never the spend cap: a cap the full read saw holds, and a turn opens nothing.
+  const capped = codexUsage(codexLimits({ spendControlReached: true }), "probe", NOW) as PlanUsage;
+  expect(credits({ spendControlReached: null }, "turn", capped)).toMatchObject({ left: false });
+  expect(credits({ spendControlReached: null }, "turn")).toMatchObject({ left: false });
   // Spent to the end with the week full: they ran out, until there are some again. Never had any: they didn't.
   const none = { credits: { hasCredits: false, unlimited: false, balance: "0" } };
   const spent = codexUsage(codexLimits(none), "turn", NOW, read) as PlanUsage;
