@@ -9,7 +9,6 @@ import {
 } from "@agenteschat/adapters";
 import { and, asc, type Database, eq, gt, inArray, isNull, lte, notInArray, or, schema } from "@agenteschat/db";
 import { approvalTitleIn, approvalWordingOn } from "./approval-wording";
-import { getApproval } from "./approvals";
 import { errorNumber } from "./errors";
 import { mediaOf } from "./media";
 import { voiceOf } from "./message-preview";
@@ -510,9 +509,10 @@ export async function deliverPush(
     highRisk = approval ? approvalIsHighRisk(approval) : true;
   }
   // What is asked, in each device's language. Not for a title the notification keeps none of (a confidential thread).
+  // `approvals.ts` imports this file's callers: imported here at load, modules on that loop run before their imports.
   const asked =
     row.kind === "approval" && source.approvalId && latest.title && approvalWordingOn()
-      ? await getApproval(db, row.userId, row.orgId, source.approvalId).catch(() => null)
+      ? await (await import("./approvals")).getApproval(db, row.userId, row.orgId, source.approvalId).catch(() => null)
       : null;
   const data: Record<string, unknown> = { orgId: row.orgId, kind: row.kind, notificationId: row.id };
   if (deps.server) data.server = deps.server;
