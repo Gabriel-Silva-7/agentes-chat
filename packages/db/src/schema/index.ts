@@ -25,6 +25,7 @@ export * from "./operator";
 export * from "./push";
 export * from "./runtime";
 export * from "./sandbox";
+export * from "./site-icons";
 export * from "./skills";
 export * from "./storage";
 export * from "./surfaces";

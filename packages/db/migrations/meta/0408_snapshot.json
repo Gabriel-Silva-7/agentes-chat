@@ -1,6 +1,6 @@
 {
-  "id": "c9b5c79d-dde6-4469-9d16-f00956a1cb3c",
-  "prevId": "3f9e13e1-c0a9-477f-a0e7-8374a2f888fb",
+  "id": "3f9e13e1-c0a9-477f-a0e7-8374a2f888fb",
+  "prevId": "622dbf10-2c87-449c-a1ee-ad94c3dead97",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -23956,6 +23956,107 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.site_icons": {
+      "name": "site_icons",
+      "schema": "",
+      "columns": {
+        "domain": {
+          "name": "domain",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "image": {
+          "name": "image",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "icon_url": {
+          "name": "icon_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "etag": {
+          "name": "etag",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_modified": {
+          "name": "last_modified",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "misses": {
+          "name": "misses",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "checked_at": {
+          "name": "checked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "due_at": {
+          "name": "due_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "wanted_at": {
+          "name": "wanted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "site_icons_due_at_index": {
+          "name": "site_icons_due_at_index",
+          "columns": [
+            {
+              "expression": "due_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "site_icons_wanted_at_index": {
+          "name": "site_icons_wanted_at_index",
+          "columns": [
+            {
+              "expression": "wanted_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.agent_skills": {
       "name": "agent_skills",
       "schema": "",
@@ -26717,7 +26818,7 @@
       "checkConstraints": {
         "surface_deliveries_kind": {
           "name": "surface_deliveries_kind",
-          "value": "\"surface_deliveries\".\"kind\" in ('reply', 'linked', 'nudge', 'reaction')"
+          "value": "\"surface_deliveries\".\"kind\" in ('reply', 'linked', 'nudge')"
         },
         "surface_deliveries_outcome": {
           "name": "surface_deliveries_outcome",
