@@ -3509,10 +3509,13 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 .md--message > * + * {
   margin-top: 12px;
 }
-/* Each block, and a code block's own scroller, highlights only its words in WebKit (the bubble's rule in components.css). */
-.md--message > *,
-.md--message .code-card__code {
-  transform: translate(0);
+/* Each block, and a code block's own scroller, highlights only its words in WebKit (the bubble's rule in components.css,
+   and why only WebKit). */
+@supports (hanging-punctuation: first) {
+  .md--message > *,
+  .md--message .code-card__code {
+    transform: translate(0);
+  }
 }
 .md-run {
   word-break: break-all;

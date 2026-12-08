@@ -1438,9 +1438,13 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
  * WebKit (Safari, the desktop app) paints a selection that goes on past a line or a block over the room around the
  * words: the line's end to the box's edge, the gap to the next block, a bubble's padding and the time in it. It paints
  * none of that in a transformed box. The selection itself is held to the words (apps/web `holdSelectionsToWords`).
+ * WebKit alone has `hanging-punctuation`: Chrome paints no such room, and there the transform only changes how the
+ * words are drawn (grayscale instead of sub-pixel edges in the pictures at 390).
  */
-.ac-msg__text {
-  transform: translate(0);
+@supports (hanging-punctuation: first) {
+  .ac-msg__text {
+    transform: translate(0);
+  }
 }
 /*
  * The cards in a message (its tools, what it changed, a request, a file) are `--msg-card-w` wide (tokens.css). The row's
