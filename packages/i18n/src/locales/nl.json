@@ -21579,11 +21579,6 @@
       "noRole": "Je rol geeft je geen toegang tot de browsers van agents.",
       "tooMany": "Te veel browsers tegelijk open. Deze verschijnt als er een andere sluit.",
       "unavailable": "De browser kan nu niet getoond worden. Opnieuw proberen…",
-      "closed": "De browser van {{name}} is gesloten.",
-      "closed_female": "De browser van {{name}} is gesloten.",
-      "closedHelp": "Logins blijven bewaard voor de volgende keer.",
-      "closedControl": "Typ hierboven een adres om een site te openen.",
-      "subClosed": "Gesloten",
       "subStuck": "Niet geopend · probeer opnieuw",
       "openBrowser": "Browser openen",
       "hiddenHelp": "Voor de privacy blijft het scherm verborgen tot het weer bij {{name}} is.",
@@ -22186,9 +22181,7 @@
     "pictureNow": "Zojuist bijgewerkt",
     "pictureAt": "Bijgewerkt {{time}}",
     "usingBrowser": "Gebruikt Chrome",
-    "usingScreen": "Gebruikt de computer",
-    "screenOff": "Het scherm staat uit",
-    "screenOffHelp": "Het gaat aan zodra iemand kijkt."
+    "usingScreen": "Gebruikt de computer"
   },
   "sideColumn": {
     "title": "Details",

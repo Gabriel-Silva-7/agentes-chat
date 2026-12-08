@@ -22028,10 +22028,6 @@
       "noRole": "Tu rol no te da acceso a los navegadores de los agentes.",
       "tooMany": "Hay demasiados navegadores abiertos a la vez. Este aparece cuando se cierre otro.",
       "unavailable": "El navegador no se puede mostrar ahora. Reintentando…",
-      "closed": "El navegador de {{name}} está cerrado.",
-      "closedHelp": "Las sesiones quedan guardadas para la próxima vez.",
-      "closedControl": "Escribe una dirección arriba para abrir un sitio.",
-      "subClosed": "Cerrado",
       "subStuck": "No se abrió · inténtalo de nuevo",
       "openBrowser": "Abrir el navegador",
       "hiddenHelp": "Por privacidad, la pantalla queda oculta hasta que vuelva a {{name}}.",
@@ -22632,9 +22628,7 @@
     "pictureNow": "Actualizada hace un momento",
     "pictureAt": "Actualizada {{time}}",
     "usingBrowser": "Usando Chrome",
-    "usingScreen": "Usando el ordenador",
-    "screenOff": "La pantalla está apagada",
-    "screenOffHelp": "Se enciende cuando alguien la mira."
+    "usingScreen": "Usando el ordenador"
   },
   "sideColumn": {
     "title": "Detalles",

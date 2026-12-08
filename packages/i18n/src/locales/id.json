@@ -20826,10 +20826,6 @@
       "noRole": "Peranmu tidak memberi akses ke browser agen.",
       "tooMany": "Terlalu banyak browser terbuka sekaligus. Yang ini muncul saat yang lain ditutup.",
       "unavailable": "Browser tidak bisa ditampilkan sekarang. Mencoba lagi…",
-      "closed": "Browser {{name}} ditutup.",
-      "closedHelp": "Login tetap tersimpan untuk lain kali.",
-      "closedControl": "Ketik alamat di atas untuk membuka situs.",
-      "subClosed": "Ditutup",
       "subStuck": "Tidak terbuka · coba lagi",
       "openBrowser": "Buka browser",
       "hiddenHelp": "Demi privasi, layar tetap tersembunyi sampai kembali ke {{name}}.",
@@ -21420,9 +21416,7 @@
     "pictureNow": "Baru saja diperbarui",
     "pictureAt": "Diperbarui {{time}}",
     "usingBrowser": "Menggunakan Chrome",
-    "usingScreen": "Menggunakan komputer",
-    "screenOff": "Layar mati",
-    "screenOffHelp": "Layar menyala saat ada yang menonton."
+    "usingScreen": "Menggunakan komputer"
   },
   "sideColumn": {
     "title": "Detail",

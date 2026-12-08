@@ -581,8 +581,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<void>(`${org(orgId)}/agents/${enc(agentId)}/browser-profile/request`, { json: {} }),
     },
     desktop: {
-      status: (orgId, agentId, seat) =>
-        request<DesktopStatus>(`${org(orgId)}/agents/${enc(agentId)}/desktop`, { query: seat ? { seat } : {} }),
+      status: (orgId, agentId, seat, peek) =>
+        request<DesktopStatus>(`${org(orgId)}/agents/${enc(agentId)}/desktop`, {
+          query: { ...(seat ? { seat } : {}), ...(peek ? { peek: "1" } : {}) },
+        }),
       picture: (orgId, agentId, seat) =>
         request<DesktopPictureView>(`${org(orgId)}/agents/${enc(agentId)}/desktop/picture`, {
           query: seat ? { seat } : {},

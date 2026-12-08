@@ -125,6 +125,7 @@ import {
   isAgentesCloud,
   type JobDeps,
   type Judge,
+  keepAgentPicture,
   type LiveDeps,
   type MailDeps,
   type McpConnect,
@@ -695,6 +696,9 @@ export function buildEngine(o: EngineOptions) {
   // The agent's Chrome started ahead of its first command (ADR 0040 §11): a head start, so a refusal costs nothing.
   const warmBrowser = (at: Parameters<typeof warmAgentBrowser>[2]) =>
     void warmAgentBrowser(db, machineHub, at).catch(() => {});
+  // The page's picture for the agent's card (ADR 0040 §22): without it, the one from before stays.
+  const keepPicture = (at: Parameters<typeof keepAgentPicture>[2]) =>
+    void keepAgentPicture(db, machineHub, at).catch(() => {});
   // The agent browser's live view (ADR 0040 §7): the runner's frames go to viewers in memory. Its log says how each
   // view's own socket went (§7.1).
   const browserLive = createBrowserLive({
@@ -702,6 +706,7 @@ export function buildEngine(o: EngineOptions) {
     pubsub: adapters.pubsub,
     hub: machineHub,
     warm: warmBrowser,
+    keepPicture,
     log: o.log,
   });
   // The agent's pointer on its desktop (ADR 0062): to each person who has that screen open, the newest kept here.
@@ -969,6 +974,7 @@ export function buildEngine(o: EngineOptions) {
     // Tools on demand (ADR 0043): each run lists what the judge expects it to need; the rest behind `find_tools`.
     toolsOnDemand: o.toolsOnDemand ?? true,
     warmBrowser,
+    keepPicture,
     brains,
     prepareCode,
     // An image Codex's own tool made on the agent's computer goes to the Drive, as a shared screenshot does.

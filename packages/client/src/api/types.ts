@@ -9407,7 +9407,7 @@ export interface AgentHolds {
   canStop: boolean;
 }
 
-/** `GET …/desktop/picture`: a recent picture of the agent's screen, or why there is none. */
+/** `GET …/desktop/picture`: a recent picture of the agent's screen or browser, or why there is none. */
 export interface DesktopPictureView {
   picture: {
     /** A JPEG, base64. */
@@ -9415,6 +9415,8 @@ export interface DesktopPictureView {
     width: number;
     height: number;
     capturedAt: string;
+    /** The last one kept of its browser, not its screen now. */
+    kept?: true;
   } | null;
   /** `stopped`: its screen isn't running. `hidden`: someone else is in control. */
   reason: "stopped" | "hidden" | "unavailable" | null;

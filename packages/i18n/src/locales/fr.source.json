@@ -52609,18 +52609,6 @@
   "browser.inCard.unavailable": {
     "value": "The browser can't be shown right now. Trying again…"
   },
-  "browser.inCard.closed": {
-    "value": "{{name}}'s browser is closed."
-  },
-  "browser.inCard.closedHelp": {
-    "value": "Logins stay saved for next time."
-  },
-  "browser.inCard.closedControl": {
-    "value": "Type an address above to open a site."
-  },
-  "browser.inCard.subClosed": {
-    "value": "Closed"
-  },
   "browser.inCard.subStuck": {
     "value": "Didn't open · try again"
   },
@@ -53875,12 +53863,6 @@
   },
   "agentSide.usingScreen": {
     "value": "Using the computer"
-  },
-  "agentSide.screenOff": {
-    "value": "The screen is off"
-  },
-  "agentSide.screenOffHelp": {
-    "value": "It turns on when someone watches."
   },
   "sideColumn.title": {
     "value": "Details"

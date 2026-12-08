@@ -49,6 +49,18 @@ html:not([data-pointer]) .dm-side__screen:focus-visible {
   object-fit: cover;
   object-position: left top;
 }
+/* Its computer is away: what it showed last, dimmed. */
+.dm-side__screen[data-away] img {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+/* No picture yet: the agent itself on its still sky. */
+.dm-side__face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
 .dm-side__open {
   position: absolute;
   right: 8px;

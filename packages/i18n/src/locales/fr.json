@@ -22159,11 +22159,6 @@
       "noRole": "Votre rôle ne vous donne pas accès aux navigateurs des agents.",
       "tooMany": "Trop de navigateurs ouverts en même temps. Celui-ci s'affichera quand un autre se fermera.",
       "unavailable": "Le navigateur ne peut pas être affiché pour le moment. Nouvelle tentative…",
-      "closed": "Le navigateur de {{name}} est fermé.",
-      "closed_female": "Le navigateur de {{name}} est fermé.",
-      "closedHelp": "Les connexions restent enregistrées pour la prochaine fois.",
-      "closedControl": "Saisissez une adresse ci-dessus pour ouvrir un site.",
-      "subClosed": "Fermé",
       "subStuck": "Ne s'est pas ouvert · réessayez",
       "openBrowser": "Ouvrir le navigateur",
       "hiddenHelp": "Par confidentialité, l'écran reste masqué jusqu'à ce que {{name}} reprenne la main.",
@@ -22771,9 +22766,7 @@
     "pictureNow": "Mise à jour à l'instant",
     "pictureAt": "Mise à jour {{time}}",
     "usingBrowser": "Utilise Chrome",
-    "usingScreen": "Utilise l’ordinateur",
-    "screenOff": "L’écran est éteint",
-    "screenOffHelp": "Il s’allume quand quelqu’un regarde."
+    "usingScreen": "Utilise l’ordinateur"
   },
   "sideColumn": {
     "title": "Détails",

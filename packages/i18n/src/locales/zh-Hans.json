@@ -20881,11 +20881,6 @@
       "noRole": "你的角色无权访问智能体的浏览器。",
       "tooMany": "同时打开的浏览器太多。其他浏览器关闭后，这个就会显示。",
       "unavailable": "暂时无法显示浏览器，正在重试…",
-      "closed": "{{name}} 的浏览器已关闭。",
-      "closed_female": "{{name}} 的浏览器已关闭。",
-      "closedHelp": "登录状态会保留到下次。",
-      "closedControl": "在上方输入地址即可打开网站。",
-      "subClosed": "已关闭",
       "subStuck": "未能打开 · 请重试",
       "openBrowser": "打开浏览器",
       "hiddenHelp": "为保护隐私，在交还给 {{name}} 之前屏幕会保持隐藏。",
@@ -21483,9 +21478,7 @@
     "pictureNow": "刚刚更新",
     "pictureAt": "更新于 {{time}}",
     "usingBrowser": "正在使用 Chrome",
-    "usingScreen": "正在使用电脑",
-    "screenOff": "屏幕已关闭",
-    "screenOffHelp": "有人观看时屏幕会打开。"
+    "usingScreen": "正在使用电脑"
   },
   "sideColumn": {
     "title": "详情",

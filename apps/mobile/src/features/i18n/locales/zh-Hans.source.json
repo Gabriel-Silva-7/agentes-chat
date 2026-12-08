@@ -4693,12 +4693,6 @@
   "browser.live.graceM": {
     "value": "If you leave, {{name}} waits 2 min."
   },
-  "browser.live.closedHelpF": {
-    "value": "Logins stay saved for next time."
-  },
-  "browser.live.closedHelpM": {
-    "value": "Logins stay saved for next time."
-  },
   "browser.live.stuckHelpF": {
     "value": "Try again restarts the browser. Logins stay saved."
   },
@@ -4753,23 +4747,11 @@
   "browser.live.unavailable.unavailableM": {
     "value": "{{name}}'s browser isn't available right now."
   },
-  "browser.live.unavailable.endedF": {
-    "value": "{{name}}'s browser closed."
-  },
-  "browser.live.unavailable.endedM": {
-    "value": "{{name}}'s browser closed."
-  },
   "browser.live.unavailable.forbiddenF": {
     "value": "You can't see this browser."
   },
   "browser.live.unavailable.forbiddenM": {
     "value": "You can't see this browser."
-  },
-  "browser.live.unavailable.closedF": {
-    "value": "{{name}}'s browser is closed."
-  },
-  "browser.live.unavailable.closedM": {
-    "value": "{{name}}'s browser is closed."
   },
   "browser.live.unavailable.offlineCloudF": {
     "value": "{{name}}'s computer isn't answering right now."

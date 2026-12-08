@@ -20766,10 +20766,6 @@
       "noRole": "あなたのロールではエージェントのブラウザにアクセスできません。",
       "tooMany": "同時に開いているブラウザが多すぎます。ほかのブラウザが閉じると表示されます。",
       "unavailable": "現在ブラウザを表示できません。再試行しています…",
-      "closed": "{{name}}のブラウザは閉じています。",
-      "closedHelp": "ログイン情報は次回のために保存されています。",
-      "closedControl": "サイトを開くには、上にアドレスを入力してください。",
-      "subClosed": "閉じています",
       "subStuck": "開けませんでした · もう一度お試しください",
       "openBrowser": "ブラウザを開く",
       "hiddenHelp": "プライバシーのため、{{name}}に戻るまで画面は非表示になります。",
@@ -21314,9 +21310,7 @@
     "pictureNow": "たった今更新",
     "pictureAt": "{{time}} に更新",
     "usingBrowser": "Chrome を使用中",
-    "usingScreen": "コンピューターを使用中",
-    "screenOff": "画面はオフです",
-    "screenOffHelp": "誰かが見ると画面がオンになります。"
+    "usingScreen": "コンピューターを使用中"
   },
   "sideColumn": {
     "title": "詳細",

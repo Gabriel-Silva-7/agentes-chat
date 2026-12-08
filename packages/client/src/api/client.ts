@@ -2582,8 +2582,12 @@ export interface ApiClient {
    * starts it when it isn't running; control and "Devolver" are the browser's screen routes with `desktop`.
    */
   desktop: {
-    status(orgId: string, agentId: string, seat?: Seat): Promise<DesktopStatus>;
-    /** A recent picture of the agent's screen; never starts a stopped one. 403 for who may not watch it. */
+    /** `peek`: for a card, a header or a profile, which never wake a computer in standby. */
+    status(orgId: string, agentId: string, seat?: Seat, peek?: boolean): Promise<DesktopStatus>;
+    /**
+     * A recent picture of the agent's screen, else the last kept of its browser; never starts or wakes anything. 403
+     * for who may not watch it.
+     */
     picture(orgId: string, agentId: string, seat?: Seat): Promise<DesktopPictureView>;
     /** What the agent keeps running there (ADR 0176); 403 for who may not watch its computer. */
     holds(orgId: string, agentId: string): Promise<AgentHolds>;

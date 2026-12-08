@@ -20758,10 +20758,6 @@
       "noRole": "내 역할로는 에이전트의 브라우저에 접근할 수 없어요.",
       "tooMany": "한 번에 열린 브라우저가 너무 많아요. 다른 브라우저가 닫히면 이 브라우저가 표시돼요.",
       "unavailable": "지금은 브라우저를 표시할 수 없어요. 다시 시도하는 중…",
-      "closed": "{{name}}의 브라우저가 닫혀 있어요.",
-      "closedHelp": "로그인은 다음을 위해 유지돼요.",
-      "closedControl": "사이트를 열려면 위에 주소를 입력하세요.",
-      "subClosed": "닫힘",
       "subStuck": "열리지 않음 · 다시 시도하세요",
       "openBrowser": "브라우저 열기",
       "hiddenHelp": "개인정보 보호를 위해 {{name}}에게 다시 넘어갈 때까지 화면이 숨겨져 있어요.",
@@ -21306,9 +21302,7 @@
     "pictureNow": "방금 업데이트됨",
     "pictureAt": "{{time}} 업데이트됨",
     "usingBrowser": "Chrome 사용 중",
-    "usingScreen": "컴퓨터 사용 중",
-    "screenOff": "화면이 꺼져 있습니다",
-    "screenOffHelp": "누군가 보면 화면이 켜집니다."
+    "usingScreen": "컴퓨터 사용 중"
   },
   "sideColumn": {
     "title": "세부 정보",

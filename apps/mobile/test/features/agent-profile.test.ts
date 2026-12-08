@@ -531,7 +531,7 @@ describe("Perfil: agora, cada coisa uma vez", () => {
     expect(screen.indexOf("<KeptRunningList agentId={id} />")).toBeLessThan(
       screen.indexOf("<AudienceGroup agent={agent} />"),
     );
-    expect(computer).toContain("asksPicture(focused, view.desktopQ.data ?? null)");
+    expect(computer).toContain("enabled: focused && view.ready && !view.forbidden,");
     expect(screen).toContain(
       "      {knows.data ? memoryKnows : knows.isError ? memoryFailed : null}\n      {/* What people told it to always do, under what it learned, as the web's Memória. */}\n      <GivenRules agentId={id} name={name} rightHand={rightHand} />",
     );

@@ -174,6 +174,7 @@ export const NEW_WORK_OPS: ReadonlySet<string> = new Set([
   "browser.warm",
   "browser.layout",
   "browser.snapshot",
+  "browser.picture",
   "browser.stream.start",
   "desktop.session.start",
   "desktop.look",
@@ -236,6 +237,7 @@ export const OP_ROUTES: Readonly<Record<MachineOp, "machine" | "agent">> = {
   // The agent's own Chrome, which in system mode runs as the agent's user in its worker (ADR 0276).
   "browser.layout": "agent",
   "browser.snapshot": "agent",
+  "browser.picture": "agent",
   // Root answers it, and refuses it (and every op with `profile`) in system mode until profiles have their own users.
   "browser.profile.delete": "machine",
   // Root's: a stream's data socket needs the machine token, which no worker holds, and a desktop's password file
@@ -947,6 +949,7 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
     req.op === "browser.warm" ||
     req.op === "browser.layout" ||
     req.op === "browser.snapshot" ||
+    req.op === "browser.picture" ||
     req.op === "browser.stop" ||
     req.op === "browser.stream.start" ||
     req.op === "browser.stream.stop" ||
@@ -1210,7 +1213,7 @@ const onDesktop = (ctx: HandlerContext, req: { desktop?: unknown }) => req.deskt
 /**
  * Protocol 12: the agent's browser (ADR 0040); `browser.batch` and
  * `browser.capture` from protocol 17 (ADR 0054), `browser.warm` from 27,
- * `browser.layout` and `browser.snapshot` from 106 (ADR 0276).
+ * `browser.layout` and `browser.snapshot` from 106 (ADR 0276), `browser.picture` from 107 (ADR 0040 §22).
  * Needs the machine's browser switch on; stopping (the browser, its live view)
  * always goes, so Stop works even after the switch went off.
  */
@@ -1226,6 +1229,7 @@ async function handleBrowser(
         | "browser.warm"
         | "browser.layout"
         | "browser.snapshot"
+        | "browser.picture"
         | "browser.stop"
         | "browser.stream.start"
         | "browser.stream.stop"
@@ -1278,6 +1282,9 @@ async function handleBrowser(
         req.agent,
         await browser.snapshot(req.agent, ctx.workspaceReal, req.allowedDomains, scope.signal),
       );
+    case "browser.picture":
+      requireTool(ctx, "browser");
+      return { picture: await browser.picture(req.agent, req.allowedDomains, scope.signal) };
     case "browser.stream.start":
       requireTool(ctx, "browser");
       return browser.streamStart(req.agent, req.mode);
@@ -2395,6 +2402,7 @@ export class RequestRunner {
       req.op === "browser.warm" ||
       req.op === "browser.layout" ||
       req.op === "browser.snapshot" ||
+      req.op === "browser.picture" ||
       req.op === "browser.input" ||
       req.op === "desktop.look" ||
       req.op === "desktop.act" ||

@@ -88,7 +88,7 @@ export function CodeScreen({ agent }: { agent: Agent }) {
 function AgentScreen({ agent, sub, acts }: { agent: Agent; sub: HTMLElement | null; acts: HTMLElement | null }) {
   const { t } = useTranslation();
   const [poll, setPoll] = useState<number | false>(5_000);
-  const view = useAgentComputer(agent, { poll, runs: true });
+  const view = useAgentComputer(agent, { poll, runs: true, wake: true });
   const surface: ComputerSurface | null = view.facts ? surfaceOf(view.facts) : null;
   // A live screen streams by itself; anything else (a page, a cover) is asked again now and then.
   useEffect(() => setPoll(surface === "screen" ? false : 5_000), [surface]);

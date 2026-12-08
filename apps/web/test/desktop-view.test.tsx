@@ -167,8 +167,14 @@ async function backend(desktop: Partial<DesktopStatus>, cloud = false) {
 const adaOf = async (b: Awaited<ReturnType<typeof backend>>) =>
   (await b.api.agents.list(ORG_ID)).find((a) => a.id === ADA_ID) as Agent;
 
-async function dialog(desktop: Partial<DesktopStatus> = RUNNING, cloud = false) {
+/** Ada has a run going: taking control interrupts her, so a click asks first. */
+const atWork = (api: ReturnType<typeof createFakeApi>) => {
+  api.agents.runs = async () => [{ id: "r-ada" }] as never;
+};
+
+async function dialog(desktop: Partial<DesktopStatus> = RUNNING, cloud = false, working = false) {
   const b = await backend(desktop, cloud);
+  if (working) atWork(b.api);
   const ada = await adaOf(b);
   let closed = 0;
   const r = await renderPage(<ComputerDialog agent={ada} open onClose={() => closed++} />, {
@@ -1581,7 +1587,7 @@ describe("the dialog's size (computer.css)", () => {
     // On a phone the body takes the head's 16 px inset, as the kit's head does there.
     expect(await phoneRule(".cmp-body")).toContain("padding: 16px");
     // The words that give way are the button's name.
-    await dialog();
+    await dialog(RUNNING, false, true);
     await connected();
     const take = view().getByRole("button", { name: "Assumir o controle" });
     expect(take.querySelector(".cmp-act-label")?.textContent).toBe("Assumir o controle");
@@ -1779,7 +1785,7 @@ describe("the dialog's size (computer.css)", () => {
     const take = rule(text, ".cmp-acts > .cmp-take");
     expect(take).toContain("--lead-air: calc(var(--control-icon-sm) * 3.4 / 20)");
     expect(take).toContain("--lead-rise: calc(var(--control-icon-sm) * 0.4 / 20 + var(--cap-mid))");
-    await dialog();
+    await dialog(RUNNING, false, true);
     await connected();
     expect(view().getByRole("button", { name: "Assumir o controle" }).classList.contains("cmp-take")).toBe(true);
   });
@@ -1966,7 +1972,7 @@ describe("watching offers control after deliberate interaction", () => {
   const prompt = () => document.querySelector(".dsk-ask") as HTMLElement | null;
   const press = () => act(async () => fireEvent.pointerDown(rfb().canvas, { pointerType: "mouse", button: 0 }));
   test("a first screen click offers control without passing input; Escape dismisses before closing", async () => {
-    const t = await dialog();
+    const t = await dialog(RUNNING, false, true);
     await connected();
     await press();
     await settle(3);
@@ -1989,7 +1995,7 @@ describe("watching offers control after deliberate interaction", () => {
     expect(prompt()).not.toBeNull();
   });
   test("the question stays through more clicks, on the screen and on its dim; Cancelar closes it", async () => {
-    await dialog();
+    await dialog(RUNNING, false, true);
     await connected();
     await press();
     await settle(2);
@@ -2005,7 +2011,7 @@ describe("watching offers control after deliberate interaction", () => {
     expect(prompt()).not.toBeNull();
   });
   test("a key or a paste on the focused screen asks, sends nothing, and leaves shortcuts to the browser", async () => {
-    await dialog();
+    await dialog(RUNNING, false, true);
     await connected();
     const stage = document.querySelector(".dsk-stage") as HTMLElement;
     // A click on the screen puts the keys there.
@@ -2045,7 +2051,7 @@ describe("watching offers control after deliberate interaction", () => {
 });
 
 test("confirming the watching prompt takes control once and never replays the first click", async () => {
-  const t = await dialog();
+  const t = await dialog(RUNNING, false, true);
   await connected();
   const watching = rfb();
   await act(async () => fireEvent.pointerDown(watching.canvas, { pointerType: "mouse", button: 0 }));
@@ -2059,8 +2065,21 @@ test("confirming the watching prompt takes control once and never replays the fi
   expect(rfb().log).toEqual([]);
 });
 
+test("an idle agent: Take control is on the picture, and one click anywhere on it takes it, with no question", async () => {
+  const t = await dialog();
+  await connected();
+  expect(document.querySelector(".dsk-stage > .cmp-over button")?.textContent).toBe("Assumir o controle");
+  expect(document.querySelector(".cmp-take")).toBeNull();
+  const watching = rfb();
+  await act(async () => fireEvent.pointerDown(watching.canvas, { pointerType: "mouse", button: 0 }));
+  await settle(3);
+  expect(document.querySelector(".dsk-ask")).toBeNull();
+  expect(calls(t, "browser.takeover")).toEqual([[ORG_ID, ADA_ID, "desktop"]]);
+  expect(watching.log).toEqual([]);
+});
+
 test("a touch scroll does not offer control; a later tap does", async () => {
-  await dialog();
+  await dialog(RUNNING, false, true);
   await connected();
   const canvas = rfb().canvas;
   await act(async () => {

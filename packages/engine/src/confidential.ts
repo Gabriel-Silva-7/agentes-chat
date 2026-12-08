@@ -2,7 +2,8 @@ import { and, type Executor, eq, inArray, rowsOf, type SQL, schema, sql } from "
 import { TtlCache } from "./cache";
 import { enqueue } from "./outbox";
 
-const { agentRuns, confidentialThreads, contextItems, messages, notifications, searchDocuments } = schema;
+const { agentPictures, agentRuns, confidentialThreads, contextItems, messages, notifications, searchDocuments } =
+  schema;
 
 /**
  * Confidential results (ADR 0190). A server the operator vouches for (`MCP_CALLER_IDENTITY`) marks a tool result as
@@ -186,6 +187,16 @@ export async function markThreadConfidential(
       returning (xmax = 0) as created`),
   );
   if (!row?.created) return;
+  // The kept picture of a browser working there may show what it just read (ADR 0040 §22).
+  await tx.delete(agentPictures).where(
+    inArray(
+      agentPictures.agentId,
+      tx
+        .select({ id: agentRuns.agentId })
+        .from(agentRuns)
+        .where(and(eq(agentRuns.orgId, thread.orgId), eq(agentRuns.threadRootId, thread.rootId))),
+    ),
+  );
   await sealMessages(tx, sql`ct.org_id = ${thread.orgId}::uuid and ct.root_message_id = ${thread.rootId}::uuid`);
   // What was copied out of the thread before its mark goes with it: a notification's snippet of one of its messages,
   // and a summary of the thread (archived, which takes it out of the index and of what agents are handed).

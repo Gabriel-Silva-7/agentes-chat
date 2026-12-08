@@ -21468,10 +21468,6 @@
       "noRole": "Deine Rolle gibt dir keinen Zugang zu den Browsern der Agenten.",
       "tooMany": "Zu viele Browser gleichzeitig offen. Dieser erscheint, sobald ein anderer geschlossen wird.",
       "unavailable": "Der Browser kann gerade nicht angezeigt werden. Neuer Versuch…",
-      "closed": "Der Browser von {{name}} ist geschlossen.",
-      "closedHelp": "Anmeldungen bleiben fürs nächste Mal gespeichert.",
-      "closedControl": "Gib oben eine Adresse ein, um eine Website zu öffnen.",
-      "subClosed": "Geschlossen",
       "subStuck": "Nicht geöffnet · versuch es noch einmal",
       "openBrowser": "Browser öffnen",
       "hiddenHelp": "Aus Datenschutzgründen bleibt der Bildschirm verborgen, bis er wieder bei {{name}} ist.",
@@ -22021,9 +22017,7 @@
     "pictureNow": "Gerade aktualisiert",
     "pictureAt": "Aktualisiert {{time}}",
     "usingBrowser": "Nutzt Chrome",
-    "usingScreen": "Nutzt den Computer",
-    "screenOff": "Der Bildschirm ist aus",
-    "screenOffHelp": "Er geht an, wenn jemand zusieht."
+    "usingScreen": "Nutzt den Computer"
   },
   "sideColumn": {
     "title": "Details",

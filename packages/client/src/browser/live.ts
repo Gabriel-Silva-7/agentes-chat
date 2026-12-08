@@ -271,6 +271,8 @@ export interface BrowserLiveOptions {
    * the stream sends. Views of one agent share the most any of them needs; `setMaxFps` changes it in place.
    */
   maxFps?: number;
+  /** The person opened the agent's computer (or drives it): a closed browser opens for this view (`setOpen`). */
+  open?: boolean;
   /** The clock for hover throttling and the time each mouse event says it was made (tests). */
   now?: () => number;
 }
@@ -292,6 +294,8 @@ export interface BrowserLiveConnection {
   retry(): void;
   /** The frames a second this view needs now (it opened, closed, took control): asked of the server in place. */
   setMaxFps(maxFps?: number): void;
+  /** Whether a closed browser opens for this view, changed in place: watched again when it starts to. */
+  setOpen(open: boolean): void;
   /** Stops watching (`browser.unwatch`) and any pending retry. */
   close(): void;
 }
@@ -312,13 +316,14 @@ export function createBrowserLiveConnection(options: BrowserLiveOptions): Browse
   let closed = false;
   let release: BrowserWatch | null = null;
   let fps = options.maxFps;
+  let open = options.open === true;
   /** Without a shared watcher: whether this view's own watch is on the server (a rate change is said only then). */
   let watched = false;
   const watch = () => {
     if (watcher) watcher.rewatch(agentId);
     else {
       watched = true;
-      options.send(browserWatchFrame(agentId, browserFps(fps)));
+      options.send(browserWatchFrame(agentId, browserFps(fps), open));
     }
   };
   /** `browser.watch` again after a backoff (a repeated watch restarts the view on the server). */
@@ -394,7 +399,7 @@ export function createBrowserLiveConnection(options: BrowserLiveOptions): Browse
       closed = false;
       attempt = 0;
       if (!watcher) watch();
-      else if (!release) release = watcher.acquire(agentId, fps);
+      else if (!release) release = watcher.acquire(agentId, fps, open);
     },
     resume() {
       if (closed) return;
@@ -498,6 +503,13 @@ export function createBrowserLiveConnection(options: BrowserLiveOptions): Browse
       if (release) release.setMaxFps(next);
       else if (!watcher && watched && browserFps(next) !== before)
         options.send({ type: "browser.fps", agentId, maxFps: browserFps(next) });
+    },
+    setOpen(next) {
+      if (next === open) return;
+      open = next;
+      if (closed) return;
+      if (release) release.setOpen(next);
+      else if (!watcher && watched && next) watch();
     },
     close() {
       if (closed) return;

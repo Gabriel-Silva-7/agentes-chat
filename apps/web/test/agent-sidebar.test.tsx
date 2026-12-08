@@ -6,7 +6,7 @@ setupDom();
 import {
   type ActiveRun,
   type ApiClient,
-  asksPicture,
+  type DesktopPictureView,
   PICTURE_IDLE_MS,
   PICTURE_WORKING_MS,
   pictureRefreshMs,
@@ -62,11 +62,20 @@ interface Options {
   state?: FakeState;
   desktop?: { available: boolean; reason: string | null; running: boolean; canControl?: boolean };
   forbidden?: boolean;
+  /** What `GET …/desktop/picture` gives instead of the fake's own. */
+  picture?: DesktopPictureView["picture"];
   agentId?: string;
   prepare?: (api: ApiClient) => Promise<void>;
 }
 
-const openDm = async ({ state = seedState(), desktop, forbidden, agentId = ADA_ID, prepare }: Options = {}) => {
+const openDm = async ({
+  state = seedState(),
+  desktop,
+  forbidden,
+  picture,
+  agentId = ADA_ID,
+  prepare,
+}: Options = {}) => {
   const api = createFakeApi(state);
   await prepare?.(api);
   const fake = fakeBrowserOf.get(api);
@@ -78,6 +87,7 @@ const openDm = async ({ state = seedState(), desktop, forbidden, agentId = ADA_I
   for (const id of new Set([ADA_ID, agentId]))
     fake.desktops.set(id, desktop ?? { available: true, reason: null, running: true, canControl: true });
   if (forbidden) fake.forbidden.add(ADA_ID);
+  if (picture !== undefined) api.desktop.picture = async () => ({ picture, reason: picture ? null : "stopped" });
   const calls = spyOn(api.desktop, "picture");
   await renderApp(`/org/${ORG_ID}/dm/agent/${agentId}`, { api });
   await settle(12);
@@ -255,14 +265,28 @@ describe("what the viewer sees", () => {
     expect(within(computer).getByRole("button", { name: "Assistir" }).textContent).toContain("Assistir");
   });
 
-  test("a stopped screen is never asked for: the calm line, and watching turns it on", async () => {
+  test("no picture yet: the agent itself on its sky, all of it the way in, and never that a screen is off", async () => {
     widthIs(DM_SIDE_WIDE_QUERY);
-    const { calls } = await openDm({ desktop: { available: true, reason: null, running: false } });
+    await openDm({ desktop: { available: true, reason: null, running: false }, picture: null });
     const computer = section("Computador") as HTMLElement;
-    expect(calls).not.toHaveBeenCalled();
-    expect(computer.querySelector("img")).toBeNull();
-    expect(computer.textContent).toContain("A tela está desligada");
+    const box = computer.querySelector("button.dm-side__screen") as HTMLElement;
+    expect(box.querySelector("img")).toBeNull();
+    expect(box.querySelector(".cmp-sky")).toBeTruthy();
+    expect(box.querySelector(".dm-side__face .ac-avatar")).toBeTruthy();
+    expect(computer.textContent).toContain("Disponível");
+    expect(computer.textContent).not.toMatch(/deslig/);
     expect(within(computer).getByRole("button", { name: "Assistir" })).toBeTruthy();
+  });
+
+  test("a computer without screens shows the last picture kept of the agent's browser, with its time", async () => {
+    widthIs(DM_SIDE_WIDE_QUERY);
+    await openDm({
+      desktop: { available: false, reason: "desktop_unavailable", running: false },
+      picture: { data: "a2VwdA==", width: 640, height: 400, capturedAt: "2026-11-05T12:00:00Z", kept: true },
+    });
+    const computer = section("Computador") as HTMLElement;
+    expect(computer.querySelector(".dm-side__screen img")?.getAttribute("src")).toContain("a2VwdA==");
+    expect(computer.querySelector(".dm-side__sub")?.textContent).toContain("Atualizado");
   });
 
   test("the public card's viewer: only the conversation's files, which say where they will show", async () => {
@@ -462,21 +486,14 @@ describe("what the viewer sees", () => {
 });
 
 describe("the picture's refresh", () => {
-  test("only while the sidebar shows in a focused window, of a screen that runs", () => {
-    const on = { available: true, running: true };
-    expect(asksPicture(true, on)).toBe(true);
-    expect(asksPicture(false, on)).toBe(false);
-    expect(asksPicture(true, { available: true, running: false })).toBe(false);
-    expect(asksPicture(true, { available: false, running: false })).toBe(false);
-    expect(asksPicture(true, null)).toBe(false);
-  });
-
   test("every few seconds while it works there, backed off when idle or when it shows no picture", () => {
     const picture = { data: "x", width: 1, height: 1, capturedAt: "2026-11-05T12:00:00Z" };
     expect(pictureRefreshMs(true, { picture, reason: null })).toBe(PICTURE_WORKING_MS);
     expect(pictureRefreshMs(false, { picture, reason: null })).toBe(PICTURE_IDLE_MS);
     expect(pictureRefreshMs(true, { picture: null, reason: "hidden" })).toBe(PICTURE_IDLE_MS);
     expect(pictureRefreshMs(true, undefined)).toBe(PICTURE_IDLE_MS);
+    // The last one kept changes only when a turn ends.
+    expect(pictureRefreshMs(true, { picture: { ...picture, kept: true }, reason: null })).toBe(PICTURE_IDLE_MS);
   });
 
   test("a window out of focus asks nothing more", async () => {

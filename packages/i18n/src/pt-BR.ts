@@ -22444,11 +22444,6 @@ export const ptBR = {
       noRole: "Seu cargo não dá acesso aos navegadores dos agentes.",
       tooMany: "Muitos navegadores abertos ao mesmo tempo. Este aparece quando outro fechar.",
       unavailable: "O navegador não pode ser mostrado agora. Tentando de novo…",
-      closed: "O navegador do {{name}} está fechado.",
-      closed_female: "O navegador da {{name}} está fechado.",
-      closedHelp: "Os logins continuam salvos para a próxima vez.",
-      closedControl: "Digite um endereço acima para abrir um site.",
-      subClosed: "Fechado",
       subStuck: "Não abriu · tente de novo",
       openBrowser: "Abrir o navegador",
       hiddenHelp: "Por privacidade, a tela fica oculta até voltar para o {{name}}.",
@@ -23155,8 +23150,6 @@ export const ptBR = {
     pictureAt: "Atualizada em {{time}}",
     usingBrowser: "Usando o Chrome",
     usingScreen: "Usando o computador",
-    screenOff: "A tela está desligada",
-    screenOffHelp: "Ela liga quando alguém assiste.",
   },
   /** A conversation's right column, a DM's details and a channel's members (`SideColumn`). */
   sideColumn: {

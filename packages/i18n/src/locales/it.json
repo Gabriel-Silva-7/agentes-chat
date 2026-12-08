@@ -22174,11 +22174,6 @@
       "noRole": "Il tuo ruolo non ti dà accesso ai browser degli agenti.",
       "tooMany": "Troppi browser aperti insieme. Questo compare quando un altro si chiude.",
       "unavailable": "Il browser non si può mostrare in questo momento. Nuovo tentativo…",
-      "closed": "Il browser di {{name}} è chiuso.",
-      "closed_female": "Il browser di {{name}} è chiuso.",
-      "closedHelp": "Gli accessi restano salvati per la prossima volta.",
-      "closedControl": "Scrivi un indirizzo qui sopra per aprire un sito.",
-      "subClosed": "Chiuso",
       "subStuck": "Non si è aperto · riprova",
       "openBrowser": "Apri il browser",
       "hiddenHelp": "Per privacy, lo schermo resta nascosto finché non torna a {{name}}.",
@@ -22786,9 +22781,7 @@
     "pictureNow": "Aggiornata poco fa",
     "pictureAt": "Aggiornata {{time}}",
     "usingBrowser": "Sta usando Chrome",
-    "usingScreen": "Sta usando il computer",
-    "screenOff": "Lo schermo è spento",
-    "screenOffHelp": "Si accende quando qualcuno guarda."
+    "usingScreen": "Sta usando il computer"
   },
   "sideColumn": {
     "title": "Dettagli",

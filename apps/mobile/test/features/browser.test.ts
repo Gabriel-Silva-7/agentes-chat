@@ -23,6 +23,7 @@ import {
   browserGranted,
   cardStateOf,
   framesWanted,
+  isShut,
   keyPastDraft,
   type PageGap,
   pageNoteOf,
@@ -156,9 +157,10 @@ describe("the card's browser frames next to the agent's screen (ADR 0058 §7)", 
 });
 
 describe("the page box with no page to show", () => {
-  test("a closed browser says so, without a spinner, and that it opens again by itself", () => {
-    expect(pageNoteOf("closed", false, false)).toEqual({ say: "closed", spin: false, help: "closedHelp" });
-    expect(pageNoteOf("closed", false, true)).toEqual({ say: "closed", spin: false, help: "closedHelp" });
+  test("a closed browser has no words or spinner: its sky, and the button that opens it", () => {
+    expect(pageNoteOf("closed", false, false)).toEqual({ say: "closed", spin: false, help: null });
+    expect(isShut("closed") && isShut("ended")).toBe(true);
+    expect(isShut(null) || isShut("offline")).toBe(false);
   });
 
   test("someone else in control: the screen stays theirs", () => {

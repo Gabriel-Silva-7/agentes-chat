@@ -59,6 +59,7 @@ import type { ControlBrowser, ControlBrowserDoing } from "@agenteschat/adapters/
 import { CODE_VALUE, SECRET_NAME } from "@agenteschat/adapters/secret-box";
 import { vaultRuleLabel, vaultRuleMatches } from "@agenteschat/adapters/vault/site";
 import { layoutPage, layoutRequestProblem, snapshotPage } from "./browser-layout";
+import { picturePage } from "./browser-picture";
 import type { BrowserPorts } from "./browser-ports";
 import { type CrashedPage, countChromeTraffic, emulationCommands, type TrafficCounter } from "./browser-traffic";
 import { ChromeForTesting, isChromeForTesting } from "./chrome-for-testing";
@@ -1944,6 +1945,8 @@ interface Session {
   outdatedAt?: number;
   /** When a sweep last found someone watching it or a person's turn open on it. */
   heldAt?: number;
+  /** When a secret or a Vault login was last typed in it: no picture of a page from before is kept (`picture`). */
+  secretAt?: number;
   /** The GET guard stopped a request carrying a typed password since the agent last heard (ADR 0144). */
   guardBlocked?: boolean;
   /** Its tabs a tidy never closes, by target id: popups (sign-in windows) and the ones opened in a person's turn. */
@@ -2885,6 +2888,39 @@ export class BrowserManager {
     });
   }
 
+  /**
+   * `browser.picture` (protocol 107, ADR 0040 §22): the agent's page in small, for its computer's card. It takes a turn
+   * of the agent's queue, and answers null rather than start, wake or disturb anything: no browser open, a person in
+   * control or asked to be, or a page that isn't kept (`picturePage`).
+   */
+  async picture(
+    agent: AgentScope,
+    allowedDomains?: unknown,
+    signal?: AbortSignal,
+  ): Promise<MachineReplies["browser.picture"]["picture"]> {
+    const agentId = String(agent.id ?? "");
+    const allowed = allowedDomainsOf(allowedDomains);
+    const session = this.sessions.get(agentId);
+    const free = () => (session && !this.driving(session) && !this.personsTurn(agentId) ? session.chrome : undefined);
+    if (!session || !free()) return null;
+    return this.enqueue(session, async () => {
+      const chrome = free();
+      const targetId = chrome ? await this.activeTab(session, chrome, signal) : null;
+      if (!chrome || !targetId) return null;
+      const picture = await picturePage({
+        wsUrl: await this.browserEndpoint(chrome, signal),
+        targetId,
+        connect: this.opts.connectDevtools ?? ((url) => new WebSocket(url) as unknown as StreamSocket),
+        allowed: (url) => domainAllowed(url, allowed),
+        ...(session.secretAt === undefined ? {} : { secretAt: session.secretAt }),
+        ...(signal ? { signal } : {}),
+      });
+      // A scaled shot ends what another DevTools session emulates (measured on Chrome 158): its size goes back.
+      if (session.viewport) this.setViewport(session, session.viewport);
+      return free() ? picture : null;
+    });
+  }
+
   /** The Chrome's browser endpoint: the one it printed when it started, or the one it lists now. */
   private async browserEndpoint(chrome: OwnChrome, signal?: AbortSignal): Promise<string> {
     if (chrome.wsPath) return `ws://127.0.0.1:${chrome.port}${chrome.wsPath}`;
@@ -2995,11 +3031,13 @@ export class BrowserManager {
     const actor = vault?.actor ?? agent;
     const stops = signal && taken ? AbortSignal.any([signal, taken]) : (signal ?? taken);
     if (command === "agentes:type_secret") {
+      session.secretAt = Date.now();
       const answer = await this.typeSecret(agent, session, args, timeoutMs, stops, actor);
       this.noteAct(session, command, [], answer, link);
       return answer;
     }
     if (command === "agentes:type_vault") {
+      session.secretAt = Date.now();
       const opening = vault?.opening ?? this.vaultOpening(actor, session);
       try {
         const answer = await this.typeVault(actor, session, args, timeoutMs, opening, stops);

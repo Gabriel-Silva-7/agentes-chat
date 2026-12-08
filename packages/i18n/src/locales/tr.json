@@ -21382,10 +21382,6 @@
       "noRole": "Rolünüz ajanların tarayıcılarına erişim vermiyor.",
       "tooMany": "Aynı anda çok fazla tarayıcı açık. Bu, başka biri kapanınca görünür.",
       "unavailable": "Tarayıcı şu anda gösterilemiyor. Yeniden deneniyor…",
-      "closed": "{{name}} ajanının tarayıcısı kapalı.",
-      "closedHelp": "Oturumlar bir dahaki sefere kayıtlı kalır.",
-      "closedControl": "Bir site açmak için yukarıya bir adres yazın.",
-      "subClosed": "Kapalı",
       "subStuck": "Açılmadı · tekrar deneyin",
       "openBrowser": "Tarayıcıyı aç",
       "hiddenHelp": "Gizlilik için ekran, kontrol {{name}} ajanına dönene kadar gizli kalır.",
@@ -21935,9 +21931,7 @@
     "pictureNow": "Az önce güncellendi",
     "pictureAt": "{{time}} güncellendi",
     "usingBrowser": "Chrome kullanıyor",
-    "usingScreen": "Bilgisayarı kullanıyor",
-    "screenOff": "Ekran kapalı",
-    "screenOffHelp": "Biri izleyince açılır."
+    "usingScreen": "Bilgisayarı kullanıyor"
   },
   "sideColumn": {
     "title": "Ayrıntılar",

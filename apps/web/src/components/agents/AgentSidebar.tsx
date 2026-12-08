@@ -1,6 +1,5 @@
 import type { Agent, Routine } from "@agenteschat/client";
 import {
-  asksPicture,
   browserSiteUrl,
   useAgentDetail,
   useBrowserHandoffMutations,
@@ -15,7 +14,6 @@ import {
   entryButton,
   entryKind,
   entryLine,
-  entryPortrait,
   entryState,
   surfaceOf,
 } from "@agenteschat/client/lib/agent-computer";
@@ -33,6 +31,7 @@ import { Button, type ComputerKind, ComputerPortrait, Icon, Meter, Switch } from
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { AgentAvatar } from "@/components/AgentAvatar";
 import { usd } from "@/components/AgentFields";
 import { stepText } from "@/components/browser/BrowserCard";
 import { useAgentComputer } from "@/components/computer/facts";
@@ -144,8 +143,9 @@ function FloatingSide({ onClose, children }: { onClose: () => void; children: Re
 }
 
 /**
- * The agent's computer: a recent picture of its screen (`useDesktopPicture`, asked only while the window is in use),
- * what it is using and since when, and the way in. Who may not watch it gets none of this.
+ * The agent's computer: the last picture of it (`useDesktopPicture`, asked only while the window is in use, which wakes
+ * nothing), else the agent on its sky, all of it the way in; what it is using and since when under it. A computer in
+ * standby reads and shows as a ready one. Who may not watch it gets none of this.
  */
 function ComputerSection({ agent }: { agent: Agent }) {
   const { t, i18n } = useTranslation();
@@ -158,8 +158,10 @@ function ComputerSection({ agent }: { agent: Agent }) {
   const active = useWindowActive();
   const view = useAgentComputer(agent, { poll: active ? STATUS_POLL_MS : false, runs: true });
   const f = view.facts;
-  const running = asksPicture(true, view.desktop);
-  const shot = useDesktopPicture(org.id, agent.id, { enabled: active && running, working: Boolean(f?.working) });
+  const shot = useDesktopPicture(org.id, agent.id, {
+    enabled: active && view.ready && !view.forbidden,
+    working: Boolean(f?.working),
+  });
   const nowMs = useNow(15_000);
   const noneForHand = useRightHandNoComputer(isRightHand(agent) ? view.desktop?.reason : null);
   if (view.forbidden) return null;
@@ -200,26 +202,27 @@ function ComputerSection({ agent }: { agent: Agent }) {
     now,
   });
   // Out of focus none is asked, and the last stays with its time on it.
-  const picture = running ? shot.data?.picture : null;
+  const picture = state.kind === "other" ? null : shot;
   const fresh = picture
     ? nowMs - Date.parse(picture.capturedAt) < 60_000
       ? t("agentSide.pictureNow")
       : t("agentSide.pictureAt", { time: clockAt(i18n.language, picture.capturedAt, now) })
     : null;
-  const stopped = state.kind === "available" && view.desktop?.available === true && !view.desktop.running;
   const using = state.kind === "working" ? last : undefined;
   const site = using?.screen === "browser" ? browserSiteUrl(null, view.steps) : null;
   const startedAt = view.run?.startedAt;
   const since = startedAt ? relativeTime(t, i18n.language, new Date(startedAt).toISOString(), now) : null;
   const usingLine = [site && siteHost(site), since].filter(Boolean).join(" · ");
-  // Under the state, quiet: where it works and since when, why the screen is off, or how fresh the picture is (a
-  // picture of the screen is never live, so its time is never a badge over it).
-  const sub = using ? usingLine || fresh : stopped ? t("agentSide.screenOffHelp") : fresh;
+  // Under the state, quiet: where it works and since when, or how fresh the picture is (a picture is never live, so its
+  // time is never a badge over it).
+  const sub = using ? usingLine || fresh : fresh;
   const button = entryButton(state);
-  const shows = surface === "screen" || surface === "page";
-  // Only over a screen nobody holds, asks about or paused; the dialog says why in every other state.
-  const takes =
-    surface === "screen" && view.desktop?.canControl && (state.kind === "working" || state.kind === "available");
+  const standby = f.machine?.standby === true && surface === "cover";
+  const shows = surface === "screen" || surface === "page" || standby;
+  // Only over a screen nobody holds, asks about or paused; the dialog says why in every other state. In standby the
+  // screen says only that its computer is offline.
+  const screen = surface === "screen" || (standby && view.desktop?.reason === "offline");
+  const takes = screen && view.desktop?.canControl && (state.kind === "working" || state.kind === "available");
   const takeControl = () =>
     actions.takeover.mutate(
       { agentId: agent.id, screen: "desktop" },
@@ -233,11 +236,7 @@ function ComputerSection({ agent }: { agent: Agent }) {
       },
     );
   const watch = t("browser.card.watch");
-  const what = using
-    ? t(using.screen === "browser" ? "agentSide.usingBrowser" : "agentSide.usingScreen")
-    : stopped
-      ? t("agentSide.screenOff")
-      : line;
+  const what = using ? t(using.screen === "browser" ? "agentSide.usingBrowser" : "agentSide.usingScreen") : line;
   const acts =
     button === "help" ? (
       <Button size="sm" variant="primary" onClick={() => openComputer(agent.id)}>
@@ -296,24 +295,28 @@ function ComputerSection({ agent }: { agent: Agent }) {
   }
   return (
     <Section id="computer" icon="computer" title={t("agentComputer.button")}>
-      {picture ? (
-        <button
-          type="button"
-          className="dm-side__screen"
-          aria-label={t("agentComputer.openOf", g)}
-          title={t("agentComputer.openOf", g)}
-          onClick={() => openComputer(agent.id)}
-        >
+      <button
+        type="button"
+        className="dm-side__screen"
+        data-away={state.kind === "offline" || state.kind === "moving" || undefined}
+        aria-label={t("agentComputer.openOf", g)}
+        title={t("agentComputer.openOf", g)}
+        onClick={() => openComputer(agent.id)}
+      >
+        {picture ? (
           <img src={`data:image/jpeg;base64,${picture.data}`} alt="" />
-          <span className="dm-side__open">
-            <Icon name="fullscreen" size={14} />
-          </span>
-        </button>
-      ) : (
-        <div className="dm-side__noscreen">
-          <ComputerPortrait kind={entryKind(f.edition, view.machine)} state={entryPortrait(state, f.setup)} />
-        </div>
-      )}
+        ) : (
+          <>
+            <ComputerSky color={colorOf(agent)} still />
+            <span className="dm-side__face">
+              <AgentAvatar agentId={agent.id} name={agent.name} size="lg" framed={false} />
+            </span>
+          </>
+        )}
+        <span className="dm-side__open">
+          <Icon name="fullscreen" size={14} />
+        </span>
+      </button>
       <p className="dm-side__using">
         <span>{what}</span>
         {sub && <span className="dm-side__sub">{sub}</span>}

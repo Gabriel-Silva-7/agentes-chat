@@ -43,7 +43,7 @@ case "${1:-}" in
       name="${name}.age"
     fi
     echo "backup: dumping the database to ${name}"
-    pg_dump --format=custom --file="$dump" "$DATABASE_URL"
+    pg_dump --format=custom --no-unlogged-table-data --file="$dump" "$DATABASE_URL"
     if [ -n "${BACKUP_AGE_RECIPIENT:-}" ]; then
       # Only the public key sits on this server: the dump is readable where the private key is, not here.
       age --encrypt --recipient "$BACKUP_AGE_RECIPIENT" <"$dump" >"${dump}.age"

@@ -22816,11 +22816,6 @@
       "noRole": "Twoja rola nie daje dostępu do przeglądarek agentów.",
       "tooMany": "Za dużo otwartych przeglądarek naraz. Ta pojawi się, gdy inna się zamknie.",
       "unavailable": "Nie można teraz pokazać przeglądarki. Ponawiamy próbę…",
-      "closed": "Przeglądarka agenta {{name}} jest zamknięta.",
-      "closed_female": "Przeglądarka agentki {{name}} jest zamknięta.",
-      "closedHelp": "Logowania zostają zapisane na następny raz.",
-      "closedControl": "Wpisz adres powyżej, żeby otworzyć stronę.",
-      "subClosed": "Zamknięta",
       "subStuck": "Nie otworzyła się · spróbuj ponownie",
       "openBrowser": "Otwórz przeglądarkę",
       "hiddenHelp": "Dla prywatności ekran pozostaje ukryty, dopóki kontrola nie wróci do agenta {{name}}.",
@@ -23394,9 +23389,7 @@
     "pictureNow": "Zaktualizowano przed chwilą",
     "pictureAt": "Zaktualizowano {{time}}",
     "usingBrowser": "Używa Chrome",
-    "usingScreen": "Używa komputera",
-    "screenOff": "Ekran jest wyłączony",
-    "screenOffHelp": "Włącza się, gdy ktoś ogląda."
+    "usingScreen": "Używa komputera"
   },
   "sideColumn": {
     "title": "Szczegóły",
