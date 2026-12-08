@@ -2488,6 +2488,11 @@ html:not([data-pointer]) .ac-chip--button:focus-visible {
 .ac-logo--mono .ac-logo__eyes {
   fill: var(--surface);
 }
+@media (max-width: 640px) {
+  .ac-logo--compact > span {
+    display: none;
+  }
+}
 .ac-logo__word {
   display: inline-flex;
   align-items: baseline;
@@ -2503,8 +2508,7 @@ html:not([data-pointer]) .ac-chip--button:focus-visible {
   color: var(--ink-muted);
 }
 .ac-logo--mono .ac-logo__chat {
-  background: var(--ink);
-  color: var(--surface);
+  color: inherit;
 }
 
 /* Select: our own trigger + listbox, never the native <select> */
@@ -10118,7 +10122,7 @@ html:not([data-pointer]) button.ac-tools__row:focus-visible {
     animation: ac-tools-swap 0.35s var(--out) both;
   }
   .ac-tools__shimmer {
-    animation: ac-tools-shimmer 1.6s linear infinite;
+    animation: ac-tools-shimmer 1.6s var(--shine-ease, linear) infinite;
   }
   .ac-tools__line {
     animation: ac-rise 0.25s var(--out) both;
@@ -10664,14 +10668,17 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
    line sits beside the control. */
 .ac-pagehead__metaline {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-3);
+  gap: 0 var(--space-3);
   min-width: 0;
   margin-top: calc(-1 * var(--space-6));
 }
-/* Wraps beside the control rather than ending in "…": the counts are the line's point, and a phone has no hover. */
+/* The counts keep one line: when they and the control don't fit side by side, the control goes under them. Words
+   longer than the whole line still wrap rather than end in "…": they are the line's point, and a phone has no hover. */
 .ac-pagehead__metaline > .ac-pagehead__meta {
-  flex: 1 1 0;
+  contain: none;
+  flex: 1 1 auto;
   margin: 0;
 }
 .ac-pagehead__metaacts {
@@ -10699,10 +10706,15 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
     flex-basis: 100%;
     min-height: 0;
   }
-  /* A line of its own here: with nothing in it yet (Settings' "Saved" between saves) it left a blank row and its gap
-     under the title. */
+  /* A line of its own here: with nothing in it yet it left a blank row and its gap under the title. */
   .ac-pagehead__actions:not(:has(> :not(:empty))) {
     display: none;
+  }
+  /* A slot holding only a status (Settings' "Saved", there between saves too, to fade in place) stays on the title's
+     line: on a line of its own each save would push the page down and back. */
+  .ac-pagehead__actions:has(> .ac-acts:only-child):not(:has(> .ac-acts > :not([role="status"]))) {
+    flex-basis: auto;
+    align-self: center;
   }
   .ac-pagehead__actions > .ac-btn:not(.ac-btn--icon) {
     flex: 1 1 auto;
@@ -12183,6 +12195,7 @@ html:not([data-pointer]) .ac-run-bars__bar:focus-visible {
 }
 .ac-inlinename--fit {
   width: auto;
+  max-width: 100%;
 }
 .ac-inlinename[aria-busy] {
   opacity: 0.6;

@@ -21,7 +21,7 @@ import { pickOne } from "../shared/PickerSheet";
  * every agent in the workspace" under them. A toast says the new choice, with Undo.
  *
  * The choice now, in the words of the row that shows it ("Ask before acting", with the picker's own verb): `value`, the
- * level in a word or two ("Only when risky"), the one asked for while it saves and then the saved one, which the
+ * level in a word or two ("Only what is risky"), the one asked for while it saves and then the saved one, which the
  * agents' list holds from the save on (`changeWhenAsksMutation`), so the old one never shows again in between; `note`,
  * "like the workspace" while the agent follows the workspace's choice (a choice for every agent, saving, is one).
  */
@@ -96,7 +96,7 @@ export function useWhenAsks(approval: Approval | undefined) {
 /**
  * Under the right hand's digest of routine requests, when one agent asked them all: the row of the request's screen in
  * the digest's own shape, one line of words as its "See the other N" (wrapping, never cut), what it sets and the choice
- * now ("Ask before acting: Only when risky", "· like the workspace" while the agent follows it). A tap opens the same
+ * now ("Ask before acting: Only what is risky", "· like the workspace" while the agent follows it). A tap opens the same
  * choices. A conversation's approval card has none: its request's screen holds the row (`ApprovalSheet`).
  */
 export function WhenAsksLink({ approval }: { approval: Approval }) {

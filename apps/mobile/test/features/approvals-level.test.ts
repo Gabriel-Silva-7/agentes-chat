@@ -47,7 +47,7 @@ test("when an agent asks for approval: a row of the request's Next time, with th
   expect(when).toContain("{ agentId: agent.id, level: next, everyAgent }");
   expect(when).toContain('label: t("approvalsLevel.undo")');
   expect(when).toContain("undo.mutate({ before, everyAgent }");
-  // In the request's details, for who manages its agent while it waits: the choice ("Only when risky") and what it
+  // In the request's details, for who manages its agent while it waits: the choice ("Only what is risky") and what it
   // does, changed in its row through the picker (the up-down mark), as the agent's own Approvals row; "like the
   // workspace" in the line under it while the agent follows it.
   const details = read("features/approvals/RequestScreens.tsx");
@@ -57,7 +57,7 @@ test("when an agent asks for approval: a row of the request's Next time, with th
   );
   expect(details).not.toContain('t("approvalsLevel.change")');
   expect(read("features/approvals/ApprovalSheet.tsx")).not.toContain("useWhenAsks");
-  // Nor under the right hand's digest: the same words there ("Ask before acting: Only when risky").
+  // Nor under the right hand's digest: the same words there ("Ask before acting: Only what is risky").
   expect(when).not.toContain("approvalsLevel.change");
   expect(when).toContain('t("approvalsLevel.whenAsksLine", {');
   // The inbox decides nothing on its rows (ADR 0218 §6): a request opens on its sheet, the row above in its details.

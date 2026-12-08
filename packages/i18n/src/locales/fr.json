@@ -1060,7 +1060,7 @@
       "title": "Comment s'appelle votre espace de travail ?",
       "lead": "C'est là que l'équipe et les agents se parlent.",
       "zone": "Fuseau horaire : {{zone}}",
-      "zoneChange": "changer",
+      "zoneChange": "Changer",
       "logoHelp": "Un PNG à fond transparent rend le mieux. Il s'affiche dans la barre latérale pour tout le monde.",
       "logoPick": "Choisir le logo",
       "logoChange": "Changer le logo",
@@ -2393,6 +2393,7 @@
     "phoneOpen": "Ouvrir",
     "mac": "App Mac",
     "macHelp": "Tant que l'app est ouverte, même en arrière-plan",
+    "macGet": "Télécharger",
     "on": "Activé",
     "failed": "Impossible d'enregistrer. Réessayez.",
     "loadFailed": "Impossible de charger vos choix pour le moment.",
@@ -2810,6 +2811,10 @@
       "confirmTitle": "Est-ce bien votre {{surface}} ?",
       "sentBy": "Cet expéditeur a envoyé votre code",
       "onlyYou": "Liez-le uniquement si c'est vous.",
+      "askedBy": "Cet expéditeur a demandé à lier votre compte",
+      "onlyIfAsked": "Liez-le uniquement si c'est vous et si vous venez de le demander sur {{surface}}.",
+      "digits": "Les deux chiffres de la conversation",
+      "digitsHint": "Saisissez les deux chiffres que {{surface}} vous affiche. Vous avez un seul essai.",
       "workspace": "Répond dans {{workspace}}",
       "confirm": "Oui, lier",
       "notMe": "Ce n'est pas moi",
@@ -2827,6 +2832,11 @@
       "unlinkTitle": "Délier {{surface}} ?",
       "unlinkText": "{{assistant}} ne vous répondra plus là-bas. Vous pouvez le lier à nouveau quand vous voulez.",
       "unlinked": "{{surface}} délié"
+    },
+    "workspace": {
+      "title": "Répond dans",
+      "hint": "Sur {{surface}}, tu parles avec un seul espace de travail à la fois.",
+      "choose": "Choisis un espace de travail"
     },
     "nudge": {
       "title": "Rappel des non-lus",
@@ -2850,50 +2860,24 @@
       "gone": "Ce lien d'annulation ne fonctionne plus",
       "sender": "Cet expéditeur"
     },
-    "page": {
-      "opening": "Ouverture de la page",
-      "gone": "Ce lien ne fonctionne plus",
-      "lead": "Saisis ton code PIN pour l'approuver.",
-      "leadFirst": "Choisis un code PIN à 6 chiffres pour l'approuver. Il confirme les actions comme celle-ci depuis {{surface}}.",
-      "choosePin": "Choisis un code PIN",
-      "repeatPin": "Saisis-le à nouveau",
-      "pin": "Ton code PIN",
-      "mismatch": "Les deux codes PIN ne correspondent pas. Saisis à nouveau le second.",
-      "approve": "Approuver",
-      "refuse": "Refuser",
-      "forgot": "Code PIN oublié ?",
-      "emailed": "Nous t'avons envoyé un lien par e-mail. Choisis ton code PIN là-bas, puis reviens sur cette page.",
-      "notYours": "{{who}} décide de ceci dans l'app.",
-      "notYoursSomeone": "Une personne qui peut l'approuver en décide dans l'app.",
-      "approved": "Approuvé",
-      "refused": "Refusé",
-      "expired": "Cette demande a expiré",
-      "back": "Retourne sur {{surface}}. Ton assistant continue là-bas.",
-      "setFirst": "Choisis d'abord ton code PIN",
-      "setFirstLead": "Pour approuver depuis {{surface}}, il faut un code PIN, et un lien du chat ne peut pas le choisir. Choisis-le dans l'app, connecté, puis reviens sur cette page.",
-      "setFirstLeadEmail": "Pour approuver depuis {{surface}}, il faut un code PIN, et un lien du chat ne peut pas le choisir. Choisis-le dans l'app, connecté, ou avec un lien qu'on t'envoie par e-mail. Puis reviens sur cette page.",
-      "openApp": "Le choisir dans l'app",
-      "emailMe": "M'envoyer un lien par e-mail"
-    },
-    "pinReset": {
-      "title": "Choisis ton code PIN",
-      "lead": "Six chiffres. Tu le saisiras pour approuver les actions que tu demandes depuis ton app de chat.",
-      "button": "Enregistrer mon code PIN",
-      "done": "Code PIN enregistré",
-      "doneLead": "Retourne sur la page venue de {{surface}} et approuve avec lui.",
-      "gone": "Ce lien ne fonctionne plus"
-    },
     "via": "via {{surface}}",
     "viaTip": "Envoyé par {{person}} sur {{surface}}",
     "forwarded": "transféré via {{surface}}",
     "forwardedTip": "{{person}} a transféré ceci depuis {{surface}}. Ce sont les mots de quelqu'un d'autre.",
-    "pin": {
-      "set": "Choisir un code PIN",
-      "change": "Changer de code PIN",
-      "title": "Ton code PIN {{surface}}",
-      "row": "Ton code PIN",
-      "text": "Six chiffres que tu saisis pour approuver les actions que tu demandes depuis {{surface}}. Il n'est jamais envoyé dans le chat.",
-      "save": "Enregistrer le code PIN"
+    "approval": {
+      "sendEmail": "Envoyer un nouvel e-mail",
+      "merge": "Faire le merge d'une pull request sur GitHub",
+      "deleteBranches": "Supprimer des branches sur GitHub",
+      "deleteSecret": "Supprimer un élément du Vault",
+      "text": "Texte",
+      "name": "Nom",
+      "branch": "Branche",
+      "repository": "Dépôt",
+      "pullRequest": "Pull request",
+      "method": "Méthode de merge",
+      "commitTitle": "Titre du commit",
+      "commitMessage": "Message du commit",
+      "empty": "(vide)"
     }
   },
   "team": {
@@ -4387,7 +4371,7 @@
     "risky": {
       "title": "Seulement ce qui est risqué",
       "text": "Demande avant de supprimer, envoyer ou payer.",
-      "when": "Seulement si c’est risqué"
+      "when": "Seulement ce qui est risqué"
     },
     "never": {
       "title": "Ne jamais demander",
@@ -5865,6 +5849,7 @@
       "doneRoutine": "Approuvé. {{routine}} ne demandera plus cela.",
       "undoRoutine": "Pour l'annuler, allez dans les paramètres de la routine."
     },
+    "valueLine": "{{label}} : {{value}}",
     "email": {
       "from": "De",
       "to": "À",
@@ -11626,6 +11611,7 @@
       "editTitle": "Modifier l'événement récurrent",
       "deleteTitle": "Supprimer l'événement récurrent",
       "body": "Cet événement se répète. Que voulez-vous modifier ?",
+      "deleteBody": "Cet événement se répète. Quels événements voulez-vous supprimer ?",
       "this": "Cet événement",
       "following": "Celui-ci et les suivants",
       "all": "Tous les événements"
@@ -17575,14 +17561,8 @@
       "taken": "Cet expéditeur est relié à un autre compte agentes.chat. Supprimez la liaison là-bas, puis envoyez un nouveau code.",
       "undoGone": "Ce lien d'annulation a déjà servi ou a expiré. Supprimez plutôt la liaison dans vos paramètres de notifications.",
       "codeGone": "Ce code est erroné, déjà utilisé ou expiré après 10 minutes. Créez un nouveau code et renvoyez-le.",
-      "pageGone": "Ce lien a expiré. Demande-en un nouveau à ton assistant dans le chat.",
-      "pageElsewhere": "Ce lien a été ouvert sur un autre appareil. Demande-en un nouveau à ton assistant dans le chat.",
-      "pinWrong": "Code PIN incorrect. Essais restants : {{left}}.",
-      "pinLocked": "Trop de codes PIN incorrects. Réessaie plus tard ou choisis un nouveau code PIN dans l'app.",
-      "pinShape": "Ton code PIN compte 6 chiffres.",
-      "pinResetGone": "Ce lien a déjà servi ou a expiré. Demandes-en un nouveau avec « Code PIN oublié ? ».",
-      "pinUnset": "Choisis d'abord ton code PIN. Choisis-le dans l'app, connecté.",
-      "emailUnverified": "Ton adresse e-mail n'est pas encore vérifiée. Choisis ton code PIN dans l'app."
+      "digitsWrong": "Ce n'étaient pas les bons chiffres, la demande a donc été annulée. Refaites la demande depuis l'app de chat ou créez un code ici.",
+      "digitsNeeded": "Saisissez les deux chiffres que l'app de chat vous affiche, puis confirmez."
     },
     "wallpaper": {
       "notYours": "Cette photo n'est pas à vous.",

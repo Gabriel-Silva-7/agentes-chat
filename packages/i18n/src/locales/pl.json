@@ -1082,7 +1082,7 @@
       "title": "Jak nazywa się twoja przestrzeń robocza?",
       "lead": "To tu rozmawiają zespół i agenci.",
       "zone": "Strefa czasowa: {{zone}}",
-      "zoneChange": "zmień",
+      "zoneChange": "Zmień",
       "logoHelp": "Najlepiej wygląda PNG z przezroczystym tłem. Wszyscy widzą je na pasku bocznym.",
       "logoPick": "Wybierz logo",
       "logoChange": "Zmień logo",
@@ -2465,6 +2465,7 @@
     "phoneOpen": "Otwórz",
     "mac": "Aplikacja na Maca",
     "macHelp": "Gdy aplikacja jest otwarta, nawet w tle",
+    "macGet": "Pobierz",
     "on": "Włączone",
     "failed": "Nie udało się tego zapisać. Spróbuj ponownie.",
     "loadFailed": "Nie udało się teraz wczytać twoich wyborów.",
@@ -2898,6 +2899,10 @@
       "confirmTitle": "Czy to twój {{surface}}?",
       "sentBy": "Ten nadawca wysłał twój kod",
       "onlyYou": "Połącz tylko, jeśli to ty.",
+      "askedBy": "Ten nadawca poprosił o połączenie twojego konta",
+      "onlyIfAsked": "Połącz tylko, jeśli to ty i ta prośba przed chwilą wyszła od ciebie w {{surface}}.",
+      "digits": "Dwie cyfry z czatu",
+      "digitsHint": "Wpisz dwie cyfry, które pokazuje ci {{surface}}. Masz jedną próbę.",
       "workspace": "Odpowiada w {{workspace}}",
       "confirm": "Tak, połącz",
       "notMe": "To nie ja",
@@ -2915,6 +2920,11 @@
       "unlinkTitle": "Rozłączyć {{surface}}?",
       "unlinkText": "{{assistant}} przestanie ci tam odpowiadać. Możesz połączyć ponownie w każdej chwili.",
       "unlinked": "{{surface}} rozłączony"
+    },
+    "workspace": {
+      "title": "Odpowiada w",
+      "hint": "W {{surface}} rozmawiasz z jedną przestrzenią roboczą naraz.",
+      "choose": "Wybierz przestrzeń roboczą"
     },
     "nudge": {
       "title": "Przypomnienie o nieprzeczytanych",
@@ -2938,50 +2948,24 @@
       "gone": "Ten link do cofnięcia już nie działa",
       "sender": "Ten nadawca"
     },
-    "page": {
-      "opening": "Otwieranie strony",
-      "gone": "Ten link już nie działa",
-      "lead": "Wpisz PIN, aby to zatwierdzić.",
-      "leadFirst": "Wybierz 6-cyfrowy PIN, aby to zatwierdzić. Potwierdza on takie działania z {{surface}}.",
-      "choosePin": "Wybierz PIN",
-      "repeatPin": "Wpisz go ponownie",
-      "pin": "Twój PIN",
-      "mismatch": "Oba PIN-y się różnią. Wpisz drugi ponownie.",
-      "approve": "Zatwierdź",
-      "refuse": "Odrzuć",
-      "forgot": "Nie pamiętasz PIN-u?",
-      "emailed": "Wysłaliśmy Ci link e-mailem. Wybierz tam PIN, a potem wróć na tę stronę.",
-      "notYours": "{{who}} decyduje o tym w aplikacji.",
-      "notYoursSomeone": "Decyduje o tym w aplikacji osoba, która może to zatwierdzić.",
-      "approved": "Zatwierdzono",
-      "refused": "Odrzucono",
-      "expired": "Ta prośba wygasła",
-      "back": "Wróć do {{surface}}. Asystent kontynuuje tam.",
-      "setFirst": "Najpierw wybierz PIN",
-      "setFirstLead": "Zatwierdzanie z {{surface}} wymaga PIN-u, a link z czatu nie może go wybrać. Wybierz go w aplikacji po zalogowaniu, a potem wróć na tę stronę.",
-      "setFirstLeadEmail": "Zatwierdzanie z {{surface}} wymaga PIN-u, a link z czatu nie może go wybrać. Wybierz go w aplikacji po zalogowaniu albo przez link, który wyślemy Ci e-mailem. Potem wróć na tę stronę.",
-      "openApp": "Wybierz w aplikacji",
-      "emailMe": "Wyślij mi link e-mailem"
-    },
-    "pinReset": {
-      "title": "Wybierz PIN",
-      "lead": "Sześć cyfr. Wpiszesz go, aby zatwierdzać działania, o które prosisz w aplikacji czatu.",
-      "button": "Zapisz mój PIN",
-      "done": "PIN zapisany",
-      "doneLead": "Wróć na stronę otwartą z {{surface}} i zatwierdź tym PIN-em.",
-      "gone": "Ten link już nie działa"
-    },
     "via": "przez {{surface}}",
     "viaTip": "Wysłane przez {{person}} na {{surface}}",
     "forwarded": "przekazane przez {{surface}}",
     "forwardedTip": "{{person}} przekazał(a) to z {{surface}}. To słowa kogoś innego.",
-    "pin": {
-      "set": "Ustaw PIN",
-      "change": "Zmień PIN",
-      "title": "Twój PIN do {{surface}}",
-      "row": "Twój PIN",
-      "text": "Sześć cyfr, które wpisujesz, aby zatwierdzać działania, o które prosisz w {{surface}}. Nigdy nie jest wysyłany na czacie.",
-      "save": "Zapisz PIN"
+    "approval": {
+      "sendEmail": "Wyślij nowy e-mail",
+      "merge": "Wykonaj merge pull requesta na GitHubie",
+      "deleteBranches": "Usuń gałęzie na GitHubie",
+      "deleteSecret": "Usuń element z Vault",
+      "text": "Treść",
+      "name": "Nazwa",
+      "branch": "Gałąź",
+      "repository": "Repozytorium",
+      "pullRequest": "Pull request",
+      "method": "Metoda merge",
+      "commitTitle": "Tytuł commita",
+      "commitMessage": "Wiadomość commita",
+      "empty": "(puste)"
     }
   },
   "team": {
@@ -4547,7 +4531,7 @@
     "risky": {
       "title": "Tylko to, co ryzykowne",
       "text": "Pyta przed usunięciem, wysłaniem lub płatnością.",
-      "when": "Tylko przy ryzyku"
+      "when": "Tylko to, co ryzykowne"
     },
     "never": {
       "title": "Nigdy nie pytaj",
@@ -6086,6 +6070,7 @@
       "doneRoutine": "Zatwierdzono. {{routine}}: już nie zapyta o to.",
       "undoRoutine": "Aby to cofnąć, przejdź do ustawień rutyny."
     },
+    "valueLine": "{{label}}: {{value}}",
     "email": {
       "from": "Od",
       "to": "Do",
@@ -12035,6 +12020,7 @@
       "editTitle": "Zmień wydarzenie cykliczne",
       "deleteTitle": "Usuń wydarzenie cykliczne",
       "body": "To wydarzenie się powtarza. Co chcesz zmienić?",
+      "deleteBody": "To wydarzenie się powtarza. Które wydarzenia chcesz usunąć?",
       "this": "To wydarzenie",
       "following": "To i następne",
       "all": "Wszystkie wydarzenia"
@@ -18174,14 +18160,8 @@
       "taken": "Ten nadawca jest połączony z innym kontem agentes.chat. Odłącz go tam, a potem wyślij nowy kod.",
       "undoGone": "Ten link do cofnięcia został już użyty albo wygasł. Odłącz zamiast tego w ustawieniach powiadomień.",
       "codeGone": "Ten kod jest błędny, już użyty albo wygasł po 10 minutach. Utwórz nowy kod i wyślij go ponownie.",
-      "pageGone": "Ten link wygasł. Poproś asystenta na czacie o nowy.",
-      "pageElsewhere": "Ten link został otwarty na innym urządzeniu. Poproś asystenta na czacie o nowy.",
-      "pinWrong": "Błędny PIN. Pozostałe próby: {{left}}.",
-      "pinLocked": "Zbyt wiele błędnych PIN-ów. Spróbuj później albo wybierz nowy PIN w aplikacji.",
-      "pinShape": "PIN ma 6 cyfr.",
-      "pinResetGone": "Ten link został już użyty lub wygasł. Poproś o nowy przez „Nie pamiętasz PIN-u?”.",
-      "pinUnset": "Najpierw wybierz PIN. Wybierz go w aplikacji po zalogowaniu.",
-      "emailUnverified": "Twój adres e-mail nie jest jeszcze potwierdzony. Wybierz PIN w aplikacji."
+      "digitsWrong": "To nie były właściwe cyfry, więc prośba została anulowana. Poproś ponownie z aplikacji czatu albo utwórz kod tutaj.",
+      "digitsNeeded": "Wpisz dwie cyfry, które pokazuje aplikacja czatu, a potem potwierdź."
     },
     "wallpaper": {
       "notYours": "To zdjęcie nie jest twoje.",

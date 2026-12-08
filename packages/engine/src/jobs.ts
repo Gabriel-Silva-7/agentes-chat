@@ -1364,7 +1364,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     // The Live Activity of a person's agents at work, on their iPhones (ADR 0210): sent when what it shows changed.
     [LIVE_ACTIVITY_JOB]: async (job) => {
-      await runLiveActivityJob({ db: deps.db, push: deps.push, log: deps.log }, job);
+      await runLiveActivityJob({ db: deps.db, push: deps.push, presence: deps.presence, log: deps.log }, job);
     },
     // A skill's name, line and icon for people, after it is installed or made (or its name or "when to use" changed).
     [SKILL_DESCRIBE_JOB]: async (job) => {

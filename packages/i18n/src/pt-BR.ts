@@ -1097,7 +1097,7 @@ export const ptBR = {
       title: "Como se chama o seu workspace?",
       lead: "É onde o time e os agentes conversam.",
       zone: "Fuso horário: {{zone}}",
-      zoneChange: "trocar",
+      zoneChange: "Trocar",
       logoHelp: "PNG com fundo transparente fica melhor. Aparece na barra lateral para todo mundo.",
       logoPick: "Escolher o logo",
       logoChange: "Trocar o logo",
@@ -2456,6 +2456,7 @@ export const ptBR = {
     phoneOpen: "Abrir",
     mac: "App do Mac",
     macHelp: "Enquanto o app estiver aberto, mesmo em segundo plano",
+    macGet: "Baixar",
     on: "Ligado",
     failed: "Não deu para salvar. Tente de novo.",
     loadFailed: "Não deu para carregar suas escolhas agora.",
@@ -2861,6 +2862,10 @@ export const ptBR = {
       confirmTitle: "Este é o seu {{surface}}?",
       sentBy: "Este remetente enviou seu código",
       onlyYou: "Vincule só se for você.",
+      askedBy: "Este remetente pediu para vincular sua conta",
+      onlyIfAsked: "Vincule só se for você e se você pediu isso no {{surface}} agora há pouco.",
+      digits: "Os dois dígitos da conversa",
+      digitsHint: "Digite os dois dígitos que o {{surface}} mostra para você. Você tem uma tentativa.",
       workspace: "Responde em {{workspace}}",
       confirm: "Sim, vincular",
       notMe: "Não sou eu",
@@ -2878,6 +2883,11 @@ export const ptBR = {
       unlinkTitle: "Desvincular o {{surface}}?",
       unlinkText: "{{assistant}} para de responder você por lá. Você pode vincular de novo quando quiser.",
       unlinked: "{{surface}} desvinculado",
+    },
+    workspace: {
+      title: "Responde em",
+      hint: "No {{surface}} você fala com um workspace por vez.",
+      choose: "Escolha um workspace",
     },
     /** Settings › Notifications: the unread nudge under the linked chat app's row (ADR 0234). */
     nudge: {
@@ -2902,54 +2912,24 @@ export const ptBR = {
       gone: "Este link para desfazer não funciona mais",
       sender: "Esse remetente",
     },
-    /** A page a link sent in the chat app opens (ADR 0226): one action the person approves with their PIN. */
-    page: {
-      opening: "Abrindo a página",
-      gone: "Este link não funciona mais",
-      lead: "Digite seu PIN para aprovar.",
-      leadFirst: "Escolha um PIN de 6 dígitos para aprovar. Ele confirma ações como esta pelo {{surface}}.",
-      choosePin: "Escolha um PIN",
-      repeatPin: "Digite de novo",
-      pin: "Seu PIN",
-      mismatch: "Os dois PINs não são iguais. Digite o segundo de novo.",
-      approve: "Aprovar",
-      refuse: "Recusar",
-      forgot: "Esqueceu seu PIN?",
-      emailed: "Enviamos um link por e-mail. Escolha seu PIN lá e depois volte para esta página.",
-      notYours: "{{who}} decide isso no app.",
-      notYoursSomeone: "Quem pode aprovar decide isso no app.",
-      approved: "Aprovado",
-      refused: "Recusado",
-      expired: "Este pedido expirou",
-      back: "Volte ao {{surface}}. Seu assistente continua por lá.",
-      setFirst: "Escolha seu PIN primeiro",
-      setFirstLead:
-        "Aprovar pelo {{surface}} pede um PIN, e um link do chat não pode escolhê-lo. Escolha no app, com sua conta, e depois volte para esta página.",
-      setFirstLeadEmail:
-        "Aprovar pelo {{surface}} pede um PIN, e um link do chat não pode escolhê-lo. Escolha no app, com sua conta, ou por um link que enviamos por e-mail. Depois volte para esta página.",
-      openApp: "Escolher no app",
-      emailMe: "Enviar um link por e-mail",
-    },
-    /** The page the "Reset your PIN" email opens. Signed out, so it learns the app's name only from the answer. */
-    pinReset: {
-      title: "Escolha seu PIN",
-      lead: "Seis dígitos. Você vai digitá-lo para aprovar ações que pedir pelo seu app de chat.",
-      button: "Salvar meu PIN",
-      done: "PIN salvo",
-      doneLead: "Volte para a página do {{surface}} e aprove com ele.",
-      gone: "Este link não funciona mais",
-    },
     via: "via {{surface}}",
     viaTip: "Enviada por {{person}} pelo {{surface}}",
     forwarded: "encaminhada via {{surface}}",
     forwardedTip: "{{person}} encaminhou isto do {{surface}}. As palavras são de outra pessoa.",
-    pin: {
-      set: "Definir PIN",
-      change: "Trocar PIN",
-      title: "Seu PIN do {{surface}}",
-      row: "Seu PIN",
-      text: "Seis dígitos que você digita para aprovar ações que pedir pelo {{surface}}. Ele nunca é enviado no chat.",
-      save: "Salvar PIN",
+    approval: {
+      sendEmail: "Enviar um novo e-mail",
+      merge: "Fazer merge de um pull request no GitHub",
+      deleteBranches: "Apagar branches no GitHub",
+      deleteSecret: "Apagar um item do Cofre",
+      text: "Texto",
+      name: "Nome",
+      branch: "Branch",
+      repository: "Repositório",
+      pullRequest: "Pull request",
+      method: "Método de merge",
+      commitTitle: "Título do commit",
+      commitMessage: "Mensagem do commit",
+      empty: "(vazio)",
     },
   },
   team: {
@@ -4582,7 +4562,7 @@ export const ptBR = {
     risky: {
       title: "Só o arriscado",
       text: "Pergunta antes de apagar, enviar ou pagar.",
-      when: "Só no arriscado",
+      when: "Só o arriscado",
     },
     never: {
       title: "Nunca perguntar",
@@ -4593,10 +4573,10 @@ export const ptBR = {
     change: "Mudar quando perguntar",
     /**
      * On a request's screen (phone): the row that sets when its agent asks, with the choices' own verb, its value the
-     * choice in a word or two (`always.when`…): "Ask before acting: Only when risky". A tap opens the three choices.
+     * choice in a word or two (`always.when`…): "Ask before acting: Only what is risky". A tap opens the three choices.
      */
     whenAsks: "Perguntar antes de agir",
-    /** After that value while the agent follows the workspace's choice: "Only when risky · like the workspace". */
+    /** After that value while the agent follows the workspace's choice: "Only what is risky · like the workspace". */
     likeWorkspace: "como o workspace",
     /**
      * The same row as one line of words, under the right hand's digest of routine requests (phone). {{level}}: the
@@ -6142,6 +6122,7 @@ export const ptBR = {
       doneRoutine: "Aprovado. {{routine}} não pede mais para isso.",
       undoRoutine: "Para desfazer, vá nas configurações da rotina.",
     },
+    valueLine: "{{label}}: {{value}}",
     email: {
       from: "De",
       to: "Para",
@@ -11843,6 +11824,7 @@ export const ptBR = {
       editTitle: "Alterar evento recorrente",
       deleteTitle: "Apagar evento recorrente",
       body: "Este evento se repete. O que você quer mudar?",
+      deleteBody: "Este evento se repete. Quais eventos você quer apagar?",
       this: "Só este",
       following: "Este e os próximos",
       all: "Todos",
@@ -17608,14 +17590,9 @@ export const ptBR = {
       undoGone: "Este link de desfazer já foi usado ou expirou. Desvincule nas suas configurações de notificações.",
       codeGone:
         "Este código está errado, já foi usado ou expirou depois de 10 minutos. Gere um novo código e envie de novo.",
-      pageGone: "Este link expirou. Peça um novo ao seu assistente no chat.",
-      pageElsewhere: "Este link foi aberto em outro aparelho. Peça um novo ao seu assistente no chat.",
-      pinWrong: "PIN errado. Tentativas restantes: {{left}}.",
-      pinLocked: "PINs errados demais. Tente mais tarde ou escolha um PIN novo no app.",
-      pinShape: "Seu PIN tem 6 dígitos.",
-      pinResetGone: "Este link já foi usado ou expirou. Peça um novo em “Esqueceu seu PIN?”.",
-      pinUnset: "Escolha seu PIN primeiro. Escolha no app, com sua conta.",
-      emailUnverified: "Seu e-mail ainda não foi confirmado. Escolha seu PIN no app.",
+      digitsWrong:
+        "Esses não eram os dígitos certos, então o pedido foi cancelado. Peça de novo pelo app de chat ou gere um código aqui.",
+      digitsNeeded: "Digite os dois dígitos que o app de chat mostra e confirme.",
     },
     wallpaper: {
       notYours: "Essa foto não é sua.",

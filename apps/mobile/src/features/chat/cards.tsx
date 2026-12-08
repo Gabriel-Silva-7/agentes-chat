@@ -10,6 +10,7 @@ import {
   useDecideApproval,
   useDecideApprovals,
   usePrefetchConversation,
+  useRoutineZone,
 } from "@agenteschat/client";
 import { questionWaitsOn } from "@agenteschat/client/lib/agent-questions";
 import {
@@ -159,7 +160,9 @@ export function useApprovalAnswer(a: Approval): AskAnswer | null {
   const dir = useRowDirectory();
   const when = useWhen();
   const cancelAhead = useCancelAhead();
-  const known = useApprovals(useOrgId()).data;
+  const orgId = useOrgId();
+  const known = useApprovals(orgId).data;
+  const zone = useRoutineZone(orgId, a.routineId);
   // Approved by me a moment ago (the card answered on screen): the check bursts once in the agent's tones.
   const celebrate = useRef<string | null>(null);
   if (a.status === "pending") return null;
@@ -168,7 +171,7 @@ export function useApprovalAnswer(a: Approval): AskAnswer | null {
   celebrate.current ??= celebrationFor(a, meId, agentLook(dir.anyAgent(a.agentId)).color);
   const scheduled = aheadPhase(a) === "scheduled" && a.runAt;
   const lines = [
-    scheduled ? t("approval.ahead.scheduled", { when: nextLabel(i18n.language, scheduled) }) : null,
+    scheduled ? t("approval.ahead.scheduled", { when: nextLabel(i18n.language, scheduled, zone) }) : null,
     a.reason ? t("approval.reasonLine", { reason: a.reason }) : null,
   ].filter((x): x is string => Boolean(x));
   const endedAt = approvalEndedAt(a);

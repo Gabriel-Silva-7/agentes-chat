@@ -1073,8 +1073,11 @@ export async function decideApproval(
   actorId: string,
   orgId: string,
   approvalId: string,
-  /** `via`: the card message it was decided from (the audit's "via", `approvalCardVia`). */
-  input: { decision: "approve" | "refuse"; reason?: string; always?: boolean; via?: string },
+  /**
+   * `via`: the card message it was decided from (the audit's "via", `approvalCardVia`). `surface`: the outside chat
+   * surface it was decided on (ADR 0226), kept in the audit beside the decision.
+   */
+  input: { decision: "approve" | "refuse"; reason?: string; always?: boolean; via?: string; surface?: string },
 ): Promise<ApprovalView> {
   const { db } = deps;
   const at = deps.now?.() ?? new Date();
@@ -1162,7 +1165,7 @@ export async function decideApproval(
       }
     }
     if (updated?.status === "refused") await settleAheadRoutine(tx, updated);
-    if (updated) await auditDecision(tx, updated, expired ? null : actorId, always, via);
+    if (updated) await auditDecision(tx, updated, expired ? null : actorId, always, via, input.surface);
     // Not approved: what the agent asked after it on its card no longer waits for it. An approved one wakes them once
     // its run has done it (`approval-order.ts`).
     if (updated && updated.status !== "approved") await wakeLine(tx, [updated]);
@@ -1424,6 +1427,7 @@ async function auditDecision(
   personId: string | null,
   always: (RememberedKind & { connectionId: string | null }) | null = null,
   via: string | null = null,
+  surface: string | null = null,
 ) {
   const [c] = row.connectionId
     ? await tx
@@ -1450,6 +1454,7 @@ async function auditDecision(
       ...(row.reason ? { reason: row.reason } : {}),
       ...(always ? { always } : {}),
       ...(via ? { via } : {}),
+      ...(surface ? { surface } : {}),
       ...(c?.ownerUserId ? { label: auditLabel(c), personalOf: c.ownerUserId } : {}),
     },
     runId: row.runId,

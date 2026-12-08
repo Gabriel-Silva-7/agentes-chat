@@ -1,4 +1,4 @@
-import { ApiError, type Approval, useApproval, useDecideApproval } from "@agenteschat/client";
+import { ApiError, type Approval, useApproval, useDecideApproval, useRoutineZone } from "@agenteschat/client";
 import { asOfNow } from "@agenteschat/client/lib/approval-card";
 import { approvalWords } from "@agenteschat/client/lib/approval-origin";
 import { approvalChange } from "@agenteschat/client/lib/approval-review";
@@ -181,7 +181,8 @@ function Request({
   const [always, setAlways] = useState(false);
   const g = genderOf(name);
   const pending = a.status === "pending";
-  const runAt = a.runAt ? nextLabel(i18n.language, a.runAt) : null;
+  const zone = useRoutineZone(orgId, a.routineId);
+  const runAt = a.runAt ? nextLabel(i18n.language, a.runAt, zone) : null;
   const title = approvalHeadline(t, a, i18n.language);
   const high = approvalRisk(a) === "high";
 

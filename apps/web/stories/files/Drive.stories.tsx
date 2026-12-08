@@ -143,6 +143,15 @@ export const Viewer: StoryObj = screen(drive, {
   },
 });
 
+/** A diagram opened in the viewer: its code with "Show diagram" where the drawing waits to be asked for. */
+export const DiagramViewer: StoryObj = screen(drive, {
+  play: async () => {
+    await press("Team chart");
+    const viewer = await dialogOpen();
+    await within(viewer).findByRole("button", { name: "Show diagram" }, { timeout: 15000 });
+  },
+});
+
 /** A folder's ⋯: open, rename, move and delete. */
 export const FolderMenu: StoryObj = screen(drive, {
   prepare: async (api) => {

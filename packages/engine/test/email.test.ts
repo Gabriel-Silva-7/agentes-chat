@@ -144,8 +144,7 @@ describe("every email, in both languages", () => {
       github_linked: true,
       surface_linked: true,
       surface_unlinked: true,
-      surface_pin_reset: true,
-      surface_pin_locked: true,
+      surface_request: true,
       workspace_deleting: true,
       workspace_restored: true,
       account_deleted: true,
@@ -855,8 +854,10 @@ describe("outbox delivery", () => {
 
   test("a job queued with a template since removed sends nothing", async () => {
     const sender = createFakeEmailSender();
-    const template = { kind: "computer_down", locale: "en", name: "pc", url: "u" } as unknown as EmailTemplate;
-    await sendQueuedEmail(sender, { key: "k", to: ["a@b.c"], template }, art);
+    for (const kind of ["computer_down", "surface_pin_reset", "surface_pin_locked"]) {
+      const template = { kind, locale: "en", name: "pc", url: "u" } as unknown as EmailTemplate;
+      await sendQueuedEmail(sender, { key: "k", to: ["a@b.c"], template }, art);
+    }
     expect(sender.sent).toEqual([]);
   });
 
