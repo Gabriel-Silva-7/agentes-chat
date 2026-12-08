@@ -92,6 +92,7 @@ import { thumbRoutes } from "./routes/app/thumbs";
 import { toolLabelRoutes } from "./routes/app/tool-labels";
 import { trackerRoutes } from "./routes/app/tracker";
 import { vaultRoutes } from "./routes/app/vault";
+import { viewRoutes } from "./routes/app/views";
 import { speechKeyRoutes, voiceRoutes } from "./routes/app/voice";
 import { waitingRoutes } from "./routes/app/waiting";
 import { wikiRoutes } from "./routes/app/wiki";
@@ -182,6 +183,12 @@ export function createApp(options: AppOptions) {
     in: "cookie",
     name: "better-auth.session_token",
     description: "Session cookie set by `/api/auth/sign-in/*`.",
+  });
+
+  api.openAPIRegistry.registerComponent("securitySchemes", "viewSession", {
+    type: "http",
+    scheme: "bearer",
+    description: "The secret `POST /api/app/view/open` answers, for the page a view link opened (ADR 0187).",
   });
 
   registerFonts(api);
@@ -290,6 +297,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", speechKeyRoutes(deps));
     api.route("/app", voiceRoutes(deps));
     api.route("/app", surfaceRoutes(deps));
+    api.route("/app", viewRoutes(deps));
     api.route("/app", webhookAdminRoutes(deps));
     // Integration apps (ADR 0251): Settings › Integrations, and their own public API.
     api.route("/app", integrationAppRoutes(deps));

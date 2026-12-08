@@ -2699,6 +2699,39 @@
     "passwordNudge": "Om daar later met je e-mail in te loggen, <a>voeg je een wachtwoord toe</a>."
   },
   "surface": {
+    "view": {
+      "title": {
+        "screen": "Scherm van {{name}}",
+        "board": "Taken"
+      },
+      "closes": "Sluit om {{time}}",
+      "opening": "Pagina wordt geopend",
+      "gone": {
+        "title": "Deze link is verlopen",
+        "lead": "Een link opent één keer, binnen 10 minuten. Vraag in de chat om een nieuwe."
+      },
+      "opened": {
+        "title": "Deze link is al geopend",
+        "lead": "Een link opent maar één keer. Vraag in de chat om een nieuwe."
+      },
+      "closed": {
+        "title": "Deze pagina is gesloten",
+        "lead": "Vraag in {{surface}} om een nieuwe link."
+      },
+      "failed": {
+        "title": "Deze pagina is niet geladen"
+      },
+      "board": {
+        "empty": "Hier staan nog geen taken."
+      },
+      "task": {
+        "all": "Alle taken"
+      },
+      "screen": {
+        "hint": "Sleep om te bewegen. Tik om te klikken. Houd vast om te slepen. Twee vingers om te scrollen.",
+        "pasteFailed": "Kon niet lezen wat je hebt gekopieerd. Plak het in het veld."
+      }
+    },
     "link": {
       "consent": "{{assistant}} van agentes.chat mag je via {{surface}} berichten sturen over je werkruimtes, en je alleen bellen als iets dringend is en jij dat toestaat. Schrijf stop om dit uit te zetten.",
       "title": "Praat met {{assistant}} op {{surface}}",
@@ -16061,6 +16094,7 @@
       "react": "Op een bericht reageren",
       "send_gif": "GIF sturen",
       "send_sticker": "Sticker sturen",
+      "send_view_link": "Link naar een pagina sturen",
       "start_poll": "Peiling starten",
       "show_block": "Kaart tonen",
       "hand_off": "Het werk overdragen",
@@ -21438,7 +21472,11 @@
         "Tab": "Tab",
         "Enter": "Enter",
         "Backspace": "Wissen",
-        "Escape": "Esc"
+        "Escape": "Esc",
+        "ArrowLeft": "Pijl naar links",
+        "ArrowUp": "Pijl omhoog",
+        "ArrowDown": "Pijl omlaag",
+        "ArrowRight": "Pijl naar rechts"
       },
       "doneTitle": "Klaar.",
       "doneText": "{{name}} controleert of het gelukt is en gaat verder. Je kunt dit scherm sluiten.",

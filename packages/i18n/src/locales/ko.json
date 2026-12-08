@@ -2603,6 +2603,39 @@
     "passwordNudge": "나중에 이메일로 거기서 로그인하려면 <a>비밀번호를 추가</a>하세요."
   },
   "surface": {
+    "view": {
+      "title": {
+        "screen": "{{name}}의 화면",
+        "board": "작업"
+      },
+      "closes": "{{time}}에 닫힙니다",
+      "opening": "페이지를 여는 중",
+      "gone": {
+        "title": "이 링크는 만료되었습니다",
+        "lead": "링크는 10분 안에 한 번만 열립니다. 채팅에서 새 링크를 요청하세요."
+      },
+      "opened": {
+        "title": "이 링크는 이미 열렸습니다",
+        "lead": "링크는 한 번만 열립니다. 채팅에서 새 링크를 요청하세요."
+      },
+      "closed": {
+        "title": "이 페이지는 닫혔습니다",
+        "lead": "{{surface}}에서 새 링크를 요청하세요."
+      },
+      "failed": {
+        "title": "이 페이지를 불러오지 못했습니다"
+      },
+      "board": {
+        "empty": "아직 여기에 작업이 없습니다."
+      },
+      "task": {
+        "all": "모든 작업"
+      },
+      "screen": {
+        "hint": "드래그하여 이동. 탭하여 클릭. 길게 눌러 드래그. 두 손가락으로 스크롤.",
+        "pasteFailed": "복사한 내용을 읽지 못했습니다. 입력란에 붙여넣으세요."
+      }
+    },
     "link": {
       "consent": "agentes.chat의 {{assistant}}이(가) {{surface}}에서 워크스페이스에 관한 메시지를 보낼 수 있고, 급한 일이 있고 허락했을 때만 전화해요. 끄려면 stop이라고 보내세요.",
       "title": "{{surface}}에서 {{assistant}}와 대화하기",
@@ -15387,6 +15420,7 @@
       "react": "메시지에 반응 추가",
       "send_gif": "GIF 보내기",
       "send_sticker": "스티커 보내기",
+      "send_view_link": "페이지 링크 보내기",
       "start_poll": "투표 생성",
       "show_block": "카드 표시",
       "hand_off": "작업 넘기기",
@@ -20634,7 +20668,11 @@
         "Tab": "Tab",
         "Enter": "Enter",
         "Backspace": "삭제",
-        "Escape": "Esc"
+        "Escape": "Esc",
+        "ArrowLeft": "왼쪽 화살표",
+        "ArrowUp": "위쪽 화살표",
+        "ArrowDown": "아래쪽 화살표",
+        "ArrowRight": "오른쪽 화살표"
       },
       "doneTitle": "완료했어요.",
       "doneText": "{{name}}이(가) 잘 됐는지 확인하고 이어 갈 거예요. 이 화면은 닫아도 돼요.",

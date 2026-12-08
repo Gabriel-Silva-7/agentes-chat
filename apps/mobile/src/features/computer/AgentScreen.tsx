@@ -20,6 +20,35 @@ import { liveSubLine } from "@agenteschat/client/lib/agent-computer";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { computerName } from "@agenteschat/client/lib/computer";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import {
+  BUTTON,
+  PointerLine,
+  SCREEN_ROW_KEYS,
+  type ScreenKey,
+  type ScreenRowKey,
+  typedSince,
+} from "@agenteschat/client/lib/screen-input";
+import {
+  atDesktopEdge,
+  boundCamera,
+  clamp,
+  controlScale,
+  cursorGain,
+  DEFAULT_DESKTOP,
+  DRAG_REST,
+  type DragEvent,
+  dragStep,
+  dragView,
+  fitScale,
+  followCursor,
+  keepView,
+  lookAt,
+  MAX_SCALE,
+  type Size,
+  toDesktop,
+  WHEEL_STEP,
+  zoomCamera,
+} from "@agenteschat/client/lib/screen-view";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { type AgentColorName, bodyTones } from "@agenteschat/ui/agent/engine";
 import { Canvas, Fill, Shader, Skia } from "@shopify/react-native-skia";
@@ -97,36 +126,7 @@ import { DOCK_HANG, DockDone, DockIcon, DockRule, DockText, EdgeDock } from "./E
 import { LiveTrail } from "./LiveTrail";
 import { PixelCursor } from "./PixelCursor";
 import { reportStuck, ScreenPage, type ScreenPageHandle } from "./ScreenPage";
-import {
-  BUTTON,
-  PointerLine,
-  SCREEN_ROW_KEYS,
-  type ScreenKey,
-  type ScreenRowKey,
-  screenWaits,
-  typedSince,
-} from "./screen-page";
-import {
-  atDesktopEdge,
-  boundCamera,
-  clamp,
-  controlScale,
-  cursorGain,
-  DEFAULT_DESKTOP,
-  DRAG_REST,
-  type DragEvent,
-  dragStep,
-  dragView,
-  fitScale,
-  followCursor,
-  keepView,
-  lookAt,
-  MAX_SCALE,
-  type Size,
-  toDesktop,
-  WHEEL_STEP,
-  zoomCamera,
-} from "./screen-view";
+import { screenWaits } from "./screen-page";
 import { type PadLesson, padLesson } from "./trackpad";
 import type { AgentComputerView } from "./useAgentComputer";
 import { useSideways } from "./useSideways";

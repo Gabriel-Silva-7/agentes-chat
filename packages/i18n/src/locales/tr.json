@@ -2694,6 +2694,39 @@
     "passwordNudge": "Orada daha sonra e-postanızla oturum açmak için <a>bir şifre ekleyin</a>."
   },
   "surface": {
+    "view": {
+      "title": {
+        "screen": "{{name}} ekranı",
+        "board": "Görevler"
+      },
+      "closes": "{{time}} saatinde kapanır",
+      "opening": "Sayfa açılıyor",
+      "gone": {
+        "title": "Bu bağlantının süresi doldu",
+        "lead": "Bir bağlantı 10 dakika içinde, bir kez açılır. Sohbette yenisini isteyin."
+      },
+      "opened": {
+        "title": "Bu bağlantı zaten açıldı",
+        "lead": "Bir bağlantı yalnızca bir kez açılır. Sohbette yenisini isteyin."
+      },
+      "closed": {
+        "title": "Bu sayfa kapandı",
+        "lead": "{{surface}} üzerinden yeni bir bağlantı isteyin."
+      },
+      "failed": {
+        "title": "Bu sayfa yüklenmedi"
+      },
+      "board": {
+        "empty": "Burada henüz görev yok."
+      },
+      "task": {
+        "all": "Tüm görevler"
+      },
+      "screen": {
+        "hint": "Taşımak için sürükleyin. Tıklamak için dokunun. Sürüklemek için basılı tutun. Kaydırmak için iki parmak.",
+        "pasteFailed": "Kopyaladığınız okunamadı. Alana yapıştırın."
+      }
+    },
     "link": {
       "consent": "agentes.chat'ten {{assistant}}, çalışma alanlarınız hakkında size {{surface}} üzerinden mesaj gönderebilir ve sizi yalnızca acil bir durum olduğunda ve siz izin verdiğinizde arar. Kapatmak için stop yazın.",
       "title": "{{surface}} üzerinden {{assistant}} ile konuşun",
@@ -15916,6 +15949,7 @@
       "react": "Mesaja tepki ver",
       "send_gif": "GIF gönder",
       "send_sticker": "Çıkartma gönder",
+      "send_view_link": "Sayfa bağlantısı gönder",
       "start_poll": "Anket başlat",
       "show_block": "Kartı göster",
       "hand_off": "İşi devret",
@@ -21258,7 +21292,11 @@
         "Tab": "Tab",
         "Enter": "Enter",
         "Backspace": "Sil",
-        "Escape": "Esc"
+        "Escape": "Esc",
+        "ArrowLeft": "Sol ok",
+        "ArrowUp": "Yukarı ok",
+        "ArrowDown": "Aşağı ok",
+        "ArrowRight": "Sağ ok"
       },
       "doneTitle": "Bitti.",
       "doneText": "{{name}} işe yarayıp yaramadığını kontrol edip devam edecek. Bu ekranı kapatabilirsiniz.",

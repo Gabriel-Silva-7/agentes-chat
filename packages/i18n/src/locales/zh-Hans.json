@@ -2603,6 +2603,39 @@
     "passwordNudge": "以后想用邮箱在那里登录，<a>请设置密码</a>。"
   },
   "surface": {
+    "view": {
+      "title": {
+        "screen": "{{name}} 的屏幕",
+        "board": "任务"
+      },
+      "closes": "{{time}} 关闭",
+      "opening": "正在打开页面",
+      "gone": {
+        "title": "此链接已过期",
+        "lead": "链接只能在 10 分钟内打开一次。请在聊天中再要一个。"
+      },
+      "opened": {
+        "title": "此链接已被打开过",
+        "lead": "链接只能打开一次。请在聊天中再要一个。"
+      },
+      "closed": {
+        "title": "此页面已关闭",
+        "lead": "请在 {{surface}} 中再要一个链接。"
+      },
+      "failed": {
+        "title": "此页面未能加载"
+      },
+      "board": {
+        "empty": "这里还没有任务。"
+      },
+      "task": {
+        "all": "全部任务"
+      },
+      "screen": {
+        "hint": "拖动以移动。轻点以点击。按住以拖拽。双指滚动。",
+        "pasteFailed": "无法读取你复制的内容。请粘贴到输入框中。"
+      }
+    },
     "link": {
       "consent": "agentes.chat 的 {{assistant}} 可能会在 {{surface}} 上给你发关于你的工作区的消息，只有在事情紧急且你允许时才会给你打电话。发送 stop 即可关闭。",
       "title": "在{{surface}}上和{{assistant}}聊天",
@@ -15462,6 +15495,7 @@
       "react": "回应消息",
       "send_gif": "发送 GIF",
       "send_sticker": "发送贴纸",
+      "send_view_link": "发送页面链接",
       "start_poll": "启动投票",
       "show_block": "显示卡片",
       "hand_off": "移交工作",
@@ -20740,7 +20774,11 @@
         "Tab": "Tab",
         "Enter": "Enter",
         "Backspace": "删除",
-        "Escape": "Esc"
+        "Escape": "Esc",
+        "ArrowLeft": "左箭头",
+        "ArrowUp": "上箭头",
+        "ArrowDown": "下箭头",
+        "ArrowRight": "右箭头"
       },
       "doneTitle": "完成。",
       "doneText": "{{name}} 会确认是否成功，然后继续。你可以关闭这个界面了。",

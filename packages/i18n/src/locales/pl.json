@@ -2880,6 +2880,39 @@
     "passwordNudge": "Żeby logować się tam później e-mailem, <a>dodaj hasło</a>."
   },
   "surface": {
+    "view": {
+      "title": {
+        "screen": "Ekran agenta {{name}}",
+        "board": "Zadania"
+      },
+      "closes": "Zamknie się o {{time}}",
+      "opening": "Otwieranie strony",
+      "gone": {
+        "title": "Ten link wygasł",
+        "lead": "Link otwiera się raz, w ciągu 10 minut. Poproś o nowy na czacie."
+      },
+      "opened": {
+        "title": "Ten link został już otwarty",
+        "lead": "Link otwiera się tylko raz. Poproś o nowy na czacie."
+      },
+      "closed": {
+        "title": "Ta strona została zamknięta",
+        "lead": "Poproś o nowy link w {{surface}}."
+      },
+      "failed": {
+        "title": "Ta strona się nie wczytała"
+      },
+      "board": {
+        "empty": "Nie ma tu jeszcze zadań."
+      },
+      "task": {
+        "all": "Wszystkie zadania"
+      },
+      "screen": {
+        "hint": "Przeciągnij, aby przesunąć. Dotknij, aby kliknąć. Przytrzymaj, aby przeciągnąć. Dwa palce, aby przewinąć.",
+        "pasteFailed": "Nie udało się odczytać skopiowanej treści. Wklej ją w polu."
+      }
+    },
     "link": {
       "consent": "{{assistant}} od agentes.chat może pisać do ciebie na {{surface}} w sprawie twoich przestrzeni roboczych i dzwonić tylko wtedy, gdy coś jest pilne i na to pozwolisz. Napisz stop, aby to wyłączyć.",
       "title": "Rozmawiaj z {{assistant}} w {{surface}}",
@@ -17099,6 +17132,7 @@
       "react": "Zareaguj na wiadomość",
       "send_gif": "Wyślij GIF",
       "send_sticker": "Wyślij naklejkę",
+      "send_view_link": "Wyślij link do strony",
       "start_poll": "Rozpocznij ankietę",
       "show_block": "Pokaż kartę",
       "hand_off": "Przekaż pracę dalej",
@@ -22676,7 +22710,11 @@
         "Tab": "Tab",
         "Enter": "Enter",
         "Backspace": "Usuń",
-        "Escape": "Esc"
+        "Escape": "Esc",
+        "ArrowLeft": "Strzałka w lewo",
+        "ArrowUp": "Strzałka w górę",
+        "ArrowDown": "Strzałka w dół",
+        "ArrowRight": "Strzałka w prawo"
       },
       "doneTitle": "Gotowe.",
       "doneText": "{{name}} sprawdzi, czy zadziałało, i będzie kontynuować. Możesz zamknąć ten ekran.",

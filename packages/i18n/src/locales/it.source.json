@@ -6688,6 +6688,51 @@
   "openOnPhone.passwordNudge": {
     "value": "To sign in there later with your email, <a>add a password</a>."
   },
+  "surface.view.title.screen": {
+    "value": "{{name}}'s screen"
+  },
+  "surface.view.title.board": {
+    "value": "Tasks"
+  },
+  "surface.view.closes": {
+    "value": "Closes at {{time}}"
+  },
+  "surface.view.opening": {
+    "value": "Opening the page"
+  },
+  "surface.view.gone.title": {
+    "value": "This link ran out"
+  },
+  "surface.view.gone.lead": {
+    "value": "A link opens once, within 10 minutes. Ask for a new one in the chat."
+  },
+  "surface.view.opened.title": {
+    "value": "This link was already opened"
+  },
+  "surface.view.opened.lead": {
+    "value": "A link opens once. Ask for a new one in the chat."
+  },
+  "surface.view.closed.title": {
+    "value": "This page closed"
+  },
+  "surface.view.closed.lead": {
+    "value": "Ask for a new link in {{surface}}."
+  },
+  "surface.view.failed.title": {
+    "value": "This page didn't load"
+  },
+  "surface.view.board.empty": {
+    "value": "No tasks here yet."
+  },
+  "surface.view.task.all": {
+    "value": "All tasks"
+  },
+  "surface.view.screen.hint": {
+    "value": "Drag to move. Tap to click. Hold to drag. Two fingers to scroll."
+  },
+  "surface.view.screen.pasteFailed": {
+    "value": "Couldn't read what you copied. Paste it in the field instead."
+  },
   "surface.link.consent": {
     "value": "{{assistant}} by agentes.chat may message you on {{surface}} about your workspaces, and call you only when something is urgent and you allow it. Write stop to turn this off."
   },
@@ -39245,6 +39290,9 @@
   "toolNames.label.send_sticker": {
     "value": "Send sticker"
   },
+  "toolNames.label.send_view_link": {
+    "value": "Send a link to a page"
+  },
   "toolNames.label.start_poll": {
     "value": "Start poll"
   },
@@ -52272,6 +52320,18 @@
   },
   "browser.live.keys.Escape": {
     "value": "Esc"
+  },
+  "browser.live.keys.ArrowLeft": {
+    "value": "Left arrow"
+  },
+  "browser.live.keys.ArrowUp": {
+    "value": "Up arrow"
+  },
+  "browser.live.keys.ArrowDown": {
+    "value": "Down arrow"
+  },
+  "browser.live.keys.ArrowRight": {
+    "value": "Right arrow"
   },
   "browser.live.doneTitle": {
     "value": "Done."

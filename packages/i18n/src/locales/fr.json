@@ -2792,6 +2792,39 @@
     "passwordNudge": "Pour vous y connecter plus tard avec votre e-mail, <a>ajoutez un mot de passe</a>."
   },
   "surface": {
+    "view": {
+      "title": {
+        "screen": "Écran de {{name}}",
+        "board": "Tâches"
+      },
+      "closes": "Ferme à {{time}}",
+      "opening": "Ouverture de la page",
+      "gone": {
+        "title": "Ce lien a expiré",
+        "lead": "Un lien s'ouvre une seule fois, dans les 10 minutes. Demandez-en un nouveau dans la conversation."
+      },
+      "opened": {
+        "title": "Ce lien a déjà été ouvert",
+        "lead": "Un lien s'ouvre une seule fois. Demandez-en un nouveau dans la conversation."
+      },
+      "closed": {
+        "title": "Cette page s'est fermée",
+        "lead": "Demandez un nouveau lien dans {{surface}}."
+      },
+      "failed": {
+        "title": "Cette page ne s'est pas chargée"
+      },
+      "board": {
+        "empty": "Aucune tâche ici pour l'instant."
+      },
+      "task": {
+        "all": "Toutes les tâches"
+      },
+      "screen": {
+        "hint": "Faites glisser pour déplacer. Touchez pour cliquer. Maintenez pour faire glisser. Deux doigts pour faire défiler.",
+        "pasteFailed": "Impossible de lire ce que vous avez copié. Collez-le dans le champ."
+      }
+    },
     "link": {
       "consent": "{{assistant}} d'agentes.chat peut vous écrire sur {{surface}} à propos de vos espaces de travail, et vous appeler seulement en cas d'urgence si vous l'autorisez. Écrivez stop pour désactiver.",
       "title": "Parlez à {{assistant}} sur {{surface}}",
@@ -16540,6 +16573,7 @@
       "react": "Réagir à un message",
       "send_gif": "Envoyer un GIF",
       "send_sticker": "Envoyer un sticker",
+      "send_view_link": "Envoyer un lien vers une page",
       "start_poll": "Démarrer un sondage",
       "show_block": "Afficher une carte",
       "hand_off": "Passer le relais",
@@ -22018,7 +22052,11 @@
         "Tab": "Tab",
         "Enter": "Entrée",
         "Backspace": "Effacer",
-        "Escape": "Échap"
+        "Escape": "Échap",
+        "ArrowLeft": "Flèche gauche",
+        "ArrowUp": "Flèche haut",
+        "ArrowDown": "Flèche bas",
+        "ArrowRight": "Flèche droite"
       },
       "doneTitle": "C'est fait.",
       "doneText": "{{name}} va vérifier que cela a fonctionné et continuer. Vous pouvez fermer cet écran.",

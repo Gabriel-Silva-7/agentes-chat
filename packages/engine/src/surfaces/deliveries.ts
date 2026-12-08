@@ -40,6 +40,7 @@ import { surfaceOn } from "./config";
 import { activeLinkOf, surfaceWorkspaces } from "./links";
 import { SURFACE_WINDOW_MS, unreadFor } from "./nudge";
 import { chartOfFile, chartPng, surfaceCharts } from "./pictures";
+import { type SurfaceViewLink, viewLinksOf } from "./views";
 
 /**
  * What the right hand posts that goes out on the outside chat surface (ADR 0187) instead of an in-app notification:
@@ -89,6 +90,11 @@ export interface SurfaceDeliveryView {
    */
   approval: { id: string; title: string } | null;
   choices: string[] | null;
+  /**
+   * Links to pages of ours the right hand asked to send with this reply (`send_view_link`): each opens one view for
+   * the linked person, once, with no sign-in. Minted as the delivery is listed.
+   */
+  views: SurfaceViewLink[];
   /** A nudge's counts as listed (ADR 0234): what waits unread in the workspace, and how much of it blocks someone. */
   nudge: { unread: number; waiting: number } | null;
 }
@@ -430,6 +436,7 @@ const NO_CONTENT = {
   card: null,
   approval: null,
   choices: null,
+  views: [],
   nudge: null,
 };
 
@@ -509,7 +516,13 @@ async function approvalOf(db: Database, orgId: string, userId: string, approvalI
  * A reply as the service sends it: its words, its files, its GIF or sticker, where its card opens in the app, and the
  * approval the person may decide from the surface.
  */
-async function contentOf(db: Database, orgId: string, m: StoredMessage, link: { userId: string }, locale: AppLocale) {
+async function contentOf(
+  db: Database,
+  orgId: string,
+  m: StoredMessage,
+  link: { id: string; userId: string },
+  locale: AppLocale,
+) {
   const { artifacts, artifactVersions, agentQuestions } = schema;
   const ids = fileIdsOf(m.meta);
   const attached = ids.length
@@ -568,6 +581,7 @@ async function contentOf(db: Database, orgId: string, m: StoredMessage, link: { 
     card: cardKind ? { kind: cardKind, url: messageLink(orgId, m) } : null,
     approval: approval?.decides ? { id: approval.id, title: approval.title } : null,
     choices: question?.choices?.length ? question.choices : null,
+    views: await viewLinksOf(db, orgId, m, link, locale),
     nudge: null,
   };
 }

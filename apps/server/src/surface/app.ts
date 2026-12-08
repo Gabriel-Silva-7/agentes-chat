@@ -16,6 +16,7 @@ import {
   SURFACE_PREFIX,
   SURFACE_SWITCH_COMMAND,
   SURFACE_TRIES_PER_SENDER,
+  SURFACE_VIEW_KINDS,
   safeEqual,
   senderTriesKey,
   senderWorkspaces,
@@ -259,6 +260,25 @@ const Delivery = z
           "Only on a card of an approval the linked person may decide now. Send `title` with two reply buttons of your chat app, approve and refuse, in place of `text`, and pass the tap to `POST /approvals/{approvalId}/decision`. Absent: nothing to decide here (no approval, or one that waits on someone else, whose card opens in the app).",
       }),
     choices: z.array(z.string()).nullable().openapi({ description: "A question's choices, to list in words." }),
+    // Views (ADR 0187 §10): links to pages of core's own, sent with a reply.
+    views: z
+      .array(
+        z.object({
+          kind: z.enum(SURFACE_VIEW_KINDS).openapi({
+            description: "`screen`: an agent's live screen. `board`: the workspace's tasks. `task`: one task.",
+          }),
+          title: z.string().openapi({ description: "The view's name in the person's language: the button's label." }),
+          url: z.string().openapi({
+            description:
+              "Opens the page in the chat app's own browser, with no sign-in. Its secret is the part after `#`: never fetch, shorten, log or preview it.",
+          }),
+        }),
+      )
+      .optional()
+      .openapi({
+        description:
+          "Only on a reply the right hand sent a page with. Show each as a link button of your chat app under `text` (`title` as its label), or as a line with `title` and `url` where it has none. A link opens once, within 10 minutes of this listing, and only for this person: send it to nobody else, and never keep it. A delivery listed again carries new links. Absent: none.",
+      }),
     nudge: z
       .object({
         unread: z.number().int().openapi({ description: "What waits unread in `orgName` now." }),
@@ -623,7 +643,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       tags,
       summary: "What to send now: replies of the right hand to linked people, and links just made",
       description:
-        "Oldest first, only rows not yet taken and younger than 5 minutes: anything older already reached the person in the app. A reply marked `unprompted` answers no message from the surface: the right hand posted it by itself. A reply with `approval` asks the person to approve or refuse something, with two buttons. Close each with `POST /deliveries/taken`.",
+        "Oldest first, only rows not yet taken and younger than 5 minutes: anything older already reached the person in the app. A reply marked `unprompted` answers no message from the surface: the right hand posted it by itself. A reply with `approval` asks the person to approve or refuse something, with two buttons. A reply with `views` carries links to pages that open inside the chat app. Close each with `POST /deliveries/taken`.",
       request: {
         query: z.object({
           limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -638,8 +658,13 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
     async (c) => {
       const { limit, nudges } = c.req.valid("query");
       const listed = await listSurfaceDeliveries(deliveryDeps(), limit, { nudges: nudges === "true" });
-      // `approval` is left out, not null, where there is none: a service from before it reads the rest as it did.
-      const deliveries = listed.map(({ approval, ...delivery }) => (approval ? { ...delivery, approval } : delivery));
+      // `approval` and `views` are left out, not null or empty, where there is none: a service from before them reads
+      // the rest as it did.
+      const deliveries = listed.map(({ approval, views, ...delivery }) => ({
+        ...delivery,
+        ...(approval ? { approval } : {}),
+        ...(views.length > 0 ? { views } : {}),
+      }));
       return c.json({ deliveries }, 200);
     },
   );

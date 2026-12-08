@@ -2787,6 +2787,39 @@
     "passwordNudge": "Para entrar allí más tarde con tu correo, <a>agrega una contraseña</a>."
   },
   "surface": {
+    "view": {
+      "title": {
+        "screen": "Pantalla de {{name}}",
+        "board": "Tareas"
+      },
+      "closes": "Se cierra a las {{time}}",
+      "opening": "Abriendo la página",
+      "gone": {
+        "title": "Este enlace caducó",
+        "lead": "Un enlace se abre una vez, en un máximo de 10 minutos. Pide uno nuevo en el chat."
+      },
+      "opened": {
+        "title": "Este enlace ya se abrió",
+        "lead": "Un enlace se abre una sola vez. Pide uno nuevo en el chat."
+      },
+      "closed": {
+        "title": "Esta página se cerró",
+        "lead": "Pide un enlace nuevo en {{surface}}."
+      },
+      "failed": {
+        "title": "Esta página no cargó"
+      },
+      "board": {
+        "empty": "Aún no hay tareas aquí."
+      },
+      "task": {
+        "all": "Todas las tareas"
+      },
+      "screen": {
+        "hint": "Arrastra para mover. Toca para hacer clic. Mantén pulsado para arrastrar. Dos dedos para desplazarte.",
+        "pasteFailed": "No se pudo leer lo que copiaste. Pégalo en el campo."
+      }
+    },
     "link": {
       "consent": "{{assistant}} de agentes.chat puede escribirte en {{surface}} sobre tus espacios de trabajo, y llamarte solo cuando algo sea urgente y lo permitas. Escribe stop para desactivarlo.",
       "title": "Habla con {{assistant}} en {{surface}}",
@@ -16461,6 +16494,7 @@
       "react": "Reaccionar a un mensaje",
       "send_gif": "Enviar GIF",
       "send_sticker": "Enviar sticker",
+      "send_view_link": "Enviar enlace a una página",
       "start_poll": "Iniciar encuesta",
       "show_block": "Mostrar tarjeta",
       "hand_off": "Delegar el trabajo",
@@ -21904,7 +21938,11 @@
         "Tab": "Tab",
         "Enter": "Enter",
         "Backspace": "Borrar",
-        "Escape": "Esc"
+        "Escape": "Esc",
+        "ArrowLeft": "Flecha izquierda",
+        "ArrowUp": "Flecha arriba",
+        "ArrowDown": "Flecha abajo",
+        "ArrowRight": "Flecha derecha"
       },
       "doneTitle": "Listo.",
       "doneText": "{{name}} va a comprobar que funcionó y seguirá. Puedes cerrar esta pantalla.",

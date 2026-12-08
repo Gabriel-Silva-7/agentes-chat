@@ -2972,6 +2972,46 @@ export const en = {
   },
   /** An outside chat app linked to a person's account (ADR 0187). {{surface}} is that app's name, as the server sets it. */
   surface: {
+    /** A page of ours a link in the outside chat opens, with no sign-in (ADR 0187 §10): its bar and how it ends. */
+    view: {
+      /** The view's name: the link's button in the chat and the page's bar. */
+      title: {
+        screen: "{{name}}'s screen",
+        board: "Tasks",
+      },
+      /** In the page's bar: when it stops working. {{time}} is a time of day. */
+      closes: "Closes at {{time}}",
+      opening: "Opening the page",
+      /** The link is past its 10 minutes, or never was one. */
+      gone: {
+        title: "This link ran out",
+        lead: "A link opens once, within 10 minutes. Ask for a new one in the chat.",
+      },
+      opened: {
+        title: "This link was already opened",
+        lead: "A link opens once. Ask for a new one in the chat.",
+      },
+      /** The page was open and its time ended. {{surface}} is the chat app's name. */
+      closed: {
+        title: "This page closed",
+        lead: "Ask for a new link in {{surface}}.",
+      },
+      failed: {
+        title: "This page didn't load",
+      },
+      board: {
+        empty: "No tasks here yet.",
+      },
+      task: {
+        /** Back from one task to the board. */
+        all: "All tasks",
+      },
+      screen: {
+        /** Under the trackpad: its four gestures. */
+        hint: "Drag to move. Tap to click. Hold to drag. Two fingers to scroll.",
+        pasteFailed: "Couldn't read what you copied. Paste it in the field instead.",
+      },
+    },
     link: {
       /**
        * The words are a recorded consent: a change of meaning needs a new key, never an edit. {{assistant}} is the
@@ -16802,6 +16842,7 @@ export const en = {
       react: "React to a message",
       send_gif: "Send GIF",
       send_sticker: "Send sticker",
+      send_view_link: "Send a link to a page",
       start_poll: "Start poll",
       show_block: "Show card",
       hand_off: "Hand off the work",
@@ -22629,7 +22670,16 @@ export const en = {
       send: "Send",
       secure: "Password",
       secureLabel: "Hide what I type (password)",
-      keys: { Tab: "Tab", Enter: "Enter", Backspace: "Delete", Escape: "Esc" },
+      keys: {
+        Tab: "Tab",
+        Enter: "Enter",
+        Backspace: "Delete",
+        Escape: "Esc",
+        ArrowLeft: "Left arrow",
+        ArrowUp: "Up arrow",
+        ArrowDown: "Down arrow",
+        ArrowRight: "Right arrow",
+      },
       doneTitle: "Done.",
       doneText: "{{name}} will check it worked and go on. You can close this screen.",
       backToChat: "Back to the chat",

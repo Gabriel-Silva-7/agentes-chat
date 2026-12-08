@@ -401,6 +401,8 @@ export * from "./surfaces/links";
 export * from "./surfaces/nudge";
 export * from "./surfaces/pictures";
 export * from "./surfaces/turn";
+export * from "./surfaces/view-data";
+export * from "./surfaces/views";
 export * from "./talk-asks";
 export * from "./talker";
 export * from "./task-access";
