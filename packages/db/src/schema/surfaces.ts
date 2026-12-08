@@ -42,10 +42,10 @@ export const surfaceLinks = pgTable(
     confirmedAt: timestamp({ withTimezone: true }),
     lastSeenAt: timestamp({ withTimezone: true }),
     /**
-     * When the sender last chose this link's account as the one they talk to. Of a sender's active links the latest
-     * is the current one (never chosen sorts last), so ending it leaves the one chosen before it.
+     * When the sender last chose this link's account as the one they talk to: of their active links the latest is the
+     * current one. Null for an account added beside another and never chosen, which no message goes to until it is.
      */
-    chosenAt: timestamp({ withTimezone: true }),
+    chosenAt: timestamp({ withTimezone: true }).defaultNow(),
     /**
      * Unused: nothing reads or writes these four (ADR 0226 decides approvals on the surface itself). They stay until
      * no running version reads them (`scripts/check-migrations.ts`), then a migration drops them.

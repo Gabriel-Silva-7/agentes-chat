@@ -715,6 +715,17 @@ export const words: EmailWords = {
       small: "Sensen yapman gereken bir şey yok. Bağlantın eskisi gibi çalışıyor.",
       why: (surface) => `Bu e-postayı ${surface} agentes.chat hesabına bağlı olduğu için aldın.`,
     },
+    code: {
+      preheader: "Hesabını oluşturmak için sohbete yaz. 10 dakika geçerli.",
+      body: (surface, display) => [
+        { b: display },
+        ` (${surface}) bu adresle bir agentes.chat hesabı oluşturmak istedi. Bu sensen kodu oradaki sohbete yaz.`,
+      ],
+      onlyYou: "Sen değil misin? Bu kodu kimseye verme. Kodu yazan kişi senin adresinle bir hesap alır.",
+      small: "10 dakika geçerli. Sen değilsen bu e-postayı yok say. Hiçbir hesap oluşturulmaz.",
+      why: (surface) =>
+        `Bu e-postayı, biri ${surface} üzerinden agentes.chat hesabı oluşturmak için bu adresi yazdığı için aldın.`,
+    },
   },
   supportReply: {
     subject: "Yardım talebinize bir yanıt",

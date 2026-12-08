@@ -774,6 +774,21 @@ export const en = {
       small: "If it was you, there's nothing to do. Your link works as before.",
       why: (surface: string) => `You got this email because ${surface} is linked to your agentes.chat account.`,
     },
+    /**
+     * The code that proves a new address typed on the surface (`confirmSignUp`), under the headline and the subject of
+     * `joinCode`.
+     */
+    code: {
+      preheader: "Type it in the chat to create your account. It works for 10 minutes.",
+      body: (surface: string, display: string): Text => [
+        { b: display },
+        ` on ${surface} asked to create an agentes.chat account with this address. If that's you, type this code in the chat there.`,
+      ],
+      onlyYou: "Not you? Give this code to nobody. Whoever types it gets an account with your address.",
+      small: "It works for 10 minutes. If it wasn't you, ignore this email. No account is created.",
+      why: (surface: string) =>
+        `You got this email because someone on ${surface} typed this address to create an agentes.chat account.`,
+    },
   },
   /** The answer of whoever runs the server to a member's request for help (ADR 0056). */
   supportReply: {

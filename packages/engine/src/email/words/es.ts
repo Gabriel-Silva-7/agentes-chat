@@ -719,6 +719,17 @@ export const words: EmailWords = {
       small: "Si fuiste tú, no tienes que hacer nada. Tu vínculo sigue como antes.",
       why: (surface) => `Recibiste este correo porque ${surface} está vinculado a tu cuenta de agentes.chat.`,
     },
+    code: {
+      preheader: "Escríbelo en el chat para crear tu cuenta. Es válido por 10 minutos.",
+      body: (surface, display) => [
+        { b: display },
+        ` en ${surface} pidió crear una cuenta de agentes.chat con esta dirección. Si eres tú, escribe este código en el chat de allí.`,
+      ],
+      onlyYou: "¿No fuiste tú? No le des este código a nadie. Quien lo escriba tendrá una cuenta con tu dirección.",
+      small: "Es válido por 10 minutos. Si no fuiste tú, ignora este correo. No se crea ninguna cuenta.",
+      why: (surface) =>
+        `Recibiste este correo porque alguien en ${surface} escribió esta dirección para crear una cuenta de agentes.chat.`,
+    },
   },
   supportReply: {
     subject: "Una respuesta a tu solicitud de ayuda",

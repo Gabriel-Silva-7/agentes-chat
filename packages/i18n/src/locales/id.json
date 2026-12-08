@@ -962,6 +962,9 @@
       "account": "Akunmu",
       "switchNote": "Kamu bisa beralih nanti tanpa kehilangan apa pun.",
       "usage": {
+        "ask": "Untuk meningkatkan aplikasi, bolehkah kami mencatat cara kamu memakainya, bersama emailmu? Tidak pernah apa yang kamu tulis.",
+        "allow": "Izinkan",
+        "deny": "Jangan izinkan",
         "on": "Untuk meningkatkan aplikasi, kami mencatat cara kamu memakainya, bersama emailmu. Tidak pernah apa yang kamu tulis.",
         "off": "Data penggunaan nonaktif.",
         "turnOff": "Nonaktifkan",
@@ -5327,7 +5330,11 @@
       "question": "Telah bertanya",
       "location": "Telah meminta lokasimu",
       "browser": "Telah membutuhkanmu di browser",
-      "desktop": "Telah membutuhkanmu di komputer"
+      "desktop": "Telah membutuhkanmu di komputer",
+      "proposal": "Telah mengusulkan perubahan",
+      "agent": "Telah mengusulkan agen baru",
+      "team": "Telah mengusulkan tim",
+      "code": "Telah menyarankan sesi kode"
     },
     "kindDoneOther": {
       "approval": "Telah meminta persetujuan",
@@ -5423,6 +5430,7 @@
       "doneRoutine": "Disetujui. {{routine}} tidak akan meminta ini lagi.",
       "undoRoutine": "Untuk membatalkannya, buka pengaturan rutinitas."
     },
+    "valueLine": "{{label}}: {{value}}",
     "email": {
       "from": "Dari",
       "to": "Kepada",

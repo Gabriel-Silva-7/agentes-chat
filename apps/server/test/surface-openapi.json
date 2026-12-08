@@ -157,9 +157,122 @@
             "minLength": 1,
             "maxLength": 320,
             "description": "The address as the person typed it in the surface's own form. Pass it on in this call and keep it nowhere: not in a row, a log or a queue."
+          },
+          "locale": {
+            "type": "string",
+            "maxLength": 35,
+            "description": "The language the service speaks with the sender, as a tag (`pt-BR`). For the email to an address with no account and the account made from it. An account that exists keeps its own."
           }
         },
         "required": ["externalId", "display", "profileName", "email"],
+        "additionalProperties": false
+      },
+      "SurfaceSignedUp": {
+        "type": "object",
+        "properties": {
+          "linkId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orgName": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "description": "The new account's app language, for the service's own words."
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "False while the workspace waits for its plan: its assistant can't answer yet. Say that the account is ready and that its workspace is set up in the app, with `appUrl`."
+          },
+          "appUrl": {
+            "type": "string",
+            "description": "Where the person signs in with their address."
+          },
+          "accounts": {
+            "type": "integer",
+            "description": "How many accounts the sender is linked to. Past one, name the account beside the workspace (`account`), so the person always reads which one speaks."
+          },
+          "account": {
+            "$ref": "#/components/schemas/SurfaceSpeaker"
+          }
+        },
+        "required": ["linkId", "orgId", "orgName", "locale", "ready", "appUrl", "accounts"]
+      },
+      "SurfaceSpeaker": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SurfaceAccount"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "current": {
+                "type": "boolean",
+                "description": "Whether the sender talks to this account now. False on the `linked` delivery of an account added beside another: say that it is linked, that they still talk to the one they chose, and how to switch."
+              }
+            },
+            "required": ["current"]
+          }
+        ],
+        "description": "Only when the sender is linked to several accounts: the one this is from."
+      },
+      "SurfaceAccount": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The account's address, masked: its first character, dots and its domain. For the person to tell their accounts apart, never to look anything up."
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "The account's own name, when it has one. Untrusted."
+          }
+        },
+        "required": ["email", "name"]
+      },
+      "SurfaceSignUpCode": {
+        "type": "object",
+        "properties": {
+          "externalId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands."
+          },
+          "display": {
+            "type": ["string", "null"],
+            "maxLength": 64,
+            "description": "What the surface shows of the sender (a number, a handle). Shown only."
+          },
+          "profileName": {
+            "type": ["string", "null"],
+            "maxLength": 64,
+            "description": "The sender's own name there. Untrusted."
+          },
+          "locale": {
+            "type": "string",
+            "maxLength": 35,
+            "description": "The language the service speaks with the sender, as a tag (`pt-BR`). For the email to an address with no account and the account made from it. An account that exists keeps its own."
+          },
+          "email": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 320,
+            "description": "The same address as in the `POST /link-requests` before it, from the form's own memory."
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16,
+            "description": "The six digits from the email, as typed. Spaces don't matter."
+          }
+        },
+        "required": ["externalId", "display", "profileName", "email", "code"],
         "additionalProperties": false
       },
       "SurfaceUnlinked": {
@@ -200,7 +313,7 @@
           "linkId": {
             "type": "string",
             "format": "uuid",
-            "description": "The link of the account the sender talks to now."
+            "description": "The link of the account the sender talks to now, or of the first listed while they talk to none."
           },
           "locale": {
             "type": "string",
@@ -253,7 +366,7 @@
                     },
                     "current": {
                       "type": "boolean",
-                      "description": "The account the sender talks to now. Listed first."
+                      "description": "The account the sender talks to now, listed first. None is while `POST /messages` answers `surface.choose_place`."
                     },
                     "locale": {
                       "type": "string"
@@ -297,20 +410,6 @@
         },
         "required": ["linkId", "locale", "workspaces", "accounts"]
       },
-      "SurfaceAccount": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "description": "The account's address, masked: its first character, dots and its domain. For the person to tell their accounts apart, never to look anything up."
-          },
-          "name": {
-            "type": ["string", "null"],
-            "description": "The account's own name, when it has one. Untrusted."
-          }
-        },
-        "required": ["email", "name"]
-      },
       "SurfaceSwitched": {
         "type": "object",
         "properties": {
@@ -337,14 +436,7 @@
             "description": "How many accounts the sender is linked to. Past one, name the account beside the workspace (`account`), so the person always reads which one speaks."
           },
           "account": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SurfaceAccount"
-              },
-              {
-                "description": "Only when the sender is linked to several accounts: the one this is from."
-              }
-            ]
+            "$ref": "#/components/schemas/SurfaceSpeaker"
           }
         },
         "required": ["linkId", "orgId", "orgName", "locale", "workspaces", "accounts"]
@@ -402,14 +494,7 @@
             "description": "How many accounts the sender is linked to. Past one, name the account beside the workspace (`account`), so the person always reads which one speaks."
           },
           "account": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SurfaceAccount"
-              },
-              {
-                "description": "Only when the sender is linked to several accounts: the one this is from."
-              }
-            ]
+            "$ref": "#/components/schemas/SurfaceSpeaker"
           }
         },
         "required": ["status", "messageId", "voiceAsFile", "orgId", "orgName", "locale", "workspaces", "accounts"]
@@ -513,14 +598,7 @@
             "description": "How many accounts the sender is linked to. Past one, name the account beside the workspace (`account`), so the person always reads which one speaks."
           },
           "account": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SurfaceAccount"
-              },
-              {
-                "description": "Only when the sender is linked to several accounts: the one this is from."
-              }
-            ]
+            "$ref": "#/components/schemas/SurfaceSpeaker"
           },
           "locale": {
             "type": "string",
@@ -541,7 +619,7 @@
           },
           "unprompted": {
             "type": "boolean",
-            "description": "`true`: the message answers no message from the surface (a result that came later, a follow-up the right hand posts by itself, while the person's last message in the conversation came from the surface within a day). Treat it as a first message: refuse it for a person who told you to stop and outside your chat app's own window (report it unsent, so the app tells them), quote nothing, and count it like any reply. Absent or false: an answer."
+            "description": "`true` (only with `unprompted=true`): the message answers no message from the surface (a result that came later, a follow-up the right hand posts by itself, while the person's last message in the conversation came from the surface within a day). Treat it as a first message: refuse it for a person who told you to stop and outside your chat app's own window (report it unsent, so the app tells them), quote nothing, and count it like any reply. Absent or false: an answer."
           },
           "text": {
             "type": "string",
@@ -630,11 +708,11 @@
               },
               "title": {
                 "type": "string",
-                "description": "What will happen, in one line, in the person's language."
+                "description": "What will happen, in the person's language: a first line that names the act, then every value it runs with, a line each (an email's recipients, subject and text). At most 900 characters. Show all of it: the person decides by what they read here."
               }
             },
             "required": ["id", "title"],
-            "description": "Only on a card of an approval the linked person may decide now. Send `title` with two reply buttons of your chat app, approve and refuse, in place of `text`, and pass the tap to `POST /approvals/{approvalId}/decision`. Absent: nothing to decide here (no approval, or one that waits on someone else, whose card opens in the app)."
+            "description": "Only on a card of an approval the linked person may decide from here: theirs to decide now, the only request waiting on its card, and short enough for `title` to say everything it will do. Send `title`, whole, with two reply buttons of your chat app, approve and refuse, in place of `text`, and pass the tap to `POST /approvals/{approvalId}/decision`. Absent: nothing to decide here (no approval, one that waits on someone else, several at once, or one too long to show whole). Send it as any card, with `card.url`, so the person decides in the app."
           },
           "choices": {
             "type": ["array", "null"],
@@ -788,7 +866,7 @@
       "post": {
         "tags": ["Surface"],
         "summary": "A link code typed on the surface: a pending link the person confirms in the app",
-        "description": "Never makes a link active. Wrong, used and expired codes all answer `surface.code_gone`; each try counts against the sender's 5 an hour. A sender already linked to other accounts adds this one beside them, up to 5 accounts in all: its owner confirms in that account's app, where the confirm step says the sender is linked to another account too.",
+        "description": "Never makes a link active. Wrong, used and expired codes all answer `surface.code_gone`; each try counts against the sender's 5 an hour. A sender already linked to other accounts adds this one beside them, up to 5 accounts in all: its owner confirms in that account's app, where the confirm step says the sender is linked to another account too. The sender goes on talking to the account they chose until they choose the new one.",
         "requestBody": {
           "required": true,
           "content": {
@@ -867,7 +945,7 @@
       "post": {
         "tags": ["Surface"],
         "summary": "A sender asks, from the surface's own form, to link the account of an email address",
-        "description": "Never makes a link active, and never tells whether the address has an account. The answer is the same for an address with an account, without one, with one that may not link, with a request already waiting, for a sender linked to 5 accounts already, and past a limit (5 tries an hour per sender, shared with typed codes, and 3 requests a day per sender and per address): digits that may confirm nothing. A sender linked to other accounts adds this one beside them. Say one fixed line to the person whatever the answer: look at your email, open the app and type these digits. When an account can be linked, it gets an email, and its signed-in owner confirms in the app with the digits, in one try, within 10 minutes. Keep nothing of the call but this answer, and the answer only until it is shown.",
+        "description": "Never makes a link active, and never tells whether the address has an account. The answer is the same for an address with an account, without one, with one that may not link, with a request of this sender already waiting, for a sender linked to 5 accounts already, and past a limit (5 tries an hour per sender, shared with typed codes, and 3 requests a day per sender): digits that may confirm nothing. A sender linked to other accounts adds this one beside them. An address with no account, while anyone may sign up on this server, gets an email with a six-digit code for `POST /link-requests/code`, from the same 3 a day per address. Say the same fixed lines to the person whatever the answer, and take the code in the form's next step: look at your email, if it has a code type it here, if it has a button open the app and type these digits. When an account can be linked, it gets an email (at most 3 a day per address, whoever asks: past them the request still waits in the app), and its signed-in owner confirms in the app with the digits, in one try, within 10 minutes. Keep nothing of the call but this answer, and the answer only until it is shown.",
         "requestBody": {
           "required": true,
           "content": {
@@ -911,6 +989,85 @@
           },
           "429": {
             "description": "`surface.busy` (all senders, whatever the address), with `retryIn`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/link-requests/code": {
+      "post": {
+        "tags": ["Surface"],
+        "summary": "The code emailed to a new address, typed in the surface's own form: its account is made and linked",
+        "description": "The form's step after `POST /link-requests`, only with the code the sender typed there. The right one makes an agentes.chat account with that address, a workspace of its own, and the sender's link to both. The person later signs in to the app with the address and makes a password there. Every other case is one `surface.code_gone`: a wrong, used or expired code (10 minutes, 5 tries), an address that has an account, sign-up closed. So the answer tells nothing of an address until its code is typed right. Typing it creates an account: the form's step shows the server's terms and privacy policy. Keep neither the address nor the code.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurfaceSignUpCode"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurfaceSignedUp"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong bridge token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Anything but the right code (`surface.code_gone`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The sender is linked to 5 accounts already (`surface.accounts_full`): the code stays unspent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`surface.claim_limit` (this sender, 10 codes an hour) or `surface.busy` (all senders), with `retryIn`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1171,7 +1328,7 @@
             }
           },
           "409": {
-            "description": "`surface.no_workspace` or `surface.no_assistant`",
+            "description": "`surface.no_workspace`, `surface.no_assistant`, or `surface.choose_place`: the account the sender talked to is no longer linked and they never chose one of those left. Nothing was posted. List their places (`GET /senders/{externalId}/workspaces`) and let them choose",
             "content": {
               "application/json": {
                 "schema": {
@@ -1207,7 +1364,7 @@
       "get": {
         "tags": ["Surface"],
         "summary": "What to send now: replies of the right hand to linked people, and links just made",
-        "description": "Oldest first, only rows not yet taken and younger than 5 minutes: anything older already reached the person in the app. A reply marked `unprompted` answers no message from the surface: the right hand posted it by itself. A reply with `approval` asks the person to approve or refuse something, with two buttons. Close each with `POST /deliveries/taken`.",
+        "description": "Oldest first, only rows not yet taken and younger than 5 minutes: anything older already reached the person in the app. A reply marked `unprompted` answers no message from the surface: the right hand posted it by itself, and it is listed only with `unprompted=true`. A reply with `approval` asks the person to approve or refuse something, with two buttons. Close each with `POST /deliveries/taken`.",
         "parameters": [
           {
             "schema": {
@@ -1230,6 +1387,18 @@
             "required": false,
             "description": "`true`: list `nudge` deliveries too (ADR 0234). Without it none is listed.",
             "name": "nudges",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "default": "false",
+              "description": "`true`: list replies marked `unprompted` too. Ask only if you treat each as a first message. Without it none is listed: each falls back to the app, as a delivery that is not taken does."
+            },
+            "required": false,
+            "description": "`true`: list replies marked `unprompted` too. Ask only if you treat each as a first message. Without it none is listed: each falls back to the app, as a delivery that is not taken does.",
+            "name": "unprompted",
             "in": "query"
           }
         ],
@@ -1325,7 +1494,7 @@
             }
           },
           "404": {
-            "description": "No active link for this sender (`surface.unlinked`), or no such approval or not this sender's to decide (`surface.approval_gone`, the same answer for both)",
+            "description": "No active link for this sender (`surface.unlinked`), or no such approval, one that is not this sender's to decide, or one whose workspace takes no change now (`surface.approval_gone`, the same answer for each)",
             "content": {
               "application/json": {
                 "schema": {

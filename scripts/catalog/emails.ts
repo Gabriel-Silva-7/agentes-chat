@@ -395,6 +395,14 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
     display: "+1 202 555 0123",
     url: `${ORG_URL}/settings/notifications?link=1`,
   },
+  surface_code: {
+    kind: "surface_code",
+    locale: "en",
+    surface: "Example Chat",
+    display: "+1 202 555 0123",
+    code: "482913",
+    url: APP,
+  },
   surface_shared: {
     kind: "surface_shared",
     locale: "en",

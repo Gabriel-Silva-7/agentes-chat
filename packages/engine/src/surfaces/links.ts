@@ -1,31 +1,22 @@
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { type PubSub, type RateLimiter, retryInSeconds } from "@agenteschat/adapters";
-import {
-  and,
-  asc,
-  type Database,
-  desc,
-  type Executor,
-  eq,
-  gt,
-  lte,
-  or,
-  type SQL,
-  schema,
-  sql,
-} from "@agenteschat/db";
+import { and, asc, type Database, desc, type Executor, eq, gt, lte, or, type SQL, schema, sql } from "@agenteschat/db";
 import { maskEmail } from "@agenteschat/i18n/format";
 import { CODE_ALPHABET, newConfirmationCode } from "../codes";
 import { sha256 } from "../crypto";
 import { emailAssistant, emailLocale, queueEmail } from "../email";
 import { ConflictError, ForbiddenError, NotFoundError, TooManyError } from "../errors";
 import { publishUserEvent } from "../events";
+import { firstName } from "../format";
+import { isEmailAddress, mailboxOf } from "../mail/text";
 import { recordOperatorEvent } from "../operator-events";
-import { getMembership, listMemberships } from "../organizations";
+import { getMembership, listMemberships, requestLocale, type SignupPolicy } from "../organizations";
 import { personLocale } from "../requester";
 import { lodiFor, postFromLodi } from "../right-hand-proactive";
+import { orgStanding, workRefusal } from "../standing";
 import { surfaceAllowed, surfaceOn } from "./config";
 import { type NudgeSettings, nudgeOf, unreadFor } from "./nudge";
+import { sendSignUpCode, spendSignUpCode, surfaceSignUpOpen } from "./sign-up-codes";
 
 /**
  * Links between a sender on the outside chat surface and an account (ADR 0187): a code minted in the app, typed on
@@ -36,6 +27,8 @@ import { type NudgeSettings, nudgeOf, unreadFor } from "./nudge";
  *
  * An account has one active link. A sender may hold one to each of up to `ACCOUNTS_PER_SENDER` accounts, each
  * confirmed in its own account's app, and talks to one of them at a time: the link they chose last (`senderLinks`).
+ * An account added beside another is never chosen for them: whoever got a sender to type one code would otherwise
+ * read what they write from then on.
  */
 
 const { surfaceLinks, surfaceDeliveries, verifications, organizations, users } = schema;
@@ -56,6 +49,8 @@ export interface SurfaceAccount {
   email: string;
   name: string | null;
 }
+/** The account something on the surface is from, for a sender with several: `current` when they talk to it now. */
+export type SurfaceSpeaker = SurfaceAccount & { current: boolean };
 export const surfaceAccountOf = (link: Pick<SenderLink, "email" | "name">): SurfaceAccount => ({
   email: maskEmail(link.email),
   name: link.name.trim() || null,
@@ -215,33 +210,47 @@ export async function claimLink(
 /** One sender's tries to reach an account in an hour, codes typed and links asked for together. */
 export const SURFACE_TRIES_PER_SENDER = { limit: 5, windowMs: 3_600_000 };
 export const senderTriesKey = (externalId: string) => `surface:claim:${sha256(externalId)}`;
-/** Links asked for in a day, counted for the sender and for the address apart. */
+/** In a day: the links a sender may ask for, and apart from it the request emails an address gets. */
 export const LINK_REQUESTS_PER_DAY = { limit: 3, windowMs: 24 * 3_600_000 };
 
 /**
  * A sender asks, from the surface's own form, to link the account of `email`. The answer is the same whatever the
  * address: two digits for the service to show in the chat, and when they stop working. Whether anything was recorded
- * shows nowhere in it: not for an address with no account, an account that may not link, a request already waiting
- * for that account, a sender already linked to `ACCOUNTS_PER_SENDER` other accounts, or a limit reached (5 tries an
- * hour and 3 requests a day per sender, 3 a day per address). Only the cap shared by every sender refuses (`surface.busy`), before the address is
- * read.
+ * shows nowhere in it: not for an address with no account, an account that may not link, a request of this sender
+ * already waiting for that account, a sender already linked to `ACCOUNTS_PER_SENDER` other accounts, or a limit
+ * reached (5 tries an hour and 3 requests a day per sender). Only the cap shared by every sender refuses
+ * (`surface.busy`), before the address is read.
  *
  * Recorded, it is a pending link in the account's oldest workspace the surface can answer in, with the hash of the
- * digits beside it, and an email to the account that opens the app's settings on the confirm step. Nothing makes it
- * active but `confirmLink` with the right digits, from that account's signed-in session.
+ * digits beside it, and an email to the account that opens the app's settings on the confirm step (3 emails a day
+ * per address, whoever asks). Nothing makes it active but `confirmLink` with the right digits, from that account's
+ * signed-in session.
  *
- * The address is kept nowhere: the limit's key is its hash, and a failure is rethrown without the query that names
- * it. `link` is for the caller's audit row and never goes in the answer.
+ * Nothing a sender does for an address keeps another sender's request for it from being recorded: each sender's
+ * request waits apart, and a spent day of emails stops only the email. Only a request that is recorded takes one of
+ * the day's emails, so a sender asking again while its own waits takes none. Who asks is never known to be the
+ * account's person, so a stranger asking first, or often, must cost that person as little as a limit allows.
+ *
+ * With `signUp`, on a server that sends email, an address with no account gets a code instead, from the same day's
+ * emails, when anyone may sign up (`surfaceSignUpOpen`): `confirmSignUp` takes it. The answer is no different.
+ *
+ * The address is kept nowhere but in the email on its way: the limits' keys are hashes, and a failure is rethrown
+ * without the query that names it. `link` is for the caller's audit row and `mailed` for its wake of the workers:
+ * neither goes in the answer.
  */
 export async function requestLink(
-  deps: LinkDeps & { rateLimiter: RateLimiter; warn?: (message: string, data: Record<string, unknown>) => void },
-  input: { externalId: string; display: string | null; profileName: string | null; email: string },
-): Promise<{ digits: string; expiresAt: Date; link: SurfaceLinkRow | null }> {
+  deps: LinkDeps & {
+    rateLimiter: RateLimiter;
+    warn?: (message: string, data: Record<string, unknown>) => void;
+    signUp?: SignupPolicy;
+  },
+  input: { externalId: string; display: string | null; profileName: string | null; email: string; locale?: string },
+): Promise<{ digits: string; expiresAt: Date; link: SurfaceLinkRow | null; mailed: boolean }> {
   const surface = requireSurface();
   const now = new Date();
   // Never a leading zero, so the number reads the same typed or said aloud.
   const digits = String(randomInt(10, 100));
-  const unrecorded = { digits, expiresAt: new Date(now.getTime() + PENDING_LINK_MS), link: null };
+  const unrecorded = { digits, expiresAt: new Date(now.getTime() + PENDING_LINK_MS), link: null, mailed: false };
   const { rateLimiter } = deps;
   if (!(await rateLimiter.consume(senderTriesKey(input.externalId), SURFACE_TRIES_PER_SENDER)).allowed) {
     return unrecorded;
@@ -250,21 +259,39 @@ export async function requestLink(
   const sender = `surface:request:sender:${sha256(input.externalId)}`;
   if (!(await rateLimiter.consume(sender, LINK_REQUESTS_PER_DAY)).allowed) return unrecorded;
   const email = input.email.trim().toLowerCase();
-  if (!(await rateLimiter.consume(`surface:request:address:${sha256(email)}`, LINK_REQUESTS_PER_DAY)).allowed) {
-    return unrecorded;
-  }
   if (!surfaceAllowed(email)) return unrecorded;
+  // Counted by mailbox: an address with a tag or other dots reaches the same person.
+  const emailsKey = `surface:request:address:${sha256(mailboxOf(email))}`;
+  let mailed = false;
   const record = async () => {
     const [user] = await deps.db
       .select({ id: users.id, email: users.email, locale: users.locale })
       .from(users)
       .where(eq(users.email, email))
       .limit(1);
-    const [home] = user ? await surfaceWorkspaces(deps.db, user.id) : [];
-    if (!user || !home) return null;
+    if (!user) {
+      const { signUp, publicUrl, db } = deps;
+      if (!signUp || !publicUrl || !isEmailAddress(email) || !(await surfaceSignUpOpen(db, email, signUp))) return null;
+      if ((await linksOfSender(db, input.externalId)).length >= ACCOUNTS_PER_SENDER) return null;
+      mailed = await sendSignUpCode(
+        { db, rateLimiter, publicUrl },
+        {
+          externalId: input.externalId,
+          email,
+          surface: surface.name,
+          display: shownAs(input),
+          locale: requestLocale(input.locale),
+        },
+        { key: emailsKey, ...LINK_REQUESTS_PER_DAY },
+        now,
+      );
+      return null;
+    }
+    const [home] = await surfaceWorkspaces(deps.db, user.id);
+    if (!home) return null;
     if (await senderFull(deps.db, input.externalId, user.id)) return null;
     return deps.db.transaction(async (tx) => {
-      // One request per account at a time: a second one waits here, then finds the first.
+      // One request per account and sender at a time: a second one waits here, then finds the first.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`surface-request:${user.id}`}))`);
       const [waiting] = await tx
         .select({ id: surfaceLinks.id })
@@ -274,6 +301,7 @@ export async function requestLink(
           and(
             eq(surfaceLinks.userId, user.id),
             eq(surfaceLinks.surface, surface.id),
+            eq(surfaceLinks.externalId, input.externalId),
             eq(surfaceLinks.status, "pending"),
             gt(surfaceLinks.createdAt, pendingSince()),
           ),
@@ -303,7 +331,9 @@ export async function requestLink(
         createdAt: now,
         updatedAt: now,
       });
-      if (deps.publicUrl) {
+      // Taken only by a request that is recorded: one that found its sender's own still waiting spent none.
+      if (deps.publicUrl && (await rateLimiter.consume(emailsKey, LINK_REQUESTS_PER_DAY)).allowed) {
+        mailed = true;
         await queueEmail(tx, {
           orgId: null,
           key: requestId(link.id),
@@ -326,7 +356,90 @@ export async function requestLink(
     throw new Error(`link request not recorded (${error instanceof Error ? error.name : "error"})`);
   });
   if (link) await changed(deps, link, "pending");
-  return { ...unrecorded, link };
+  return { ...unrecorded, link, mailed };
+}
+
+/** What `confirmSignUp` makes an account and its workspace with: the server's own sign-up and onboarding. */
+export interface SurfaceSignUp {
+  policy: SignupPolicy;
+  /** An account with this proven address, as a sign-up makes one; null when it may not be made or the address has one. */
+  createAccount: (input: { email: string; name: string; locale: string | null }) => Promise<string | null>;
+  createWorkspace: (userId: string, name: string) => Promise<{ id: string; name: string }>;
+}
+
+/** Codes one sender may type in an hour. Each code also ends after 5 wrong tries. */
+export const SIGN_UP_TRIES_PER_SENDER = { limit: 10, windowMs: 3_600_000 };
+
+/**
+ * The code a new address was emailed (`requestLink`), typed on the surface by the sender who asked: the account is
+ * made as the app's own sign-up makes one, with a workspace of its own as the onboarding makes it, and the sender is
+ * linked to it. `ready` is false while the workspace waits for its plan: its assistant answers only once its owner set
+ * it up in the app.
+ *
+ * Until the right code, every refusal is one `surface.code_gone`: wrong, expired, out of tries, never sent, an address
+ * that has an account, sign-up closed. `surface.accounts_full`, only for the right code, leaves it unspent.
+ */
+export async function confirmSignUp(
+  deps: LinkDeps & {
+    rateLimiter: RateLimiter;
+    warn?: (message: string, data: Record<string, unknown>) => void;
+    signUp: SurfaceSignUp;
+  },
+  input: {
+    externalId: string;
+    display: string | null;
+    profileName: string | null;
+    email: string;
+    code: string;
+    locale?: string;
+  },
+) {
+  requireSurface();
+  const { db, rateLimiter, signUp } = deps;
+  const { externalId, display, profileName } = input;
+  const tries = await rateLimiter.consume(`surface:code:${sha256(externalId)}`, SIGN_UP_TRIES_PER_SENDER);
+  if (!tries.allowed) {
+    throw new TooManyError("Too many codes from this sender", "surface.claim_limit", {
+      retryIn: retryInSeconds(tries.resetAt),
+    });
+  }
+  await takeSurfaceCap({ db, rateLimiter, warn: deps.warn }, "claims");
+  const email = input.email.trim().toLowerCase();
+  const gone = () => new NotFoundError("This code is wrong, used or expired", "surface.code_gone");
+  const make = async () => {
+    const proven = await db.transaction(async (tx) => {
+      const right = await spendSignUpCode(tx, { externalId, email, code: input.code.replace(/\s/g, "") });
+      // Thrown inside the transaction, so the code is not spent.
+      if (right && (await linksOfSender(tx, externalId)).length >= ACCOUNTS_PER_SENDER) throw accountsFull();
+      return right;
+    });
+    if (!proven || !surfaceAllowed(email) || !(await surfaceSignUpOpen(db, email, signUp.policy))) throw gone();
+    const name = profileName?.trim() || (email.split("@")[0] ?? email);
+    const userId = await signUp.createAccount({ email, name, locale: requestLocale(input.locale) });
+    if (!userId) throw gone();
+    const workspace = await signUp.createWorkspace(userId, firstName(name));
+    const link = await linkProvenAccount(deps, {
+      userId,
+      orgId: workspace.id,
+      externalId,
+      display,
+      profileName,
+    });
+    return { link, orgName: workspace.name };
+  };
+  const { link, orgName } = await make().catch((error: unknown) => {
+    if (error instanceof NotFoundError || error instanceof ConflictError || error instanceof ForbiddenError)
+      throw error;
+    // A failed query's message carries its parameters, the address among them: only its kind is passed on.
+    throw new Error(`account not made from the surface (${error instanceof Error ? error.name : "error"})`);
+  });
+  return {
+    link,
+    orgName,
+    locale: await personLocale(db, link.userId),
+    ready: workRefusal(await orgStanding(db, link.orgId)) === null,
+    ...(await accountAmong(db, link)),
+  };
 }
 
 /**
@@ -344,10 +457,8 @@ const keptOf = (old: SurfaceLinkRow) => ({
 
 /**
  * The person confirms a pending link in the app: it becomes the account's one active link on the surface, replacing
- * the old one (or moving this sender's link to another workspace), and the one its sender talks to from now on; the
- * service is told to say so (`linked`). The sender's links to other accounts stay, up to `ACCOUNTS_PER_SENDER` in all
- * (`surface.accounts_full`), and each of those accounts hears that another one was linked to the same sender, never
- * which (`tellShared`).
+ * the old one (or moving this sender's link to another workspace), and the service is told to say so (`linked`). The
+ * rest is `activate`'s.
  * A link asked for from the surface takes the `digits` its chat showed, in one try: wrong ones end the request
  * (`surface.digits_wrong`), none spends nothing (`surface.digits_needed`). Digits for a link that was not asked for
  * are refused (`surface.link_gone`).
@@ -369,7 +480,7 @@ export async function confirmLink(
   // The right hand is asked before the transaction: its reads take a `Database`, not the transaction's handle.
   const [first] = await deps.db.select({ orgId: surfaceLinks.orgId }).from(surfaceLinks).where(pendingWhere);
   const assistant = first?.orgId ? await lodiFor(deps.db, first.orgId, userId) : null;
-  const confirmed = deps.db.transaction(async (tx) => {
+  const done = await deps.db.transaction(async (tx) => {
     const [pending] = await tx.select().from(surfaceLinks).where(pendingWhere).for("update");
     if (!pending) throw new NotFoundError("This link is no longer waiting", "surface.link_gone");
     // The delete is the one try. A refusal thrown below rolls it back, so only wrong digits spend it.
@@ -386,60 +497,113 @@ export async function confirmLink(
       await tx.delete(surfaceLinks).where(eq(surfaceLinks.id, pending.id));
       return { wrong: pending };
     }
-    // One confirm at a time for a sender and for an account: the cap holds, and the account's old link goes once.
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`surface-sender:${pending.externalId}`}))`);
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`surface-account:${userId}`}))`);
-    const others = (await linksOfSender(tx, pending.externalId)).filter((l) => l.userId !== userId);
-    if (others.length >= ACCOUNTS_PER_SENDER) throw accountsFull();
-    if (!pending.orgId || !(await getMembership(tx, userId, pending.orgId))) {
-      throw new ConflictError("You are not in this workspace", "surface.no_workspace");
-    }
-    if (!assistant || assistant.orgId !== pending.orgId) {
-      throw new ConflictError("The assistant of this workspace can't talk to you", "surface.no_assistant");
-    }
-    // The account's old link, which is also this sender's when it only moves to another workspace.
-    const replaced = await tx
-      .delete(surfaceLinks)
-      .where(
-        and(eq(surfaceLinks.userId, userId), eq(surfaceLinks.surface, surface.id), eq(surfaceLinks.status, "active")),
-      )
-      .returning();
-    // The same sender moving to another workspace keeps their settings; a new sender starts with the defaults.
-    const moved = replaced.find((old) => old.externalId === pending.externalId);
-    const now = new Date();
-    const [active] = await tx
-      .update(surfaceLinks)
-      .set({ status: "active", confirmedAt: now, ...(moved ? keptOf(moved) : {}), chosenAt: now })
-      .where(eq(surfaceLinks.id, pending.id))
-      .returning();
-    if (!active?.orgId) throw new Error("surface link not confirmed");
-    await tx.insert(surfaceDeliveries).values({ orgId: active.orgId, linkId: active.id, kind: "linked" });
-    if (deps.publicUrl) await queueLinkedEmail(tx, deps.publicUrl, active);
-    // An account this sender was already linked to beside heard of the others when it came: once is enough.
-    const told = moved ? [] : others;
-    if (deps.publicUrl) for (const other of told) await queueSharedEmail(tx, deps.publicUrl, other);
-    return { link: active, replaced, told };
+    const made = await activate(deps, tx, pending, assistant?.orgId ?? null);
+    await tx.insert(surfaceDeliveries).values({ orgId: made.link.orgId, linkId: made.link.id, kind: "linked" });
+    return made;
   });
-  const done = await confirmed;
-  if (done.wrong) {
+  if ("wrong" in done) {
     await changed(deps, done.wrong, "gone");
     throw new ForbiddenError("Wrong digits: the request is canceled", "surface.digits_wrong");
   }
-  const { link, replaced, told } = done;
-  for (const old of replaced) await changed(deps, old, "gone");
-  await changed(deps, link, "active");
-  for (const other of told) await tellShared(deps, other);
-  const [view] = await viewsOf(deps.db, eq(surfaceLinks.id, link.id));
+  await tellActivated(deps, done);
+  const [view] = await viewsOf(deps.db, eq(surfaceLinks.id, done.link.id));
   if (!view) throw new NotFoundError("This link is no longer waiting", "surface.link_gone");
   return view;
 }
 
+type Activated = { link: SurfaceLinkRow & { orgId: string }; replaced: SurfaceLinkRow[]; told: SenderLink[] };
+
+/**
+ * Makes a pending link, whose account was proven, the account's one active link. The sender's links to other accounts
+ * stay, up to `ACCOUNTS_PER_SENDER` in all (`surface.accounts_full`), and each of those accounts is emailed that
+ * another one was linked to the same sender, never which (`tellActivated` says it in their apps). With another
+ * account there, the sender goes on talking to the one they chose: only their own choice moves them
+ * (`switchSenderWorkspace`). `answersIn`: the pending link's workspace, when its right hand may talk to the account.
+ */
+async function activate(
+  deps: LinkDeps,
+  tx: Executor,
+  pending: SurfaceLinkRow,
+  answersIn: string | null,
+): Promise<Activated> {
+  const { userId } = pending;
+  // One confirm at a time for a sender and for an account: the cap holds, and the account's old link goes once.
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`surface-sender:${pending.externalId}`}))`);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`surface-account:${userId}`}))`);
+  const links = await linksOfSender(tx, pending.externalId);
+  const others = links.filter((l) => l.userId !== userId);
+  if (others.length >= ACCOUNTS_PER_SENDER) throw accountsFull();
+  if (!pending.orgId || !(await getMembership(tx, userId, pending.orgId))) {
+    throw new ConflictError("You are not in this workspace", "surface.no_workspace");
+  }
+  if (answersIn !== pending.orgId) {
+    throw new ConflictError("The assistant of this workspace can't talk to you", "surface.no_assistant");
+  }
+  // The account's old link, which is also this sender's when it only moves to another workspace.
+  const replaced = await tx
+    .delete(surfaceLinks)
+    .where(
+      and(
+        eq(surfaceLinks.userId, userId),
+        eq(surfaceLinks.surface, pending.surface),
+        eq(surfaceLinks.status, "active"),
+      ),
+    )
+    .returning();
+  // The same sender moving to another workspace keeps their settings; a new sender starts with the defaults.
+  const moved = replaced.find((old) => old.externalId === pending.externalId);
+  const now = new Date();
+  const [current] = links.filter((l) => l.chosenAt && surfaceAllowed(l.email));
+  const alone = !others.some((l) => surfaceAllowed(l.email));
+  const chosenAt = alone || current?.userId === userId ? now : (moved?.chosenAt ?? null);
+  const [active] = await tx
+    .update(surfaceLinks)
+    .set({ status: "active", confirmedAt: now, ...(moved ? keptOf(moved) : {}), chosenAt })
+    .where(eq(surfaceLinks.id, pending.id))
+    .returning();
+  if (!active?.orgId) throw new Error("surface link not confirmed");
+  if (deps.publicUrl) await queueLinkedEmail(tx, deps.publicUrl, active);
+  // An account this sender was already linked to beside heard of the others when it came: once is enough.
+  const told = moved ? [] : others;
+  if (deps.publicUrl) for (const other of told) await queueSharedEmail(tx, deps.publicUrl, other);
+  return { link: { ...active, orgId: active.orgId }, replaced, told };
+}
+
+/** Once `activate` is committed: the account's open apps, and the sender's other accounts in their own (`tellShared`). */
+async function tellActivated(deps: LinkDeps, { link, replaced, told }: Activated) {
+  for (const old of replaced) await changed(deps, old, "gone");
+  await changed(deps, link, "active");
+  for (const other of told) await tellShared(deps, other);
+}
+
+/**
+ * The sender's link to an account they just proved on the surface itself (`confirmSignUp`), answering in `orgId`: no
+ * step in the app is left to wait for, and the service says it in its own answer, so nothing is queued for it to say.
+ */
+async function linkProvenAccount(
+  deps: LinkDeps,
+  input: { userId: string; orgId: string; externalId: string; display: string | null; profileName: string | null },
+): Promise<SurfaceLinkRow & { orgId: string }> {
+  const surface = requireSurface();
+  const assistant = await lodiFor(deps.db, input.orgId, input.userId);
+  const done = await deps.db.transaction(async (tx) => {
+    const [pending] = await tx
+      .insert(surfaceLinks)
+      .values({ ...input, surface: surface.id, status: "pending" })
+      .returning();
+    if (!pending) throw new Error("surface link not written");
+    return activate(deps, tx, pending, assistant?.orgId ?? null);
+  });
+  await tellActivated(deps, done);
+  return done.link;
+}
+
 /**
  * Moves an active link to another workspace of its account, in place: the row stays, so its nudge settings and the
- * replies already tied to it stand. `who` says whose link it must be: the signed-in
- * account's in the app, the sender's on the surface. From the surface it is also the sender's choice of place: of
- * their linked accounts, this link's becomes the one they talk to. Checked as a new code is: a member there (`surface.no_workspace`)
- * whose right hand may talk to them (`surface.no_assistant`). `surface.link_gone` when the link isn't theirs or active.
+ * replies already tied to it stand. `who` says whose link it must be: the signed-in account's in the app, the sender's
+ * on the surface. From the surface it is also the sender's choice of place: of their linked accounts, this link's
+ * becomes the one they talk to. Checked as a new code is: a member there (`surface.no_workspace`) whose right hand may
+ * talk to them (`surface.no_assistant`). `surface.link_gone` when the link isn't theirs or active.
  */
 export async function switchLinkWorkspace(
   deps: LinkDeps,
@@ -594,7 +758,8 @@ function undoValue(value: string): { userId: string; linkId: string; display: st
 }
 
 /** How the emails name the sender: what the surface shows of them. */
-const shownAs = (link: SurfaceLinkRow) => link.display ?? link.profileName ?? link.externalId;
+const shownAs = (link: Pick<SurfaceLinkRow, "display" | "profileName" | "externalId">) =>
+  link.display ?? link.profileName ?? link.externalId;
 
 /** A single-use token that ends `link` from the undo page (`undoSurfaceLink`), and the page's address with it. */
 async function mintUndo(tx: Executor, publicUrl: string, link: SurfaceLinkRow) {
@@ -721,7 +886,7 @@ export async function listLinks(db: Database, userId: string): Promise<SurfaceLi
 
 /**
  * Every active link of the sender on this server's surface, one per account, the current one first: the link they
- * chose last, one never chosen after every chosen one, then the latest confirmed.
+ * chose last, then those never chosen, oldest first.
  */
 async function linksOfSender(db: Executor, externalId: string): Promise<SenderLink[]> {
   const surface = surfaceOn();
@@ -737,9 +902,13 @@ async function linksOfSender(db: Executor, externalId: string): Promise<SenderLi
         eq(surfaceLinks.status, "active"),
       ),
     )
-    .orderBy(sql`${surfaceLinks.chosenAt} desc nulls last`, desc(surfaceLinks.confirmedAt), desc(surfaceLinks.id));
+    .orderBy(sql`${surfaceLinks.chosenAt} desc nulls last`, asc(surfaceLinks.confirmedAt), asc(surfaceLinks.id));
   return rows.map(({ link, email, name }) => ({ ...link, email, name }));
 }
+
+/** The sender talks to this link's account now, given their links in `linksOfSender`'s order. */
+const isCurrent = (links: SenderLink[], link: Pick<SurfaceLinkRow, "id">) =>
+  links[0]?.id === link.id && links[0].chosenAt !== null;
 
 /** Whether the sender is linked to `ACCOUNTS_PER_SENDER` accounts already, `userId`'s not counted: it may link again. */
 const senderFull = async (db: Executor, externalId: string, userId: string) =>
@@ -751,7 +920,7 @@ const accountsFull = () =>
     "surface.accounts_full",
   );
 
-/** The sender's current link on this server's surface: of their active links, the one they chose last. */
+/** The first of the sender's links (`linksOfSender`): whom a bridge call touches, for its audit row. */
 export async function activeLink(db: Executor, externalId: string): Promise<SurfaceLinkRow | null> {
   return (await linksOfSender(db, externalId))[0] ?? null;
 }
@@ -780,10 +949,18 @@ export async function senderLinks(db: Executor, externalId: string): Promise<Sen
   return (await linksOfSender(db, externalId)).filter((link) => surfaceAllowed(link.email));
 }
 
-/** The sender's current link (`senderLinks`), else `surface.unlinked`. */
+/**
+ * The sender's current link (`senderLinks`), else `surface.unlinked`. `surface.choose_place` when the account they
+ * talked to is gone and they never chose one of those left: what they write was meant for the one that ended, so it
+ * goes nowhere until they choose.
+ */
 export async function requireSenderLink(db: Executor, externalId: string): Promise<SenderLink> {
-  const [link] = await senderLinks(db, externalId);
+  const links = await senderLinks(db, externalId);
+  const [link] = links;
   if (!link) throw unlinked();
+  if (!isCurrent(links, link)) {
+    throw new ConflictError("The sender has not chosen which account they talk to", "surface.choose_place");
+  }
   return link;
 }
 
@@ -794,10 +971,13 @@ export async function requireSenderLink(db: Executor, externalId: string): Promi
 export async function accountAmong(
   db: Executor,
   link: Pick<SurfaceLinkRow, "id" | "externalId">,
-): Promise<{ accounts: number; account: SurfaceAccount | null }> {
+): Promise<{ accounts: number; account: SurfaceSpeaker | null }> {
   const links = await senderLinks(db, link.externalId);
   const own = links.find((l) => l.id === link.id);
-  return { accounts: Math.max(links.length, 1), account: own && links.length > 1 ? surfaceAccountOf(own) : null };
+  return {
+    accounts: Math.max(links.length, 1),
+    account: own && links.length > 1 ? { ...surfaceAccountOf(own), current: isCurrent(links, own) } : null,
+  };
 }
 
 /**
@@ -816,8 +996,8 @@ export async function surfaceWorkspaces(db: Database, userId: string): Promise<{
 /**
  * What the surface's service lists for a sender to pick from: every place they can talk to. Each linked account, the
  * current one first, with the workspaces it can be answered in and what waits unread there. Names, masked addresses
- * and counts only, never content. `link`, `locale` and `workspaces` are the current account's. `surface.unlinked`
- * without a link.
+ * and counts only, never content. `link`, `locale` and `workspaces` are the current account's (the first one's while
+ * none is current). `surface.unlinked` without a link.
  */
 export async function senderWorkspaces(db: Database, externalId: string) {
   const links = await senderLinks(db, externalId);
@@ -833,7 +1013,7 @@ export async function senderWorkspaces(db: Database, externalId: string) {
     accounts.push({
       linkId: one.id,
       ...surfaceAccountOf(one),
-      current: one.id === link.id,
+      current: isCurrent(links, one),
       locale: await personLocale(db, one.userId),
       workspaces,
     });

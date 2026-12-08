@@ -5,6 +5,7 @@ import {
   activeLink,
   attachmentDisposition,
   claimLink,
+  confirmSignUp,
   decideSurfaceApproval,
   deliveryFile,
   listSurfaceDeliveries,
@@ -13,6 +14,7 @@ import {
   memoryJudging,
   postFromSurface,
   requestLink,
+  SURFACE_APPROVAL_MAX,
   SURFACE_PREFIX,
   SURFACE_SWITCH_COMMAND,
   SURFACE_TRIES_PER_SENDER,
@@ -28,7 +30,9 @@ import {
 } from "@agenteschat/engine";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { bodyLimit } from "hono/body-limit";
+import { createProvenAccount, signupPolicy } from "../auth";
 import { apiError, domainErrorResponse, errorResponse, routeOf, validationHook } from "../http/errors";
+import { newWorkspace } from "../new-workspace";
 import { type AppDeps, json } from "../routes/app/context";
 
 /** Whom a bridge call touched, filled by its route as it learns it; written to `surface_calls` after the answer. */
@@ -75,6 +79,10 @@ const Claimed = z
   })
   .openapi("SurfaceClaimed");
 
+const SenderLocale = z.string().max(35).optional().openapi({
+  description:
+    "The language the service speaks with the sender, as a tag (`pt-BR`). For the email to an address with no account and the account made from it. An account that exists keeps its own.",
+});
 const LinkRequest = z
   .object({
     externalId: ExternalId,
@@ -88,9 +96,25 @@ const LinkRequest = z
       description:
         "The address as the person typed it in the surface's own form. Pass it on in this call and keep it nowhere: not in a row, a log or a queue.",
     }),
+    locale: SenderLocale,
   })
   .strict()
   .openapi("SurfaceLinkRequest");
+
+// A new account from the surface (ADR 0187 §11): the form's second step.
+const SignUpCode = LinkRequest.omit({ email: true })
+  .extend({
+    email: z.string().min(1).max(320).openapi({
+      description: "The same address as in the `POST /link-requests` before it, from the form's own memory.",
+    }),
+    code: z
+      .string()
+      .min(1)
+      .max(16)
+      .openapi({ description: "The six digits from the email, as typed. Spaces don't matter." }),
+  })
+  .strict()
+  .openapi("SurfaceSignUpCode");
 
 const LinkRequested = z
   .object({
@@ -117,13 +141,35 @@ const amongAccounts = {
     description:
       "How many accounts the sender is linked to. Past one, name the account beside the workspace (`account`), so the person always reads which one speaks.",
   }),
-  account: Account.optional().openapi({
-    description: "Only when the sender is linked to several accounts: the one this is from.",
-  }),
+  account: Account.extend({
+    current: z.boolean().openapi({
+      description:
+        "Whether the sender talks to this account now. False on the `linked` delivery of an account added beside another: say that it is linked, that they still talk to the one they chose, and how to switch.",
+    }),
+  })
+    .openapi("SurfaceSpeaker")
+    .optional()
+    .openapi({ description: "Only when the sender is linked to several accounts: the one this is from." }),
 };
 /** `account` is left out, not null, where there is one account: a service from before it reads the rest as it did. */
-const amongOf = <T extends { account: z.infer<typeof Account> | null }>({ account, ...rest }: T) =>
-  account ? { ...rest, account } : rest;
+const amongOf = <T extends { account: (z.infer<typeof Account> & { current: boolean }) | null }>({
+  account,
+  ...rest
+}: T) => (account ? { ...rest, account } : rest);
+const SignedUp = z
+  .object({
+    linkId: z.uuid(),
+    orgId: z.uuid(),
+    orgName: z.string(),
+    locale: z.string().openapi({ description: "The new account's app language, for the service's own words." }),
+    ready: z.boolean().openapi({
+      description:
+        "False while the workspace waits for its plan: its assistant can't answer yet. Say that the account is ready and that its workspace is set up in the app, with `appUrl`.",
+    }),
+    appUrl: z.string().openapi({ description: "Where the person signs in with their address." }),
+    ...amongAccounts,
+  })
+  .openapi("SurfaceSignedUp");
 const UnlinkOne = z.uuid().optional().openapi({
   description:
     "With `asked`, when the sender is linked to several accounts and leaves one: that account's link (`accounts[].linkId` of `GET /senders/{externalId}/workspaces`). Without it every link of the sender ends. Ignored with `identity_changed`, which always ends them all.",
@@ -196,7 +242,9 @@ const Workspace = z.object({
 });
 const Workspaces = z
   .object({
-    linkId: z.uuid().openapi({ description: "The link of the account the sender talks to now." }),
+    linkId: z.uuid().openapi({
+      description: "The link of the account the sender talks to now, or of the first listed while they talk to none.",
+    }),
     locale: z.string().openapi({ description: "That account's app language, for the service's own words." }),
     workspaces: z.array(Workspace).openapi({ description: "That account's workspaces." }),
     // Several accounts on one sender (ADR 0187 §10).
@@ -204,7 +252,10 @@ const Workspaces = z
       .array(
         Account.extend({
           linkId: z.uuid().openapi({ description: "This account's link: what `PUT /links/{linkId}/workspace` takes." }),
-          current: z.boolean().openapi({ description: "The account the sender talks to now. Listed first." }),
+          current: z.boolean().openapi({
+            description:
+              "The account the sender talks to now, listed first. None is while `POST /messages` answers `surface.choose_place`.",
+          }),
           locale: z.string(),
           workspaces: z.array(Workspace),
         }),
@@ -268,7 +319,7 @@ const Delivery = z
     inReplyTo: z.uuid().nullable().openapi({ description: "The person's surface message the run read last." }),
     unprompted: z.boolean().optional().openapi({
       description:
-        "`true`: the message answers no message from the surface (a result that came later, a follow-up the right hand posts by itself, while the person's last message in the conversation came from the surface within a day). Treat it as a first message: refuse it for a person who told you to stop and outside your chat app's own window (report it unsent, so the app tells them), quote nothing, and count it like any reply. Absent or false: an answer.",
+        "`true` (only with `unprompted=true`): the message answers no message from the surface (a result that came later, a follow-up the right hand posts by itself, while the person's last message in the conversation came from the surface within a day). Treat it as a first message: refuse it for a person who told you to stop and outside your chat app's own window (report it unsent, so the app tells them), quote nothing, and count it like any reply. Absent or false: an answer.",
     }),
     text: z.string().openapi({
       description:
@@ -294,12 +345,14 @@ const Delivery = z
     approval: z
       .object({
         id: z.uuid().openapi({ description: "What `POST /approvals/{approvalId}/decision` takes." }),
-        title: z.string().openapi({ description: "What will happen, in one line, in the person's language." }),
+        title: z.string().openapi({
+          description: `What will happen, in the person's language: a first line that names the act, then every value it runs with, a line each (an email's recipients, subject and text). At most ${SURFACE_APPROVAL_MAX} characters. Show all of it: the person decides by what they read here.`,
+        }),
       })
       .optional()
       .openapi({
         description:
-          "Only on a card of an approval the linked person may decide now. Send `title` with two reply buttons of your chat app, approve and refuse, in place of `text`, and pass the tap to `POST /approvals/{approvalId}/decision`. Absent: nothing to decide here (no approval, or one that waits on someone else, whose card opens in the app).",
+          "Only on a card of an approval the linked person may decide from here: theirs to decide now, the only request waiting on its card, and short enough for `title` to say everything it will do. Send `title`, whole, with two reply buttons of your chat app, approve and refuse, in place of `text`, and pass the tap to `POST /approvals/{approvalId}/decision`. Absent: nothing to decide here (no approval, one that waits on someone else, several at once, or one too long to show whole). Send it as any card, with `card.url`, so the person decides in the app.",
       }),
     choices: z.array(z.string()).nullable().openapi({ description: "A question's choices, to list in words." }),
     nudge: z
@@ -411,13 +464,15 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       tags,
       summary: "A link code typed on the surface: a pending link the person confirms in the app",
       description:
-        "Never makes a link active. Wrong, used and expired codes all answer `surface.code_gone`; each try counts against the sender's 5 an hour. A sender already linked to other accounts adds this one beside them, up to 5 accounts in all: its owner confirms in that account's app, where the confirm step says the sender is linked to another account too.",
+        "Never makes a link active. Wrong, used and expired codes all answer `surface.code_gone`; each try counts against the sender's 5 an hour. A sender already linked to other accounts adds this one beside them, up to 5 accounts in all: its owner confirms in that account's app, where the confirm step says the sender is linked to another account too. The sender goes on talking to the account they chose until they choose the new one.",
       request: { body: { required: true, content: { "application/json": { schema: Claim } } } },
       responses: {
         201: json(Claimed),
         ...errors,
         404: errorResponse("Wrong, used or expired code (`surface.code_gone`)"),
-        409: errorResponse("The sender is linked to 5 accounts already (`surface.accounts_full`): the code stays unspent"),
+        409: errorResponse(
+          "The sender is linked to 5 accounts already (`surface.accounts_full`): the code stays unspent",
+        ),
         429: errorResponse("`surface.claim_limit` (this sender) or `surface.busy` (all senders), with `retryIn`"),
       },
     }),
@@ -446,7 +501,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       tags,
       summary: "A sender asks, from the surface's own form, to link the account of an email address",
       description:
-        "Never makes a link active, and never tells whether the address has an account. The answer is the same for an address with an account, without one, with one that may not link, with a request already waiting, for a sender linked to 5 accounts already, and past a limit (5 tries an hour per sender, shared with typed codes, and 3 requests a day per sender and per address): digits that may confirm nothing. A sender linked to other accounts adds this one beside them. Say one fixed line to the person whatever the answer: look at your email, open the app and type these digits. When an account can be linked, it gets an email, and its signed-in owner confirms in the app with the digits, in one try, within 10 minutes. Keep nothing of the call but this answer, and the answer only until it is shown.",
+        "Never makes a link active, and never tells whether the address has an account. The answer is the same for an address with an account, without one, with one that may not link, with a request of this sender already waiting, for a sender linked to 5 accounts already, and past a limit (5 tries an hour per sender, shared with typed codes, and 3 requests a day per sender): digits that may confirm nothing. A sender linked to other accounts adds this one beside them. An address with no account, while anyone may sign up on this server, gets an email with a six-digit code for `POST /link-requests/code`, from the same 3 a day per address. Say the same fixed lines to the person whatever the answer, and take the code in the form's next step: look at your email, if it has a code type it here, if it has a button open the app and type these digits. When an account can be linked, it gets an email (at most 3 a day per address, whoever asks: past them the request still waits in the app), and its signed-in owner confirms in the app with the digits, in one try, within 10 minutes. Keep nothing of the call but this answer, and the answer only until it is shown.",
       request: { body: { required: true, content: { "application/json": { schema: LinkRequest } } } },
       responses: {
         202: json(LinkRequested),
@@ -465,6 +520,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
           publicUrl: deps.adapters.email.delivers === true ? deps.config.PUBLIC_URL : null,
           rateLimiter: deps.adapters.rateLimiter,
           warn: deps.log?.warn,
+          signUp: signupPolicy(deps.config),
         },
         input,
       );
@@ -475,9 +531,57 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
           userId: asked.link.userId,
           orgId: asked.link.orgId ?? undefined,
         });
-        deps.wakeWorkers?.();
       }
+      if (asked.mailed) deps.wakeWorkers?.();
       return c.json({ digits: asked.digits, expiresAt: asked.expiresAt.toISOString() }, 202);
+    },
+  );
+
+  api.openapi(
+    createRoute({
+      method: "post",
+      path: "/link-requests/code",
+      tags,
+      summary: "The code emailed to a new address, typed in the surface's own form: its account is made and linked",
+      description:
+        "The form's step after `POST /link-requests`, only with the code the sender typed there. The right one makes an agentes.chat account with that address, a workspace of its own, and the sender's link to both. The person later signs in to the app with the address and makes a password there. Every other case is one `surface.code_gone`: a wrong, used or expired code (10 minutes, 5 tries), an address that has an account, sign-up closed. So the answer tells nothing of an address until its code is typed right. Typing it creates an account: the form's step shows the server's terms and privacy policy. Keep neither the address nor the code.",
+      request: { body: { required: true, content: { "application/json": { schema: SignUpCode } } } },
+      responses: {
+        201: json(SignedUp),
+        ...errors,
+        404: errorResponse("Anything but the right code (`surface.code_gone`)"),
+        409: errorResponse(
+          "The sender is linked to 5 accounts already (`surface.accounts_full`): the code stays unspent",
+        ),
+        429: errorResponse(
+          "`surface.claim_limit` (this sender, 10 codes an hour) or `surface.busy` (all senders), with `retryIn`",
+        ),
+      },
+    }),
+    async (c) => {
+      const input = c.req.valid("json");
+      const audit = c.get("audit");
+      audit.externalId = input.externalId;
+      const { db, config, auth, adapters } = deps;
+      const { link, ...made } = await confirmSignUp(
+        {
+          db,
+          pubsub: adapters.pubsub,
+          publicUrl: adapters.email.delivers === true ? config.PUBLIC_URL : null,
+          rateLimiter: adapters.rateLimiter,
+          warn: deps.log?.warn,
+          signUp: {
+            policy: signupPolicy(config),
+            createAccount: (input) => createProvenAccount(auth, input),
+            createWorkspace: async (userId, name) =>
+              (await newWorkspace(db, config, userId, { name, mode: "personal" })).organization,
+          },
+        },
+        input,
+      );
+      Object.assign(audit, { linkId: link.id, userId: link.userId, orgId: link.orgId });
+      deps.wakeWorkers?.();
+      return c.json(amongOf({ linkId: link.id, orgId: link.orgId, appUrl: config.PUBLIC_URL, ...made }), 201);
     },
   );
 
@@ -522,7 +626,8 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       method: "get",
       path: "/senders/{externalId}/workspaces",
       tags,
-      summary: "The places a linked sender can talk to: each linked account's workspaces, and what waits unread in each",
+      summary:
+        "The places a linked sender can talk to: each linked account's workspaces, and what waits unread in each",
       description: `Names, masked addresses and counts only. A sender linked to several accounts sees them all here and picks a place across them. The person asks for it with \`${SURFACE_SWITCH_COMMAND}\`, the one command core's assistant points them to: answer it yourself, in your own words, never through \`POST /messages\`.`,
       request: { params: z.object({ externalId: ExternalId }) },
       responses: {
@@ -599,7 +704,9 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
         201: json(Posted),
         ...errors,
         404: errorResponse("No active link for this sender (`surface.unlinked`)"),
-        409: errorResponse("`surface.no_workspace` or `surface.no_assistant`"),
+        409: errorResponse(
+          "`surface.no_workspace`, `surface.no_assistant`, or `surface.choose_place`: the account the sender talked to is no longer linked and they never chose one of those left. Nothing was posted. List their places (`GET /senders/{externalId}/workspaces`) and let them choose",
+        ),
         413: errorResponse("Over 100 MiB, or a file over 50 MB (`surface.too_large`)"),
         429: errorResponse("`surface.rate_limited` (this person, with `retryIn` and `window`) or `surface.busy`"),
       },
@@ -670,7 +777,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       tags,
       summary: "What to send now: replies of the right hand to linked people, and links just made",
       description:
-        "Oldest first, only rows not yet taken and younger than 5 minutes: anything older already reached the person in the app. A reply marked `unprompted` answers no message from the surface: the right hand posted it by itself. A reply with `approval` asks the person to approve or refuse something, with two buttons. Close each with `POST /deliveries/taken`.",
+        "Oldest first, only rows not yet taken and younger than 5 minutes: anything older already reached the person in the app. A reply marked `unprompted` answers no message from the surface: the right hand posted it by itself, and it is listed only with `unprompted=true`. A reply with `approval` asks the person to approve or refuse something, with two buttons. Close each with `POST /deliveries/taken`.",
       request: {
         query: z.object({
           limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -678,13 +785,20 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
             .enum(["true", "false"])
             .default("false")
             .openapi({ description: "`true`: list `nudge` deliveries too (ADR 0234). Without it none is listed." }),
+          unprompted: z.enum(["true", "false"]).default("false").openapi({
+            description:
+              "`true`: list replies marked `unprompted` too. Ask only if you treat each as a first message. Without it none is listed: each falls back to the app, as a delivery that is not taken does.",
+          }),
         }),
       },
       responses: { 200: json(z.object({ deliveries: z.array(Delivery) }).openapi("SurfaceDeliveries")), ...errors },
     }),
     async (c) => {
-      const { limit, nudges } = c.req.valid("query");
-      const listed = await listSurfaceDeliveries(deliveryDeps(), limit, { nudges: nudges === "true" });
+      const { limit, nudges, unprompted } = c.req.valid("query");
+      const listed = await listSurfaceDeliveries(deliveryDeps(), limit, {
+        nudges: nudges === "true",
+        unprompted: unprompted === "true",
+      });
       // `approval` is left out, not null, where there is none: a service from before it reads the rest as it did.
       const deliveries = listed.map(({ approval, ...delivery }) =>
         amongOf(approval ? { ...delivery, approval } : delivery),
@@ -709,7 +823,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
         200: json(Decided),
         ...errors,
         404: errorResponse(
-          "No active link for this sender (`surface.unlinked`), or no such approval or not this sender's to decide (`surface.approval_gone`, the same answer for both)",
+          "No active link for this sender (`surface.unlinked`), or no such approval, one that is not this sender's to decide, or one whose workspace takes no change now (`surface.approval_gone`, the same answer for each)",
         ),
       },
     }),

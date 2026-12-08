@@ -691,6 +691,18 @@ export const words: EmailWords = {
       small: "Kalau itu kamu, tidak perlu melakukan apa-apa. Tautanmu tetap berfungsi seperti biasa.",
       why: (surface) => `Kamu menerima email ini karena ${surface} ditautkan ke akun agentes.chat kamu.`,
     },
+    code: {
+      preheader: "Ketik di chat untuk membuat akunmu. Berlaku 10 menit.",
+      body: (surface, display) => [
+        { b: display },
+        ` di ${surface} meminta membuat akun agentes.chat dengan alamat ini. Kalau itu kamu, ketik kode ini di chat sana.`,
+      ],
+      onlyYou:
+        "Bukan kamu? Jangan berikan kode ini kepada siapa pun. Siapa pun yang mengetiknya mendapat akun dengan alamatmu.",
+      small: "Berlaku 10 menit. Kalau bukan kamu, abaikan email ini. Tidak ada akun yang dibuat.",
+      why: (surface) =>
+        `Kamu menerima email ini karena seseorang di ${surface} mengetik alamat ini untuk membuat akun agentes.chat.`,
+    },
   },
   supportReply: {
     subject: "Jawaban untuk permintaan bantuanmu",

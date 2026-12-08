@@ -1,5 +1,5 @@
 {
-  "id": "a913dc7b-dbe9-4ad1-a0f8-d199ae618eb9",
+  "id": "f62dc9de-f3ce-4c92-a428-cea1df471fcc",
   "prevId": "e804e338-e19a-4889-a819-de67f81fbd12",
   "version": "7",
   "dialect": "postgresql",
@@ -2533,6 +2533,12 @@
         },
         "product_analytics": {
           "name": "product_analytics",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "product_analytics_ask": {
+          "name": "product_analytics_ask",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -26791,12 +26797,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "chosen_at": {
-          "name": "chosen_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "pin_hash": {
           "name": "pin_hash",
           "type": "text",
@@ -26859,8 +26859,8 @@
         }
       },
       "indexes": {
-        "surface_links_one_per_sender_account": {
-          "name": "surface_links_one_per_sender_account",
+        "surface_links_one_per_sender": {
+          "name": "surface_links_one_per_sender",
           "columns": [
             {
               "expression": "surface",
@@ -26870,12 +26870,6 @@
             },
             {
               "expression": "external_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "user_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

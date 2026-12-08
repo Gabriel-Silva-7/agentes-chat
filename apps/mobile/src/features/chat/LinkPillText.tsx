@@ -1,6 +1,5 @@
 import { type LinkPill, linkPillLabel, linkPillText, type SitePill } from "@agenteschat/client/lib/link-pills";
 import { Image } from "expo-image";
-import { useState } from "react";
 import { Text as RNText, StyleSheet } from "react-native";
 import { serverUrl } from "@/lib/server";
 import { Icon, type IconName } from "@/ui";
@@ -55,14 +54,13 @@ export function LinkPillText({ href, pill }: { href: string; pill: LinkPill }) {
 }
 
 /**
- * A bare address of any other site (`sitePill`), drawn as a known service's pill: the site's own icon (its
- * `/favicon.ico`, a globe when it has none) and a few words ("tiktok.com/@trips/…"); a tap opens the page in the in-app
- * browser's sheet. The full address is its hint and stays in "Copiar texto".
+ * A bare address of any other site (`sitePill`), drawn as a known service's pill: a globe and a few words
+ * ("tiktok.com/@trips/…"); a tap opens the page in the in-app browser's sheet. Never the site's own icon: an agent may
+ * have written the address, and its host can carry what the agent read. The full address is its hint and stays in
+ * "Copiar texto".
  */
 export function SitePillText({ href, pill }: { href: string; pill: SitePill }) {
   const c = useColors();
-  // Keyed by the host it failed for: a pill reused for another site tries again.
-  const [failed, setFailed] = useState<string | null>(null);
   return (
     <RNText
       accessibilityRole="link"
@@ -71,18 +69,7 @@ export function SitePillText({ href, pill }: { href: string; pill: SitePill }) {
       onPress={() => openLink(href)}
       style={[styles.pill, styles.site, { backgroundColor: c.sunken, color: c.ink }]}
     >
-      {failed === pill.host ? (
-        <Icon name="globe" size={14} color={c.muted} />
-      ) : (
-        <Image
-          source={{ uri: `https://${pill.host}/favicon.ico` }}
-          cachePolicy="memory-disk"
-          contentFit="contain"
-          onError={() => setFailed(pill.host)}
-          style={styles.mark}
-        />
-      )}{" "}
-      {pill.text}
+      <Icon name="globe" size={14} color={c.muted} /> {pill.text}
     </RNText>
   );
 }

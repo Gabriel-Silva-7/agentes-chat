@@ -415,6 +415,22 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     display: "5511900000001",
     url: `${APP}/email-undo?kind=surface&token=Hk2dQ9xWm4Lp7Rt1Vb8Nc3Zs6Yf0Ja5Ue`,
   },
+  "surface_code.en": {
+    kind: "surface_code",
+    locale: "en",
+    surface: "Example Chat",
+    display: "12025550123",
+    code: "482913",
+    url: APP,
+  },
+  "surface_code.pt-BR": {
+    kind: "surface_code",
+    locale: "pt-BR",
+    surface: "Example Chat",
+    display: "5511900000001",
+    code: "482913",
+    url: APP,
+  },
   /** To an owner: a button to restore it. */
   "workspace_deleting-owner.en": {
     kind: "workspace_deleting",

@@ -183,7 +183,7 @@ export function useApprovalAnswer(a: Approval): AskAnswer | null {
       <HeldLine approval={a} waitsOn={waitsOn} />
     ) : scheduled && a.canCancel ? (
       <Button
-        variant="ghost"
+        variant="text"
         size="card"
         label={t("approval.ahead.cancel")}
         loading={cancelAhead.pending}

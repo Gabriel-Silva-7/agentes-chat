@@ -137,6 +137,7 @@ describe("every email, in both languages", () => {
       join_request: true,
       join_answer: true,
       join_code: true,
+      surface_code: true,
       deletion_code: true,
       email_change_code: true,
       email_change_link: true,
@@ -540,7 +541,7 @@ describe("the picture over the headline", () => {
     for (const [id, sample] of Object.entries(EMAIL_SAMPLES)) {
       const expected = id.startsWith("computer_ready")
         ? expect.arrayContaining([expect.stringMatching(/^computer\.png/)])
-        : id.startsWith("surface_")
+        : id.startsWith("surface_") && !id.startsWith("surface_code")
           ? expect.arrayContaining([expect.stringMatching(/^phone/)])
           : (withCrew[id] ?? (id.startsWith("early_access") ? ONBOARDING : []));
       expect({ id, pictures: scene(sample) }).toEqual({ id, pictures: expected });
@@ -855,8 +856,10 @@ describe("outbox delivery", () => {
 
   test("a job queued with a template since removed sends nothing", async () => {
     const sender = createFakeEmailSender();
-    const template = { kind: "computer_down", locale: "en", name: "pc", url: "u" } as unknown as EmailTemplate;
-    await sendQueuedEmail(sender, { key: "k", to: ["a@b.c"], template }, art);
+    for (const kind of ["computer_down", "surface_pin_reset", "surface_pin_locked"]) {
+      const template = { kind, locale: "en", name: "pc", url: "u" } as unknown as EmailTemplate;
+      await sendQueuedEmail(sender, { key: "k", to: ["a@b.c"], template }, art);
+    }
     expect(sender.sent).toEqual([]);
   });
 

@@ -678,6 +678,17 @@ export const words: EmailWords = {
       small: "본인이라면 아무것도 하지 않아도 됩니다. 내 연결은 그대로 작동합니다.",
       why: (surface) => `${surface}이(가) agentes.chat 계정에 연결되어 있어 이 이메일을 보내드립니다.`,
     },
+    code: {
+      preheader: "채팅에 입력하면 계정이 만들어집니다. 10분 동안 유효합니다.",
+      body: (surface, display) => [
+        { b: display },
+        `(${surface})이(가) 이 주소로 agentes.chat 계정을 만들어 달라고 요청했습니다. 본인이라면 그곳 채팅에 이 코드를 입력하세요.`,
+      ],
+      onlyYou:
+        "본인이 아닌가요? 이 코드를 누구에게도 알려 주지 마세요. 코드를 입력한 사람이 내 주소로 된 계정을 갖게 됩니다.",
+      small: "10분 동안 유효합니다. 본인이 아니라면 이 이메일을 무시하세요. 계정은 만들어지지 않습니다.",
+      why: (surface) => `${surface}에서 누군가 agentes.chat 계정을 만들려고 이 주소를 입력해서 이 이메일을 보냅니다.`,
+    },
   },
   supportReply: {
     subject: "도움 요청에 대한 답변",

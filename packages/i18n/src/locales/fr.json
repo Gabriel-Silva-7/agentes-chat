@@ -1005,6 +1005,9 @@
       "account": "Votre compte",
       "switchNote": "Vous pourrez changer plus tard sans rien perdre.",
       "usage": {
+        "ask": "Pour améliorer l'app, pouvons-nous enregistrer la façon dont vous l'utilisez, avec votre e-⁠mail ? Jamais ce que vous écrivez.",
+        "allow": "Autoriser",
+        "deny": "Ne pas autoriser",
         "on": "Pour améliorer l'app, nous enregistrons la façon dont vous l'utilisez, avec votre e-⁠mail. Jamais ce que vous écrivez.",
         "off": "Les données d'utilisation sont désactivées.",
         "turnOff": "Désactiver",
@@ -5719,7 +5722,11 @@
       "question": "A demandé",
       "location": "A demandé votre position",
       "browser": "Avait besoin de vous dans le navigateur",
-      "desktop": "Avait besoin de vous sur l'ordinateur"
+      "desktop": "Avait besoin de vous sur l'ordinateur",
+      "proposal": "A proposé une modification",
+      "agent": "A proposé un nouvel agent",
+      "team": "A proposé une équipe",
+      "code": "A suggéré une session de code"
     },
     "kindDoneOther": {
       "approval": "A demandé une approbation",
@@ -5828,6 +5835,7 @@
       "doneRoutine": "Approuvé. {{routine}} ne demandera plus cela.",
       "undoRoutine": "Pour l'annuler, allez dans les paramètres de la routine."
     },
+    "valueLine": "{{label}} : {{value}}",
     "email": {
       "from": "De",
       "to": "À",

@@ -34,6 +34,8 @@ import {
   openDm,
   PUSH_ACTIVE_DELAY_MS,
   postPersonMessage,
+  pushGrouping,
+  pushIsQuiet,
   pushLocale,
   pushQuote,
   pushStandIn,
@@ -642,6 +644,49 @@ describe("push delivery", () => {
     await postPersonMessage(deps(), f.owner.id, f.org.id, f.general.id, { body: "@bia de novo" });
     await drain();
     expect(push.sent.find((m) => m.platform === "ios")?.apns).toEqual({});
+  });
+
+  test("on an iPhone, news nobody acts on comes quietly; pushes group by conversation and an agent's answers replace each other", async () => {
+    // ADR 0071, addendum of 2026-12-07.
+    const quiet = ["routine_failed", "mission_stopped", "issue_comment", "reaction", "plan_reset_unknown"];
+    for (const kind of quiet) expect([kind, pushIsQuiet(kind, false)]).toEqual([kind, true]);
+    const loud = ["mention", "dm", "agent_reply", "thread_reply", "run_failed", "machine_connected", "device.in_use"];
+    for (const kind of loud) expect([kind, pushIsQuiet(kind, false)]).toEqual([kind, false]);
+    // Whatever waits on the person rings, its kind aside.
+    expect(pushIsQuiet("routine_paused", true)).toBe(false);
+    const id = crypto.randomUUID();
+    const channelId = crypto.randomUUID();
+    const threadId = crypto.randomUUID();
+    expect(pushGrouping({ id, kind: "agent_reply" }, { channelId, threadId })).toEqual({
+      thread: `t:${threadId}`,
+      collapseId: `reply:${threadId}`,
+    });
+    expect(pushGrouping({ id, kind: "mention" }, { channelId })).toEqual({ thread: `c:${channelId}`, collapseId: id });
+    expect(pushGrouping({ id, kind: "routine_failed" }, {})).toEqual({ thread: "k:routine_failed", collapseId: id });
+
+    f = await setup();
+    const { bia, push, drain } = await withPhone();
+    await registerPushDevice(f.db, bia.id, { token: FCM_BIA, platform: "android", locale: "pt-BR" });
+    await postPersonMessage(deps(), f.owner.id, f.org.id, f.general.id, { body: "@bia oi" });
+    await drain();
+    const ios = push.sent.find((m) => m.platform === "ios");
+    expect(ios).toMatchObject({ thread: `c:${f.general.id}`, collapseId: ios?.data.notificationId });
+    expect(ios?.quiet).toBeUndefined();
+    const android = push.sent.find((m) => m.platform === "android");
+    expect([android?.thread, android?.collapseId, android?.quiet]).toEqual([undefined, undefined, undefined]);
+
+    // A routine that failed: quiet on her iPhone.
+    push.sent.length = 0;
+    await notify(deps(), {
+      orgId: f.org.id,
+      userIds: [bia.id],
+      kind: "routine_failed",
+      groupKey: "routine_failed:r1",
+      source: { routineId: crypto.randomUUID() },
+      latest: { title: "Relatório" },
+    });
+    await drain();
+    expect(push.sent.find((m) => m.platform === "ios")).toMatchObject({ quiet: true, thread: "k:routine_failed" });
   });
 
   test("no phone, no job", async () => {

@@ -1,8 +1,9 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { type Database, eq, schema } from "@agenteschat/db";
+import { and, type Database, eq, schema } from "@agenteschat/db";
 import { decideApproval } from "../approvals";
 import type { MemoryJudging } from "../context/items";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
+import { requireChangePermission } from "../organizations";
 import { surfaceOn } from "./config";
 import { type SurfaceLinkRow, senderLinks } from "./links";
 
@@ -12,13 +13,16 @@ import { type SurfaceLinkRow, senderLinks } from "./links";
  * link is what says who answers; nothing else is asked of them.
  *
  * A sender linked to several accounts decides as the one account that may decide it: the request is tried as each of
- * their accounts, the current one first, and recorded under the first whose own rights allow it. An account's rights
- * never pass to another through the sender they share.
+ * their accounts, the one its card was shown for first, then the current one, and recorded under the first whose own
+ * rights allow it. An account's rights never pass to another through the sender they share.
  */
 
 export type SurfaceDecisionOutcome = "approved" | "refused" | "already_decided" | "expired";
 
-/** One answer for an id that names nothing and for a request someone else decides: the surface learns neither. */
+/**
+ * One answer for an id that names nothing, a request someone else decides and one whose workspace takes no change
+ * (suspended, being deleted): the surface learns none of it.
+ */
 const gone = () => new NotFoundError("No request for this sender to decide", "surface.approval_gone");
 
 export async function decideSurfaceApproval(
@@ -29,18 +33,28 @@ export async function decideSurfaceApproval(
   if (!surface) throw new NotFoundError("This sender is not linked", "surface.unlinked");
   const links = await senderLinks(deps.db, input.externalId);
   if (links.length === 0) throw new NotFoundError("This sender is not linked", "surface.unlinked");
-  const { approvals } = schema;
+  const { approvals, surfaceDeliveries } = schema;
   const stored = () =>
     deps.db
-      .select({ orgId: approvals.orgId, status: approvals.status })
+      .select({ orgId: approvals.orgId, status: approvals.status, messageId: approvals.messageId })
       .from(approvals)
       .where(eq(approvals.id, input.approvalId))
       .then(([row]) => row);
   // Its own workspace, which may not be the one any link answers in: `decideApproval` checks membership there.
   const found = await stored();
   if (!found) throw gone();
-  for (const link of links) {
+  const [shown] = found.messageId
+    ? await deps.db
+        .select({ linkId: surfaceDeliveries.linkId })
+        .from(surfaceDeliveries)
+        .where(and(eq(surfaceDeliveries.kind, "reply"), eq(surfaceDeliveries.messageId, found.messageId)))
+    : [];
+  const wasShown = (link: SurfaceLinkRow) => Number(link.id === shown?.linkId);
+  for (const link of [...links].sort((a, b) => wasShown(b) - wasShown(a))) {
     try {
+      // The app's routes refuse every change in a workspace being deleted before `decideApproval` runs; this call never
+      // passes them.
+      await requireChangePermission(deps.db, link.userId, found.orgId, "read");
       const decided = await decideApproval(deps, link.userId, found.orgId, input.approvalId, {
         decision: input.decision,
         surface: surface.id,

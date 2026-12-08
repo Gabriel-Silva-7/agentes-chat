@@ -13,7 +13,7 @@ import { getApproval } from "./approvals";
 import { errorNumber } from "./errors";
 import { mediaOf } from "./media";
 import { voiceOf } from "./message-preview";
-import { type NoticePrefs, noticeOn, readNoticePrefs } from "./notice-prefs";
+import { type NoticeCategory, type NoticePrefs, noticeCategoryOf, noticeOn, readNoticePrefs } from "./notice-prefs";
 import type { NotificationActor, NotificationLatest, NotificationSource } from "./notifications";
 import { enqueue } from "./outbox";
 import { type PushTextInput, pushLocale, renderPush } from "./push-messages";
@@ -302,6 +302,42 @@ export interface PushDelivery {
   held?: boolean;
 }
 
+/** Categories whose pushes come quietly (`pushIsQuiet`). */
+const QUIET_CATEGORIES: ReadonlySet<NoticeCategory> = new Set(["routines", "tasks", "reactions"]);
+/** Kinds of a loud category that come quietly too: a plan whose reset isn't known asks nothing of the person. */
+const QUIET_KINDS: ReadonlySet<string> = new Set(["plan_reset_unknown"]);
+
+/**
+ * Whether a push comes quietly (ADR 0071, addendum of 2026-12-07): news of background work and of the team that asks
+ * nothing of the person (routines and missions, tasks, reactions, a plan whose reset isn't known) goes to the phone's
+ * notification list with no sound or banner and the screen left dark. What waits on them, what was said to them, the
+ * answer or failure of what they asked, a computer joining the workspace and a device in use still ring.
+ */
+export function pushIsQuiet(kind: string, waiting: boolean): boolean {
+  if (waiting) return false;
+  if (QUIET_KINDS.has(kind)) return true;
+  const category = noticeCategoryOf(kind, waiting);
+  return category !== null && QUIET_CATEGORIES.has(category);
+}
+
+/**
+ * How a push groups on an iPhone (ADR 0071, addendum of 2026-12-07): `thread`, its conversation (a thread, else a
+ * channel or DM, else its kind), so one conversation's pushes stack together; `collapseId`, what a later push replaces.
+ * An agent's answers replace each other per conversation, so the list holds its latest answer there, not each one; any
+ * other notification replaces only its own earlier push (a reminder, a snooze's wake).
+ */
+export function pushGrouping(
+  row: Pick<NotificationRow, "id" | "kind">,
+  source: Pick<NotificationSource, "channelId" | "threadId">,
+): { thread: string; collapseId: string } {
+  const conversation = source.threadId ?? source.channelId;
+  const place = source.threadId ? `t:${source.threadId}` : source.channelId ? `c:${source.channelId}` : null;
+  return {
+    thread: place ?? `k:${row.kind}`,
+    collapseId: row.kind === "agent_reply" && conversation ? `reply:${conversation}` : row.id,
+  };
+}
+
 /** Same rule as the web's approval card: production, irreversible or external actions are high risk. */
 export function approvalIsHighRisk(approval: { tool: string; scope: string }): boolean {
   const text = `${approval.tool} ${approval.scope}`.toLowerCase();
@@ -517,6 +553,9 @@ export async function deliverPush(
   let phoneRequestFailed = false;
 
   if (deps.push && phones.length > 0) {
+    // How it presents and groups on an iPhone; Android takes neither.
+    const quiet = pushIsQuiet(row.kind, row.waiting);
+    const grouping = pushGrouping(row, source);
     const messages: PushMessage[] = phones.map((d) => ({
       to: d.token,
       platform: d.platform === "ios" ? "ios" : "android",
@@ -529,6 +568,7 @@ export async function deliverPush(
       priority: row.waiting ? "high" : "default",
       // A device's notice has buttons on the lock screen (Stop; Allow once, Always, No), by its kind.
       ...(row.kind.startsWith("device.") ? { category: row.kind } : {}),
+      ...(d.platform === "ios" ? { ...grouping, ...(quiet ? { quiet: true } : {}) } : {}),
     }));
     try {
       const results = await deps.push.send(messages);

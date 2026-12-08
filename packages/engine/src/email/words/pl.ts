@@ -791,6 +791,17 @@ export const words: EmailWords = {
       small: "Jeśli to Ty, nic nie musisz robić. Twoje połączenie działa jak dotąd.",
       why: (surface) => `Otrzymujesz tego e-maila, bo ${surface} połączono z Twoim kontem agentes.chat.`,
     },
+    code: {
+      preheader: "Wpisz go na czacie, aby utworzyć konto. Działa przez 10 minut.",
+      body: (surface, display) => [
+        { b: display },
+        ` w ${surface} prosi o utworzenie konta agentes.chat z tym adresem. Jeśli to Ty, wpisz ten kod w tamtym czacie.`,
+      ],
+      onlyYou: "To nie Ty? Nie podawaj nikomu tego kodu. Kto go wpisze, dostanie konto z Twoim adresem.",
+      small: "Działa przez 10 minut. Jeśli to nie Ty, zignoruj tego e-maila. Żadne konto nie powstanie.",
+      why: (surface) =>
+        `Ten e-mail trafił do Ciebie, bo ktoś w ${surface} wpisał ten adres, aby utworzyć konto agentes.chat.`,
+    },
   },
   supportReply: {
     subject: "Odpowiedź na twoją prośbę o pomoc",

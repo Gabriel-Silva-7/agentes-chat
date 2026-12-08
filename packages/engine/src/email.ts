@@ -250,6 +250,12 @@ export type EmailTemplate =
    * names: `display` is how the surface shows the sender, `url` the undo page that ends this account's own link.
    */
   | ({ kind: "surface_shared"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
+  /**
+   * A code to type on the surface (ADR 0187 §11), to an address with no account that a sender there typed: whoever
+   * types it gets an account with it. No button: the chat is already open. `url`: the server, for the pictures. Its
+   * outbox row goes like `join_code`'s.
+   */
+  | { kind: "surface_code"; locale: EmailLocale; surface: string; display: string; code: string; url: string }
   /** The surface unlinked the account because the sender's identity there changed. `url`: the server, for the pictures. */
   | ({ kind: "surface_unlinked"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
   /**
@@ -1086,6 +1092,16 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         { crew: surfaceCrew(t.assistant), phone: { alt: w.surface.linked.picture, on: true } },
       );
     }
+    case "surface_code": {
+      const c = w.surface.code;
+      return doc(
+        w.joinCode.subject(t.code),
+        c.preheader,
+        w.joinCode.headline,
+        [{ p: c.body(t.surface, inertSender(t.display)) }, { code: t.code }, { note: c.onlyYou }, { small: c.small }],
+        c.why(t.surface),
+      );
+    }
     case "surface_unlinked": {
       const c = w.surface.unlinked;
       return doc(
@@ -1567,6 +1583,9 @@ export async function sendPlanWaitingEmail(db: Database, publicUrl: string, orgI
   }
 }
 
+/** Kinds no template renders anymore, which a job queued before their removal may still carry. */
+const REMOVED_TEMPLATES: ReadonlySet<string> = new Set(["computer_down", "surface_pin_reset", "surface_pin_locked"]);
+
 /** Job `email.send`. Retries on transient provider errors; permanent ones fail the job. */
 export async function sendQueuedEmail(sender: EmailSender, payload: Record<string, unknown>, art?: EmailArt) {
   const to = Array.isArray(payload.to) ? payload.to.map(String) : [];
@@ -1574,8 +1593,9 @@ export async function sendQueuedEmail(sender: EmailSender, payload: Record<strin
   const template = payload.template as EmailTemplate;
   // A reply whose words are gone was sent, or given up: its job run again (a lease lost after the send) sends nothing.
   if (template.kind === "support_reply" && !template.reply && template.text === undefined) return;
-  // A template since removed (the computer notices, ADR 0241): a job queued before that sends nothing.
-  if ((template.kind as string) === "computer_down") return;
+  // A template since removed (the computer notices, ADR 0241, the surface's PIN): a job queued before that sends
+  // nothing.
+  if (REMOVED_TEMPLATES.has(template.kind)) return;
   const { subject, html, text, inline } = renderEmail(template, art);
   await sender
     .send({

@@ -11,7 +11,7 @@ import { personLocale } from "../requester";
 import { lodiFor } from "../right-hand-proactive";
 import { acceptVoiceClip, type VoiceDeps } from "../voice";
 import { surfaceOn } from "./config";
-import { accountAmong, requireSenderLink, type SurfaceAccount, surfaceWorkspaces, takeSurfaceCap } from "./links";
+import { accountAmong, requireSenderLink, type SurfaceSpeaker, surfaceWorkspaces, takeSurfaceCap } from "./links";
 
 /**
  * A linked sender's message from the outside chat surface (ADR 0187), posted as that person in their DM with the
@@ -64,7 +64,7 @@ export type SurfacePosted = {
   workspaces: number;
   /** How many accounts the sender is linked to: past one, the service names the account too, by `account`. */
   accounts: number;
-  account: SurfaceAccount | null;
+  account: SurfaceSpeaker | null;
 };
 
 export type SurfaceInboundDeps = Parameters<typeof postPersonMessage>[0] & {

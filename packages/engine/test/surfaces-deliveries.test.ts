@@ -660,7 +660,7 @@ test("what the right hand posts later by itself goes out unprompted while the pe
   // The job retried: still one row for the message.
   await runHook(result.id);
 
-  const listed = await listSurfaceDeliveries(deps(), 10);
+  const listed = await listSurfaceDeliveries(deps(), 10, { unprompted: true });
   expect(listed.map((d) => [d.messageId, d.inReplyTo, d.unprompted])).toEqual([
     [promise.id, asked.id, false],
     [result.id, null, true],
@@ -669,6 +669,57 @@ test("what the right hand posts later by itself goes out unprompted while the pe
   expect(await f.db.select().from(outbox).where(eq(outbox.kind, SURFACE_FALLBACK_JOB))).toHaveLength(2);
   expect(await notificationsOf()).toEqual([]);
   expect(await f.db.select().from(outbox).where(eq(outbox.kind, "push.send"))).toEqual([]);
+});
+
+test("a service that doesn't ask for unprompted replies is listed none: they stay open and fall back to the app", async () => {
+  const { id: linkId } = await link();
+  const posted = await postFromSurface(
+    {
+      db: f.db,
+      pubsub: f.pubsub,
+      judge: f.context.judge,
+      artifacts: f.artifactDeps,
+      voice: null,
+      rateLimiter: createMemoryRateLimiter(),
+    },
+    { externalId: SENDER, inboundId: "in-1", text: "Have ops find the title", files: [] },
+  );
+  await drainOutbox(f.db, f.handlers);
+  const [asking] = await f.db
+    .select()
+    .from(agentRuns)
+    .where(eq(agentRuns.triggerMessageId, posted.messageId ?? ""));
+  if (!asking) throw new Error("no run");
+  await f.db.transaction((tx) =>
+    deliverNoticeToRun(tx, asking, { kind: "consult_reply", text: "The title is Example Domain.", from: "@ops" }),
+  );
+  await drainOutbox(f.db, f.handlers);
+  // The line about a dropped voice note answers no message either, and no run posted it: an answer, listed to all.
+  await tellSurfaceVoiceDropped(deps(), {
+    orgId: f.org.id,
+    userId: f.owner.id,
+    via: { kind: "surface", surface: "example chat", linkId },
+  });
+
+  const asks = await listSurfaceDeliveries(deps(), 10, { unprompted: true });
+  expect(asks.map((d) => d.unprompted)).toEqual([false, true, false]);
+  const later = asks[1]?.id ?? "";
+  const plain = await listSurfaceDeliveries(deps(), 10);
+  expect(plain.map((d) => [d.id === later, d.unprompted])).toEqual([
+    [false, false],
+    [false, false],
+  ]);
+  expect((await listSurfaceDeliveries(deps(), 10, { nudges: true })).map((d) => d.id)).not.toContain(later);
+  // Nor counted in the listing's limit: the answer posted after it still comes.
+  expect((await listSurfaceDeliveries(deps(), 2)).map((d) => d.id)).toEqual(plain.map((d) => d.id));
+  // Not closed by being left out: a service that asks still gets it.
+  const row = async () => (await deliveries()).find((d) => d.id === later);
+  expect((await row())?.takenAt).toBeNull();
+
+  // Never taken, its five minutes end as any unsent delivery's do: closed as a fallback, for the app to tell.
+  await fallBack(deps(), later);
+  expect((await row())?.outcome).toBe("fallback");
+  expect(await listSurfaceDeliveries(deps(), 10, { unprompted: true })).toHaveLength(2);
 });
 
 test("an agent's answer that comes later wakes the right hand, and what that run says goes out unprompted", async () => {
@@ -697,7 +748,7 @@ test("an agent's answer that comes later wakes the right hand, and what that run
   expect(woke.runs).toHaveLength(1);
   await drainOutbox(f.db, f.handlers);
 
-  const listed = await listSurfaceDeliveries(deps(), 10);
+  const listed = await listSurfaceDeliveries(deps(), 10, { unprompted: true });
   expect(listed.map((d) => [d.inReplyTo, d.unprompted])).toEqual([
     [posted.messageId, false],
     [null, true],
@@ -770,9 +821,9 @@ test("unprompted never goes out for another person's DM, a channel, a message fr
   await said("oi de novo", { userId: bea.id, via: beaLink.id });
   const alsoForBea = await reply(await wokenRun(bea.id), "And the numbers.");
   expect(await queueSurfaceDelivery(f.db, f.org.id, alsoForBea.id)).toBe(true);
-  expect((await listSurfaceDeliveries(deps(), 10)).map((d) => [d.messageId, d.externalId])).toEqual([
-    [alsoForBea.id, "sender-bea"],
-  ]);
+  expect(
+    (await listSurfaceDeliveries(deps(), 10, { unprompted: true })).map((d) => [d.messageId, d.externalId]),
+  ).toEqual([[alsoForBea.id, "sender-bea"]]);
   await f.db.delete(surfaceDeliveries);
 
   const ownerRun = await wokenRun();

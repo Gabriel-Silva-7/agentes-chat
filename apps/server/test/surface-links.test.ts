@@ -225,7 +225,12 @@ test("several accounts on one sender: each confirmed in its own app, listed by a
   expect(await confirmed.json()).toMatchObject({ id: second, status: "active", shared: true });
   expect((await list(lia)).links).toMatchObject([{ id: first, status: "active", shared: true }]);
 
-  // The places: by account, the one just linked first, each under its masked address.
+  // The sender still talks to the account they chose, until they choose the new one.
+  expect((await ask("GET", `/senders/${SHARED}/workspaces`)).body).toMatchObject({ linkId: first });
+  const chosen = await ask("PUT", `/links/${second}/workspace`, { externalId: SHARED, orgId: noelOrg });
+  expect(chosen.body).toMatchObject({ linkId: second, account: { email: "n•••@example.com", current: true } });
+
+  // The places: by account, the current one first, each under its masked address.
   const places = await ask("GET", `/senders/${SHARED}/workspaces`);
   const noelPlaces = [{ orgId: noelOrg, name: "Noel Co", current: true, unread: 0, waiting: 0 }];
   expect([places.status, places.body]).toEqual([
@@ -269,7 +274,7 @@ test("several accounts on one sender: each confirmed in its own app, listed by a
       locale: "pt-BR",
       workspaces: 1,
       accounts: 2,
-      account: { email: "l•••@example.com", name: "lia" },
+      account: { email: "l•••@example.com", name: "lia", current: true },
     },
   ]);
   const [audit] = await t.db.select().from(schema.surfaceCalls).orderBy(desc(schema.surfaceCalls.id)).limit(1);
@@ -498,7 +503,7 @@ test("a link asked for from the surface: the bridge answers the same whatever th
     account: await request("Iris@Example.com", "sender-iris"),
     none: await request("nobody@example.com", "sender-ask-1"),
     notAllowed: await request("fabio@example.com", "sender-ask-2"),
-    waiting: await request("iris@example.com", "sender-ask-3"),
+    waiting: await request("iris@example.com", "sender-iris"),
     notAnAddress: await request("not an address", "sender-ask-4"),
   };
   // Three more from one sender: the day's fourth is past its limit.
@@ -530,6 +535,65 @@ test("a link asked for from the surface: the bridge answers the same whatever th
   expect(rows[0]?.externalHash).toBe(sha256("sender-iris").slice(0, 16));
   expect(rows.map((r) => r.linkId !== null)).toEqual([true, false, false, false, false, false, false, false, false]);
   expect(JSON.stringify(rows)).not.toMatch(/example\.com|sender-iris/);
+});
+
+test("a new account from the surface: the emailed code makes it as a sign-up does, linked, with a workspace of its own", async () => {
+  const NEW = "nova.conta@example.com";
+  const code = async () =>
+    (await t.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "email.send")))
+      .map((j) => j.payload.template as { kind: string; code: string })
+      .filter((template) => template.kind === "surface_code")
+      .at(-1)?.code ?? "";
+  const type = (typed: string, email = NEW) =>
+    call("/link-requests/code", { ...SENDER_NEW, email, code: typed, locale: "fr" });
+  const SENDER_NEW = { externalId: "sender-new", display: "+1 555 0143", profileName: "Nova Conta" };
+  await t.db.delete(schema.surfaceCalls);
+
+  const asked = await call("/link-requests", { ...SENDER_NEW, email: NEW, locale: "fr" });
+  expect([asked.status, Object.keys(asked.body).sort()]).toEqual([202, ["digits", "expiresAt"]]);
+  const sent = await code();
+  expect(sent).toMatch(/^\d{6}$/);
+  // A wrong code and an address with an account read the same.
+  const wrong = await type(sent === "000000" ? "000001" : "000000");
+  const known = await type(sent, "ana@example.com");
+  expect([wrong.status, wrong.code]).toEqual([404, "surface.code_gone"]);
+  expect([known.status, known.body]).toEqual([wrong.status, wrong.body]);
+
+  const made = await type(sent);
+  expect([made.status, made.body]).toMatchObject([
+    201,
+    { orgName: "Nova", locale: "fr", ready: true, appUrl: t.config.PUBLIC_URL, accounts: 1 },
+  ]);
+  const [user] = await t.db.select().from(schema.users).where(eq(schema.users.email, NEW));
+  expect(user).toMatchObject({ name: "Nova Conta", emailVerified: true, locale: "fr" });
+  // One way in on record, which is no password and no provider: the sign-in page offers to make a password.
+  const methods = await t.db
+    .select()
+    .from(schema.accounts)
+    .where(eq(schema.accounts.userId, user?.id ?? ""));
+  expect(methods.map((m) => [m.providerId, m.password])).toEqual([["surface", null]]);
+  const options = await t.app.request("/api/app/sign-in-options", {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: t.config.PUBLIC_URL },
+    body: JSON.stringify({ email: NEW }),
+  });
+  expect(await options.json()).toMatchObject({ account: true, password: false, providers: [] });
+  // Its workspace is its own, with the onboarding left open for the app.
+  const [org] = await t.db
+    .select()
+    .from(schema.organizations)
+    .where(eq(schema.organizations.id, String(made.body.orgId)));
+  expect(org).toMatchObject({ name: "Nova", onboardedAt: null, standing: "active" });
+  expect((await ask("GET", "/senders/sender-new/workspaces")).body).toMatchObject({ linkId: made.body.linkId });
+  expect((await type(sent)).code).toBe("surface.code_gone");
+
+  // The calls' rows name whom the account's call touched, and never the address or the code.
+  const rows = await t.db.select().from(schema.surfaceCalls).orderBy(schema.surfaceCalls.id);
+  expect(rows.filter((r) => r.userId === user?.id).map((r) => [r.method, r.status])).toEqual([
+    ["POST", 201],
+    ["GET", 200],
+  ]);
+  expect(JSON.stringify(rows)).not.toMatch(/example\.com|sender-new/);
 });
 
 test("only the signed-in owner of the account confirms an asked link, with the right digits, in one try", async () => {

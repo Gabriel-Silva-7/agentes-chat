@@ -723,6 +723,17 @@ export const words: EmailWords = {
       small: "Se sei stato tu, non devi fare nulla. Il tuo collegamento funziona come prima.",
       why: (surface) => `Ricevi questa email perché ${surface} è collegato al tuo account agentes.chat.`,
     },
+    code: {
+      preheader: "Scrivilo nella chat per creare il tuo account. Vale per 10 minuti.",
+      body: (surface, display) => [
+        { b: display },
+        ` su ${surface} ha chiesto di creare un account agentes.chat con questo indirizzo. Se sei tu, scrivi questo codice nella chat lì.`,
+      ],
+      onlyYou: "Non sei tu? Non dare questo codice a nessuno. Chi lo scrive ottiene un account con il tuo indirizzo.",
+      small: "Vale per 10 minuti. Se non sei stato tu, ignora questa email. Non viene creato nessun account.",
+      why: (surface) =>
+        `Ricevi questa email perché qualcuno su ${surface} ha scritto questo indirizzo per creare un account agentes.chat.`,
+    },
   },
   supportReply: {
     subject: "Una risposta alla tua richiesta di aiuto",
