@@ -143,7 +143,8 @@ export function agentChain(
     pinned: view.accountPinned === true,
     ...(view.scope ? { scope: view.scope } : {}),
   });
-  const limited = (a: MachineAccount) => (a.usage ? planState(a.usage).state === "limited" : false);
+  const limited = (a: MachineAccount) =>
+    a.usage ? planState(a.usage, Date.now(), a.ownerId === ownerUserId).state === "limited" : false;
   const own = chain[0];
   return { moves: chain.length > 1, waits: own !== undefined && limited(own) && !chainHasRoom(chain, limited) };
 }
@@ -227,7 +228,7 @@ export function accountSaved(
  */
 export const accountRow = (t: TFunction, choice: AccountChoice<MachineAccount>, agentName: string, locale: string) => {
   const usage = choice.login.usage;
-  const word = planWord(t, locale, usage ? planState(usage, Date.now()) : null);
+  const word = planWord(t, locale, usage ? planState(usage, Date.now(), choice.login.mine) : null);
   return {
     label: accountTitle(t, choice.login),
     unnamed: unnamedAccount(choice.login),
@@ -268,7 +269,7 @@ export function existingRows(
       };
     }
     const a = row.choice.login;
-    const state = a.usage ? planState(a.usage, Date.now()) : null;
+    const state = a.usage ? planState(a.usage, Date.now(), a.mine) : null;
     const word = a.mine ? planWord(t, locale, state) : roomWord(t, locale, state);
     return {
       key: a.id,

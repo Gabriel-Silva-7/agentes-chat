@@ -11514,6 +11514,15 @@
       "almost": "即将达到限额",
       "limited": "已达限额",
       "limitedUntil": "已达限额，直到 {{when}}",
+      "paid": {
+        "credits": "正在使用积分",
+        "extra": "正在使用额外用量"
+      },
+      "credits": {
+        "name": "积分",
+        "unlimited": "无限",
+        "some": "可用"
+      },
       "updated": "{{ago}}更新",
       "ago": "{{ago}}更新",
       "stale": "数据较旧，{{ago}}更新",
@@ -20057,6 +20066,7 @@
       "plan_model_off_wait": "OpenCode 拒绝了用这个密钥调用 {{model}}：该模型或账号在那里已关闭。请在 OpenCode 中开启，或更换 {{agent}} 的模型。",
       "plan_inactive_wait": "这个密钥所属的 OpenCode 账号没有启用 OpenCode Go，所以它的模型都不会回复。请在 OpenCode 中检查 Go 订阅，或连接拥有 Go 的账号的密钥。",
       "budget_wait": "我本月的预算用完了。我会在{{when}}继续，如果管理员提高预算会更早。",
+      "usage_credits_ended": "{{plan}} 的积分也用完了。",
       "usage_wait_canceled": "已取消。限额重置后不会运行。",
       "usage_wait_archived": "不会运行：该智能体已归档。",
       "usage_wait_closed_solved": "我没有回复：{{name}} 已经处理好了。",

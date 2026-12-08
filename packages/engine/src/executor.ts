@@ -43,7 +43,7 @@ import {
   textOf,
 } from "@agenteschat/providers";
 import { autoPlanModel, droppedPlanModel, ownLimitsModel, planModel, planOf } from "@agenteschat/providers/plans";
-import { PLAN_NOTICE, PLAN_PAUSE } from "@agenteschat/ui/plan-state";
+import { extraUsageLeft, PLAN_NOTICE, PLAN_PAUSE, planFull } from "@agenteschat/ui/plan-state";
 import { pendingConnectors } from "./access";
 import { linkRunActions, publishMessageActions } from "./agent-actions";
 import { withTimeout } from "./agent-media";
@@ -487,6 +487,7 @@ import {
   longWorkHasRoom,
   nextMonthStart,
   overrideHolds,
+  PLAN_FULL,
   type PlanReadingRef,
   paysExtraUsage,
   planName,
@@ -4277,8 +4278,22 @@ async function executeRunInner(
       elapsedMs: Date.now() - claimedAt,
     });
   };
-  /** Long work goes on only with an account under the pause line, never into a lent plan's extra usage. */
-  const underTheLine = (usage: PlanUsage | null) => longWorkHasRoom(planReading(usage, plan.model ?? null, false));
+  /**
+   * Whether the plan it thinks with now may go past its windows: a run moved to someone else's uses a lent plan. The
+   * right hand answers its person on their own plan's paid usage, but its long work (`long`) never spends it.
+   */
+  const mayPay = async (long: boolean) => {
+    const move = (transcript as Transcript).accountMove;
+    if (move?.lentBy) return false;
+    if (isRightHand(agent)) return !long && paysExtraUsage(await planAgent(), thinksFor);
+    return paysExtraUsage(move ? { builtin: agent.builtin } : agent);
+  };
+  /**
+   * Long work goes on only with an account under the pause line, or one of its owner's that goes on into what they pay
+   * (`paid`): never into a lent plan's extra usage.
+   */
+  const underTheLine = (usage: PlanUsage | null, _id?: string, paid = false) =>
+    longWorkHasRoom(planReading(usage, plan.model ?? null, paid && !isRightHand(agent), Date.now(), plan.kind));
   /** Accounts this claim thought with or was refused on: each at most once (a park with a timer separates claims). */
   const triedThisClaim = new Set<string>();
   /**
@@ -4292,7 +4307,7 @@ async function executeRunInner(
    */
   const moveToNextAccount = async (
     cause: AccountSwitch["cause"],
-    room?: (usage: PlanUsage | null, accountId: string) => boolean,
+    room?: (usage: PlanUsage | null, accountId: string, paid: boolean) => boolean,
   ): Promise<NextAccount | null> => {
     const t = transcript as Transcript;
     const home = plan.account;
@@ -4305,6 +4320,8 @@ async function executeRunInner(
     const person = isRightHand(agent) ? await rightHandPerson(db, agent, run) : null;
     const next = await nextAccountPlan(deps, await planAgent(), plan, tried, {
       ...(room ? { room } : {}),
+      // Already going on into its owner's paid usage: only a free account is worth a move.
+      ...(cause === "extra" ? { free: true } : {}),
       forPerson: person,
       asker: isRightHand(agent) ? null : await runAsker(db, agent, run),
       own,
@@ -4314,6 +4331,8 @@ async function executeRunInner(
     await db.update(agentRuns).set({ brainSessionId: next.plan.session.id }).where(eq(agentRuns.id, run.id));
     plan = next.plan;
     triedThisClaim.add(to.id);
+    // Left for a free account, not refused: it takes the run back when that one fills up.
+    if (cause === "extra") triedThisClaim.delete(home.id);
     // Back on the agent's own account (it reset while the run waited on another): the run is no longer moved.
     if (to.id === own) delete t.accountMove;
     else
@@ -5019,20 +5038,31 @@ async function executeRunInner(
   };
 
   /**
+   * The plan's credits ran out with its window full (`PlanCredits.ended`), or it refused a turn (`refused`) that its last
+   * reading would have put on them: that reading may come after the refusal.
+   */
+  const creditsOver = async (machineId: string, refused: boolean) => {
+    if (plan.kind !== "codex") return false;
+    const usage = await storedPlanUsage(db, run.orgId, machineId, plan.kind, plan.account?.id).catch(() => null);
+    return usage?.credits?.ended === true || (refused && usage?.credits?.left === true && planFull(usage));
+  };
+  const creditsEndedText = (name: string) => `The ${name} credits ran out too.`;
+
+  /**
    * The card of long work paused near a limit (ADR 0118), posted as the agent where it answers: Continuar agora on
    * it (`continueUsagePause`) is for the person behind the work (`forUserId`), the agent's owner and admins.
    */
   const postUsagePauseCard = async (
     tx: Executor,
     pause: { source: "plan" | "budget"; used: number; window?: string },
-    w: { waitId: string; plan: string; resetsAt?: string },
+    w: { waitId: string; plan: string; resetsAt?: string; creditsEnded?: boolean },
   ) => {
     const forUserId = await personOfMessage(tx, run.orgId, run.triggerMessageId).catch(() => null);
     const window = pause.window ? (USAGE_WINDOW_WORDS[pause.window] ?? "") : "";
     const text =
       pause.source === "budget"
         ? `${agent.name} paused this work · monthly budget at ${pause.used}%. It picks up when the budget renews, or sooner if it goes up. Quick replies keep going.`
-        : `${agent.name} paused this work · ${w.plan} plan at ${pause.used}%${window ? ` ${window}` : ""}. It picks up when the plan resets. Quick replies keep going.`;
+        : `${agent.name} paused this work · ${w.plan} plan at ${pause.used}%${window ? ` ${window}` : ""}. It picks up when the plan resets.${w.creditsEnded ? ` ${creditsEndedText(w.plan)}` : " Quick replies keep going."}`;
     return post(
       tx,
       replyThreadId,
@@ -5044,7 +5074,11 @@ async function executeRunInner(
           percent: String(pause.used),
           window: pause.window ?? "",
         }),
-        usageWait: { code: "usage_pause", ...(w.resetsAt ? { resetsAt: w.resetsAt } : {}) },
+        usageWait: {
+          code: "usage_pause",
+          ...(w.resetsAt ? { resetsAt: w.resetsAt } : {}),
+          ...(w.creditsEnded ? { creditsEnded: true } : {}),
+        },
         actionCard: {
           kind: "usage_paused",
           state: "paused",
@@ -5057,6 +5091,7 @@ async function executeRunInner(
           ...(pause.window ? { window: pause.window } : {}),
           plan: w.plan,
           ...(w.resetsAt ? { resetsAt: w.resetsAt } : {}),
+          ...(w.creditsEnded ? { creditsEnded: true } : {}),
           continuedByUserId: null,
           continuedAt: null,
         },
@@ -5161,6 +5196,9 @@ async function executeRunInner(
       at = Math.min(at, brainBack > now ? brainBack : now + ladderDelay(wait.step++));
     }
     const runAt = new Date(at + RESUME_AFTER_MS + RESUME_GAP_MS * line.place);
+    // The plan's credits ran out too, for a run that was spending them: its note says so beside the plan's reset.
+    const creditsEnded =
+      !budget && !scope && machineId !== "" && (await mayPay(paused)) && (await creditsOver(machineId, !paused));
     // The region a model needs, a model switched off or no subscription has no reset: its note says what to do.
     const tellOwner =
       !budget &&
@@ -5191,7 +5229,12 @@ async function executeRunInner(
     const note = say
       ? await db.transaction(async (tx) => {
           if (u.pause) {
-            const card = await postUsagePauseCard(tx, u.pause, { waitId, plan: name, resetsAt });
+            const card = await postUsagePauseCard(tx, u.pause, {
+              waitId,
+              plan: name,
+              creditsEnded,
+              ...(resetsAt ? { resetsAt } : {}),
+            });
             t.usagePause = { ...t.usagePause, cardId: card.id };
             t.postedCount++;
             return card;
@@ -5255,11 +5298,17 @@ async function executeRunInner(
           const m = await post(
             tx,
             replyThreadId,
-            text,
+            creditsEnded ? `${text} ${creditsEndedText(name)}` : text,
             // `usageWait.resetsAt`: the apps say when in the reader's zone; `runId`: "Don't run it" cancels it.
             {
               ...bodyCode(code, { plan: name, ...modelWords, ...(u.chain ? { accounts: String(u.chain) } : {}) }),
-              usageWait: { code: u.code, runId: run.id, forUserId, ...(resetsAt ? { resetsAt } : {}) },
+              usageWait: {
+                code: u.code,
+                runId: run.id,
+                forUserId,
+                ...(resetsAt ? { resetsAt } : {}),
+                ...(creditsEnded ? { creditsEnded: true } : {}),
+              },
             },
             undefined,
             true,
@@ -5390,7 +5439,7 @@ async function executeRunInner(
    * the plan's tightest window for this model, read from what the runner last stored (a deploy, another replica and
    * a turn's own readings agree). `extra`: long work may go on into the plan's paid extra usage. Null: nothing known.
    */
-  const usageReading = async (stored?: PlanUsage | null) => {
+  const usageReading = async (stored?: PlanUsage | null, long = true) => {
     if (plan.kind === "model") {
       const { spent, held } = await budgetUsedPercent(db, agent).catch(() => ({ spent: 0, held: 0 }));
       // Over the line only with other calls' reservations in flight: they're released in seconds, so it looks again
@@ -5405,10 +5454,7 @@ async function executeRunInner(
         : machineId
           ? await storedPlanUsage(db, run.orgId, machineId, plan.kind, plan.account?.id).catch(() => null)
           : null;
-    // A run moved to someone else's account uses it as a lent plan.
-    const move = (transcript as Transcript).accountMove;
-    const payer = move ? { builtin: agent.builtin, brainAccountLentBy: move.lentBy ?? null } : agent;
-    return planReading(usage, plan.model ?? null, paysExtraUsage(payer));
+    return planReading(usage, plan.model ?? null, await mayPay(long), Date.now(), plan.kind);
   };
   /** Long work past its caps (ADR 0121 §7) waits in line, parked like a usage wait; ending work releases it. */
   const parkInWorkQueue = async () => {
@@ -5452,7 +5498,10 @@ async function executeRunInner(
       maxAttempts: 4,
     });
   };
-  /** Long work's last reading was past the pause line, with room only in its owner's paid extra usage. */
+  /**
+   * Its last reading left room only in its owner's paid usage: long work past the pause line, anything else with the
+   * plan's windows full.
+   */
   let intoExtra = false;
   /**
    * Long work at the pause line, unless it may use the plan's extra usage or Continuar agora let it go on: then up
@@ -5465,7 +5514,13 @@ async function executeRunInner(
       const now = await usageReading();
       return now && continuesPastPlan(now) ? now : null;
     }
-    if (!(await longNow())) return null;
+    if (!(await longNow())) {
+      // A reply or a widget's refresh looks once, as its claim starts.
+      const reading =
+        computerTurns === 0 && plan.kind !== "model" ? await usageReading(plan.usage ?? null, false) : null;
+      intoExtra = reading !== null && reading.used >= PLAN_FULL && "extra" in reading && reading.extra === true;
+      return null;
+    }
     const now = await usageReading();
     intoExtra = now?.source === "plan" && now.used >= PLAN_PAUSE && now.extra === true;
     if (longWorkHasRoom(now)) return null;
@@ -5477,6 +5532,7 @@ async function executeRunInner(
   if (plan.kind !== "model") {
     const reading = await usageReading(plan.usage ?? null);
     transcript.system = transcript.system.filter((b) => !(b as ContextBlock).usage);
+    const usesExtra = reading !== null && "extra" in reading && reading.extra === true;
     if (reading && reading.used >= PLAN_NOTICE) {
       const name = planName(plan.kind, plan.account?.provider);
       const t = transcript as Transcript;
@@ -5484,7 +5540,8 @@ async function executeRunInner(
       transcript.system.push({
         turn: true,
         usage: true,
-        text: usageNoticeText(name, reading, granted),
+        // Credits nobody read yet aren't promised.
+        text: usageNoticeText(name, { ...reading, extra: extraUsageLeft(plan.usage) && usesExtra }, granted),
       } as ContextBlock);
     }
   }
@@ -5643,7 +5700,9 @@ async function executeRunInner(
       // At the plan's pause line long work goes on with the next account under it: it pauses on the last one. A free
       // account comes before its owner's paid extra usage too.
       const nextAccount =
-        pause?.source === "plan" || intoExtra ? await moveToNextAccount(pause ? "line" : "extra", underTheLine) : null;
+        pause?.source === "plan" || intoExtra
+          ? await moveToNextAccount(pause ? "line" : "extra", pause || (await longNow()) ? underTheLine : undefined)
+          : null;
       if (nextAccount?.plan) continue;
       // On another account at the line there: its own (tried already) takes it back into its owner's paid extra
       // usage. Otherwise the run is no longer moved and waits for the first reset of the two. A turn the plan cut there
@@ -5659,7 +5718,8 @@ async function executeRunInner(
         const back = await moveToNextAccount(
           "line",
           (usage, id) =>
-            id === moved.from && longWorkHasRoom(planReading(usage, plan.model ?? null, paysExtraUsage(agent))),
+            id === moved.from &&
+            longWorkHasRoom(planReading(usage, plan.model ?? null, paysExtraUsage(agent), Date.now(), plan.kind)),
         );
         if (back?.plan) continue;
         const machineId = plan.session?.machineId ?? agent.machineId;

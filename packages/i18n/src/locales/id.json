@@ -11518,6 +11518,15 @@
       "almost": "Hampir mencapai batas",
       "limited": "Mencapai batas",
       "limitedUntil": "Mencapai batas sampai {{when}}",
+      "paid": {
+        "credits": "Memakai kredit",
+        "extra": "Memakai penggunaan ekstra"
+      },
+      "credits": {
+        "name": "Kredit",
+        "unlimited": "Tanpa batas",
+        "some": "Tersedia"
+      },
       "updated": "Diperbarui {{ago}}",
       "ago": "diperbarui {{ago}}",
       "stale": "angka lama, diperbarui {{ago}}",
@@ -20041,6 +20050,7 @@
       "plan_model_off_wait": "OpenCode menolak {{model}} dengan kunci ini: model atau akunnya dimatikan di sana. Aktifkan di OpenCode atau ganti model {{agent}}.",
       "plan_inactive_wait": "OpenCode Go tidak aktif di akun OpenCode kunci ini, jadi tidak ada modelnya yang menjawab. Periksa langganan Go di OpenCode, atau hubungkan kunci dari akun yang punya Go.",
       "budget_wait": "Anggaranku untuk bulan ini sudah habis. Aku akan lanjut {{when}}, atau lebih cepat jika admin menaikkannya.",
+      "usage_credits_ended": "Kredit {{plan}} juga sudah habis.",
       "usage_wait_canceled": "Dibatalkan. Tidak akan berjalan saat batasnya diatur ulang.",
       "usage_wait_archived": "Tidak akan berjalan: agennya diarsipkan.",
       "usage_wait_closed_solved": "Aku tidak menjawab: {{name}} sudah menanganinya.",

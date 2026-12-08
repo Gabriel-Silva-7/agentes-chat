@@ -9,7 +9,7 @@ import { planLimitOf } from "./brains/select";
 import { isComputerBrain } from "./brains/types";
 import { isRightHand } from "./right-hand";
 import { monthStartUtc, orgDefaultAgentBudget } from "./usage";
-import { nextMonthStart } from "./usage-pause";
+import { nextMonthStart, paysExtraUsage } from "./usage-pause";
 
 /**
  * An agent out of office (ADR 0084 §12): nothing left to think with until a reset, so a message to it waits. Its
@@ -25,7 +25,7 @@ export type OutOfOfficeAgent = Pick<
   Agent,
   "id" | "orgId" | "model" | "credentialId" | "brain" | "brainAccountId" | "machineId" | "monthlyBudgetNanoUsd"
 > &
-  Pick<Agent, "ownerUserId" | "brainAccountPinned" | "builtin">;
+  Pick<Agent, "ownerUserId" | "brainAccountPinned" | "builtin" | "brainAccountLentBy">;
 
 export interface OutOfOfficeOptions {
   now?: Date;
@@ -70,7 +70,7 @@ export async function outOfOffice(
     const account = a.brainAccountId ? accounts.get(a.brainAccountId) : undefined;
     const usable = account && account.machineId === a.machineId && account.kind === kind ? account : undefined;
     const usage = usable ? usable.usage : (machines.get(a.machineId)?.[kind] ?? null);
-    const limited = planLimitOf(a.machineId, kind, usable?.id, usage, ms);
+    const limited = planLimitOf(a.machineId, kind, usable?.id, usage, ms, paysExtraUsage(a));
     if (limited) out.set(a.id, { reason: "plan", until: limited.until !== null ? new Date(limited.until) : null });
     if (limited && usable && movesOn(a, usable)) chained.push({ agent: a, own: usable, until: limited.until });
   }
@@ -99,7 +99,14 @@ export async function outOfOffice(
     for (const r of next) {
       if (r.machineId !== own.machineId || r.kind !== own.kind || r.id === own.id) continue;
       if (!serving.get(a.ownerUserId ?? null)?.has(r.id)) continue;
-      const limit = planLimitOf(own.machineId, brainOf(a.brain), r.id, r.usage as PlanUsage | null, ms);
+      const limit = planLimitOf(
+        own.machineId,
+        brainOf(a.brain),
+        r.id,
+        r.usage as PlanUsage | null,
+        ms,
+        r.createdBy === a.ownerUserId,
+      );
       if (!limit) {
         room = true;
         break;
@@ -128,6 +135,7 @@ function nextAccounts(db: Database, orgId: string, chained: { own: AccountUsage 
       id: machineAccounts.id,
       machineId: machineAccounts.machineId,
       kind: machineAccounts.kind,
+      createdBy: machineAccounts.createdBy,
       usage: machineAccounts.usage,
     })
     .from(machineAccounts)
@@ -226,6 +234,7 @@ export async function outOfOfficeIds(
       ownerUserId: agents.ownerUserId,
       brainAccountPinned: agents.brainAccountPinned,
       builtin: agents.builtin,
+      brainAccountLentBy: agents.brainAccountLentBy,
     })
     .from(agents)
     .where(and(eq(agents.orgId, orgId), inArray(agents.id, agentIds)));

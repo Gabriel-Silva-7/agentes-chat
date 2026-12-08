@@ -108,6 +108,7 @@ import {
   sameLogins,
   servesOf,
   sharesSignIns,
+  usageFor,
 } from "./machine-accounts";
 import {
   getMachine,
@@ -697,7 +698,7 @@ export interface AgentBrainView {
    * happens. Always false: the API never stands in for a computer brain (ADR 0032's 2026-11-15 addendum).
    */
   fallback: false;
-  /** Deprecated, read-only (see `fallback`): whether long work may use the plan's paid extra usage (`paysExtraUsage`). */
+  /** Whether it may go on past the plan's windows into what the plan's owner pays (`paysExtraUsage`). */
   extraUsage: boolean;
   computer: BrainComputer | null;
   options: BrainOption[];
@@ -909,7 +910,7 @@ function view(
     model: brain === "model" ? null : agent.brainModel,
     effectiveModel: brain === "model" ? null : (agent.brainModel ?? defaultBrainModel(brain)),
     fallback: false,
-    extraUsage: paysExtraUsage(agent),
+    extraUsage: paysExtraUsage(agent, userId),
     computer: machine
       ? { machineId: machine.id, name: machine.name, online: shownOnline(machine), os: machine.os }
       : null,
@@ -933,7 +934,12 @@ function view(
     // Every plan that serves the workspace is listed for whoever chooses (ADR 0059 §3): no permission lends one.
     canUseOthersPlans: true,
     ownSignIn: Boolean(machine?.pairedByUserId) && machine?.pairedByUserId === agent.ownerUserId,
-    ownUsage: machine?.executors?.ownUsage ?? {},
+    ownUsage: Object.fromEntries(
+      Object.entries(machine?.executors?.ownUsage ?? {}).map(([k, u]) => [
+        k,
+        usageFor(u, machine?.pairedByUserId === userId),
+      ]),
+    ),
     autonomy: agentMissionApproval(agent),
     ...(isRightHand(agent) ? { scope: "workspace" as const } : {}),
   };
@@ -2225,10 +2231,15 @@ export async function agentBrainSummaries(
             account: ownPlan
               ? `${defaultAccountLabel(kind)} ${ownPlan[0]?.toUpperCase()}${ownPlan.slice(1)}`
               : defaultAccountLabel(kind),
-            usage: machine.executors?.ownUsage?.[kind],
+            usage: usageFor(machine.executors?.ownUsage?.[kind], machine.pairer === viewerId),
           }
         : null;
-    const plan = row ? { account: accountDisplayName(row, viewerId), usage: row.usage ?? undefined } : own;
+    const plan = row
+      ? {
+          account: accountDisplayName(row, viewerId),
+          usage: usageFor(row.usage ?? undefined, row.createdBy === viewerId),
+        }
+      : own;
     const keptOut =
       row &&
       person &&

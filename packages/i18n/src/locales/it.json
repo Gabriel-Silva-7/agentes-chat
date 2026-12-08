@@ -12440,6 +12440,15 @@
       "almost": "Quasi al limite",
       "limited": "Al limite",
       "limitedUntil": "Al limite fino a {{when}}",
+      "paid": {
+        "credits": "Sta usando i crediti",
+        "extra": "Sta usando l'utilizzo extra"
+      },
+      "credits": {
+        "name": "Crediti",
+        "unlimited": "Illimitati",
+        "some": "Disponibili"
+      },
       "updated": "Aggiornato {{ago}}",
       "ago": "aggiornato {{ago}}",
       "stale": "dati vecchi, aggiornati {{ago}}",
@@ -21336,6 +21345,7 @@
       "plan_model_off_wait": "OpenCode ha rifiutato {{model}} con questa chiave: il modello o l'account è disattivato lì. Attivalo in OpenCode o cambia il modello di {{agent}}.",
       "plan_inactive_wait": "OpenCode Go non è attivo sull'account OpenCode di questa chiave, quindi nessuno dei suoi modelli risponde. Controlla l'abbonamento Go in OpenCode, oppure collega una chiave dell'account che ha Go.",
       "budget_wait": "Il mio budget del mese è esaurito. Riprenderò {{when}}, o prima se un admin lo aumenta.",
+      "usage_credits_ended": "Anche i crediti di {{plan}} sono finiti.",
       "usage_wait_canceled": "Annullato. Non partirà quando il limite si rinnova.",
       "usage_wait_archived": "Non partirà: l'agente è stato archiviato.",
       "usage_wait_closed_solved": "Non ho risposto: {{name}} se n'è già occupato.",

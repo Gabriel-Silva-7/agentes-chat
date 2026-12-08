@@ -11891,6 +11891,15 @@
       "almost": "Sınıra yakın",
       "limited": "Sınırda",
       "limitedUntil": "Sınırda · bitiş: {{when}}",
+      "paid": {
+        "credits": "Krediler kullanılıyor",
+        "extra": "Ek kullanım sürüyor"
+      },
+      "credits": {
+        "name": "Krediler",
+        "unlimited": "Sınırsız",
+        "some": "Var"
+      },
       "updated": "Güncellendi: {{ago}}",
       "ago": "güncellendi: {{ago}}",
       "stale": "eski veriler, güncellendi: {{ago}}",
@@ -20590,6 +20599,7 @@
       "plan_model_off_wait": "OpenCode bu anahtarla {{model}} modelini reddetti: model ya da hesap orada kapalı. OpenCode'da açın veya {{agent}} adlı ajanın modelini değiştirin.",
       "plan_inactive_wait": "OpenCode Go bu anahtarın OpenCode hesabında etkin değil, bu yüzden modellerinin hiçbiri yanıt vermiyor. Go aboneliğini OpenCode'da kontrol edin veya Go'su olan hesabın anahtarını bağlayın.",
       "budget_wait": "Bu ayki bütçem bitti. {{when}} devam edeceğim, bir yönetici artırırsa daha erken.",
+      "usage_credits_ended": "{{plan}} kredileri de bitti.",
       "usage_wait_canceled": "İptal edildi. Sınır sıfırlanınca çalışmayacak.",
       "usage_wait_archived": "Çalışmayacak: ajan arşivlendi.",
       "usage_wait_closed_solved": "Yanıt vermedim: {{name}} bununla zaten ilgilendi.",

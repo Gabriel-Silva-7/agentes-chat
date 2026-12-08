@@ -25,7 +25,6 @@ import {
   MenuItem,
   MoreMenu,
   Popover,
-  planLevel,
   planLine,
 } from "@agenteschat/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -452,7 +451,7 @@ function AgentStatus({ session }: { session: CodeSession }) {
           meter?.line ? (
             <span
               className="code-status__limit"
-              data-level={planLevel(meter.top?.used ?? 0, meter.state === "limited")}
+              data-level={meter.level}
               title={[meter.title, meter.alert].filter(Boolean).join(" · ")}
             >
               {meter.line}

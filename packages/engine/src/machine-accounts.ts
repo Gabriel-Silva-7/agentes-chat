@@ -112,7 +112,7 @@ import { runState } from "./run-state";
 import { runnerUpdateWay } from "./runner-update";
 import { queueTeamWatch } from "./team-watch";
 import { scrubSignIns } from "./tool-detail";
-import { agentsWaitingOn, usageWaitKey, wakeAgentsBrainWaits, wakeOnRoom } from "./usage-pause";
+import { agentsWaitingOn, tryUnknownCredits, usageWaitKey, wakeAgentsBrainWaits, wakeOnRoom } from "./usage-pause";
 
 const { machineAccounts, agents, machines, rightHandBrains, users } = schema;
 
@@ -221,10 +221,17 @@ export type PlanServes = "everyone" | "owner";
 export const isPlanServes = (v: unknown): v is PlanServes => v === "everyone" || v === "owner";
 export const servesOf = (v: string | null | undefined): PlanServes => (v === "owner" ? "owner" : "everyone");
 
+/** A reading as `mine` (the account's owner) or anyone else sees it: how many credits are left is the owner's alone. */
+export function usageFor<U extends PlanUsage | null | undefined>(usage: U, mine: boolean): U {
+  if (mine || usage?.credits?.balance === undefined) return usage;
+  const { balance: _, ...credits } = usage.credits;
+  return { ...usage, credits };
+}
+
 /** How much a plan has left in its tightest window (100: unknown or unused), below 0 while it is at its limit. */
 export function planRoom(usage: PlanUsage | null | undefined, now = Date.now()): number {
   if (!usage) return 100;
-  const s = planState(usage, now);
+  const s = planState(usage, now, false);
   return s.state === "limited" ? -1 : 100 - s.used;
 }
 
@@ -322,7 +329,7 @@ function accountView(
     mine,
     usedBy: using.map((a) => a.name),
     usedByIds: using.map((a) => a.id),
-    usage: row.usage ?? null,
+    usage: usageFor(row.usage ?? null, mine),
     provider: row.provider,
     keyHint: mine ? row.keyHint : null,
     shared: row.shared,
@@ -354,11 +361,18 @@ const movableRow = and(
 
 /**
  * People would see a difference: a window moved a point or more, its reset moved, it was read again or carried over
- * (`PlanWindow.at`), one came or went, or the limit.
+ * (`PlanWindow.at`), one came or went, the limit, or its credits.
  */
 export function usageMoved(prev: PlanUsage | null | undefined, next: PlanUsage | null | undefined): boolean {
   if (!prev || !next) return Boolean(prev) !== Boolean(next);
   if (Boolean(prev.limited) !== Boolean(next.limited) || prev.windows.length !== next.windows.length) return true;
+  const [was, is] = [prev.credits, next.credits];
+  if (
+    was?.left !== is?.left ||
+    was?.ended !== is?.ended ||
+    Math.round(was?.balance ?? -1) !== Math.round(is?.balance ?? -1)
+  )
+    return true;
   return next.windows.some((w) => {
     const p = prev.windows.find((x) => x.kind === w.kind && x.label === w.label);
     // A window read again after its number went out of date shows a number again, not how old it is.
@@ -981,7 +995,7 @@ async function settleAccount(
   const moved = usageMoved(row.usage, usage.usage);
   // No reading is room: what paused on the old plan's reading goes on.
   const room = usage.usage ?? (replaced ? { windows: [], source: "turn" as const, at: now.toISOString() } : null);
-  if (moved && room) await wakeOnRoom(db, orgId, machine.id, kindOf(row), row.id, room, now.getTime());
+  if (moved && room) await wakeOnRoom(db, orgId, machine.id, kindOf(row), row.id, room, now.getTime(), row.usage);
   return { row: fresh ?? row, released, changed: !same || moved };
 }
 
@@ -1176,7 +1190,7 @@ export async function storeOwnUsage(deps: MachineAccountDeps, orgId: string, mac
   const moved = ACCOUNT_KINDS.filter((k) => usageMoved(prev[k], next[k]));
   for (const k of moved) {
     const usage = own[k];
-    if (usage) await wakeOnRoom(deps.db, orgId, machineId, k, undefined, usage).catch(() => []);
+    if (usage) await wakeOnRoom(deps.db, orgId, machineId, k, undefined, usage, Date.now(), prev[k]).catch(() => []);
   }
   if (moved.length) await publishAccountsChanged(deps.pubsub, orgId, machineId);
 }
@@ -1291,7 +1305,9 @@ export async function recheckStuckPlans(deps: Pick<MachineAccountHubDeps, "db" |
     ).map((r) => r.key),
   );
   const byMachine = new Map<string, { fresh: string[]; tokens: string[]; own: AccountKind[] }>();
+  const untried: (() => Promise<string[]>)[] = [];
   const consider = (
+    orgId: string,
     machineId: string,
     kind: AccountKind,
     accountId: string | undefined,
@@ -1299,8 +1315,9 @@ export async function recheckStuckPlans(deps: Pick<MachineAccountHubDeps, "db" |
     token: boolean,
     turns?: Pick<(typeof rows)[number], "lastSuccessAt" | "lastFailureAt" | "lastFailureCause">,
   ) => {
-    const { state, used } = planState(usage, now);
+    const { state, used } = planState(usage, now, false);
     const key = usageWaitKey({ code: "plan_limit", machineId, kind, accountId });
+    if (waiting.has(key)) untried.push(() => tryUnknownCredits(db, orgId, machineId, kind, accountId, usage, now));
     const every = token ? TOKEN_RECHECK_MS : PLAN_RECHECK_MS;
     const asked = Date.parse(usage.checkedAt ?? "") || 0;
     const stuck = state === "limited" || (used >= PLAN_PAUSE && waiting.has(key)) || resetSinceRead(usage, now);
@@ -1313,8 +1330,10 @@ export async function recheckStuckPlans(deps: Pick<MachineAccountHubDeps, "db" |
     if (!accountId) m.own.push(kind);
     byMachine.set(machineId, m);
   };
-  for (const r of rows) if (r.usage) consider(r.machineId, kindOf(r), r.id, r.usage, r.authMethod === "setup_token", r);
-  for (const o of owned) consider(o.machineId, o.kind, undefined, o.usage, false);
+  for (const r of rows)
+    if (r.usage) consider(r.orgId, r.machineId, kindOf(r), r.id, r.usage, r.authMethod === "setup_token", r);
+  for (const o of owned) consider(o.orgId, o.machineId, o.kind, undefined, o.usage, false);
+  for (const go of untried) await go().catch(() => []);
   const asked: string[] = [];
   await Promise.all(
     [...byMachine].map(async ([machineId, { fresh, tokens, own }]) => {

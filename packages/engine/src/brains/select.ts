@@ -24,7 +24,7 @@ import {
   planOf,
   speedFits,
 } from "@agenteschat/providers/plans";
-import { planFull, planState } from "@agenteschat/ui/plan-state";
+import { extraUsageLeft, planFull, planState } from "@agenteschat/ui/plan-state";
 import type { Agent } from "../agents";
 import { accountDisplayName, accountNameColumns } from "../ai-accounts/name";
 import { replyRefusal } from "../ai-accounts/reply";
@@ -166,7 +166,7 @@ export function clearPlanLimits() {
  */
 export function bindingReset(usage: PlanUsage | null | undefined, now = Date.now()): number | null {
   if (!usage) return null;
-  const { until } = planState(usage, now);
+  const { until } = planState(usage, now, false);
   if (until) return Date.parse(until);
   const at = Date.parse(usage.at);
   const resets = usage.windows.flatMap((w) => (w.resetsAt ? [Date.parse(w.resetsAt)] : []));
@@ -176,14 +176,33 @@ export function bindingReset(usage: PlanUsage | null | undefined, now = Date.now
 }
 
 /**
- * Whether a stored reading says the plan is at its limit now (`planState`), and until when (null: unknown).
+ * Whether a turn at the plan's limit may go on into what the plan's owner pays at its maker (`extraUsageLeft`), for an
+ * agent that may spend it (`paysExtraUsage`). Codex on a runner that doesn't read credits yet: with a window full only
+ * a turn tells whether there are some, so one is tried, and its refusal holds (`notePlanLimit`).
+ */
+export const paidUsageOpen = (kind: BrainKind, usage: PlanUsage | null | undefined, now = Date.now()) =>
+  Boolean(usage) &&
+  usage?.limited !== true &&
+  (extraUsageLeft(usage) || (creditsUnknown(kind, usage) && planState(usage as PlanUsage, now).state === "limited"));
+
+/** A ChatGPT plan's reading from a runner that doesn't say its credits. */
+export const creditsUnknown = (kind: BrainKind, usage: PlanUsage | null | undefined) =>
+  kind === "codex" && Boolean(usage) && usage?.credits === undefined;
+
+/** A turn on this sign-in was refused for its limit, seen by this process, and that still holds. */
+export function planRefusedHere(machineId: string, kind: BrainKind, accountId?: string, now = Date.now()) {
+  return limitSeen(limitKey(machineId, kind, accountId), now) !== null;
+}
+
+/**
+ * Whether a stored reading says the plan's own windows are at their limit now (`planState`), and until when (null: unknown).
  * A limit with no known reset holds for `UNKNOWN_LIMIT_MS` after its reading, and never past a window's reset.
  */
 export function storedPlanLimit(
   usage: PlanUsage | null | undefined,
   now = Date.now(),
 ): { until: number | null } | null {
-  if (!usage || planState(usage, now).state !== "limited") return null;
+  if (!usage || planState(usage, now, false).state !== "limited") return null;
   const until = bindingReset(usage, now);
   if (until !== null) return { until };
   const at = Date.parse(usage.at);
@@ -193,12 +212,19 @@ export function storedPlanLimit(
   return Number.isFinite(at) && now - at < UNKNOWN_LIMIT_MS && !resetSince ? { until: null } : null;
 }
 
-/** The plan limit of this sign-in now, from this process's cache or the stored reading. */
-function planLimitNow(key: string, usage: PlanUsage | null | undefined, now: number) {
+function limitSeen(key: string, now: number) {
   const seen = planLimits.get(key);
-  const cached = seen && (seen.until !== null ? seen.until > now : now - seen.seen < UNKNOWN_LIMIT_MS) ? seen : null;
+  return seen && (seen.until !== null ? seen.until > now : now - seen.seen < UNKNOWN_LIMIT_MS) ? seen : null;
+}
+
+/**
+ * The plan limit of this sign-in now, from this process's cache or the stored reading. `goesOn`: past its full windows
+ * into paid usage (`paidUsageOpen`), so only a refusal is a limit.
+ */
+function planLimitNow(key: string, usage: PlanUsage | null | undefined, now: number, goesOn: boolean) {
+  const cached = limitSeen(key, now);
   const stored = storedPlanLimit(usage, now);
-  if (!cached && !stored) return null;
+  if (!cached && (!stored || goesOn)) return null;
   return { until: cached?.until ?? stored?.until ?? null };
 }
 
@@ -212,8 +238,11 @@ export function planLimitOf(
   accountId: string | undefined,
   usage: PlanUsage | null | undefined,
   now = Date.now(),
+  /** The agent may spend what the plan's owner pays (`paysExtraUsage`). */
+  mayPay = false,
 ): { until: number | null } | null {
-  return planLimitNow(limitKey(machineId, kind, accountId), usage, now);
+  const goesOn = mayPay && usage?.limited !== true && extraUsageLeft(usage);
+  return planLimitNow(limitKey(machineId, kind, accountId), usage, now, goesOn);
 }
 
 /** The account's windows a refusal's words may name that come back on a fixed day for each model too (OpenCode Go's week and month). */
@@ -390,6 +419,8 @@ export function computerBrainUnavailable(
   usage?: PlanUsage | null,
   /** The model the turn would run (`BrainPlan.model`): on a plan whose models have their own limits, its own counts. */
   model?: string,
+  /** The turn may spend what the plan's owner pays past its windows (`paysExtraUsage`). */
+  mayPay = false,
 ): BrainUnavailability | null {
   if (kind === "model") return null;
   const name = BRAIN_NAMES[kind];
@@ -411,7 +442,8 @@ export function computerBrainUnavailable(
       message: `${name}${status ? ` on ${status.name}` : ""} would think with a plan that isn't the agent's owner's.`,
     };
   }
-  const limited = planLimitNow(limitKey(machineId, kind, account?.id), usage, now);
+  const goesOn = mayPay && paidUsageOpen(kind, usage, now);
+  const limited = planLimitNow(limitKey(machineId, kind, account?.id), usage, now, goesOn);
   if (limited) {
     return {
       code: "plan_limit",
@@ -935,6 +967,7 @@ export async function resolveBrain(
           usage,
           // "Automático" runs another model where the one it maps to is held (`autoPlanModel`).
           isAutoModel(runs) ? autoPlanModel(account?.provider, runs, usage) : runs,
+          (await import("../usage-pause")).paysExtraUsage(agent, person),
         )) ??
     // Its computer's agents use only a person's computer's internet, offline now: its CLI can't reach its AI.
     (status?.kind === "managed" || status?.kind === "host" ? await lent : null);

@@ -12012,6 +12012,15 @@
       "almost": "Bijna aan de limiet",
       "limited": "Limiet bereikt",
       "limitedUntil": "Limiet bereikt tot {{when}}",
+      "paid": {
+        "credits": "Gebruikt tegoed",
+        "extra": "Gebruikt extra gebruik"
+      },
+      "credits": {
+        "name": "Tegoed",
+        "unlimited": "Onbeperkt",
+        "some": "Beschikbaar"
+      },
       "updated": "{{ago}} bijgewerkt",
       "ago": "{{ago}} bijgewerkt",
       "stale": "oude cijfers, {{ago}} bijgewerkt",
@@ -20748,6 +20757,7 @@
       "plan_model_off_wait": "OpenCode heeft {{model}} met deze sleutel geweigerd: het model of het account staat daar uit. Zet het aan in OpenCode of wijzig het model van {{agent}}.",
       "plan_inactive_wait": "OpenCode Go is niet actief op het OpenCode-account van deze sleutel, dus geen van zijn modellen antwoordt. Controleer het Go-abonnement in OpenCode, of koppel een sleutel van het account dat Go heeft.",
       "budget_wait": "Mijn budget voor deze maand is op. Ik ga {{when}} verder, of eerder als een beheerder het verhoogt.",
+      "usage_credits_ended": "Het {{plan}}-tegoed is ook op.",
       "usage_wait_canceled": "Geannuleerd. Het draait niet als de limiet opnieuw begint.",
       "usage_wait_archived": "Het draait niet: de agent is gearchiveerd.",
       "usage_wait_closed_solved": "Ik heb niet geantwoord: {{name}} heeft het al geregeld.",

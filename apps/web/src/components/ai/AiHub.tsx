@@ -65,7 +65,6 @@ import {
   PLAN_ALMOST,
   PlanMeter,
   ProviderLogo,
-  planLevel,
   planLine,
   Section,
   Select,
@@ -154,16 +153,12 @@ function AccountState({ a, meter }: { a: AiHubAccount; meter: boolean }) {
   const limited = line.state === "limited";
   if (!line.top || !meter)
     return line.top || limited ? (
-      <span className="aa-state" data-level={line.top ? planLevel(line.top.used, limited) : "limited"}>
+      <span className="aa-state" data-level={line.top ? line.level : "limited"}>
         {limited ? line.alert : line.top ? `${text.short(line.top)} ${line.top.used}%` : ""}
       </span>
     ) : null;
   return (
-    <span
-      className="ac-planmeter ac-planmeter--compact plan-row__meter"
-      data-level={planLevel(line.top.used, limited)}
-      title={line.title}
-    >
+    <span className="ac-planmeter ac-planmeter--compact plan-row__meter" data-level={line.level} title={line.title}>
       <span className="ac-planmeter__line">{limited ? line.alert : `${text.short(line.top)} ${line.top.used}%`}</span>
       <Meter value={line.top.used} max={100} label={text.window(line.top)} marks={[PLAN_ALMOST]} />
     </span>
@@ -184,11 +179,7 @@ function UsageState({ usage, signedOut }: { usage: PlanUsage | null; signedOut: 
   if (!line?.top) return null;
   const limited = line.state === "limited";
   return (
-    <span
-      className="ac-planmeter ac-planmeter--compact plan-row__meter"
-      data-level={planLevel(line.top.used, limited)}
-      title={line.title}
-    >
+    <span className="ac-planmeter ac-planmeter--compact plan-row__meter" data-level={line.level} title={line.title}>
       <span className="ac-planmeter__line">{limited ? line.alert : `${text.short(line.top)} ${line.top.used}%`}</span>
       <Meter value={line.top.used} max={100} label={text.window(line.top)} marks={[PLAN_ALMOST]} />
     </span>
@@ -827,7 +818,7 @@ function OrderGroup({ group, computer }: { group: AccountOrderGroup; computer: b
               : limited
                 ? { level: "limited", text: line?.alert ?? "" }
                 : line?.top
-                  ? { level: planLevel(line.top.used, false), text: `${text.short(line.top)} ${line.top.used}%` }
+                  ? { level: line.level, text: `${text.short(line.top)} ${line.top.used}%` }
                   : null;
         const sub = [
           a.plan ? planName(a.plan) : null,

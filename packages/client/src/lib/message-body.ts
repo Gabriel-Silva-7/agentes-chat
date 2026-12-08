@@ -8,7 +8,7 @@ import { githubLineKey } from "./notices";
 import { brainName } from "./outages";
 import { usageWhen } from "./plan-usage";
 import { weekDay } from "./team-week";
-import { closedNoteText, usageWaitOf, usageWindowText } from "./usage-pause";
+import { closedNoteText, creditsEnded, usageWaitOf, usageWindowText } from "./usage-pause";
 import { isVoiceMeta, voiceLength, voiceOf, voiceWord } from "./voice";
 
 /** Notes of an agent waiting on its plan's limit or its budget (`meta.usageWait`): `{{when}}` from its reset. */
@@ -149,7 +149,8 @@ export function serverBody(t: TFunction, body: string, meta: Meta, locale?: stri
     }
     const resetsAt = (m.usageWait as { resetsAt?: unknown } | undefined)?.resetsAt;
     const when = typeof resetsAt === "string" ? usageWhen(t, locale, resetsAt) : "";
-    const text = t(`chat.body.${code}`, { ...params, when, defaultValue: body });
+    const said = t(`chat.body.${code}`, { ...params, when, defaultValue: body });
+    const text = creditsEnded(t, m.usageWait, params.plan, said);
     // Someone said not to run it, or its agent was archived: the promise above no longer holds.
     const wait = m.usageWait as { canceled?: unknown; reason?: unknown } | undefined;
     if (wait?.canceled !== true) return text;
@@ -162,7 +163,7 @@ export function serverBody(t: TFunction, body: string, meta: Meta, locale?: stri
   // Long work paused near a limit (ADR 0118): its window in the reader's words.
   if (code === "usage_paused" || code === "usage_paused_budget") {
     const window = typeof params.window === "string" && params.window ? usageWindowText(t, params.window) : "";
-    return t(`chat.body.${code}`, { ...params, window, defaultValue: body });
+    return creditsEnded(t, m.usageWait, params.plan, t(`chat.body.${code}`, { ...params, window, defaultValue: body }));
   }
   // Lodi's weekly card (ADR 0137 §9): its week in the reader's words; a list without the locale keeps the body, which
   // the server wrote in the person's language.

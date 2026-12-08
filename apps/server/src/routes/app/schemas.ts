@@ -549,6 +549,15 @@ export const PlanUsage = z
     limited: z.boolean().optional().openapi({ description: "The plan refused a request for its limit." }),
     source: z.enum(["turn", "probe"]),
     at: z.string().openapi({ description: "When the computer learned it." }),
+    credits: z
+      .object({
+        left: z.boolean().openapi({ description: "A turn can use them once the plan's windows are full." }),
+        unlimited: z.literal(true).optional(),
+        balance: z.number().optional().openapi({ description: "How many are left; only for the account's owner." }),
+        ended: z.literal(true).optional().openapi({ description: "They ran out with a window of the plan full." }),
+      })
+      .optional()
+      .openapi({ description: "A ChatGPT plan's credits, where its computer reads them." }),
     models: z
       .record(
         z.string(),
@@ -1420,9 +1429,8 @@ export const AgentBrain = z
       description: "Always false: the API never answers for a computer brain. Older phone builds still draw it.",
     }),
     extraUsage: z.boolean().openapi({
-      deprecated: true,
       description:
-        "Read-only: long work may go on into the plan's paid extra usage where the plan reports it (ADR 0118), never on a plan lent to the agent nor for the right hand. Older phone builds still draw it.",
+        "Read-only: it may go on past the plan's windows into what the plan's owner pays at its maker, extra usage or credits (ADR 0118), never on a plan lent to it. The right hand only on the viewer's own plan.",
     }),
     computer: z.object({ machineId: z.uuid(), name: z.string(), online: z.boolean() }).nullable(),
     options: z.array(BrainOption),

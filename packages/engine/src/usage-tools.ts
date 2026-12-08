@@ -46,7 +46,7 @@ function planText(a: PlanAccountUsage, agentId: string, zone: string, now: Date)
       return `- ${name}: ${w.used}% used when last read ${ago(new Date(windowReadAt(usage, w) ?? usage.at), at)}; it may have reset since.`;
     return `- ${name}: ${w.used}% used${resets}.${part === null ? "" : ` Your part: about ${part}%.`}`;
   });
-  const { state, until } = planState(usage, at);
+  const { state, until, paid } = planState(usage, at);
   return [
     head,
     lines.length > 0
@@ -54,9 +54,11 @@ function planText(a: PlanAccountUsage, agentId: string, zone: string, now: Date)
       : "",
     state === "limited"
       ? `At the limit${until ? ` until ${when(until)}` : " now"}.`
-      : state === "almost"
-        ? "Almost at the limit."
-        : "",
+      : paid
+        ? `At the limit of its windows. Its owner's own agents go on into ${paid === "credits" ? "its credits" : "its paid extra usage"}; on a plan lent to you, you wait for the reset.`
+        : state === "almost"
+          ? "Almost at the limit."
+          : "",
   ]
     .filter(Boolean)
     .join("\n");

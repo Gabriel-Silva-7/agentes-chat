@@ -12661,6 +12661,17 @@ export const ptBR = {
       almost: "Quase no limite",
       limited: "No limite",
       limitedUntil: "No limite até {{when}}",
+      /** The plan's windows are full and its agents go on into what its owner pays there: ChatGPT's credits, Claude's extra usage. */
+      paid: {
+        credits: "Usando os créditos",
+        extra: "Usando o uso extra",
+      },
+      /** A ChatGPT plan's row of credits in its meter: how many are left, "Unlimited", or "Available" when only that is known. */
+      credits: {
+        name: "Créditos",
+        unlimited: "Ilimitados",
+        some: "Disponíveis",
+      },
       updated: "Atualizado {{ago}}",
       ago: "atualizado {{ago}}",
       stale: "números antigos, atualizados {{ago}}",
@@ -21578,6 +21589,8 @@ export const ptBR = {
       plan_inactive_wait:
         "O OpenCode Go não está ativo na conta do OpenCode desta chave, então nenhum modelo dele responde. Confira a assinatura do Go no OpenCode, ou conecte uma chave da conta que tem o Go.",
       budget_wait: "Meu orçamento do mês acabou. Continuo {{when}}, ou antes se um admin aumentar o limite.",
+      /** After a note that the plan hit its limit and when it resets. */
+      usage_credits_ended: "Os créditos do {{plan}} também acabaram.",
       usage_wait_canceled: "Cancelado. Não vai rodar quando o limite voltar.",
       usage_wait_archived: "Não vai rodar: o agente foi arquivado.",
       usage_wait_closed_solved: "Não respondi: {{name}} já cuidou disso.",

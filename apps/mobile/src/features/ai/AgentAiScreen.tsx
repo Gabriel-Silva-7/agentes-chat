@@ -209,7 +209,7 @@ export function AgentAiScreen({ agentId }: { agentId: string }) {
   const [asking, setAsking] = useState<MachineAccount | null>(null);
   const lentTo = (a: MachineAccount) => !a.mine && a.ownerId !== agent?.ownerUserId;
   // At its limit: the agent would wait there until the plan renews (the web's Quem pensa asks it too).
-  const full = (a: MachineAccount) => a.usage != null && planState(a.usage).state === "limited";
+  const full = (a: MachineAccount) => a.usage != null && planState(a.usage, Date.now(), !lentTo(a)).state === "limited";
   // Another account picked (or taken from the ask line): switched at once and said under it with "Undo", no toast.
   // A login made for one agent thinks for one: picking another agent's takes it from that one, and "Undo" gives it
   // back to them.
@@ -337,7 +337,7 @@ export function AgentAiScreen({ agentId }: { agentId: string }) {
   ) : null;
 
   const usage = view && kind ? thinkingUsage(view, kind) : undefined;
-  const limited = usage ? planState(usage).state === "limited" : false;
+  const limited = usage ? planState(usage, Date.now(), view?.extraUsage !== false).state === "limited" : false;
   const modelLimit = modelLimitText(t, i18n.language, usage, current?.provider, model?.value);
   const chain = view ? agentChain(view, agentId, agent?.ownerUserId) : { moves: false, waits: false };
   // At its limit with another account of its order that has room, its runs go on there: no way out by hand.
