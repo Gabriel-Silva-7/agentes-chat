@@ -355,12 +355,14 @@ export function ScreenView({
                   onClick={() => screen?.key(key)}
                 />
               ) : (
-                <Button key={key} onClick={() => screen?.key(key)}>
+                <Button key={key} className="sv-key" onClick={() => screen?.key(key)}>
                   {t(`browser.live.keys.${key}`)}
                 </Button>
               ),
             )}
-            <Button onClick={() => void paste()}>{t("browser.inCard.paste")}</Button>
+            <Button className="sv-key" onClick={() => void paste()}>
+              {t("browser.inCard.paste")}
+            </Button>
           </div>
           {pasteFailed && (
             <p className="sv-error" role="status">

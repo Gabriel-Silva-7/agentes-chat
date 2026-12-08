@@ -38,14 +38,17 @@ function useViewData<T>(key: string[], read: () => Promise<T>, onError: (error: 
 }
 
 /** Someone who opens a line of words: the face at the text's size, then the name. No presence: nobody signed in. */
-function Who({ who }: { who: ViewActor }) {
-  if (who.type === "agent") return <AgentWho name={who.name} appearance={lookOf(who)} />;
-  return (
-    <span className="ac-who" data-lead="">
-      <Avatar kind="person" name={who.name} size="xs" />
-      <b>{who.name}</b>
-    </span>
-  );
+function Who({ who, named }: { who: ViewActor; named?: boolean }) {
+  const face =
+    who.type === "agent" ? (
+      <AgentWho name={who.name} appearance={lookOf(who)} />
+    ) : (
+      <span className="ac-who" data-lead="">
+        <Avatar kind="person" name={who.name} size="xs" />
+        <b>{who.name}</b>
+      </span>
+    );
+  return named ? <span className="sv-name">{face}</span> : face;
 }
 
 /** Who has a task: the first by face and name, the others counted. */
@@ -160,7 +163,7 @@ function TaskBody({ task, titled }: { task: ViewTask; titled: boolean }) {
             {task.activity.map((a) => (
               <li key={a.id} className="sv-line">
                 <span>
-                  {a.author && <Who who={a.author} />}{" "}
+                  {a.author && <Who who={a.author} named />}{" "}
                   {a.kind === "comment"
                     ? a.text
                     : issueEventText(t, { ...a, assignee: a.assignee ?? undefined }, () => a.assignee?.name ?? "")}
@@ -171,7 +174,7 @@ function TaskBody({ task, titled }: { task: ViewTask; titled: boolean }) {
             {steps.map((step) => (
               <li key={`${step.at}-${step.tool}`} className="sv-line">
                 <span>
-                  {work?.agent && <Who who={work.agent} />} {catalogLabel(t, step.tool) ?? toolLabel(step.tool)}
+                  {work?.agent && <Who who={work.agent} named />} {catalogLabel(t, step.tool) ?? toolLabel(step.tool)}
                 </span>
                 <When at={step.at} />
               </li>
@@ -197,7 +200,7 @@ function TaskBody({ task, titled }: { task: ViewTask; titled: boolean }) {
             {task.messages.map((m) => (
               <li key={m.id} className="sv-said">
                 <p className="sv-said__by">
-                  <span>{m.author && <Who who={m.author} />}</span>
+                  <span>{m.author && <Who who={m.author} named />}</span>
                   <When at={m.createdAt} />
                 </p>
                 <Markdown source={m.body} variant="message" />

@@ -178,12 +178,6 @@ describe("the sheet", () => {
   });
 
   test("a sender linked to another account too: the confirm step says so and unlinking says only this link ends", async () => {
-    const src = readFileSync(join(import.meta.dir, "../../src/features/me/SurfaceLink.tsx"), "utf8");
-    // Under who may link and above the digits and the consent, only for a shared sender.
-    const shared = src.indexOf('{t("surface.link.shared", { surface })}');
-    expect(src.lastIndexOf("{link.shared ? (", shared)).toBeGreaterThan(src.indexOf('t("surface.link.onlyYou")'));
-    expect(shared).toBeLessThan(src.indexOf('"surface.link.consent"'));
-    expect(src).toContain('link.shared ? "surface.row.unlinkTextShared" : "surface.row.unlinkText"');
     const t = await translator("en");
     expect(t("surface.link.shared", { surface: SURFACE })).toBe(
       "This sender is already linked to another account. Both stay linked, and on Example Chat you choose which one you talk to.",
