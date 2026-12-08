@@ -289,8 +289,25 @@ current one. At most one has it: choosing an account clears it on the sender's o
 - An account off the list of who may link (`SURFACE_ONLY`) carries nothing: it is left out of the sender's places,
   and a sender who was talking to it chooses among the others.
 - Each link keeps its own nudge settings, so a sender may get one nudge a day for each account.
-- The version before this reads one active link per sender. While it still serves beside this one, or after a
-  rollback, a sender who linked a second account meanwhile is answered through one of their own links.
+- The version before this reads a sender's active link with an unordered select. While it still serves beside this
+  one, or after a rollback, it may pick a link the sender never chose (an account whose code someone got them to
+  type), and then post what they write, and decide approvals, as that account. So a rollback past this version needs
+  a manual step first: drop every unchosen link of a sender who has another active link (a sender left choosing
+  among several keeps none and links again), and close the open reaction deliveries the version before can't list.
+
+  ```sql
+  begin;
+  delete from surface_links l
+  where l.status = 'active'
+    and l.chosen_at is null
+    and exists (
+      select 1 from surface_links o
+      where o.surface = l.surface and o.external_id = l.external_id and o.status = 'active' and o.id <> l.id
+    );
+  update surface_deliveries set taken_at = now(), outcome = 'dropped'
+  where kind = 'reaction' and taken_at is null;
+  commit;
+  ```
 
 ### 11. A new account from the surface
 
@@ -365,18 +382,21 @@ gets that, where the teammate has a link. Nothing in the schema changes.
 - `planSurfaceRelay` (`surfaces/relay.ts`) lets it out only for a person's own request (never a routine's), to a
   member of the same workspace whose own link is active on an account allowed to use the surface, whom the right hand
   may talk to, and to whom the requester could write a DM in the app anyway (a member who may post). The teammate's
-  consent is their link: linking says the right hand may write to them there about their workspaces. Their stop word
-  is the service's to keep (below).
+  consent is their link: linking says the right hand may write to them there about their workspaces. The link must
+  also be the one its chat chose (`chosen_at`, §10) and written from in the last 30 days (`lastSeenAt`, as nudges
+  require): anyone can get a person to type a code, and a link nobody chose was never written from, so it carries no
+  relay. Their stop word is the service's to keep (below).
 - Limits, counted from the deliveries of the last 24 hours, sent or not: 3 from one person to one teammate
   (`RELAY_PER_PAIR_DAY`: a message and a follow-up or two, never a conversation carried on through the right hand)
   and 10 to one teammate from everyone (`RELAY_PER_RECIPIENT_DAY`: their chat stays theirs, and a busy workspace
-  waits in the app). The 10 are the chat's: a sender linked to several accounts (§10) gets 10 a day across all of
-  them, not 10 each. Past either, the message stays in the app. Every message sent with the flag carries
+  waits in the app), and 20 from one person to everyone together (`RELAY_PER_REQUESTER_DAY`: a few notes, never a
+  mailing through other people's chats). The 10 are the chat's: a sender linked to several accounts (§10) gets 10 a
+  day across all of them, not 10 each. Past any of them, the message stays in the app. Every message sent with the flag carries
   `meta.surfaceRelay`, the requester's name only on one allowed out, so one refused stays in the app even while the
   teammate's own DM is on the surface (§4), instead of going there unprompted past the limits. Nor does an unprompted post of a run another
   member started (by the run's person, or its routine's creator) go to the teammate's chat while their DM is on the
   surface: another member's request reaches it only as a relay. They are counted again under a lock on the
-  teammate's chat when the delivery is written, so runs relaying to them at once can't pass them.
+  teammate's chat, then one on the requester, when the delivery is written, so runs relaying at once can't pass them.
 - The message is the right hand's in the teammate's DM with it, as any `send_dm`, starting with a line in the
   teammate's language that says who asked (`chat.body.surfaceRelay`, "<name> asked me to tell you:"), the same in
   the app and on the surface. It carries `meta.surfaceRelay { byUserId, name }`, which no client can write: the name as the line

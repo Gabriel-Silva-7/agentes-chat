@@ -9,21 +9,24 @@ import {
   listSurfaceDeliveries,
   lodiFor,
   mintLinkCode,
+  NUDGE_RECENT_MS,
   openPersonAgentDm,
   planSurfaceRelay,
   queueSurfaceRelay,
   RELAY_PER_PAIR_DAY,
   RELAY_PER_RECIPIENT_DAY,
+  RELAY_PER_REQUESTER_DAY,
   relayOutcome,
   SEND_DM_TOOL,
   setSurface,
+  switchSenderWorkspace,
   type ToolContext,
   type ToolDefinition,
   takeDeliveries,
 } from "../src";
 import { addMember, everyoneWithout, type Fixture, setup } from "./fixtures";
 
-const { surfaceDeliveries, agentRuns, channelReads, messages, notifications, users } = schema;
+const { surfaceDeliveries, surfaceLinks, agentRuns, channelReads, messages, notifications, users } = schema;
 
 let f: Fixture;
 beforeEach(async () => {
@@ -46,11 +49,14 @@ async function lodi() {
   return agent;
 }
 
+/** Links the account to the sender, who has written from that chat just now. */
 async function link(userId: string, externalId: string) {
   const { code } = await mintLinkCode(f.db, userId, f.org.id);
   const { link } = await claimLink({ db: f.db }, { externalId, display: "+1 555 0100", profileName: "Bia", code });
   await confirmLink({ db: f.db }, userId, link.id);
+  await f.db.update(surfaceLinks).set({ lastSeenAt: new Date() }).where(eq(surfaceLinks.id, link.id));
   await f.db.delete(surfaceDeliveries);
+  return link.id;
 }
 
 /** A run of `agentId` started by `userId`'s message in their DM with it, as a tool sees it. */
@@ -396,14 +402,84 @@ test("a chat linked to several accounts gets the day's relays once, not once for
   const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
   const caio = await addMember(f.db, f.org.id, "member", "Caio Lima");
   await link(bia.id, "sender-shared");
-  await link(caio.id, "sender-shared");
+  const caioLink = await link(caio.id, "sender-shared");
+  const half = RELAY_PER_RECIPIENT_DAY / 2;
   for (let n = 0; n < RELAY_PER_RECIPIENT_DAY; n++) {
+    // The sender talks to Bia's account first, then chooses Caio's: relays follow the one they chose.
+    if (n === half)
+      await switchSenderWorkspace({ db: f.db }, { externalId: "sender-shared", linkId: caioLink, orgId: f.org.id });
     const someone = await addMember(f.db, f.org.id, "member", `Colleague ${n}`);
-    expect((await relay(someone.id, n % 2 ? "caio" : "bia")).content).toContain("on its way");
+    expect((await relay(someone.id, n < half ? "bia" : "caio")).content).toContain("on its way");
   }
   const late = await addMember(f.db, f.org.id, "member", "Colleague late");
   expect((await relay(late.id, "caio")).content).toContain(
     `limit there (${RELAY_PER_RECIPIENT_DAY} a day for each person)`,
   );
   expect(await f.db.select().from(surfaceDeliveries)).toHaveLength(RELAY_PER_RECIPIENT_DAY);
+});
+
+test("a relay goes only to the account the chat chose, and only while that chat is in use", async () => {
+  const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
+  const caio = await addMember(f.db, f.org.id, "member", "Caio Lima");
+  const biaLink = await link(bia.id, "sender-bia");
+  // Caio got Bia to type his code: his account is linked to her chat, but she never chose it.
+  await link(caio.id, "sender-bia");
+  const toCaio = await relay(f.owner.id, "caio");
+  expect(toCaio.content).toContain("Caio Lima has no linked chat you may reach, so it is only in the app");
+  expect(await f.db.select().from(surfaceDeliveries)).toHaveLength(0);
+
+  // Bia's own, chosen link, but she hasn't written from that chat for longer than nudges wait.
+  const quiet = new Date(Date.now() - NUDGE_RECENT_MS - 60_000);
+  await f.db.update(surfaceLinks).set({ lastSeenAt: quiet }).where(eq(surfaceLinks.id, biaLink));
+  expect((await relay(f.owner.id, "bia")).content).toContain("Bia Souza has no linked chat you may reach");
+  await f.db.update(surfaceLinks).set({ lastSeenAt: null }).where(eq(surfaceLinks.id, biaLink));
+  expect((await relay(f.owner.id, "bia")).content).toContain("Bia Souza has no linked chat you may reach");
+  expect(await f.db.select().from(surfaceDeliveries)).toHaveLength(0);
+
+  await f.db.update(surfaceLinks).set({ lastSeenAt: new Date() }).where(eq(surfaceLinks.id, biaLink));
+  expect((await relay(f.owner.id, "bia")).content).toContain("on its way to Bia Souza's Example Chat chat");
+});
+
+test("one person relays a few a day to everyone together, then only to the app, counted again when queued", async () => {
+  const teammates: { id: string }[] = [];
+  for (let n = 0; n * RELAY_PER_PAIR_DAY < RELAY_PER_REQUESTER_DAY + RELAY_PER_PAIR_DAY; n++) {
+    const someone = await addMember(f.db, f.org.id, "member", `Teammate ${n}`);
+    await link(someone.id, `sender-${n}`);
+    teammates.push(someone);
+  }
+  const nameOf = (n: number) => `Teammate ${n}`;
+  let sent = 0;
+  for (let n = 0; sent < RELAY_PER_REQUESTER_DAY - 1; n++) {
+    for (let i = 0; i < RELAY_PER_PAIR_DAY && sent < RELAY_PER_REQUESTER_DAY - 1; i++, sent++) {
+      expect((await relay(f.owner.id, nameOf(n))).content).toContain("on its way");
+    }
+  }
+  // Two relays to two teammates with room of their own, planned before either is queued: one passes.
+  const last = teammates.at(-1)?.id ?? "";
+  const other = teammates.at(-2)?.id ?? "";
+  const plan = (recipientId: string) =>
+    planSurfaceRelay(f.db, { orgId: f.org.id, requesterId: f.owner.id, recipientId });
+  const [one, two] = [await plan(last), await plan(other)];
+  if (!("linkId" in one) || !("linkId" in two)) throw new Error("both should pass the plan");
+  const turn = await turnOf(f.owner.id, (await lodi()).id);
+  const queue = async (recipientId: string, linkId: string) => {
+    const dm = await openPersonAgentDm(f.db, f.org.id, recipientId, turn.agentId);
+    const message = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: dm.id,
+      author: { type: "agent", agentId: turn.agentId, runId: turn.runId, hop: 1 },
+      body: "x",
+      meta: { surfaceRelay: { byUserId: f.owner.id, name: f.owner.name } },
+    });
+    return queueSurfaceRelay(f.db, { orgId: f.org.id, requesterId: f.owner.id, recipientId, linkId, message });
+  };
+  expect(await queue(last, one.linkId)).toMatchObject({ deliveryId: expect.any(String) });
+  expect(await queue(other, two.linkId)).toEqual({ refused: "requester_limit" });
+
+  const over = await relay(f.owner.id, nameOf(teammates.length - 1));
+  expect(over.content).toContain(`limit there (${RELAY_PER_REQUESTER_DAY} a day from the same person to everyone)`);
+  expect(await f.db.select().from(surfaceDeliveries)).toHaveLength(RELAY_PER_REQUESTER_DAY);
+  // Someone else still reaches the same teammate.
+  const caio = await addMember(f.db, f.org.id, "member", "Caio Lima");
+  expect((await relay(caio.id, nameOf(teammates.length - 1))).content).toContain("on its way");
 });

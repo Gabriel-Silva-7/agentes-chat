@@ -27,6 +27,7 @@ import {
   queueSurfaceRelay,
   RELAY_PER_PAIR_DAY,
   RELAY_PER_RECIPIENT_DAY,
+  RELAY_PER_REQUESTER_DAY,
   type RelayOutcome,
   type RelayPlan,
   relayLine,
@@ -77,10 +78,11 @@ function relayNote(name: string, relay: RelayPlan | null, outcome: RelayOutcome 
     if (relay.refused === "unlinked") return ` ${name} has no linked chat you may reach, so it is only in the app.`;
     if (relay.refused === "requester")
       return ` It went only to the app: the person who asked may not post in this workspace, so it can't go to ${chat}.`;
-    const limit =
-      relay.refused === "pair_limit"
-        ? `${RELAY_PER_PAIR_DAY} a day from the same person`
-        : `${RELAY_PER_RECIPIENT_DAY} a day for each person`;
+    const limit = {
+      pair_limit: `${RELAY_PER_PAIR_DAY} a day from the same person`,
+      recipient_limit: `${RELAY_PER_RECIPIENT_DAY} a day for each person`,
+      requester_limit: `${RELAY_PER_REQUESTER_DAY} a day from the same person to everyone`,
+    }[relay.refused];
     return ` Not sent to ${chat}: the limit there (${limit}) is reached, so it is only in the app.`;
   }
   if (outcome === "sent") return ` It also went to ${chat}, as the message or as a notice there to open it.`;
