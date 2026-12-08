@@ -1,5 +1,6 @@
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
+import { withoutTrailingSlashes } from "./url-text";
 
 /**
  * The app's places an engine text may send a person to: each with its address inside the workspace and the app's own
@@ -42,13 +43,10 @@ export const placeName = (id: Place, locale: AppLocale = "en") =>
  */
 export const place = (id: Place) => `[${placeName(id)}](${PLACES[id].path})`;
 
-const BY_TEXT = new Map(IDS.map((id) => [place(id), id]));
-const PLACE = /\[[^\][\n]+\]\(\/(?:settings|routines|agents)[^)\s]*\)/g;
-
 let base = "";
 /** This server's own address, at boot: what a place's link starts with. */
 export function setPlacesUrl(publicUrl: string) {
-  base = publicUrl.replace(/\/+$/, "");
+  base = withoutTrailingSlashes(publicUrl);
 }
 
 interface PlaceFor {
@@ -61,13 +59,10 @@ const linked = (id: Place, locale: AppLocale, { orgId, agentId }: PlaceFor) =>
 
 /** `text` with each `place` in it as `locale` names it and a link that opens it; anything else is left as it is. */
 export const localizePlaces = (text: string, locale: AppLocale, to: PlaceFor) =>
-  text.replace(PLACE, (found) => {
-    const id = BY_TEXT.get(found);
-    return id ? linked(id, locale, to) : found;
-  });
+  IDS.reduce((out, id) => (out.includes(place(id)) ? out.split(place(id)).join(linked(id, locale, to)) : out), text);
 
 /** Whether `localizePlaces` has anything to change. */
-export const namesPlace = (text: string) => text.match(PLACE)?.some((found) => BY_TEXT.has(found)) ?? false;
+export const namesPlace = (text: string) => text.includes("](/") && IDS.some((id) => text.includes(place(id)));
 
 /**
  * The places a prompt names, as the person's app shows them. The prompt itself stays English and the same for everyone
