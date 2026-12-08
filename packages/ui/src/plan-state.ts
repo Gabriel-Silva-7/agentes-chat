@@ -135,9 +135,10 @@ export function modelQuota(w: { kind: string; label?: string }): {
 const quotaOfModel = (label: string, model: string) =>
   label
     .toLowerCase()
-    .replace(/\s*·\s*(?:5h|7d)$/, "")
+    .replace(/\s+/g, " ")
+    .replace(/· ?(?:5h|7d)$/, "")
     .replace(/\bmodels?\b/g, "")
-    .split(/\s+and\s+|,|\//)
+    .split(/ and |,|\//)
     .map((name) => name.trim().replace(/\s+/g, "-"))
     .some((name) => name !== "" && model.includes(name));
 const passed = (iso: string | undefined, now: number) => iso !== undefined && Date.parse(iso) <= now;

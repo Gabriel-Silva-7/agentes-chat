@@ -1168,7 +1168,8 @@ describe("the agent's AI", () => {
     );
     const screen = await Bun.file(new URL("../../src/features/ai/AgentAiScreen.tsx", import.meta.url).pathname).text();
     expect(screen).toContain("onPress={() => openAgentSetup(agentId)}");
-    expect(screen).not.toContain("extraUsage");
+    // Read for whether the plan's paid usage is its to spend, never a switch.
+    expect(screen.match(/extraUsage/g)).toEqual(["extraUsage"]);
     const route = await Bun.file(
       new URL("../../app/(app)/(main,sheet)/agent-setup/[id].tsx", import.meta.url).pathname,
     ).text();
@@ -1662,7 +1663,7 @@ test("Desfazer after taking a login from another agent gives it back to that age
   expect(take.indexOf("setAsking(null);")).toBeLessThan(take.indexOf("await giveBackLogin("));
   // At its limit the agent would wait there: it asks, as the web's Quem pensa, with the usage a tap away.
   expect(screen).toContain(
-    'const full = (a: MachineAccount) => a.usage != null && planState(a.usage).state === "limited";',
+    'const full = (a: MachineAccount) => a.usage != null && planState(a.usage, Date.now(), !lentTo(a)).state === "limited";',
   );
   expect(screen).toContain('full(asking) ? t("agentPage.work.brain.v2.fullWait", g) : null,');
   expect(screen).toContain('icon={lentTo(asking) ? "mail" : full(asking) ? "clock" : "info"}');
