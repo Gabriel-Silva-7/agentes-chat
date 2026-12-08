@@ -344,6 +344,7 @@ export {
   RecurrencePicker,
   type RecurrencePickerProps,
 } from "./components/RecurrencePicker";
+export { ResizeHandle, type ResizeHandleProps } from "./components/ResizeHandle";
 export { KindMark, RoleMark } from "./components/RoleMark";
 export {
   BrowserMark,
@@ -508,7 +509,7 @@ export {
   type HoverCardOpen,
   useHoverCard,
 } from "./hooks/useHoverCard";
-export { HOVERLESS, matchesNow, TOUCH, useMatchMedia } from "./hooks/useMatchMedia";
+export { HOVERLESS, matchesNow, PHONE_QUERY, TOUCH, useMatchMedia, useSideWithRoom } from "./hooks/useMatchMedia";
 export { useNearScreen } from "./hooks/useNearScreen";
 export { useNow } from "./hooks/useNow";
 export { useScrollEdges } from "./hooks/useScrollEdges";

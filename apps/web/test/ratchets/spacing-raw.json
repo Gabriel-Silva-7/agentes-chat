@@ -30,6 +30,7 @@
   "apps/web/src/components/channel-header.css": 15,
   "apps/web/src/components/chat-notices.css": 7,
   "apps/web/src/components/chat-wallpaper.css": 15,
+  "apps/web/src/components/code/code-state.css": 2,
   "apps/web/src/components/code/code-terminal.css": 4,
   "apps/web/src/components/code/code.css": 93,
   "apps/web/src/components/computer-queue.css": 36,

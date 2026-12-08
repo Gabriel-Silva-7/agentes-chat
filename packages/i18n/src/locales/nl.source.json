@@ -113,6 +113,9 @@
   "common.wrapLines": {
     "value": "Wrap lines"
   },
+  "common.resizeHint": {
+    "value": "Drag to resize · double-click to reset"
+  },
   "common.raw": {
     "value": "Raw"
   },
@@ -11509,9 +11512,6 @@
   "newChannel.namePlaceholderPersonal": {
     "value": "e.g. trip"
   },
-  "newChannel.nameHelp": {
-    "value": "Lowercase letters, digits and hyphens. Shows as #{{name}}."
-  },
   "newChannel.nameInvalid": {
     "value": "Use lowercase letters, digits and hyphens, starting with a letter or digit."
   },
@@ -18024,6 +18024,9 @@
   },
   "memory.origin.inChannel": {
     "value": " in #{{channel}}"
+  },
+  "memory.origin.inSession": {
+    "value": " in the session «{{title}}»"
   },
   "proposals.title": {
     "value": "Agent improvements"
@@ -30407,6 +30410,18 @@
   "codeSessions.view.closeHint": {
     "value": "It leaves the list: the worktree goes, the branch stays"
   },
+  "codeSessions.view.closeHintKeeps": {
+    "value": "It leaves the list: the worktree goes, the branch stays, and what isn't committed is kept on the computer"
+  },
+  "codeSessions.view.closeDirtyTitle": {
+    "value": "Close the session without saving?"
+  },
+  "codeSessions.view.closeDirty": {
+    "value": {
+      "one": "{{count}} open file has changes you didn't save. They're lost when it closes.",
+      "other": "{{count}} open files have changes you didn't save. They're lost when it closes."
+    }
+  },
   "codeSessions.view.failed": {
     "value": "The worktree couldn't be prepared."
   },
@@ -30416,17 +30431,26 @@
   "codeSessions.view.githubAccess": {
     "value": "This workspace has no access to this repository. Connect where it lives (GitHub, GitLab or Bitbucket) in Settings › Connectors, or start a session on a project on the computer (just a name)."
   },
-  "codeSessions.panel.label": {
-    "value": "Session panel"
+  "codeSessions.leave.title": {
+    "value": "Leave without saving?"
   },
-  "codeSessions.panel.screen": {
-    "value": "Screen"
+  "codeSessions.leave.text": {
+    "value": {
+      "one": "{{count}} file has changes you didn't save. If you leave now, they're lost.",
+      "other": "{{count}} files have changes you didn't save. If you leave now, they're lost."
+    }
+  },
+  "codeSessions.writer.main": {
+    "value": "{{agent}} is changing files in the main conversation. Here it only reads until that's done."
+  },
+  "codeSessions.writer.other": {
+    "value": "{{agent}} is changing files in Conversation {{n}}. Here it only reads until that's done."
+  },
+  "codeSessions.writer.task": {
+    "value": "The task “{{title}}” is changing files. Here {{agent}} only reads until it ends."
   },
   "codeSessions.panel.terminal": {
     "value": "Terminal"
-  },
-  "codeSessions.panel.terminalHeight": {
-    "value": "Terminal height"
   },
   "codeSessions.panel.notReady": {
     "value": "The worktree is still being prepared."
@@ -30446,6 +30470,123 @@
   "codeSessions.panel.agent_idle": {
     "value": "is free"
   },
+  "codeSessions.overview.title": {
+    "value": "Overview"
+  },
+  "codeSessions.overview.label": {
+    "value": "Session overview"
+  },
+  "codeSessions.overview.addScreen": {
+    "value": "Screen"
+  },
+  "codeSessions.overview.addScreenLabel": {
+    "value": "Show a phone's screen"
+  },
+  "codeSessions.overview.phones": {
+    "value": "Phones"
+  },
+  "codeSessions.overview.inSession": {
+    "value": "In the session"
+  },
+  "codeSessions.overview.noPhones": {
+    "value": "No phone you can use is connected."
+  },
+  "codeSessions.overview.connectPhone": {
+    "value": "Connect a phone"
+  },
+  "codeSessions.overview.sharesNote": {
+    "value": "Everyone in the session will see the phone's screen."
+  },
+  "codeSessions.overview.more": {
+    "value": "More overview options"
+  },
+  "codeSessions.overview.collapseAll": {
+    "value": "Collapse all"
+  },
+  "codeSessions.overview.expandAll": {
+    "value": "Expand all"
+  },
+  "codeSessions.overview.reset": {
+    "value": "Back to the default layout"
+  },
+  "codeSessions.section.changes": {
+    "value": "Changes"
+  },
+  "codeSessions.section.phone": {
+    "value": "Phone"
+  },
+  "codeSessions.section.more": {
+    "value": "More options for {{name}}"
+  },
+  "codeSessions.section.moveUp": {
+    "value": "Move up"
+  },
+  "codeSessions.section.moveDown": {
+    "value": "Move down"
+  },
+  "codeSessions.section.collapse": {
+    "value": "Collapse"
+  },
+  "codeSessions.section.expand": {
+    "value": "Expand"
+  },
+  "codeSessions.section.removePhone": {
+    "value": "Remove from the session"
+  },
+  "codeSessions.section.moved": {
+    "value": "{{name}}: position {{n}} of {{total}}"
+  },
+  "codeSessions.section.height": {
+    "value": "Height of {{name}}"
+  },
+  "codeSessions.section.drag": {
+    "value": "Drag to reorder"
+  },
+  "codeSessions.summary.changes": {
+    "value": {
+      "one": "+{{added}} −{{removed}} in {{count}} file",
+      "other": "+{{added}} −{{removed}} in {{count}} files"
+    }
+  },
+  "codeSessions.summary.noChanges": {
+    "value": "Nothing changed yet"
+  },
+  "codeSessions.summary.on": {
+    "value": "on"
+  },
+  "codeSessions.summary.offline": {
+    "value": "offline"
+  },
+  "codeSessions.summary.paused": {
+    "value": "paused"
+  },
+  "codeSessions.summary.agentUses": {
+    "value": "{{name}} is using it"
+  },
+  "codeSessions.summary.personControls": {
+    "value": "{{name}} in control"
+  },
+  "codeSessions.summary.elsewhere": {
+    "value": "the session is on another computer"
+  },
+  "codeSessions.summary.watching": {
+    "value": {
+      "one": "{{count}} person watching",
+      "other": "{{count}} people watching"
+    }
+  },
+  "codeSessions.summary.phone": {
+    "value": "on {{host}} · {{status}}"
+  },
+  "codeSessions.summary.terminalClosed": {
+    "value": "Opens a shell in the session's folder"
+  },
+  "codeSessions.summary.terminalOpen": {
+    "value": "{{name}} · open"
+  },
+  "codeSessions.summary.open": {
+    "value": "open"
+  },
   "codeSessions.gitTab.openFile": {
     "value": "Open the file"
   },
@@ -30454,6 +30595,12 @@
   },
   "codeSessions.gitTab.from": {
     "value": "from {{base}}"
+  },
+  "codeSessions.gitTab.startedCached": {
+    "value": "Started from {{branch}} as it was the last time the computer reached the remote ({{sha}})."
+  },
+  "codeSessions.gitTab.startedCheckout": {
+    "value": "Started from this computer's {{branch}} branch ({{sha}}), not the newest on the remote. Before the PR, check that only this session's commits are on it."
   },
   "codeSessions.gitTab.ahead": {
     "value": {
@@ -30605,8 +30752,14 @@
   "codeSessions.tabs.talk": {
     "value": "Conversation"
   },
+  "codeSessions.tabs.conversationN": {
+    "value": "Conversation {{n}}"
+  },
   "codeSessions.tabs.terminalN": {
     "value": "Terminal {{n}}"
+  },
+  "codeSessions.tabs.inOverview": {
+    "value": "{{name}} (in the overview)"
   },
   "codeSessions.tabs.close": {
     "value": "Close {{name}}"
@@ -30614,22 +30767,70 @@
   "codeSessions.tabs.add": {
     "value": "New tab"
   },
+  "codeSessions.tabs.newConversation": {
+    "value": "Conversation"
+  },
+  "codeSessions.tabs.newConversationHint": {
+    "value": "Another conversation in the same worktree"
+  },
+  "codeSessions.tabs.terminalCount": {
+    "value": "Terminal ({{open}} of {{max}})"
+  },
+  "codeSessions.tabs.terminalsFull": {
+    "value": "This session already has {{max}} terminals open. Close one to open another:"
+  },
+  "codeSessions.tabs.computerFull": {
+    "value": "The computer already has {{max}} terminals open across its sessions and agents. Close one in another session to open one here."
+  },
+  "codeSessions.tabs.working": {
+    "value": "Working"
+  },
+  "codeSessions.tabs.more": {
+    "value": "More"
+  },
+  "codeSessions.tabs.moreLabel": {
+    "value": "Tabs that don't fit here"
+  },
+  "codeSessions.tabs.recording": {
+    "value": "Recording · {{phone}}"
+  },
+  "codeSessions.tabs.screenshot": {
+    "value": "Screenshot · {{phone}}"
+  },
+  "codeSessions.terminals.yours": {
+    "value": "Opened by you"
+  },
+  "codeSessions.terminals.by": {
+    "value": "Opened by {{name}}"
+  },
+  "codeSessions.terminals.someone": {
+    "value": "Opened by someone"
+  },
+  "codeSessions.terminals.watched": {
+    "value": "Open in a window now"
+  },
   "codeSessions.screen.computer": {
     "value": "{{name}}'s computer",
     "female": "{{name}}'s computer"
   },
-  "codeSessions.screen.menu": {
-    "value": "Screens {{name}} uses",
-    "female": "Screens {{name}} uses"
-  },
-  "codeSessions.screen.computerHint": {
-    "value": "Where the worktree is"
-  },
-  "codeSessions.screen.onHost": {
-    "value": "on {{host}}"
-  },
   "codeSessions.screen.exitFull": {
     "value": "Exit full screen"
+  },
+  "codeSessions.screen.elsewhere": {
+    "value": "The session is on {{computer}}"
+  },
+  "codeSessions.screen.elsewhereText": {
+    "value": "{{name}} is on another computer now. The screen comes back here once {{name}} is on {{computer}} again.",
+    "female": "{{name}} is on another computer now. The screen comes back here once {{name}} is on {{computer}} again."
+  },
+  "codeSessions.screen.alt": {
+    "value": "{{name}}'s screen, live: {{state}}."
+  },
+  "codeSessions.screen.altStep": {
+    "value": "Last step: {{step}}."
+  },
+  "codeSessions.screen.thisPhone": {
+    "value": "this phone"
   },
   "codeSessions.who.label": {
     "value": "In this session"
@@ -30660,6 +30861,24 @@
   },
   "codeSessions.screenLine.held": {
     "value": "A person has the screen"
+  },
+  "codeSessions.screenLine.phone": {
+    "value": "Tested on {{phone}}"
+  },
+  "codeSessions.screenLine.phoneNow": {
+    "value": "Testing on {{phone}}"
+  },
+  "codeSessions.media.recorded": {
+    "value": "Recorded {{phone}}'s screen"
+  },
+  "codeSessions.media.captured": {
+    "value": "Took a screenshot of {{phone}}"
+  },
+  "codeSessions.media.open": {
+    "value": "Open"
+  },
+  "codeSessions.media.download": {
+    "value": "Download"
   },
   "codeSessions.suggestion.label": {
     "value": "Code session suggestion"
@@ -30699,6 +30918,21 @@
   },
   "codeSessions.from.see": {
     "value": "See conversation"
+  },
+  "codeSessions.link.label": {
+    "value": "Code session «{{title}}»"
+  },
+  "codeSessions.link.state.open": {
+    "value": "In progress"
+  },
+  "codeSessions.link.state.pr": {
+    "value": "PR open"
+  },
+  "codeSessions.link.state.merged": {
+    "value": "Merged"
+  },
+  "codeSessions.link.state.closed": {
+    "value": "Session closed"
   },
   "code.ranSummary": {
     "value": {
@@ -41915,6 +42149,24 @@
   "errors.codeSession.suggestionNotYours": {
     "value": "Only who asked decides whether to open the session."
   },
+  "errors.codeSession.devicesFull": {
+    "value": "This session already shows {{max}} phones. Remove one to add another."
+  },
+  "errors.codeSession.deviceNotAllowed": {
+    "value": "You can't use this phone yet: ask its owner."
+  },
+  "errors.codeSession.deviceGone": {
+    "value": "This phone is no longer in the workspace."
+  },
+  "errors.codeSession.terminalNotYours": {
+    "value": "Only whoever opened this terminal, whoever opened the session or an administrator can close it."
+  },
+  "errors.codeSession.terminalGone": {
+    "value": "This terminal is already closed."
+  },
+  "errors.codeSession.tooManyConversations": {
+    "value": "This session already has as many conversations as it takes."
+  },
   "errors.webhook.githubNoAccess": {
     "value": "This workspace's GitHub can't add webhooks to {{repo}}. Follow the steps below to add it by hand."
   },
@@ -44167,9 +44419,6 @@
   "devices.screen.home": {
     "value": "Home"
   },
-  "devices.screen.fullExit": {
-    "value": "Exit full screen"
-  },
   "devices.screen.opening": {
     "value": "Opening the screen…"
   },
@@ -45502,6 +45751,9 @@
   "devices.notice.access": {
     "value": "<b>{{who}}</b> asks to use <b>{{deviceName}}</b>"
   },
+  "devices.notice.sessionLine": {
+    "value": "It's for a code session: everyone in it, now or later, sees its screen while the session is open."
+  },
   "devices.notice.waiting": {
     "value": "<b>{{who}}</b> is waiting for <b>{{deviceName}}</b>"
   },
@@ -45535,6 +45787,9 @@
   "devices.notice.once": {
     "value": "Allow once"
   },
+  "devices.notice.onceSession": {
+    "value": "Allow for this session"
+  },
   "devices.notice.always": {
     "value": "Always"
   },
@@ -45543,6 +45798,9 @@
   },
   "devices.notice.decided.once": {
     "value": "Allowed once."
+  },
+  "devices.notice.decided.onceSession": {
+    "value": "Allowed for this session."
   },
   "devices.notice.decided.always": {
     "value": "{{deviceName}} is shared with them now."
@@ -49740,6 +49998,15 @@
   },
   "chat.notice.github.asked": {
     "value": "{{asker}} asked {{name}} to reply to {{who}} on GitHub"
+  },
+  "chat.notice.codeSession.prOpened": {
+    "value": "Session «{{title}}»: PR #{{number}} opened"
+  },
+  "chat.notice.codeSession.prMerged": {
+    "value": "Session «{{title}}»: PR #{{number}} merged"
+  },
+  "chat.notice.codeSession.closed": {
+    "value": "Session «{{title}}» closed"
   },
   "chat.notice.show": {
     "value": "Show"
@@ -54316,6 +54583,15 @@
   },
   "codeTerminal.busy": {
     "value": "This computer has as many terminals open as it takes. Close one and open again."
+  },
+  "codeTerminal.sessionFull": {
+    "value": "This session already has {{max}} terminals open. Close one to open another."
+  },
+  "codeTerminal.ownFull": {
+    "value": "This agent already has {{max}} terminals open in its own folder. Close one to open another."
+  },
+  "codeTerminal.machineFull": {
+    "value": "This computer already has {{max}} terminals open across all its agents and sessions. Close one to open another."
   },
   "codeTerminal.paused": {
     "value": "The computer is paused"

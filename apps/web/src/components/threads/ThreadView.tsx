@@ -64,11 +64,14 @@ function ThreadTitle({ thread }: { thread: ThreadInfo }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
+  const dir = useDirectory(org.id);
   const mutation = useThreadMutation(org.id);
   const [editing, setEditing] = useState(false);
   // The new title while the server saves it (no flash of the old one).
   const [saving, setSaving] = useState<string | null>(null);
+  // Edited as written; shown with its mentions by name, as the message below shows them.
   const title = threadTitle(thread);
+  const shown = threadTitle(thread, dir.mentionName);
   const canEdit = thread.canManage && thread.state !== "archived";
   const commit = (typed: string) => {
     const next = typed.replace(/\s+/g, " ");
@@ -94,7 +97,7 @@ function ThreadTitle({ thread }: { thread: ThreadInfo }) {
       />
     );
   }
-  if (!canEdit) return <span className="thread-title__text">{title}</span>;
+  if (!canEdit) return <span className="thread-title__text">{shown}</span>;
   return (
     <button
       type="button"
@@ -102,7 +105,7 @@ function ThreadTitle({ thread }: { thread: ThreadInfo }) {
       title={t("threads.view.rename")}
       onClick={() => setEditing(true)}
     >
-      {saving ?? title}
+      {saving ?? shown}
     </button>
   );
 }

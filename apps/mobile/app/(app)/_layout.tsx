@@ -19,6 +19,7 @@ import { ScreenError } from "@/features/shared/ScreenError";
 import { useUserEvents } from "@/features/shared/userEvents";
 import { useVaultEvents } from "@/features/vault/live";
 import { useVoiceOutbox } from "@/features/voice/useVoiceOutbox";
+import { useWatchLink } from "@/features/watch/link";
 import { afterLaunch } from "@/lib/after-launch";
 import { useSounds } from "@/lib/sounds";
 import { useOrg, useOrgGate } from "@/providers/org";
@@ -83,6 +84,8 @@ function AppWork() {
   // The app's sounds (ADR 0070): the player and its audio session.
   useSounds();
   useRememberAgentLooks();
+  // The Apple Watch app gets this session (ADR 0279).
+  useWatchLink();
   const { orgId } = useOrg();
   // The first screen's lists in one read (ADR 0268), started in this first render so the lists mounting in the same
   // pass wait for it instead of each asking for its own.

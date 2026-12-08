@@ -192,7 +192,7 @@ describe("Tarefas' list as a table", () => {
     expect(track("fill")).toBe("0px");
   });
 
-  test("with the keyboard: the arrows move a column's end a step, Home and End to its ends, Enter back to its own", async () => {
+  test("with the keyboard: the arrows move a column's end a step, Home and End to its ends, Enter keeps it", async () => {
     const { state } = await go();
     const el = () => grip("Rótulo");
     el().focus();
@@ -210,8 +210,9 @@ describe("Tarefas' list as a table", () => {
     expect(state.issuesView?.widths).toEqual({ label: label.min });
     await key(el(), "End");
     expect(state.issuesView?.widths).toEqual({ label: label.max });
+    // Enter keeps the width the column has (a double click gives it its own back).
     await key(el(), "Enter");
-    expect(state.issuesView?.widths).toEqual({});
+    expect(state.issuesView?.widths).toEqual({ label: label.max });
     // Any other key is not the handle's.
     const other = fireEvent.keyDown(el(), { key: "a" });
     expect(other).toBe(true);
@@ -327,14 +328,15 @@ describe("the table's CSS", () => {
 
   test("the handle takes a finger's drag for itself, shows its focus, and nothing in the table is a literal color", async () => {
     const css = await sheet();
-    const top = topLevel(css);
-    const handle = declarations(top, ".issue-table__grip");
-    expect(last(handle, "touch-action")).toBe("none");
-    expect(last(handle, "cursor")).toBe("col-resize");
-    expect(last(declarations(top, "html:not([data-pointer]) .issue-table__grip:focus-visible"), "box-shadow")).toBe(
+    // The kit's handle takes the touch, the cursor and the focus ring; the table only places it.
+    const kit = await Bun.file(path.join(ROOT, "packages/ui/src/styles/components.css")).text();
+    const kitTop = topLevel(kit);
+    expect(last(declarations(kitTop, ".ac-resize"), "touch-action")).toBe("none");
+    expect(last(declarations(kitTop, ".ac-resize--x"), "cursor")).toBe("col-resize");
+    expect(last(declarations(kitTop, "html:not([data-pointer]) .ac-resize:focus-visible"), "box-shadow")).toBe(
       "var(--focus-ring)",
     );
-    // Wider and always drawn where there is no hover to find it by.
+    // Wider where there is no hover to find it by (the kit's bar shows there, faint).
     expect(last(declarations(atRule(css, "@media (hover: none)"), ".issue-table__grip"), "width")).toBe("20px");
     const list = css.slice(css.indexOf("/* ── List ─"), css.indexOf("/* ── Moving cards"));
     expect(list.length).toBeGreaterThan(2000);

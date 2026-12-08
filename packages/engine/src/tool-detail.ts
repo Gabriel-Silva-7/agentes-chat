@@ -241,6 +241,16 @@ export function toolDetail(name: string, input: Record<string, unknown> | undefi
       return siteOf(i.url)?.split("/")[0];
     case PERMISSION_TOOL:
       return promptLabel(i);
+    // The phone tools (ADR 0215 §18): the phone's name as the agent gave it, none when it left it out for a code
+    // session's only phone. By name: a connected app's tool can start with `phone_` too.
+    case "phone_install":
+    case "phone_launch":
+    case "phone_flow":
+    case "phone_record":
+    case "phone_screenshot":
+    case "phone_repair":
+    case "phone_logs":
+      return short(i.phone);
     default:
       return undefined;
   }

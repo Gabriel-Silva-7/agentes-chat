@@ -9,6 +9,7 @@ import {
   STREAM_LIMITS,
   type StreamRequest,
   TERMINAL_CWD_PROTOCOL,
+  TERMINAL_GROUP_PROTOCOL,
   TERMINAL_KEEP_PROTOCOL,
 } from "@agenteschat/adapters";
 import { and, type Database, eq, gt, inArray, isNull, schema } from "@agenteschat/db";
@@ -67,7 +68,9 @@ export const requireDesktopAccess = (db: Database, userId: string, orgId: string
  * servers), on protocol 18 or later, its switch for that kind on and the
  * runner able to serve it; for a desktop, an agent that may use one. A
  * terminal's `takesCwd`: the computer starts it in a folder it is asked for
- * (`TERMINAL_CWD_PROTOCOL`, a code session's worktree, ADR 0215).
+ * (`TERMINAL_CWD_PROTOCOL`, a code session's worktree, ADR 0215); its
+ * `groups`: the computer counts terminals by group, a code session's or the
+ * agent's own folder's (`TERMINAL_GROUP_PROTOCOL`, ADR 0215 §4).
  */
 export async function desktopTarget(
   db: Database,
@@ -115,6 +118,7 @@ export async function desktopTarget(
     ...(kind === "desktop" && machine.protocol >= DESKTOP_STARTING_PROTOCOL ? { saysStarting: true } : {}),
     ...(kind === "terminal" && machine.protocol >= TERMINAL_CWD_PROTOCOL ? { takesCwd: true } : {}),
     ...(kind === "terminal" && machine.protocol >= TERMINAL_KEEP_PROTOCOL ? { keeps: true } : {}),
+    ...(kind === "terminal" && machine.protocol >= TERMINAL_GROUP_PROTOCOL ? { groups: true } : {}),
   };
 }
 

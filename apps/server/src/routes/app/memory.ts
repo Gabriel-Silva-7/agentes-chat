@@ -26,6 +26,7 @@ import {
   makeTeamMemory,
   mayEditItem,
   memoryScorecard,
+  memoryVisibleChannels,
   NOTEBOOK_MAX,
   NotFoundError,
   ownerDecides,
@@ -41,7 +42,6 @@ import {
   settingsGroup,
   settingsPerson,
   undoProposal,
-  userVisibleChannels,
   WAITING_GROUP,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -70,7 +70,12 @@ const Memory = z
           .string()
           .nullable()
           .openapi({ description: "The person who wrote it (`by: person`) or sent it through an AI app (`by: app`)." }),
-        channel: z.string().nullable().openapi({ description: "Channel name, without `#`." }),
+        channel: z.string().nullable().openapi({ description: "Channel name, without `#`; null for a code session." }),
+        session: z
+          .string()
+          .nullable()
+          .optional()
+          .openapi({ description: "The code session it came from, by its title; `channel` is then null." }),
         at: z.string(),
       })
       .optional()
@@ -301,11 +306,28 @@ async function memoryViews(db: Database, items: ContextItem[], visible: readonly
   const channelIds = [...new Set(items.flatMap((i) => i.channelIds))];
   const channels = channelIds.length
     ? await db
-        .select({ id: schema.channels.id, name: schema.channels.name, dmKey: schema.channels.dmKey })
+        .select({
+          id: schema.channels.id,
+          name: schema.channels.name,
+          kind: schema.channels.kind,
+          dmKey: schema.channels.dmKey,
+          session: schema.codeSessions.title,
+        })
         .from(schema.channels)
+        .leftJoin(
+          schema.codeSessions,
+          and(
+            eq(schema.codeSessions.orgId, schema.channels.orgId),
+            eq(schema.codeSessions.channelId, schema.channels.id),
+          ),
+        )
         .where(inArray(schema.channels.id, channelIds))
     : [];
   const channelName = new Map(channels.map((c) => [c.id, c.name]));
+  // A code session is named by its title, never by its conversation's internal name (ADR 0215 §19).
+  const sessionTitle = new Map(
+    channels.flatMap((c) => (c.kind === "code" && c.session ? [[c.id, c.session] as const] : [])),
+  );
   // A DM with one person in it (theirs with an agent): only they read what came from it.
   const ownDms = new Set(channels.filter((c) => c.dmKey && dmPeople(c.dmKey).length === 1).map((c) => c.id));
   const replaced = await db
@@ -336,8 +358,10 @@ async function memoryViews(db: Database, items: ContextItem[], visible: readonly
     ).map((u) => [u.id, u.name]),
   );
   return items.map((i) => {
-    const channel = i.channelIds[0] ? (channelName.get(i.channelIds[0]) ?? null) : null;
-    const where = i.channelIds[0] ? ` in #${channel ?? "channel"}` : "";
+    const first = i.channelIds[0];
+    const session = first ? (sessionTitle.get(first) ?? null) : null;
+    const channel = first && session === null ? (channelName.get(first) ?? null) : null;
+    const where = session !== null ? ` in the session "${session}"` : first ? ` in #${channel ?? "channel"}` : "";
     const name = i.createdByKind === "person" ? (names.get(i.createdById ?? "") ?? null) : null;
     const viaApp = i.evidence.some((e) => e.type === "app") && !i.evidence.some((e) => e.type === "human");
     const by =
@@ -363,7 +387,7 @@ async function memoryViews(db: Database, items: ContextItem[], visible: readonly
       kind: KIND[i.kind],
       ...itemWords(i),
       source: `${how}${where} · ${shortDate(i.createdAt)}`,
-      origin: { by, name, channel, at: i.createdAt.toISOString() },
+      origin: { by, name, channel, session, at: i.createdAt.toISOString() },
       uses: i.useCount,
       lastUsedAt: i.lastUsedAt ? i.lastUsedAt.toISOString() : null,
       pinned: i.pinned,
@@ -741,7 +765,7 @@ export function memoryRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, memoryId } = c.req.valid("param");
       const row = await makeTeamMemory(db, c.get("user").id, orgId, memoryId);
-      const [view] = await memoryViews(db, [row], await userVisibleChannels(db, orgId, c.get("user").id));
+      const [view] = await memoryViews(db, [row], await memoryVisibleChannels(db, orgId, c.get("user").id));
       return c.json(view, 200);
     },
   );
@@ -881,7 +905,7 @@ export function memoryRoutes(deps: AppDeps) {
       });
       // The memory mark on the message it came from changes for everyone in the channel.
       await announceMessageMemories({ db, pubsub: deps.adapters.pubsub }, orgId, row).catch(() => {});
-      const [view] = await memoryViews(db, [row], await userVisibleChannels(db, orgId, c.get("user").id));
+      const [view] = await memoryViews(db, [row], await memoryVisibleChannels(db, orgId, c.get("user").id));
       return c.json(view, 200);
     },
   );
@@ -900,7 +924,7 @@ export function memoryRoutes(deps: AppDeps) {
       const { orgId, memoryId } = c.req.valid("param");
       const row = await revertMemoryChange(db, c.get("user").id, orgId, memoryId);
       await announceMessageMemories({ db, pubsub: deps.adapters.pubsub }, orgId, row).catch(() => {});
-      const [view] = await memoryViews(db, [row], await userVisibleChannels(db, orgId, c.get("user").id));
+      const [view] = await memoryViews(db, [row], await memoryVisibleChannels(db, orgId, c.get("user").id));
       return c.json(view, 200);
     },
   );

@@ -191,6 +191,14 @@ const followOrgReads = (op: CacheOp, key: string) =>
   caches.orgReads.apply(op === "clear" ? "clear" : "deletePrefix", key.slice(0, key.indexOf(":") + 1));
 caches.agents.followers.push(followOrgReads);
 caches.channels.followers.push(followOrgReads);
+/**
+ * A thread's range from another channel is used only while everyone in the thread is in its source (ADR 0029,
+ * `rangeStillVisible`): any change of a conversation's members, made here or in another process, forgets the org's
+ * answers at once instead of after their TTL.
+ */
+caches.channelMembers.followers.push((op, key) =>
+  caches.rangeVisible.apply(op === "clear" ? "clear" : "deletePrefix", key.slice(0, key.indexOf(":") + 1)),
+);
 
 /**
  * Forgets an org's reads (`caches.orgReads`) here at once, and in every process through `pubsub` ahead of what is

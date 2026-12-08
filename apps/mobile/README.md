@@ -75,6 +75,12 @@ One time:
 
 A build made by your own team needs your own bundle id: Apple gives `chat.agentes.app` to one team only.
 
+The iPhone app carries the Apple Watch app (ADR 0279: `watch/`, added by `plugins/with-watch-app.js`), whose two
+identifiers (`….watchkitapp` and `….watchkitapp.widgets`) automatic signing registers on the first build. The archive
+needs the watchOS platform on the runner; a run downloads it when it's missing. **watch** (instead of a build): the
+watch app built for the watchOS Simulator and opened on its sample screens (`-demo <scene>`), the pictures kept as the
+run's artifact (`watch-screens-<run>`).
+
 ## Get a build on a phone with EAS
 
 1. One time, on expo.dev: create an access token (Account settings → Access tokens). The EAS project
@@ -146,6 +152,9 @@ token whose audience is the bundle id `chat.agentes.app` (the server's Apple pro
   replay (`recorder.ts`, `skia-ctx.ts`); one shared ~25 fps clock.
 - `src/sky`: sky, fuse, spend bar and plan track as Skia shaders; `math.ts` mirrors the shader and is tested
   against the web's math (`@agenteschat/ui/sky/math`).
+- `watch/`: the Apple Watch app (ADR 0279), SwiftUI: `AgentesWatch` (the app), `AgentesWidgets` (complications),
+  `Shared` (the agent face from the same engine's numbers, the snapshot, the server client, the shared keychain). The
+  phone hands it the session through `modules/watch-link` (`src/features/watch/link.ts`).
 
 ## Fonts
 

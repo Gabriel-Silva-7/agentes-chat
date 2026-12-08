@@ -24,7 +24,10 @@ import { agentsByHandle, handleOf } from "../agents";
 import { type AgentsDmReads, agentsDmReads, readerOfMessage, readerOfRun } from "../agents-dm-reads";
 import { runAuthorityById, UUID } from "../authority";
 import { caches } from "../cache";
-import { isChannelMember, peopleAllIn, personReach } from "../channels";
+import { isChannelMember, onlyReaderOf, peopleAllIn, personReach } from "../channels";
+import { cliStepOf, cliWorkLine, cliWorkSql } from "../cli-work";
+import { sessionChannelsReadByAll } from "../code-session-readers";
+import { codeSessionOf } from "../code-sessions";
 import { CONFIDENTIAL_STUB, confidentialThreadSql, isConfidential } from "../confidential";
 import { agentsDmsOf, consultationOrigin } from "../consultations";
 import { personAgentDmKey } from "../dms";
@@ -185,16 +188,19 @@ function toolCallText(messages: ModelMessage[], id: string): string | null {
  */
 export function createContextToolSource(deps: ContextDeps): ToolSource {
   /**
-   * The right hand in a person's DM reads what they may (ADR 0137 §13); anywhere else, the rule above, and the asker's
-   * own DM with this agent (`askerDm`). `own`: without that DM.
+   * The right hand in a person's DM reads what they may (ADR 0137 §13); anywhere else, the rule above, the agent's code
+   * sessions everyone here also reads (ADR 0215 §19; never in a background run, whose work goes on to conversations
+   * other people read) and the asker's own DM with this agent (`askerDm`). `own`: without that DM.
    */
   const recallScope = async (ctx: ToolContext) => {
     const reader = await rightHandReader(ctx);
     if (reader) return { channels: await personReach(ctx.db, ctx.orgId, reader), own: null, asker: null };
-    const [own, asker] = await Promise.all([
+    const [searched, sessions, asker] = await Promise.all([
       agentSearchChannels(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId),
+      ctx.background ? [] : sessionChannelsReadByAll(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId),
       askerDm(ctx),
     ]);
+    const own = [...new Set([...searched, ...sessions])];
     const channels = asker && !own.includes(asker.channelId) ? [...own, asker.channelId] : own;
     return { channels, own, asker };
   };
@@ -580,9 +586,12 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           const id = messageIdOf(str(input.message), ctx.orgId);
           const [m] = id ? await describeMessages(ctx.db, ctx.orgId, [id]) : [];
           if (!m) return notFound;
-          // The message this conversation's agent message was sent because of, read by the person it answers.
+          // The message this conversation's agent message was sent because of, read by the person it answers; the
+          // conversation a code session was opened from, read around it by the session's agent (ADR 0215 §11).
           if (!allowed.includes(m.channelId)) {
-            return (await originReadable(ctx, m)) ? { content: conversationText([m], m.id) } : notFound;
+            const readable = await originReadable(ctx, m);
+            if (!readable) return notFound;
+            if (readable === "message") return { content: conversationText([m], m.id) };
           }
           place = { channelId: m.channelId, threadId: m.threadId };
           pivot = m.createdAt;
@@ -607,7 +616,8 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             ctx.orgId,
             [str(input.thread_id)].filter((v) => UUID.test(v)),
           );
-          if (!root || !allowed.includes(root.channelId)) return notFound;
+          if (!root || (!allowed.includes(root.channelId) && (await originReadable(ctx, root)) !== "conversation"))
+            return notFound;
           place = { channelId: root.channelId, threadId: root.threadId ?? root.id };
         } else if (!allowed.includes(ctx.channelId)) return notFound;
         const scope = and(
@@ -696,12 +706,13 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           const author = await triggerPerson(ctx);
           const said = (rule || input.basis !== "found") && person !== null && author?.id === person;
           // "Everywhere" from a DM reaches this person's runs only: what they said there never reads in someone else's.
+          // So does it from a code session only they read (ADR 0215 §19).
           const [here] = await ctx.db
             .select({ kind: schema.channels.kind })
             .from(schema.channels)
             .where(and(eq(schema.channels.orgId, ctx.orgId), eq(schema.channels.id, ctx.channelId)));
-          const theirsAlone =
-            kept.person !== null || (!rule && input.everywhere === true && said && here?.kind === "dm");
+          const askedEverywhere = !rule && input.everywhere === true && said;
+          const theirsAlone = kept.person !== null || (askedEverywhere && (await aloneIn(ctx, here?.kind, person)));
           // A rule's authority is the person who wrote this run's message: another agent's or a page's words give none.
           if (rule && !said) return { content: NOT_THEIR_RULE, isError: true };
           // Trust comes from the item's own source (ADR 0167): the person's own message vouches for it, also in a run
@@ -1091,13 +1102,15 @@ function conversationText(rows: DescribedMessage[], focus: string | null) {
  * A message outside what the agent may read (`agentSearchChannels`) that a message of this conversation was sent
  * because of (`meta.agentDm` or `meta.postedFrom`: "asked in #general to DM you"), read by the person this run
  * answers when they are in its channel and so is everyone in this one, who reads the reply (ADR 0017): "where did he
- * ask?" gets the request itself.
+ * ask?" gets the request itself (`message`). In a code session, its own agent reads more of the conversation the
+ * session was opened from (`conversation`, ADR 0215 §11), under the same two checks: around the message, or its thread.
  */
-async function originReadable(ctx: ToolContext, origin: DescribedMessage) {
+async function originReadable(ctx: ToolContext, origin: DescribedMessage): Promise<"message" | "conversation" | false> {
   const person = await personBehindCall(ctx);
   if (!person || !(await isChannelMember(ctx.db, ctx.orgId, origin.channelId, person))) return false;
   const isPublic = origin.channelKind === "channel" && origin.visibility === "public";
   if (!isPublic && !(await peopleAllIn(ctx.db, ctx.orgId, ctx.channelId, origin.channelId))) return false;
+  if (await inSessionOrigin(ctx, origin)) return "conversation";
   const [cited] = await ctx.db
     .select({ id: messages.id })
     .from(messages)
@@ -1114,7 +1127,32 @@ async function originReadable(ctx: ToolContext, origin: DescribedMessage) {
       ),
     )
     .limit(1);
-  return cited !== undefined;
+  return cited !== undefined ? "message" : false;
+}
+
+/**
+ * Whether `origin` is in the conversation the code session of this run's conversation was opened from
+ * (`meta.codeSession.from` on its root), for the session's own agent while that conversation isn't archived (ADR 0215
+ * §11): the thread it was opened from, or the top level of a channel or DM it was opened from.
+ */
+async function inSessionOrigin(ctx: ToolContext, origin: DescribedMessage) {
+  const { codeSessions, channels } = schema;
+  const [session] = await ctx.db
+    .select({ meta: messages.meta, originArchivedAt: channels.archivedAt })
+    .from(codeSessions)
+    .innerJoin(messages, and(eq(messages.orgId, codeSessions.orgId), eq(messages.id, codeSessions.rootMessageId)))
+    .innerJoin(channels, and(eq(channels.orgId, codeSessions.orgId), eq(channels.id, origin.channelId)))
+    .where(
+      and(
+        eq(codeSessions.orgId, ctx.orgId),
+        eq(codeSessions.channelId, ctx.channelId),
+        eq(codeSessions.agentId, ctx.agentId),
+      ),
+    )
+    .limit(1);
+  const from = session && !session.originArchivedAt ? codeSessionOf(session.meta)?.from : undefined;
+  if (!from || from.channelId !== origin.channelId) return false;
+  return from.threadId ? origin.id === from.threadId || origin.threadId === from.threadId : origin.threadId === null;
 }
 /**
  * The DM between this agent and the person its run acts for (`runAuthority`, never message text): what that person
@@ -1341,8 +1379,22 @@ const TEAM_NOT_THEIRS =
   "Not saved: a team memory is kept only from a person's own message, the one you are answering. Tell the person here, in one line, that it wasn't saved, or save it when they tell you themselves.";
 
 /**
+ * Whether `person` alone reads this run's conversation (of kind `kind`): their DM with the agent, or a code session
+ * only they read, which counts like it (ADR 0215 §19). What they say holds "everywhere" from there is theirs alone.
+ */
+async function aloneIn(ctx: ToolContext, kind: string | undefined, person: string | null) {
+  if (kind === "dm") return true;
+  return kind === "code" && person !== null && (await onlyReaderOf(ctx.db, ctx.orgId, ctx.channelId)) === person;
+}
+
+/** Where an item saved in a code session holds (ADR 0215 §19): there, and where everyone also reads the session. */
+const IN_SESSION =
+  "in this session, and in your other conversations whose people all take part in it (your DM with them, for one)";
+
+/**
  * Where a saved memory holds, as the save's reply says it (ADR 0167): an item from a public channel, or from none,
- * reaches all the agent's runs; one from a private channel or a DM stays there.
+ * reaches all the agent's runs; one from a private channel or a DM stays there; one from a code session also reaches
+ * the agent's conversations whose people all read the session (`IN_SESSION`).
  */
 async function whereItHolds(ctx: ToolContext, item: ContextItem) {
   if (item.scopeType === "person" && item.channelIds.length === 0) return "in all your conversations with this person";
@@ -1355,6 +1407,7 @@ async function whereItHolds(ctx: ToolContext, item: ContextItem) {
     : [];
   const all = item.agentId ? "in all your conversations" : "in every agent's work";
   if (!channel || (channel.kind === "channel" && channel.visibility === "public")) return all;
+  if (channel.kind === "code") return IN_SESSION;
   return channel.kind === "channel" ? `only in #${channel.name}` : "only in this conversation";
 }
 
@@ -1577,9 +1630,23 @@ function proposalSummary(
     .join(", ");
 }
 
-/** Channels whose content may be injected into a run in `channelId`: that channel and public channels the agent is in. */
-async function injectableChannels(db: Database, orgId: string, agentId: string, channelId: string) {
-  return [...new Set([channelId, ...(await agentSearchChannels(db, orgId, agentId, channelId))])];
+/**
+ * Channels whose content may be injected into a run in `channelId`: that channel and public channels the agent is in;
+ * with `sessions`, also the agent's code sessions everyone in `channelId` reads (ADR 0215 §19), never for a background
+ * run.
+ */
+async function injectableChannels(
+  db: Database,
+  orgId: string,
+  agentId: string,
+  channelId: string,
+  options: { sessions?: boolean } = {},
+) {
+  const [searched, sessions] = await Promise.all([
+    agentSearchChannels(db, orgId, agentId, channelId),
+    options.sessions ? sessionChannelsReadByAll(db, orgId, agentId, channelId) : [],
+  ]);
+  return [...new Set([channelId, ...searched, ...sessions])];
 }
 
 /** How many top hits bring their linked items along, and how many each brings. */
@@ -1630,8 +1697,9 @@ async function withLinked(db: Database, base: SQL | undefined, hits: ContextItem
  * trigger message (hybrid search + relevance + recency), each top hit followed by the items linked to it
  * (`withLinked`), then who holds which access, and one line naming its most used other items. The rest of its own
  * memory and the team's lessons come in only when the request matches them. Only items whose every source channel is
- * the run's channel or a public one are injected, so private context never leaks into another channel. Each line
- * names its source and date. Returns the ids used, and those that matched (`matchedIds`: only they count as uses).
+ * the run's channel, a public one or (`withSessions`) a code session everyone there reads are injected, so private
+ * context never leaks into another channel. Each line names its source and date. Returns the ids used, and those that
+ * matched (`matchedIds`: only they count as uses).
  */
 export async function retrieveForRun(
   deps: ContextDeps,
@@ -1651,11 +1719,18 @@ export async function retrieveForRun(
     withOwn?: boolean;
     /** `sharedQueryEmbedding` of `text`, shared with the run's wiki search. */
     queryEmbedding?: () => Promise<QueryEmbedding>;
+    /**
+     * Memory from the agent's code sessions everyone in `channelId` also reads comes in too (ADR 0215 §19). Off by
+     * default, and never for a background run, whose work goes on (`hand_off`) to conversations other people read.
+     */
+    withSessions?: boolean;
   },
 ): Promise<{ text: string; itemIds: string[]; matchedIds: string[] }> {
   const { db } = deps;
   if (!(await orgHasMemory(db, input.orgId))) return { text: "", itemIds: [], matchedIds: [] };
-  const allowed = await injectableChannels(db, input.orgId, input.agentId, input.channelId);
+  const allowed = await injectableChannels(db, input.orgId, input.agentId, input.channelId, {
+    sessions: input.withSessions === true,
+  });
   const people = [...new Set(input.personIds ?? [])];
   // In the agents' DM nobody writes in their own name: the one person a run there is for is the one behind it.
   const dm = await agentsDmReads(db, input.orgId, input.channelId, () =>
@@ -1953,7 +2028,8 @@ const STEPS_SHOWN = 5;
 /**
  * The agent's own earlier tool calls that match the query's words, in the channels it may search: how it did a
  * task before (the command, the address, the script), with whether the call worked. Words, not meaning: a call's
- * input is code and addresses, which full text and embeddings miss.
+ * input is code and addresses, which full text and embeddings miss. A computer brain's own calls in a code session
+ * count too, one line of work each (`cliWorkSql`, ADR 0215 §7), matched on their tool, target and what they were for.
  * ponytail: ILIKE over the agent's last 90 days of steps (bounded by its runs); index the steps if it gets slow.
  */
 async function ownPastSteps(
@@ -1970,7 +2046,9 @@ async function ownPastSteps(
     .slice(0, 8);
   if (words.length === 0 || channelIds.length === 0) return [];
   const patterns = words.map((w) => sql`${`%${w.replace(/[\\%_]/g, (c) => `\\${c}`)}%`}`);
-  const input = sql`(s.data->'input')::text`;
+  const input = sql`(case when s.kind = 'context'
+    then concat_ws(' ', s.data->'cliTool'->>'name', s.data->'cliTool'->>'target', s.data->'cliTool'->>'about')
+    else (s.data->'input')::text end)`;
   const score = sql`(${sql.join(
     patterns.map((p) => sql`(${input} ilike ${p})::int`),
     sql` + `,
@@ -1982,9 +2060,11 @@ async function ownPastSteps(
     run_id: string;
     channel_id: string;
   }>(
-    await db.execute(sql`select s.data, s.created_at, s.run_id, r.channel_id, (select (x.data->>'isError')::boolean from agent_run_steps x
-          where x.run_id = s.run_id and x.kind = 'tool_result' and x.data->>'toolUseId' = s.data->>'toolUseId'
-          limit 1) as failed
+    await db.execute(sql`select s.data, s.created_at, s.run_id, r.channel_id,
+        case when s.kind = 'context' then not coalesce((s.data->'cliTool'->>'ok')::boolean, true)
+          else (select (x.data->>'isError')::boolean from agent_run_steps x
+            where x.run_id = s.run_id and x.kind = 'tool_result' and x.data->>'toolUseId' = s.data->>'toolUseId'
+            limit 1) end as failed
       from agent_run_steps s
       join agent_runs r on r.id = s.run_id
       where r.org_id = ${orgId}::uuid and r.agent_id = ${agentId}::uuid and r.id is distinct from ${runId || null}::uuid
@@ -1995,13 +2075,15 @@ async function ownPastSteps(
         and r.created_at > now() - make_interval(days => ${STEP_DAYS})
         -- What a run of a confidential thread called may repeat what it read there (ADR 0190).
         and not ${confidentialThreadSql(sql`r.org_id`, sql`r.thread_root_id`)}
-        and s.kind = 'tool_call'
-        -- A call in a person's own connection, input and all, is theirs alone: never another run's to read.
-        and coalesce(s.data->>'personal', '') <> 'true'
-        and coalesce(s.data->>'name', '') not in (${sql.join(
-          STEP_NOISE.map((n) => sql`${n}`),
-          sql`, `,
-        )})
+        and ((s.kind = 'tool_call'
+          -- A call in a person's own connection, input and all, is theirs alone: never another run's to read.
+          and coalesce(s.data->>'personal', '') <> 'true'
+          and coalesce(s.data->>'name', '') not in (${sql.join(
+            STEP_NOISE.map((n) => sql`${n}`),
+            sql`, `,
+          )}))
+          -- A computer brain's own line of work: never a read, a search or its plan.
+          or ${cliWorkSql("s")})
         and ${score} >= ${Math.min(2, words.length)}
       -- More of the query's words first, then the newest.
       order by ${score} desc, s.created_at desc
@@ -2012,10 +2094,12 @@ async function ownPastSteps(
   return rows
     .filter((_, i) => kept?.[i] !== false)
     .slice(0, STEPS_SHOWN)
-    .map(
-      (r) =>
-        `[your earlier step] (${new Date(r.created_at).toISOString().slice(0, 10)}) ${r.data.name ?? "?"} ${cutText(JSON.stringify(r.data.input ?? {}), 300)} (${r.failed ? "error" : "ok"})`,
-    );
+    .map((r) => {
+      const day = new Date(r.created_at).toISOString().slice(0, 10);
+      const cli = cliStepOf(r.data);
+      const step = cli ? cliWorkLine(cli) : `${r.data.name ?? "?"} ${cutText(JSON.stringify(r.data.input ?? {}), 300)}`;
+      return `[your earlier step] (${day}) ${step} (${r.failed ? "error" : "ok"})`;
+    });
 }
 
 /** What `search_context` and `remember` say about a team, and the same for one person (ADR 0159). */

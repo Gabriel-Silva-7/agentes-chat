@@ -40,6 +40,7 @@
     "code": "Kode",
     "fullScreen": "Layar penuh",
     "wrapLines": "Bungkus baris",
+    "resizeHint": "Seret untuk mengubah ukuran · klik dua kali untuk mengembalikan",
     "raw": "Asli",
     "table": "Tabel",
     "tableRows_other": "Tabel · {{count}} baris",
@@ -4543,7 +4544,6 @@
     "name": "Nama",
     "namePlaceholder": "misalnya pemasaran",
     "namePlaceholderPersonal": "misalnya liburan",
-    "nameHelp": "Huruf kecil, angka, dan tanda hubung. Tampil sebagai #{{name}}.",
     "nameInvalid": "Pakai huruf kecil, angka, dan tanda hubung, diawali huruf atau angka.",
     "nameInvalidPersonal": "Beri nama hingga 80 karakter, dalam satu baris.",
     "nameTaken": "Sudah ada kanal #{{name}}.",
@@ -7041,7 +7041,8 @@
       "lesson": "Dipelajari",
       "recorded": "Direkam",
       "someone": "seseorang",
-      "inChannel": " di #{{channel}}"
+      "inChannel": " di #{{channel}}",
+      "inSession": " di sesi «{{title}}»"
     }
   },
   "proposals": {
@@ -12074,15 +12075,24 @@
       "openPr": "Buka PR #{{number}}",
       "close": "Tutup sesi",
       "closeHint": "Sesi keluar dari daftar: worktree dihapus, branch tetap ada",
+      "closeHintKeeps": "Sesi keluar dari daftar: worktree dihapus, branch tetap ada, dan yang belum di-commit disimpan di komputer",
+      "closeDirtyTitle": "Tutup sesi tanpa menyimpan?",
+      "closeDirty_other": "{{count}} file yang terbuka punya perubahan yang belum kamu simpan. Perubahan itu hilang saat sesi ditutup.",
       "failed": "Worktree tidak bisa disiapkan.",
       "retry": "Coba lagi",
       "githubAccess": "Workspace ini tidak punya akses ke repositori ini. Hubungkan tempat repositori itu berada (GitHub, GitLab, atau Bitbucket) di Pengaturan › Konektor, atau mulai sesi pada proyek di komputer (cukup sebuah nama)."
     },
+    "leave": {
+      "title": "Keluar tanpa menyimpan?",
+      "text_other": "{{count}} file punya perubahan yang belum kamu simpan. Jika keluar sekarang, perubahan itu hilang."
+    },
+    "writer": {
+      "main": "{{agent}} sedang mengubah file di percakapan utama. Di sini ia hanya membaca sampai itu selesai.",
+      "other": "{{agent}} sedang mengubah file di Percakapan {{n}}. Di sini ia hanya membaca sampai itu selesai.",
+      "task": "Tugas “{{title}}” sedang mengubah file. Di sini {{agent}} hanya membaca sampai tugas itu selesai."
+    },
     "panel": {
-      "label": "Panel sesi",
-      "screen": "Layar",
       "terminal": "Terminal",
-      "terminalHeight": "Tinggi terminal",
       "notReady": "Worktree masih disiapkan.",
       "agent_preparing": "sedang menyiapkan worktree",
       "agent_failed": "tidak bisa menyiapkan worktree",
@@ -12090,10 +12100,55 @@
       "agent_waiting": "menunggumu",
       "agent_idle": "tersedia"
     },
+    "overview": {
+      "title": "Ringkasan",
+      "label": "Ringkasan sesi",
+      "addScreen": "Layar",
+      "addScreenLabel": "Tampilkan layar ponsel",
+      "phones": "Ponsel",
+      "inSession": "Di sesi",
+      "noPhones": "Tidak ada ponsel terhubung yang bisa kamu pakai.",
+      "connectPhone": "Hubungkan ponsel",
+      "sharesNote": "Semua orang di sesi akan melihat layar ponsel.",
+      "more": "Opsi ringkasan lainnya",
+      "collapseAll": "Ciutkan semua",
+      "expandAll": "Bentangkan semua",
+      "reset": "Kembali ke tata letak bawaan"
+    },
+    "section": {
+      "changes": "Perubahan",
+      "phone": "Ponsel",
+      "more": "Opsi lainnya untuk {{name}}",
+      "moveUp": "Pindah ke atas",
+      "moveDown": "Pindah ke bawah",
+      "collapse": "Ciutkan",
+      "expand": "Bentangkan",
+      "removePhone": "Keluarkan dari sesi",
+      "moved": "{{name}}: posisi {{n}} dari {{total}}",
+      "height": "Tinggi {{name}}",
+      "drag": "Seret untuk mengubah urutan"
+    },
+    "summary": {
+      "changes_other": "+{{added}} −{{removed}} di {{count}} file",
+      "noChanges": "Belum ada yang berubah",
+      "on": "menyala",
+      "offline": "offline",
+      "paused": "dijeda",
+      "agentUses": "{{name}} sedang memakainya",
+      "personControls": "{{name}} memegang kendali",
+      "elsewhere": "sesi ada di komputer lain",
+      "watching_other": "{{count}} orang menonton",
+      "phone": "di {{host}} · {{status}}",
+      "terminalClosed": "Membuka terminal di folder sesi",
+      "terminalOpen": "{{name}} · terbuka",
+      "open": "terbuka"
+    },
     "gitTab": {
       "openFile": "Buka file",
       "label": "Git",
       "from": "dari {{base}}",
+      "startedCached": "Dimulai dari {{branch}} seperti saat terakhir kali komputer terhubung ke remote ({{sha}}).",
+      "startedCheckout": "Dimulai dari branch {{branch}} di komputer ini ({{sha}}), bukan versi terbaru di remote. Sebelum PR, pastikan hanya ada commit dari sesi ini.",
       "ahead_other": "{{count}}{{more}} commit di depan",
       "refresh": "Baca lagi",
       "reading": "Membaca git di komputer…",
@@ -12149,18 +12204,38 @@
     "tabs": {
       "label": "Tab sesi",
       "talk": "Percakapan",
+      "conversationN": "Percakapan {{n}}",
       "terminalN": "Terminal {{n}}",
+      "inOverview": "{{name}} (di ringkasan)",
       "close": "Tutup {{name}}",
-      "add": "Tab baru"
+      "add": "Tab baru",
+      "newConversation": "Percakapan",
+      "newConversationHint": "Percakapan lain di worktree yang sama",
+      "terminalCount": "Terminal ({{open}} dari {{max}})",
+      "terminalsFull": "Sesi ini sudah membuka {{max}} terminal. Tutup satu untuk membuka yang lain:",
+      "computerFull": "Komputer ini sudah membuka {{max}} terminal dari semua sesi dan agennya. Tutup satu di sesi lain untuk membuka di sini.",
+      "working": "Sedang bekerja",
+      "more": "Lainnya",
+      "moreLabel": "Tab yang tidak muat di sini",
+      "recording": "Rekaman · {{phone}}",
+      "screenshot": "Tangkapan layar · {{phone}}"
+    },
+    "terminals": {
+      "yours": "Dibuka olehmu",
+      "by": "Dibuka oleh {{name}}",
+      "someone": "Dibuka oleh seseorang",
+      "watched": "Sedang terbuka di sebuah jendela"
     },
     "screen": {
       "computer": "Komputer {{name}}",
       "computer_female": "Komputer {{name}}",
-      "menu": "Layar yang dipakai {{name}}",
-      "menu_female": "Layar yang dipakai {{name}}",
-      "computerHint": "Tempat worktree berada",
-      "onHost": "di {{host}}",
-      "exitFull": "Keluar dari layar penuh"
+      "exitFull": "Keluar dari layar penuh",
+      "elsewhere": "Sesi ada di {{computer}}",
+      "elsewhereText": "{{name}} sedang di komputer lain. Layar kembali ke sini begitu {{name}} ada di {{computer}} lagi.",
+      "elsewhereText_female": "{{name}} sedang di komputer lain. Layar kembali ke sini begitu {{name}} ada di {{computer}} lagi.",
+      "alt": "Layar {{name}}, langsung: {{state}}.",
+      "altStep": "Langkah terakhir: {{step}}.",
+      "thisPhone": "ponsel ini"
     },
     "who": {
       "label": "Di sesi ini",
@@ -12173,7 +12248,15 @@
     },
     "screenLine": {
       "show": "Lihat di Layar",
-      "held": "Seseorang sedang mengendalikan layar"
+      "held": "Seseorang sedang mengendalikan layar",
+      "phone": "Diuji di {{phone}}",
+      "phoneNow": "Menguji di {{phone}}"
+    },
+    "media": {
+      "recorded": "Merekam layar {{phone}}",
+      "captured": "Mengambil tangkapan layar {{phone}}",
+      "open": "Buka",
+      "download": "Unduh"
     },
     "suggestion": {
       "label": "Saran sesi kode",
@@ -12191,6 +12274,15 @@
       "dm": "Dibuka dari percakapanmu dengan {{name}}",
       "channel": "Dibuka dari #{{name}}",
       "see": "Lihat percakapan"
+    },
+    "link": {
+      "label": "Sesi kode «{{title}}»",
+      "state": {
+        "open": "Sedang berjalan",
+        "pr": "PR terbuka",
+        "merged": "Digabung",
+        "closed": "Sesi ditutup"
+      }
     }
   },
   "code": {
@@ -16523,7 +16615,13 @@
       "fileChanged": "File ini berubah di komputer setelah Anda membukanya.",
       "fileLocked": "File ini tidak bisa diedit di sini.",
       "suggestionGone": "Saran ini sudah dijawab.",
-      "suggestionNotYours": "Hanya yang meminta yang memutuskan apakah sesi dibuka."
+      "suggestionNotYours": "Hanya yang meminta yang memutuskan apakah sesi dibuka.",
+      "devicesFull": "Sesi ini sudah menampilkan {{max}} ponsel. Keluarkan satu untuk menambahkan yang lain.",
+      "deviceNotAllowed": "Kamu belum bisa memakai ponsel ini: minta izin ke pemiliknya.",
+      "deviceGone": "Ponsel ini sudah tidak ada di ruang kerja.",
+      "terminalNotYours": "Hanya yang membuka terminal ini, yang membuka sesi, atau administrator yang bisa menutupnya.",
+      "terminalGone": "Terminal ini sudah ditutup.",
+      "tooManyConversations": "Sesi ini sudah mencapai batas jumlah percakapan."
     },
     "webhook": {
       "githubNoAccess": "GitHub workspace ini tidak bisa membuat webhook di {{repo}}. Ikuti langkah di bawah untuk membuatnya manual.",
@@ -17422,7 +17520,6 @@
       "noTake": "Hanya pemiliknya, admin, atau orang yang dibantu {{agent}} yang bisa mengambil kendali.",
       "personControls": "{{name}} yang mengendalikan",
       "home": "Beranda",
-      "fullExit": "Keluar dari layar penuh",
       "opening": "Membuka layar…",
       "offline": "{{name}} tidak bisa dijangkau sekarang",
       "offlineText": "Layar muncul lagi sendiri begitu {{host}} melihat ponselnya.",
@@ -17936,6 +18033,7 @@
       "join": "<b>{{name}}</b> ingin bergabung ke {{org}}",
       "inUse": "<b>{{who}}</b> sedang memakai <b>{{deviceName}}</b>",
       "access": "<b>{{who}}</b> minta izin memakai <b>{{deviceName}}</b>",
+      "sessionLine": "Ini untuk sesi kode: semua orang di dalamnya, sekarang atau nanti, melihat layarnya selama sesi terbuka.",
       "waiting": "<b>{{who}}</b> sedang menunggu <b>{{deviceName}}</b>",
       "toolRequest": "<b>{{who}}</b> memintamu menyalakan {{tool}} di <b>{{deviceName}}</b> milikmu",
       "cliRequest": "<b>{{who}}</b> meminta kamu memasang {{tool}} di <b>{{deviceName}}</b> kamu",
@@ -17947,10 +18045,12 @@
       "internetOff": "Matikan",
       "internetOffDone": "Agen tidak lagi memakai internet {{deviceName}}.",
       "once": "Izinkan sekali",
+      "onceSession": "Izinkan untuk sesi ini",
       "always": "Selalu",
       "no": "Tidak",
       "decided": {
         "once": "Diizinkan sekali.",
+        "onceSession": "Diizinkan untuk sesi ini.",
         "always": "{{deviceName}} sekarang dibagikan dengan mereka.",
         "no": "Kamu menolak."
       }
@@ -19618,6 +19718,11 @@
         "checkFailedCommit": "Pemeriksaan «{{check}}» tidak lolos di commit {{commit}} ({{repo}}) di GitHub",
         "ask": "Minta balasan",
         "asked": "{{asker}} meminta {{name}} membalas {{who}} di GitHub"
+      },
+      "codeSession": {
+        "prOpened": "Sesi «{{title}}»: PR #{{number}} dibuka",
+        "prMerged": "Sesi «{{title}}»: PR #{{number}} digabung",
+        "closed": "Sesi «{{title}}» ditutup"
       },
       "show": "Tampilkan",
       "hide": "Sembunyikan",
@@ -21599,6 +21704,9 @@
     "unavailable": "Komputer agen ini tidak membuka terminal",
     "off": "Terminal dimatikan di {{computer}}",
     "busy": "Komputer ini sudah membuka terminal sebanyak yang ia bisa. Tutup satu lalu buka lagi.",
+    "sessionFull": "Sesi ini sudah membuka {{max}} terminal. Tutup satu untuk membuka yang lain.",
+    "ownFull": "Agen ini sudah membuka {{max}} terminal di foldernya sendiri. Tutup satu untuk membuka yang lain.",
+    "machineFull": "Komputer ini sudah membuka {{max}} terminal dari semua agen dan sesinya. Tutup satu untuk membuka yang lain.",
     "paused": "Komputer sedang dijeda",
     "failed": "Tidak bisa membuka terminal",
     "agentFolder": "Terminal terbuka di folder agen. Perbarui komputer agar terbuka di folder sesi."

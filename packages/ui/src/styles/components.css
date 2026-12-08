@@ -2703,7 +2703,7 @@ html:not([data-pointer]) .ac-select__trigger:focus-visible,
 /* An item that explains itself (a switch with its sentence under it) wraps its sentence at a menu's width, never
    stretches the whole menu across the page. A list of people keeps its one-line descriptions. */
 .ac-menu--dropdown:has(.ac-menu__desc):not(:has(.ac-menu__leading > .ac-avatar)) {
-  max-width: min(360px, calc(100vw - 24px));
+  max-width: min(360px, calc(100vw - 24px), var(--radix-dropdown-menu-content-available-width, 100vw));
 }
 /* The right click (MenuAt): at the pointer at once, like the system's menus. */
 .ac-menu.ac-menu--at[data-state="open"] {
@@ -11949,6 +11949,17 @@ html:not([data-pointer]) .ac-filter__option:focus-visible {
 .ac-menu--select {
   max-width: calc(100vw - 24px);
 }
+/* Beside its trigger it can't slide along the screen as one under it does: never wider than the room on its side, its
+   least width included. No more specific than the class alone, so a popover's own narrower cap still wins. A phone
+   opens it under its trigger instead (`sideWithRoom`): only a submenu still opens beside. */
+.ac-popover:where([data-side="left"], [data-side="right"]) {
+  min-width: min(220px, var(--radix-popover-content-available-width, 100vw));
+  max-width: min(calc(100vw - 24px), var(--radix-popover-content-available-width, 100vw));
+}
+.ac-menu--dropdown:where([data-side="left"], [data-side="right"]) {
+  min-width: min(200px, var(--radix-dropdown-menu-content-available-width, 100vw));
+  max-width: min(calc(100vw - 24px), var(--radix-dropdown-menu-content-available-width, 100vw));
+}
 /* And a name wider than that wraps in its row, never cut at the menu's edge. A row with a face keeps its one line. */
 :is(.ac-menu--dropdown, .ac-menu--select) .ac-menu__item:not(:has(> .ac-menu__leading > .ac-avatar)) > .ac-menu__label {
   white-space: normal;
@@ -14664,4 +14675,104 @@ html:not([data-pointer]) .ac-disclosure__summary:focus-visible {
 .ac-setpath > li:last-child > .ac-setpath__seg {
   color: var(--ink);
   box-shadow: inset 0 0 0 1.5px var(--line-strong);
+}
+
+/* ---------- ResizeHandle: the edge between two panes that sizes one of them ---------- */
+/*
+ * Nothing shows until the pointer is on it; then a bar of ink along it, 24 in from its ends, whole while it moves or
+ * holds the keys. It takes a finger's drag for itself (`touch-action`), so a finger sizes instead of scrolling. A
+ * gutter is the 8 between two panes, in the layout; an edge stands over a pane's edge where its caller's class puts
+ * it, 12 across, taking no room. One class a rule (`:where` for a pair), so the caller's own class wins wherever it
+ * places the handle or its bar.
+ */
+.ac-resize {
+  touch-action: none;
+}
+.ac-resize--x {
+  cursor: col-resize;
+}
+.ac-resize--y {
+  cursor: row-resize;
+}
+.ac-resize--gutter {
+  position: relative;
+  flex: 0 0 var(--space-2);
+}
+.ac-resize--gutter:where(.ac-resize--x) {
+  width: var(--space-2);
+}
+.ac-resize--gutter:where(.ac-resize--y) {
+  height: var(--space-2);
+}
+.ac-resize--edge {
+  position: absolute;
+  z-index: var(--z-raised);
+}
+.ac-resize--edge:where(.ac-resize--x) {
+  width: var(--space-3);
+}
+.ac-resize--edge:where(.ac-resize--y) {
+  height: var(--space-3);
+}
+.ac-resize::after {
+  content: "";
+  position: absolute;
+  border-radius: var(--radius-full);
+  background: transparent;
+}
+.ac-resize--x::after {
+  inset-block: var(--space-6);
+  left: calc(50% - 1.5px);
+  width: 3px;
+}
+.ac-resize--y::after {
+  inset-inline: var(--space-6);
+  top: calc(50% - 1.5px);
+  height: 3px;
+}
+.ac-resize:hover::after {
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.ac-resize[data-active]::after {
+  background: var(--ink);
+}
+html:not([data-pointer]) .ac-resize:focus-visible {
+  outline: none;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--focus-ring);
+}
+html:not([data-pointer]) .ac-resize:focus-visible::after {
+  background: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ac-resize::after {
+    transition: background-color var(--dur-fast);
+  }
+}
+/* Under a finger there is no hover to find it by: the bar always shows, faint, with more room to press it. An edge is
+   24 across; a gutter keeps its 8 in the layout and takes a press 8 into each pane beside it. */
+@media (hover: none) {
+  .ac-resize::after {
+    background: color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+  .ac-resize--edge:where(.ac-resize--x) {
+    width: var(--space-6);
+  }
+  .ac-resize--edge:where(.ac-resize--y) {
+    height: var(--space-6);
+  }
+  .ac-resize--gutter {
+    z-index: var(--z-raised);
+  }
+  .ac-resize--gutter::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .ac-resize--gutter:where(.ac-resize--x)::before {
+    inset-inline: calc(-1 * var(--space-2));
+  }
+  .ac-resize--gutter:where(.ac-resize--y)::before {
+    inset-block: calc(-1 * var(--space-2));
+  }
 }

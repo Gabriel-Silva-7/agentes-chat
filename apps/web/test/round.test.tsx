@@ -117,7 +117,10 @@ describe("Criar canal", () => {
       expect(foot.closest(".ac-dialog__body, .ac-dialog__list")).toBeNull();
       expect(foot.textContent).toContain("0 selecionado");
       expect(within(foot).getByRole("button", { name: "Cancelar" })).toBeTruthy();
-      expect(within(foot).getByRole("button", { name: "Criar #canal" })).toBeTruthy();
+      // With no name yet, the button says what it does, never a made-up name; the rule for names is the label's ⓘ.
+      expect(within(foot).getByRole("button", { name: "Criar canal" })).toBeTruthy();
+      expect(dialog.textContent).not.toContain("#canal");
+      expect(within(dialog).getByRole("button", { name: "Sobre Nome" })).toBeTruthy();
       // The column scrolls when the screen is short (a phone's sheet too); the list scrolls in its box; the footer
       // never shrinks.
       const ui = await sheet("../../../packages/ui/src/styles/components.css");

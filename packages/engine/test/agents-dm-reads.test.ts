@@ -170,6 +170,9 @@ describe("the agents' DM reads only what was made for the same person (consultat
           query: "payroll bonus",
         })
       ).content;
+    // A public channel is read by the whole workspace (ADR 0017): Bob may open #general, so her DM stays out.
+    expect(await search()).not.toContain("stays between us");
+    await f.db.update(schema.channels).set({ visibility: "private" }).where(eq(schema.channels.id, f.general.id));
     expect(await search()).toContain("stays between us");
     await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bob.id });
     expect(await search()).not.toContain("stays between us");

@@ -1,4 +1,4 @@
-import { isTerminalSize, STREAM_CLOSE, type StreamRequest } from "@agenteschat/adapters";
+import { isTerminalSize, OWN_TERMINAL_GROUP, STREAM_CLOSE, type StreamRequest } from "@agenteschat/adapters";
 import type { Config } from "@agenteschat/config";
 import type { Database } from "@agenteschat/db";
 import {
@@ -27,9 +27,11 @@ import { personUpgrade, UUID } from "./ws";
  *   switched, ADR 0058 §7) and
  *   `GET /api/terminal?orgId&agentId&cols&rows` (the shell's bytes; text
  *   frames: `resize` out, `exit` in; `session`: a code session of that agent,
- *   whose worktree it starts in, ADR 0215) and
+ *   whose worktree it starts in and whose terminals it counts among, ADR 0215
+ *   §4; without it, among the agent's own folder's) and
  *   `GET /api/phone-screen?orgId&phoneId&mode=watch|control` (a phone's screen: its pictures, binary or with
- *   `text=1` base64 text for the phone app; text frames: `ack`, and in control `tap`, `swipe`, `text`, `key`)
+ *   `text=1` base64 text for the phone app; text frames: `ack`, and in control `tap`, `swipe`, `text`, `key`;
+ *   `session`: a code session the person reads, whose consent may let them watch the phone, ADR 0215 §18)
  *   are a person's sockets (`seat=shared` on the first two: the right hand's shared place instead of the person's
  *   own, ADR 0175), refused before
  *   the upgrade like `/api/ws` (401 without a session, 403 for a foreign
@@ -110,25 +112,34 @@ function viewerRequest(path: string, q: URLSearchParams): StreamRequest | null {
 }
 
 /**
- * A code session's terminal (ADR 0215, `session=`): the folder it starts in, the session's worktree relative to the
- * agent's folder, for whoever reads the session, of that agent, once its worktree is ready; or why not, before the
- * upgrade like the rest of the address. Who may open the terminal at all is the stream's own check after it.
+ * The code session an address names (`session=`), for whoever reads its conversation; or why not, before the upgrade
+ * like the rest of the address.
  */
-async function sessionFolder(db: Database, userId: string, orgId: string, agentId: string, sessionId: string) {
+async function readCodeSession(db: Database, userId: string, orgId: string, sessionId: string) {
   if (!UUID.test(sessionId)) return new Response("session is a code session's id", { status: 400 });
-  let row: Awaited<ReturnType<typeof requireCodeSession>>;
   try {
-    row = await requireCodeSession(db, userId, orgId, sessionId);
+    return await requireCodeSession(db, userId, orgId, sessionId);
   } catch (error) {
     if (error instanceof NotFoundError) return new Response("No such code session", { status: 404 });
     if (error instanceof ForbiddenError) return new Response("You can't read this code session", { status: 403 });
     throw error;
   }
+}
+
+/**
+ * A code session's terminal (ADR 0215, `session=`): the session, whose terminals it counts among (its group, ADR 0215
+ * §4), and the folder it starts in, the session's worktree relative to the agent's folder, for whoever reads the
+ * session, of that agent, once its worktree is ready; or why not, before the upgrade like the rest of the address. Who
+ * may open the terminal at all is the stream's own check after it.
+ */
+async function sessionFolder(db: Database, userId: string, orgId: string, agentId: string, sessionId: string) {
+  const row = await readCodeSession(db, userId, orgId, sessionId);
+  if (row instanceof Response) return row;
   if (row.agentId !== agentId) return new Response("The code session is another agent's", { status: 400 });
   if (row.worktreeState !== "ready" || !row.worktreePath) {
     return new Response("The code session's worktree isn't ready", { status: 409 });
   }
-  return row.worktreePath;
+  return { sessionId: row.id, cwd: row.worktreePath };
 }
 
 export function createStreamSockets(deps: { db: Database; auth: Auth; config: Config; broker: StreamBroker }) {
@@ -248,12 +259,24 @@ export function createStreamSockets(deps: { db: Database; auth: Auth; config: Co
           status: 400,
         });
       }
-      // A code session's terminal starts in the session's worktree (ADR 0215).
+      // A code session's terminal starts in the session's worktree (ADR 0215) and counts among the session's terminals;
+      // any other among the agent's own folder's (ADR 0215 §4). The group is the session's id as stored, not as the
+      // address spelled it: the computer matches groups exactly.
       const session = q.get("session");
-      if (request.kind === "terminal" && session !== null) {
-        const cwd = await sessionFolder(deps.db, user.id, orgId, agentId, session);
-        if (cwd instanceof Response) return cwd;
-        request.cwd = cwd;
+      if (request.kind === "terminal") {
+        const folder = session === null ? null : await sessionFolder(deps.db, user.id, orgId, agentId, session);
+        if (folder instanceof Response) return folder;
+        if (folder) request.cwd = folder.cwd;
+        request.group = folder?.sessionId ?? OWN_TERMINAL_GROUP;
+      }
+      // A phone's screen watched in a code session (ADR 0215 §18): only someone who reads the session names it, with
+      // no agent or worktree condition. Whether the session's consent lets them watch is the stream's own check, made
+      // again at every recheck.
+      let codeSessionId: string | null = null;
+      if (request.kind === "phone" && session !== null) {
+        const row = await readCodeSession(deps.db, user.id, orgId, session);
+        if (row instanceof Response) return row;
+        codeSessionId = row.id;
       }
       // A terminal the app named keeps its shell (`TERMINAL_KEEP_PROTOCOL`): the person's id in front, so a name
       // reaches only that person's own.
@@ -278,6 +301,7 @@ export function createStreamSockets(deps: { db: Database; auth: Auth; config: Co
           ...(preview ? { preview } : {}),
           ...(request.kind === "phone" && q.get("text") === "1" ? { text: true } : {}),
           ...(request.kind !== "phone" && q.get("seat") === SHARED_SEAT ? { shared: true } : {}),
+          ...(codeSessionId ? { codeSessionId } : {}),
         },
         stream: null,
         sessionValidatedAt: 0,

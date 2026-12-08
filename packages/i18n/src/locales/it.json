@@ -40,6 +40,7 @@
     "code": "Codice",
     "fullScreen": "Schermo intero",
     "wrapLines": "A capo automatico",
+    "resizeHint": "Trascina per ridimensionare · doppio clic per ripristinare",
     "raw": "Originale",
     "table": "Tabella",
     "tableRows_one": "Tabella · {{count}} riga",
@@ -4894,7 +4895,6 @@
     "name": "Nome",
     "namePlaceholder": "es. marketing",
     "namePlaceholderPersonal": "es. viaggio",
-    "nameHelp": "Lettere minuscole, cifre e trattini. Appare come #{{name}}.",
     "nameInvalid": "Usa lettere minuscole, cifre e trattini, iniziando con una lettera o una cifra.",
     "nameInvalidPersonal": "Dalle un nome di massimo 80 caratteri, su una sola riga.",
     "nameTaken": "Esiste già un canale #{{name}}.",
@@ -7618,7 +7618,8 @@
       "lesson": "Imparato",
       "recorded": "Registrato",
       "someone": "una persona",
-      "inChannel": " in #{{channel}}"
+      "inChannel": " in #{{channel}}",
+      "inSession": " nella sessione «{{title}}»"
     }
   },
   "proposals": {
@@ -13022,15 +13023,28 @@
       "openPr": "Apri la PR #{{number}}",
       "close": "Chiudi la sessione",
       "closeHint": "Esce dall'elenco: il worktree se ne va, il branch resta",
+      "closeHintKeeps": "Esce dall'elenco: il worktree se ne va, il branch resta e ciò che non ha un commit viene conservato sul computer",
+      "closeDirtyTitle": "Chiudere la sessione senza salvare?",
+      "closeDirty_one": "{{count}} file aperto ha modifiche che non hai salvato. Andranno perse alla chiusura.",
+      "closeDirty_many": "{{count}} file aperti hanno modifiche che non hai salvato. Andranno perse alla chiusura.",
+      "closeDirty_other": "{{count}} file aperti hanno modifiche che non hai salvato. Andranno perse alla chiusura.",
       "failed": "Non è stato possibile preparare il worktree.",
       "retry": "Riprova",
       "githubAccess": "Questo workspace non ha accesso a questo repository. Collega il servizio dove si trova (GitHub, GitLab o Bitbucket) in Impostazioni › Connettori, oppure avvia una sessione su un progetto del computer (solo un nome)."
     },
+    "leave": {
+      "title": "Uscire senza salvare?",
+      "text_one": "{{count}} file ha modifiche che non hai salvato. Se esci ora, andranno perse.",
+      "text_many": "{{count}} file hanno modifiche che non hai salvato. Se esci ora, andranno perse.",
+      "text_other": "{{count}} file hanno modifiche che non hai salvato. Se esci ora, andranno perse."
+    },
+    "writer": {
+      "main": "{{agent}} sta modificando file nella conversazione principale. Qui legge soltanto finché non ha finito.",
+      "other": "{{agent}} sta modificando file nella Conversazione {{n}}. Qui legge soltanto finché non ha finito.",
+      "task": "L'attività “{{title}}” sta modificando file. Qui {{agent}} legge soltanto finché non è finita."
+    },
     "panel": {
-      "label": "Pannello della sessione",
-      "screen": "Schermo",
       "terminal": "Terminale",
-      "terminalHeight": "Altezza del terminale",
       "notReady": "Il worktree è ancora in preparazione.",
       "agent_preparing": "sta preparando il worktree",
       "agent_failed": "non ha potuto preparare il worktree",
@@ -13038,10 +13052,59 @@
       "agent_waiting": "ti aspetta",
       "agent_idle": "è disponibile"
     },
+    "overview": {
+      "title": "Panoramica",
+      "label": "Panoramica della sessione",
+      "addScreen": "Schermo",
+      "addScreenLabel": "Mostra lo schermo di un telefono",
+      "phones": "Telefoni",
+      "inSession": "Nella sessione",
+      "noPhones": "Nessun telefono che puoi usare è collegato.",
+      "connectPhone": "Collega un telefono",
+      "sharesNote": "Tutti nella sessione vedranno lo schermo del telefono.",
+      "more": "Altre opzioni della panoramica",
+      "collapseAll": "Comprimi tutto",
+      "expandAll": "Espandi tutto",
+      "reset": "Torna al layout predefinito"
+    },
+    "section": {
+      "changes": "Modifiche",
+      "phone": "Telefono",
+      "more": "Altre opzioni per {{name}}",
+      "moveUp": "Sposta su",
+      "moveDown": "Sposta giù",
+      "collapse": "Comprimi",
+      "expand": "Espandi",
+      "removePhone": "Rimuovi dalla sessione",
+      "moved": "{{name}}: posizione {{n}} di {{total}}",
+      "height": "Altezza di {{name}}",
+      "drag": "Trascina per riordinare"
+    },
+    "summary": {
+      "changes_one": "+{{added}} −{{removed}} su {{count}} file",
+      "changes_many": "+{{added}} −{{removed}} su {{count}} file",
+      "changes_other": "+{{added}} −{{removed}} su {{count}} file",
+      "noChanges": "Ancora nessuna modifica",
+      "on": "acceso",
+      "offline": "offline",
+      "paused": "in pausa",
+      "agentUses": "{{name}} lo sta usando",
+      "personControls": "{{name}} ha il controllo",
+      "elsewhere": "la sessione è su un altro computer",
+      "watching_one": "{{count}} persona sta guardando",
+      "watching_many": "{{count}} persone stanno guardando",
+      "watching_other": "{{count}} persone stanno guardando",
+      "phone": "su {{host}} · {{status}}",
+      "terminalClosed": "Apre un terminale nella cartella della sessione",
+      "terminalOpen": "{{name}} · aperto",
+      "open": "aperto"
+    },
     "gitTab": {
       "openFile": "Apri il file",
       "label": "Git",
       "from": "da {{base}}",
+      "startedCached": "Partita da {{branch}} com'era l'ultima volta che il computer ha raggiunto il repository remoto ({{sha}}).",
+      "startedCheckout": "Partita dal branch {{branch}} di questo computer ({{sha}}), non dalla versione più recente del repository remoto. Prima della PR, controlla che ci siano solo i commit di questa sessione.",
       "ahead_one": "{{count}}{{more}} commit avanti",
       "ahead_many": "{{count}}{{more}} commit avanti",
       "ahead_other": "{{count}}{{more}} commit avanti",
@@ -13103,18 +13166,38 @@
     "tabs": {
       "label": "Schede della sessione",
       "talk": "Conversazione",
+      "conversationN": "Conversazione {{n}}",
       "terminalN": "Terminale {{n}}",
+      "inOverview": "{{name}} (nella panoramica)",
       "close": "Chiudi {{name}}",
-      "add": "Nuova scheda"
+      "add": "Nuova scheda",
+      "newConversation": "Conversazione",
+      "newConversationHint": "Un'altra conversazione nello stesso worktree",
+      "terminalCount": "Terminale ({{open}} di {{max}})",
+      "terminalsFull": "Questa sessione ha già {{max}} terminali aperti. Chiudine uno per aprirne un altro:",
+      "computerFull": "Il computer ha già {{max}} terminali aperti tra le sue sessioni e i suoi agenti. Chiudine uno in un'altra sessione per aprirne uno qui.",
+      "working": "Al lavoro",
+      "more": "Altro",
+      "moreLabel": "Schede che non entrano qui",
+      "recording": "Registrazione · {{phone}}",
+      "screenshot": "Screenshot · {{phone}}"
+    },
+    "terminals": {
+      "yours": "Aperto da te",
+      "by": "Aperto da {{name}}",
+      "someone": "Aperto da qualcuno",
+      "watched": "Aperto in una finestra ora"
     },
     "screen": {
       "computer": "Il computer di {{name}}",
       "computer_female": "Il computer di {{name}}",
-      "menu": "Schermi che usa {{name}}",
-      "menu_female": "Schermi che usa {{name}}",
-      "computerHint": "Dove si trova il worktree",
-      "onHost": "su {{host}}",
-      "exitFull": "Esci da schermo intero"
+      "exitFull": "Esci da schermo intero",
+      "elsewhere": "La sessione è su {{computer}}",
+      "elsewhereText": "{{name}} ora è su un altro computer. Lo schermo torna qui quando {{name}} sarà di nuovo su {{computer}}.",
+      "elsewhereText_female": "{{name}} ora è su un altro computer. Lo schermo torna qui quando {{name}} sarà di nuovo su {{computer}}.",
+      "alt": "Schermo di {{name}}, dal vivo: {{state}}.",
+      "altStep": "Ultimo passaggio: {{step}}.",
+      "thisPhone": "questo telefono"
     },
     "who": {
       "label": "In questa sessione",
@@ -13129,7 +13212,15 @@
     },
     "screenLine": {
       "show": "Vedi sullo Schermo",
-      "held": "Una persona ha il controllo dello schermo"
+      "held": "Una persona ha il controllo dello schermo",
+      "phone": "Testato su {{phone}}",
+      "phoneNow": "Test in corso su {{phone}}"
+    },
+    "media": {
+      "recorded": "Ha registrato lo schermo di {{phone}}",
+      "captured": "Ha fatto uno screenshot di {{phone}}",
+      "open": "Apri",
+      "download": "Scarica"
     },
     "suggestion": {
       "label": "Suggerimento di sessione di codice",
@@ -13147,6 +13238,15 @@
       "dm": "Aperta dalla tua conversazione con {{name}}",
       "channel": "Aperta da #{{name}}",
       "see": "Vedi conversazione"
+    },
+    "link": {
+      "label": "Sessione di codice «{{title}}»",
+      "state": {
+        "open": "In corso",
+        "pr": "PR aperta",
+        "merged": "Merge fatto",
+        "closed": "Sessione chiusa"
+      }
     }
   },
   "code": {
@@ -17707,7 +17807,13 @@
       "fileChanged": "Questo file è cambiato sul computer dopo che l'hai aperto.",
       "fileLocked": "Questo file non può essere modificato qui.",
       "suggestionGone": "Questo suggerimento ha già una risposta.",
-      "suggestionNotYours": "Solo chi l'ha chiesto decide se aprire la sessione."
+      "suggestionNotYours": "Solo chi l'ha chiesto decide se aprire la sessione.",
+      "devicesFull": "Questa sessione mostra già {{max}} telefoni. Rimuovine uno per aggiungerne un altro.",
+      "deviceNotAllowed": "Non puoi ancora usare questo telefono: chiedi al proprietario.",
+      "deviceGone": "Questo telefono non è più nello spazio di lavoro.",
+      "terminalNotYours": "Solo chi ha aperto questo terminale, chi ha aperto la sessione o un amministratore può chiuderlo.",
+      "terminalGone": "Questo terminale è già chiuso.",
+      "tooManyConversations": "Questa sessione ha già il numero massimo di conversazioni."
     },
     "webhook": {
       "githubNoAccess": "Il GitHub di questo workspace non può creare webhook in {{repo}}. Segui i passaggi qui sotto per crearlo a mano.",
@@ -18618,7 +18724,6 @@
       "noTake": "Solo il proprietario, un admin o la persona per cui lavora {{agent}} può prendere il controllo.",
       "personControls": "{{name}} ha il controllo",
       "home": "Schermata iniziale",
-      "fullExit": "Esci da schermo intero",
       "opening": "Apertura dello schermo…",
       "offline": "{{name}} non è raggiungibile ora",
       "offlineText": "Lo schermo torna da solo appena {{host}} vede il telefono.",
@@ -19138,6 +19243,7 @@
       "join": "<b>{{name}}</b> vuole entrare in {{org}}",
       "inUse": "<b>{{who}}</b> sta usando <b>{{deviceName}}</b>",
       "access": "<b>{{who}}</b> chiede di usare <b>{{deviceName}}</b>",
+      "sessionLine": "È per una sessione di codice: tutti quelli che ne fanno parte, ora o in seguito, vedono il suo schermo finché la sessione è aperta.",
       "waiting": "<b>{{who}}</b> sta aspettando <b>{{deviceName}}</b>",
       "toolRequest": "<b>{{who}}</b> ti chiede di attivare {{tool}} sul tuo <b>{{deviceName}}</b>",
       "cliRequest": "<b>{{who}}</b> ti chiede di installare {{tool}} sul tuo <b>{{deviceName}}</b>",
@@ -19149,10 +19255,12 @@
       "internetOff": "Disattiva",
       "internetOffDone": "Gli agenti non usano più la connessione internet di {{deviceName}}.",
       "once": "Consenti una volta",
+      "onceSession": "Consenti per questa sessione",
       "always": "Sempre",
       "no": "No",
       "decided": {
         "once": "Consentito una volta.",
+        "onceSession": "Consentito per questa sessione.",
         "always": "{{deviceName}} ora è condiviso con loro.",
         "no": "Hai detto di no."
       }
@@ -20908,6 +21016,11 @@
         "checkFailedCommit": "Il controllo «{{check}}» non è passato sul commit {{commit}} ({{repo}}) su GitHub",
         "ask": "Chiedi una risposta",
         "asked": "{{asker}} ha chiesto a {{name}} di rispondere a {{who}} su GitHub"
+      },
+      "codeSession": {
+        "prOpened": "Sessione «{{title}}»: PR #{{number}} aperta",
+        "prMerged": "Sessione «{{title}}»: fatto il merge della PR #{{number}}",
+        "closed": "Sessione «{{title}}» chiusa"
       },
       "show": "Mostra",
       "hide": "Nascondi",
@@ -22995,6 +23108,9 @@
     "unavailable": "Il computer di questo agente non apre terminali",
     "off": "Il terminale è disattivato su {{computer}}",
     "busy": "Questo computer ha già aperti tutti i terminali che può gestire. Chiudine uno e riprova.",
+    "sessionFull": "Questa sessione ha già {{max}} terminali aperti. Chiudine uno per aprirne un altro.",
+    "ownFull": "Questo agente ha già {{max}} terminali aperti nella sua cartella. Chiudine uno per aprirne un altro.",
+    "machineFull": "Questo computer ha già {{max}} terminali aperti tra tutti i suoi agenti e le sue sessioni. Chiudine uno per aprirne un altro.",
     "paused": "Il computer è in pausa",
     "failed": "Impossibile aprire il terminale",
     "agentFolder": "Il terminale si è aperto nella cartella dell'agente. Aggiorna il computer per aprirlo nella cartella della sessione."

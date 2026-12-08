@@ -164,7 +164,13 @@ import {
   cliToolSummary,
   verbOfTool,
 } from "./cli-tools";
-import { type CodeSessionContext, codeSessionContext, loseCodeWorktree, recordCodeSessionPlan } from "./code-sessions";
+import {
+  type CodeSessionContext,
+  codeSessionContext,
+  codeSessionResume,
+  loseCodeWorktree,
+  recordCodeSessionPlan,
+} from "./code-sessions";
 import { type CodeSuggestion, codeSuggestionApplies, SUGGEST_CODE_SESSION_TOOL } from "./code-suggestions";
 import {
   fullSignIns,
@@ -626,8 +632,11 @@ export interface EngineDeps {
    * here while a run holds for a person still typing, so the turn doesn't wait for it after.
    */
   prepareCode?(turn: BrainTurn, signal: AbortSignal): Promise<CodeSetup | null>;
-  /** Computers' status (machine hub): a computer brain's availability is checked before its turn. */
-  machines?: Pick<MachineCaller, "status" | "wake">;
+  /**
+   * Computers' status (machine hub): a computer brain's availability is checked before its turn. With `call`, a code
+   * session's fresh CLI session reads its worktree's git state there (ADR 0215 §3).
+   */
+  machines?: Pick<MachineCaller, "status" | "wake"> & Partial<Pick<MachineCaller, "call">>;
   /**
    * A file a computer brain's own tool left in the agent's folder (a `file` event: Codex's image generation), sent to
    * the Drive for this conversation (`shareSavedFile`): its `data.artifact` is the card on the reply. Absent: such
@@ -744,6 +753,8 @@ export interface Transcript {
   browser?: BrowserTrailStep[];
   /** Its desktop calls since the last post, for the card of what it did there (`meta.desktop`). */
   desktop?: BrowserTrailStep[];
+  /** Its phone calls since the last post, for the lines of what it tested there (`meta.phone`, ADR 0215 §18). */
+  phone?: BrowserTrailStep[];
   /** Tasks the right hand handed on, not yet on a posted message (`meta.tasks`, its chips). */
   tasks?: HandedTask[];
   /** A report it offered about the app, not yet on a posted message (`meta.feedbackOffer`, ADR 0160 §12). */
@@ -2066,11 +2077,17 @@ async function executeRunInner(
   };
   /**
    * A code session's conversation (ADR 0215): where the session works, read once for the run's turn (`resolveBrain`)
-   * and for the tools it calls (`ctx.codeSession`), and again when the run moves to another conversation.
+   * and for the tools it calls (`ctx.codeSession`), and again when the run moves to another conversation. The run
+   * takes the write there when nobody else holds it, else it only reads, plans and answers (ADR 0215 §15).
    */
   const readCodeSession = async () => {
     const session =
-      channelRow?.kind === "code" ? await codeSessionContext(db, run.orgId, run.channelId, run.agentId) : null;
+      channelRow?.kind === "code"
+        ? await codeSessionContext(db, run.orgId, run.channelId, run.agentId, {
+            claimFor: run.id,
+            pubsub: deps.pubsub,
+          })
+        : null;
     if (session) ctx.codeSession = session;
     else delete ctx.codeSession;
   };
@@ -2980,6 +2997,9 @@ async function executeRunInner(
                 runId: run.id,
                 withOwn: memoryArmOf(run.id) === "with",
                 queryEmbedding,
+                // What its code sessions keep comes where everyone here reads the session too, never in background
+                // work (ADR 0215 §19).
+                withSessions: !run.background,
               }),
             )
             .catch(() => ({ text: "", itemIds: [] as string[], matchedIds: [] as string[] }))
@@ -3766,6 +3786,23 @@ async function executeRunInner(
   // model's, and its plan would start the task again from the trigger.
   if (isRightHand(agent) && brainPlan.kind !== "model" && run.brain === "model" && transcript.fallback) {
     brainPlan = { kind: "model", ...(brainPlan.missionId ? { missionId: brainPlan.missionId } : {}) };
+  }
+  // A fresh session of the CLI in its code session (after a long pause, a cut or a change of settings) reads where the
+  // work was left off (ADR 0215 §3): the plan, the worktree's git state and its last steps there. Added once the brain
+  // plan settled, so it never enters the prompt key or the session's parts.
+  if (
+    needsContext &&
+    brainPlan.kind !== "model" &&
+    brainPlan.session &&
+    !brainPlan.session.resume &&
+    ctx.codeSession?.place
+  ) {
+    const hub = deps.machines?.call ? (deps.machines as Pick<MachineCaller, "call">) : null;
+    const text = await codeSessionResume(
+      { db, hub },
+      { orgId: run.orgId, channelId: run.channelId, agentId: agent.id, runId: run.id },
+    ).catch(() => null);
+    if (text) transcript.system = [...transcript.system, { turn: true, found: true, text } as ContextBlock];
   }
   if (brainPlan.kind !== "claude_code") onDemandForOtherBrain(transcript);
   // The run's effective brain (ADR 0053 §10): shared code reads it, never the agent's stored brain.
@@ -5905,13 +5942,16 @@ async function executeRunInner(
           ...(cli && ended ? { ended: true as const, ...(call.result?.isError ? { failed: true as const } : {}) } : {}),
         }).catch(() => {});
       };
-      /** Its CLI's plan, kept on the session as each `TodoWrite` lands (ADR 0215 §14), one write after the other. */
+      /**
+       * Its CLI's plan, kept on the session as each `TodoWrite` lands (ADR 0215 §14), one write after the other: only
+       * the run that writes there now sets it (ADR 0215 §15).
+       */
       let planKept: Promise<unknown> = Promise.resolve();
       const keepPlan = (call: OwnCall) => {
         const items = cliLines ? cliPlanOf(call.name, call.input) : null;
         if (!items) return;
         planKept = planKept
-          .then(() => recordCodeSessionPlan({ db, pubsub: deps.pubsub }, run.orgId, run.channelId, items))
+          .then(() => recordCodeSessionPlan({ db, pubsub: deps.pubsub }, run.orgId, run.channelId, items, run.id))
           .catch(() => {});
       };
       /** A call of its own in a code session on the run's trail (`cliTool`), timed from its start. */
@@ -8320,10 +8360,10 @@ const FEEDBACK_SEND = "feedbackSend";
 
 /**
  * Moves pending memory updates, artifacts, a proposed mission's link, a suggested code session, the
- * agents it consulted, where it browsed and what it did on its desktop onto the
+ * agents it consulted, where it browsed and what it did on its desktop and on phones onto the
  * message being posted (the "memory updated", file preview, mission link, code session,
- * "message from @agent", browser and desktop cards), a report it offered about the app (its row under the reply), and
- * that a file it opened reached it as text only.
+ * "message from @agent", browser and desktop cards, the phone lines), a report it offered about the app (its row under
+ * the reply), and that a file it opened reached it as text only.
  */
 function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   const updates = t.memoryUpdates ?? [];
@@ -8333,6 +8373,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   const consulted = t.consulted ?? [];
   const browser = t.browser ?? [];
   const desktop = t.desktop ?? [];
+  const phone = t.phone ?? [];
   const tasks = t.tasks ?? [];
   const offer = t.feedbackOffer;
   const textOnly = t.filesTextOnly === true;
@@ -8348,6 +8389,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
     consulted.length === 0 &&
     browser.length === 0 &&
     desktop.length === 0 &&
+    phone.length === 0 &&
     tasks.length === 0
   )
     return undefined;
@@ -8358,6 +8400,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   t.consulted = [];
   t.browser = [];
   t.desktop = [];
+  t.phone = [];
   t.tasks = [];
   t.feedbackOffer = undefined;
   t.filesTextOnly = undefined;
@@ -8373,6 +8416,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   if (consulted.length > 0) meta.consulted = consulted;
   if (browser.length > 0) meta.browser = { steps: browser };
   if (desktop.length > 0) meta.desktop = { steps: desktop };
+  if (phone.length > 0) meta.phone = { steps: phone };
   if (tasks.length > 0) meta.tasks = tasks;
   if (offer) {
     meta.feedbackOffer = offer.view;

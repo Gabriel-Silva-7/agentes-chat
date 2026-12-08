@@ -40,6 +40,7 @@
     "code": "코드",
     "fullScreen": "전체 화면",
     "wrapLines": "줄 바꿈",
+    "resizeHint": "드래그해서 크기 조절 · 더블클릭해서 초기화",
     "raw": "원본",
     "table": "표",
     "tableRows_other": "표 · {{count}}행",
@@ -4523,7 +4524,6 @@
     "name": "이름",
     "namePlaceholder": "예: 마케팅",
     "namePlaceholderPersonal": "예: 여행",
-    "nameHelp": "영문 소문자, 숫자, 하이픈을 사용해요. #{{name}}(으)로 표시돼요.",
     "nameInvalid": "영문 소문자, 숫자, 하이픈을 사용하고 영문자나 숫자로 시작하세요.",
     "nameInvalidPersonal": "80자 이내로, 한 줄에 이름을 지어 주세요.",
     "nameTaken": "이미 #{{name}} 채널이 있어요.",
@@ -7014,7 +7014,8 @@
       "lesson": "학습함",
       "recorded": "기록됨",
       "someone": "어떤 사람",
-      "inChannel": " #{{channel}}에서"
+      "inChannel": " #{{channel}}에서",
+      "inSession": " 세션 «{{title}}»에서"
     }
   },
   "proposals": {
@@ -12009,15 +12010,24 @@
       "openPr": "PR #{{number}} 열기",
       "close": "세션 닫기",
       "closeHint": "목록에서 빠지고, 워크트리는 삭제되며 브랜치는 남아요",
+      "closeHintKeeps": "목록에서 빠지고, 워크트리는 삭제되며 브랜치는 남고, 커밋하지 않은 변경은 컴퓨터에 보관돼요",
+      "closeDirtyTitle": "저장하지 않고 세션을 닫을까요?",
+      "closeDirty_other": "열려 있는 파일 {{count}}개에 저장하지 않은 변경 사항이 있어요. 닫으면 사라져요.",
       "failed": "워크트리를 준비하지 못했어요.",
       "retry": "다시 시도",
       "githubAccess": "이 워크스페이스는 이 저장소에 접근할 수 없습니다. 설정 › 커넥터에서 저장소가 있는 곳(GitHub, GitLab 또는 Bitbucket)을 연결하거나, 컴퓨터의 프로젝트(이름만)에서 세션을 시작하세요."
     },
+    "leave": {
+      "title": "저장하지 않고 나갈까요?",
+      "text_other": "파일 {{count}}개에 저장하지 않은 변경 사항이 있어요. 지금 나가면 사라져요."
+    },
+    "writer": {
+      "main": "{{agent}}이(가) 메인 대화에서 파일을 바꾸는 중이에요. 그 작업이 끝날 때까지 여기서는 읽기만 해요.",
+      "other": "{{agent}}이(가) 대화 {{n}}에서 파일을 바꾸는 중이에요. 그 작업이 끝날 때까지 여기서는 읽기만 해요.",
+      "task": "작업 “{{title}}”이(가) 파일을 바꾸는 중이에요. 끝날 때까지 여기서 {{agent}}은(는) 읽기만 해요."
+    },
     "panel": {
-      "label": "세션 패널",
-      "screen": "화면",
       "terminal": "터미널",
-      "terminalHeight": "터미널 높이",
       "notReady": "워크트리를 아직 준비하는 중이에요.",
       "agent_preparing": "워크트리 준비 중",
       "agent_failed": "워크트리를 준비하지 못했어요",
@@ -12025,10 +12035,55 @@
       "agent_waiting": "나를 기다리는 중",
       "agent_idle": "사용 가능"
     },
+    "overview": {
+      "title": "개요",
+      "label": "세션 개요",
+      "addScreen": "화면",
+      "addScreenLabel": "휴대폰 화면 보기",
+      "phones": "휴대폰",
+      "inSession": "세션에 있음",
+      "noPhones": "사용할 수 있는 휴대폰이 연결되어 있지 않아요.",
+      "connectPhone": "휴대폰 연결",
+      "sharesNote": "세션에 있는 모든 사람이 휴대폰 화면을 보게 돼요.",
+      "more": "개요 추가 옵션",
+      "collapseAll": "모두 접기",
+      "expandAll": "모두 펼치기",
+      "reset": "기본 배치로 되돌리기"
+    },
+    "section": {
+      "changes": "변경 사항",
+      "phone": "휴대폰",
+      "more": "{{name}} 추가 옵션",
+      "moveUp": "위로 이동",
+      "moveDown": "아래로 이동",
+      "collapse": "접기",
+      "expand": "펼치기",
+      "removePhone": "세션에서 빼기",
+      "moved": "{{name}}: {{total}}개 중 {{n}}번째",
+      "height": "{{name}} 높이",
+      "drag": "드래그해서 순서 변경"
+    },
+    "summary": {
+      "changes_other": "파일 {{count}}개에서 +{{added}} −{{removed}}",
+      "noChanges": "아직 바뀐 것이 없어요",
+      "on": "켜짐",
+      "offline": "오프라인",
+      "paused": "일시 중지됨",
+      "agentUses": "{{name}}이(가) 사용 중",
+      "personControls": "{{name}}님이 제어 중",
+      "elsewhere": "세션이 다른 컴퓨터에 있어요",
+      "watching_other": "{{count}}명이 보는 중",
+      "phone": "{{host}}에 연결됨 · {{status}}",
+      "terminalClosed": "세션 폴더에서 셸을 열어요",
+      "terminalOpen": "{{name}} · 열림",
+      "open": "열림"
+    },
     "gitTab": {
       "openFile": "파일 열기",
       "label": "Git",
       "from": "{{base}}에서 분기",
+      "startedCached": "컴퓨터가 마지막으로 원격 저장소에 연결했을 때의 {{branch}}({{sha}})에서 시작했어요.",
+      "startedCheckout": "원격 저장소의 최신 버전이 아니라 이 컴퓨터의 {{branch}} 브랜치({{sha}})에서 시작했어요. PR 전에 이 세션의 커밋만 들어 있는지 확인하세요.",
       "ahead_other": "커밋 {{count}}{{more}}개 앞섬",
       "refresh": "다시 읽기",
       "reading": "컴퓨터에서 git을 읽는 중…",
@@ -12084,18 +12139,38 @@
     "tabs": {
       "label": "세션 탭",
       "talk": "대화",
+      "conversationN": "대화 {{n}}",
       "terminalN": "터미널 {{n}}",
+      "inOverview": "{{name}} (개요에 있음)",
       "close": "{{name}} 닫기",
-      "add": "새 탭"
+      "add": "새 탭",
+      "newConversation": "대화",
+      "newConversationHint": "같은 워크트리에서 하는 다른 대화",
+      "terminalCount": "터미널 ({{open}}/{{max}})",
+      "terminalsFull": "이 세션에는 이미 터미널 {{max}}개가 열려 있어요. 새로 열려면 하나를 닫으세요:",
+      "computerFull": "이 컴퓨터에는 세션과 에이전트를 합쳐 이미 터미널 {{max}}개가 열려 있어요. 여기서 열려면 다른 세션에서 하나를 닫으세요.",
+      "working": "작업 중",
+      "more": "더 보기",
+      "moreLabel": "여기에 다 들어가지 않는 탭",
+      "recording": "녹화 · {{phone}}",
+      "screenshot": "스크린샷 · {{phone}}"
+    },
+    "terminals": {
+      "yours": "내가 열었어요",
+      "by": "{{name}}님이 열었어요",
+      "someone": "누군가 열었어요",
+      "watched": "지금 창에서 열려 있어요"
     },
     "screen": {
       "computer": "{{name}}의 컴퓨터",
       "computer_female": "{{name}}의 컴퓨터",
-      "menu": "{{name}}이(가) 쓰는 화면",
-      "menu_female": "{{name}}이(가) 쓰는 화면",
-      "computerHint": "워크트리가 있는 곳",
-      "onHost": "{{host}}에서",
-      "exitFull": "전체 화면 종료"
+      "exitFull": "전체 화면 종료",
+      "elsewhere": "세션은 {{computer}}에 있어요",
+      "elsewhereText": "{{name}}이(가) 지금 다른 컴퓨터에 있어요. {{name}}이(가) 다시 {{computer}}에 오면 화면이 여기로 돌아와요.",
+      "elsewhereText_female": "{{name}}이(가) 지금 다른 컴퓨터에 있어요. {{name}}이(가) 다시 {{computer}}에 오면 화면이 여기로 돌아와요.",
+      "alt": "{{name}} 실시간 화면: {{state}}.",
+      "altStep": "마지막 단계: {{step}}.",
+      "thisPhone": "이 휴대폰"
     },
     "who": {
       "label": "이 세션 참여자",
@@ -12108,7 +12183,15 @@
     },
     "screenLine": {
       "show": "화면에서 보기",
-      "held": "사람이 화면을 제어 중이에요"
+      "held": "사람이 화면을 제어 중이에요",
+      "phone": "{{phone}}에서 테스트했어요",
+      "phoneNow": "{{phone}}에서 테스트 중"
+    },
+    "media": {
+      "recorded": "{{phone}} 화면을 녹화했어요",
+      "captured": "{{phone}} 스크린샷을 찍었어요",
+      "open": "열기",
+      "download": "다운로드"
     },
     "suggestion": {
       "label": "코드 세션 제안",
@@ -12126,6 +12209,15 @@
       "dm": "{{name}}와의 대화에서 열었어요",
       "channel": "#{{name}}에서 열었어요",
       "see": "대화 보기"
+    },
+    "link": {
+      "label": "코드 세션 «{{title}}»",
+      "state": {
+        "open": "진행 중",
+        "pr": "PR 열림",
+        "merged": "병합됨",
+        "closed": "세션 닫힘"
+      }
     }
   },
   "code": {
@@ -16457,7 +16549,13 @@
       "fileChanged": "이 파일은 연 뒤에 컴퓨터에서 변경되었습니다.",
       "fileLocked": "이 파일은 여기서 편집할 수 없습니다.",
       "suggestionGone": "이 제안에는 이미 답했어요.",
-      "suggestionNotYours": "세션을 열지는 요청한 사람만 정할 수 있어요."
+      "suggestionNotYours": "세션을 열지는 요청한 사람만 정할 수 있어요.",
+      "devicesFull": "이 세션에는 이미 휴대폰 {{max}}대가 표시되어 있어요. 다른 휴대폰을 추가하려면 하나를 빼세요.",
+      "deviceNotAllowed": "아직 이 휴대폰을 쓸 수 없어요. 소유자에게 요청하세요.",
+      "deviceGone": "이 휴대폰은 더 이상 워크스페이스에 없어요.",
+      "terminalNotYours": "이 터미널은 연 사람, 세션을 연 사람 또는 관리자만 닫을 수 있어요.",
+      "terminalGone": "이 터미널은 이미 닫혔어요.",
+      "tooManyConversations": "이 세션은 이미 대화 수가 최대예요."
     },
     "webhook": {
       "githubNoAccess": "이 워크스페이스의 GitHub은 {{repo}}에 웹훅을 만들 수 없어요. 아래 단계를 따라 직접 만들어 주세요.",
@@ -17354,7 +17452,6 @@
       "noTake": "소유자, 관리자, 또는 {{agent}}에게 일을 맡긴 사람만 제어할 수 있어요.",
       "personControls": "{{name}}님이 제어 중이에요",
       "home": "홈",
-      "fullExit": "전체 화면 종료",
       "opening": "화면을 여는 중…",
       "offline": "지금은 {{name}}에 연결할 수 없어요",
       "offlineText": "{{host}}에서 휴대폰이 다시 보이면 화면이 저절로 돌아와요.",
@@ -17868,6 +17965,7 @@
       "join": "<b>{{name}}</b>이(가) {{org}}에 참여하려고 해요",
       "inUse": "<b>{{who}}</b>이(가) <b>{{deviceName}}</b>을(를) 사용 중이에요",
       "access": "<b>{{who}}</b>이(가) <b>{{deviceName}}</b> 사용을 요청해요",
+      "sessionLine": "코드 세션을 위한 요청이에요. 세션이 열려 있는 동안 지금이든 나중이든 세션에 있는 모든 사람이 이 화면을 볼 수 있어요.",
       "waiting": "<b>{{who}}</b>이(가) <b>{{deviceName}}</b>을(를) 기다리고 있어요",
       "toolRequest": "<b>{{who}}</b>님이 회원님의 <b>{{deviceName}}</b>에서 {{tool}}을(를) 켜 달라고 요청합니다",
       "cliRequest": "<b>{{who}}</b> 님이 <b>{{deviceName}}</b>에 {{tool}}을(를) 설치해 달라고 요청합니다",
@@ -17879,10 +17977,12 @@
       "internetOff": "끄기",
       "internetOffDone": "에이전트가 더 이상 {{deviceName}}의 인터넷을 쓰지 않아요.",
       "once": "한 번 허용",
+      "onceSession": "이 세션에서 허용",
       "always": "항상",
       "no": "아니요",
       "decided": {
         "once": "한 번 허용했어요.",
+        "onceSession": "이 세션에서 허용했어요.",
         "always": "이제 {{deviceName}}을(를) 함께 사용해요.",
         "no": "거절했어요."
       }
@@ -19550,6 +19650,11 @@
         "checkFailedCommit": "GitHub의 커밋 {{commit}}({{repo}})에서 «{{check}}» 검사를 통과하지 못했어요",
         "ask": "답변 요청",
         "asked": "{{asker}}이(가) {{name}}에게 GitHub에서 {{who}}에게 답하도록 요청했어요"
+      },
+      "codeSession": {
+        "prOpened": "세션 «{{title}}»: PR #{{number}}이(가) 열렸어요",
+        "prMerged": "세션 «{{title}}»: PR #{{number}}이(가) 병합됐어요",
+        "closed": "세션 «{{title}}»이(가) 닫혔어요"
       },
       "show": "보기",
       "hide": "숨기기",
@@ -21485,6 +21590,9 @@
     "unavailable": "이 에이전트의 컴퓨터는 터미널을 열지 않아요",
     "off": "{{computer}}에서 터미널이 꺼져 있어요",
     "busy": "이 컴퓨터에서 열 수 있는 터미널이 가득 찼어요. 하나를 닫고 다시 여세요.",
+    "sessionFull": "이 세션에는 이미 터미널 {{max}}개가 열려 있어요. 새로 열려면 하나를 닫으세요.",
+    "ownFull": "이 에이전트의 자체 폴더에는 이미 터미널 {{max}}개가 열려 있어요. 새로 열려면 하나를 닫으세요.",
+    "machineFull": "이 컴퓨터에는 모든 에이전트와 세션을 합쳐 이미 터미널 {{max}}개가 열려 있어요. 새로 열려면 하나를 닫으세요.",
     "paused": "컴퓨터가 일시 중지됐어요",
     "failed": "터미널을 열지 못했어요",
     "agentFolder": "터미널이 에이전트 폴더에서 열렸어요. 세션 폴더에서 열려면 컴퓨터를 업데이트하세요."

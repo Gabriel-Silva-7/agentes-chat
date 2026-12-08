@@ -34,6 +34,7 @@ import {
   screenStepOf,
   type TargetCache,
 } from "../screen";
+import { sessionFolder, sessionPathOn, shownPath } from "../session-paths";
 import type { JsonSchema } from "../tools/json-schema";
 import { accessWithNeeds, grantedScopeKeys, isAllowed } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
@@ -114,7 +115,8 @@ const STEP_SCHEMA: JsonSchema = {
     },
     path: {
       type: "string",
-      description: "`open`: a file or folder in your folder (`reports/q3.ods`), opened in its app.",
+      description:
+        "`open`: a file or folder in your folder (in a code session, its folder), such as `reports/q3.ods`, opened in its app.",
       maxLength: DESKTOP_LIMITS.path,
     },
     url: { type: "string", description: "Not here: web pages open in your browser (browser_do).", maxLength: 2048 },
@@ -343,9 +345,20 @@ export function createDesktopToolSource(deps: DesktopToolDeps): ToolSource {
   }
 
   /** Runs steps on the agent's desktop (`runPlan`) and answers with the report and the screen at the end. */
-  async function plan(ctx: ToolContext, steps: ScreenStep[]): Promise<ToolOutput> {
+  async function plan(ctx: ToolContext, given: ScreenStep[]): Promise<ToolOutput> {
     const linked = await linkFor(ctx);
     if (!linked.ok) return { content: linked.text, isError: true };
+    // A file an `open` names is in a code session's folder when the desktop is on the session's computer
+    // (ADR 0215 §3); one written in full stays as given.
+    let steps: ScreenStep[];
+    try {
+      steps = given.map((s) => {
+        const rel = s.do === "open" && !s.app?.trim() && s.path?.trim() ? agentFolderPath(s.path) : null;
+        return rel ? { ...s, path: sessionPathOn(ctx, linked.machineId, rel) } : s;
+      });
+    } catch (error) {
+      return refusedOutput(error);
+    }
     const key = await seenKey(ctx);
     let paused: ToolOutput | null = null;
     // A take over that begins and ends within one step leaves no open handoff to see: it is checked too.
@@ -537,19 +550,26 @@ export function createDesktopToolSource(deps: DesktopToolDeps): ToolSource {
       },
       async (input, ctx) => {
         const given = typeof input.path === "string" ? input.path : "";
-        const chosen = given
-          ? agentFolderPath(given)
-          : `screenshots/${new Date().toISOString().replace(/[:.]/g, "-")}.jpg`;
-        if (!chosen) return { content: "Give a path inside your own folder (relative, without `..`).", isError: true };
-        // The image is a JPEG, whatever the name asked for.
-        const path = /\.jpe?g$/i.test(chosen) ? chosen : `${chosen.replace(/\.[^./]*$/, "")}.jpg`;
+        const rel = given ? agentFolderPath(given) : "";
+        if (rel === null) {
+          return { content: "Give a path inside your own folder (relative, without `..`).", isError: true };
+        }
         const linked = await linkFor(ctx);
         if (!linked.ok) return { content: linked.text, isError: true };
+        // In a code session, on its computer, it goes in the session's folder: by default under its `.agentes/`, which
+        // git doesn't track (ADR 0215 §3).
+        const at = sessionFolder(ctx, { machineId: linked.machineId });
         try {
+          const chosen = rel
+            ? sessionPathOn(ctx, linked.machineId, rel)
+            : `${at ? `${at}/.agentes/` : ""}screenshots/${new Date().toISOString().replace(/[:.]/g, "-")}.jpg`;
+          // The image is a JPEG, whatever the name asked for.
+          const path = /\.jpe?g$/i.test(chosen) ? chosen : `${chosen.replace(/\.[^./]*$/, "")}.jpg`;
           const shot = await linked.link.capture();
           await linked.write(path, shot.data);
+          const where = at ? `${shownPath(path, at)} in this session's folder` : `${path} in your folder`;
           const saved = {
-            content: `Saved ${path} in your folder: the whole screen as a JPEG (${shot.width}×${shot.height}). ${
+            content: `Saved ${where}: the whole screen as a JPEG (${shot.width}×${shot.height}). ${
               // A computer brain (Claude Code, Codex) sees pictures with its own Read; read_file gives text only.
               ctx.bridge
                 ? "Open it with your own Read tool to look at it."

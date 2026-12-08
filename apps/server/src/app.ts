@@ -95,6 +95,7 @@ import { vaultRoutes } from "./routes/app/vault";
 import { viewRoutes } from "./routes/app/views";
 import { speechKeyRoutes, voiceRoutes } from "./routes/app/voice";
 import { waitingRoutes } from "./routes/app/waiting";
+import { watchRoutes } from "./routes/app/watch";
 import { wikiRoutes } from "./routes/app/wiki";
 import {
   createDesktopReleases,
@@ -257,6 +258,8 @@ export function createApp(options: AppOptions) {
     api.route("/app", waitingRoutes(deps));
     api.route("/app", toolLabelRoutes(deps));
     api.route("/app", pushRoutes(deps));
+    // The Apple Watch app (ADR 0279): its one read; its actions use the phone's routes.
+    api.route("/app", watchRoutes(deps));
     api.route("/app", secretRoutes(deps));
     api.route("/app", vaultRoutes(deps));
     api.route("/app", inviteRoutes(deps));

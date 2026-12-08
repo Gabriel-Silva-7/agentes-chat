@@ -2828,10 +2828,13 @@
     async load(html) {
       document.body.innerHTML = html;
       // The tests' DOM measures nothing, so a captured popover says it has no room (-24px) and its cap folds it to
-      // nothing: it gets the window's, as Radix gives a card on a side with the room.
+      // nothing: it gets the window's, as Radix gives a card on a side with the room. Its width as well: a card beside
+      // its button is held to the room on that side.
       for (const w of document.querySelectorAll("[data-radix-popper-content-wrapper]")) {
         if (parseFloat(w.style.getPropertyValue("--radix-popper-available-height")) <= 0)
           w.style.setProperty("--radix-popper-available-height", "calc(100vh - 24px)");
+        if (parseFloat(w.style.getPropertyValue("--radix-popper-available-width")) <= 0)
+          w.style.setProperty("--radix-popper-available-width", "calc(100vw - 24px)");
       }
       await document.fonts.ready;
     },

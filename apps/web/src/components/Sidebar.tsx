@@ -1463,7 +1463,7 @@ function useChannelSections({
           <GroupFace agentIds={c.agentIds ?? []} count={c.agentCount} />
         ) : (
           <>
-            <Icon name="channel" className="sidebar__channel-icon" />
+            <Icon name={c.visibility === "private" ? "lock" : "channel"} className="sidebar__channel-icon" />
             <span className="sidebar__channel-abbr" aria-hidden="true">
               {channelInitials(c.name)}
             </span>

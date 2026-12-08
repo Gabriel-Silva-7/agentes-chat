@@ -413,6 +413,27 @@ describe("the members column", () => {
   });
 });
 
+test("on the phone's sheet the pins and the threads open as sheets of their own, never as a card over its rows", async () => {
+  widthIs(COMPACT_QUERY);
+  await open(withRightHand(seedState()));
+  await act(async () => fireEvent.click(toggle()));
+  await settle(2);
+  await act(async () =>
+    fireEvent.click(within(sheet() as HTMLElement).getByRole("button", { name: "Mensagens fixadas" })),
+  );
+  await settle(3);
+  const pins = screen().getByRole("dialog", { name: "Fixadas em #eng" });
+  expect(pins.classList.contains("ac-dialog")).toBe(true);
+  expect(document.querySelector(".pins-pop.ac-popover")).toBeNull();
+  await act(async () => fireEvent.keyDown(pins, { key: "Escape" }));
+  await settle(3);
+  expect(screen().queryByRole("dialog", { name: "Fixadas em #eng" })).toBeNull();
+  await act(async () => fireEvent.click(within(sheet() as HTMLElement).getByRole("button", { name: /^Threads/ })));
+  await settle(3);
+  expect(screen().getByRole("dialog", { name: "Threads em #eng" }).classList.contains("ac-dialog")).toBe(true);
+  expect(document.querySelector(".thread-pop.ac-popover")).toBeNull();
+});
+
 describe("Adicionar pessoa ou agente at the bottom", () => {
   test("the column's last row opens the channel details' add flow, alone", async () => {
     widthIs(DESKTOP_QUERY);

@@ -4,8 +4,9 @@ import { UUID } from "./authority";
 import { channelCard } from "./channels";
 import { NotFoundError } from "./errors";
 import { requirePermission } from "./organizations";
+import { quotedUntrusted } from "./untrusted";
 
-const { messages, channels, channelMembers, users, agents } = schema;
+const { messages, channels, channelMembers, users, agents, codeSessions } = schema;
 
 /** This server's address (`PUBLIC_URL`), set at boot with the other process-wide switches (`applyBootSwitches`). */
 let base = "http://localhost:3000";
@@ -70,10 +71,23 @@ export interface DescribedMessage {
   visibility: string;
   /** "Ana" for a person, "Theo (@theo)" for an agent. */
   who: string;
-  /** "#general", or "a DM". */
+  /** "#general", "a DM", or a code session by its title ("the code session "Fix the coupon line""), quoted. */
   where: string;
   link: string;
 }
+
+/**
+ * Where a message is, as agents read it: a DM by no name, a code session by its title, which people wrote (ADR 0215
+ * §19: the session's conversation has an internal name), any other channel by its name.
+ */
+const placeOf = (r: { channelKind: string; channelName: string; sessionTitle: string | null }) =>
+  r.channelKind === "dm"
+    ? "a DM"
+    : r.channelKind === "code"
+      ? r.sessionTitle
+        ? `the code session ${quotedUntrusted(r.sessionTitle, 80)}`
+        : "a code session"
+      : `#${r.channelName}`;
 
 /** Messages by id (deleted ones left out) with who wrote them, where, and their links: one query. */
 export async function describeMessages(db: Executor, orgId: string, ids: string[]): Promise<DescribedMessage[]> {
@@ -92,11 +106,13 @@ export async function describeMessages(db: Executor, orgId: string, ids: string[
       userName: users.name,
       agentName: agents.name,
       agentHandle: agents.handle,
+      sessionTitle: codeSessions.title,
     })
     .from(messages)
     .innerJoin(channels, eq(channels.id, messages.channelId))
     .leftJoin(users, eq(users.id, messages.authorUserId))
     .leftJoin(agents, eq(agents.id, messages.authorAgentId))
+    .leftJoin(codeSessions, and(eq(codeSessions.orgId, messages.orgId), eq(codeSessions.channelId, messages.channelId)))
     .where(and(eq(messages.orgId, orgId), inArray(messages.id, [...new Set(ids)]), isNull(messages.deletedAt)));
   return rows.map((r) => ({
     id: r.id,
@@ -109,7 +125,7 @@ export async function describeMessages(db: Executor, orgId: string, ids: string[
     channelName: r.channelName,
     visibility: r.visibility,
     who: r.userName ?? (r.agentName ? `${r.agentName} (@${r.agentHandle})` : "unknown"),
-    where: r.channelKind === "dm" ? "a DM" : `#${r.channelName}`,
+    where: placeOf(r),
     link: messageLink(orgId, r),
   }));
 }

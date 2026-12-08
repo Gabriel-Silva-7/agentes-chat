@@ -5308,6 +5308,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
           repo: s.repo,
           branch: null,
           baseBranch: null,
+          baseFrom: null,
           agentId: s.agentId,
           machineId: null,
           worktree: { state: "preparing" as const, error: null, errorCode: null },
@@ -5328,6 +5329,22 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
         return {
           suggestion: { ...s, status: "here" as const, by: state.me?.user.id ?? "", at: new Date().toISOString() },
         };
+      },
+      // A session's phones, terminals and other conversations, and its card where it was opened from (ADR 0215 §4,
+      // §16, §18, §19): no session here has any; its terminals read as a computer that doesn't list them.
+      addDevice: async () => {
+        throw new Error("code sessions aren't faked");
+      },
+      removeDevice: async () => {
+        throw new Error("code sessions aren't faked");
+      },
+      terminals: async () => ({ supported: false, open: 0, max: 0, computer: { open: 0, max: 0 }, terminals: [] }),
+      endTerminal: async () => {},
+      newConversation: async () => {
+        throw new Error("code sessions aren't faked");
+      },
+      link: async () => {
+        throw new Error("code sessions aren't faked");
       },
     },
     browser: browser.client,

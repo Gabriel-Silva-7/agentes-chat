@@ -42,6 +42,8 @@ import {
 import { recordAudit } from "./audit";
 import { fedByRoutine, runAuthorityById } from "./authority";
 import { sniffModelImage } from "./avatars";
+import { codeSessionWriter, READ_ONLY, whoWrites } from "./code-session-write";
+import { codeSessionOfChannel } from "./code-sessions";
 import { autoComputer, deviceRoster, devicesForRequester, rosterFacts, secretsMayGo } from "./device-resolve";
 import { ToolOffError } from "./errors";
 import { publishChannelEvent } from "./events";
@@ -78,6 +80,8 @@ import {
   type MachineTaskRow,
   machineTaskView,
   publishTaskEvent,
+  queueMachineTask,
+  type StartTaskInput,
   startMachineTask,
   TaskSignInError,
   taskRequester,
@@ -108,6 +112,7 @@ import {
 } from "./media-review";
 import { missionOfRun, type RunMission, runActsForMission } from "./mission-context";
 import { recordTaskFinished } from "./operator-events";
+import { enqueue } from "./outbox";
 import { askedInOwnWords } from "./requester";
 import { isRightHandId } from "./right-hand";
 import { machineScope, runSeatId, seatIdOf } from "./right-hand-seats";
@@ -129,6 +134,7 @@ import {
 import { SANDBOX_FILES_SCOPE } from "./sandbox-scope";
 import { friendlyLabel, requestSecretTool } from "./secret-request-tool";
 import { MAKE_KEY_TOOL, REQUEST_SECRET_TOOL, secretFilePaths } from "./secrets";
+import { inSessionFolder, sessionFolder, shownPath } from "./session-paths";
 import { agentSkillByName, type SkillDeps, skillFilesOf, skillFilesOver, skillFolderFiles } from "./skills";
 import { maskSecrets } from "./tool-detail";
 import { MAX_RESULT_CHARS } from "./tools/gateway";
@@ -194,6 +200,7 @@ const READ_ONLY_COMMANDS = new Set([
 const READ_ONLY_GIT = new Set(["status", "log", "diff", "show", "branch", "rev-parse", "ls-files", "remote"]);
 
 export { secretSite } from "./secret-request-tool";
+export { sessionFolder, shownPath } from "./session-paths";
 
 /**
  * A bash command that only reads (a proposed mission is planned read only,
@@ -218,6 +225,19 @@ export function isReadOnlyCommand(command: string): boolean {
 }
 
 /**
+ * A call that only reads by what it runs: run_code in bash, or a shell start_task, whose command only reads
+ * (`isReadOnlyCommand`). What may still run while a mission's plan isn't approved (ADR 0029) and in a code session's
+ * turn that doesn't hold the worktree (ADR 0215 §15).
+ */
+export function onlyReads(name: string, input: unknown): boolean {
+  const call = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const code = name === "run_code" && str(call.language) === "bash" ? str(call.code) : "";
+  const command =
+    name === "start_task" && (str(call.executor) === "shell" || !str(call.prompt)) ? str(call.command) : "";
+  return Boolean((code && isReadOnlyCommand(code)) || (command && isReadOnlyCommand(command)));
+}
+
+/**
  * In a mission's thread (ADR 0029) the computer's tools act for the mission:
  * work only while it is active (proposed: reading and read-only commands;
  * paused: reading), and only for its owner and deciders or when the mission
@@ -230,16 +250,53 @@ async function missionGate(name: string, input: Record<string, unknown>, ctx: To
     return "Only the mission's owner or someone who can decide can make work run on the mission's computer. Tell the person; the owner can accept their suggestion.";
   }
   if (mission.status === "paused") return "The mission is paused: don't start or change anything now.";
-  if (mission.status === "proposed") {
-    const code = name === "run_code" && str(input.language) === "bash" ? str(input.code) : "";
-    const command =
-      name === "start_task" && (str(input.executor) === "shell" || !str(input.prompt)) ? str(input.command) : "";
-    const readOnly = (code && isReadOnlyCommand(code)) || (command && isReadOnlyCommand(command));
-    if (!readOnly) {
-      return "The plan isn't approved yet: only read now (read_file, list_files, bash commands that only read). The people press Start first.";
-    }
+  if (mission.status === "proposed" && !onlyReads(name, input)) {
+    return "The plan isn't approved yet: only read now (read_file, list_files, bash commands that only read). The people press Start first.";
   }
   return null;
+}
+
+/** The executor a start_task runs: the one asked for, else Claude Code when it gives a prompt, else the shell. */
+function taskExecutorOf(input: Record<string, unknown>): TaskExecutor {
+  const asked = str(input.executor);
+  if ((TASK_EXECUTORS as readonly string[]).includes(asked)) return asked as TaskExecutor;
+  return str(input.prompt).trim() ? "claude" : "shell";
+}
+
+/**
+ * Who has the session's worktree for changes now (ADR 0215 §15), in the words a turn that only reads is told; null
+ * when it is this run. `queued`: a task just queued for the worktree, which isn't what it waits for.
+ */
+async function worktreeWriter(ctx: ToolContext, queued?: string): Promise<string | null> {
+  const row = await codeSessionOfChannel(ctx.db, ctx.orgId, ctx.channelId);
+  if (row && ctx.runId && row.writerRunId === ctx.runId) return null;
+  const writer = row ? await codeSessionWriter(ctx.db, row) : null;
+  const other = writer?.kind === "task" && writer.taskId === queued ? null : writer;
+  return whoWrites(other, { runId: ctx.runId, threadRootId: ctx.threadRootId });
+}
+
+/** The words refusing `name` to a code session's turn that only reads (ADR 0215 §15); null: it may run. */
+function readOnlyRefusal(name: string, input: Record<string, unknown>): ((who: string) => string) | null {
+  if (name === "write_file" || name === "import_file" || name === "run_skill_script") return READ_ONLY.file;
+  if (name === "run_code") return onlyReads(name, input) ? null : READ_ONLY.command;
+  if (name !== "start_task") return null;
+  // Claude Code and Codex wait in the line of the session's computer for the worktree (start_task queues them).
+  if (taskExecutorOf(input) !== "shell") return str(input.computer).trim() ? READ_ONLY.elsewhere : null;
+  return onlyReads(name, input) ? null : READ_ONLY.shell;
+}
+
+/**
+ * In a code session the worktree's files change one turn at a time (ADR 0215 §15): a turn that doesn't hold it
+ * (`writes: false`) only reads there. Writing files and running a skill's script are refused, commands run only when
+ * they only read, and a Claude Code or Codex task is queued for the worktree, or refused when it names a computer. Who
+ * has it is read only to refuse. Null: the call goes on.
+ */
+async function sessionGate(name: string, input: Record<string, unknown>, ctx: ToolContext): Promise<string | null> {
+  if (!ctx.codeSession?.place || ctx.codeSession.writes !== false) return null;
+  const refusal = readOnlyRefusal(name, input);
+  if (!refusal) return null;
+  const who = await worktreeWriter(ctx);
+  return who === null ? null : refusal(who);
 }
 
 /** Vault keys one `run_code` may take (ADR 0144). */
@@ -518,32 +575,15 @@ export function computerSentence(info: ComputerInfo) {
  * connected computer that grants folders (protocol 10), where the runner
  * checks it against the folders allowed for this agent (`not_allowed`).
  * `folder`: where the call works inside the agent's folder (a code session's
- * worktree, ADR 0215): a relative path is inside it, and never climbs out. A
- * path that already starts with the folder is taken as it is.
+ * worktree): a relative path is inside it, and never climbs out; a path that
+ * already starts with the folder is taken as it is (ADR 0215 §3,
+ * `inSessionFolder`).
  */
 export function toolPath(raw: string, info: ComputerInfo, folder?: string | null): string {
   const full = info.kind === "machine" && info.protocol >= ACCESS_PROTOCOL && fullMachinePath(raw);
   if (full) return full;
-  const path = workspacePath(raw);
-  if (!folder || path === folder || path.startsWith(`${folder}/`)) return path || folder || "";
-  return path ? `${folder}/${path}` : folder;
+  return inSessionFolder(workspacePath(raw), folder);
 }
-
-/** A path as a tool prints it back: relative to `folder` when it is inside it, so the agent can pass it again. */
-export function shownPath(path: string, folder?: string | null): string {
-  if (!folder) return path;
-  if (path === folder) return "";
-  return path.startsWith(`${folder}/`) ? path.slice(folder.length + 1) : path;
-}
-
-/**
- * Where a call works on `computer` (ADR 0215): a code session's worktree when the call runs on the session's computer,
- * else the agent's folder (null).
- */
-export const sessionFolder = (ctx: Pick<ToolContext, "codeSession">, computer: { machineId: string }) => {
-  const place = ctx.codeSession?.place;
-  return place && place.machineId === computer.machineId ? place.cwd : null;
-};
 
 /** What the model sees from a command: exit code first (it is the line kept in "Recent actions"). */
 function execOutput(label: string, r: ExecResult, seconds: number, timeout: number): ToolOutput {
@@ -1078,7 +1118,8 @@ export function createSandboxToolSource(
     requestSecretTool({
       scope: SANDBOX_SCOPE,
       browserOnly: false,
-      toolPath: (raw) => toolPath(raw, computerInfo),
+      // In a code session the call runs on the session's computer, so its file goes in the worktree (ADR 0215 §3).
+      toolPath: (raw, ctx) => toolPath(raw, computerInfo, ctx.codeSession?.place?.cwd ?? null),
       ...(deps.pubsub ? { pubsub: deps.pubsub } : {}),
       onComputer: (ctx, fn) => run(ctx, fn),
     }),
@@ -1291,8 +1332,10 @@ export function createSandboxToolSource(
                   label = raw.name;
                   await copyToComputer({ ...deps.artifacts, publicUrl: deps.publicUrl }, ctx, c, file, raw);
                 } else {
-                  file = toolPath(str(input.path), computerInfo);
-                  label = file;
+                  // In a code session the path is in the worktree, and named from there (ADR 0215 §3).
+                  const at = sessionFolder(ctx, c);
+                  file = toolPath(str(input.path), computerInfo, at);
+                  label = shownPath(file, at);
                   await refuseSecretPath(ctx, c, file);
                 }
                 // A relative name that starts with "-" would read as an option.
@@ -1385,7 +1428,7 @@ export function createSandboxToolSource(
             input,
           );
         } catch (error) {
-          return failed(error);
+          return failed(error, ctx.codeSession?.place?.cwd);
         }
       },
     },
@@ -1687,11 +1730,22 @@ export function createSandboxToolSource(
               }
               if (!whole) await mark(largeMark, computer);
             }
-            const r = await execLive(ctx, computer, {
-              command: scriptCommand(bin, `${base}/${target.path}`, args),
-              timeoutSeconds: timeout,
-              ...(ctx.approved ? { approved: true } : {}),
-            });
+            // In a code session the script runs from the worktree, as run_code's do, reached there from the skill's
+            // files, which stay in the agent's folder (ADR 0215 §3).
+            const at = sessionFolder(ctx, computer);
+            const script = `${base}/${target.path}`;
+            let r: ExecResult;
+            try {
+              r = await execLive(ctx, computer, {
+                command: scriptCommand(bin, at ? posix.relative(at, script) : script, args),
+                ...(at ? { cwd: at } : {}),
+                timeoutSeconds: timeout,
+                ...(ctx.approved ? { approved: true } : {}),
+              });
+            } catch (error) {
+              if (worktreeGone(error, at)) throw new Error(WORKTREE_GONE, { cause: error });
+              throw error;
+            }
             await auditMachineExec(ctx, computer, `${skill.name}/${target.path} ${args}`.trim(), r);
             return r;
           });
@@ -1700,7 +1754,7 @@ export function createSandboxToolSource(
           if (!left) return output;
           return { ...output, content: `${output.content}\n${left}` };
         } catch (error) {
-          return heldForApproval(error, "Not run") ?? failed(error);
+          return heldForApproval(error, "Not run") ?? failed(error, ctx.codeSession?.place?.cwd);
         }
       },
     },
@@ -1781,12 +1835,7 @@ export function createSandboxToolSource(
         try {
           const prompt = str(input.prompt).trim();
           const command = str(input.command).trim();
-          const asked = str(input.executor);
-          const executor: TaskExecutor = (TASK_EXECUTORS as readonly string[]).includes(asked)
-            ? (asked as TaskExecutor)
-            : prompt
-              ? "claude"
-              : "shell";
+          const executor = taskExecutorOf(input);
           if (executor === "shell" && !command) return { content: "A shell task needs `command`.", isError: true };
           if (executor !== "shell" && !prompt)
             return { content: `A ${executor} task needs \`prompt\`.`, isError: true };
@@ -1811,6 +1860,8 @@ export function createSandboxToolSource(
               content: "In a code session a task works in the session's worktree, on its branch: leave `branch` out.",
               isError: true,
             };
+          // A Claude Code or Codex task queued for a code session's worktree (below), not started at once.
+          let queued = false;
           const row = await run(
             ctx,
             async (computer) => {
@@ -1833,31 +1884,47 @@ export function createSandboxToolSource(
                     )
                     .limit(1)
                 : [];
+              const folder = sessionFolder(ctx, computer);
+              const start: StartTaskInput = {
+                orgId: ctx.orgId,
+                agent: { id: ctx.agentId, handle: agent?.handle ?? "agent" },
+                scopeId: seatIdOf(ctx, await machineScope(hub, ctx, computer.machineId)),
+                machineId: computer.machineId,
+                protocol: status?.protocol ?? 0,
+                machineName: status?.name ?? info.name,
+                channelId: ctx.channelId,
+                threadRootId: replyThreadOf(ctx),
+                runId: ctx.runId,
+                requestedByUserId: await taskRequester(ctx),
+                title: str(input.title),
+                executor,
+                ...(executor === "shell" ? { command } : { prompt }),
+                sessionId: session,
+                resume: Boolean(before),
+                branch: str(input.branch).trim() || null,
+                ...(folder ? { cwd: folder } : {}),
+                ...(pushHarder ? { pushHarder: true } : {}),
+                // In a mission's thread the task is the mission's (its end, pause, stop and close).
+                missionId: (await missionOfRun(ctx))?.id ?? null,
+                ...(ctx.approved ? { approved: true } : {}),
+              };
+              // Claude Code and Codex change a code session's files, which change one turn or task at a time
+              // (ADR 0215 §15): the task waits in the computer's line for the worktree, and a walk of that line is
+              // queued at once, for when nobody has it.
+              if (folder && executor !== "shell") {
+                queued = true;
+                const task = await queueMachineTask({ db: ctx.db, pubsub: deps.pubsub }, { ...start, mode: "write" });
+                await enqueue(ctx.db, {
+                  orgId: ctx.orgId,
+                  kind: "machine.queue_retry",
+                  payload: { machineId: computer.machineId },
+                  dedupeKey: `machine.queue_retry:${computer.machineId}:task:${task.id}`,
+                });
+                return task;
+              }
               return startMachineTask(
                 { db: ctx.db, pubsub: deps.pubsub, call: hub.call },
-                {
-                  orgId: ctx.orgId,
-                  agent: { id: ctx.agentId, handle: agent?.handle ?? "agent" },
-                  scopeId: seatIdOf(ctx, await machineScope(hub, ctx, computer.machineId)),
-                  machineId: computer.machineId,
-                  protocol: status?.protocol ?? 0,
-                  machineName: status?.name ?? info.name,
-                  channelId: ctx.channelId,
-                  threadRootId: replyThreadOf(ctx),
-                  runId: ctx.runId,
-                  requestedByUserId: await taskRequester(ctx),
-                  title: str(input.title),
-                  executor,
-                  ...(executor === "shell" ? { command } : { prompt }),
-                  sessionId: session,
-                  resume: Boolean(before),
-                  branch: str(input.branch).trim() || null,
-                  ...(sessionFolder(ctx, computer) ? { cwd: sessionFolder(ctx, computer) as string } : {}),
-                  ...(pushHarder ? { pushHarder: true } : {}),
-                  // In a mission's thread the task is the mission's (its end, pause, stop and close).
-                  missionId: (await missionOfRun(ctx))?.id ?? null,
-                  ...(ctx.approved ? { approved: true } : {}),
-                },
+                start,
                 elsewhere ? { requeue: true } : {},
               );
             },
@@ -1877,6 +1944,13 @@ export function createSandboxToolSource(
               runId: ctx.runId ?? null,
             },
           }).catch(() => undefined);
+          if (queued) {
+            const who = await worktreeWriter(ctx, row.id);
+            return {
+              content: who === null ? READ_ONLY.queuedHolder() : READ_ONLY.queuedPlanner(who),
+              data: { task: machineTaskView(row) },
+            };
+          }
           // The link dropped while it started: it may run there; its computer's journal settles it.
           if (row.status === "queued" && row.startRequest) {
             return {
@@ -2310,12 +2384,16 @@ export function createSandboxToolSource(
       const tools = keep(
         build(settings.requireApproval, settings.execTimeoutSeconds, computer, ctx.threadRootId, devices, holds),
       );
-      if (!mission) return tools;
+      // A code session's turn that doesn't hold the worktree only reads there (ADR 0215 §15).
+      const reads = Boolean(place) && ctx.codeSession?.writes === false;
+      if (!mission && !reads) return tools;
       return tools.map((t) => ({
         ...t,
         async execute(input, toolCtx) {
-          const refused = await missionGate(t.name, input, toolCtx, mission);
+          const refused = mission ? await missionGate(t.name, input, toolCtx, mission) : null;
           if (refused) return { content: refused, isError: true, data: { code: "mission.not_allowed" } };
+          const read = await sessionGate(t.name, input, toolCtx);
+          if (read) return { content: read, isError: true, data: { code: "code_session.read_only" } };
           return t.execute(input, toolCtx);
         },
       }));

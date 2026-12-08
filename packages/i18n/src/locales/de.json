@@ -40,6 +40,7 @@
     "code": "Code",
     "fullScreen": "Vollbild",
     "wrapLines": "Zeilen umbrechen",
+    "resizeHint": "Ziehen, um die Größe zu ändern · Doppelklick zum Zurücksetzen",
     "raw": "Original",
     "table": "Tabelle",
     "tableRows_one": "Tabelle · {{count}} Zeile",
@@ -4725,7 +4726,6 @@
     "name": "Name",
     "namePlaceholder": "z. B. marketing",
     "namePlaceholderPersonal": "z. B. reise",
-    "nameHelp": "Kleinbuchstaben, Ziffern und Bindestriche. Wird als #{{name}} angezeigt.",
     "nameInvalid": "Nutze Kleinbuchstaben, Ziffern und Bindestriche, beginnend mit einem Buchstaben oder einer Ziffer.",
     "nameInvalidPersonal": "Gib ihr einen Namen mit bis zu 80 Zeichen, in einer Zeile.",
     "nameTaken": "Es gibt schon einen Kanal #{{name}}.",
@@ -7321,7 +7321,8 @@
       "lesson": "Gelernt",
       "recorded": "Aufgezeichnet",
       "someone": "eine Person",
-      "inChannel": " in #{{channel}}"
+      "inChannel": " in #{{channel}}",
+      "inSession": " in der Sitzung „{{title}}“"
     }
   },
   "proposals": {
@@ -12522,15 +12523,26 @@
       "openPr": "PR #{{number}} öffnen",
       "close": "Sitzung schließen",
       "closeHint": "Sie verschwindet aus der Liste: der Worktree geht, der Branch bleibt",
+      "closeHintKeeps": "Sie verschwindet aus der Liste: der Worktree geht, der Branch bleibt und was nicht committet ist, bleibt auf dem Computer erhalten",
+      "closeDirtyTitle": "Sitzung ohne Speichern schließen?",
+      "closeDirty_one": "{{count}} geöffnete Datei hat Änderungen, die du nicht gespeichert hast. Sie gehen beim Schließen verloren.",
+      "closeDirty_other": "{{count}} geöffnete Dateien haben Änderungen, die du nicht gespeichert hast. Sie gehen beim Schließen verloren.",
       "failed": "Der Worktree konnte nicht vorbereitet werden.",
       "retry": "Erneut versuchen",
       "githubAccess": "Dieser Workspace hat keinen Zugriff auf dieses Repository. Verbinde den Ort, an dem es liegt (GitHub, GitLab oder Bitbucket), unter Einstellungen › Konnektoren oder starte eine Sitzung in einem Projekt auf dem Computer (nur ein Name)."
     },
+    "leave": {
+      "title": "Ohne Speichern verlassen?",
+      "text_one": "{{count}} Datei hat Änderungen, die du nicht gespeichert hast. Wenn du jetzt gehst, sind sie weg.",
+      "text_other": "{{count}} Dateien haben Änderungen, die du nicht gespeichert hast. Wenn du jetzt gehst, sind sie weg."
+    },
+    "writer": {
+      "main": "{{agent}} ändert gerade Dateien in der Hauptunterhaltung. Hier liest er nur, bis das erledigt ist.",
+      "other": "{{agent}} ändert gerade Dateien in Unterhaltung {{n}}. Hier liest er nur, bis das erledigt ist.",
+      "task": "Die Aufgabe „{{title}}“ ändert gerade Dateien. Hier liest {{agent}} nur, bis sie fertig ist."
+    },
     "panel": {
-      "label": "Sitzungsbereich",
-      "screen": "Bildschirm",
       "terminal": "Terminal",
-      "terminalHeight": "Höhe des Terminals",
       "notReady": "Der Worktree wird noch vorbereitet.",
       "agent_preparing": "bereitet den Worktree vor",
       "agent_failed": "konnte den Worktree nicht vorbereiten",
@@ -12538,10 +12550,57 @@
       "agent_waiting": "wartet auf dich",
       "agent_idle": "ist frei"
     },
+    "overview": {
+      "title": "Übersicht",
+      "label": "Sitzungsübersicht",
+      "addScreen": "Bildschirm",
+      "addScreenLabel": "Bildschirm eines Handys zeigen",
+      "phones": "Handys",
+      "inSession": "In der Sitzung",
+      "noPhones": "Kein Handy, das du nutzen darfst, ist verbunden.",
+      "connectPhone": "Handy verbinden",
+      "sharesNote": "Alle in der Sitzung sehen den Bildschirm des Handys.",
+      "more": "Weitere Optionen der Übersicht",
+      "collapseAll": "Alle einklappen",
+      "expandAll": "Alle ausklappen",
+      "reset": "Zurück zum Standardlayout"
+    },
+    "section": {
+      "changes": "Änderungen",
+      "phone": "Handy",
+      "more": "Weitere Optionen für {{name}}",
+      "moveUp": "Nach oben",
+      "moveDown": "Nach unten",
+      "collapse": "Einklappen",
+      "expand": "Ausklappen",
+      "removePhone": "Aus der Sitzung entfernen",
+      "moved": "{{name}}: Position {{n}} von {{total}}",
+      "height": "Höhe von {{name}}",
+      "drag": "Ziehen zum Umsortieren"
+    },
+    "summary": {
+      "changes_one": "+{{added}} −{{removed}} in {{count}} Datei",
+      "changes_other": "+{{added}} −{{removed}} in {{count}} Dateien",
+      "noChanges": "Noch nichts geändert",
+      "on": "an",
+      "offline": "offline",
+      "paused": "pausiert",
+      "agentUses": "{{name}} nutzt ihn",
+      "personControls": "{{name}} steuert",
+      "elsewhere": "die Sitzung ist auf einem anderen Computer",
+      "watching_one": "{{count}} Person schaut zu",
+      "watching_other": "{{count}} Personen schauen zu",
+      "phone": "an {{host}} · {{status}}",
+      "terminalClosed": "Öffnet eine Shell im Ordner der Sitzung",
+      "terminalOpen": "{{name}} · offen",
+      "open": "offen"
+    },
     "gitTab": {
       "openFile": "Datei öffnen",
       "label": "Git",
       "from": "von {{base}}",
+      "startedCached": "Gestartet von {{branch}}, so wie der Branch war, als der Computer das Remote zuletzt erreicht hat ({{sha}}).",
+      "startedCheckout": "Gestartet vom Branch {{branch}} dieses Computers ({{sha}}), nicht vom neuesten Stand im Remote. Prüf vor dem PR, dass nur Commits dieser Sitzung darauf sind.",
       "ahead_one": "{{count}}{{more}} Commit voraus",
       "ahead_other": "{{count}}{{more}} Commits voraus",
       "refresh": "Erneut lesen",
@@ -12600,18 +12659,38 @@
     "tabs": {
       "label": "Tabs der Sitzung",
       "talk": "Unterhaltung",
+      "conversationN": "Unterhaltung {{n}}",
       "terminalN": "Terminal {{n}}",
+      "inOverview": "{{name}} (in der Übersicht)",
       "close": "{{name}} schließen",
-      "add": "Neuer Tab"
+      "add": "Neuer Tab",
+      "newConversation": "Unterhaltung",
+      "newConversationHint": "Eine weitere Unterhaltung im selben Worktree",
+      "terminalCount": "Terminal ({{open}} von {{max}})",
+      "terminalsFull": "Diese Sitzung hat schon {{max}} offene Terminals. Schließ eins, um ein weiteres zu öffnen:",
+      "computerFull": "Auf dem Computer sind schon {{max}} Terminals offen, über alle Sitzungen und Agenten hinweg. Schließ eins in einer anderen Sitzung, um hier eins zu öffnen.",
+      "working": "Arbeitet",
+      "more": "Mehr",
+      "moreLabel": "Tabs, die hier nicht passen",
+      "recording": "Aufnahme · {{phone}}",
+      "screenshot": "Screenshot · {{phone}}"
+    },
+    "terminals": {
+      "yours": "Von dir geöffnet",
+      "by": "Von {{name}} geöffnet",
+      "someone": "Von jemandem geöffnet",
+      "watched": "Gerade in einem Fenster geöffnet"
     },
     "screen": {
       "computer": "Computer von {{name}}",
       "computer_female": "Computer von {{name}}",
-      "menu": "Bildschirme, die {{name}} nutzt",
-      "menu_female": "Bildschirme, die {{name}} nutzt",
-      "computerHint": "Wo der Worktree liegt",
-      "onHost": "auf {{host}}",
-      "exitFull": "Vollbild beenden"
+      "exitFull": "Vollbild beenden",
+      "elsewhere": "Die Sitzung ist auf {{computer}}",
+      "elsewhereText": "{{name}} ist gerade auf einem anderen Computer. Der Bildschirm kommt hierher zurück, sobald {{name}} wieder auf {{computer}} ist.",
+      "elsewhereText_female": "{{name}} ist gerade auf einem anderen Computer. Der Bildschirm kommt hierher zurück, sobald {{name}} wieder auf {{computer}} ist.",
+      "alt": "Bildschirm von {{name}}, live: {{state}}.",
+      "altStep": "Letzter Schritt: {{step}}.",
+      "thisPhone": "dieses Handy"
     },
     "who": {
       "label": "In dieser Sitzung",
@@ -12625,7 +12704,15 @@
     },
     "screenLine": {
       "show": "Auf dem Bildschirm ansehen",
-      "held": "Eine Person steuert den Bildschirm"
+      "held": "Eine Person steuert den Bildschirm",
+      "phone": "Auf {{phone}} getestet",
+      "phoneNow": "Testet auf {{phone}}"
+    },
+    "media": {
+      "recorded": "Hat den Bildschirm von {{phone}} aufgenommen",
+      "captured": "Hat einen Screenshot von {{phone}} gemacht",
+      "open": "Öffnen",
+      "download": "Herunterladen"
     },
     "suggestion": {
       "label": "Vorschlag für eine Code-Sitzung",
@@ -12643,6 +12730,15 @@
       "dm": "Aus deinem Gespräch mit {{name}} geöffnet",
       "channel": "Aus #{{name}} geöffnet",
       "see": "Gespräch ansehen"
+    },
+    "link": {
+      "label": "Code-Sitzung „{{title}}“",
+      "state": {
+        "open": "In Arbeit",
+        "pr": "PR offen",
+        "merged": "Gemergt",
+        "closed": "Sitzung geschlossen"
+      }
     }
   },
   "code": {
@@ -17105,7 +17201,13 @@
       "fileChanged": "Diese Datei wurde auf dem Computer geändert, nachdem du sie geöffnet hast.",
       "fileLocked": "Diese Datei kann hier nicht bearbeitet werden.",
       "suggestionGone": "Dieser Vorschlag wurde schon beantwortet.",
-      "suggestionNotYours": "Nur wer gefragt hat, entscheidet, ob die Sitzung geöffnet wird."
+      "suggestionNotYours": "Nur wer gefragt hat, entscheidet, ob die Sitzung geöffnet wird.",
+      "devicesFull": "Diese Sitzung zeigt schon {{max}} Handys. Entferne eins, um ein weiteres hinzuzufügen.",
+      "deviceNotAllowed": "Du darfst dieses Handy noch nicht nutzen: Frag den Besitzer.",
+      "deviceGone": "Dieses Handy ist nicht mehr im Workspace.",
+      "terminalNotYours": "Nur wer dieses Terminal geöffnet hat, wer die Sitzung geöffnet hat, oder ein Admin kann es schließen.",
+      "terminalGone": "Dieses Terminal ist schon geschlossen.",
+      "tooManyConversations": "Diese Sitzung hat schon so viele Unterhaltungen, wie sie zulässt."
     },
     "webhook": {
       "githubNoAccess": "Das GitHub dieses Workspace kann keine Webhooks in {{repo}} anlegen. Folge den Schritten unten, um ihn von Hand anzulegen.",
@@ -18010,7 +18112,6 @@
       "noTake": "Nur der Besitzer, ein Admin oder die Person, für die {{agent}} arbeitet, kann die Steuerung übernehmen.",
       "personControls": "{{name}} hat die Steuerung",
       "home": "Startbildschirm",
-      "fullExit": "Vollbild beenden",
       "opening": "Bildschirm wird geöffnet…",
       "offline": "{{name}} ist gerade nicht erreichbar",
       "offlineText": "Der Bildschirm erscheint von selbst wieder, sobald {{host}} das Telefon sieht.",
@@ -18527,6 +18628,7 @@
       "join": "<b>{{name}}</b> möchte {{org}} beitreten",
       "inUse": "<b>{{who}}</b> nutzt <b>{{deviceName}}</b>",
       "access": "<b>{{who}}</b> möchte <b>{{deviceName}}</b> nutzen",
+      "sessionLine": "Es ist für eine Code-Sitzung: Alle darin, jetzt oder später, sehen den Bildschirm, solange die Sitzung offen ist.",
       "waiting": "<b>{{who}}</b> wartet auf <b>{{deviceName}}</b>",
       "toolRequest": "<b>{{who}}</b> bittet dich, {{tool}} auf deinem <b>{{deviceName}}</b> einzuschalten",
       "cliRequest": "<b>{{who}}</b> bittet dich, {{tool}} auf deinem <b>{{deviceName}}</b> zu installieren",
@@ -18538,10 +18640,12 @@
       "internetOff": "Ausschalten",
       "internetOffDone": "Agenten nutzen die Internetverbindung von {{deviceName}} nicht mehr.",
       "once": "Einmal erlauben",
+      "onceSession": "Für diese Sitzung erlauben",
       "always": "Immer",
       "no": "Nein",
       "decided": {
         "once": "Einmal erlaubt.",
+        "onceSession": "Für diese Sitzung erlaubt.",
         "always": "{{deviceName}} ist jetzt für sie freigegeben.",
         "no": "Du hast Nein gesagt."
       }
@@ -20251,6 +20355,11 @@
         "checkFailedCommit": "Der Check „{{check}}“ ist bei Commit {{commit}} ({{repo}}) auf GitHub fehlgeschlagen",
         "ask": "Um Antwort bitten",
         "asked": "{{asker}} hat {{name}} gebeten, {{who}} auf GitHub zu antworten"
+      },
+      "codeSession": {
+        "prOpened": "Sitzung „{{title}}“: PR #{{number}} geöffnet",
+        "prMerged": "Sitzung „{{title}}“: PR #{{number}} gemergt",
+        "closed": "Sitzung „{{title}}“ geschlossen"
       },
       "show": "Anzeigen",
       "hide": "Ausblenden",
@@ -22208,6 +22317,9 @@
     "unavailable": "Der Computer dieses Agenten öffnet keine Terminals",
     "off": "Das Terminal ist auf {{computer}} ausgeschaltet",
     "busy": "Auf diesem Computer sind schon so viele Terminals offen, wie er zulässt. Schließ eins und versuch es noch einmal.",
+    "sessionFull": "Diese Sitzung hat schon {{max}} offene Terminals. Schließ eins, um ein weiteres zu öffnen.",
+    "ownFull": "Dieser Agent hat schon {{max}} offene Terminals in seinem eigenen Ordner. Schließ eins, um ein weiteres zu öffnen.",
+    "machineFull": "Auf diesem Computer sind schon {{max}} Terminals offen, über alle Agenten und Sitzungen hinweg. Schließ eins, um ein weiteres zu öffnen.",
     "paused": "Der Computer ist pausiert",
     "failed": "Das Terminal ließ sich nicht öffnen",
     "agentFolder": "Das Terminal wurde im Ordner des Agenten geöffnet. Aktualisiere den Computer, um es im Ordner der Sitzung zu öffnen."

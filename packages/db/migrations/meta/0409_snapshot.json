@@ -1,6 +1,6 @@
 {
-  "id": "c9b5c79d-dde6-4469-9d16-f00956a1cb3c",
-  "prevId": "3f9e13e1-c0a9-477f-a0e7-8374a2f888fb",
+  "id": "3f9e13e1-c0a9-477f-a0e7-8374a2f888fb",
+  "prevId": "57b93512-69de-4ba2-9b2f-c40ce2406832",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5205,6 +5205,44 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
+        },
+        "devices": {
+          "name": "devices",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "writer_run_id": {
+          "name": "writer_run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "push_thread_id": {
+          "name": "push_thread_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "base_from": {
+          "name": "base_from",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "saved_sha": {
+          "name": "saved_sha",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "conversations": {
+          "name": "conversations",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
         },
         "created_by": {
           "name": "created_by",
@@ -13192,6 +13230,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "code_session_id": {
+          "name": "code_session_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "reason": {
           "name": "reason",
           "type": "text",
@@ -13271,6 +13315,27 @@
             },
             {
               "expression": "machine_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "device_access_requests_org_id_code_session_id_index": {
+          "name": "device_access_requests_org_id_code_session_id_index",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "code_session_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -26818,7 +26883,7 @@
       "checkConstraints": {
         "surface_deliveries_kind": {
           "name": "surface_deliveries_kind",
-          "value": "\"surface_deliveries\".\"kind\" in ('reply', 'linked', 'nudge', 'reaction')"
+          "value": "\"surface_deliveries\".\"kind\" in ('reply', 'linked', 'nudge')"
         },
         "surface_deliveries_outcome": {
           "name": "surface_deliveries_outcome",

@@ -21,7 +21,10 @@ export interface AppServices {
   createSocket?: SocketFactory;
 }
 
-/** The kit's own frames (a dialog's close, a ⋯, "Discard changes?") in the person's language, following a change. */
+/**
+ * The kit's own frames (a dialog's close, a ⋯, "Discard changes?", a resize handle's hint) in the person's language,
+ * following a change.
+ */
 function KitText({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const words = useMemo(
@@ -32,6 +35,7 @@ function KitText({ children }: { children: ReactNode }) {
       discard: t("common.discard"),
       keepEditing: t("common.keepEditing"),
       about: (label: string) => t("common.about", { label }),
+      resizeHint: t("common.resizeHint"),
     }),
     [t],
   );

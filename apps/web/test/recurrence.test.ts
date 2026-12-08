@@ -95,6 +95,18 @@ describe("rule ⇄ sentence ⇄ API", () => {
     );
   });
 
+  test("its times in the reader's language's clock, as every other time on the screen", async () => {
+    const en = createI18n("en");
+    await en.changeLanguage("en");
+    const te = en.t.bind(en) as TFunction;
+    const monthly = { ...base, freq: "monthly" as const, byMonthDay: [1], times: ["08:00", "17:30"] };
+    expect(ruleSentence(te, "en", monthly, now, false)).toBe("Every month on day 1, at 8:00 AM and 5:30 PM");
+    expect(ruleSentence(te, "en", { ...base, freq: "hourly", interval: 6, times: ["06:00"] }, now, false)).toBe(
+      "Every 6 hours, from 6:00 AM",
+    );
+    expect(ruleSentence(t, "pt-BR", monthly, now, false)).toBe("Todo mês no dia 1, às 08:00 e 17:30");
+  });
+
   test("picker → API rule → picker gives the same rule (the rule is what's sent, never a phrase)", () => {
     const rules: RecurrenceRule[] = [
       { ...base, interval: 2, byWeekday: ["MO", "WE"] },

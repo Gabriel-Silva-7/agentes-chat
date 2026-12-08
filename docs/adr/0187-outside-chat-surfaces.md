@@ -5,14 +5,14 @@
 - Extends: ADR 0002 (nothing private runs in the server process), ADR 0056 (the operator API's listener; hooks are pulled), ADR 0117 (outside content), ADR 0119 (`meta.via`), ADR 0177 (the right hand acts first)
 - Code: config `packages/config/src/schema.ts` (`SURFACE_BRIDGE_TOKEN`, `SURFACE_NAME`, `SURFACE_OPEN_URL`,
   `SURFACE_ONLY`) and its rules in `index.ts`; db `packages/db/src/schema/surfaces.ts` (`surface_links`,
-  `surface_deliveries`, `surface_calls`) and `voice_clips.via`, migrations 0293, 0408 and 0409; engine
+  `surface_deliveries`, `surface_calls`) and `voice_clips.via`, migrations 0293, 0409 and 0410; engine
   `packages/engine/src/surfaces/config.ts` (`setSurface`, `surfaceOn`, `surfaceAllowed`) and `links.ts` (codes,
   claim, requests, confirm, unlink, a sender's links and places, a new account's link; revoked with `revokeUserApps`
   and `setUserBlocked`), `sign-up-codes.ts` (a new address's code) and `inbound.ts` (`postFromSurface`,
   with `voice_clips.via` carried by the voice job) and `deliveries.ts` (`queueSurfaceDelivery` from the
   `notifications.message` job, which shares `quietForPeople` with `notifyMessage`; the `surface.fallback` job;
   `pruneSurfaceRows` beside the message partitions upkeep) and `reactions.ts` (§14: `reactFromSurface`, and
-  `queueSurfaceReaction` from `addAgentReaction`, migration 0409) and `approvals.ts` (`decideSurfaceApproval`, ADR 0226) and `relay.ts` (`planSurfaceRelay`, §13, called by `send_dm` in `chat-tools.ts`) and `turn.ts` (`surfaceRefusal`, called by the tool gateway;
+  `queueSurfaceReaction` from `addAgentReaction`, migration 0410) and `approvals.ts` (`decideSurfaceApproval`, ADR 0226) and `relay.ts` (`planSurfaceRelay`, §13, called by `send_dm` in `chat-tools.ts`) and `turn.ts` (`surfaceRefusal`, called by the tool gateway;
   the turn's line is in `context.ts`; a forwarded message steered into a run counts in `outside.ts`); the `surface_linked`, `surface_unlinked` and `surface_request` emails in `email.ts`, undone by
   `undoSurfaceLink` (`POST /api/app/surface-undo`); server
   `apps/server/src/surface/app.ts` (`createSurfaceApp`), served by `operatorFetch` in
@@ -245,7 +245,7 @@ they type. Nothing in the schema changes: the request is a `pending` link like a
 ### 10. Several accounts on one sender
 A sender may hold an active link to each of up to five accounts (`ACCOUNTS_PER_SENDER`): a person with a work account
 and one of their own talks to both from the one chat. An account still has one link. The unique rule on a sender
-became sender plus account (migration 0408), and `surface_links.chosen_at` says which of a sender's links is the
+became sender plus account (migration 0409), and `surface_links.chosen_at` says which of a sender's links is the
 current one. At most one has it: choosing an account clears it on the sender's others, under a lock on the sender.
 
 - Adding an account works both ways a first link does: a code minted in that account's app and typed in the chat, or
@@ -422,7 +422,7 @@ gets that, where the teammate has a link. Nothing in the schema changes.
 
 ### 14. Reactions, both ways
 A reaction in the chat and one in the app are the same reaction, for the person's and for the agents'. Nothing new is
-stored but the delivery's kind, `surface_deliveries.kind` takes `reaction` (migration 0409), and the service's own id
+stored but the delivery's kind, `surface_deliveries.kind` takes `reaction` (migration 0410), and the service's own id
 of a message from the surface, in its `meta.via.inboundId`.
 - In: `POST /reactions { externalId, messageId or inboundId, emoji, replaces? }` is the linked sender's reaction added
   (`emoji`), changed (`emoji` and `replaces`) or taken away (`emoji` null, `replaces`). The chat says only what a

@@ -2,6 +2,7 @@ import { DropdownMenu } from "radix-ui";
 import { type ReactNode, useEffect, useState } from "react";
 import { cx } from "../cx";
 import { EDGE_ROOM } from "../floating";
+import { PHONE_QUERY, useMatchMedia, useSideWithRoom } from "../hooks/useMatchMedia";
 import { Icon, type IconName } from "../icons/Icon";
 import { Button } from "./Button";
 import { useKitWords } from "./KitWords";
@@ -26,6 +27,7 @@ export function Menu({
   /** Once it has closed, just before focus goes back to the trigger. */
   onClosed?: () => void;
 }) {
+  const placed = useSideWithRoom(side);
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
@@ -33,7 +35,7 @@ export function Menu({
         <DropdownMenu.Content
           className={cx("ac-menu ac-menu--dropdown", className)}
           align={align}
-          side={side}
+          side={placed}
           sideOffset={4}
           collisionPadding={EDGE_ROOM}
           aria-label={label}
@@ -212,8 +214,31 @@ export function MenuRadioGroup({
   );
 }
 
-/** An item that opens a menu of its own beside it (→, Enter or the pointer). ← goes back to the item. */
+/**
+ * An item that opens a menu of its own beside it (→, Enter or the pointer). ← goes back to the item. A phone has no
+ * room beside a menu: there the item unfolds its choices under it, in the same menu.
+ */
 export function MenuSub({ icon, label, children }: { icon?: IconName; label: ReactNode; children: ReactNode }) {
+  const phone = useMatchMedia(PHONE_QUERY);
+  const [open, setOpen] = useState(false);
+  if (phone)
+    return (
+      <DropdownMenu.Group>
+        <DropdownMenu.Item
+          className="ac-menu__item"
+          aria-expanded={open}
+          onSelect={(e) => {
+            e.preventDefault();
+            setOpen(!open);
+          }}
+        >
+          {icon && <Icon name={icon} />}
+          <span className="ac-menu__label">{label}</span>
+          <Icon name={open ? "chevronDown" : "chevronRight"} size={16} className="ac-menu__chevron" />
+        </DropdownMenu.Item>
+        {open && children}
+      </DropdownMenu.Group>
+    );
   return (
     <DropdownMenu.Sub>
       <DropdownMenu.SubTrigger className="ac-menu__item">

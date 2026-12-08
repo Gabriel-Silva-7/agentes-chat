@@ -1,4 +1,4 @@
-import { type CodeSession, useCodeSession } from "@agenteschat/client";
+import { type CodeSession, terminalEndParams, useCodeSession } from "@agenteschat/client";
 import * as Clipboard from "expo-clipboard";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -170,7 +170,7 @@ function TerminalView({ session }: { session: CodeSession }) {
           ]}
         >
           <Text variant="subhead" style={styles.grow} accessibilityRole="text" accessibilityLiveRegion="polite">
-            {t(TERMINAL_END_WORDS[state])}
+            {t(TERMINAL_END_WORDS[state], terminalEndParams(state))}
           </Text>
           {terminalOpensAgain(state) ? (
             <Button variant="secondary" size="sm" label={t("codeTerminal.openAgain")} onPress={openAgain} />
