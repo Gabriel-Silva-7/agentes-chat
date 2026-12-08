@@ -1,13 +1,17 @@
+import { createHash } from "node:crypto";
 import { SECRET_NAME } from "@agenteschat/adapters";
 import { and, type Database, eq, isNull, schema } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
+import { getAgentCached } from "../agents";
 import { toolPrefixOfConnection } from "../connectors/connections";
 import { exposedToolName } from "../connectors/mcp";
 import { DELETE_BRANCHES_TOOL } from "../git/branches";
 import { parseRepoRef } from "../git/hosts/refs";
 import { parseMailDetail } from "../mail/preview";
 import { isEmailAddress, normalizeAddress } from "../mail/text";
+import { missionOfRun } from "../mission-context";
+import { toolMachineId } from "../right-hand-seats";
 import { SANDBOX_SCOPE } from "../sandbox-scope";
 import { VAULT_WRITE_SCOPE } from "../tools/scopes";
 import { vaultViewer, visibleItem } from "../vault/items";
@@ -23,6 +27,8 @@ import { VAULT_DELETE_TOOL } from "../vault/tools";
 
 /** The most characters of that text: what a chat app shows whole above two buttons. */
 export const SURFACE_APPROVAL_MAX = 900;
+/** The most lines of it: a chat app folds a tall message, and near-empty lines make one out of few characters. */
+export const SURFACE_APPROVAL_LINES = 20;
 
 type Approval = typeof schema.approvals.$inferSelect;
 type Params = Record<string, unknown>;
@@ -36,18 +42,31 @@ interface Offer {
   text?: { label: string; value: unknown; vars?: Record<string, string> };
 }
 
-/** Controls (a line break among them), direction marks, and characters that take no room or show as a blank. */
-const HIDDEN = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/u;
+/**
+ * Controls (a line break among them), direction marks, characters that take no room or show as a blank, and marks drawn
+ * over what is beside them (a strike through a command). Read after NFC, so an accented letter is a letter.
+ */
+const HIDDEN = /[\p{C}\p{Zl}\p{Zp}\p{M}\p{Default_Ignorable_Code_Point}\u2800\ufffc\u{1d159}]/u;
 /** Longer than code's own indentation: what follows could sit out of sight. */
 const LONG_SPACES = /[^\S\n]{17,}/;
 /** More than one blank line in a row, whatever spaces they hold. */
 const BLANK_LINES = /(?:[^\S\n]*\n){3,}/;
+/** In a one-line value: room enough to wrap what follows onto a line of its own, or a space that isn't the plain one. */
+const FIELD_SPACES = / {3}|[^\S ]/;
+/** The blocks written right to left: their letters alone reorder what is beside them, with no direction mark. */
+const RIGHT_TO_LEFT = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u;
+const ASCII = /^[\n\x20-\x7e]*$/;
 
 function readable(value: unknown, lines = false): value is string {
   if (typeof value !== "string" || value.length > SURFACE_APPROVAL_MAX) return false;
-  if (HIDDEN.test(lines ? value.replaceAll("\n", "") : value) || LONG_SPACES.test(value)) return false;
-  return !BLANK_LINES.test(value);
+  if (HIDDEN.test((lines ? value.replaceAll("\n", "") : value).normalize("NFC"))) return false;
+  return lines
+    ? !LONG_SPACES.test(value) && !BLANK_LINES.test(value)
+    : !FIELD_SPACES.test(value) && !RIGHT_TO_LEFT.test(value);
 }
+
+/** A value something is found or run by, where a letter that looks like another names something else. */
+const exact = (value: unknown) => (typeof value === "string" && !ASCII.test(value) ? null : value);
 
 function written(locale: AppLocale, offer: Offer): string | null {
   const say = (key: string, vars?: Record<string, string>) =>
@@ -65,7 +84,7 @@ function written(locale: AppLocale, offer: Offer): string | null {
     out.push(line(say(label, vars), "").trimEnd(), value.trim());
   }
   const text = out.join("\n");
-  return text.length > SURFACE_APPROVAL_MAX ? null : text;
+  return text.length > SURFACE_APPROVAL_MAX || text.split("\n").length > SURFACE_APPROVAL_LINES ? null : text;
 }
 
 /** `why`, which the computer's tools keep in their arguments, is the agent's reason: it changes nothing they do. */
@@ -80,38 +99,60 @@ function listed(value: unknown, valid: (item: string) => boolean): string | null
 
 const secondsOf = (value: unknown) => (Number.isInteger(value) ? `${value} s` : value === undefined ? value : null);
 
-/** The computer a call names. "auto" names none: which one it takes is only known once it runs. */
-function computerOf(locale: AppLocale, value: unknown) {
-  if (value === undefined) return serverText(locale, "surface.approval.ownComputer");
-  return typeof value === "string" && value.trim() && value.trim().toLowerCase() !== "auto" ? value : null;
+/**
+ * The name of the computer the request runs on, as the tools choose it (`withSandbox`): for the right hand it may be one
+ * the person connected. Null with none now, and in a mission's thread, whose computer is the mission's. A request that
+ * names a computer is left to the app: the tools take an id or the start of a name there.
+ */
+async function computerOf(db: Database, row: Approval): Promise<string | null> {
+  if (await missionOfRun({ db, ...row })) return null;
+  const { agentRuns, machines } = schema;
+  const [run] = row.runId
+    ? await db
+        .select({ triggerMessageId: agentRuns.triggerMessageId })
+        .from(agentRuns)
+        .where(and(eq(agentRuns.orgId, row.orgId), eq(agentRuns.id, row.runId)))
+    : [];
+  const agent = await getAgentCached(db, row.orgId, row.agentId);
+  const machineId = await toolMachineId(db, agent, { channelId: row.channelId, runId: row.runId ?? "", ...run });
+  if (!machineId) return null;
+  const [machine] = await db
+    .select({ name: machines.name })
+    .from(machines)
+    .where(and(eq(machines.orgId, row.orgId), eq(machines.id, machineId), isNull(machines.deletedAt)));
+  return machine?.name.replace(/\s+/g, " ").trim() || null;
 }
 
-function codeOffer(locale: AppLocale, p: Params): Offer | null {
-  if (!knows(p, ["language", "code", "timeout_seconds", "computer", "keys", "why"])) return null;
+async function codeOffer(db: Database, row: Approval): Promise<Offer | null> {
+  const p = row.params;
+  if (!knows(p, ["language", "code", "timeout_seconds", "keys", "why"])) return null;
   if (p.language !== "python" && p.language !== "node" && p.language !== "bash") return null;
   return {
     title: "runCode",
     fields: [
-      ["computer", computerOf(locale, p.computer)],
+      ["computer", await computerOf(db, row)],
       ["timeLimit", secondsOf(p.timeout_seconds)],
       ["keys", listed(p.keys, (name) => SECRET_NAME.test(name))],
     ],
-    text: { label: "code", value: p.code, vars: { language: p.language } },
+    text: { label: "code", value: exact(p.code), vars: { language: p.language } },
   };
 }
 
-/** A command alone: the right hand starts no other kind of task (its seat on a computer holds no AI sign-in). */
-function taskOffer(locale: AppLocale, p: Params): Offer | null {
-  if (!knows(p, ["title", "command", "executor", "branch", "computer", "why"])) return null;
+/**
+ * A command alone: the right hand starts no other kind of task (its seat on a computer holds no AI sign-in). Its title
+ * has no line: it changes nothing the command does, and the agent's own words for it could say something else.
+ */
+async function taskOffer(db: Database, row: Approval): Promise<Offer | null> {
+  const p = row.params;
+  if (!knows(p, ["title", "command", "executor", "branch", "why"])) return null;
   if (p.executor !== undefined && p.executor !== "shell") return null;
   return {
     title: "startTask",
     fields: [
-      ["name", p.title ?? null],
-      ["computer", computerOf(locale, p.computer)],
-      ["branch", p.branch],
+      ["computer", await computerOf(db, row)],
+      ["branch", exact(p.branch)],
     ],
-    text: { label: "command", value: p.command },
+    text: { label: "command", value: exact(p.command) },
   };
 }
 
@@ -141,9 +182,11 @@ function branchesOffer(p: Params): Offer | null {
   return {
     title: "deleteBranches",
     // A null, not an undefined: every item of the list gets its line or none does.
-    fields: [["repository", repo.path], ...p.branches.map((b): [string, unknown] => ["branch", b ?? null])],
+    fields: [["repository", repo.path], ...p.branches.map((b): [string, unknown] => ["branch", exact(b ?? null)])],
   };
 }
+
+const isAddress = (s: string) => ASCII.test(s) && isEmailAddress(normalizeAddress(s));
 
 /** A new email from a mailbox of the workspace. Its From is the one the stored preview holds, never guessed. */
 function emailOffer(row: Approval): Offer | null {
@@ -151,8 +194,8 @@ function emailOffer(row: Approval): Offer | null {
   if (!/^mail_.+_send$/.test(row.tool)) return null;
   if (!knows(p, ["to", "cc", "bcc", "subject", "body", "from"])) return null;
   const preview = parseMailDetail(row.detail);
-  if (!preview || preview.original || !isEmailAddress(preview.from)) return null;
-  const people = (v: unknown) => listed(v, (address) => isEmailAddress(normalizeAddress(address)));
+  if (!preview || preview.original || !isAddress(preview.from)) return null;
+  const people = (v: unknown) => listed(v, isAddress);
   return {
     title: "sendEmail",
     fields: [
@@ -173,19 +216,17 @@ function emailOffer(row: Approval): Offer | null {
 async function vaultOffer(db: Database, userId: string, row: Approval): Promise<Offer | null> {
   const { id } = row.params;
   if (!knows(row.params, ["id"]) || typeof id !== "string") return null;
-  // A settled request is never shown again, and once approved its item is gone.
-  if (row.status !== "pending") return { title: "deleteSecret", fields: [] };
   const { item } = await visibleItem(db, row.orgId, id.trim(), await vaultViewer(db, userId, row.orgId));
   const about = [item.keyName, item.website, item.username].filter(Boolean).join(", ");
   return { title: "deleteSecret", fields: [["name", about ? `${item.title} (${about})` : item.title]] };
 }
 
-async function offerOf(db: Database, userId: string, locale: AppLocale, row: Approval): Promise<Offer | null> {
+async function offerOf(db: Database, userId: string, row: Approval): Promise<Offer | null> {
   // Approved ahead, it runs later and by itself: when is part of what is decided, and the app shows it.
   if (row.runAt) return null;
   if (!row.connectionId) {
-    if (row.tool === "run_code" && row.scope === SANDBOX_SCOPE) return codeOffer(locale, row.params);
-    if (row.tool === "start_task" && row.scope === SANDBOX_SCOPE) return taskOffer(locale, row.params);
+    if (row.tool === "run_code" && row.scope === SANDBOX_SCOPE) return codeOffer(db, row);
+    if (row.tool === "start_task" && row.scope === SANDBOX_SCOPE) return taskOffer(db, row);
     if (row.tool === VAULT_DELETE_TOOL && row.scope === VAULT_WRITE_SCOPE) return vaultOffer(db, userId, row);
     return null;
   }
@@ -217,19 +258,21 @@ async function offerOf(db: Database, userId: string, locale: AppLocale, row: App
 }
 
 /**
- * What the person reads above the two buttons, in their language: all that approving `approvalId` does. Null when it
- * isn't one of the few requests listed here, or can't be read whole and plainly there. A failed read is a null too.
+ * `text`: what the person reads above the two buttons, in their language, which is all that approving `approvalId` does.
+ * `hash` stands for what it says in any language. Null when it isn't one of the few requests listed here, or can't be
+ * read whole and plainly there. A failed read is a null too.
  */
 export async function surfaceApprovalText(
   db: Database,
   userId: string,
   locale: AppLocale,
   approvalId: string,
-): Promise<string | null> {
+): Promise<{ text: string; hash: string } | null> {
   try {
     const [row] = await db.select().from(schema.approvals).where(eq(schema.approvals.id, approvalId));
-    const offer = row ? await offerOf(db, userId, locale, row) : null;
-    return offer && written(locale, offer);
+    const offer = row ? await offerOf(db, userId, row) : null;
+    const text = offer && written(locale, offer);
+    return text ? { text, hash: createHash("sha256").update(JSON.stringify(offer)).digest("hex") } : null;
   } catch {
     return null;
   }

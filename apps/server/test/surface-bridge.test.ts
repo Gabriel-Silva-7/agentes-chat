@@ -470,6 +470,12 @@ async function asked(values: Partial<typeof schema.approvals.$inferInsert> = {})
   await linked();
   const lodi = await lodiFor(t.db, anaOrg);
   if (!lodi) throw new Error("no right hand");
+  // The computer its code runs on.
+  if ((await t.db.select().from(schema.machines).where(eq(schema.machines.orgId, anaOrg))).length === 0) {
+    await t.db
+      .insert(schema.machines)
+      .values({ orgId: anaOrg, name: "Studio", kind: "host", tokenHash: "fixture-token-hash" });
+  }
   const posted = await send({
     externalId: SENDER,
     inboundId: `in-ask-${crypto.randomUUID()}`,
@@ -522,6 +528,8 @@ async function asked(values: Partial<typeof schema.approvals.$inferInsert> = {})
   });
   await t.db.update(schema.approvals).set({ messageId: card.id }).where(eq(schema.approvals.id, approval.id));
   expect(await queueSurfaceDelivery(t.db, anaOrg, card.id)).toBe(true);
+  // Only a request the service has listed with its buttons is decided here.
+  await bridge("/deliveries");
   return { approval, card };
 }
 
@@ -556,7 +564,7 @@ test("an approval reaches the surface in the person's language with what to deci
       text: "Pedido de aprovação: Rodar código bash",
       approval: {
         id: approval.id,
-        title: "Executar código em um computador\nComputador: o do próprio agente\nCódigo (bash):\nls",
+        title: "Executar código em um computador\nComputador: Studio\nCódigo (bash):\nls",
       },
       card: { kind: "approval" },
     });
@@ -565,11 +573,11 @@ test("an approval reaches the surface in the person's language with what to deci
     await localeOf("en");
     expect(await offered(card.id)).toMatchObject({
       text: "Approval request: Run bash code",
-      approval: { id: approval.id, title: "Run code on a computer\nComputer: the agent's own\nCode (bash):\nls" },
+      approval: { id: approval.id, title: "Run code on a computer\nComputer: Studio\nCode (bash):\nls" },
     });
     await localeOf("ja");
     expect((await offered(card.id))?.approval?.title).toBe(
-      "コンピューターでコードを実行\nコンピューター：エージェント自身のもの\nコード（bash）：\nls",
+      "コンピューターでコードを実行\nコンピューター：Studio\nコード（bash）：\nls",
     );
 
     await t.db.delete(schema.surfaceCalls);

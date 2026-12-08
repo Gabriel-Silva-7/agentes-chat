@@ -2924,7 +2924,6 @@ export const ptBR = {
       deleteSecret: "Apagar um item do Cofre",
       text: "Texto",
       computer: "Computador",
-      ownComputer: "o do próprio agente",
       timeLimit: "Tempo limite",
       keys: "Chaves do Cofre",
       code: "Código ({{language}})",

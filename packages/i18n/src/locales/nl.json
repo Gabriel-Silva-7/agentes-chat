@@ -2779,7 +2779,6 @@
       "deleteSecret": "Een item uit de Vault verwijderen",
       "text": "Tekst",
       "computer": "Computer",
-      "ownComputer": "die van de agent zelf",
       "timeLimit": "Tijdslimiet",
       "keys": "Vault-sleutels",
       "code": "Code ({{language}})",

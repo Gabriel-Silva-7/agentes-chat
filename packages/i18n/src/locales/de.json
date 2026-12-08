@@ -2782,7 +2782,6 @@
       "deleteSecret": "Einen Eintrag aus dem Vault löschen",
       "text": "Text",
       "computer": "Computer",
-      "ownComputer": "der des Agenten",
       "timeLimit": "Zeitlimit",
       "keys": "Vault-Schlüssel",
       "code": "Code ({{language}})",

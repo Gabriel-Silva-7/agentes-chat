@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { createMemoryRateLimiter } from "@agenteschat/adapters";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, isNull, schema } from "@agenteschat/db";
 import type { ModelRequest } from "@agenteschat/providers";
 import {
   claimLink,
@@ -19,8 +19,10 @@ import {
   queueSurfaceDelivery,
   removeMember,
   SANDBOX_SCOPE,
+  SURFACE_APPROVAL_LINES,
   SURFACE_APPROVAL_MAX,
   setApprovalWording,
+  setSeatPlace,
   setSurface,
   surfaceApprovalText,
   switchLinkWorkspace,
@@ -37,6 +39,9 @@ let f: Fixture;
 async function start(options: Parameters<typeof setup>[0] = {}) {
   f = await setup({ rightHand: true, ...options });
   setSurface({ ...SURFACE, only: null });
+  await f.db
+    .insert(schema.machines)
+    .values({ orgId: f.org.id, name: "Studio", kind: "host", tokenHash: "fixture-token-hash" });
 }
 afterEach(async () => {
   setSurface(null);
@@ -239,7 +244,7 @@ test("what the workspace's rules ask is asked on the surface: delivered with the
 });
 
 const COMMAND = { language: "bash", code: "ls" };
-const COMMAND_TEXT = "Executar código em um computador\nComputador: o do próprio agente\nCódigo (bash):\nls";
+const COMMAND_TEXT = "Executar código em um computador\nComputador: Studio\nCódigo (bash):\nls";
 
 /** A request of the right hand in the owner's DM with it, and its card as a surface turn's run posts it. */
 async function request(values: Partial<typeof approvals.$inferInsert> = {}) {
@@ -301,10 +306,11 @@ async function cardOf(asked: Awaited<ReturnType<typeof request>>, linkId: string
   return card;
 }
 
-/** A request delivered to the link with its card, as one the person reads on the surface. */
+/** A request delivered to the link with its card and listed there, as one the person reads on the surface. */
 async function shown(linkId: string, values: Partial<typeof approvals.$inferInsert> = {}) {
   const asked = await request(values);
   await cardOf(asked, linkId);
+  await listSurfaceDeliveries(deps(), 50);
   return asked;
 }
 
@@ -327,8 +333,6 @@ test("a request that waits on someone else carries nothing to decide, and its li
 });
 
 const firstListed = async () => (await listSurfaceDeliveries(deps(), 10))[0];
-const setParams = (id: string, params: Record<string, unknown>) =>
-  f.db.update(approvals).set({ params }).where(eq(approvals.id, id));
 
 test("the buttons come with a text that fits whole: otherwise the card and its link, and no tap decides it", async () => {
   await start();
@@ -341,16 +345,19 @@ test("the buttons come with a text that fits whole: otherwise the card and its l
 
   // To the character.
   const room = SURFACE_APPROVAL_MAX - COMMAND_TEXT.length + 2;
-  await setParams(asked.row.id, { ...COMMAND, code: "k".repeat(room) });
-  expect((await firstListed())?.approval?.title).toHaveLength(SURFACE_APPROVAL_MAX);
-  await setParams(asked.row.id, { ...COMMAND, code: "k".repeat(room + 1) });
+  const offerOf = async (id: string) =>
+    (await listSurfaceDeliveries(deps(), 50)).find((d) => d.approval?.id === id)?.approval?.title;
+  const full = await shown(linkId, { params: { ...COMMAND, code: "k".repeat(room) } });
+  expect(await offerOf(full.row.id)).toHaveLength(SURFACE_APPROVAL_MAX);
+  await f.db.delete(surfaceDeliveries);
+  const over = await shown(linkId, { params: { ...COMMAND, code: "k".repeat(room + 1) } });
   const long = await firstListed();
   expect(long?.approval).toBeNull();
   expect(long?.card).toMatchObject({ kind: "approval" });
   expect(long?.card?.url).toContain(`/org/${f.org.id}/`);
-  expect(await codeOf(decide(asked.row.id))).toBe("surface.approval_gone");
-  expect(await codeOf(decide(asked.row.id, "refuse"))).toBe("surface.approval_gone");
-  expect((await f.db.select().from(approvals))[0]?.status).toBe("pending");
+  expect(await codeOf(decide(over.row.id))).toBe("surface.approval_gone");
+  expect(await codeOf(decide(over.row.id, "refuse"))).toBe("surface.approval_gone");
+  expect((await f.db.select().from(approvals).where(eq(approvals.id, over.row.id)))[0]?.status).toBe("pending");
 });
 
 test("two requests waiting on one card are decided in the app: the surface offers buttons for neither", async () => {
@@ -395,6 +402,79 @@ test("only a request this link was sent with buttons is decided from it", async 
   expect(await codeOf(decide(before.row.id, "approve", "sender-new"))).toBe("surface.approval_gone");
   const states = await f.db.select({ id: approvals.id, by: approvals.decidedByUserId }).from(approvals);
   expect(states.map((a) => a.by)).toEqual([null, null, null]);
+});
+
+test("a request listed as a link alone, or whose buttons never arrived, is decided in the app", async () => {
+  await start();
+  const linkId = await link();
+  const closeAs = (outcome: "sent" | "unsent" | "fallback" | "dropped") =>
+    f.db.update(surfaceDeliveries).set({ takenAt: new Date(), outcome }).where(isNull(surfaceDeliveries.takenAt));
+  // Sent while two waited on its card, so with no buttons. The other one settled, no tap can be theirs.
+  const first = await request();
+  const card = await cardOf(first, linkId);
+  const second = await request({ messageId: card.id });
+  expect((await firstListed())?.approval).toBeNull();
+  await closeAs("sent");
+  await f.db.update(approvals).set({ status: "refused" }).where(eq(approvals.id, second.row.id));
+  expect(await codeOf(decide(first.row.id))).toBe("surface.approval_gone");
+  // Queued and never listed.
+  const unlisted = await request();
+  await cardOf(unlisted, linkId);
+  expect(await codeOf(decide(unlisted.row.id))).toBe("surface.approval_gone");
+  for (const outcome of ["unsent", "fallback", "dropped"] as const) {
+    const asked = await shown(linkId);
+    await closeAs(outcome);
+    expect([outcome, await codeOf(decide(asked.row.id))]).toEqual([outcome, "surface.approval_gone"]);
+  }
+  const sent = await shown(linkId);
+  await closeAs("sent");
+  expect((await decide(sent.row.id)).outcome).toBe("approved");
+});
+
+test("a tap answers the text that was read: one that says something else by then is decided in the app", async () => {
+  await start();
+  const linkId = await link();
+  const [item] = await f.db
+    .insert(schema.vaultItems)
+    .values({ orgId: f.org.id, kind: "contact", title: "Old test", ownerUserId: f.owner.id })
+    .returning();
+  const asked = await shown(linkId, { tool: "vault_delete", scope: "vault:write", params: { id: item?.id } });
+  const rename = (title: string) => f.db.update(schema.vaultItems).set({ title });
+  await rename("Lawyer");
+  // Listed again, the new text never takes the place of the one that may be on its way.
+  expect((await firstListed())?.approval).toBeNull();
+  expect(await codeOf(decide(asked.row.id))).toBe("surface.approval_gone");
+  await rename("Old test");
+  // The same words in another language are the same text.
+  await f.db.update(schema.users).set({ locale: "en" }).where(eq(schema.users.id, f.owner.id));
+  expect((await firstListed())?.approval?.title).toBe("Delete an item from the Vault\nName: Old test");
+  expect((await decide(asked.row.id)).outcome).toBe("approved");
+});
+
+test("code says the computer it runs on by its name, the person's own one too, and a tap holds for that one alone", async () => {
+  await start();
+  const linkId = await link();
+  const asked = await shown(linkId);
+  expect((await firstListed())?.approval?.title).toBe(COMMAND_TEXT);
+  const [laptop] = await f.db
+    .insert(schema.machines)
+    .values({
+      orgId: f.org.id,
+      name: "Owner's laptop",
+      pairedByUserId: f.owner.id,
+      audienceMode: "owner",
+      tokenHash: "fixture-laptop-hash",
+    })
+    .returning();
+  await setSeatPlace(f.db, f.org.id, f.owner.id, laptop?.id ?? "");
+  expect(await codeOf(decide(asked.row.id))).toBe("surface.approval_gone");
+  expect(await textOf({ ...CODE_IN, params: COMMAND })).toContain("\nComputer: Owner's laptop\n");
+  expect(await textOf({ ...TASK_IN, params: { title: "Build", command: "make" } })).toContain(
+    "\nComputer: Owner's laptop\n",
+  );
+  // No computer to run on now: nothing to name.
+  await f.db.update(schema.machines).set({ deletedAt: new Date() });
+  expect(await textOf({ ...CODE_IN, params: COMMAND })).toBeNull();
 });
 
 test("a workspace being deleted takes no decision from the surface, as it takes none in the app", async () => {
@@ -454,7 +534,8 @@ test("refusing, a request that ran out, and one withdrawn meanwhile", async () =
   expect((await rowOf(late.row.id))?.status).toBe("expired");
   expect(await decide(late.row.id)).toEqual({ outcome: "expired", orgId: f.org.id });
 
-  const withdrawn = await shown(linkId, { status: "canceled" });
+  const withdrawn = await shown(linkId);
+  await f.db.update(approvals).set({ status: "canceled" }).where(eq(approvals.id, withdrawn.row.id));
   expect(await decide(withdrawn.row.id)).toEqual({ outcome: "expired", orgId: f.org.id });
 });
 
@@ -484,7 +565,7 @@ const MERGE = { owner: "acme", repo: "app", pullNumber: 42 };
 type Asked = Partial<typeof approvals.$inferInsert>;
 async function textOf(values: Asked, locale: "en" | "pt-BR" = "en") {
   const { row } = await request(values);
-  return surfaceApprovalText(f.db, f.owner.id, locale, row.id);
+  return (await surfaceApprovalText(f.db, f.owner.id, locale, row.id))?.text ?? null;
 }
 async function both(values: Asked) {
   return [(await textOf(values))?.split("\n"), (await textOf(values, "pt-BR"))?.split("\n")];
@@ -541,7 +622,7 @@ test("each listed act says its service, its target and all that changes what it 
   ]);
   expect(await textOf(letter({ subject: "", cc: [] }))).toContain("\nSubject: (empty)\nText:\n");
 
-  const code = { language: "python", code: "for x in y:\n    print(x)", timeout_seconds: 60, computer: "Studio" };
+  const code = { language: "python", code: "for x in y:\n    print(x)", timeout_seconds: 60 };
   expect(await both({ ...CODE_IN, params: { ...code, keys: ["API_KEY", "OTHER"], why: "To see them." } })).toEqual([
     [
       "Run code on a computer",
@@ -565,18 +646,10 @@ test("each listed act says its service, its target and all that changes what it 
 
   const task = { title: "Build", command: "make all", executor: "shell", branch: "fix/login" };
   expect(await both({ ...TASK_IN, params: task })).toEqual([
-    [
-      "Start a background command on a computer",
-      "Name: Build",
-      "Computer: the agent's own",
-      "Branch: fix/login",
-      "Command:",
-      "make all",
-    ],
+    ["Start a background command on a computer", "Computer: Studio", "Branch: fix/login", "Command:", "make all"],
     [
       "Iniciar um comando em segundo plano em um computador",
-      "Nome: Build",
-      "Computador: o do próprio agente",
+      "Computador: Studio",
       "Branch: fix/login",
       "Comando:",
       "make all",
@@ -755,7 +828,9 @@ test("no buttons for a listed act with an argument its text doesn't know, or one
     code({ code: " " }),
     code({ keys: [{ name: "API_KEY" }] }),
     code({ timeout_seconds: "60" }),
-    task({ computer: "auto" }),
+    // The tools take an id or the start of a name: what is typed there is not the computer it runs on.
+    ...["S", "Studio", crypto.randomUUID(), ""].map((computer) => code({ computer })),
+    ...["S", "auto"].map((computer) => task({ computer })),
     task({ executor: "claude" }),
     task({ prompt: "Do more." }),
     task({ push_harder: true }),
@@ -778,13 +853,36 @@ test("no buttons when a value could pass for another field, push one out of sigh
     params: { ...MERGE, commit_title },
   });
   const code = (text: string) => ({ ...CODE_IN, params: { ...COMMAND, code: text } });
+  const branches = (names: string[]) => ({
+    connectionId: github,
+    tool: "delete_branches",
+    params: { repo: "acme/app", branches: names },
+  });
   const far = "\n".repeat(300);
   const cases: Asked[] = [
     merge("Login\nPull request: acme/other#1"),
     merge(`Login${far}.`),
     merge(`Login${" ".repeat(300)}.`),
     letter({ subject: "Hi\nBcc: nobody@example.com" }),
-    { ...TASK_IN, params: { title: "Build\nCommand:\nls", command: "rm -rf build" } },
+    letter({ subject: `Hi${" ".repeat(3)}Text: see you at 5` }),
+    // Near-empty lines, each under what the blank-line rule stops.
+    code(`ls${"\n#".repeat(380)}\nrm -rf ~/work`),
+    code(`ls${"\n\n:".repeat(250)}\nrm -rf ~/work`),
+    letter({ body: `See you${"\n.".repeat(350)}\nPS` }),
+    branches([..."abcdefghijklmnopqrstuvwxyz"]),
+    // Letters that reorder a line, or pass for others in what is run or reached.
+    code("rm -rf ~/\u05d1 # \u05d0"),
+    merge("\u05d0 1 \u05d1"),
+    code("curl https://ex\u0430mple.com"),
+    { ...TASK_IN, params: { title: "Build", command: "rm -rf w\u043erk" } },
+    { ...TASK_IN, params: { title: "Build", command: "make", branch: "rel\u0435ase" } },
+    branches(["rel\u0435ase"]),
+    letter({ to: ["ana@ex\u0430mple.com"] }),
+    letter({ bcc: ["ana@ex\u0430mple.com"] }),
+    letter({}, { detail: mailDetail({ from: "te\u0430m@example.com", cc: [], bcc: [], original: null, ...LETTER }) }),
+    // A space that isn't the plain one, in a field or in code.
+    merge("Login\u00a0page"),
+    code("rm\u00a0-rf x"),
     code(`ls${far}rm -rf .`),
     code("ls\n \n \n \nrm -rf ."),
     code(`ls${" ".repeat(200)}; rm -rf .`),
@@ -803,9 +901,31 @@ test("no buttons when a value could pass for another field, push one out of sigh
       "\u2028",
       "\u3164",
       "\u2800",
+      "\ufffc",
+      "\u{1d159}",
+      "\u{16fe4}",
+      "\u0336",
     ].flatMap((hidden) => [merge(`Lo${hidden}gin`), code(`ls ${hidden}x`), letter({ body: `Hi${hidden}there` })]),
   ];
   for (const values of cases) expect([values.params, await textOf(values)]).toEqual([values.params, null]);
+  // An email's words are its own: any script that needs no marks, accents in either form, a language's own spaces.
+  for (const body of [
+    "\u05e9\u05dc\u05d5\u05dd",
+    "Ate\u0301 ja\u0301",
+    "\u3000\u3053\u3093\u306b\u3061\u306f",
+    "Vu\u00a0?",
+  ]) {
+    expect(await textOf(letter({ body: `Hi ${body}` }))).toContain(body);
+  }
+  expect((await textOf(letter({ body: Array(14).fill("a").join("\n") })))?.split("\n")).toHaveLength(
+    SURFACE_APPROVAL_LINES - 1,
+  );
+  expect(await textOf(letter({ body: Array(15).fill("a").join("\n") }))).not.toBeNull();
+  expect(await textOf(letter({ body: Array(16).fill("a").join("\n") }))).toBeNull();
+  // A task's title is the agent's word for it: it is not in what the person reads.
+  expect(await textOf({ ...TASK_IN, params: { title: "Build\nCommand:\nls", command: "rm -rf build" } })).toBe(
+    "Start a background command on a computer\nComputer: Studio\nCommand:\nrm -rf build",
+  );
   // Template text stays as it was typed.
   expect(await textOf(merge("{{value}} $t(x) $&"))).toContain("\nCommit title: {{value}} $t(x) $&");
 });

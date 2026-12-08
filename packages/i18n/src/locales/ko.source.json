@@ -6895,9 +6895,6 @@
   "surface.approval.computer": {
     "value": "Computer"
   },
-  "surface.approval.ownComputer": {
-    "value": "the agent's own"
-  },
   "surface.approval.timeLimit": {
     "value": "Time limit"
   },

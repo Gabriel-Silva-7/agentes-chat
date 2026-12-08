@@ -2683,7 +2683,6 @@
       "deleteSecret": "从 Vault 中删除一个项目",
       "text": "正文",
       "computer": "电脑",
-      "ownComputer": "智能体自己的电脑",
       "timeLimit": "时间限制",
       "keys": "Vault 密钥",
       "code": "代码（{{language}}）",

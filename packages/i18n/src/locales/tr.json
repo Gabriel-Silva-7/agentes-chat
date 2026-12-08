@@ -2774,7 +2774,6 @@
       "deleteSecret": "Vault'tan bir öğe sil",
       "text": "Metin",
       "computer": "Bilgisayar",
-      "ownComputer": "ajanın kendi bilgisayarı",
       "timeLimit": "Süre sınırı",
       "keys": "Vault anahtarları",
       "code": "Kod ({{language}})",

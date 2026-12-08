@@ -14,6 +14,7 @@ import {
   lt,
   ne,
   not,
+  or,
   schema,
   sql,
 } from "@agenteschat/db";
@@ -556,12 +557,35 @@ async function approvalOf(
       ),
     )
     .limit(1);
-  return { text, offer: another ? null : { id: approval.id, title: shown } };
+  return { text, offer: another ? null : { id: approval.id, title: shown.text, hash: shown.hash } };
 }
 
 /**
- * Whether `approval` went to this link with buttons and would again: its card has a delivery there, and the offer is
- * made anew. For a settled one, which is offered no more, whether it is one the surface has a text for.
+ * Keeps on the card what its buttons were first listed with (`meta.surfaceOffer`), and says whether `hash` is that. The
+ * first one stands: the service may be sending it while the card is listed again, so a text that changed since (a Vault
+ * item renamed, another computer) has no buttons and is decided in the app.
+ */
+async function firstOffer(db: Database, card: StoredMessage, hash: string): Promise<boolean> {
+  if (card.meta.surfaceOffer !== undefined) return card.meta.surfaceOffer === hash;
+  const kept = sql`coalesce(${messages.meta} -> 'surfaceOffer', to_jsonb(${hash}::text))`;
+  const [row] = await db
+    .update(messages)
+    .set({ meta: sql`jsonb_set(${messages.meta}, '{surfaceOffer}', ${kept})` })
+    .where(
+      and(
+        eq(messages.orgId, card.orgId),
+        eq(messages.id, card.id),
+        inMillisecondOf(messages.createdAt, card.createdAt),
+      ),
+    )
+    .returning({ meta: messages.meta });
+  return row?.meta.surfaceOffer === hash;
+}
+
+/**
+ * Whether `approval` went to this link with buttons and would again, saying the same: its card was listed with them
+ * (`firstOffer`) in a delivery there that was sent or may be on its way, and the offer made anew is that one. A settled
+ * one is offered no more: that it was is enough.
  */
 export async function offeredOnSurface(
   db: Database,
@@ -578,15 +602,15 @@ export async function offeredOnSurface(
         eq(surfaceDeliveries.linkId, link.id),
         eq(surfaceDeliveries.kind, "reply"),
         eq(surfaceDeliveries.messageId, approval.messageId),
+        or(isNull(surfaceDeliveries.outcome), eq(surfaceDeliveries.outcome, "sent")),
       ),
     );
   const card = row ? await messageOf(db, approval.orgId, approval.messageId, row.at) : null;
   // A request that joined another's card is never the one its delivery offers.
   if (!card || card.deletedAt || card.meta.approvalId !== approval.id) return false;
+  if (card.meta.surfaceOffer === undefined) return false;
+  if (approval.status !== "pending") return true;
   const locale = await personLocale(db, link.userId);
-  if (approval.status !== "pending") {
-    return (await surfaceApprovalText(db, link.userId, locale, approval.id)) !== null;
-  }
   const shown = await approvalOf(
     db,
     approval.orgId,
@@ -594,7 +618,7 @@ export async function offeredOnSurface(
     { approvalId: approval.id, messageId: card.id },
     locale,
   );
-  return Boolean(shown?.offer);
+  return shown?.offer?.hash === card.meta.surfaceOffer;
 }
 
 /**
@@ -650,6 +674,8 @@ async function contentOf(db: Database, orgId: string, m: StoredMessage, link: { 
     typeof meta.approvalId === "string"
       ? await approvalOf(db, orgId, link.userId, { approvalId: meta.approvalId, messageId: m.id }, locale)
       : null;
+  const offer = approval?.offer;
+  const offered = offer ? await firstOffer(db, m, offer.hash).catch(() => false) : false;
   return {
     messageId: m.id,
     text: approval?.text ?? charts.text,
@@ -660,7 +686,7 @@ async function contentOf(db: Database, orgId: string, m: StoredMessage, link: { 
         : { kind: "sticker" as const, mood: media.mood }
       : null,
     card: cardKind ? { kind: cardKind, url: messageLink(orgId, m) } : null,
-    approval: approval?.offer ?? null,
+    approval: offer && offered ? { id: offer.id, title: offer.title } : null,
     choices: question?.choices?.length ? question.choices : null,
     nudge: null,
   };

@@ -2960,7 +2960,6 @@
       "deleteSecret": "Usuń element z Vault",
       "text": "Treść",
       "computer": "Komputer",
-      "ownComputer": "własny komputer agenta",
       "timeLimit": "Limit czasu",
       "keys": "Klucze z Vault",
       "code": "Kod ({{language}})",

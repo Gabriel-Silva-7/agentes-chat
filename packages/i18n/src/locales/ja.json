@@ -2683,7 +2683,6 @@
       "deleteSecret": "Vaultの項目を削除",
       "text": "本文",
       "computer": "コンピューター",
-      "ownComputer": "エージェント自身のもの",
       "timeLimit": "制限時間",
       "keys": "Vaultのキー",
       "code": "コード（{{language}}）",

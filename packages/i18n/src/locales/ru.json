@@ -2961,7 +2961,6 @@
       "deleteSecret": "Удалить элемент из Vault",
       "text": "Текст",
       "computer": "Компьютер",
-      "ownComputer": "собственный компьютер агента",
       "timeLimit": "Лимит времени",
       "keys": "Ключи из Vault",
       "code": "Код ({{language}})",

@@ -3088,8 +3088,6 @@ export const en = {
       /** The email's text, on the lines after this label. */
       text: "Text",
       computer: "Computer",
-      /** The value of "Computer" when the agent names no other: the one it works on. */
-      ownComputer: "the agent's own",
       timeLimit: "Time limit",
       /** Saved Vault keys the code gets, by name. */
       keys: "Vault keys",

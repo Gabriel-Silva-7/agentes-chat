@@ -2683,7 +2683,6 @@
       "deleteSecret": "Vault의 항목 삭제",
       "text": "본문",
       "computer": "컴퓨터",
-      "ownComputer": "에이전트 자신의 컴퓨터",
       "timeLimit": "제한 시간",
       "keys": "Vault 키",
       "code": "코드({{language}})",
