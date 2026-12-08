@@ -62,6 +62,7 @@ import {
   reminderWords,
   routineReplyOf,
 } from "@agenteschat/client/lib/routines";
+import { viewRefsOf } from "@agenteschat/client/lib/surface-view";
 import { teamChecksOf } from "@agenteschat/client/lib/team-checks";
 import { replyChipsOf } from "@agenteschat/client/lib/team-plan";
 import { teamWeekCardOf } from "@agenteschat/client/lib/team-week";
@@ -153,7 +154,7 @@ import { ClippedMessage, OpenedMessagesContext } from "./ClippedMessage";
 import { ConsultPairRow, useRunConsults } from "./ConsultGroup";
 import { ApprovalInline, QuestionCard, ThreadLink, ThreadReplyingLink } from "./cards";
 import { FeedbackOfferRow } from "./FeedbackOffer";
-import { HandedTaskChips, IssueWorkCard } from "./issue-work";
+import { HandedTaskChips, IssueWorkCard, ViewChips } from "./issue-work";
 import { keepOpen, keptOpen } from "./kept-sizes";
 import { LinkPreviews } from "./LinkPreviews";
 import { LocationCard } from "./LocationCard";
@@ -1199,6 +1200,7 @@ function RowBody({
                 ) : null}
                 {isAgent && m.actions?.length ? <Receipts message={m} onTap={onTap} onLongPress={press} /> : null}
                 {isAgent && handedTasksOf(meta).length > 0 ? <HandedTaskChips message={m} /> : null}
+                {isAgent && viewRefsOf(meta).length > 0 ? <ViewChips message={m} /> : null}
                 {isAgent && teamChecksOf(meta).length > 0 ? <TeamChecks message={m} /> : null}
                 {isAgent && reachOf(meta).length > 0 ? <ReachLines message={m} /> : null}
                 {m.author.type === "person" && m.mentionedAgentIds.length > 0 ? <TalkAskLines message={m} /> : null}

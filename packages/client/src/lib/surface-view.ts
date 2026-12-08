@@ -9,6 +9,30 @@ import type { DesktopStatus, IssueActivity, IssuePriority, IssueStatus } from ".
 
 export type SurfaceViewKind = "screen" | "board" | "task";
 
+/** A view a reply sent a link to on the outside chat, as the message keeps it (`meta.views`): what it opens there. */
+export interface SurfaceViewRef {
+  kind: SurfaceViewKind;
+  /** The agent whose screen it is, the task, or the workspace for its board. */
+  id: string;
+  /** A task's number: the app opens a task by it. */
+  number?: number;
+}
+
+const VIEW_KINDS: readonly string[] = ["screen", "board", "task"] satisfies SurfaceViewKind[];
+
+/** `meta.views`: the reply's buttons to the same pages in the app, one per view, a task only with its number. */
+export function viewRefsOf(meta: Record<string, unknown> | null | undefined): SurfaceViewRef[] {
+  const list = Array.isArray(meta?.views) ? (meta.views as unknown[]) : [];
+  return list.flatMap((v) => {
+    const { kind, id, number } = (v ?? {}) as { kind?: unknown; id?: unknown; number?: unknown };
+    if (typeof kind !== "string" || !VIEW_KINDS.includes(kind) || typeof id !== "string") return [];
+    if (kind !== "task") return [{ kind: kind as SurfaceViewKind, id }];
+    return typeof number === "number" && Number.isInteger(number) && number > 0
+      ? [{ kind: "task" as const, id, number }]
+      : [];
+  });
+}
+
 export interface SurfaceView {
   kind: SurfaceViewKind;
   /** A screen's page whose person took control on it. */

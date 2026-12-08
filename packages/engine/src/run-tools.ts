@@ -38,6 +38,7 @@ import type { BridgeIdentity } from "./run-tool-tokens";
 import { type AgentRun, replyThreadOf } from "./runs";
 import { isSayNow, type SaidNow } from "./say-now";
 import { publishSecret, type SecretRequestRow, secretLabelOf, secretRequestView, syncSecretMessage } from "./secrets";
+import type { SurfaceViewRef } from "./surfaces/views";
 import { artifactToolDetail, promptAnswer, promptPoll, toolCode, toolCommand, toolDetail } from "./tool-detail";
 import { directoryRole, HARNESS_PREFIX, ON_DEMAND_USE, resolveDirectoryTool } from "./tools/directory";
 import { type Approval, type InvokeResult, isSensitive, type ToolGateway } from "./tools/gateway";
@@ -147,6 +148,8 @@ export interface ToolSideEffects {
   toolOff?: { machineId: string; tool: string };
   /** The line it told them on the way (`say_now`, ADR 0207): never its reply, which it still owes. */
   saidNow?: SaidNow[];
+  /** Views it sent a link to on the outside chat (`send_view_link`): the reply's buttons in the app (`meta.views`). */
+  views?: SurfaceViewRef[];
 }
 
 /** A task handed on, as a reply's chip reads it: the task, its agent and its conversation's root (the thread). */
@@ -354,6 +357,9 @@ export function absorbToolData(t: ToolSideEffects, data: Record<string, unknown>
   const off = data.toolOff as { machineId?: unknown; tool?: unknown } | undefined;
   if (off && typeof off.machineId === "string" && typeof off.tool === "string")
     t.toolOff = { machineId: off.machineId, tool: off.tool };
+  const view = data.appView as SurfaceViewRef | undefined;
+  if (view && typeof view.kind === "string" && typeof view.id === "string")
+    t.views = [...(t.views ?? []).filter((v) => v.kind !== view.kind || v.id !== view.id), view];
   const said = data.saidNow as { text?: unknown; messageId?: unknown } | undefined;
   if (said && typeof said.text === "string" && typeof said.messageId === "string")
     t.saidNow = [...(t.saidNow ?? []), { text: said.text, messageId: said.messageId }];
@@ -382,6 +388,7 @@ export function mergeToolEffects(t: ToolSideEffects, e: ToolSideEffects | null |
   if (e.feedbackOffer) t.feedbackOffer = e.feedbackOffer;
   if (e.toolOff) t.toolOff = e.toolOff;
   if (e.saidNow?.length) t.saidNow = [...(t.saidNow ?? []), ...e.saidNow];
+  if (e.views?.length) t.views = [...(t.views ?? []), ...e.views];
 }
 
 const hasEffects = (e: ToolSideEffects) =>
@@ -402,7 +409,8 @@ const hasEffects = (e: ToolSideEffects) =>
       e.tasks?.length ||
       e.feedbackOffer ||
       e.toolOff ||
-      e.saidNow?.length,
+      e.saidNow?.length ||
+      e.views?.length,
   );
 
 /** The transcript key where the bridge leaves a computer-brain turn's side effects for the engine. */

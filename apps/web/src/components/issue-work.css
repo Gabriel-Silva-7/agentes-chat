@@ -105,6 +105,11 @@ html:not([data-pointer]) .iw-chip:focus-visible {
   white-space: nowrap;
   font-weight: 600;
 }
+/* A view's button: its title wraps whole instead of being cut. */
+.iw-chip__t--wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .iw-chip__agent {
   display: inline-flex;
   align-items: center;

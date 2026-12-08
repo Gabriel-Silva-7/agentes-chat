@@ -236,6 +236,35 @@ describe("asking for a view", () => {
     expect(await links()).toEqual([]);
   });
 
+  test("the same reply in the app carries the view by kind and id, never a link, and the model writes for both", async () => {
+    await start();
+    await link();
+    await asked();
+    const [reply] = await f.db.select().from(messages).where(eq(messages.body, "Aqui está."));
+    expect(reply?.meta.views).toEqual([{ kind: "board", id: f.org.id }]);
+    expect(JSON.stringify(reply?.meta)).not.toContain("#t=");
+    expect((await toolResults())[0]?.content).toContain("reads right in both places");
+  });
+
+  test("a task goes on the app's reply with its number, the way the app opens it", async () => {
+    await start({ view: "task", task: 1 });
+    await link();
+    const task = await createIssue({ db: f.db, pubsub: f.pubsub }, { type: "person", userId: f.owner.id }, f.org.id, {
+      title: "Relatório",
+    });
+    await asked();
+    const [reply] = await f.db.select().from(messages).where(eq(messages.body, "Aqui está."));
+    expect(reply?.meta.views).toEqual([{ kind: "task", id: task.id, number: 1 }]);
+  });
+
+  test("a view refused to the model leaves no button on the app's reply", async () => {
+    await start({ view: "task", task: 99 });
+    await link();
+    await asked();
+    const [reply] = await f.db.select().from(messages).where(eq(messages.body, "Aqui está."));
+    expect(reply?.meta.views).toBeUndefined();
+  });
+
   test("a task the person can't see is refused to the model, and no link goes out", async () => {
     await start({ view: "task", task: 99 });
     await link();
