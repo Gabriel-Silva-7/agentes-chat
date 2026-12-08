@@ -43,7 +43,7 @@ import {
   runConfidentiality,
   thinksAsThread,
 } from "../confidential";
-import { countToolCall } from "../connector-usage";
+import { countToolCall, sharedConnectorKey } from "../connector-usage";
 import { actionLevel, nameWords, openEnded } from "../connectors/classify";
 import { missingConnectors, type ServerCatalog } from "../connectors/listing";
 import { answersAgentsOnly, consultationOrigin } from "../consultations";
@@ -56,6 +56,7 @@ import { gitVerbOf } from "../git/hosts/refs";
 import { mergeReposOfCall, recordMergeDone, reposOfGithubCall } from "../git/repos";
 import { recordRead } from "../outbound";
 import { ownerOnlyPerson, personalLostNote } from "../personal-use";
+import { connectorToolUsed, productEventsOn } from "../product-events";
 import { relayedRefusal, routineCreatorOf } from "../requester";
 import { isRightHand, RIGHT_HAND_NOT_OFFERED } from "../right-hand";
 import { type RoutineBrief, routineBriefOf } from "../routine-brief";
@@ -811,6 +812,19 @@ export function createToolGateway(deps: {
         approvalsGiven,
         costNanoUsd,
       });
+      // Activation (ADR 0274): the first a person of the workspace got done with a connected app.
+      if (!output.isError && ctx.runId && productEventsOn()) {
+        await connectorToolUsed(ctx.db, {
+          orgId,
+          runId: ctx.runId,
+          agentId,
+          connector: sharedConnectorKey(tool.connector),
+          person: async () => {
+            const authority = await authorityOf(ctx);
+            return authority?.kind === "person" ? authority.personId : null;
+          },
+        });
+      }
     }
     return output;
   }

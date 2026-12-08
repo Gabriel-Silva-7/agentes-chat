@@ -131,11 +131,23 @@ export function registerOperatorLimits(api: OpenAPIHono, { db, pubsub, hub }: Op
       summary: "Put a billing hold on a workspace, change its code, or lift it",
       description:
         "A billing hold is a hold with one of these codes as its reason and the notice `shown`: the workspace reads it in its own words, and owners and admins get the way to fix it. It never replaces nor lifts a hold set through PUT /standing or a suspension (`applied: false`); one of those replaces it, so set it again once that is lifted. Its owners and admins are notified when the state changes.",
-      request: { params: OrgParams, body: body(z.object({ hold: BillingHold.nullable() })) },
+      request: {
+        params: OrgParams,
+        body: body(
+          z.object({
+            hold: BillingHold.nullable(),
+            payer: z.string().min(1).max(200).nullish().openapi({
+              description:
+                "The account that paid, when lifting the first plan's hold: product analytics' `plan_started` goes under them when they are a member, else under the workspace's first owner (ADR 0274).",
+            }),
+          }),
+        ),
+      },
       responses: { 200: json(BillingHoldResult), ...errors },
     }),
     async (c) => {
-      const done = await setBillingHold({ db, pubsub, hub }, c.req.valid("param").orgId, c.req.valid("json").hold);
+      const { hold, payer } = c.req.valid("json");
+      const done = await setBillingHold({ db, pubsub, hub }, c.req.valid("param").orgId, hold, { payer });
       if (!done) return apiError(c, 404, "not_found", "No workspace with this id");
       return c.json({ applied: done.applied, standing: standingJson(done.standing) }, 200);
     },

@@ -63,6 +63,7 @@ import { readableBody, voiceOf } from "./message-preview";
 import { agentOnlyNoticeSql, quietNoticeSql } from "./notices";
 import { can } from "./organizations";
 import { maySql } from "./permissions";
+import { welcomeReplied } from "./product-events";
 import { afterReplyAnswered } from "./questions";
 import { rightHandReaches } from "./right-hand";
 import {
@@ -1722,6 +1723,8 @@ export async function postPersonMessage(
       runId: run.id,
     });
   }
+  // Activation (ADR 0274): an answer to the welcome an agent sent them here.
+  if (channel.kind === "dm") await welcomeReplied(deps.db, { orgId, userId, channelId, at: message.createdAt });
   return view;
 }
 

@@ -10372,6 +10372,12 @@
                 "properties": {
                   "hold": {
                     "$ref": "#/components/schemas/OperatorBillingHold"
+                  },
+                  "payer": {
+                    "type": ["string", "null"],
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "The account that paid, when lifting the first plan's hold: product analytics' `plan_started` goes under them when they are a member, else under the workspace's first owner (ADR 0274)."
                   }
                 },
                 "required": ["hold"]

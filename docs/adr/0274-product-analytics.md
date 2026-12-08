@@ -127,3 +127,25 @@ to be known there by their e-mail too.
 - The desktop app loads the site (ADR 0036), so it tracks as the web does.
 - A call is an HTTP request to this server: lighter than a vendor's script, but one more write per view; the route's
   limit and the views' delays keep it small.
+
+## Addendum 2026-12-08: activation after the onboarding, and the plan under who paid
+
+A workspace's funnel goes on past its first agent: did the agent's welcome go out, did the person answer it, and did an
+agent get something done for them with a connected app. Three events, each once per person and workspace (`once`), sent
+from where the server already knows it happened, never from an app:
+
+- `welcome_sent`, when the run woken by the person's first delivery (ADR 0264 addendum) posts its reply, in the post's
+  transaction; under the person whose delivery it was.
+- `welcome_replied`, when that person posts in a DM holding that run's reply, after it and at most 7 days after the
+  delivery fired (`WELCOME_REPLY_DAYS`).
+- `connector_tool_used`, when the Tool Gateway runs a connected app's tool (a `connector` on its definition: never one of
+  the product's own) without an error, in a run a person is behind (`RunAuthority` kind `person`; a routine's or an
+  unattended run sends nothing). Its `connector` is the key its usage counts under (ADR 0103), or `custom` for a server
+  a workspace named itself, whose host may name a customer.
+
+Each carries the workspace and the agent's id; nothing anyone wrote. A process remembers the runs and people it looked at
+(at most 10,000 of each), so a busy run's calls and a person's messages read the database once, not per call.
+
+`plan_started` went under the workspace's first owner, while an admin can buy the plan too: the billing service now says
+who paid (`payer` on `PUT /orgs/{orgId}/billing-hold`), and the event goes under them when they are a member, else under
+the first owner as before.
