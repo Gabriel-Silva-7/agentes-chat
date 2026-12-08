@@ -368,6 +368,7 @@ describe("the agent's screen in the computer dialog", () => {
     // The Cloud's computer in system mode, Ada on her owner's plan, and a role that controls computers but doesn't
     // manage agents: only her owner and admins who manage agents drive the screen (ADR 0059 §8).
     const b = await backend({ ...RUNNING, canControl: false, controlRefusal: "owner_plan" }, true);
+    atWork(b.api);
     b.state.scopes[ADA_ID] = [...(b.state.scopes[ADA_ID] ?? []), { connectionId: null, scope: "browser:use" }];
     b.fake.settings.set(ADA_ID, { allowedDomains: null, available: true, reason: null, detail: null, machine: null });
     const ada = await adaOf(b);
@@ -1981,7 +1982,8 @@ describe("watching offers control after deliberate interaction", () => {
     expect(prompt()?.classList.contains("is-clear")).toBe(true);
     // Stacked: the title, take control, then Cancelar under it.
     const acts = prompt()?.querySelector(".brw-dim__box > .brw-dim__acts");
-    expect(acts?.previousElementSibling?.classList.contains("brw-dim__row")).toBe(true);
+    expect(acts?.parentElement?.firstElementChild?.classList.contains("brw-dim__row")).toBe(true);
+    expect(acts?.parentElement?.lastElementChild).toBe(acts ?? null);
     expect([...(acts?.children ?? [])].map((b) => b.textContent)).toEqual(["Assumir o controle", "Cancelar"]);
     expect(rfb().viewOnly).toBe(true);
     expect(rfb().log).toEqual([]);

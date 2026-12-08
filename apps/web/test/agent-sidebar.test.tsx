@@ -286,7 +286,7 @@ describe("what the viewer sees", () => {
     });
     const computer = section("Computador") as HTMLElement;
     expect(computer.querySelector(".dm-side__screen img")?.getAttribute("src")).toContain("a2VwdA==");
-    expect(computer.querySelector(".dm-side__sub")?.textContent).toContain("Atualizado");
+    expect(computer.querySelector(".dm-side__sub")?.textContent).toContain("Atualizada");
   });
 
   test("the public card's viewer: only the conversation's files, which say where they will show", async () => {

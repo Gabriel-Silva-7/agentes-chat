@@ -703,7 +703,9 @@ export function DesktopView({
             }
           />
         ) : (
-          onPicture && <TakeOnPicture label={takeLabel} pending={actions.takeover.isPending} onTake={take} />
+          onPicture && (
+            <TakeOnPicture label={takeLabel} title={whyBrowser} pending={actions.takeover.isPending} onTake={take} />
+          )
         )}
       </div>
       {inControl && (

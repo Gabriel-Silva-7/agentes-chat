@@ -116,10 +116,21 @@ export function useAskControl(offer: boolean, take?: (() => void) | false) {
 }
 
 /** Take control on the picture of an agent that is idle; while it works the button is in the head. */
-export function TakeOnPicture({ label, pending, onTake }: { label: string; pending: boolean; onTake: () => void }) {
+export function TakeOnPicture({
+  label,
+  title,
+  pending,
+  onTake,
+}: {
+  label: string;
+  /** Why it is the browser alone, when it is. */
+  title?: string | undefined;
+  pending: boolean;
+  onTake: () => void;
+}) {
   return (
     <span className="cmp-over">
-      <Button variant="primary" icon="person" loading={pending} onClick={onTake}>
+      <Button variant="primary" icon="person" title={title} loading={pending} onClick={onTake}>
         {label}
       </Button>
     </span>
