@@ -22847,6 +22847,15 @@
       "handedBack": "Oddano agentowi {{name}}.",
       "handedBack_female": "Oddano agentce {{name}}."
     },
+    "cursor": {
+      "click": "Klika",
+      "double": "Klika dwukrotnie",
+      "type": "Pisze",
+      "scroll": "Przewija",
+      "drag": "Przeciąga",
+      "wait": "Czeka",
+      "open": "Otwiera stronę"
+    },
     "watch": {
       "title": "W przeglądarce",
       "live": "Na żywo",

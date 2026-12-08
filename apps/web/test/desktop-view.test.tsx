@@ -457,7 +457,8 @@ describe("the agent's screen in the computer dialog", () => {
     await settle(4);
     const cursor = document.querySelector(".dsk-screen .brw-cur") as HTMLElement | null;
     expect(cursor).not.toBeNull();
-    expect(cursor?.textContent).toContain("Ada");
+    // Its face, and what it does in the person's words.
+    expect(cursor?.textContent).toContain("Clicando");
   });
 
   test("Live once a picture is there: a screen that just started stays black a moment, and says Opening meanwhile", async () => {

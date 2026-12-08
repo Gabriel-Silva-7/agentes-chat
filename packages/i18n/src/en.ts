@@ -22796,6 +22796,20 @@ export const en = {
       ready: "Ready on {{computer}}",
       handedBack: "Handed back to {{name}}.",
     },
+    /**
+     * The bubble under the agent's cursor over its page or its desktop, while a gesture goes on: one to three words,
+     * as short as the language allows.
+     */
+    cursor: {
+      click: "Clicking",
+      double: "Double-clicking",
+      type: "Typing",
+      scroll: "Scrolling",
+      drag: "Dragging",
+      wait: "Waiting",
+      /** Going to a web address, back or forward, or reloading. */
+      open: "Opening a site",
+    },
     watch: {
       title: "In the browser",
       live: "Live",

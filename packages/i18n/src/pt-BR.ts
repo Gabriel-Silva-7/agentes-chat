@@ -22479,6 +22479,15 @@ export const ptBR = {
       handedBack: "Devolvido ao {{name}}.",
       handedBack_female: "Devolvido à {{name}}.",
     },
+    cursor: {
+      click: "Clicando",
+      double: "Clicando duas vezes",
+      type: "Digitando",
+      scroll: "Rolando",
+      drag: "Arrastando",
+      wait: "Esperando",
+      open: "Abrindo site",
+    },
     watch: {
       title: "No navegador",
       live: "Ao vivo",

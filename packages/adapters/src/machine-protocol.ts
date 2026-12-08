@@ -2385,8 +2385,24 @@ export type BrowserInputEvent =
   /** Whole text into the focused field (CDP `Input.insertText`): accents, paste, the app's own text field. */
   | { kind: "text"; text: string };
 
-/** What the agent's pointer does where it arrives: `type` stays there while the keys go in. */
-export const AGENT_POINTER_ACTS = ["move", "click", "double", "type"] as const;
+/**
+ * What the agent's pointer does where it arrives: `type` stays there while the keys go in, a scroll says its way,
+ * `drag` moves with the button held, `wait` and `open` stay on its last point while a page loads. An app that doesn't
+ * know an act drops that gesture.
+ */
+export const AGENT_POINTER_ACTS = [
+  "move",
+  "click",
+  "double",
+  "type",
+  "scroll-up",
+  "scroll-down",
+  "scroll-left",
+  "scroll-right",
+  "drag",
+  "wait",
+  "open",
+] as const;
 export type AgentPointerAct = (typeof AGENT_POINTER_ACTS)[number];
 
 /** A point the agent's pointer goes to, in the pixels of a surface `width`×`height` (the page's viewport). */

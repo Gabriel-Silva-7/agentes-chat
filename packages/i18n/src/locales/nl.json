@@ -21610,6 +21610,15 @@
       "handedBack": "Teruggegeven aan {{name}}.",
       "handedBack_female": "Teruggegeven aan {{name}}."
     },
+    "cursor": {
+      "click": "Klikt",
+      "double": "Dubbelklikt",
+      "type": "Typt",
+      "scroll": "Scrolt",
+      "drag": "Sleept",
+      "wait": "Wacht",
+      "open": "Opent site"
+    },
     "watch": {
       "title": "In de browser",
       "live": "Live",

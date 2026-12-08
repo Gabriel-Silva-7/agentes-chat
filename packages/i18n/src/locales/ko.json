@@ -20782,6 +20782,15 @@
       "ready": "{{computer}}에서 준비됨",
       "handedBack": "{{name}}에게 돌려줬어요."
     },
+    "cursor": {
+      "click": "클릭 중",
+      "double": "더블클릭 중",
+      "type": "입력 중",
+      "scroll": "스크롤 중",
+      "drag": "드래그 중",
+      "wait": "기다리는 중",
+      "open": "사이트 여는 중"
+    },
     "watch": {
       "title": "브라우저에서",
       "live": "실시간",

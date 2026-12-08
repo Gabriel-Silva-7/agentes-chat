@@ -20850,6 +20850,15 @@
       "ready": "Siap di {{computer}}",
       "handedBack": "Dikembalikan ke {{name}}."
     },
+    "cursor": {
+      "click": "Mengeklik",
+      "double": "Klik dua kali",
+      "type": "Mengetik",
+      "scroll": "Menggulir",
+      "drag": "Menyeret",
+      "wait": "Menunggu",
+      "open": "Membuka situs"
+    },
     "watch": {
       "title": "Di browser",
       "live": "Langsung",

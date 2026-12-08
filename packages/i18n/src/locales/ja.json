@@ -20790,6 +20790,15 @@
       "ready": "{{computer}}で準備完了",
       "handedBack": "{{name}}に返しました。"
     },
+    "cursor": {
+      "click": "クリック中",
+      "double": "ダブルクリック中",
+      "type": "入力中",
+      "scroll": "スクロール中",
+      "drag": "ドラッグ中",
+      "wait": "待機中",
+      "open": "サイトを開いています"
+    },
     "watch": {
       "title": "ブラウザ内",
       "live": "ライブ",

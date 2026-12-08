@@ -1167,12 +1167,19 @@ const POINTER_ACTS: Record<string, AgentPointerAct> = {
  * Chrome at scale 1, as it draws on the agent's desktop.
  */
 const TOOLBAR = { y: -24, back: 23, forward: 58, reload: 95, address: 200 } as const;
-/** What the pointer does on the toolbar for each page change: an address is typed, a button clicked. */
+/** What the pointer does on the toolbar for each page change: an address opens, a button is clicked. */
 const TOOLBAR_GOES: Record<string, { at: Exclude<keyof typeof TOOLBAR, "y">; act: AgentPointerAct }> = {
-  ...Object.fromEntries([...NAVIGATIONS].map((c) => [c, { at: "address", act: "type" } as const])),
+  ...Object.fromEntries([...NAVIGATIONS].map((c) => [c, { at: "address", act: "open" } as const])),
   back: { at: "back", act: "click" },
   forward: { at: "forward", act: "click" },
   reload: { at: "reload", act: "click" },
+};
+/** `scroll <way>`'s pointer, for whoever watches. */
+const SCROLL_WAYS: Record<string, AgentPointerAct> = {
+  up: "scroll-up",
+  down: "scroll-down",
+  left: "scroll-left",
+  right: "scroll-right",
 };
 /** Agent commands that may leave a mouse button down when a person's taking control cuts them off. */
 const POINTER_COMMANDS = new Set([...HUMAN_COMMANDS, "mouse", "drag"]);
@@ -3061,7 +3068,10 @@ export class BrowserManager {
       if (POINTER_COMMANDS.has(command)) await this.run(session, ["mouse", "up"], { timeoutMs: QUICK_TIMEOUT_MS });
       return TOOK_OVER;
     }
-    if (!human) await this.toolbarGoes(session, command, stops);
+    if (!human) {
+      await this.toolbarGoes(session, command, stops);
+      await this.pointerStays(session, p, stops);
+    }
     const plain =
       human ??
       // `--human`: its drag goes along an eased curve from where the pointer is, slower than a script's.
@@ -3103,10 +3113,43 @@ export class BrowserManager {
   ) {
     session.pointerView = { width: view.width, height: view.height };
     session.pointerCorner = corner;
-    const { agentId } = session;
-    this.opts.send({ type: "browser.pointer", agentId, x: to.x, y: to.y, ...session.pointerView, act });
-    if (!corner) return;
+    this.pointerSays(session, to, act);
+  }
+
+  /**
+   * Says what the agent's pointer does at `to` on the page last measured (`pointerGoes`), and on the agent's desktop
+   * unless `desktop` is false (a page change there goes to Chrome's toolbar instead, `toolbarGoes`).
+   */
+  private pointerSays(session: Session, to: Point, act: AgentPointerAct, desktop = true) {
+    const { agentId, pointerView: view, pointerCorner: corner } = session;
+    if (!view) return;
+    this.opts.send({ type: "browser.pointer", agentId, x: to.x, y: to.y, ...view, act });
+    if (!corner || !desktop) return;
     this.opts.send({ type: "desktop.pointer", agentId, x: corner.x + to.x, y: corner.y + to.y, ...DESKTOP_SIZE, act });
+  }
+
+  /**
+   * A gesture with no point of its own shows where the pointer is: a page loading (`open`) or awaited (`wait`, not
+   * the server's own settling, which tolerates failing), or the page scrolled from the middle of its view when the
+   * pointer hasn't been on it yet.
+   */
+  private async pointerStays(session: Session, p: Prepared, signal?: AbortSignal) {
+    const { command, args } = p;
+    if (command === "wait" && !p.tolerate && session.pointer) return this.pointerSays(session, session.pointer, "wait");
+    if ((NAVIGATIONS.has(command) || command in TOOLBAR_GOES) && session.pointer) {
+      return this.pointerSays(session, session.pointer, "open", false);
+    }
+    const way = command === "scroll" ? SCROLL_WAYS[args[0] ?? ""] : undefined;
+    if (!way) return;
+    if (session.pointer && session.pointerView) return this.pointerSays(session, session.pointer, way);
+    const seen = await this.run(session, ["eval", session.headed ? VIEWPORT_ON_SCREEN : VIEWPORT], {
+      timeoutMs: QUICK_TIMEOUT_MS,
+      ...(signal ? { signal } : {}),
+    });
+    const viewed = ((isRecord(seen.data) && seen.data.result) || []) as number[];
+    const [width = 0, height = 0] = viewed;
+    if (width < 1 || height < 1) return;
+    this.pointerGoes(session, { x: width / 2, y: height / 2 }, { width, height }, way, screenCorner(viewed));
   }
 
   /**
@@ -3277,6 +3320,11 @@ export class BrowserManager {
         this.pointerGoes(session, session.pointer, session.pointerView, "click", session.pointerCorner);
       }
     }
+    if (command === "mouse" && what === "wheel" && session.pointer) {
+      const [dy, dx] = [Number(a), Number(b) || 0];
+      const way = dy < 0 ? "scroll-up" : dy > 0 ? "scroll-down" : dx < 0 ? "scroll-left" : "scroll-right";
+      if (dy || dx) this.pointerSays(session, session.pointer, way);
+    }
     if (command === "mouse" && what === "up" && session.pressedAt !== undefined) {
       const left = session.pressedAt + holdMs(randomSource()) - this.now();
       session.pressedAt = undefined;
@@ -3293,7 +3341,7 @@ export class BrowserManager {
       const from = session.pointer ?? startPoint(to, view, rng);
       const path = moveCommands(pointerPath(from, to, rng, { bounds: view, straight: stayed(session) }));
       session.pointer = to;
-      this.pointerGoes(session, to, view, "move", screenCorner(viewed));
+      this.pointerGoes(session, to, view, session.pressedAt === undefined ? "move" : "drag", screenCorner(viewed));
       const out = await this.run(session, ["batch", "--bail"], { ...opts, stdin: JSON.stringify(path) });
       const results = batchResults(out);
       return results && !results.some(failedStep) ? { success: true, data: { moved: true, ...to } } : out;

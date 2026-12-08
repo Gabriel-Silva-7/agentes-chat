@@ -21492,6 +21492,15 @@
       "ready": "Bereit auf {{computer}}",
       "handedBack": "An {{name}} zurückgegeben."
     },
+    "cursor": {
+      "click": "Klickt",
+      "double": "Doppelklickt",
+      "type": "Tippt",
+      "scroll": "Scrollt",
+      "drag": "Zieht",
+      "wait": "Wartet",
+      "open": "Öffnet Seite"
+    },
     "watch": {
       "title": "Im Browser",
       "live": "Live",

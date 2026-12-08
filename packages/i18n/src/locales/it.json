@@ -22205,6 +22205,15 @@
       "handedBack": "Restituito a {{name}}.",
       "handedBack_female": "Restituito a {{name}}."
     },
+    "cursor": {
+      "click": "Clic",
+      "double": "Doppio clic",
+      "type": "Scrive",
+      "scroll": "Scorre",
+      "drag": "Trascina",
+      "wait": "Attende",
+      "open": "Apre un sito"
+    },
     "watch": {
       "title": "Nel browser",
       "live": "In diretta",

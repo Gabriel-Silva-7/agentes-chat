@@ -21406,6 +21406,15 @@
       "ready": "{{computer}} üzerinde hazır",
       "handedBack": "{{name}} ajanına geri verildi."
     },
+    "cursor": {
+      "click": "Tıklıyor",
+      "double": "Çift tıklıyor",
+      "type": "Yazıyor",
+      "scroll": "Kaydırıyor",
+      "drag": "Sürüklüyor",
+      "wait": "Bekliyor",
+      "open": "Site açıyor"
+    },
     "watch": {
       "title": "Tarayıcıda",
       "live": "Canlı",

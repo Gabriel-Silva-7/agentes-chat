@@ -22190,6 +22190,15 @@
       "handedBack": "Main rendue à {{name}}.",
       "handedBack_female": "Main rendue à {{name}}."
     },
+    "cursor": {
+      "click": "Clique",
+      "double": "Double-clique",
+      "type": "Saisit",
+      "scroll": "Fait défiler",
+      "drag": "Glisse",
+      "wait": "Attend",
+      "open": "Ouvre un site"
+    },
     "watch": {
       "title": "Dans le navigateur",
       "live": "En direct",

@@ -102,7 +102,19 @@ export type BrowserInputEvent =
   | { kind: "text"; text: string };
 
 /** What the agent's pointer does where it arrives (mirror of `AGENT_POINTER_ACTS` in `@agenteschat/adapters`). */
-export const BROWSER_POINTER_ACTS = ["move", "click", "double", "type"] as const;
+export const BROWSER_POINTER_ACTS = [
+  "move",
+  "click",
+  "double",
+  "type",
+  "scroll-up",
+  "scroll-down",
+  "scroll-left",
+  "scroll-right",
+  "drag",
+  "wait",
+  "open",
+] as const;
 
 /**
  * Where the agent's pointer goes on its page, said as its gesture starts (ADR 0040 §7.2): a point in the pixels of

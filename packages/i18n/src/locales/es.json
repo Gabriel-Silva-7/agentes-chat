@@ -22052,6 +22052,15 @@
       "ready": "Listo en {{computer}}",
       "handedBack": "Se lo devolviste a {{name}}."
     },
+    "cursor": {
+      "click": "Haciendo clic",
+      "double": "Doble clic",
+      "type": "Escribiendo",
+      "scroll": "Desplazando",
+      "drag": "Arrastrando",
+      "wait": "Esperando",
+      "open": "Abriendo sitio"
+    },
     "watch": {
       "title": "En el navegador",
       "live": "En vivo",

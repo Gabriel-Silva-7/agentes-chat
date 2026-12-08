@@ -52684,6 +52684,27 @@
   "browser.now.handedBack": {
     "value": "Handed back to {{name}}."
   },
+  "browser.cursor.click": {
+    "value": "Clicking"
+  },
+  "browser.cursor.double": {
+    "value": "Double-clicking"
+  },
+  "browser.cursor.type": {
+    "value": "Typing"
+  },
+  "browser.cursor.scroll": {
+    "value": "Scrolling"
+  },
+  "browser.cursor.drag": {
+    "value": "Dragging"
+  },
+  "browser.cursor.wait": {
+    "value": "Waiting"
+  },
+  "browser.cursor.open": {
+    "value": "Opening a site"
+  },
   "browser.watch.title": {
     "value": "In the browser"
   },
