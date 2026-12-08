@@ -359,6 +359,7 @@ describe("the exact request", () => {
   test("a tool run by name: its arguments in words, without the name; objects one level in", () => {
     const a = approval({
       id: "s",
+      tool: "sentry_execute_sentry_tool",
       connector: "custom:sentry",
       params: { name: "get_event_stacktrace", arguments: { issueId: "ACME-177", eventId: "abc" }, files: ["a"] },
     });
@@ -520,6 +521,11 @@ describe("several requests on one card", () => {
       ["s7777777"],
     ]);
     expect(approvalRuns([])).toEqual([]);
+    // One tool, but not what the first one's title says: each stands on its own row.
+    const named = (id: string, name: string) =>
+      goal(id, { tool: "sentry_execute_sentry_tool", title: "Sentry", connector: "sentry", params: { name } });
+    const ran = [named("n1", "get_issue"), named("n22", "get_issue"), named("n333", "delete_project")];
+    expect(approvalRuns(ran).map((run) => run.length)).toEqual([2, 1]);
     // Only one of a run this person may decide: no "Aprovar todos" for one, each stands alone.
     expect(
       approvalRuns([goal("s1", sql), goal("s22", { ...sql, canDecide: false })]).map((run) => run.map((a) => a.id)),

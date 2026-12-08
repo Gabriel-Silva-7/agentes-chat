@@ -7208,15 +7208,15 @@ html:not([data-pointer]) .run-continue:focus-visible {
   .working-tail .ac-typing__step .ac-turn__in {
     animation:
       ac-turn-in var(--dur-panel) var(--out) both,
-      working-tail-shine 2.8s linear infinite;
+      working-tail-shine 2.8s var(--shine-ease, linear) infinite;
   }
   .working-tail .ac-typing__step .ac-turn__in[data-first] {
     animation:
       ac-fade-in 160ms ease-out both,
-      working-tail-shine 2.8s linear infinite;
+      working-tail-shine 2.8s var(--shine-ease, linear) infinite;
   }
   .working-tail__words:not(:has(.ac-typing__step)) > .ac-typing__text {
-    animation: working-tail-shine 2.8s linear infinite;
+    animation: working-tail-shine 2.8s var(--shine-ease, linear) infinite;
   }
 }
 @keyframes working-tail-shine {

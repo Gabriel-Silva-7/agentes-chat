@@ -10122,7 +10122,7 @@ html:not([data-pointer]) button.ac-tools__row:focus-visible {
     animation: ac-tools-swap 0.35s var(--out) both;
   }
   .ac-tools__shimmer {
-    animation: ac-tools-shimmer 1.6s linear infinite;
+    animation: ac-tools-shimmer 1.6s var(--shine-ease, linear) infinite;
   }
   .ac-tools__line {
     animation: ac-rise 0.25s var(--out) both;

@@ -526,8 +526,13 @@ test("the runner's refusals become clear errors, and nothing is recorded", async
   // Chrome didn't confirm the guard against a password in an address before the fill: nothing was typed.
   const unguarded = runnerFailureText("typed nothing", "unguarded");
   expect(unguarded).toContain("nothing was typed");
-  expect(unguarded).toContain("won't change that");
+  expect(unguarded).toContain("Try once more");
   expect(unguarded).toContain(ASK_PERSON_TOOL);
+  // The runner restarted the browser: the agent goes on by itself, and a login's step says the same.
+  const restarted = runnerFailureText("typed nothing", "browser_restarted");
+  expect(restarted).toContain("read the page again");
+  expect(restarted).not.toContain(ASK_PERSON_TOOL);
+  expect(vaultTypingRefusal(restarted, "acme.example")).toBe(restarted);
   expect(runnerFailureText("no such ref", undefined)).toBe("The browser said: no such ref");
   expect(vaultTypingRefusal("The browser said: not_password_field", "acme.example")).toContain(
     "isn't a password field",
