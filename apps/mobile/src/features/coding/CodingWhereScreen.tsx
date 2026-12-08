@@ -51,8 +51,7 @@ export function CodingWhereScreen() {
           <SearchField
             value={q}
             onChangeText={setQ}
-            // One line on the phone: the web's "Search, or type owner/name or a new name" was cut; the note below says
-            // the rest.
+            // Shorter than the web's hint, to stay on one line in the phone's field: the note below says the rest.
             placeholder={t("mobile.coding.whereSearch")}
             accessibilityLabel={t("codeSessions.home.repoSearch")}
             autoCapitalize="none"

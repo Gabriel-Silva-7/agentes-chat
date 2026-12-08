@@ -165,6 +165,7 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
 .vlt-code,
 .vlt-mono {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 12.5px;
 }
 .vlt-mono.ac-input {

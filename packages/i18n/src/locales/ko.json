@@ -2497,7 +2497,7 @@
     "moveDown": "아래로 이동",
     "delete": "부서 삭제",
     "deleteTitle": "{{name}} 부서를 삭제할까요?",
-    "deleteText": "그룹의 에이전트는 에이전트 목록으로 돌아가요.",
+    "deleteText": "그룹의 에이전트는 부서 없음으로 옮겨져요.",
     "deleteChannels": "그룹의 채널은 채널 목록으로 돌아가요.",
     "dropHere": "에이전트를 여기로 드래그하세요",
     "moved": "{{name}}이(가) {{group}}(으)로 옮겨졌어요",
@@ -6550,6 +6550,7 @@
       "handle": "멘션"
     },
     "lines": {
+      "changed_other": "{{count}}줄 변경됨",
       "added_other": "새 줄 {{count}}개",
       "removed_other": "{{count}}개 삭제",
       "edited": "텍스트 수정됨"
@@ -11993,7 +11994,7 @@
       "agent": "에이전트",
       "repo": "작업할 곳",
       "repoPlaceholder": "저장소 또는 프로젝트",
-      "repoSearch": "검색하거나 owner/name, 저장소 주소 또는 새 이름을 입력하세요",
+      "repoSearch": "검색하거나 owner/name 입력",
       "newLocal": "컴퓨터의 새 프로젝트: {{name}}",
       "useRepo": "{{repo}} 사용",
       "repoNote": "owner 없는 이름은 원격 저장소 없이 에이전트의 컴퓨터에만 프로젝트를 만듭니다.",
@@ -13902,7 +13903,7 @@
       "help": "이 저장소에서는 병합이 승인 카드 없이 실행되고, 감사 기록에 남으며, 대화에 영수증을 남겨요. 항상 묻는 에이전트는 계속 물어봐요.",
       "short": "이 저장소에서는 병합이 승인 카드 없이 실행돼요.",
       "dialogTitle": "{{name}}이 묻지 않고 병합하는 곳",
-      "dialogDesc": "이미 사용하는 저장소만 가능해요. 다른 곳의 병합은 승인을 요청해요."
+      "dialogDesc": "{{name}}이(가) 이미 사용하는 저장소만 가능해요. 다른 곳의 병합은 승인이 필요해요."
     },
     "label": "저장소",
     "all": "모든 저장소",
@@ -15548,7 +15549,7 @@
     "many": {
       "read_other": "{{count}}개 조회만",
       "write_other": "{{count}}개 변경 가능",
-      "approval_other": "{{count}}개 승인 요청",
+      "approval_other": "{{count}}개 승인 필요",
       "off_other": "{{count}}개 꺼짐"
     },
     "legend": {
@@ -21849,7 +21850,7 @@
       "alerted": "알림: {{text}}",
       "changed": "변경: {{text}}",
       "ask": "변경 요청",
-      "askPlaceholder": "예: 다른 기간이나 다른 비교",
+      "askPlaceholder": "예: 다른 기간",
       "askTo": "받는 사람: {{name}}",
       "send": "보내기",
       "sent": "{{name}}이(가) 위젯을 다시 만들고 있어요.",
@@ -22916,7 +22917,7 @@
       "brought": "{{name}}이(가) 파일에 추가되었습니다",
       "notFont": "이 파일은 글꼴이 아닙니다. .ttf, .otf 또는 .woff 파일을 고르세요.",
       "done": "완료",
-      "text": "텍스트 스타일",
+      "text": "텍스트 서식",
       "glyph": "가",
       "weight": "굵기",
       "weights": {

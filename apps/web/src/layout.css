@@ -1727,6 +1727,7 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   display: flex;
   min-width: 0;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 11px;
   font-weight: 400;
   color: var(--ink2);
@@ -1760,11 +1761,11 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   padding: 10px 12px;
   overflow: hidden;
   color: var(--ink2);
-  -webkit-mask-image: linear-gradient(#000 60%, transparent);
   mask-image: linear-gradient(#000 40%, transparent calc(100% - 1.25em));
 }
 .artifact-tile__code {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 11px;
   line-height: 16px;
   white-space: pre;
@@ -2018,6 +2019,10 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   display: block;
   border: 0;
   padding: 0;
+}
+/* A thumbnail's code fades out at its foot: the line its box cuts never shows as a stray sliver. */
+.artifact-diagram--failed.artifact-diagram--compact {
+  mask-image: linear-gradient(#000 40%, transparent calc(100% - 1.25em));
 }
 
 .artifact-viewer {
@@ -3236,6 +3241,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   display: flex;
   flex-direction: column;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 3cqw;
   line-height: 1.85;
 }
@@ -4402,6 +4408,7 @@ html:not([data-pointer]) .level-pill:focus-visible {
 }
 .skill-file code {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 12.5px;
   overflow-wrap: anywhere;
 }
@@ -5559,6 +5566,7 @@ html:not([data-pointer]) .tr-ok:focus-visible {
 }
 .tr-row__tech {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 10.5px;
   color: var(--faint);
   letter-spacing: -0.01em;
@@ -5961,6 +5969,16 @@ html:not([data-pointer]) .tr-ok:focus-visible {
 .channel__messages[data-manual-anchor] .ac-msg:not([data-sized]) {
   content-visibility: visible;
 }
+/*
+ * With scroll anchoring, the first row on screen keeps the person's place, so it must never move by itself: not a row
+ * skipped and never drawn (`markDrawn`, chat/anchor.ts), which stands at the placeholder's height and, once drawn,
+ * grows down over what is read. A row never skipped (below) is always at its height: `:where` lets that rule win. The
+ * message the person is taken to (`highlightMessage`) keeps the place though never drawn: the list lands there before
+ * any row around it is drawn, and with no row on screen to hold it, those drawn above would push it away for a frame.
+ */
+:where(.channel__messages[data-anchor-drawn]) .ac-msg:not([data-sized], .ac-msg--focus) {
+  overflow-anchor: none;
+}
 /* A shift held back while a touch scroll runs (`listMover`, chat/anchor.ts): writing scrollTop would stop it. */
 .channel__messages[data-anchor-held] > * {
   translate: 0 var(--anchor-held);
@@ -5969,12 +5987,15 @@ html:not([data-pointer]) .tr-ok:focus-visible {
  * The newest rows are never skipped either (the last three): a row that just came in starts skipped, at the 56px
  * placeholder, until the next frame finds it on screen. The glide down to a message I sent reads the list's end in
  * that state, stops short of the row's real height (a bubble and its time: ~72px), and the end is caught up with a
- * jump once the glide is over: the whole list moved up a few pixels after every send.
+ * jump once the glide is over: the whole list moved up a few pixels after every send. Never skipped, these rows may
+ * keep the person's place though `markDrawn` never marks them (above): reading just above the end on a phone, the last
+ * three can fill the screen, and with no anchor on screen whatever grows above would push the conversation down.
  */
 .channel__messages .ac-msg:is(:hover, :focus-within, .ac-msg--streaming),
 .channel__messages .ac-msg:has(.ac-msg__actions[data-open="true"], [aria-expanded="true"]),
 .channel__messages > .ac-msg:nth-last-of-type(-n + 3) {
   content-visibility: visible;
+  overflow-anchor: auto;
 }
 
 /* ── Design system 2026-10 in the app (docs/design/refresh-2026-10.md) ── */
@@ -6222,6 +6243,7 @@ html:not([data-pointer]) .msg-head__report:focus-visible {
   margin: 0;
   padding: 10px 12px;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 12px;
   line-height: 1.6;
   white-space: pre-wrap;
@@ -6744,6 +6766,7 @@ html:not([data-pointer]) .avatar-builder__swatch:focus-visible {
   background: var(--field-bg);
   color: var(--ink);
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 13px;
   line-height: 1.7;
   resize: vertical;
@@ -8191,6 +8214,7 @@ html:not([data-pointer]) .izoom__stage:focus-visible {
 .machine-row__workspace code,
 .machine-command__code {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
 }
 .machine-row__workspace code {
   font-size: 12.5px;
@@ -8274,6 +8298,7 @@ html:not([data-pointer]) .izoom__stage:focus-visible {
 .phone-code__code {
   white-space: nowrap;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 28px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -8715,6 +8740,7 @@ a.machine-row__name:hover {
 .machine-folder__path {
   overflow: hidden;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 12px;
   color: var(--ink-muted);
   text-overflow: ellipsis;
@@ -8742,6 +8768,7 @@ a.machine-row__name:hover {
 .agent-folders code {
   overflow: hidden;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 12px;
   color: var(--ink-muted);
   text-overflow: ellipsis;
@@ -10722,7 +10749,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 .agp-li__link:hover {
   text-decoration: underline;
 }
-/* "More": the menu of the tabs that aren't in the bar, a tab itself. */
+/* "More": the menu of the tabs that aren't in the bar, a tab itself (the kit keeps it in view at the bar's end). */
 .agp-tabs .agp-more {
   display: inline-flex;
   align-items: center;
@@ -10817,9 +10844,6 @@ html:not([data-pointer]) .agp-cell:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.agp-self-start {
-  align-self: flex-start;
 }
 /* "N ações pedem sua aprovação antes · Ver": one line, the lock on the first line of text. */
 .agp-asks {
@@ -11045,6 +11069,14 @@ html:not([data-pointer]) .agp-asks__see:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
+}
+.agp-repos__end {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  max-width: 100%;
 }
 .agp-repos__label {
   color: var(--muted);
@@ -11494,10 +11526,10 @@ html:not([data-pointer]) .agp-subnav__item:focus-visible {
   flex-direction: column;
   gap: 14px;
 }
+/* The words beside the portrait, never under it: their first line's capitals start at its top (`.ac-captop`). */
 .agp-pc__now {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
 }
 /* The computer's portrait, on the surface. */
@@ -11505,7 +11537,7 @@ html:not([data-pointer]) .agp-subnav__item:focus-visible {
   flex: none;
 }
 .agp-pc__text {
-  flex: 1 1 220px;
+  flex: 1 1 0;
   min-width: 0;
   display: flex;
   flex-direction: column;

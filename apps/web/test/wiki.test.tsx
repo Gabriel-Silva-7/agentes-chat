@@ -149,6 +149,8 @@ describe("wiki rules", () => {
     expect(graphWidth(400, 560)).toBe(560);
     expect(graphWidth(9000, 420)).toBe(2240);
     expect(graphWidth(0, 0)).toBe(960);
+    // The home's preview, drawn 200 tall in a narrow column's 248x180 box: its own shape, not a wide strip shrunk.
+    expect(graphWidth(248, 180, 200)).toBe(276);
   });
 });
 

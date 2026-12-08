@@ -293,8 +293,10 @@
   border-radius: 6px;
   cursor: text;
 }
+/* As wide as its name, up to the bubble's line: a longer name scrolls inside it. */
 .nac__name {
   min-width: 3.2ch;
+  max-width: 100%;
   margin: 0 -3px;
   padding: 0 3px;
   color: var(--ink);

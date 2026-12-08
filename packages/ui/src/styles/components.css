@@ -46,11 +46,13 @@ body {
 :lang(zh-Hans) em {
   font-style: normal;
 }
+/* Code reads as written: the mono font's ligatures would draw "-->" as one long arrow and "!=" as "≠". */
 code,
 kbd,
 pre,
 samp {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
 }
 
 /*
@@ -1739,6 +1741,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
  */
 .ac-inlinecode {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 0.86em;
   padding: 1px 5px;
   border-radius: 5px;
@@ -1901,7 +1904,8 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
     opacity: 0;
   }
 }
-/* Day divider */
+/* Day divider. Never the scroll anchor: a list moves it to the top of its day when older messages of that day land
+   above it, and the person's place would move along with it. */
 .ac-divider {
   display: flex;
   align-items: center;
@@ -1910,6 +1914,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   color: var(--ink-muted);
   font-size: 12px;
   font-weight: 600;
+  overflow-anchor: none;
 }
 .ac-divider::before,
 .ac-divider::after {
@@ -3238,6 +3243,15 @@ html:not([data-pointer]) .ac-pill:has(:focus-visible) .ac-check {
 .ac-tabs::-webkit-scrollbar {
   display: none;
 }
+/* What follows the tabs ("More") stays at the strip's end on the page's face, so it never goes past the edge: the
+   tab cut under it says the strip slides. */
+.ac-tabs__end {
+  position: sticky;
+  right: 0;
+  display: flex;
+  flex: none;
+  background: var(--bg);
+}
 .ac-tabpanel {
   display: flex;
   flex-direction: column;
@@ -4281,6 +4295,7 @@ html:not([data-pointer]) .ac-back:focus-visible {
 .ac-diff--code .ac-diff__line {
   padding: 2px 12px;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 12.5px;
   line-height: 18px;
 }
@@ -4813,6 +4828,7 @@ html:not([data-pointer]) .ac-receipt__action:focus-visible {
 }
 .ac-color__hex {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   text-transform: lowercase;
 }
 html:not([data-pointer]) .ac-color__area:focus-visible,
@@ -6568,10 +6584,8 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
    start edge of every row, scrolling or not. With reduced motion the row keeps its plain edge, as such a browser's. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: scroll()) {
-    .ac-seg,
     .ac-toolbar__filters,
     .ac-toolbar__filters > .ac-filterbar,
-    .ac-tabs,
     .level-matrix {
       --ac-fade: linear-gradient(
         to right,
@@ -6584,6 +6598,28 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
       animation-timeline: scroll(self inline);
     }
   }
+}
+/*
+ * Tabs and segmented choices fade the same way from flags their component keeps as the row scrolls (`useScrollEdges`),
+ * with no animation, so the fade is there with reduced motion too: without it a cut label was the only sign that the
+ * row slides. What is pinned at the tabs' end (`.ac-tabs__end`) is never faded.
+ */
+:is(.ac-seg, .ac-tabs):is([data-fade-start="true"], [data-fade-end="true"]) {
+  --ac-row-fade: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--ac-row-fade-start, 0px),
+    #000 calc(100% - var(--ac-row-fade-end, 0px)),
+    transparent
+  );
+  -webkit-mask-image: var(--ac-row-fade);
+  mask-image: var(--ac-row-fade);
+}
+:is(.ac-seg, .ac-tabs)[data-fade-start="true"] {
+  --ac-row-fade-start: 40px;
+}
+:is(.ac-seg, .ac-tabs)[data-fade-end="true"]:not(:has(> .ac-tabs__end)) {
+  --ac-row-fade-end: 40px;
 }
 .ac-seg::-webkit-scrollbar {
   display: none;
@@ -6838,7 +6874,11 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
   image-rendering: pixelated;
 }
 
-/* Glass: menus, selects, popovers, suggestions, toasts (solid where backdrop-filter isn't supported) */
+/*
+ * Glass: toasts and `.ac-glass` bars (solid where backdrop-filter isn't supported). A panel that holds words over
+ * the page stays solid: menus and everything built on `.ac-menu` (selects, popovers, pickers, suggestions), the ⓘ
+ * bubbles, the note tips and the command palette. Through the glass, the page's own text still reads under theirs.
+ */
 .ac-menu,
 .ac-toast,
 .ac-glass {
@@ -6848,9 +6888,8 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
   box-shadow: var(--e3);
 }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .ac-menu,
   .ac-toast,
-  .ac-glass {
+  :where(.ac-glass):not(.ac-hint__bubble, .ac-msg__note-tip, .ac-palette) {
     background: var(--glass);
     -webkit-backdrop-filter: blur(18px) saturate(1.6);
     backdrop-filter: blur(18px) saturate(1.6);
@@ -10053,6 +10092,7 @@ html:not([data-pointer]) button.ac-tools__row:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   font: 12px / 20px var(--font-mono, ui-monospace, monospace);
+  font-variant-ligatures: none;
   color: var(--muted);
 }
 /* The grey words after it (a tool's name, the start of another agent's answer) never grow the line: two lines at
@@ -10090,6 +10130,7 @@ html:not([data-pointer]) button.ac-tools__row:focus-visible {
   background: var(--card-well, var(--sunken));
   box-shadow: inset 0 0 0 1px var(--line);
   font: 12px / 1.55 var(--font-mono, ui-monospace, monospace);
+  font-variant-ligatures: none;
   color: var(--muted);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -13028,6 +13069,7 @@ html:not([data-pointer])
 .ac-setlist__code {
   display: block;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 12px;
   color: var(--ink);
   white-space: nowrap;

@@ -142,7 +142,10 @@ export const budgetValue = (text: string): number | null | undefined => {
   return b.invalid ? undefined : b.amount;
 };
 
-/** Lines added and removed between two texts (the instructions' "2 linhas novas, 1 removida"). */
+/**
+ * Lines changed, added and removed between two texts (the instructions' "1 line changed, 2 new lines"). A removed line
+ * and an added one pair up as one changed line, since a person who edits a line thinks of it as changed.
+ */
 export function lineChanges(before: string, after: string) {
   const a = before.split("\n");
   const b = after.split("\n");
@@ -156,7 +159,8 @@ export function lineChanges(before: string, after: string) {
     for (let j = m - 1; j >= 0; j--)
       lcs[i * w + j] = a[i] === b[j] ? at(i + 1, j + 1) + 1 : Math.max(at(i + 1, j), at(i, j + 1));
   const same = at(0, 0);
-  return { added: m - same, removed: n - same };
+  const changed = Math.min(m - same, n - same);
+  return { changed, added: m - same - changed, removed: n - same - changed };
 }
 
 /** The new channel list (PUT replaces it): keeps DMs, private channels and auto-reply; adds and removes. */

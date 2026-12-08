@@ -2497,7 +2497,7 @@
     "moveDown": "下移",
     "delete": "删除部门",
     "deleteTitle": "删除部门“{{name}}”？",
-    "deleteText": "其中的智能体会回到“智能体”。",
+    "deleteText": "其中的智能体会移到“无部门”。",
     "deleteChannels": "其中的频道会回到“频道”。",
     "dropHere": "把智能体拖到这里",
     "moved": "{{name}} 已移到 {{group}}",
@@ -6579,6 +6579,7 @@
       "handle": "提及"
     },
     "lines": {
+      "changed_other": "已更改 {{count}} 行",
       "added_other": "新增 {{count}} 行",
       "removed_other": "删除 {{count}} 行",
       "edited": "文字已调整"
@@ -12071,7 +12072,7 @@
       "agent": "智能体",
       "repo": "在哪里工作",
       "repoPlaceholder": "仓库或项目",
-      "repoSearch": "搜索，或输入 owner/name、仓库地址或一个新名称",
+      "repoSearch": "搜索，或输入 owner/name",
       "newLocal": "电脑上的新项目：{{name}}",
       "useRepo": "使用 {{repo}}",
       "repoNote": "不带 owner 的名称只会在智能体的电脑上创建项目，没有远程仓库。",
@@ -13981,7 +13982,7 @@
       "help": "在这些仓库中，合并无需审批卡片，会记入审计，并在对话中留下回执。设为“始终询问”的智能体仍会询问。",
       "short": "在这些仓库中，合并无需审批卡片。",
       "dialogTitle": "{{name}}可不经询问直接合并的位置",
-      "dialogDesc": "仅限已在使用的仓库。在其他位置合并需要审批。"
+      "dialogDesc": "仅限 {{name}} 已在使用的仓库。在其他位置合并需要审批。"
     },
     "label": "哪些仓库",
     "all": "所有仓库",
@@ -21901,7 +21902,7 @@
       "hour": "每小时",
       "day": "每天 · 8:00",
       "week": "每周一",
-      "manual": "按需"
+      "manual": "在你要求时"
     },
     "schedulesInline": {
       "half": "每 30 分钟",
@@ -22040,7 +22041,7 @@
       "alerted": "提醒：{{text}}",
       "changed": "已更改：{{text}}",
       "ask": "要求修改",
-      "askPlaceholder": "例如：换个时间段，或换种对比",
+      "askPlaceholder": "例如：换个时间段",
       "askTo": "发给 {{name}}",
       "send": "发送",
       "sent": "{{name}} 正在重做小组件。",
@@ -23107,7 +23108,7 @@
       "brought": "{{name}} 已加入文件",
       "notFont": "这个文件不是字体。请选择 .ttf、.otf 或 .woff 文件。",
       "done": "完成",
-      "text": "文字样式",
+      "text": "文字格式",
       "glyph": "Aa",
       "weight": "粗细",
       "weights": {

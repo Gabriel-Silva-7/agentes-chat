@@ -65,12 +65,13 @@ async function drive() {
   return { ...r, api, state, report, manual, minutes };
 }
 
-/** The Drive's details of a file, then its "…" › an item. */
+/** The Drive's details of a file, then its "…" › an item, or its header's Compartilhar (the "…" doesn't repeat it). */
 async function fromDetails(title: string, item: string) {
   await click(screen().getByRole("button", { name: title }));
   await settle(4);
   const panel = screen().getByRole("dialog", { name: title });
-  await pick(panel, /^Mais ações: /, item);
+  if (item === "Compartilhar") await click(within(panel).getByRole("button", { name: "Compartilhar" }));
+  else await pick(panel, /^Mais ações: /, item);
   await settle(3);
   return panel;
 }
@@ -359,7 +360,8 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     await settle(6);
     // The file opens in the viewer; who sees it is in its "Compartilhar".
     const panel = screen().getByRole("dialog", { name: "Relatório de visitas" });
-    await pick(panel, /^Mais ações: /, "Compartilhar");
+    await click(within(panel).getByRole("button", { name: "Compartilhar" }));
+    await settle(3);
     const dialog = shareDialog("Relatório de visitas");
     expect(names(dialog)).toEqual([
       "A DM entre João e Atlas",
@@ -386,7 +388,7 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     });
     await act(() => new Promise((r) => setTimeout(r, 0)));
     const menu = screen().getByRole("menu");
-    expect(within(menu).queryByRole("menuitem", { name: "Compartilhar" })).toBeTruthy();
+    expect(within(menu).queryByRole("menuitem", { name: "Copiar link" })).toBeTruthy();
     expect(within(menu).queryByRole("menuitem", { name: "Abrir a conversa" })).toBeNull();
   });
 });

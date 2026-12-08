@@ -2667,7 +2667,7 @@
     "moveDown": "Bajar",
     "delete": "Eliminar departamento",
     "deleteTitle": "¿Eliminar el departamento {{name}}?",
-    "deleteText": "Sus agentes vuelven a Agentes.",
+    "deleteText": "Sus agentes pasan a Sin departamento.",
     "deleteChannels": "Sus canales vuelven a Canales.",
     "dropHere": "Arrastra agentes aquí",
     "moved": "{{name}} pasó a {{group}}",
@@ -7057,6 +7057,9 @@
       "handle": "Menciones"
     },
     "lines": {
+      "changed_one": "{{count}} línea cambiada",
+      "changed_many": "{{count}} líneas cambiadas",
+      "changed_other": "{{count}} líneas cambiadas",
       "added_one": "{{count}} línea nueva",
       "added_many": "{{count}} líneas nuevas",
       "added_other": "{{count}} líneas nuevas",
@@ -12900,7 +12903,7 @@
       "agent": "Agente",
       "repo": "Dónde trabajar",
       "repoPlaceholder": "Repositorio o proyecto",
-      "repoSearch": "Busca, o escribe owner/name, la dirección del repositorio o un nombre nuevo",
+      "repoSearch": "Busca o escribe owner/name",
       "newLocal": "Proyecto nuevo en la computadora: {{name}}",
       "useRepo": "Usar {{repo}}",
       "repoNote": "Un nombre sin owner crea un proyecto solo en la computadora del agente, sin repositorio remoto.",
@@ -14950,7 +14953,7 @@
       "help": "En estos repositorios el merge se hace sin tarjeta de aprobación, queda en la auditoría y deja un recibo en la conversación. Un agente que pregunta siempre sigue preguntando.",
       "short": "En estos repositorios el merge se hace sin tarjeta de aprobación.",
       "dialogTitle": "Dónde {{name}} hace merge sin preguntar",
-      "dialogDesc": "Solo repositorios que ya usa. Un merge en cualquier otro lugar pide aprobación."
+      "dialogDesc": "Solo repositorios que {{name}} ya usa. Un merge en cualquier otro lugar necesita aprobación."
     },
     "label": "Qué repositorios",
     "all": "Todos los repositorios",
@@ -16626,15 +16629,15 @@
       "off": "desactivada"
     },
     "many": {
-      "read_one": "{{count}} mira",
-      "read_many": "{{count}} miran",
-      "read_other": "{{count}} miran",
-      "write_one": "{{count}} cambia",
-      "write_many": "{{count}} cambian",
-      "write_other": "{{count}} cambian",
-      "approval_one": "{{count}} pide aprobación",
-      "approval_many": "{{count}} piden aprobación",
-      "approval_other": "{{count}} piden aprobación",
+      "read_one": "{{count}} solo mira",
+      "read_many": "{{count}} solo miran",
+      "read_other": "{{count}} solo miran",
+      "write_one": "{{count}} cambia cosas",
+      "write_many": "{{count}} cambian cosas",
+      "write_other": "{{count}} cambian cosas",
+      "approval_one": "{{count}} necesita aprobación",
+      "approval_many": "{{count}} necesitan aprobación",
+      "approval_other": "{{count}} necesitan aprobación",
       "off_one": "{{count}} desactivada",
       "off_many": "{{count}} desactivadas",
       "off_other": "{{count}} desactivadas"
@@ -23086,7 +23089,7 @@
       "hour": "Cada hora",
       "day": "Diario · 8:00",
       "week": "Cada lunes",
-      "manual": "Cuando lo pida"
+      "manual": "Cuando lo pidas"
     },
     "schedulesInline": {
       "half": "cada 30 minutos",
@@ -23225,7 +23228,7 @@
       "alerted": "alertó: {{text}}",
       "changed": "Cambió: {{text}}",
       "ask": "Pedir un cambio",
-      "askPlaceholder": "Ej.: otro período u otra comparación",
+      "askPlaceholder": "Ej.: otro período",
       "askTo": "a {{name}}",
       "send": "Enviar",
       "sent": "{{name}} está rehaciendo el widget.",
@@ -24313,7 +24316,7 @@
       "brought": "{{name}} ya está en el archivo",
       "notFont": "Este archivo no es una fuente. Elige un .ttf, .otf o .woff.",
       "done": "Listo",
-      "text": "Estilo del texto",
+      "text": "Formato del texto",
       "glyph": "Aa",
       "weight": "Grosor",
       "weights": {

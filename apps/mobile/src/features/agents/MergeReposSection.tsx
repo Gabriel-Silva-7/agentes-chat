@@ -68,6 +68,7 @@ export function MergeReposScreen({ agentId }: { agentId: string }) {
   const orgId = useOrgId();
   const toast = useToast();
   const name = useDirectory().anyAgent(agentId)?.name ?? "";
+  const g = agentGrammar(name);
   const merge = useAgentMergeRepos(orgId, agentId);
   const save = useSetAgentMergeRepos(orgId, agentId);
   const reach = useAgentRepos(orgId, agentId);
@@ -97,7 +98,7 @@ export function MergeReposScreen({ agentId }: { agentId: string }) {
   const failed = (merge.isError && !merge.data) || (reach.isError && !reach.data);
   const loading = !merge.data || !reach.data || listing.isPending;
   return (
-    <SettingsPage title={t("repos.merge.dialogTitle", agentGrammar(name))}>
+    <SettingsPage title={t("repos.merge.dialogTitle", g)}>
       {failed ? (
         // What didn't load is never an empty list: what happened, and the way to ask again.
         <LoadFailed
@@ -142,9 +143,9 @@ export function MergeReposScreen({ agentId }: { agentId: string }) {
           {/* What the switches do, under them: the search stays first under the title. With nothing it uses yet, the
               same words say why the page is empty. */}
           {choices.length === 0 ? (
-            <EmptyState icon="code" title={t("repos.none")} subtitle={t("repos.merge.dialogDesc")} />
+            <EmptyState icon="code" title={t("repos.none")} subtitle={t("repos.merge.dialogDesc", g)} />
           ) : shown.length > 0 ? (
-            <GroupedFooter>{t("repos.merge.dialogDesc")}</GroupedFooter>
+            <GroupedFooter>{t("repos.merge.dialogDesc", g)}</GroupedFooter>
           ) : null}
           {q.trim() && shown.length === 0 ? (
             // A search that names nothing says so, and offers to clear it.

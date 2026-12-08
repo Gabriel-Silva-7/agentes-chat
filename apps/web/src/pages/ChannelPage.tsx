@@ -267,7 +267,7 @@ import {
 } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
-import { anchorShift, anchorsScroll, listMover, type RowResize, topInList } from "@/chat/anchor";
+import { anchorShift, anchorsScroll, listMover, markDrawn, type RowResize, topInList } from "@/chat/anchor";
 import { tokenizeBody } from "@/chat/body";
 import { ChatMedia } from "@/chat/ChatMedia";
 import { ChatVoice } from "@/chat/ChatVoice";
@@ -573,8 +573,8 @@ export interface ChannelChrome {
   /** Above the messages (a thread's origin and context block). */
   top?: ReactNode;
   /**
-   * Always at the conversation's top, in place of its empty state and of the no-AI banner (the right hand's greeting
-   * and first cards, ADR 0137, which say it themselves).
+   * At the conversation's top, above its first message once that is loaded, in place of its empty state and of the
+   * no-AI banner (the right hand's greeting and first cards, ADR 0137, which say it themselves).
    */
   intro?: ReactNode;
   /** What the intro draws from (or who it is) is still loading: the conversation waits as its skeleton, then shows whole. */
@@ -1534,6 +1534,12 @@ function ChannelView({
     // By what came above, not back to where the list was: the person may have scrolled on since the page was asked for.
     if (a.row.isConnected) listMover(el).by(topInList(el, a.row) - a.top);
   }, [older]);
+  // Older pages reached the conversation's first message (or it has no older ones): what stands above that message, a
+  // group's cover or a DM's intro, shows only then. Shown sooner, older messages would land under it, and the list,
+  // holding it in place, would push what the person reads down by a page.
+  const startLoaded =
+    olderState === "done" ||
+    (messages.data !== undefined && messages.data.length < MESSAGES_PAGE && older.length === 0 && !gap);
 
   // Every thread with replies is one line under its root; its replies live in the panel.
   const threadLines = useMemo(() => {
@@ -1887,6 +1893,9 @@ function ChannelView({
   };
   const followRef = useRef(follow);
   followRef.current = follow;
+  // Listening before the first paint: it draws the rows then on screen.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the list only exists for members; re-attach when it appears
+  useLayoutEffect(() => (scroller.current ? markDrawn(scroller.current) : undefined), [isMember]);
   // Pinned to the bottom: anything that grows (an agent's words, images, cards, the skeleton turning
   // into messages, fonts) keeps the latest message in view until the person scrolls. A ResizeObserver
   // on the rows does it (at most once a frame, after layout), not a loop per streaming delta.
@@ -3151,29 +3160,22 @@ function ChannelView({
                           >
                             {/* A personal workspace's group conversation opens with its cover (ADR 0159), above its
                                 first message: shown once the conversation's start is loaded. */}
-                            {groupConversation &&
-                              readable &&
-                              !thread &&
-                              (olderState === "done" ||
-                                (messages.data !== undefined &&
-                                  messages.data.length < MESSAGES_PAGE &&
-                                  older.length === 0 &&
-                                  !gap)) && (
-                                <GroupCover
-                                  name={channel.name}
-                                  agentIds={channelAgents.map((a) => a.id)}
-                                  who={groupWho(t, me.user.id, channelPeople, channelAgents)}
-                                  hint={
-                                    serverRead && timeline.length === 0 && channel.can?.post !== false
-                                      ? t("chat.sayHiText")
-                                      : undefined
-                                  }
-                                />
-                              )}
+                            {groupConversation && readable && !thread && startLoaded && (
+                              <GroupCover
+                                name={channel.name}
+                                agentIds={channelAgents.map((a) => a.id)}
+                                who={groupWho(t, me.user.id, channelPeople, channelAgents)}
+                                hint={
+                                  serverRead && timeline.length === 0 && channel.can?.post !== false
+                                    ? t("chat.sayHiText")
+                                    : undefined
+                                }
+                              />
+                            )}
                             {/* Pushes short channels down, next to the composer. */}
                             <div className="channel__spacer" aria-hidden="true" />
                             {chrome?.top}
-                            {!introPending && chrome?.intro}
+                            {!introPending && startLoaded && chrome?.intro}
                             {(messages.isLoading || introPending) && <LoadingConversation />}
                             {messages.isError && !messages.data && (
                               <ErrorState error={messages.error} onRetry={() => void messages.refetch()} />

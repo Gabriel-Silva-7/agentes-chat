@@ -35,7 +35,7 @@ import {
   Menu,
   MenuItem,
 } from "@agenteschat/ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LoadingLine } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
@@ -103,6 +103,19 @@ function RepoEntry({
   );
 }
 
+/** A setting's values, then its "Change": the last value and what follows it wrap together, so "Change" never sits alone. */
+function LineWithEnd({ values, children }: { values: ReactNode[]; children: ReactNode }) {
+  return (
+    <>
+      {values.slice(0, -1)}
+      <span className="agp-repos__end">
+        {values.at(-1)}
+        {children}
+      </span>
+    </>
+  );
+}
+
 /** Under the GitHub row, one line: "Em quais repositórios" (the rest behind its ⓘ), the chips, "Mudar". */
 export function ReposBlock() {
   const { t } = useTranslation();
@@ -130,28 +143,39 @@ export function ReposBlock() {
             {t("repos.label")}
           </HintLine>
         </span>
-        {r.mode === "all" ? (
-          <Chip icon="globe">{t("repos.all")}</Chip>
-        ) : r.list.length === 0 ? (
-          <span className="muted">{t("repos.noneChosen")}</span>
-        ) : (
-          r.list.map((e, i) => (
-            <RepoEntry
-              key={e}
-              entry={e}
-              first={i === 0}
-              gone={!exists(e)}
-              editable={editable}
-              onFirst={() => set("repos", { mode: "some", list: makeFirst(r.list, e) })}
-              onRemove={() => set("repos", { mode: "some", list: r.list.filter((x) => x !== e) })}
-            />
-          ))
-        )}
-        {editable && (
-          <Button variant="link" onClick={() => pickRepos()}>
-            {r.mode === "all" ? t("repos.choose") : t("repos.change")}
-          </Button>
-        )}
+        <LineWithEnd
+          values={
+            r.mode === "all"
+              ? [
+                  <Chip key="all" icon="globe">
+                    {t("repos.all")}
+                  </Chip>,
+                ]
+              : r.list.length === 0
+                ? [
+                    <span key="none" className="muted">
+                      {t("repos.noneChosen")}
+                    </span>,
+                  ]
+                : r.list.map((e, i) => (
+                    <RepoEntry
+                      key={e}
+                      entry={e}
+                      first={i === 0}
+                      gone={!exists(e)}
+                      editable={editable}
+                      onFirst={() => set("repos", { mode: "some", list: makeFirst(r.list, e) })}
+                      onRemove={() => set("repos", { mode: "some", list: r.list.filter((x) => x !== e) })}
+                    />
+                  ))
+          }
+        >
+          {editable && (
+            <Button variant="link" onClick={() => pickRepos()}>
+              {r.mode === "all" ? t("repos.choose") : t("repos.change")}
+            </Button>
+          )}
+        </LineWithEnd>
         {changeOf("repos") && <ChangedTag changeKey="repos" />}
       </span>
       {r.mode === "some" && r.list.length > 1 && start && (
@@ -193,20 +217,27 @@ export function MergeReposBlock() {
             {t("repos.merge.label")}
           </HintLine>
         </span>
-        {list.length === 0 ? (
-          <span className="muted">{t("repos.none")}</span>
-        ) : (
-          list.map((repo) => (
-            <Chip key={repo} icon="repo">
-              {repo}
-            </Chip>
-          ))
-        )}
-        {editable && (
-          <Button variant="link" onClick={() => setPicking(true)}>
-            {list.length === 0 ? t("repos.choose") : t("repos.change")}
-          </Button>
-        )}
+        <LineWithEnd
+          values={
+            list.length === 0
+              ? [
+                  <span key="none" className="muted">
+                    {t("repos.none")}
+                  </span>,
+                ]
+              : list.map((repo) => (
+                  <Chip key={repo} icon="repo">
+                    {repo}
+                  </Chip>
+                ))
+          }
+        >
+          {editable && (
+            <Button variant="link" onClick={() => setPicking(true)}>
+              {list.length === 0 ? t("repos.choose") : t("repos.change")}
+            </Button>
+          )}
+        </LineWithEnd>
       </span>
       {picking && <MergeRepoDialog chosen={list} onClose={() => setPicking(false)} />}
     </div>
@@ -231,7 +262,7 @@ function MergeRepoDialog({ chosen, onClose }: { chosen: string[]; onClose: () =>
       open
       onOpenChange={(o) => !o && onClose()}
       title={t("repos.merge.dialogTitle", g)}
-      description={t("repos.merge.dialogDesc")}
+      description={t("repos.merge.dialogDesc", g)}
       closeLabel={t("common.close")}
       className="agp-repodialog"
     >

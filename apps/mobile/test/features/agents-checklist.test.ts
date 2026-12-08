@@ -119,9 +119,9 @@ describe("the standard pieces", () => {
   test("where an agent merges: the search first under the title, what the switches do under them, an empty page said", () => {
     const merge = src("agents/MergeReposSection.tsx");
     const screen = merge.slice(merge.indexOf("export function MergeReposScreen("));
-    expect(screen.indexOf("<SearchField")).toBeLessThan(screen.indexOf('t("repos.merge.dialogDesc")'));
+    expect(screen.indexOf("<SearchField")).toBeLessThan(screen.indexOf('t("repos.merge.dialogDesc", g)'));
     expect(screen).toContain(
-      '<EmptyState icon="code" title={t("repos.none")} subtitle={t("repos.merge.dialogDesc")} />',
+      '<EmptyState icon="code" title={t("repos.none")} subtitle={t("repos.merge.dialogDesc", g)} />',
     );
   });
 

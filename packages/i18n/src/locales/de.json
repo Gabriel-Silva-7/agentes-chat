@@ -2589,7 +2589,7 @@
     "moveDown": "Nach unten",
     "delete": "Abteilung löschen",
     "deleteTitle": "Die Abteilung {{name}} löschen?",
-    "deleteText": "Ihre Agenten kommen zurück zu Agenten.",
+    "deleteText": "Ihre Agenten kommen zu Keine Abteilung.",
     "deleteChannels": "Ihre Kanäle kommen zurück zu Kanäle.",
     "dropHere": "Agenten hierher ziehen",
     "moved": "{{name}} ist jetzt in {{group}}",
@@ -6837,6 +6837,8 @@
       "handle": "Erwähnungen"
     },
     "lines": {
+      "changed_one": "{{count}} Zeile geändert",
+      "changed_other": "{{count}} Zeilen geändert",
       "added_one": "{{count}} neue Zeile",
       "added_other": "{{count}} neue Zeilen",
       "removed_one": "{{count}} entfernt",
@@ -12505,7 +12507,7 @@
       "agent": "Agent",
       "repo": "Wo gearbeitet wird",
       "repoPlaceholder": "Repository oder Projekt",
-      "repoSearch": "Suche oder gib owner/name, die Adresse eines Repositorys oder einen neuen Namen ein",
+      "repoSearch": "Suche oder gib owner/name ein",
       "newLocal": "Neues Projekt auf dem Computer: {{name}}",
       "useRepo": "{{repo}} verwenden",
       "repoNote": "Ein Name ohne owner legt ein Projekt nur auf dem Computer des Agenten an, ohne Remote-Repository.",
@@ -14498,7 +14500,7 @@
       "help": "In diesen Repositorys läuft ein Merge ohne Freigabekarte, steht im Audit und hinterlässt einen Beleg in der Unterhaltung. Ein Agent, der immer fragt, fragt weiter nach.",
       "short": "In diesen Repositorys läuft ein Merge ohne Freigabekarte.",
       "dialogTitle": "Wo {{name}} ohne Nachfrage mergt",
-      "dialogDesc": "Nur Repositorys, die bereits genutzt werden. Ein Merge an jedem anderen Ort fragt nach Freigabe."
+      "dialogDesc": "Nur Repositorys, die {{name}} schon nutzt. Ein Merge an jedem anderen Ort braucht eine Freigabe."
     },
     "label": "Welche Repositorys",
     "all": "Alle Repositorys",
@@ -16158,12 +16160,12 @@
       "off": "aus"
     },
     "many": {
-      "read_one": "{{count}} schaut",
-      "read_other": "{{count}} schauen",
-      "write_one": "{{count}} ändert",
-      "write_other": "{{count}} ändern",
-      "approval_one": "{{count}} fragt nach Freigabe",
-      "approval_other": "{{count}} fragen nach Freigabe",
+      "read_one": "{{count}} schaut nur",
+      "read_other": "{{count}} schauen nur",
+      "write_one": "{{count}} ändert etwas",
+      "write_other": "{{count}} ändern etwas",
+      "approval_one": "{{count}} braucht Freigabe",
+      "approval_other": "{{count}} brauchen Freigabe",
       "off_one": "{{count}} aus",
       "off_other": "{{count}} aus"
     },
@@ -22450,7 +22452,7 @@
       "hour": "Stündlich",
       "day": "Täglich · 8:00",
       "week": "Montags",
-      "manual": "Auf Anfrage"
+      "manual": "Wenn du fragst"
     },
     "schedulesInline": {
       "half": "alle 30 Minuten",
@@ -22589,7 +22591,7 @@
       "alerted": "Alarm: {{text}}",
       "changed": "Geändert: {{text}}",
       "ask": "Um eine Änderung bitten",
-      "askPlaceholder": "Z. B.: ein anderer Zeitraum oder ein anderer Vergleich",
+      "askPlaceholder": "Z. B.: ein anderer Zeitraum",
       "askTo": "an {{name}}",
       "send": "Senden",
       "sent": "{{name}} baut das Widget neu.",
@@ -23672,7 +23674,7 @@
       "brought": "{{name}} ist jetzt in der Datei",
       "notFont": "Diese Datei ist keine Schriftart. Wähle eine .ttf-, .otf- oder .woff-Datei.",
       "done": "Fertig",
-      "text": "Textstil",
+      "text": "Textformatierung",
       "glyph": "Aa",
       "weight": "Stärke",
       "weights": {

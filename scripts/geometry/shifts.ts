@@ -27,6 +27,8 @@
  * what is on screen must move by the scroll alone, and older messages must be asked for early enough to be answered
  * before the scroll reaches the top (app time: where it asked and how long the answer took). Once more as a browser
  * with no scroll anchoring (Safari, the desktop app on macOS): no row may change height as it comes into view.
+ * Then the list rests at its very top, and a little below it, while each older page lands (`REST`): what is on screen
+ * must stay. The scroll leaves that case to chance, a page landing at the top only when the runner is slow.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -176,6 +178,10 @@ export const MEASURE = String.raw`(() => {
  * - `asks`: each older page the app asked for: how far from the top the list was then (px), how long its answer took
  *   (ms), the frames from its answer to its rows on screen, and `lead`: the ms this scroll at 60 frames a second takes
  *   from there to the top.
+ *
+ * `__rest(at)` (`REST`) wheels the list up to `at` px from its top and rests there, the older page it asks for on the way
+ * held until it has rested a few frames, then reports `off` and `worst` as the page lands, whether it was `asked` for,
+ * and the `rows` the list holds after.
  */
 export const SCROLL = `(() => {
   const frame = () => new Promise((ok) => requestAnimationFrame(() => {
@@ -184,6 +190,8 @@ export const SCROLL = `(() => {
   }));
   let frameNo = 0;
   let asks = [];
+  // While __rest holds older pages: each answer waits for it.
+  let held = null;
   const send = window.fetch;
   window.fetch = function (input, init) {
     const url = String(input instanceof Request ? input.url : input);
@@ -192,7 +200,9 @@ export const SCROLL = `(() => {
     const ask = { top: list ? Math.round(list.scrollTop) : -1, at: performance.now(), ms: -1, answered: -1, drawn: -1 };
     asks.push(ask);
     const done = () => { ask.ms = Math.round(performance.now() - ask.at); ask.answered = frameNo; };
-    return send.call(this, input, init).then((r) => { done(); return r; }, (e) => { done(); throw e; });
+    const wait = held;
+    const answer = send.call(this, input, init);
+    return (wait ? answer.then((r) => wait.then(() => r)) : answer).then((r) => { done(); return r; }, (e) => { done(); throw e; });
   };
   window.__scroll = async (step, frames, total) => {
     const list = document.querySelector('.channel__messages');
@@ -232,6 +242,36 @@ export const SCROLL = `(() => {
     }
     mo.disconnect();
     out.asks = asks.map(({ top, ms, drawn }) => ({ top, ms, drawn, lead: Math.round((top / Math.abs(step)) * 1000 / 60) }));
+    return out;
+  };
+  window.__rest = async (at) => {
+    const list = document.querySelector('.channel__messages');
+    const out = { off: 0, worst: 0, asked: false, rows: 0 };
+    if (!list) return out;
+    const count = () => list.querySelectorAll('.ac-msg').length;
+    const had = count();
+    const before = asks.length;
+    let release = () => {};
+    held = new Promise((ok) => { release = ok; });
+    // Still at it 4 frames once the page was asked for, or 60 to say it never was.
+    for (let i = 0, still = 0; i < 600 && still < (asks.length > before ? 4 : 60); i++) {
+      list.dispatchEvent(new WheelEvent('wheel', { deltaY: -60, bubbles: true }));
+      list.scrollTop = Math.max(at, list.scrollTop - 600);
+      await frame();
+      still = Math.round(list.scrollTop) === at ? still + 1 : 0;
+    }
+    out.asked = asks.length > before;
+    held = null;
+    release();
+    // Measured from before the answer is let through until 30 frames after its rows came (or 600 frames).
+    for (let chunk = 0; out.asked && chunk < 20; chunk++) {
+      const landed = count() > had;
+      const moved = await window.__scroll(0, 30, Infinity);
+      out.off += moved.off;
+      out.worst = Math.max(out.worst, moved.worst);
+      if (landed) break;
+    }
+    out.rows = count();
     return out;
   };
 })();`;
@@ -485,9 +525,10 @@ interface Result {
 
 /**
  * The screens, at one size: a channel opened cold, its thread, a DM, Equipe's Mudar IA opening and changing models,
- * Add account opening from Settings › Usage, Settings › Voice and the microphone's first press, and older messages
- * loading. With `drive`, only the Drive with its pictures' previews loading and one picture opened in its details, in a
- * tab of their own: its pictures held in the tab would slow the long channel's scroll after them.
+ * Add account opening from Settings › Usage, Settings › Voice and the microphone's first press, older messages
+ * loading, and (desktop) the long channel opened at a message. With `drive`, only the Drive with its pictures' previews
+ * loading and one picture opened in its details, in a tab of their own: its pictures held in the tab would slow the
+ * long channel's scroll after them.
  */
 async function screens(
   tab: Tab,
@@ -602,6 +643,25 @@ async function screens(
   await tab.latency(LATENCY_MS);
   // The screen is about the older page landing: one that never came measured nothing.
   if ((await rows()) <= before) throw new Error(`older: no older page loaded (${before} rows)`);
+  // A link to a message: the list lands there before any row around it is drawn, and stays there while they are. In the
+  // first tab only: a later one restores the long channel's older pages from the snapshot the scroll left, and they land
+  // above the message a second after it opened, pushing it off screen (a fault of its own).
+  if (size !== SIZES[0]) return out;
+  await measure(
+    "open-at-message",
+    () => tab.navigate(`${app}/org/${ids.orgId}/c/${ids.longChannelId}?m=${ids.longFocusId}`),
+    shots,
+  );
+  const missed = await tab.run<string>(`(() => {
+    const list = document.querySelector('.channel__messages');
+    const row = list && list.querySelector('[data-message-id="${ids.longFocusId}"]');
+    if (!list || !row) return location.pathname + location.search + ': the message is not in the conversation';
+    const r = row.getBoundingClientRect();
+    const l = list.getBoundingClientRect();
+    if (r.bottom > l.top && r.top < l.bottom) return '';
+    return 'the message is at ' + Math.round(r.top - l.top) + ' px, the list ' + Math.round(l.height) + ' px tall at ' + Math.round(list.scrollTop) + ' of ' + list.scrollHeight;
+  })()`);
+  if (missed) throw new Error(`open-at-message: the conversation didn't open at the message (${missed})`);
   return out;
 }
 
@@ -634,6 +694,50 @@ async function scrolling(tab: Tab, app: string, ids: Awaited<ReturnType<typeof s
     frames: up.frames + down.frames,
     asks: up.asks,
   };
+}
+
+/**
+ * Where the long channel rests while each older page lands: its very top, where Chromium never anchors and the app
+ * moves the list itself, and a little below it, where the browser keeps whatever is first on screen in place.
+ */
+const REST = [0, 20];
+
+interface RestScore {
+  at: number;
+  off: number;
+  worst: number;
+  /** Messages the list held once no more older ones came. */
+  rows: number;
+}
+
+/** The long channel opened at its end, then wheeled up to each `REST` spot once per older page, resting as it lands. */
+async function resting(tab: Tab, app: string, ids: Awaited<ReturnType<typeof seed>>) {
+  const out: RestScore[] = [];
+  for (const at of REST) {
+    await tab.navigate(`${app}/org/${ids.orgId}/c/${ids.longChannelId}`);
+    await tab.settle();
+    const score = { at, off: 0, worst: 0, rows: 0 };
+    for (let page = 0; page < 10 && score.rows < LONG_CHANNEL; page++) {
+      const r = await tab.run<{ off: number; worst: number; asked: boolean; rows: number }>(`window.__rest(${at})`);
+      score.off += r.off;
+      score.worst = Math.max(score.worst, r.worst);
+      score.rows = r.rows;
+      if (!r.asked) break;
+    }
+    out.push(score);
+  }
+  await tab.take();
+  return out;
+}
+
+/** What resting near the top got wrong: rows moving as an older page landed, or older pages stopping short. */
+function restFaults(score: RestScore) {
+  return [
+    score.off > 0 &&
+      `resting ${score.at} px from the top, rows on screen moved ${score.off} px as older messages landed (at most ${score.worst} px in a frame)`,
+    score.rows < LONG_CHANNEL &&
+      `resting ${score.at} px from the top, older messages stopped coming at ${score.rows} of ${LONG_CHANNEL}`,
+  ].filter((x): x is string => Boolean(x));
 }
 
 function flagValue(name: string) {
@@ -685,15 +789,17 @@ async function main() {
     try {
       const ids = await seed(t, "http://localhost:3999");
       const results: Result[] = [];
-      const scrolls: { size: string; manualAnchor: boolean; score: ScrollScore }[] = [];
+      const scrolls: { size: string; manualAnchor: boolean; score: ScrollScore; rests: RestScore[] }[] = [];
       const runs = [...SIZES.map((size) => ({ size, manualAnchor: false })), { size: SIZES[0], manualAnchor: true }];
       for (const { size, manualAnchor } of runs) {
         const options = { cookies: ids.cookie, origin: "http://localhost:3999", manualAnchor };
         const tab = await openTab(browser, size, options);
         let score: ScrollScore;
+        let rests: RestScore[];
         try {
           if (!manualAnchor) results.push(...(await screens(tab, size, "http://localhost:3999", ids)));
           score = await scrolling(tab, "http://localhost:3999", ids);
+          rests = await resting(tab, "http://localhost:3999", ids);
         } finally {
           await tab.close();
         }
@@ -705,14 +811,14 @@ async function main() {
             await pictures.close();
           }
         }
-        scrolls.push({ size: size.name, manualAnchor, score });
+        scrolls.push({ size: size.name, manualAnchor, score, rests });
       }
       const scrollTable = [
-        "| Size | Scroll anchoring | Frames | Moved by itself (px) | Waits at the top (frames) | Rows drawn late | Never skipped | Older pages: asked at (px from the top), answered in (ms), top reached in (ms), drawn after (frames) |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| Size | Scroll anchoring | Frames | Moved by itself (px) | Waits at the top (frames) | Rows drawn late | Never skipped | Older pages: asked at (px from the top), answered in (ms), top reached in (ms), drawn after (frames) | Resting as older pages land: moved (px) |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |",
         ...scrolls.map(
           (r) =>
-            `| ${r.size} | ${r.manualAnchor ? "none (as Safari)" : "Chromium's"} | ${r.score.frames} | ${r.score.off} | ${r.score.wall} | ${r.score.resized} | ${r.manualAnchor ? r.score.whole : "-"} | ${(r.score.asks ?? []).map((a) => `${a.top}, ${a.ms}, ${a.lead}, ${a.drawn}`).join("; ")} |`,
+            `| ${r.size} | ${r.manualAnchor ? "none (as Safari)" : "Chromium's"} | ${r.score.frames} | ${r.score.off} | ${r.score.wall} | ${r.score.resized} | ${r.manualAnchor ? r.score.whole : "-"} | ${(r.score.asks ?? []).map((a) => `${a.top}, ${a.ms}, ${a.lead}, ${a.drawn}`).join("; ")} | ${r.rests.map((x) => `${x.off} at ${x.at} px`).join(", ")} |`,
         ),
       ].join("\n");
       const table = `${report(results)}\n\n## Scrolling a long channel\n\n${scrollTable}`;
@@ -722,7 +828,7 @@ async function main() {
       const over = results.filter((r) => r.score.total > LIMIT);
       for (const r of over) console.error(`OVER ${r.size} ${r.screen}: ${r.score.total.toFixed(4)} > ${LIMIT}`);
       const faulty = scrolls.flatMap((r) =>
-        scrollFaults(r.score, r.manualAnchor).map(
+        [...scrollFaults(r.score, r.manualAnchor), ...r.rests.flatMap(restFaults)].map(
           (f) => `SCROLL ${r.size}${r.manualAnchor ? " (no anchoring)" : ""}: ${f}`,
         ),
       );

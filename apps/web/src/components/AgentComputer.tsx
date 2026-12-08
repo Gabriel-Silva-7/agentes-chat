@@ -62,14 +62,16 @@ function MachineTargetView({ target }: { target: Extract<ComputerTarget, { kind:
   const away = maintenanceOf(row);
   return (
     <span className="stack-4" style={{ gap: 4 }}>
-      <span className="row" style={{ gap: 8, alignItems: "center" }}>
+      <span className="row ac-captop" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
         <span className="ac-hintline">
           <span className="computer-machine__name">{target.name}</span>
           <InfoHint name={t("common.about", { label: target.name })}>
             {managed ? t("computerSetup.managedHint") : t("computer.machineHint")}
           </InfoHint>
         </span>
-        <MachineChip online={target.online} maintenance={away} />
+        <span className="ac-captail">
+          <MachineChip online={target.online} maintenance={away} />
+        </span>
       </span>
       {!managed && !target.online && !away?.away && (
         <span className="small muted">{here ? t("machines.thisMac.offline") : t("computer.machineOffline")}</span>
@@ -129,7 +131,7 @@ function TargetPortrait({ target }: { target: Extract<ComputerTarget, { kind: "m
 function WaitingForComputer({ view, title }: { view: SetupView; title: string }) {
   return (
     <span className="stack-4" style={{ gap: 6 }}>
-      <span className="computer-machine__name">{title}</span>
+      <span className="computer-machine__name ac-captop">{title}</span>
       <SetupProgress view={view} />
     </span>
   );

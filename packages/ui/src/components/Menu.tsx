@@ -52,7 +52,8 @@ export function Menu({
 
 /**
  * The ⋯ of a row, a card or a head: a 32 ghost icon trigger at the end of its line, its menu aligned to the trigger's
- * end. Long lists of choices inside go in a `MenuSub` ("Department ▸").
+ * end (`align="start"` for a trigger at the start of its line, so the menu opens over what it acts on). Long lists of
+ * choices inside go in a `MenuSub` ("Department ▸").
  */
 export function MoreMenu({
   label,
@@ -64,6 +65,7 @@ export function MoreMenu({
   title,
   className,
   side,
+  align = "end",
   onClosed,
 }: {
   /** The trigger's and the menu's name ("Actions for Ada"); "More options" in the person's language by default. */
@@ -81,13 +83,14 @@ export function MoreMenu({
   /** On the trigger (a row's place for it). */
   className?: string;
   side?: "top" | "bottom" | "left" | "right";
+  align?: "start" | "end";
   onClosed?: () => void;
 }) {
   const words = useKitWords();
   const name = label ?? words.more;
   return (
     <Menu
-      align="end"
+      align={align}
       side={side}
       label={name}
       onClosed={onClosed}

@@ -2497,7 +2497,7 @@
     "moveDown": "Pindah ke bawah",
     "delete": "Hapus departemen",
     "deleteTitle": "Hapus departemen {{name}}?",
-    "deleteText": "Agen di dalamnya kembali ke Agen.",
+    "deleteText": "Agen di dalamnya pindah ke Tanpa departemen.",
     "deleteChannels": "Kanal di dalamnya kembali ke Kanal.",
     "dropHere": "Seret agen ke sini",
     "moved": "{{name}} pindah ke {{group}}",
@@ -6574,6 +6574,7 @@
       "handle": "Sebutan"
     },
     "lines": {
+      "changed_other": "{{count}} baris diubah",
       "added_other": "{{count}} baris baru",
       "removed_other": "{{count}} dihapus",
       "edited": "teks disesuaikan"
@@ -12058,7 +12059,7 @@
       "agent": "Agen",
       "repo": "Di mana bekerja",
       "repoPlaceholder": "Repositori atau proyek",
-      "repoSearch": "Cari, atau ketik owner/name, alamat repositori, atau nama baru",
+      "repoSearch": "Cari atau ketik owner/name",
       "newLocal": "Proyek baru di komputer: {{name}}",
       "useRepo": "Pakai {{repo}}",
       "repoNote": "Nama tanpa owner membuat proyek hanya di komputer agen, tanpa repositori remote.",
@@ -13968,7 +13969,7 @@
       "help": "Di repositori ini merge berjalan tanpa kartu persetujuan, tercatat di audit, dan meninggalkan tanda terima di percakapan. Agen yang selalu bertanya tetap bertanya.",
       "short": "Di repositori ini merge berjalan tanpa kartu persetujuan.",
       "dialogTitle": "Tempat {{name}} merge tanpa bertanya",
-      "dialogDesc": "Hanya repositori yang sudah digunakan. Merge di tempat lain meminta persetujuan."
+      "dialogDesc": "Hanya repositori yang sudah digunakan {{name}}. Merge di tempat lain perlu persetujuan."
     },
     "label": "Repositori mana",
     "all": "Semua repositori",
@@ -15612,9 +15613,9 @@
       "off": "mati"
     },
     "many": {
-      "read_other": "{{count}} melihat",
-      "write_other": "{{count}} mengubah",
-      "approval_other": "{{count}} minta persetujuan",
+      "read_other": "{{count}} hanya melihat",
+      "write_other": "{{count}} mengubah sesuatu",
+      "approval_other": "{{count}} perlu persetujuan",
       "off_other": "{{count}} mati"
     },
     "legend": {
@@ -21824,7 +21825,7 @@
       "hour": "Setiap jam",
       "day": "Setiap hari · 8.00",
       "week": "Setiap Senin",
-      "manual": "Saat saya minta"
+      "manual": "Saat kamu minta"
     },
     "schedulesInline": {
       "half": "setiap 30 menit",
@@ -21963,7 +21964,7 @@
       "alerted": "memperingatkan: {{text}}",
       "changed": "Diubah: {{text}}",
       "ask": "Minta perubahan",
-      "askPlaceholder": "Mis.: periode lain atau perbandingan lain",
+      "askPlaceholder": "Mis.: periode lain",
       "askTo": "ke {{name}}",
       "send": "Kirim",
       "sent": "{{name}} sedang membuat ulang widget-nya.",
@@ -23030,7 +23031,7 @@
       "brought": "{{name}} sekarang ada di file",
       "notFont": "File ini bukan font. Pilih file .ttf, .otf, atau .woff.",
       "done": "Selesai",
-      "text": "Gaya teks",
+      "text": "Format teks",
       "glyph": "Aa",
       "weight": "Ketebalan",
       "weights": {

@@ -2672,7 +2672,7 @@
     "moveDown": "Descendre",
     "delete": "Supprimer le service",
     "deleteTitle": "Supprimer le service {{name}} ?",
-    "deleteText": "Ses agents retournent dans Agents.",
+    "deleteText": "Ses agents passent dans Sans service.",
     "deleteChannels": "Ses canaux retournent dans Canaux.",
     "dropHere": "Faites glisser des agents ici",
     "moved": "{{name}} est passé dans {{group}}",
@@ -7092,6 +7092,9 @@
       "handle": "Mentions"
     },
     "lines": {
+      "changed_one": "{{count}} ligne modifiée",
+      "changed_many": "{{count}} lignes modifiées",
+      "changed_other": "{{count}} lignes modifiées",
       "added_one": "{{count}} nouvelle ligne",
       "added_many": "{{count}} nouvelles lignes",
       "added_other": "{{count}} nouvelles lignes",
@@ -12977,7 +12980,7 @@
       "agent": "Agent",
       "repo": "Où travailler",
       "repoPlaceholder": "Dépôt ou projet",
-      "repoSearch": "Recherchez, ou saisissez owner/name, l’adresse d’un dépôt ou un nouveau nom",
+      "repoSearch": "Recherchez ou saisissez owner/name",
       "newLocal": "Nouveau projet sur l'ordinateur : {{name}}",
       "useRepo": "Utiliser {{repo}}",
       "repoNote": "Un nom sans owner crée un projet uniquement sur l’ordinateur de l’agent, sans dépôt distant.",
@@ -15029,7 +15032,7 @@
       "help": "Dans ces dépôts, le merge se fait sans carte d'approbation, figure dans l'audit et laisse un reçu dans la conversation. Un agent qui demande toujours continue de demander.",
       "short": "Dans ces dépôts, le merge se fait sans carte d'approbation.",
       "dialogTitle": "Où {{name}} merge sans demander",
-      "dialogDesc": "Uniquement les dépôts déjà utilisés. Un merge ailleurs demande une approbation."
+      "dialogDesc": "Uniquement les dépôts que {{name}} utilise déjà. Un merge ailleurs a besoin d'une approbation."
     },
     "label": "Quels dépôts",
     "all": "Tous les dépôts",
@@ -16705,15 +16708,15 @@
       "off": "désactivé"
     },
     "many": {
-      "read_one": "{{count}} regarde",
-      "read_many": "{{count}} regardent",
-      "read_other": "{{count}} regardent",
-      "write_one": "{{count}} modifie",
-      "write_many": "{{count}} modifient",
-      "write_other": "{{count}} modifient",
-      "approval_one": "{{count}} demande une approbation",
-      "approval_many": "{{count}} demandent une approbation",
-      "approval_other": "{{count}} demandent une approbation",
+      "read_one": "{{count}} regarde seulement",
+      "read_many": "{{count}} regardent seulement",
+      "read_other": "{{count}} regardent seulement",
+      "write_one": "{{count}} modifie des choses",
+      "write_many": "{{count}} modifient des choses",
+      "write_other": "{{count}} modifient des choses",
+      "approval_one": "{{count}} a besoin d'approbation",
+      "approval_many": "{{count}} ont besoin d'approbation",
+      "approval_other": "{{count}} ont besoin d'approbation",
       "off_one": "{{count}} désactivé",
       "off_many": "{{count}} désactivés",
       "off_other": "{{count}} désactivés"
@@ -23239,7 +23242,7 @@
       "hour": "Toutes les heures",
       "day": "Chaque jour · 8 h",
       "week": "Chaque lundi",
-      "manual": "À la demande"
+      "manual": "Quand vous le demandez"
     },
     "schedulesInline": {
       "half": "toutes les 30 minutes",
@@ -23378,7 +23381,7 @@
       "alerted": "alerte : {{text}}",
       "changed": "Modifié : {{text}}",
       "ask": "Demander une modification",
-      "askPlaceholder": "Ex. : une autre période ou une autre comparaison",
+      "askPlaceholder": "Ex. : une autre période",
       "askTo": "à {{name}}",
       "send": "Envoyer",
       "sent": "{{name}} refait le widget.",
@@ -24467,7 +24470,7 @@
       "brought": "{{name}} est maintenant dans le fichier",
       "notFont": "Ce fichier n'est pas une police. Choisissez un .ttf, .otf ou .woff.",
       "done": "Terminé",
-      "text": "Style du texte",
+      "text": "Mise en forme du texte",
       "glyph": "Aa",
       "weight": "Graisse",
       "weights": {

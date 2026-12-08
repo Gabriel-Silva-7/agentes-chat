@@ -126,6 +126,7 @@ html:not([data-pointer]) .brw-site button:focus-visible {
   flex: 1;
   min-width: 0;
   font: 400 12px / 1 var(--font-mono);
+  font-variant-ligatures: none;
   color: var(--ink2);
   overflow: hidden;
   text-overflow: ellipsis;

@@ -2497,7 +2497,7 @@
     "moveDown": "下へ移動",
     "delete": "部署を削除",
     "deleteTitle": "部署「{{name}}」を削除しますか?",
-    "deleteText": "グループ内のエージェントは「エージェント」に戻ります。",
+    "deleteText": "グループ内のエージェントは「部署なし」に移ります。",
     "deleteChannels": "グループ内のチャンネルは「チャンネル」に戻ります。",
     "dropHere": "ここにエージェントをドラッグ",
     "moved": "{{name}} は {{group}} に移動しました",
@@ -6552,6 +6552,7 @@
       "handle": "メンション"
     },
     "lines": {
+      "changed_other": "{{count}}行を変更",
       "added_other": "{{count}}行追加",
       "removed_other": "{{count}}行削除",
       "edited": "文章を調整"
@@ -11999,7 +12000,7 @@
       "agent": "エージェント",
       "repo": "作業場所",
       "repoPlaceholder": "リポジトリまたはプロジェクト",
-      "repoSearch": "検索するか、owner/name、リポジトリのアドレス、または新しい名前を入力",
+      "repoSearch": "検索、または owner/name を入力",
       "newLocal": "コンピューター上の新しいプロジェクト: {{name}}",
       "useRepo": "{{repo}}を使う",
       "repoNote": "owner のない名前は、エージェントのコンピューター上だけにプロジェクトを作ります。リモートリポジトリはありません。",
@@ -13908,7 +13909,7 @@
       "help": "これらのリポジトリでは、マージは承認カードなしで実行され、監査に記録され、会話に記録が残ります。「常に確認する」のエージェントは引き続き確認します。",
       "short": "これらのリポジトリでは、マージは承認カードなしで実行されます。",
       "dialogTitle": "{{name}}が確認なしでマージできる場所",
-      "dialogDesc": "すでに使用しているリポジトリのみです。それ以外の場所でのマージは承認を求めます。"
+      "dialogDesc": "{{name}}がすでに使っているリポジトリのみです。それ以外の場所でのマージには承認が必要です。"
     },
     "label": "対象のリポジトリ",
     "all": "すべてのリポジトリ",
@@ -15554,7 +15555,7 @@
     "many": {
       "read_other": "{{count}}個が閲覧のみ",
       "write_other": "{{count}}個が変更する",
-      "approval_other": "{{count}}個が承認を求める",
+      "approval_other": "{{count}}個は承認が必要",
       "off_other": "{{count}}個がオフ"
     },
     "legend": {
@@ -21857,7 +21858,7 @@
       "alerted": "アラート: {{text}}",
       "changed": "変更: {{text}}",
       "ask": "変更を頼む",
-      "askPlaceholder": "例: 別の期間、または別の比較",
+      "askPlaceholder": "例: 別の期間",
       "askTo": "宛先: {{name}}",
       "send": "送信",
       "sent": "{{name}}がウィジェットを作り直しています。",
@@ -22924,7 +22925,7 @@
       "brought": "{{name}} をファイルに追加しました",
       "notFont": "このファイルはフォントではありません。.ttf、.otf、.woff を選んでください。",
       "done": "完了",
-      "text": "文字のスタイル",
+      "text": "文字の書式",
       "glyph": "Aa",
       "weight": "太さ",
       "weights": {
