@@ -511,7 +511,7 @@ test("a link asked for from the surface: the bridge answers the same whatever th
   const overLimit = await request("ana@example.com", "sender-ask-5");
   for (const answer of [...Object.values(answers), overLimit]) {
     expect(answer.status).toBe(202);
-    expect(Object.keys(answer.body).sort()).toEqual(["digits", "expiresAt"]);
+    expect(Object.keys(answer.body).sort()).toEqual(["digits", "expiresAt", "requestId"]);
     expect(String(answer.body.digits)).toMatch(/^[1-9]\d$/);
     const left = Date.parse(String(answer.body.expiresAt)) - Date.now();
     expect(left > 9 * 60_000 && left <= 10 * 60_000).toBe(true);
@@ -550,7 +550,7 @@ test("a new account from the surface: the emailed code makes it as a sign-up doe
   await t.db.delete(schema.surfaceCalls);
 
   const asked = await call("/link-requests", { ...SENDER_NEW, email: NEW, locale: "fr" });
-  expect([asked.status, Object.keys(asked.body).sort()]).toEqual([202, ["digits", "expiresAt"]]);
+  expect([asked.status, Object.keys(asked.body).sort()]).toEqual([202, ["digits", "expiresAt", "requestId"]]);
   const sent = await code();
   expect(sent).toMatch(/^\d{6}$/);
   // A wrong code and an address with an account read the same.
@@ -594,6 +594,35 @@ test("a new account from the surface: the emailed code makes it as a sign-up doe
     ["GET", 200],
   ]);
   expect(JSON.stringify(rows)).not.toMatch(/example\.com|sender-new/);
+});
+
+test("a chat with no form hands back the request id in place of the address, which only its sender can use", async () => {
+  const NEW = "rui.texto@example.com";
+  const SENDER = { externalId: "sender-text", display: "+1 555 0144", profileName: "Rui Texto" };
+  const asked = await call("/link-requests", { ...SENDER, email: NEW, locale: "en" });
+  const requestId = String(asked.body.requestId);
+  expect(requestId).not.toContain("rui");
+  const [job] = (await t.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "email.send")))
+    .map((j) => j.payload.template as { kind: string; code: string })
+    .filter((template) => template.kind === "surface_code")
+    .slice(-1);
+  const code = job?.code ?? "";
+  const type = (body: Record<string, unknown>) =>
+    call("/link-requests/code", { ...SENDER, locale: "en", code, ...body });
+
+  // Another sender's id, a damaged one and both ways at once change nothing.
+  const other = await call("/link-requests/code", { ...SENDER, externalId: "sender-else", requestId, code });
+  expect([other.status, other.code]).toEqual([404, "surface.code_gone"]);
+  expect((await type({ requestId: `${requestId}x` })).code).toBe("surface.code_gone");
+  const both = await type({ requestId, email: NEW });
+  expect([both.status, both.code]).toEqual([400, "invalid_request"]);
+  expect((await type({})).code).toBe("invalid_request");
+
+  const made = await type({ requestId });
+  expect([made.status, made.body]).toMatchObject([201, { orgName: "Rui", ready: true }]);
+  const [user] = await t.db.select().from(schema.users).where(eq(schema.users.email, NEW));
+  expect(user).toMatchObject({ name: "Rui Texto", emailVerified: true });
+  expect((await ask("GET", "/senders/sender-text/workspaces")).body).toMatchObject({ linkId: made.body.linkId });
 });
 
 test("only the signed-in owner of the account confirms an asked link, with the right digits, in one try", async () => {

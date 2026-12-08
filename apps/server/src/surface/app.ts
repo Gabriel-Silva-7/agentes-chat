@@ -12,6 +12,7 @@ import {
   MAX_MESSAGE_ATTACHMENTS,
   MAX_MESSAGE_LENGTH,
   memoryJudging,
+  openSurfaceAddress,
   postFromSurface,
   reactFromSurface,
   requestLink,
@@ -21,6 +22,7 @@ import {
   SURFACE_TRIES_PER_SENDER,
   SURFACE_VIEW_KINDS,
   safeEqual,
+  sealSurfaceAddress,
   senderTriesKey,
   senderWorkspaces,
   sha256,
@@ -106,8 +108,13 @@ const LinkRequest = z
 // A new account from the surface (ADR 0187 §11): the form's second step.
 const SignUpCode = LinkRequest.omit({ email: true })
   .extend({
-    email: z.string().min(1).max(320).openapi({
-      description: "The same address as in the `POST /link-requests` before it, from the form's own memory.",
+    email: z.string().min(1).max(320).optional().openapi({
+      description:
+        "The same address as in the `POST /link-requests` before it, from the form's own memory. Give it or `requestId`, not both.",
+    }),
+    requestId: z.string().min(1).max(2048).optional().openapi({
+      description:
+        "The `requestId` of the `POST /link-requests` before it, in place of the address: for a chat with no form to remember the address.",
     }),
     code: z
       .string()
@@ -116,6 +123,9 @@ const SignUpCode = LinkRequest.omit({ email: true })
       .openapi({ description: "The six digits from the email, as typed. Spaces don't matter." }),
   })
   .strict()
+  .refine((body) => (body.email === undefined) !== (body.requestId === undefined), {
+    message: "Give the address or the request id, not both",
+  })
   .openapi("SurfaceSignUpCode");
 
 const LinkRequested = z
@@ -125,6 +135,10 @@ const LinkRequested = z
         "Two digits to show the person in the chat, and nowhere else. They type them in the app, signed in, to confirm.",
     }),
     expiresAt: z.string().openapi({ description: "The digits stop working then." }),
+    requestId: z.string().openapi({
+      description:
+        "Opaque, the same kind of answer for every address: hand it to `POST /link-requests/code` in place of the address, so a chat with no form keeps nothing it can read of it. It holds the address sealed with this server's key, for this sender alone.",
+    }),
   })
   .openapi("SurfaceLinkRequested");
 
@@ -583,7 +597,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       tags,
       summary: "A sender asks, from the surface's own form, to link the account of an email address",
       description:
-        "Never makes a link active, and never tells whether the address has an account. The answer is the same for an address with an account, without one, with one that may not link, with a request of this sender already waiting, for a sender linked to 5 accounts already, and past a limit (5 tries an hour per sender, shared with typed codes, and 3 requests a day per sender): digits that may confirm nothing. A sender linked to other accounts adds this one beside them. An address with no account, while anyone may sign up on this server, gets an email with a six-digit code for `POST /link-requests/code`, from the same 3 a day per address. Say the same fixed lines to the person whatever the answer, and take the code in the form's next step: look at your email, if it has a code type it here, if it has a button open the app and type these digits. When an account can be linked, it gets an email (at most 3 a day per address, whoever asks: past them the request still waits in the app), and its signed-in owner confirms in the app with the digits, in one try, within 10 minutes. Keep nothing of the call but this answer, and the answer only until it is shown.",
+        "Never makes a link active, and never tells whether the address has an account. The answer is the same for an address with an account, without one, with one that may not link, with a request of this sender already waiting, for a sender linked to 5 accounts already, and past a limit (5 tries an hour per sender, shared with typed codes, and 3 requests a day per sender): digits that may confirm nothing. A sender linked to other accounts adds this one beside them. An address with no account, while anyone may sign up on this server, gets an email with a six-digit code for `POST /link-requests/code`, from the same 3 a day per address. Say the same fixed lines to the person whatever the answer, and take the code in the form's next step: look at your email, if it has a code type it here, if it has a button open the app and type these digits. When an account can be linked, it gets an email (at most 3 a day per address, whoever asks: past them the request still waits in the app), and its signed-in owner confirms in the app with the digits, in one try, within 10 minutes. Keep nothing of the call but this answer, the digits only until they are shown and `requestId` only until the code comes.",
       request: { body: { required: true, content: { "application/json": { schema: LinkRequest } } } },
       responses: {
         202: json(LinkRequested),
@@ -615,7 +629,8 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
         });
       }
       if (asked.mailed) deps.wakeWorkers?.();
-      return c.json({ digits: asked.digits, expiresAt: asked.expiresAt.toISOString() }, 202);
+      const requestId = sealSurfaceAddress(deps.config.AGENTES_SECRET, input.externalId, input.email);
+      return c.json({ digits: asked.digits, expiresAt: asked.expiresAt.toISOString(), requestId }, 202);
     },
   );
 
@@ -645,6 +660,9 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       const audit = c.get("audit");
       audit.externalId = input.externalId;
       const { db, config, auth, adapters } = deps;
+      const { requestId, ...typed } = input;
+      // A request id that opens to nothing is a code never sent: the same `surface.code_gone`, counted as a try.
+      const email = typed.email ?? openSurfaceAddress(config.AGENTES_SECRET, input.externalId, requestId ?? "") ?? "";
       const { link, ...made } = await confirmSignUp(
         {
           db,
@@ -659,7 +677,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
               (await newWorkspace(db, config, userId, { name, mode: "personal" })).organization,
           },
         },
-        input,
+        { ...typed, email },
       );
       Object.assign(audit, { linkId: link.id, userId: link.userId, orgId: link.orgId });
       deps.wakeWorkers?.();
