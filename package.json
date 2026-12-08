@@ -25,6 +25,7 @@
     "catalog:capture": "bun scripts/catalog/capture.ts",
     "catalog:compare": "bun scripts/catalog/compare.ts",
     "sync:unavailable": "bun scripts/unavailable-page.ts",
+    "sync:start-page": "bun apps/server/scripts/start-page.ts",
     "ci:local": "bash scripts/ci-local.sh",
     "db:generate": "cd packages/db && bunx drizzle-kit generate --name",
     "docs:env": "bun run --filter '@agenteschat/config' docs",

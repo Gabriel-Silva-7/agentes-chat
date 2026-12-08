@@ -196,7 +196,7 @@ import {
   withShared,
 } from "./shared-folder";
 import { ackStandby, readStandby, refusesStandby, STANDBY_POLL_MS, standbyOn, watchStandby } from "./standby";
-import { prepareSystemStartPage } from "./start-page";
+import { prepareSystemStartPage, type StartPageData } from "./start-page";
 import { DataSockets, RELAYED_FILE, RelayCount } from "./streams";
 import {
   launchWorker,
@@ -1653,10 +1653,7 @@ export class RunnerDaemon implements RequestObserver {
       secret: (agent, name) => secretValue(secretsDir, agent, name),
       onChange: () => queueMicrotask(() => this.browsersChanged()),
       desktops: this.desktops,
-      startPageData: (agent) => ({
-        locale: this.agents.find((a) => a.id === agent.id)?.locale,
-        egress: this.egress.current,
-      }),
+      startPageData: (agent) => this.startPageData(agent.id),
       locale: (agent) => this.agents.find((a) => a.id === agent.id)?.locale,
       // System mode: the agents' workers serve the browser on the Chrome root installed, never a copy in root's home.
       ...(config.mode === "system" ? { chromeForTesting: false as const } : {}),
@@ -1749,10 +1746,7 @@ export class RunnerDaemon implements RequestObserver {
         denySchedulers(user.user);
         ensureBrowserBindPolicy({ ...user, ...effective }, this.self.command, policy);
         const known = this.agents.find((agent) => agent.id === user.id);
-        prepareSystemStartPage(user, known ?? { name: user.user, handle: user.user }, {
-          locale: known?.locale,
-          egress: this.egress.current,
-        });
+        prepareSystemStartPage(user, known ?? { name: user.user, handle: user.user }, this.startPageData(user.id));
         prepared.set(user.uid, networkKey(effective));
       };
       // All root children and the worker use one effective UID context, including while a desktop starts.
@@ -1760,11 +1754,7 @@ export class RunnerDaemon implements RequestObserver {
         const user = this.opts.workers?.user(agent) ?? users.ensure(agent);
         const effective = resolveNetwork(user);
         prepare(user, effective);
-        if (!this.opts.workers)
-          prepareSystemStartPage(user, agent, {
-            locale: this.agents.find((a) => a.id === agent.id)?.locale,
-            egress: this.egress.current,
-          });
+        if (!this.opts.workers) prepareSystemStartPage(user, agent, this.startPageData(agent.id));
         return { id: user.id, user: user.user, uid: user.uid, ...effective };
       };
       // Tests inject `workers`; a real guard (nft as root) belongs only to the real supervisor. On the
@@ -2345,13 +2335,18 @@ export class RunnerDaemon implements RequestObserver {
     }
   }
 
+  private startPageData(agentId: string): StartPageData {
+    const { locale, look, accent } = this.agents.find((a) => a.id === agentId) ?? {};
+    return { locale, look, accent, egress: this.egress.current };
+  }
+
   private updateStartPages() {
     if (!this.session) return;
     try {
       if (this.session.agentUser && !this.opts.workers) {
         for (const user of readAgentUsers(this.opts.home)) {
           const agent = this.agents.find((a) => a.id === user.id);
-          if (agent) prepareSystemStartPage(user, agent, { locale: agent.locale, egress: this.egress.current });
+          if (agent) prepareSystemStartPage(user, agent, this.startPageData(agent.id));
         }
       } else this.session.browser.updateStartPages();
     } catch {

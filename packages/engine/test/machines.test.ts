@@ -58,6 +58,7 @@ import {
   setAgentCoAuthor,
   setAgentComputerTarget,
   setMyLocale,
+  setOrgAccent,
   setServerStartedAt,
   shownMaintenance,
   shownMoving,
@@ -2633,6 +2634,27 @@ test("the start-page language follows the responsible person and changes reach t
   expect((await machineAgents(f.db, f.org.id, paired.machineId)).find((a) => a.id === agent.id)?.locale).toBe("ja");
   await setMyLocale(f.db, f.owner.id, "en", false, f.pubsub);
   expect((await machineAgents(f.db, f.org.id, paired.machineId)).find((a) => a.id === agent.id)?.locale).toBe("en");
+});
+
+test("the workspace's accent goes with its agents, and a new one reaches the runner", async () => {
+  f = await setup({ machines: true });
+  const paired = await pair();
+  const agent = await createAgent(
+    f.db,
+    f.owner.id,
+    f.org.id,
+    { name: "Ada", handle: "ada-accent" },
+    { model: "claude-sonnet-5-5" },
+  );
+  await setAgentComputerTarget(deps(), f.owner.id, f.org.id, agent.id, paired.machineId);
+  const accent = async () =>
+    (await machineAgents(f.db, f.org.id, paired.machineId)).find((a) => a.id === agent.id)?.accent;
+  expect(await accent()).toBeUndefined();
+  const signals: unknown[] = [];
+  f.pubsub.subscribe(MACHINE_CONTROL_TOPIC, (e) => signals.push(e));
+  await setOrgAccent(f, f.owner.id, f.org.id, "#F97316");
+  expect(await accent()).toBe("#f97316");
+  expect(signals).toContainEqual({ type: "machine.agents", orgId: f.org.id });
 });
 
 test("an agent whose brain's shell runs in its CLI's own sandbox has no containers service (ADR 0169)", async () => {

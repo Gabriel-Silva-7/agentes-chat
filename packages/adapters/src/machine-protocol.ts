@@ -3489,6 +3489,8 @@ export interface MachineAgent {
   handle: string;
   name: string;
   look?: { color?: string; eyes?: string; accessory?: string };
+  /** The workspace's accent "#rrggbb" (ADR 0193), the color of an agent with none of its own. Absent: the default blue. */
+  accent?: string;
   /** Protocol 33: language of the responsible person; absent falls back to English. */
   locale?: string;
   /** Protocol 20: the account on this machine it thinks with (system mode lends its folder to the agent's user). */
