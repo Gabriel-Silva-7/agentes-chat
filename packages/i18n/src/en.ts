@@ -3438,8 +3438,10 @@ export const en = {
     replyingTo: "Replying to {{name}}",
     /** "Quote" refused: one message holds at most {{max}} quotes. */
     quoteFull: "This message already has {{max}} quotes. Send it and continue in the next one.",
-    /** Phone: a message's menu opens its words to select a passage and quote it. */
+    /** Phone: a message's menu opens its words in place, to select a passage and copy or quote it. */
     selectText: "Select text",
+    /** Phone: ends selecting a message's words in place (the bar over the field). */
+    selectDone: "Done",
     cancelReply: "Cancel reply",
     jumpMissing: "That message isn't available. It may have been deleted, or you can't see it.",
     emoji: "Emoji",
@@ -3967,6 +3969,8 @@ export const en = {
       deleteTitle_one: "Delete {{count}} agent for good?",
       deleteTitle_other: "Delete {{count}} agents for good?",
       deleteHelp: "Their instructions, memory and routines go for good. Their messages stay.",
+      /** The button under that question. */
+      deleteNow: "Delete",
     },
     /** The right hand's people card (`propose_member_changes`, ADR 0137 §4): a row per change. */
     people: {
@@ -5159,6 +5163,8 @@ export const en = {
       settings_changed_instructions: "Changed the instructions of <b>{{agentName}}</b>",
       settings_changed_role: "Changed the role of <b>{{agentName}}</b>",
       settings_changed_apps: "Changed the apps of <b>{{agentName}}</b>",
+      /** The workspace's context: what all its agents read. */
+      settings_changed_context: "Changed what <b>every agent</b> knows",
     },
     /** A merge the agent did without asking, in a repository its owner or an admin chose. Nothing undoes it. */
     pr: {
@@ -5277,9 +5283,6 @@ export const en = {
         created: "Turned what I learned into the skills {{refs}}",
         created_asked: "Created the skills {{refs}}",
         updated: "Fixed the skills {{refs}}",
-      },
-      agent: {
-        settings_changed: "Changed the settings of {{refs}}",
       },
       pr: {
         merged: "Merged in <b>{{repo}}</b>: PRs {{refs}}",
@@ -8168,24 +8171,24 @@ export const en = {
     leftOut: "Left out",
     /**
      * Why it was applied or left out, when the server writes it itself (ADR 0219), stored in the language of whoever
-     * the change is for: no AI account could review it, the review gave no answer or no reason, the lesson's rule was
+     * the change is for: the review gave no answer or no reason, the lesson's rule was
      * refused or didn't fit, nobody may make the change, or it couldn't be made as proposed.
      */
     reviewLine: {
-      noReview:
-        "Not applied: no AI account here could review it. Add one with an API key in Settings\u00a0›\u00a0AI and usage, or make the change yourself.",
       noAnswer: "The review gave no answer about it.",
       leftOut: "The review saw no reason to apply it now.",
       ruleRefused: "The rule it would add was refused by the content checks.",
       noRule: "The lesson didn't make a rule that fits the current instructions.",
       nobodyMay: "Nobody in the workspace may make this change.",
       notApplied: "It couldn't be applied as proposed.",
+      waits: "Waits for the OK of the person who asked.",
     },
     undoneBy: "Undone by {{name}}",
     undoneByYou: "Undone by you",
     undo: "Undo",
-    /** On a change the agent's review left out: whoever may make it applies it themselves. */
-    applyAnyway: "Apply anyway",
+    /** The one question about a change an agent didn't make on its own, over what changes, and its one button. */
+    askChange: "Should I make this change?",
+    makeChange: "Make the change",
     /** A card whose rows ended apart. */
     appliedSome: "{{done}} of {{total}} applied",
     waitingAdmin: "Waiting for an admin",
@@ -23468,13 +23471,8 @@ export const en = {
     owner: "Owner",
     usage: "This month",
     spentOf: "{{spent}} of {{limit}}",
-    /** Under the computer's state, how fresh the picture of its screen is (a picture is never live). */
-    pictureNow: "Updated just now",
-    pictureAt: "Updated {{time}}",
     usingBrowser: "Using Chrome",
     usingScreen: "Using the computer",
-    screenOff: "The screen is off",
-    screenOffHelp: "It turns on when someone watches.",
   },
   /** A conversation's right column, a DM's details and a channel's members (`SideColumn`). */
   sideColumn: {

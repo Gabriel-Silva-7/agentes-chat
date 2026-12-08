@@ -175,7 +175,7 @@ export const legalNl: Partial<Record<LegalKind, LegalDocument>> = {
     summary: "Wat wij verzamelen, wat agents waarheen sturen, wie uw werkruimte kan zien en welke rechten u hebt.",
     courtesy:
       "Dit is een vertaling die uitsluitend ter informatie wordt verstrekt. Indien deze afwijkt van de Engelse versie, prevaleert de Engelse versie.",
-    updated: "2026-12-07",
+    updated: "2026-12-08",
     sections: [
       {
         id: "overview",
@@ -251,6 +251,7 @@ export const legalNl: Partial<Record<LegalKind, LegalDocument>> = {
               "**Misbruikcontroles.** Een geautomatiseerde beoordelaar die bij TypeSafe draait, leest een steekproef van wat agents hebben gedaan. Wij bewaren alleen het oordeel ervan.",
               "**Andere AI-diensten die wij leveren.** TypeSafe beoordeelt ook of een handeling van een agent op een persoon moet wachten, kiest een model of tools voor een taak, en leest de tekst of het beeld van een scherm om te vinden waarop moet worden geklikt wanneer een agent een computer gebruikt.",
               "**Zoeken op het web.** Wanneer een agent op het web zoekt, gaan de woorden waarnaar hij zoekt naar een zoekmachine: DuckDuckGo vanaf onze servers, of de zoekmachine die de agent in zijn eigen browser opent. Wanneer hij een pagina opent, ziet de website het adres waar hij om vroeg, zoals dat van elke bezoeker.",
+              "**Websitepictogrammen.** Om het pictogram van een website te tonen, vragen onze servers die website erom met alleen haar hoofddomein (example.com voor docs.example.com), hooguit ongeveer één keer per dag. Wanneer het eigen pictogram van een algemeen bekende website niet kan worden opgehaald, vragen ze het in plaats daarvan aan de pictogramdienst van DuckDuckGo, met alleen dat domein, en sturen ze die dienst nooit de naam van een andere website. Geen van beide verzoeken bevat iets waarmee u of uw werkruimte kan worden geïdentificeerd.",
               "**GIF's.** Wanneer een agent of een persoon naar een GIF zoekt, gaan de zoekwoorden naar de GIF-aanbieder, GIPHY.",
             ],
           },

@@ -24,6 +24,19 @@ const CONVERSATION_WINDOW = 30;
  */
 async function conversationReadOutside(db: Executor, run: OutsideRun, authority?: RunAuthority): Promise<boolean> {
   if (fedByRoutine(authority ?? (await runAuthority(db, run)))) return true;
+  const scope = await conversationScope(db, run);
+  if (!scope) return false;
+  if (scope.trigger.meta.readOutside === true) return true;
+  const [marked] = await db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(and(scope.where, sql`${messages.meta}->>'readOutside' = 'true'`))
+    .limit(1);
+  return Boolean(marked);
+}
+
+/** The messages a run's context reads before its trigger (`buildRunContext`): its thread, and the channel's newest. */
+async function conversationScope(db: Executor, run: Pick<OutsideRun, "orgId" | "triggerMessageId">) {
   const [trigger] = await db
     .select({
       meta: messages.meta,
@@ -33,8 +46,7 @@ async function conversationReadOutside(db: Executor, run: OutsideRun, authority?
     })
     .from(messages)
     .where(and(eq(messages.orgId, run.orgId), eq(messages.id, run.triggerMessageId)));
-  if (!trigger) return false;
-  if (trigger.meta.readOutside === true) return true;
+  if (!trigger) return null;
   const topLevel = inArray(
     messages.id,
     db
@@ -55,20 +67,42 @@ async function conversationReadOutside(db: Executor, run: OutsideRun, authority?
   const inConversation = trigger.threadId
     ? or(eq(messages.id, trigger.threadId), eq(messages.threadId, trigger.threadId), topLevel)
     : topLevel;
-  const [marked] = await db
+  return {
+    trigger,
+    where: and(
+      eq(messages.orgId, run.orgId),
+      eq(messages.channelId, trigger.channelId),
+      isNull(messages.deletedAt),
+      inConversation,
+    ),
+  };
+}
+
+/**
+ * Whether the run's conversation holds words neither `person` typed (`ownTyped`) nor `agentId` wrote: a colleague's,
+ * another agent's, an app's or a relayed message. They are in the agent's context, so a change made in that turn may
+ * be theirs rather than the person's (ADR 0092 §5).
+ */
+export async function conversationHasOthers(
+  db: Executor,
+  run: Pick<OutsideRun, "orgId" | "triggerMessageId">,
+  person: string,
+  agentId: string,
+): Promise<boolean> {
+  const scope = await conversationScope(db, run);
+  if (!scope) return false;
+  const [other] = await db
     .select({ id: messages.id })
     .from(messages)
     .where(
       and(
-        eq(messages.orgId, run.orgId),
-        eq(messages.channelId, trigger.channelId),
-        isNull(messages.deletedAt),
-        sql`${messages.meta}->>'readOutside' = 'true'`,
-        inConversation,
+        scope.where,
+        sql`not coalesce((${messages.authorUserId} = ${person} and ${ownTypedSql()})
+          or (${messages.authorType} = 'agent' and ${messages.authorAgentId} = ${agentId}), false)`,
       ),
     )
     .limit(1);
-  return Boolean(marked);
+  return Boolean(other);
 }
 
 /** Per run, once: what `conversationReadOutside` found (a run's conversation before it is fixed). */

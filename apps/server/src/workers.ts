@@ -72,6 +72,7 @@ import {
   refreshNativeTokens,
   refreshPlanModels,
   releaseJobs,
+  type SiteIcons,
   sweepEndedInboxes,
   sweepExpiredVoice,
   sweepFeedbackFiles,
@@ -141,6 +142,8 @@ export interface WorkerDeps {
   feedbackFiles?: FeedbackFileDeps;
   /** Voice recordings (deleting them past their retention, ADR 0100). */
   voice?: VoiceDeps;
+  /** Websites' icons (ADR 0278 §9), looked at again once a day, spread over it. */
+  siteIcons?: SiteIcons;
   /** Approval reminder emails. */
   approvalDigest?: { publicUrl: string; afterHours: number };
   /** People's mailboxes (ADR 0038): IMAP polling for routines, and Composio account checks. */
@@ -237,6 +240,9 @@ export async function runBootTasks(
 /** Pub/sub topic that wakes every instance's outbox worker (cross-replica, over LISTEN/NOTIFY). */
 export const WAKE_TOPIC = "system:outbox-wake";
 
+/** Sites looked at at once by the daily look, which leaves room for the ones someone just named. */
+const SITE_ICON_SWEEP_RUNNING = 4;
+
 /** How often each background job runs. */
 export const WORKER_INTERVALS_MS = {
   outbox: 1_000,
@@ -251,6 +257,10 @@ export const WORKER_INTERVALS_MS = {
   consolidation: 3600_000,
   /** Often enough that the routines of one minute fire as the ramp their offsets make (`fireDueRoutines`). */
   routines: 5_000,
+  /** Websites' icons whose daily look is due: a few hundred at a time on a big server. */
+  siteIcons: 5 * 60_000,
+  /** Websites' icons past their row cap: hourly, so someone naming sites by the thousand can't grow the table for long. */
+  siteIconsPrune: 3600_000,
   /** Snoozed notifications whose time came back to the inbox. */
   notifications: 30_000,
   /** Runs whose worker died (deploy, crash): also once at boot. */
@@ -447,6 +457,27 @@ export function startWorkers(deps: WorkerDeps) {
     },
     bootDelay,
   );
+  const icons = deps.siteIcons;
+  if (icons) {
+    every(
+      "siteIcons",
+      WORKER_INTERVALS_MS.siteIcons,
+      async () => {
+        if (await sweepsHere(db, deps.role)) await icons.runDue(SITE_ICON_SWEEP_RUNNING);
+      },
+      bootDelay,
+    );
+    every(
+      "siteIconsPrune",
+      WORKER_INTERVALS_MS.siteIconsPrune,
+      async () => {
+        if (!(await sweepsHere(db, deps.role))) return;
+        const pruned = await icons.prune();
+        if (pruned > 0) log.info("pruned site icons", { pruned });
+      },
+      bootDelay,
+    );
+  }
   const channelSenders = deps.liveActivityChannels;
   if (channelSenders) {
     every(

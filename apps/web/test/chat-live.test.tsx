@@ -1266,7 +1266,7 @@ describe("memory changes and proposals in the chat", () => {
     expect(screen().getByRole("group", { name: "Proposta de mudança de Ada" })).toBeTruthy();
   });
 
-  test("a proposal in the chat: Ver a mudança opens the diff, nothing to edit or decide; its review's end lands live", async () => {
+  test("a proposal in the chat: Ver a mudança opens the diff, nothing to edit or decide; its review's end lands live as the quiet line", async () => {
     const state = seedState();
     state.messages.push({
       id: "msg-prop",
@@ -1311,12 +1311,12 @@ describe("memory changes and proposals in the chat", () => {
       }),
     );
     await settle(4);
-    const done = screen().getByRole("group", { name: "Proposta de mudança de Ada" });
-    expect(done.classList.contains("rq--ended")).toBe(true);
-    expect(done.querySelector(".rq__result-mark[data-done]")).not.toBeNull();
-    expect(done.querySelector(".rq__result-text")?.textContent).toBe("Aplicado pela Ada");
-    expect(done.querySelector(".rq__result-note")?.textContent).toBe("O João pediu isso três vezes.");
-    expect(within(done).getByRole("button", { name: "Desfazer" })).toBeTruthy();
+    // Made: the card gives way to the agent's quiet line, with the change behind a button and Undo.
+    expect(screen().queryByRole("group", { name: "Proposta de mudança de Ada" })).toBeNull();
+    const line = document.querySelector(".ag-rc") as HTMLElement;
+    expect(line.querySelector(".ag-rc__sentence")?.textContent).toContain("Mudei as instruções de");
+    expect(within(line).getByRole("button", { name: "Ver a mudança" })).toBeTruthy();
+    expect(within(line).getByRole("button", { name: "Desfazer" })).toBeTruthy();
     expect(state.calls.some((c) => c.method === "proposals.accept")).toBe(false);
   });
 });

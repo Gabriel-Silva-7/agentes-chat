@@ -319,12 +319,17 @@ describe("the review's line as people read it (ADR 0219)", () => {
     expect(reviewWords(t, { ...instructions, review: "Já está nas instruções." })).toBe("Já está nas instruções.");
   });
 
+  test("a kept line that told people to add an API key is never shown, in any language", () => {
+    for (const review of [
+      "Not applied: no AI account here could review it. Add one with an API key in Settings\u00a0›\u00a0AI and usage, or make the change yourself.",
+      "Não aplicado: nenhuma conta de IA daqui pôde revisar. Adicione uma com chave de API em Configurações\u00a0›\u00a0IA e uso, ou faça a mudança por conta própria.",
+      "適用されていません。設定 › AIと使用量でAPIキー付きのアカウントを追加するか、ご自身で変更してください。",
+    ])
+      for (const p of [settings, instructions]) expect(reviewWords(t, { ...p, review, reviewLocale: "en" })).toBeNull();
+  });
+
   test("the server's own lines from before read in the reader's language, on any change", () => {
     const lines: [string, string][] = [
-      [
-        "Not applied: no AI account here could review it. Add one with an API key in Settings › AI and usage, or make the change yourself.",
-        "proposals.reviewLine.noReview",
-      ],
       ["The review gave no answer.", "proposals.reviewLine.noAnswer"],
       ["Left out after review.", "proposals.reviewLine.leftOut"],
       ["The rule it made was refused by the content checks.", "proposals.reviewLine.ruleRefused"],

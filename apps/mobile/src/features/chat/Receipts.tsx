@@ -15,6 +15,7 @@ import { type GestureResponderEvent, Platform, Pressable, StyleSheet, View } fro
 import Animated, { FadeIn, LayoutAnimationConfig } from "react-native-reanimated";
 import { Disclosure, GroupedFooter, LineIcon, MESSAGE_CARD_X, Text, useReducedMotion, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
+import { ReceiptChange } from "../agents/InstructionProposalCard";
 import { agoOf } from "../agents/logic";
 import { agoText } from "../agents/work";
 import { useColors, useOrgId } from "../shared/hooks";
@@ -85,6 +86,9 @@ export function Receipts({
         {lines.files ? <UnderLine text={lines.files} /> : null}
         {lines.own ? <UnderLine text={lines.own} /> : null}
         {lines.undone ? <UndoneLine text={lines.undone} /> : r.refs ? null : <CopyHook action={a} />}
+        {a.kind === "agent.settings_changed" && typeof a.params.proposalId === "string" && !a.undoneAt ? (
+          <ReceiptChange proposalId={a.params.proposalId} />
+        ) : null}
       </View>
     );
   };

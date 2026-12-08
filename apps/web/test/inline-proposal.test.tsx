@@ -104,6 +104,11 @@ const decided = (state: Calls) =>
 const click = (el: HTMLElement) => act(async () => fireEvent.click(el));
 const one = () => screen().getByRole("group", { name: "Proposta de mudança de Atlas" });
 const many = () => screen().getByRole("group", { name: "Proposta de mudança de Atlas para 2 agentes" });
+/** The quiet lines of changes that were made, their words alone. */
+const lines = () => [...document.querySelectorAll<HTMLElement>(".ag-rc")];
+const said = () => lines().map((l) => l.querySelector(".ag-rc__sentence")?.textContent);
+const under = () => lines().map((l) => l.querySelector(".ag-rc__by")?.textContent);
+const question = () => screen().getByRole("group", { name: "Faço esta mudança?" });
 /** How the card ended, without the review's line under it. */
 const ending = (card: HTMLElement) => card.querySelector(".rq__result-text")?.textContent;
 /** Nothing on a card to decide it with: no Accept, Refuse, Edit or "Ask an admin", no switches. */
@@ -137,51 +142,49 @@ describe("a skill proposed in the chat", () => {
     expect(decided(state)).toEqual([]);
   });
 
-  test("applied by the review: who applied it, the review's why, and Undo puts it back", async () => {
+  test("made: one quiet line, the change behind a button, and Undo puts it back", async () => {
     const state = await openCard([skill("p-skill", reviewed())]);
-    const card = one();
-    expect(card.classList.contains("rq--ended")).toBe(true);
-    expect(card.querySelector(".rq__state--other")).toBeNull();
-    expect(card.querySelector(".rq__result-mark[data-done]")).not.toBeNull();
-    expect(ending(card)).toBe("Aplicado pelo Atlas");
-    expect(card.querySelector(".rq__result-note")?.textContent).toBe(
-      "Uma preferência clara do time, que ainda não estava nas instruções.",
-    );
-    noDecision(card);
-    await click(within(card).getByRole("button", { name: "Desfazer" }));
+    expect(screen().queryByRole("group", { name: "Proposta de mudança de Atlas" })).toBeNull();
+    expect(said()).toEqual(["Corrigi a skill relatorios"]);
+    const line = lines()[0] as HTMLElement;
+    expect(line.querySelector(".ac-diff")).toBeNull();
+    await click(within(line).getByRole("button", { name: "Ver a mudança" }));
+    expect(line.querySelector(".ac-diff__block--add")?.textContent).toContain("Conferir os totais.");
+    await click(within(line).getByRole("button", { name: "Desfazer" }));
     await settle(4);
     expect(undone(state)).toEqual(["p-skill"]);
     expect(decided(state)).toEqual([]);
-    // Put back: the same card says who did it, with nothing left to undo.
-    const back = one();
-    expect(ending(back)).toBe("Desfeito por você");
-    expect(back.querySelector(".rq__result-mark[data-done]")).toBeNull();
-    expect(within(back).queryByRole("button", { name: "Desfazer" })).toBeNull();
+    expect(under()).toEqual(["Desfeito por você"]);
+    expect(within(lines()[0] as HTMLElement).queryByRole("button", { name: "Desfazer" })).toBeNull();
   });
 
-  test("left out by the review, whoever may make it applies it in one tap", async () => {
+  test("not made, and the viewer may make it: one question with one button, then the line", async () => {
     const state = await openCard([skill("p-skill", { ...leftOut(), applicable: true })]);
-    const card = one();
-    expect(ending(card)).toBe("Não aplicado pelo Atlas");
-    await click(within(card).getByRole("button", { name: "Aplicar mesmo assim" }));
+    const card = question();
+    expect(card.textContent).not.toContain("Não aplicado");
+    expect(
+      within(card)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Ver a mudança", "Fazer a mudança"]);
+    await click(within(card).getByRole("button", { name: "Fazer a mudança" }));
     await settle(4);
     expect(state.calls.filter((c) => c.method === "proposals.accept").map((c) => c.args[1])).toEqual(["p-skill"]);
-    expect(ending(one())).toBe("Aplicado por você");
-    expect(within(one()).queryByRole("button", { name: "Aplicar mesmo assim" })).toBeNull();
+    expect(said()).toEqual(["Corrigi a skill relatorios"]);
   });
 
   test("left out, and the viewer can't make it: nothing to apply", async () => {
     await openCard([skill("p-skill", leftOut())]);
-    expect(within(one()).queryByRole("button", { name: "Aplicar mesmo assim" })).toBeNull();
+    expect(within(one()).queryByRole("button", { name: "Fazer a mudança" })).toBeNull();
   });
 });
 
 describe("a change proposed in the chat, one row", () => {
   test("Undo shows only while the viewer may put it back", async () => {
     await openCard([adaRole("p-role", reviewed({ undoable: false }))]);
-    const card = one();
-    expect(ending(card)).toBe("Aplicado pelo Atlas");
-    expect(within(card).queryByRole("button", { name: "Desfazer" })).toBeNull();
+    expect(said()).toEqual(["Mudei a função de Ada"]);
+    expect(lines()[0]?.textContent).toContain("Função: Dev → Revisora de código");
+    expect(screen().queryByRole("button", { name: "Desfazer" })).toBeNull();
   });
 
   test("left out by the review: it says so and why, and there is nothing to undo", async () => {
@@ -195,11 +198,9 @@ describe("a change proposed in the chat, one row", () => {
     noDecision(card);
   });
 
-  test("a workspace-wide lesson no agent holds reads as applied automatically", async () => {
-    await openCard([
-      row("p-context", { agentId: ATLAS_ID, target: { type: "org_context" }, ...reviewed({ decidedByAgent: null }) }),
-    ]);
-    expect(ending(one())).toBe("Aplicado automaticamente");
+  test("what every agent knows", async () => {
+    await openCard([row("p-context", { agentId: ATLAS_ID, target: { type: "org_context" }, ...reviewed() })]);
+    expect(said()).toEqual(["Mudei o que todos os agentes sabem"]);
   });
 
   test("a new role reads as proposed, with no Edit", async () => {
@@ -233,7 +234,7 @@ describe("a change proposed in the chat, one row", () => {
     };
     const state = await openCard([adaRole("p-role", reviewed())], counting);
     const before = reads;
-    await click(within(one()).getByRole("button", { name: "Desfazer" }));
+    await click(within(lines()[0] as HTMLElement).getByRole("button", { name: "Desfazer" }));
     await settle(4);
     expect(undone(state)).toEqual(["p-role"]);
     expect(reads).toBeGreaterThan(before);
@@ -262,38 +263,27 @@ describe("a change proposed for several agents in the chat", () => {
     expect(decided(state)).toEqual([]);
   });
 
-  test("rows the review applied alike: the footer says so once, each row its own why and Undo", async () => {
-    const state = await openCard([
-      row("p-ada", reviewed({ review: "Vale para a Ada." })),
-      atlas("p-atlas", reviewed({ review: "Vale para o Atlas." })),
-    ]);
-    const card = many();
-    expect(card.classList.contains("rq--ended")).toBe(true);
-    expect(card.querySelector(".rq__lead")?.textContent).toBe("Atlas propõe · instruções de 2 agentes");
-    expect(card.querySelector(".rq__result-text")?.textContent).toBe("Aplicado pelo Atlas");
-    expect(card.querySelector(".rq__result-mark[data-done]")).not.toBeNull();
-    expect([...card.querySelectorAll(".proposal-row__status")].map((s) => s.textContent)).toEqual([
-      "Aplicado pelo Atlas",
-      "Aplicado pelo Atlas",
-    ]);
-    expect([...card.querySelectorAll(".proposal-row__why")].map((s) => s.textContent)).toEqual([
-      "Vale para a Ada.",
-      "Vale para o Atlas.",
-    ]);
-    noDecision(card);
-    const undos = within(card).getAllByRole("button", { name: "Desfazer" });
-    expect(undos).toHaveLength(2);
-    await click(undos[1] as HTMLElement);
+  test("all made: a line each, with its own Undo", async () => {
+    const state = await openCard([row("p-ada", reviewed()), atlas("p-atlas", reviewed())]);
+    expect(said()).toEqual(["Mudei as instruções de Ada", "Mudei as instruções de Atlas"]);
+    await click(within(lines()[1] as HTMLElement).getByRole("button", { name: "Desfazer" }));
     await settle(4);
     expect(undone(state)).toEqual(["p-atlas"]);
-    // One put back, one still applied: the footer counts, each row says how it ended.
-    const after = many();
-    expect(after.querySelector(".rq__result-text")?.textContent).toBe("1 de 2 aplicadas");
-    expect([...after.querySelectorAll(".proposal-row__status")].map((s) => s.textContent)).toEqual([
-      "Aplicado pelo Atlas",
-      "Desfeito por você",
+    expect(under()).toEqual([undefined, "Desfeito por você"]);
+  });
+
+  test("some wait for the viewer and one for someone else: one button makes theirs", async () => {
+    const waits = { ...leftOut(), applicable: true };
+    const other = adaRole("p-role", { canDecide: false, askedAt: new Date().toISOString() });
+    const state = await openCard([row("p-ada", waits), atlas("p-atlas", waits), other]);
+    expect(said()).toEqual(["Função da Ada"]);
+    expect(under()).toEqual(["Aguardando um admin"]);
+    await click(within(question()).getByRole("button", { name: "Fazer a mudança" }));
+    await settle(4);
+    expect(state.calls.filter((c) => c.method === "proposals.accept").map((c) => c.args[1])).toEqual([
+      "p-ada",
+      "p-atlas",
     ]);
-    expect(within(after).getAllByRole("button", { name: "Desfazer" })).toHaveLength(1);
   });
 
   test("rows that ended apart: applied, left out and overtaken each say so, Undo only where it applies", async () => {

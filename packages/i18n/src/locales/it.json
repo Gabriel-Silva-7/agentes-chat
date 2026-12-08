@@ -3217,6 +3217,7 @@
     "replyingTo": "Risposta a {{name}}",
     "quoteFull": "Questo messaggio ha già {{max}} citazioni. Invialo e continua nel prossimo.",
     "selectText": "Seleziona testo",
+    "selectDone": "Fatto",
     "cancelReply": "Annulla risposta",
     "jumpMissing": "Questo messaggio non è disponibile. Potrebbe essere stato eliminato, oppure non puoi vederlo.",
     "emoji": "Emoji",
@@ -3684,7 +3685,8 @@
       "deleteTitle_one": "Eliminare {{count}} agente per sempre?",
       "deleteTitle_many": "Eliminare {{count}} agenti per sempre?",
       "deleteTitle_other": "Eliminare {{count}} agenti per sempre?",
-      "deleteHelp": "Istruzioni, memoria e routine se ne vanno per sempre. I messaggi restano."
+      "deleteHelp": "Istruzioni, memoria e routine se ne vanno per sempre. I messaggi restano.",
+      "deleteNow": "Elimina"
     },
     "people": {
       "title": "Modifica persone",
@@ -4751,7 +4753,8 @@
       "settings_changed": "Ho cambiato le impostazioni di <b>{{agentName}}</b>",
       "settings_changed_instructions": "Ho cambiato le istruzioni di <b>{{agentName}}</b>",
       "settings_changed_role": "Ho cambiato il ruolo di <b>{{agentName}}</b>",
-      "settings_changed_apps": "Ho cambiato le app di <b>{{agentName}}</b>"
+      "settings_changed_apps": "Ho cambiato le app di <b>{{agentName}}</b>",
+      "settings_changed_context": "Ho cambiato ciò che sanno <b>tutti gli agenti</b>"
     },
     "pr": {
       "merged": "Ho fatto il merge della PR <b>#{{number}}</b> in <b>{{repo}}</b>",
@@ -4863,9 +4866,6 @@
         "created": "Ho trasformato ciò che ho imparato nelle skill {{refs}}",
         "created_asked": "Ho creato le skill {{refs}}",
         "updated": "Ho corretto le skill {{refs}}"
-      },
-      "agent": {
-        "settings_changed": "Ho cambiato le impostazioni di {{refs}}"
       },
       "pr": {
         "merged": "Ho fatto il merge in <b>{{repo}}</b> delle PR {{refs}}"
@@ -7654,18 +7654,19 @@
     "leftOutBy_female": "Scartato da {{name}}",
     "leftOut": "Scartato",
     "reviewLine": {
-      "noReview": "Non applicato: nessun account IA qui ha potuto valutarlo. Aggiungine uno con una chiave API in Impostazioni › IA e consumi, oppure fai la modifica tu.",
       "noAnswer": "La valutazione non ha dato una risposta su questo.",
       "leftOut": "La valutazione non ha visto motivi per applicarlo ora.",
       "ruleRefused": "La regola che aggiungerebbe è stata rifiutata dai controlli sui contenuti.",
       "noRule": "La lezione non è diventata una regola adatta alle istruzioni attuali.",
       "nobodyMay": "Nessuno nello spazio di lavoro può fare questa modifica.",
-      "notApplied": "Non è stato possibile applicarlo come proposto."
+      "notApplied": "Non è stato possibile applicarlo come proposto.",
+      "waits": "Aspetta l’OK di chi l’ha chiesto."
     },
     "undoneBy": "Annullato da {{name}}",
     "undoneByYou": "Annullato da te",
     "undo": "Annulla",
-    "applyAnyway": "Applica comunque",
+    "askChange": "Faccio questa modifica?",
+    "makeChange": "Fai la modifica",
     "appliedSome": "{{done}} di {{total}} applicati",
     "waitingAdmin": "In attesa di un admin",
     "stale": "Superata",
@@ -22805,12 +22806,8 @@
     "owner": "Responsabile",
     "usage": "Questo mese",
     "spentOf": "{{spent}} su {{limit}}",
-    "pictureNow": "Aggiornata poco fa",
-    "pictureAt": "Aggiornata {{time}}",
     "usingBrowser": "Sta usando Chrome",
-    "usingScreen": "Sta usando il computer",
-    "screenOff": "Lo schermo è spento",
-    "screenOffHelp": "Si accende quando qualcuno guarda."
+    "usingScreen": "Sta usando il computer"
   },
   "sideColumn": {
     "title": "Dettagli",

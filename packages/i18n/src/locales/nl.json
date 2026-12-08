@@ -3102,6 +3102,7 @@
     "replyingTo": "Antwoord aan {{name}}",
     "quoteFull": "Dit bericht heeft al {{max}} citaten. Verstuur het en ga verder in het volgende.",
     "selectText": "Tekst selecteren",
+    "selectDone": "Klaar",
     "cancelReply": "Antwoord annuleren",
     "jumpMissing": "Dit bericht is niet beschikbaar. Het is misschien verwijderd, of je kunt het niet zien.",
     "emoji": "Emoji",
@@ -3549,7 +3550,8 @@
       "archiveTitle_other": "{{count}} agents archiveren?",
       "deleteTitle_one": "{{count}} agent definitief verwijderen?",
       "deleteTitle_other": "{{count}} agents definitief verwijderen?",
-      "deleteHelp": "Hun instructies, geheugen en routines verdwijnen definitief. Hun berichten blijven."
+      "deleteHelp": "Hun instructies, geheugen en routines verdwijnen definitief. Hun berichten blijven.",
+      "deleteNow": "Verwijderen"
     },
     "people": {
       "title": "Personen wijzigen",
@@ -4580,7 +4582,8 @@
       "settings_changed": "Heb de instellingen van <b>{{agentName}}</b> gewijzigd",
       "settings_changed_instructions": "Heb de instructies van <b>{{agentName}}</b> gewijzigd",
       "settings_changed_role": "Heb de rol van <b>{{agentName}}</b> gewijzigd",
-      "settings_changed_apps": "Heb de apps van <b>{{agentName}}</b> gewijzigd"
+      "settings_changed_apps": "Heb de apps van <b>{{agentName}}</b> gewijzigd",
+      "settings_changed_context": "Heb gewijzigd wat <b>alle agenten</b> weten"
     },
     "pr": {
       "merged": "PR <b>#{{number}}</b> in <b>{{repo}}</b> gemerged",
@@ -4691,9 +4694,6 @@
         "created": "Wat ik leerde omgezet in de skills {{refs}}",
         "created_asked": "De skills {{refs}} gemaakt",
         "updated": "Skills verbeterd: {{refs}}"
-      },
-      "agent": {
-        "settings_changed": "Instellingen gewijzigd van {{refs}}"
       },
       "pr": {
         "merged": "Gemerged in <b>{{repo}}</b>: PR's {{refs}}"
@@ -7400,18 +7400,19 @@
     "leftOutBy_female": "Niet toegepast door {{name}}",
     "leftOut": "Niet toegepast",
     "reviewLine": {
-      "noReview": "Niet toegepast: geen enkel AI-account hier kon het beoordelen. Voeg er een toe met een API-sleutel in Instellingen › AI en gebruik, of voer de wijziging zelf door.",
       "noAnswer": "De beoordeling gaf hierover geen antwoord.",
       "leftOut": "De beoordeling zag geen reden om het nu toe te passen.",
       "ruleRefused": "De regel die het zou toevoegen, werd door de inhoudscontroles geweigerd.",
       "noRule": "De les leverde geen regel op die bij de huidige instructies past.",
       "nobodyMay": "Niemand in de werkruimte mag deze wijziging doorvoeren.",
-      "notApplied": "Het kon niet worden toegepast zoals voorgesteld."
+      "notApplied": "Het kon niet worden toegepast zoals voorgesteld.",
+      "waits": "Wacht op het akkoord van wie het vroeg."
     },
     "undoneBy": "Door {{name}} ongedaan gemaakt",
     "undoneByYou": "Door jou ongedaan gemaakt",
     "undo": "Ongedaan maken",
-    "applyAnyway": "Toch toepassen",
+    "askChange": "Zal ik dit wijzigen?",
+    "makeChange": "Wijziging doorvoeren",
     "appliedSome": "{{done}} van {{total}} toegepast",
     "waitingAdmin": "Wacht op een beheerder",
     "stale": "Verouderd",
@@ -22205,12 +22206,8 @@
     "owner": "Verantwoordelijke",
     "usage": "Deze maand",
     "spentOf": "{{spent}} van {{limit}}",
-    "pictureNow": "Zojuist bijgewerkt",
-    "pictureAt": "Bijgewerkt {{time}}",
     "usingBrowser": "Gebruikt Chrome",
-    "usingScreen": "Gebruikt de computer",
-    "screenOff": "Het scherm staat uit",
-    "screenOffHelp": "Het gaat aan zodra iemand kijkt."
+    "usingScreen": "Gebruikt de computer"
   },
   "sideColumn": {
     "title": "Details",

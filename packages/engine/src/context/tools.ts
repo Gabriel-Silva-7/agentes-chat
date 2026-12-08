@@ -1,3 +1,4 @@
+import type { PubSub } from "@agenteschat/adapters";
 import {
   and,
   arrayContained,
@@ -32,7 +33,6 @@ import { cutText } from "../format";
 import { type DescribedMessage, describeMessages, messageIdOf } from "../message-links";
 import { announceMessageMemories } from "../message-memories";
 import { ownTyped } from "../message-origin";
-import type { ReplyRef } from "../messages";
 import { quietNoticeSql } from "../notices";
 import { can, getMembership } from "../organizations";
 import { personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
@@ -55,10 +55,11 @@ import {
 } from "../search";
 import { closedRefusal } from "../standing";
 import { noAgentText } from "../team";
-import type { ToolContext, ToolDefinition, ToolSource } from "../tools/types";
+import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { neutralizeUntrusted, untrustedBlock } from "../untrusted";
 import { wikiHitsForAgent } from "../wiki";
 import { inWorkspaceWords } from "../workspace-mode";
+import { answeredProposal, placeRows, settleRequested } from "./asked";
 import { recordContextUse } from "./feedback";
 import {
   accessSql,
@@ -90,7 +91,7 @@ import {
   wordList,
 } from "./items";
 import { kindFamily, overlap } from "./judgments";
-import { learnTrust, ownWords } from "./learn";
+import { learnTrust } from "./learn";
 import { askedWords, CARD_MAX_AGENTS, proposeChange } from "./proposals";
 import { type ContextDeps, ensureThreadSummary, judgeOf, memoryJudging } from "./summaries";
 
@@ -931,7 +932,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
     {
       name: "propose_instruction_change",
       description:
-        "When a person asks to change how agents work, propose it: your instructions (my_instructions), other agents' (agents: with their handles, all on one card), or what every agent should know now and later (org_context). Add a rule with change. To change or remove existing text, put the exact text in replaces and the new text in change (empty removes it). To rewrite them whole when the person asks, give the full new text in instructions, for yourself or one agent (read it first: read_agent). With target agents you can also give an agent a new role (roles) and turn an app on or off for it (access: a connected app by its name, or a built-in area such as browser:use; your own apps go through request_permission). When the person who asked may make the change and this turn read nothing from outside, it applies at once with Undo; else a quick review applies it in a moment if it makes sense, or leaves it out with why on its card. Nobody has to accept it. Never tell the person only they can make the change: propose it. Not for routines: a change to what a routine does ('a rotina', 'when a new error comes in…') is `update_routine`.",
+        "When a person asks to change how agents work, change it: your instructions (my_instructions), other agents' (agents: with their handles, all on one card), or what every agent should know now and later (org_context). Add a rule with change. To change or remove existing text, put the exact text in replaces and the new text in change (empty removes it). To rewrite them whole when the person asks, give the full new text in instructions, for yourself or one agent (read it first: read_agent). With target agents you can also give an agent a new role (roles) and turn an app on or off for it (access: a connected app by its name, or a built-in area such as browser:use; your own apps go through request_permission). What the person who asked may change is made as soon as you call this, with Undo, your own instructions included: write only what they asked for, close to their words. The result says what happened: say that and no more. Never tell the person only they can make the change: call this. Not for routines: a change to what a routine does ('a rotina', 'when a new error comes in…') is `update_routine`.",
       scope: "memory:write",
       inputSchema: {
         type: "object",
@@ -1030,7 +1031,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             agent: a.agent,
             line: { ...(apps.found.get(a.app) as { id: string; label: string }), on: a.on === true },
           }));
-          const { proposals, applied, skipped } = await proposeChange(deps, {
+          const { proposals, skipped } = await proposeChange(deps, {
             orgId: ctx.orgId,
             agentId: ctx.agentId,
             target: target === "org_context" ? "org_context" : "agent_instructions",
@@ -1042,43 +1043,23 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             access: lines.map((l) => ({ agentId: idOf(l.agent), lines: [l.line] })),
             rationale: str(input.reason),
             requesterId: requester,
-            atOnce: (await ownWords(ctx)) === requester ? ctx : undefined,
-            words: await askedWords(ctx.db, ctx, requester),
           });
-          const done = applied.length
-            ? `Applied ${applied.length} of it at once: the person sees it with Undo under your reply, so say it is done. `
-            : "";
-          const left = skipped.length ? ` Left off the card: ${skipped.join(" ")}` : "";
-          const [first] = proposals;
-          if (!first)
-            return applied.length ? { content: `${done}${left}` } : fail(`Nothing to propose. ${skipped.join(" ")}`);
-          const decides = proposals.filter((p) => p.canDecide).length;
-          // What wasn't applied at once goes through the review (ADR 0219): nobody is asked to accept it.
-          const made =
-            proposals.length === 1
-              ? "The change goes through a quick review that applies it in a moment if it makes sense"
-              : `${proposals.length} changes go through a quick review that applies each one that makes sense in a moment`;
-          const who =
-            "; its card under your reply shows the outcome. Say it is being applied, not that it waits for anyone.";
-          return memoryResult(ctx, `${done}${made}${who}${left}`, {
-            action: "proposed",
-            itemId: first.id,
-            text: proposalSummary(
-              whole !== undefined
-                ? cutText(whole, 200)
-                : replaces === undefined || change.trim()
-                  ? change
-                  : `− ${replaces}`,
-              roles,
-              lines,
-            ),
-            requestedByUserId: requester,
-            proposalId: first.id,
-            proposalIds: proposals.map((p) => p.id),
-            canDecide: decides > 0,
-          });
+          if (proposals.length === 0) return fail(`Nothing to change. ${skipped.join(" ")}`);
+          const left = skipped.length ? ` Left out: ${skipped.join(" ")}` : "";
+          const words = await askedWords(ctx.db, ctx, requester);
+          const settled = await settleRequested({ ...deps, context: deps }, ctx, requester, proposals, words);
+          const text = proposalSummary(
+            whole !== undefined
+              ? cutText(whole, 200)
+              : replaces === undefined || change.trim()
+                ? change
+                : `− ${replaces}`,
+            roles,
+            lines,
+          );
+          return await showRows(deps, ctx, requester, { ...settled, content: `${settled.content}${left}`, text });
         } catch (error) {
-          return { content: error instanceof Error ? error.message : "Could not propose", isError: true };
+          return { content: error instanceof Error ? error.message : "Could not change it", isError: true };
         }
       },
     },
@@ -1275,45 +1256,6 @@ async function vouchedText(
   return answered.quoted || wordList(words).length < wordList(text).length ? "neither" : "message";
 }
 
-/** This agent's message that the person's message answers (`body` "" when none), and whether they quoted it. */
-async function answeredProposal(ctx: ToolContext): Promise<{ body: string; quoted: boolean }> {
-  const [m] = await ctx.db
-    .select({
-      channelId: messages.channelId,
-      threadId: messages.threadId,
-      createdAt: messages.createdAt,
-      meta: messages.meta,
-    })
-    .from(messages)
-    .where(and(eq(messages.orgId, ctx.orgId), eq(messages.id, ctx.triggerMessageId)));
-  if (!m) return { body: "", quoted: false };
-  const quoted = (m.meta.replyTo as ReplyRef | undefined)?.messageId;
-  const [answered] = await ctx.db
-    .select({ body: messages.body, agentId: messages.authorAgentId })
-    .from(messages)
-    .where(
-      and(
-        eq(messages.orgId, ctx.orgId),
-        eq(messages.channelId, m.channelId),
-        isNull(messages.deletedAt),
-        quoted
-          ? eq(messages.id, quoted)
-          : and(
-              // In a thread, its root too: a reply under the agent's proposal answers it.
-              m.threadId
-                ? or(eq(messages.threadId, m.threadId), eq(messages.id, m.threadId))
-                : isNull(messages.threadId),
-              lt(messages.createdAt, m.createdAt),
-            ),
-      ),
-    )
-    .orderBy(desc(messages.createdAt))
-    .limit(1);
-  return answered?.agentId === ctx.agentId
-    ? { body: answered.body, quoted: Boolean(quoted) }
-    : { body: "", quoted: false };
-}
-
 /**
  * The person answered a card of this run (`ask_user`) with its first choice, the yes, and the text is in its question
  * or in this run's message right above it ("save the text above as a rule?"). An answer typed instead of a choice, or
@@ -1445,23 +1387,11 @@ async function saveForTeam(
       change: input.content,
       rationale: "Asked to keep it for the whole team.",
       requesterId: input.person,
-      words: input.words,
     });
-    const [first] = proposals;
-    if (!first) return { content: "Not proposed: the team already keeps this.", isError: true };
-    return memoryResult(
-      ctx,
-      "Sent for the team: a quick review adds it to what every agent reads in a moment if it makes sense, and its card shows the outcome. Say it is being added; don't ask teammates to save copies.",
-      {
-        action: "proposed",
-        itemId: first.id,
-        text: input.content,
-        requestedByUserId: input.person,
-        proposalId: first.id,
-        proposalIds: [first.id],
-        canDecide: first.canDecide,
-      },
-    );
+    if (proposals.length === 0) return { content: "Not saved: the team already keeps this.", isError: true };
+    const settled = await settleRequested({ ...deps, context: deps }, ctx, input.person, proposals, input.words);
+    const content = `${settled.content} Don't ask teammates to save copies.`;
+    return showRows(deps, ctx, input.person, { ...settled, content, text: input.content });
   }
   const kind = (TEAM_KINDS as readonly string[]).includes(input.kind)
     ? (input.kind as (typeof TEAM_KINDS)[number])
@@ -1600,6 +1530,32 @@ export function memoryResult(ctx: ToolContext, content: string, update: MemoryUp
       },
     },
   };
+}
+
+/** A tool's answer with the rows that still need someone (`settleRequested`) on the run's reply, or where they read. */
+export async function showRows(
+  deps: { pubsub?: PubSub },
+  ctx: ToolContext,
+  person: string,
+  out: { content: string; shown: string[]; canDecide: boolean; text: string },
+): Promise<ToolOutput> {
+  const ids = out.shown;
+  const [first] = ids;
+  if (!first) return { content: out.content };
+  const place = await placeRows(deps, ctx, person, ids);
+  if (place !== "here")
+    return place && "refused" in place
+      ? { content: `${out.content} ${place.refused}`, isError: true }
+      : { content: out.content, data: place };
+  return memoryResult(ctx, out.content, {
+    action: "proposed",
+    itemId: first,
+    text: out.text,
+    requestedByUserId: person,
+    proposalId: first,
+    proposalIds: ids,
+    canDecide: out.canDecide,
+  });
 }
 
 /**

@@ -261,7 +261,7 @@ const Proposal = z
     }),
     applicable: z.boolean().openapi({
       description:
-        "Left out by the review, and the viewer may make that change: they apply it themselves (`POST …/proposals/{id}/accept`, 409 when what it was made against changed since).",
+        "Not made yet, and the viewer may make that change (a person wasn't clearly the one asking, the review left it out, it deletes an agent, or it was sent to who can): they make it with one tap (`POST …/proposals/{id}/accept`, 409 when what it was made against changed since).",
     }),
     undoneBy: z.object({ userId: z.string(), name: z.string() }).nullable(),
     undoneAt: z.string().nullable(),

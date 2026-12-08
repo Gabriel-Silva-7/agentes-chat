@@ -14,6 +14,7 @@ import {
 import { pictureWhen } from "@agenteschat/client/lib/agent-computer";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { DM_SIDE_NARROW_QUERY, DM_SIDE_WIDE_QUERY } from "@/hooks/useMembersColumn";
+import { oneColour } from "@/lib/one-colour";
 import { STORAGE_KEYS } from "@/lib/storage";
 import {
   ADA_ID,
@@ -226,16 +227,22 @@ describe("what the viewer sees", () => {
     expect(aside.querySelector(".side-sec .side-sec__title")?.textContent).toBe("Computador");
   });
 
-  test("whoever may watch: the picture, Assumir o controle, the eye", async () => {
+  test("whoever may watch: the picture, Assistir and Assumir o controle as its frame's edge, nothing said at rest", async () => {
     widthIs(DM_SIDE_WIDE_QUERY);
     const { calls } = await openDm();
     const computer = section("Computador") as HTMLElement;
-    expect(computer.querySelector("img")?.getAttribute("src")).toBe("data:image/jpeg;base64,c2NyZWVu");
-    // How fresh it is goes under the state, quiet: never a badge over the picture, and never "live".
-    expect(computer.querySelector(".dm-side__sub")?.textContent).toBe("Atualizada agora há pouco");
+    expect(computer.querySelector(".dm-side__screen .dm-side__shot")?.getAttribute("src")).toBe(
+      "data:image/jpeg;base64,c2NyZWVu",
+    );
+    // The way in is the frame's bottom edge, watching first; the picture itself is no second stop for a keyboard.
+    const ways = computer.querySelector(".dm-side__frame > .dm-side__ways") as HTMLElement;
+    expect([...ways.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Assistir", "Assumir o controle"]);
+    expect(computer.querySelector(".dm-side__screen")?.getAttribute("tabindex")).toBe("-1");
+    // Free, nothing under it: neither its state nor how fresh the picture is, and never "live".
+    expect(computer.querySelector(".dm-side__using")).toBeNull();
+    expect(computer.textContent).not.toContain("Disponível");
+    expect(computer.textContent).not.toContain("Atualizada");
     expect(computer.textContent).not.toContain("Ao vivo");
-    expect(within(computer).getByRole("button", { name: "Assumir o controle" })).toBeTruthy();
-    expect(within(computer).getByRole("button", { name: "Assistir" })).toBeTruthy();
     expect(calls).toHaveBeenCalled();
   });
 
@@ -255,13 +262,18 @@ describe("what the viewer sees", () => {
     expect(within(computer).getByRole("button", { name: "Assistir" }).textContent).toContain("Assistir");
   });
 
-  test("a stopped screen is never asked for: the calm line, and watching turns it on", async () => {
+  test("a stopped screen is never asked for: the computer at rest, no word of it being off, and watching turns it on", async () => {
     widthIs(DM_SIDE_WIDE_QUERY);
     const { calls } = await openDm({ desktop: { available: true, reason: null, running: false } });
     const computer = section("Computador") as HTMLElement;
     expect(calls).not.toHaveBeenCalled();
-    expect(computer.querySelector("img")).toBeNull();
-    expect(computer.textContent).toContain("A tela está desligada");
+    // The frame shows the computer at rest (its wallpaper and dock), no picture over it.
+    expect(computer.querySelector(".dm-side__screen .dm-side__rest")?.getAttribute("src")).toBe(
+      "/computer/desktop-rest.png",
+    );
+    expect(computer.querySelector(".dm-side__shot")).toBeNull();
+    expect(computer.querySelector(".dm-side__using")).toBeNull();
+    expect(computer.textContent).not.toContain("desligada");
     expect(within(computer).getByRole("button", { name: "Assistir" })).toBeTruthy();
   });
 
@@ -461,6 +473,21 @@ describe("what the viewer sees", () => {
   });
 });
 
+describe("a picture of one colour", () => {
+  const cells = (paint: (i: number) => [number, number, number]) =>
+    Uint8ClampedArray.from({ length: 16 * 10 * 4 }, (_, k) =>
+      k % 4 === 3 ? 255 : (paint(Math.floor(k / 4))[k % 4] ?? 0),
+    );
+  test("a dark screen, or one that draws nothing yet, reads as no picture; a JPEG's noise doesn't tell it apart", () => {
+    expect(oneColour(cells(() => [0, 0, 0]))).toBe(true);
+    expect(oneColour(cells((i) => (i % 7 === 0 ? [9, 6, 8] : [2, 1, 3])))).toBe(true);
+  });
+  test("a window anywhere on it, however small, is a picture", () => {
+    expect(oneColour(cells((i) => (i === 37 ? [210, 214, 220] : [0, 0, 0])))).toBe(false);
+    expect(oneColour(new Uint8ClampedArray(0))).toBe(false);
+  });
+});
+
 describe("the picture's refresh", () => {
   test("only while the sidebar shows in a focused window, of a screen that runs", () => {
     const on = { available: true, running: true };
@@ -493,7 +520,7 @@ describe("the picture's refresh", () => {
   test("a window that loses the focus keeps the last picture: only the asking stops", async () => {
     widthIs(DM_SIDE_WIDE_QUERY);
     await openDm();
-    const shown = () => (side() as HTMLElement).querySelector(".dm-side__screen img");
+    const shown = () => (side() as HTMLElement).querySelector(".dm-side__screen .dm-side__shot");
     expect(shown()).toBeTruthy();
     const focus = spyOn(document, "hasFocus").mockReturnValue(false);
     await act(async () => window.dispatchEvent(new Event("blur")));

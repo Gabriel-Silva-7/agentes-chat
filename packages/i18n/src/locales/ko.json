@@ -2979,6 +2979,7 @@
     "replyingTo": "{{name}}님에게 답장 중",
     "quoteFull": "이 메시지에는 이미 인용이 {{max}}개 있습니다. 보낸 뒤 다음 메시지에서 이어서 작성하세요.",
     "selectText": "텍스트 선택",
+    "selectDone": "완료",
     "cancelReply": "답장 취소",
     "jumpMissing": "이 메시지를 볼 수 없어요. 삭제되었거나 볼 수 있는 권한이 없어요.",
     "emoji": "이모지",
@@ -3406,7 +3407,8 @@
     "remove": {
       "archiveTitle_other": "에이전트 {{count}}개를 보관할까요?",
       "deleteTitle_other": "에이전트 {{count}}개를 영구 삭제할까요?",
-      "deleteHelp": "지시, 메모리, 루틴은 영구히 사라져요. 메시지는 남아요."
+      "deleteHelp": "지시, 메모리, 루틴은 영구히 사라져요. 메시지는 남아요.",
+      "deleteNow": "삭제"
     },
     "people": {
       "title": "사람 변경",
@@ -4382,7 +4384,8 @@
       "settings_changed": "<b>{{agentName}}</b>의 설정을 변경했어요",
       "settings_changed_instructions": "<b>{{agentName}}</b>의 지침을 변경했어요",
       "settings_changed_role": "<b>{{agentName}}</b>의 역할을 변경했어요",
-      "settings_changed_apps": "<b>{{agentName}}</b>의 앱을 변경했어요"
+      "settings_changed_apps": "<b>{{agentName}}</b>의 앱을 변경했어요",
+      "settings_changed_context": "<b>모든 에이전트</b>가 아는 내용을 바꿨어요"
     },
     "pr": {
       "merged": "<b>{{repo}}</b>의 PR <b>#{{number}}</b>을 병합했어요",
@@ -4492,9 +4495,6 @@
         "created": "배운 내용을 스킬로 만들었어요: {{refs}}",
         "created_asked": "스킬을 만들었어요: {{refs}}",
         "updated": "스킬을 수정했어요: {{refs}}"
-      },
-      "agent": {
-        "settings_changed": "설정을 변경했어요: {{refs}}"
       },
       "pr": {
         "merged": "<b>{{repo}}</b>의 PR을 병합했어요: {{refs}}"
@@ -7056,18 +7056,19 @@
     "leftOutBy_female": "{{name}}이(가) 적용하지 않음",
     "leftOut": "적용 안 됨",
     "reviewLine": {
-      "noReview": "적용 안 됨: 여기에는 이 변경을 검토할 수 있는 AI 계정이 없어요. 설정 › AI와 사용량에서 API 키로 계정을 추가하거나 직접 변경하세요.",
       "noAnswer": "검토에서 이에 대한 답이 없었어요.",
       "leftOut": "검토 결과 지금 적용할 이유가 없었어요.",
       "ruleRefused": "추가될 규칙이 콘텐츠 검사에서 거부됐어요.",
       "noRule": "이 교훈으로는 현재 지침에 맞는 규칙을 만들지 못했어요.",
       "nobodyMay": "워크스페이스에 이 변경을 할 수 있는 사람이 없어요.",
-      "notApplied": "제안된 대로 적용할 수 없었어요."
+      "notApplied": "제안된 대로 적용할 수 없었어요.",
+      "waits": "요청한 사람의 확인을 기다리고 있어요."
     },
     "undoneBy": "{{name}}님이 되돌림",
     "undoneByYou": "내가 되돌림",
     "undo": "되돌리기",
-    "applyAnyway": "그래도 적용",
+    "askChange": "이렇게 변경할까요?",
+    "makeChange": "변경하기",
     "appliedSome": "{{total}}개 중 {{done}}개 적용됨",
     "waitingAdmin": "관리자 대기 중",
     "stale": "만료됨",
@@ -21325,12 +21326,8 @@
     "owner": "담당자",
     "usage": "이번 달",
     "spentOf": "{{spent}} / {{limit}}",
-    "pictureNow": "방금 업데이트됨",
-    "pictureAt": "{{time}} 업데이트됨",
     "usingBrowser": "Chrome 사용 중",
-    "usingScreen": "컴퓨터 사용 중",
-    "screenOff": "화면이 꺼져 있습니다",
-    "screenOffHelp": "누군가 보면 화면이 켜집니다."
+    "usingScreen": "컴퓨터 사용 중"
   },
   "sideColumn": {
     "title": "세부 정보",

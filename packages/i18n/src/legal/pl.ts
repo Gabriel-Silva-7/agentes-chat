@@ -176,7 +176,7 @@ export const legalPl: Partial<Record<LegalKind, LegalDocument>> = {
       "Jakie dane zbieramy, co i dokąd wysyłają agenci, kto może widzieć Twój obszar roboczy oraz jakie przysługują Ci prawa.",
     courtesy:
       "Niniejszy dokument jest tłumaczeniem grzecznościowym. W przypadku rozbieżności z wersją angielską pierwszeństwo ma wersja angielska.",
-    updated: "2026-12-07",
+    updated: "2026-12-08",
     sections: [
       {
         id: "overview",
@@ -252,6 +252,7 @@ export const legalPl: Partial<Record<LegalKind, LegalDocument>> = {
               "**Kontrole pod kątem nadużyć.** Zautomatyzowany sędzia działający w TypeSafe odczytuje próbkę tego, co zrobili agenci. Zachowujemy wyłącznie jego werdykt.",
               "**Inne usługi AI, które zapewniamy.** TypeSafe ocenia również, czy działanie agenta powinno poczekać na człowieka, wybiera model lub narzędzia do zadania oraz odczytuje tekst lub obraz ekranu, aby znaleźć to, co należy kliknąć, gdy agent korzysta z komputera.",
               "**Wyszukiwanie w internecie.** Gdy agent szuka w internecie, słowa, których szuka, trafiają do wyszukiwarki: DuckDuckGo z naszych serwerów albo tej, którą agent otwiera we własnej przeglądarce. Gdy otwiera stronę, witryna widzi adres, o który poprosił, tak jak w przypadku każdego odwiedzającego.",
+              "**Ikony witryn.** Aby wyświetlić ikonę witryny, nasze serwery proszą tę witrynę o nią, podając wyłącznie jej domenę główną (example.com dla docs.example.com), najwyżej mniej więcej raz dziennie. Gdy nie da się pobrać własnej ikony powszechnie znanej witryny, proszą o nią zamiast tego usługę ikon DuckDuckGo, podając wyłącznie tę domenę, i nigdy nie przekazują tej usłudze nazwy żadnej innej witryny. Żadne z tych żądań nie zawiera niczego, co identyfikuje Ciebie lub Twój obszar roboczy.",
               "**GIF-y.** Gdy agent lub człowiek szuka GIF-a, wyszukiwane słowa trafiają do dostawcy GIF-ów, GIPHY.",
             ],
           },

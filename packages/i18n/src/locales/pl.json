@@ -3339,6 +3339,7 @@
     "replyingTo": "Odpowiadasz: {{name}}",
     "quoteFull": "Ta wiadomość ma już {{max}} cytatów. Wyślij ją i kontynuuj w następnej.",
     "selectText": "Zaznacz tekst",
+    "selectDone": "Gotowe",
     "cancelReply": "Anuluj odpowiedź",
     "jumpMissing": "Ta wiadomość jest niedostępna. Mogła zostać usunięta albo nie masz do niej dostępu.",
     "emoji": "Emoji",
@@ -3828,7 +3829,8 @@
       "deleteTitle_few": "Usunąć {{count}} agentów na zawsze?",
       "deleteTitle_many": "Usunąć {{count}} agentów na zawsze?",
       "deleteTitle_other": "Usunąć {{count}} agenta na zawsze?",
-      "deleteHelp": "Ich instrukcje, pamięć i rutyny znikną na zawsze. Ich wiadomości zostaną."
+      "deleteHelp": "Ich instrukcje, pamięć i rutyny znikną na zawsze. Ich wiadomości zostaną.",
+      "deleteNow": "Usuń"
     },
     "people": {
       "title": "Zmień osoby",
@@ -4913,7 +4915,8 @@
       "settings_changed": "Zmieniono ustawienia <b>{{agentName}}</b>",
       "settings_changed_instructions": "Zmieniono instrukcje <b>{{agentName}}</b>",
       "settings_changed_role": "Zmieniono rolę <b>{{agentName}}</b>",
-      "settings_changed_apps": "Zmieniono aplikacje <b>{{agentName}}</b>"
+      "settings_changed_apps": "Zmieniono aplikacje <b>{{agentName}}</b>",
+      "settings_changed_context": "Zmieniono to, co wiedzą <b>wszyscy agenci</b>"
     },
     "pr": {
       "merged": "Scalono PR <b>#{{number}}</b> w <b>{{repo}}</b>",
@@ -5026,9 +5029,6 @@
         "created": "Zamieniono zdobytą wiedzę w umiejętności {{refs}}",
         "created_asked": "Utworzono umiejętności {{refs}}",
         "updated": "Poprawiono umiejętności {{refs}}"
-      },
-      "agent": {
-        "settings_changed": "Zmieniono ustawienia {{refs}}"
       },
       "pr": {
         "merged": "Scalono w <b>{{repo}}</b> PR {{refs}}"
@@ -7922,18 +7922,19 @@
     "leftOutBy_female": "Pominęła {{name}}",
     "leftOut": "Pominięte",
     "reviewLine": {
-      "noReview": "Nie zastosowano: żadne konto AI tutaj nie mogło tego ocenić. Dodaj je z kluczem API w Ustawienia › AI i zużycie albo wprowadź zmianę samodzielnie.",
       "noAnswer": "Ocena nie dała w tej sprawie odpowiedzi.",
       "leftOut": "Ocena nie znalazła powodu, by zastosować to teraz.",
       "ruleRefused": "Reguła, którą by to dodało, została odrzucona przez kontrole treści.",
       "noRule": "Z tej lekcji nie powstała reguła pasująca do obecnych instrukcji.",
       "nobodyMay": "Nikt w przestrzeni roboczej nie może wprowadzić tej zmiany.",
-      "notApplied": "Nie udało się tego zastosować w zaproponowanej formie."
+      "notApplied": "Nie udało się tego zastosować w zaproponowanej formie.",
+      "waits": "Czeka na zgodę osoby, która o to prosiła."
     },
     "undoneBy": "Cofnięte przez: {{name}}",
     "undoneByYou": "Cofnięte przez ciebie",
     "undo": "Cofnij",
-    "applyAnyway": "Zastosuj mimo to",
+    "askChange": "Wprowadzić tę zmianę?",
+    "makeChange": "Wprowadź zmianę",
     "appliedSome": "Zastosowano {{done}} z {{total}}",
     "waitingAdmin": "Czeka na administratora",
     "stale": "Nieaktualna",
@@ -23413,12 +23414,8 @@
     "owner": "Osoba odpowiedzialna",
     "usage": "W tym miesiącu",
     "spentOf": "{{spent}} z {{limit}}",
-    "pictureNow": "Zaktualizowano przed chwilą",
-    "pictureAt": "Zaktualizowano {{time}}",
     "usingBrowser": "Używa Chrome",
-    "usingScreen": "Używa komputera",
-    "screenOff": "Ekran jest wyłączony",
-    "screenOffHelp": "Włącza się, gdy ktoś ogląda."
+    "usingScreen": "Używa komputera"
   },
   "sideColumn": {
     "title": "Szczegóły",

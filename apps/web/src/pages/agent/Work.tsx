@@ -65,6 +65,7 @@ import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NO_COMPUTER, useNoComputer } from "@/components/AgentComputer";
 import { usePlanHold } from "@/components/ai/plan-hold";
+import { SiteIcon } from "@/components/browser/SiteIcon";
 import { useConnectAi } from "@/components/connect-ai-context";
 import { ToolOffWayOut, useToolOneClick } from "@/components/devices/ToolOneClick";
 import { CommandBlock } from "@/components/machine-bits";
@@ -897,7 +898,7 @@ function BrowserForm({ onClose }: { onClose: () => void }) {
               <div className="brw-sites">
                 {sites.map((d) => (
                   <span key={d} className="brw-site">
-                    <Icon name="globe" size={14} />
+                    <SiteIcon host={d.replace(/^\*\./, "")} fallback={<Icon name="globe" size={14} />} />
                     {d}
                     <button
                       type="button"

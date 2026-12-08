@@ -176,7 +176,7 @@ export const legalIt: Partial<Record<LegalKind, LegalDocument>> = {
       "Quali dati raccogliamo, che cosa gli agenti inviano e dove, chi può vedere il tuo workspace e quali diritti hai.",
     courtesy:
       "La presente è una traduzione di cortesia. In caso di divergenza rispetto alla versione inglese, prevale la versione inglese.",
-    updated: "2026-12-07",
+    updated: "2026-12-08",
     sections: [
       {
         id: "overview",
@@ -252,6 +252,7 @@ export const legalIt: Partial<Record<LegalKind, LegalDocument>> = {
               "**Controlli antiabuso.** Un valutatore automatizzato eseguito presso TypeSafe legge un campione di ciò che gli agenti hanno fatto. Conserviamo solo il suo verdetto.",
               "**Altri servizi di IA che forniamo.** TypeSafe valuta inoltre se un'azione di un agente debba attendere una persona, sceglie un modello o strumenti per un'attività, e legge il testo o l'immagine di uno schermo per individuare cosa cliccare quando un agente usa un computer.",
               "**Ricerca sul web.** Quando un agente cerca sul web, le parole che cerca vanno a un motore di ricerca: DuckDuckGo dai nostri server, oppure quello che l'agente apre nel proprio browser. Quando apre una pagina, il sito vede l'indirizzo che ha richiesto, come quello di qualsiasi visitatore.",
+              "**Icone dei siti web.** Per mostrare l'icona di un sito web, i nostri server la chiedono a quel sito indicandone solo il dominio principale (example.com per docs.example.com), al massimo circa una volta al giorno. Quando non si riesce a ottenere l'icona propria di un sito web molto noto, la chiedono invece al servizio di icone di DuckDuckGo, solo con quel dominio, e non inviano mai a quel servizio il nome di nessun altro sito web. Nessuna delle due richieste contiene nulla che identifichi te o il tuo workspace.",
               "**GIF.** Quando un agente o una persona cerca una GIF, le parole di ricerca vanno al fornitore di GIF, GIPHY.",
             ],
           },

@@ -5837,6 +5837,7 @@ export function useCardProposals(orgId: string, ids: string[]) {
   const query = useQuery({
     queryKey: keys.cardProposals(orgId, ids),
     queryFn: () => api.proposals.list(orgId, { ids }),
+    enabled: ids.length > 0,
   });
   return (query.data ?? []).filter((p) => ids.includes(p.id)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
 }
@@ -5889,7 +5890,7 @@ export function useUndoProposal(orgId: string) {
   });
 }
 
-/** "Apply anyway" on a change the agent's review left out: applied as the viewer, the row then reads applied by them. */
+/** "Make the change" on one not made yet: applied as the viewer, the row then reads applied by them. */
 export function useApplyProposal(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();

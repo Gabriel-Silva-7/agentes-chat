@@ -3097,6 +3097,7 @@
     "replyingTo": "{{name}} yanıtlanıyor",
     "quoteFull": "Bu mesajda zaten {{max}} alıntı var. Gönderin ve bir sonrakinde devam edin.",
     "selectText": "Metni seç",
+    "selectDone": "Bitti",
     "cancelReply": "Yanıtı iptal et",
     "jumpMissing": "Bu mesaj kullanılamıyor. Silinmiş olabilir ya da sen göremiyor olabilirsin.",
     "emoji": "Emoji",
@@ -3541,7 +3542,8 @@
       "archiveTitle_other": "{{count}} ajan arşivlensin mi?",
       "deleteTitle_one": "{{count}} ajan kalıcı olarak silinsin mi?",
       "deleteTitle_other": "{{count}} ajan kalıcı olarak silinsin mi?",
-      "deleteHelp": "Talimatları, hafızaları ve rutinleri kalıcı olarak silinir. Mesajları kalır."
+      "deleteHelp": "Talimatları, hafızaları ve rutinleri kalıcı olarak silinir. Mesajları kalır.",
+      "deleteNow": "Sil"
     },
     "people": {
       "title": "Kişileri değiştir",
@@ -4553,7 +4555,8 @@
       "settings_changed": "<b>{{agentName}}</b> ayarlarını değiştirdim",
       "settings_changed_instructions": "<b>{{agentName}}</b> talimatlarını değiştirdim",
       "settings_changed_role": "<b>{{agentName}}</b> rolünü değiştirdim",
-      "settings_changed_apps": "<b>{{agentName}}</b> uygulamalarını değiştirdim"
+      "settings_changed_apps": "<b>{{agentName}}</b> uygulamalarını değiştirdim",
+      "settings_changed_context": "<b>Tüm ajanların</b> bildiklerini değiştirdim"
     },
     "pr": {
       "merged": "<b>{{repo}}</b> içindeki <b>#{{number}}</b> PR'ını birleştirdim",
@@ -4664,9 +4667,6 @@
         "created": "Öğrendiklerimi becerilere dönüştürdüm: {{refs}}",
         "created_asked": "Becerileri oluşturdum: {{refs}}",
         "updated": "Becerileri düzelttim: {{refs}}"
-      },
-      "agent": {
-        "settings_changed": "Ayarlarını değiştirdim: {{refs}}"
       },
       "pr": {
         "merged": "<b>{{repo}}</b> içindeki PR'ları birleştirdim: {{refs}}"
@@ -7320,18 +7320,19 @@
     "leftOutBy_female": "{{name}} uygulamadı",
     "leftOut": "Uygulanmadı",
     "reviewLine": {
-      "noReview": "Uygulanmadı: buradaki hiçbir yapay zeka hesabı bunu inceleyemedi. Ayarlar › Yapay zeka ve kullanım bölümünde API anahtarıyla bir hesap ekleyin ya da değişikliği kendiniz yapın.",
       "noAnswer": "İnceleme bu konuda yanıt vermedi.",
       "leftOut": "İnceleme bunu şimdi uygulamak için bir neden görmedi.",
       "ruleRefused": "Ekleyeceği kural içerik denetimleri tarafından reddedildi.",
       "noRule": "Bu dersten mevcut talimatlara uyan bir kural çıkmadı.",
       "nobodyMay": "Çalışma alanında bu değişikliği yapabilecek kimse yok.",
-      "notApplied": "Önerildiği şekilde uygulanamadı."
+      "notApplied": "Önerildiği şekilde uygulanamadı.",
+      "waits": "İsteyen kişinin onayını bekliyor."
     },
     "undoneBy": "{{name}} tarafından geri alındı",
     "undoneByYou": "Sizin tarafınızdan geri alındı",
     "undo": "Geri al",
-    "applyAnyway": "Yine de uygula",
+    "askChange": "Bu değişikliği yapayım mı?",
+    "makeChange": "Değişikliği yap",
     "appliedSome": "{{total}} iyileştirmeden {{done}} tanesi uygulandı",
     "waitingAdmin": "Bir yönetici bekleniyor",
     "stale": "Eskidi",
@@ -21954,12 +21955,8 @@
     "owner": "Sorumlu",
     "usage": "Bu ay",
     "spentOf": "{{spent}} / {{limit}}",
-    "pictureNow": "Az önce güncellendi",
-    "pictureAt": "{{time}} güncellendi",
     "usingBrowser": "Chrome kullanıyor",
-    "usingScreen": "Bilgisayarı kullanıyor",
-    "screenOff": "Ekran kapalı",
-    "screenOffHelp": "Biri izleyince açılır."
+    "usingScreen": "Bilgisayarı kullanıyor"
   },
   "sideColumn": {
     "title": "Ayrıntılar",

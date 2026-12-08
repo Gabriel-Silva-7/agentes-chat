@@ -3,7 +3,7 @@ import type { LegalDocument } from "./types";
 export const privacyEn: LegalDocument = {
   title: "Privacy Policy",
   summary: "What we collect, what agents send where, who can see your workspace, and the rights you have.",
-  updated: "2026-12-07",
+  updated: "2026-12-08",
   sections: [
     {
       id: "overview",
@@ -79,6 +79,7 @@ export const privacyEn: LegalDocument = {
             "**Abuse checks.** An automated judge that runs at TypeSafe reads a sample of what agents did. We keep only its verdict.",
             "**Other AI services we provide.** TypeSafe also judges whether an action of an agent should wait for a person, picks a model or tools for a task, and reads a screen's text or picture to find what to click when an agent uses a computer.",
             "**Web search.** When an agent searches the web, the words it searches for go to a search engine: DuckDuckGo from our servers, or the one the agent opens in its own browser. When it opens a page, the site sees the address it asked for, like any visitor's.",
+            "**Website icons.** To show a website's icon, our servers ask that website for it by its main domain alone (example.com for docs.example.com), about once a day at most. When a widely known website's own icon can't be fetched, they ask DuckDuckGo's icon service for it instead, with that domain alone, and never send that service any other website's name. Neither request carries anything that identifies you or your workspace.",
             "**GIFs.** When an agent or a person searches for a GIF, the search words go to the GIF provider, GIPHY.",
           ],
         },

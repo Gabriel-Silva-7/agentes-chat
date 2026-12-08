@@ -2979,6 +2979,7 @@
     "replyingTo": "{{name}} に返信中",
     "quoteFull": "このメッセージにはすでに{{max}}件の引用があります。送信して次のメッセージで続けてください。",
     "selectText": "テキストを選択",
+    "selectDone": "完了",
     "cancelReply": "返信をキャンセル",
     "jumpMissing": "このメッセージは表示できません。削除されたか、あなたには表示されないメッセージです。",
     "emoji": "絵文字",
@@ -3406,7 +3407,8 @@
     "remove": {
       "archiveTitle_other": "{{count}}体のエージェントをアーカイブしますか？",
       "deleteTitle_other": "{{count}}体のエージェントを完全に削除しますか？",
-      "deleteHelp": "指示、メモリー、ルーティンは完全に消えます。メッセージは残ります。"
+      "deleteHelp": "指示、メモリー、ルーティンは完全に消えます。メッセージは残ります。",
+      "deleteNow": "削除"
     },
     "people": {
       "title": "メンバーを変更",
@@ -4384,7 +4386,8 @@
       "settings_changed": "<b>{{agentName}}</b>の設定を変更しました",
       "settings_changed_instructions": "<b>{{agentName}}</b>の指示を変更しました",
       "settings_changed_role": "<b>{{agentName}}</b>の役割を変更しました",
-      "settings_changed_apps": "<b>{{agentName}}</b>のアプリを変更しました"
+      "settings_changed_apps": "<b>{{agentName}}</b>のアプリを変更しました",
+      "settings_changed_context": "<b>すべてのエージェント</b>が知っていることを変更しました"
     },
     "pr": {
       "merged": "<b>{{repo}}</b>のPR <b>#{{number}}</b>をマージしました",
@@ -4494,9 +4497,6 @@
         "created": "学んだことをスキルにまとめました: {{refs}}",
         "created_asked": "スキルを作りました: {{refs}}",
         "updated": "スキルを修正しました: {{refs}}"
-      },
-      "agent": {
-        "settings_changed": "設定を変更しました: {{refs}}"
       },
       "pr": {
         "merged": "<b>{{repo}}</b>のPRをマージしました: {{refs}}"
@@ -7058,18 +7058,19 @@
     "leftOutBy_female": "{{name}}が見送り",
     "leftOut": "見送り",
     "reviewLine": {
-      "noReview": "適用されていません。ここには確認できるAIアカウントがありません。設定 › AIと使用量でAPIキー付きのアカウントを追加するか、ご自身で変更してください。",
       "noAnswer": "確認からこの件についての回答がありませんでした。",
       "leftOut": "確認の結果、今は適用する理由がないと判断されました。",
       "ruleRefused": "追加されるはずのルールは、内容のチェックで拒否されました。",
       "noRule": "この学びからは、今の指示に合うルールを作れませんでした。",
       "nobodyMay": "ワークスペースには、この変更を行える人がいません。",
-      "notApplied": "提案どおりには適用できませんでした。"
+      "notApplied": "提案どおりには適用できませんでした。",
+      "waits": "頼んだ人の OK を待っています。"
     },
     "undoneBy": "{{name}}が元に戻しました",
     "undoneByYou": "あなたが元に戻しました",
     "undo": "元に戻す",
-    "applyAnyway": "それでも適用",
+    "askChange": "この変更をしますか？",
+    "makeChange": "変更する",
     "appliedSome": "{{total}}件中{{done}}件を適用",
     "waitingAdmin": "管理者の対応待ち",
     "stale": "古い提案",
@@ -21333,12 +21334,8 @@
     "owner": "担当者",
     "usage": "今月",
     "spentOf": "{{spent}} / {{limit}}",
-    "pictureNow": "たった今更新",
-    "pictureAt": "{{time}} に更新",
     "usingBrowser": "Chrome を使用中",
-    "usingScreen": "コンピューターを使用中",
-    "screenOff": "画面はオフです",
-    "screenOffHelp": "誰かが見ると画面がオンになります。"
+    "usingScreen": "コンピューターを使用中"
   },
   "sideColumn": {
     "title": "詳細",

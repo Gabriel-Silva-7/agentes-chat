@@ -176,7 +176,7 @@ export const legalFr: Partial<Record<LegalKind, LegalDocument>> = {
       "Ce que nous collectons, ce que les agents envoient et à qui, qui peut voir votre espace de travail, et les droits dont vous disposez.",
     courtesy:
       "Ceci est une traduction de courtoisie. En cas de divergence avec la version anglaise, la version anglaise prévaut.",
-    updated: "2026-12-07",
+    updated: "2026-12-08",
     sections: [
       {
         id: "overview",
@@ -252,6 +252,7 @@ export const legalFr: Partial<Record<LegalKind, LegalDocument>> = {
               "**Contrôles anti-abus.** Un évaluateur automatisé qui fonctionne chez TypeSafe lit un échantillon de ce que les agents ont fait. Nous ne conservons que son verdict.",
               "**Autres services d'IA que nous fournissons.** TypeSafe évalue aussi si une action d'un agent doit attendre une personne, choisit un modèle ou des outils pour une tâche, et lit le texte ou l'image d'un écran pour trouver sur quoi cliquer lorsqu'un agent utilise un ordinateur.",
               "**Recherche sur le web.** Lorsqu'un agent effectue une recherche sur le web, les mots qu'il recherche vont à un moteur de recherche : DuckDuckGo depuis nos serveurs, ou celui que l'agent ouvre dans son propre navigateur. Lorsqu'il ouvre une page, le site voit l'adresse qu'il a demandée, comme celle de tout visiteur.",
+              "**Icônes des sites web.** Pour afficher l'icône d'un site web, nos serveurs la demandent à ce site par son seul domaine principal (example.com pour docs.example.com), environ une fois par jour au plus. Lorsque l'icône propre d'un site web très connu ne peut pas être obtenue, ils la demandent à la place au service d'icônes de DuckDuckGo, avec ce seul domaine, et n'envoient jamais à ce service le nom d'aucun autre site web. Aucune de ces deux demandes ne contient quoi que ce soit qui vous identifie, vous ou votre espace de travail.",
               "**GIF.** Lorsqu'un agent ou une personne recherche un GIF, les mots de la recherche vont au fournisseur de GIF, GIPHY.",
             ],
           },

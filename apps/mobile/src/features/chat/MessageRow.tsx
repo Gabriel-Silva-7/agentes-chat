@@ -202,7 +202,9 @@ import { useRowEnv } from "./row-env";
 import { useCachedReactions, useRowReactionToggle } from "./row-reactions";
 import { rowMentionsMe, rowTalkOf, rowWideOf, rowWordsOf } from "./row-text";
 import { SecretCard } from "./SecretCard";
+import { SelectingWords } from "./SelectingWords";
 import { ModelStandInLine, SpeedFallbackLine, SpilledLine, StopPill } from "./StoppedLine";
+import { useSelectingThis } from "./selecting";
 import { useStopMovedOn, useStoppedRun } from "./stopped-runs";
 import { RowLanes, SwipeSlide, SwipeTime } from "./swipe-time";
 import { TalkAskLines } from "./TalkAsks";
@@ -372,6 +374,8 @@ function RowBody({
   const names = useRowNamesComputers();
   const look = useRowLook();
   const { body: rowBody } = rowWordsOf(m, t, language, names);
+  // "Select text": its words open to select, in place (`SelectingWords`).
+  const selecting = useSelectingThis(m.id);
   // A reminder opens with its head wherever its words stand in a column (`RoutineHead`), which says whom it is for:
   // its words lose the mentions they open with. Compact's one line keeps its tag and its words whole.
   const reminding = reminder ? reminderOf(meta) : null;
@@ -709,14 +713,18 @@ function RowBody({
         <ThreadBubbleVeil corners={MY_BUBBLE_CORNERS} />
         {quote ? <QuotePlate reply={quote} onJump={onQuote} {...(solidInk ? { ink: solidInk } : {})} /> : null}
         <ClippedMessage id={m.id} behind={[(bubbled && look.fill) || c.bubble]} ink={solidInk}>
-          <MessageText
-            body={body}
-            selectable={false}
-            accent={accent}
-            channelRefs={channelRefsOf(m.meta)}
-            everyone={m.meta?.mentionsEveryone === true}
-            {...(solidInk ? { ink: solidInk } : {})}
-          />
+          {selecting ? (
+            <SelectingWords id={m.id} body={body} ink={solidInk} />
+          ) : (
+            <MessageText
+              body={body}
+              selectable={false}
+              accent={accent}
+              channelRefs={channelRefsOf(m.meta)}
+              everyone={m.meta?.mentionsEveryone === true}
+              {...(solidInk ? { ink: solidInk } : {})}
+            />
+          )}
         </ClippedMessage>
       </View>
     ) : player ? (
@@ -964,11 +972,11 @@ function RowBody({
     <ClippedMessage
       id={m.id}
       behind={behindWords}
-      lead={talk ? saying(talk.lead) : undefined}
+      lead={talk && !selecting ? saying(talk.lead) : undefined}
       // In a bubble, where its words end keeps the bubble no taller than them (`useBubbleCap`).
       onEnd={bubbled ? bubbleCap.onEnd : undefined}
     >
-      {saying(body)}
+      {selecting ? <SelectingWords id={m.id} body={body} /> : saying(body)}
     </ClippedMessage>
   ) : null;
   // The bubble holds its words, the tags of its name line and, at its end, the time; a row with none keeps its line. A

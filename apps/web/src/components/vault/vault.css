@@ -44,6 +44,19 @@
   height: 40px;
   border-radius: 12px;
 }
+/* A login's website icon (SiteIcon) on its paper, 4 in from the tile's edges, its corners the tile's less that. */
+.vlt-tile > .brw-site-icon {
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+  border-radius: 6px;
+}
+.vlt-tile > .brw-site-icon img {
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+}
+.vlt-tile[data-size="lg"] > .brw-site-icon {
+  border-radius: 8px;
+}
 /* Leading a MediaRow: the face's size. */
 .ac-mediarow__face > .vlt-tile {
   width: var(--mediarow-face);

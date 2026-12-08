@@ -176,7 +176,7 @@ export const legalDe: Partial<Record<LegalKind, LegalDocument>> = {
       "Welche Daten wir erheben, was Agenten wohin senden, wer Ihren Workspace sehen kann und welche Rechte Sie haben.",
     courtesy:
       "Dies ist eine unverbindliche Übersetzung. Weicht sie von der englischen Fassung ab, ist die englische Fassung maßgeblich.",
-    updated: "2026-12-07",
+    updated: "2026-12-08",
     sections: [
       {
         id: "overview",
@@ -252,6 +252,7 @@ export const legalDe: Partial<Record<LegalKind, LegalDocument>> = {
               "**Missbrauchsprüfungen.** Ein automatisierter Prüfer, der bei TypeSafe läuft, liest eine Stichprobe dessen, was Agenten getan haben. Wir bewahren nur sein Urteil auf.",
               "**Weitere KI-Dienste, die wir bereitstellen.** TypeSafe beurteilt außerdem, ob eine Aktion eines Agenten auf eine Person warten soll, wählt ein Modell oder Werkzeuge für eine Aufgabe aus und liest den Text oder das Bild eines Bildschirms, um zu finden, worauf geklickt werden soll, wenn ein Agent einen Computer nutzt.",
               "**Websuche.** Wenn ein Agent im Web sucht, gehen die Wörter, nach denen er sucht, an eine Suchmaschine: von unseren Servern aus an DuckDuckGo oder an diejenige, die der Agent in seinem eigenen Browser öffnet. Wenn er eine Seite öffnet, sieht die Website die Adresse, die er angefragt hat, wie bei jedem Besucher.",
+              "**Website-Icons.** Um das Icon einer Website anzuzeigen, fragen unsere Server diese Website allein unter ihrer Hauptdomain danach (example.com für docs.example.com), höchstens etwa einmal am Tag. Lässt sich das eigene Icon einer weithin bekannten Website nicht abrufen, fragen sie stattdessen den Icon-Dienst von DuckDuckGo, allein mit dieser Domain, und senden diesem Dienst nie den Namen einer anderen Website. Keine der beiden Anfragen enthält etwas, das Sie oder Ihren Workspace identifiziert.",
               "**GIFs.** Wenn ein Agent oder eine Person nach einem GIF sucht, gehen die Suchwörter an den GIF-Anbieter GIPHY.",
             ],
           },

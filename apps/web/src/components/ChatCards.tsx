@@ -15,6 +15,7 @@ import {
   appLabel,
   cardHead,
   cardProposalIds,
+  changeView,
   firstChange,
   proposalSections,
   proposalTarget,
@@ -48,6 +49,7 @@ import { useLive, useLiveStore } from "@/realtime/context";
 import { AgentAvatar } from "./AgentAvatar";
 import { useOpenAgentPanel } from "./agent-panel-context";
 import { SiteIcon } from "./browser/SiteIcon";
+import { ChangeInChat } from "./ChangeLine";
 import { useOrg } from "./org-context";
 import { ProseDiff } from "./ProseDiff";
 import {
@@ -178,11 +180,11 @@ export const isReviewing = (p: Pick<Proposal, "status" | "stale">) => p.status =
 /**
  * How a proposal ended, in words (ADR 0219): the agent's review applied it ("Applied by Ada", or automatically for a
  * workspace-wide lesson no agent holds) or left it out, someone put it back, or a person decided it. While the review
- * weighs it, "Reviewing…".
+ * weighs it, "Reviewing…"; sent to who can make it, that it waits for them.
  */
 export function proposalOutcome(t: TFunction, p: Proposal, meId: string): string {
   if (p.stale) return t("proposals.stale");
-  if (p.status === "pending") return t("proposals.reviewing");
+  if (p.status === "pending") return t(p.askedAt ? "proposals.waitingAdmin" : "proposals.reviewing");
   if (p.status === "undone") {
     if (!p.undoneBy) return t("rightHand.card.undone");
     return p.undoneBy.userId === meId ? t("proposals.undoneByYou") : t("proposals.undoneBy", { name: p.undoneBy.name });
@@ -214,7 +216,7 @@ export const proposalEndedAt = (p: Pick<Proposal, "undoneAt" | "decidedAt">) => 
 
 /**
  * The one action on a decided change, for whoever may make it: "Undo" on one that was applied (ADR 0219), put back as
- * them; "Apply anyway" on one the review left out, applied as them. The row then reads undone or applied by them. A
+ * them; "Make the change" on one not made yet, made as them. The row then reads undone or applied by them. A
  * failure (it changed since) is the app's toast in their words. Nothing when neither applies.
  */
 export function ProposalAction({
@@ -241,7 +243,7 @@ export function ProposalAction({
       disabled={undo.isPending || apply.isPending}
       onClick={() => act.mutate(p.id)}
     >
-      {t(p.undoable ? "proposals.undo" : "proposals.applyAnyway")}
+      {t(p.undoable ? "proposals.undo" : "proposals.makeChange")}
     </Button>
   );
 }
@@ -257,6 +259,7 @@ export function InlineProposal({ proposalId }: { proposalId: string }) {
   const dir = useDirectory(org.id);
   const [p] = useCardProposals(org.id, [proposalId]);
   if (!p) return null;
+  if (changeView([p]) !== "card") return <ChangeInChat rows={[p]} />;
   const agentName = (id: string) => dir.anyAgent(id)?.name ?? t("channel.unknownAgent");
   const name = agentName(proposerOf(p));
   // Written to follow "propõe ·", lowercase in most languages: a title starts with a capital.
@@ -282,7 +285,7 @@ export function InlineProposal({ proposalId }: { proposalId: string }) {
       agent={dir.anyAgent(proposerOf(p))}
       label={t("inlineProposal.group", { name })}
       mine={false}
-      waitingFor={reviewing ? t("proposals.reviewing") : undefined}
+      waitingFor={reviewing ? proposalOutcome(t, p, me.user.id) : undefined}
       answer={reviewing ? undefined : proposalAnswer(t, i18n.language, [p], me.user.id)}
       lead={proposalTitle(t, p, org, agentName)}
       object={{
@@ -362,6 +365,7 @@ export function ProposalGroup({ proposalIds }: { proposalIds: string[] }) {
   const rows = useCardProposals(org.id, proposalIds);
   const [first] = rows;
   if (!first) return null;
+  if (changeView(rows) !== "card") return <ChangeInChat rows={rows} />;
   const agentName = (id: string) => dir.anyAgent(id)?.name ?? t("channel.unknownAgent");
   const proposer = agentName(proposerOf(first));
   const head = cardHead(t, rows, proposer, agentName, org);
@@ -1050,7 +1054,7 @@ export function SecretCard({
         // how it travels or that it's encrypted (ADR 0273).
         // The site's mark at the text's size before where it's typed; no icon beside the title.
         heading={{
-          mark: host ? <SiteIcon host={host} letterOnly /> : undefined,
+          mark: host ? <SiteIcon host={host} /> : undefined,
           title: label,
           where:
             [

@@ -110,3 +110,8 @@ it.)"; a bridged one the same after its surface's name.
 - An unattended run a person wrote into mid-run (`steeredBy`) is theirs from then on, `relayed` when what they wrote
   wasn't typed (`Transcript.steeredRelayed`, from `ownTyped` in `lastPersonAmong`): the same bounds as a run rooted in
   such a message.
+
+## Amendment (2026-12-07)
+
+"The person's own words" also decide a change in a turn that read other people's text: the change is compared with
+them (ADR 0092, amendment of 2026-12-07). What counts as their own words is unchanged.

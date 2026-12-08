@@ -735,3 +735,9 @@ tool, answered from memory.
 - **A new page, `overview` ("agentes.chat at a glance")**, in all 14 languages: what agentes.chat is, every sidebar
   tool and every Settings section with the app's own words for them in that language, agents' pages, and the usual
   tasks. Its labels come from the app's strings, so the drift test on Settings paths covers it.
+
+## Amendment (2026-12-07): its settings change when the person says so (§4)
+
+"Every agent asks for its own settings, always with a click" (2026-11-12) and the team map's drag as a reviewed card
+(2026-11-04) no longer hold: what a person who may make it asks for is made at once with Undo, an agent's own settings
+included (ADR 0092, amendment of 2026-12-07). Deleting an agent always takes a click.

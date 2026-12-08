@@ -3223,6 +3223,7 @@
     "replyingTo": "Réponse à {{name}}",
     "quoteFull": "Ce message contient déjà {{max}} citations. Envoyez-le et continuez dans le suivant.",
     "selectText": "Sélectionner le texte",
+    "selectDone": "Terminé",
     "cancelReply": "Annuler la réponse",
     "jumpMissing": "Ce message n'est pas disponible. Il a peut-être été supprimé, ou vous ne pouvez pas le voir.",
     "emoji": "Emoji",
@@ -3694,7 +3695,8 @@
       "deleteTitle_one": "Supprimer {{count}} agent définitivement ?",
       "deleteTitle_many": "Supprimer {{count}} agents définitivement ?",
       "deleteTitle_other": "Supprimer {{count}} agents définitivement ?",
-      "deleteHelp": "Leurs instructions, leur mémoire et leurs routines disparaissent définitivement. Leurs messages restent."
+      "deleteHelp": "Leurs instructions, leur mémoire et leurs routines disparaissent définitivement. Leurs messages restent.",
+      "deleteNow": "Supprimer"
     },
     "people": {
       "title": "Modifier des personnes",
@@ -4747,7 +4749,8 @@
       "settings_changed": "J'ai modifié les paramètres de <b>{{agentName}}</b>",
       "settings_changed_instructions": "J'ai modifié les instructions de <b>{{agentName}}</b>",
       "settings_changed_role": "J'ai modifié le rôle de <b>{{agentName}}</b>",
-      "settings_changed_apps": "J'ai modifié les apps de <b>{{agentName}}</b>"
+      "settings_changed_apps": "J'ai modifié les apps de <b>{{agentName}}</b>",
+      "settings_changed_context": "J'ai changé ce que savent <b>tous les agents</b>"
     },
     "pr": {
       "merged": "J'ai mergé la PR <b>#{{number}}</b> dans <b>{{repo}}</b>",
@@ -4859,9 +4862,6 @@
         "created": "J'ai fait de ce que j'ai appris les compétences {{refs}}",
         "created_asked": "J'ai créé les compétences {{refs}}",
         "updated": "J'ai corrigé les compétences {{refs}}"
-      },
-      "agent": {
-        "settings_changed": "J'ai modifié les paramètres de {{refs}}"
       },
       "pr": {
         "merged": "J'ai mergé dans <b>{{repo}}</b> les PR {{refs}}"
@@ -7647,18 +7647,19 @@
     "leftOutBy_female": "Écarté par {{name}}",
     "leftOut": "Écarté",
     "reviewLine": {
-      "noReview": "Non appliqué : aucun compte d'IA ici n'a pu l'examiner. Ajoutez-en un avec une clé d'API dans Paramètres › IA et utilisation, ou faites le changement vous-même.",
       "noAnswer": "L'examen n'a donné aucune réponse à ce sujet.",
       "leftOut": "L'examen n'a vu aucune raison de l'appliquer maintenant.",
       "ruleRefused": "La règle qu'il ajouterait a été refusée par les vérifications de contenu.",
       "noRule": "La leçon n'a pas donné de règle qui s'accorde avec les instructions actuelles.",
       "nobodyMay": "Personne dans l'espace de travail ne peut faire ce changement.",
-      "notApplied": "Impossible de l'appliquer tel qu'il a été proposé."
+      "notApplied": "Impossible de l'appliquer tel qu'il a été proposé.",
+      "waits": "Attend l’accord de la personne qui l’a demandé."
     },
     "undoneBy": "Annulé par {{name}}",
     "undoneByYou": "Annulé par vous",
     "undo": "Annuler",
-    "applyAnyway": "Appliquer quand même",
+    "askChange": "Je fais ce changement ?",
+    "makeChange": "Faire le changement",
     "appliedSome": "{{done}} sur {{total}} appliquées",
     "waitingAdmin": "En attente d'un admin",
     "stale": "Obsolète",
@@ -22790,12 +22791,8 @@
     "owner": "Responsable",
     "usage": "Ce mois-ci",
     "spentOf": "{{spent}} sur {{limit}}",
-    "pictureNow": "Mise à jour à l'instant",
-    "pictureAt": "Mise à jour {{time}}",
     "usingBrowser": "Utilise Chrome",
-    "usingScreen": "Utilise l’ordinateur",
-    "screenOff": "L’écran est éteint",
-    "screenOffHelp": "Il s’allume quand quelqu’un regarde."
+    "usingScreen": "Utilise l’ordinateur"
   },
   "sideColumn": {
     "title": "Détails",

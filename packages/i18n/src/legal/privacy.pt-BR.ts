@@ -3,7 +3,7 @@ import type { LegalDocument } from "./types";
 export const privacyPtBR: LegalDocument = {
   title: "Política de privacidade",
   summary: "O que coletamos, o que os agentes enviam e para onde, quem pode ver o seu workspace e os seus direitos.",
-  updated: "2026-12-07",
+  updated: "2026-12-08",
   sections: [
     {
       id: "overview",
@@ -79,6 +79,7 @@ export const privacyPtBR: LegalDocument = {
             "**Verificações de abuso.** Um avaliador automático que roda na TypeSafe lê uma amostra do que os agentes fizeram. Guardamos só o veredito.",
             "**Outros serviços de IA que oferecemos.** A TypeSafe também avalia se uma ação de um agente deve esperar por uma pessoa, escolhe um modelo ou ferramentas para uma tarefa e lê o texto ou a imagem de uma tela para achar onde clicar quando um agente usa um computador.",
             "**Busca na web.** Quando um agente busca na web, as palavras da busca vão a um buscador: o DuckDuckGo a partir dos nossos servidores, ou o que o agente abrir no próprio navegador. Quando ele abre uma página, o site vê o endereço pedido, como o de qualquer visitante.",
+            "**Ícones de sites.** Para mostrar o ícone de um site, os nossos servidores pedem o ícone a esse site só pelo domínio principal dele (example.com para docs.example.com), no máximo cerca de uma vez por dia. Quando o ícone de um site muito conhecido não pode ser obtido do próprio site, eles o pedem ao serviço de ícones do DuckDuckGo, só com esse domínio, e nunca enviam a esse serviço o nome de nenhum outro site. Nenhum dos dois pedidos leva nada que identifique você ou o seu workspace.",
             "**GIFs.** Quando um agente ou uma pessoa busca um GIF, as palavras da busca vão ao provedor de GIFs, a GIPHY.",
           ],
         },

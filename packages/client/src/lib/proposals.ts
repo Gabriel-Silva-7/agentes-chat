@@ -211,14 +211,18 @@ export const namesInternals = (text: string) => INTERNAL.some((re) => re.test(te
  * (packages/engine/src/context/proposal-review.ts, `reviewLine` now): said in the reader's language instead.
  */
 const OLD_SERVER_LINES: Record<string, string> = {
-  "Not applied: no AI account here could review it. Add one with an API key in Settings › AI and usage, or make the change yourself.":
-    "proposals.reviewLine.noReview",
   "The review gave no answer.": "proposals.reviewLine.noAnswer",
   "Left out after review.": "proposals.reviewLine.leftOut",
   "The rule it made was refused by the content checks.": "proposals.reviewLine.ruleRefused",
   "The lesson didn't make a rule that fits the current text.": "proposals.reviewLine.noRule",
   "Nobody in the workspace may make this change.": "proposals.reviewLine.nobodyMay",
 };
+
+/**
+ * A line kept on rows from before plans could check a change, in each language: it told people to add an API key in
+ * "Settings › …" to have it made.
+ */
+const ASKS_FOR_A_KEY = /API.*›|›.*API/s;
 
 /**
  * The review's line as people read it under how a change ended (ADR 0219), or null. Shown: a line the review wrote for
@@ -232,7 +236,7 @@ export function reviewWords(t: TFunction, p: Pick<Proposal, "review" | "reviewLo
   if (!text) return null;
   const old = p.reviewLocale ? undefined : OLD_SERVER_LINES[text];
   if (old) return (t as unknown as (key: string) => string)(old);
-  if (namesInternals(text)) return null;
+  if (namesInternals(text) || ASKS_FOR_A_KEY.test(text)) return null;
   const ofText = p.target.type === "agent_instructions" || p.target.type === "org_context";
   return p.reviewLocale || ofText ? text : null;
 }
@@ -242,6 +246,37 @@ export function memoryLine(t: TFunction, m: Pick<Memory, "text" | "how">): strin
   if (m.how === "refused") return t("memory.fromRefusal", { text: m.text });
   if (m.how === "corrected") return t("memory.fromCorrection", { text: m.text });
   return m.text;
+}
+
+/**
+ * How a change shows in a conversation: `ask`, one question with one button, while it isn't made and the viewer may
+ * make it; `line`, the quiet line with Undo, once every row was made; `card` for the rest (a review still weighing it,
+ * left out with nothing the viewer can do, out of date).
+ */
+export function changeView(
+  rows: readonly Pick<Proposal, "status" | "stale" | "applicable">[],
+): "ask" | "line" | "card" {
+  if (rows.some((p) => p.applicable)) return "ask";
+  const made = rows.every((p) => !p.stale && (p.status === "accepted" || p.status === "undone"));
+  return rows.length > 0 && made ? "line" : "card";
+}
+
+const CHANGED_KEY = {
+  agent_instructions: "agentActions.agent.settings_changed_instructions",
+  agent_role: "agentActions.agent.settings_changed_role",
+  agent_access: "agentActions.agent.settings_changed_apps",
+  agent_settings: "agentActions.agent.settings_changed",
+  org_context: "agentActions.agent.settings_changed_context",
+  skill: "agentActions.skill.updated",
+} as const;
+
+/** "Changed the instructions of <b>Ada</b>": a made change in the words of the agent's other receipts. */
+export function changedSentence(t: TFunction, p: Pick<Proposal, "target">, agentName: (id: string) => string): string {
+  const name = p.target.type === "skill" ? p.target.name : "";
+  return (t as unknown as (key: string, values: Record<string, string>) => string)(CHANGED_KEY[p.target.type], {
+    agentName: p.target.type === "org_context" ? "" : agentName(p.target.agentId),
+    name,
+  });
 }
 
 const TITLE_KEY = {

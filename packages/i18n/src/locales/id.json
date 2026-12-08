@@ -2979,6 +2979,7 @@
     "replyingTo": "Membalas {{name}}",
     "quoteFull": "Pesan ini sudah berisi {{max}} kutipan. Kirim dulu, lalu lanjutkan di pesan berikutnya.",
     "selectText": "Pilih teks",
+    "selectDone": "Selesai",
     "cancelReply": "Batalkan balasan",
     "jumpMissing": "Pesan itu tidak tersedia. Mungkin sudah dihapus, atau kamu tidak bisa melihatnya.",
     "emoji": "Emoji",
@@ -3406,7 +3407,8 @@
     "remove": {
       "archiveTitle_other": "Arsipkan {{count}} agen?",
       "deleteTitle_other": "Hapus {{count}} agen selamanya?",
-      "deleteHelp": "Instruksi, memori, dan rutinnya hilang selamanya. Pesannya tetap ada."
+      "deleteHelp": "Instruksi, memori, dan rutinnya hilang selamanya. Pesannya tetap ada.",
+      "deleteNow": "Hapus"
     },
     "people": {
       "title": "Ubah orang",
@@ -4402,7 +4404,8 @@
       "settings_changed": "Mengubah pengaturan <b>{{agentName}}</b>",
       "settings_changed_instructions": "Mengubah instruksi <b>{{agentName}}</b>",
       "settings_changed_role": "Mengubah peran <b>{{agentName}}</b>",
-      "settings_changed_apps": "Mengubah aplikasi <b>{{agentName}}</b>"
+      "settings_changed_apps": "Mengubah aplikasi <b>{{agentName}}</b>",
+      "settings_changed_context": "Mengubah apa yang diketahui <b>semua agen</b>"
     },
     "pr": {
       "merged": "Merge PR <b>#{{number}}</b> di <b>{{repo}}</b>",
@@ -4512,9 +4515,6 @@
         "created": "Mengubah yang aku pelajari menjadi skill {{refs}}",
         "created_asked": "Membuat skill {{refs}}",
         "updated": "Memperbaiki skill {{refs}}"
-      },
-      "agent": {
-        "settings_changed": "Mengubah pengaturan {{refs}}"
       },
       "pr": {
         "merged": "Merge di <b>{{repo}}</b>: PR {{refs}}"
@@ -7083,18 +7083,19 @@
     "leftOutBy_female": "Tidak diterapkan oleh {{name}}",
     "leftOut": "Tidak diterapkan",
     "reviewLine": {
-      "noReview": "Tidak diterapkan: tidak ada akun AI di sini yang bisa meninjaunya. Tambahkan satu dengan kunci API di Pengaturan › AI dan pemakaian, atau lakukan perubahannya sendiri.",
       "noAnswer": "Peninjauan tidak memberi jawaban soal ini.",
       "leftOut": "Peninjauan tidak melihat alasan untuk menerapkannya sekarang.",
       "ruleRefused": "Aturan yang akan ditambahkannya ditolak oleh pemeriksaan konten.",
       "noRule": "Pelajaran ini tidak menghasilkan aturan yang cocok dengan instruksi saat ini.",
       "nobodyMay": "Tidak ada orang di ruang kerja yang boleh membuat perubahan ini.",
-      "notApplied": "Tidak bisa diterapkan seperti yang diusulkan."
+      "notApplied": "Tidak bisa diterapkan seperti yang diusulkan.",
+      "waits": "Menunggu OK dari orang yang meminta."
     },
     "undoneBy": "Diurungkan oleh {{name}}",
     "undoneByYou": "Diurungkan olehmu",
     "undo": "Urungkan",
-    "applyAnyway": "Tetap terapkan",
+    "askChange": "Saya lakukan perubahan ini?",
+    "makeChange": "Lakukan perubahan",
     "appliedSome": "{{done}} dari {{total}} diterapkan",
     "waitingAdmin": "Menunggu admin",
     "stale": "Kedaluwarsa",
@@ -21439,12 +21440,8 @@
     "owner": "Penanggung jawab",
     "usage": "Bulan ini",
     "spentOf": "{{spent}} dari {{limit}}",
-    "pictureNow": "Baru saja diperbarui",
-    "pictureAt": "Diperbarui {{time}}",
     "usingBrowser": "Menggunakan Chrome",
-    "usingScreen": "Menggunakan komputer",
-    "screenOff": "Layar mati",
-    "screenOffHelp": "Layar menyala saat ada yang menonton."
+    "usingScreen": "Menggunakan komputer"
   },
   "sideColumn": {
     "title": "Detail",

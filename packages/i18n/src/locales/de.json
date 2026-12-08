@@ -3105,6 +3105,7 @@
     "replyingTo": "Antwort an {{name}}",
     "quoteFull": "Diese Nachricht hat schon {{max}} Zitate. Sende sie und mach in der nächsten weiter.",
     "selectText": "Text auswählen",
+    "selectDone": "Fertig",
     "cancelReply": "Antwort abbrechen",
     "jumpMissing": "Diese Nachricht ist nicht verfügbar. Sie wurde vielleicht gelöscht, oder du kannst sie nicht sehen.",
     "emoji": "Emoji",
@@ -3553,7 +3554,8 @@
       "archiveTitle_other": "{{count}} Agenten archivieren?",
       "deleteTitle_one": "{{count}} Agent endgültig löschen?",
       "deleteTitle_other": "{{count}} Agenten endgültig löschen?",
-      "deleteHelp": "Ihre Anweisungen, ihr Gedächtnis und ihre Routinen sind dann endgültig weg. Ihre Nachrichten bleiben."
+      "deleteHelp": "Ihre Anweisungen, ihr Gedächtnis und ihre Routinen sind dann endgültig weg. Ihre Nachrichten bleiben.",
+      "deleteNow": "Löschen"
     },
     "people": {
       "title": "Personen ändern",
@@ -4583,7 +4585,8 @@
       "settings_changed": "Einstellungen von <b>{{agentName}}</b> geändert",
       "settings_changed_instructions": "Anweisungen von <b>{{agentName}}</b> geändert",
       "settings_changed_role": "Rolle von <b>{{agentName}}</b> geändert",
-      "settings_changed_apps": "Apps von <b>{{agentName}}</b> geändert"
+      "settings_changed_apps": "Apps von <b>{{agentName}}</b> geändert",
+      "settings_changed_context": "Geändert, was <b>alle Agenten</b> wissen"
     },
     "pr": {
       "merged": "PR <b>#{{number}}</b> in <b>{{repo}}</b> gemergt",
@@ -4694,9 +4697,6 @@
         "created": "Das Gelernte in Skills verwandelt: {{refs}}",
         "created_asked": "Skills erstellt: {{refs}}",
         "updated": "Skills korrigiert: {{refs}}"
-      },
-      "agent": {
-        "settings_changed": "Einstellungen geändert: {{refs}}"
       },
       "pr": {
         "merged": "In <b>{{repo}}</b> gemergt: PRs {{refs}}"
@@ -7362,18 +7362,19 @@
     "leftOutBy_female": "Verworfen von {{name}}",
     "leftOut": "Verworfen",
     "reviewLine": {
-      "noReview": "Nicht angewendet: Kein KI-Konto hier konnte es prüfen. Füge eines mit einem API-Schlüssel unter Einstellungen › KI und Verbrauch hinzu oder nimm die Änderung selbst vor.",
       "noAnswer": "Die Prüfung hat dazu keine Antwort gegeben.",
       "leftOut": "Die Prüfung sah keinen Grund, es jetzt anzuwenden.",
       "ruleRefused": "Die Regel, die es hinzufügen würde, wurde von den Inhaltsprüfungen abgelehnt.",
       "noRule": "Aus der Lektion wurde keine Regel, die zu den aktuellen Anweisungen passt.",
       "nobodyMay": "Niemand im Workspace darf diese Änderung vornehmen.",
-      "notApplied": "Es ließ sich nicht wie vorgeschlagen anwenden."
+      "notApplied": "Es ließ sich nicht wie vorgeschlagen anwenden.",
+      "waits": "Wartet auf das OK der Person, die gefragt hat."
     },
     "undoneBy": "Von {{name}} rückgängig gemacht",
     "undoneByYou": "Von dir rückgängig gemacht",
     "undo": "Rückgängig",
-    "applyAnyway": "Trotzdem anwenden",
+    "askChange": "Soll ich diese Änderung machen?",
+    "makeChange": "Änderung machen",
     "appliedSome": "{{done}} von {{total}} angewendet",
     "waitingAdmin": "Wartet auf einen Admin",
     "stale": "Veraltet",
@@ -22040,12 +22041,8 @@
     "owner": "Verantwortlich",
     "usage": "Diesen Monat",
     "spentOf": "{{spent}} von {{limit}}",
-    "pictureNow": "Gerade aktualisiert",
-    "pictureAt": "Aktualisiert {{time}}",
     "usingBrowser": "Nutzt Chrome",
-    "usingScreen": "Nutzt den Computer",
-    "screenOff": "Der Bildschirm ist aus",
-    "screenOffHelp": "Er geht an, wenn jemand zusieht."
+    "usingScreen": "Nutzt den Computer"
   },
   "sideColumn": {
     "title": "Details",

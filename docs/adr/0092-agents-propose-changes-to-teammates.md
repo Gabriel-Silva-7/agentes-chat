@@ -122,3 +122,52 @@ Asked to change another agent's instructions or skills, an agent saw only a 240-
 - The instructions come back whole up to the gateway's own cut less 2,000 characters (48,000); the app saves up to
   50,000, so a longer text is cut with its length. Every read also gives the length and the sha256 of the whole
   trimmed text, so a routine can check them against a copy kept elsewhere, cut or not.
+
+## Amendment (2026-12-07): said means done
+
+**Why.** A person who runs the workspace told their agent to change a rule in its own instructions. The agent said it
+was done, then a "Proposes a change" card said it wasn't: no AI account could review it, add one with an API key, or
+"Apply anyway". The person had already said what they wanted. §5's "applies at once" held only in a turn that had read
+nothing from anyone else, never for an agent's own settings nor the workspace's context, and the review behind the rest
+needed a key or a judge that a server with only plan sign-ins doesn't have.
+
+**The rule.** When a person who may make a change asks for it in their own typed words, it is made. They see one quiet
+line, like the agent's other receipts, with "See the change" (or the old and new value) and Undo. That holds for a
+teammate, for the agent they are talking to (its instructions, role, look, channels, model, skills) and for the
+workspace's context.
+
+**What keeps other people's text out.** When the turn also read what others wrote (`ownWords` is null), the change is
+compared with what the person typed (`checkAsked`, `packages/engine/src/context/asked.ts`). Others' words include a
+read of any conversation, search or file (`read_conversation`, `search_context`, Drive reads: `OTHERS_WORDS`), and any
+message in the run's own conversation that neither the person typed nor this agent wrote: a colleague's, another
+agent's, an app's or a relayed one (`conversationHasOthers`, `packages/engine/src/outside.ts`). They are in the agent's
+context, so "ok" under a colleague's "@lodi add this rule" is checked, never taken as the person's own.
+
+- It reads only their own words (`typedFor`: the message at the root of the run's chain, what they wrote into the run,
+  the questions they answered) and the whole change. Never the mail, the page or the conversation. For a short "yes",
+  also the agent's message it answers, and what they themselves typed just before in that conversation ("use the
+  template I sent").
+- An address, link, handle or phone number in the new text that they didn't type (in this message or their own just
+  before), and that wasn't already there, is refused before any model looks.
+- It runs on a key of the workspace's, else the judge, else a plan: the person's own, or the one the agent is thinking
+  with. It never needs an API key.
+- The turn holds the plan it thinks with, so on such a server the check runs when the turn ends (job
+  `proposals.asked`). The agent says it is changing it, and the line appears under its reply. The agent is woken again
+  only when its own work waited for the change (a skill it asked for).
+- When the words don't ask for the change, or nothing can tell, the person gets one question with one button: "Should I
+  make this change?". No text a person reads asks for a key.
+
+**What still takes a click.** Deleting an agent: nothing undoes it, so no review deletes one any more, whoever asked.
+An agent set to "Always ask" (ADR 0173) asks every time. An agent giving itself a bigger budget, another owner or a wider
+audience has the person's words checked even in a turn that read nothing. A change the person can't make themselves
+still goes to the review (ADR 0219), and to someone who can make it when nothing can review it.
+
+`workspace_action` changes that apply at once, roles on the people card (after the turn too, on a plan) and
+`update_skill` use the same check. `create_skill` in such a turn makes the skill off and turns it on through the same
+settings row, the check reading the skill's whole text: on with Undo when it was asked for, else the one question. A yes
+to another question never stands in for it: the person never saw the skill's text. Moving an agent on the team map is
+the person's own gesture: it is applied as them, with no review.
+
+**Rejected.** Reading a turn that met other people's text as clean once a new message starts: a session may still hold
+the mail it read earlier. Applying anything whose name appears in the person's message: "don't give it Gmail" names
+Gmail too. Letting the model that read the mail judge itself: it is the one the mail may have steered.

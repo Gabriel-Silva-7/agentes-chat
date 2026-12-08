@@ -72,7 +72,6 @@ export {
   browserTrailKind,
   browserTrailLines,
   browserTrailOf,
-  browserTrailOpened,
   browserTrailPages,
   browserTrailSpanMs,
   browserWatchFrame,

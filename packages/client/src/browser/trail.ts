@@ -94,13 +94,6 @@ export function browserTrailHosts(steps: BrowserTrailStep[]): string[] {
   return hosts;
 }
 
-/**
- * Whether the reader's app may ask `host` for its icon: the agent's browser opened it. A host the agent only wrote (an
- * open refused, or waiting for an approval) can carry what it read (ADR 0278 §8).
- */
-export const browserTrailOpened = (steps: BrowserTrailStep[], host: string) =>
-  steps.some((s) => s.opened && s.detail !== null && splitSite(s.detail)[0] === host);
-
 /** From its first call to its last. */
 export function browserTrailSpanMs(steps: BrowserTrailStep[]): number {
   const first = steps[0];

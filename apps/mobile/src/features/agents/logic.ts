@@ -535,6 +535,7 @@ export function proposalOutcome(
     Proposal,
     | "status"
     | "stale"
+    | "askedAt"
     | "decidedBy"
     | "decidedByAgent"
     | "reviewed"
@@ -557,7 +558,13 @@ export function proposalOutcome(
   });
   if (p.stale) return { ...ended(t("proposals.stale")), why: null };
   if (p.status === "pending")
-    return { reviewing: true, applied: false, words: t("mobile.proposals.reviewing"), why: null, at: null };
+    return {
+      reviewing: true,
+      applied: false,
+      words: t(p.askedAt ? "proposals.waitingAdmin" : "mobile.proposals.reviewing"),
+      why: null,
+      at: null,
+    };
   if (p.status === "undone") {
     const by = p.undoneBy;
     const words = !by

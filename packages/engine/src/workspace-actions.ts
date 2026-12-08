@@ -35,7 +35,9 @@ import {
 } from "./channels";
 import { findMember } from "./chat-tools";
 import { cardPlace, NO_PERSON_READS } from "./consultations";
+import { askedActionLater, askedFor } from "./context/asked";
 import { ownWords } from "./context/learn";
+import type { ContextDeps } from "./context/summaries";
 import { continueRun } from "./continue-run";
 import { deleteCredential, listCredentials } from "./credentials";
 import { updateComputerDevice } from "./devices";
@@ -2488,11 +2490,13 @@ export interface CardTools {
  * `workspace_action` (the right hand only): finds an action of the catalog and does it as the person behind the run,
  * with their permissions. One tool for all of them, so its prompt stays the size of one.
  */
-export function workspaceActionTool(deps: { pubsub?: PubSub; server?: ServerLinks } & CardTools): ToolDefinition {
+export function workspaceActionTool(
+  deps: { pubsub?: PubSub; server?: ServerLinks; context?: ContextDeps } & CardTools,
+): ToolDefinition {
   return {
     name: WORKSPACE_ACTION_TOOL,
     description:
-      "Do anything else the app lets this person do, as them and never more: roles and what each may do, people's roles, a channel's settings, people and permissions, their own status, notifications and time zone, inviting people, invitations and requests to join, removing an API key, the workspace's settings, stopping or continuing an agent's work. First call it with `find` (what they want, in a few words), then with `action`, its `input` and `why`. A change they may make, asked in their own words, applies at once with Undo; anything else, and always an invite or a key's removal, becomes a card for whoever may. The result says which: never say it is done before it does.",
+      "Do anything else the app lets this person do, as them and never more: roles and what each may do, people's roles, a channel's settings, people and permissions, their own status, notifications and time zone, inviting people, invitations and requests to join, removing an API key, the workspace's settings, stopping or continuing an agent's work. First call it with `find` (what they want, in a few words), then with `action`, its `input` and `why`. A change they may make and asked for is made at once with Undo; anything else, and always an invite or a key's removal, becomes a card for whoever may. The result says which: say that and no more.",
     scope: "setup:write",
     inputSchema: {
       type: "object",
@@ -2529,8 +2533,17 @@ export function workspaceActionTool(deps: { pubsub?: PubSub; server?: ServerLink
         const resolved = await a.resolve(ctx, person, given);
         if (typeof resolved === "string") return { content: resolved, isError: true };
         let refused = "";
+        // The input as the agent wrote it: the card's words leave some of it out (a role's permissions).
+        const change = `${a.id} ${JSON.stringify(given)} (${describe(resolved.words)})`;
+        const asked = a.mode === "now" ? await askedFor(deps.context, ctx, person, change, change) : "no";
+        if (asked === "busy") {
+          await askedActionLater(ctx, person, { id: a.id, ...resolved, why: str(raw.why), change });
+          return {
+            content: `Being changed: ${a.id} takes effect right after your reply, and one line${a.revert ? " with Undo" : ""} shows it. Say you are changing it now, never that it is already done.`,
+          };
+        }
         // Tried even without the key: the screen's own rules decide (a channel's creator manages it too).
-        if (a.mode === "now" && (await ownWords(ctx)) === person) {
+        if (asked === "yes") {
           if ((await changesThisRun(ctx)) >= MAX_ACTIONS_PER_RUN)
             return { content: `You already made ${MAX_ACTIONS_PER_RUN} changes in this turn.`, isError: true };
           const done = await actNow(deps, ctx, person, a, resolved.input);
@@ -2547,6 +2560,29 @@ export function workspaceActionTool(deps: { pubsub?: PubSub; server?: ServerLink
       }
     },
   };
+}
+
+/**
+ * A `workspace_action` whose check waited for the turn to end (`settleAskedLater`): made now when the person asked for
+ * it, else (or when its screen refuses them) its card.
+ */
+export async function actOrOffer(
+  deps: { pubsub?: PubSub },
+  ctx: ToolContext,
+  person: string,
+  action: { id: string; input: Input; words: Record<string, string>; why: string },
+  asked: boolean,
+) {
+  const a = workspaceAction(action.id);
+  if (!a) return;
+  let refused = "";
+  if (asked) {
+    const done = await actNow(deps, ctx, person, a, action.input).catch(() => ({ refused: "" }));
+    if (!("refused" in done)) return;
+    refused = done.refused;
+  }
+  const { cardsLeft, hopOf } = await import("./setup-tools");
+  await offerWorkspaceAction({ ...deps, cardsLeft, hopOf }, ctx, person, a, action, action.why, refused);
 }
 
 /**

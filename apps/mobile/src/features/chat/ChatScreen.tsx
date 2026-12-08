@@ -66,6 +66,7 @@ import { useConversationActions } from "./screen/useConversationActions";
 import { useFollowEnd } from "./screen/useFollowEnd";
 import { useKeepPlace } from "./screen/useKeepPlace";
 import { HereReturns, type WorkLine } from "./screen/work-line";
+import { createSelecting } from "./selecting";
 import { ThreadLanding, useMarkThreadOpen } from "./thread-open";
 import { withOpacity } from "./turn";
 
@@ -399,6 +400,8 @@ function Chat({
     dir,
     data,
   });
+  // "Select text": the one message whose words are open to select, in place (`SelectingWords`, `SelectingBar`).
+  const [selecting] = useState(createSelecting);
   const {
     canMission,
     canReply,
@@ -441,7 +444,7 @@ function Chat({
     personDm,
     leavePlace,
     onReply,
-    onQuoteText: quoteText,
+    selecting,
     openNewMission,
     openRemind,
     follow,
@@ -852,6 +855,7 @@ function Chat({
                     stoppedRuns={stoppedRuns}
                     stopsMoved={stopsMoved}
                     openedMessages={openedMessages}
+                    selecting={selecting}
                     workLine={workLine}
                     timePull={timePull}
                     timePan={timePan}
@@ -994,6 +998,8 @@ function Chat({
                 toEnd={toEnd}
                 floatRest={floatRest}
                 composerFloat={composerFloat}
+                selecting={selecting}
+                onQuoteText={quoteText}
                 composerRef={composerRef}
                 onComposerBoxLayout={onComposerBoxLayout}
                 bottomPad={bottomPad}

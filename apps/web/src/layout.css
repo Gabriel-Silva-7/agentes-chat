@@ -3831,8 +3831,8 @@ html:not([data-pointer]) .channel-ref:focus-visible {
 [data-theme="dark"] .link-pill__mark {
   background: color-mix(in srgb, var(--connector-color, var(--ink)) 75%, var(--ink));
 }
-/* Any other site's address (SitePill): a globe where a service's logo stands, and the words' own weight (an address,
-   not a name). */
+/* Any other site's address (SitePill): its icon (a globe without one) where a service's logo stands, and the words' own
+   weight (an address, not a name). */
 .link-pill--site {
   font-weight: inherit;
 }
@@ -3846,6 +3846,15 @@ html:not([data-pointer]) .channel-ref:focus-visible {
   align-items: center;
   justify-content: center;
   color: var(--ink-muted);
+}
+.link-pill__globe > .brw-site-icon {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+}
+.link-pill__globe > .brw-site-icon img {
+  width: 100%;
+  height: 100%;
 }
 .link-pill__ref {
   white-space: nowrap;

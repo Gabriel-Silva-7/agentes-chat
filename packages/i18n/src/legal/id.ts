@@ -176,7 +176,7 @@ export const legalId: Partial<Record<LegalKind, LegalDocument>> = {
       "Apa yang kami kumpulkan, apa yang dikirim agen dan ke mana, siapa yang dapat melihat ruang kerja Anda, dan hak-hak yang Anda miliki.",
     courtesy:
       "Dokumen ini adalah terjemahan yang disediakan semata-mata untuk kemudahan. Apabila terdapat perbedaan dengan versi bahasa Inggris, versi bahasa Inggris yang berlaku.",
-    updated: "2026-12-07",
+    updated: "2026-12-08",
     sections: [
       {
         id: "overview",
@@ -252,6 +252,7 @@ export const legalId: Partial<Record<LegalKind, LegalDocument>> = {
               "**Pemeriksaan penyalahgunaan.** Penilai otomatis yang berjalan di TypeSafe membaca sampel dari apa yang dilakukan agen. Kami hanya menyimpan putusannya.",
               "**Layanan AI lain yang kami sediakan.** TypeSafe juga menilai apakah suatu tindakan agen harus menunggu seseorang, memilih model atau alat untuk suatu tugas, dan membaca teks atau gambar layar untuk menemukan apa yang perlu diklik ketika agen menggunakan komputer.",
               "**Pencarian web.** Ketika agen mencari di web, kata-kata yang dicarinya dikirim ke mesin pencari: DuckDuckGo dari server kami, atau mesin pencari yang dibuka agen di perambannya sendiri. Ketika agen membuka suatu halaman, situs tersebut melihat alamat yang dimintanya, sebagaimana halnya dengan pengunjung mana pun.",
+              "**Ikon situs web.** Untuk menampilkan ikon suatu situs web, server kami memintanya dari situs tersebut hanya dengan domain utamanya (example.com untuk docs.example.com), paling sering sekitar sekali sehari. Jika ikon milik situs web yang dikenal luas tidak dapat diambil, server kami memintanya dari layanan ikon DuckDuckGo sebagai gantinya, hanya dengan domain tersebut, dan tidak pernah mengirimkan nama situs web lain ke layanan itu. Tidak satu pun dari kedua permintaan itu membawa apa pun yang mengidentifikasi Anda atau ruang kerja Anda.",
               "**GIF.** Ketika agen atau seseorang mencari GIF, kata-kata pencariannya dikirim ke penyedia GIF, GIPHY.",
             ],
           },

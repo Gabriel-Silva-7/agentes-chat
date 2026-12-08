@@ -2979,6 +2979,7 @@
     "replyingTo": "正在回复 {{name}}",
     "quoteFull": "这条消息已有 {{max}} 条引用。请先发送，再在下一条中继续。",
     "selectText": "选择文本",
+    "selectDone": "完成",
     "cancelReply": "取消回复",
     "jumpMissing": "这条消息不可用。它可能已被删除,或者你无权查看。",
     "emoji": "表情",
@@ -3405,7 +3406,8 @@
     "remove": {
       "archiveTitle_other": "归档 {{count}} 个智能体？",
       "deleteTitle_other": "永久删除 {{count}} 个智能体？",
-      "deleteHelp": "它们的指令、记忆和例行任务会被永久删除。消息会保留。"
+      "deleteHelp": "它们的指令、记忆和例行任务会被永久删除。消息会保留。",
+      "deleteNow": "删除"
     },
     "people": {
       "title": "更改成员",
@@ -4384,7 +4386,8 @@
       "settings_changed": "更改了 <b>{{agentName}}</b> 的设置",
       "settings_changed_instructions": "更改了 <b>{{agentName}}</b> 的指令",
       "settings_changed_role": "更改了 <b>{{agentName}}</b> 的角色",
-      "settings_changed_apps": "更改了 <b>{{agentName}}</b> 的应用"
+      "settings_changed_apps": "更改了 <b>{{agentName}}</b> 的应用",
+      "settings_changed_context": "更改了<b>所有智能体</b>了解的内容"
     },
     "pr": {
       "merged": "已合并 <b>{{repo}}</b> 的 PR <b>#{{number}}</b>",
@@ -4494,9 +4497,6 @@
         "created": "把学到的内容整理成了技能 {{refs}}",
         "created_asked": "创建了技能 {{refs}}",
         "updated": "修正了技能 {{refs}}"
-      },
-      "agent": {
-        "settings_changed": "更改了设置：{{refs}}"
       },
       "pr": {
         "merged": "已合并 <b>{{repo}}</b> 的 PR {{refs}}"
@@ -7098,18 +7098,19 @@
     "leftOutBy_female": "{{name}} 决定不应用",
     "leftOut": "未应用",
     "reviewLine": {
-      "noReview": "未应用：这里没有能审核它的 AI 账号。请在 设置 › AI 和用量 中用 API 密钥添加一个，或自己进行这项更改。",
       "noAnswer": "审核没有就此给出答复。",
       "leftOut": "审核认为现在没有理由应用它。",
       "ruleRefused": "它要添加的规则被内容检查拒绝了。",
       "noRule": "这条经验没有形成适合当前指令的规则。",
       "nobodyMay": "工作区里没有人可以做这项更改。",
-      "notApplied": "无法按提议的方式应用。"
+      "notApplied": "无法按提议的方式应用。",
+      "waits": "等待提出请求的人确认。"
     },
     "undoneBy": "已由 {{name}} 撤销",
     "undoneByYou": "已由你撤销",
     "undo": "撤销",
-    "applyAnyway": "仍然应用",
+    "askChange": "要进行这项更改吗？",
+    "makeChange": "进行更改",
     "appliedSome": "已应用 {{done}}/{{total}}",
     "waitingAdmin": "等待管理员",
     "stale": "已过时",
@@ -21502,12 +21503,8 @@
     "owner": "负责人",
     "usage": "本月",
     "spentOf": "{{spent}} / {{limit}}",
-    "pictureNow": "刚刚更新",
-    "pictureAt": "更新于 {{time}}",
     "usingBrowser": "正在使用 Chrome",
-    "usingScreen": "正在使用电脑",
-    "screenOff": "屏幕已关闭",
-    "screenOffHelp": "有人观看时屏幕会打开。"
+    "usingScreen": "正在使用电脑"
   },
   "sideColumn": {
     "title": "详情",

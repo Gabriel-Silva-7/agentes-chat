@@ -176,7 +176,7 @@ export const legalTr: Partial<Record<LegalKind, LegalDocument>> = {
       "Neleri topladığımız, ajanların neyi nereye gönderdiği, çalışma alanınızı kimlerin görebildiği ve sahip olduğunuz haklar.",
     courtesy:
       "Bu metin bir nezaket çevirisidir. İngilizce sürümden farklılık göstermesi hâlinde İngilizce sürüm esas alınır.",
-    updated: "2026-12-07",
+    updated: "2026-12-08",
     sections: [
       {
         id: "overview",
@@ -252,6 +252,7 @@ export const legalTr: Partial<Record<LegalKind, LegalDocument>> = {
               "**Kötüye kullanım denetimleri.** TypeSafe'te çalışan otomatik bir değerlendirici, ajanların yaptıklarından bir örneklemi okur. Yalnızca onun kararını saklarız.",
               "**Sağladığımız diğer yapay zekâ hizmetleri.** TypeSafe ayrıca bir ajanın bir işleminin bir kişiyi beklemesi gerekip gerekmediğini değerlendirir, bir görev için bir model veya araçlar seçer ve bir ajan bilgisayar kullanırken neye tıklanacağını bulmak için bir ekranın metnini veya görüntüsünü okur.",
               "**Web araması.** Bir ajan web'de arama yaptığında, aradığı sözcükler bir arama motoruna gider: sunucularımızdan DuckDuckGo'ya veya ajanın kendi tarayıcısında açtığı arama motoruna. Ajan bir sayfa açtığında, site, herhangi bir ziyaretçide olduğu gibi, ajanın istediği adresi görür.",
+              "**Web sitesi simgeleri.** Bir web sitesinin simgesini göstermek için sunucularımız simgeyi o siteden yalnızca ana alan adıyla (docs.example.com için example.com) ve en fazla günde yaklaşık bir kez ister. Yaygın olarak bilinen bir web sitesinin kendi simgesi alınamadığında, sunucularımız bunun yerine simgeyi yalnızca bu alan adıyla DuckDuckGo'nun simge hizmetinden ister ve bu hizmete hiçbir zaman başka bir web sitesinin adını göndermez. Bu isteklerin hiçbiri sizi veya çalışma alanınızı tanımlayan bir şey içermez.",
               "**GIF'ler.** Bir ajan veya bir kişi GIF aradığında, arama sözcükleri GIF sağlayıcısı GIPHY'ye gider.",
             ],
           },
