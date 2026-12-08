@@ -7333,6 +7333,27 @@
     "undo": "Geri al",
     "askChange": "Bu değişikliği yapayım mı?",
     "makeChange": "Değişikliği yap",
+    "line": {
+      "proposedInstructions": "<b>{{agentName}}</b> talimatlarını değiştirmeyi önerdim",
+      "proposedRole": "<b>{{agentName}}</b> rolünü değiştirmeyi önerdim",
+      "proposedApps": "<b>{{agentName}}</b> uygulamalarını değiştirmeyi önerdim",
+      "proposedSettings": "<b>{{agentName}}</b> ayarlarını değiştirmeyi önerdim",
+      "proposedContext": "<b>Tüm ajanların</b> bildiklerini değiştirmeyi önerdim",
+      "proposedSkill": "<b>{{name}}</b> becerisini düzeltmeyi önerdim",
+      "proposedChanges": "<b>{{agentName}}</b> için değişiklikler önerdim",
+      "askInstructions": "<b>{{agentName}}</b> talimatlarını değiştireyim mi?",
+      "askRole": "<b>{{agentName}}</b> rolünü değiştireyim mi?",
+      "askApps": "<b>{{agentName}}</b> uygulamalarını değiştireyim mi?",
+      "askSettings": "<b>{{agentName}}</b> ayarlarını değiştireyim mi?",
+      "askContext": "<b>Tüm ajanların</b> bildiklerini değiştireyim mi?",
+      "askSkill": "<b>{{name}}</b> becerisini düzelteyim mi?",
+      "askChanges": "<b>{{agentName}}</b> için değişiklikleri yapayım mı?",
+      "askDelete": "<b>{{agentName}}</b> ajanını kalıcı olarak sileyim mi?",
+      "madeChanges": "<b>{{agentName}}</b> için değişiklikler yaptım",
+      "leftOut": "Uygulanmadı: {{why}}",
+      "stale": "Eskidi: metin daha önce değişti",
+      "staleAgent": "Eskidi: ajan daha önce değişti"
+    },
     "appliedSome": "{{total}} iyileştirmeden {{done}} tanesi uygulandı",
     "waitingAdmin": "Bir yönetici bekleniyor",
     "stale": "Eskidi",
@@ -16995,10 +17016,13 @@
       "mark": "İşaretle",
       "markOff": "İşaretlemeyi bırak: tıklama yine dosyayı hareket ettirir",
       "markOn": "İşaretle: tıklama bir noktaya veya alana yorum yapar",
+      "markOffPage": "İşaretlemeyi bırak: tıklama yine sayfada çalışır",
+      "markOnPage": "İşaretle: tıklama sayfadaki bir öğeye yorum yapar",
       "hint": {
         "image": "Bir nokta işaretlemek için tıklayın veya bir alan işaretlemek için sürükleyin",
         "video": "Bu ana yorum yapmak için videoya tıklayın veya bir alan işaretlemek için sürükleyin",
-        "pdf": "Bir nokta işaretlemek için sayfaya tıklayın veya bir alan işaretlemek için sürükleyin"
+        "pdf": "Bir nokta işaretlemek için sayfaya tıklayın veya bir alan işaretlemek için sürükleyin",
+        "page": "Yorum yapmak için sayfadaki bir öğeye tıklayın"
       },
       "line": {
         "image_one": "Görselde {{count}} yorum",
@@ -17006,7 +17030,9 @@
         "video_one": "Videoda {{count}} yorum",
         "video_other": "Videoda {{count}} yorum",
         "pdf_one": "PDF'te {{count}} yorum",
-        "pdf_other": "PDF'te {{count}} yorum"
+        "pdf_other": "PDF'te {{count}} yorum",
+        "page_one": "Sayfada {{count}} yorum",
+        "page_other": "Sayfada {{count}} yorum"
       },
       "empty": {
         "title": "Henüz yorum yok",
@@ -17014,14 +17040,16 @@
         "ask": {
           "image": "Görsele yorum yapın veya incelemesi için @ ile çağırın: {{names}}.",
           "video": "Videoya yorum yapın veya incelemesi için @ ile çağırın: {{names}}.",
-          "pdf": "PDF'e yorum yapın veya incelemesi için @ ile çağırın: {{names}}."
+          "pdf": "PDF'e yorum yapın veya incelemesi için @ ile çağırın: {{names}}.",
+          "page": "Sayfaya yorum yapın veya incelemesi için @ ile çağırın: {{names}}."
         },
         "another": "başka bir ajan"
       },
       "write": {
         "image": "Görsel hakkında yazın…",
         "video": "Video hakkında yazın…",
-        "pdf": "PDF hakkında yazın…"
+        "pdf": "PDF hakkında yazın…",
+        "page": "Sayfa hakkında yazın…"
       }
     },
     "zoom": {
@@ -24284,7 +24312,8 @@
         "file": "Dosya sohbeti",
         "image": "Görsel sohbeti",
         "video": "Video sohbeti",
-        "pdf": "PDF sohbeti"
+        "pdf": "PDF sohbeti",
+        "page": "Sayfa sohbeti"
       },
       "placeholder": {
         "canvas": "Bu tuval hakkında yazın · bir ajanı çağırmak için @ kullanın",
@@ -24294,7 +24323,8 @@
         "file": "Bu dosya hakkında yazın · bir ajanı çağırmak için @ kullanın",
         "image": "Bu görsel hakkında yazın · bir ajanı çağırmak için @ kullanın",
         "video": "Bu video hakkında yazın · bir ajanı çağırmak için @ kullanın",
-        "pdf": "Bu PDF hakkında yazın · bir ajanı çağırmak için @ kullanın"
+        "pdf": "Bu PDF hakkında yazın · bir ajanı çağırmak için @ kullanın",
+        "page": "Bu sayfa hakkında yazın · bir ajanı çağırmak için @ kullanın"
       },
       "this": {
         "canvas": "bu tuvali",
@@ -24303,7 +24333,8 @@
         "document": "bu belgeyi",
         "image": "bu görseli",
         "video": "bu videoyu",
-        "pdf": "bu PDF'i"
+        "pdf": "bu PDF'i",
+        "page": "bu sayfayı"
       },
       "origin": {
         "from": "<0>{{name}}</0>, {{what}} <1>{{place}}</1> sırasında oluşturdu",
@@ -24323,21 +24354,26 @@
         "imagePoint": "Görseldeki {{n}}. nokta hakkında",
         "videoAt": "Videonun {{time}} anı hakkında",
         "pdfPage": "PDF'in {{page}}. sayfası hakkında",
+        "pageElement": "Sayfadaki {{n}}. öğe hakkında",
         "image": "Görsel hakkında",
         "video": "Video hakkında",
-        "pdf": "PDF hakkında"
+        "pdf": "PDF hakkında",
+        "page": "Sayfa hakkında"
       },
       "what": {
         "area": "Alan {{n}}",
         "point": "Nokta {{n}}",
         "anArea": "Bir alan",
         "aPoint": "Bir nokta",
+        "element": "Öğe {{n}}",
+        "anElement": "Bir öğe",
         "page": "Sayfa {{page}}"
       },
       "where": {
         "image": "görselde",
         "video": "videoda",
-        "pdf": "PDF'te"
+        "pdf": "PDF'te",
+        "page": "sayfada"
       },
       "drop": "Seçimi gönderme",
       "aboutLine": "Dosyada göster: {{what}} ({{where}})",

@@ -7094,6 +7094,27 @@
     "undo": "Urungkan",
     "askChange": "Saya lakukan perubahan ini?",
     "makeChange": "Lakukan perubahan",
+    "line": {
+      "proposedInstructions": "Mengusulkan perubahan instruksi <b>{{agentName}}</b>",
+      "proposedRole": "Mengusulkan perubahan peran <b>{{agentName}}</b>",
+      "proposedApps": "Mengusulkan perubahan aplikasi <b>{{agentName}}</b>",
+      "proposedSettings": "Mengusulkan perubahan pengaturan <b>{{agentName}}</b>",
+      "proposedContext": "Mengusulkan perubahan pada apa yang diketahui <b>semua agen</b>",
+      "proposedSkill": "Mengusulkan perbaikan skill <b>{{name}}</b>",
+      "proposedChanges": "Mengusulkan perubahan untuk <b>{{agentName}}</b>",
+      "askInstructions": "Saya ubah instruksi <b>{{agentName}}</b>?",
+      "askRole": "Saya ubah peran <b>{{agentName}}</b>?",
+      "askApps": "Saya ubah aplikasi <b>{{agentName}}</b>?",
+      "askSettings": "Saya ubah pengaturan <b>{{agentName}}</b>?",
+      "askContext": "Saya ubah apa yang diketahui <b>semua agen</b>?",
+      "askSkill": "Saya perbaiki skill <b>{{name}}</b>?",
+      "askChanges": "Saya lakukan perubahan untuk <b>{{agentName}}</b>?",
+      "askDelete": "Saya hapus <b>{{agentName}}</b> untuk selamanya?",
+      "madeChanges": "Membuat perubahan untuk <b>{{agentName}}</b>",
+      "leftOut": "Tidak diterapkan: {{why}}",
+      "stale": "Kedaluwarsa: teksnya berubah lebih dulu",
+      "staleAgent": "Kedaluwarsa: agennya berubah lebih dulu"
+    },
     "appliedSome": "{{done}} dari {{total}} diterapkan",
     "waitingAdmin": "Menunggu admin",
     "stale": "Kedaluwarsa",
@@ -16489,15 +16510,19 @@
       "mark": "Tandai",
       "markOff": "Berhenti menandai: klik kembali menggerakkan file",
       "markOn": "Tandai: klik mengomentari satu titik atau satu area",
+      "markOffPage": "Berhenti menandai: klik kembali memakai halaman",
+      "markOnPage": "Tandai: klik mengomentari satu elemen halaman",
       "hint": {
         "image": "Klik untuk menandai titik atau seret untuk menandai bagian",
         "video": "Klik video untuk berkomentar di momen ini, atau seret untuk menandai bagian",
-        "pdf": "Klik halaman untuk menandai titik atau seret untuk menandai bagian"
+        "pdf": "Klik halaman untuk menandai titik atau seret untuk menandai bagian",
+        "page": "Klik elemen halaman untuk mengomentarinya"
       },
       "line": {
         "image_other": "{{count}} komentar di gambar",
         "video_other": "{{count}} komentar di video",
-        "pdf_other": "{{count}} komentar di PDF"
+        "pdf_other": "{{count}} komentar di PDF",
+        "page_other": "{{count}} komentar di halaman"
       },
       "empty": {
         "title": "Belum ada komentar",
@@ -16505,14 +16530,16 @@
         "ask": {
           "image": "Komentari gambar ini atau panggil {{names}} dengan @ untuk meninjaunya.",
           "video": "Komentari video ini atau panggil {{names}} dengan @ untuk meninjaunya.",
-          "pdf": "Komentari PDF ini atau panggil {{names}} dengan @ untuk meninjaunya."
+          "pdf": "Komentari PDF ini atau panggil {{names}} dengan @ untuk meninjaunya.",
+          "page": "Komentari halaman ini atau panggil {{names}} dengan @ untuk meninjaunya."
         },
         "another": "agen lain"
       },
       "write": {
         "image": "Tulis tentang gambar…",
         "video": "Tulis tentang video…",
-        "pdf": "Tulis tentang PDF…"
+        "pdf": "Tulis tentang PDF…",
+        "page": "Tulis tentang halaman…"
       }
     },
     "zoom": {
@@ -23715,7 +23742,8 @@
         "file": "Percakapan file",
         "image": "Percakapan gambar",
         "video": "Percakapan video",
-        "pdf": "Percakapan PDF"
+        "pdf": "Percakapan PDF",
+        "page": "Percakapan halaman"
       },
       "placeholder": {
         "canvas": "Tulis tentang kanvas ini · pakai @ untuk memanggil agen",
@@ -23725,7 +23753,8 @@
         "file": "Tulis tentang file ini · pakai @ untuk memanggil agen",
         "image": "Tulis tentang gambar ini · pakai @ untuk memanggil agen",
         "video": "Tulis tentang video ini · pakai @ untuk memanggil agen",
-        "pdf": "Tulis tentang PDF ini · pakai @ untuk memanggil agen"
+        "pdf": "Tulis tentang PDF ini · pakai @ untuk memanggil agen",
+        "page": "Tulis tentang halaman ini · pakai @ untuk memanggil agen"
       },
       "this": {
         "canvas": "kanvas ini",
@@ -23734,7 +23763,8 @@
         "document": "dokumen ini",
         "image": "gambar ini",
         "video": "video ini",
-        "pdf": "PDF ini"
+        "pdf": "PDF ini",
+        "page": "halaman ini"
       },
       "origin": {
         "from": "<0>{{name}}</0> membuat {{what}} dari <1>{{place}}</1>",
@@ -23754,21 +23784,26 @@
         "imagePoint": "Tentang titik {{n}} di gambar",
         "videoAt": "Tentang {{time}} di video",
         "pdfPage": "Tentang halaman {{page}} di PDF",
+        "pageElement": "Tentang elemen {{n}} di halaman",
         "image": "Tentang gambar",
         "video": "Tentang video",
-        "pdf": "Tentang PDF"
+        "pdf": "Tentang PDF",
+        "page": "Tentang halaman"
       },
       "what": {
         "area": "Bagian {{n}}",
         "point": "Titik {{n}}",
         "anArea": "Satu bagian",
         "aPoint": "Satu titik",
+        "element": "Elemen {{n}}",
+        "anElement": "Satu elemen",
         "page": "Halaman {{page}}"
       },
       "where": {
         "image": "di gambar",
         "video": "di video",
-        "pdf": "di PDF"
+        "pdf": "di PDF",
+        "page": "di halaman"
       },
       "drop": "Jangan kirim pilihan",
       "aboutLine": "Tampilkan {{what}} ({{where}}) di file",

@@ -224,4 +224,43 @@ button among many.
   under the name.
 - **Other files.** A sound gets the sound mark and a larger player in the middle. A file with nothing to draw (an
   archive, one too big to preview) gets a card with its kind's mark, its name, type and size, why there is no preview,
-  and Download. Comments on code, tables, pages, sounds and archives are still to come.
+  and Download. Comments on code, tables, sounds and archives are still to come; pages have theirs (next addendum).
+
+## Addendum (2026-12-08): comments on a page
+
+A page (an HTML file, or an agent's page, ADR 0019) opened in the viewer with no way to say "this heading" or "this
+button": people described the element in words, and the agent had to guess which one they meant. A page has no fixed
+place to pin: it scrolls inside its frame, reflows with the window's width and may draw itself with its own scripts,
+so a point in fractions of it (§1) would land elsewhere the next time it opens.
+
+- **One of the files with comments.** A page is the fourth `MediaKind`, `page`: an upload whose type is `text/html`,
+  or an artifact of kind `html` (`mediaOfFile`). It gets the same conversation (§1), resolve (§3) and viewer (§5);
+  the root and the messages' `liveRef` say `page`.
+- **A comment keeps the element.** Its selection holds `element`, the element's CSS path in the page
+  (`main > section:nth-of-type(2) > h2`, from the nearest unique id when there is one), its words in `text` (at most
+  200 characters) and `snippet`, its markup as the browser had it (at most 1,000), never a point or an area. The
+  server keeps a path on one line with no rule or markup in it (no `{`, `}` or `<`), at most 300 characters, and the
+  markup only with an element; an element is a pin (`isPinned`).
+- **The page says where.** The frame stays an opaque origin (ADR 0019): nothing of ours reaches into it. The viewer's
+  page carries, after the shim, a small script of its own (`PageStage`) that answers over `postMessage` and is only
+  read when it comes from that frame: it tracks the boxes of the elements the viewer asks for (on scroll, on resize,
+  once a second) and sends them; while marking it takes the page's presses (its links, buttons and forms rest),
+  outlines the element under the pointer, and sends the one clicked. The viewer draws each pin on its element's box
+  (its top right corner), and none while the element is out of sight or missing (a newer version without it). A pin
+  pressed, or a message's line about it, scrolls the page to its element. "Mark" off gives the page its presses back.
+  The bar sits under the frame, never over what the page draws, and the frame takes the viewer's height. The app's
+  two pictures (§2) are not taken: the page draws only in its own frame.
+- **The agent.** A page's conversation has its own brief: read the HTML with `read_artifact`; a comment's line names
+  the element's path and words as outside text (`elementBlock`, `untrustedBlock`), since the page, not the server,
+  wrote them; `look_at_comment` adds the element's markup; `comment_on_file` takes `element`, a CSS selector from the
+  page's HTML, kept as a person's is (one refused is said back).
+- **The phone.** As a PDF's: the line under a posted page once it has comments ("3 comments on the page"), the page
+  on its own screen with its conversation under it, and a comment's line there says "Element 2" on the page. Marking
+  an element on the phone is still to come.
+- **Code.** Engine `live/media.ts` (`mediaOfFile`), `live/conversation.ts` (`cleanSelection`, `isPinned`,
+  `markWords`, `elementBlock`, `liveRefLine`, `pageBrief`), `live/comment-tools.ts`; server `routes/app/schemas.ts`
+  (`LiveSelection.element`, `snippet`); client `live/types.ts`, `lib/files.ts` (`mediaKindOfType`,
+  `mediaKindOfArtifact`); web `components/live/media/PageStage.tsx`, `ViewerComments.tsx` (`PageCommentStage`),
+  `components/artifacts/HtmlFrame.tsx` (`withShim`'s `extra`), `components/live/talk.ts`; phone
+  `features/files/DocumentViewer.tsx`, `features/files/MessageFiles.tsx`, `features/live-files/talk/logic.ts`,
+  `features/live-files/routes.ts`.

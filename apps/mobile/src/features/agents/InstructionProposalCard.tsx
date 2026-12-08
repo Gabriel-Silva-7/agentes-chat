@@ -10,19 +10,18 @@ import {
 } from "@agenteschat/client";
 import { upperFirst } from "@agenteschat/client/lib/format";
 import {
+  addedWords,
   appLabel,
   type ChangedLine,
   cardHead,
   changedLines,
-  changedSentence,
-  changeView,
+  changeSentence,
   firstChange,
   messageProposalCards,
   proposalSections,
   proposalTarget,
   proposalTitle,
   proposerOf,
-  removalOf,
   settingLineText,
 } from "@agenteschat/client/lib/proposals";
 import { useQueryClient } from "@tanstack/react-query";
@@ -30,16 +29,18 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Button, Chip, DiffView, Icon, LineIcon, MESSAGE_CARD_X, RowAction, Text, useTheme } from "@/ui";
+import { Button, Chip, DiffView, Icon, MESSAGE_CARD_X, RowAction, Text, useTheme } from "@/ui";
 import { boldRuns } from "../chat/actions";
-import { type AskAnswer, AskCard, AskFoot } from "../chat/asks";
+import { type AskAnswer, AskCard, useAskTint } from "../chat/asks";
+import { parseInline } from "../chat/logic";
 import { useCardTop, useMessageCardFrame } from "../chat/look";
+import { Spans } from "../chat/MessageSpans";
 import { MessageText } from "../chat/MessageText";
 import { IconTile } from "../connectors/ConnectorIcon";
 import { useFailed } from "../routines/hooks";
 import { Face } from "../shared/Face";
 import { useDirectory, useMeId, useWhen } from "../shared/hooks";
-import { proposalOutcome } from "./logic";
+import { changeBubbleWords, changesText, proposalOutcome } from "./logic";
 
 /** The proposal cards an agent's message carries (`meta.memoryUpdates`, or an older `meta.proposalId`). */
 export function InstructionProposals({ message: m }: { message: Message }) {
@@ -53,92 +54,179 @@ export function InstructionProposals({ message: m }: { message: Message }) {
 }
 
 /**
- * The web's card for what an agent proposed (its own or its teammates' instructions, roles and apps, or the org
- * context): each change once, and how it ended. Nobody is asked to decide it (ADR 0219): the agent's review applies
- * it or leaves it out a few seconds after, so it reads "Reviewing…" until then, then who applied it, the review's why
- * under it and Undo while the viewer may put it back. With several rows, each says how it ended on its own line.
+ * What an agent made or proposed in a conversation (ADR 0092 §5, ADR 0219), as on the web: one of its bubbles, in its
+ * words, in every state. The history of agents' improvements reads the same rows as cards (`ProposalRowsCard`).
  */
 export function InstructionProposalCard({ ids }: { ids: string[] }) {
   const { orgId } = useOrg();
   const rows = useCardProposals(orgId, ids);
-  if (rows.length === 0) return null;
-  return changeView(rows) === "card" ? (
-    <ProposalRowsCard id={ids.join(",")} rows={rows} />
-  ) : (
-    <ChangeInChat rows={rows} />
-  );
+  return rows.length > 0 ? <ChangeInChat rows={rows} /> : null;
 }
 
-const hasText = (p: Proposal) =>
-  p.target.type === "agent_instructions" || p.target.type === "org_context" || p.target.type === "skill";
-
-/**
- * A change a person asked for, as on the web: what was made is one quiet line with "See the change" and Undo, and what
- * waits for the viewer's tap is one question with one button.
- */
+/** A change's rows in a conversation: one bubble for those already settled, one question for those the viewer may make. */
 export function ChangeInChat({ rows }: { rows: Proposal[] }) {
   const ask = rows.filter((p) => p.applicable);
+  const rest = rows.filter((p) => !p.applicable);
   return (
     <>
-      {rows
-        .filter((p) => !p.applicable)
-        .map((p) => (
-          <ChangeLine key={p.id} p={p} />
-        ))}
-      {ask.length > 0 ? <ChangeQuestion rows={ask} /> : null}
+      {rest.length > 0 ? <ChangeBubble rows={rest} /> : null}
+      {ask.length > 0 ? <ChangeBubble rows={ask} /> : null}
     </>
   );
 }
 
-/** "Changed the instructions of Ada", on the card of the agent's other receipts. */
-function ChangeLine({ p }: { p: Proposal }) {
+/**
+ * The agent's bubble for one change or several said once: its sentence ("Fixed the skill <b>reports</b>", "Should I
+ * change the apps of <b>Ada</b>?"), what changes under it (the new words in two lines at most, the new role, the apps),
+ * then one line: the request's button when the viewer may make it, how it stands, "See the change" and Undo. A line
+ * per row only when the rows ended apart, or when each changes a setting of its own.
+ */
+function ChangeBubble({ rows }: { rows: Proposal[] }) {
   const { t, i18n } = useTranslation();
-  const { colors } = useTheme();
-  const { org } = useOrg();
+  const { orgId, org } = useOrg();
   const dir = useDirectory();
   const meId = useMeId();
+  const failed = useFailed();
+  const decide = useDecideProposals(orgId);
+  const undo = useDecideProposals(orgId);
   const card = useMessageCardFrame();
   const top = useCardTop();
-  const undone = p.status === "undone";
-  const made = changeView([p]) === "line";
+  const tint = useAskTint(proposerOf(rows[0] as Proposal));
+  const [open, setOpen] = useState(false);
   const agentName = (id: string) => dir.anyAgent(id)?.name || t("channel.unknownAgent");
-  const runs = boldRuns(
-    made ? changedSentence(t, p, agentName) : upperFirst(proposalTarget(t, p, agentName, org ?? ""), i18n.language),
-  );
+  const {
+    states,
+    asking,
+    made,
+    undone,
+    deleting,
+    each,
+    state,
+    rows: rowSaid,
+  } = changeBubbleWords(t, i18n.language, rows, meId);
+  const runs = boldRuns(changeSentence(t, i18n.language, rows, agentName, asking ? "ask" : made ? "made" : "proposed"));
+  const texts = proposalSections(rows).flatMap((g) => (g.kind === "text" ? [g] : []));
+  const words = addedWords(texts[0]?.lines);
+  const settings = rows.filter((p) => !changesText(p));
+  const undoable = rows.filter((p) => p.undoable);
+  const kinds = new Set(rows.map((p) => p.target.type)).size;
+  const rowName = (p: Proposal) =>
+    kinds > 1
+      ? upperFirst(proposalTarget(t, p, agentName, org ?? ""), i18n.language)
+      : p.target.type === "skill"
+        ? p.target.name
+        : agentName(p.agentId);
+  const undoThese = (ids: string[]) => undo.mutate({ undo: ids }, { onError: failed });
+  const seeing = texts.length > 0;
+  const undoing = !each && undoable.length > 0;
+  const tone = undone ? "muted" : "ink";
   return (
     <View style={top}>
-      <View style={[styles.change, card.style]}>
-        <LineIcon name={p.target.type === "skill" ? "book" : "agent"} size={15} color={colors.muted} variant="small" />
-        <View style={styles.fit}>
-          <Text variant="small" tone={undone ? "faint" : "ink2"} style={undone && styles.struck}>
-            {runs.map((r) =>
-              r.bold ? (
-                <Text key={r.text} variant="small" tone={undone ? "faint" : "ink"} style={styles.bold}>
-                  {r.text}
-                </Text>
-              ) : (
-                r.text
-              ),
-            )}
-          </Text>
-          {made && !undone ? (
-            <ChangeEnd p={p} />
-          ) : (
-            <Text variant="caption" tone="faint">
-              {proposalOutcome(t, p, meId).words}
-            </Text>
+      <View style={[styles.bubble, card.style]}>
+        <Text variant="small" tone={tone}>
+          {runs.map((r, i) =>
+            r.bold ? (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a sentence's runs never move
+              <Text key={i} variant="small" tone={tone} style={styles.bold}>
+                {r.text}
+              </Text>
+            ) : (
+              r.text
+            ),
           )}
-        </View>
+        </Text>
+        {words ? (
+          <Text variant="footnote" tone="muted" numberOfLines={2} style={words.gone ? styles.struck : undefined}>
+            <Spans inline={parseInline(words.text)} />
+          </Text>
+        ) : null}
+        {deleting ? (
+          <Text variant="footnote" tone="muted">
+            {t("rightHand.remove.deleteHelp")}
+          </Text>
+        ) : null}
+        {!each && !deleting
+          ? settings.map((p) => (
+              <View key={p.id} style={p.target.type === "agent_access" ? styles.set : undefined}>
+                <SettingChange p={p} />
+              </View>
+            ))
+          : null}
+        {each ? (
+          <View style={styles.rows}>
+            {rows.map((p, i) => (
+              <View key={p.id}>
+                <View style={styles.rowLine}>
+                  <Text variant="footnote" tone="muted" style={styles.rowWords}>
+                    <Text variant="footnote" tone="ink" style={styles.bold}>
+                      {rowName(p)}
+                    </Text>
+                    {rowSaid[i] ? (
+                      <>
+                        {" · "}
+                        <Text variant="footnote" tone={states[i] === "made" ? "ok" : "muted"}>
+                          {rowSaid[i]}
+                        </Text>
+                      </>
+                    ) : null}
+                    {p.undoable ? " ·" : null}
+                  </Text>
+                  {p.undoable ? (
+                    <RowAction
+                      label={t("proposals.undo")}
+                      disabled={undo.isPending}
+                      onPress={() => undoThese([p.id])}
+                    />
+                  ) : null}
+                </View>
+                {!changesText(p) && !deleting ? <SettingChange p={p} /> : null}
+              </View>
+            ))}
+          </View>
+        ) : null}
+        {asking || state || seeing || undoing ? (
+          // Led by an action's words, the line starts on the sentence's edge (RowAction pads its word 4 each side).
+          <View style={[styles.foot, asking ? styles.asks : null, !asking && !state ? styles.onEdge : null]}>
+            {asking ? (
+              <Button
+                variant="primary"
+                size="ask"
+                tint={tint}
+                label={t(deleting ? "rightHand.remove.deleteNow" : "proposals.makeChange")}
+                loading={decide.isPending}
+                onPress={() => decide.mutate({ accept: rows.map((p) => p.id) }, { onError: failed })}
+              />
+            ) : null}
+            {state ? (
+              <Text variant="footnote" tone="muted" style={styles.state}>
+                {state}
+              </Text>
+            ) : null}
+            {seeing ? <RowAction label={t("ask.seeChange")} onPress={() => setOpen(!open)} /> : null}
+            {undoing ? (
+              <RowAction
+                label={t("proposals.undo")}
+                disabled={undo.isPending}
+                onPress={() => undoThese(undoable.map((p) => p.id))}
+              />
+            ) : null}
+          </View>
+        ) : null}
+        {open ? (
+          <View style={styles.diff}>
+            <Diffs lines={texts.map((g) => g.lines)} />
+          </View>
+        ) : null}
       </View>
     </View>
   );
 }
 
-/** Under a made change's sentence: a setting's values, or "See the change" for a text, and Undo. */
+/** Under a made change's sentence on an agent's receipt: a setting's values, or "See the change" for a text, and Undo. */
 export function ChangeEnd({ p }: { p: Proposal }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const text = hasText(p);
+  const text = changesText(p);
   return (
     <>
       <SettingChange p={p} />
@@ -158,52 +246,6 @@ export function ReceiptChange({ proposalId }: { proposalId: string }) {
   const { orgId } = useOrg();
   const [p] = useCardProposals(orgId, [proposalId]);
   return p ? <ChangeEnd p={p} /> : null;
-}
-
-/** "Should I make this change?", what changes, and the one button that makes all of it. */
-function ChangeQuestion({ rows }: { rows: Proposal[] }) {
-  const { t, i18n } = useTranslation();
-  const { orgId, org } = useOrg();
-  const dir = useDirectory();
-  const failed = useFailed();
-  const decide = useDecideProposals(orgId);
-  const first = rows[0] as Proposal;
-  const agentName = (id: string) => dir.anyAgent(id)?.name || t("channel.unknownAgent");
-  const deleting = removalOf(rows) === "delete";
-  const texts = rows.filter(hasText);
-  return (
-    <AskCard
-      id={first.id}
-      kind="question"
-      agentId={proposerOf(first)}
-      waitsFor="you"
-      lead={deleting ? t("rightHand.remove.deleteTitle", { count: rows.length }) : t("proposals.askChange")}
-      well={{
-        tile: <IconTile name={texts.length > 0 ? "file" : "agent"} size={20} bare />,
-        title: rows
-          .map((p) =>
-            deleting ? agentName(p.agentId) : upperFirst(proposalTarget(t, p, agentName, org ?? ""), i18n.language),
-          )
-          .join(", "),
-        ...(deleting ? { detail: t("rightHand.remove.deleteHelp") } : {}),
-        more:
-          texts.length > 0 ? { label: t("ask.seeChange"), content: <Diffs lines={texts.map(changedLines)} /> } : null,
-      }}
-      body={deleting ? undefined : rows.map((p) => <SettingChange key={p.id} p={p} />)}
-      foot={
-        <AskFoot>
-          <Button
-            variant="primary"
-            size="card"
-            wide
-            label={t(deleting ? "rightHand.remove.deleteNow" : "proposals.makeChange")}
-            loading={decide.isPending}
-            onPress={() => decide.mutate({ accept: rows.map((p) => p.id) }, { onError: failed })}
-          />
-        </AskFoot>
-      }
-    />
-  );
 }
 
 /** The card for rows already read (the history of agents' improvements reads them all at once, not one per card). */
@@ -442,22 +484,22 @@ const styles = StyleSheet.create({
   line: { minHeight: 28, justifyContent: "center" },
   fill: { flex: 1, minWidth: 0, gap: 4 },
   bold: { fontWeight: "600" },
-  /** An agent's receipt of one change (Receipts.tsx `card` and `one`). */
-  change: {
-    alignSelf: "flex-start",
-    maxWidth: "100%",
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    paddingVertical: 12,
-    paddingHorizontal: MESSAGE_CARD_X,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 14,
-    borderBottomRightRadius: 14,
-    borderBottomLeftRadius: 14,
-  },
-  fit: { flexShrink: 1, minWidth: 0 },
+  /** The agent's bubble of a change: the message card's frame (`useMessageCardFrame`), so the bubbles' own shape. */
+  bubble: { alignSelf: "flex-start", maxWidth: "100%", paddingVertical: 12, paddingHorizontal: MESSAGE_CARD_X },
+  /** The apps turned on and off stand clear of the sentence. */
+  set: { marginTop: 8 },
+  rows: { marginTop: 4 },
+  /** "Atlas · Applied by Ada · Undo": as tall as the action's row, so every row is. */
+  rowLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", minHeight: 32 },
+  rowWords: { flexShrink: 1 },
+  /** The quiet line: the request's button, how it stands, "See the change" and Undo, wrapping on a narrow phone. */
+  foot: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, marginTop: 4 },
+  /** A request's decision: the button clear of the words, the next action 8 from it (`AskButtons`). */
+  asks: { marginTop: 12, columnGap: 8 },
+  /** Led by an action's words: their ink on the sentence's edge. */
+  onEdge: { marginLeft: -4 },
+  state: { flexShrink: 1 },
+  diff: { marginTop: 8 },
   struck: { textDecorationLine: "line-through" },
   ends: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 24, marginLeft: -4 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },

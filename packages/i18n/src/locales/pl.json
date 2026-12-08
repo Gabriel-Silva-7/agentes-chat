@@ -7939,6 +7939,27 @@
     "undo": "Cofnij",
     "askChange": "Wprowadzić tę zmianę?",
     "makeChange": "Wprowadź zmianę",
+    "line": {
+      "proposedInstructions": "Zaproponowano zmianę instrukcji <b>{{agentName}}</b>",
+      "proposedRole": "Zaproponowano zmianę roli <b>{{agentName}}</b>",
+      "proposedApps": "Zaproponowano zmianę aplikacji <b>{{agentName}}</b>",
+      "proposedSettings": "Zaproponowano zmianę ustawień <b>{{agentName}}</b>",
+      "proposedContext": "Zaproponowano zmianę tego, co wiedzą <b>wszyscy agenci</b>",
+      "proposedSkill": "Zaproponowano poprawkę umiejętności <b>{{name}}</b>",
+      "proposedChanges": "Zaproponowano zmiany dla <b>{{agentName}}</b>",
+      "askInstructions": "Zmienić instrukcje <b>{{agentName}}</b>?",
+      "askRole": "Zmienić rolę <b>{{agentName}}</b>?",
+      "askApps": "Zmienić aplikacje <b>{{agentName}}</b>?",
+      "askSettings": "Zmienić ustawienia <b>{{agentName}}</b>?",
+      "askContext": "Zmienić to, co wiedzą <b>wszyscy agenci</b>?",
+      "askSkill": "Poprawić umiejętność <b>{{name}}</b>?",
+      "askChanges": "Wprowadzić zmiany dla <b>{{agentName}}</b>?",
+      "askDelete": "Usunąć <b>{{agentName}}</b> na zawsze?",
+      "madeChanges": "Wprowadzono zmiany dla <b>{{agentName}}</b>",
+      "leftOut": "Pominięte: {{why}}",
+      "stale": "Nieaktualna: tekst zmienił się wcześniej",
+      "staleAgent": "Nieaktualna: agent zmienił się wcześniej"
+    },
     "appliedSome": "Zastosowano {{done}} z {{total}}",
     "waitingAdmin": "Czeka na administratora",
     "stale": "Nieaktualna",
@@ -18264,10 +18285,13 @@
       "mark": "Zaznacz",
       "markOff": "Przestań zaznaczać: kliknięcie znów przesuwa plik",
       "markOn": "Zaznacz: kliknięcie komentuje punkt lub obszar",
+      "markOffPage": "Przestań zaznaczać: kliknięcie znów działa na stronie",
+      "markOnPage": "Zaznacz: kliknięcie komentuje element strony",
       "hint": {
         "image": "Kliknij, aby zaznaczyć punkt, albo przeciągnij, aby zaznaczyć obszar",
         "video": "Kliknij film, aby skomentować ten moment, albo przeciągnij, aby zaznaczyć obszar",
-        "pdf": "Kliknij stronę, aby zaznaczyć punkt, albo przeciągnij, aby zaznaczyć obszar"
+        "pdf": "Kliknij stronę, aby zaznaczyć punkt, albo przeciągnij, aby zaznaczyć obszar",
+        "page": "Kliknij element strony, aby go skomentować"
       },
       "line": {
         "image_one": "{{count}} komentarz na obrazie",
@@ -18281,7 +18305,11 @@
         "pdf_one": "{{count}} komentarz w pliku PDF",
         "pdf_few": "{{count}} komentarze w pliku PDF",
         "pdf_many": "{{count}} komentarzy w pliku PDF",
-        "pdf_other": "{{count}} komentarza w pliku PDF"
+        "pdf_other": "{{count}} komentarza w pliku PDF",
+        "page_one": "{{count}} komentarz na stronie",
+        "page_few": "{{count}} komentarze na stronie",
+        "page_many": "{{count}} komentarzy na stronie",
+        "page_other": "{{count}} komentarza na stronie"
       },
       "empty": {
         "title": "Nie ma jeszcze komentarzy",
@@ -18289,14 +18317,16 @@
         "ask": {
           "image": "Skomentuj obraz albo przywołaj przez @, żeby go sprawdzić: {{names}}.",
           "video": "Skomentuj film albo przywołaj przez @, żeby go sprawdzić: {{names}}.",
-          "pdf": "Skomentuj PDF albo przywołaj przez @, żeby go sprawdzić: {{names}}."
+          "pdf": "Skomentuj PDF albo przywołaj przez @, żeby go sprawdzić: {{names}}.",
+          "page": "Skomentuj stronę albo przywołaj przez @, żeby ją sprawdzić: {{names}}."
         },
         "another": "inny agent"
       },
       "write": {
         "image": "Napisz o obrazie…",
         "video": "Napisz o filmie…",
-        "pdf": "Napisz o pliku PDF…"
+        "pdf": "Napisz o pliku PDF…",
+        "page": "Napisz o stronie…"
       }
     },
     "zoom": {
@@ -25866,7 +25896,8 @@
         "file": "Rozmowa o pliku",
         "image": "Rozmowa o obrazie",
         "video": "Rozmowa o filmie",
-        "pdf": "Rozmowa o pliku PDF"
+        "pdf": "Rozmowa o pliku PDF",
+        "page": "Rozmowa o stronie"
       },
       "placeholder": {
         "canvas": "Napisz o tej tablicy · użyj @, aby przywołać agenta",
@@ -25876,7 +25907,8 @@
         "file": "Napisz o tym pliku · użyj @, aby przywołać agenta",
         "image": "Napisz o tym obrazie · użyj @, aby przywołać agenta",
         "video": "Napisz o tym filmie · użyj @, aby przywołać agenta",
-        "pdf": "Napisz o tym pliku PDF · użyj @, aby przywołać agenta"
+        "pdf": "Napisz o tym pliku PDF · użyj @, aby przywołać agenta",
+        "page": "Napisz o tej stronie · użyj @, aby przywołać agenta"
       },
       "this": {
         "canvas": "tę tablicę",
@@ -25885,7 +25917,8 @@
         "document": "ten dokument",
         "image": "ten obraz",
         "video": "ten film",
-        "pdf": "ten plik PDF"
+        "pdf": "ten plik PDF",
+        "page": "tę stronę"
       },
       "origin": {
         "from": "<0>{{name}}</0> utworzył(a) {{what}} z <1>{{place}}</1>",
@@ -25905,21 +25938,26 @@
         "imagePoint": "O punkcie {{n}} obrazu",
         "videoAt": "O momencie {{time}} filmu",
         "pdfPage": "O stronie {{page}} pliku PDF",
+        "pageElement": "O elemencie {{n}} strony",
         "image": "O obrazie",
         "video": "O filmie",
-        "pdf": "O pliku PDF"
+        "pdf": "O pliku PDF",
+        "page": "O stronie"
       },
       "what": {
         "area": "Obszar {{n}}",
         "point": "Punkt {{n}}",
         "anArea": "Obszar",
         "aPoint": "Punkt",
+        "element": "Element {{n}}",
+        "anElement": "Element",
         "page": "Strona {{page}}"
       },
       "where": {
         "image": "na obrazie",
         "video": "w filmie",
-        "pdf": "w pliku PDF"
+        "pdf": "w pliku PDF",
+        "page": "na stronie"
       },
       "drop": "Nie wysyłaj zaznaczenia",
       "aboutLine": "Pokaż w pliku: {{what}} ({{where}})",

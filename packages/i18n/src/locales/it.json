@@ -7669,6 +7669,27 @@
     "undo": "Annulla",
     "askChange": "Faccio questa modifica?",
     "makeChange": "Fai la modifica",
+    "line": {
+      "proposedInstructions": "Ho proposto di cambiare le istruzioni di <b>{{agentName}}</b>",
+      "proposedRole": "Ho proposto di cambiare il ruolo di <b>{{agentName}}</b>",
+      "proposedApps": "Ho proposto di cambiare le app di <b>{{agentName}}</b>",
+      "proposedSettings": "Ho proposto di cambiare le impostazioni di <b>{{agentName}}</b>",
+      "proposedContext": "Ho proposto di cambiare ciò che sanno <b>tutti gli agenti</b>",
+      "proposedSkill": "Ho proposto di correggere la skill <b>{{name}}</b>",
+      "proposedChanges": "Ho proposto modifiche per <b>{{agentName}}</b>",
+      "askInstructions": "Cambio le istruzioni di <b>{{agentName}}</b>?",
+      "askRole": "Cambio il ruolo di <b>{{agentName}}</b>?",
+      "askApps": "Cambio le app di <b>{{agentName}}</b>?",
+      "askSettings": "Cambio le impostazioni di <b>{{agentName}}</b>?",
+      "askContext": "Cambio ciò che sanno <b>tutti gli agenti</b>?",
+      "askSkill": "Correggo la skill <b>{{name}}</b>?",
+      "askChanges": "Faccio le modifiche per <b>{{agentName}}</b>?",
+      "askDelete": "Elimino <b>{{agentName}}</b> per sempre?",
+      "madeChanges": "Ho fatto modifiche per <b>{{agentName}}</b>",
+      "leftOut": "Scartato: {{why}}",
+      "stale": "Superata: il testo è cambiato prima",
+      "staleAgent": "Superata: l'agente è cambiato prima"
+    },
     "appliedSome": "{{done}} di {{total}} applicati",
     "waitingAdmin": "In attesa di un admin",
     "stale": "Superata",
@@ -17681,10 +17702,13 @@
       "mark": "Segna",
       "markOff": "Smetti di segnare: il clic torna a spostare il file",
       "markOn": "Segna: il clic commenta un punto o un'area",
+      "markOffPage": "Smetti di segnare: il clic torna a usare la pagina",
+      "markOnPage": "Segna: il clic commenta un elemento della pagina",
       "hint": {
         "image": "Fai clic per segnare un punto o trascina per segnare una zona",
         "video": "Fai clic sul video per commentare questo momento, o trascina per segnare una zona",
-        "pdf": "Fai clic su una pagina per segnare un punto o trascina per segnare una zona"
+        "pdf": "Fai clic su una pagina per segnare un punto o trascina per segnare una zona",
+        "page": "Fai clic su un elemento della pagina per commentarlo"
       },
       "line": {
         "image_one": "{{count}} commento sull'immagine",
@@ -17695,7 +17719,10 @@
         "video_other": "{{count}} commenti sul video",
         "pdf_one": "{{count}} commento sul PDF",
         "pdf_many": "{{count}} commenti sul PDF",
-        "pdf_other": "{{count}} commenti sul PDF"
+        "pdf_other": "{{count}} commenti sul PDF",
+        "page_one": "{{count}} commento sulla pagina",
+        "page_many": "{{count}} commenti sulla pagina",
+        "page_other": "{{count}} commenti sulla pagina"
       },
       "empty": {
         "title": "Ancora nessun commento",
@@ -17703,14 +17730,16 @@
         "ask": {
           "image": "Commenta l'immagine o chiama {{names}} con @ per rivederla.",
           "video": "Commenta il video o chiama {{names}} con @ per rivederlo.",
-          "pdf": "Commenta il PDF o chiama {{names}} con @ per rivederlo."
+          "pdf": "Commenta il PDF o chiama {{names}} con @ per rivederlo.",
+          "page": "Commenta la pagina o chiama {{names}} con @ per rivederla."
         },
         "another": "un altro agente"
       },
       "write": {
         "image": "Scrivi sull'immagine…",
         "video": "Scrivi sul video…",
-        "pdf": "Scrivi sul PDF…"
+        "pdf": "Scrivi sul PDF…",
+        "page": "Scrivi sulla pagina…"
       }
     },
     "zoom": {
@@ -25194,7 +25223,8 @@
         "file": "Conversazione del file",
         "image": "Conversazione dell'immagine",
         "video": "Conversazione del video",
-        "pdf": "Conversazione del PDF"
+        "pdf": "Conversazione del PDF",
+        "page": "Conversazione della pagina"
       },
       "placeholder": {
         "canvas": "Scrivi su questa lavagna · usa @ per chiamare un agente",
@@ -25204,7 +25234,8 @@
         "file": "Scrivi su questo file · usa @ per chiamare un agente",
         "image": "Scrivi su questa immagine · usa @ per chiamare un agente",
         "video": "Scrivi su questo video · usa @ per chiamare un agente",
-        "pdf": "Scrivi su questo PDF · usa @ per chiamare un agente"
+        "pdf": "Scrivi su questo PDF · usa @ per chiamare un agente",
+        "page": "Scrivi su questa pagina · usa @ per chiamare un agente"
       },
       "this": {
         "canvas": "questa lavagna",
@@ -25213,7 +25244,8 @@
         "document": "questo documento",
         "image": "questa immagine",
         "video": "questo video",
-        "pdf": "questo PDF"
+        "pdf": "questo PDF",
+        "page": "questa pagina"
       },
       "origin": {
         "from": "<0>{{name}}</0> ha creato {{what}} dalla <1>{{place}}</1>",
@@ -25233,21 +25265,26 @@
         "imagePoint": "Sul punto {{n}} dell'immagine",
         "videoAt": "Sul momento {{time}} del video",
         "pdfPage": "Sulla pagina {{page}} del PDF",
+        "pageElement": "Sull'elemento {{n}} della pagina",
         "image": "Sull'immagine",
         "video": "Sul video",
-        "pdf": "Sul PDF"
+        "pdf": "Sul PDF",
+        "page": "Sulla pagina"
       },
       "what": {
         "area": "Zona {{n}}",
         "point": "Punto {{n}}",
         "anArea": "Una zona",
         "aPoint": "Un punto",
+        "element": "Elemento {{n}}",
+        "anElement": "Un elemento",
         "page": "Pagina {{page}}"
       },
       "where": {
         "image": "sull'immagine",
         "video": "nel video",
-        "pdf": "nel PDF"
+        "pdf": "nel PDF",
+        "page": "sulla pagina"
       },
       "drop": "Non inviare la selezione",
       "aboutLine": "Mostra {{what}} ({{where}}) nel file",

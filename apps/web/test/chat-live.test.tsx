@@ -1263,10 +1263,10 @@ describe("memory changes and proposals in the chat", () => {
       },
     });
     await settle();
-    expect(screen().getByRole("group", { name: "Proposta de mudança de Ada" })).toBeTruthy();
+    expect(screen().getByRole("group", { name: "Propus mudar as instruções de Ada" })).toBeTruthy();
   });
 
-  test("a proposal in the chat: Ver a mudança opens the diff, nothing to edit or decide; its review's end lands live as the quiet line", async () => {
+  test("a proposal in the chat: See the change opens the diff, nothing to edit or decide; its review's end lands live in the same bubble", async () => {
     const state = seedState();
     state.messages.push({
       id: "msg-prop",
@@ -1280,10 +1280,9 @@ describe("memory changes and proposals in the chat", () => {
       createdAt: new Date().toISOString(),
     });
     const { socket } = await open(state);
-    const card = screen().getByRole("group", { name: "Proposta de mudança de Ada" });
-    expect(card.getAttribute("data-ask-kind")).toBe("proposal");
-    // While the agent's review weighs it (ADR 0219), its head says so.
-    expect(card.querySelector(".rq__state--other")?.textContent).toBe("Avaliando…");
+    const card = screen().getByRole("group", { name: "Propus mudar as instruções de Ada" });
+    // While the agent's review weighs it (ADR 0219), its quiet line says so.
+    expect(card.querySelector(".ag-chg__state")?.textContent).toBe("Avaliando…");
     // The change is behind "See the change", drawn as its Markdown in green and red blocks.
     expect(card.querySelector(".ac-diff__block--add")).toBeNull();
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Ver a mudança" })));
@@ -1291,7 +1290,7 @@ describe("memory changes and proposals in the chat", () => {
     for (const name of ["Editar", /^Aceitar/, /^Recusar/])
       expect(within(card).queryByRole("button", { name })).toBeNull();
     expect(within(card).queryByRole("textbox")).toBeNull();
-    // Its review applied it: the server says so to whoever looks after Ada, and the same card ends.
+    // Its review applied it: the server says so to whoever looks after Ada, and the bubble says it was made.
     const prop = state.proposals.find((p) => p.id === "prop-1");
     if (!prop) throw new Error("no prop-1");
     Object.assign(prop, {
@@ -1311,10 +1310,9 @@ describe("memory changes and proposals in the chat", () => {
       }),
     );
     await settle(4);
-    // Made: the card gives way to the agent's quiet line, with the change behind a button and Undo.
-    expect(screen().queryByRole("group", { name: "Proposta de mudança de Ada" })).toBeNull();
-    const line = document.querySelector(".ag-rc") as HTMLElement;
-    expect(line.querySelector(".ag-rc__sentence")?.textContent).toContain("Mudei as instruções de");
+    // Made: the agent's sentence, with the change behind a button and Undo.
+    expect(screen().queryByRole("group", { name: "Propus mudar as instruções de Ada" })).toBeNull();
+    const line = screen().getByRole("group", { name: "Mudei as instruções de Ada" });
     expect(within(line).getByRole("button", { name: "Ver a mudança" })).toBeTruthy();
     expect(within(line).getByRole("button", { name: "Desfazer" })).toBeTruthy();
     expect(state.calls.some((c) => c.method === "proposals.accept")).toBe(false);

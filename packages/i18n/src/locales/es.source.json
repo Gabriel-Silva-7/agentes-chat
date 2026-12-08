@@ -18145,6 +18145,63 @@
   "proposals.makeChange": {
     "value": "Make the change"
   },
+  "proposals.line.proposedInstructions": {
+    "value": "Proposed changing the instructions of <b>{{agentName}}</b>"
+  },
+  "proposals.line.proposedRole": {
+    "value": "Proposed changing the role of <b>{{agentName}}</b>"
+  },
+  "proposals.line.proposedApps": {
+    "value": "Proposed changing the apps of <b>{{agentName}}</b>"
+  },
+  "proposals.line.proposedSettings": {
+    "value": "Proposed changing the settings of <b>{{agentName}}</b>"
+  },
+  "proposals.line.proposedContext": {
+    "value": "Proposed changing what <b>every agent</b> knows"
+  },
+  "proposals.line.proposedSkill": {
+    "value": "Proposed fixing the skill <b>{{name}}</b>"
+  },
+  "proposals.line.proposedChanges": {
+    "value": "Proposed changes for <b>{{agentName}}</b>"
+  },
+  "proposals.line.askInstructions": {
+    "value": "Should I change the instructions of <b>{{agentName}}</b>?"
+  },
+  "proposals.line.askRole": {
+    "value": "Should I change the role of <b>{{agentName}}</b>?"
+  },
+  "proposals.line.askApps": {
+    "value": "Should I change the apps of <b>{{agentName}}</b>?"
+  },
+  "proposals.line.askSettings": {
+    "value": "Should I change the settings of <b>{{agentName}}</b>?"
+  },
+  "proposals.line.askContext": {
+    "value": "Should I change what <b>every agent</b> knows?"
+  },
+  "proposals.line.askSkill": {
+    "value": "Should I fix the skill <b>{{name}}</b>?"
+  },
+  "proposals.line.askChanges": {
+    "value": "Should I make the changes for <b>{{agentName}}</b>?"
+  },
+  "proposals.line.askDelete": {
+    "value": "Should I delete <b>{{agentName}}</b> for good?"
+  },
+  "proposals.line.madeChanges": {
+    "value": "Made changes for <b>{{agentName}}</b>"
+  },
+  "proposals.line.leftOut": {
+    "value": "Left out: {{why}}"
+  },
+  "proposals.line.stale": {
+    "value": "Stale: the text changed first"
+  },
+  "proposals.line.staleAgent": {
+    "value": "Stale: the agent changed first"
+  },
   "proposals.appliedSome": {
     "value": "{{done}} of {{total}} applied"
   },
@@ -41840,6 +41897,12 @@
   "files.comments.markOn": {
     "value": "Mark: a click comments on a point or an area"
   },
+  "files.comments.markOffPage": {
+    "value": "Stop marking: a click uses the page again"
+  },
+  "files.comments.markOnPage": {
+    "value": "Mark: a click comments on an element of the page"
+  },
   "files.comments.hint.image": {
     "value": "Click to mark a point or drag to mark an area"
   },
@@ -41848,6 +41911,9 @@
   },
   "files.comments.hint.pdf": {
     "value": "Click a page to mark a point or drag to mark an area"
+  },
+  "files.comments.hint.page": {
+    "value": "Click an element of the page to comment on it"
   },
   "files.comments.line.image": {
     "value": {
@@ -41867,6 +41933,12 @@
       "other": "{{count}} comments on the PDF"
     }
   },
+  "files.comments.line.page": {
+    "value": {
+      "one": "{{count}} comment on the page",
+      "other": "{{count}} comments on the page"
+    }
+  },
   "files.comments.empty.title": {
     "value": "No comments yet"
   },
@@ -41882,6 +41954,9 @@
   "files.comments.empty.ask.pdf": {
     "value": "Comment on the PDF or call {{names}} with @ to review it."
   },
+  "files.comments.empty.ask.page": {
+    "value": "Comment on the page or call {{names}} with @ to review it."
+  },
   "files.comments.empty.another": {
     "value": "another agent"
   },
@@ -41893,6 +41968,9 @@
   },
   "files.comments.write.pdf": {
     "value": "Write about the PDF…"
+  },
+  "files.comments.write.page": {
+    "value": "Write about the page…"
   },
   "files.zoom.toolbar": {
     "value": "Zoom"
@@ -59385,6 +59463,9 @@
   "live.conversation.title.pdf": {
     "value": "PDF conversation"
   },
+  "live.conversation.title.page": {
+    "value": "Page conversation"
+  },
   "live.conversation.placeholder.canvas": {
     "value": "Write about this canvas · use @ to call an agent"
   },
@@ -59409,6 +59490,9 @@
   "live.conversation.placeholder.pdf": {
     "value": "Write about this PDF · use @ to call an agent"
   },
+  "live.conversation.placeholder.page": {
+    "value": "Write about this page · use @ to call an agent"
+  },
   "live.conversation.this.canvas": {
     "value": "this canvas"
   },
@@ -59429,6 +59513,9 @@
   },
   "live.conversation.this.pdf": {
     "value": "this PDF"
+  },
+  "live.conversation.this.page": {
+    "value": "this page"
   },
   "live.conversation.origin.from": {
     "value": "<0>{{name}}</0> made {{what}} from the <1>{{place}}</1>"
@@ -59475,6 +59562,9 @@
   "live.conversation.about.pdfPage": {
     "value": "About page {{page}} of the PDF"
   },
+  "live.conversation.about.pageElement": {
+    "value": "About element {{n}} of the page"
+  },
   "live.conversation.about.image": {
     "value": "About the image"
   },
@@ -59483,6 +59573,9 @@
   },
   "live.conversation.about.pdf": {
     "value": "About the PDF"
+  },
+  "live.conversation.about.page": {
+    "value": "About the page"
   },
   "live.conversation.what.area": {
     "value": "Area {{n}}"
@@ -59496,6 +59589,12 @@
   "live.conversation.what.aPoint": {
     "value": "A point"
   },
+  "live.conversation.what.element": {
+    "value": "Element {{n}}"
+  },
+  "live.conversation.what.anElement": {
+    "value": "An element"
+  },
   "live.conversation.what.page": {
     "value": "Page {{page}}"
   },
@@ -59507,6 +59606,9 @@
   },
   "live.conversation.where.pdf": {
     "value": "on the PDF"
+  },
+  "live.conversation.where.page": {
+    "value": "on the page"
   },
   "live.conversation.drop": {
     "value": "Don't send the selection"

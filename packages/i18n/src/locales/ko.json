@@ -7067,6 +7067,27 @@
     "undo": "되돌리기",
     "askChange": "이렇게 변경할까요?",
     "makeChange": "변경하기",
+    "line": {
+      "proposedInstructions": "<b>{{agentName}}</b>의 지침 변경을 제안했어요",
+      "proposedRole": "<b>{{agentName}}</b>의 역할 변경을 제안했어요",
+      "proposedApps": "<b>{{agentName}}</b>의 앱 변경을 제안했어요",
+      "proposedSettings": "<b>{{agentName}}</b>의 설정 변경을 제안했어요",
+      "proposedContext": "<b>모든 에이전트</b>가 아는 내용의 변경을 제안했어요",
+      "proposedSkill": "스킬 <b>{{name}}</b>의 수정을 제안했어요",
+      "proposedChanges": "<b>{{agentName}}</b>에 대한 변경을 제안했어요",
+      "askInstructions": "<b>{{agentName}}</b>의 지침을 변경할까요?",
+      "askRole": "<b>{{agentName}}</b>의 역할을 변경할까요?",
+      "askApps": "<b>{{agentName}}</b>의 앱을 변경할까요?",
+      "askSettings": "<b>{{agentName}}</b>의 설정을 변경할까요?",
+      "askContext": "<b>모든 에이전트</b>가 아는 내용을 바꿀까요?",
+      "askSkill": "스킬 <b>{{name}}</b>을(를) 수정할까요?",
+      "askChanges": "<b>{{agentName}}</b>에 대한 변경을 할까요?",
+      "askDelete": "<b>{{agentName}}</b>을(를) 영구 삭제할까요?",
+      "madeChanges": "<b>{{agentName}}</b>에 대한 변경을 했어요",
+      "leftOut": "적용 안 됨: {{why}}",
+      "stale": "만료됨: 텍스트가 먼저 바뀌었어요",
+      "staleAgent": "만료됨: 에이전트가 먼저 바뀌었어요"
+    },
     "appliedSome": "{{total}}개 중 {{done}}개 적용됨",
     "waitingAdmin": "관리자 대기 중",
     "stale": "만료됨",
@@ -16423,15 +16444,19 @@
       "mark": "표시",
       "markOff": "표시 끄기: 클릭하면 다시 파일이 움직입니다",
       "markOn": "표시: 클릭하면 한 지점이나 영역에 댓글을 답니다",
+      "markOffPage": "표시 끄기: 클릭하면 다시 페이지를 쓸 수 있습니다",
+      "markOnPage": "표시: 클릭하면 페이지의 요소에 댓글을 답니다",
       "hint": {
         "image": "클릭해서 지점을 표시하거나 드래그해서 영역을 표시하세요",
         "video": "동영상을 클릭해서 이 장면에 댓글을 달거나 드래그해서 영역을 표시하세요",
-        "pdf": "페이지를 클릭해서 지점을 표시하거나 드래그해서 영역을 표시하세요"
+        "pdf": "페이지를 클릭해서 지점을 표시하거나 드래그해서 영역을 표시하세요",
+        "page": "페이지의 요소를 클릭해서 댓글을 다세요"
       },
       "line": {
         "image_other": "이미지 댓글 {{count}}개",
         "video_other": "동영상 댓글 {{count}}개",
-        "pdf_other": "PDF 댓글 {{count}}개"
+        "pdf_other": "PDF 댓글 {{count}}개",
+        "page_other": "페이지 댓글 {{count}}개"
       },
       "empty": {
         "title": "아직 댓글이 없습니다",
@@ -16439,14 +16464,16 @@
         "ask": {
           "image": "이미지에 댓글을 남기거나, @로 불러 검토를 맡기세요: {{names}}.",
           "video": "동영상에 댓글을 남기거나, @로 불러 검토를 맡기세요: {{names}}.",
-          "pdf": "PDF에 댓글을 남기거나, @로 불러 검토를 맡기세요: {{names}}."
+          "pdf": "PDF에 댓글을 남기거나, @로 불러 검토를 맡기세요: {{names}}.",
+          "page": "페이지에 댓글을 남기거나, @로 불러 검토를 맡기세요: {{names}}."
         },
         "another": "다른 에이전트"
       },
       "write": {
         "image": "이미지에 대해 쓰기…",
         "video": "동영상에 대해 쓰기…",
-        "pdf": "PDF에 대해 쓰기…"
+        "pdf": "PDF에 대해 쓰기…",
+        "page": "페이지에 대해 쓰기…"
       }
     },
     "zoom": {
@@ -23601,7 +23628,8 @@
         "file": "파일 대화",
         "image": "이미지 대화",
         "video": "동영상 대화",
-        "pdf": "PDF 대화"
+        "pdf": "PDF 대화",
+        "page": "페이지 대화"
       },
       "placeholder": {
         "canvas": "이 캔버스에 대해 써 보세요 · @로 에이전트 부르기",
@@ -23611,7 +23639,8 @@
         "file": "이 파일에 대해 써 보세요 · @로 에이전트 부르기",
         "image": "이 이미지에 대해 써 보세요 · @로 에이전트 부르기",
         "video": "이 동영상에 대해 써 보세요 · @로 에이전트 부르기",
-        "pdf": "이 PDF에 대해 써 보세요 · @로 에이전트 부르기"
+        "pdf": "이 PDF에 대해 써 보세요 · @로 에이전트 부르기",
+        "page": "이 페이지에 대해 써 보세요 · @로 에이전트 부르기"
       },
       "this": {
         "canvas": "이 캔버스",
@@ -23620,7 +23649,8 @@
         "document": "이 문서",
         "image": "이 이미지",
         "video": "이 동영상",
-        "pdf": "이 PDF"
+        "pdf": "이 PDF",
+        "page": "이 페이지"
       },
       "origin": {
         "from": "<0>{{name}}</0>이(가) <1>{{place}}</1>에서 {{what}}을(를) 만들었어요",
@@ -23640,21 +23670,26 @@
         "imagePoint": "이미지의 지점 {{n}}에 대해",
         "videoAt": "동영상의 {{time}} 장면에 대해",
         "pdfPage": "PDF {{page}}페이지에 대해",
+        "pageElement": "페이지의 요소 {{n}}에 대해",
         "image": "이미지에 대해",
         "video": "동영상에 대해",
-        "pdf": "PDF에 대해"
+        "pdf": "PDF에 대해",
+        "page": "페이지에 대해"
       },
       "what": {
         "area": "영역 {{n}}",
         "point": "지점 {{n}}",
         "anArea": "한 영역",
         "aPoint": "한 지점",
+        "element": "요소 {{n}}",
+        "anElement": "한 요소",
         "page": "{{page}}페이지"
       },
       "where": {
         "image": "이미지에서",
         "video": "동영상에서",
-        "pdf": "PDF에서"
+        "pdf": "PDF에서",
+        "page": "페이지에서"
       },
       "drop": "선택 영역 보내지 않기",
       "aboutLine": "파일에서 {{what}}({{where}}) 보기",

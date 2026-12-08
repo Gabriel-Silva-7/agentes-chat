@@ -7413,6 +7413,27 @@
     "undo": "Ongedaan maken",
     "askChange": "Zal ik dit wijzigen?",
     "makeChange": "Wijziging doorvoeren",
+    "line": {
+      "proposedInstructions": "Heb voorgesteld de instructies van <b>{{agentName}}</b> te wijzigen",
+      "proposedRole": "Heb voorgesteld de rol van <b>{{agentName}}</b> te wijzigen",
+      "proposedApps": "Heb voorgesteld de apps van <b>{{agentName}}</b> te wijzigen",
+      "proposedSettings": "Heb voorgesteld de instellingen van <b>{{agentName}}</b> te wijzigen",
+      "proposedContext": "Heb voorgesteld te wijzigen wat <b>alle agenten</b> weten",
+      "proposedSkill": "Heb voorgesteld de skill <b>{{name}}</b> te verbeteren",
+      "proposedChanges": "Heb wijzigingen voor <b>{{agentName}}</b> voorgesteld",
+      "askInstructions": "Zal ik de instructies van <b>{{agentName}}</b> wijzigen?",
+      "askRole": "Zal ik de rol van <b>{{agentName}}</b> wijzigen?",
+      "askApps": "Zal ik de apps van <b>{{agentName}}</b> wijzigen?",
+      "askSettings": "Zal ik de instellingen van <b>{{agentName}}</b> wijzigen?",
+      "askContext": "Zal ik wijzigen wat <b>alle agenten</b> weten?",
+      "askSkill": "Zal ik de skill <b>{{name}}</b> verbeteren?",
+      "askChanges": "Zal ik de wijzigingen voor <b>{{agentName}}</b> doen?",
+      "askDelete": "Zal ik <b>{{agentName}}</b> definitief verwijderen?",
+      "madeChanges": "Heb wijzigingen voor <b>{{agentName}}</b> gedaan",
+      "leftOut": "Niet toegepast: {{why}}",
+      "stale": "Verouderd: de tekst was al gewijzigd",
+      "staleAgent": "Verouderd: de agent was al gewijzigd"
+    },
     "appliedSome": "{{done}} van {{total}} toegepast",
     "waitingAdmin": "Wacht op een beheerder",
     "stale": "Verouderd",
@@ -17140,10 +17161,13 @@
       "mark": "Markeren",
       "markOff": "Stoppen met markeren: een klik verplaatst het bestand weer",
       "markOn": "Markeren: een klik plaatst een opmerking bij een punt of een gebied",
+      "markOffPage": "Stoppen met markeren: een klik gebruikt de pagina weer",
+      "markOnPage": "Markeren: een klik plaatst een opmerking bij een element van de pagina",
       "hint": {
         "image": "Klik om een punt te markeren of sleep om een gebied te markeren",
         "video": "Klik op de video voor een opmerking bij dit moment, of sleep om een gebied te markeren",
-        "pdf": "Klik op een pagina om een punt te markeren of sleep om een gebied te markeren"
+        "pdf": "Klik op een pagina om een punt te markeren of sleep om een gebied te markeren",
+        "page": "Klik op een element van de pagina om er een opmerking bij te plaatsen"
       },
       "line": {
         "image_one": "{{count}} opmerking op de afbeelding",
@@ -17151,7 +17175,9 @@
         "video_one": "{{count}} opmerking in de video",
         "video_other": "{{count}} opmerkingen in de video",
         "pdf_one": "{{count}} opmerking in de PDF",
-        "pdf_other": "{{count}} opmerkingen in de PDF"
+        "pdf_other": "{{count}} opmerkingen in de PDF",
+        "page_one": "{{count}} opmerking op de pagina",
+        "page_other": "{{count}} opmerkingen op de pagina"
       },
       "empty": {
         "title": "Nog geen opmerkingen",
@@ -17159,14 +17185,16 @@
         "ask": {
           "image": "Plaats een opmerking bij de afbeelding of roep {{names}} op met @ om ernaar te kijken.",
           "video": "Plaats een opmerking bij de video of roep {{names}} op met @ om ernaar te kijken.",
-          "pdf": "Plaats een opmerking bij de PDF of roep {{names}} op met @ om ernaar te kijken."
+          "pdf": "Plaats een opmerking bij de PDF of roep {{names}} op met @ om ernaar te kijken.",
+          "page": "Plaats een opmerking bij de pagina of roep {{names}} op met @ om ernaar te kijken."
         },
         "another": "een andere agent"
       },
       "write": {
         "image": "Schrijf over de afbeelding…",
         "video": "Schrijf over de video…",
-        "pdf": "Schrijf over de PDF…"
+        "pdf": "Schrijf over de PDF…",
+        "page": "Schrijf over de pagina…"
       }
     },
     "zoom": {
@@ -24550,7 +24578,8 @@
         "file": "Gesprek over het bestand",
         "image": "Gesprek over de afbeelding",
         "video": "Gesprek over de video",
-        "pdf": "Gesprek over de PDF"
+        "pdf": "Gesprek over de PDF",
+        "page": "Gesprek over de pagina"
       },
       "placeholder": {
         "canvas": "Schrijf over dit whiteboard · gebruik @ om een agent te roepen",
@@ -24560,7 +24589,8 @@
         "file": "Schrijf over dit bestand · gebruik @ om een agent te roepen",
         "image": "Schrijf over deze afbeelding · gebruik @ om een agent te roepen",
         "video": "Schrijf over deze video · gebruik @ om een agent te roepen",
-        "pdf": "Schrijf over deze PDF · gebruik @ om een agent te roepen"
+        "pdf": "Schrijf over deze PDF · gebruik @ om een agent te roepen",
+        "page": "Schrijf over deze pagina · gebruik @ om een agent te roepen"
       },
       "this": {
         "canvas": "dit whiteboard",
@@ -24569,7 +24599,8 @@
         "document": "dit document",
         "image": "deze afbeelding",
         "video": "deze video",
-        "pdf": "deze PDF"
+        "pdf": "deze PDF",
+        "page": "deze pagina"
       },
       "origin": {
         "from": "<0>{{name}}</0> maakte {{what}} vanuit het <1>{{place}}</1>",
@@ -24589,21 +24620,26 @@
         "imagePoint": "Over punt {{n}} van de afbeelding",
         "videoAt": "Over {{time}} in de video",
         "pdfPage": "Over pagina {{page}} van de PDF",
+        "pageElement": "Over element {{n}} van de pagina",
         "image": "Over de afbeelding",
         "video": "Over de video",
-        "pdf": "Over de PDF"
+        "pdf": "Over de PDF",
+        "page": "Over de pagina"
       },
       "what": {
         "area": "Gebied {{n}}",
         "point": "Punt {{n}}",
         "anArea": "Een gebied",
         "aPoint": "Een punt",
+        "element": "Element {{n}}",
+        "anElement": "Een element",
         "page": "Pagina {{page}}"
       },
       "where": {
         "image": "op de afbeelding",
         "video": "in de video",
-        "pdf": "in de PDF"
+        "pdf": "in de PDF",
+        "page": "op de pagina"
       },
       "drop": "Selectie niet meesturen",
       "aboutLine": "{{what}} ({{where}}) in het bestand tonen",

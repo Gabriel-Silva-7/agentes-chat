@@ -1829,7 +1829,8 @@
       "plugins.settings.computerLabel",
       "plugins.settings.versionLabel",
       "codeSessions.summary.offline",
-      "codeSessions.tabs.screenshot"
+      "codeSessions.tabs.screenshot",
+      "live.conversation.what.element"
     ],
     "it": [
       "artifacts.versionShort",
@@ -3006,7 +3007,8 @@
       "plugins.agentLabel",
       "plugins.settings.computerLabel",
       "codeSessions.summary.offline",
-      "codeSessions.tabs.screenshot"
+      "codeSessions.tabs.screenshot",
+      "live.conversation.what.element"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -4577,7 +4579,8 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.agentLabel",
-      "codeSessions.summary.offline"
+      "codeSessions.summary.offline",
+      "live.conversation.what.element"
     ],
     "ru": [
       "artifacts.versionShort",

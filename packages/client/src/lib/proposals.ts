@@ -1,3 +1,4 @@
+import { listParts } from "@agenteschat/i18n/format";
 import type { TFunction } from "i18next";
 import type { Memory, MemoryUpdate, OrgSummary, Proposal, ProposalAccessLine, ProposalSettingLine } from "../api/types";
 import { effortLevel } from "./brain-advanced";
@@ -277,6 +278,84 @@ export function changedSentence(t: TFunction, p: Pick<Proposal, "target">, agent
     agentName: p.target.type === "org_context" ? "" : agentName(p.target.agentId),
     name,
   });
+}
+
+/**
+ * Where one change in a conversation stands (ADR 0219): made or put back; still weighed by the agent's review, or
+ * waiting for an admin; left out; waiting for the viewer's click (`applicable`); or overtaken by a newer text.
+ */
+export type ChangeState = "made" | "undone" | "waiting" | "leftOut" | "ask" | "stale";
+
+export function changeState(p: Pick<Proposal, "status" | "stale" | "applicable">): ChangeState {
+  if (p.applicable) return "ask";
+  if (p.stale) return "stale";
+  if (p.status === "undone") return "undone";
+  if (p.status === "accepted") return "made";
+  if (p.status === "refused") return "leftOut";
+  return "waiting";
+}
+
+/** How a change's sentence reads: made, as the agent's receipt says it; proposed; or asked of the viewer. */
+export type ChangeMode = "made" | "proposed" | "ask";
+
+const KIND_WORD = {
+  agent_instructions: "Instructions",
+  agent_role: "Role",
+  agent_access: "Apps",
+  agent_settings: "Settings",
+  org_context: "Context",
+  skill: "Skill",
+} as const;
+
+/**
+ * Names in a sentence whose key bolds one (`<b>{{agentName}}</b>`), each bold on its own: the words between them close
+ * and open the key's `<b>` ("<b>Ada</b> and <b>Atlas</b>").
+ */
+const boldList = (locale: string, names: readonly string[]) =>
+  listParts(locale, names)
+    .map((part) => (part.type === "element" ? part.value : `</b>${part.value}<b>`))
+    .join("");
+
+/**
+ * A change's sentence in a conversation, in the agent's words (ADR 0092 §5), `<b>` marking each name: made, as its
+ * receipt says it ("Changed the instructions of <b>Ada</b> and <b>Atlas</b>"); not made, "Proposed changing the role of
+ * <b>Ada</b>"; for the viewer to make, "Should I fix the skill <b>reports</b>?" (deleting agents: "Should I delete
+ * <b>Ada</b> for good?"). Rows of different kinds say "changes for <b>Ada</b>".
+ */
+export function changeSentence(
+  t: TFunction,
+  locale: string,
+  rows: readonly Pick<Proposal, "target" | "settings">[],
+  agentName: (id: string) => string,
+  mode: ChangeMode,
+): string {
+  const tt = t as unknown as (key: string, values: Record<string, string>) => string;
+  const kinds = new Set(rows.map((p) => p.target.type));
+  const [first] = rows;
+  if (!first) return "";
+  const agents = [...new Set(rows.flatMap((p) => (p.target.type === "org_context" ? [] : [p.target.agentId])))];
+  const skills = [...new Set(rows.flatMap((p) => (p.target.type === "skill" ? [p.target.name] : [])))];
+  const values = { agentName: boldList(locale, agents.map(agentName)), name: boldList(locale, skills) };
+  if (kinds.size > 1) return tt(`proposals.line.${mode}Changes`, values);
+  if (mode === "ask" && removalOf([...rows]) === "delete") return tt("proposals.line.askDelete", values);
+  if (mode === "made") return tt(CHANGED_KEY[first.target.type], values);
+  return tt(`proposals.line.${mode}${KIND_WORD[first.target.type]}`, values);
+}
+
+/**
+ * What a text change says now, for its sentence's short form: the lines it adds, past any heading and without their
+ * list marks, as one paragraph; when it only takes lines out, those (`gone`). Null when nothing changed.
+ */
+export function addedWords(lines: readonly ChangedLine[] | undefined): { text: string; gone: boolean } | null {
+  const words = (kind: ChangedLine["kind"]) =>
+    (lines ?? [])
+      .filter((l) => l.kind === kind && !l.text.trim().startsWith("#"))
+      .map((l) => l.text.trim().replace(/^(?:[-*+]|\d+[.)])\s+/, ""))
+      .join(" ");
+  const added = words("add");
+  if (added) return { text: added, gone: false };
+  const removed = words("del");
+  return removed ? { text: removed, gone: true } : null;
 }
 
 const TITLE_KEY = {

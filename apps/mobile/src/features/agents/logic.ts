@@ -17,11 +17,12 @@ import type {
 import { asksAt, levelOf, resourcesOf } from "@agenteschat/client/lib/access-levels";
 import { agentSections } from "@agenteschat/client/lib/agent-groups";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
+import { lowerFirst } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { planLabel, planOfAccount } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { isOutOfOffice } from "@agenteschat/client/lib/presence";
-import { reviewWords } from "@agenteschat/client/lib/proposals";
+import { type ChangeState, changeState, removalOf, reviewWords } from "@agenteschat/client/lib/proposals";
 import { isAuto, providerLabel } from "@agenteschat/client/lib/providers";
 import { splitPinned } from "@agenteschat/client/lib/sidebar-view";
 import { type WorkItem, workByAgent } from "@agenteschat/client/lib/working";
@@ -595,4 +596,59 @@ export function proposalOutcome(
       true,
     );
   return ended(agent ? t("mobile.proposals.leftOutBy", agentGrammar(agent)) : t("mobile.proposals.leftOut"));
+}
+
+/** A change whose words are a text (instructions, the workspace's context, a skill), not a setting's values. */
+export const changesText = (p: Pick<Proposal, "target">) =>
+  p.target.type === "agent_instructions" || p.target.type === "org_context" || p.target.type === "skill";
+
+/** How a change's bubble in a conversation reads its rows (ADR 0092, amendment of 2026-12-08), as on the web. */
+export interface ChangeBubbleWords {
+  states: ChangeState[];
+  /** The viewer may make every row: the bubble asks, with the request's button. */
+  asking: boolean;
+  /** Every row was made (or made and undone): the sentence says it as the agent's receipt. */
+  made: boolean;
+  undone: boolean;
+  /** Asking to delete an agent: "Delete" and what goes with it. */
+  deleting: boolean;
+  /** A line per row: they ended apart, or each changes a setting of its own. */
+  each: boolean;
+  /** How the whole change stands, in the foot line ("Reviewing…", "Left out: why"), when the rows agree. */
+  state: string | null;
+  /** Each row's words on its own line; a made row says who made it. */
+  rows: (string | null)[];
+}
+
+export function changeBubbleWords(
+  t: TFunction,
+  locale: string,
+  rows: Proposal[],
+  meId: string | null,
+): ChangeBubbleWords {
+  const states = rows.map(changeState);
+  const asking = states.every((s) => s === "ask");
+  const deleting = asking && removalOf(rows) === "delete";
+  // How one row stands, or null when the sentence says it all (made, or the viewer's to make).
+  const said = rows.map((p, i) => {
+    const state = states[i];
+    if (state === "made" || state === "ask") return null;
+    if (state === "stale") return t(changesText(p) ? "proposals.line.stale" : "proposals.line.staleAgent");
+    const why = state === "leftOut" ? reviewWords(t, p) : null;
+    return why
+      ? t("proposals.line.leftOut", { why: lowerFirst(why, p.reviewLocale ?? locale) })
+      : proposalOutcome(t, p, meId).words;
+  });
+  const settings = rows.some((p) => !changesText(p));
+  const each = rows.length > 1 && (said.some((w) => w !== said[0]) || (settings && !deleting));
+  return {
+    states,
+    asking,
+    made: states.every((s) => s === "made" || s === "undone"),
+    undone: states.every((s) => s === "undone"),
+    deleting,
+    each,
+    state: each ? null : (said[0] ?? null),
+    rows: rows.map((p, i) => said[i] ?? (states[i] === "made" ? proposalOutcome(t, p, meId).words : null)),
+  };
 }

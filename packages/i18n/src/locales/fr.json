@@ -7662,6 +7662,27 @@
     "undo": "Annuler",
     "askChange": "Je fais ce changement ?",
     "makeChange": "Faire le changement",
+    "line": {
+      "proposedInstructions": "J'ai proposé de modifier les instructions de <b>{{agentName}}</b>",
+      "proposedRole": "J'ai proposé de modifier le rôle de <b>{{agentName}}</b>",
+      "proposedApps": "J'ai proposé de modifier les apps de <b>{{agentName}}</b>",
+      "proposedSettings": "J'ai proposé de modifier les paramètres de <b>{{agentName}}</b>",
+      "proposedContext": "J'ai proposé de changer ce que savent <b>tous les agents</b>",
+      "proposedSkill": "J'ai proposé de corriger la compétence <b>{{name}}</b>",
+      "proposedChanges": "J'ai proposé des changements pour <b>{{agentName}}</b>",
+      "askInstructions": "Je modifie les instructions de <b>{{agentName}}</b> ?",
+      "askRole": "Je modifie le rôle de <b>{{agentName}}</b> ?",
+      "askApps": "Je modifie les apps de <b>{{agentName}}</b> ?",
+      "askSettings": "Je modifie les paramètres de <b>{{agentName}}</b> ?",
+      "askContext": "Je change ce que savent <b>tous les agents</b> ?",
+      "askSkill": "Je corrige la compétence <b>{{name}}</b> ?",
+      "askChanges": "Je fais les changements pour <b>{{agentName}}</b> ?",
+      "askDelete": "Je supprime <b>{{agentName}}</b> définitivement ?",
+      "madeChanges": "J'ai fait des changements pour <b>{{agentName}}</b>",
+      "leftOut": "Écarté : {{why}}",
+      "stale": "Obsolète : le texte a changé avant",
+      "staleAgent": "Obsolète : l'agent a changé avant"
+    },
     "appliedSome": "{{done}} sur {{total}} appliquées",
     "waitingAdmin": "En attente d'un admin",
     "stale": "Obsolète",
@@ -17660,10 +17681,13 @@
       "mark": "Marquer",
       "markOff": "Arrêter de marquer : le clic déplace de nouveau le fichier",
       "markOn": "Marquer : le clic commente un point ou une zone",
+      "markOffPage": "Arrêter de marquer : le clic utilise de nouveau la page",
+      "markOnPage": "Marquer : le clic commente un élément de la page",
       "hint": {
         "image": "Cliquez pour marquer un point ou faites glisser pour marquer une zone",
         "video": "Cliquez sur la vidéo pour commenter ce moment, ou faites glisser pour marquer une zone",
-        "pdf": "Cliquez sur une page pour marquer un point ou faites glisser pour marquer une zone"
+        "pdf": "Cliquez sur une page pour marquer un point ou faites glisser pour marquer une zone",
+        "page": "Cliquez sur un élément de la page pour le commenter"
       },
       "line": {
         "image_one": "{{count}} commentaire sur l'image",
@@ -17674,7 +17698,10 @@
         "video_other": "{{count}} commentaires sur la vidéo",
         "pdf_one": "{{count}} commentaire sur le PDF",
         "pdf_many": "{{count}} commentaires sur le PDF",
-        "pdf_other": "{{count}} commentaires sur le PDF"
+        "pdf_other": "{{count}} commentaires sur le PDF",
+        "page_one": "{{count}} commentaire sur la page",
+        "page_many": "{{count}} commentaires sur la page",
+        "page_other": "{{count}} commentaires sur la page"
       },
       "empty": {
         "title": "Aucun commentaire pour l'instant",
@@ -17682,14 +17709,16 @@
         "ask": {
           "image": "Commentez l'image ou appelez {{names}} avec @ pour la relire.",
           "video": "Commentez la vidéo ou appelez {{names}} avec @ pour la relire.",
-          "pdf": "Commentez le PDF ou appelez {{names}} avec @ pour le relire."
+          "pdf": "Commentez le PDF ou appelez {{names}} avec @ pour le relire.",
+          "page": "Commentez la page ou appelez {{names}} avec @ pour la relire."
         },
         "another": "un autre agent"
       },
       "write": {
         "image": "Écrivez à propos de l'image…",
         "video": "Écrivez à propos de la vidéo…",
-        "pdf": "Écrivez à propos du PDF…"
+        "pdf": "Écrivez à propos du PDF…",
+        "page": "Écrivez à propos de la page…"
       }
     },
     "zoom": {
@@ -25180,7 +25209,8 @@
         "file": "Conversation du fichier",
         "image": "Conversation de l'image",
         "video": "Conversation de la vidéo",
-        "pdf": "Conversation du PDF"
+        "pdf": "Conversation du PDF",
+        "page": "Conversation de la page"
       },
       "placeholder": {
         "canvas": "Écrivez à propos de ce tableau blanc · utilisez @ pour appeler un agent",
@@ -25190,7 +25220,8 @@
         "file": "Écrivez à propos de ce fichier · utilisez @ pour appeler un agent",
         "image": "Écrivez à propos de cette image · utilisez @ pour appeler un agent",
         "video": "Écrivez à propos de cette vidéo · utilisez @ pour appeler un agent",
-        "pdf": "Écrivez à propos de ce PDF · utilisez @ pour appeler un agent"
+        "pdf": "Écrivez à propos de ce PDF · utilisez @ pour appeler un agent",
+        "page": "Écrivez à propos de cette page · utilisez @ pour appeler un agent"
       },
       "this": {
         "canvas": "ce tableau blanc",
@@ -25199,7 +25230,8 @@
         "document": "ce document",
         "image": "cette image",
         "video": "cette vidéo",
-        "pdf": "ce PDF"
+        "pdf": "ce PDF",
+        "page": "cette page"
       },
       "origin": {
         "from": "<0>{{name}}</0> a créé {{what}} depuis la <1>{{place}}</1>",
@@ -25219,21 +25251,26 @@
         "imagePoint": "À propos du point {{n}} de l'image",
         "videoAt": "À propos de la vidéo à {{time}}",
         "pdfPage": "À propos de la page {{page}} du PDF",
+        "pageElement": "À propos de l'élément {{n}} de la page",
         "image": "À propos de l'image",
         "video": "À propos de la vidéo",
-        "pdf": "À propos du PDF"
+        "pdf": "À propos du PDF",
+        "page": "À propos de la page"
       },
       "what": {
         "area": "Zone {{n}}",
         "point": "Point {{n}}",
         "anArea": "Une zone",
         "aPoint": "Un point",
+        "element": "Élément {{n}}",
+        "anElement": "Un élément",
         "page": "Page {{page}}"
       },
       "where": {
         "image": "sur l'image",
         "video": "dans la vidéo",
-        "pdf": "dans le PDF"
+        "pdf": "dans le PDF",
+        "page": "sur la page"
       },
       "drop": "Ne pas envoyer la sélection",
       "aboutLine": "Afficher {{what}} ({{where}}) dans le fichier",

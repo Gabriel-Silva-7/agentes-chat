@@ -39,9 +39,9 @@ post({agentesHtml:"ready"});
 @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:rgba(128,128,128,.4) transparent}}
 }</style>`;
 
-/** The page behind its policy, with the shim first. */
-export function withShim(html: string): string {
-  return isolatedPage(html, SHIM);
+/** The page behind its policy, with the shim first (and `extra`, a script of the viewer's own, after it). */
+export function withShim(html: string, extra = ""): string {
+  return isolatedPage(html, SHIM + extra);
 }
 
 type Load = "blob" | "data" | "failed";
