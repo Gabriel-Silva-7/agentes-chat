@@ -2706,6 +2706,39 @@
     "passwordNudge": "Um dich dort später mit deiner E-Mail anzumelden, <a>lege ein Passwort fest</a>."
   },
   "surface": {
+    "view": {
+      "title": {
+        "screen": "Bildschirm von {{name}}",
+        "board": "Aufgaben"
+      },
+      "closes": "Schließt um {{time}}",
+      "opening": "Seite wird geöffnet",
+      "gone": {
+        "title": "Dieser Link ist abgelaufen",
+        "lead": "Ein Link öffnet sich einmal, innerhalb von 10 Minuten. Bitte im Chat um einen neuen."
+      },
+      "opened": {
+        "title": "Dieser Link wurde schon geöffnet",
+        "lead": "Ein Link öffnet sich nur einmal. Bitte im Chat um einen neuen."
+      },
+      "closed": {
+        "title": "Diese Seite wurde geschlossen",
+        "lead": "Bitte in {{surface}} um einen neuen Link."
+      },
+      "failed": {
+        "title": "Diese Seite wurde nicht geladen"
+      },
+      "board": {
+        "empty": "Hier gibt es noch keine Aufgaben."
+      },
+      "task": {
+        "all": "Alle Aufgaben"
+      },
+      "screen": {
+        "hint": "Ziehen zum Bewegen. Tippen zum Klicken. Halten zum Ziehen. Zwei Finger zum Scrollen.",
+        "pasteFailed": "Das Kopierte ließ sich nicht lesen. Füge es stattdessen in das Feld ein."
+      }
+    },
     "link": {
       "consent": "{{assistant}} von agentes.chat darf dir auf {{surface}} zu deinen Workspaces schreiben und dich nur anrufen, wenn etwas dringend ist und du es erlaubst. Schreib stop, um das auszuschalten.",
       "title": "Sprich mit {{assistant}} auf {{surface}}",
@@ -16022,6 +16055,7 @@
       "react": "Auf eine Nachricht reagieren",
       "send_gif": "GIF senden",
       "send_sticker": "Sticker senden",
+      "send_view_link": "Link zu einer Seite senden",
       "start_poll": "Umfrage starten",
       "show_block": "Karte anzeigen",
       "hand_off": "Arbeit weitergeben",
@@ -21371,7 +21405,11 @@
         "Tab": "Tab",
         "Enter": "Enter",
         "Backspace": "Löschen",
-        "Escape": "Esc"
+        "Escape": "Esc",
+        "ArrowLeft": "Pfeil nach links",
+        "ArrowUp": "Pfeil nach oben",
+        "ArrowDown": "Pfeil nach unten",
+        "ArrowRight": "Pfeil nach rechts"
       },
       "doneTitle": "Fertig.",
       "doneText": "{{name}} prüft, ob es geklappt hat, und macht weiter. Du kannst diesen Bildschirm schließen.",

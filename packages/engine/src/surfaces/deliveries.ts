@@ -11,6 +11,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  like,
   lt,
   ne,
   not,
@@ -43,6 +44,7 @@ import { surfaceOn } from "./config";
 import { accountAmong, activeLinkOf, type SurfaceSpeaker, surfaceWorkspaces } from "./links";
 import { SURFACE_WINDOW_MS, unreadFor } from "./nudge";
 import { chartOfFile, chartPng, surfaceCharts } from "./pictures";
+import type { SurfaceViewLink } from "./views";
 
 /**
  * What the right hand posts that goes out on the outside chat surface (ADR 0187) instead of an in-app notification:
@@ -62,6 +64,7 @@ const {
   channels,
   channelMembers,
   approvals,
+  verifications,
 } = schema;
 
 export const SURFACE_FALLBACK_MS = 5 * 60_000;
@@ -110,6 +113,11 @@ export interface SurfaceDeliveryView {
    */
   approval: { id: string; title: string } | null;
   choices: string[] | null;
+  /**
+   * Links to pages of ours the right hand asked to send with this reply (`send_view_link`): each opens one view for
+   * the linked person, once, with no sign-in. Minted as the delivery is listed.
+   */
+  views: SurfaceViewLink[];
   /** A nudge's counts as listed (ADR 0234): what waits unread in the workspace, and how much of it blocks someone. */
   nudge: { unread: number; waiting: number } | null;
 }
@@ -472,6 +480,7 @@ const NO_CONTENT = {
   card: null,
   approval: null,
   choices: null,
+  views: [],
   nudge: null,
 };
 
@@ -633,7 +642,13 @@ export async function offeredOnSurface(
  * A reply as the service sends it: its words, its files, its GIF or sticker, where its card opens in the app, and the
  * approval the person may decide from the surface.
  */
-async function contentOf(db: Database, orgId: string, m: StoredMessage, link: { userId: string }, locale: AppLocale) {
+async function contentOf(
+  db: Database,
+  orgId: string,
+  m: StoredMessage,
+  link: { id: string; userId: string },
+  locale: AppLocale,
+) {
   const { artifacts, artifactVersions, agentQuestions } = schema;
   const ids = fileIdsOf(m.meta);
   const attached = ids.length
@@ -696,6 +711,8 @@ async function contentOf(db: Database, orgId: string, m: StoredMessage, link: { 
     card: cardKind ? { kind: cardKind, url: messageLink(orgId, m) } : null,
     approval: offer && offered ? { id: offer.id, title: offer.title } : null,
     choices: question?.choices?.length ? question.choices : null,
+    // Imported on use: `views.ts` imports this file, and the screens and tasks it reads import far more.
+    views: await (await import("./views")).viewLinksOf(db, orgId, m, link, locale),
     nudge: null,
   };
 }
@@ -779,7 +796,10 @@ export async function deliveryFile(deps: DeliveryDeps, deliveryId: string, artif
   }
 }
 
-/** Deliveries after `SURFACE_DELIVERY_KEEP_MS`, bridge call records after 90 days. Returns the rows deleted. */
+/**
+ * Deliveries after `SURFACE_DELIVERY_KEEP_MS`, bridge call records after 90 days, and what ran out of view links: each
+ * listing of a waiting reply mints its own (`views.ts`), most of them never sent. Returns the rows deleted.
+ */
 export async function pruneSurfaceRows(db: Executor): Promise<number> {
   const now = Date.now();
   const deliveries = await db
@@ -790,5 +810,9 @@ export async function pruneSurfaceRows(db: Executor): Promise<number> {
     .delete(surfaceCalls)
     .where(lt(surfaceCalls.at, new Date(now - SURFACE_CALL_KEEP_MS)))
     .returning({ id: surfaceCalls.id });
-  return deliveries.length + calls.length;
+  const views = await db
+    .delete(verifications)
+    .where(and(like(verifications.identifier, "surface-view%"), lt(verifications.expiresAt, new Date(now))))
+    .returning({ id: verifications.id });
+  return deliveries.length + calls.length + views.length;
 }

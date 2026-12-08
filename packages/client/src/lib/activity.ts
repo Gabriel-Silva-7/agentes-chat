@@ -331,6 +331,8 @@ const BUILTIN: Record<string, ActivityKind> = {
   show_block: "preparingCard",
   offer_approvals: "preparingCard",
   offer_open_page: "preparingCard",
+  // A link to a page of ours, sent with the reply on an outside chat (ADR 0187 §12).
+  send_view_link: "preparingCard",
   offer_voice_setup: "preparingCard",
   offer_proxy: "preparingCard",
   set_team_week: "preparingCard",

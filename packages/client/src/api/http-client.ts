@@ -7,6 +7,7 @@ import { type LodiPrefs, lodiPrefsOf } from "../lib/right-hand-prefs";
 import { browserTimezone } from "../lib/routines";
 import { CLOUD_SERVER, withoutTrailingSlashes } from "../lib/server";
 import { fetchServerRelease } from "../lib/server-release";
+import type { SurfaceView, ViewBoard, ViewScreen, ViewTask } from "../lib/surface-view";
 import { type UnreadThreads, unreadThreadsOf } from "../lib/unread";
 import { createLiveApi } from "../live/api";
 import { consultSeeds } from "../realtime/consults";
@@ -320,6 +321,8 @@ const filterQuery = (f: SearchFilterInput | undefined) =>
 
 const pageBody = (to: PageTarget) => (typeof to === "string" ? { url: to } : to);
 const org = (orgId: string) => `/api/app/organizations/${enc(orgId)}`;
+/** A view page's secret on its request: the page has no session cookie to send. */
+const viewSession = (session: string) => ({ headers: { authorization: `Bearer ${session}` } });
 /** `?others=1`: a list that also holds everyone else's personal connections (who manages connectors gets them). */
 const othersQuery = (options?: { others?: boolean }) => (options?.others ? "?others=1" : "");
 /** The most agents one `POST …/agent-setup` takes (the server's `SETUP_AGENTS_MAX`). */
@@ -717,6 +720,20 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       restore: () => request<void>("/api/app/account/deletion", { method: "DELETE" }),
       changeEmail: (input) => request<EmailChange>("/api/app/account/email", { json: input }),
       undoEmailChange: (token) => request<{ email: string }>("/api/app/email-undo", { json: { token } }),
+    },
+    views: {
+      open: (token) => request<{ session: string; view: SurfaceView }>("/api/app/view/open", { json: { token } }),
+      me: (session) => request<SurfaceView>("/api/app/view/me", viewSession(session)),
+      board: (session) => request<ViewBoard>("/api/app/view/board", viewSession(session)),
+      task: (session, taskId) => request<ViewTask>(`/api/app/view/tasks/${enc(taskId)}`, viewSession(session)),
+      screen: (session) => request<ViewScreen>("/api/app/view/screen", viewSession(session)),
+      takeover: (session) =>
+        request<{ handoff: BrowserHandoff; view: SurfaceView }>("/api/app/view/screen/takeover", {
+          json: {},
+          ...viewSession(session),
+        }),
+      done: (session) =>
+        request<{ handoff: BrowserHandoff | null }>("/api/app/view/screen/done", { json: {}, ...viewSession(session) }),
     },
     surfaces: {
       list: () => request<SurfaceLinks>("/api/app/me/surface-links"),

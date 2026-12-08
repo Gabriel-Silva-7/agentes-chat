@@ -721,6 +721,29 @@
             },
             "description": "A question's choices, to list in words."
           },
+          "views": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": ["screen", "board", "task"],
+                  "description": "`screen`: an agent's live screen. `board`: the workspace's tasks. `task`: one task."
+                },
+                "title": {
+                  "type": "string",
+                  "description": "The view's name in the person's language: the button's label."
+                },
+                "url": {
+                  "type": "string",
+                  "description": "Opens the page in the chat app's own browser, with no sign-in. Its secret is the part after `#`: never fetch, shorten, log or preview it."
+                }
+              },
+              "required": ["kind", "title", "url"]
+            },
+            "description": "Only on a reply the right hand sent a page with. Show each as a link button of your chat app under `text` (`title` as its label), or as a line with `title` and `url` where it has none. A link opens once, within 10 minutes of this listing, and only for this person: send it to nobody else, and never keep it. A delivery listed again carries new links. Absent: none."
+          },
           "nudge": {
             "type": ["object", "null"],
             "properties": {
@@ -1364,7 +1387,7 @@
       "get": {
         "tags": ["Surface"],
         "summary": "What to send now: replies of the right hand to linked people, and links just made",
-        "description": "Oldest first, only rows not yet taken and younger than 5 minutes: anything older already reached the person in the app. A reply marked `unprompted` answers no message from the surface: the right hand posted it by itself, and it is listed only with `unprompted=true`. A reply with `approval` asks the person to approve or refuse something, with two buttons. Close each with `POST /deliveries/taken`.",
+        "description": "Oldest first, only rows not yet taken and younger than 5 minutes: anything older already reached the person in the app. A reply marked `unprompted` answers no message from the surface: the right hand posted it by itself, and it is listed only with `unprompted=true`. A reply with `approval` asks the person to approve or refuse something, with two buttons. A reply with `views` carries links to pages that open inside the chat app. Close each with `POST /deliveries/taken`.",
         "parameters": [
           {
             "schema": {

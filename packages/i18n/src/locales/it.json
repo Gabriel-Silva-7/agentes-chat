@@ -2791,6 +2791,39 @@
     "passwordNudge": "Per accedere lì più tardi con la tua email, <a>aggiungi una password</a>."
   },
   "surface": {
+    "view": {
+      "title": {
+        "screen": "Schermo di {{name}}",
+        "board": "Attività"
+      },
+      "closes": "Si chiude alle {{time}}",
+      "opening": "Apertura della pagina",
+      "gone": {
+        "title": "Questo link è scaduto",
+        "lead": "Un link si apre una volta sola, entro 10 minuti. Chiedine uno nuovo nella chat."
+      },
+      "opened": {
+        "title": "Questo link è già stato aperto",
+        "lead": "Un link si apre una volta sola. Chiedine uno nuovo nella chat."
+      },
+      "closed": {
+        "title": "Questa pagina si è chiusa",
+        "lead": "Chiedi un nuovo link in {{surface}}."
+      },
+      "failed": {
+        "title": "Questa pagina non si è caricata"
+      },
+      "board": {
+        "empty": "Qui non ci sono ancora attività."
+      },
+      "task": {
+        "all": "Tutte le attività"
+      },
+      "screen": {
+        "hint": "Trascina per muovere. Tocca per fare clic. Tieni premuto per trascinare. Due dita per scorrere.",
+        "pasteFailed": "Non è stato possibile leggere ciò che hai copiato. Incollalo nel campo."
+      }
+    },
     "link": {
       "consent": "{{assistant}} di agentes.chat può scriverti su {{surface}} riguardo ai tuoi spazi di lavoro, e chiamarti solo quando qualcosa è urgente e tu lo permetti. Scrivi stop per disattivarlo.",
       "title": "Parla con {{assistant}} su {{surface}}",
@@ -16587,6 +16620,7 @@
       "react": "Reagisci a un messaggio",
       "send_gif": "Invia GIF",
       "send_sticker": "Invia sticker",
+      "send_view_link": "Invia il link a una pagina",
       "start_poll": "Crea sondaggio",
       "show_block": "Mostra scheda",
       "hand_off": "Passa il lavoro a un altro",
@@ -22060,7 +22094,11 @@
         "Tab": "Tab",
         "Enter": "Invio",
         "Backspace": "Canc",
-        "Escape": "Esc"
+        "Escape": "Esc",
+        "ArrowLeft": "Freccia sinistra",
+        "ArrowUp": "Freccia su",
+        "ArrowDown": "Freccia giù",
+        "ArrowRight": "Freccia destra"
       },
       "doneTitle": "Fatto.",
       "doneText": "{{name}} verificherà che abbia funzionato e andrà avanti. Puoi chiudere questa schermata.",

@@ -2607,6 +2607,39 @@
     "passwordNudge": "Untuk masuk di sana nanti dengan email, <a>tambahkan kata sandi</a>."
   },
   "surface": {
+    "view": {
+      "title": {
+        "screen": "Layar {{name}}",
+        "board": "Tugas"
+      },
+      "closes": "Ditutup pukul {{time}}",
+      "opening": "Membuka halaman",
+      "gone": {
+        "title": "Tautan ini sudah kedaluwarsa",
+        "lead": "Tautan hanya bisa dibuka sekali, dalam 10 menit. Minta yang baru di chat."
+      },
+      "opened": {
+        "title": "Tautan ini sudah pernah dibuka",
+        "lead": "Tautan hanya bisa dibuka sekali. Minta yang baru di chat."
+      },
+      "closed": {
+        "title": "Halaman ini sudah ditutup",
+        "lead": "Minta tautan baru di {{surface}}."
+      },
+      "failed": {
+        "title": "Halaman ini gagal dimuat"
+      },
+      "board": {
+        "empty": "Belum ada tugas di sini."
+      },
+      "task": {
+        "all": "Semua tugas"
+      },
+      "screen": {
+        "hint": "Geser untuk memindahkan. Ketuk untuk mengeklik. Tahan untuk menyeret. Dua jari untuk menggulir.",
+        "pasteFailed": "Tidak bisa membaca yang Anda salin. Tempelkan di kolom."
+      }
+    },
     "link": {
       "consent": "{{assistant}} dari agentes.chat boleh mengirimimu pesan di {{surface}} tentang ruang kerjamu, dan meneleponmu hanya saat ada yang mendesak dan kamu mengizinkannya. Tulis stop untuk mematikannya.",
       "title": "Ngobrol dengan {{assistant}} di {{surface}}",
@@ -15479,6 +15512,7 @@
       "react": "Beri reaksi ke pesan",
       "send_gif": "Kirim GIF",
       "send_sticker": "Kirim stiker",
+      "send_view_link": "Kirim tautan ke halaman",
       "start_poll": "Buat polling",
       "show_block": "Tampilkan kartu",
       "hand_off": "Serahkan pekerjaan",
@@ -20729,7 +20763,11 @@
         "Tab": "Tab",
         "Enter": "Enter",
         "Backspace": "Hapus",
-        "Escape": "Esc"
+        "Escape": "Esc",
+        "ArrowLeft": "Panah kiri",
+        "ArrowUp": "Panah atas",
+        "ArrowDown": "Panah bawah",
+        "ArrowRight": "Panah kanan"
       },
       "doneTitle": "Selesai.",
       "doneText": "{{name}} akan memeriksa apakah berhasil lalu lanjut. Kamu bisa menutup layar ini.",

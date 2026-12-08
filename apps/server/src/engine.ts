@@ -94,6 +94,7 @@ import {
   createSkillToolSource,
   createSpeechSettings,
   createStreamBroker,
+  createSurfaceViewToolSource,
   createTalker,
   createTeamStatusToolSource,
   createToolGateway,
@@ -559,6 +560,8 @@ export function buildEngine(o: EngineOptions) {
         server: { publicUrl: config.PUBLIC_URL, secret: config.AGENTES_SECRET },
         probe: (url) => probeMcpServer({ ...connectorDeps, resolveHost: o.resolveHost }, url),
       }),
+      // A link to a page of ours with the right hand's reply on an outside chat (ADR 0187 §12).
+      createSurfaceViewToolSource(),
       createIssueToolSource(artifacts),
       // Dashboards and widgets (ADR 0135 §10): boards for the person, and a widget run's only voice (`update_widget`).
       createDashboardToolSource({ db, pubsub: adapters.pubsub, context, ai: { gateway, machines: machineHub } }),

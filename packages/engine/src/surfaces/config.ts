@@ -13,6 +13,12 @@ export const SURFACE_PREFIX = "/api/surface/v1";
  */
 export const SURFACE_SWITCH_COMMAND = "/workspaces";
 
+/**
+ * The right hand's tool that sends a link to a page of ours with its reply (`surfaces/views.ts`). Named here, where
+ * nothing is imported, for the turn's instruction.
+ */
+export const SEND_VIEW_LINK_TOOL = "send_view_link";
+
 export interface SurfaceConfig {
   /** The lower-cased name: what rows and `meta.via` store. */
   id: string;

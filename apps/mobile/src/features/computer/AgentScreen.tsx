@@ -20,6 +20,36 @@ import { liveSubLine } from "@agenteschat/client/lib/agent-computer";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { computerName } from "@agenteschat/client/lib/computer";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import {
+  BUTTON,
+  PointerLine,
+  SCREEN_ROW_KEYS,
+  type ScreenKey,
+  type ScreenRowKey,
+  typedSince,
+} from "@agenteschat/client/lib/screen-input";
+import {
+  atDesktopEdge,
+  boundCamera,
+  clamp,
+  controlScale,
+  cursorGain,
+  DEFAULT_DESKTOP,
+  DRAG_REST,
+  type DragEvent,
+  dragStep,
+  dragView,
+  fitScale,
+  followCursor,
+  keepView,
+  lookAt,
+  MAX_SCALE,
+  type Size,
+  toDesktop,
+  WHEEL_STEP,
+  zoomCamera,
+} from "@agenteschat/client/lib/screen-view";
+import { HOLD_MS, SWIPE_START, TAP_DISTANCE, TAP_MS } from "@agenteschat/client/lib/trackpad";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { type AgentColorName, bodyTones } from "@agenteschat/ui/agent/engine";
 import { Canvas, Fill, Shader, Skia } from "@shopify/react-native-skia";
@@ -97,36 +127,7 @@ import { DOCK_HANG, DockDone, DockIcon, DockRule, DockText, EdgeDock } from "./E
 import { LiveTrail } from "./LiveTrail";
 import { PixelCursor } from "./PixelCursor";
 import { reportStuck, ScreenPage, type ScreenPageHandle } from "./ScreenPage";
-import {
-  BUTTON,
-  PointerLine,
-  SCREEN_ROW_KEYS,
-  type ScreenKey,
-  type ScreenRowKey,
-  screenWaits,
-  typedSince,
-} from "./screen-page";
-import {
-  atDesktopEdge,
-  boundCamera,
-  clamp,
-  controlScale,
-  cursorGain,
-  DEFAULT_DESKTOP,
-  DRAG_REST,
-  type DragEvent,
-  dragStep,
-  dragView,
-  fitScale,
-  followCursor,
-  keepView,
-  lookAt,
-  MAX_SCALE,
-  type Size,
-  toDesktop,
-  WHEEL_STEP,
-  zoomCamera,
-} from "./screen-view";
+import { screenWaits } from "./screen-page";
 import { type PadLesson, padLesson } from "./trackpad";
 import type { AgentComputerView } from "./useAgentComputer";
 import { useSideways } from "./useSideways";
@@ -137,10 +138,6 @@ const STUCK_MS = 30_000;
 const PAD_HEIGHT = 224;
 /** Points between the trackpad's dots. */
 const DOT_GAP = 9;
-/** How long a press holds before it drags. */
-const HOLD_MS = 320;
-/** Points a finger goes before the trackpad follows it: enough that a tap's small roll doesn't move the cursor. */
-const SWIPE_START = 3;
 /** The closest two ticks of the wheel come under the fingers: faster, the phone only buzzes. */
 const NOTCH_HAPTIC_MS = 45;
 /** How long the sideways dock stays clear after a touch, and how faint it rests over the picture. */
@@ -687,8 +684,8 @@ export function AgentScreen({
   };
   const touchTap = useTapGesture({
     enabled: wide,
-    maxDuration: 260,
-    maxDistance: 8,
+    maxDuration: TAP_MS,
+    maxDistance: TAP_DISTANCE,
     onDeactivate: (e) => {
       "worklet";
       if (e.canceled) return;
@@ -707,7 +704,7 @@ export function AgentScreen({
   const touchHold = useLongPressGesture({
     enabled: wide,
     minDuration: HOLD_MS,
-    maxDistance: 8,
+    maxDistance: TAP_DISTANCE,
     onActivate: (e) => {
       "worklet";
       pointAt(e.x, e.y);
@@ -1130,15 +1127,15 @@ function Trackpad({
   });
   const hold = useLongPressGesture({
     minDuration: HOLD_MS,
-    maxDistance: 8,
+    maxDistance: TAP_DISTANCE,
     onActivate: () => {
       "worklet";
       step("hold");
     },
   });
   const tap = useTapGesture({
-    maxDuration: 260,
-    maxDistance: 8,
+    maxDuration: TAP_MS,
+    maxDistance: TAP_DISTANCE,
     onDeactivate: (e) => {
       "worklet";
       if (e.canceled) return;

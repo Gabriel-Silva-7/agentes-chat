@@ -2607,6 +2607,39 @@
     "passwordNudge": "あとでメールアドレスでサインインするには、<a>パスワードを追加</a>してください。"
   },
   "surface": {
+    "view": {
+      "title": {
+        "screen": "{{name}}の画面",
+        "board": "タスク"
+      },
+      "closes": "{{time}}に閉じます",
+      "opening": "ページを開いています",
+      "gone": {
+        "title": "このリンクは期限切れです",
+        "lead": "リンクは10分以内に1回だけ開けます。チャットで新しいリンクを頼んでください。"
+      },
+      "opened": {
+        "title": "このリンクはすでに開かれています",
+        "lead": "リンクは1回だけ開けます。チャットで新しいリンクを頼んでください。"
+      },
+      "closed": {
+        "title": "このページは閉じました",
+        "lead": "{{surface}}で新しいリンクを頼んでください。"
+      },
+      "failed": {
+        "title": "このページを読み込めませんでした"
+      },
+      "board": {
+        "empty": "ここにはまだタスクがありません。"
+      },
+      "task": {
+        "all": "すべてのタスク"
+      },
+      "screen": {
+        "hint": "ドラッグで移動。タップでクリック。長押しでドラッグ。2本指でスクロール。",
+        "pasteFailed": "コピーした内容を読み取れませんでした。入力欄に貼り付けてください。"
+      }
+    },
     "link": {
       "consent": "agentes.chat の {{assistant}} が、ワークスペースについて {{surface}} でメッセージを送ることがあります。電話をかけるのは、緊急かつあなたが許可した場合だけです。止めるには stop と送ってください。",
       "title": "{{surface}}で{{assistant}}と話す",
@@ -15419,6 +15452,7 @@
       "react": "メッセージにリアクション",
       "send_gif": "GIFを送信",
       "send_sticker": "スタンプを送信",
+      "send_view_link": "ページへのリンクを送信",
       "start_poll": "投票を開始",
       "show_block": "カードを表示",
       "hand_off": "作業を引き継ぐ",
@@ -20669,7 +20703,11 @@
         "Tab": "Tab",
         "Enter": "Enter",
         "Backspace": "削除",
-        "Escape": "Esc"
+        "Escape": "Esc",
+        "ArrowLeft": "左矢印",
+        "ArrowUp": "上矢印",
+        "ArrowDown": "下矢印",
+        "ArrowRight": "右矢印"
       },
       "doneTitle": "完了しました。",
       "doneText": "{{name}}はうまくいったか確認してから作業を続けます。この画面は閉じてかまいません。",

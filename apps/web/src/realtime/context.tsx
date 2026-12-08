@@ -421,7 +421,8 @@ interface RealtimeValue {
 
 const RealtimeContext = createContext<RealtimeValue | null>(null);
 
-const browserSocket: SocketFactory = (url) => new WebSocket(url) as unknown as ReturnType<SocketFactory>;
+const browserSocket: SocketFactory = (url, protocols) =>
+  new WebSocket(url, protocols) as unknown as ReturnType<SocketFactory>;
 
 /** Which WebSocket to open (tests provide a fake; the app uses the browser's). */
 export const SocketFactoryContext = createContext<SocketFactory>(browserSocket);

@@ -154,8 +154,8 @@ the app.
   on the surface: short, plain text with bold, italics, lists and links, files go through, a Markdown table arrives
   lined up when it is narrow and as label and value lines otherwise, so tables are kept narrow, a chart written the
   usual way arrives as a picture and is never drawn with the agent's own tools, a sticker can't be shown, no cards,
-  blocks, polls or choices, a result that comes later is sent there too (§4), an agent's screen or taking control
-  of its computer is done in the app, since no page does either, and everything else is done as in the app, with an
+  blocks, polls or choices, a result that comes later is sent there too (§4), an agent's screen, the board and a task
+  open on pages of our own, sent with `send_view_link` (§12), and everything else is done as in the app, with an
   approval the person may decide reaching them there: most as a link to decide in the app, a few simple ones with two
   buttons, which the agent never promises (ADR 0226).
 - On a surface turn the tool gateway refuses only what the surface can't carry: card and block tools, whose buttons
@@ -314,6 +314,40 @@ sign-in by code: the code proves the address once, with the rules of every email
 - The sender is linked at once, with no step in the app: they proved the mailbox and the chat together. The "linked"
   email with its undo goes to the address, the sender's other accounts hear of it, and §10's rule of who is current
   holds.
+
+### 12. Views: pages of ours a link in the chat opens
+The surface can't show an agent's live screen or a board. A link with the reply opens one page of core's own inside
+the chat app's browser, built for one view, with no sign-in: an agent's screen (where its person may take control),
+the board of the workspace's tasks, or one task. Code: engine `surfaces/views.ts` (the tool, links, sessions) and
+`view-data.ts` (what a page reads); server `routes/app/views.ts` (`/api/app/view/*`) and `realtime/streams.ts` (its
+socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/client/src/lib` (`trackpad.ts`,
+`screen-view.ts`, `screen-input.ts`), the last two and the trackpad's numbers shared with the phone app.
+- The right hand asks with `send_view_link { view, agent?, task? }`, its tool alone, on a turn that came from the
+  surface or in what it posts later while the conversation is there (§4). The model never reads a link, so none ends
+  up in its words, its memory or a channel. The run's step keeps who it is for, and the link is minted when that
+  reply's delivery is listed: `views: [{ kind, title, url }]`, at most 3, for the link and the person the reply goes
+  to, while they may see it. Each listing mints its own, so a delivery listed twice never carries a dead one
+  and never ends one already sent. The daily pruning deletes what ran out.
+- The token is after the `#`: no server, proxy log or link preview gets it, and a fetch of the address opens nothing.
+  The page takes it out of the address and posts it, once, within 10 minutes. It gets a secret that it keeps in its
+  tab's own storage and sends as a bearer, never as a cookie, which a chat app's browser may not keep. A second try
+  anywhere else answers `view.opened`. Both are kept only hashed, as rows of `verifications`.
+- Open, a board or a task stays usable 60 minutes, a screen 30, and 15 from the first time its person takes control.
+  The bar says when it closes.
+- Every request checks again that the surface is on, the link is active and that person's, they are a member of an
+  active workspace, and they may see that object, by the app's own functions (`requireDesktopAccess`, `getIssue`).
+  Anything less answers `view.gone`, the same as a link that never was. A screen's socket is checked the same way
+  every 15 seconds, and within 2 of an input.
+- A page reads only its view: a task's page its task, a board's page the tasks that person sees, a screen's page that
+  agent's desktop. Never a terminal, a phone or another agent.
+- Taking control is the app's own `startTakeover`, with its refusals and its notice to the agent's owner, and its
+  control stream's audit row. Control the person holds in the app opens no control stream here until they take it on
+  the page. A page that closes while in control lets go of it as a closed app does (`CONTROL_GRACE_MS`).
+- Only an agent's desktop has a page. An agent with a browser and no desktop, and a person whose roles give the
+  browser alone, use the app.
+- Whoever opens the link first is taken for its person. What limits a link passed on is its one use, its 10 minutes
+  and the page's closing time. A stolen bridge token reads links as it reads replies, so it can open these pages as a
+  linked person.
 
 ### Later
 What a surface may send first, and a confirmation for sensitive acts, are later decisions, each with its own ADR. ADR 0226 settled the confirmation: there is none of its own. A surface turn follows the app's approval rules, and a few simple approvals the person may decide are decided on the surface with two buttons, the rest in the app. The first thing a surface sends first is the unread nudge, ADR 0234. The second is what the right hand posts by itself while the person's conversation is on the surface (§4).

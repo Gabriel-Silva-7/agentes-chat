@@ -14,7 +14,7 @@ const tags = ["Agent desktop"];
 
 const AgentParams = OrgParams.extend({ agentId: z.uuid() });
 
-const DesktopStatus = z
+export const DesktopStatus = z
   .object({
     available: z.boolean(),
     reason: z.string().nullable().openapi({
