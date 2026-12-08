@@ -26,6 +26,7 @@ import { workspaceSky } from "@agenteschat/ui/sky/accent";
 import { approvalTitleIn } from "../approval-wording";
 import { getApproval } from "../approvals";
 import { type ArtifactDeps, artifactFile, cleanFileName } from "../artifacts";
+import { runAuthorityById } from "../authority";
 import { markChannelRead } from "../dms";
 import { ForbiddenError, NotFoundError } from "../errors";
 import { isMediaAfterReply, mediaOf } from "../media";
@@ -35,7 +36,7 @@ import { fileIdsOf } from "../messages";
 import { notifyMessage, quietForPeople, waitsOnPerson } from "../notification-producers";
 import { getMembership } from "../organizations";
 import { enqueue } from "../outbox";
-import { personLocale } from "../requester";
+import { personLocale, routineCreatorOf } from "../requester";
 import { RIGHT_HAND } from "../right-hand";
 import { lodiFor, postFromLodi } from "../right-hand-proactive";
 import { surfaceApprovalText } from "./approval-offer";
@@ -232,6 +233,13 @@ export async function queueSurfaceDelivery(db: Database, orgId: string, messageI
   const card = waitsOnPerson(message.meta) || Boolean(message.meta.actionCard || message.meta.noAi);
   const place = turn ?? (card ? null : await surfaceConversation(db, orgId, message));
   if (!place) return false;
+  // Unprompted, never what a run another member started posts: their request reaches this chat only as a relay, with
+  // its rules and limits (`queueSurfaceRelay`). A run of this person's own, or one nobody is behind, goes as before.
+  if (!turn) {
+    const authority = await runAuthorityById(db, orgId, message.runId);
+    const starter = authority.personId ?? routineCreatorOf(authority);
+    if (starter && starter !== place.userId) return false;
+  }
   const [member] = await db
     .select({ id: channelMembers.id })
     .from(channelMembers)

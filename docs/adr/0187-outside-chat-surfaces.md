@@ -258,7 +258,9 @@ gets that, where the teammate has a link. Nothing in the schema changes.
   and 10 to one teammate from everyone (`RELAY_PER_RECIPIENT_DAY`: their chat stays theirs, and a busy workspace
   waits in the app). Past either, the message stays in the app. Every message sent with the flag carries
   `meta.surfaceRelay`, the requester's name only on one allowed out, so one refused stays in the app even while the
-  teammate's own DM is on the surface (§4), instead of going there unprompted past the limits. They are counted again under a lock on the
+  teammate's own DM is on the surface (§4), instead of going there unprompted past the limits. Nor does an unprompted post of a run another
+  member started (by the run's person, or its routine's creator) go to the teammate's chat while their DM is on the
+  surface: another member's request reaches it only as a relay. They are counted again under a lock on the
   teammate when the delivery is written, so runs relaying to them at once can't pass them.
 - The message is the right hand's in the teammate's DM with it, as any `send_dm`, starting with a line in the
   teammate's language that says who asked (`chat.body.surfaceRelay`, "<name> asked me to tell you:"), the same in

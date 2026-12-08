@@ -348,6 +348,29 @@ test("without the flag, or with no linked chat, the message stays in the app as 
   expect(sent?.body).toStartWith(`${f.owner.name} asked me to tell you:`);
 });
 
+test("another member's plain DM to a teammate whose DM was on the surface an hour ago stays in the app", async () => {
+  const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
+  await link(bia.id, "sender-bia");
+  const [own] = await f.db.select().from(schema.surfaceLinks).where(eq(schema.surfaceLinks.userId, bia.id));
+  await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: (await openPersonAgentDm(f.db, f.org.id, bia.id, (await lodi()).id)).id,
+    author: { type: "person", userId: bia.id },
+    body: "bom dia",
+    meta: { via: { kind: "surface", linkId: String(own?.id) } },
+    createdAt: new Date(Date.now() - 3_600_000),
+  });
+  const plain = await relay(f.owner.id, "bia", false);
+  await drainOutbox(f.db, f.handlers);
+  const rows = await f.db.select({ messageId: surfaceDeliveries.messageId }).from(surfaceDeliveries);
+  expect(rows.map((r) => r.messageId)).not.toContain(messageIdOf(plain));
+  const told = await f.db
+    .select({ id: notifications.id })
+    .from(notifications)
+    .where(and(eq(notifications.userId, bia.id), eq(notifications.kind, "dm")));
+  expect(told.length).toBeGreaterThan(0);
+});
+
 test("the day's limits: a few from one person, a few more from everyone, then only the app", async () => {
   const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
   await link(bia.id, "sender-bia");
