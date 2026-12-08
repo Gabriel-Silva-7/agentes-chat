@@ -489,12 +489,12 @@ export async function desktopPicture(
   if ("refused" in access) {
     if (access.reason === "someone_in_control") return { picture: null, reason: "hidden" };
     if (access.refused === STREAM_CLOSE.notFound) throw new NotFoundError("Agent not found");
-    return keptPicture(db, userId, orgId, agentId, "unavailable");
+    return keptPicture(db, userId, orgId, agentId, shared, "unavailable");
   }
   const served = await desktopTarget(db, ANYWHERE, orgId, agentId, "desktop", userId, undefined, false, shared);
-  if ("refused" in served || !hub) return keptPicture(db, userId, orgId, agentId, "unavailable");
+  if ("refused" in served || !hub) return keptPicture(db, userId, orgId, agentId, shared, "unavailable");
   if (!served.agent) return { picture: null, reason: "stopped" };
-  if (!(await hub.status(served.machineId))?.online) return keptPicture(db, userId, orgId, agentId, "stopped");
+  if (!(await hub.status(served.machineId))?.online) return keptPicture(db, userId, orgId, agentId, shared, "stopped");
   // By who the computer takes it for: each person's seat of the right hand has its own picture.
   const key = `${orgId}:${served.agent?.id ?? agentId}`;
   let view = pictures.get(key);
@@ -512,7 +512,7 @@ export async function desktopPicture(
     }
     view = await capture;
   }
-  if (!view.picture) return keptPicture(db, userId, orgId, agentId, view.reason ?? "unavailable");
+  if (!view.picture) return keptPicture(db, userId, orgId, agentId, shared, view.reason ?? "unavailable");
   // Once an hour per person and screen: the shared seat's picture is another screen than the person's own seat's.
   const audited = `${userId}:${served.agent.id}`;
   const scopeDetail = sharedSeatDetail({ shared, agentId, scope: served.agent });
@@ -535,9 +535,10 @@ async function keptPicture(
   userId: string,
   orgId: string,
   agentId: string,
+  shared: boolean,
   none: NonNullable<DesktopPictureView["reason"]>,
 ): Promise<DesktopPictureView> {
-  await requireBrowserAccess(db, userId, orgId, agentId);
+  await requireBrowserAccess(db, userId, orgId, agentId, undefined, "browser", shared);
   const open = await openHandoffOn(db, orgId, agentId, "browser");
   if (open?.status === "active" && open.controllerUserId !== userId) return { picture: null, reason: "hidden" };
   const kept = await agentPicture(db, orgId, agentId);
