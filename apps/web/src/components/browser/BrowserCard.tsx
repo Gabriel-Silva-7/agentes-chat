@@ -1100,10 +1100,11 @@ export function BrowserCard({
   // Watching: Assumir (a labelled, tactile button) and Parar (quiet, with a confirmation), never a lone red square.
   // A closed browser has nothing to stop: the button that opens it, into the person's control, is on its sky.
   const watchActs = surface ? (
-    // The dialog's page: Assumir alone (the dialog holds full screen).
+    // The dialog's page: Assumir alone (the dialog holds full screen), once there is a page; while the agent is idle it
+    // is on the page, and a stopped browser has it on its sky.
+    Boolean(frame) &&
     !otherInControl &&
     !blocker &&
-    !closed &&
     !onPicture &&
     mayDrive && (
       <Button size="sm" icon="person" className="cmp-take" loading={actions.takeover.isPending} onClick={takeover}>
