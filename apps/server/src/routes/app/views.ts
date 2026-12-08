@@ -22,10 +22,11 @@ import { DesktopStatus } from "./desktop";
 
 const tags = ["Views"];
 
-/** Room for a person's retries, never for guessing a token. */
-const OPENS_PER_IP = { limit: 30, windowMs: 10 * 60_000 };
-/** A page's own reads, a screen's state every few seconds among them, for every page behind one address. */
-const READS_PER_IP = { limit: 1200, windowMs: 10 * 60_000 };
+// A mobile carrier puts many phones behind one address, so each limit leaves room for all of their pages. They stop
+// a flood: a token or a secret is 32 random bytes, which no number of tries guesses.
+const OPENS_PER_IP = { limit: 300, windowMs: 10 * 60_000 };
+/** A screen's page alone reads its state 120 times in this window. */
+const READS_PER_IP = { limit: 12_000, windowMs: 10 * 60_000 };
 
 const Status = z.enum(["todo", "in_progress", "in_review", "done", "canceled"]);
 const Secret = z.string().regex(/^[A-Za-z0-9_-]{20,200}$/);
@@ -170,7 +171,7 @@ export function viewRoutes(deps: AppDeps) {
       tags,
       summary: "Trade a view link's token for the page's session, once",
       description:
-        "Public. The token is the part of the link after `#t=`, which a browser never sends by itself: only the page posts it, so a chat app's link preview, which only fetches the address, opens nothing. A link opens within 10 minutes of being sent, once: a second try answers 409 `view.opened`. The page then stays usable for its view's time (a screen 30 minutes, a board or a task 60) and keeps `session` in its tab's own storage. 30 tries per 10 minutes per IP address.",
+        "Public. The token is the part of the link after `#t=`, which a browser never sends by itself: only the page posts it, so a chat app's link preview, which only fetches the address, opens nothing. A link opens within 10 minutes of being sent, once: a second try answers 409 `view.opened`. The page then stays usable for its view's time (a screen 30 minutes, a board or a task 60) and keeps `session` in its tab's own storage. 300 tries per 10 minutes per IP address.",
       request: { body: body(z.object({ token: Secret })) },
       responses: {
         ...errors,

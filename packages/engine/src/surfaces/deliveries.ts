@@ -11,6 +11,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  like,
   lt,
   ne,
   not,
@@ -62,6 +63,7 @@ const {
   channels,
   channelMembers,
   approvals,
+  verifications,
 } = schema;
 
 export const SURFACE_FALLBACK_MS = 5 * 60_000;
@@ -731,7 +733,10 @@ export async function deliveryFile(deps: DeliveryDeps, deliveryId: string, artif
   }
 }
 
-/** Deliveries after `SURFACE_DELIVERY_KEEP_MS`, bridge call records after 90 days. Returns the rows deleted. */
+/**
+ * Deliveries after `SURFACE_DELIVERY_KEEP_MS`, bridge call records after 90 days, and what ran out of view links: each
+ * listing of a waiting reply mints its own (`views.ts`), most of them never sent. Returns the rows deleted.
+ */
 export async function pruneSurfaceRows(db: Executor): Promise<number> {
   const now = Date.now();
   const deliveries = await db
@@ -742,5 +747,9 @@ export async function pruneSurfaceRows(db: Executor): Promise<number> {
     .delete(surfaceCalls)
     .where(lt(surfaceCalls.at, new Date(now - SURFACE_CALL_KEEP_MS)))
     .returning({ id: surfaceCalls.id });
-  return deliveries.length + calls.length;
+  const views = await db
+    .delete(verifications)
+    .where(and(like(verifications.identifier, "surface-view%"), lt(verifications.expiresAt, new Date(now))))
+    .returning({ id: verifications.id });
+  return deliveries.length + calls.length + views.length;
 }

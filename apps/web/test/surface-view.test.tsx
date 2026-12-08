@@ -98,7 +98,7 @@ test("the token after the # is traded once, taken out of the address, and the se
   // Strict mode mounts twice: the link still opens once.
   expect(calls(state, "views.open")).toHaveLength(1);
   expect(window.location.hash).toBe("");
-  expect(window.sessionStorage.getItem("agentes.view")).toBe(FAKE_VIEW_SESSION);
+  expect(window.sessionStorage.getItem("agentes.view")).toBe(`${FAKE_VIEW_SESSION}.${VIEW_TOKEN}`);
   expect(document.cookie).toBe("");
   // The slim bar: the view's name, the workspace's, and when it closes. Nothing leads anywhere else.
   expect(screen().getByRole("heading", { level: 1, name: "Tarefas" })).toBeTruthy();
@@ -167,6 +167,14 @@ test("a reload in the same tab goes on with its session, and the same link tappe
   const tapped = await open({ ...view, opened: true });
   expect(calls(tapped.state, "views.open")).toHaveLength(1);
   expect(screen().getByRole("heading", { level: 1, name: "Tasks" })).toBeTruthy();
+});
+
+test("another link, opened somewhere else, says so instead of showing the page this tab already holds", async () => {
+  await open(viewState("board"));
+  cleanup();
+  const other = "view-token-111111111111111111";
+  await open({ ...viewState("task"), token: other, opened: true }, { token: other });
+  expect(screen().getByRole("heading", { name: "Este link já foi aberto" })).toBeTruthy();
 });
 
 test("a page whose person lost what it shows says it closed, and where to ask for a new link", async () => {

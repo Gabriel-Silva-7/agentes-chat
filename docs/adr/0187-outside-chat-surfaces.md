@@ -241,12 +241,13 @@ the chat app's browser, built for one view, with no sign-in: an agent's screen (
 the board of the workspace's tasks, or one task. Code: engine `surfaces/views.ts` (the tool, links, sessions) and
 `view-data.ts` (what a page reads); server `routes/app/views.ts` (`/api/app/view/*`) and `realtime/streams.ts` (its
 socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/client/src/lib` (`trackpad.ts`,
-`screen-view.ts`, `screen-input.ts`), the last two shared with the phone app.
+`screen-view.ts`, `screen-input.ts`), the last two and the trackpad's numbers shared with the phone app.
 - The right hand asks with `send_view_link { view, agent?, task? }`, its tool alone, on a turn that came from the
   surface or in what it posts later while the conversation is there (§4). The model never reads a link, so none ends
   up in its words, its memory or a channel. The run's step keeps who it is for, and the link is minted when that
   reply's delivery is listed: `views: [{ kind, title, url }]`, at most 3, for the link and the person the reply goes
-  to, while they may see it. Each listing mints its own, so a delivery listed twice never carries a dead one.
+  to, while they may see it. Each listing mints its own, so a delivery listed twice never carries a dead one
+  and never ends one already sent. The daily pruning deletes what ran out.
 - The token is after the `#`: no server, proxy log or link preview gets it, and a fetch of the address opens nothing.
   The page takes it out of the address and posts it, once, within 10 minutes. It gets a secret that it keeps in its
   tab's own storage and sends as a bearer, never as a cookie, which a chat app's browser may not keep. A second try

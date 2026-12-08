@@ -3,12 +3,12 @@ import { DRAG_REST, type Drag, type DragAct, dragStep, WHEEL_STEP } from "./scre
 /*
  * A trackpad under an agent's screen, as the phone app's (ADR 0098): one finger moves the cursor, a tap clicks, a hold
  * or a touch right after a tap presses and drags, two fingers scroll. Fed with plain touches and a clock, so it runs
- * the same wherever fingers come from, and in tests.
+ * the same wherever fingers come from, and in tests. The phone app's own gestures take these same numbers.
  */
 
 /** How long a finger rests before it presses. */
 export const HOLD_MS = 320;
-/** How far a finger travels before it moves the cursor: a tap's own wobble moves nothing. */
+/** Points a finger travels before it moves the cursor: a tap's own wobble moves nothing. */
 export const SWIPE_START = 3;
 /** A tap: lifted this soon, having gone no further than this. A hold allows the same distance. */
 export const TAP_MS = 260;

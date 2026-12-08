@@ -17,18 +17,22 @@ import "./view.css";
 // noVNC loads apart, as on the app's own screen: a board or a task never downloads it.
 const ScreenView = lazy(() => import("./ScreenView").then((m) => ({ default: m.ScreenView })));
 
-/** The tab's own storage: it lasts as long as the chat app's browser keeps the page, and no other tab reads it. */
+/**
+ * The tab's own storage: it lasts as long as the chat app's browser keeps the page, and no other tab reads it. Holds
+ * `<session>.<token>`: the token is spent, and says which link the session came from.
+ */
 const KEPT = "agentes.view";
 const kept = () => {
   try {
-    return window.sessionStorage.getItem(KEPT);
+    const [session, token] = window.sessionStorage.getItem(KEPT)?.split(".") ?? [];
+    return session ? { session, token } : null;
   } catch {
     return null;
   }
 };
-const keep = (session: string) => {
+const keep = (session: string, token: string) => {
   try {
-    window.sessionStorage.setItem(KEPT, session);
+    window.sessionStorage.setItem(KEPT, `${session}.${token}`);
   } catch {
     // A browser with no storage keeps the page until it reloads.
   }
@@ -42,18 +46,18 @@ async function openPage(
   views: ApiClient["views"],
   token: string | null,
 ): Promise<{ session: string; view: SurfaceView }> {
-  const session = kept();
-  const resume = async (held: string) => ({ session: held, view: await views.me(held) });
+  const held = kept();
+  const resume = async (session: string) => ({ session, view: await views.me(session) });
   if (!token) {
-    if (!session) throw new ApiError(404, "view.gone", "");
-    return resume(session);
+    if (!held) throw new ApiError(404, "view.gone", "");
+    return resume(held.session);
   }
   try {
     const opened = await views.open(token);
-    keep(opened.session);
+    keep(opened.session, token);
     return opened;
   } catch (error) {
-    if (session && viewEnd(error, false) === "opened") return resume(session);
+    if (held?.token === token && viewEnd(error, false) === "opened") return resume(held.session);
     throw error;
   }
 }

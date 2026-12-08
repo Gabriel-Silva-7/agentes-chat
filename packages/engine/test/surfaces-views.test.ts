@@ -19,6 +19,7 @@ import {
   openSurfaceView,
   postFromSurface,
   postPersonMessage,
+  pruneSurfaceRows,
   removeLink,
   removeMember,
   SEND_VIEW_LINK_TOOL,
@@ -227,6 +228,24 @@ describe("opening a link", () => {
     // The token is no session: only what the trade answered reads the page.
     expect(await codeOf(surfaceViewInfo(f.db, token))).toBe("view.gone");
     expect((await surfaceViewInfo(f.db, opened.session)).kind).toBe("board");
+  });
+
+  test("the daily pruning drops what ran out, never a link that still opens", async () => {
+    await start();
+    await link();
+    const [view] = await asked();
+    await list();
+    const links = () => f.db.select().from(verifications).where(like(verifications.identifier, "surface-view%"));
+    expect(await links()).toHaveLength(2);
+    expect(await pruneSurfaceRows(f.db)).toBe(0);
+    await openSurfaceView(f.db, tokenOf(view?.url ?? ""));
+    await f.db
+      .update(verifications)
+      .set({ expiresAt: new Date(Date.now() - 1) })
+      .where(like(verifications.identifier, "surface-view:%"));
+    expect(await pruneSurfaceRows(f.db)).toBe(1);
+    // The opened page's session and its link's opened mark stay.
+    expect(await links()).toHaveLength(2);
   });
 
   test("a link not opened within its ten minutes ran out", async () => {

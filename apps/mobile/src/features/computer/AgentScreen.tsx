@@ -49,6 +49,7 @@ import {
   WHEEL_STEP,
   zoomCamera,
 } from "@agenteschat/client/lib/screen-view";
+import { HOLD_MS, SWIPE_START, TAP_DISTANCE, TAP_MS } from "@agenteschat/client/lib/trackpad";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { type AgentColorName, bodyTones } from "@agenteschat/ui/agent/engine";
 import { Canvas, Fill, Shader, Skia } from "@shopify/react-native-skia";
@@ -137,10 +138,6 @@ const STUCK_MS = 30_000;
 const PAD_HEIGHT = 224;
 /** Points between the trackpad's dots. */
 const DOT_GAP = 9;
-/** How long a press holds before it drags. */
-const HOLD_MS = 320;
-/** Points a finger goes before the trackpad follows it: enough that a tap's small roll doesn't move the cursor. */
-const SWIPE_START = 3;
 /** The closest two ticks of the wheel come under the fingers: faster, the phone only buzzes. */
 const NOTCH_HAPTIC_MS = 45;
 /** How long the sideways dock stays clear after a touch, and how faint it rests over the picture. */
@@ -687,8 +684,8 @@ export function AgentScreen({
   };
   const touchTap = useTapGesture({
     enabled: wide,
-    maxDuration: 260,
-    maxDistance: 8,
+    maxDuration: TAP_MS,
+    maxDistance: TAP_DISTANCE,
     onDeactivate: (e) => {
       "worklet";
       if (e.canceled) return;
@@ -707,7 +704,7 @@ export function AgentScreen({
   const touchHold = useLongPressGesture({
     enabled: wide,
     minDuration: HOLD_MS,
-    maxDistance: 8,
+    maxDistance: TAP_DISTANCE,
     onActivate: (e) => {
       "worklet";
       pointAt(e.x, e.y);
@@ -1130,15 +1127,15 @@ function Trackpad({
   });
   const hold = useLongPressGesture({
     minDuration: HOLD_MS,
-    maxDistance: 8,
+    maxDistance: TAP_DISTANCE,
     onActivate: () => {
       "worklet";
       step("hold");
     },
   });
   const tap = useTapGesture({
-    maxDuration: 260,
-    maxDistance: 8,
+    maxDuration: TAP_MS,
+    maxDistance: TAP_DISTANCE,
     onDeactivate: (e) => {
       "worklet";
       if (e.canceled) return;
