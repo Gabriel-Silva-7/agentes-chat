@@ -42,8 +42,8 @@ export const surfaceLinks = pgTable(
     confirmedAt: timestamp({ withTimezone: true }),
     lastSeenAt: timestamp({ withTimezone: true }),
     /**
-     * When the sender last chose this link's account as the one they talk to: of their active links the latest is the
-     * current one. Null for an account added beside another and never chosen, which no message goes to until it is.
+     * When the sender chose this link's account as the one they talk to. At most one of their active links has it.
+     * Null for the others, which no message goes to until they are chosen.
      */
     chosenAt: timestamp({ withTimezone: true }).defaultNow(),
     /**

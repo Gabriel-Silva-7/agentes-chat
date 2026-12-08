@@ -236,13 +236,13 @@ they type. Nothing in the schema changes: the request is a `pending` link like a
 - The address is kept nowhere: not in `surface_links`, `surface_calls` or a log. The limit's key is its hash, and a
   failed query is rethrown without its parameters. The service keeps nothing of the call but the answer, and the
   answer only until it is shown.
-- An account made from the surface is a later decision.
+- An account made from the surface is §11.
 
 ### 10. Several accounts on one sender
 A sender may hold an active link to each of up to five accounts (`ACCOUNTS_PER_SENDER`): a person with a work account
 and one of their own talks to both from the one chat. An account still has one link. The unique rule on a sender
 became sender plus account (migration 0407), and `surface_links.chosen_at` says which of a sender's links is the
-current one: the one chosen last. Null is an account added beside another and never chosen.
+current one. At most one has it: choosing an account clears it on the sender's others, under a lock on the sender.
 
 - Adding an account works both ways a first link does: a code minted in that account's app and typed in the chat, or
   a link asked for with that account's address (§9). Either way it is confirmed in that account's own signed-in app,
@@ -275,15 +275,15 @@ current one: the one chosen last. Null is an account added beside another and ne
 - Ending: `POST /links/unlink` takes a `linkId` with `asked` to end one account's link. Without it, and always for a
   changed identity, every link of the sender ends and each account hears of it. The app's settings end only their own
   account's link and say that the other stays, and the emailed undo ends only the link it was sent for. When the
-  current link ends, the one chosen before it is current. With none the sender ever chose, a message is refused
-  (`surface.choose_place`) and the service lists the places: what they write was meant for the account that ended, so
+  current link ends, in any way, none of the others takes its place, not even one chosen before: a message is refused
+  (`surface.choose_place`) and the service lists the places. What they write was meant for the account that ended, so
   "Wasn't you? Unlink yours" never hands the chat to the other account.
 - On a surface turn of a sender with several accounts, "# Where you are" names the workspace and the account this
   conversation answers for and lists the other places as quoted data: the same account's other workspaces, then each
   other account by its masked address and name with its workspaces. The command that moves the person is the same
   (`/workspaces`), and still no tool does.
 - An account off the list of who may link (`SURFACE_ONLY`) carries nothing: it is left out of the sender's places,
-  and the sender talks to their other accounts.
+  and a sender who was talking to it chooses among the others.
 - Each link keeps its own nudge settings, so a sender may get one nudge a day for each account.
 - The version before this reads one active link per sender. While it still serves beside this one, or after a
   rollback, a sender who linked a second account meanwhile is answered through one of their own links.

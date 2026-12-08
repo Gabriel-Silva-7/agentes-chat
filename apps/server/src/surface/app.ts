@@ -705,7 +705,7 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
         ...errors,
         404: errorResponse("No active link for this sender (`surface.unlinked`)"),
         409: errorResponse(
-          "`surface.no_workspace`, `surface.no_assistant`, or `surface.choose_place`: the account the sender talked to is no longer linked and they never chose one of those left. Nothing was posted. List their places (`GET /senders/{externalId}/workspaces`) and let them choose",
+          "`surface.no_workspace`, `surface.no_assistant`, or `surface.choose_place`: the account the sender talked to is no longer linked, and others are. Nothing was posted. List their places (`GET /senders/{externalId}/workspaces`) and let them choose",
         ),
         413: errorResponse("Over 100 MiB, or a file over 50 MB (`surface.too_large`)"),
         429: errorResponse("`surface.rate_limited` (this person, with `retryIn` and `window`) or `surface.busy`"),

@@ -1,6 +1,20 @@
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { type PubSub, type RateLimiter, retryInSeconds } from "@agenteschat/adapters";
-import { and, asc, type Database, desc, type Executor, eq, gt, lte, or, type SQL, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  asc,
+  type Database,
+  desc,
+  type Executor,
+  eq,
+  gt,
+  lte,
+  ne,
+  or,
+  type SQL,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { maskEmail } from "@agenteschat/i18n/format";
 import { CODE_ALPHABET, newConfirmationCode } from "../codes";
 import { sha256 } from "../crypto";
@@ -26,7 +40,7 @@ import { sendSignUpCode, spendSignUpCode, surfaceSignUpOpen } from "./sign-up-co
  * counts as gone wherever it is read; no job sweeps it.
  *
  * An account has one active link. A sender may hold one to each of up to `ACCOUNTS_PER_SENDER` accounts, each
- * confirmed in its own account's app, and talks to one of them at a time: the link they chose last (`senderLinks`).
+ * confirmed in its own account's app, and talks to one of them at a time: the one link they chose (`senderLinks`).
  * An account added beside another is never chosen for them: whoever got a sender to type one code would otherwise
  * read what they write from then on.
  */
@@ -513,6 +527,27 @@ export async function confirmLink(
 
 type Activated = { link: SurfaceLinkRow & { orgId: string }; replaced: SurfaceLinkRow[]; told: SenderLink[] };
 
+/** One change at a time to which accounts a sender is linked to and which of them they chose. Held to the commit. */
+const lockSender = (tx: Executor, externalId: string) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`surface-sender:${externalId}`}))`);
+
+/**
+ * `link` was just chosen: no other link of its sender stays chosen. With at most one chosen, whatever ends it leaves
+ * none, so an older choice never takes over by itself what the sender meant for the account that ended.
+ */
+const forgetOtherChoices = (tx: Executor, link: SurfaceLinkRow) =>
+  tx
+    .update(surfaceLinks)
+    .set({ chosenAt: null })
+    .where(
+      and(
+        eq(surfaceLinks.surface, link.surface),
+        eq(surfaceLinks.externalId, link.externalId),
+        eq(surfaceLinks.status, "active"),
+        ne(surfaceLinks.id, link.id),
+      ),
+    );
+
 /**
  * Makes a pending link, whose account was proven, the account's one active link. The sender's links to other accounts
  * stay, up to `ACCOUNTS_PER_SENDER` in all (`surface.accounts_full`), and each of those accounts is emailed that
@@ -528,7 +563,7 @@ async function activate(
 ): Promise<Activated> {
   const { userId } = pending;
   // One confirm at a time for a sender and for an account: the cap holds, and the account's old link goes once.
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`surface-sender:${pending.externalId}`}))`);
+  await lockSender(tx, pending.externalId);
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`surface-account:${userId}`}))`);
   const links = await linksOfSender(tx, pending.externalId);
   const others = links.filter((l) => l.userId !== userId);
@@ -555,15 +590,16 @@ async function activate(
   const now = new Date();
   const [current] = links.filter((l) => l.chosenAt && surfaceAllowed(l.email));
   const alone = !others.some((l) => surfaceAllowed(l.email));
-  const chosenAt = alone || current?.userId === userId ? now : (moved?.chosenAt ?? null);
+  const chosenAt = alone || current?.userId === userId ? now : null;
   const [active] = await tx
     .update(surfaceLinks)
     .set({ status: "active", confirmedAt: now, ...(moved ? keptOf(moved) : {}), chosenAt })
     .where(eq(surfaceLinks.id, pending.id))
     .returning();
   if (!active?.orgId) throw new Error("surface link not confirmed");
+  if (chosenAt) await forgetOtherChoices(tx, active);
   if (deps.publicUrl) await queueLinkedEmail(tx, deps.publicUrl, active);
-  // An account this sender was already linked to beside heard of the others when it came: once is enough.
+  // A link that only moves to another workspace adds no account: the others have nothing new to hear.
   const told = moved ? [] : others;
   if (deps.publicUrl) for (const other of told) await queueSharedEmail(tx, deps.publicUrl, other);
   return { link: { ...active, orgId: active.orgId }, replaced, told };
@@ -627,11 +663,17 @@ export async function switchLinkWorkspace(
   if (!(await lodiFor(deps.db, orgId, before.userId))) {
     throw new ConflictError("The assistant of this workspace can't talk to you", "surface.no_assistant");
   }
-  const [link] = await deps.db
-    .update(surfaceLinks)
-    .set({ orgId, ...("externalId" in who ? { chosenAt: new Date() } : {}) })
-    .where(mine)
-    .returning();
+  const link = await deps.db.transaction(async (tx) => {
+    const choosing = "externalId" in who;
+    if (choosing) await lockSender(tx, who.externalId);
+    const [link] = await tx
+      .update(surfaceLinks)
+      .set({ orgId, ...(choosing ? { chosenAt: new Date() } : {}) })
+      .where(mine)
+      .returning();
+    if (link && choosing) await forgetOtherChoices(tx, link);
+    return link;
+  });
   if (!link) throw gone();
   // Each workspace's open app hears it: the one left and the one that answers now.
   if (before.orgId !== orgId) await changed(deps, before, "active");
@@ -669,6 +711,7 @@ export async function unlinkExternal(
   const one = reason === "asked" ? linkId : null;
   // The delete and the emails commit together, so a retry that finds nothing left has nothing left to send.
   const { gone, active } = await deps.db.transaction(async (tx) => {
+    await lockSender(tx, externalId);
     const gone = await tx
       .delete(surfaceLinks)
       .where(
@@ -886,7 +929,7 @@ export async function listLinks(db: Database, userId: string): Promise<SurfaceLi
 
 /**
  * Every active link of the sender on this server's surface, one per account, the current one first: the link they
- * chose last, then those never chosen, oldest first.
+ * chose, then the others, oldest first.
  */
 async function linksOfSender(db: Executor, externalId: string): Promise<SenderLink[]> {
   const surface = surfaceOn();
@@ -951,15 +994,15 @@ export async function senderLinks(db: Executor, externalId: string): Promise<Sen
 
 /**
  * The sender's current link (`senderLinks`), else `surface.unlinked`. `surface.choose_place` when the account they
- * talked to is gone and they never chose one of those left: what they write was meant for the one that ended, so it
- * goes nowhere until they choose.
+ * talked to is gone and others are left: what they write was meant for the one that ended, so it goes nowhere until
+ * they choose again.
  */
 export async function requireSenderLink(db: Executor, externalId: string): Promise<SenderLink> {
   const links = await senderLinks(db, externalId);
   const [link] = links;
   if (!link) throw unlinked();
   if (!isCurrent(links, link)) {
-    throw new ConflictError("The sender has not chosen which account they talk to", "surface.choose_place");
+    throw new ConflictError("The sender has yet to choose which account they talk to", "surface.choose_place");
   }
   return link;
 }

@@ -24,6 +24,7 @@ import {
   switchLinkWorkspace,
   switchSenderWorkspace,
   undoSurfaceLink,
+  unlinkAllFor,
   unlinkExternal,
 } from "../src";
 import { addMember, addUser, type Fixture, setup } from "./fixtures";
@@ -351,6 +352,42 @@ test("an account the sender never chose gets nothing they write, even when the o
   expect(await post("oi", "in-4")).toMatchObject({ orgId: second.id });
 });
 
+test("an account chosen before doesn't take over when the current one ends, whichever way it ends", async () => {
+  const hers = await link(bea.id, beta.id);
+  const choose = (linkId: string, orgId: string) =>
+    switchSenderWorkspace(deps(), { externalId: SENDER, linkId, orgId });
+  const undo = async () => {
+    const [told] = await emails("surface_linked");
+    await undoSurfaceLink(deps(), new URL(String(told?.template.url)).searchParams.get("token") ?? "");
+  };
+  const endings: Record<string, (mine: string) => Promise<unknown>> = {
+    "by the email's undo": undo,
+    "in the app": (mine) => removeLink(deps(), f.owner.id, mine),
+    "on the surface": (mine) => unlinkExternal(deps(), SENDER, "asked", mine),
+    "with the account's other sign-ins": () => unlinkAllFor(f.db, f.owner.id),
+    "replaced by another sender's": () => link(f.owner.id, f.org.id, deps(), "sender-other"),
+  };
+  for (const [how, end] of Object.entries(endings)) {
+    const mine = await link(f.owner.id, f.org.id, mailing());
+    await choose(mine.id, f.org.id);
+    await choose(hers.id, beta.id);
+    await choose(mine.id, f.org.id);
+    await end(mine.id);
+    expect([how, await errorOf(post("segredo", `in-${how}`))]).toEqual([how, "surface.choose_place"]);
+    expect((await senderWorkspaces(f.db, SENDER)).accounts.map((a) => [a.linkId, a.current])).toEqual([
+      [hers.id, false],
+    ]);
+  }
+  expect((await f.db.select().from(schema.messages)).filter((m) => m.body === "segredo")).toEqual([]);
+
+  // The one that ends isn't the one talked to: the sender goes on where they are.
+  const mine = await link(f.owner.id, f.org.id);
+  await choose(mine.id, f.org.id);
+  await choose(hers.id, beta.id);
+  await removeLink(deps(), f.owner.id, mine.id);
+  expect(await post("oi", "in-last")).toMatchObject({ orgId: beta.id });
+});
+
 /** A reply of Acme's right hand to a message Ana sent from the surface on `linkId`. */
 async function replyInAcme(linkId: string) {
   const lodi = await lodiFor(f.db, f.org.id);
@@ -402,11 +439,7 @@ test("a reply from the place the sender left still arrives, named with its works
     account: { email: masked(bea.email), name: "bea", current: false },
   });
   // They choose it, and what Acme answers after that still comes.
-  await f.db
-    .update(surfaceLinks)
-    .set({ chosenAt: new Date(0) })
-    .where(eq(surfaceLinks.id, mine.id));
-  await f.db.update(surfaceLinks).set({ chosenAt: new Date() }).where(eq(surfaceLinks.id, hers.id));
+  await switchSenderWorkspace(deps(), { externalId: SENDER, linkId: hers.id, orgId: beta.id });
   const late = await replyInAcme(mine.id);
   expect(await queueSurfaceDelivery(f.db, f.org.id, late.id)).toBe(true);
   const listed = (await list()).filter((d) => d.kind === "reply");
@@ -453,7 +486,7 @@ test("a changed identity ends every account's link, whatever link the call names
   expect(lines.map((m) => m.orgId).sort()).toEqual([f.org.id, beta.id].sort());
 });
 
-test("an account taken off the list of who may use the surface carries nothing: the sender talks to their other one", async () => {
+test("an account taken off the list of who may use the surface carries nothing: the sender chooses among those left", async () => {
   const mine = await link(f.owner.id, f.org.id);
   const hers = await link(bea.id, beta.id);
   await switchSenderWorkspace(deps(), { externalId: SENDER, linkId: hers.id, orgId: beta.id });
@@ -461,6 +494,8 @@ test("an account taken off the list of who may use the surface carries nothing: 
   setSurface({ ...SURFACE, only: [f.owner.email] });
   expect((await senderLinks(f.db, SENDER)).map((l) => l.id)).toEqual([mine.id]);
   expect((await senderWorkspaces(f.db, SENDER)).accounts.map((a) => a.linkId)).toEqual([mine.id]);
+  expect(await errorOf(post("oi", "in-8"))).toBe("surface.choose_place");
+  await switchSenderWorkspace(deps(), { externalId: SENDER, linkId: mine.id, orgId: f.org.id });
   expect(await post("oi", "in-9")).toMatchObject({ orgId: f.org.id, accounts: 1, account: null });
   expect(await errorOf(switchSenderWorkspace(deps(), { externalId: SENDER, linkId: hers.id, orgId: beta.id }))).toBe(
     "surface.link_gone",

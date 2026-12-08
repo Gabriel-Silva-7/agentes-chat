@@ -1328,7 +1328,7 @@
             }
           },
           "409": {
-            "description": "`surface.no_workspace`, `surface.no_assistant`, or `surface.choose_place`: the account the sender talked to is no longer linked and they never chose one of those left. Nothing was posted. List their places (`GET /senders/{externalId}/workspaces`) and let them choose",
+            "description": "`surface.no_workspace`, `surface.no_assistant`, or `surface.choose_place`: the account the sender talked to is no longer linked, and others are. Nothing was posted. List their places (`GET /senders/{externalId}/workspaces`) and let them choose",
             "content": {
               "application/json": {
                 "schema": {
