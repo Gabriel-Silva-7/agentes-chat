@@ -324,8 +324,8 @@ sign-in by code: the code proves the address once, with the rules of every email
   code works only for the sender and the address it was asked with. The row holds hashes alone, so the form sends the
   address again and nothing keeps it. A chat with no form gives `requestId` in its place: every `POST /link-requests`
   answer carries one, the address sealed for that sender with this server's key (`sealSurfaceAddress`), so the service
-  keeps only what it cannot read. One that opens to nothing is `surface.code_gone`. Everything but the right code is one `surface.code_gone`, an address with an
-  account among them. A sender types at most 10 codes an hour.
+  keeps only what it cannot read. Everything but the right code is one `surface.code_gone`, an address with an account
+  among them. A sender types at most 10 codes an hour.
 - On the right code the account is made by Better Auth (`createProvenAccount`), so the sign-up policy and the sign-up's
   hooks run on it. Its address is confirmed and it has no password: the sign-in page offers to make one by email, and
   a provider that vouches for the address signs in to it. Its first sign-in method is recorded as `surface`.
