@@ -84,9 +84,11 @@ export function DocumentViewer({
       router.replace({ ...route, params: { ...route.params, m: focusId } });
     } else openFile({ id: detail.id, detail }, undefined, { replace: true });
   }, [media, detail, focusId]);
-  // A PDF's conversation (ADR 0208): its line under it, and a link to one of its messages opens it over the PDF.
-  const pdfTalk = !media && mediaKindOfArtifact(detail) === "pdf" ? detail : undefined;
-  useTalkFocus(pdfTalk, focusId);
+  // A PDF's or a page's conversation (ADR 0208): its line under it, and a link to one of its messages opens it over
+  // the file. A page's element is marked on the web; here its conversation is about the page.
+  const talkKind = media ? null : mediaKindOfArtifact(detail);
+  const docTalk = talkKind === "pdf" || talkKind === "page" ? detail : undefined;
+  useTalkFocus(docTalk, focusId);
 
   // The copy's word is copyText's to say (Android 13 and later say it themselves); a refusal is said everywhere.
   const copy = () => {
@@ -203,7 +205,7 @@ export function DocumentViewer({
       ) : (
         noPreview
       )}
-      {pdfTalk ? <FileTalkLine file={pdfTalk} /> : null}
+      {docTalk ? <FileTalkLine file={docTalk} /> : null}
     </>
   );
 }

@@ -676,7 +676,7 @@ describe("receipts: a check with a popover", () => {
     expect(screen().queryByRole("dialog", { name: "Agentes" })).toBeNull();
   });
 
-  test("failure: alert icon + 'Não conseguiu responder · Tentar de novo'; nobody: two checks, its popover says it with 'Chamar um agente', each by its face", async () => {
+  test("failure: who couldn't answer, in the failure's color with no mark, then Try again; nobody: two checks, its popover says it with Call an agent, each by its face", async () => {
     const seeded = seedState();
     const [ada, atlas] = seeded.agents;
     if (ada) ada.appearance = { color: "green", eyes: "happy", accessory: "headphones" };
@@ -721,8 +721,10 @@ describe("receipts: a check with a popover", () => {
 
     await push(socket, { type: "message.claimed", messageId: root?.id, agentId: ATLAS_ID });
     await push(socket, { type: "message.handled", messageId: root?.id, agentId: ATLAS_ID, status: "failed" });
-    expect(icon(checkOf("alguém viu o erro?"))).toBe("M10 6.5v4M10 13.5v.01");
-    expect(receipt().textContent).toContain("Não conseguiu responder·Tentar de novo");
+    // The line says it in words alone: no alert mark before them, none by the time either.
+    expect(checkOf("alguém viu o erro?")).toBeNull();
+    expect(receipt().querySelector(".ac-receipt__failed")?.textContent).toBe("Atlas não conseguiu responder");
+    expect(receipt().textContent).toBe("Atlas não conseguiu responder·Tentar de novo");
     await act(async () => fireEvent.click(within(receipt()).getByRole("button", { name: "Tentar de novo" })));
     await settle(4);
     expect(
@@ -1263,10 +1265,10 @@ describe("memory changes and proposals in the chat", () => {
       },
     });
     await settle();
-    expect(screen().getByRole("group", { name: "Proposta de mudança de Ada" })).toBeTruthy();
+    expect(screen().getByRole("group", { name: "Propus mudar as instruções de Ada" })).toBeTruthy();
   });
 
-  test("a proposal in the chat: Ver a mudança opens the diff, nothing to edit or decide; its review's end lands live", async () => {
+  test("a proposal in the chat: See the change opens the diff, nothing to edit or decide; its review's end lands live in the same bubble", async () => {
     const state = seedState();
     state.messages.push({
       id: "msg-prop",
@@ -1280,10 +1282,9 @@ describe("memory changes and proposals in the chat", () => {
       createdAt: new Date().toISOString(),
     });
     const { socket } = await open(state);
-    const card = screen().getByRole("group", { name: "Proposta de mudança de Ada" });
-    expect(card.getAttribute("data-ask-kind")).toBe("proposal");
-    // While the agent's review weighs it (ADR 0219), its head says so.
-    expect(card.querySelector(".rq__state--other")?.textContent).toBe("Avaliando…");
+    const card = screen().getByRole("group", { name: "Propus mudar as instruções de Ada" });
+    // While the agent's review weighs it (ADR 0219), its quiet line says so.
+    expect(card.querySelector(".ag-chg__state")?.textContent).toBe("Avaliando…");
     // The change is behind "See the change", drawn as its Markdown in green and red blocks.
     expect(card.querySelector(".ac-diff__block--add")).toBeNull();
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Ver a mudança" })));
@@ -1291,7 +1292,7 @@ describe("memory changes and proposals in the chat", () => {
     for (const name of ["Editar", /^Aceitar/, /^Recusar/])
       expect(within(card).queryByRole("button", { name })).toBeNull();
     expect(within(card).queryByRole("textbox")).toBeNull();
-    // Its review applied it: the server says so to whoever looks after Ada, and the same card ends.
+    // Its review applied it: the server says so to whoever looks after Ada, and the bubble says it was made.
     const prop = state.proposals.find((p) => p.id === "prop-1");
     if (!prop) throw new Error("no prop-1");
     Object.assign(prop, {
@@ -1311,12 +1312,11 @@ describe("memory changes and proposals in the chat", () => {
       }),
     );
     await settle(4);
-    const done = screen().getByRole("group", { name: "Proposta de mudança de Ada" });
-    expect(done.classList.contains("rq--ended")).toBe(true);
-    expect(done.querySelector(".rq__result-mark[data-done]")).not.toBeNull();
-    expect(done.querySelector(".rq__result-text")?.textContent).toBe("Aplicado pela Ada");
-    expect(done.querySelector(".rq__result-note")?.textContent).toBe("O João pediu isso três vezes.");
-    expect(within(done).getByRole("button", { name: "Desfazer" })).toBeTruthy();
+    // Made: the agent's sentence, with the change behind a button and Undo.
+    expect(screen().queryByRole("group", { name: "Propus mudar as instruções de Ada" })).toBeNull();
+    const line = screen().getByRole("group", { name: "Mudei as instruções de Ada" });
+    expect(within(line).getByRole("button", { name: "Ver a mudança" })).toBeTruthy();
+    expect(within(line).getByRole("button", { name: "Desfazer" })).toBeTruthy();
     expect(state.calls.some((c) => c.method === "proposals.accept")).toBe(false);
   });
 });

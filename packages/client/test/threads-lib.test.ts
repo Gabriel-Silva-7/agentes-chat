@@ -16,6 +16,7 @@ import {
   threadMessageCount,
   threadStartOf,
   threadStatus,
+  threadTitle,
   timeSpan,
 } from "../src/lib/threads";
 
@@ -236,5 +237,17 @@ describe("a thread's work, as the task manager lists it", () => {
     expect(hasThreadWork({ working: false, wait: "approval" })).toBe(true);
     expect(hasThreadWork({ working: false, wait: null })).toBe(false);
     expect(hasThreadWork({ working: false })).toBe(false);
+  });
+});
+
+describe("threadTitle", () => {
+  const names: Record<string, string> = { ada: "Ada", joao: "João" };
+  const nameOf = (handle: string) => names[handle.toLowerCase()];
+  test("its mentions by the names they stand for, as the message shows them; unknown handles and emails as typed", () => {
+    const thread = { title: null, rootText: "@ada login answers 401. **@Joao** and @someone, mail walter@example.com" };
+    expect(threadTitle(thread, nameOf)).toBe("@Ada login answers 401. @João and @someone, mail walter@example.com");
+    // Without names: as written, the text the title is edited from.
+    expect(threadTitle(thread)).toBe("@ada login answers 401. @Joao and @someone, mail walter@example.com");
+    expect(threadTitle({ title: "Ask @ada", rootText: "x" }, nameOf)).toBe("Ask @Ada");
   });
 });

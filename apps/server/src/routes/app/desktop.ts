@@ -20,7 +20,7 @@ const PeekQuery = SeatQuery.extend({
   }),
 });
 
-const DesktopStatus = z
+export const DesktopStatus = z
   .object({
     available: z.boolean(),
     reason: z.string().nullable().openapi({

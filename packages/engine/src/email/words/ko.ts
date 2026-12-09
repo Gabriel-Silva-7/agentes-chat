@@ -665,6 +665,30 @@ export const words: EmailWords = {
         "요청은 10분 동안 유효하며 한 번만 시도할 수 있습니다. 본인이 아니라면 이 이메일을 무시하세요. 아무것도 연결되지 않습니다.",
       why: (surface) => `${surface}에서 누군가 agentes.chat 계정 연결을 요청해서 이 이메일을 보냅니다.`,
     },
+    shared: {
+      subject: (surface) => `사용 중인 ${surface}에 다른 계정이 연결되었습니다`,
+      preheader: "내 연결은 그대로 작동합니다. 본인이 아니라면 내 연결을 해제하세요.",
+      headline: (surface) => `${surface}에 다른 계정이 연결됨`,
+      body: (surface, display) => [
+        { b: display },
+        `(${surface})은(는) 내 어시스턴트와 대화하며, 방금 다른 agentes.chat 계정에도 연결되었습니다. 그곳에서 글을 쓰는 사람이 어느 계정과 대화할지 고릅니다.`,
+      ],
+      notYou: "본인이 아닌가요? 내 연결을 해제하세요. 그곳에서 보낸 메시지가 바로 계정에 닿지 않게 됩니다.",
+      button: "내 연결 해제",
+      small: "본인이라면 아무것도 하지 않아도 됩니다. 내 연결은 그대로 작동합니다.",
+      why: (surface) => `${surface}이(가) agentes.chat 계정에 연결되어 있어 이 이메일을 보내드립니다.`,
+    },
+    code: {
+      preheader: "채팅에 입력하면 계정이 만들어집니다. 10분 동안 유효합니다.",
+      body: (surface, display) => [
+        { b: display },
+        `(${surface})이(가) 이 주소로 agentes.chat 계정을 만들어 달라고 요청했습니다. 본인이라면 그곳 채팅에 이 코드를 입력하세요.`,
+      ],
+      onlyYou:
+        "본인이 아닌가요? 이 코드를 누구에게도 알려 주지 마세요. 코드를 입력한 사람이 내 주소로 된 계정을 갖게 됩니다.",
+      small: "10분 동안 유효합니다. 본인이 아니라면 이 이메일을 무시하세요. 계정은 만들어지지 않습니다.",
+      why: (surface) => `${surface}에서 누군가 agentes.chat 계정을 만들려고 이 주소를 입력해서 이 이메일을 보냅니다.`,
+    },
   },
   supportReply: {
     subject: "도움 요청에 대한 답변",

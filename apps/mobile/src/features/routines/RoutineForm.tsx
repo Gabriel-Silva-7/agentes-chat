@@ -28,6 +28,7 @@ import { busyOnComputer, eventWebhook, runsPerDay } from "@agenteschat/client/li
 import {
   connectionReader,
   mailboxReader,
+  routineZoneNote,
   timezoneName,
   triggerChoices,
   zoneDisplayName,
@@ -284,7 +285,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
     ? every
       ? t("recurrence.s.minutely", { count: every })
       : cron.description
-    : ruleSentence(t, i18n.language, d.rule, new Date(), false);
+    : `${ruleSentence(t, i18n.language, d.rule, new Date(), false)}${routineZoneNote(d.rule.timezone, i18n.language)}`;
   const phraseError = (() => {
     if (!phraseFailed || !parsed.data || parsed.data.ok) return null;
     const tt = t as unknown as (key: string, options?: Record<string, unknown>) => string;

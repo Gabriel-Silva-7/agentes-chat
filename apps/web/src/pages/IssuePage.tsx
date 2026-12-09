@@ -1084,8 +1084,8 @@ function useWhoSeesShown(i: Issue) {
 
 /**
  * The task's fields as one strip under who made it, at every width: Projeto, Coluna, Responsável, Prioridade, Prazo and Quem
- * vê, each its icon or face and its value (its name on hover and to a screen reader), then after a hairline its pull
- * requests, labels and GitHub link. With no link yet, "GitHub" opens the field to paste one.
+ * vê, each its icon or face and its value (its name on hover and to a screen reader), then on a line of their own its
+ * pull requests, labels and GitHub link. With no link yet, "GitHub" opens the field to paste one.
  */
 function PropsLine({ issue: i }: { issue: Issue }) {
   const { t } = useTranslation();

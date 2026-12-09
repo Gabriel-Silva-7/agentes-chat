@@ -466,7 +466,7 @@ function ThreadRow({
 }) {
   const { t, i18n } = useTranslation();
   const actors = useActors();
-  const title = threadTitle(thread);
+  const title = threadTitle(thread, actors.dir.mentionName);
   const people = actorsOf(thread);
   const last = thread.lastMessage;
   const more = t("threads.more", { title });

@@ -905,8 +905,9 @@ export const machineConnectLinks = pgTable(
 );
 
 /**
- * An agent asked to use a device its requester isn't allowed on (bring your own devices). The device's owner
- * answers: `once` (that run, until `expires_at`), `always` (the requester joins its rule) or `denied`.
+ * An agent asked to use a device its requester isn't allowed on (bring your own devices). The device's owner answers:
+ * `once` (the requester, until `expires_at`; asked in a code session, that session while it is open: ADR 0215 §18),
+ * `always` (the requester joins its rule) or `denied`.
  */
 export const deviceAccessRequests = pgTable(
   "device_access_requests",
@@ -925,14 +926,28 @@ export const deviceAccessRequests = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     agentId: uuid(),
     runId: uuid(),
+    /**
+     * Asked in a code session (ADR 0215 §18): its yes then holds for that session while it is open, whoever in it
+     * asked, for its agent to use the device there and its people to watch it. The row counts nowhere else (an
+     * `always` still makes the requester join the device's rule). A plain uuid, like `agent_id` and `run_id`, because
+     * schema/code.ts imports this file.
+     */
+    codeSessionId: uuid(),
     /** What the agent wants to do there, in its words. */
     reason: text().notNull().default(""),
-    /** `pending`, `once`, `always`, `denied` or `expired`. */
+    /**
+     * `pending`, `once`, `always`, `denied` or `expired`. A `once` with `code_session_id` holds for that session while
+     * it is open, whatever its `expires_at` (ADR 0215 §18).
+     */
     status: text().notNull().default("pending"),
     decidedByUserId: text().references(() => users.id, { onDelete: "set null" }),
     decidedAt: timestamp({ withTimezone: true }),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index().on(t.orgId, t.requesterUserId, t.status), index().on(t.orgId, t.machineId)],
+  (t) => [
+    index().on(t.orgId, t.requesterUserId, t.status),
+    index().on(t.orgId, t.machineId),
+    index().on(t.orgId, t.codeSessionId),
+  ],
 );

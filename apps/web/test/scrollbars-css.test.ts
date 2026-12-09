@@ -59,7 +59,6 @@ const SIDEWAYS: Record<string, "strip" | "content"> = {
   ".ac-tabs": "strip",
   ".settings__groups": "strip",
   ".store-cats": "strip",
-  ".channel-settings__nav": "strip",
   // A dialog's pages on a phone (`DialogSections`), a row over the page.
   ".ac-dialog__nav": "strip",
   ".onb__steps": "strip",

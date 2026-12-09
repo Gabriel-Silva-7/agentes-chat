@@ -8,6 +8,7 @@ import { weightOn, weights } from "@/ui/type-scale";
 import { brandOf, iconUri } from "../connectors/logic";
 import { openLink } from "../links/open-link";
 import { useColors } from "../shared/hooks";
+import { SiteIcon } from "../shared/SiteIcon";
 import { useRowEnv } from "./row-env";
 
 const KIND_ICON: Record<NonNullable<LinkPill["kind"]>, IconName> = {
@@ -54,10 +55,9 @@ export function LinkPillText({ href, pill }: { href: string; pill: LinkPill }) {
 }
 
 /**
- * A bare address of any other site (`sitePill`), drawn as a known service's pill: a globe and a few words
- * ("tiktok.com/@trips/…"); a tap opens the page in the in-app browser's sheet. Never the site's own icon: an agent may
- * have written the address, and its host can carry what the agent read. The full address is its hint and stays in
- * "Copiar texto".
+ * A bare address of any other site (`sitePill`), drawn as a known service's pill: the site's icon as the server keeps it
+ * (a globe without one) and a few words ("tiktok.com/@trips/…"); a tap opens the page in the in-app browser's sheet. The
+ * full address is its hint and stays in "Copiar texto".
  */
 export function SitePillText({ href, pill }: { href: string; pill: SitePill }) {
   const c = useColors();
@@ -69,7 +69,8 @@ export function SitePillText({ href, pill }: { href: string; pill: SitePill }) {
       onPress={() => openLink(href)}
       style={[styles.pill, styles.site, { backgroundColor: c.sunken, color: c.ink }]}
     >
-      <Icon name="globe" size={14} color={c.muted} /> {pill.text}
+      <SiteIcon host={new URL(href).hostname} size={14} fallback={<Icon name="globe" size={14} color={c.muted} />} />{" "}
+      {pill.text}
     </RNText>
   );
 }

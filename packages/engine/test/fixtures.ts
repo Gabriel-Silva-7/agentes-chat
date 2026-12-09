@@ -395,7 +395,14 @@ export async function setup(
     ...(options.artifactTools ? [createArtifactToolSource(artifactDeps)] : []),
     ...(options.blockTools ? [createBlockToolSource(artifactDeps)] : []),
     ...(options.chatTools
-      ? [createChatToolSource({ pubsub, artifacts: artifactDeps, gif: createAgentGifPoster(options.gifs) })]
+      ? [
+          createChatToolSource({
+            pubsub,
+            artifacts: artifactDeps,
+            gif: createAgentGifPoster(options.gifs),
+            relayWaitMs: 0,
+          }),
+        ]
       : []),
     ...(options.issueTools ? [createIssueToolSource(artifactDeps)] : []),
     ...(options.calendarTools ? [createCalendarToolSource({ db, pubsub })] : []),

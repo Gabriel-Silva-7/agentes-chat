@@ -626,4 +626,13 @@ describe("reduced motion (2026-10 block)", () => {
     // Glass has a solid fallback first.
     expect(block.indexOf("var(--glass-solid)")).toBeLessThan(block.indexOf("backdrop-filter: blur"));
   });
+
+  test("only toasts and bars take the glass: menus, ⓘ bubbles, note tips and the palette stay solid", async () => {
+    const css = await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text();
+    const at = css.indexOf("@supports ((-webkit-backdrop-filter: blur(1px))");
+    const selectors = css.slice(css.indexOf("{", at) + 1, css.indexOf("{", css.indexOf("{", at) + 1));
+    expect(selectors.replace(/\s+/g, " ").trim()).toBe(
+      ".ac-toast, :where(.ac-glass):not(.ac-hint__bubble, .ac-msg__note-tip, .ac-palette)",
+    );
+  });
 });

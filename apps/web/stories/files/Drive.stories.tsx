@@ -162,12 +162,15 @@ export const FolderMenu: StoryObj = screen(drive, {
   },
 });
 
-/** The viewer's ⋯ on a table: what else can be done with the file. */
+/** The viewer's name opening its menu on a table: what else can be done with the file. */
 export const ViewerMenu: StoryObj = screen(drive, {
   play: async () => {
     await press("Most asked for in reviews");
     const viewer = await dialogOpen();
-    await userEvent.click(await within(viewer).findByRole("button", { name: /^More actions: / }, { timeout: 5000 }));
+    // The file's name opens its menu, as a channel's name opens the channel's.
+    await userEvent.click(
+      await within(viewer).findByRole("button", { name: "Most asked for in reviews" }, { timeout: 5000 }),
+    );
     await page().findByRole("menu", {}, { timeout: 5000 });
   },
 });

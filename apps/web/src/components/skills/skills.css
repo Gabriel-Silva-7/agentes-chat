@@ -535,6 +535,7 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
 .sk-edit__text.ac-input {
   padding: var(--space-3) var(--space-4);
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 13px;
   line-height: 22px;
 }

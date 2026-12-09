@@ -30,6 +30,7 @@ import {
   Icon,
   Input,
   Locked,
+  Notice,
   Popover,
   Select,
   Switch,
@@ -194,7 +195,7 @@ function NewWidgetBody({
   const aiStatus = useAiStatusSince(orgId, needsAi);
   const aiBack = Boolean(draft && widgetAiReady(draft, aiStatus));
   const retested = useRef(false);
-  const aiWay = useWidgetAiWay(draft?.agentId, draft?.failure?.detail);
+  const aiWay = useWidgetAiWay(draft?.agentId, draft?.failure?.detail, { overDialog: true });
 
   // A draft nobody created is deleted when the dialog closes or another test replaces it (the server sweeps any
   // left behind after a day). `pending` is the draft still to delete; one being created is kept.
@@ -884,17 +885,19 @@ function NewWidgetBody({
         {mode === "ask" && bell}
       </div>
       {stale && !editing && (
-        <div className="nwc__stale ac-actline" role="status">
-          <span className="ac-iconline">
-            <Icon name="info" size={16} />
-            <span>
-              <b>{t("dashboards.newWidget.stale")}.</b> {t("dashboards.newWidget.staleHint")}
-            </span>
-          </span>
-          <Button size="sm" icon="refresh" disabled={!canTest} onClick={runTest}>
-            {t("dashboards.newWidget.testAgain")}
-          </Button>
-        </div>
+        <Notice
+          tone="warn"
+          icon="info"
+          className="nwc__stale"
+          title={<>{t("dashboards.newWidget.stale")}.</>}
+          action={
+            <Button size="sm" icon="refresh" disabled={!canTest} onClick={runTest}>
+              {t("dashboards.newWidget.testAgain")}
+            </Button>
+          }
+        >
+          {t("dashboards.newWidget.staleHint")}
+        </Notice>
       )}
       <div className="wg__body">{body}</div>
       <div className="wg__foot">{foot}</div>

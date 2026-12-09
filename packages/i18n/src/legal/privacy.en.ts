@@ -3,7 +3,7 @@ import type { LegalDocument } from "./types";
 export const privacyEn: LegalDocument = {
   title: "Privacy Policy",
   summary: "What we collect, what agents send where, who can see your workspace, and the rights you have.",
-  updated: "2026-12-07",
+  updated: "2026-12-08",
   sections: [
     {
       id: "overview",
@@ -47,6 +47,7 @@ export const privacyEn: LegalDocument = {
         "When a workspace is created we check its sign-up for abuse: the email's domain goes to the domain's registry, the network of the first sign-in (never the address) to Team Cymru, and the workspace's name to TypeSafe. On the sign-up and sign-in pages, a bot check run by our network provider reads signals from your browser.",
         "**Referrals:** if you create a workspace through another person's affiliate link or code, that person sees it only as a code and a date. If the workspace subscribes to a plan, they also see the plan, its status, what each of its payments earns them and, for the 12 months in which they earn a commission from its payments, the email address of the person who pays, partly hidden (such as r•••••@g•••.com). They never see a name, the workspace's name or a full email address. Affiliates also see totals of the visits through their link: how many, and from which sites and countries. To show each site's icon, we send the site's name, never who visited, to Google's favicon service.",
         "**Analytics:** we use site and app analytics to see how people find and use agentes.chat and to improve it. While app analytics are on, signing in links your visits to the site in the same browser, before and after, to your account. Himetrica processes this data, including your IP address, for us and may not use it for its own purposes. We rely on our legitimate interest in improving the Service (GDPR Article 6(1)(f) and LGPD Article 7, IX). Where the public site asks you first (Section 14), we rely on your consent for its analytics instead (GDPR Article 6(1)(a)). In the European Economic Area, the United Kingdom and Switzerland, app analytics rely on your consent instead (GDPR Article 6(1)(a)). There, and where we cannot tell which country you are in, app analytics stay off until you allow them. Elsewhere they are on by default. You can turn them on or off at any time, during onboarding or under **Settings** › **Your account** (on the phone, **You** › **Edit**), and your choice applies to your account on all your devices.",
+        "**Refund requests:** when you use the refund page (https://agentes.chat/refund), we use your email address, a code we send to it, and the facts of your purchases that Stripe holds (dates, amounts, the country on the invoice and any tax id) to decide whether the law gives you a refund and to make it. We keep the code and its session for a day, and the refund as a financial record.",
         "We do not sell personal data, do not use Workspace Content to train machine-learning models, and do not permit our subprocessors to do so.",
       ],
     },
@@ -79,6 +80,7 @@ export const privacyEn: LegalDocument = {
             "**Abuse checks.** An automated judge that runs at TypeSafe reads a sample of what agents did. We keep only its verdict.",
             "**Other AI services we provide.** TypeSafe also judges whether an action of an agent should wait for a person, picks a model or tools for a task, and reads a screen's text or picture to find what to click when an agent uses a computer.",
             "**Web search.** When an agent searches the web, the words it searches for go to a search engine: DuckDuckGo from our servers, or the one the agent opens in its own browser. When it opens a page, the site sees the address it asked for, like any visitor's.",
+            "**Website icons.** To show a website's icon, our servers ask that website for it by its main domain alone (example.com for docs.example.com), about once a day at most. When a widely known website's own icon can't be fetched, they ask DuckDuckGo's icon service for it instead, with that domain alone, and never send that service any other website's name. Neither request carries anything that identifies you or your workspace.",
             "**GIFs.** When an agent or a person searches for a GIF, the search words go to the GIF provider, GIPHY.",
           ],
         },

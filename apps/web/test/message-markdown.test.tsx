@@ -314,7 +314,7 @@ describe("Markdown tables", () => {
       "https://malharia.example/loja",
     ]);
     expect(links.map((a) => a.getAttribute("target"))).toEqual(["_blank", "_blank"]);
-    // Each led by its site's letter: nothing is asked of a site an agent wrote.
+    // Each led by its site's letter: a name under no public suffix has no icon.
     expect(links.map((a) => a.querySelector(".brw-site-icon")?.textContent)).toEqual(["t", "m"]);
     expect(card.querySelector("img")).toBeNull();
   });

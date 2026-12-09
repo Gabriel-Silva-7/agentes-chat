@@ -50,7 +50,7 @@ const withBrain = (state: State, agentId: string, kind: NonNullable<Agent["brain
 };
 
 describe("an agent's Connect card", () => {
-  test("in place of its text: the step for the agents it names, the agent's line, and Connect opens that step for them", async () => {
+  test("in place of its text: the step for the agents it names, the agent's line; one agent's own Who thinks opens on that step, Connect for several", async () => {
     const state = seedState();
     // A plan thinks only for its owner's agents (ADR 0059 §3): Walter connects his for his own.
     for (const a of state.agents) a.ownerUserId = "u-walter";
@@ -62,11 +62,11 @@ describe("an agent's Connect card", () => {
     const ada = cardRow("Conectar o plano do Claude para Ada");
     expect(ada.textContent).toContain("Você pediu para a Ada usar o seu plano.");
     expect(ada.textContent).not.toContain("server text");
-    // One agent named: the dialog is for her alone, on Claude's plan, with no choice of agent.
-    await click(within(ada).getByRole("button", { name: "Conectar" }));
-    const plan = dialog("Conectar uma IA para a Ada") as HTMLElement;
-    expect(within(plan).getByRole("region", { name: "Seu plano do Claude" })).toBeTruthy();
-    expect(within(plan).queryByRole("combobox", { name: "Agentes que usam este plano" })).toBeNull();
+    // One agent named: her own "Who thinks", on Claude's sign-in, never Connect's dialog.
+    await click(within(ada).getByRole("button", { name: "Conectar" }), 10);
+    expect(dialog("Conectar uma IA para a Ada")).toBeNull();
+    const plan = dialog("Adicionar conta do Claude") as HTMLElement;
+    expect(plan.querySelector(".bd-foot")).not.toBeNull();
     await click(within(plan).getByRole("button", { name: "Fechar" }));
     // Two: a choice between them, the first one named chosen.
     await click(
@@ -77,7 +77,7 @@ describe("an agent's Connect card", () => {
     expect(within(both).getByRole("combobox", { name: "Agentes que usam este plano" }).textContent).toContain("Atlas");
   });
 
-  test("an organization's key: no agent named, the key panel with its maker picked; it stays a button", async () => {
+  test("an organization's key: no agent named, Add account on its key with its maker picked; it stays a button", async () => {
     const state = seedState();
     state.messages.push(
       card("c-key", { what: "api_key", provider: "openai", agentIds: [], why: "Sua chave da OpenAI." }),
@@ -86,7 +86,10 @@ describe("an agent's Connect card", () => {
     const row = cardRow("Adicionar uma chave de API");
     expect(row.textContent).not.toContain("Conectado");
     await click(within(row).getByRole("button", { name: "Conectar" }));
-    const add = dialog("Conectar uma IA") as HTMLElement;
+    // The workspace's key, as in Settings: Add account's own key step, never Connect's dialog.
+    expect(dialog("Conectar uma IA")).toBeNull();
+    const add = screen().getByRole("dialog") as HTMLElement;
+    expect(within(add).getByRole("heading", { name: "Adicionar uma chave de API" })).toBeTruthy();
     expect(within(add).getByRole("combobox", { name: "Provedor" }).textContent).toBe("OpenAI");
   });
 

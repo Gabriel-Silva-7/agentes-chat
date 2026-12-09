@@ -66,6 +66,7 @@ import {
   composioUsageHook,
   createGifKey,
   createLocalKeyWrapper,
+  createSiteIcons,
   defaultEmailFrom,
   drainLocalRuns,
   EMAIL_PICTURES,
@@ -495,7 +496,10 @@ async function boot(
   if (missing.length > 0) {
     log.warn("emails' pictures not found: they won't show", { dir: join(webDir, "email"), missing });
   }
+  // Websites' icons (ADR 0278 §9): one memory for the routes, the messages and the daily look.
+  const siteIcons = createSiteIcons({ db: database.db, log });
   const engine = buildEngine({
+    siteIcons,
     db: database.db,
     config,
     adapters,
@@ -658,6 +662,7 @@ async function boot(
     artifacts: engine.artifacts,
     feedbackFiles: { db: database.db, blobs: adapters.platformBlobs },
     voice: engine.voice,
+    siteIcons,
     approvalDigest: { publicUrl: config.PUBLIC_URL, afterHours: config.APPROVAL_REMINDER_HOURS },
     mail: { deps: engine.mail, pollSeconds: config.MAIL_POLL_SECONDS },
     connectors: engine.connectorDeps,
@@ -670,6 +675,14 @@ async function boot(
     browserLive: engine.browserLive,
     desktops: engine.desktops,
     machines: engine.machineHub,
+    plugins: {
+      db: database.db,
+      pubsub: adapters.pubsub,
+      machines: engine.machineHub,
+      vault: engine.vault,
+      connectors: engine.connectorDeps,
+      publicUrl: config.PUBLIC_URL,
+    },
     ...(config.OPS_REPORT_EMAIL?.length
       ? { opsReport: { to: config.OPS_REPORT_EMAIL, publicUrl: config.PUBLIC_URL } }
       : {}),
@@ -714,6 +727,7 @@ async function boot(
     adapters,
     wakeWorkers: workers.wakeAll,
     extras: {
+      siteIcons,
       embed: engine.gateway.embed,
       storage: engine.storage,
       artifacts: engine.artifacts,

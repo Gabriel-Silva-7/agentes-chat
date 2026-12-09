@@ -306,8 +306,9 @@ export function useWidenAsk(agent: Agent) {
   };
   const stop = (e: SyntheticEvent) => e.stopPropagation();
   const dialog = asking && (
+    // No box of its own: beside a label it would take a place in the row (an "Edit" pushed off the row's end).
     // biome-ignore lint/a11y/noStaticElementInteractions: the dialog's clicks and keys bubble through React to the row around the button (an inbox row opens on click)
-    <span onClick={stop} onKeyDown={stop}>
+    <span style={{ display: "contents" }} onClick={stop} onKeyDown={stop}>
       <Dialog
         open
         onOpenChange={(open) => !open && answer(false)}

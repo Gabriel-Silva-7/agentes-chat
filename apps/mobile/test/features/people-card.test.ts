@@ -39,14 +39,14 @@ test("a settings row is the agent's review's: Reviewing… until it ends, then h
   expect(card).not.toContain("useDecideProposal");
 });
 
-test("a change the review left out offers Apply anyway to whoever may make it, on every card, as the web does", () => {
+test("a change the review left out offers to make it to whoever may make it, on every card, as the web does", () => {
   const card = src("agents/InstructionProposalCard.tsx");
   expect(card).toContain(
     "{p.undoable ? <UndoProposal id={p.id} row /> : p.applicable ? <ApplyProposal id={p.id} row /> : null}",
   );
   expect(card).toContain(") : only.applicable ? (\n            <ApplyProposal id={only.id} />");
   expect(card).toContain("const apply = useApplyProposal(orgId);");
-  expect(card).toContain('label={t("proposals.applyAnyway")}');
+  expect(card).toContain('label={t("proposals.makeChange")}');
   expect(src("right-hand/TeamWeekCard.tsx")).toContain("<ApplyProposal id={proposal.id} row />");
 });
 

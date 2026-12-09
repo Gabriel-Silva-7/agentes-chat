@@ -92,7 +92,9 @@ test("Atividade says which account the run went on with, each a pill whose card 
   await act(async () => fireEvent.click(pill));
   await settle(4);
   const card = screen().getByRole("dialog", { name: "Sobre a conta Claude (Walter)" });
-  expect(card.textContent).toContain("Conta de Walter · No computador MacBook");
+  // The card is titled as the pill reads, its plan among the facts under it.
+  expect(card.querySelector(".profile-card__name")?.textContent).toBe("Claude (Walter)");
+  expect(card.textContent).toContain("Max · Conta de Walter · No computador MacBook");
   expect(card.textContent).toContain("30%");
   await act(async () => fireEvent.keyDown(card, { key: "Escape" }));
   await settle(2);

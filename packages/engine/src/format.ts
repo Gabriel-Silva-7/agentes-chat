@@ -50,6 +50,15 @@ export const plainWords = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
+/**
+ * A name as its spellings compare, for a first name said or typed another way: `plainWords`, a word's final "h"
+ * dropped and doubled letters as one ("Deborah" and "Débora", "Anna" and "Ana" read the same).
+ */
+export const looseName = (s: string) =>
+  plainWords(s)
+    .replace(/h(?= |$)/g, "")
+    .replace(/(\p{L})\1+/gu, "$1");
+
 /** "Ana's", for the English the agents read. */
 export const possessive = (name: string) => `${name}'s`;
 

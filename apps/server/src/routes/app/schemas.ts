@@ -86,6 +86,14 @@ export const LiveSelection = z
       .uuid()
       .optional()
       .openapi({ description: "The app's picture of the whole picture, frame or page with the mark drawn." }),
+    element: z.string().max(600).optional().openapi({
+      description: "A page's element, as a CSS selector (kept to 300 characters); its words go in `text`.",
+    }),
+    snippet: z
+      .string()
+      .max(4000)
+      .optional()
+      .openapi({ description: "That element's markup as the browser had it (kept to 1,000 characters)." }),
   })
   .openapi("LiveSelection");
 

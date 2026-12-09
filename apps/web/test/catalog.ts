@@ -25,9 +25,10 @@ export async function searchStore(store: HTMLElement, query: string) {
 /** A service's dialog in the store (its line or feature pressed), named by its title. */
 export const service = (name: string) => {
   const box = document.querySelector(".store-dialog") as HTMLElement | null;
-  // The title's words, after its mark (a monogram is letters too).
-  if (!box || box.querySelector(".ac-dialog__title .cflow__title > :last-child")?.textContent !== name)
-    throw new Error(`no dialog for ${name} on screen`);
+  // The title's words, after its mark (a monogram is letters too), without what it is beside them ("MCP", "Plugin").
+  const title = box?.querySelector(".ac-dialog__title .cflow__title > :last-child");
+  const words = title?.querySelector(".store-namerow > :first-child") ?? title;
+  if (!box || words?.textContent !== name) throw new Error(`no dialog for ${name} on screen`);
   return box;
 };
 

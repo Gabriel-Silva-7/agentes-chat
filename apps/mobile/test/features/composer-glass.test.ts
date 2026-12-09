@@ -136,15 +136,14 @@ describe("the message field is the system's Liquid Glass on iOS 26 and later", (
 });
 
 describe("nothing dark stands on or beside the glass", () => {
-  test("the lines over the field (the reply bar, no AI, a stalled team) lose their plate on the glass, keep it elsewhere", () => {
+  test("the lines over the field (the reply bar, a notice: no AI, a stalled team) lose their plate on the glass, keep it elsewhere", () => {
     const composer = src("ui/Composer.tsx");
     expect(composer).toMatch(
       /export const linePlate = \(colors: AppColors, glass: boolean\): ViewStyle \| null =>\s*glass \? null : \{ backgroundColor: colors\.sunken \};/,
     );
     const lines = {
       "features/chat/QuoteLine.tsx": "<View style={[styles.bar, ANDROID && styles.barTall, linePlate(c, glass)]}>",
-      "features/chat/NoAiBanner.tsx": "style={[styles.banner, linePlate(c, glass)]}",
-      "features/chat/TeamStalledLine.tsx": "style={[styles.line, linePlate(c, glass)]}",
+      "ui/Notice.tsx": "danger ? { backgroundColor: withAlpha(colors.danger, 0.09) } : linePlate(colors, glass),",
     };
     for (const [file, plate] of Object.entries(lines)) {
       const line = src(file);

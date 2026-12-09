@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { WorkingFace } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
+import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 
 /**
@@ -107,6 +108,7 @@ export function useThreadControls() {
   const qc = useQueryClient();
   const toast = useToast();
   const mutation = useThreadMutation(org.id);
+  const dir = useDirectory(org.id);
   const [asking, setAsking] = useState<{ threads: ThreadInfo[]; action: "close" | "archive" } | null>(null);
 
   /** Stops the agent runs still going in these threads (the same "Parar" as the chat's). */
@@ -134,7 +136,7 @@ export function useThreadControls() {
     const back = UNDO[action];
     toast.show(
       one
-        ? t(`threads.toast.${action}`, { title: threadTitle(one), channel: one.channelName })
+        ? t(`threads.toast.${action}`, { title: threadTitle(one, dir.mentionName), channel: one.channelName })
         : t(`threads.toast.${action}Many`, { count: done.length }),
       "info",
       back ? { label: t("threads.undo"), run: () => void run(done, back, { undo: false }) } : undefined,
@@ -158,7 +160,7 @@ export function useThreadControls() {
       onOpenChange={(o) => !o && setAsking(null)}
       title={
         working.length === 1 && working[0]
-          ? t("threads.work.titleOne", { title: threadTitle(working[0]) })
+          ? t("threads.work.titleOne", { title: threadTitle(working[0], dir.mentionName) })
           : t("threads.work.titleMany", { count: working.length })
       }
       description={t(`threads.work.text.${asking?.action ?? "close"}`)}

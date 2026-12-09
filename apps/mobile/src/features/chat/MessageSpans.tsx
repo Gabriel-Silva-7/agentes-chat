@@ -508,7 +508,7 @@ function SiteCell({
   };
   return (
     <Pressable onPress={open} accessibilityRole="link" accessibilityHint={site.href} style={styles.site}>
-      <SiteIcon host={site.host} letterOnly />
+      <SiteIcon host={site.host} />
       <RNText numberOfLines={1} style={[style, styles.siteName, { color: c.ink2 }]}>
         {site.label}
       </RNText>

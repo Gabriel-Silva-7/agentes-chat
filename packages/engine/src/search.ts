@@ -345,13 +345,23 @@ async function routineReportChannel(db: Database, orgId: string, agentId: string
   return reads ? channelId : null;
 }
 
-/** Channels a person can read: the ones they belong to and, for an administrator, every channel (never a DM). */
+/**
+ * Channels a person can read: the ones they belong to and, for an administrator, every channel (never a DM).
+ * `archived`: archived ones too; `"code"`: closed code sessions too, whose memory is still recalled where everyone
+ * reads them (ADR 0215 §19), and no other archived channel.
+ */
 export async function userVisibleChannels(
   db: Database,
   orgId: string,
   userId: string,
-  options: { archived?: boolean } = {},
+  options: { archived?: boolean | "code" } = {},
 ) {
+  const archived =
+    options.archived === "code"
+      ? or(isNull(channels.archivedAt), eq(channels.kind, "code"))
+      : options.archived
+        ? undefined
+        : isNull(channels.archivedAt);
   const rows = await db
     .select({ id: channels.id })
     .from(channels)
@@ -359,7 +369,7 @@ export async function userVisibleChannels(
     .where(
       and(
         eq(channels.orgId, orgId),
-        options.archived ? undefined : isNull(channels.archivedAt),
+        archived,
         or(isNotNull(channelMembers.id), adminChannelSql(sql`${orgId}::uuid`, sql`${userId}::text`)),
       ),
     );

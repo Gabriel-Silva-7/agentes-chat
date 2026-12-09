@@ -1,5 +1,5 @@
 import type { ApiRule, ProposedRoutine } from "@agenteschat/client";
-import { clockHour, dateFormat, joinNames, toYmd } from "@agenteschat/client/lib/format";
+import { clockHour, dateFormat, formatWallTime, joinNames, toYmd } from "@agenteschat/client/lib/format";
 import { timezoneName } from "@agenteschat/client/lib/routines";
 import {
   BUSINESS_DAYS,
@@ -103,8 +103,10 @@ export function ruleSentence(
   }
   const times = [...rule.times].sort();
   const parts = [head];
-  if (rule.freq === "hourly") parts.push(t("recurrence.s.from", { time: times[0] ?? "00:00" }));
-  else if (times.length) parts.push(t("recurrence.s.at", { times: joinNames(times, t) }));
+  // Each in the reader's language's clock ("9:00 AM", "09:00"), as every other time beside it.
+  const clock = (hhmm: string) => formatWallTime(locale, hhmm);
+  if (rule.freq === "hourly") parts.push(t("recurrence.s.from", { time: clock(times[0] ?? "00:00") }));
+  else if (times.length) parts.push(t("recurrence.s.at", { times: joinNames(times.map(clock), t) }));
   let out = withZone ? `${parts.join(", ")} (${timezoneName(rule.timezone, locale)})` : parts.join(", ");
   if (rule.until) out += `, ${t("recurrence.s.until", { date: shortDate(locale, rule.until, now) })}`;
   else if (rule.count) out += `, ${t("recurrence.s.count", { count: rule.count })}`;

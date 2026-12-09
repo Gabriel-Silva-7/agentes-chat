@@ -224,7 +224,7 @@ export function describeCapabilities(
     } else if (make) lines.push(`- ${make}Never a repository or your CLI's own skills folder (~/.claude/skills…).`);
     if (names.has("request_settings_change")) {
       lines.push(
-        "- A skill, a channel, approvals or another setting of your own you lack: ask with `request_settings_change`, a card a person approves. Never steps by hand, never a can't.",
+        "- A skill, a channel, approvals or another setting of your own you lack: `request_settings_change`. Never steps by hand, never a can't.",
       );
     }
     if (loaded.has("share_artifact")) {
@@ -256,7 +256,9 @@ export function describeCapabilities(
     }
   }
   if (pending.length > 0) {
-    lines.push("Organization connectors you can't use yet:");
+    lines.push(
+      "Organization connectors you can't use yet (about you only, never another agent: another agent's apps are in read_agent):",
+    );
     for (const p of pending) lines.push(`- ${p.label}: ${p.reason}`);
     lines.push(
       "If someone asks for something from these connectors, say exactly what is missing and who can fix it. Never say the connector doesn't exist.",

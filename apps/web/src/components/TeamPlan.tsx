@@ -766,10 +766,16 @@ export function TeamMapDialog({ plan, open, onClose }: { plan: TeamPlan; open: b
           ))}
         </div>
         {plan.weekly && lodi && (
-          <p className="tp-map__lodi ac-iconline">
-            <AgentAvatar agentId={lodi.id} name={lodi.name} size="sm" />
-            <span>{t("teamPlan.map.reviewer", { name: lodi.name })}</span>
-          </p>
+          <div className="tp-map__agent tp-map__lodi">
+            <span className="ac-iconline">
+              <AgentAvatar agentId={lodi.id} name={lodi.name} size="sm" />
+              <span>{t("teamPlan.map.reviewer", { name: lodi.name })}</span>
+            </span>
+            <span className="small ac-iconline">
+              <Icon name="routines" size={14} />
+              <span>{proposedRoutineWhen(t, i18n.language, plan.weekly)}</span>
+            </span>
+          </div>
         )}
         {plan.approvals && (
           <p className="tp-note ac-iconline">

@@ -269,6 +269,40 @@ export interface ComposerAddLabels {
 const thumbnailSrc = (url: string | undefined) => (url?.startsWith("blob:") ? encodeURI(url) : undefined);
 
 /**
+ * A composer before its conversation exists (a file's comments with none yet): the card and its row as `Composer`
+ * draws them, the "+" and send as circles at rest around the placeholder. One button: the press starts the
+ * conversation, and the real composer takes its place with nothing in view moving.
+ */
+export function ComposerStart({
+  placeholder,
+  onStart,
+  className,
+}: {
+  /** The words the composer will show while empty ("Escrever sobre a imagem…"); the button's name too. */
+  placeholder: string;
+  onStart: () => void;
+  className?: string;
+}) {
+  return (
+    <button type="button" className={cx("ac-composer", "ac-composer--start", className)} onClick={onStart}>
+      <span className="ac-composer__row">
+        <span className="ac-composer__tools" aria-hidden="true">
+          <span className="ac-composer__key">
+            <Icon name="plus" />
+          </span>
+        </span>
+        <span className="ac-composer__start-words">{placeholder}</span>
+        <span className="ac-composer__tools" aria-hidden="true">
+          <span className="ac-composer__key ac-composer__key--send">
+            <Icon name="send" />
+          </span>
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/**
  * A file in the composer, as a tile beside the others: an image shows its
  * thumbnail (`preview`, a local object URL); the rest show the type, name and
  * `detail` (the size). A spinner while it uploads, with a bar along its foot once the share sent is known, remove.
@@ -533,17 +567,36 @@ function useOneLinePlaceholder(ref: RefObject<HTMLTextAreaElement | null>, place
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !placeholder?.includes(" · ")) return;
-    const pen = document.createElement("canvas").getContext("2d");
-    if (!pen) return;
     let live = true;
     const measure = () => {
       // Hidden (a closed panel): it keeps the last answer.
       if (!live || !el.clientWidth) return;
       const s = getComputedStyle(el);
-      pen.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+      // The words laid out in the box's own type. A canvas can't stand in for it: it knows neither the app's
+      // font-size-adjust nor its font features, so it measured them narrower than the box draws them.
+      const probe = document.createElement("span");
+      probe.textContent = placeholder;
+      const { fontFamily, fontSize, fontStyle, fontWeight, fontStretch, fontSizeAdjust, fontFeatureSettings } = s;
+      Object.assign(probe.style, {
+        position: "absolute",
+        visibility: "hidden",
+        whiteSpace: "pre",
+        fontFamily,
+        fontSize,
+        fontStyle,
+        fontWeight,
+        fontStretch,
+        fontSizeAdjust,
+        fontFeatureSettings,
+        letterSpacing: s.letterSpacing,
+      });
+      (el.parentElement ?? document.body).append(probe);
+      const width = probe.getBoundingClientRect().width;
+      probe.remove();
       // A style not computed yet gives "" (NaN), which would read as no room at all.
       const room = el.clientWidth - (Number.parseFloat(s.paddingLeft) || 0) - (Number.parseFloat(s.paddingRight) || 0);
-      setFits(pen.measureText(placeholder).width + 2 <= room);
+      // No slack: the probe is the box's own layout, so words that end flush with its edge still draw whole.
+      setFits(width <= room);
     };
     measure();
     // The web font may land after the first measure, a little wider than the fallback.

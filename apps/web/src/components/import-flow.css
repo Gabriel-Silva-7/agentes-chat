@@ -100,6 +100,7 @@
 }
 .imp-other__prompt.ac-input {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 12px;
   line-height: 1.5;
   resize: vertical;

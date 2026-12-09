@@ -486,10 +486,18 @@ const PLAIN_LINE = new Set([
   // Only the outside chat surface's service meets these, on its own bridge routes (ADR 0187).
   "surface.approval_gone",
   "surface.busy",
+  "surface.choose_place",
   "surface.claim_limit",
   "surface.file_gone",
+  "surface.no_option",
+  "surface.question_gone",
   "surface.rate_limited",
   "surface.unlinked",
+  // A page opened from the outside chat turns the first two into its closing screens (`viewEnd`), and reads only its
+  // own view.
+  "view.gone",
+  "view.opened",
+  "view.not_allowed",
   // Only the operator API ends an outside collaborator's access (ADR 0191): no person in the apps meets its refusal.
   "outside_access.member",
   // Only the operator API registers the hosts a server answers on (ADR 0194): no person in the apps meets these.

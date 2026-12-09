@@ -28,6 +28,7 @@ import { copyText } from "@/lib/context-menu";
 import { inPlaceClick } from "@/lib/navigate";
 import { fromApiRule, ruleSentence } from "@/lib/recurrence";
 import { useToast } from "@/lib/toast";
+import { ReceiptChange } from "./ChangeLine";
 import { DetailsLink } from "./details-link";
 import { useOrg } from "./org-context";
 import "./agent-actions.css";
@@ -235,6 +236,7 @@ function Receipt({
           </span>
         ))}
         {!row.refs && <CopyHookButton action={a} />}
+        {!row.refs && <ReceiptChange action={a} />}
       </span>
     </div>
   );

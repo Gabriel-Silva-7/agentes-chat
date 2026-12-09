@@ -73,7 +73,7 @@ import {
   AGENT_TABS,
   type AgentSection,
   type AgentTab,
-  type BrainScreen,
+  type BrainLink,
   budgetValue,
   canEdit,
   changedKeys,
@@ -136,7 +136,7 @@ export interface AgentPageProps {
   tab: AgentTab;
   section?: AgentSection;
   /** With the section "brain": the screen "Quem pensa" opens on (a notification's "Escolher outro modelo"). */
-  brainAt?: BrainScreen;
+  brainAt?: BrainLink;
   /** The memory or skill a link opened Memória at. */
   item?: string;
   /** Changes the tab (and section) in the URL. */
@@ -244,7 +244,6 @@ function AgentProfile({
   /** The dialog of the sentence under the name that is open (who thinks, where it works, the browser). */
   const [work, setWork] = useState<WorkDialog | null>(null);
   // The screen "Quem pensa" opens on again from the Connect it closed for ("Adicionar conta").
-  const [reopenAt, setReopenAt] = useState<BrainScreen>();
   /** The repositories picker: open, with a repository to add ("Liberar"). */
   const [picking, setPicking] = useState<{ add?: string } | null>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -405,8 +404,9 @@ function AgentProfile({
       case "look":
         return { ...base, label: label("look"), was: lookText(saved.look), now: lookText(draft.look) };
       case "instructions": {
-        const { added, removed } = lineChanges(saved.instructions, draft.instructions);
+        const { changed, added, removed } = lineChanges(saved.instructions, draft.instructions);
         const parts = [
+          changed ? t("agentPage.lines.changed", { count: changed }) : "",
           added ? t("agentPage.lines.added", { count: added }) : "",
           removed ? t("agentPage.lines.removed", { count: removed }) : "",
         ].filter(Boolean);
@@ -950,15 +950,10 @@ function AgentProfile({
 
       <WorkDialogs
         open={work}
-        brainAt={reopenAt ?? (section === "brain" ? brainAt : undefined)}
+        brainAt={section === "brain" ? brainAt : undefined}
         onClose={() => {
           setWork(null);
-          setReopenAt(undefined);
           if (section === "brain") onNavigate(tab);
-        }}
-        onReopen={(at) => {
-          setReopenAt(at);
-          setWork("brain");
         }}
       />
 

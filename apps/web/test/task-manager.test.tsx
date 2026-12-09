@@ -796,12 +796,11 @@ describe("the task manager page", () => {
     expect(document.body.textContent).toContain("Nenhuma tarefa com essa busca.");
   });
 
-  test("nothing at work: the calm state, and what ended today stays under it", async () => {
+  test("nothing at work and nothing ended: the calm state alone, no fold that opens on nothing", async () => {
     await open(seedState({ taskManager: { tasks: [], ended: [], activity: {} } }), "task-manager");
     expect(document.body.textContent).toContain("Nenhum agente trabalhando agora");
     expect(document.querySelector(".tm-chip")).toBeNull();
-    await click(screen().getByRole("button", { name: /Terminadas hoje/ }));
-    expect(document.body.textContent).toContain("Nada terminou hoje ainda.");
+    expect(screen().queryByRole("button", { name: /Terminadas hoje/ })).toBeNull();
   });
 
   test("Início's agents at work open it", async () => {

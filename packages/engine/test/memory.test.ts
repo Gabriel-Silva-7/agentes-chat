@@ -1145,7 +1145,7 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
         roles: [{ agent: "@ada", role: "Revisora" }],
         access: [{ agent: "@ada", app: "browser:use", on: false }],
       });
-      expect(out.content).toContain("Applied 3 of it at once");
+      expect(out.content).toContain("Done: it is in effect");
       expect(out.data?.memoryUpdate).toBeUndefined();
       expect(await agentRow(ada.id)).toMatchObject({ role: "Revisora" });
       expect((await agentRow(ada.id))?.instructions).toContain("Responda em português.");
@@ -1253,9 +1253,18 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
       expect((await receipts())[0]?.undoneAt).toBeNull();
     });
 
-    test("what they can't decide stays on a card, the org context included", async () => {
+    test("what they can't decide stays on a card; the org context changes at once for who configures it", async () => {
       f = await setup();
       const ada = await teammate("ada", { instructions: "Seja breve.", ownerUserId: f.owner.id });
+      // First: once a colleague wrote in the conversation, the owner's words are checked, not taken as theirs.
+      const context = await propose(await runOn("person", f.owner.id, true), {
+        target: "org_context",
+        change: "Somos uma padaria.",
+      });
+      expect(context.data?.memoryUpdate).toBeUndefined();
+      const [org] = await f.db.select().from(schema.organizations).where(eq(schema.organizations.id, f.org.id));
+      expect(org?.context).toContain("Somos uma padaria.");
+
       const member = await addMember(f.db, f.org.id, "member");
       const out = await propose(await runOn("person", member.id, true), {
         target: "agents",
@@ -1264,12 +1273,6 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
       });
       expect(out.data?.memoryUpdate?.action).toBe("proposed");
       expect((await agentRow(ada.id))?.instructions).toBe("Seja breve.");
-
-      const context = await propose(await runOn("person", f.owner.id, true), {
-        target: "org_context",
-        change: "Somos uma padaria.",
-      });
-      expect(context.data?.memoryUpdate?.action).toBe("proposed");
     });
   });
 
@@ -1360,7 +1363,7 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
       change: "Seja breve.",
       replaces: "Seja breve.",
     });
-    expect(same).toEqual({ proposals: [], applied: [], skipped: ["@ada's instructions already says this."] });
+    expect(same).toEqual({ proposals: [], skipped: ["@ada's instructions already says this."] });
   });
 
   test("the judge reads the lines a card puts in and takes out, not a swap's fragment", async () => {
@@ -1398,8 +1401,8 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
       change: "Responder em português.",
       roles: [{ agent: "@ada", role: "Revisora" }],
     });
-    expect(out.content).toContain("2 changes go through a quick review that applies each one that makes sense");
-    expect(out.content).toContain("Say it is being applied, not that it waits for anyone.");
+    expect(out.content).toContain("They can't change themselves: a quick review makes it");
+    expect(out.content).toContain("not that it is done");
     const [review, ...more] = await queuedReviews(f);
     expect(more).toEqual([]);
     expect(review?.origin).toBe("asked_other");
@@ -1682,12 +1685,12 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
       ],
     });
     expect(out.isError).toBeUndefined();
-    expect(out.data?.memoryUpdate?.text).toBe("ada → Revisora, ada +Linear, ada −Use a browser");
+    expect(out.data?.memoryUpdate?.text).toBe("ada → Revisora, ada +Linear (reads and writes), ada −Use a browser");
     const made = await rows();
     expect(made.map((r) => r.target).sort()).toEqual(["agent_access", "agent_role"]);
     const access = made.find((r) => r.target === "agent_access");
     expect(access?.access).toEqual([
-      { id: `connector:${linear?.id}`, label: "Linear", on: true },
+      { id: `connector:${linear?.id}`, label: "Linear", on: true, level: "write", before: [] },
       { id: "browser:use", label: "Use a browser", on: false },
     ]);
     await decideProposal(f.db, f.owner.id, f.org.id, access?.id ?? "", "accept");
@@ -1743,6 +1746,75 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
     expect(left.filter((g) => g.connectionId === connectionId).map((g) => g.scope)).toEqual([
       "deny:linear_delete_issue",
     ]);
+  });
+
+  test("an app at read only grants its read scopes, says so, and Desfazer puts back reads and writes", async () => {
+    f = await setup();
+    const ada = await teammate("ada");
+    const [linear] = await f.db
+      .insert(schema.connectorConnections)
+      .values({
+        orgId: f.org.id,
+        connector: "linear",
+        toolPrefix: "linear",
+        label: "Linear",
+        serverUrl: "https://linear.example.com/mcp",
+        authType: "none",
+      })
+      .returning();
+    const connectionId = linear?.id ?? "";
+    await grantScopes(f.db, f.org.id, ada.id, [{ connectionId, scope: "connector:*" }]);
+    const onLinear = async () =>
+      (await f.db.select().from(schema.agentScopes).where(eq(schema.agentScopes.agentId, ada.id)))
+        .filter((g) => g.connectionId === connectionId)
+        .map((g) => g.scope);
+
+    const builtin = await propose(await runOn("person", f.owner.id, true), {
+      target: "agents",
+      access: [{ agent: "@ada", app: "browser:use", on: true, level: "read" }],
+    });
+    expect(builtin).toMatchObject({ isError: true, content: expect.stringContaining("with no level") });
+
+    const out = await propose(await runOn("person", f.owner.id, true), {
+      target: "agents",
+      access: [{ agent: "@ada", app: "Linear", on: true, level: "read" }],
+    });
+    expect(out.isError).toBeUndefined();
+    expect(out.content).toContain("Done: it is in effect");
+    expect(await onLinear()).toEqual(["linear:issues.read"]);
+    const row = (await rows()).find((r) => r.target === "agent_access");
+    expect(row?.access).toEqual([
+      {
+        id: `connector:${connectionId}`,
+        label: "Linear",
+        on: true,
+        level: "read",
+        scopes: ["linear:issues.read"],
+        before: ["connector:*"],
+      },
+    ]);
+
+    // Asked again: already so, at that level.
+    const again = await propose(await runOn("person", f.owner.id, true), {
+      target: "agents",
+      access: [{ agent: "@ada", app: "Linear", on: true, level: "read" }],
+    });
+    expect(again.content).toContain("already has Linear on (read only)");
+
+    const [receipt] = await f.db
+      .select()
+      .from(schema.agentActions)
+      .where(eq(schema.agentActions.kind, "agent.settings_changed"));
+    await undoAgentAction({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, receipt?.id ?? "");
+    expect(await onLinear()).toEqual(["connector:*"]);
+
+    // On with no level is reads and writes, and every summary says which.
+    await f.db.delete(schema.agentScopes).where(eq(schema.agentScopes.agentId, ada.id));
+    const write = await propose(await runOn("person"), {
+      target: "agents",
+      access: [{ agent: "@ada", app: "Linear", on: true }],
+    });
+    expect(write.data?.memoryUpdate?.text).toBe("ada +Linear (reads and writes)");
   });
 
   test("a built-in app turned off takes its tools turned on one by one too, as the Access tab's 'none'", async () => {
@@ -1815,11 +1887,12 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
         .select()
         .from(schema.agentRuns)
         .where(and(eq(schema.agentRuns.agentId, f.agent.id), eq(schema.agentRuns.status, "queued")));
-    /** Proposes, then posts the reply that shows the card, as the run does at its end. */
+    /** Proposes, then posts the reply that shows the card, as the run does at its end, with its rows still open. */
     const proposeOnCard = async (input: Record<string, unknown>) => {
       const ctx = await runOn("person");
       await propose(ctx, input);
-      const ids = (await rows()).filter((r) => r.status === "pending").map((r) => r.id);
+      await f.db.update(schema.contextProposals).set({ status: "pending", review: null, decidedAt: null });
+      const ids = (await rows()).map((r) => r.id);
       await insertMessage(f.db, {
         orgId: f.org.id,
         channelId: ctx.channelId,
@@ -1949,7 +2022,7 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
       } = await proposeFor({ target: "agent_instructions", agentIds: [ada.id], change: "Sempre em português." });
       expect(await decide(row?.id ?? "")).toMatchObject({ status: "accepted" });
       await propose(await runOn("person"), { target: "my_instructions", change: "Outra regra." });
-      const open = (await rows()).find((r) => r.status === "pending");
+      const open = (await rows()).find((r) => r.status === "rejected");
       expect(await decide(open?.id ?? "")).toMatchObject({ status: "accepted" });
       expect(await notices()).toEqual([]);
     });

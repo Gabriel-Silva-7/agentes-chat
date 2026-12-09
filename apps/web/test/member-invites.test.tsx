@@ -20,7 +20,7 @@ import {
   withRightHand,
 } from "./fake-api";
 import { hintOf } from "./hint";
-import { renderApp, screen, settle } from "./render";
+import { openChannelSettings, renderApp, screen, settle } from "./render";
 
 /*
  * Bringing a teammate in (ADR 0090, 0184): the one invite dialog (E-mail or Link, then Para, Cargo, Canais and
@@ -552,10 +552,10 @@ describe("the invite dialog, one screen", () => {
     const state = seedState();
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
     await settle(6);
-    await click(within(screen().getByRole("main")).getByRole("button", { name: "Configurações do canal" }));
+    await openChannelSettings();
     await settle(3);
     const details = screen().getByRole("dialog", { name: "#eng" });
-    await click(within(details).getByRole("button", { name: "Membros" }));
+    await click(within(details).getByRole("button", { name: /^Membros/ }));
     await click(within(details).getByRole("button", { name: "Adicionar pessoa ou agente" }));
     const add = screen().getByRole("dialog", { name: "Adicionar a #eng" });
     const search = within(add).getByRole("searchbox", { name: "Buscar pessoa ou agente" });

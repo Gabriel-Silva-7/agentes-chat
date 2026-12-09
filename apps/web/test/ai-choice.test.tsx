@@ -316,36 +316,44 @@ describe("Contas de IA: an account's permissions and the order's switch", () => 
     return screen().getByRole("dialog", { name: title });
   };
 
-  test("its limits, then Gerenciar, Usar em agentes and Atender todos, each with its line, ⓘ and choice", async () => {
+  const PERMISSIONS = ["Quem gerencia", "Quem pode colocar agentes", "Quem os agentes atendem"];
+  const rowOf = (d: HTMLElement, name: string) => within(d).queryByRole("button", { name: new RegExp(`^${name}`) });
+
+  test("its limits, then a row for its agents and each permission, each opening its page", async () => {
     await hub([WORK, JOAO]);
     const d = await open("Trabalho");
-    expect(within(d).getByRole("heading", { name: "Limites" })).toBeTruthy();
-    expect(within(d).getByRole("heading", { name: "Permissões" })).toBeTruthy();
-    const choices = ["Gerenciar", "Usar em agentes", "Atender todos"].map((n) =>
-      within(d).getByRole("combobox", { name: n }),
-    );
-    expect(choices.map((c) => c.textContent)).toEqual(["Você e administradores", "Todos", "Só o dono do agente"]);
-    expect(choices.map((c) => c.hasAttribute("disabled"))).toEqual([false, false, false]);
-    for (const n of ["Gerenciar", "Usar em agentes", "Atender todos"])
-      expect(within(d).getByRole("button", { name: `Sobre ${n}` })).toBeTruthy();
-    expect(d.textContent).toContain("Renomear, entrar de novo, excluir");
-    // Someone else's: in sight, nothing to change.
-    await click(within(d).getByRole("button", { name: "Fechar" }));
-    const his = await open("Claude do João");
+    expect(rowOf(d, "Agentes")).toBeTruthy();
+    const rows = PERMISSIONS.map((n) => rowOf(d, n));
+    expect(rows.map((r) => r?.querySelector(".ac-setrow__value")?.textContent)).toEqual([
+      "Você e administradores",
+      "Todos",
+      "Só o dono do agente",
+    ]);
+    // Each page says what it means, and Esc goes back to the account.
+    await click(rowOf(d, "Quem gerencia") as HTMLElement);
+    const page = screen().getByRole("dialog", { name: "Quem gerencia" });
+    expect(page.textContent).toContain("Quem pode renomear esta conta");
     expect(
-      ["Gerenciar", "Usar em agentes", "Atender todos"].map((n) =>
-        within(his).getByRole("combobox", { name: n }).hasAttribute("disabled"),
-      ),
-    ).toEqual([true, true, true]);
-    expect(within(his).getByRole("combobox", { name: "Gerenciar" }).textContent).toBe("João e administradores");
+      within(page)
+        .getByRole("radio", { name: /^Você e administradores/ })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    await act(async () => fireEvent.keyDown(page, { key: "Escape" }));
+    await settle(2);
+    expect(screen().getByRole("dialog", { name: "Trabalho" })).toBeTruthy();
+    // Someone else's: in sight, none opens.
+    await click(within(screen().getByRole("dialog", { name: "Trabalho" })).getByRole("button", { name: "Fechar" }));
+    const his = await open("Claude do João");
+    expect(PERMISSIONS.map((n) => rowOf(his, n))).toEqual([null, null, null]);
+    expect(his.textContent).toContain("João e administradores");
   });
 
   test("Pessoas asks whom, and saves those people", async () => {
     const { state } = await hub([WORK]);
     const d = await open("Trabalho");
-    const use = within(d).getByRole("combobox", { name: "Usar em agentes" });
-    await click((await options(use)).find((o) => o.textContent === "Pessoas") as Element);
-    const pick = screen().getByRole("dialog", { name: "Usar em agentes" });
+    await click(rowOf(d, "Quem pode colocar agentes") as HTMLElement);
+    await click(screen().getByRole("radio", { name: /^Pessoas/ }));
+    const pick = screen().getAllByRole("dialog", { name: "Quem pode colocar agentes" }).at(-1) as HTMLElement;
     const boxes = within(pick).getAllByRole("checkbox");
     await click(boxes[0] as Element);
     await click(within(pick).getByRole("button", { name: "Salvar" }));

@@ -165,7 +165,7 @@ html:not([data-pointer]) .tp-chip:focus-visible {
   gap: 4px;
 }
 .tp-map__lodi {
-  justify-content: center;
+  align-items: center;
   margin: 0;
   color: var(--muted);
 }

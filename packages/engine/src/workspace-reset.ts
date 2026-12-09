@@ -148,6 +148,7 @@ export const RESET_ERASES = [
   "agent_learning_days",
   "agent_notebook_versions",
   "agent_pictures",
+  "agent_plugins",
   "agent_quality_weeks",
   "agent_questions",
   "agent_repositories",

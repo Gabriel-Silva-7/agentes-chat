@@ -234,6 +234,7 @@
 }
 .sheet-bar__fx-box.sheet-fx--formula :is(.sheet-bar__input, .sheet-fx__back) {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 13px;
 }
 .sheet-bar__input[readonly] {

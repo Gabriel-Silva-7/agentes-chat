@@ -13,9 +13,14 @@ import {
   secretStillHeld,
   supersedeOlderSecretRequests,
 } from "./secrets";
+import { sessionFolder, shownPath } from "./session-paths";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
+const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+
+/** How long asking git whether it ignores a secret's file may take (ADR 0215 §3). */
+const CHECK_IGNORE_SECONDS = 10;
 
 /** A one-time code's boxes on the card (ADR 0144): one per digit. */
 export const CODE_DIGITS = { min: 4, max: 12 } as const;
@@ -50,6 +55,30 @@ const failed = (error: unknown): ToolOutput => ({
 });
 
 /**
+ * Why a secret's file can't go at `rel` in a code session's worktree `at` (ADR 0215 §3): git there doesn't ignore it
+ * (nor a tracked file), so it would be committed, or git couldn't be asked, which refuses too. Null: git ignores it.
+ */
+async function notIgnoredByGit(computer: ComputerHandle, at: string, rel: string): Promise<string | null> {
+  let exit: number | null = null;
+  try {
+    const r = await computer.provider.exec(computer.id, {
+      command: `git check-ignore -q -- ${quote(rel)}`,
+      cwd: at,
+      timeoutSeconds: CHECK_IGNORE_SECONDS,
+      label: REQUEST_SECRET_TOOL,
+    });
+    if (!r.timedOut && !r.canceled) exit = r.exitCode;
+  } catch {
+    // Not asked (offline, refused, no folder): the same as an answer we can't read.
+  }
+  if (exit === 0) return null;
+  if (exit === 1) {
+    return `In this session ${rel} would be committed: git doesn't ignore it. Ask for a file the repository ignores (often .env.local), or use target env.`;
+  }
+  return `Couldn't check whether git ignores ${rel} in this session: try again, or use target env.`;
+}
+
+/**
  * `request_secret` (ADR 0027), shared by the computer's tools (env/file, any
  * secret) and the agent browser's (ADR 0040: a password bound to one site, for
  * an agent that may only use the browser). One definition, two shapes.
@@ -58,8 +87,8 @@ export function requestSecretTool(opts: {
   scope: string;
   /** The browser's variant: `site` required, only an env secret, typed by `browser_type_secret`. */
   browserOnly: boolean;
-  /** A workspace path for `target: file` (the computer's variant). */
-  toolPath?: (raw: string) => string;
+  /** A workspace path for `target: file` (the computer's variant): in a code session, in its worktree. */
+  toolPath?: (raw: string, ctx: ToolContext) => string;
   pubsub?: PubSub;
   /** The computer the key is made on (and the secret later delivered to). */
   onComputer: <T>(ctx: ToolContext, fn: (computer: ComputerHandle) => Promise<T>) => Promise<T>;
@@ -153,8 +182,11 @@ export function requestSecretTool(opts: {
         }
         const file =
           !opts.browserOnly && (input.target === "file" || (input.target === undefined && Boolean(str(input.path))));
-        const path = file ? pathInOwnFolder(opts.toolPath?.(str(input.path)) ?? "", ctx.agentId) : "";
-        if (file && (!path || path === ".agentes" || path.startsWith(".agentes/") || isAbsoluteMachinePath(path))) {
+        const path = file ? pathInOwnFolder(opts.toolPath?.(str(input.path), ctx) ?? "", ctx.agentId) : "";
+        // As read from a code session's worktree, where it lands: its `.agentes/` is refused there too (ADR 0215 §3).
+        const shown = shownPath(path, ctx.codeSession?.place?.cwd ?? null);
+        const ours = shown === ".agentes" || shown.startsWith(".agentes/");
+        if (file && (!shown || ours || isAbsoluteMachinePath(shown))) {
           return { content: "With target file, give a path inside your workspace (e.g. .npmrc).", isError: true };
         }
         const rawSite = str(input.site).trim();
@@ -226,6 +258,13 @@ export function requestSecretTool(opts: {
           return { content: `At most ${MAX_PENDING_SECRETS} secret requests at a time.`, isError: true };
         }
         const row = await opts.onComputer(ctx, async (computer) => {
+          // A file in a code session's worktree only where git ignores it, never committed (ADR 0215 §3): asked of git
+          // there before any key is made.
+          const at = file ? sessionFolder(ctx, computer) : null;
+          if (at && path.startsWith(`${at}/`)) {
+            const refused = await notIgnoredByGit(computer, at, shownPath(path, at));
+            if (refused) return { refused };
+          }
           const [held] = await ctx.db
             .select({
               runId: schema.secretRequests.runId,

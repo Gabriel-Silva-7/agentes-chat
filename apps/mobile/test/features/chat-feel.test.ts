@@ -39,8 +39,9 @@ describe("swiping a message to answer it", () => {
     // The mark under the row mounts only once a finger lands on it.
     expect(swipe).toContain("{marked ? <ReplyMark x={x} armed={armed} /> : null}");
     const chat = chatScreenSource();
-    expect(chat).toContain("<SwipeReply enabled={canReply && !m.local} onReply={reply}>");
-    expect(chat).toMatch(/\{NATIVE_MENU \? \(?\s*<MessageMenuFor/);
+    // A row whose words are open to select (`SelectingWords`) has no swipe nor menu while the handles move on them.
+    expect(chat).toContain("<SwipeReply enabled={canReply && !m.local && !selecting} onReply={reply}>");
+    expect(chat).toMatch(/\{NATIVE_MENU && !selecting \? \(?\s*<MessageMenuFor/);
     expect(chat).not.toContain("NATIVE_MENU && !m.local");
     // Its menu then holds what works before the server has it: no reactions, no empty palette.
     const menu = src("features/chat/MessageMenu.tsx");
@@ -50,14 +51,23 @@ describe("swiping a message to answer it", () => {
     // Built once a finger lands on the row (or with a screen reader on), never for every row a scroll mounts: until
     // then the row has the menu's frame and none of its views, nor what they read.
     expect(menu).toContain("onArm={armed ? undefined : arm}");
-    expect(menu).toContain("actions={armed ? <BuiltMenu context={context} /> : null}");
+    expect(menu).toContain("actions={armed ? <BuiltMenu context={menuContext} /> : null}");
     const shell = menu.slice(menu.indexOf("export function MessageMenuFor("), menu.indexOf("function BuiltMenu("));
     for (const read of ["useRowEnv()", "useQueryClient()", "useToast()", "useRowDirectory()"])
       expect({ read, beforeTouch: shell.includes(read) }).toEqual({ read, beforeTouch: false });
     // A plain box around the row, never expo-router's Link: its native view takes `display: contents`, and in there the
     // row's frames went stale as its words changed size (a long message's bubble drew empty space under its words).
-    expect(menu).toContain("<SystemMenu actions=");
-    expect(system).toContain("<NativeLinkPreview previewActivationPath={undefined}>");
+    expect(menu).toMatch(/<SystemMenu\s+actions=/);
+    expect(system).toContain("<NativeLinkPreview previewActivationPath={undefined} onPreviewDidClose={onClosed}>");
+    // A message taller than a third of the screen isn't lifted whole: the menu shows its start, measured as the finger
+    // lands, in the system's own preview.
+    expect(menu).toContain(
+      "preview={armed && tall ? <MessagePreview message={context.message} width={previewWidth} /> : null}",
+    );
+    expect(menu).toContain("setTall(size.height > screen.height * TALL_SHARE)");
+    expect(system).toContain(
+      "<NativeLinkPreviewContent style={{ width, height }} preferredContentSize={{ width, height }}>",
+    );
     for (const file of [menu, system]) expect(file).not.toMatch(/<Link[\s.>]/);
   });
 });

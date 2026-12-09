@@ -2890,7 +2890,7 @@ export class BrowserManager {
   }
 
   /**
-   * `browser.picture` (protocol 107, ADR 0040 §22): the agent's page in small, for its computer's card. It takes a turn
+   * `browser.picture` (protocol 108, ADR 0040 §22): the agent's page in small, for its computer's card. It takes a turn
    * of the agent's queue, and answers null rather than start, wake or disturb anything: no browser open, a person in
    * control or asked to be, or a page that isn't kept (`picturePage`).
    */

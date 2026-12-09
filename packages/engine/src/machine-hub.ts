@@ -486,6 +486,9 @@ export function isNewWork(request: MachineRequest) {
     case "phone.wifi":
     // Letting go of what an agent kept running (its end, a person's Stop) must reach a paused computer too.
     case "keep.end":
+    // A code session's terminals, listed or one closed (ADR 0215 §4): ending a shell reaches a paused computer too.
+    case "terminal.list":
+    case "terminal.end":
     // Its owner fixing the Mac's Xcode for an iPhone's setup, or opening it there.
     case "xcode.fix":
     case "xcode.open":

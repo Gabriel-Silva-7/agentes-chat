@@ -61,6 +61,7 @@ import {
   adminChannelSql,
   channelReaderSql,
   channelReadersSql,
+  everyReaderSql,
   fileConversationReaderSql,
   taskReaderSql,
 } from "./task-access";
@@ -652,17 +653,32 @@ async function isAgentInChannel(db: Executor, orgId: string, channelId: string, 
 }
 
 /**
- * Every person who reads `hereId` also reads `thereId` (`channelReaderSql`, so an administrator outside a channel
- * counts): what `thereId` says may be repeated in `hereId`.
+ * Every person who may read `hereId` (`everyReaderSql`: the whole workspace for a public channel, ADR 0017) also reads
+ * `thereId` (`channelReaderSql`, so an administrator outside a channel counts): what `thereId` says may be repeated in
+ * `hereId`.
  */
 export async function peopleAllIn(db: Executor, orgId: string, hereId: string, thereId: string) {
   const [row] = rowsOf<{ ok: boolean }>(
     await db.execute(sql`select not exists (
-        select 1 from ${channelReadersSql(sql`${orgId}::uuid`, sql`${hereId}::uuid`)} h
+        select 1 from ${everyReaderSql(sql`${orgId}::uuid`, sql`${hereId}::uuid`)} h
         where not ${channelReaderSql(sql`${thereId}::uuid`, sql`h.user_id`)}
       ) as ok`),
   );
   return row?.ok === true;
+}
+
+/**
+ * The one person who reads the channel `channelId` by its own rule (`channelReadersSql`: its members and who else
+ * reads it, not the whole workspace a public channel is open to), or null when nobody or several do. A code session
+ * only its person reads counts like their DM with the agent (ADR 0215 §19).
+ */
+export async function onlyReaderOf(db: Executor, orgId: string, channelId: string): Promise<string | null> {
+  const rows = rowsOf<{ user_id: string }>(
+    await db.execute(
+      sql`select r.user_id from ${channelReadersSql(sql`${orgId}::uuid`, sql`${channelId}::uuid`)} r limit 2`,
+    ),
+  );
+  return rows.length === 1 ? (rows[0]?.user_id ?? null) : null;
 }
 
 /** Of `channelIds`, what a person reads (`readableChannelIds`), and public channels, which they may join at will. */

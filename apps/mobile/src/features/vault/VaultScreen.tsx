@@ -17,23 +17,27 @@ import {
   GroupedList,
   GroupedRow,
   type IconName,
+  IconTile,
   SearchField,
   Segmented,
   SkeletonList,
   Text,
   useToast,
 } from "@/ui";
+import { ROW_TILE } from "@/ui/IconTile";
 import { router } from "@/ui/navigation";
 import { openPage } from "../ai/parts";
 import { Gap, SettingsPage } from "../settings/parts";
 import { FirstUse, LoadFailed } from "../shared/FirstUse";
 import { useColors, useNow, useOrgId } from "../shared/hooks";
 import { Loaded, MONO, successHaptic } from "../shared/parts";
+import { SiteIcon } from "../shared/SiteIcon";
 import {
   agentsSummary,
   connectionLine,
   connectionState,
   firstTab,
+  hostOf,
   itemLine,
   KIND_ICON,
   kindsIn,
@@ -381,9 +385,10 @@ function ItemRow({
       : t("mobile.vault.neverUsed"),
   ].join(" · ");
   const chips = item.sourceName !== null || item.missing;
+  const host = item.kind === "login" ? hostOf(item.website) : null;
   return (
     <GroupedRow
-      icon={icon}
+      {...(host ? { leading: <SiteIcon host={host} size={ROW_TILE} fallback={<IconTile icon={icon} />} /> } : { icon })}
       label={item.title}
       {...(line ? { sub: line } : {})}
       belowText={facts}

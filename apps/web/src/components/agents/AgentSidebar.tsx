@@ -21,15 +21,14 @@ import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import { managesAgent, seesDetails } from "@agenteschat/client/lib/audience";
 import { computerName, WORKSPACE_COMPUTER_KIND } from "@agenteschat/client/lib/computer";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
-import { clockAt, formatPercent, formatUsd, relativeTime } from "@agenteschat/client/lib/format";
-import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { formatPercent, formatUsd, relativeTime } from "@agenteschat/client/lib/format";
 import { usageShown } from "@agenteschat/client/lib/plan-usage";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { siteHost } from "@agenteschat/client/lib/secret-requests";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
-import { Button, type ComputerKind, ComputerPortrait, Icon, Meter, Switch } from "@agenteschat/ui";
+import { Button, type ComputerKind, ComputerPortrait, cx, Meter, Switch } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { usd } from "@/components/AgentFields";
@@ -45,6 +44,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useEscClose } from "@/hooks/useEscClose";
 import { useNow } from "@/hooks/useNow";
 import { useWindowActive } from "@/hooks/useWindowActive";
+import { isOneColour } from "@/lib/one-colour";
 import { useToast } from "@/lib/toast";
 import { hasFired, isDoneOnce, routineTitle, useRoutineControls, useWhen } from "@/pages/RoutinesPage";
 import "./agent-sidebar.css";
@@ -143,9 +143,10 @@ function FloatingSide({ onClose, children }: { onClose: () => void; children: Re
 }
 
 /**
- * The agent's computer: the last picture of it (`useDesktopPicture`, asked only while the window is in use, which wakes
- * nothing), else the agent on its sky, all of it the way in; what it is using and since when under it. A computer in
- * standby reads and shows as a ready one. Who may not watch it gets none of this.
+ * The agent's computer: always the computer itself, the last picture of it (`useDesktopPicture`, asked only while the
+ * window is in use, which wakes nothing) or, with none, the computer at rest (the agent on its sky while it is away); the
+ * way in as its frame's bottom edge; under it, only what is going on (what it uses and since when, who holds it, what it
+ * asks). A computer in standby reads and shows as a ready one. Who may not watch it gets none of this.
  */
 function ComputerSection({ agent }: { agent: Agent }) {
   const { t, i18n } = useTranslation();
@@ -187,7 +188,6 @@ function ComputerSection({ agent }: { agent: Agent }) {
     );
   }
   const now = new Date(nowMs);
-  const g = agentGrammar(agent.name);
   const state = entryState(f, nowMs);
   const surface = surfaceOf(f);
   const last = view.steps.at(-1);
@@ -201,21 +201,13 @@ function ComputerSection({ agent }: { agent: Agent }) {
     emailPromised: false,
     now,
   });
-  // Out of focus none is asked, and the last stays with its time on it.
+  // Out of focus none is asked, and the last stays.
   const picture = state.kind === "other" ? null : shot;
-  const fresh = picture
-    ? nowMs - Date.parse(picture.capturedAt) < 60_000
-      ? t("agentSide.pictureNow")
-      : t("agentSide.pictureAt", { time: clockAt(i18n.language, picture.capturedAt, now) })
-    : null;
   const using = state.kind === "working" ? last : undefined;
   const site = using?.screen === "browser" ? browserSiteUrl(null, view.steps) : null;
   const startedAt = view.run?.startedAt;
   const since = startedAt ? relativeTime(t, i18n.language, new Date(startedAt).toISOString(), now) : null;
   const usingLine = [site && siteHost(site), since].filter(Boolean).join(" · ");
-  // Under the state, quiet: where it works and since when, or how fresh the picture is (a picture is never live, so its
-  // time is never a badge over it).
-  const sub = using ? usingLine || fresh : fresh;
   const button = entryButton(state);
   const standby = f.machine?.standby === true && surface === "cover";
   const shows = surface === "screen" || surface === "page" || standby;
@@ -235,51 +227,48 @@ function ComputerSection({ agent }: { agent: Agent }) {
           ),
       },
     );
-  const watch = t("browser.card.watch");
-  const what = using ? t(using.screen === "browser" ? "agentSide.usingBrowser" : "agentSide.usingScreen") : line;
+  const open = () => openComputer(agent.id);
+  // Under the picture, quiet: what it uses, where and since when, who holds it or what it asks. Free, nothing: the
+  // picture shows the computer, its screen off or on (a picture is never live, so its time isn't said either).
+  const what = using
+    ? t(using.screen === "browser" ? "agentSide.usingBrowser" : "agentSide.usingScreen")
+    : state.kind === "available"
+      ? null
+      : line;
+  const sub = using ? usingLine || null : null;
+  const help = (className?: string) => (
+    <Button size="sm" variant="primary" className={className} onClick={open}>
+      {t("agentComputer.help")}
+    </Button>
+  );
+  // On the cover: what it asks of the viewer, the way to a computer, or to the one that can't show (what to run there).
   const acts =
-    button === "help" ? (
-      <Button size="sm" variant="primary" onClick={() => openComputer(agent.id)}>
-        {t("agentComputer.help")}
-      </Button>
-    ) : button === "choose" ? (
-      !isRightHand(agent) &&
-      (managesAgent(agent) || ownsAgentAs(agent, me.user.id, dir.rolesOf(me.user.id))) && (
-        <Button
-          size="sm"
-          variant="primary"
-          onClick={() =>
-            void navigate({
-              to: "/org/$orgId/agents/$agentId",
-              params: { orgId: org.id, agentId: agent.id },
-              search: { tab: "settings", sec: "computer" },
-            })
-          }
-        >
-          {t("agentComputer.choose")}
-        </Button>
-      )
-    ) : takes ? (
-      <>
-        <Button size="sm" icon="pointer" loading={actions.takeover.isPending} onClick={takeControl}>
-          {t("desktop.takeover")}
-        </Button>
-        <Button size="sm" iconOnly icon="eye" aria-label={watch} title={watch} onClick={() => openComputer(agent.id)} />
-      </>
-    ) : shows ? (
-      <Button size="sm" icon="eye" onClick={() => openComputer(agent.id)}>
-        {watch}
-      </Button>
-    ) : (
-      // Nothing to show: the cover says why, and the computer's own cover the way out (try again, what to run there).
-      state.kind === "unavailable" && (
-        <Button size="sm" variant="primary" icon="computer" onClick={() => openComputer(agent.id)}>
-          {t("agentComputer.open")}
-        </Button>
-      )
-    );
+    button === "help"
+      ? help()
+      : button === "choose"
+        ? !isRightHand(agent) &&
+          (managesAgent(agent) || ownsAgentAs(agent, me.user.id, dir.rolesOf(me.user.id))) && (
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() =>
+                void navigate({
+                  to: "/org/$orgId/agents/$agentId",
+                  params: { orgId: org.id, agentId: agent.id },
+                  search: { tab: "settings", sec: "computer" },
+                })
+              }
+            >
+              {t("agentComputer.choose")}
+            </Button>
+          )
+        : state.kind === "unavailable" && (
+            <Button size="sm" variant="primary" icon="computer" onClick={open}>
+              {t("agentComputer.open")}
+            </Button>
+          );
   // Nothing can show: the computer's cover in small, its state and the way out on it, in the picture's place. Offline
-  // with no picture kept, the agent on its sky instead, dimmed as a kept picture would be.
+  // with no picture kept, the frame with the agent on its sky instead, dimmed as a kept picture would be.
   if (!picture && !shows && state.kind !== "offline") {
     return (
       <Section id="computer" icon="computer" title={t("agentComputer.button")}>
@@ -287,43 +276,97 @@ function ComputerSection({ agent }: { agent: Agent }) {
           kind={entryKind(f.edition, view.machine)}
           dimmed={!RESTS_DARK.has(state.kind)}
           agent={agent}
-          line={what}
-          sub={sub}
+          line={what ?? line}
           actions={acts}
         />
       </Section>
     );
   }
+  const watch = (
+    <Button size="sm" variant="ghost" icon="eye" className="dm-side__way" onClick={open}>
+      {t("browser.card.watch")}
+    </Button>
+  );
+  // The frame's bottom edge: what it asks of the viewer, else watching and, where the viewer may, taking control.
+  const away = state.kind === "offline" || state.kind === "moving";
+  const ways =
+    button === "help" ? (
+      help("dm-side__way")
+    ) : takes ? (
+      <>
+        {watch}
+        <Button
+          size="sm"
+          variant="ghost"
+          icon="pointer"
+          className="dm-side__way"
+          loading={actions.takeover.isPending}
+          onClick={takeControl}
+        >
+          {t("desktop.takeover")}
+        </Button>
+      </>
+    ) : (
+      watch
+    );
   return (
     <Section id="computer" icon="computer" title={t("agentComputer.button")}>
-      <button
-        type="button"
-        className="dm-side__screen"
-        data-away={state.kind === "offline" || state.kind === "moving" || undefined}
-        aria-label={t("agentComputer.openOf", g)}
-        title={t("agentComputer.openOf", g)}
-        onClick={() => openComputer(agent.id)}
-      >
-        {picture ? (
-          <img src={`data:image/jpeg;base64,${picture.data}`} alt="" />
-        ) : (
-          <>
-            <ComputerSky color={colorOf(agent)} still />
-            <span className="dm-side__face">
-              <AgentAvatar agentId={agent.id} name={agent.name} size="lg" framed={false} />
-            </span>
-          </>
-        )}
-        <span className="dm-side__open">
-          <Icon name="fullscreen" size={14} />
-        </span>
-      </button>
-      <p className="dm-side__using">
-        <span>{what}</span>
-        {sub && <span className="dm-side__sub">{sub}</span>}
-      </p>
-      <div className="dm-side__acts">{acts}</div>
+      <div className="dm-side__frame">
+        {/* A press on the picture opens it as Assistir does, the way in a keyboard and a screen reader take. */}
+        <button
+          type="button"
+          className="dm-side__screen"
+          data-away={away || undefined}
+          tabIndex={-1}
+          aria-hidden="true"
+          onClick={open}
+        >
+          {away && !picture ? (
+            <>
+              <ComputerSky color={colorOf(agent)} still />
+              <span className="dm-side__face">
+                <AgentAvatar agentId={agent.id} name={agent.name} size="lg" framed={false} />
+              </span>
+            </>
+          ) : (
+            <>
+              <img className="dm-side__rest" src={DESKTOP_AT_REST} alt="" decoding="async" />
+              {picture && <ScreenPicture data={picture.data} />}
+            </>
+          )}
+        </button>
+        <div className={cx("dm-side__ways", button === "help" && "dm-side__ways--ask")}>{ways}</div>
+      </div>
+      {what && (
+        <p className="dm-side__using">
+          <span>{what}</span>
+          {sub && <span className="dm-side__sub">{sub}</span>}
+        </p>
+      )}
     </Section>
+  );
+}
+
+/**
+ * The computer at rest, under its picture: the desktops' wallpaper and dock (apps/server/runner/desktop-look.ts) at
+ * their 1280 by 900, as its screen looks once it comes on.
+ */
+const DESKTOP_AT_REST = "/computer/desktop-rest.png";
+
+/**
+ * The picture of its screen, over the computer at rest. One of one colour (a screen that draws nothing yet, or went
+ * dark) is hidden, so the computer at rest shows; each picture that comes is looked at again.
+ */
+function ScreenPicture({ data }: { data: string }) {
+  const [blank, setBlank] = useState(false);
+  return (
+    <img
+      className="dm-side__shot"
+      src={`data:image/jpeg;base64,${data}`}
+      alt=""
+      data-blank={blank || undefined}
+      onLoad={(e) => setBlank(isOneColour(e.currentTarget))}
+    />
   );
 }
 
@@ -332,22 +375,20 @@ const RESTS_DARK = new Set<EntryState["kind"]>(["offline", "unavailable", "noScr
 
 /**
  * In the picture's place when none can show (its computer off, away, without screens or a browser, or none): the
- * computer dialog's cover in small. Its portrait on the agent's still sky, what it is (`line`, why under it) and the way
- * out, one block on the picture's frame: never a picture alone with loose words under it.
+ * computer dialog's cover in small. Its portrait on the agent's still sky, what it is (`line`) and the way out, one
+ * block on the picture's frame: never a picture alone with loose words under it.
  */
 function ComputerCover({
   agent,
   kind,
   dimmed = false,
   line,
-  sub,
   actions,
 }: {
   agent: Agent;
   kind: ComputerKind;
   dimmed?: boolean;
   line: ReactNode;
-  sub?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
@@ -357,7 +398,6 @@ function ComputerCover({
         <ComputerPortrait kind={kind} state={dimmed ? "paused" : "offline"} size={96} />
         <p className="dm-side__cover-text">
           <span className="dm-side__cover-line">{line}</span>
-          {sub && <span className="dm-side__sub">{sub}</span>}
         </p>
         {actions && <div className="dm-side__acts">{actions}</div>}
       </div>

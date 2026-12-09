@@ -31,6 +31,16 @@ export function placeTip(
 }
 
 /**
+ * Whether a card `width` wide fits beside its trigger, on one side or the other, `gap` from it and `EDGE_ROOM` inside
+ * the window. Radix only flips a card placed beside its trigger to the other side, never under it: with room on
+ * neither (a trigger nearly as wide as a phone's screen) it would open past the window's edge.
+ */
+export function fitsBeside(trigger: { left: number; right: number }, width: number, gap: number, windowWidth: number) {
+  const need = width + gap + EDGE_ROOM;
+  return trigger.left >= need || windowWidth - trigger.right >= need;
+}
+
+/**
  * How far a popover moves over its trigger to show whole: a card taller than the room on its side (its height clamped to
  * that room, and still overflowing) gains what it lacks over `base`, the room it had before moving, up to the whole
  * window between the edges. 0 for one that fits, or that its own cap clamps (a search list's fixed height scrolls where it

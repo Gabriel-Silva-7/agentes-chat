@@ -6,6 +6,7 @@ import {
 } from "@agenteschat/adapters/command-policy";
 import { and, type Database, eq, isNull, schema } from "@agenteschat/db";
 import { recordAudit } from "../audit";
+import { recordCodeSessionPush } from "../code-sessions";
 import { connectorScope } from "../connectors/catalog";
 import { type ConnectorDeps, GITHUB_APP_AUTH } from "../connectors/connections";
 import { isRightHand } from "../right-hand";
@@ -578,6 +579,13 @@ async function proxyGit(
         commits,
         ...(granted.size > 0 ? { grants: Object.fromEntries([...granted].map(([ref, g]) => [ref, g.grant])) } : {}),
       },
+    }).catch(() => undefined);
+    // A code session's branch: its failing checks go to the conversation that pushed it (ADR 0215 §16).
+    await recordCodeSessionPush(deps.db, {
+      orgId: claims.orgId,
+      agentId: claims.agentId,
+      repo: repoName,
+      refs: request.commands.map((c) => c.ref),
     }).catch(() => undefined);
   }
   return relay(res, limits.fetchBytes);
