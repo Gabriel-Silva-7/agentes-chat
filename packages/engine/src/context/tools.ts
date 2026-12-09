@@ -36,7 +36,7 @@ import { cutText } from "../format";
 import { type DescribedMessage, describeMessages, messageIdOf } from "../message-links";
 import { announceMessageMemories } from "../message-memories";
 import { ownTyped } from "../message-origin";
-import { quietNoticeSql } from "../notices";
+import { noticeAsRead, quietNoticeSql } from "../notices";
 import { can, getMembership } from "../organizations";
 import { personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
 import {
@@ -1114,7 +1114,8 @@ function conversationText(rows: DescribedMessage[], focus: string | null) {
   const lines = rows.map((m) => {
     const reply = m.threadId && m.threadId !== m.id ? ", in a thread" : "";
     const at = `${m.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC`;
-    return `${m.id === focus ? "→ " : ""}${m.who} in ${m.where}${reply}, ${at} ${m.link}\n${cutText(m.body, CONVERSATION_MESSAGE_CHARS)}`;
+    const read = noticeAsRead(m.meta, m.who);
+    return `${m.id === focus ? "→ " : ""}${read?.who ?? m.who} in ${m.where}${reply}, ${at} ${m.link}\n${cutText(read?.body ?? m.body, CONVERSATION_MESSAGE_CHARS)}`;
   });
   return untrustedBlock("workspace messages", lines.join("\n\n"), 16_000);
 }
