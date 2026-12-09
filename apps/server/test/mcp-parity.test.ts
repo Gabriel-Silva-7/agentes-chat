@@ -433,9 +433,15 @@ const APP_ONLY: Record<string, string> = {
   // AT_THE_DEVICE
   "POST /agents/:agentId/browser/takeover": AT_THE_DEVICE,
   "POST /agents/:agentId/desktop/takeover": AT_THE_DEVICE,
+  "POST /api/app/view/approval/decide": AT_THE_DEVICE,
+  "POST /api/app/view/connect-ai/key": AT_THE_DEVICE,
+  "POST /api/app/view/connect-ai/sign-in": AT_THE_DEVICE,
+  "POST /api/app/view/connect/database": AT_THE_DEVICE,
   "POST /api/app/view/open": AT_THE_DEVICE,
   "POST /api/app/view/screen/done": AT_THE_DEVICE,
   "POST /api/app/view/screen/takeover": AT_THE_DEVICE,
+  "POST /api/app/view/secret/decline": AT_THE_DEVICE,
+  "POST /api/app/view/secret/vault": AT_THE_DEVICE,
   "POST /artifacts/:artifactId/assets": AT_THE_DEVICE,
   "POST /artifacts/:artifactId/assets/copy": AT_THE_DEVICE,
   "POST /artifacts/:artifactId/images/:requestId/retry": AT_THE_DEVICE,
@@ -536,6 +542,8 @@ const APP_ONLY: Record<string, string> = {
   "POST /agents/:agentId/audience/mail-loss": PREVIEW,
   "POST /roles/:roleId/members/preview": PREVIEW,
   // PROVIDER_CONSENT
+  "POST /api/app/view/connect/complete": PROVIDER_CONSENT,
+  "POST /api/app/view/connect/start": PROVIDER_CONSENT,
   "POST /plugins/x-api/return": PROVIDER_CONSENT,
   "POST /connectors/oauth/complete": PROVIDER_CONSENT,
   "POST /github-app/complete": PROVIDER_CONSENT,
@@ -556,6 +564,8 @@ const APP_ONLY: Record<string, string> = {
   "PUT /me/start": SCREENS,
   "PUT /me/wallpaper-photo": SCREENS,
   // SEALED
+  "POST /api/app/view/connect-ai/sign-in/code": SEALED,
+  "POST /api/app/view/secret/answer": SEALED,
   "POST /machines/:machineId/account-logins/:loginId/code": SEALED,
   "POST /secret-requests/:requestId/deliver": SEALED,
   // GAP_AGENT_STEPS

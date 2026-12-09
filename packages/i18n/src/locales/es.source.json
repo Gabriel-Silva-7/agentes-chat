@@ -6712,6 +6712,18 @@
   "surface.view.title.plan": {
     "value": "Plan for {{org}}"
   },
+  "surface.view.title.secret": {
+    "value": "Type {{title}} privately"
+  },
+  "surface.view.title.connect": {
+    "value": "Connect {{name}}"
+  },
+  "surface.view.title.approval": {
+    "value": "Approve or refuse: {{title}}"
+  },
+  "surface.view.title.approvalSealed": {
+    "value": "Approve or refuse a request"
+  },
   "surface.view.closes": {
     "value": "Works until {{when}}"
   },
@@ -6768,6 +6780,108 @@
   },
   "surface.view.plan.paidNoSession": {
     "value": "Payment received. You can go back to the chat."
+  },
+  "surface.view.secret.lead.vault": {
+    "value": "It goes straight into the Vault, never through the chat. Agents use it without seeing it."
+  },
+  "surface.view.secret.lead.request": {
+    "value": "{{agent}} asked for it. It goes straight to its computer, never through the chat."
+  },
+  "surface.view.secret.usedBy": {
+    "value": "Used by {{agents}}"
+  },
+  "surface.view.secret.replaces": {
+    "value": "This replaces the one already in the Vault. Who can use it stays the same."
+  },
+  "surface.view.secret.scope.personal": {
+    "value": "Only me"
+  },
+  "surface.view.secret.scope.team": {
+    "value": "My team"
+  },
+  "surface.view.secret.keep": {
+    "value": "Also save in the Vault"
+  },
+  "surface.view.secret.save": {
+    "value": "Save"
+  },
+  "surface.view.secret.send": {
+    "value": "Send"
+  },
+  "surface.view.secret.notNow": {
+    "value": "Not now"
+  },
+  "surface.view.secret.done.saved": {
+    "value": "Saved in the Vault"
+  },
+  "surface.view.secret.done.sent": {
+    "value": "Sent to {{agent}}"
+  },
+  "surface.view.secret.done.notSaved": {
+    "value": "It wasn't saved in the Vault."
+  },
+  "surface.view.secret.back": {
+    "value": "Back to {{surface}}"
+  },
+  "surface.view.connected.lead": {
+    "value": "You can go back to the chat now."
+  },
+  "surface.view.connectAi.lead": {
+    "value": "Sign in with your AI plan, or add an API key."
+  },
+  "surface.view.connectAi.forAgents": {
+    "value": "{{agents}} will think with it. Sign in with your AI plan, or add an API key."
+  },
+  "surface.view.connectAi.way": {
+    "value": "How to connect"
+  },
+  "surface.view.connectAi.plan": {
+    "value": "My AI plan"
+  },
+  "surface.view.connectAi.claudeOpen": {
+    "value": "Open Claude's sign-in"
+  },
+  "surface.view.connectAi.codeEmpty": {
+    "value": "Paste the code first."
+  },
+  "surface.view.connectAi.chatgptOpen": {
+    "value": "Open ChatGPT's page"
+  },
+  "surface.view.connectAi.waiting": {
+    "value": "Waiting for the sign-in to finish"
+  },
+  "surface.view.connectAi.failed": {
+    "value": "The sign-in didn't finish. Try again."
+  },
+  "surface.view.connectAi.provider": {
+    "value": "Whose key"
+  },
+  "surface.view.connectAi.keyEmpty": {
+    "value": "Paste the key first."
+  },
+  "surface.view.connectAi.keyNote": {
+    "value": "It is checked with its provider, then kept locked. It never goes through the chat."
+  },
+  "surface.view.connect.lead.personal": {
+    "value": "Your own connection. Your agents use it when you ask them."
+  },
+  "surface.view.connect.lead.team": {
+    "value": "For the whole team. Agents use it within their permissions."
+  },
+  "surface.view.connect.signIn": {
+    "value": "Sign in to {{name}}"
+  },
+  "surface.view.connect.failed": {
+    "value": "The sign-in to {{name}} didn't finish. Try again."
+  },
+  "surface.view.connect.notYet": {
+    "value": "{{name}} isn't connected yet. Try again."
+  },
+  "surface.view.connect.database.empty": {
+    "value": "Paste the connection string first."
+  },
+  "surface.view.approval.lead": {
+    "value": "An agent waits for your answer"
   },
   "surface.view.screen.hint": {
     "value": "Drag to move. Tap to click. Hold to drag. Two fingers to scroll."
@@ -51698,6 +51812,12 @@
   },
   "chat.body.surfacePlanNoAi": {
     "value": "Connect an AI to {{org}} in the app and I'll answer here: {{url}}"
+  },
+  "chat.body.surfaceSecretSaved": {
+    "value": "Saved {{title}} in the Vault. The value never went through this chat."
+  },
+  "chat.body.surfaceConnected": {
+    "value": "{{name}} is connected. Nothing you typed there went through this chat."
   },
   "chat.body.done": {
     "value": "Done."

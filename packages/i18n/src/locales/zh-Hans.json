@@ -2612,7 +2612,11 @@
       "title": {
         "screen": "{{name}} 的屏幕",
         "board": "任务",
-        "plan": "{{org}} 的套餐"
+        "plan": "{{org}} 的套餐",
+        "secret": "私密输入 {{title}}",
+        "connect": "连接 {{name}}",
+        "approval": "批准或拒绝：{{title}}",
+        "approvalSealed": "批准或拒绝一项请求"
       },
       "closes": "可用至{{when}}",
       "opening": "正在打开页面",
@@ -2648,6 +2652,60 @@
         "back": "返回 {{surface}}",
         "has": "{{org}} 已经有套餐了。",
         "paidNoSession": "已收到付款。现在可以回到聊天了。"
+      },
+      "secret": {
+        "lead": {
+          "vault": "直接保存到 Vault，不经过聊天。智能体使用它但看不到它。",
+          "request": "{{agent}} 请求了它。直接发送到它的电脑，不经过聊天。"
+        },
+        "usedBy": "使用者：{{agents}}",
+        "replaces": "这会替换 Vault 中已有的值。谁可以使用它保持不变。",
+        "scope": {
+          "personal": "仅我自己",
+          "team": "我的团队"
+        },
+        "keep": "同时保存到 Vault",
+        "save": "保存",
+        "send": "发送",
+        "notNow": "暂不",
+        "done": {
+          "saved": "已保存到 Vault",
+          "sent": "已发送给 {{agent}}",
+          "notSaved": "没有保存到 Vault。"
+        },
+        "back": "返回 {{surface}}"
+      },
+      "connected": {
+        "lead": "现在可以回到聊天了。"
+      },
+      "connectAi": {
+        "lead": "用你的 AI 套餐登录，或添加一个 API 密钥。",
+        "forAgents": "{{agents}} 会用它思考。用你的 AI 套餐登录，或添加一个 API 密钥。",
+        "way": "连接方式",
+        "plan": "我的 AI 套餐",
+        "claudeOpen": "打开 Claude 登录页",
+        "codeEmpty": "请先粘贴代码。",
+        "chatgptOpen": "打开 ChatGPT 页面",
+        "waiting": "正在等待登录完成",
+        "failed": "登录没有完成。请再试一次。",
+        "provider": "这是谁的密钥",
+        "keyEmpty": "请先粘贴密钥。",
+        "keyNote": "它会先由提供方验证，再加密保存。它从不经过聊天。"
+      },
+      "connect": {
+        "lead": {
+          "personal": "你自己的连接。你让代理使用时，它们才会用。",
+          "team": "供整个团队使用。代理在各自的权限内使用。"
+        },
+        "signIn": "登录 {{name}}",
+        "failed": "{{name}} 的登录没有完成。请再试一次。",
+        "notYet": "{{name}} 还没有连接。请再试一次。",
+        "database": {
+          "empty": "请先粘贴连接字符串。"
+        }
+      },
+      "approval": {
+        "lead": "有代理在等你的答复"
       },
       "screen": {
         "hint": "拖动以移动。轻点以点击。按住以拖拽。双指滚动。",
@@ -20334,6 +20392,8 @@
       "surfacePlanHoldAsk": "你的消息我先留着了。等所有者或管理员在应用里为 {{org}} 选好套餐，我就在这里回复你。",
       "surfacePlanStarted": "{{org}} 已准备就绪。",
       "surfacePlanNoAi": "在应用里为 {{org}} 连接一个 AI，我就在这里回复你：{{url}}",
+      "surfaceSecretSaved": "已将 {{title}} 保存到 Vault。这个值从未经过此对话。",
+      "surfaceConnected": "{{name}} 已连接。你在那里输入的内容都没有经过这个聊天。",
       "done": "完成。",
       "no_reply": "AI 结束了这一轮，但没有写回复。它所做的更改在下方。请再次向它要回复。",
       "no_reply_limit": "AI 在写回复前就达到了输出上限。它所做的更改在下方。请再次向它要回复。",

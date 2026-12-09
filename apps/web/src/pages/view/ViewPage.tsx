@@ -11,9 +11,13 @@ import { type LocaleCode, setLocale } from "@/i18n";
 import { takeFragmentParam } from "@/lib/fragment";
 // In this page's chunk, not one of its own: a chunk that reaches only part of a shared chunk splits it and grows the
 // app's first load. noVNC still loads apart, when a screen first shows (`ScreenView`).
+import { ApprovalView } from "./ApprovalView";
+import { ConnectAiView } from "./ConnectAiView";
+import { ConnectView } from "./ConnectView";
 import { PlanView } from "./PlanView";
 import { Said } from "./Said";
 import { ScreenView } from "./ScreenView";
+import { SecretView } from "./SecretView";
 import { BoardView, TaskView } from "./TaskViews";
 import "./view.css";
 
@@ -125,8 +129,13 @@ export function ViewPage({ task, paid = false }: { task?: string; paid?: boolean
     );
   }
   if (!view || !api || !session) return <Said title={t("surface.view.opening")} busy />;
-  // A plan's page is one step, in the sign-in screen's look: no bar.
+  // A plan's page, a secret's, a connect page and an approval are one step each, in the sign-in screen's look: no bar.
   if (view.kind === "plan") return <PlanView api={api} paid={paid} onError={failed} />;
+  if (view.kind === "secret")
+    return <SecretView api={api} orgId={view.orgId} orgName={view.orgName} onError={failed} />;
+  if (view.kind === "connect_ai") return <ConnectAiView api={api} orgId={view.orgId} onError={failed} />;
+  if (view.kind === "connect") return <ConnectView api={api} onError={failed} />;
+  if (view.kind === "approval") return <ApprovalView api={api} onError={failed} />;
 
   return (
     <div className="sv" data-view={view.kind}>

@@ -2711,7 +2711,11 @@
       "title": {
         "screen": "Bildschirm von {{name}}",
         "board": "Aufgaben",
-        "plan": "Plan für {{org}}"
+        "plan": "Plan für {{org}}",
+        "secret": "{{title}} vertraulich eingeben",
+        "connect": "{{name}} verbinden",
+        "approval": "Freigeben oder ablehnen: {{title}}",
+        "approvalSealed": "Eine Anfrage freigeben oder ablehnen"
       },
       "closes": "Funktioniert bis {{when}}",
       "opening": "Seite wird geöffnet",
@@ -2747,6 +2751,60 @@
         "back": "Zurück zu {{surface}}",
         "has": "{{org}} hat schon einen Plan.",
         "paidNoSession": "Zahlung erhalten. Du kannst jetzt zurück zum Chat."
+      },
+      "secret": {
+        "lead": {
+          "vault": "Es geht direkt in den Vault, nie durch den Chat. Agenten nutzen es, ohne es zu sehen.",
+          "request": "{{agent}} hat danach gefragt. Es geht direkt auf seinen Computer, nie durch den Chat."
+        },
+        "usedBy": "Genutzt von {{agents}}",
+        "replaces": "Das ersetzt den Wert, der schon im Vault ist. Wer ihn nutzen darf, bleibt gleich.",
+        "scope": {
+          "personal": "Nur ich",
+          "team": "Mein Team"
+        },
+        "keep": "Auch im Vault speichern",
+        "save": "Speichern",
+        "send": "Senden",
+        "notNow": "Jetzt nicht",
+        "done": {
+          "saved": "Im Vault gespeichert",
+          "sent": "An {{agent}} gesendet",
+          "notSaved": "Nicht im Vault gespeichert."
+        },
+        "back": "Zurück zu {{surface}}"
+      },
+      "connected": {
+        "lead": "Du kannst jetzt zurück zum Chat."
+      },
+      "connectAi": {
+        "lead": "Melde dich mit deinem KI-Abo an oder füge einen API-Schlüssel hinzu.",
+        "forAgents": "{{agents}} denkt damit. Melde dich mit deinem KI-Abo an oder füge einen API-Schlüssel hinzu.",
+        "way": "So verbinden",
+        "plan": "Mein KI-Abo",
+        "claudeOpen": "Claude-Anmeldung öffnen",
+        "codeEmpty": "Füge zuerst den Code ein.",
+        "chatgptOpen": "ChatGPT-Seite öffnen",
+        "waiting": "Warte, bis die Anmeldung fertig ist",
+        "failed": "Die Anmeldung wurde nicht abgeschlossen. Versuch es noch einmal.",
+        "provider": "Wessen Schlüssel",
+        "keyEmpty": "Füge zuerst den Schlüssel ein.",
+        "keyNote": "Er wird beim Anbieter geprüft und dann verschlossen aufbewahrt. Er geht nie durch den Chat."
+      },
+      "connect": {
+        "lead": {
+          "personal": "Deine eigene Verbindung. Deine Agenten nutzen sie, wenn du sie darum bittest.",
+          "team": "Für das ganze Team. Agenten nutzen sie im Rahmen ihrer Rechte."
+        },
+        "signIn": "Bei {{name}} anmelden",
+        "failed": "Die Anmeldung bei {{name}} wurde nicht abgeschlossen. Versuch es noch einmal.",
+        "notYet": "{{name}} ist noch nicht verbunden. Versuch es noch einmal.",
+        "database": {
+          "empty": "Füge zuerst den Verbindungsstring ein."
+        }
+      },
+      "approval": {
+        "lead": "Ein Agent wartet auf deine Antwort"
       },
       "screen": {
         "hint": "Ziehen zum Bewegen. Tippen zum Klicken. Halten zum Ziehen. Zwei Finger zum Scrollen.",
@@ -20962,6 +21020,8 @@
       "surfacePlanHoldAsk": "Ich habe deine Nachricht behalten. Ich antworte hier, sobald ein Owner oder Admin {{org}} in der App einen Plan gibt.",
       "surfacePlanStarted": "{{org}} ist bereit.",
       "surfacePlanNoAi": "Verbinde in der App eine KI mit {{org}}, dann antworte ich hier: {{url}}",
+      "surfaceSecretSaved": "{{title}} ist im Vault gespeichert. Der Wert ging nie durch diesen Chat.",
+      "surfaceConnected": "{{name}} ist verbunden. Nichts, was du dort eingegeben hast, ging durch diesen Chat.",
       "done": "Fertig.",
       "no_reply": "Die KI hat ihren Zug beendet, ohne eine Antwort zu schreiben. Was sie geändert hat, steht unten. Frag noch einmal nach ihrer Antwort.",
       "no_reply_limit": "Die KI hat ihr Ausgabelimit erreicht, bevor sie eine Antwort geschrieben hat. Was sie geändert hat, steht unten. Frag noch einmal nach ihrer Antwort.",

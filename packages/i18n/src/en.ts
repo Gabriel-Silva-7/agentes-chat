@@ -2988,6 +2988,14 @@ export const en = {
         board: "Tasks",
         /** {{org}} is the workspace's name. */
         plan: "Plan for {{org}}",
+        /** A page to type a password or key that never goes through the chat. {{title}} is its name in the Vault. */
+        secret: "Type {{title}} privately",
+        /** A page to sign in to an app, a mailbox or a database. {{name}} is the app's name. */
+        connect: "Connect {{name}}",
+        /** A page to approve or refuse an agent's request. {{title}} is what the agent wants to do. */
+        approval: "Approve or refuse: {{title}}",
+        /** The same page, for a request asked in a confidential conversation: its title stays in the app. */
+        approvalSealed: "Approve or refuse a request",
       },
       /** In the page's bar: when it stops working. {{when}} is "today 14:05", "tomorrow 09:00" or "Fri 10:00". */
       closes: "Works until {{when}}",
@@ -3036,6 +3044,76 @@ export const en = {
         has: "{{org}} already has a plan.",
         /** Back from paying in a browser that no longer holds the page. */
         paidNoSession: "Payment received. You can go back to the chat.",
+      },
+      /**
+       * The secret view: a field to type a password or key, opened from the outside chat. It goes into the Vault, or
+       * to the computer of the agent that asked for it, never through the chat.
+       */
+      secret: {
+        lead: {
+          vault: "It goes straight into the Vault, never through the chat. Agents use it without seeing it.",
+          /** {{agent}} is the agent that asked for it. */
+          request: "{{agent}} asked for it. It goes straight to its computer, never through the chat.",
+        },
+        /** {{agents}} names the agents that may use it. */
+        usedBy: "Used by {{agents}}",
+        /** Saving replaces a value already in the Vault under the same name, or the same login. */
+        replaces: "This replaces the one already in the Vault. Who can use it stays the same.",
+        scope: {
+          personal: "Only me",
+          team: "My team",
+        },
+        keep: "Also save in the Vault",
+        save: "Save",
+        send: "Send",
+        notNow: "Not now",
+        done: {
+          saved: "Saved in the Vault",
+          /** {{agent}} is the agent that asked for it. */
+          sent: "Sent to {{agent}}",
+          /** Under "Sent to {{agent}}": the agent has it, but keeping it in the Vault too failed. */
+          notSaved: "It wasn't saved in the Vault.",
+        },
+        /** {{surface}} is the chat app's name. */
+        back: "Back to {{surface}}",
+      },
+      /** Under the title once a connect page connected something. */
+      connected: {
+        lead: "You can go back to the chat now.",
+      },
+      /** The page to connect an AI, opened from the outside chat. */
+      connectAi: {
+        lead: "Sign in with your AI plan, or add an API key.",
+        /** {{agents}} names the agents that think with it. */
+        forAgents: "{{agents}} will think with it. Sign in with your AI plan, or add an API key.",
+        /** The switch between a plan's sign-in and a key. */
+        way: "How to connect",
+        plan: "My AI plan",
+        claudeOpen: "Open Claude's sign-in",
+        codeEmpty: "Paste the code first.",
+        chatgptOpen: "Open ChatGPT's page",
+        waiting: "Waiting for the sign-in to finish",
+        failed: "The sign-in didn't finish. Try again.",
+        provider: "Whose key",
+        keyEmpty: "Paste the key first.",
+        keyNote: "It is checked with its provider, then kept locked. It never goes through the chat.",
+      },
+      /** The page to connect an app, a mailbox or a database, opened from the outside chat. {{name}} is its name. */
+      connect: {
+        lead: {
+          personal: "Your own connection. Your agents use it when you ask them.",
+          team: "For the whole team. Agents use it within their permissions.",
+        },
+        signIn: "Sign in to {{name}}",
+        failed: "The sign-in to {{name}} didn't finish. Try again.",
+        notYet: "{{name}} isn't connected yet. Try again.",
+        database: {
+          empty: "Paste the connection string first.",
+        },
+      },
+      /** The page to decide an agent's request, opened from the outside chat. */
+      approval: {
+        lead: "An agent waits for your answer",
       },
       screen: {
         /** Under the trackpad: its four gestures. */
@@ -22395,6 +22473,16 @@ export const en = {
       surfacePlanStarted: "{{org}} is ready.",
       /** On an outside chat: the plan started, but the workspace has no AI to answer with. {{url}} opens the app. */
       surfacePlanNoAi: "Connect an AI to {{org}} in the app and I'll answer here: {{url}}",
+      /**
+       * On an outside chat: what the person typed on the secret view's page was saved in the Vault. {{title}} is its
+       * name there.
+       */
+      surfaceSecretSaved: "Saved {{title}} in the Vault. The value never went through this chat.",
+      /**
+       * On an outside chat: the person connected something on the page sent there (an AI, an app, a mailbox or a
+       * database). {{name}} is its name.
+       */
+      surfaceConnected: "{{name}} is connected. Nothing you typed there went through this chat.",
       /** Older messages only: a run no longer stands in for a reply the model didn't write. */
       done: "Done.",
       /** What a run changed, when the model wrote no reply (its last call ended with no words). */

@@ -1,5 +1,6 @@
 import { audioExtensionOf, type RateLimiter, retryInSeconds } from "@agenteschat/adapters";
 import { and, type Database, eq, isNull, schema } from "@agenteschat/db";
+import { looksLikeApiKey, withoutApiKeys } from "@agenteschat/providers/key-shapes";
 import { type ArtifactDeps, createFileArtifact, deleteArtifact } from "../artifacts";
 import { sha256 } from "../crypto";
 import { markChannelRead, openPersonAgentDm } from "../dms";
@@ -65,7 +66,12 @@ export type SurfacePosted = {
   /** How many accounts the sender is linked to: past one, the service names the account too, by `account`. */
   accounts: number;
   account: SurfaceSpeaker | null;
+  /** A key pasted in the text was taken out before it was kept: the service keeps nothing of the text either. */
+  keyHidden?: true;
 };
+
+/** What a pasted key is put as, in the message kept and in every copy of it. */
+const HIDDEN_KEY = "•••";
 
 export type SurfaceInboundDeps = Parameters<typeof postPersonMessage>[0] & {
   artifacts: ArtifactDeps;
@@ -89,6 +95,9 @@ export async function postFromSurface(deps: SurfaceInboundDeps, input: SurfacePo
   const { db } = deps;
   const surface = surfaceOn();
   if (!surface) throw new NotFoundError("This sender is not linked", "surface.unlinked");
+  // A key pasted in the chat is taken out here, before the message is kept, read by a model or shown in the app.
+  const found = input.text ? looksLikeApiKey(input.text) : null;
+  const text = found && input.text ? withoutApiKeys(input.text, HIDDEN_KEY) : (input.text ?? null);
   const link = await requireSenderLink(db, input.externalId);
   const { userId } = link;
   // The place is the sender's current link and its workspace, never the service's choice: what a quote or a tap
@@ -106,6 +115,7 @@ export async function postFromSurface(deps: SurfaceInboundDeps, input: SurfacePo
     locale: await personLocale(db, userId),
     workspaces: (await surfaceWorkspaces(db, userId)).length,
     ...(await accountAmong(db, link)),
+    ...(found ? { keyHidden: true as const } : {}),
   });
 
   const sent = await sentWithClientId(db, orgId, userId, clientId);
@@ -175,10 +185,11 @@ export async function postFromSurface(deps: SurfaceInboundDeps, input: SurfacePo
           durationMs: voice.durationMs,
           peaks: [],
           clientId,
-          text: input.text ?? null,
+          text,
           attachments,
           replyTo: await replyInDm(db, orgId, dm.id, input.replyTo),
           via,
+          keyHidden: found ? { name: found.name } : null,
         });
         await seen();
         return answer("queued", null);
@@ -207,12 +218,12 @@ export async function postFromSurface(deps: SurfaceInboundDeps, input: SurfacePo
     orgId,
     dm.id,
     {
-      body: input.text ?? "",
+      body: text ?? "",
       attachments,
       replyTo: await replyInDm(db, orgId, dm.id, input.replyTo),
       clientId,
       origin: "surface",
-      meta: { via, ...surfaceWordsMeta(via) },
+      meta: { via, ...surfaceWordsMeta(via), ...(found ? { keyHidden: { name: found.name } } : {}) },
     },
   ).catch(async (error: unknown) => {
     await discard();

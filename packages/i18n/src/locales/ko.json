@@ -2612,7 +2612,11 @@
       "title": {
         "screen": "{{name}}의 화면",
         "board": "작업",
-        "plan": "{{org}} 플랜"
+        "plan": "{{org}} 플랜",
+        "secret": "{{title}} 비공개로 입력",
+        "connect": "{{name}} 연결",
+        "approval": "승인 또는 거절: {{title}}",
+        "approvalSealed": "요청 승인 또는 거절"
       },
       "closes": "{{when}}까지 열 수 있습니다",
       "opening": "페이지를 여는 중",
@@ -2648,6 +2652,60 @@
         "back": "{{surface}}로 돌아가기",
         "has": "{{org}}에는 이미 플랜이 있습니다.",
         "paidNoSession": "결제가 완료됐어요. 이제 채팅으로 돌아가도 됩니다."
+      },
+      "secret": {
+        "lead": {
+          "vault": "대화를 거치지 않고 Vault에 바로 저장돼요. 에이전트는 값을 보지 않고 사용해요.",
+          "request": "{{agent}}이(가) 요청했어요. 대화를 거치지 않고 그 컴퓨터로 바로 가요."
+        },
+        "usedBy": "사용: {{agents}}",
+        "replaces": "Vault에 이미 있는 값을 바꿉니다. 사용할 수 있는 대상은 그대로입니다.",
+        "scope": {
+          "personal": "나만",
+          "team": "내 팀"
+        },
+        "keep": "Vault에도 저장",
+        "save": "저장",
+        "send": "보내기",
+        "notNow": "나중에",
+        "done": {
+          "saved": "Vault에 저장됨",
+          "sent": "{{agent}}에게 보냄",
+          "notSaved": "Vault에는 저장되지 않았어요."
+        },
+        "back": "{{surface}}로 돌아가기"
+      },
+      "connected": {
+        "lead": "이제 채팅으로 돌아가도 돼요."
+      },
+      "connectAi": {
+        "lead": "AI 플랜으로 로그인하거나 API 키를 추가하세요.",
+        "forAgents": "{{agents}}이(가) 이걸로 생각해요. AI 플랜으로 로그인하거나 API 키를 추가하세요.",
+        "way": "연결 방법",
+        "plan": "내 AI 플랜",
+        "claudeOpen": "Claude 로그인 열기",
+        "codeEmpty": "먼저 코드를 붙여 넣으세요.",
+        "chatgptOpen": "ChatGPT 페이지 열기",
+        "waiting": "로그인이 끝나기를 기다리는 중",
+        "failed": "로그인이 끝나지 않았어요. 다시 시도하세요.",
+        "provider": "누구의 키인가요",
+        "keyEmpty": "먼저 키를 붙여 넣으세요.",
+        "keyNote": "제공업체에서 확인한 뒤 잠가서 보관해요. 채팅을 거치지 않아요."
+      },
+      "connect": {
+        "lead": {
+          "personal": "나만의 연결이에요. 요청하면 내 에이전트가 사용해요.",
+          "team": "팀 전체용이에요. 에이전트는 권한 안에서 사용해요."
+        },
+        "signIn": "{{name}}에 로그인",
+        "failed": "{{name}} 로그인이 끝나지 않았어요. 다시 시도하세요.",
+        "notYet": "{{name}}이(가) 아직 연결되지 않았어요. 다시 시도하세요.",
+        "database": {
+          "empty": "먼저 연결 문자열을 붙여 넣으세요."
+        }
+      },
+      "approval": {
+        "lead": "에이전트가 답을 기다리고 있어요"
       },
       "screen": {
         "hint": "드래그하여 이동. 탭하여 클릭. 길게 눌러 드래그. 두 손가락으로 스크롤.",
@@ -20250,6 +20308,8 @@
       "surfacePlanHoldAsk": "메시지를 보관해 두었어요. 소유자나 관리자가 앱에서 {{org}}의 플랜을 고르면 여기서 답할게요.",
       "surfacePlanStarted": "{{org}} 준비가 끝났어요.",
       "surfacePlanNoAi": "앱에서 {{org}}에 AI를 연결하면 여기서 답할게요: {{url}}",
+      "surfaceSecretSaved": "{{title}}을(를) Vault에 저장했어요. 값은 이 대화를 거치지 않았어요.",
+      "surfaceConnected": "{{name}}이(가) 연결됐어요. 거기서 입력한 내용은 이 채팅을 거치지 않았어요.",
       "done": "완료했어요.",
       "no_reply": "AI가 답장을 쓰지 않고 차례를 끝냈어요. 바뀐 내용은 아래에 있어요. 답을 다시 요청하세요.",
       "no_reply_limit": "AI가 답장을 쓰기 전에 출력 한도에 도달했어요. 바뀐 내용은 아래에 있어요. 답을 다시 요청하세요.",

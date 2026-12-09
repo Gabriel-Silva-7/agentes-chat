@@ -2796,7 +2796,11 @@
       "title": {
         "screen": "Pantalla de {{name}}",
         "board": "Tareas",
-        "plan": "Plan de {{org}}"
+        "plan": "Plan de {{org}}",
+        "secret": "Escribe {{title}} en privado",
+        "connect": "Conectar {{name}}",
+        "approval": "Aprobar o rechazar: {{title}}",
+        "approvalSealed": "Aprobar o rechazar una solicitud"
       },
       "closes": "Funciona hasta {{when}}",
       "opening": "Abriendo la página",
@@ -2832,6 +2836,60 @@
         "back": "Volver a {{surface}}",
         "has": "{{org}} ya tiene un plan.",
         "paidNoSession": "Pago recibido. Ya puedes volver al chat."
+      },
+      "secret": {
+        "lead": {
+          "vault": "Va directo al Vault, nunca por el chat. Los agentes lo usan sin verlo.",
+          "request": "{{agent}} lo pidió. Va directo a su computadora, nunca por el chat."
+        },
+        "usedBy": "Lo usa {{agents}}",
+        "replaces": "Esto reemplaza el que ya está en el Vault. Quién puede usarlo no cambia.",
+        "scope": {
+          "personal": "Solo yo",
+          "team": "Mi equipo"
+        },
+        "keep": "Guardar también en el Vault",
+        "save": "Guardar",
+        "send": "Enviar",
+        "notNow": "Ahora no",
+        "done": {
+          "saved": "Guardado en el Vault",
+          "sent": "Enviado a {{agent}}",
+          "notSaved": "No se guardó en el Vault."
+        },
+        "back": "Volver a {{surface}}"
+      },
+      "connected": {
+        "lead": "Ya puedes volver al chat."
+      },
+      "connectAi": {
+        "lead": "Inicia sesión con tu plan de IA o añade una clave de API.",
+        "forAgents": "{{agents}} pensará con ella. Inicia sesión con tu plan de IA o añade una clave de API.",
+        "way": "Cómo conectar",
+        "plan": "Mi plan de IA",
+        "claudeOpen": "Abrir el inicio de sesión de Claude",
+        "codeEmpty": "Pega el código primero.",
+        "chatgptOpen": "Abrir la página de ChatGPT",
+        "waiting": "Esperando a que termine el inicio de sesión",
+        "failed": "El inicio de sesión no terminó. Inténtalo de nuevo.",
+        "provider": "De quién es la clave",
+        "keyEmpty": "Pega la clave primero.",
+        "keyNote": "Se prueba con su proveedor y se guarda bajo llave. Nunca pasa por el chat."
+      },
+      "connect": {
+        "lead": {
+          "personal": "Tu propia conexión. Tus agentes la usan cuando se lo pides.",
+          "team": "Para todo el equipo. Los agentes la usan dentro de sus permisos."
+        },
+        "signIn": "Iniciar sesión en {{name}}",
+        "failed": "El inicio de sesión en {{name}} no terminó. Inténtalo de nuevo.",
+        "notYet": "{{name}} todavía no está conectado. Inténtalo de nuevo.",
+        "database": {
+          "empty": "Pega la cadena de conexión primero."
+        }
+      },
+      "approval": {
+        "lead": "Un agente espera tu respuesta"
       },
       "screen": {
         "hint": "Arrastra para mover. Toca para hacer clic. Mantén pulsado para arrastrar. Dos dedos para desplazarte.",
@@ -21524,6 +21582,8 @@
       "surfacePlanHoldAsk": "Guardé tu mensaje. Te respondo aquí en cuanto un propietario o admin le dé un plan a {{org}} en la app.",
       "surfacePlanStarted": "{{org}} está listo.",
       "surfacePlanNoAi": "Conecta una IA a {{org}} en la app y te respondo aquí: {{url}}",
+      "surfaceSecretSaved": "Guardé {{title}} en el Vault. El valor nunca pasó por este chat.",
+      "surfaceConnected": "{{name}} está conectado. Nada de lo que escribiste allí pasó por este chat.",
       "done": "Listo.",
       "no_reply": "La IA terminó su turno sin escribir una respuesta. Lo que cambió está abajo. Pídele de nuevo la respuesta.",
       "no_reply_limit": "La IA llegó a su límite de salida antes de escribir una respuesta. Lo que cambió está abajo. Pídele de nuevo la respuesta.",

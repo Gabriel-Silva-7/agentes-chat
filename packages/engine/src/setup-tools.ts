@@ -25,7 +25,7 @@ import { listApprovals } from "./approvals";
 import { createChannel, listChannels, namesChannel, typedChannelName } from "./channels";
 import { findMember } from "./chat-tools";
 import { CONNECTOR_CATALOG } from "./connectors/catalog";
-import { connectorListing, type ServerCatalog } from "./connectors/listing";
+import { connectorListing, type ServerCatalog, signsInByOAuth } from "./connectors/listing";
 import type { ServerProbe } from "./connectors/oauth-mcp";
 import { MCP_PRESETS, presetForServer } from "./connectors/presets";
 import { CONNECTOR_NAMES } from "./connectors/sites";
@@ -375,6 +375,23 @@ const MAILBOX_NAMES = new Set([
 ]);
 const DATABASE_NAMES = new Set(["database", "db", "postgres", "postgresql", "banco", "bancodedados"]);
 
+/**
+ * On an outside chat, a mailbox (Gmail or Outlook, by the name given) or a Postgres database is connected on a page of
+ * ours, as the app's Settings would: null where nobody reads the run there, or for a mailbox of another
+ * kind, which the app's Settings connect.
+ */
+async function surfaceMailOrDatabase(ctx: ToolContext, where: "Email" | "Database", name: string) {
+  const key = slug(name);
+  const connector =
+    where === "Database" ? "database" : key === "gmail" ? "gmail" : key === "outlook" ? "outlook" : null;
+  if (!connector) return null;
+  const label = connector === "database" ? "Postgres" : connector === "gmail" ? "Gmail" : "Outlook";
+  const { surfaceConnectView } = await import("./surfaces/views");
+  // A mailbox is its person's (ADR 0038); a database is the team's.
+  const personal = connector !== "database";
+  return surfaceConnectView(ctx, { kind: "connect", app: { connector, label, personal } });
+}
+
 /** How long a Connect card waits for its server to say how it signs in. */
 export const CARD_PROBE_MS = 2_500;
 
@@ -587,6 +604,11 @@ export function createSetupToolSource(deps: {
             const self = await getAgentCached(ctx.db, ctx.orgId, ctx.agentId);
             if (self) targets = [{ id: self.id, handle: self.handle, name: self.name }];
           }
+          // Read on an outside chat: a page of ours goes with the reply instead of the card.
+          const { surfaceConnectView } = await import("./surfaces/views");
+          const ai = { what: what ?? null, provider: provider || null, agentIds: targets.map((a) => a.id) };
+          const onSurface = await surfaceConnectView(ctx, { kind: "connect_ai", ai });
+          if (onSurface) return onSurface;
           const at = await cardPlace(ctx);
           if (!at) return NOBODY_READS;
           const full = await cardsLeft(ctx, true);
@@ -1036,6 +1058,8 @@ export function createSetupToolSource(deps: {
           if (app && !url && !listed) {
             const named = (names: Set<string>) => names.has(slug(app)) || names.has(nameKey(app));
             const where = named(MAILBOX_NAMES) ? "Email" : named(DATABASE_NAMES) ? "Database" : null;
+            const onSurface = where ? await surfaceMailOrDatabase(ctx, where, app) : null;
+            if (onSurface) return onSurface;
             const near = where ? [] : catalogNear(app, deps.catalog);
             return {
               content: where
@@ -1072,6 +1096,16 @@ export function createSetupToolSource(deps: {
                 "Nothing was posted: connecting apps is for admins, and none of them can open this conversation. Tell the person an admin connects it, and offer to ask one (request_approval, or in a channel an admin reads).",
               isError: true,
             };
+          }
+          // Read on an outside chat: a page of ours starts its own sign-in, the person's own where they can't connect it
+          // for the team. A server by address alone asks in the app's dialog how it signs in.
+          if (known) {
+            const { surfaceConnectView } = await import("./surfaces/views");
+            const personal = acts !== "person" && own;
+            const app = { connector: known.id, label: known.label, personal };
+            const byKey = !signsInByOAuth(known.id, deps.catalog?.oauthApps);
+            const onSurface = await surfaceConnectView(ctx, { kind: "connect", app, byKey });
+            if (onSurface) return onSurface;
           }
           const full = await cardsLeft(ctx, true);
           if (full) return full;

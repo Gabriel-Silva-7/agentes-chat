@@ -583,4 +583,10 @@ test("the view's name is written in each of the 14 languages", () => {
   }
   expect(new Set(LOCALES.map((l) => viewTitle(l.code, { kind: "board" }))).size).toBeGreaterThan(10);
   expect(viewTitle("en", { kind: "task", number: 7, title: "Ship it" })).toBe("#7 Ship it");
+  const secrets = LOCALES.map((l) => viewTitle(l.code, { kind: "secret", title: "OpenAI", requestId: null }));
+  for (const title of secrets) {
+    expect(title).toContain("OpenAI");
+    expect(title).not.toContain("{{");
+  }
+  expect(new Set(secrets).size).toBe(14);
 });
