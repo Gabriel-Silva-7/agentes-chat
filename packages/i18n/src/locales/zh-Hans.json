@@ -12216,7 +12216,7 @@
     },
     "writer": {
       "main": "{{agent}} 正在主对话中修改文件。在那边完成之前，这里只读取。",
-      "other": "{{agent}} 正在对话 {{n}} 中修改文件。在那边完成之前，这里只读取。",
+      "other": "{{agent}} 正在“{{name}}”中修改文件。在那边完成之前，这里只读取。",
       "task": "任务“{{title}}”正在修改文件。在它完成之前，{{agent}} 在这里只读取。"
     },
     "panel": {
@@ -12269,7 +12269,22 @@
       "phone": "连接到 {{host}} · {{status}}",
       "terminalClosed": "在会话的文件夹中打开终端",
       "terminalOpen": "{{name}} · 已打开",
-      "open": "已打开"
+      "open": "已打开",
+      "running": "运行中"
+    },
+    "commands": {
+      "title": "命令",
+      "label": "{{name}} 的命令",
+      "label_female": "{{name}} 的命令",
+      "empty": "{{name}} 运行的命令会实时显示在这里。",
+      "empty_female": "{{name}} 运行的命令会实时显示在这里。",
+      "running": "已运行 {{time}}",
+      "runningLabel": "运行中",
+      "passed_other": "{{count}} 个通过",
+      "failedTests_other": "{{count}} 个失败",
+      "exit": "以代码 {{code}} 退出",
+      "failed": "失败",
+      "count_other": "{{count}} 条命令"
     },
     "gitTab": {
       "openFile": "打开文件",
@@ -12333,6 +12348,11 @@
       "label": "会话的标签页",
       "talk": "对话",
       "conversationN": "对话 {{n}}",
+      "rename": "重命名",
+      "nameLabel": "对话名称",
+      "closeWorking": "{{name}} 正在这个对话里工作。",
+      "stopAndClose": "停止并关闭",
+      "closedTalks": "已关闭的对话",
       "terminalN": "终端 {{n}}",
       "inOverview": "{{name}}（在概览中）",
       "close": "关闭 {{name}}",
@@ -16765,7 +16785,9 @@
       "deviceGone": "这部手机已不在工作区中。",
       "terminalNotYours": "只有打开这个终端的人、打开会话的人或管理员可以关闭它。",
       "terminalGone": "这个终端已经关闭。",
-      "tooManyConversations": "此会话的对话数已达上限。"
+      "tooManyConversations": "此会话的对话数已达上限。",
+      "mainConversation": "主对话会随会话一起关闭。",
+      "conversationWorking": "智能体仍在这个对话中工作。请先停止它，再关闭对话。"
     },
     "webhook": {
       "githubNoAccess": "这个工作区的 GitHub 无法在 {{repo}} 中创建 Webhook。请按下面的步骤手动创建。",

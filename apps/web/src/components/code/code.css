@@ -750,8 +750,26 @@ span.code-tabs__tab {
 }
 /* A conversation that waits on the person: its name in the waiting color, beside the requests' mark. */
 .code-tabs__tab[data-work="waiting"],
-.code-tabs__tab[data-work="waiting"]:hover {
+.code-tabs__tab[data-work="waiting"]:hover,
+.code-tabs__open[data-work="waiting"] {
   color: var(--warn);
+}
+/*
+ * A conversation's name written in place (ADR 0215 §16): the field takes the name's place, in the tab's own type, the
+ * icon where it was. Over a file's tab rule (also a span), so it keeps a tab's room.
+ */
+.code-tabs__tab.code-tabs__naming {
+  gap: var(--space-2);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  cursor: default;
+}
+/*
+ * The kit's name field (`InlineName`): as wide as the name, never wider than a tab. Without the kit's pull to the
+ * side, so its 4 px ring clears the icon and the tab's edge.
+ */
+.code-tabs__naming > .code-tabs__field {
+  max-width: 220px;
+  margin-inline: 0;
 }
 .code-tabs__name {
   min-width: 0;
@@ -1166,7 +1184,7 @@ html:not([data-pointer]) .code-tabs :is(.code-tabs__tab, .code-tabs__open):focus
 }
 .code-sstage:not(.is-full) .cmp-body .dsk-line:not(.dsk-line--hint),
 .code-sstage:not(.is-full) .cmp-body:has(> .dsk) > .cmp-steps-row:has(> .cmp-steps) {
-  margin: 12px -20px -20px;
+  margin: var(--space-3) calc(-1 * var(--cmp-pad)) calc(-1 * var(--cmp-pad));
   padding: 9px 16px;
   height: auto;
   min-height: 0;
@@ -1177,6 +1195,33 @@ html:not([data-pointer]) .code-tabs :is(.code-tabs__tab, .code-tabs__open):focus
 }
 .code-sstage .cmp-body:has(> .dsk) > .cmp-steps-row > .cmp-steps {
   margin-top: 0;
+}
+/*
+ * In control, handing back is the panel's foot: the bar on the panel's own ground from side to side, a hairline over
+ * it, never on the sky. Where its agents' internet goes out has no room here (the computer's dialog says it), so the
+ * keys' line shows only what the clipboard just did, as one foot with the bar under it. The page's own feet (the bar,
+ * why it couldn't be done, someone else helping) sit the same way.
+ */
+.code-sstage:not(.is-full) .cmp-body .dsk.is-control .dsk-egress {
+  display: none;
+}
+.code-sstage:not(.is-full) .cmp-body .dsk.is-control > .dsk-line:not(:has(> :not(.dsk-egress))) {
+  display: none;
+}
+.code-sstage:not(.is-full) .cmp-body .dsk.is-control > .brw-ac__back,
+.code-sstage:not(.is-full) .cmp-body > .brw-ac.is-surface > .brw-ac__foot {
+  margin: var(--space-3) calc(-1 * var(--cmp-pad)) calc(-1 * var(--cmp-pad));
+  padding: var(--space-2) var(--space-4);
+  background: var(--pane);
+  box-shadow: 0 -1px 0 var(--line);
+}
+.code-sstage:not(.is-full) .cmp-body .dsk.is-control > .dsk-line:has(+ .brw-ac__back) {
+  margin-bottom: 0;
+}
+.code-sstage:not(.is-full) .cmp-body .dsk.is-control > .dsk-line + .brw-ac__back {
+  margin-top: calc(-1 * var(--space-2));
+  padding-top: 0;
+  box-shadow: none;
 }
 .code-sstage.is-full {
   position: fixed;

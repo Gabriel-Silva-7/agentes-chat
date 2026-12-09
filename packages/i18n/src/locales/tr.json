@@ -12582,7 +12582,7 @@
     },
     "writer": {
       "main": "{{agent}} ana sohbette dosyaları değiştiriyor. O iş bitene kadar burada yalnızca okur.",
-      "other": "{{agent}}, Sohbet {{n}} içinde dosyaları değiştiriyor. O iş bitene kadar burada yalnızca okur.",
+      "other": "{{agent}}, “{{name}}” içinde dosyaları değiştiriyor. O iş bitene kadar burada yalnızca okur.",
       "task": "“{{title}}” görevi dosyaları değiştiriyor. Görev bitene kadar {{agent}} burada yalnızca okur."
     },
     "panel": {
@@ -12637,7 +12637,25 @@
       "phone": "{{host}} üzerinde · {{status}}",
       "terminalClosed": "Oturumun klasöründe bir terminal açar",
       "terminalOpen": "{{name}} · açık",
-      "open": "açık"
+      "open": "açık",
+      "running": "çalışıyor"
+    },
+    "commands": {
+      "title": "Komutlar",
+      "label": "{{name}} komutları",
+      "label_female": "{{name}} komutları",
+      "empty": "{{name}} adlı ajanın çalıştırdığı komutlar burada canlı görünür.",
+      "empty_female": "{{name}} adlı ajanın çalıştırdığı komutlar burada canlı görünür.",
+      "running": "{{time}} süredir çalışıyor",
+      "runningLabel": "Çalışıyor",
+      "passed_one": "{{count}} başarılı",
+      "passed_other": "{{count}} başarılı",
+      "failedTests_one": "{{count}} başarısız",
+      "failedTests_other": "{{count}} başarısız",
+      "exit": "{{code}} koduyla çıktı",
+      "failed": "başarısız",
+      "count_one": "{{count}} komut",
+      "count_other": "{{count}} komut"
     },
     "gitTab": {
       "openFile": "Dosyayı aç",
@@ -12704,6 +12722,11 @@
       "label": "Oturum sekmeleri",
       "talk": "Sohbet",
       "conversationN": "Sohbet {{n}}",
+      "rename": "Yeniden adlandır",
+      "nameLabel": "Sohbetin adı",
+      "closeWorking": "{{name}} bu sohbette çalışıyor.",
+      "stopAndClose": "Durdur ve kapat",
+      "closedTalks": "Kapatılan sohbetler",
       "terminalN": "Terminal {{n}}",
       "inOverview": "{{name}} (genel bakışta)",
       "close": "{{name}} sekmesini kapat",
@@ -17266,7 +17289,9 @@
       "deviceGone": "Bu telefon artık çalışma alanında değil.",
       "terminalNotYours": "Bu terminali yalnızca açan kişi, oturumu açan kişi ya da bir yönetici kapatabilir.",
       "terminalGone": "Bu terminal zaten kapatıldı.",
-      "tooManyConversations": "Bu oturum zaten en fazla sohbet sayısına ulaştı."
+      "tooManyConversations": "Bu oturum zaten en fazla sohbet sayısına ulaştı.",
+      "mainConversation": "Ana sohbet oturumla birlikte kapanır.",
+      "conversationWorking": "Ajan hâlâ bu sohbette çalışıyor. Kapatmak için önce durdurun."
     },
     "webhook": {
       "githubNoAccess": "Bu çalışma alanının GitHub'ı {{repo}} içinde webhook oluşturamıyor. Elle oluşturmak için aşağıdaki adımları izle.",

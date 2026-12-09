@@ -18,7 +18,7 @@ import { Glass, haptics, motion, PressScale, Text, useReducedMotion, useTheme } 
 import { usePane } from "@/ui/pane";
 import { rippleOf } from "@/ui/ripple";
 import { useFontScale } from "@/ui/text-scale";
-import { centredRoom, materialPanePill, panePillRoom, pillRoom } from "./pill-room";
+import { centredRoom, materialBarTitleRoom, materialPanePill, panePillRoom, pillRoom } from "./pill-room";
 
 /** iOS 26's bar, whose buttons are the system's glass ones; before it our own 44-point buttons side by side. */
 const LIQUID = Platform.OS === "ios" && !needsHeaderBlur(Platform.OS, Platform.Version);
@@ -286,8 +286,8 @@ function GlassPill({
  * The title on Android: Material 3's small app bar title, with no container (AppBarSmallTokens, AppBarTokens). From the
  * bar's start past the back arrow: the face (`LEAD`, the avatar's 32), 16 of room (a list item's, from its avatar to
  * its words), then the name in Title Large (22/28, regular) over its line in Label Medium (12/16, medium, +0.5,
- * muted), each on one line and cut at its end. It takes the room the native bar gives a title, from the back arrow to
- * the buttons, so it needs no `pillRoom`; in a pane it stands in the pane's middle (`materialPanePill`). One ripple
+ * muted), each on one line and cut at its end, before the bar's buttons (`materialBarTitleRoom`: the native bar laid a
+ * long title, a thread's first words, out under "⋮"); in a pane it stands in the pane's middle (`materialPanePill`). One ripple
  * over the whole block answers a tap, and a hold (the conversation switcher) with the system's long-press tick; a tap
  * gives none. What only the glass pill does stays on iOS: closing to the face while reading up, a step that rolls in,
  * and a channel's faces after its name (its line here says who is in).
@@ -307,9 +307,15 @@ function BarTitle({
   // In a pane (ADR 0212) there is no back button beside it: the pane's bar holds it centred on the pane, by Material's
   // numbers (its keyline, its 48-point icon buttons), and clear of the buttons when the pane is short of room.
   const pane = usePane();
+  const { width: screen } = useWindowDimensions();
+  const inset = useSafeAreaInsets();
   const box = pane ? materialPanePill(pane.width, extraActions, leadRoom) : null;
+  const room = pane ? null : materialBarTitleRoom(screen - inset.left - inset.right, extraActions, leadRoom);
   return (
-    <View style={box ? [styles.centred, { width: box.room, marginLeft: box.shift }] : null} pointerEvents="box-none">
+    <View
+      style={box ? [styles.centred, { width: box.room, marginLeft: box.shift }] : { maxWidth: room ?? undefined }}
+      pointerEvents="box-none"
+    >
       <Pressable
         onPress={onPress}
         disabled={!onPress && !onHold}

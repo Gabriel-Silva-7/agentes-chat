@@ -3070,6 +3070,12 @@ export type WireBrainEvent =
    */
   | { type: "tool_started"; id: string; name: string; input?: unknown }
   /**
+   * What a command of the brain's own prints while it runs (Codex's), by its call's id, redacted, in pieces sent at
+   * most every `BRAIN_OUTPUT_EVERY_MS` and at most `BRAIN_LIMITS.toolOutput` for one call: a code session shows it
+   * under the command's line (ADR 0215). An older server drops it.
+   */
+  | { type: "tool_output"; id: string; stream: "stdout" | "stderr"; text: string }
+  /**
    * A file a tool of the brain's own made (Codex's image generation), kept in the agent's folder (`path`, relative
    * to it): the server sends it to the Drive and its card goes with the reply. An older server drops the event.
    */
@@ -3279,12 +3285,17 @@ export const ASKS_PROTOCOL = 59;
 export const BRAIN_LIMITS = {
   delta: 16_000,
   toolText: 4000,
+  /** What one command's live output may add up to (`tool_output`): the rest is in its result. */
+  toolOutput: 64 * 1024,
   toolName: 128,
   doneText: 100_000,
   message: 2000,
   evidenceLines: 60,
   evidenceLine: 300,
 } as const;
+
+/** How often a command's live output goes out (`tool_output`): a burst of lines is one event. */
+export const BRAIN_OUTPUT_EVERY_MS = 250;
 
 /**
  * From this protocol on (ADR 0074): `brain.route`, a person's own Claude or
@@ -5161,6 +5172,10 @@ export function parseBrainEvent(v: unknown): WireBrainEvent | null {
             name: v.name.slice(0, BRAIN_LIMITS.toolName),
             ...(v.input !== undefined ? { input: cutJson(v.input, BRAIN_LIMITS.toolText) } : {}),
           }
+        : null;
+    case "tool_output":
+      return isString(v.id) && v.id && isString(v.text) && v.text && (v.stream === "stdout" || v.stream === "stderr")
+        ? { type: "tool_output", id: v.id.slice(0, 128), stream: v.stream, text: v.text.slice(0, BRAIN_LIMITS.delta) }
         : null;
     case "file":
       return isString(v.path) && v.path.length > 0 && v.path.length <= 1024 ? { type: "file", path: v.path } : null;

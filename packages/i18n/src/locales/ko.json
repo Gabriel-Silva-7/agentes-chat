@@ -12138,7 +12138,7 @@
     },
     "writer": {
       "main": "{{agent}}이(가) 메인 대화에서 파일을 바꾸는 중이에요. 그 작업이 끝날 때까지 여기서는 읽기만 해요.",
-      "other": "{{agent}}이(가) 대화 {{n}}에서 파일을 바꾸는 중이에요. 그 작업이 끝날 때까지 여기서는 읽기만 해요.",
+      "other": "{{agent}}이(가) “{{name}}”에서 파일을 바꾸는 중이에요. 그 작업이 끝날 때까지 여기서는 읽기만 해요.",
       "task": "작업 “{{title}}”이(가) 파일을 바꾸는 중이에요. 끝날 때까지 여기서 {{agent}}은(는) 읽기만 해요."
     },
     "panel": {
@@ -12191,7 +12191,22 @@
       "phone": "{{host}}에 연결됨 · {{status}}",
       "terminalClosed": "세션 폴더에서 셸을 열어요",
       "terminalOpen": "{{name}} · 열림",
-      "open": "열림"
+      "open": "열림",
+      "running": "실행 중"
+    },
+    "commands": {
+      "title": "명령",
+      "label": "{{name}}의 명령",
+      "label_female": "{{name}}의 명령",
+      "empty": "{{name}}이(가) 실행하는 명령이 여기에 실시간으로 나와요.",
+      "empty_female": "{{name}}이(가) 실행하는 명령이 여기에 실시간으로 나와요.",
+      "running": "{{time}}째 실행 중",
+      "runningLabel": "실행 중",
+      "passed_other": "{{count}}개 통과",
+      "failedTests_other": "{{count}}개 실패",
+      "exit": "종료 코드 {{code}}",
+      "failed": "실패",
+      "count_other": "명령 {{count}}개"
     },
     "gitTab": {
       "openFile": "파일 열기",
@@ -12255,6 +12270,11 @@
       "label": "세션 탭",
       "talk": "대화",
       "conversationN": "대화 {{n}}",
+      "rename": "이름 바꾸기",
+      "nameLabel": "대화 이름",
+      "closeWorking": "{{name}}이(가) 이 대화에서 작업 중이에요.",
+      "stopAndClose": "멈추고 닫기",
+      "closedTalks": "닫은 대화",
       "terminalN": "터미널 {{n}}",
       "inOverview": "{{name}} (개요에 있음)",
       "close": "{{name}} 닫기",
@@ -16690,7 +16710,9 @@
       "deviceGone": "이 휴대폰은 더 이상 워크스페이스에 없어요.",
       "terminalNotYours": "이 터미널은 연 사람, 세션을 연 사람 또는 관리자만 닫을 수 있어요.",
       "terminalGone": "이 터미널은 이미 닫혔어요.",
-      "tooManyConversations": "이 세션은 이미 대화 수가 최대예요."
+      "tooManyConversations": "이 세션은 이미 대화 수가 최대예요.",
+      "mainConversation": "메인 대화는 세션과 함께 닫혀요.",
+      "conversationWorking": "에이전트가 아직 이 대화에서 작업 중이에요. 닫으려면 먼저 멈춰 주세요."
     },
     "webhook": {
       "githubNoAccess": "이 워크스페이스의 GitHub은 {{repo}}에 웹훅을 만들 수 없어요. 아래 단계를 따라 직접 만들어 주세요.",

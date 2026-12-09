@@ -13581,7 +13581,7 @@
     },
     "writer": {
       "main": "{{agent}} zmienia pliki w głównej rozmowie. Tutaj tylko czyta, dopóki tamto się nie skończy.",
-      "other": "{{agent}} zmienia pliki w Rozmowie {{n}}. Tutaj tylko czyta, dopóki tamto się nie skończy.",
+      "other": "{{agent}} zmienia pliki w rozmowie „{{name}}”. Tutaj tylko czyta, dopóki tamto się nie skończy.",
       "task": "Zadanie „{{title}}” zmienia pliki. Tutaj {{agent}} tylko czyta, dopóki się nie skończy."
     },
     "panel": {
@@ -13640,7 +13640,31 @@
       "phone": "na {{host}} · {{status}}",
       "terminalClosed": "Otwiera terminal w folderze sesji",
       "terminalOpen": "{{name}} · otwarty",
-      "open": "otwarty"
+      "open": "otwarty",
+      "running": "działa"
+    },
+    "commands": {
+      "title": "Polecenia",
+      "label": "Polecenia agenta {{name}}",
+      "label_female": "Polecenia agentki {{name}}",
+      "empty": "Polecenia, które uruchomi agent {{name}}, pojawiają się tutaj na żywo.",
+      "empty_female": "Polecenia, które uruchomi agentka {{name}}, pojawiają się tutaj na żywo.",
+      "running": "działa od {{time}}",
+      "runningLabel": "Działa",
+      "passed_one": "{{count}} zaliczony",
+      "passed_few": "{{count}} zaliczone",
+      "passed_many": "{{count}} zaliczonych",
+      "passed_other": "{{count}} zaliczonego",
+      "failedTests_one": "{{count}} nieudany",
+      "failedTests_few": "{{count}} nieudane",
+      "failedTests_many": "{{count}} nieudanych",
+      "failedTests_other": "{{count}} nieudanego",
+      "exit": "zakończone kodem {{code}}",
+      "failed": "nie powiodło się",
+      "count_one": "{{count}} polecenie",
+      "count_few": "{{count}} polecenia",
+      "count_many": "{{count}} poleceń",
+      "count_other": "{{count}} polecenia"
     },
     "gitTab": {
       "openFile": "Otwórz plik",
@@ -13713,6 +13737,11 @@
       "label": "Karty sesji",
       "talk": "Rozmowa",
       "conversationN": "Rozmowa {{n}}",
+      "rename": "Zmień nazwę",
+      "nameLabel": "Nazwa rozmowy",
+      "closeWorking": "{{name}} pracuje w tej rozmowie.",
+      "stopAndClose": "Zatrzymaj i zamknij",
+      "closedTalks": "Zamknięte rozmowy",
       "terminalN": "Terminal {{n}}",
       "inOverview": "{{name}} (w przeglądzie)",
       "close": "Zamknij {{name}}",
@@ -18543,7 +18572,9 @@
       "deviceGone": "Tego telefonu nie ma już w przestrzeni roboczej.",
       "terminalNotYours": "Ten terminal może zamknąć tylko osoba, która go otworzyła, osoba, która otworzyła sesję, albo administrator.",
       "terminalGone": "Ten terminal jest już zamknięty.",
-      "tooManyConversations": "Ta sesja ma już maksymalną liczbę rozmów."
+      "tooManyConversations": "Ta sesja ma już maksymalną liczbę rozmów.",
+      "mainConversation": "Główna rozmowa zamyka się razem z sesją.",
+      "conversationWorking": "Agent wciąż pracuje w tej rozmowie. Najpierw go zatrzymaj, aby ją zamknąć."
     },
     "webhook": {
       "githubNoAccess": "GitHub tego workspace’u nie może tworzyć webhooków w {{repo}}. Wykonaj kroki poniżej, żeby utworzyć go ręcznie.",

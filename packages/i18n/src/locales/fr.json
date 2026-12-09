@@ -13134,7 +13134,7 @@
     },
     "writer": {
       "main": "{{agent}} modifie des fichiers dans la conversation principale. Ici, il se contente de lire jusqu'à ce que ce soit terminé.",
-      "other": "{{agent}} modifie des fichiers dans la Conversation {{n}}. Ici, il se contente de lire jusqu'à ce que ce soit terminé.",
+      "other": "{{agent}} modifie des fichiers dans « {{name}} ». Ici, il se contente de lire jusqu'à ce que ce soit terminé.",
       "task": "La tâche « {{title}} » modifie des fichiers. Ici, {{agent}} se contente de lire jusqu'à ce qu'elle soit terminée."
     },
     "panel": {
@@ -13191,7 +13191,28 @@
       "phone": "sur {{host}} · {{status}}",
       "terminalClosed": "Ouvre un terminal dans le dossier de la session",
       "terminalOpen": "{{name}} · ouvert",
-      "open": "ouvert"
+      "open": "ouvert",
+      "running": "en cours"
+    },
+    "commands": {
+      "title": "Commandes",
+      "label": "Commandes de {{name}}",
+      "label_female": "Commandes de {{name}}",
+      "empty": "Les commandes que {{name}} lance s'affichent ici, en direct.",
+      "empty_female": "Les commandes que {{name}} lance s'affichent ici, en direct.",
+      "running": "en cours depuis {{time}}",
+      "runningLabel": "En cours",
+      "passed_one": "{{count}} réussi",
+      "passed_many": "{{count}} réussis",
+      "passed_other": "{{count}} réussis",
+      "failedTests_one": "{{count}} en échec",
+      "failedTests_many": "{{count}} en échec",
+      "failedTests_other": "{{count}} en échec",
+      "exit": "terminée avec le code {{code}}",
+      "failed": "en échec",
+      "count_one": "{{count}} commande",
+      "count_many": "{{count}} commandes",
+      "count_other": "{{count}} commandes"
     },
     "gitTab": {
       "openFile": "Ouvrir le fichier",
@@ -13261,6 +13282,11 @@
       "label": "Onglets de la session",
       "talk": "Conversation",
       "conversationN": "Conversation {{n}}",
+      "rename": "Renommer",
+      "nameLabel": "Nom de la conversation",
+      "closeWorking": "{{name}} travaille dans cette conversation.",
+      "stopAndClose": "Arrêter et fermer",
+      "closedTalks": "Conversations fermées",
       "terminalN": "Terminal {{n}}",
       "inOverview": "{{name}} (dans la vue d'ensemble)",
       "close": "Fermer {{name}}",
@@ -17935,7 +17961,9 @@
       "deviceGone": "Ce téléphone n'est plus dans l'espace de travail.",
       "terminalNotYours": "Seuls la personne qui a ouvert ce terminal, celle qui a ouvert la session ou un administrateur peuvent le fermer.",
       "terminalGone": "Ce terminal est déjà fermé.",
-      "tooManyConversations": "Cette session a déjà le nombre maximal de conversations."
+      "tooManyConversations": "Cette session a déjà le nombre maximal de conversations.",
+      "mainConversation": "La conversation principale se ferme avec la session.",
+      "conversationWorking": "L'agent travaille encore dans cette conversation. Arrêtez-le d'abord pour la fermer."
     },
     "webhook": {
       "githubNoAccess": "Le GitHub de ce workspace ne peut pas créer de webhooks dans {{repo}}. Suis les étapes ci-dessous pour le créer à la main.",

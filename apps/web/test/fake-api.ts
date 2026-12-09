@@ -5502,6 +5502,10 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
       newConversation: async () => {
         throw new Error("code sessions aren't faked");
       },
+      commands: async () => ({ commands: [] }),
+      renameConversation: async () => {},
+      closeConversation: async () => {},
+      reopenConversation: async () => {},
       link: async () => {
         throw new Error("code sessions aren't faked");
       },

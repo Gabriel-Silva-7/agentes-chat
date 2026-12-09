@@ -2,7 +2,7 @@ import { namesText } from "@agenteschat/client/lib/format";
 import { type TalkCardFoot, talkSideParts } from "@agenteschat/client/lib/talk-line";
 import { gradientOf } from "@agenteschat/ui/agent/engine";
 import { WALLPAPER_LIFT } from "@agenteschat/ui/sky/wallpaper";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useContext, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Icon, MESSAGE_CARD_X, PressScale, Text, useTheme } from "@/ui";
@@ -27,7 +27,8 @@ const MAX_WIDTH = 480;
  * clock. Once it came back the card is the two names and the question. The whole card is the tap: the two agents'
  * conversation, read only.
  * In a conversation of bubbles it is a bubble on the agents' column (its fill, its corners); in the other looks the
- * raised card with a hairline, on the words' column.
+ * raised card with a hairline, on the words' column. Under a message's words it is part of that message's body, on its
+ * column already.
  */
 export function AgentTalkCard({
   askers,
@@ -54,6 +55,10 @@ export function AgentTalkCard({
 }) {
   const look = useRowLook();
   const quiet = useQuietInset();
+  // Under an agent's words (a hand-off it made, who it reached) the card is a part of that message's body, which already
+  // stands on the column: only on its own among the rows does it take the column's inset. Taken twice, it started a
+  // bubble's inset in from the bubble and ended as far short of its end, too narrow for "Ada › Teo" on one line.
+  const inBody = useContext(RowPartContext) !== null;
   const { colors: c, scheme } = useTheme();
   const bubbled = look.style === "bubbles";
   const lifted = look.wallpaper === true;
@@ -69,7 +74,7 @@ export function AgentTalkCard({
     [bubbled, lifted, scheme, c.bubble],
   );
   return (
-    <View style={[plateInset(look, quiet), styles.column]}>
+    <View style={[inBody ? null : plateInset(look, quiet), styles.column]}>
       <BubblePartContext.Provider value={part}>
         <RowPartContext.Provider value={0}>
           <Card

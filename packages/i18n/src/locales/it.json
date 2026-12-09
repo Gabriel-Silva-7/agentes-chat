@@ -13161,7 +13161,7 @@
     },
     "writer": {
       "main": "{{agent}} sta modificando file nella conversazione principale. Qui legge soltanto finché non ha finito.",
-      "other": "{{agent}} sta modificando file nella Conversazione {{n}}. Qui legge soltanto finché non ha finito.",
+      "other": "{{agent}} sta modificando file in “{{name}}”. Qui legge soltanto finché non ha finito.",
       "task": "L'attività “{{title}}” sta modificando file. Qui {{agent}} legge soltanto finché non è finita."
     },
     "panel": {
@@ -13218,7 +13218,28 @@
       "phone": "su {{host}} · {{status}}",
       "terminalClosed": "Apre un terminale nella cartella della sessione",
       "terminalOpen": "{{name}} · aperto",
-      "open": "aperto"
+      "open": "aperto",
+      "running": "in corso"
+    },
+    "commands": {
+      "title": "Comandi",
+      "label": "Comandi di {{name}}",
+      "label_female": "Comandi di {{name}}",
+      "empty": "I comandi che {{name}} esegue compaiono qui, in diretta.",
+      "empty_female": "I comandi che {{name}} esegue compaiono qui, in diretta.",
+      "running": "in corso da {{time}}",
+      "runningLabel": "In corso",
+      "passed_one": "{{count}} superato",
+      "passed_many": "{{count}} superati",
+      "passed_other": "{{count}} superati",
+      "failedTests_one": "{{count}} fallito",
+      "failedTests_many": "{{count}} falliti",
+      "failedTests_other": "{{count}} falliti",
+      "exit": "uscito con {{code}}",
+      "failed": "non riuscito",
+      "count_one": "{{count}} comando",
+      "count_many": "{{count}} comandi",
+      "count_other": "{{count}} comandi"
     },
     "gitTab": {
       "openFile": "Apri il file",
@@ -13288,6 +13309,11 @@
       "label": "Schede della sessione",
       "talk": "Conversazione",
       "conversationN": "Conversazione {{n}}",
+      "rename": "Rinomina",
+      "nameLabel": "Nome della conversazione",
+      "closeWorking": "{{name}} sta lavorando in questa conversazione.",
+      "stopAndClose": "Ferma e chiudi",
+      "closedTalks": "Conversazioni chiuse",
       "terminalN": "Terminale {{n}}",
       "inOverview": "{{name}} (nella panoramica)",
       "close": "Chiudi {{name}}",
@@ -17956,7 +17982,9 @@
       "deviceGone": "Questo telefono non è più nello spazio di lavoro.",
       "terminalNotYours": "Solo chi ha aperto questo terminale, chi ha aperto la sessione o un amministratore può chiuderlo.",
       "terminalGone": "Questo terminale è già chiuso.",
-      "tooManyConversations": "Questa sessione ha già il numero massimo di conversazioni."
+      "tooManyConversations": "Questa sessione ha già il numero massimo di conversazioni.",
+      "mainConversation": "La conversazione principale si chiude con la sessione.",
+      "conversationWorking": "L'agente sta ancora lavorando in questa conversazione. Fermalo prima di chiuderla."
     },
     "webhook": {
       "githubNoAccess": "Il GitHub di questo workspace non può creare webhook in {{repo}}. Segui i passaggi qui sotto per crearlo a mano.",
