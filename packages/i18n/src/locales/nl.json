@@ -1261,7 +1261,7 @@
       "fileLabel": "Bestanden om te importeren",
       "folderLabel": "Map om te importeren",
       "paste": "Of plak een GitHub-link of het antwoord van de andere app",
-      "pastePlaceholder": "https://github.com/… of de JSON van het antwoord",
+      "pastePlaceholder": "https://github.com/… of JSON",
       "readPasted": "Lezen",
       "privacy": "Gelezen in je browser. Sleutel- en loginbestanden worden nooit geopend.",
       "privacyLabel": "Privacy",
@@ -2707,13 +2707,18 @@
     "view": {
       "title": {
         "screen": "Scherm van {{name}}",
-        "board": "Taken"
+        "board": "Taken",
+        "plan": "Abonnement voor {{org}}",
+        "secret": "Typ {{title}} privé",
+        "connect": "{{name}} koppelen",
+        "approval": "Goedkeuren of weigeren: {{title}}",
+        "approvalSealed": "Een verzoek goedkeuren of weigeren"
       },
-      "closes": "Sluit om {{time}}",
+      "closes": "Werkt tot {{when}}",
       "opening": "Pagina wordt geopend",
       "gone": {
         "title": "Deze link is verlopen",
-        "lead": "Een link opent één keer, binnen 10 minuten. Vraag in de chat om een nieuwe."
+        "lead": "Links naar taken werken 2 dagen, links naar een scherm 10 minuten. Vraag in de chat om een nieuwe."
       },
       "opened": {
         "title": "Deze link is al geopend",
@@ -2731,6 +2736,72 @@
       },
       "task": {
         "all": "Alle taken"
+      },
+      "plan": {
+        "lead": "Kies een abonnement voor {{org}}. Je betaalt op onze factuurpagina en komt daarna hier terug.",
+        "choose": "Kies een abonnement",
+        "paid": {
+          "title": "Betaling ontvangen",
+          "waiting": "{{org}} wordt gestart",
+          "ready": "{{org}} is klaar. Ik antwoord je in {{surface}}."
+        },
+        "back": "Terug naar {{surface}}",
+        "has": "{{org}} heeft al een abonnement.",
+        "paidNoSession": "Betaling ontvangen. Je kunt terug naar de chat."
+      },
+      "secret": {
+        "lead": {
+          "vault": "Het gaat rechtstreeks naar de Vault, nooit via de chat. Agents gebruiken het zonder het te zien.",
+          "request": "{{agent}} vroeg erom. Het gaat rechtstreeks naar zijn computer, nooit via de chat."
+        },
+        "usedBy": "Gebruikt door {{agents}}",
+        "replaces": "Dit vervangt de waarde die al in de Vault staat. Wie hem mag gebruiken, blijft hetzelfde.",
+        "scope": {
+          "personal": "Alleen ik",
+          "team": "Mijn team"
+        },
+        "keep": "Ook opslaan in de Vault",
+        "save": "Opslaan",
+        "send": "Sturen",
+        "notNow": "Niet nu",
+        "done": {
+          "saved": "Opgeslagen in de Vault",
+          "sent": "Gestuurd naar {{agent}}",
+          "notSaved": "Niet in de Vault opgeslagen."
+        },
+        "back": "Terug naar {{surface}}"
+      },
+      "connected": {
+        "lead": "Je kunt nu terug naar de chat."
+      },
+      "connectAi": {
+        "lead": "Log in met je AI-abonnement of voeg een API-sleutel toe.",
+        "forAgents": "{{agents}} denkt ermee. Log in met je AI-abonnement of voeg een API-sleutel toe.",
+        "way": "Hoe koppelen",
+        "plan": "Mijn AI-abonnement",
+        "claudeOpen": "Claudes inlogpagina openen",
+        "codeEmpty": "Plak eerst de code.",
+        "chatgptOpen": "ChatGPT-pagina openen",
+        "waiting": "Wachten tot het inloggen klaar is",
+        "failed": "Het inloggen is niet afgerond. Probeer het opnieuw.",
+        "provider": "Van wie is de sleutel",
+        "keyEmpty": "Plak eerst de sleutel.",
+        "keyNote": "Hij wordt bij de aanbieder gecontroleerd en daarna achter slot bewaard. Hij gaat nooit via de chat."
+      },
+      "connect": {
+        "lead": {
+          "personal": "Je eigen koppeling. Je agents gebruiken hem als je erom vraagt.",
+          "team": "Voor het hele team. Agents gebruiken hem binnen hun rechten."
+        },
+        "signIn": "Inloggen bij {{name}}",
+        "failed": "Het inloggen bij {{name}} is niet afgerond. Probeer het opnieuw.",
+        "notYet": "{{name}} is nog niet gekoppeld. Probeer het opnieuw.",
+        "database": {
+          "empty": "Plak eerst de verbindingsstring."
+        }
+      },
+      "approval": {
+        "lead": "Een agent wacht op je antwoord"
       },
       "screen": {
         "hint": "Sleep om te bewegen. Tik om te klikken. Houd vast om te slepen. Twee vingers om te scrollen.",
@@ -5980,6 +6051,7 @@
         "send": "Een bericht naar buiten sturen",
         "draft": "Een concept opslaan"
       },
+      "deleteNamed": "{{target}} verwijderen",
       "vault_make_password": "Een wachtwoord maken",
       "pg_query": "{{target}} bevragen",
       "request_approval": {
@@ -12808,7 +12880,7 @@
     },
     "writer": {
       "main": "{{agent}} wijzigt bestanden in het hoofdgesprek. Hier leest het alleen tot dat klaar is.",
-      "other": "{{agent}} wijzigt bestanden in Gesprek {{n}}. Hier leest het alleen tot dat klaar is.",
+      "other": "{{agent}} wijzigt bestanden in ‘{{name}}’. Hier leest het alleen tot dat klaar is.",
       "task": "De taak „{{title}}” wijzigt bestanden. Hier leest {{agent}} alleen tot die klaar is."
     },
     "panel": {
@@ -12863,7 +12935,25 @@
       "phone": "op {{host}} · {{status}}",
       "terminalClosed": "Opent een shell in de map van de sessie",
       "terminalOpen": "{{name}} · geopend",
-      "open": "geopend"
+      "open": "geopend",
+      "running": "bezig"
+    },
+    "commands": {
+      "title": "Opdrachten",
+      "label": "Opdrachten van {{name}}",
+      "label_female": "Opdrachten van {{name}}",
+      "empty": "De opdrachten die {{name}} uitvoert verschijnen hier, live.",
+      "empty_female": "De opdrachten die {{name}} uitvoert verschijnen hier, live.",
+      "running": "al {{time}} bezig",
+      "runningLabel": "Bezig",
+      "passed_one": "{{count}} geslaagd",
+      "passed_other": "{{count}} geslaagd",
+      "failedTests_one": "{{count}} mislukt",
+      "failedTests_other": "{{count}} mislukt",
+      "exit": "gestopt met {{code}}",
+      "failed": "mislukt",
+      "count_one": "{{count}} opdracht",
+      "count_other": "{{count}} opdrachten"
     },
     "gitTab": {
       "openFile": "Bestand openen",
@@ -12930,6 +13020,11 @@
       "label": "Tabbladen van de sessie",
       "talk": "Gesprek",
       "conversationN": "Gesprek {{n}}",
+      "rename": "Naam wijzigen",
+      "nameLabel": "Naam van het gesprek",
+      "closeWorking": "{{name}} is bezig in dit gesprek.",
+      "stopAndClose": "Stoppen en sluiten",
+      "closedTalks": "Gesloten gesprekken",
       "terminalN": "Terminal {{n}}",
       "inOverview": "{{name}} (in het overzicht)",
       "close": "{{name}} sluiten",
@@ -17495,7 +17590,9 @@
       "deviceGone": "Deze telefoon zit niet meer in de werkruimte.",
       "terminalNotYours": "Alleen wie deze terminal heeft geopend, wie de sessie heeft geopend of een beheerder kan hem sluiten.",
       "terminalGone": "Deze terminal is al gesloten.",
-      "tooManyConversations": "Deze sessie heeft al het maximale aantal gesprekken."
+      "tooManyConversations": "Deze sessie heeft al het maximale aantal gesprekken.",
+      "mainConversation": "Het hoofdgesprek sluit samen met de sessie.",
+      "conversationWorking": "De agent werkt nog in dit gesprek. Stop hem eerst om het te sluiten."
     },
     "webhook": {
       "githubNoAccess": "De GitHub van deze workspace kan geen webhooks maken in {{repo}}. Volg de stappen hieronder om hem met de hand te maken.",
@@ -19938,12 +20035,12 @@
     },
     "saveKey": "Sleutel opslaan",
     "rotate": "De sleutel vervangen",
-    "rotateTitle": "De sleutel {{label}} vervangen",
+    "rotateTitle": "{{label}} vervangen",
     "rotateHelp": "Agents die deze sleutel gebruiken, gaan meteen over op de nieuwe.",
     "rotated": "Sleutel vervangen.",
     "revoke": "Intrekken",
     "remove": "Verwijderen",
-    "removeTitle": "De sleutel {{label}} verwijderen",
+    "removeTitle": "{{label}} verwijderen?",
     "removeText": "De sleutel is voorgoed weg. Als een agent hem nog gebruikt, weigert de server: wijzig eerst de sleutel van die agents.",
     "removeUnused": "De sleutel is voorgoed weg. Geen enkele agent denkt ermee.",
     "removeUsedOther_one": "{{agents}} denkt met deze sleutel. Zonder hem gaat de agent naar een andere sleutel, of vraagt om een AI als er geen bij zijn model past.",
@@ -21172,6 +21269,12 @@
       "surfaceShared": "Je {{surface}} is zojuist ook aan een ander agentes.chat-account gekoppeld. Je eigen koppeling werkt zoals voorheen. Was jij het niet? Ontkoppel het dan in Instellingen.",
       "surfaceRelay": "{{name}} vroeg me je dit te laten weten:",
       "surfaceVoiceDropped": "Ik kon dat spraakbericht niet verstaan. Kun je het opnieuw sturen of typen?",
+      "surfacePlanHold": "Ik heb je bericht bewaard. Kies een abonnement voor {{org}} en ik antwoord meteen hier.",
+      "surfacePlanHoldAsk": "Ik heb je bericht bewaard. Ik antwoord hier zodra een eigenaar of admin {{org}} een abonnement geeft in de app.",
+      "surfacePlanStarted": "{{org}} is klaar.",
+      "surfacePlanNoAi": "Koppel in de app een AI aan {{org}} en ik antwoord hier: {{url}}",
+      "surfaceSecretSaved": "{{title}} staat in de Vault. De waarde ging nooit via deze chat.",
+      "surfaceConnected": "{{name}} is gekoppeld. Niets wat je daar typte, ging via deze chat.",
       "done": "Klaar.",
       "no_reply": "De AI beëindigde zijn beurt zonder een antwoord te schrijven. Wat hij veranderde staat hieronder. Vraag opnieuw om zijn antwoord.",
       "no_reply_limit": "De AI bereikte zijn uitvoerlimiet voordat hij een antwoord schreef. Wat hij veranderde staat hieronder. Vraag opnieuw om zijn antwoord.",

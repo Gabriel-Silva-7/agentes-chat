@@ -33,10 +33,12 @@ export const BUDGET = {
    * the numbers a person names to lead their right hand's weekly card, and the one question asking for them; 368: an
    * agent's week against its usual, its card row and its page's Desempenho, ADR 0177; 370: a code session's overview,
    * its conversations, phones and terminals' caps, and its milestones in the chat, ADR 0215 §15–§19; 375: plugins, their
-   * store entries, each one's steps and Settings' group, ADR 0280; 379: the card and the receipt of each change the right
-   * hand makes in the workspace as the person, about 80 of them, ADR 0137).
+   * store entries, each one's steps and Settings' group, ADR 0280; 376: paying for a workspace from an outside chat, its
+   * plan page and plan-hold lines, ADR 0187 §11; 378: what a code session's agent runs, live, and its conversations'
+   * names and closing, ADR 0215 §4 and §16; 381: the card and the receipt of each change the right hand makes in the
+   * workspace as the person, about 80 of them, ADR 0137).
    */
-  locale: 379,
+  locale: 381,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

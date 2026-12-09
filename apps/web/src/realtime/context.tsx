@@ -754,6 +754,15 @@ export function applyThreadEvent(
   if (["created", "context", "moved", "returned", "deleted"].includes(event.change)) {
     void qc.invalidateQueries({ queryKey: ["org", orgId, "channel", event.channelId] });
   }
+  // A code session's conversations are its channel's threads (ADR 0215 §16): a new name (the thread's assessment
+  // wrote one), closing or opening one again changes its tabs. Only that session is read again.
+  if (["title", "closed", "reopened"].includes(event.change)) {
+    void qc.invalidateQueries({
+      queryKey: ["org", orgId, "code", "one"],
+      predicate: (q) =>
+        q.queryKey.length === 5 && (q.state.data as { channelId?: string } | undefined)?.channelId === event.channelId,
+    });
+  }
 }
 
 /**

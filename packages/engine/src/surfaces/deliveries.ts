@@ -30,17 +30,19 @@ import { getApproval } from "../approvals";
 import { type ArtifactDeps, artifactFile, cleanFileName } from "../artifacts";
 import { runAuthorityById } from "../authority";
 import { markChannelRead } from "../dms";
-import { ForbiddenError, NotFoundError } from "../errors";
+import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { isMediaAfterReply, mediaOf } from "../media";
-import { messageLink } from "../message-links";
+import { messageLink, publicPageLink } from "../message-links";
 import { inMillisecondOf, postedBySql, readMarkFor } from "../message-place";
 import { fileIdsOf, mentionsAsNames, parseMentionHandles } from "../messages";
+import type { AnswerNowDeps } from "../no-ai";
 import { notifyMessage, quietForPeople, waitsOnPerson } from "../notification-producers";
-import { getMembership } from "../organizations";
+import { can, getMembership, type Membership } from "../organizations";
 import { enqueue } from "../outbox";
 import { personLocale, routineCreatorOf } from "../requester";
 import { RIGHT_HAND } from "../right-hand";
 import { lodiFor, postFromLodi } from "../right-hand-proactive";
+import { billingHold } from "../standing";
 import { surfaceApprovalText } from "./approval-offer";
 import { surfaceOn } from "./config";
 import { accountAmong, activeLinkOf, type SurfaceSpeaker, surfaceWorkspaces } from "./links";
@@ -125,9 +127,14 @@ export interface SurfaceDeliveryView {
   question: SurfaceQuestion | null;
   /**
    * Links to pages of ours the right hand asked to send with this reply (`send_view_link`): each opens one view for
-   * the linked person, once, with no sign-in. Minted as the delivery is listed.
+   * the linked person, with no sign-in. Minted as the delivery is listed.
    */
   views: SurfaceViewLink[];
+  /**
+   * The right hand's card that it kept the person's message while the workspace waits for its plan (a billing hold).
+   * Its `text` says so, and carries the plan view in `views` for someone who may pay (only with `plans=true`).
+   */
+  planHold: boolean;
   /** A nudge's counts as listed (ADR 0234): what waits unread in the workspace, and how much of it blocks someone. */
   nudge: { unread: number; waiting: number } | null;
   /** A relay's requester, by the name the workspace knows them by. */
@@ -212,6 +219,27 @@ export async function surfaceConversation(
   const via = latest?.meta.via as { kind?: unknown; linkId?: unknown } | undefined;
   if (!latest?.userId || via?.kind !== "surface" || typeof via.linkId !== "string") return null;
   return { userId: latest.userId, linkId: via.linkId };
+}
+
+/**
+ * The linked person who reads what a run posts on the surface: the one whose surface message it answers, or, for what
+ * it posts later by itself, the one whose conversation here is on the surface now, unless another member started the
+ * run. Null for any other run.
+ */
+export async function surfaceReaderOfRun(
+  db: Executor,
+  orgId: string,
+  runId: string,
+  channelId: string,
+): Promise<{ userId: string; linkId: string } | null> {
+  const turn = await surfaceOfRun(db, orgId, runId);
+  if (turn) return turn;
+  // Every message posted so far counts: the newest id there can be stands for "now".
+  const now = { id: "ffffffff-ffff-ffff-ffff-ffffffffffff", channelId, createdAt: new Date() };
+  const place = await surfaceConversation(db, orgId, now);
+  // As `queueSurfaceDelivery` keeps it: what a run another member started posts here stays in the app.
+  if (!place || (await startedByAnother(db, orgId, runId, place.userId))) return null;
+  return place;
 }
 
 /** Whether a person other than `userId` started the run, or created the routine it runs for. */
@@ -342,13 +370,146 @@ export async function tellSurfaceVoiceDropped(
   if (!surface || clip.via.kind !== "surface") return;
   const link = await activeLinkOf(deps.db, clip.userId);
   if (!link || link.id !== clip.via.linkId) return;
-  const id = await postFromLodi(deps, clip.orgId, clip.userId, { bodyCode: "surfaceVoiceDropped", push: false });
+  await tellOnSurface(deps, clip.orgId, link, { bodyCode: "surfaceVoiceDropped", push: false });
+}
+
+/**
+ * A value typed on a secret view's page went into the Vault: the right hand says so where the person is, by the
+ * item's name alone. Nothing when the link the page came from ended meanwhile.
+ */
+export const tellSurfaceSecretSaved = (
+  deps: { db: Database; pubsub?: PubSub },
+  orgId: string,
+  link: { id: string; userId: string },
+  title: string,
+) => tellOnActiveLink(deps, orgId, link, "surfaceSecretSaved", { title });
+
+/** A connect page of the surface (ADR 0187 §12) connected `name`: the right hand says so where the person reads it. */
+export const tellSurfaceConnected = (
+  deps: { db: Database; pubsub?: PubSub },
+  orgId: string,
+  link: { id: string; userId: string },
+  name: string,
+) => tellOnActiveLink(deps, orgId, link, "surfaceConnected", { name });
+
+/** A line of the right hand on the surface, while the link it is for is still active. */
+async function tellOnActiveLink(
+  deps: { db: Database; pubsub?: PubSub },
+  orgId: string,
+  link: { id: string; userId: string },
+  bodyCode: string,
+  bodyParams: Record<string, string>,
+): Promise<void> {
+  const [active] = await deps.db
+    .select({ id: surfaceLinks.id })
+    .from(surfaceLinks)
+    .where(and(eq(surfaceLinks.id, link.id), eq(surfaceLinks.userId, link.userId), eq(surfaceLinks.status, "active")));
+  if (!active || !surfaceOn()) return;
+  await tellOnSurface(deps, orgId, link, { bodyCode, bodyParams, push: false });
+}
+
+/** A line of the right hand on the surface that answers no message (`insertReply` with no `inReplyTo`). */
+async function tellOnSurface(
+  deps: { db: Database; pubsub?: PubSub },
+  orgId: string,
+  link: { id: string; userId: string },
+  post: Parameters<typeof postFromLodi>[3],
+) {
+  const id = await postFromLodi(deps, orgId, link.userId, post);
   if (!id) return;
   const [message] = await deps.db
     .select({ id: messages.id, createdAt: messages.createdAt })
     .from(messages)
-    .where(and(eq(messages.orgId, clip.orgId), eq(messages.id, id)));
-  if (message) await insertReply(deps.db, { orgId: clip.orgId, linkId: link.id, message, inReplyTo: null });
+    .where(and(eq(messages.orgId, orgId), eq(messages.id, id)));
+  if (message) await insertReply(deps.db, { orgId, linkId: link.id, message, inReplyTo: null });
+}
+
+/**
+ * Job `surface.plan_started` (`SURFACE_PLAN_JOB`): a billing hold lifted. Each person linked on the surface to this
+ * workspace hears that its first plan started (`first`), and the message they kept there is answered: their newest
+ * `plan_hold` card restarts its runs (`answerNow`), whose reply goes out quoting it. With still no AI to answer, the
+ * line says to connect one instead. A later lift (a plan paid again) only answers.
+ */
+export async function surfacePlanStarted(
+  deps: AnswerNowDeps & {
+    db: Database;
+    pubsub?: PubSub;
+    log?: { warn(message: string, data?: Record<string, unknown>): void };
+  },
+  orgId: string,
+  first: boolean,
+): Promise<void> {
+  const surface = surfaceOn();
+  if (!surface) return;
+  const { db } = deps;
+  const links = await db
+    .select({ id: surfaceLinks.id, userId: surfaceLinks.userId })
+    .from(surfaceLinks)
+    .where(and(eq(surfaceLinks.orgId, orgId), eq(surfaceLinks.surface, surface.id), eq(surfaceLinks.status, "active")));
+  const since = new Date(Date.now() - SURFACE_DELIVERY_KEEP_MS);
+  const { answerNow } = await import("../no-ai");
+  for (const link of links) {
+    const membership = await getMembership(db, link.userId, orgId);
+    if (!membership) continue;
+    const org = { org: membership.orgName };
+    if (first) {
+      await tellOnSurface(deps, orgId, link, {
+        bodyCode: "surfacePlanStarted",
+        bodyParams: org,
+        push: false,
+        posted: async (tx, lodiId) => {
+          const [said] = await tx
+            .select({ id: messages.id })
+            .from(messages)
+            .where(
+              and(
+                eq(messages.orgId, orgId),
+                eq(messages.authorAgentId, lodiId),
+                gt(messages.createdAt, since),
+                sql`${messages.meta}->>'bodyCode' = 'surfacePlanStarted'`,
+                sql`${messages.channelId} in (select ${channelMembers.channelId} from ${channelMembers} where ${channelMembers.orgId} = ${orgId} and ${channelMembers.userId} = ${link.userId})`,
+              ),
+            )
+            .limit(1);
+          return Boolean(said);
+        },
+      });
+    }
+    const [card] = await db
+      .select({ id: messages.id })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.orgId, orgId),
+          eq(messages.authorType, "agent"),
+          isNull(messages.deletedAt),
+          gt(messages.createdAt, since),
+          sql`${messages.meta}->'noAi'->>'reason' = 'plan_hold'`,
+          sql`${messages.meta}->'noAi'->>'forUserId' = ${link.userId}`,
+        ),
+      )
+      .orderBy(desc(messages.createdAt))
+      .limit(1);
+    if (!card) continue;
+    try {
+      await answerNow(deps, link.userId, orgId, card.id);
+    } catch (error) {
+      if (error instanceof ConflictError && error.code === "ai.still_missing") {
+        const url = publicPageLink(`/org/${orgId}`);
+        await tellOnSurface(deps, orgId, link, {
+          bodyCode: "surfacePlanNoAi",
+          bodyParams: { ...org, url },
+          push: false,
+        });
+        continue;
+      }
+      deps.log?.warn("surface: the kept message was not answered after the plan", {
+        orgId,
+        linkId: link.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
 }
 
 type Closed = Pick<
@@ -447,7 +608,15 @@ export async function listSurfaceDeliveries(
    * Nudges go only to a service that asks for them: an older one can't read their kind. Unprompted replies too: one
    * that doesn't ask can't tell them from answers, and would send them to someone who told it to stop.
    */
-  options: { nudges?: boolean; unprompted?: boolean; reactions?: boolean } = {},
+  options: {
+    nudges?: boolean;
+    unprompted?: boolean;
+    reactions?: boolean;
+    plans?: boolean;
+    secrets?: boolean;
+    /** The service shows the `connect_ai`, `connect` and `approval` views (`PAGE_VIEW_KINDS`). */
+    pages?: boolean;
+  } = {},
 ): Promise<SurfaceDeliveryView[]> {
   const { db } = deps;
   if (!surfaceOn()) return [];
@@ -483,7 +652,10 @@ export async function listSurfaceDeliveries(
     const membership = await getMembership(db, link.userId, row.orgId);
     const message = row.messageId ? await messageOf(db, row.orgId, row.messageId, row.messageCreatedAt) : null;
     const gone = row.kind === "reply" && (!message || message.deletedAt);
-    if (!membership || gone || !(await lodiFor(db, row.orgId, link.userId))) {
+    // A "choose a plan" card listed after the hold lifted says what is no longer so: the message it kept is answered
+    // by `surfacePlanStarted` instead.
+    const stale = message !== null && isPlanHoldCard(message) && (await billingHold(db, row.orgId)) === null;
+    if (!membership || gone || stale || !(await lodiFor(db, row.orgId, link.userId))) {
       await close(db, [row.id], "dropped");
       continue;
     }
@@ -511,7 +683,11 @@ export async function listSurfaceDeliveries(
         await close(db, [row.id], "dropped");
         continue;
       }
-      out.push({ ...base, ...NO_CONTENT, nudge: waits });
+      // What blocks someone goes with the nudge as its page, so it is answered where it is read.
+      const pages = { secrets: options.secrets === true, pages: options.pages === true };
+      const { waitingViewLinks } = await import("./views");
+      const views = waits.waiting > 0 ? await waitingViewLinks(db, row.orgId, link, base.locale, pages) : [];
+      out.push({ ...base, ...NO_CONTENT, views, nudge: waits });
       continue;
     }
     if (row.kind === "reaction") {
@@ -534,7 +710,12 @@ export async function listSurfaceDeliveries(
       message
         ? {
             ...base,
-            ...(await contentOf(deps, row.orgId, message, link, base.locale)),
+            ...(await contentOf(deps, row.orgId, message, link, base.locale, {
+              membership,
+              plans: options.plans === true,
+              secrets: options.secrets === true,
+              pages: options.pages === true,
+            })),
             ...(relay ? { kind: "relay" as const, relay } : {}),
           }
         : { ...base, ...NO_CONTENT },
@@ -553,6 +734,7 @@ const NO_CONTENT = {
   choices: null,
   question: null,
   views: [],
+  planHold: false,
   nudge: null,
   relay: null,
 };
@@ -578,6 +760,8 @@ async function messageOf(db: Executor, orgId: string, id: string, createdAt: Dat
 }
 
 type StoredMessage = NonNullable<Awaited<ReturnType<typeof messageOf>>>;
+
+const isPlanHoldCard = (m: StoredMessage) => (m.meta.noAi as { reason?: unknown } | undefined)?.reason === "plan_hold";
 
 /** The tones the apps draw an agent's charts in: its own color, or the workspace's for one with none. */
 async function chartTone(db: Executor, orgId: string, agentId: string | null): Promise<SkyPair> {
@@ -727,6 +911,11 @@ async function contentOf(
   m: StoredMessage,
   link: { id: string; userId: string },
   locale: AppLocale,
+  /**
+   * `plans`, `secrets`, `pages`: the service shows the plan view, the secret view, the `PAGE_VIEW_KINDS` (an older one
+   * can't read their kind).
+   */
+  hold: { membership: Membership; plans: boolean; secrets: boolean; pages: boolean },
 ) {
   const { artifacts, artifactVersions, agentQuestions } = schema;
   const ids = fileIdsOf(m.meta);
@@ -787,21 +976,46 @@ async function contentOf(
   // Imported on use, as `views.ts` below: it reads the calendar and the blocks, which import far more.
   const { surfaceQuestionOf } = await import("./questions");
   const question = await surfaceQuestionOf({ db, artifacts: artifactDeps }, orgId, m, link.userId, locale);
+  // Imported on use: `views.ts` imports this file, and the screens and tasks it reads import far more.
+  const views = await import("./views");
+  // The card's own body says "a plan and an AI connected" in English: here it says what the person can do about it.
+  const planHold = isPlanHoldCard(m);
+  const mayPay = planHold && can(hold.membership, "manage_billing");
+  const org = { org: hold.membership.orgName };
+  // An agent's request for a secret: a page to type it in goes in place of the card's link to the app.
+  const secretViews =
+    hold.secrets && typeof meta.secretRequestId === "string"
+      ? await views.secretViewLinks(db, orgId, link, meta.secretRequestId, locale)
+      : [];
+  // A page with the app's card, decided there by the same rules: the surface may yet decline to draw the buttons.
+  const pageViews = [
+    ...secretViews,
+    ...(hold.pages && typeof meta.approvalId === "string"
+      ? await views.approvalViewLinks(db, orgId, link, meta.approvalId, locale)
+      : []),
+  ];
   return {
     messageId: m.id,
-    text: await withMentionNames(db, orgId, approval?.text ?? proposed ?? charts.text),
+    text: planHold
+      ? serverText(locale, mayPay ? "chat.body.surfacePlanHold" : "chat.body.surfacePlanHoldAsk", org)
+      : await withMentionNames(db, orgId, approval?.text ?? proposed ?? charts.text),
     files: [...files, ...charts.files.map(({ body: _, ...file }) => file)],
     media: media
       ? media.kind === "gif"
         ? { kind: "gif" as const, id: media.id, title: media.title }
         : { kind: "sticker" as const, mood: media.mood }
       : null,
-    card: cardKind ? { kind: cardKind, url: messageLink(orgId, m) } : null,
+    card: cardKind && pageViews.length === 0 ? { kind: cardKind, url: messageLink(orgId, m) } : null,
     approval: offer && offered ? { id: offer.id, title: offer.title } : null,
     choices: asked?.choices?.length ? asked.choices : null,
     question,
-    // Imported on use: `views.ts` imports this file, and the screens and tasks it reads import far more.
-    views: await (await import("./views")).viewLinksOf(db, orgId, m, link, locale),
+    views:
+      mayPay && hold.plans
+        ? await views.planViewLinks(db, orgId, link, locale)
+        : pageViews.length > 0
+          ? pageViews
+          : await views.viewLinksOf(db, orgId, m, link, locale, { secrets: hold.secrets, pages: hold.pages }),
+    planHold,
     nudge: null,
     relay: null,
   };

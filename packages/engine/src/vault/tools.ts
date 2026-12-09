@@ -183,7 +183,7 @@ export function vaultListText(
       : who.name
         ? `Nothing in the Vault is shared with you for ${who.name}.`
         : "Nobody is behind this run, and nothing in the Vault open to everyone in the workspace is shared with you.";
-    return `${none} A person adds a login, a key or contact details in Settings, Vault, and picks the agents that may use it; a password or key typed in your request card (request_secret) can be kept there with "Save to the Vault".${closed ? `\n\n${closed}` : ""}${kept ? `\n\n${kept}` : ""}`;
+    return `${none} A person adds a login, a key or contact details in Settings, Vault, and picks the agents that may use it; a password or key typed in your request card (request_secret) can be kept there with "Save to the Vault". In a conversation read on an outside chat, send_view_link with view \`secret\` sends a button to a page where the person types a password or key into the Vault.${closed ? `\n\n${closed}` : ""}${kept ? `\n\n${kept}` : ""}`;
   }
   const shown = items.slice(0, VAULT_LIST_MAX);
   const owner = who.name ?? "its owner";
@@ -300,7 +300,7 @@ export function createVaultToolSource(deps: VaultDeps): ToolSource {
   const save: ToolDefinition = {
     name: VAULT_SAVE_TOOL,
     description:
-      "Keep contact details in the Vault, or change what isn't secret there. Without `id`: a new contact (`title` and its fields), personal to the person behind this run (only they see it, and their agents use it when they ask). With `id` (from vault_list): change a contact's title or fields, a login's username, or any item's description, on that person's own items, or on the team's when they manage credentials. An item kept in a connected password manager changes there: only a login's username, alone, where that manager takes changes. Passwords and keys are never saved here: people save them in Settings, Vault, or from your request card, and you make your own with `browser_make_password` or `vault_make_password`. Do it when a person asks, or offers details worth keeping.",
+      "Keep contact details in the Vault, or change what isn't secret there. Without `id`: a new contact (`title` and its fields), personal to the person behind this run (only they see it, and their agents use it when they ask). With `id` (from vault_list): change a contact's title or fields, a login's username, or any item's description, on that person's own items, or on the team's when they manage credentials. An item kept in a connected password manager changes there: only a login's username, alone, where that manager takes changes. Passwords and keys never go through here or the chat: in a conversation read on an outside chat, send_view_link with view `secret` sends a button to a page where the person types it into the Vault. In the app they save it in Settings, Vault, or from your request card, and you make your own with `browser_make_password` or `vault_make_password`. Do it when a person asks, or offers details worth keeping.",
     scope: VAULT_WRITE_SCOPE,
     inputSchema: {
       type: "object",

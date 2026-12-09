@@ -183,7 +183,12 @@ function Consent({ t, requestId }: { t: TFunction; requestId: string }) {
                 ? { kind: "allowed", app, to: redirectTo }
                 : { kind: "denied", to: redirectTo },
             ),
-          onError: (err) => setFailed(consentErrorOf(err)),
+          onError: (err) => {
+            const e = consentErrorOf(err);
+            setFailed(e);
+            // The picker then marks the workspace paused, as the alert under it says.
+            if (e === "workspace_paused") void consent.refetch();
+          },
         })
       }
       onPick={() => setFailed(null)}
@@ -231,6 +236,7 @@ function ConsentForm({
   const only = consent.workspaces.length === 1 ? consent.workspaces[0] : null;
   // Every workspace paused (on hold until billing is paid, say): Permitir can't be pressed, so the page says why.
   const nonePickable = !defaultWorkspace(consent);
+  const chosenPaused = consent.workspaces.some((w) => w.id === orgId && w.paused);
   const notes = workspaceNotes(t, i18n.language, consent.workspaces);
   // One being deleted is paused too, and its note says the rest.
   const named = (w: AppConsent["workspaces"][number]) =>
@@ -411,7 +417,7 @@ function ConsentForm({
             <Button type="button" disabled={busy} onClick={() => onDecide({ decision: "deny" }, app)}>
               {t("apps.consent.cancel")}
             </Button>
-            <Button type="submit" variant="primary" loading={busy} disabled={busy || !orgId}>
+            <Button type="submit" variant="primary" loading={busy} disabled={busy || !orgId || chosenPaused}>
               {t("apps.consent.allow")}
             </Button>
           </div>

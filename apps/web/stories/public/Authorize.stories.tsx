@@ -1,7 +1,7 @@
 import type { ApiClient, AppConsent } from "@agenteschat/client";
 import { ApiError } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { fakeAppsOf, NOW, ORG_ID } from "../../test/fake-api";
 import { screen } from "../app";
 import { out } from "../onboarding/setup";
@@ -129,6 +129,9 @@ export const WorkspacePausedMeanwhile: StoryObj = screen(path, {
   play: async () => {
     await userEvent.click(await page().findByRole("button", { name: "Allow" }, { timeout: 5000 }));
     await expect(await page().findByRole("alert", {}, { timeout: 5000 })).toBeVisible();
+    await waitFor(() => expect(page().getByRole("combobox", { name: "Workspace" })).toHaveTextContent("(paused)"), {
+      timeout: 5000,
+    });
   },
 });
 

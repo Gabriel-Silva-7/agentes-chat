@@ -1319,7 +1319,7 @@ export const ptBR = {
       fileLabel: "Arquivos para importar",
       folderLabel: "Pasta para importar",
       paste: "Ou cole um link do GitHub ou a resposta do outro app",
-      pastePlaceholder: "https://github.com/… ou o JSON da resposta",
+      pastePlaceholder: "https://github.com/… ou JSON",
       readPasted: "Ler",
       privacy: "Lido no seu navegador. Arquivos de chaves e de login nunca são abertos.",
       privacyLabel: "Privacidade",
@@ -2851,12 +2851,17 @@ export const ptBR = {
       title: {
         screen: "Tela de {{name}}",
         board: "Tarefas",
+        plan: "Plano de {{org}}",
+        secret: "Digite {{title}} em sigilo",
+        connect: "Conectar {{name}}",
+        approval: "Aprovar ou recusar: {{title}}",
+        approvalSealed: "Aprovar ou recusar um pedido",
       },
-      closes: "Fecha às {{time}}",
+      closes: "Funciona até {{when}}",
       opening: "Abrindo a página",
       gone: {
         title: "Este link expirou",
-        lead: "Um link abre uma vez, em até 10 minutos. Peça um novo na conversa.",
+        lead: "Links de tarefas funcionam por 2 dias, e os de uma tela por 10 minutos. Peça um novo na conversa.",
       },
       opened: {
         title: "Este link já foi aberto",
@@ -2864,7 +2869,7 @@ export const ptBR = {
       },
       closed: {
         title: "Esta página fechou",
-        lead: "Peça um novo link no {{surface}}.",
+        lead: "Peça um novo no {{surface}}.",
       },
       failed: {
         title: "Esta página não carregou",
@@ -2874,6 +2879,72 @@ export const ptBR = {
       },
       task: {
         all: "Todas as tarefas",
+      },
+      plan: {
+        lead: "Escolha um plano para {{org}}. Você paga na nossa página de cobrança e volta para cá.",
+        choose: "Escolher um plano",
+        paid: {
+          title: "Pagamento recebido",
+          waiting: "Preparando {{org}}",
+          ready: "Tudo pronto em {{org}}. Vou te responder no {{surface}}.",
+        },
+        back: "Voltar ao {{surface}}",
+        has: "{{org}} já tem um plano.",
+        paidNoSession: "Pagamento recebido. Você já pode voltar para a conversa.",
+      },
+      secret: {
+        lead: {
+          vault: "Vai direto para o Cofre, nunca pela conversa. Os agentes usam sem ver.",
+          request: "{{agent}} pediu. Vai direto para o computador dele, nunca pela conversa.",
+        },
+        usedBy: "Usado por {{agents}}",
+        replaces: "Isto substitui o que já está no Cofre. Quem pode usar continua igual.",
+        scope: {
+          personal: "Só eu",
+          team: "Minha equipe",
+        },
+        keep: "Salvar também no Cofre",
+        save: "Salvar",
+        send: "Enviar",
+        notNow: "Agora não",
+        done: {
+          saved: "Salvo no Cofre",
+          sent: "Enviado para {{agent}}",
+          notSaved: "Não foi salvo no Cofre.",
+        },
+        back: "Voltar ao {{surface}}",
+      },
+      connected: {
+        lead: "Você já pode voltar para a conversa.",
+      },
+      connectAi: {
+        lead: "Entre com seu plano de IA ou adicione uma chave de API.",
+        forAgents: "{{agents}} vai pensar com ela. Entre com seu plano de IA ou adicione uma chave de API.",
+        way: "Como conectar",
+        plan: "Meu plano de IA",
+        claudeOpen: "Abrir o login do Claude",
+        codeEmpty: "Cole o código primeiro.",
+        chatgptOpen: "Abrir a página do ChatGPT",
+        waiting: "Esperando o login terminar",
+        failed: "O login não terminou. Tente de novo.",
+        provider: "De quem é a chave",
+        keyEmpty: "Cole a chave primeiro.",
+        keyNote: "Ela é testada com o provedor e guardada trancada. Nunca passa pela conversa.",
+      },
+      connect: {
+        lead: {
+          personal: "Sua própria conexão. Seus agentes usam quando você pede.",
+          team: "Para a equipe toda. Os agentes usam dentro das permissões deles.",
+        },
+        signIn: "Entrar no {{name}}",
+        failed: "O login no {{name}} não terminou. Tente de novo.",
+        notYet: "{{name}} ainda não está conectado. Tente de novo.",
+        database: {
+          empty: "Cole a string de conexão primeiro.",
+        },
+      },
+      approval: {
+        lead: "Um agente espera sua resposta",
       },
       screen: {
         hint: "Arraste para mover. Toque para clicar. Segure para arrastar. Dois dedos para rolar.",
@@ -6464,6 +6535,7 @@ export const ptBR = {
         send: "Enviar uma mensagem para fora",
         draft: "Salvar um rascunho",
       },
+      deleteNamed: "Apagar {{target}}",
       vault_make_password: "Criar uma senha",
       pg_query: "Consultar {{target}}",
       request_approval: {
@@ -12560,7 +12632,7 @@ export const ptBR = {
       },
     },
     remove: {
-      title: "Remover a chave do Jev?",
+      title: "Apagar a chave do Jev?",
       text: "Os agentes continuam trabalhando sem ele.",
     },
   },
@@ -13546,8 +13618,8 @@ export const ptBR = {
     writer: {
       /** Under the composer of a conversation that only reads, while the main one changes the files. */
       main: "{{agent}} está mudando arquivos na conversa principal. Aqui, só lê até lá terminar.",
-      /** Under the composer of a conversation that only reads, while conversation `n` changes the files. */
-      other: "{{agent}} está mudando arquivos na Conversa {{n}}. Aqui, só lê até lá terminar.",
+      /** Under the composer of a conversation that only reads, while another conversation (`name`) changes the files. */
+      other: "{{agent}} está mudando arquivos em “{{name}}”. Aqui, só lê até lá terminar.",
       /** Under the composer of a conversation that only reads, while a task (`title`) changes the files. */
       task: "A tarefa “{{title}}” está mudando arquivos. Aqui, {{agent}} só lê até ela terminar.",
     },
@@ -13630,6 +13702,31 @@ export const ptBR = {
       terminalOpen: "{{name}} · aberto",
       /** The Terminal section while its shell is open, where the header has little room. */
       open: "aberto",
+      /** The Commands section while one runs: the command follows. */
+      running: "rodando",
+    },
+    /** The overview's Commands: what the agent runs on its computer, live, as a terminal reads (ADR 0215 §4). */
+    commands: {
+      title: "Comandos",
+      /** The log's name for assistive technology: `name` is the agent's. */
+      label: "Comandos do {{name}}",
+      label_female: "Comandos da {{name}}",
+      empty: "Os comandos que o {{name}} rodar aparecem aqui, ao vivo.",
+      empty_female: "Os comandos que a {{name}} rodar aparecem aqui, ao vivo.",
+      /** A running command's state: `time` is how long so far ("12 s"). */
+      running: "rodando há {{time}}",
+      runningLabel: "Rodando",
+      passed_one: "{{count}} passou",
+      passed_other: "{{count}} passaram",
+      /** Tests that failed in a command's run. */
+      failedTests_one: "{{count}} falhou",
+      failedTests_other: "{{count}} falharam",
+      /** A command that failed: `code` is its exit code. */
+      exit: "saiu com {{code}}",
+      failed: "falhou",
+      /** The folded section's line: how many commands the session's runs kept. */
+      count_one: "{{count}} comando",
+      count_other: "{{count}} comandos",
     },
     /** A aba Git do painel: a branch, o que não foi commitado, os commits, cada diff no lugar. */
     gitTab: {
@@ -13709,6 +13806,16 @@ export const ptBR = {
       talk: "Conversa",
       /** The tab of each conversation after the main one (ADR 0215 §16): `n` counts from 2. */
       conversationN: "Conversa {{n}}",
+      /** A conversation tab's menu: write its name in place (also a double click or F2). */
+      rename: "Renomear",
+      /** The field that takes a conversation tab's name while it is renamed, for screen readers. */
+      nameLabel: "Nome da conversa",
+      /** Over "Stop and close", when closing a conversation whose agent is working there. */
+      closeWorking: "{{name}} está trabalhando nessa conversa.",
+      /** Closes a conversation and stops what its agent is doing there. */
+      stopAndClose: "Parar e fechar",
+      /** In the + menu: the session's closed conversations, each opens again for everyone. */
+      closedTalks: "Conversas fechadas",
       terminalN: "Terminal {{n}}",
       /** In the + menu's list of the session's terminals: the one the overview's Terminal section shows. */
       inOverview: "{{name}} (na visão geral)",
@@ -18163,6 +18270,10 @@ export const ptBR = {
       terminalGone: "Este terminal já foi fechado.",
       /** Opening one more conversation in a session that has as many as it may (ADR 0215 §16). */
       tooManyConversations: "Esta sessão já tem o máximo de conversas.",
+      /** Closing the session's main conversation (ADR 0215 §16). */
+      mainConversation: "A conversa principal fecha junto com a sessão.",
+      /** Closing a conversation whose agent is at work there, without stopping it first. */
+      conversationWorking: "O agente ainda está trabalhando nesta conversa. Pare antes de fechá-la.",
     },
     webhook: {
       githubNoAccess:
@@ -20737,12 +20848,12 @@ export const ptBR = {
     },
     saveKey: "Salvar chave",
     rotate: "Trocar a chave",
-    rotateTitle: "Trocar a chave {{label}}",
+    rotateTitle: "Trocar {{label}}",
     rotateHelp: "Os agentes que usam esta chave passam para a nova na hora.",
     rotated: "Chave trocada.",
     revoke: "Revogar",
     remove: "Apagar",
-    removeTitle: "Apagar a chave {{label}}",
+    removeTitle: "Apagar {{label}}?",
     removeText:
       "A chave some de vez. Se algum agente ainda usa esta chave, o servidor recusa: troque a chave desses agentes antes.",
     removeUnused: "A chave some de vez. Nenhum agente pensa com ela.",
@@ -20811,7 +20922,7 @@ export const ptBR = {
         },
         invalid: "O GIPHY não aceitou esta chave. Copie de novo no GIPHY Developers.",
         remove: {
-          title: "Remover a chave do GIPHY?",
+          title: "Apagar a chave do GIPHY?",
           text: "Os GIFs somem do seletor em todos os workspaces deste servidor. As figurinhas continuam.",
         },
         jev: "Os agentes só mandam figurinhas por conta própria com o Jev.",
@@ -22124,6 +22235,13 @@ export const ptBR = {
         "Seu {{surface}} acaba de ser vinculado a outra conta do agentes.chat também. Seu vínculo continua como antes. Se não foi você, desvincule em Configurações.",
       surfaceRelay: "{{name}} pediu para eu te dizer:",
       surfaceVoiceDropped: "Não consegui entender esse áudio. Pode mandar de novo ou escrever?",
+      surfacePlanHold: "Guardei sua mensagem. Escolha um plano para {{org}} e eu respondo aqui mesmo.",
+      surfacePlanHoldAsk:
+        "Guardei sua mensagem. Respondo aqui assim que um dono ou admin escolher um plano para {{org}} no app.",
+      surfacePlanStarted: "Tudo pronto em {{org}}.",
+      surfacePlanNoAi: "Conecte uma IA a {{org}} no app e eu respondo aqui: {{url}}",
+      surfaceSecretSaved: "Salvei {{title}} no Cofre. O valor não passou por esta conversa.",
+      surfaceConnected: "{{name}} está conectado. Nada do que você digitou lá passou por esta conversa.",
       done: "Pronto.",
       no_reply:
         "A IA terminou a vez dela sem escrever uma resposta. O que ela mudou está abaixo. Peça de novo a resposta.",

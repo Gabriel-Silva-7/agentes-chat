@@ -88,6 +88,7 @@ export { LogoMark } from "./LogoMark";
 export { MarkIcon } from "./MarkIcon";
 export { MediaRow, type MediaRowProps } from "./MediaRow";
 export { MEDIA_ROW, type MediaRowSize } from "./media-row";
+export { Notice } from "./Notice";
 export {
   CoverTabStack,
   coverBarOptions,

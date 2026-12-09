@@ -132,7 +132,17 @@ import { type LodiPrefs, lodiPrefsOf } from "@agenteschat/client/lib/right-hand-
 import { grants, rowMax, SUMMARY_ORDER, withRowHolders } from "@agenteschat/client/lib/roles";
 import type { ServerRelease } from "@agenteschat/client/lib/server-release";
 import { sidebarItemOrder, sidebarSections } from "@agenteschat/client/lib/sidebar-items";
-import type { SurfaceView, ViewBoard, ViewScreen, ViewTask } from "@agenteschat/client/lib/surface-view";
+import type {
+  SurfaceView,
+  ViewApproval,
+  ViewBoard,
+  ViewConnect,
+  ViewConnectAi,
+  ViewPlan,
+  ViewScreen,
+  ViewSecret,
+  ViewTask,
+} from "@agenteschat/client/lib/surface-view";
 import { driveFolder, isSecretFile } from "@agenteschat/ui/names";
 import { createFakeAccess } from "./fakes/access";
 import { createFakeApps, type FakeApps } from "./fakes/apps";
@@ -241,9 +251,23 @@ export interface FakeState {
     board?: ViewBoard;
     tasks?: ViewTask[];
     screen?: ViewScreen;
+    /** A plan view's workspace; `billingLink` is what its button leaves for. */
+    plan?: ViewPlan;
+    /** A secret view's page; each of its sends ends the page, as the server's does. */
+    secret?: ViewSecret;
+    /** Keeping an answered request's value in the Vault fails, after it reached the agent. */
+    vaultFails?: boolean;
+    /** A connect_ai page's; a plan's sign-in on it is done by its second read. */
+    connectAi?: ViewConnectAi;
+    /** A connect page's; `startConnect` leaves for its provider's page. */
+    connect?: ViewConnect;
+    /** An approval page's; its decision ends the page. */
+    approval?: ViewApproval;
     /** The link was opened before. */
     opened?: boolean;
     ended?: boolean;
+    /** Thrown by `views.me` in place of the page (no answer from the server…). */
+    meFails?: unknown;
   };
   /**
    * The outside chat surface (`surfaces.*`, ADR 0187); unset: the server bridges none. Set, `authConfig.surface` is
@@ -1372,6 +1396,8 @@ export const CATALOG: ConnectorCatalog = {
 
 let n = 0;
 const id = (prefix: string) => `${prefix}-${++n}`;
+/** A connect_ai page's sign-in: how many times its status was read. */
+let signInReads = 0;
 
 /** Served by the in-memory fakes in `test/fakes` (same shapes as the server). */
 type FakedParts =
@@ -1891,7 +1917,10 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           v.opened = true;
           return { session: FAKE_VIEW_SESSION, view: v.view };
         },
-        me: async (session) => page(session).view,
+        me: async (session) => {
+          if (state.view?.meFails) throw state.view.meFails;
+          return page(session).view;
+        },
         board: async (session) => {
           log("views.board");
           return page(session).board ?? { columns: [], tasks: [] };
@@ -1938,6 +1967,110 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           if (v.screen)
             v.screen = { ...v.screen, status: { ...v.screen.status, handoff: null, controllerUserId: null } };
           return { handoff };
+        },
+        plan: async (session) => {
+          log("views.plan");
+          const plan = page(session).plan;
+          if (!plan) throw new ApiError(403, "view.not_allowed", "This page shows no plan");
+          return plan;
+        },
+        billingLink: async (session) => {
+          log("views.billingLink");
+          const plan = page(session).plan;
+          if (!plan) throw new ApiError(403, "view.not_allowed", "This page shows no plan");
+          if (!plan.held) throw new ApiError(409, "billing.not_held", "This workspace has its plan already");
+          return { url: "https://billing.example.com/link?t=v2.test" };
+        },
+        secret: async (session) => {
+          log("views.secret");
+          const secret = page(session).secret;
+          if (!secret) throw new ApiError(403, "view.not_allowed", "This page takes no secret");
+          return secret;
+        },
+        saveSecret: async (session, input) => {
+          log("views.saveSecret", { ...input, value: "<typed>" });
+          const v = page(session);
+          if (!v.secret?.draft) throw new ApiError(403, "view.not_allowed", "This page takes no secret");
+          v.ended = true;
+          return { title: v.secret.draft.title, keyHint: null };
+        },
+        answerSecret: async (session, input) => {
+          log("views.answerSecret", { keep: Boolean(input.keep) });
+          const v = page(session);
+          if (!v.secret?.request) throw new ApiError(403, "view.not_allowed", "This page takes no secret");
+          v.ended = true;
+          return { saved: Boolean(input.keep) && !v.vaultFails };
+        },
+        declineSecret: async (session) => {
+          log("views.declineSecret");
+          page(session).ended = true;
+        },
+        connectAi: async (session) => {
+          log("views.connectAi");
+          const connectAi = page(session).connectAi;
+          if (!connectAi) throw new ApiError(403, "view.not_allowed", "This page connects no AI");
+          return connectAi;
+        },
+        saveKey: async (session, input) => {
+          log("views.saveKey", { provider: input.provider, apiKey: "<typed>" });
+          page(session).ended = true;
+          return { keyHint: input.apiKey.slice(-4) };
+        },
+        beginSignIn: async (session, kind) => {
+          log("views.beginSignIn", kind);
+          page(session);
+          signInReads = 0;
+          return {
+            loginId: "login-view",
+            kind,
+            url: kind === "codex" ? "https://auth.example.com/device" : "https://claude.example.com/oauth",
+            ...(kind === "codex" ? { userCode: "ABCD-1234" } : { publicKey: "fake-public-key-for-tests" }),
+            expiresAt: new Date(NOW.getTime() + 600_000).toISOString(),
+          };
+        },
+        sendSignInCode: async (session) => {
+          log("views.sendSignInCode");
+          page(session);
+        },
+        signInStatus: async (session) => {
+          log("views.signInStatus");
+          const v = page(session);
+          signInReads += 1;
+          if (signInReads < 2) return { state: "waiting" };
+          v.ended = true;
+          return { state: "done", moved: [], notMoved: [] };
+        },
+        connect: async (session) => {
+          log("views.connect");
+          const connect = page(session).connect;
+          if (!connect) throw new ApiError(403, "view.not_allowed", "This page connects no app");
+          return connect;
+        },
+        startConnect: async (session) => {
+          log("views.startConnect");
+          page(session);
+          return { url: "https://provider.example.com/authorize", connected: false };
+        },
+        completeConnect: async (session, input) => {
+          log("views.completeConnect", "mail" in input ? "mail" : "oauth");
+          page(session).ended = true;
+          return { connected: true };
+        },
+        connectDatabase: async (session) => {
+          log("views.connectDatabase", "<typed>");
+          page(session).ended = true;
+          return { label: "Postgres" };
+        },
+        approval: async (session) => {
+          log("views.approval");
+          const approval = page(session).approval;
+          if (!approval) throw new ApiError(403, "view.not_allowed", "This page decides nothing");
+          return approval;
+        },
+        decide: async (session, input) => {
+          log("views.decide", input.decision);
+          page(session).ended = true;
+          return { status: input.decision === "approve" ? "approved" : "refused" };
         },
       };
     })(),
@@ -5369,6 +5502,10 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
       newConversation: async () => {
         throw new Error("code sessions aren't faked");
       },
+      commands: async () => ({ commands: [] }),
+      renameConversation: async () => {},
+      closeConversation: async () => {},
+      reopenConversation: async () => {},
       link: async () => {
         throw new Error("code sessions aren't faked");
       },

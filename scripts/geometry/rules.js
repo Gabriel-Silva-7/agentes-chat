@@ -1462,11 +1462,11 @@
      * Rounded inside rounded: a plate or a face near a corner of the box it sits on, with room between them, has that
      * box's corner less the room (`outer - gap`). In a fully round pill that makes what sits at its ends fully round. A
      * thing flush with the edge is `corner`'s. Percent corners resolve against the box, every corner clamps to half the
-     * shorter side, as the browser draws them. Only on the surfaces built to it (the notice island, toasts, the banners
-     * over the composer and the computer's stage): elsewhere a card's buttons keep the kit's own corner.
+     * shorter side, as the browser draws them. Only on the surfaces built to it (the notice island, toasts, the kit's
+     * notices and the computer's stage): elsewhere a card's buttons keep the kit's own corner.
      */
     nest(out) {
-      const NESTED = ".ni,.ac-toast,.noai-banner,.cmp-banner";
+      const NESTED = ".ni,.ac-toast,.ac-notice,.cmp-banner";
       const CORNERS = [
         ["TopLeft", "Top", "Left"],
         ["TopRight", "Top", "Right"],
@@ -2225,6 +2225,36 @@
             box: sig(box),
             share: +(width / inside).toFixed(2),
             text: words(only),
+          });
+      }
+    },
+    /**
+     * On a phone a notice's action (the kit's `Notice`) goes under its words, never beside them where it squeezes them
+     * into a column, and its lone plated button takes 90% or more of the notice's width inside its padding, the one a
+     * group of actions holds too. A ghost keeps its own width. Phone widths only (`PHONE_ONLY` in check.ts).
+     */
+    noticeact(out) {
+      if (innerWidth >= 640) return;
+      for (const box of document.querySelectorAll(".ac-notice")) {
+        if (!seen(box)) continue;
+        const [text, ...acts] = flow(box);
+        if (!text || !acts.length) continue;
+        const under = text.getBoundingClientRect().bottom - 1;
+        const beside = acts.find((a) => a.getBoundingClientRect().top < under);
+        const lone = acts.length === 1 && acts[0].matches(".ac-acts") ? flow(acts[0]) : acts;
+        const only = lone.length === 1 && lone[0].matches(".ac-btn:not(.ac-btn--ghost)") ? lone[0] : null;
+        const s = style(box);
+        const inside = box.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+        const share = only ? only.getBoundingClientRect().width / inside : 1;
+        const narrow = share < 0.9;
+        if (beside || narrow)
+          out.push({
+            rule: "noticeact",
+            node: beside ?? only,
+            el: sig(beside ?? only),
+            box: sig(box),
+            ...(beside ? { beside: true } : { share: +share.toFixed(2) }),
+            text: words(beside ?? only),
           });
       }
     },

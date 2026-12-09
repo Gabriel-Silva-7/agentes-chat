@@ -284,6 +284,9 @@ describe("/autorizar: an AI app asks to act as this person (ADR 0119)", () => {
     await click(within(page()).getByRole("button", { name: "Permitir" }));
     expect(calls(state, "apps.decide")).toHaveLength(1);
     expect(within(page()).getByRole("alert").textContent).toBe("Este workspace está pausado. Escolha outro.");
+    // The picker agrees with the alert: the chosen one now reads paused, and Permitir waits for another.
+    expect(within(page()).getByRole("combobox", { name: "Workspace" }).textContent).toContain("Acme (pausado)");
+    expect(within(page()).getByRole("button", { name: "Permitir" })).toHaveProperty("disabled", true);
     expect(assign).not.toHaveBeenCalled();
   });
 

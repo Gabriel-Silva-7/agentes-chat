@@ -1225,7 +1225,7 @@
       "fileLabel": "インポートするファイル",
       "folderLabel": "インポートするフォルダ",
       "paste": "またはGitHubのリンクか、もう一方のアプリの返信を貼り付け",
-      "pastePlaceholder": "https://github.com/… または返信のJSON",
+      "pastePlaceholder": "https://github.com/… またはJSON",
       "readPasted": "読み込む",
       "privacy": "ブラウザ内で読み込みます。キーやログイン情報のファイルは開きません。",
       "privacyLabel": "プライバシー",
@@ -2611,13 +2611,18 @@
     "view": {
       "title": {
         "screen": "{{name}}の画面",
-        "board": "タスク"
+        "board": "タスク",
+        "plan": "{{org}}のプラン",
+        "secret": "{{title}}を非公開で入力",
+        "connect": "{{name}}を接続",
+        "approval": "承認または却下：{{title}}",
+        "approvalSealed": "リクエストを承認または却下"
       },
-      "closes": "{{time}}に閉じます",
+      "closes": "{{when}}まで使えます",
       "opening": "ページを開いています",
       "gone": {
         "title": "このリンクは期限切れです",
-        "lead": "リンクは10分以内に1回だけ開けます。チャットで新しいリンクを頼んでください。"
+        "lead": "タスクのリンクは2日間、画面のリンクは10分間使えます。チャットで新しいリンクを頼んでください。"
       },
       "opened": {
         "title": "このリンクはすでに開かれています",
@@ -2635,6 +2640,72 @@
       },
       "task": {
         "all": "すべてのタスク"
+      },
+      "plan": {
+        "lead": "{{org}}のプランを選んでください。お支払いは請求ページで行い、そのあとここに戻ります。",
+        "choose": "プランを選ぶ",
+        "paid": {
+          "title": "お支払いを受け付けました",
+          "waiting": "{{org}}を準備しています",
+          "ready": "{{org}}の準備ができました。{{surface}}で返信します。"
+        },
+        "back": "{{surface}}に戻る",
+        "has": "{{org}}にはすでにプランがあります。",
+        "paidNoSession": "お支払いを受け付けました。チャットに戻れます。"
+      },
+      "secret": {
+        "lead": {
+          "vault": "チャットを通らず、Vaultに直接保存されます。エージェントは値を見ずに使います。",
+          "request": "{{agent}}が求めています。チャットを通らず、そのコンピューターに直接届きます。"
+        },
+        "usedBy": "使うエージェント: {{agents}}",
+        "replaces": "Vaultにすでにあるものを置き換えます。使える人は変わりません。",
+        "scope": {
+          "personal": "自分だけ",
+          "team": "チーム"
+        },
+        "keep": "Vaultにも保存",
+        "save": "保存",
+        "send": "送信",
+        "notNow": "今はしない",
+        "done": {
+          "saved": "Vaultに保存しました",
+          "sent": "{{agent}}に送信しました",
+          "notSaved": "Vaultには保存されませんでした。"
+        },
+        "back": "{{surface}}に戻る"
+      },
+      "connected": {
+        "lead": "チャットに戻れます。"
+      },
+      "connectAi": {
+        "lead": "AIプランでサインインするか、APIキーを追加してください。",
+        "forAgents": "{{agents}}がこれで考えます。AIプランでサインインするか、APIキーを追加してください。",
+        "way": "接続方法",
+        "plan": "自分のAIプラン",
+        "claudeOpen": "Claudeのサインインを開く",
+        "codeEmpty": "先にコードを貼り付けてください。",
+        "chatgptOpen": "ChatGPTのページを開く",
+        "waiting": "サインインの完了を待っています",
+        "failed": "サインインが完了しませんでした。もう一度お試しください。",
+        "provider": "誰のキーか",
+        "keyEmpty": "先にキーを貼り付けてください。",
+        "keyNote": "提供元で確認してから、鍵をかけて保管します。チャットを通ることはありません。"
+      },
+      "connect": {
+        "lead": {
+          "personal": "あなた専用の接続です。頼んだときにあなたのエージェントが使います。",
+          "team": "チーム全体用です。エージェントは権限の範囲で使います。"
+        },
+        "signIn": "{{name}}にサインイン",
+        "failed": "{{name}}へのサインインが完了しませんでした。もう一度お試しください。",
+        "notYet": "{{name}}はまだ接続されていません。もう一度お試しください。",
+        "database": {
+          "empty": "先に接続文字列を貼り付けてください。"
+        }
+      },
+      "approval": {
+        "lead": "エージェントが返事を待っています"
       },
       "screen": {
         "hint": "ドラッグで移動。タップでクリック。長押しでドラッグ。2本指でスクロール。",
@@ -5744,6 +5815,7 @@
         "send": "外部にメッセージを送信",
         "draft": "下書きを保存"
       },
+      "deleteNamed": "{{target}}を削除",
       "vault_make_password": "パスワードを作成",
       "pg_query": "{{target}}を照会",
       "request_approval": {
@@ -12228,7 +12300,7 @@
     },
     "writer": {
       "main": "{{agent}}がメインの会話でファイルを変更しています。それが終わるまで、ここでは読み取りだけを行います。",
-      "other": "{{agent}}が会話{{n}}でファイルを変更しています。それが終わるまで、ここでは読み取りだけを行います。",
+      "other": "{{agent}}が「{{name}}」でファイルを変更しています。それが終わるまで、ここでは読み取りだけを行います。",
       "task": "タスク「{{title}}」がファイルを変更しています。終わるまで、ここでは{{agent}}は読み取りだけを行います。"
     },
     "panel": {
@@ -12281,7 +12353,22 @@
       "phone": "{{host}}に接続 · {{status}}",
       "terminalClosed": "セッションのフォルダでシェルを開きます",
       "terminalOpen": "{{name}} · 起動中",
-      "open": "起動中"
+      "open": "起動中",
+      "running": "実行中"
+    },
+    "commands": {
+      "title": "コマンド",
+      "label": "{{name}}のコマンド",
+      "label_female": "{{name}}のコマンド",
+      "empty": "{{name}}が実行するコマンドがここにリアルタイムで表示されます。",
+      "empty_female": "{{name}}が実行するコマンドがここにリアルタイムで表示されます。",
+      "running": "{{time}}実行中",
+      "runningLabel": "実行中",
+      "passed_other": "{{count}}件成功",
+      "failedTests_other": "{{count}}件失敗",
+      "exit": "終了コード {{code}}",
+      "failed": "失敗",
+      "count_other": "{{count}}件のコマンド"
     },
     "gitTab": {
       "openFile": "ファイルを開く",
@@ -12345,6 +12432,11 @@
       "label": "セッションのタブ",
       "talk": "会話",
       "conversationN": "会話 {{n}}",
+      "rename": "名前を変更",
+      "nameLabel": "会話の名前",
+      "closeWorking": "{{name}}がこの会話で作業中です。",
+      "stopAndClose": "止めて閉じる",
+      "closedTalks": "閉じた会話",
       "terminalN": "ターミナル {{n}}",
       "inOverview": "{{name}}（概要内）",
       "close": "{{name}} を閉じる",
@@ -16780,7 +16872,9 @@
       "deviceGone": "このスマートフォンはもうワークスペースにありません。",
       "terminalNotYours": "このターミナルを閉じられるのは、開いた人、セッションを開いた人、または管理者だけです。",
       "terminalGone": "このターミナルはすでに閉じています。",
-      "tooManyConversations": "このセッションの会話数は上限に達しています。"
+      "tooManyConversations": "このセッションの会話数は上限に達しています。",
+      "mainConversation": "メインの会話はセッションと一緒に閉じます。",
+      "conversationWorking": "エージェントはまだこの会話で作業中です。閉じるには先に止めてください。"
     },
     "webhook": {
       "githubNoAccess": "このワークスペースのGitHubは{{repo}}にWebhookを作成できません。下の手順で手動で作成してください。",
@@ -19191,12 +19285,12 @@
     },
     "saveKey": "キーを保存",
     "rotate": "キーを置き換える",
-    "rotateTitle": "キー{{label}}を置き換える",
+    "rotateTitle": "{{label}}を置き換える",
     "rotateHelp": "このキーを使っているエージェントは、すぐに新しいキーに切り替わります。",
     "rotated": "キーを置き換えました。",
     "revoke": "無効化",
     "remove": "削除",
-    "removeTitle": "キー{{label}}を削除",
+    "removeTitle": "{{label}}を削除しますか？",
     "removeText": "キーは完全に削除されます。まだ使っているエージェントがあるとサーバーが拒否するため、先にそのエージェントのキーを変更してください。",
     "removeUnused": "キーは完全に削除されます。このキーで動くエージェントはありません。",
     "removeUsedOther_other": "{{agents}}はこのキーで動いています。削除すると別のキーに移るか、モデルに合うキーがなければAIを求めます。",
@@ -20396,6 +20490,12 @@
       "surfaceShared": "お使いの {{surface}} が、たった今、別の agentes.chat アカウントにも連携されました。あなたの連携はこれまでどおり使えます。心当たりがなければ、設定から連携を解除してください。",
       "surfaceRelay": "{{name}}さんから伝言です：",
       "surfaceVoiceDropped": "その音声メッセージを聞き取れませんでした。もう一度送るか、文字で書いてもらえますか？",
+      "surfacePlanHold": "メッセージは預かっています。{{org}}のプランを選ぶと、ここでそのまま返信します。",
+      "surfacePlanHoldAsk": "メッセージは預かっています。オーナーか管理者がアプリで{{org}}のプランを選んだら、ここで返信します。",
+      "surfacePlanStarted": "{{org}}の準備ができました。",
+      "surfacePlanNoAi": "アプリで{{org}}にAIを接続すると、ここで返信します: {{url}}",
+      "surfaceSecretSaved": "{{title}}をVaultに保存しました。値はこのチャットを通っていません。",
+      "surfaceConnected": "{{name}}を接続しました。そこで入力した内容はこのチャットを通っていません。",
       "done": "完了しました。",
       "no_reply": "AIが返信を書かずにターンを終えました。変更した内容は下にあります。もう一度回答を求めてください。",
       "no_reply_limit": "AIが返信を書く前に出力の上限に達しました。変更した内容は下にあります。もう一度回答を求めてください。",
