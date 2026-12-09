@@ -77,8 +77,9 @@ describe("the agent's cursor on its way to a point", () => {
     for (const rows of Object.values(CURSOR_MARKS)) {
       const wide = rows[0]?.length;
       for (const row of rows) expect(row).toMatch(new RegExp(`^[Xo.-]{${wide}}$`));
-      // Small, beside the arrow's head: never taller than the arrow's.
-      expect(rows.length).toBeLessThanOrEqual(13);
+      // Clearly seen beside the system-size arrow (10 to 12 px on its long side), and above the bubble hung at 14 px.
+      expect(Math.max(rows.length, wide ?? 0)).toBeGreaterThanOrEqual(10);
+      expect(Math.max(rows.length, wide ?? 0)).toBeLessThanOrEqual(12);
     }
   });
 });
