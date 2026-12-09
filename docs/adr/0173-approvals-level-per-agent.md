@@ -262,7 +262,9 @@ computers row), an agent's model and AI account (`propose_settings_change`), a r
 ## Addendum 2026-12-08: an agent's level and "Aprovar sempre" apply when the person says so
 
 Amends 1 of the addendum of 2026-11-26 for one agent's level, under the rule that what a person who may decide asks
-in their own words is made at once with Undo, and text others wrote waits for their click.
+in their own words is made at once with Undo, and text others wrote waits for their click. Product decision, confirmed
+by the product owner on 2026-12-09: this reversal of the 2026-11-26 confirm card stands, for an agent's approvals
+level, "Aprovar sempre" and creating an agent in the app (`propose_agent`, Undo archives it).
 
 1. `set_agent_approvals_level` and `approve_always` are `mode: "now"`. A new catalog action, `approve_always_off`,
    takes an "Aprovar sempre" back (`removeApprovalRule`, as the agent page's list of approved actions); its Undo keeps
