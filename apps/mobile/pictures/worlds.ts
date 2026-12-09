@@ -1,5 +1,6 @@
 import type { ApiClient, Approval, CodeSession, DriveFolder } from "@agenteschat/client";
 import { lineOf, lodiOffers, OPEN_PAGE_WHY, openPageOffer } from "../../web/stories/chat/open-page";
+import { lodiViews, VIEW_TASK_TITLE, viewTask } from "../../web/stories/chat/view-chips";
 import {
   ADA_ID,
   ATLAS_ID,
@@ -216,9 +217,21 @@ function teamApi(api: ApiClient) {
   ).openByReply(ORG_ID, "m-1", ago(50));
 }
 
+/** Lodi's reply that sent the board, a task titled `title` and Ada's screen on the outside chat, in its DM. */
+const views = (title: string): World => ({
+  signedIn: true,
+  state: (state) => lodiViews(team(state)),
+  prepare: (api) => {
+    teamApi(api);
+    viewTask(api, title);
+  },
+});
+
 export const WORLDS: Record<string, World> = {
   team: { signedIn: true, state: team, prepare: teamApi },
   offers: { signedIn: true, state: offers, prepare: teamApi },
+  views: views(VIEW_TASK_TITLE.long),
+  "views-worst": views(VIEW_TASK_TITLE.worst),
   "first-day": {
     signedIn: true,
     samples: false,

@@ -346,6 +346,22 @@ export const SHOTS: Shot[] = [
     path: `/chat/${GENERAL_ID}?thread=${OFFER_THREADS.channel}`,
   },
   {
+    area: "Chat",
+    screen: "View buttons",
+    state: "Board task and screen",
+    world: "views",
+    route: "(app)/(main,sheet)/chat/[channelId].tsx",
+    path: `/chat/${DM_LODI_ID}`,
+  },
+  {
+    area: "Chat",
+    screen: "View buttons",
+    state: "Very long task title",
+    world: "views-worst",
+    route: "(app)/(main,sheet)/chat/[channelId].tsx",
+    path: `/chat/${DM_LODI_ID}`,
+  },
+  {
     area: "Onboarding",
     screen: "Sign in",
     state: "Blank",
