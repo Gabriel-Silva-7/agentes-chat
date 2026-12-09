@@ -1009,6 +1009,7 @@ export const WORKTREE_SAVE_PROTOCOL = 107;
  * counts terminals by agent alone.
  */
 export const TERMINAL_GROUP_PROTOCOL = 107;
+/**
  * From this protocol on (ADR 0040 §22): `browser.picture` answers a small JPEG of the page the agent's browser is on,
  * for its computer's card, or null: nothing open, a person's turn, a private window, or a page that shows a secret's
  * field or a frame it can't check. It never starts a browser. The server asks no computer below it.
