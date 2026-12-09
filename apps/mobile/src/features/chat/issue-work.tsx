@@ -4,7 +4,7 @@ import { viewRefsOf } from "@agenteschat/client/lib/surface-view";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Disclosure, EventPill, Icon, type IconName, MESSAGE_CARD_X, PressScale, Text, TOUCH } from "@/ui";
+import { Disclosure, EventPill, Icon, type IconName, LineIcon, MESSAGE_CARD_X, PressScale, Text, TOUCH } from "@/ui";
 import { router } from "@/ui/navigation";
 import { openComputer } from "../computer/AgentComputerRow";
 import { issueState } from "../issues/logic";
@@ -208,10 +208,12 @@ function ViewChip({ icon, title, onPress }: { icon: IconName; title: string; onP
       style={[styles.chipBox, surface]}
       contentStyle={styles.chip}
     >
-      <Icon name={icon} size={14} color={c.ink2} />
-      <Text variant="small" tone="ink" style={[styles.fit, styles.bold]} numberOfLines={3}>
-        {title}
-      </Text>
+      <View style={styles.lines}>
+        <LineIcon variant="small" name={icon} size={14} color={c.ink2} />
+        <Text variant="small" tone="ink" style={[styles.fit, styles.bold]} numberOfLines={3}>
+          {title}
+        </Text>
+      </View>
     </PressScale>
   );
 }
@@ -230,6 +232,8 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   fit: { flexShrink: 1, minWidth: 0 },
+  // A title that wraps keeps its icon on its first line; one line still sits in the chip's middle.
+  lines: { flexDirection: "row", alignItems: "flex-start", gap: 8, flexShrink: 1, minWidth: 0 },
   // The card's box, as every card in a message, and its content at the cards' padding.
   cardBox: { borderRadius: 20 },
   card: { paddingVertical: 14, paddingHorizontal: MESSAGE_CARD_X, gap: 8 },
