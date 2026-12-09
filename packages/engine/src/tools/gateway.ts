@@ -95,7 +95,9 @@ import {
   DEFAULT_APPROVALS_LEVEL,
   opensPullRequest,
   opensPullRequestName,
+  outsideWrite,
   type PolicyDecision,
+  REFUSALS,
   takeWhy,
   toolKind,
   toolPolicy,
@@ -196,7 +198,7 @@ export async function rememberKinds(
   authority: RunAuthority | null,
   level: ApprovalsLevel,
 ): Promise<RememberedKind[]> {
-  if (!authority || level !== "risky" || tool.scope.startsWith("mail:")) return [];
+  if (!authority || level !== "risky" || tool.scope.startsWith("mail:") || outsideWrite(authority, tool)) return [];
   if (tool.rememberTarget && tool.connectionId) {
     const target = tool.rememberTarget(input);
     return target ? [{ tool: tool.name, actions: [target] }] : [];
@@ -235,7 +237,7 @@ export const asksByChoice = (tool: Pick<ToolDefinition, "name" | "scope" | "conn
  * and the tools' own checks all come before or apart from it. A call outside a run (a mission task's) has no level.
  */
 export function unaskedAtNever(level: ApprovalsLevel, tool: ToolDefinition, authority: RunAuthority | null): boolean {
-  return level === "never" && authority !== null && !asksByChoice(tool);
+  return level === "never" && authority !== null && !asksByChoice(tool) && !outsideWrite(authority, tool);
 }
 
 /**
@@ -723,7 +725,7 @@ export function createToolGateway(deps: {
     ]);
     // Rules are kept, and read by a call, only at "Só o que é arriscado" (`rememberKinds`).
     const ruled = (t: ToolDefinition) => {
-      const key = level === "risky" ? wholeToolKey(t) : null;
+      const key = level === "risky" && !outsideWrite(authority, t) ? wholeToolKey(t) : null;
       return key !== null && rules.has(key);
     };
     return [...all.values()]
@@ -1719,11 +1721,13 @@ export function createToolGateway(deps: {
       if (keysAsk !== null) approves = true;
       // "Pode fazer merge sem perguntar": a merge in a repository its owner or an admin chose, with no card. An agent
       // that never asks merges anywhere it may, and leaves the same receipt.
-      const mergeAlone: MergeDone | null = approves
-        ? await connectorMerge(ctx, tool, call.input)
-        : unasked
-          ? mergeOfCall(tool, call.input)
-          : null;
+      const mergeAlone: MergeDone | null = outsideWrite(authority, tool)
+        ? null
+        : approves
+          ? await connectorMerge(ctx, tool, call.input)
+          : unasked
+            ? mergeOfCall(tool, call.input)
+            : null;
       if (mergeAlone) approves = false;
       // Approved ahead: the exact call a person approved for this routine run's slot runs like an allowed one, why
       // or not; the one they refused never runs, whatever the agent's level, a write its creator's run does unasked too.
@@ -1743,6 +1747,13 @@ export function createToolGateway(deps: {
           : null;
       if (ahead?.status === "refused") {
         return finish({ content: AHEAD_REFUSED, isError: true, data: { code: "approval.ahead_refused" } }, "refused");
+      }
+      // An agent that never asks has no card to open for a write outside text asked for (`outsideWrite`).
+      if (approves && !ahead && level === "never" && outsideWrite(authority, tool)) {
+        return finish(
+          { content: REFUSALS.outsideWrite, isError: true, data: { code: "tool.not_allowed", refusal: "policy" } },
+          "refused",
+        );
       }
       if (whyMissing && !approvedBy && !ahead && !ownJob && !mergeAlone)
         return finish({ content: WHY_REFUSAL, isError: true, data: { code: "tool.why_missing" } });

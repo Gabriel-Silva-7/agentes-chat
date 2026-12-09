@@ -109,3 +109,12 @@ are the run's own, as the server process holds them.
 A server that hands out private text should check them like the rest: a missing `brain` is a caller it knows nothing
 about, a program on a computer keeps what it reads and has tools of its own that the instance never sees, and a
 provider is a company the text would be sent to. An instance from before this addendum sends none of the four.
+
+## Addendum (2026-12-09): text from outside the team
+
+The statement gains `fed`: `webhook` when a plain webhook's calls feed the run (`fedByWebhook`: a routine's own run,
+or one its report or work woke), `app` when an integration app's message started it (`fromApp`). Absent otherwise.
+Anyone outside the team wrote what such a run reads, so a server whose key allows more than reading (an operator's
+tools, a billing account) can serve a call that carries `fed` at most what it would serve a stranger. Core holds the
+same line on its side: such a run's writes to connected apps need a person's approval or its routine's own actions,
+and an agent that never asks has them refused (`outsideWrite`, `packages/engine/src/tools/run-policy.ts`).
