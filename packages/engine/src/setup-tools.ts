@@ -61,6 +61,7 @@ import { APPROVAL_TTL_MS } from "./tools/gateway";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import { whyNoAnswerTool } from "./why-no-answer";
 import {
+  type ActionServices,
   actNow,
   askWorkspaceAction,
   changesThisRun,
@@ -504,6 +505,8 @@ export function createSetupToolSource(deps: {
   server?: ServerLinks;
   /** Asks an MCP server by address how it signs in (`probeMcpServer`), for its Connect card. */
   probe?: (url: string) => Promise<ServerProbe>;
+  /** What `workspace_action`'s entries need from the server beyond the database. */
+  services?: ActionServices;
 }): ToolSource {
   /**
    * A proposal a surface turn posted at the person's own words, made at once as them ("Criar" on its card), with a

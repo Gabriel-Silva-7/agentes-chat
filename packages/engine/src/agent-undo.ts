@@ -20,7 +20,7 @@ import { writeSkillBody } from "./skills";
 import { closeThread, getThread, reopenThread, updateThread } from "./threads";
 import { canonicalJson } from "./tools/json-schema";
 import { deleteWikiPage, getWikiPage, getWikiVersion, restoreWikiPage, updateWikiPage } from "./wiki";
-import { revertWorkspaceAction } from "./workspace-actions";
+import { type ActionServices, revertWorkspaceAction } from "./workspace-actions";
 
 const {
   agentActions,
@@ -40,6 +40,8 @@ export interface AgentUndoDeps {
   db: Database;
   pubsub?: PubSub;
   now?: () => Date;
+  /** What a catalog action's Undo may need beyond the database (`ActionServices`). */
+  services?: ActionServices;
 }
 
 const same = (a: unknown, b: unknown) => canonicalJson(a ?? null) === canonicalJson(b ?? null);

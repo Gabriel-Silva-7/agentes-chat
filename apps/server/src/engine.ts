@@ -566,6 +566,15 @@ export function buildEngine(o: EngineOptions) {
         catalog: { oauthApps: connectorDeps.oauthApps, mail: adapters.mail, composio },
         server: { publicUrl: config.PUBLIC_URL, secret: config.AGENTES_SECRET },
         probe: (url) => probeMcpServer({ ...connectorDeps, resolveHost: o.resolveHost }, url),
+        // What the screens' routes pass (`actionServices` in routes/app/context.ts), from what this process holds.
+        services: {
+          hooks: { hooks: hookConfig(config), keyWrappers, rateLimiter: adapters.rateLimiter },
+          routines: { context, mail: adapters.mail, hooks: hookConfig(config), connectors: connectorDeps },
+          connectors: { ...connectorDeps, resolveHost: o.resolveHost },
+          mail: { keyWrappers, mail: adapters.mail, publicUrl: config.PUBLIC_URL, resolveHost: o.resolveHost },
+          artifacts,
+          hub: machineHub,
+        },
       }),
       // A link to a page of ours with the right hand's reply on an outside chat (ADR 0187 §12).
       createSurfaceViewToolSource(),
