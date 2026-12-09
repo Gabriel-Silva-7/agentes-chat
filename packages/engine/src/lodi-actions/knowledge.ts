@@ -113,8 +113,12 @@ const wikiPageAction: WorkspaceAction = {
       await moveWikiPage(wiki, actor, a.orgId, page.id, str(to.folder));
     } else {
       if (Boolean(page.deletedAt) !== from.deleted) throw changedSince();
-      if (to.deleted === true) await deleteWikiPages(wiki, actorId, a.orgId, { ids: [page.id] });
-      else await restoreWikiPages(wiki, actorId, a.orgId, [page.id]);
+      // Both skip a page they may no longer change, or whose address another page took meanwhile: never "undone".
+      const done =
+        to.deleted === true
+          ? (await deleteWikiPages(wiki, actorId, a.orgId, { ids: [page.id] })).deleted
+          : (await restoreWikiPages(wiki, actorId, a.orgId, [page.id])).restored;
+      if (done === 0) throw changedSince();
     }
     return undefined;
   },

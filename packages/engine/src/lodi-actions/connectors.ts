@@ -203,6 +203,7 @@ const connectorToolsAction: WorkspaceAction = {
     additionalProperties: false,
   },
   mode: "now",
+  standing: true,
   needs: "manage_connectors",
   async resolve(ctx, person, input) {
     const c = await connectionNamed(ctx, person, str(input.connection));

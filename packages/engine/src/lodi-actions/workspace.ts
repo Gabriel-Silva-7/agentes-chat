@@ -351,6 +351,7 @@ const rightHandApprovalsAction: WorkspaceAction = {
     additionalProperties: false,
   },
   mode: "now",
+  standing: true,
   needs: null,
   self: true,
   async resolve(_ctx, _person, input) {

@@ -51,6 +51,7 @@ const routineRunAction: WorkspaceAction = {
   mode: "now",
   // Nothing hands it back: a card.
   cardOps: ["take_over"],
+  standing: true,
   needs: "manage_routines",
   async resolve(ctx, _person, input) {
     const routine = await routineOf(ctx, str(input.routine));
@@ -121,6 +122,7 @@ const routineWebhookAction: WorkspaceAction = {
   },
   mode: "now",
   cardOps: ["new_address", "signature_off"],
+  standing: true,
   needs: "manage_routines",
   async resolve(ctx, _person, input) {
     const routine = await routineOf(ctx, str(input.routine));

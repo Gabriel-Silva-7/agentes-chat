@@ -252,9 +252,13 @@ async function doMyOp(deps: ActionDeps, userId: string, orgId: string, channelId
   return unpinMessage(deps, userId, orgId, channelId, message);
 }
 
+/** The op a resolved input carries: leaving a private channel is `leave_private` (its card, as the app asks first). */
+const myOpOf = (input: Record<string, unknown>): MyOp =>
+  input.op === "leave_private" ? "leave" : (MY_OPS.find((o) => o === input.op) ?? "join");
+
 const myChannelAction: WorkspaceAction = {
   id: "my_channel",
-  does: "For the person themselves: join or leave a channel, mute or unmute it, or pin or unpin a message there (pinning shows it to everyone in the channel).",
+  does: "For the person themselves: join or leave a channel, mute or unmute it, or pin or unpin a message there (pinning shows it to everyone in the channel). Leaving a private one is a card: only someone in it can add them back.",
   input: {
     type: "object",
     properties: {
@@ -266,6 +270,7 @@ const myChannelAction: WorkspaceAction = {
     additionalProperties: false,
   },
   mode: "now",
+  cardOps: ["leave_private"],
   needs: null,
   self: true,
   async resolve(ctx, person, input) {
@@ -274,13 +279,17 @@ const myChannelAction: WorkspaceAction = {
     const op = MY_OPS.find((o) => o === input.op) ?? "join";
     if ((op === "pin" || op === "unpin") && !str(input.message)) return "Say which message (its id).";
     return {
-      input: { channelId: channel.id, op, ...(str(input.message) ? { message: str(input.message) } : {}) },
+      input: {
+        channelId: channel.id,
+        op: op === "leave" && channel.visibility !== "public" ? "leave_private" : op,
+        ...(str(input.message) ? { message: str(input.message) } : {}),
+      },
       words: words({ channel: channel.name, variant: op }),
     };
   },
   async run(deps, actorId, orgId, input) {
     const channelId = str(input.channelId);
-    const op = MY_OPS.find((o) => o === input.op) ?? "join";
+    const op = myOpOf(input);
     const message = str(input.message);
     if (await myOpDone(deps.db, orgId, actorId, channelId, op, message))
       throw new ValidationError("It already is like that");
@@ -290,6 +299,8 @@ const myChannelAction: WorkspaceAction = {
       target: { type: "person", id: actorId },
       words: words({ channel: row?.name ?? "", variant: op }),
       after: { channelId, op, message },
+      // Joining it again may be refused: nothing to put back.
+      ...(input.op === "leave_private" ? { final: true } : {}),
     };
   },
   async revert(deps, actorId, a, direction, changedSince) {

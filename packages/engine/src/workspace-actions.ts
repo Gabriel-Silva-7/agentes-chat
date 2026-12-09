@@ -234,6 +234,8 @@ export interface WorkspaceAction {
   mode: "now" | "card";
   /** Its `op`s that are always a card (final ones: deleting, disconnecting), whatever `mode` says. */
   cardOps?: readonly string[];
+  /** It changes how agents work for good (a safety switch, a routine): never from a relayed request (ADR 0250). */
+  standing?: true;
   /** The key its screen asks for, to say who may (the engine call checks again, with all its rules): null, anyone. */
   needs: Permission | null;
   /** It changes whoever runs it (their status…): on a card, only the person it was for applies it. */
@@ -1987,6 +1989,7 @@ const actionCheckAction: WorkspaceAction = {
   does: "Turn the action check on or off: agents look at what the team already did before an outside action.",
   input: { type: "object", properties: { on: { type: "boolean" } }, required: ["on"], additionalProperties: false },
   mode: "now",
+  standing: true,
   needs: "configure",
   async resolve(_ctx, _person, input) {
     return { input, words: { variant: input.on === true ? "on" : "off" } };
@@ -2418,7 +2421,7 @@ export const WORKSPACE_ACTIONS: readonly WorkspaceAction[] = [
 
 export const workspaceAction = (id: unknown) => WORKSPACE_ACTIONS.find((a) => a.id === id) ?? null;
 
-/** Whether this input of `a` may apply at once: never one of its `cardOps`. */
+/** Whether this resolved input of `a` may apply at once: never one of its `cardOps`. */
 export const modeOf = (a: WorkspaceAction, input: Input) =>
   a.cardOps?.includes(str(input.op)) ? ("card" as const) : a.mode;
 
@@ -2588,6 +2591,7 @@ export function workspaceActionTool(
             content: `No action "${str(raw.action)}". Closest:\n${await findWorkspaceActions(ctx, person, str(raw.action).replace(/_/g, " "))}`,
             isError: true,
           };
+        if (a.standing && (await relayedRequest(ctx))) return relayedRefusal();
         const given = obj(raw.input);
         const errors = validateJson(a.input, given);
         if (errors.length > 0)
@@ -2597,7 +2601,8 @@ export function workspaceActionTool(
         let refused = "";
         // The input as the agent wrote it: the card's words leave some of it out (a role's permissions).
         const change = `${a.id} ${JSON.stringify(given)} (${describe(resolved.words)})`;
-        const asked = modeOf(a, given) === "now" ? await askedFor(deps.context, ctx, person, change, change) : "no";
+        const asked =
+          modeOf(a, resolved.input) === "now" ? await askedFor(deps.context, ctx, person, change, change) : "no";
         if (asked === "busy") {
           await askedActionLater(ctx, person, { id: a.id, ...resolved, why: str(raw.why), change });
           return {
