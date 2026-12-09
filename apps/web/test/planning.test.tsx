@@ -5,11 +5,12 @@ setupDom();
 
 import { ApiError, type Issue, type IssueWork } from "@agenteschat/client";
 import { toYmd } from "@agenteschat/client/lib/format";
+import { browserTimezone } from "@agenteschat/client/lib/routines";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { mondayOf } from "@/pages/CalendarPage";
 import { splitCriteria } from "@/pages/IssuesPage";
 import { pinClockInDescribe } from "./clock";
-import { ADA_ID, ATLAS_ID, createFakeApi, ORG_ID, seedState } from "./fake-api";
+import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { nextCronRun, parseSchedulePhrase } from "./fakes/planning";
 import { renderApp, screen, settle } from "./render";
 
@@ -841,8 +842,10 @@ describe("Rotinas", () => {
     const pr = screen().getByRole("article", { name: "Revisar PR aberto" });
     expect(pr.textContent).toContain("PR aberto no GitHub");
     expect(pr.textContent).toMatch(/Espera/);
-    // My own zone isn't repeated on the row.
-    expect(weekly.textContent).not.toContain("Brasília");
+    // Its zone (São Paulo, the profile's too) is named only on a device elsewhere, which draws the next run in its own.
+    expect(weekly.textContent?.includes("(horário\u00a0de\u00a0Brasília) ·")).toBe(
+      browserTimezone() !== "America/Sao_Paulo",
+    );
     expect(within(weekly).getByRole("switch", { name: "Ativa: Resumo da semana" }).getAttribute("aria-checked")).toBe(
       "true",
     );
@@ -1218,6 +1221,20 @@ describe("planning helpers", () => {
     const wed = new Date(2026, 9, 14, 12, 0);
     expect(nextCronRun("0 9 * * 1", wed)?.toDateString()).toBe(new Date(2026, 9, 19).toDateString());
     expect(nextCronRun("0 18 * * 1-5", wed)?.getHours()).toBe(18);
+  });
+
+  test("the mock's routine runs next when its rule's next runs say, in the routine's own zone", async () => {
+    const api = createFakeApi(seedState());
+    const rule = { freq: "weekly", byWeekday: ["MO"], times: ["09:00"], timezone: "Asia/Tokyo" } as const;
+    const routine = await api.routines.create(ORG_ID, {
+      name: "Backups",
+      agentId: ADA_ID,
+      prompt: "Confira os backups.",
+      target: { type: "channel", channelId: ENG_ID },
+      trigger: { type: "schedule", rule },
+    } as never);
+    const info = await api.routines.describeRule(ORG_ID, rule as never);
+    expect(routine.nextRunAt).toBe(info.ok ? (info.nextRuns[0] ?? "") : "");
   });
 
   test("criteria come from list lines", () => {

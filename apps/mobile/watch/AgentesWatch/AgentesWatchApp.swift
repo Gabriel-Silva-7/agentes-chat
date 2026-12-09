@@ -63,6 +63,10 @@ enum Route: Hashable {
   case request(String)
   case talk(String)
   case talkPicker
+  /// A conversation: its workspace and channel.
+  case chat(String, String)
+  /// Your DM with a person who has none with you yet: their workspace and id.
+  case dm(String, String)
 }
 
 struct RootView: View {
@@ -94,6 +98,8 @@ struct RootView: View {
             case .request(let id): RequestView(itemId: id)
             case .talk(let id): TalkView(agentId: id)
             case .talkPicker: TalkPicker()
+            case .chat(let org, let channel): ChatView(orgId: org, channelId: channel)
+            case .dm(let org, let user): DmOpener(orgId: org, userId: user)
             }
           }
       }

@@ -71,7 +71,8 @@ describe("uploaded files in the Drive", () => {
     await renderApp(`/org/${ORG_ID}/drive?artifact=${file.id}`, { api });
     await settle(8);
     const dialog = screen().getByRole("dialog", { name: "grafico.png" });
-    expect(dialog.textContent).toContain("Arquivo");
+    // Its kind is the head's mark (a picture's), its size among the details under the name.
+    expect(dialog.querySelector(".ac-details__icon .ac-kindmark")).toBeTruthy();
     expect(dialog.querySelector(".ac-details__subtitle")?.textContent).toMatch(/7\s?(byte|B)/);
     // The picture stays hidden (and nameless) until it has loaded and been fitted: its stage carries the name.
     const img = within(dialog).getByRole("group", { name: "Imagem: grafico.png" }).querySelector("img");
@@ -387,7 +388,10 @@ describe("uploaded files in the Drive", () => {
     await renderApp(`/org/${ORG_ID}/drive?artifact=${file.id}`, { api });
     await settle(8);
     const dialog = screen().getByRole("dialog", { name: "vendas.csv" });
-    expect(within(dialog).getByRole("button", { name: "Enviar nova versão" })).toBeTruthy();
+    // In the name's menu.
+    const menu = await openMenu(within(dialog).getByRole("button", { name: "vendas.csv" }));
+    expect(within(menu).getByRole("menuitem", { name: "Enviar nova versão" })).toBeTruthy();
+    await key(menu, "Escape");
     await choose(dialog.querySelector("input[data-upload-input]") as HTMLInputElement, [csv("vendas-v2.csv")]);
     await settle(6);
     expect(state.calls.find((c) => c.method === "artifacts.uploadVersion")?.args.slice(0, 3)).toEqual([
@@ -396,8 +400,13 @@ describe("uploaded files in the Drive", () => {
       "vendas-v2.csv",
     ]);
     expect(screen().getByText("Versão 2 salva.")).toBeTruthy();
-    const history = within(screen().getByRole("dialog")).getByRole("navigation", { name: "Versões" });
-    expect(within(history).getAllByRole("button")).toHaveLength(2);
+    // Ver versões lists both.
+    const latest = screen().getByRole("dialog");
+    const again = await openMenu(within(latest).getByRole("button", { name: "vendas.csv" }));
+    await click(within(again).getByRole("menuitem", { name: "Ver versões" }));
+    await settle(2);
+    const history = within(latest).getByRole("navigation", { name: "Versões" });
+    expect(within(history).getAllByRole("listitem")).toHaveLength(2);
   });
 });
 
@@ -408,16 +417,16 @@ test("a picture (an agent's screenshot): a big viewer, its details in the header
   await settle(8);
   const dialog = screen().getByRole("dialog", { name: "tela.png" });
   expect(dialog.classList.contains("ac-details--xl")).toBe(true);
-  // The title, its icon and details on the bar with the buttons, the size among the details.
+  // The name, its kind's mark and who sent it on the bar with the buttons, the size among the details.
   const bar = dialog.querySelector(".ac-details__bar") as HTMLElement;
   expect(bar.querySelector(".ac-details__title")?.textContent).toBe("tela.png");
   // Each fact whole (no-break spaces inside one): a narrow head breaks the line between facts.
-  expect(bar.querySelector(".ac-details__subtitle")?.textContent).toBe(
-    "Arquivo · Walter · sem\u00a0canal · agora · 7\u00a0bytes",
+  expect(bar.querySelector(".ac-details__subtitle .artifact-sheet__byline")?.textContent).toBe(
+    "Walter · agora · 7\u00a0bytes",
   );
   expect(within(bar).getByRole("button", { name: "Baixar" })).toBeTruthy();
   expect(dialog.querySelector(".file-view__head, .file-summary")).toBeNull();
-  expect(within(dialog).queryByRole("button", { name: "Enviar nova versão" })).toBeNull();
+  // The versions only when asked for (the name's menu).
   expect(within(dialog).queryByRole("navigation", { name: "Versões" })).toBeNull();
 });
 

@@ -39,9 +39,9 @@ post({agentesHtml:"ready"});
 @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:rgba(128,128,128,.4) transparent}}
 }</style>`;
 
-/** The page behind its policy, with the shim first. */
-export function withShim(html: string): string {
-  return isolatedPage(html, SHIM);
+/** The page behind its policy, with the shim first (and `extra`, a script of the viewer's own, after it). */
+export function withShim(html: string, extra = ""): string {
+  return isolatedPage(html, SHIM + extra);
 }
 
 type Load = "blob" | "data" | "failed";
@@ -142,12 +142,11 @@ export function HtmlFrame({
   );
 }
 
-/** A page in the viewer, with what it may do above it: an agent's page or an HTML file (ADR 0019). */
+/** A page in the viewer, on its own with no note above it: an agent's page or an HTML file (ADR 0019). */
 export function PageView({ html, title }: { html: string; title: string }) {
   const { t } = useTranslation();
   return (
     <div className="stack-4" style={{ gap: 8, height: "100%" }}>
-      <p className="small muted">{t("artifacts.htmlNote")}</p>
       <HtmlFrame html={html} title={t("artifacts.htmlFrame", { title })} />
     </div>
   );

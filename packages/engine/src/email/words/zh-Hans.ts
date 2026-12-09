@@ -611,6 +611,29 @@ export const words: EmailWords = {
       small: "此请求 10 分钟内有效，只能尝试一次。如果不是你本人操作，请忽略这封邮件。不会关联任何内容。",
       why: (surface) => `你收到这封邮件，是因为有人在 ${surface} 上请求关联你的 agentes.chat 账号。`,
     },
+    shared: {
+      subject: (surface) => `你的 ${surface} 又关联了一个账号`,
+      preheader: "你自己的关联照常可用。如果不是你，请解除你的关联。",
+      headline: (surface) => `你的 ${surface} 上多了一个账号`,
+      body: (surface, display) => [
+        { b: display },
+        `（${surface}）可以和你的助手对话，刚刚又关联到了另一个 agentes.chat 账号。从那里发消息的人可以选择和哪个账号对话。`,
+      ],
+      notYou: "不是你？请解除你的关联。来自那里的消息会立即不再进入你的账号。",
+      button: "解除我的关联",
+      small: "如果是你本人，无需任何操作。你的关联照常可用。",
+      why: (surface) => `你收到这封邮件，是因为 ${surface} 已关联到你的 agentes.chat 账号。`,
+    },
+    code: {
+      preheader: "在聊天里输入它即可创建账号。10 分钟内有效。",
+      body: (surface, display) => [
+        { b: display },
+        `（${surface}）请求用这个地址创建 agentes.chat 账号。如果是你本人，请在那边的聊天里输入这个验证码。`,
+      ],
+      onlyYou: "不是你？不要把这个验证码告诉任何人。谁输入它，谁就会得到一个使用你地址的账号。",
+      small: "10 分钟内有效。如果不是你本人操作，请忽略这封邮件。不会创建任何账号。",
+      why: (surface) => `你收到这封邮件，是因为有人在 ${surface} 上输入了这个地址来创建 agentes.chat 账号。`,
+    },
   },
   supportReply: {
     subject: "你的求助有了回复",

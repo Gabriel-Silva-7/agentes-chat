@@ -12,7 +12,7 @@ import {
   previewKind,
   previewType,
 } from "@agenteschat/client/lib/files";
-import { Icon, Spinner, Tip, VideoPlayer, type VideoPlayerLabels } from "@agenteschat/ui";
+import { Button, Icon, KindMark, Spinner, Tip, VideoPlayer, type VideoPlayerLabels } from "@agenteschat/ui";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
@@ -21,8 +21,10 @@ import { OfficePreview } from "@/components/live/office/OfficePreview";
 import { useOrg } from "@/components/org-context";
 import { Markdown } from "@/lib/markdown";
 import { FileAudio } from "./FileAudio";
+import { fileSaver } from "./fileSaver";
 import { PageView } from "./HtmlFrame";
 import { ImageZoom } from "./ImageZoom";
+import { markColor } from "./kind-mark";
 
 /** Object URLs for blobs (swappable: test DOMs may lack `URL.createObjectURL`). */
 export const objectUrls = {
@@ -240,6 +242,7 @@ export function FileView({
           artifactId={artifactId}
           version={version}
           content={content}
+          size="lg"
           fallback={<p className="small muted">{t("files.previewFailed")}</p>}
         />
       </div>
@@ -275,9 +278,53 @@ export function FileView({
           )}
         </div>
       )}
-      {kind !== null && !canPreview && <p className="small muted">{t("files.tooBigToPreview")}</p>}
+      {kind !== null && !canPreview && (
+        <NoPreview content={content} artifactId={artifactId} version={version} why={t("files.tooBigToPreview")} />
+      )}
       {kind === null && content.text !== undefined && <FileText content={content} text={content.text} title={title} />}
-      {kind === null && content.text === undefined && <p className="small muted">{t("files.downloadOnly")}</p>}
+      {kind === null && content.text === undefined && (
+        <NoPreview content={content} artifactId={artifactId} version={version} why={t("files.downloadOnly")} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * A file with nothing to draw (a .zip, one too big to preview): its own card in the viewer's middle, the kind's mark
+ * large, its name, type and size, why there is no preview, and Baixar.
+ */
+function NoPreview({
+  content,
+  artifactId,
+  version,
+  why,
+}: {
+  content: ArtifactFileContent;
+  artifactId: string;
+  version: number;
+  why: string;
+}) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const api = useApi();
+  const icon = fileIcon(content.name, content.contentType);
+  const ext = extensionOf(content.name).toUpperCase();
+  return (
+    <div className="file-none">
+      <div className="ac-card file-none__card">
+        <KindMark className="file-none__mark" color={markColor(icon)} icon={icon} size={56} />
+        <p className="file-none__name">{content.name}</p>
+        <p className="file-none__meta tabular">
+          {[ext, formatBytes(i18n.language, content.size)].filter(Boolean).join(" · ")}
+        </p>
+        <p className="file-none__why">{why}</p>
+        <Button
+          icon="download"
+          onClick={() => fileSaver.save(api.artifacts.fileUrl(org.id, artifactId, { version }), content.name)}
+        >
+          {t("artifacts.download")}
+        </Button>
+      </div>
     </div>
   );
 }

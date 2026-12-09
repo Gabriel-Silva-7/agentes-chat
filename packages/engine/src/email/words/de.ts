@@ -725,6 +725,31 @@ export const words: EmailWords = {
       why: (surface) =>
         `Du erhältst diese E-Mail, weil jemand auf ${surface} darum gebeten hat, dein agentes.chat-Konto zu verknüpfen.`,
     },
+    shared: {
+      subject: (surface) => `Ein weiteres Konto wurde mit deinem ${surface} verknüpft`,
+      preheader: "Deine Verknüpfung funktioniert wie bisher. Wenn du das nicht warst, heb deine auf.",
+      headline: (surface) => `Ein weiteres Konto auf deinem ${surface}`,
+      body: (surface, display) => [
+        { b: display },
+        ` auf ${surface} spricht mit deinem Assistenten und wurde gerade auch mit einem anderen agentes.chat-Konto verknüpft. Wer von dort schreibt, wählt, mit welchem Konto gesprochen wird.`,
+      ],
+      notYou:
+        "Das warst nicht du? Heb deine Verknüpfung auf. Nachrichten von dort erreichen dein Konto dann sofort nicht mehr.",
+      button: "Meine Verknüpfung aufheben",
+      small: "Wenn du das warst, musst du nichts tun. Deine Verknüpfung funktioniert wie bisher.",
+      why: (surface) => `Du erhältst diese E-Mail, weil ${surface} mit deinem agentes.chat-Konto verknüpft ist.`,
+    },
+    code: {
+      preheader: "Gib ihn im Chat ein, um dein Konto zu erstellen. Er gilt 10 Minuten lang.",
+      body: (surface, display) => [
+        { b: display },
+        ` auf ${surface} möchte mit dieser Adresse ein agentes.chat-Konto erstellen. Wenn du das bist, gib diesen Code dort im Chat ein.`,
+      ],
+      onlyYou: "Das bist nicht du? Gib diesen Code niemandem. Wer ihn eingibt, bekommt ein Konto mit deiner Adresse.",
+      small: "Er gilt 10 Minuten lang. Wenn du das nicht warst, ignoriere diese E-Mail. Es wird kein Konto erstellt.",
+      why: (surface) =>
+        `Du erhältst diese E-Mail, weil jemand auf ${surface} diese Adresse eingegeben hat, um ein agentes.chat-Konto zu erstellen.`,
+    },
   },
   supportReply: {
     subject: "Eine Antwort auf deine Hilfeanfrage",

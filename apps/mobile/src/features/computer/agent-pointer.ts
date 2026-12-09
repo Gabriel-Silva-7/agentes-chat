@@ -10,7 +10,7 @@ import {
   pointerInView,
   pointerShare,
 } from "@agenteschat/client";
-import { fitScale, type Size } from "./screen-view";
+import { fitScale, type Size } from "@agenteschat/client/lib/screen-view";
 
 /** How a box shows the picture, and the box's size: the edges that would cut the arrow's bubble. */
 export type PointerBox = PointerView & { boxWidth: number; boxHeight: number };

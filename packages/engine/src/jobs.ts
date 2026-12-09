@@ -154,12 +154,12 @@ import type { SiteIcons } from "./site-icons";
 import { describeSkill, SKILL_DESCRIBE_JOB } from "./skill-library";
 import { runSkillUpdates, SKILL_UPDATES_JOB } from "./skill-updates";
 import type { SkillDeps } from "./skills";
-import { FIRST_DELIVERY_JOB, TEAM_HELLO_JOB } from "./standing";
+import { FIRST_DELIVERY_JOB, SURFACE_PLAN_JOB, TEAM_HELLO_JOB } from "./standing";
 import { ROUTE_RELEASED_JOB } from "./steering";
 import { purgeOrgFiles, purgeUserFiles, runMigration, type StorageDeps } from "./storage";
 import { postStretchCard, STRETCH_JOB, type StretchHold } from "./stretch";
 import { forgetReplyWords } from "./support-requests";
-import { fallBack, queueSurfaceDelivery, SURFACE_FALLBACK_JOB } from "./surfaces/deliveries";
+import { fallBack, queueSurfaceDelivery, SURFACE_FALLBACK_JOB, surfacePlanStarted } from "./surfaces/deliveries";
 import { sayTeamHello } from "./team-templates";
 import {
   postTeamWeek,
@@ -1175,6 +1175,10 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     // The first deliveries that can fire now (ADR 0264 addendum): the plan, the AI and the computer all there.
     [FIRST_DELIVERY_JOB]: async (job) => {
       await fireFirstDeliveries(deps, orgOf(job));
+    },
+    // A billing hold lifted: the outside chat hears it and its kept messages are answered (ADR 0187 §11).
+    [SURFACE_PLAN_JOB]: async (job) => {
+      await surfacePlanStarted({ ...deps, router: messageRouter(deps) }, orgOf(job), job.payload.first === true);
     },
     [FEEDBACK_JOB]: async (job) => {
       if (isFeedbackRelay((job.payload.feedback as Feedback | undefined)?.to)) {

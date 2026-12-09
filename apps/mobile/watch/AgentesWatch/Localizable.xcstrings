@@ -32,6 +32,36 @@
         }
       }
     },
+    "%@: %@": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%lld files": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld arquivos"
+          }
+        }
+      }
+    },
+    "1 file": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 arquivo"
+          }
+        }
+      }
+    },
     "Already decided": {
       "localizations": {
         "pt-BR": {
@@ -112,12 +142,32 @@
         }
       }
     },
+    "Away": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausente"
+          }
+        }
+      }
+    },
     "Back at %@": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Volta às %@"
+          }
+        }
+      }
+    },
+    "Busy": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocupado"
           }
         }
       }
@@ -132,12 +182,42 @@
         }
       }
     },
+    "Chats": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversas"
+          }
+        }
+      }
+    },
     "Couldn't decide. Try again.": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Não deu para decidir. Tente de novo."
+          }
+        }
+      }
+    },
+    "Couldn't record.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não deu para gravar."
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar"
           }
         }
       }
@@ -162,12 +242,32 @@
         }
       }
     },
+    "GIF": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF"
+          }
+        }
+      }
+    },
     "Hold to approve": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Segure para aprovar"
+          }
+        }
+      }
+    },
+    "Message": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensagem"
           }
         }
       }
@@ -192,6 +292,16 @@
         }
       }
     },
+    "New message": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nova mensagem"
+          }
+        }
+      }
+    },
     "No agents to talk to yet": {
       "localizations": {
         "pt-BR": {
@@ -212,12 +322,42 @@
         }
       }
     },
+    "Offline": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        }
+      }
+    },
+    "Online": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online"
+          }
+        }
+      }
+    },
     "Open agentes.chat on your iPhone and sign in. The watch comes in with it.": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Abra o agentes.chat no iPhone e entre na sua conta. O relógio entra junto."
+          }
+        }
+      }
+    },
+    "Out of office": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fora do escritório"
           }
         }
       }
@@ -258,6 +398,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Viu"
+          }
+        }
+      }
+    },
+    "Recording": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gravando"
           }
         }
       }
@@ -322,6 +472,16 @@
         }
       }
     },
+    "Send": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar"
+          }
+        }
+      }
+    },
     "Sending…": {
       "localizations": {
         "pt-BR": {
@@ -338,6 +498,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Falar"
+          }
+        }
+      }
+    },
+    "Sticker": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Figurinha"
           }
         }
       }
@@ -392,12 +562,32 @@
         }
       }
     },
+    "Turn on the microphone for agentes.chat in your watch's Settings, under Privacy & Security.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ligue o microfone do agentes.chat nos Ajustes do relógio, em Privacidade e Segurança."
+          }
+        }
+      }
+    },
     "Until %@": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Até %@"
+          }
+        }
+      }
+    },
+    "Voice message": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensagem de voz"
           }
         }
       }
@@ -438,6 +628,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trabalhando nisso…"
+          }
+        }
+      }
+    },
+    "Write": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escrever"
+          }
+        }
+      }
+    },
+    "You: %@": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você: %@"
           }
         }
       }

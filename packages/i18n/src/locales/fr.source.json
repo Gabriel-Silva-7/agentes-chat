@@ -3070,7 +3070,7 @@
     "value": "Or paste a GitHub link or the other app's reply"
   },
   "onboarding.import.pastePlaceholder": {
-    "value": "https://github.com/… or the reply's JSON"
+    "value": "https://github.com/… or JSON"
   },
   "onboarding.import.readPasted": {
     "value": "Read"
@@ -6703,6 +6703,192 @@
   "openOnPhone.passwordNudge": {
     "value": "To sign in there later with your email, <a>add a password</a>."
   },
+  "surface.view.title.screen": {
+    "value": "{{name}}'s screen"
+  },
+  "surface.view.title.board": {
+    "value": "Tasks"
+  },
+  "surface.view.title.plan": {
+    "value": "Plan for {{org}}"
+  },
+  "surface.view.title.secret": {
+    "value": "Type {{title}} privately"
+  },
+  "surface.view.title.connect": {
+    "value": "Connect {{name}}"
+  },
+  "surface.view.title.approval": {
+    "value": "Approve or refuse: {{title}}"
+  },
+  "surface.view.title.approvalSealed": {
+    "value": "Approve or refuse a request"
+  },
+  "surface.view.closes": {
+    "value": "Works until {{when}}"
+  },
+  "surface.view.opening": {
+    "value": "Opening the page"
+  },
+  "surface.view.gone.title": {
+    "value": "This link ran out"
+  },
+  "surface.view.gone.lead": {
+    "value": "Links to tasks work for 2 days, and links to a screen for 10 minutes. Ask for a new one in the chat."
+  },
+  "surface.view.opened.title": {
+    "value": "This link was already opened"
+  },
+  "surface.view.opened.lead": {
+    "value": "A link opens once. Ask for a new one in the chat."
+  },
+  "surface.view.closed.title": {
+    "value": "This page closed"
+  },
+  "surface.view.closed.lead": {
+    "value": "Ask for a new one in {{surface}}."
+  },
+  "surface.view.failed.title": {
+    "value": "This page didn't load"
+  },
+  "surface.view.board.empty": {
+    "value": "No tasks here yet."
+  },
+  "surface.view.task.all": {
+    "value": "All tasks"
+  },
+  "surface.view.plan.lead": {
+    "value": "Choose a plan for {{org}}. You pay on our billing page and come back here."
+  },
+  "surface.view.plan.choose": {
+    "value": "Choose a plan"
+  },
+  "surface.view.plan.paid.title": {
+    "value": "Payment received"
+  },
+  "surface.view.plan.paid.waiting": {
+    "value": "Starting {{org}}"
+  },
+  "surface.view.plan.paid.ready": {
+    "value": "{{org}} is ready. I'll answer you in {{surface}}."
+  },
+  "surface.view.plan.back": {
+    "value": "Back to {{surface}}"
+  },
+  "surface.view.plan.has": {
+    "value": "{{org}} already has a plan."
+  },
+  "surface.view.plan.paidNoSession": {
+    "value": "Payment received. You can go back to the chat."
+  },
+  "surface.view.secret.lead.vault": {
+    "value": "It goes straight into the Vault, never through the chat. Agents use it without seeing it."
+  },
+  "surface.view.secret.lead.request": {
+    "value": "{{agent}} asked for it. It goes straight to its computer, never through the chat."
+  },
+  "surface.view.secret.usedBy": {
+    "value": "Used by {{agents}}"
+  },
+  "surface.view.secret.replaces": {
+    "value": "This replaces the one already in the Vault. Who can use it stays the same."
+  },
+  "surface.view.secret.scope.personal": {
+    "value": "Only me"
+  },
+  "surface.view.secret.scope.team": {
+    "value": "My team"
+  },
+  "surface.view.secret.keep": {
+    "value": "Also save in the Vault"
+  },
+  "surface.view.secret.save": {
+    "value": "Save"
+  },
+  "surface.view.secret.send": {
+    "value": "Send"
+  },
+  "surface.view.secret.notNow": {
+    "value": "Not now"
+  },
+  "surface.view.secret.done.saved": {
+    "value": "Saved in the Vault"
+  },
+  "surface.view.secret.done.sent": {
+    "value": "Sent to {{agent}}"
+  },
+  "surface.view.secret.done.notSaved": {
+    "value": "It wasn't saved in the Vault."
+  },
+  "surface.view.secret.back": {
+    "value": "Back to {{surface}}"
+  },
+  "surface.view.connected.lead": {
+    "value": "You can go back to the chat now."
+  },
+  "surface.view.connectAi.lead": {
+    "value": "Sign in with your AI plan, or add an API key."
+  },
+  "surface.view.connectAi.forAgents": {
+    "value": "{{agents}} will think with it. Sign in with your AI plan, or add an API key."
+  },
+  "surface.view.connectAi.way": {
+    "value": "How to connect"
+  },
+  "surface.view.connectAi.plan": {
+    "value": "My AI plan"
+  },
+  "surface.view.connectAi.claudeOpen": {
+    "value": "Open Claude's sign-in"
+  },
+  "surface.view.connectAi.codeEmpty": {
+    "value": "Paste the code first."
+  },
+  "surface.view.connectAi.chatgptOpen": {
+    "value": "Open ChatGPT's page"
+  },
+  "surface.view.connectAi.waiting": {
+    "value": "Waiting for the sign-in to finish"
+  },
+  "surface.view.connectAi.failed": {
+    "value": "The sign-in didn't finish. Try again."
+  },
+  "surface.view.connectAi.provider": {
+    "value": "Whose key"
+  },
+  "surface.view.connectAi.keyEmpty": {
+    "value": "Paste the key first."
+  },
+  "surface.view.connectAi.keyNote": {
+    "value": "It is checked with its provider, then kept locked. It never goes through the chat."
+  },
+  "surface.view.connect.lead.personal": {
+    "value": "Your own connection. Your agents use it when you ask them."
+  },
+  "surface.view.connect.lead.team": {
+    "value": "For the whole team. Agents use it within their permissions."
+  },
+  "surface.view.connect.signIn": {
+    "value": "Sign in to {{name}}"
+  },
+  "surface.view.connect.failed": {
+    "value": "The sign-in to {{name}} didn't finish. Try again."
+  },
+  "surface.view.connect.notYet": {
+    "value": "{{name}} isn't connected yet. Try again."
+  },
+  "surface.view.connect.database.empty": {
+    "value": "Paste the connection string first."
+  },
+  "surface.view.approval.lead": {
+    "value": "An agent waits for your answer"
+  },
+  "surface.view.screen.hint": {
+    "value": "Drag to move. Tap to click. Hold to drag. Two fingers to scroll."
+  },
+  "surface.view.screen.pasteFailed": {
+    "value": "Couldn't read what you copied. Paste it in the field instead."
+  },
   "surface.link.consent": {
     "value": "{{assistant}} by agentes.chat may message you on {{surface}} about your workspaces, and call you only when something is urgent and you allow it. Write stop to turn this off."
   },
@@ -6751,6 +6937,9 @@
   "surface.link.onlyIfAsked": {
     "value": "Link it only if this is you and you asked for it on {{surface}} just now."
   },
+  "surface.link.shared": {
+    "value": "This sender is already linked to another account. Both stay linked, and on {{surface}} you choose which one you talk to."
+  },
   "surface.link.digits": {
     "value": "The two digits from the chat"
   },
@@ -6798,6 +6987,9 @@
   },
   "surface.row.unlinkText": {
     "value": "{{assistant}} stops answering you there. You can link it again any time."
+  },
+  "surface.row.unlinkTextShared": {
+    "value": "{{assistant}} stops answering you there for this account. The other account linked to the same sender stays linked."
   },
   "surface.row.unlinked": {
     "value": "{{surface}} unlinked"
@@ -7417,12 +7609,6 @@
   "channel.teamStalled": {
     "value": "Team stalled"
   },
-  "channel.settingsNav.label": {
-    "value": "Channel settings"
-  },
-  "channel.settingsNav.overview": {
-    "value": "Overview"
-  },
   "channel.settingsNav.permissions": {
     "value": "Permissions"
   },
@@ -7531,20 +7717,14 @@
   "channel.header.pins": {
     "value": "Pinned messages"
   },
-  "channel.header.showMembers": {
-    "value": "Show members"
+  "channel.header.showDetails": {
+    "value": "Show details"
   },
-  "channel.header.hideMembers": {
-    "value": "Hide members"
+  "channel.header.hideDetails": {
+    "value": "Hide details"
   },
   "channel.header.more": {
     "value": "More options"
-  },
-  "channel.membersButton": {
-    "value": {
-      "one": "Channel members ({{count}})",
-      "other": "Channel members ({{count}})"
-    }
   },
   "channel.membersAgents": {
     "value": "Agents"
@@ -7756,9 +7936,6 @@
   "channel.nameLabel": {
     "value": "Name"
   },
-  "channel.nameHelp": {
-    "value": "Changes for everyone. Old links keep working."
-  },
   "channel.replyInThreads": {
     "value": "Agents reply in threads"
   },
@@ -7774,17 +7951,14 @@
   "channel.replyInChannel": {
     "value": "Agents reply in the channel"
   },
-  "channel.replyInThreadsHelp": {
-    "value": "An agent called in the channel answers in the thread under that message, and the channel shows one line for it. Work already going stays where it is."
+  "channel.agentsReplySub": {
+    "value": "In a thread, the answer goes under the message and the channel shows one line."
   },
   "channel.nameTaken": {
     "value": "There is already #{{name}}."
   },
   "channel.nameTakenPersonal": {
     "value": "There is already a group conversation called “{{name}}”."
-  },
-  "channel.generalName": {
-    "value": "#general keeps its name."
   },
   "channel.duplicate": {
     "value": "Duplicate channel"
@@ -7879,8 +8053,11 @@
   "channel.deleteDone": {
     "value": "#{{channel}} was deleted."
   },
-  "channel.detailsSub": {
-    "value": "{{category}} · {{visibility}}"
+  "channel.memberCount": {
+    "value": {
+      "one": "{{count}} member",
+      "other": "{{count}} members"
+    }
   },
   "channel.visibilityPublic": {
     "value": "Public"
@@ -8134,8 +8311,38 @@
   "receipts.status.reacted": {
     "value": "Reacted"
   },
-  "receipts.failedShort": {
-    "value": "Couldn't answer"
+  "receipts.failedWho": {
+    "value": "{{agent}} couldn't answer"
+  },
+  "receipts.failedWhy": {
+    "value": "{{agent}} couldn't answer:"
+  },
+  "receipts.refusedWhy": {
+    "value": "{{agent}} didn't answer:"
+  },
+  "receipts.why.provider_model_unavailable": {
+    "value": "model unavailable at {{provider}}"
+  },
+  "receipts.why.model_unlisted": {
+    "value": "OpenRouter no longer offers {{model}}"
+  },
+  "receipts.why.empty_reply": {
+    "value": "the AI ended without writing a reply"
+  },
+  "receipts.why.empty_reply_limit": {
+    "value": "the AI hit its output limit before replying"
+  },
+  "receipts.why.account_missing": {
+    "value": "the chosen account isn't on the computer anymore"
+  },
+  "receipts.why.provider_no_credit": {
+    "value": "no credit left at {{provider}}"
+  },
+  "receipts.why.provider_invalid_key": {
+    "value": "key refused by {{provider}}"
+  },
+  "receipts.why.credential_unreadable": {
+    "value": "the saved key can't be opened"
   },
   "receipts.popoverTitle": {
     "value": "Agents"
@@ -8836,11 +9043,23 @@
   "rightHand.open.open": {
     "value": "Open"
   },
-  "rightHand.open.web": {
-    "value": "Open on the website"
-  },
   "rightHand.open.notAllowed": {
     "value": "You don't have access to this screen"
+  },
+  "rightHand.open.screen": {
+    "value": "Open “{{screen}}”"
+  },
+  "rightHand.open.screenWeb": {
+    "value": "Open “{{screen}}” on the website"
+  },
+  "rightHand.open.agent": {
+    "value": "Open {{name}}'s page"
+  },
+  "rightHand.open.channel": {
+    "value": "Open #{{channel}}"
+  },
+  "rightHand.open.suggests": {
+    "value": "{{agent}} suggests you open this screen."
   },
   "rightHand.action.title": {
     "value": "Change in the workspace"
@@ -14040,6 +14259,9 @@
   "approval.outcomeRefusedCoveringYou": {
     "value": "Refused by {{name}}, covering for you"
   },
+  "approval.outcomeViaApp": {
+    "value": "{{outcome}} through {{app}}"
+  },
   "approval.refusedByYou": {
     "value": "Refused by you · {{when}}"
   },
@@ -14174,6 +14396,9 @@
   },
   "approval.titles.action.draft": {
     "value": "Save a draft"
+  },
+  "approval.titles.deleteNamed": {
+    "value": "Delete {{target}}"
   },
   "approval.titles.vault_make_password": {
     "value": "Make a password"
@@ -16506,6 +16731,15 @@
   "agentPage.work.brain.v2.alsoSwitch": {
     "value": "Switch them too"
   },
+  "agentPage.work.brain.v2.idleToo": {
+    "value": {
+      "one": "{{names}} has no AI either.",
+      "other": "{{names}} have no AI either."
+    }
+  },
+  "agentPage.work.brain.v2.idleUse": {
+    "value": "Use it for them too"
+  },
   "agentPage.work.brain.v2.signedOut": {
     "value": "{{account}} signed out of {{brand}}. {{name}} won't answer until you sign in again or pick another account."
   },
@@ -17646,9 +17880,6 @@
   "agentPage.settings.danger": {
     "value": "Archive or delete"
   },
-  "agentPage.settings.keySafe": {
-    "value": "The key stays encrypted on the server. Nobody sees it."
-  },
   "agentPage.settings.spentOf": {
     "value": "spent in {{month}}, of {{amount}}"
   },
@@ -18102,6 +18333,63 @@
   },
   "proposals.makeChange": {
     "value": "Make the change"
+  },
+  "proposals.line.proposedInstructions": {
+    "value": "Proposed changing the instructions of <b>{{agentName}}</b>"
+  },
+  "proposals.line.proposedRole": {
+    "value": "Proposed changing the role of <b>{{agentName}}</b>"
+  },
+  "proposals.line.proposedApps": {
+    "value": "Proposed changing the apps of <b>{{agentName}}</b>"
+  },
+  "proposals.line.proposedSettings": {
+    "value": "Proposed changing the settings of <b>{{agentName}}</b>"
+  },
+  "proposals.line.proposedContext": {
+    "value": "Proposed changing what <b>every agent</b> knows"
+  },
+  "proposals.line.proposedSkill": {
+    "value": "Proposed fixing the skill <b>{{name}}</b>"
+  },
+  "proposals.line.proposedChanges": {
+    "value": "Proposed changes for <b>{{agentName}}</b>"
+  },
+  "proposals.line.askInstructions": {
+    "value": "Should I change the instructions of <b>{{agentName}}</b>?"
+  },
+  "proposals.line.askRole": {
+    "value": "Should I change the role of <b>{{agentName}}</b>?"
+  },
+  "proposals.line.askApps": {
+    "value": "Should I change the apps of <b>{{agentName}}</b>?"
+  },
+  "proposals.line.askSettings": {
+    "value": "Should I change the settings of <b>{{agentName}}</b>?"
+  },
+  "proposals.line.askContext": {
+    "value": "Should I change what <b>every agent</b> knows?"
+  },
+  "proposals.line.askSkill": {
+    "value": "Should I fix the skill <b>{{name}}</b>?"
+  },
+  "proposals.line.askChanges": {
+    "value": "Should I make the changes for <b>{{agentName}}</b>?"
+  },
+  "proposals.line.askDelete": {
+    "value": "Should I delete <b>{{agentName}}</b> for good?"
+  },
+  "proposals.line.madeChanges": {
+    "value": "Made changes for <b>{{agentName}}</b>"
+  },
+  "proposals.line.leftOut": {
+    "value": "Left out: {{why}}"
+  },
+  "proposals.line.stale": {
+    "value": "Stale: the text changed first"
+  },
+  "proposals.line.staleAgent": {
+    "value": "Stale: the agent changed first"
   },
   "proposals.appliedSome": {
     "value": "{{done}} of {{total}} applied"
@@ -28374,7 +28662,7 @@
     "value": "OpenRouter didn't accept this key. Change it in this server's settings (`TYPESAFE_API_KEY`)."
   },
   "jev.remove.title": {
-    "value": "Remove the Jev key?"
+    "value": "Delete the Jev key?"
   },
   "jev.remove.text": {
     "value": "Agents keep working without it."
@@ -28481,38 +28769,68 @@
   "aiHub.detail.noLimits": {
     "value": "No limits read yet."
   },
-  "aiHub.detail.permissions": {
-    "value": "Permissions"
-  },
   "aiHub.detail.saved": {
     "value": "Permissions saved."
   },
   "aiHub.detail.more": {
     "value": "More for {{name}}"
   },
-  "aiHub.detail.manage": {
-    "value": "Manage"
+  "aiHub.detail.agents": {
+    "value": "Agents"
   },
-  "aiHub.detail.manageLine": {
-    "value": "Rename, sign in again, remove"
+  "aiHub.detail.agentsNone": {
+    "value": "None"
+  },
+  "aiHub.detail.usage": {
+    "value": "Usage"
+  },
+  "aiHub.detail.shareWeek": {
+    "value": "{{share}} of the week"
+  },
+  "aiHub.detail.shareOf": {
+    "value": "{{share}} of {{window}}"
+  },
+  "aiHub.detail.movesTo": {
+    "value": "Moves to {{name}}"
+  },
+  "aiHub.detail.movesOwn": {
+    "value": "Moves to the computer's account"
+  },
+  "aiHub.detail.movesApi": {
+    "value": "Moves to the API key"
+  },
+  "aiHub.detail.leaves": {
+    "value": "Leaves this account"
+  },
+  "aiHub.detail.cantMove": {
+    "value": "You can't take this agent off"
+  },
+  "aiHub.detail.saveChanges": {
+    "value": {
+      "one": "Save 1 change",
+      "other": "Save {{count}} changes"
+    }
+  },
+  "aiHub.detail.agentsSaved": {
+    "value": {
+      "one": "1 agent changed.",
+      "other": "{{count}} agents changed."
+    }
+  },
+  "aiHub.detail.manage": {
+    "value": "Who manages it"
   },
   "aiHub.detail.manageHint": {
     "value": "Who may rename this account, sign in to it again, remove it and change these permissions."
   },
   "aiHub.detail.use": {
-    "value": "Use in agents"
-  },
-  "aiHub.detail.useLine": {
-    "value": "Pick it in Who thinks"
+    "value": "Who can put agents on it"
   },
   "aiHub.detail.useHint": {
     "value": "Whose agents may think with this account."
   },
   "aiHub.detail.reply": {
-    "value": "Answer everyone"
-  },
-  "aiHub.detail.replyLine": {
-    "value": "Who agents on it talk to"
+    "value": "Whom its agents answer"
   },
   "aiHub.detail.replyHint": {
     "value": "Who an agent on this account answers besides its own owner."
@@ -28534,6 +28852,9 @@
   },
   "aiHub.detail.nobody": {
     "value": "Nobody to pick."
+  },
+  "aiHub.detail.pickAgain": {
+    "value": "Change"
   },
   "aiHub.modes.owner": {
     "value": "Only you"
@@ -30393,7 +30714,7 @@
     "value": "{{agent}} is changing files in the main conversation. Here it only reads until that's done."
   },
   "codeSessions.writer.other": {
-    "value": "{{agent}} is changing files in Conversation {{n}}. Here it only reads until that's done."
+    "value": "{{agent}} is changing files in “{{name}}”. Here it only reads until that's done."
   },
   "codeSessions.writer.task": {
     "value": "The task “{{title}}” is changing files. Here {{agent}} only reads until it ends."
@@ -30535,6 +30856,48 @@
   },
   "codeSessions.summary.open": {
     "value": "open"
+  },
+  "codeSessions.summary.running": {
+    "value": "running"
+  },
+  "codeSessions.commands.title": {
+    "value": "Commands"
+  },
+  "codeSessions.commands.label": {
+    "value": "{{name}}'s commands"
+  },
+  "codeSessions.commands.empty": {
+    "value": "The commands {{name}} runs show up here, live."
+  },
+  "codeSessions.commands.running": {
+    "value": "running for {{time}}"
+  },
+  "codeSessions.commands.runningLabel": {
+    "value": "Running"
+  },
+  "codeSessions.commands.passed": {
+    "value": {
+      "one": "{{count}} passed",
+      "other": "{{count}} passed"
+    }
+  },
+  "codeSessions.commands.failedTests": {
+    "value": {
+      "one": "{{count}} failed",
+      "other": "{{count}} failed"
+    }
+  },
+  "codeSessions.commands.exit": {
+    "value": "exited with {{code}}"
+  },
+  "codeSessions.commands.failed": {
+    "value": "failed"
+  },
+  "codeSessions.commands.count": {
+    "value": {
+      "one": "{{count}} command",
+      "other": "{{count}} commands"
+    }
   },
   "codeSessions.gitTab.openFile": {
     "value": "Open the file"
@@ -30703,6 +31066,21 @@
   },
   "codeSessions.tabs.conversationN": {
     "value": "Conversation {{n}}"
+  },
+  "codeSessions.tabs.rename": {
+    "value": "Rename"
+  },
+  "codeSessions.tabs.nameLabel": {
+    "value": "Conversation name"
+  },
+  "codeSessions.tabs.closeWorking": {
+    "value": "{{name}} is working in this conversation."
+  },
+  "codeSessions.tabs.stopAndClose": {
+    "value": "Stop and close"
+  },
+  "codeSessions.tabs.closedTalks": {
+    "value": "Closed conversations"
   },
   "codeSessions.tabs.terminalN": {
     "value": "Terminal {{n}}"
@@ -33979,6 +34357,15 @@
   "artifacts.noChannel": {
     "value": "no channel"
   },
+  "artifacts.sentIn": {
+    "value": "{{name}} in <where>{{where}}</where>"
+  },
+  "artifacts.versionShort": {
+    "value": "v{{version}}"
+  },
+  "artifacts.closeVersions": {
+    "value": "Close versions"
+  },
   "artifacts.download": {
     "value": "Download"
   },
@@ -34086,9 +34473,6 @@
   },
   "artifacts.htmlFrame": {
     "value": "Page: {{title}}"
-  },
-  "artifacts.htmlNote": {
-    "value": "The page runs isolated, with no access to your account."
   },
   "artifacts.htmlFailed": {
     "value": "The page didn't open in this browser. Download it to open elsewhere."
@@ -35962,6 +36346,12 @@
   },
   "connectors.category.email": {
     "value": "Email"
+  },
+  "connectors.category.messaging": {
+    "value": "Messaging"
+  },
+  "connectors.category.appStores": {
+    "value": "App stores"
   },
   "connectors.emptyCategory": {
     "value": "No connectors in this category yet"
@@ -39560,6 +39950,9 @@
   "toolNames.label.send_sticker": {
     "value": "Send sticker"
   },
+  "toolNames.label.send_view_link": {
+    "value": "Send a link to a page"
+  },
   "toolNames.label.start_poll": {
     "value": "Start poll"
   },
@@ -41750,6 +42143,12 @@
   "files.comments.markOn": {
     "value": "Mark: a click comments on a point or an area"
   },
+  "files.comments.markOffPage": {
+    "value": "Stop marking: a click uses the page again"
+  },
+  "files.comments.markOnPage": {
+    "value": "Mark: a click comments on an element of the page"
+  },
   "files.comments.hint.image": {
     "value": "Click to mark a point or drag to mark an area"
   },
@@ -41758,6 +42157,9 @@
   },
   "files.comments.hint.pdf": {
     "value": "Click a page to mark a point or drag to mark an area"
+  },
+  "files.comments.hint.page": {
+    "value": "Click an element of the page to comment on it"
   },
   "files.comments.line.image": {
     "value": {
@@ -41777,6 +42179,33 @@
       "other": "{{count}} comments on the PDF"
     }
   },
+  "files.comments.line.page": {
+    "value": {
+      "one": "{{count}} comment on the page",
+      "other": "{{count}} comments on the page"
+    }
+  },
+  "files.comments.empty.title": {
+    "value": "No comments yet"
+  },
+  "files.comments.empty.text": {
+    "value": "Comment on the file or call an agent with @."
+  },
+  "files.comments.empty.ask.image": {
+    "value": "Comment on the image or call {{names}} with @ to review it."
+  },
+  "files.comments.empty.ask.video": {
+    "value": "Comment on the video or call {{names}} with @ to review it."
+  },
+  "files.comments.empty.ask.pdf": {
+    "value": "Comment on the PDF or call {{names}} with @ to review it."
+  },
+  "files.comments.empty.ask.page": {
+    "value": "Comment on the page or call {{names}} with @ to review it."
+  },
+  "files.comments.empty.another": {
+    "value": "another agent"
+  },
   "files.comments.write.image": {
     "value": "Write about the image…"
   },
@@ -41785,6 +42214,9 @@
   },
   "files.comments.write.pdf": {
     "value": "Write about the PDF…"
+  },
+  "files.comments.write.page": {
+    "value": "Write about the page…"
   },
   "files.zoom.toolbar": {
     "value": "Zoom"
@@ -41852,8 +42284,8 @@
   "errors.surface.linkGone": {
     "value": "This link isn't waiting anymore: it ran out after 10 minutes or was canceled. Make a new code to start again."
   },
-  "errors.surface.taken": {
-    "value": "That sender is linked to another agentes.chat account. Unlink it there, then send a new code."
+  "errors.surface.accountsFull": {
+    "value": "That sender is linked to as many accounts as it can be. Unlink one of them first, then make a new code."
   },
   "errors.surface.undoGone": {
     "value": "This undo link was already used or ran out. Unlink in your notification settings instead."
@@ -42112,6 +42544,12 @@
   },
   "errors.codeSession.tooManyConversations": {
     "value": "This session already has as many conversations as it takes."
+  },
+  "errors.codeSession.mainConversation": {
+    "value": "The main conversation closes with the session."
+  },
+  "errors.codeSession.conversationWorking": {
+    "value": "The agent is still working in this conversation. Stop it first to close it."
   },
   "errors.webhook.githubNoAccess": {
     "value": "This workspace's GitHub can't add webhooks to {{repo}}. Follow the steps below to add it by hand."
@@ -46688,10 +47126,10 @@
     "value": "Sends messages as you and reads the replies."
   },
   "apps.consent.manage": {
-    "value": "Create and edit agents, routines and skills"
+    "value": "Everything you can do"
   },
   "apps.consent.manageHelp": {
-    "value": "Also creates agents, routines, skills and memories and writes wiki pages for you, with your permissions."
+    "value": "Also changes agents, routines, channels and settings for you, only where your own permissions allow."
   },
   "apps.consent.read": {
     "value": "Read only"
@@ -46712,16 +47150,16 @@
     "value": "Read the replies and what agents are doing."
   },
   "apps.consent.canManage": {
-    "value": "Create and edit agents, routines and skills as you, with a notice of what it creates. Write wiki pages and move them to the trash as you."
+    "value": "Make the changes you can make in agentes.chat, as you: agents, routines, channels, connectors and settings, each recorded with this app's name."
   },
   "apps.consent.never": {
     "value": "Never"
   },
   "apps.consent.neverApprove": {
-    "value": "Approve agents' actions. Approvals stay with people in agentes.chat."
+    "value": "Decide an approval you couldn't decide yourself."
   },
   "apps.consent.neverSettings": {
-    "value": "Change settings, members or permissions."
+    "value": "Change anything your own permissions don't allow."
   },
   "apps.consent.neverHidden": {
     "value": "See what you can't see."
@@ -48257,7 +48695,7 @@
     "value": "Replace the key"
   },
   "settings.rotateTitle": {
-    "value": "Replace the key {{label}}"
+    "value": "Replace {{label}}"
   },
   "settings.rotateHelp": {
     "value": "Agents using this key switch to the new one right away."
@@ -48272,7 +48710,7 @@
     "value": "Delete"
   },
   "settings.removeTitle": {
-    "value": "Delete the key {{label}}"
+    "value": "Delete {{label}}?"
   },
   "settings.removeText": {
     "value": "The key is gone for good. If an agent still uses it, the server refuses: change those agents' key first."
@@ -48461,7 +48899,7 @@
     "value": "GIPHY didn't accept this key. Copy it again from GIPHY Developers."
   },
   "settings.media.giphy.remove.title": {
-    "value": "Remove the GIPHY key?"
+    "value": "Delete the GIPHY key?"
   },
   "settings.media.giphy.remove.text": {
     "value": "GIFs leave the picker in every workspace on this server. Stickers stay."
@@ -49836,6 +50274,9 @@
   },
   "chat.consultPanel.see": {
     "value": "See conversation"
+  },
+  "chat.consultPanel.whole": {
+    "value": "See the whole conversation"
   },
   "chat.consultPanel.relay": {
     "value": "{{name}}'s answer: {{excerpt}}. See the conversation"
@@ -51232,9 +51673,6 @@
     "value": "{{agent}} paused this work · monthly budget at {{percent}}%"
   },
   "chat.body.work_auto_moved": {
-    "value": "This will take a while, so I'll keep going in the background. I'll post updates here, the next one in about {{minutes}} min."
-  },
-  "chat.body.work_auto_movedOver": {
     "value": "This will take a while, so I'll keep going in the background. I'll post updates here."
   },
   "chat.body.moved_on": {
@@ -51417,8 +51855,32 @@
   "chat.body.surfaceUnlinked": {
     "value": "{{surface}} was unlinked because its identity changed. Link it again in Settings if it was you."
   },
+  "chat.body.surfaceShared": {
+    "value": "Your {{surface}} was just linked to another agentes.chat account too. Your own link works as before. If that wasn't you, unlink it in Settings."
+  },
+  "chat.body.surfaceRelay": {
+    "value": "{{name}} asked me to tell you:"
+  },
   "chat.body.surfaceVoiceDropped": {
     "value": "I couldn't make out that voice note. Could you send it again, or type it?"
+  },
+  "chat.body.surfacePlanHold": {
+    "value": "I kept your message. Choose a plan for {{org}} and I'll answer it right here."
+  },
+  "chat.body.surfacePlanHoldAsk": {
+    "value": "I kept your message. I'll answer it here once an owner or admin gives {{org}} a plan in the app."
+  },
+  "chat.body.surfacePlanStarted": {
+    "value": "{{org}} is ready."
+  },
+  "chat.body.surfacePlanNoAi": {
+    "value": "Connect an AI to {{org}} in the app and I'll answer here: {{url}}"
+  },
+  "chat.body.surfaceSecretSaved": {
+    "value": "Saved {{title}} in the Vault. The value never went through this chat."
+  },
+  "chat.body.surfaceConnected": {
+    "value": "{{name}} is connected. Nothing you typed there went through this chat."
   },
   "chat.body.done": {
     "value": "Done."
@@ -52620,6 +53082,18 @@
   },
   "browser.live.keys.Escape": {
     "value": "Esc"
+  },
+  "browser.live.keys.ArrowLeft": {
+    "value": "Left arrow"
+  },
+  "browser.live.keys.ArrowUp": {
+    "value": "Up arrow"
+  },
+  "browser.live.keys.ArrowDown": {
+    "value": "Down arrow"
+  },
+  "browser.live.keys.ArrowRight": {
+    "value": "Right arrow"
   },
   "browser.live.doneTitle": {
     "value": "Done."
@@ -54137,6 +54611,12 @@
   "sideColumn.resize": {
     "value": "Column width"
   },
+  "sideColumn.seeAllThreads": {
+    "value": "See all"
+  },
+  "sideColumn.threadBy": {
+    "value": "Thread by {{name}}"
+  },
   "cliTools.read": {
     "value": "Read"
   },
@@ -54910,9 +55390,6 @@
   },
   "taskManager.ended.returnCanceledBy": {
     "value": "Follow-up canceled by {{name}}"
-  },
-  "taskManager.ended.none": {
-    "value": "Nothing ended today yet."
   },
   "taskManager.empty.title": {
     "value": "No agent is working now"
@@ -57615,6 +58092,12 @@
   "arrival.connect.later": {
     "value": "Not now"
   },
+  "supportChat.open": {
+    "value": "Chat with us"
+  },
+  "supportChat.failed": {
+    "value": "The chat didn't open"
+  },
   "feedback.mark": {
     "value": "Beta"
   },
@@ -59277,6 +59760,9 @@
   "live.conversation.title.pdf": {
     "value": "PDF conversation"
   },
+  "live.conversation.title.page": {
+    "value": "Page conversation"
+  },
   "live.conversation.placeholder.canvas": {
     "value": "Write about this canvas · use @ to call an agent"
   },
@@ -59301,6 +59787,9 @@
   "live.conversation.placeholder.pdf": {
     "value": "Write about this PDF · use @ to call an agent"
   },
+  "live.conversation.placeholder.page": {
+    "value": "Write about this page · use @ to call an agent"
+  },
   "live.conversation.this.canvas": {
     "value": "this canvas"
   },
@@ -59321,6 +59810,9 @@
   },
   "live.conversation.this.pdf": {
     "value": "this PDF"
+  },
+  "live.conversation.this.page": {
+    "value": "this page"
   },
   "live.conversation.origin.from": {
     "value": "<0>{{name}}</0> made {{what}} from the <1>{{place}}</1>"
@@ -59367,6 +59859,9 @@
   "live.conversation.about.pdfPage": {
     "value": "About page {{page}} of the PDF"
   },
+  "live.conversation.about.pageElement": {
+    "value": "About element {{n}} of the page"
+  },
   "live.conversation.about.image": {
     "value": "About the image"
   },
@@ -59375,6 +59870,9 @@
   },
   "live.conversation.about.pdf": {
     "value": "About the PDF"
+  },
+  "live.conversation.about.page": {
+    "value": "About the page"
   },
   "live.conversation.what.area": {
     "value": "Area {{n}}"
@@ -59388,6 +59886,12 @@
   "live.conversation.what.aPoint": {
     "value": "A point"
   },
+  "live.conversation.what.element": {
+    "value": "Element {{n}}"
+  },
+  "live.conversation.what.anElement": {
+    "value": "An element"
+  },
   "live.conversation.what.page": {
     "value": "Page {{page}}"
   },
@@ -59399,6 +59903,9 @@
   },
   "live.conversation.where.pdf": {
     "value": "on the PDF"
+  },
+  "live.conversation.where.page": {
+    "value": "on the page"
   },
   "live.conversation.drop": {
     "value": "Don't send the selection"
@@ -61742,5 +62249,557 @@
   },
   "live.sheet.fn.YEARFRAC": {
     "value": "The share of a year between two dates"
+  },
+  "plugins.kind.plugin": {
+    "value": "Plugin"
+  },
+  "plugins.kind.mcp": {
+    "value": "MCP"
+  },
+  "plugins.whoOne": {
+    "value": "Only the agent you choose"
+  },
+  "plugins.canTitle": {
+    "value": "What {{name}} will be able to do"
+  },
+  "plugins.needsTitle": {
+    "value": "You'll need"
+  },
+  "plugins.on": {
+    "value": "On"
+  },
+  "plugins.agentLabel": {
+    "value": "Agent"
+  },
+  "plugins.install": {
+    "value": "Install on {{name}}"
+  },
+  "plugins.noAgents": {
+    "value": "Create an agent first"
+  },
+  "plugins.whatsapp.name": {
+    "value": "WhatsApp"
+  },
+  "plugins.whatsapp.text": {
+    "value": "An agent reads, searches and answers your WhatsApp chats, and sends only with your OK."
+  },
+  "plugins.whatsapp.how": {
+    "value": "Scanning a code, in a minute"
+  },
+  "plugins.whatsapp.asks": {
+    "value": "Sending asks you"
+  },
+  "plugins.whatsapp.can.1": {
+    "value": "Read and search your chats and groups"
+  },
+  "plugins.whatsapp.can.2": {
+    "value": "Download the photos, audio and files that came in"
+  },
+  "plugins.whatsapp.can.3": {
+    "value": "Find what still waits for an answer"
+  },
+  "plugins.whatsapp.can.ask": {
+    "value": "Sending a message always asks for your approval"
+  },
+  "plugins.whatsapp.needs": {
+    "value": "The phone with your WhatsApp, to scan a code. The agent stays connected as a linked device, like WhatsApp Web."
+  },
+  "plugins.whatsapp.notice.title": {
+    "value": "Not an official WhatsApp app"
+  },
+  "plugins.whatsapp.notice.text": {
+    "value": "WhatsApp may sign out or even ban numbers that use programs like this."
+  },
+  "plugins.whatsapp.notice.other": {
+    "value": "See WhatsApp Business, the official one"
+  },
+  "plugins.whatsapp.done": {
+    "value": "{{name}} reads the WhatsApp of {{account}}. Recent chats arrive within a few minutes, and sending asks you."
+  },
+  "plugins.xApi.name": {
+    "value": "X API"
+  },
+  "plugins.xApi.text": {
+    "value": "All of X for one agent: posts, DMs, lists, bookmarks and metrics."
+  },
+  "plugins.xApi.how": {
+    "value": "With your team's own X app"
+  },
+  "plugins.xApi.asks": {
+    "value": "Posting asks you"
+  },
+  "plugins.xApi.can.1": {
+    "value": "Read posts, mentions, lists and bookmarks"
+  },
+  "plugins.xApi.can.2": {
+    "value": "Search posts and profiles"
+  },
+  "plugins.xApi.can.3": {
+    "value": "See your posts' metrics"
+  },
+  "plugins.xApi.can.ask": {
+    "value": "Posting, replying, following and sending DMs always ask for your approval"
+  },
+  "plugins.xApi.needs": {
+    "value": "An X developer account with an app made there. You paste the app's keys and sign in to the X account the agent will use."
+  },
+  "plugins.xApi.notice.title": {
+    "value": "Uses your X account's credits"
+  },
+  "plugins.xApi.notice.text": {
+    "value": "X charges every read and every post to your developer account, apart from agentes.chat."
+  },
+  "plugins.xApi.notice.other": {
+    "value": "See the X connector, with usage included"
+  },
+  "plugins.xApi.done": {
+    "value": "{{name}} uses X as {{account}}, on your app's credits. Posting, replying and sending DMs ask you."
+  },
+  "plugins.telegram.name": {
+    "value": "Telegram"
+  },
+  "plugins.telegram.text": {
+    "value": "A bot of your own on Telegram: whoever writes to it talks to the agent."
+  },
+  "plugins.telegram.how": {
+    "value": "With a bot of your own"
+  },
+  "plugins.telegram.asks": {
+    "value": "Replying asks you"
+  },
+  "plugins.telegram.can.1": {
+    "value": "Read what reaches the bot, from people and from the groups it's in"
+  },
+  "plugins.telegram.can.2": {
+    "value": "See the photos, audio and files people send"
+  },
+  "plugins.telegram.can.ask": {
+    "value": "Replying and sending messages always ask for your approval"
+  },
+  "plugins.telegram.needs": {
+    "value": "A bot made with @BotFather, in Telegram itself. It takes a minute, and the next screen shows how."
+  },
+  "plugins.telegram.done": {
+    "value": "{{account}} talks to {{name}}. Whoever writes to it becomes a chat here, and replies ask you."
+  },
+  "plugins.appStoreConnect.name": {
+    "value": "App Store Connect"
+  },
+  "plugins.appStoreConnect.text": {
+    "value": "An agent looks after your Apple apps: builds, TestFlight, reviews and submissions."
+  },
+  "plugins.appStoreConnect.how": {
+    "value": "With an Apple API key"
+  },
+  "plugins.appStoreConnect.asks": {
+    "value": "Submitting and releasing ask you"
+  },
+  "plugins.appStoreConnect.can.1": {
+    "value": "See apps, builds, TestFlight and where review stands"
+  },
+  "plugins.appStoreConnect.can.2": {
+    "value": "Read ratings, reviews and what testers send"
+  },
+  "plugins.appStoreConnect.can.ask": {
+    "value": "Submitting for review, releasing and anything else that changes the store always ask for your approval"
+  },
+  "plugins.appStoreConnect.needs": {
+    "value": "An App Store Connect API key: the .p8 file, its key ID and the issuer ID. An Admin of the account makes it in Users and Access › Integrations."
+  },
+  "plugins.appStoreConnect.done": {
+    "value": "{{name}} sees your apps: {{account}}. Submitting for review and releasing ask you."
+  },
+  "plugins.googlePlay.name": {
+    "value": "Google Play Console"
+  },
+  "plugins.googlePlay.text": {
+    "value": "An agent looks after your Android apps: releases, tests, reviews and rollouts."
+  },
+  "plugins.googlePlay.how": {
+    "value": "With a service account"
+  },
+  "plugins.googlePlay.asks": {
+    "value": "Every release asks you"
+  },
+  "plugins.googlePlay.can.1": {
+    "value": "See releases, test tracks, reviews, crashes and ANRs"
+  },
+  "plugins.googlePlay.can.2": {
+    "value": "Read and search reviews"
+  },
+  "plugins.googlePlay.can.ask": {
+    "value": "Releasing to any track, changing a rollout and replying to reviews always ask for your approval"
+  },
+  "plugins.googlePlay.needs": {
+    "value": "A Google Cloud service account with its JSON key, invited in Play Console. The next screens show the address to invite."
+  },
+  "plugins.googlePlay.done": {
+    "value": "{{name}} sees your apps: {{account}}. Every release asks you."
+  },
+  "plugins.flow.title": {
+    "value": "{{plugin}} on {{name}}"
+  },
+  "plugins.flow.doneTitle": {
+    "value": "{{plugin}} connected"
+  },
+  "plugins.flow.stepOf": {
+    "value": "Step {{n}} of {{total}} · {{step}}"
+  },
+  "plugins.flow.step.program": {
+    "value": "Installing on the computer"
+  },
+  "plugins.flow.step.configure": {
+    "value": "Saving the key"
+  },
+  "plugins.flow.step.scan": {
+    "value": "Making the code"
+  },
+  "plugins.flow.step.signIn": {
+    "value": "Signing in"
+  },
+  "plugins.flow.step.ask": {
+    "value": "Waiting for access"
+  },
+  "plugins.flow.step.check": {
+    "value": "Checking the account"
+  },
+  "plugins.flow.goesOn": {
+    "value": "It goes on by itself. You can close this window."
+  },
+  "plugins.flow.codeSoon": {
+    "value": "The code shows here in a few seconds."
+  },
+  "plugins.flow.whenScanned": {
+    "value": "It goes on by itself once the phone scans the code."
+  },
+  "plugins.flow.whenAccepted": {
+    "value": "It goes on by itself once the phone accepts it."
+  },
+  "plugins.flow.whenAllowed": {
+    "value": "It goes on by itself once you allow it on the service's page."
+  },
+  "plugins.flow.whenInvited": {
+    "value": "It goes on by itself once the invitation arrives."
+  },
+  "plugins.flow.whenApiOn": {
+    "value": "It goes on by itself once the API is on."
+  },
+  "plugins.flow.continue": {
+    "value": "Continue"
+  },
+  "plugins.flow.connect": {
+    "value": "Connect"
+  },
+  "plugins.flow.tryAgain": {
+    "value": "Try again"
+  },
+  "plugins.flow.done": {
+    "value": "Done"
+  },
+  "plugins.flow.said": {
+    "value": "What the program said"
+  },
+  "plugins.flow.lockVault": {
+    "value": "The key stays in the Vault, and only the server uses it."
+  },
+  "plugins.flow.lockComputer": {
+    "value": "The key stays in the Vault and goes to {{name}}'s computer as a secret: only the program reads it."
+  },
+  "plugins.flow.chooseFile": {
+    "value": "Choose file"
+  },
+  "plugins.flow.changeFile": {
+    "value": "Change"
+  },
+  "plugins.flow.fileLabel": {
+    "value": "{{label}} ({{ext}})"
+  },
+  "plugins.flow.theComputer": {
+    "value": "The computer"
+  },
+  "plugins.whatsappFlow.meanwhile": {
+    "value": "Meanwhile, on the phone:"
+  },
+  "plugins.whatsappFlow.step1": {
+    "value": "Open WhatsApp on the phone."
+  },
+  "plugins.whatsappFlow.step2": {
+    "value": "Tap <b>Linked devices</b>, in Settings or the ⋮ menu."
+  },
+  "plugins.whatsappFlow.step3": {
+    "value": "Tap <b>Link a device</b> and point the camera at the code."
+  },
+  "plugins.whatsappFlow.qr": {
+    "value": "Code to scan with WhatsApp"
+  },
+  "plugins.whatsappFlow.byPhone": {
+    "value": "Link with phone number instead"
+  },
+  "plugins.whatsappFlow.phoneText": {
+    "value": "For when WhatsApp is on this same phone, or there's no camera."
+  },
+  "plugins.whatsappFlow.phoneLabel": {
+    "value": "WhatsApp number"
+  },
+  "plugins.whatsappFlow.phonePlaceholder": {
+    "value": "+1 555 123 4567"
+  },
+  "plugins.whatsappFlow.makeCode": {
+    "value": "Get the code"
+  },
+  "plugins.whatsappFlow.codeLabel": {
+    "value": "Code to type on the phone"
+  },
+  "plugins.whatsappFlow.codeStep1": {
+    "value": "In WhatsApp, open <b>Linked devices</b> › <b>Link a device</b>."
+  },
+  "plugins.whatsappFlow.codeStep2": {
+    "value": "Tap <b>Link with phone number instead</b> and type this code."
+  },
+  "plugins.whatsappFlow.backToQr": {
+    "value": "Back to the code"
+  },
+  "plugins.whatsappFlow.expired": {
+    "value": "The code ran out."
+  },
+  "plugins.whatsappFlow.newCode": {
+    "value": "Get another code"
+  },
+  "plugins.whatsappFlow.linked": {
+    "value": "Linked. Bringing in the recent chats…"
+  },
+  "plugins.xFlow.text": {
+    "value": "In the X Developer Console, make an app, add this return address to it and paste its keys. They stay in the Vault. X charges the use to that app's credits."
+  },
+  "plugins.xFlow.callback": {
+    "value": "Callback URI"
+  },
+  "plugins.xFlow.clientId": {
+    "value": "Client ID"
+  },
+  "plugins.xFlow.clientSecret": {
+    "value": "Client Secret"
+  },
+  "plugins.xFlow.continue": {
+    "value": "Continue on X"
+  },
+  "plugins.xFlow.openX": {
+    "value": "Open X"
+  },
+  "plugins.xFlow.signInText": {
+    "value": "Sign in on X with the account the agent will use, and allow the app."
+  },
+  "plugins.xFlow.expired": {
+    "value": "The sign-in page ran out."
+  },
+  "plugins.xFlow.again": {
+    "value": "Sign in again"
+  },
+  "plugins.telegramFlow.text": {
+    "value": "Make the bot in Telegram itself and paste here the token @BotFather sends."
+  },
+  "plugins.telegramFlow.step1": {
+    "value": "In Telegram, open <b>@BotFather</b> and send <b>/newbot</b>."
+  },
+  "plugins.telegramFlow.step2": {
+    "value": "Choose the bot's name and username (it ends in <b>bot</b>)."
+  },
+  "plugins.telegramFlow.step3": {
+    "value": "Copy the token it sends and paste it here."
+  },
+  "plugins.telegramFlow.open": {
+    "value": "Open @BotFather"
+  },
+  "plugins.telegramFlow.token": {
+    "value": "Bot token"
+  },
+  "plugins.telegramFlow.link": {
+    "value": "The bot's link"
+  },
+  "plugins.ascFlow.text": {
+    "value": "In App Store Connect, open <b>Users and Access › Integrations</b>, make an API key with <b>App Manager</b> access and download its file. Apple lets you download it only once."
+  },
+  "plugins.ascFlow.issuerId": {
+    "value": "Issuer ID"
+  },
+  "plugins.ascFlow.keyId": {
+    "value": "Key ID"
+  },
+  "plugins.ascFlow.file": {
+    "value": "Key file"
+  },
+  "plugins.playFlow.text": {
+    "value": "In Google Cloud, make a service account, turn on the Google Play Android Developer API and download its key as JSON."
+  },
+  "plugins.playFlow.file": {
+    "value": "Service account key"
+  },
+  "plugins.playFlow.invite": {
+    "value": "Invite this address in Play Console"
+  },
+  "plugins.playFlow.inviteHow": {
+    "value": "In <b>Users and permissions › Invite new users</b>, with access to the apps {{name}} will look after."
+  },
+  "plugins.playFlow.waiting": {
+    "value": "Waiting for the invitation. {{name}} checks by itself."
+  },
+  "plugins.playFlow.waitingApi": {
+    "value": "Waiting for the API. {{name}} checks by itself."
+  },
+  "plugins.playFlow.apiText": {
+    "value": "One more step: turn on the Google Play Developer Reporting API in the service account's project."
+  },
+  "plugins.playFlow.openApi": {
+    "value": "Open in Google Cloud"
+  },
+  "plugins.state.ready": {
+    "value": "Up to date"
+  },
+  "plugins.state.installing": {
+    "value": "Installing"
+  },
+  "plugins.state.waiting": {
+    "value": "Waiting for you"
+  },
+  "plugins.state.failed": {
+    "value": "The install stopped"
+  },
+  "plugins.settings.title": {
+    "value": "Plugins"
+  },
+  "plugins.settings.computerLabel": {
+    "value": "Computer"
+  },
+  "plugins.settings.versionLabel": {
+    "value": "Version"
+  },
+  "plugins.settings.resume": {
+    "value": "Continue"
+  },
+  "plugins.settings.reconnect": {
+    "value": "Connect again"
+  },
+  "plugins.settings.remove": {
+    "value": "Remove"
+  },
+  "plugins.settings.removeName": {
+    "value": "Remove {{plugin}} from {{name}}"
+  },
+  "plugins.settings.removeTitle": {
+    "value": "Remove {{plugin}} from {{name}}?"
+  },
+  "plugins.settings.removeText": {
+    "value": "The program leaves the computer, the account signs out and its keys leave the Vault."
+  },
+  "plugins.settings.removed": {
+    "value": "{{plugin}} removed from {{name}}."
+  },
+  "plugins.error.not_found": {
+    "value": "This plugin isn't here anymore."
+  },
+  "plugins.error.field_missing": {
+    "value": "Fill in every field."
+  },
+  "plugins.error.field_wrong": {
+    "value": "One of the fields doesn't look right. Check it and try again."
+  },
+  "plugins.error.file_wrong": {
+    "value": "That file isn't the key asked for."
+  },
+  "plugins.error.file_too_large": {
+    "value": "That file is too large to be the key asked for."
+  },
+  "plugins.error.phone_wrong": {
+    "value": "That number doesn't look right. Use it with the country code."
+  },
+  "plugins.error.right_hand": {
+    "value": "Plugins go on the team's agents, not on someone's right hand."
+  },
+  "plugins.error.installed": {
+    "value": "This agent already has this plugin."
+  },
+  "plugins.error.no_computers": {
+    "value": "There are no computers for agents here."
+  },
+  "plugins.error.no_computer": {
+    "value": "This agent has no computer yet. Connect one in Settings › Computers."
+  },
+  "plugins.error.computer_offline": {
+    "value": "{{computer}} is off. Turn it on and try again."
+  },
+  "plugins.error.computer_paused": {
+    "value": "{{computer}} is paused."
+  },
+  "plugins.error.computer_slow": {
+    "value": "{{computer}} took too long to answer."
+  },
+  "plugins.error.commands_off": {
+    "value": "{{computer}} doesn't run commands. Turn that on in the computer's settings."
+  },
+  "plugins.error.unsupported_os": {
+    "value": "Plugins run on Linux and macOS computers."
+  },
+  "plugins.error.computer_update": {
+    "value": "{{computer}} needs an update to take plugins."
+  },
+  "plugins.error.computer_taken": {
+    "value": "{{agent}} already has this plugin on {{computer}}. Agents there share one user, so one each."
+  },
+  "plugins.error.no_vault": {
+    "value": "The Vault isn't available here."
+  },
+  "plugins.error.no_connectors": {
+    "value": "Connectors aren't available here."
+  },
+  "plugins.error.telegram_taken": {
+    "value": "This workspace already has a Telegram bot connected."
+  },
+  "plugins.error.token_refused": {
+    "value": "Telegram refused that token. Check it and paste it again."
+  },
+  "plugins.error.configure_refused": {
+    "value": "The program refused the key. Check what you entered and try again."
+  },
+  "plugins.error.keys_gone": {
+    "value": "The keys left the Vault. Install it again."
+  },
+  "plugins.error.not_waiting": {
+    "value": "It isn't waiting for that anymore."
+  },
+  "plugins.error.program_unsupported": {
+    "value": "This computer can't run the program: there's no build of it for its system."
+  },
+  "plugins.error.program_no_downloader": {
+    "value": "The computer can't download the program: install curl, then try again."
+  },
+  "plugins.error.program_download": {
+    "value": "The program's download didn't finish. Check the computer's internet and try again."
+  },
+  "plugins.error.program_checksum": {
+    "value": "The downloaded file didn't match the checked version, so it wasn't installed."
+  },
+  "plugins.error.program_unpack": {
+    "value": "The computer couldn't open the program's file."
+  },
+  "plugins.error.program_runs": {
+    "value": "The program was installed but doesn't start on the computer."
+  },
+  "plugins.error.program_failed": {
+    "value": "The program's install stopped halfway."
+  },
+  "plugins.error.check_failed": {
+    "value": "The account didn't answer. Check the key and its access and try again."
+  },
+  "plugins.error.signin_failed": {
+    "value": "The sign-in didn't finish."
+  },
+  "plugins.error.signin_refused": {
+    "value": "The sign-in was refused on the service's page."
+  },
+  "plugins.error.signed_out": {
+    "value": "The account signed out: sign in again."
+  },
+  "plugins.error.failed": {
+    "value": "Something went wrong with the install."
   }
 }

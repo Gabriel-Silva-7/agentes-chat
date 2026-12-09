@@ -38,6 +38,7 @@ import { useDevices } from "@/components/devices/queries";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
+import { CommandsPane, useCommandsLine } from "./CodeCommands";
 import { FilesPane } from "./CodeFiles";
 import { type GitOpened, GitPane } from "./CodeGit";
 import { ComputerScreenBody, PhoneScreenBody } from "./CodeScreen";
@@ -56,6 +57,7 @@ import {
 import { useCodeKey } from "./shortcuts";
 import {
   changesSummary,
+  commandsSummary,
   computerSummary,
   filesSummary,
   phoneSummary,
@@ -218,6 +220,8 @@ export function CodeOverview({
   const terminals = useCodeTerminals(org.id, session.id, shellFolded).data?.terminals;
   const terminalN = terminals?.find((x) => x.mine && x.keep === drawerKeep)?.n;
   const terminalName = terminalN ? t("codeSessions.tabs.terminalN", { n: terminalN }) : null;
+  // The command running now, and how many ran: the Commands header's line, open or folded.
+  const commands = useCommandsLine(session, org.id);
 
   const titleOf = (s: Section): string => {
     switch (s.kind) {
@@ -227,6 +231,8 @@ export function CodeOverview({
         return agent ? t("codeSessions.screen.computer", agentGrammar(agent.name)) : computer;
       case "phone":
         return phoneOf(s)?.phone.name ?? t("codeSessions.section.phone");
+      case "commands":
+        return t("codeSessions.commands.title");
       case "files":
         return t("codeSessions.files.label");
       case "terminal":
@@ -241,6 +247,8 @@ export function CodeOverview({
         return home ? <ComputerIcon kind={computerKind(home.os)} size={16} /> : <Icon name="computer" size={16} />;
       case "phone":
         return <Icon name="phone" size={16} />;
+      case "commands":
+        return <Icon name="activity" size={16} />;
       case "files":
         return <Icon name="file" size={16} />;
       case "terminal":
@@ -270,6 +278,8 @@ export function CodeOverview({
         const found = phoneOf(s);
         return found ? phoneSummary(t, found.phone, found.host, room) : null;
       }
+      case "commands":
+        return commandsSummary(t, commands, room);
       case "files":
         return filesSummary(t, fileCount, i18n.language);
       case "terminal":
@@ -499,6 +509,8 @@ export function CodeOverview({
             altId={altId}
           />
         ) : null;
+      case "commands":
+        return <CommandsPane session={session} orgId={org.id} agentName={agent?.name ?? ""} />;
       case "files":
         return <FilesPane session={session} onOpen={onFile} shown={shown} />;
       case "terminal":

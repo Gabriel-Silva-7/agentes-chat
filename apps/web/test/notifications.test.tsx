@@ -1797,6 +1797,20 @@ describe("one inbox (ADR 0218)", () => {
     expect(within(openRead()).getByRole("button", { name: /segure para confirmar/ })).toBeTruthy();
     cleanup();
 
+    // A request still waiting with no notice in the list: open on its own beside everything, never among the decided.
+    location = await at(`/org/${ORG_ID}/approvals?open=ap-merge`);
+    expect(location.pathname).toBe(inboxPath);
+    expect(filterName()).toBe("Tudo");
+    expect(document.querySelector(".ib-list .is-on")).toBeNull();
+    expect(openRead().querySelector("[data-approve]")?.getAttribute("data-approve")).toBe("ap-merge");
+    // No place named and the app's own tool acting: no line, since its mark alone would say nothing.
+    expect(openRead().querySelector(".rqp__target")).toBeNull();
+    // Another filter puts it away: that filter's first item opens beside its list.
+    await pickFilter(/Esperando você/);
+    expect(document.querySelector('[data-approve="ap-merge"]')).toBeNull();
+    expect(document.querySelector(".ib-list .is-on")).not.toBeNull();
+    cleanup();
+
     // One already decided: among the decided requests, open.
     location = await at(`/org/${ORG_ID}/approvals?open=ap-old`);
     expect(location.pathname).toBe(inboxPath);

@@ -675,6 +675,14 @@ async function boot(
     browserLive: engine.browserLive,
     desktops: engine.desktops,
     machines: engine.machineHub,
+    plugins: {
+      db: database.db,
+      pubsub: adapters.pubsub,
+      machines: engine.machineHub,
+      vault: engine.vault,
+      connectors: engine.connectorDeps,
+      publicUrl: config.PUBLIC_URL,
+    },
     ...(config.OPS_REPORT_EMAIL?.length
       ? { opsReport: { to: config.OPS_REPORT_EMAIL, publicUrl: config.PUBLIC_URL } }
       : {}),

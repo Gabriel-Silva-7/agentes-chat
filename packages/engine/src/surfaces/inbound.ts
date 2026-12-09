@@ -1,5 +1,6 @@
 import { audioExtensionOf, type RateLimiter, retryInSeconds } from "@agenteschat/adapters";
 import { and, type Database, eq, isNull, schema } from "@agenteschat/db";
+import { looksLikeApiKey, withoutApiKeys } from "@agenteschat/providers/key-shapes";
 import { type ArtifactDeps, createFileArtifact, deleteArtifact } from "../artifacts";
 import { sha256 } from "../crypto";
 import { markChannelRead, openPersonAgentDm } from "../dms";
@@ -11,7 +12,7 @@ import { personLocale } from "../requester";
 import { lodiFor } from "../right-hand-proactive";
 import { acceptVoiceClip, type VoiceDeps } from "../voice";
 import { surfaceOn } from "./config";
-import { requireSenderLink, surfaceWorkspaces, takeSurfaceCap } from "./links";
+import { accountAmong, requireSenderLink, type SurfaceSpeaker, surfaceWorkspaces, takeSurfaceCap } from "./links";
 
 /**
  * A linked sender's message from the outside chat surface (ADR 0187), posted as that person in their DM with the
@@ -62,7 +63,15 @@ export type SurfacePosted = {
   locale: string;
   /** How many workspaces the account can be answered in: past one, the service names the workspace it speaks for. */
   workspaces: number;
+  /** How many accounts the sender is linked to: past one, the service names the account too, by `account`. */
+  accounts: number;
+  account: SurfaceSpeaker | null;
+  /** A key pasted in the text was taken out before it was kept: the service keeps nothing of the text either. */
+  keyHidden?: true;
 };
+
+/** What a pasted key is put as, in the message kept and in every copy of it. */
+const HIDDEN_KEY = "•••";
 
 export type SurfaceInboundDeps = Parameters<typeof postPersonMessage>[0] & {
   artifacts: ArtifactDeps;
@@ -86,9 +95,13 @@ export async function postFromSurface(deps: SurfaceInboundDeps, input: SurfacePo
   const { db } = deps;
   const surface = surfaceOn();
   if (!surface) throw new NotFoundError("This sender is not linked", "surface.unlinked");
+  // A key pasted in the chat is taken out here, before the message is kept, read by a model or shown in the app.
+  const found = input.text ? looksLikeApiKey(input.text) : null;
+  const text = found && input.text ? withoutApiKeys(input.text, HIDDEN_KEY) : (input.text ?? null);
   const link = await requireSenderLink(db, input.externalId);
   const { userId } = link;
-  // The workspace is the link's, never the service's choice: what a quote or a tap names can't move a message.
+  // The place is the sender's current link and its workspace, never the service's choice: what a quote or a tap
+  // names can't move a message.
   const orgId = link.orgId;
   const membership = orgId ? await getMembership(db, userId, orgId) : null;
   if (!orgId || !membership) throw new ConflictError("The person is not in this workspace", "surface.no_workspace");
@@ -101,6 +114,8 @@ export async function postFromSurface(deps: SurfaceInboundDeps, input: SurfacePo
     orgName: membership.orgName,
     locale: await personLocale(db, userId),
     workspaces: (await surfaceWorkspaces(db, userId)).length,
+    ...(await accountAmong(db, link)),
+    ...(found ? { keyHidden: true as const } : {}),
   });
 
   const sent = await sentWithClientId(db, orgId, userId, clientId);
@@ -141,6 +156,9 @@ export async function postFromSurface(deps: SurfaceInboundDeps, input: SurfacePo
     kind: "surface",
     surface: surface.id,
     linkId: link.id,
+    // What the service knows the person's chat message by, for a reaction to it either way (§14): a voice note's core
+    // message comes later, from its job, so the service never learns its id.
+    inboundId: input.inboundId,
     ...(input.forwarded ? { forwarded: true } : {}),
   };
   // Files this call stored that no message will show: a refused post, or a resend that lost the race to the first.
@@ -167,10 +185,11 @@ export async function postFromSurface(deps: SurfaceInboundDeps, input: SurfacePo
           durationMs: voice.durationMs,
           peaks: [],
           clientId,
-          text: input.text ?? null,
+          text,
           attachments,
           replyTo: await replyInDm(db, orgId, dm.id, input.replyTo),
           via,
+          keyHidden: found ? { name: found.name } : null,
         });
         await seen();
         return answer("queued", null);
@@ -199,12 +218,12 @@ export async function postFromSurface(deps: SurfaceInboundDeps, input: SurfacePo
     orgId,
     dm.id,
     {
-      body: input.text ?? "",
+      body: text ?? "",
       attachments,
       replyTo: await replyInDm(db, orgId, dm.id, input.replyTo),
       clientId,
       origin: "surface",
-      meta: { via, ...surfaceWordsMeta(via) },
+      meta: { via, ...surfaceWordsMeta(via), ...(found ? { keyHidden: { name: found.name } } : {}) },
     },
   ).catch(async (error: unknown) => {
     await discard();

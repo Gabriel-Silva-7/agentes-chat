@@ -44,6 +44,7 @@ import {
   type MailDeps,
   type OutboxJob,
   onceOnDatabase,
+  type PluginDeps,
   pollGitHub,
   pollMailWatches,
   pollTelegramBots,
@@ -77,6 +78,7 @@ import {
   sweepExpiredVoice,
   sweepFeedbackFiles,
   sweepLiveActivityChannels,
+  sweepPlugins,
   sweepSupportRequests,
   sweepWidgetDrafts,
   type VoiceDeps,
@@ -156,6 +158,8 @@ export interface WorkerDeps {
   browserLive?: BrowserLive;
   /** Connected computers: plans stuck at their limit are read again there (`recheckStuckPlans`). */
   machines?: Pick<MachineCaller, "call" | "status">;
+  /** Plugins on agents' computers (ADR 0280): installs left mid-way, invitations, and ready ones looked at again. */
+  plugins?: PluginDeps;
   /** Agents' desktops (ADR 0058): the ones with an open handoff stay up. */
   desktops?: Pick<DesktopControl, "keepAlive">;
   /** The daily stall-and-noise report (`OPS_REPORT_EMAIL`); absent: none. */
@@ -283,6 +287,8 @@ export const WORKER_INTERVALS_MS = {
   connectorTokens: 12 * 3600_000,
   /** What Telegram bots heard past 30 days. */
   telegramPurge: 6 * 3600_000,
+  /** Plugins (ADR 0280): each install's own cadence is in `sweepPlugins`. */
+  plugins: 60_000,
   /** Composio accounts' state: mailboxes (expired → "Reconnect") and connectors marked to reconnect (working again → active). */
   mailReconcile: 15 * 60_000,
   /** Workspaces past their deletion's date that nothing keeps any more (a hold lifted, a job lost): also at boot. */
@@ -616,6 +622,18 @@ export function startWorkers(deps: WorkerDeps) {
     });
   }
   every("telegramPurge", WORKER_INTERVALS_MS.telegramPurge, () => purgeTelegramUpdates(db));
+  const plugins = deps.plugins;
+  if (plugins) {
+    every(
+      "plugins",
+      WORKER_INTERVALS_MS.plugins,
+      async () => {
+        if (!(await sweepsHere(db, deps.role))) return;
+        await sweepPlugins(plugins);
+      },
+      bootDelay,
+    );
+  }
 
   every("wikiPurge", WORKER_INTERVALS_MS.wikiPurge, async () => {
     const purged = await purgeDeletedWikiPages(db);

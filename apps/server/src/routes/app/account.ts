@@ -1,11 +1,10 @@
 import { retryInSeconds } from "@agenteschat/adapters";
 import { isLoopback } from "@agenteschat/client/lib/server";
 import { isWorkAreaAnswer, WORK_AREA_ANSWERS } from "@agenteschat/client/lib/work-area";
-import { productAnalyticsOf } from "@agenteschat/config";
+import { productAnalyticsOf, supportChatOf } from "@agenteschat/config";
 import {
   acceptInvitation,
   accountDeletionPlan,
-  addHostComputer,
   adoptDeviceZone,
   announceMembers,
   announceProfile,
@@ -19,7 +18,6 @@ import {
   cloudNotice,
   countUsers,
   createInvitation,
-  createOrganization,
   type DeletionDeps,
   deriveSecret,
   emailConfirmation,
@@ -44,7 +42,6 @@ import {
   memberPasswordLink,
   myAccount,
   NotFoundError,
-  needsWorkspaceAllowance,
   noticeInvitationAccepted,
   notificationCountsByOrg,
   ONBOARDING_STEPS,
@@ -121,6 +118,7 @@ import { humanCheckRefusal } from "../../http/human-check";
 import { humanPassesFor } from "../../http/human-pass";
 import { imageFile } from "../../http/image-file";
 import { atLoopbackBesidePublic } from "../../http/native-hosts";
+import { newWorkspace } from "../../new-workspace";
 import { releaseOf } from "../../version";
 import { githubAccess, githubAppOf } from "../github-app";
 import {
@@ -494,6 +492,10 @@ export function accountRoutes(deps: AppDeps) {
                 description:
                   "The same for the phone app (`SENTRY_MOBILE_DSN`, else `SENTRY_WEB_DSN`); `release` is the server's, the app files its reports under its own.",
               }),
+            supportChat: z.object({ url: z.string(), websiteToken: z.string() }).nullable().openapi({
+              description:
+                "A Chatwoot-compatible support chat (`SUPPORT_CHAT_*`): the apps offer Chat with us, which opens `{url}/widget` signed in through `GET /api/app/support-chat/identity`. Null: no chat, and nothing loads from it.",
+            }),
             analytics: z
               .object({
                 cookiePrefix: z.string(),
@@ -544,6 +546,7 @@ export function accountRoutes(deps: AppDeps) {
       const host = c.req.header("host");
       const look = await hostLook(db, host);
       const analytics = productAnalyticsOf(config);
+      const chat = supportChatOf(config);
       return c.json(
         {
           // Sign-in by email alone where a provider's return can't land: a registered host, or a native server's
@@ -562,6 +565,7 @@ export function accountRoutes(deps: AppDeps) {
           errorReports: reportsTo(config.SENTRY_WEB_DSN),
           desktopErrorReports: reportsTo(config.SENTRY_DESKTOP_DSN ?? config.SENTRY_WEB_DSN),
           mobileErrorReports: reportsTo(config.SENTRY_MOBILE_DSN ?? config.SENTRY_WEB_DSN),
+          supportChat: chat && { url: chat.url, websiteToken: chat.websiteToken },
           // Whether it is on and the cookies' names, never where it goes nor its key: the apps send to this server alone.
           analytics: analytics && {
             cookiePrefix: analytics.cookiePrefix,
@@ -1735,17 +1739,12 @@ export function accountRoutes(deps: AppDeps) {
       }
       // Only a workspace made counts against the day's: a refusal (one already waiting for its plan, no allowance) or
       // the one being set up answered again gives its take back.
-      const made = await createOrganization(db, userId, input, {
-        holdForPayment: config.BILLING_HOLD_NEW_WORKSPACES,
-        needsAllowance: await needsWorkspaceAllowance(db, userId, workspacePolicy(config)),
-        onboarding: true,
-      }).catch(async (error: unknown) => {
+      const made = await newWorkspace(db, config, userId, input).catch(async (error: unknown) => {
         await deps.adapters.rateLimiter.release(limitKey);
         throw error;
       });
       const { organization, general, existing } = made;
       if (existing) await deps.adapters.rateLimiter.release(limitKey);
-      if (!existing && config.HOST_COMPUTER_TOKEN) await addHostComputer(db, organization.id);
       if (teamSize || (timezone && isValidTimeZone(timezone))) {
         await updateOrgSettings(db, userId, organization.id, {
           ...(teamSize ? { teamSize } : {}),

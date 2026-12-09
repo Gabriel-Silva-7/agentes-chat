@@ -567,6 +567,11 @@ export async function releaseAgents(
   now = new Date(),
   /** Only these agents (a plan taken back from them); omitted = every agent on the accounts. */
   only?: readonly string[],
+  /**
+   * `next`: `only` go first to another account of their account's owner, as when the account is removed (an account's
+   * "Agentes" taking agents off it); a plan taken back never does.
+   */
+  options: { next?: boolean } = {},
 ) {
   if (accountIds.length === 0 || only?.length === 0) return [];
   // People's own AI for the right hand (ADR 0137 §11) goes too: their DM is back on the workspace's, not on a sign-in
@@ -576,7 +581,7 @@ export async function releaseAgents(
       .delete(rightHandBrains)
       .where(and(eq(rightHandBrains.orgId, orgId), inArray(rightHandBrains.brainAccountId, accountIds)));
   }
-  const moved = only ? [] : await moveToNextAccount(db, orgId, accountIds, now);
+  const moved = only && !options.next ? [] : await moveToNextAccount(db, orgId, accountIds, now, only);
   // Gemini, Grok and Devin never think with the computer's own sign-in (`accountOnlyBrain`): without an account, the API.
   const ownSignIn = sql`(exists (select 1 from ${machines} m where m.id = "agents"."machine_id"
     and m.paired_by_user_id = "agents"."owner_user_id")
@@ -607,7 +612,13 @@ export async function releaseAgents(
 }
 
 /** `releaseAgents`' first step: the agents that another account of their account's owner takes. */
-async function moveToNextAccount(db: Executor, orgId: string, accountIds: string[], now: Date) {
+async function moveToNextAccount(
+  db: Executor,
+  orgId: string,
+  accountIds: string[],
+  now: Date,
+  only?: readonly string[],
+) {
   const next = sql`(select ${machineAccounts.id} from ${machineAccounts}
     join ${machineAccounts} gone on gone.org_id = ${machineAccounts.orgId} and gone.machine_id = ${machineAccounts.machineId}
       and gone.kind = ${machineAccounts.kind} and gone.created_by = ${machineAccounts.createdBy}
@@ -620,7 +631,14 @@ async function moveToNextAccount(db: Executor, orgId: string, accountIds: string
   const rows = await db
     .update(agents)
     .set({ brainAccountId: next, updatedAt: now })
-    .where(and(eq(agents.orgId, orgId), inArray(agents.brainAccountId, accountIds), sql`${next} is not null`))
+    .where(
+      and(
+        eq(agents.orgId, orgId),
+        inArray(agents.brainAccountId, accountIds),
+        only ? inArray(agents.id, [...only]) : undefined,
+        sql`${next} is not null`,
+      ),
+    )
     .returning({ id: agents.id });
   return rows.map((r) => r.id);
 }

@@ -103,7 +103,6 @@ import { usePlanHold } from "@/components/ai/plan-hold";
 import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { useChannelActions } from "@/components/channel-actions";
-import { useConnectAi } from "@/components/connect-ai-context";
 import { useFirstAgentRestRow } from "@/components/FirstAgentRest";
 import { SetupBand } from "@/components/new-agent/SetupBand";
 import { PersonalChip } from "@/components/OwnerScope";
@@ -273,8 +272,6 @@ export function AgentSetupCard({ agent, place }: { agent: Agent; place: "dm" | "
   const navigate = useNavigate();
   const actions = useChannelActions();
   const openPanel = useOpenAgentPanel();
-  const connect = useConnectAi();
-  const ai = useAiStatus(org.id).data;
   const dir = useDirectory(org.id);
   const { steps, done, doneHere, all, ready, held, connectors, granted, inChannels, visible } = useSetupProgress(agent);
   const catalog = useCatalog();
@@ -334,17 +331,11 @@ export function AgentSetupCard({ agent, place }: { agent: Agent; place: "dm" | "
       personal: isPersonal(org),
     });
 
-  // Others of the person's agents with no AI, the right hand aside: Connect signs in once for all of them.
-  const othersWait = (ai?.agents ?? []).some((a) => {
-    const other = a.agentId !== agent.id ? dir.agentById.get(a.agentId) : undefined;
-    return a.state === "no_ai" && ownsAgentMe(other, me.user.id) && !isRightHand(other);
-  });
   const act = (step: AgentSetupStep) => {
     // Its AI is its "Quem pensa", on the account list ("Adicionar conta" at its foot): in the panel beside the
-    // conversation, else on its page. With others waiting too, Connect, for all of them.
+    // conversation, else on its page. The one place an AI is added for it, others of the person's waiting or not.
     if (step === "ai") {
-      if (othersWait && connect) connect.open({ agentId: agent.id, chat: true });
-      else if (openPanel) openPanel(agent.id, "settings", "brain:switch");
+      if (openPanel) openPanel(agent.id, "settings", "brain:switch");
       else
         void navigate({
           to: "/org/$orgId/agents/$agentId",

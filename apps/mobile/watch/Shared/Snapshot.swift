@@ -11,16 +11,126 @@ struct WatchSnapshot: Codable, Equatable {
   var now: [WatchItem]
   var team: [WatchAgent]
   var orgs: [WatchOrg]
+  /// The other people in each workspace, whoever wrote to you first.
+  var people: [WatchPerson] = []
+  /// Your conversations, unread first.
+  var chats: [WatchChat] = []
+
+  enum CodingKeys: String, CodingKey { case v, at, now, team, orgs, people, chats }
 
   static let empty = WatchSnapshot(v: 1, at: 0, now: [], team: [], orgs: [])
 
   var waiting: [WatchItem] { now.filter { $0.isRequest } }
   var working: [WatchItem] { now.filter { !$0.isRequest } }
+
+  func org(_ id: String) -> WatchOrg? { orgs.first { $0.id == id } }
+  /// A workspace's name only matters when there are several.
+  var manyOrgs: Bool { orgs.count > 1 }
+}
+
+extension WatchSnapshot {
+  /// A snapshot kept by an older build has no people or conversations yet: they read as none.
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    v = try c.decode(Int.self, forKey: .v)
+    at = try c.decode(Double.self, forKey: .at)
+    now = try c.decode([WatchItem].self, forKey: .now)
+    team = try c.decode([WatchAgent].self, forKey: .team)
+    orgs = try c.decode([WatchOrg].self, forKey: .orgs)
+    people = try c.decodeIfPresent([WatchPerson].self, forKey: .people) ?? []
+    chats = try c.decodeIfPresent([WatchChat].self, forKey: .chats) ?? []
+  }
 }
 
 struct WatchOrg: Codable, Equatable, Hashable {
   var id: String
   var name: String
+  /// Its logo, an app path read with the session; nil: its initial.
+  var logo: String? = nil
+  /// Its accent ("#rrggbb"), the initial's tile; nil: neutral.
+  var accent: String? = nil
+}
+
+/// Someone else in a workspace: their photo or initial, whether they are here, and what they last wrote you.
+struct WatchPerson: Codable, Equatable, Hashable, Identifiable {
+  var id: String
+  var orgId: String
+  var name: String
+  var photo: String?
+  /// "online", "away", "busy", "out" (of office) or "offline".
+  var presence: String
+  /// What they wrote about what they do, the emoji first.
+  var status: String?
+  /// Your DM with them, once there is one.
+  var dmId: String?
+  var unread: Int
+  /// Their last message to you, while unread.
+  var line: String?
+  var lastAt: Double?
+}
+
+/// A conversation: a channel you are in, or a DM.
+struct WatchChat: Codable, Equatable, Hashable, Identifiable {
+  struct With: Codable, Equatable, Hashable {
+    /// "person" or "agent".
+    var type: String
+    var id: String
+    var look: AgentLook?
+    var photo: String?
+  }
+  struct Last: Codable, Equatable, Hashable {
+    /// Who wrote it; empty when you did.
+    var author: String
+    var mine: Bool
+    var text: String
+    /// "gif", "sticker" or "voice", sent with no words.
+    var media: String?
+    var at: Double
+  }
+  var id: String
+  var orgId: String
+  /// "channel" or "dm".
+  var kind: String
+  var name: String
+  var with: With?
+  var unread: Int
+  var mentions: Int
+  var muted: Bool
+  var last: Last?
+
+  var fresh: Bool { unread > 0 && !muted }
+}
+
+/// A message, as the watch reads a conversation (`GET /api/app/watch/chats/…`).
+struct WatchMessage: Codable, Equatable, Hashable, Identifiable {
+  struct Author: Codable, Equatable, Hashable {
+    /// "person", "agent" or "app".
+    var type: String
+    var id: String?
+    var name: String
+    var look: AgentLook?
+    var photo: String?
+  }
+  var id: String
+  var author: Author
+  var mine: Bool
+  /// Yours: the id it was sent with, so a voice message sent from the wrist knows when it has arrived.
+  var clientId: String? = nil
+  /// Markdown.
+  var text: String
+  var media: String?
+  var files: Int
+  var at: Double
+
+  var date: Date { Date(timeIntervalSince1970: at / 1000) }
+}
+
+struct WatchChatThread: Codable, Equatable {
+  var id: String
+  var orgId: String
+  var kind: String
+  var name: String
+  var messages: [WatchMessage]
 }
 
 struct WatchApproval: Codable, Equatable, Hashable {
@@ -88,6 +198,8 @@ struct ChatMessage: Codable, Equatable, Identifiable {
   var body: String
   var createdAt: String
   var receipts: Receipts?
+  /// The id its sender gave it: a voice message from the wrist is found by it once its words are in.
+  var clientId: String? = nil
 }
 
 enum WatchError: Error, Equatable {
@@ -111,7 +223,10 @@ struct WatchAPI {
     return URLSession(configuration: config)
   }()
 
-  private func request(_ path: String, method: String = "GET", body: [String: Any]? = nil) async throws -> Data {
+  /// `body` goes as JSON; `form` as it is, with its content type (a recording's multipart form).
+  private func request(
+    _ path: String, method: String = "GET", body: [String: Any]? = nil, form: (Data, String)? = nil
+  ) async throws -> Data {
     guard let url = URL(string: session.server + "/api/app" + path) else { throw WatchError.server(0) }
     var req = URLRequest(url: url)
     req.httpMethod = method
@@ -122,6 +237,9 @@ struct WatchAPI {
     if let body {
       req.setValue("application/json", forHTTPHeaderField: "Content-Type")
       req.httpBody = try JSONSerialization.data(withJSONObject: body)
+    } else if let form {
+      req.setValue(form.1, forHTTPHeaderField: "Content-Type")
+      req.httpBody = form.0
     }
     let data: Data
     let response: URLResponse
@@ -146,14 +264,94 @@ struct WatchAPI {
 
   /// The person's conversation with an agent, opened if it isn't yet.
   func conversation(orgId: String, agentId: String) async throws -> String {
+    try await openDm(orgId: orgId, body: ["agentId": agentId])
+  }
+
+  /// The person's DM with someone else, opened if it isn't yet.
+  func conversation(orgId: String, userId: String) async throws -> String {
+    try await openDm(orgId: orgId, body: ["userId": userId])
+  }
+
+  private func openDm(orgId: String, body: [String: Any]) async throws -> String {
     struct Opened: Decodable { var channelId: String }
-    let data = try await request("/organizations/\(orgId)/dms", method: "POST", body: ["agentId": agentId])
+    let data = try await request("/organizations/\(orgId)/dms", method: "POST", body: body)
     return try JSONDecoder().decode(Opened.self, from: data).channelId
   }
+
+  /// One conversation as the wrist reads it: its latest messages, with who wrote each.
+  func chat(orgId: String, channelId: String) async throws -> WatchChatThread {
+    try JSONDecoder().decode(WatchChatThread.self, from: try await request("/watch/chats/\(orgId)/\(channelId)"))
+  }
+
+  /// Read up to now, as opening it on the phone.
+  func markRead(orgId: String, channelId: String) async throws {
+    _ = try await request("/organizations/\(orgId)/channels/\(channelId)/read", method: "POST", body: [:])
+  }
+
+  /// A photo or a logo. The server's own files (a path, or its own address) go with the session; a sign-in
+  /// provider's photo goes as it is, never with the cookie.
+  func image(_ address: String) async throws -> Data {
+    let clean = String(address.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first ?? "")
+    let ours: Bool
+    let url: URL?
+    if clean.hasPrefix("/"), !clean.hasPrefix("//") {
+      ours = true
+      url = URL(string: session.server + clean)
+    } else {
+      url = URL(string: clean)
+      ours = url.map { $0.scheme == "https" && origin($0) == URL(string: session.server).map(origin) } ?? false
+    }
+    guard let url, url.scheme == "https" || ours else { throw WatchError.server(0) }
+    var req = URLRequest(url: url)
+    if ours {
+      req.setValue(session.cookie, forHTTPHeaderField: "Cookie")
+      req.setValue("mobile", forHTTPHeaderField: "X-Agentes-Client")
+    }
+    let (data, response) = try await Self.urlSession.data(for: req)
+    guard let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status) else {
+      throw WatchError.server((response as? HTTPURLResponse)?.statusCode ?? 0)
+    }
+    return data
+  }
+
+  private func origin(_ url: URL) -> String { "\(url.scheme ?? "")://\(url.host ?? ""):\(url.port ?? 0)" }
 
   func send(orgId: String, channelId: String, text: String) async throws -> ChatMessage {
     let data = try await request("/organizations/\(orgId)/channels/\(channelId)/messages", method: "POST", body: ["body": text])
     return try JSONDecoder().decode(ChatMessage.self, from: data)
+  }
+
+  /// Whether the workspace takes voice messages from you (`GET …/voice/allowed`).
+  func voiceAllowed(orgId: String) async throws -> Bool {
+    struct Allowed: Decodable { var allowed: Bool }
+    return try JSONDecoder().decode(Allowed.self, from: try await request("/organizations/\(orgId)/voice/allowed")).allowed
+  }
+
+  /// Sends a voice message (`POST …/channels/{id}/voice`, ADR 0100), as the phone does: the recording, how long it
+  /// lasts, its wave and the id it is sent with (a resend with the same id is the same message). The message follows
+  /// once its words are in.
+  func sendVoice(
+    orgId: String, channelId: String, audio: Data, durationMs: Int, peaks: [Double], clientId: String,
+    language: String?
+  ) async throws {
+    let boundary = "agentes-\(UUID().uuidString)"
+    var form = Data()
+    func part(_ name: String, _ value: String) {
+      form.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n".utf8))
+    }
+    let wave =
+      (try? JSONSerialization.data(withJSONObject: peaks)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+    part("durationMs", String(durationMs))
+    part("peaks", wave)
+    part("clientId", clientId)
+    if let language, !language.isEmpty { part("language", String(language.prefix(8))) }
+    let file = "Content-Disposition: form-data; name=\"file\"; filename=\"voice.m4a\"\r\nContent-Type: audio/mp4"
+    form.append(Data("--\(boundary)\r\n\(file)\r\n\r\n".utf8))
+    form.append(audio)
+    form.append(Data("\r\n--\(boundary)--\r\n".utf8))
+    _ = try await request(
+      "/organizations/\(orgId)/channels/\(channelId)/voice", method: "POST",
+      form: (form, "multipart/form-data; boundary=\(boundary)"))
   }
 
   func messages(orgId: String, channelId: String, limit: Int = 12) async throws -> [ChatMessage] {

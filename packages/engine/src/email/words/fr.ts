@@ -730,6 +730,31 @@ export const words: EmailWords = {
       why: (surface) =>
         `Tu reçois cet e-mail parce que quelqu'un sur ${surface} a demandé à lier ton compte agentes.chat.`,
     },
+    shared: {
+      subject: (surface) => `Un autre compte a été lié à ton ${surface}`,
+      preheader: "Ton lien fonctionne comme avant. Si ce n'était pas toi, délie le tien.",
+      headline: (surface) => `Un autre compte sur ton ${surface}`,
+      body: (surface, display) => [
+        { b: display },
+        ` sur ${surface} parle à ton assistant et vient aussi d'être lié à un autre compte agentes.chat. La personne qui écrit de là choisit le compte auquel elle parle.`,
+      ],
+      notYou:
+        "Ce n'était pas toi ? Délie le tien. Les messages venus de là n'atteignent plus ton compte, tout de suite.",
+      button: "Délier le mien",
+      small: "Si c'était toi, il n'y a rien à faire. Ton lien fonctionne comme avant.",
+      why: (surface) => `Tu reçois cet e-mail parce que ${surface} est lié à ton compte agentes.chat.`,
+    },
+    code: {
+      preheader: "Saisis-le dans la conversation pour créer ton compte. Il est valable 10 minutes.",
+      body: (surface, display) => [
+        { b: display },
+        ` sur ${surface} a demandé à créer un compte agentes.chat avec cette adresse. Si c'est toi, saisis ce code dans la conversation là-bas.`,
+      ],
+      onlyYou: "Ce n'est pas toi ? Ne donne ce code à personne. Qui le saisit obtient un compte avec ton adresse.",
+      small: "Il est valable 10 minutes. Si ce n'était pas toi, ignore cet e-mail. Aucun compte n'est créé.",
+      why: (surface) =>
+        `Tu reçois cet e-mail parce que quelqu'un sur ${surface} a saisi cette adresse pour créer un compte agentes.chat.`,
+    },
   },
   supportReply: {
     subject: "Une réponse à votre demande d’aide",

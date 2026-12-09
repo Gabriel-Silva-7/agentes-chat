@@ -1,21 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 import { pointerInView, pointerShare, CURSOR_TAG_BELOW as TAG_BELOW } from "@agenteschat/client";
-import { pointerStep, watchView } from "../../src/features/computer/agent-pointer";
-import { CURSOR_CELLS, cursorCells } from "../../src/features/computer/pixel-cursor";
-import {
-  BUTTON,
-  POINTER_MS,
-  PointerLine,
-  pageCall,
-  screenCall,
-  screenEvent,
-  screenPageStays,
-  screenPageUrl,
-  screenWaits,
-  sessionAnswer,
-  sessionCookieScript,
-  typedSince,
-} from "../../src/features/computer/screen-page";
+import { CURSOR_CELLS, cursorCells } from "@agenteschat/client/lib/pixel-cursor";
+import { BUTTON, POINTER_MS, PointerLine, typedSince } from "@agenteschat/client/lib/screen-input";
 import {
   atDesktopEdge,
   boundCamera,
@@ -35,7 +21,18 @@ import {
   TAP_DRAG_MS,
   toDesktop,
   zoomCamera,
-} from "../../src/features/computer/screen-view";
+} from "@agenteschat/client/lib/screen-view";
+import { pointerStep, watchView } from "../../src/features/computer/agent-pointer";
+import {
+  pageCall,
+  screenCall,
+  screenEvent,
+  screenPageStays,
+  screenPageUrl,
+  screenWaits,
+  sessionAnswer,
+  sessionCookieScript,
+} from "../../src/features/computer/screen-page";
 
 const SERVER = "https://app.example";
 const PHONE = { width: 336, height: 320 };

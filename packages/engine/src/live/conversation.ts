@@ -6,7 +6,7 @@ import { clockOf } from "../format";
 import { quietNoticeSql } from "../notices";
 import { fileConversationReaderSql } from "../task-access";
 import { neutralizeUntrusted, untrustedBlock } from "../untrusted";
-import { isMediaKind, type MediaKind, mediaOfType, talkKindOf } from "./media";
+import { isMediaKind, type MediaKind, mediaOfFile, talkKindOf } from "./media";
 
 const { artifacts, channels, channelMembers, messages, users, agents } = schema;
 
@@ -41,7 +41,7 @@ export interface FileConversationRef {
  * of a sheet, a slide, canvas shapes, a point on the canvas (a comment pinned there, in world units), a quote of a
  * document and its block; on a picture, a video or a PDF (ADR 0208) a mark (a point or an area, in fractions of the
  * picture, the video's frame or the page), the video's moment, the PDF's page, the version it was made on and the
- * two pictures the app took of it.
+ * two pictures the app took of it; on a page, the element (its CSS path, its words in `text`, its markup).
  */
 export interface LiveAskSelection {
   /** How it reads: "Sheet 1!B2:C9", "slide 3", "2 images". */
@@ -68,6 +68,10 @@ export interface LiveAskSelection {
   crop?: string;
   /** The app's picture of the whole picture, frame or page with the mark drawn, small. */
   frame?: string;
+  /** A page's element, as a CSS selector (`main > section:nth-of-type(2) > h2`); its words go in `text`. */
+  element?: string;
+  /** That element's markup as the person's browser had it, cut short. */
+  snippet?: string;
 }
 
 /** The longest video a moment points into: a day. */
@@ -148,12 +152,22 @@ export function cleanSelection(raw: LiveAskSelection | undefined): LiveAskSelect
   if (Number.isInteger(raw.version) && (raw.version as number) >= 1) out.version = raw.version;
   if (typeof raw.crop === "string" && UUID_ID.test(raw.crop)) out.crop = raw.crop.toLowerCase();
   if (typeof raw.frame === "string" && UUID_ID.test(raw.frame)) out.frame = raw.frame.toLowerCase();
+  // A page's element: a selector on one line, never a rule (no braces) nor markup.
+  const element = textOf(raw.element, MAX_ELEMENT);
+  if (element && !/[{}<]/.test(element)) out.element = element;
+  const snippet = textOf(raw.snippet, MAX_SNIPPET);
+  if (snippet && out.element) out.snippet = snippet;
   return out;
 }
 
-/** A comment that points at a place in a picture, a video or a PDF (ADR 0208): it has a pin there. */
+/** The longest selector of a page's element kept. */
+const MAX_ELEMENT = 300;
+/** The most of an element's markup kept with its comment. */
+const MAX_SNIPPET = 1_000;
+
+/** A comment that points at a place in a picture, a video, a PDF or a page (ADR 0208): it has a pin there. */
 export const isPinned = (s: LiveAskSelection | undefined) =>
-  Boolean(s && (s.mark || s.time !== undefined || s.page !== undefined));
+  Boolean(s && (s.mark || s.time !== undefined || s.page !== undefined || s.element));
 
 /** `meta.liveRef` when it reads right (what the apps and the agent's context read of it); null otherwise. */
 export function liveRefOf(meta: Record<string, unknown> | null | undefined): LiveRef | null {
@@ -197,6 +211,7 @@ const KIND_WORD: Record<string, string> = {
   image: "image",
   video: "video",
   pdf: "PDF",
+  page: "page",
 };
 /** The tools that read and change each kind (the agent's own, ADR 0196 §6). */
 const KIND_TOOLS: Record<string, { read: string; edit: string }> = {
@@ -209,8 +224,16 @@ const kindWord = (kind: string) => KIND_WORD[kind] ?? "file";
 /** A fraction as a percentage, as the agent reads a mark. */
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 
-/** Where a comment points in a picture, a video or a PDF, in the agent's words (ADR 0208). */
+/**
+ * Where a comment points in a picture, a video, a PDF or a page, in the agent's words (ADR 0208). A page's element is
+ * the person's browser's word (the page wrote it): only that there is one here, its path in `elementBlock`.
+ */
 export function markWords(kind: string, s: LiveAskSelection): string {
+  if (kind === "page") {
+    return [s.element ? "an element of the page" : "", s.version !== undefined ? `on version ${s.version}` : ""]
+      .filter(Boolean)
+      .join(", ");
+  }
   const where = kind === "pdf" ? "of the page" : kind === "video" ? "of the frame" : "of the picture";
   const m = s.mark;
   const mark = !m
@@ -227,6 +250,13 @@ export function markWords(kind: string, s: LiveAskSelection): string {
     .filter(Boolean)
     .join(", ");
 }
+/** A page's element as the agent reads it: its CSS path and its words, both the page's (outside text). */
+export function elementBlock(s: LiveAskSelection): string {
+  if (!s.element) return "";
+  const words = s.text ? `\n${untrustedBlock("the element's words", s.text, 200)}` : "";
+  return `${untrustedBlock("the element's CSS path in the page", s.element, MAX_ELEMENT)}${words}`;
+}
+
 /** A sheet's or a slide's id, or an A1 range (`$B$2:C9`), as written; anything else undefined. */
 const placeWord = (value: string | undefined) => (value && /^[A-Za-z0-9_$:-]{1,100}$/.test(value) ? value : undefined);
 /** A file's title as the agent reads it: people write it, so neutralized as other titles are (`neutralizeUntrusted`). */
@@ -262,6 +292,12 @@ export function liveRefLine(meta: Record<string, unknown> | null | undefined): s
     isMediaKind(ref.kind) && isPinned(s) ? markWords(ref.kind, s) : "",
   ].filter(Boolean);
   const label = untrustedBlock("what the person selected, as their app names it", s.label, 200);
+  // A page's element: its path and words (the page's own), and its markup a call away.
+  if (ref.kind === "page" && s.element) {
+    const pin = /^\d{1,5}$/.test(s.label) ? s.label : "";
+    const look = pin ? `\nTo see its markup, call look_at_comment with comment "${pin}".` : "";
+    return `\n(about what they selected in ${file}${parts.length ? `: ${parts.join("; ")}` : ""})\n${label}\n${elementBlock(s)}${look}`;
+  }
   const quote = s.text ? `\nThe words they selected:\n${untrustedBlock("the file's words", s.text, 200)}` : "";
   // The app's pictures of the place: the agent sees them with one call, as it sees a file (ADR 0208).
   const pictures =
@@ -309,7 +345,8 @@ export async function fileOfConversation(db: Executor, orgId: string, channelId:
 
 /**
  * The file's conversation, made on first use: its channel, the root and the agent that made the file as a member.
- * Taken under the file's row lock, so two first uses make one. Only a live file, a picture, a video or a PDF has one.
+ * Taken under the file's row lock, so two first uses make one. Only a live file, a picture, a video, a PDF or a page
+ * (ADR 0208) has one.
  */
 export async function ensureFileConversation(db: Database, artifactId: string): Promise<FileConversationRef> {
   return db.transaction(async (tx) => {
@@ -321,7 +358,7 @@ export async function ensureFileConversation(db: Database, artifactId: string): 
     const kind = await talkKindOf(tx, file);
     if (!kind) {
       throw new ValidationError(
-        "Only a live file, a picture, a video or a PDF has a conversation of its own",
+        "Only a live file, a picture, a video, a PDF or a page has a conversation of its own",
         "artifact.no_conversation",
       );
     }
@@ -390,10 +427,10 @@ export async function openFileConversation(
   if (!access) {
     const ref = await fileRefOf(deps.db, userId, orgId, artifactId);
     if (!ref) throw new NotFoundError("Artifact not found", "artifact.not_found");
-    // A picture, a video or a PDF (ADR 0208): whoever reads it talks about it, as a live file's readers do.
-    if (ref.artifactKind !== "file" || !mediaOfType(ref.contentType)) {
+    // A picture, a video, a PDF or a page (ADR 0208): whoever reads it talks about it, as a live file's readers do.
+    if (!mediaOfFile(ref.artifactKind, ref.contentType)) {
       throw new ValidationError(
-        "Only a live file, a picture, a video or a PDF has a conversation of its own",
+        "Only a live file, a picture, a video, a PDF or a page has a conversation of its own",
         "artifact.no_conversation",
       );
     }
@@ -573,6 +610,7 @@ function mediaBrief(
 ): string {
   const word = kindWord(kind);
   const title = titleWords(file.title);
+  if (kind === "page") return pageBrief(file, title, mine);
   const place =
     kind === "image"
       ? "an area or a point of it"
@@ -589,6 +627,24 @@ function mediaBrief(
         : `See the whole ${word} with \`read_artifact\`.`,
     `People comment on ${place}: each such comment has a numbered pin on the file, and its message says where it points. \`look_at_comment\` shows you the pictures their app took of that place (what they marked, and the whole with the mark drawn): look before you answer about it.`,
     `To point at a place yourself, use \`comment_on_file\`: it posts your words with a pin there, as your answer. When what a comment asked is done, mark it with \`resolve_comment\` (its pin leaves the file; the comment stays here).`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/**
+ * A page's conversation (an HTML file or an agent's page): comments point at an element of it, which the agent finds
+ * in its HTML and points at by a CSS selector.
+ */
+function pageBrief(file: { id: string; deletedAt: Date | null }, title: string, mine: boolean): string {
+  return [
+    `# This conversation: the page "${title}"`,
+    `This is the conversation of the page "${title}" (artifact ${file.id}), an HTML page the apps show in an isolated frame, the file in focus here${mine ? ", which you made" : ""}. Everyone who reads the file reads and writes here, and your replies land here, next to the file.`,
+    file.deletedAt
+      ? "The file is in the Drive's trash now: say so if asked about it; a person can restore it."
+      : "Read its HTML with `read_artifact`.",
+    "People comment on an element of it (a heading, a button, a section): each such comment has a numbered pin on that element, and its message gives the element's CSS path and words. `look_at_comment` shows you the element's markup as their browser had it: look before you answer about it.",
+    "To point at an element yourself, use `comment_on_file` with a CSS selector of it, from the page's HTML: it posts your words with a pin there, as your answer. When what a comment asked is done, mark it with `resolve_comment` (its pin leaves the page; the comment stays here).",
   ]
     .filter(Boolean)
     .join("\n");

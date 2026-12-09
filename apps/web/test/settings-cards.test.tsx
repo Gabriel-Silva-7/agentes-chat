@@ -153,9 +153,9 @@ const asMember = (state: FakeState) => {
   meWithRole(state, []);
   return state;
 };
-/** The quiet lines of changes that were made. */
-const lines = () => [...document.querySelectorAll<HTMLElement>(".ag-rc")];
-const said = () => lines().map((l) => l.querySelector(".ag-rc__sentence")?.textContent);
+/** The agent's bubbles of a change (`ChangeInChat`), and their sentences. */
+const lines = () => [...document.querySelectorAll<HTMLElement>(".ag-chg")];
+const said = () => lines().map((l) => l.querySelector(".ag-chg__sentence")?.textContent);
 /** How a card ended, without the review's line under it. */
 const ending = (c: HTMLElement) => c.querySelector(".rq__result-text")?.textContent;
 /** Nothing on a card of proposals to decide it with (ADR 0219). */
@@ -197,7 +197,7 @@ describe("a teammate's settings, on the right hand's card", () => {
     expect(line.textContent).toContain("Orçamento mensal: ");
     await click(within(line).getByRole("button", { name: "Desfazer" }));
     expect(state.calls.find((x) => x.method === "proposals.undo")?.args).toEqual([ORG_ID, "set-1"]);
-    expect(lines()[0]?.querySelector(".ag-rc__by")?.textContent).toBe("Desfeito por você");
+    expect(lines()[0]?.querySelector(".ag-chg__state")?.textContent).toBe("Desfeito por você");
   });
 
   test("a member reads the same line, with Undo only when the server says they may put it back", async () => {
@@ -276,7 +276,7 @@ describe("a teammate's settings, on the right hand's card", () => {
     // The card is in the open item, beside the list (ADR 0218).
     await click(row);
     const read = document.querySelector(".ib-read") as HTMLElement;
-    expect(read.querySelector(".ag-rc__sentence")?.textContent).toBe("Mudei as configurações de Ada");
+    expect(read.querySelector(".ag-chg__sentence")?.textContent).toBe("Mudei as configurações de Ada");
   });
 
   test("a workspace card sent on reads as a change asked for, never as a new agent", async () => {
@@ -337,11 +337,13 @@ describe("archiving several agents, on one card", () => {
     expect(decided(state)).toEqual([]);
   });
 
-  test("archived: a line each, with its own Undo", async () => {
+  test("archived: one sentence, a line each, with its own Undo", async () => {
     const state = withRemoval(seedState(), byReview());
     await go(state);
-    expect(said()).toEqual(["Mudei as configurações de Ada", "Mudei as configurações de Atlas"]);
-    await click(within(lines()[1] as HTMLElement).getByRole("button", { name: "Desfazer" }));
+    expect(said()).toEqual(["Mudei as configurações de Ada e Atlas"]);
+    const rows = [...(lines()[0] as HTMLElement).querySelectorAll<HTMLElement>(".ag-chg__row")];
+    expect(rows.map((r) => r.querySelector("b")?.textContent)).toEqual(["Ada", "Atlas"]);
+    await click(within(rows[1] as HTMLElement).getByRole("button", { name: "Desfazer" }));
     expect(state.calls.filter((x) => x.method === "proposals.undo").map((x) => x.args[1])).toEqual(["rm-1"]);
   });
 
@@ -351,8 +353,8 @@ describe("archiving several agents, on one card", () => {
       applicable: true,
     });
     await go(state);
-    const c = card("Apagar 2 agentes para sempre?");
-    expect(c.textContent).toContain("Ada, Atlas");
+    const c = card("Apago Ada e Atlas para sempre?");
+    expect(c.textContent).toContain("Instruções, memória e rotinas vão embora para sempre.");
     expect(decided(state)).toEqual([]);
     await click(within(c).getByRole("button", { name: "Apagar" }));
     expect(decided(state).map((x) => x.args[1])).toEqual(["rm-0", "rm-1"]);

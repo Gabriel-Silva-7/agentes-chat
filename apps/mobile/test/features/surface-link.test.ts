@@ -112,7 +112,9 @@ describe("the row in Notificações", () => {
       "Lodi stops answering you there. You can link it again any time.",
     );
     const src = readFileSync(join(import.meta.dir, "../../src/features/me/SurfaceLink.tsx"), "utf8");
-    expect(src).toContain('rightHandSays(t, "surface.row.unlinkText", assistant)');
+    expect(src).toContain(
+      'rightHandSays(t, link.shared ? "surface.row.unlinkTextShared" : "surface.row.unlinkText", assistant)',
+    );
   });
 });
 
@@ -175,6 +177,18 @@ describe("the sheet", () => {
     }
   });
 
+  test("a sender linked to another account too: the confirm step says so and unlinking says only this link ends", async () => {
+    const t = await translator("en");
+    expect(t("surface.link.shared", { surface: SURFACE })).toBe(
+      "This sender is already linked to another account. Both stay linked, and on Example Chat you choose which one you talk to.",
+    );
+    expect(t("surface.row.unlinkTextShared", { assistant: "Lodi" })).toBe(
+      "Lodi stops answering you there for this account. The other account linked to the same sender stays linked.",
+    );
+    const pt = await translator("pt-BR");
+    expect(pt("surface.link.shared", { surface: SURFACE })).toContain("já está vinculado a outra conta");
+  });
+
   test("a link confirmed on another device while the sheet is open ends it as linked", () => {
     const src = readFileSync(join(import.meta.dir, "../../src/features/me/SurfaceLink.tsx"), "utf8");
     expect(src).toContain("const done = linked ?? (before && newlyLinked(data, before));");
@@ -216,7 +230,7 @@ describe("the sheet", () => {
 
   test("failures say the cause and a way out", async () => {
     const t = await translator("en");
-    for (const code of ["surface.link_gone", "surface.taken", "surface.no_assistant", "surface.not_allowed"]) {
+    for (const code of ["surface.link_gone", "surface.accounts_full", "surface.no_assistant", "surface.not_allowed"]) {
       const line = errorText(t, new ApiError(409, code, code));
       expect(line).not.toBe(t("mobile.app.failed"));
       expect(line.toLowerCase()).not.toContain("support");

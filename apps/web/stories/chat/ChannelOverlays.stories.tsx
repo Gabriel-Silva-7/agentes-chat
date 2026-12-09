@@ -2,6 +2,7 @@ import type { AgentAction, MessagePin, RunConsultation } from "@agenteschat/clie
 import { HOVERLESS } from "@agenteschat/ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor, within } from "storybook/test";
+import { PHONE_QUERY } from "@/components/NavDrawer";
 import type { FakeState } from "../../test/fake-api";
 import { ADA_ID, ATLAS_ID, ENG_ID, NOW, ORG_ID, screen } from "../app";
 import { dialogOpen, press } from "../plays";
@@ -92,18 +93,7 @@ const pins: MessagePin[] = [
   },
 ];
 
-/**
- * The header's pin. A phone's header has no room for it: it is in the head of the members sheet, which the header's
- * members button opens.
- */
-const openPins = async () => {
-  if (page().queryAllByRole("button", { name: "Pinned messages" }).length === 0) await press(/^Channel members/);
-  await press("Pinned messages");
-  // Under the header's pin a popover; on the phone's members sheet a sheet of its own, by its title.
-  await dialogOpen(/^Pinned (messages )?in #eng$/);
-};
-
-/** The header's pin: every message pinned in #eng. */
+/** The pinned bar over the conversation: every message pinned in #eng. */
 export const PinnedMessages: StoryObj = screen(ENG, {
   state: edit((s) => {
     s.messages.push(PINNED);
@@ -111,15 +101,29 @@ export const PinnedMessages: StoryObj = screen(ENG, {
   prepare: (api) => {
     api.pins = { list: async () => pins, pin: async () => ({}) as never, unpin: async () => {} };
   },
-  play: openPins,
+  play: async () => {
+    await press(/^Pinned messages \(/);
+    await dialogOpen(/^Pinned (messages )?in #eng$/);
+  },
 });
 
-/** The header's pin with nothing pinned yet. */
+/**
+ * Nothing pinned yet: no pinned bar. A phone's members sheet keeps the pin in its head (the header's Details opens
+ * it); a desktop's right column has no Pins section.
+ */
 export const NoPinnedMessages: StoryObj = screen(ENG, {
   prepare: (api) => {
     api.pins = { list: async () => [], pin: async () => ({}) as never, unpin: async () => {} };
   },
-  play: openPins,
+  play: async () => {
+    if (!window.matchMedia(PHONE_QUERY).matches) {
+      await page().findByRole("complementary", { name: "Members of #eng" }, { timeout: 5000 });
+      return;
+    }
+    await press("Details");
+    await press("Pinned messages");
+    await dialogOpen(/^Pinned (messages )?in #eng$/);
+  },
 });
 
 const QUESTION = "What does the refresh token's expiry look like in the logs since 9 o'clock?";
@@ -256,9 +260,9 @@ export const CodeFullScreen: StoryObj = screen(ENG, {
   },
 });
 
-/** The header's ⋯, then Edit channel: the channel's details dialog, and its own ⋯. */
+/** The channel's name in the header, then Edit channel: the channel's details dialog, and its own ⋯. */
 const detailsMenu = async () => {
-  const all = await page().findAllByRole("button", { name: "More options" }, { timeout: 5000 });
+  const all = await page().findAllByRole("button", { name: "eng" }, { timeout: 5000 });
   const header = all.find((b) => b.closest(".channel__header") && b.checkVisibility()) ?? (all[0] as HTMLElement);
   await userEvent.click(header);
   await userEvent.click(await page().findByRole("menuitem", { name: "Edit channel" }, { timeout: 5000 }));

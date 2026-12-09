@@ -17,7 +17,7 @@ import {
   runPixels,
   type Words,
 } from "@agenteschat/client/lib/routine-view";
-import { browserTimezone, onceParts, routineHookUrl, timezoneName } from "@agenteschat/client/lib/routines";
+import { browserTimezone, onceParts, routineHookUrl, routineZoneNote } from "@agenteschat/client/lib/routines";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert } from "react-native";
@@ -64,12 +64,11 @@ export function useMyZone(fallback = "UTC"): string {
   return (meId ? dir.memberById.get(meId)?.timezone : null) || browserTimezone() || fallback;
 }
 
-/** "Quando" in words, in the routine's zone (the zone shows only when it isn't mine). */
+/** "Quando" in words, in the routine's zone (named when it isn't the phone's, the zone next runs are drawn in). */
 export function useWhenText() {
   const { t, i18n } = useTranslation();
   const orgId = useOrgId();
   const mailboxes = useMailAccounts(orgId);
-  const myZone = useMyZone();
   return useCallback(
     (r: Routine) => {
       if (r.trigger.type === "email") {
@@ -86,7 +85,7 @@ export function useWhenText() {
         return to ? t("mail.routine.when", { address: to }) : t("mail.routine.whenMillionSend");
       }
       const zone = r.trigger.timezone || "UTC";
-      const zoneNote = zone !== myZone ? ` (${timezoneName(zone, i18n.language)})` : "";
+      const zoneNote = routineZoneNote(zone, i18n.language);
       if (r.trigger.type === "once")
         return t("routines.once", { ...onceParts(i18n.language, r.trigger.at, zone), zone: zoneNote });
       const every = everyMinutes(r.trigger.cron);
@@ -97,7 +96,7 @@ export function useWhenText() {
           : r.trigger.description;
       return `${sentence}${zoneNote}`;
     },
-    [t, i18n.language, mailboxes.data, myZone],
+    [t, i18n.language, mailboxes.data],
   );
 }
 

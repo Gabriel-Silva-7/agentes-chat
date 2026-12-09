@@ -166,7 +166,8 @@ export function ConnectAiDialog(props: ConnectAiDialogProps) {
   if (!request.account) return <ConnectAiFlow {...props} />;
   return (
     <AddAccountDialog
-      {...(request.start && request.start !== "key" ? { start: request.start } : {})}
+      {...(request.start ? { start: request.start } : {})}
+      {...(request.provider ? { provider: request.provider } : {})}
       poll={props.poll}
       onClose={props.onClose}
       {...(props.settingUp ? {} : { onPairComputer: props.onPairComputer })}

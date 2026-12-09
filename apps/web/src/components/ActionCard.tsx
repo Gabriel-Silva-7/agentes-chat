@@ -60,6 +60,7 @@ import { useTranslation } from "react-i18next";
 import { useConnectedById } from "@/components/AccessLevels";
 import { AskAdminButton } from "@/components/AdminAsk";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { brainLinkFor, useAgentBrainOpener } from "@/components/agent-brain-opener";
 import { useOpenAgentPanel } from "@/components/agent-panel-context";
 import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
@@ -112,6 +113,7 @@ export function ActionCard({ message }: { message: Message }) {
   const dir = useDirectory(org.id);
   const status = useAiStatus(org.id);
   const connect = useConnectAi();
+  const brainOf = useAgentBrainOpener();
   const card = actionCardOf(message.meta);
   if (!card) return null;
   if (card.kind === "agent_proposal")
@@ -121,7 +123,7 @@ export function ActionCard({ message }: { message: Message }) {
   if (card.kind === "rule_choice") return <RuleChoiceCardView message={message} card={card} />;
   if (card.kind === "approvals") return <ApprovalsCardView message={message} card={card} />;
   if (card.kind === "member_changes") return <MemberChangesCardView message={message} card={card} />;
-  if (card.kind === "open_page") return <OpenPageCardView card={card} />;
+  if (card.kind === "open_page") return <OpenPageCardView message={message} card={card} />;
   if (card.kind === "voice_setup") return <VoiceSetupCardView card={card} />;
   if (card.kind === "workspace_action")
     return (
@@ -159,7 +161,12 @@ export function ActionCard({ message }: { message: Message }) {
       </RequestDone>
     );
   }
-  // The dialog says what each person may connect: Connect is everyone's.
+  // One agent the person may change: its own "Who thinks", on the step asked. A key named for no agent is the
+  // workspace's: "Add account" on its key, as in Settings. Several agents (or any of the person's): Connect, which gives
+  // each one an AI and says what each person may do.
+  const one = card.agentIds.length === 1 ? card.agentIds[0] : undefined;
+  const toBrain = brainOf(one, brainLinkFor(card.what, card.provider));
+  const orgKey = card.agentIds.length === 0 && card.what === "api_key" && can(org, "manage_credentials");
   return (
     <RequestOpen
       morphKey={`act:${message.id}`}
@@ -170,13 +177,19 @@ export function ActionCard({ message }: { message: Message }) {
         connect ? (
           <EventPillAction
             primary
-            onClick={() =>
-              connect.open({
-                intent: card.what,
-                provider: card.provider,
-                agentIds: card.agentIds,
-                agentId: card.agentIds[0],
-              })
+            onClick={
+              toBrain ??
+              (() =>
+                connect.open(
+                  orgKey
+                    ? { account: true, start: "key", ...(card.provider ? { provider: card.provider } : {}) }
+                    : {
+                        intent: card.what,
+                        provider: card.provider,
+                        agentIds: card.agentIds,
+                        agentId: card.agentIds[0],
+                      },
+                ))
             }
           >
             {t("actionCard.connect")}

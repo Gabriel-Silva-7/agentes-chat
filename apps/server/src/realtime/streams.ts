@@ -11,9 +11,10 @@ import {
   type StreamBroker,
   type StreamInput,
   type StreamSocket,
+  surfaceViewSession,
 } from "@agenteschat/engine";
 import type { Auth } from "../auth";
-import { allowedOrigins } from "../routes/app/context";
+import { allowedOrigins, requestOriginAllowed } from "../routes/app/context";
 import { personUpgrade, UUID } from "./ws";
 
 /**
@@ -36,6 +37,8 @@ import { personUpgrade, UUID } from "./ws";
  *   the upgrade like `/api/ws` (401 without a session, 403 for a foreign
  *   Origin or a non-member, 400 for bad parameters). After it, a refusal is a
  *   close code the panel turns into a state (`STREAM_CLOSE`).
+ *   A page opened from an outside chat (ADR 0187 §12) has no session: it names `agentes.view` as the socket's first
+ *   subprotocol and its secret as the second, and gets its own agent's desktop alone, as the linked person.
  * - `GET /api/machines/stream` is the runner's data socket for one stream: a
  *   request with an Origin is refused, so no web page opens one. Its first
  *   frame, `stream.hello`, carries the machine's token and the stream's id.
@@ -53,6 +56,8 @@ export const STREAM_PATHS = {
 export interface ViewerSocketData {
   kind: "stream.viewer";
   input: StreamInput & { sessionToken: string };
+  /** A page opened from an outside chat: its secret stands where a session would, and is checked the same way. */
+  viewSecret?: string;
   stream: Stream | null;
   sessionValidatedAt: number;
   sessionCheckInFlight: Promise<boolean> | null;
@@ -83,6 +88,15 @@ const socketOf = (ws: Socket): StreamSocket => ({
 const upgraded = (ok: boolean) => (ok ? undefined : new Response("WebSocket upgrade failed", { status: 400 }));
 const SESSION_RECHECK_MS = 15_000;
 const SESSION_FRAME_RECHECK_MS = 2_000;
+
+/** The subprotocol a page opened from an outside chat names first; its secret is the second. */
+export const VIEW_PROTOCOL = "agentes.view";
+
+/** The secret of a view page's socket, from its subprotocols (a browser's socket sends no header of its own). */
+export function viewSocketSecret(headers: Headers): string | null {
+  const [first, secret] = (headers.get("sec-websocket-protocol") ?? "").split(",").map((p) => p.trim());
+  return first === VIEW_PROTOCOL && secret && /^[A-Za-z0-9_-]{20,200}$/.test(secret) ? secret : null;
+}
 
 /** What a viewer's address asks for; null when it is malformed. */
 function viewerRequest(path: string, q: URLSearchParams): StreamRequest | null {
@@ -138,6 +152,17 @@ export function createStreamSockets(deps: { db: Database; auth: Auth; config: Co
     if (ws.readyState === 1) ws.close(code, reason);
   };
 
+  /**
+   * The person behind a view page's secret, for a socket to the screen that page shows and nothing else: that
+   * agent's desktop, watched, or controlled once the person took control on the page. Null for anything else.
+   */
+  async function viewPerson(secret: string, orgId: string, agentId: string, request: StreamRequest | null) {
+    const view = await surfaceViewSession(deps.db, secret).catch(() => null);
+    if (view?.kind !== "screen" || view.orgId !== orgId || view.targetId !== agentId) return null;
+    if (request?.kind !== "desktop" || (request.mode === "control" && !view.control)) return null;
+    return { id: view.userId, control: view.control === true };
+  }
+
   async function liveViewerSession(ws: Socket, force = false): Promise<boolean> {
     const data = ws.data;
     if (data.kind !== "stream.viewer" || ws.readyState !== 1) return false;
@@ -152,6 +177,15 @@ export function createStreamSockets(deps: { db: Database; auth: Auth; config: Co
     data.sessionCheckStartedAt = Date.now();
     const check = (async () => {
       try {
+        if (data.viewSecret) {
+          const { orgId, agentId, request } = data.input;
+          if (!(await viewPerson(data.viewSecret, orgId, agentId, request))) {
+            closeViewer(ws, STREAM_CLOSE.forbidden, "view closed");
+            return false;
+          }
+          data.sessionValidatedAt = Date.now();
+          return true;
+        }
         const { internalAdapter } = await deps.auth.$context;
         const found = await internalAdapter.findSession(data.input.sessionToken);
         if (!found || found.session.userId !== data.input.userId || found.session.expiresAt <= new Date()) {
@@ -185,6 +219,36 @@ export function createStreamSockets(deps: { db: Database; auth: Auth; config: Co
       }
       const q = url.searchParams;
       const orgId = q.get("orgId") ?? "";
+      const viewSecret = viewSocketSecret(req.headers);
+      if (viewSecret) {
+        if (!(await requestOriginAllowed(deps.db, origins, req.headers))) {
+          return new Response("Cross-origin WebSocket refused", { status: 403 });
+        }
+        const agentId = q.get("agentId") ?? "";
+        const request = viewerRequest(url.pathname, q);
+        const person = await viewPerson(viewSecret, orgId, agentId, request);
+        if (!person || !request) return new Response("This page can't open that", { status: 403 });
+        const data: ViewerSocketData = {
+          kind: "stream.viewer",
+          // Watching, the stream never changes mode in place: control is a socket the page opens once it took it.
+          input: {
+            userId: person.id,
+            orgId,
+            agentId,
+            request,
+            sessionToken: "",
+            ...(person.control ? { switches: true } : {}),
+          },
+          viewSecret,
+          stream: null,
+          sessionValidatedAt: 0,
+          sessionCheckInFlight: null,
+          sessionCheckStartedAt: 0,
+          sessionTimer: null,
+        };
+        // A browser drops a socket whose server picked none of the subprotocols it named.
+        return upgraded(server.upgrade(req, { data, headers: { "Sec-WebSocket-Protocol": VIEW_PROTOCOL } }));
+      }
       const user = await personUpgrade(deps, origins, req, orgId);
       if (user instanceof Response) return user;
       const request = viewerRequest(url.pathname, q);

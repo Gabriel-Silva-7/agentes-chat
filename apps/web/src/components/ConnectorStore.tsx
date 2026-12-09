@@ -1,10 +1,15 @@
 import {
+  isPluginId,
+  type PluginId,
+  pluginBusy,
   useCatalog,
   useConnections,
   useCustomServers,
   useDatabases,
   useMailAccounts,
   useMailProviders,
+  usePluginCatalog,
+  usePlugins,
 } from "@agenteschat/client";
 import { connectedIds, connectedItems, personalAllowed } from "@agenteschat/client/lib/connected";
 import { choiceOf } from "@agenteschat/client/lib/mail";
@@ -12,7 +17,7 @@ import { ownerScopeOf } from "@agenteschat/client/lib/owner-split";
 import { can } from "@agenteschat/client/lib/permissions";
 import { Icon, SearchField } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
 import {
@@ -30,13 +35,15 @@ import {
 import { DatabaseConnectFlow, type DatabaseFlowState } from "@/components/DatabaseConnect";
 import { MailConnectFlow, type MailFlowState, mailChoices } from "@/components/MailConnect";
 import { useOrg } from "@/components/org-context";
+import { PluginFlow, type PluginFlowState } from "@/components/plugins/PluginFlow";
 
 /**
  * The connectors store, a page of its own (`/connectors`, opened from Settings › Connectors): the suggestions as
  * features, a tab per category, search, and a line per service that opens its dialog (`?service=`), where it connects; a
  * service the store doesn't list connects by its address in the connect dialog. Who manages
- * connectors adds the team's by default, everyone else their own; the connect flow still asks "For whom". What is
- * connected is cared for in Settings › Connectors, where Settings at the top goes back.
+ * connectors adds the team's by default, everyone else their own; the connect flow still asks "For whom". Who manages
+ * connectors also installs plugins on an agent (ADR 0280). What is connected is cared for in Settings › Connectors,
+ * where Settings at the top goes back.
  */
 export function ConnectorStorePage({ service }: { service?: string }) {
   const { t } = useTranslation();
@@ -52,6 +59,9 @@ export function ConnectorStorePage({ service }: { service?: string }) {
   const [flow, setFlow] = useState<FlowState | null>(null);
   const [mailFlow, setMailFlow] = useState<MailFlowState | null>(null);
   const [dbFlow, setDbFlow] = useState<DatabaseFlowState | null>(null);
+  const [pluginFlow, setPluginFlow] = useState<PluginFlowState | null>(null);
+  const pluginCatalog = usePluginCatalog(org.id, admin);
+  const installs = usePlugins(org.id, admin);
   const [tab, setTab] = useState<StoreTab>("featured");
   const [q, setQ] = useState("");
   const defs = catalog.data?.connectors ?? [];
@@ -84,10 +94,28 @@ export function ConnectorStorePage({ service }: { service?: string }) {
     database: admin
       ? { connected: (databases.data?.length ?? 0) > 0, onPick: () => setDbFlow({ step: 0 }) }
       : undefined,
+    plugins: pluginCatalog.data
+      ? {
+          recipes: pluginCatalog.data.plugins,
+          on: pluginsOn(installs.data ?? []),
+          onInstall: (recipe, agentId) => setPluginFlow({ plugin: recipe.id, agentId, installId: null }),
+        }
+      : undefined,
   });
   const open = (key?: string) =>
     void navigate({ to: "/org/$orgId/connectors", params: { orgId: org.id }, search: key ? { service: key } : {} });
-  const entry = service ? (entries.find((e) => e.key === service) ?? null) : null;
+  // Back from a service's sign-in page (X): the install that waits for it, mine, picks up where it was.
+  const resumable = service?.startsWith("plugin:")
+    ? (installs.data ?? []).find(
+        (p) => `plugin:${p.plugin}` === service && p.installedByUserId === me.user.id && pluginBusy(p),
+      )
+    : undefined;
+  useEffect(() => {
+    if (!resumable) return;
+    setPluginFlow({ plugin: resumable.plugin, agentId: resumable.agentId, installId: resumable.id });
+    void navigate({ to: "/org/$orgId/connectors", params: { orgId: org.id }, search: {}, replace: true });
+  }, [resumable, navigate, org.id]);
+  const entry = service && !resumable ? (entries.find((e) => e.key === service) ?? null) : null;
   // The dialog keeps the service it showed while it closes.
   const shown = useRef<CatalogEntry | null>(null);
   if (entry) shown.current = entry;
@@ -157,11 +185,35 @@ export function ConnectorStorePage({ service }: { service?: string }) {
         ) : (
           <StoreEmpty query="" onOther={other} />
         )}
-        <ServiceDialog entry={entry ?? shown.current} open={entry !== null} onClose={() => open()} />
+        <ServiceDialog
+          entry={entry ?? shown.current}
+          open={entry !== null}
+          onClose={() => open()}
+          onOpenKey={(key) => open(key)}
+        />
         <ConnectFlow flow={flow} onChange={setFlow} onClose={() => setFlow(null)} />
         <MailConnectFlow flow={mailFlow} onChange={setMailFlow} onClose={() => setMailFlow(null)} />
         <DatabaseConnectFlow flow={dbFlow} onChange={setDbFlow} onClose={() => setDbFlow(null)} />
+        <PluginFlow
+          flow={pluginFlow}
+          recipes={pluginCatalog.data?.plugins ?? []}
+          xCallbackUrl={pluginCatalog.data?.xCallbackUrl ?? ""}
+          onChange={setPluginFlow}
+          onClose={() => setPluginFlow(null)}
+        />
       </div>
     </div>
   );
+}
+
+/** The agents each plugin is on. */
+export function pluginsOn(installs: readonly { plugin: string; agentId: string }[]) {
+  const on = new Map<PluginId, Set<string>>();
+  for (const p of installs) {
+    if (!isPluginId(p.plugin)) continue;
+    const agents = on.get(p.plugin) ?? new Set<string>();
+    agents.add(p.agentId);
+    on.set(p.plugin, agents);
+  }
+  return on;
 }

@@ -75,6 +75,7 @@ export const CODE_EMAILS: Readonly<Record<string, string>> = {
   join_code: "join-code",
   deletion_code: "deletion-code",
   email_change_code: "email-code",
+  surface_code: "surface-code",
 };
 
 /** A code's email holds the code and the address: its job's row goes once it can't be sent again. */

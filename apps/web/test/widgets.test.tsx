@@ -262,8 +262,9 @@ describe("My Home as a mural (ADR 0135)", () => {
     expect(within(card).queryByRole("button", { name: "Resolver" })).toBeNull();
     expect(calls(noAi.state, "dashboards.refreshWidget")).toEqual([]);
     await click(within(card).getByRole("button", { name: "Conectar" }));
-    // Connect an AI shows once the reads that decide what it opens on are in.
-    expect(await screen().findByRole("dialog", { name: /Conectar uma IA/ })).toBeTruthy();
+    // Her own "Who thinks", her account list open, over Home: never Connect's dialog.
+    expect(await screen().findByRole("dialog", { name: "Quem pensa pela Ada" })).toBeTruthy();
+    expect(screen().queryByRole("dialog", { name: /Conectar uma IA/ })).toBeNull();
     cleanup();
 
     // An AI is there again: nothing starts it by itself (it stopped), and Resolver does, never Conectar.
@@ -310,7 +311,7 @@ describe("My Home as a mural (ADR 0135)", () => {
       return { s, visits };
     };
     const none = waitingFor("no_ai");
-    const { state } = await open(`/org/${ORG_ID}/home`, none.s);
+    const { state, router } = await open(`/org/${ORG_ID}/home`, none.s);
     const card = widget("Visitas");
     expect(card.textContent).toContain("Ada está sem chave ou plano de IA para trabalhar.");
     expect(card.textContent).toContain("Ada monta o widget assim que uma IA for conectada.");
@@ -318,8 +319,11 @@ describe("My Home as a mural (ADR 0135)", () => {
     // Nothing is asked of the server while there's no AI: a build would only fail.
     expect(calls(state, "dashboards.refreshWidget")).toEqual([]);
     await click(within(card).getByRole("button", { name: "Conectar" }));
-    // Connect an AI shows once the reads that decide what it opens on are in.
-    expect(await screen().findByRole("dialog", { name: /Conectar uma IA/ })).toBeTruthy();
+    // Her own "Who thinks", her account list open, in her page's panel over Home, which stays: never Connect's dialog.
+    expect(await screen().findByRole("dialog", { name: "Quem pensa pela Ada" })).toBeTruthy();
+    expect(screen().queryByRole("dialog", { name: /Conectar uma IA/ })).toBeNull();
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/home`);
+    expect(mural()).toBeTruthy();
     cleanup();
 
     // Someone who may not connect Ada's AI reads the real cause and who can, in place of a Conectar.

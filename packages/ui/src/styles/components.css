@@ -3385,6 +3385,11 @@ html:not([data-pointer]) .ac-tab:focus-visible {
 .ac-dialog__lead:has(+ .ac-actline > .ac-dialog__titles) {
   translate: 0 calc(12px - var(--cap-mid) - 50%);
 }
+/* A way back as the lead (a page opened inside the dialog): its glyph on the head's padding line, where a face's edge
+   would be, not the button's box. */
+.ac-dialog__lead > .ac-btn--icon:only-child {
+  margin-inline-start: calc((16px - var(--control-h-sm)) / 2);
+}
 .ac-dialog__acts,
 .ac-dialog__close {
   flex: none;
@@ -4109,6 +4114,88 @@ html:not([data-pointer]) .ac-row:focus-visible {
   color: var(--ink);
 }
 
+/*
+ * A notice and its way out (`Notice`): the words with their icon on the first line (an `.ac-iconline`), then the
+ * action, in an `.ac-actline`. The action sits on the words' middle while they fit on one line beside it, else it takes
+ * a row of its own under them, from their edge past the icon. On a phone the words take their whole line, so the
+ * action always goes under them, and a lone plated button takes the notice's width (rule 23), the one a group holds
+ * too (its other way out not this person's). Two ways out wrap under each other rather than past the notice's edge.
+ */
+.ac-notice {
+  --notice-ground: var(--surface-sunken);
+  /* Faces in its words are cut out of its ground. */
+  --stack-ring: var(--notice-ground);
+  margin: 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  /* Concentric with its button's corner. */
+  border-radius: calc(var(--control-r-sm) + var(--space-2));
+  background: var(--notice-ground);
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+.ac-notice.ac-actline {
+  align-items: center;
+}
+.ac-notice.ac-actline:has(> .ac-iconline) > :not(:first-child) {
+  margin-inline-start: calc(var(--control-icon-sm) + var(--icon-gap));
+}
+/* The notice's end keeps 8 for a button beside the words: wrapped, they end 12 from it, as they start. */
+.ac-notice__text {
+  margin: 0;
+  padding-inline-end: var(--space-1);
+}
+.ac-notice__text > .ac-icon {
+  color: var(--attention);
+}
+.ac-notice__text b {
+  color: var(--ink);
+  font-weight: 600;
+}
+/*
+ * Whose it is, as small faces (`xs`, as tall as its line) in its words: on the line's top, so the line keeps its height
+ * and the icon its place. Centred on the capitals instead, they stood half a pixel above it and grew it.
+ */
+.ac-notice__text .ac-avatar-stack {
+  display: inline-flex;
+  vertical-align: top;
+  margin-inline: 0.2em 0.4em;
+}
+.ac-notice .ac-acts {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+.ac-notice--warn {
+  --notice-ground: var(--attention-soft);
+  color: var(--ink);
+}
+.ac-notice--danger {
+  --notice-ground: color-mix(in srgb, var(--danger) 9%, var(--pane));
+  color: var(--ink);
+}
+.ac-notice--danger .ac-notice__text > .ac-icon {
+  color: var(--danger);
+}
+@media (max-width: 640px) {
+  .ac-notice {
+    padding-inline-end: var(--space-3);
+  }
+  .ac-notice__text {
+    padding-inline-end: 0;
+  }
+  .ac-notice.ac-actline > :first-child {
+    flex-basis: 100%;
+  }
+  .ac-notice.ac-actline:has(> .ac-iconline) > :not(:first-child) {
+    margin-inline-start: 0;
+  }
+  .ac-notice.ac-actline > .ac-btn:not(.ac-btn--ghost),
+  .ac-notice.ac-actline > .ac-acts:has(> .ac-btn:only-child:not(.ac-btn--ghost)),
+  .ac-notice.ac-actline > .ac-acts > .ac-btn:only-child:not(.ac-btn--ghost) {
+    flex-grow: 1;
+  }
+}
+
 /* Toast (writes that fail or confirm): neutral surface, overlay shadow */
 /*
  * A toast arriving or leaving never moves or resizes the ones shown: each stands on the stack's foot at its own width
@@ -4187,6 +4274,14 @@ html:not([data-pointer]) .ac-row:focus-visible {
     width: 100%;
     opacity: 0.35;
   }
+}
+/* Steps under a square (`Steps centered`): the words centre under the bars and may run wider before they wrap. */
+.ac-steps-block--centered > .ac-eyebrow {
+  align-self: center;
+  width: max-content;
+  max-width: min(440px, 80vw);
+  text-align: center;
+  text-wrap: balance;
 }
 .ac-eyebrow {
   font-size: 12px;
@@ -4494,6 +4589,36 @@ html:not([data-pointer]) .ac-back:focus-visible {
 .ac-details__title {
   text-wrap: balance;
 }
+/* A title that opens the item's menu (`titleMenu`): its words keep their place, the plate only on hover and while the
+   menu is open. The ▾ follows the last word as a glyph of the line, on its capitals' middle (`Icon inline`). */
+.ac-details__name {
+  display: inline-block;
+  max-width: 100%;
+  margin-inline: calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.ac-details__name:hover,
+.ac-details__name[data-state="open"] {
+  background: var(--plate);
+}
+html:not([data-pointer]) .ac-details__name:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.ac-details__name-words {
+  overflow-wrap: anywhere;
+}
+.ac-details__name-more {
+  margin-inline-start: var(--space-1);
+  color: var(--ink-muted);
+}
 .ac-details__subtitle {
   display: flex;
   flex-wrap: wrap;
@@ -4669,6 +4794,14 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-msg__actions,
   gap: 4px;
   white-space: nowrap;
 }
+/* Two actions in a row ("Change model · Try again"): the next dot 4px after the action before it, as after the words. */
+.ac-receipt__then + .ac-receipt__then {
+  margin-inline-start: var(--space-1);
+}
+/* Who couldn't answer, in the failure's color: the line's only mark of it, no icon before it. */
+.ac-receipt__failed {
+  color: var(--danger);
+}
 /* "5 agentes viram · Ada respondeu por todos": the 18px faces centre on the first 16px line, also when the words
    wrap under it. */
 .ac-receipt--everyone {
@@ -4688,19 +4821,27 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-msg__actions,
 .ac-receipt[data-done="true"]:focus-within .ac-receipt__text {
   display: inline;
 }
+/* An action in the line reads by its ink against the muted words; underlined only under the pointer. */
 .ac-receipt__action {
   padding: 0;
   border: 0;
   background: none;
   font: inherit;
   color: var(--ink);
-  text-decoration: underline;
+  text-decoration: none;
   cursor: pointer;
+}
+.ac-receipt__action:hover:not(:disabled) {
+  text-decoration: underline;
+}
+/* A kit link in the line ("Use an API key", "Report a problem") is sized like the line's other actions ("Try again"):
+   its press area doesn't grow past the line, where under the last message it would reach out of the list's end. */
+.ac-receipt__action.ac-link--action::after {
+  content: none;
 }
 /* On its way (a retry, opening the plans): muted words, and its spinner (which sits on the capitals) before them. */
 .ac-receipt__action:disabled {
   color: var(--ink-muted);
-  text-decoration: none;
   cursor: default;
 }
 .ac-receipt__action > .ac-pixspin {
@@ -4865,21 +5006,9 @@ html:not([data-pointer]) .ac-color__hue:focus-visible {
 .ac-typing__tok + .ac-typing__tok {
   margin-left: -5px;
 }
-/* Dev → Infra: the arrow between the one asking and the one asked */
-.ac-typing__to {
-  display: inline-flex;
-  color: var(--faint);
-  margin: 0 1px;
-}
 .ac-typing__text b {
   color: var(--ink);
   font-weight: 650;
-}
-/* How long the question has been out (tabular figures, like every count) */
-.ac-typing__clock {
-  flex: none;
-  font-size: 12px;
-  color: var(--muted);
 }
 @media (prefers-reduced-motion: no-preference) {
   .ac-typing__tok {
@@ -6359,6 +6488,28 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
 .ac-btn--lg .ac-icon {
   width: var(--control-icon-lg);
   height: var(--control-icon-lg);
+}
+/*
+ * A label that carries a name someone set (`wrap`: an agent's, a channel's) wraps inside the button instead of running
+ * out of it, never cut: the button grows down from its size's height, its lines centred and balanced, a word broken
+ * only when it can't fit a line of its own.
+ */
+.ac-btn--wrap {
+  height: auto;
+  min-height: var(--control-h-md);
+  max-width: 100%;
+  padding-block: var(--space-2);
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.ac-btn--wrap.ac-btn--sm {
+  min-height: var(--control-h-sm);
+  padding-block: var(--space-1);
+}
+.ac-btn--wrap.ac-btn--lg {
+  min-height: var(--control-h-lg);
 }
 /*
  * A leading icon by its ink. A button that says how much air its icon's drawing leaves before it (`--lead-air`) and
@@ -8320,6 +8471,42 @@ html:not([data-pointer]) .ac-react:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* `ComposerStart`, the composer before its conversation exists: the card and its row, a button whose press opens the
+   real one in its place. Its circles are drawn at rest (the "+"'s face, send with nothing to send) and its words are
+   the placeholder's, centred on the row while one line and wrapping whole in a narrow column. */
+.ac-composer--start {
+  display: flex;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: text;
+}
+.ac-composer__key {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--composer-btn);
+  height: var(--composer-btn);
+  border-radius: 50%;
+  background: var(--composer-face);
+  color: var(--ink2);
+}
+.ac-composer__key .ac-icon {
+  width: var(--composer-icon);
+  height: var(--composer-icon);
+}
+.ac-composer__key--send {
+  background: var(--composer-rest);
+  color: var(--composer-rest-ink);
+}
+.ac-composer__start-words {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: calc((var(--composer-row) - var(--composer-line)) / 2) var(--space-2);
+  font-size: var(--msg-text);
+  line-height: var(--composer-line);
+  color: var(--faint);
+}
 /* Send: the composer's primary circle (its buttons' size, concentric with the card): a key in the ink once there is
    something to send (or an agent to stop), a quiet circle with a faint arrow until then. */
 .ac-composer__send {
@@ -8690,6 +8877,27 @@ button.ac-voice__play:active {
   flex: none;
   font-size: 13px;
   color: var(--muted);
+}
+/* A sound file on its own (a file's viewer): the same player on a larger card, a reading column wide, its play and
+   wave sized for a page instead of a message. */
+.ac-voice--lg {
+  max-width: 640px;
+  margin-top: 0;
+}
+.ac-voice--lg .ac-voice__card {
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border-radius: 20px 20px 20px 4px;
+}
+.ac-voice--lg .ac-voice__bar {
+  gap: var(--space-4);
+}
+.ac-voice--lg .ac-voice__play {
+  width: 44px;
+  height: 44px;
+}
+.ac-voice--lg .ac-voice__wave {
+  height: 64px;
 }
 
 /* A video (VideoPlayer): stopped, its first frame with a play key and a caption like a picture's tile; playing, a
@@ -13295,6 +13503,16 @@ html:not([data-pointer]) .ac-setrow--open:focus-visible {
   margin: 0;
   padding: var(--space-4) var(--card-pad) var(--space-2);
 }
+/* `SettingRows dialog`: a dialog's settings rows in its body, after its fields, with no card around them. On the
+   dialog's inset and from edge to edge, so a row's hover reaches the dialog's sides; in a body with nothing under it,
+   the last ends on the dialog's bottom edge. */
+.ac-dialog__body > .ac-setrows--dialog {
+  --card-pad: var(--dialog-pad);
+  margin: 0 calc(-1 * var(--dialog-pad));
+}
+.ac-dialog__body:last-child > .ac-setrows--dialog:last-child {
+  margin-bottom: calc(-1 * var(--dialog-pad));
+}
 /* Enter motion for the live note: only without reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
   .ac-setnote--live {
@@ -13980,8 +14198,9 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 /*
  * ── Props strip: a thing's properties as one row of controls (a task's Coluna, Responsável, Prioridade, Prazo, Quem
  * vê; a routine's) ── Each control 32 high in the field look and as wide as its value, 8 apart. A value nobody here
- * may change and a switch with its word wear the same look. A hairline sets the links and labels after them apart; on
- * a phone it is a line break, so they start a line of their own instead of hanging after a divider at a line's end.
+ * may change and a switch with its word wear the same look. The links and labels after them start a line of their own
+ * (`.ac-props__sep`, a line break at every width): a divider between the two would hang alone at a line's end whenever
+ * the controls fill their line.
  */
 .ac-props {
   display: flex;
@@ -14092,18 +14311,8 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   translate: none;
 }
 .ac-props__sep {
-  flex: none;
-  width: 1px;
-  height: 18px;
-  background: var(--line2);
-}
-@media (max-width: 640px) {
-  .ac-props__sep {
-    flex-basis: 100%;
-    width: auto;
-    height: 0;
-    background: none;
-  }
+  flex-basis: 100%;
+  height: 0;
 }
 
 /* ── Step track: a run's steps in one row of nodes joined by a line, and one line under it that tells one step whole ── */
