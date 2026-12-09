@@ -1,25 +1,29 @@
 import { type ApiClient, ApiError } from "@agenteschat/client";
-import { formatTime } from "@agenteschat/client/lib/format";
+import { upcomingAt } from "@agenteschat/client/lib/format";
 import { type SurfaceView, type ViewEnd, viewApiOf, viewEnd } from "@agenteschat/client/lib/surface-view";
 import { Button } from "@agenteschat/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
-import { AgentAvatar } from "@/components/AgentAvatar";
-import { AuthFrame } from "@/components/AuthLayout";
 import { type LocaleCode, setLocale } from "@/i18n";
 import { takeFragmentParam } from "@/lib/fragment";
 // In this page's chunk, not one of its own: a chunk that reaches only part of a shared chunk splits it and grows the
 // app's first load. noVNC still loads apart, when a screen first shows (`ScreenView`).
+import { ApprovalView } from "./ApprovalView";
+import { ConnectAiView } from "./ConnectAiView";
+import { ConnectView } from "./ConnectView";
+import { PlanView } from "./PlanView";
+import { Said } from "./Said";
 import { ScreenView } from "./ScreenView";
+import { SecretView } from "./SecretView";
 import { BoardView, TaskView } from "./TaskViews";
 import "./view.css";
 
 /**
  * The tab's own storage: it lasts as long as the chat app's browser keeps the page, and no other tab reads it. Holds
- * `<session>.<token>`: the token is spent, and says which link the session came from.
+ * `<session>.<token>`: the session, and the link it came from.
  */
 const KEPT = "agentes.view";
 const kept = () => {
@@ -39,40 +43,41 @@ const keep = (session: string, token: string) => {
 };
 
 /**
- * The page's session: a link's token traded for one, once, or the one this tab already holds (a reload, or the same
- * link tapped again in the tab that opened it).
+ * The page's session: the one this tab already holds for the same link while it stands (a reload, or the link tapped
+ * again in the tab that opened it), or else the link's token traded for a new one.
  */
 async function openPage(
   views: ApiClient["views"],
   token: string | null,
 ): Promise<{ session: string; view: SurfaceView }> {
   const held = kept();
-  const resume = async (session: string) => ({ session, view: await views.me(session) });
-  if (!token) {
-    if (!held) throw new ApiError(404, "view.gone", "");
-    return resume(held.session);
+  if (held && (!token || held.token === token)) {
+    // Only a session that ended lets the link trade again: any other failure (no network) is said as it is, since a
+    // link that opens once would answer "already opened".
+    const view = await views.me(held.session).catch((error: unknown) => {
+      if (!token || !(error instanceof ApiError && error.code === "view.gone")) throw error;
+      return null;
+    });
+    if (view) return { session: held.session, view };
   }
-  try {
-    const opened = await views.open(token);
-    keep(opened.session, token);
-    return opened;
-  } catch (error) {
-    if (held?.token === token && viewEnd(error, false) === "opened") return resume(held.session);
-    throw error;
-  }
+  if (!token) throw new ApiError(404, "view.gone", "");
+  const opened = await views.open(token);
+  keep(opened.session, token);
+  return opened;
 }
 
-/** The `/v` route's page, its task from the address. */
+/** The `/v` route's page, its task from the address, and `paid` when the billing service sent the person back. */
 export function ViewRoutePage() {
-  return <ViewPage task={useSearch({ from: "/v" }).task} />;
+  const { task, paid } = useSearch({ from: "/v" });
+  return <ViewPage task={task} paid={paid} />;
 }
 
 /**
  * A page of ours opened from a link in the outside chat (ADR 0187 §12), in the chat app's own browser: one view, a
- * slim bar that says whose it is and when it closes, and nothing that leads anywhere else. No sign-in: the link's
- * token, read from after the `#` and taken out of the address at once, is traded for the session this tab keeps.
+ * slim bar that says whose it is and until when it works, and nothing that leads anywhere else. No sign-in: the
+ * link's token, read from after the `#` and taken out of the address at once, is traded for the session this tab keeps.
  */
-export function ViewPage({ task }: { task?: string }) {
+export function ViewPage({ task, paid = false }: { task?: string; paid?: boolean }) {
   const { t, i18n } = useTranslation();
   const [token] = useState(() => takeFragmentParam("t"));
   const qc = useQueryClient();
@@ -111,6 +116,8 @@ export function ViewPage({ task }: { task?: string }) {
   }, [ended, qc]);
 
   const end = ended ?? (opened.isError ? viewEnd(opened.error, false) : null);
+  // Back from paying in a tab that no longer holds its page: the payment still counts.
+  if (end && paid) return <Said title={t("surface.view.plan.paidNoSession")} />;
   if (end) return <Ended end={end} surface={view?.surface ?? ""} />;
   if (opened.isError) {
     return (
@@ -122,6 +129,13 @@ export function ViewPage({ task }: { task?: string }) {
     );
   }
   if (!view || !api || !session) return <Said title={t("surface.view.opening")} busy />;
+  // A plan's page, a secret's, a connect page and an approval are one step each, in the sign-in screen's look: no bar.
+  if (view.kind === "plan") return <PlanView api={api} paid={paid} onError={failed} />;
+  if (view.kind === "secret")
+    return <SecretView api={api} orgId={view.orgId} orgName={view.orgName} onError={failed} />;
+  if (view.kind === "connect_ai") return <ConnectAiView api={api} orgId={view.orgId} onError={failed} />;
+  if (view.kind === "connect") return <ConnectView api={api} onError={failed} />;
+  if (view.kind === "approval") return <ApprovalView api={api} onError={failed} />;
 
   return (
     <div className="sv" data-view={view.kind}>
@@ -139,7 +153,7 @@ export function ViewPage({ task }: { task?: string }) {
   );
 }
 
-/** The slim bar: the view's name, then whose workspace it is and when the page closes. */
+/** The slim bar: the view's name, then whose workspace it is and until when the page works. */
 function ViewBar({ view }: { view: SurfaceView }) {
   const { t, i18n } = useTranslation();
   return (
@@ -148,28 +162,10 @@ function ViewBar({ view }: { view: SurfaceView }) {
       <p className="sv-bar__sub">
         <span>{view.orgName}</span>
         <span className="sv-bar__closes tabular">
-          {t("surface.view.closes", { time: formatTime(i18n.language, view.expiresAt) })}
+          {t("surface.view.closes", { when: upcomingAt(t, i18n.language, view.expiresAt) })}
         </span>
       </p>
     </header>
-  );
-}
-
-/** A plain line in the sign-in screen's calm look: opening, ended, or a load that failed. */
-function Said({ title, lead, busy, children }: { title: string; lead?: string; busy?: boolean; children?: ReactNode }) {
-  return (
-    <AuthFrame languages={false}>
-      <div className="auth__form">
-        <header className="auth__ask">
-          <AgentAvatar name="agentes.chat" size="lg" state={busy ? "writing" : undefined} />
-          <div className="auth__bubble" key={title} aria-live="polite">
-            <h1 className="auth__title">{title}</h1>
-            {lead && <p className="auth__lead">{lead}</p>}
-          </div>
-        </header>
-        {children && <div className="auth__step">{children}</div>}
-      </div>
-    </AuthFrame>
   );
 }
 

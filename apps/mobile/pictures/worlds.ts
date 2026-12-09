@@ -1,4 +1,4 @@
-import type { ApiClient, Approval, DriveFolder } from "@agenteschat/client";
+import type { ApiClient, Approval, CodeSession, DriveFolder } from "@agenteschat/client";
 import { lineOf, lodiOffers, OPEN_PAGE_WHY, openPageOffer } from "../../web/stories/chat/open-page";
 import {
   ADA_ID,
@@ -39,6 +39,7 @@ export const REPORTS_FOLDER_ID = "folder-reports";
 export const EMPTY_FOLDER_ID = "folder-empty";
 /** Stands for the first sample file, whose id the fake makes up as it seeds. */
 export const FIRST_FILE_ID = "file-first";
+export const FAILED_SESSION_ID = "s-failed";
 export const DM_LODI_ID = `dm-${LODI_ID}`;
 /** The threads of #general where Lodi answered with an offer to open a screen, by what each one shows. */
 export const OFFER_THREADS = {
@@ -271,6 +272,50 @@ export const WORLDS: Record<string, World> = {
           },
         ],
       };
+    },
+  },
+  /**
+   * The notices, seen by Walter as a member: the workspace with no AI yet (Connect), Ada with none in her DM (João's
+   * agent, so no way out of his), and a code session whose worktree couldn't be prepared (Try again).
+   */
+  failures: {
+    signedIn: true,
+    state: (state) => {
+      team(state);
+      state.aiStatus = {
+        any: false,
+        agents: state.agents.map((a) => ({ agentId: a.id, state: "no_ai" as const, reason: "no_key" as const })),
+      };
+      const org = state.me?.organizations[0];
+      if (org) org.role = "member";
+      const walter = state.members.find((m) => m.userId === "u-walter");
+      if (walter) walter.role = "member";
+      return state;
+    },
+    prepare: (api) => {
+      teamApi(api);
+      const failed: CodeSession = {
+        id: FAILED_SESSION_ID,
+        channelId: ENG_ID,
+        rootId: "m-1",
+        title: "Migrate the invoice job",
+        repo: "acme/shop",
+        branch: `agent/${FAILED_SESSION_ID}`,
+        baseBranch: "main",
+        baseFrom: null,
+        agentId: ADA_ID,
+        machineId: null,
+        worktree: { state: "failed", error: "The repository could not be cloned.", errorCode: "github_access" },
+        local: false,
+        pr: null,
+        stat: { files: 0, added: 0, removed: 0, at: null },
+        plan: null,
+        work: "failed",
+        createdBy: "u-walter",
+        createdAt: ago(120),
+        lastAt: ago(5),
+      };
+      api.code.get = async () => failed;
     },
   },
   "signed-out": { signedIn: false },

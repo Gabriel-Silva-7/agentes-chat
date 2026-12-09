@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { createMemoryRateLimiter } from "@agenteschat/adapters";
 import { eq, like, schema } from "@agenteschat/db";
 import { LOCALES } from "@agenteschat/i18n/locale";
@@ -30,7 +30,9 @@ import {
   surfaceViewSession,
   VIEW_CONTROL_MS,
   VIEW_FIRST_OPEN_MS,
+  VIEW_LINK_MS,
   VIEW_OPEN_MS,
+  VIEW_SESSIONS_PER_LINK,
   viewBoard,
   viewLinksOf,
   viewTask,
@@ -245,11 +247,15 @@ describe("asking for a view", () => {
 });
 
 describe("opening a link", () => {
-  test("once: the second try is told it was opened, and an unknown token that it ran out", async () => {
+  test("a board's link opens again and again for 48 hours, each open a session of its own that ends with it", async () => {
     await start();
     await link();
     const [view] = await asked();
     const token = tokenOf(view?.url ?? "");
+    const [row] = await f.db.select().from(verifications).where(like(verifications.identifier, "surface-view:%"));
+    const sentFor = (row?.expiresAt.getTime() ?? 0) - Date.now();
+    expect(sentFor).toBeLessThanOrEqual(VIEW_LINK_MS.board ?? 0);
+    expect(sentFor).toBeGreaterThan((VIEW_LINK_MS.board ?? 0) - 5_000);
     const opened = await openSurfaceView(f.db, token);
     expect(opened.view).toMatchObject({
       kind: "board",
@@ -260,12 +266,47 @@ describe("opening a link", () => {
       locale: "pt-BR",
       surface: "Example Chat",
     });
-    expect(Date.parse(opened.view.expiresAt) - Date.now()).toBeGreaterThan(VIEW_OPEN_MS.board - 5_000);
-    expect(await codeOf(openSurfaceView(f.db, token))).toBe("view.opened");
+    expect(Date.parse(opened.view.expiresAt)).toBe(row?.expiresAt.getTime() ?? 0);
+    const again = await openSurfaceView(f.db, token);
+    expect(again.session).not.toBe(opened.session);
+    expect((await surfaceViewInfo(f.db, opened.session)).kind).toBe("board");
     expect(await codeOf(openSurfaceView(f.db, "x".repeat(43)))).toBe("view.gone");
     // The token is no session: only what the trade answered reads the page.
     expect(await codeOf(surfaceViewInfo(f.db, token))).toBe("view.gone");
-    expect((await surfaceViewInfo(f.db, opened.session)).kind).toBe("board");
+    setSystemTime(new Date(Date.now() + 47 * 60 * 60_000));
+    try {
+      expect(await codeOf(openSurfaceView(f.db, token))).toBe("ok");
+      setSystemTime(new Date(Date.now() + 2 * 60 * 60_000));
+      expect(await codeOf(openSurfaceView(f.db, token))).toBe("view.gone");
+      expect(await codeOf(surfaceViewSession(f.db, opened.session))).toBe("view.gone");
+    } finally {
+      setSystemTime();
+    }
+  });
+
+  test("a link keeps so many pages open at once: one more open ends its oldest, and its last opens stay on its row", async () => {
+    await start();
+    await link();
+    const [view] = await asked();
+    const token = tokenOf(view?.url ?? "");
+    const sessions: string[] = [];
+    for (let i = 0; i <= VIEW_SESSIONS_PER_LINK; i++) sessions.push((await openSurfaceView(f.db, token)).session);
+    expect(await codeOf(surfaceViewSession(f.db, sessions[0] ?? ""))).toBe("view.gone");
+    for (const session of sessions.slice(1)) expect(await codeOf(surfaceViewSession(f.db, session))).toBe("ok");
+    const live = await f.db
+      .select()
+      .from(verifications)
+      .where(like(verifications.identifier, "surface-view-session:%"));
+    expect(live).toHaveLength(VIEW_SESSIONS_PER_LINK);
+    const rows = await f.db.select().from(verifications).where(like(verifications.identifier, "surface-view:%"));
+    expect(rows).toHaveLength(1);
+    const [row] = rows;
+    const record = JSON.parse(row?.value ?? "{}") as { opened: { at: string; session: string }[]; opens: number };
+    expect(record.opens).toBe(VIEW_SESSIONS_PER_LINK + 1);
+    expect(record.opened.map((o) => o.session).sort()).toEqual(live.map((s) => s.id).sort());
+    expect(record.opened.every((o) => Math.abs(Date.parse(o.at) - Date.now()) < 60_000)).toBe(true);
+    // What the row keeps of its opens never reaches a session's grant.
+    expect(live.every((s) => !s.value.includes("opened"))).toBe(true);
   });
 
   test("the daily pruning drops what ran out, never a link that still opens", async () => {
@@ -281,17 +322,15 @@ describe("opening a link", () => {
       .update(verifications)
       .set({ expiresAt: new Date(Date.now() - 1) })
       .where(like(verifications.identifier, "surface-view:%"));
-    expect(await pruneSurfaceRows(f.db)).toBe(1);
-    // The opened page's session and its link's opened mark stay.
-    expect(await links()).toHaveLength(2);
+    expect(await pruneSurfaceRows(f.db)).toBe(2);
+    // The opened page's session stays until its own time.
+    expect(await links()).toHaveLength(1);
   });
 
-  test("a link not opened within its ten minutes ran out", async () => {
+  test("a link past its time ran out", async () => {
     await start();
     await link();
     const [view] = await asked();
-    const [row] = await f.db.select().from(verifications).where(like(verifications.identifier, "surface-view:%"));
-    expect((row?.expiresAt.getTime() ?? 0) - Date.now()).toBeLessThanOrEqual(VIEW_FIRST_OPEN_MS);
     await f.db
       .update(verifications)
       .set({ expiresAt: new Date(Date.now() - 1000) })
@@ -334,6 +373,8 @@ describe("opening a link", () => {
     await standing("active");
     await removeMember(f.db, f.owner.id, f.org.id, bea.id);
     expect(await codeOf(surfaceViewSession(f.db, session))).toBe("view.gone");
+    // The link itself, though within its 48 hours, opens nothing more.
+    expect(await codeOf(open())).toBe("view.gone");
   });
 
   test("unlinking ends the page, and a link not yet opened with it", async () => {
@@ -344,6 +385,7 @@ describe("opening a link", () => {
     const { session } = await openSurfaceView(f.db, tokenOf(first?.url ?? ""));
     await removeLink({ db: f.db }, f.owner.id, mine);
     expect(await codeOf(surfaceViewSession(f.db, session))).toBe("view.gone");
+    expect(await codeOf(openSurfaceView(f.db, tokenOf(first?.url ?? "")))).toBe("view.gone");
     expect(await codeOf(openSurfaceView(f.db, tokenOf(second?.url ?? "")))).toBe("view.gone");
   });
 });
@@ -414,16 +456,21 @@ describe("an agent's screen", () => {
     await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: DESKTOP_SCOPE }]);
   }
 
-  test("the page is the agent's, for a person who may watch it, and taking control closes it sooner", async () => {
+  test("the page is the agent's, its link opens once within ten minutes, and taking control closes it sooner", async () => {
     await start({ view: "screen", agent: "@dev" }, { machines: true });
     await withScreen();
     await link();
     const [view] = await asked();
     expect([view?.kind, view?.title]).toEqual(["screen", "Tela de Dev"]);
-    const opened = await openSurfaceView(f.db, tokenOf(view?.url ?? ""));
+    const token = tokenOf(view?.url ?? "");
+    const [row] = await f.db.select().from(verifications).where(like(verifications.identifier, "surface-view:%"));
+    expect((row?.expiresAt.getTime() ?? 0) - Date.now()).toBeLessThanOrEqual(VIEW_FIRST_OPEN_MS);
+    const opened = await openSurfaceView(f.db, token);
     expect(opened.view).toMatchObject({ kind: "screen", agentId: f.agent.id, agentName: "Dev", control: false });
     const before = Date.parse(opened.view.expiresAt);
-    expect(before - Date.now()).toBeGreaterThan(VIEW_CONTROL_MS);
+    expect(before - Date.now()).toBeGreaterThan(VIEW_OPEN_MS - 5_000);
+    // Its page can take control, so a forwarded link never opens a second one.
+    expect(await codeOf(openSurfaceView(f.db, token))).toBe("view.opened");
 
     const taken = await markViewControl(f.db, opened.session);
     expect(taken.control).toBe(true);
@@ -469,4 +516,10 @@ test("the view's name is written in each of the 14 languages", () => {
   }
   expect(new Set(LOCALES.map((l) => viewTitle(l.code, { kind: "board" }))).size).toBeGreaterThan(10);
   expect(viewTitle("en", { kind: "task", number: 7, title: "Ship it" })).toBe("#7 Ship it");
+  const secrets = LOCALES.map((l) => viewTitle(l.code, { kind: "secret", title: "OpenAI", requestId: null }));
+  for (const title of secrets) {
+    expect(title).toContain("OpenAI");
+    expect(title).not.toContain("{{");
+  }
+  expect(new Set(secrets).size).toBe(14);
 });

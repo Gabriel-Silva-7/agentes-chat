@@ -2,17 +2,20 @@ import { connectorOAuthApps } from "@agenteschat/config";
 import {
   acceptCustomSuggestion,
   CONNECTOR_EVENTS,
+  type ConnectorConnection,
   type CustomDeps,
   composioConnectorsOf,
   connectCustomServer,
   connectOverHttp,
   connectorIconFile,
   connectorListing,
+  isCustom,
   listCustomServers,
   MCP_PRESETS,
   mcpPreset,
   NotFoundError,
   ownOAuthClient,
+  presetForServer,
   refreshCustomServer,
   removeOwnOAuthClient,
   requirePermission,
@@ -20,6 +23,7 @@ import {
   saveCustomTools,
   setOwnOAuthClient,
   settleConnectCards,
+  syncCustomTools,
   ValidationError,
   withComposio,
 } from "@agenteschat/engine";
@@ -169,19 +173,11 @@ const ReconnectId = z.uuid().optional().openapi({
     "Reconectar: the account whose sign-in or key this replaces (same address; its name, tools and grants stay). Without it a new account comes in.",
 });
 
-/**
- * Custom MCP servers by URL (admins): MCP-native OAuth (discovery + dynamic
- * client registration + PKCE + resource) or an API key; tools stay hidden
- * until an admin classifies each as read, write or approval. Agents get
- * `custom:{serverId}:read` / `:write` scopes.
- */
-export function customConnectorRoutes(deps: AppDeps) {
+/** What connecting a server, or any connector, takes on this server: the same for every route and MCP tool that connects one. */
+export function customDepsOf(deps: AppDeps): CustomDeps {
   const { db, config, adapters } = deps;
-  const app = createAppRouter(deps);
-  app.use("/organizations/*", requireSession(deps.auth));
-  app.use("/connector-icons/*", requireSession(deps.auth));
   const composio = composioConnectorsOf(adapters.mail);
-  const custom: CustomDeps = {
+  return {
     db,
     keyWrappers: [adapters.keyWrapper, ...adapters.legacyKeyWrappers],
     oauthApps: connectorOAuthApps(config),
@@ -196,6 +192,33 @@ export function customConnectorRoutes(deps: AppDeps) {
     log: deps.log,
     onConnected: (connection) => void settleConnectCards({ db, pubsub: adapters.pubsub }, connection),
   };
+}
+
+/**
+ * After an OAuth return: a server by address lists its tools, and a one-click one takes our suggested classification.
+ * A catalog connector needs neither.
+ */
+export async function afterOAuthConnected(custom: CustomDeps, connection: ConnectorConnection, userId: string) {
+  if (!isCustom(connection)) return;
+  await syncCustomTools(custom, connection).catch(() => {});
+  if (presetForServer(connection.serverUrl)) {
+    await acceptCustomSuggestion(custom, userId, connection.orgId, connection.id).catch(() => {});
+  }
+}
+
+/**
+ * Custom MCP servers by URL (admins): MCP-native OAuth (discovery + dynamic
+ * client registration + PKCE + resource) or an API key; tools stay hidden
+ * until an admin classifies each as read, write or approval. Agents get
+ * `custom:{serverId}:read` / `:write` scopes.
+ */
+export function customConnectorRoutes(deps: AppDeps) {
+  const { db, config, adapters } = deps;
+  const app = createAppRouter(deps);
+  app.use("/organizations/*", requireSession(deps.auth));
+  app.use("/connector-icons/*", requireSession(deps.auth));
+  const composio = composioConnectorsOf(adapters.mail);
+  const custom = customDepsOf(deps);
 
   // A server's icon, for the org's members.
   app.get("/connector-icons/:orgId/:connectionId/:file", async (c) =>

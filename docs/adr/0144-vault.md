@@ -212,6 +212,12 @@ shows.
   one the apps derive from the kind and site, on the card, in notifications, the Vault, the audit and Atividade.
 - A **code** mode (`digits`), with one box per digit, typed by the runner into one field or one field per digit.
 
+*Amended 2026-12-08:* a value now gets in a third way, besides Settings, Vault and the request card: a page opened
+from a link in an outside chat (ADR 0187 §12, the `secret` view). For the Vault, the right hand names what is saved
+(a login or a key, its site or variable name, personal or the team's, the agents) and the person types only the value
+there; for an agent's request, the page delivers and saves as this card does. Either way it is the same single TLS
+send, sealed on arrival, and never in the chat.
+
 A site's password from a request is no longer written to `store.json`: the runner keeps it in memory for 15
 minutes (`SITE_SECRET_TTL_MS`, the protocol's), and drops any site entry left in the file when it loads. The server
 counts it gone after the same 15 minutes: the agent isn't told it still holds it, the agent's page doesn't list it,

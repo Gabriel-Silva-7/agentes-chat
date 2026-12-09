@@ -64,6 +64,7 @@ import {
   MenuItem,
   MenuSeparator,
   MoreMenu,
+  Notice,
   ProviderLogo,
   Select,
   SettingRow,
@@ -217,10 +218,19 @@ function StatusLine({
   const sentence = text ?? statusSentence(t, i18n.language, status, { host, hostOs, ios, maintenance, cli });
   const label = status.kind === "in_use" && status.label ? status.label : null;
   if (!sentence && !action) return null;
+  const look = statusLook(status);
+  const words = text ?? (sentence && codeAndBold(sentence, "cb", [host]));
+  // The pill beside the name carries the sign already.
+  if (look === "needs")
+    return (
+      <Notice tone="warn" action={action}>
+        {words}
+      </Notice>
+    );
   return (
-    <div className="dv-statusline" data-status={statusLook(status)} role="status">
+    <div className="dv-statusline" data-status={look} role="status">
       <span className={maintenance ? "dv-statusline__text ac-hintline" : "dv-statusline__text"}>
-        {text ?? (sentence && codeAndBold(sentence, "cb", [host]))}
+        {words}
         {label && <small> · {label}</small>}
         {maintenance && <MaintenanceHint maintenance={maintenance} />}
       </span>

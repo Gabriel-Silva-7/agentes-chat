@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { centredRoom, materialPanePill, pillRoom } from "../src/features/chat/pill-room";
+import { centredRoom, materialBarTitleRoom, materialPanePill, pillRoom } from "../src/features/chat/pill-room";
 
 test("iOS 26: the pill stops before the right buttons' glass group, as measured on a 430-point iPhone", () => {
   // An agent's DM with its tasks counted (a 57-point view), its computer and "…": the group measured 179 points (231 to
@@ -81,5 +81,20 @@ test("Android's title in a pane stands in the pane's middle, by Material's numbe
   const pill = readFileSync(join(import.meta.dir, "../src/features/chat/HeaderPill.tsx"), "utf8");
   const bar = pill.slice(pill.indexOf("function BarTitle("), pill.indexOf("const styles = StyleSheet.create("));
   expect(bar).toContain("const box = pane ? materialPanePill(pane.width, extraActions, leadRoom) : null;");
-  expect(bar).toContain("style={box ? [styles.centred, { width: box.room, marginLeft: box.shift }] : null}");
+  expect(bar).toContain(
+    "style={box ? [styles.centred, { width: box.room, marginLeft: box.shift }] : { maxWidth: room ?? undefined }}",
+  );
+});
+
+test("Android's title in its own bar ends before the bar's buttons, however long its words", () => {
+  // A thread's first words on a 412-point phone with "⋮" alone: from 72 (past the back arrow) to 56 from the end (a
+  // 48-point button 4 from the edge, 4 before it). The native bar laid such a title out under "⋮".
+  expect(materialBarTitleRoom(412, 0, 0)).toBe(284);
+  // The computer besides "⋮", then the agent's tasks counted first (a 57-point view).
+  expect(materialBarTitleRoom(412, 1, 0)).toBe(236);
+  expect(materialBarTitleRoom(412, 1, 57)).toBe(179);
+  // A narrow phone with everything on the bar: never under its face and a few letters.
+  expect(materialBarTitleRoom(320, 2, 80)).toBe(96);
+  // No such thing as fewer than no buttons besides "⋮", nor a view narrower than nothing.
+  expect(materialBarTitleRoom(412, -1, -10)).toBe(materialBarTitleRoom(412, 0, 0));
 });

@@ -4114,6 +4114,88 @@ html:not([data-pointer]) .ac-row:focus-visible {
   color: var(--ink);
 }
 
+/*
+ * A notice and its way out (`Notice`): the words with their icon on the first line (an `.ac-iconline`), then the
+ * action, in an `.ac-actline`. The action sits on the words' middle while they fit on one line beside it, else it takes
+ * a row of its own under them, from their edge past the icon. On a phone the words take their whole line, so the
+ * action always goes under them, and a lone plated button takes the notice's width (rule 23), the one a group holds
+ * too (its other way out not this person's). Two ways out wrap under each other rather than past the notice's edge.
+ */
+.ac-notice {
+  --notice-ground: var(--surface-sunken);
+  /* Faces in its words are cut out of its ground. */
+  --stack-ring: var(--notice-ground);
+  margin: 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  /* Concentric with its button's corner. */
+  border-radius: calc(var(--control-r-sm) + var(--space-2));
+  background: var(--notice-ground);
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+.ac-notice.ac-actline {
+  align-items: center;
+}
+.ac-notice.ac-actline:has(> .ac-iconline) > :not(:first-child) {
+  margin-inline-start: calc(var(--control-icon-sm) + var(--icon-gap));
+}
+/* The notice's end keeps 8 for a button beside the words: wrapped, they end 12 from it, as they start. */
+.ac-notice__text {
+  margin: 0;
+  padding-inline-end: var(--space-1);
+}
+.ac-notice__text > .ac-icon {
+  color: var(--attention);
+}
+.ac-notice__text b {
+  color: var(--ink);
+  font-weight: 600;
+}
+/*
+ * Whose it is, as small faces (`xs`, as tall as its line) in its words: on the line's top, so the line keeps its height
+ * and the icon its place. Centred on the capitals instead, they stood half a pixel above it and grew it.
+ */
+.ac-notice__text .ac-avatar-stack {
+  display: inline-flex;
+  vertical-align: top;
+  margin-inline: 0.2em 0.4em;
+}
+.ac-notice .ac-acts {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+.ac-notice--warn {
+  --notice-ground: var(--attention-soft);
+  color: var(--ink);
+}
+.ac-notice--danger {
+  --notice-ground: color-mix(in srgb, var(--danger) 9%, var(--pane));
+  color: var(--ink);
+}
+.ac-notice--danger .ac-notice__text > .ac-icon {
+  color: var(--danger);
+}
+@media (max-width: 640px) {
+  .ac-notice {
+    padding-inline-end: var(--space-3);
+  }
+  .ac-notice__text {
+    padding-inline-end: 0;
+  }
+  .ac-notice.ac-actline > :first-child {
+    flex-basis: 100%;
+  }
+  .ac-notice.ac-actline:has(> .ac-iconline) > :not(:first-child) {
+    margin-inline-start: 0;
+  }
+  .ac-notice.ac-actline > .ac-btn:not(.ac-btn--ghost),
+  .ac-notice.ac-actline > .ac-acts:has(> .ac-btn:only-child:not(.ac-btn--ghost)),
+  .ac-notice.ac-actline > .ac-acts > .ac-btn:only-child:not(.ac-btn--ghost) {
+    flex-grow: 1;
+  }
+}
+
 /* Toast (writes that fail or confirm): neutral surface, overlay shadow */
 /*
  * A toast arriving or leaving never moves or resizes the ones shown: each stands on the stack's foot at its own width

@@ -345,6 +345,8 @@ sign-in by code: the code proves the address once, with the rules of every email
 - Its workspace is the onboarding's (`newWorkspace`, shared with `POST /organizations`), personal, named after the
   person, its onboarding left open for the app. Where new workspaces wait for a plan (ADR 0079) the account and its
   link are made all the same, and the answer says `ready: false` with the app's address.
+  *Amended 2026-12-08:* with that, the answer carries `views`: one `plan` view (§12), so the person can pay from the
+  chat. Empty when the workspace is ready, or waits for anything but a billing hold.
 - The sender is linked at once, with no step in the app: they proved the mailbox and the chat together. The "linked"
   email with its undo goes to the address, the sender's other accounts hear of it, and §10's rule of who is current
   holds.
@@ -363,11 +365,27 @@ socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/cl
   to, while they may see it. Each listing mints its own, so a delivery listed twice never carries a dead one
   and never ends one already sent. The daily pruning deletes what ran out.
 - The token is after the `#`: no server, proxy log or link preview gets it, and a fetch of the address opens nothing.
-  The page takes it out of the address and posts it, once, within 10 minutes. It gets a secret that it keeps in its
-  tab's own storage and sends as a bearer, never as a cookie, which a chat app's browser may not keep. A second try
-  anywhere else answers `view.opened`. Both are kept only hashed, as rows of `verifications`.
-- Open, a board or a task stays usable 60 minutes, a screen 30, and 15 from the first time its person takes control.
-  The bar says when it closes.
+  The page takes it out of the address and posts it. It gets a secret that it keeps in its tab's own storage and
+  sends as a bearer, never as a cookie, which a chat app's browser may not keep. Both are kept only hashed, as rows of
+  `verifications`.
+- How long a link lasts goes by its kind (`VIEW_LINK_MS`, amended 2026-12-08). A board's or a task's link opens as
+  often as its person likes for 48 hours from being sent: each open is a session of its own that ends with the link,
+  and the same link tapped again in the tab that holds a session goes on with it. These only show what the person
+  sees in the app, and a link that opened once within 10 minutes made people ask for a new one each time they looked.
+  Such a link keeps at most 20 sessions at once (`VIEW_SESSIONS_PER_LINK`): one more open ends its oldest, so whoever
+  taps now gets in and a leaked link grows no more rows than that. Its row keeps its last 20 opens (when, and the
+  session each made) and how many there were in all, so reuse can be seen.
+  Such a link works from any device the address reaches until it expires: a forward, a screenshot, a shared screen,
+  or browser history synced to the person's other devices, which may record the address with its token before the
+  page takes it out. That is why only kinds that show what the person already sees in the app may open again.
+  Any other kind opens once, within 10 minutes, and its page stays 30 minutes, a second try answering `view.opened`.
+  So does a screen's, since its page can take control of the agent's computer, and a forwarded link that opened again
+  would give that control to whoever has it, as its person, again after each 15-minute close. So does a plan's, since
+  it moves money. So must any kind that moves money, reveals or takes a secret, decides an approval or connects an
+  account, and a kind left out of `VIEW_LINK_MS` gets this by default. The bar says until when the page works.
+- The page needs no session of the app. A session of the app that ended in the same browser (its saved snapshot
+  finding none behind it) never sends `/v` to the sign-in: the web app's 401 answer (`backToSignIn`) leaves that page
+  alone and only forgets what the old session held.
 - Every request checks again that the surface is on, the link is active and that person's, they are a member of an
   active workspace, and they may see that object, by the app's own functions (`requireDesktopAccess`, `getIssue`).
   Anything less answers `view.gone`, the same as a link that never was. A screen's socket is checked the same way
@@ -379,9 +397,90 @@ socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/cl
   the page. A page that closes while in control lets go of it as a closed app does (`CONTROL_GRACE_MS`).
 - Only an agent's desktop has a page. An agent with a browser and no desktop, and a person whose roles give the
   browser alone, use the app.
-- Whoever opens the link first is taken for its person. What limits a link passed on is its one use, its 10 minutes
-  and the page's closing time. A stolen bridge token reads links as it reads replies, so it can open these pages as a
+- Whoever has the link is taken for its person. What limits a link passed on is its time (48 hours for a board or a
+  task, one use within 10 minutes for a screen, a plan or any other kind), and every request checking again the link,
+  the membership and what its person may see. A stolen bridge token reads links as it reads replies, so it can open these pages as a
   linked person.
+- *Amended 2026-12-08: paying from the chat.* A workspace on a billing hold (ADR 0079) gets a fourth view, `plan`,
+  which core mints by itself and the right hand never asks for (`send_view_link` offers only the other three).
+  Nothing is paid inside the chat app: the page has one button that mints the billing link with `from: "surface"`
+  (`POST /api/app/view/billing-link`), whose `return` is `/v`. The billing service's own page takes the plan and
+  Checkout, then sends the person back to `/v?paid=1` in the same tab, whose session says the payment arrived and asks
+  `GET /api/app/view/plan` every 2 seconds until the hold lifts. It opens only for someone who may pay
+  (`manage_billing`), once, within 10 minutes, like every kind outside `VIEW_LINK_MS`, stays usable 30 minutes, answers `billing.off` on a server with no billing service and
+  `billing.not_held` once the plan started. A self-hosted server never writes a billing hold, so it never mints one.
+  - The kept message's card (`plan_hold`, from a surface turn) is a delivery with `planHold: true`, its `text` in the
+    person's language: "choose a plan" for who may pay, "an owner or admin" for anyone else. It carries the plan view
+    only with `GET /deliveries?plans=true`, since an older service can't read the kind. Every message from the chat on
+    a hold gets its card, past the in-app rule of one every 6 hours: its button lasts 10 minutes, and a person who
+    missed it would otherwise hear nothing.
+  - When the hold lifts (`setBillingHold(null)`), the job `surface.plan_started` (one attempt) tells each linked person
+    of that workspace that it is ready for its first plan, and answers their newest kept message (`answerNow`), whose
+    reply goes out quoting it. With no AI to answer, the line says to connect one in the app instead. The line never
+    says "payment": an operator lifts the same hold by hand. The job runs once every process's cached standing (5 s)
+    has seen the lift, so the answer it restarts never meets the hold again. A card still waiting to be listed once the
+    hold lifted is dropped.
+- *Amended 2026-12-08: typing a secret from the chat.* A fifth view, `secret`, is a page with one field where the
+  person types a password or key that never goes through the chat. It does not depend on the chat app's own forms.
+  The value is in the page's field, one TLS request body and the sealed row alone: never in a message, a tool's
+  arguments or result, a prompt, a job, an audit line, an event, the chat app's thread or the service's tables. It
+  opens within 10 minutes, once, and stays usable 10 minutes. Each answer ends its session (`endSurfaceView`), so a
+  page takes one: a Vault save deletes the session first, in the same transaction as its write, so a second answer
+  sent at once waits on that row and finds it gone. The page names the workspace, and for a request the agent's
+  purpose and the site or file it goes to, as the app's card does. No table of its own: grants and sessions stay rows of `verifications`. Code: engine
+  `surfaces/views.ts` (grant, subject, `secretViewLinks`, `viewSecretPage`) and `surfaces/secret-view.ts` (the
+  sends); server `GET /api/app/view/secret`, `POST /view/secret/vault`, `/answer`, `/decline` (30 sends per 10
+  minutes per IP); web `pages/view/SecretView.tsx`.
+  - *For the Vault.* The right hand asks with `send_view_link { view: "secret", secret: { kind, title?, website?,
+    username?, keyName?, scope?, agents? } }` when the person wants to keep one or a task needs one. What is saved
+    is checked then by the Vault's own rules (an https site, a variable name), the agents by handle (default: the
+    right hand), and the team's falls back to their own for someone without `manage_credentials`, which the result
+    says. The grant holds that draft and never a value. The page saves it as that person (`createVaultItem`, or
+    `updateVaultItem` for the same key name or login, which changes the value alone and keeps who may use it; the page
+    says it replaces one, `replaces`), and the right hand then says on the
+    surface that it is saved, by name (`surfaceSecretSaved`). It does not wake: the next message carries on.
+  - *For an agent's request.* A `request_secret` card a surface delivery carries goes out with a `secret` view and
+    `card: null`, in place of the link to the app, while the request waits on that person (`secretViewLinks`). The
+    page seals the value to the agent's computer as the app's card does (ADR 0027) and, by default where the card
+    would offer it, also keeps it in the Vault for that agent (ADR 0144 §6). "Not now" declines it.
+  - The service lists `secret` views only with `GET /deliveries?secrets=true`: an older one can't read the kind, and
+    gets the card and its link as before.
+  - *A key pasted anyway.* `POST /messages` takes a key-shaped token out of the text before the message is kept
+    (`looksLikeApiKey`, the composers' own detector, now in `@agenteschat/providers/key-shapes`): it is kept as "•••",
+    with `meta.keyHidden.name` (a voice note's caption too, carried in the clip's `via` until it is posted), and the
+    answer says `keyHidden: true`, so the service keeps nothing of the text either.
+    The model reads a line that says so and offers the page. Passwords in plain words, and secrets in a voice note's
+    words, have only the prompt's rule: never repeat or use one, offer the page, suggest deleting the message.
+- *Amended 2026-12-08: connecting and deciding from the chat.* Three more views open what the app shows as a card,
+  each decided on the page as the linked person by the app's own rules, single use and short-lived like the others
+  (open within 10 minutes, once; a page that connects or decides ends its session):
+  - `connect_ai` (30 minutes): `offer_connect_ai` on the surface turn itself sends this page instead of being refused.
+    The page signs in a Claude or ChatGPT plan through the CLI on the computer of the first agent offered, else the
+    first of the workspace's the person may use (`POST …/account-logins` as that person; Claude's code sealed in the
+    browser to the computer's key), and moves the agents offered onto the account (`PUT …/brain`, their own rights).
+    Or it adds the workspace's API key (`createCredential`, `manage_credentials`, checked with the provider first; the
+    first key becomes the default). The key is in one request body and the sealed row alone.
+  - `connect` (15 minutes): `offer_connect_app` on the surface turn sends this page for a catalog connector or a
+    one-click server (a member's own where they can't connect it for the team), and for Gmail, Outlook or a Postgres
+    database named in words. The page starts the app's own sign-in with its return set to `/v` (`returnTo: "view:"`,
+    a mailbox's `from=view`): the callback puts what the provider sent in the fragment of `/v`, and the tab that holds
+    the page's session finishes with `POST /view/connect/complete` (the state must be one this page started, for this
+    person and workspace). A database takes its connection string on the page (`createDatabaseConnection`, tested
+    first). The page is sent only for one that signs in here (`signsInByOAuth`): a server by address alone stays a
+    card in the app, and for one that takes a key alone the right hand says it is typed in the app. A service in both
+    lists (Linear, Sentry, Meta Ads) connects as the app's store lists it.
+  - `approval` (15 minutes): an approval card goes out with this page and `card: null` while its linked person may
+    decide it (`getApproval`'s `canDecide`, pending), beside its buttons too: the service may decline to draw them,
+    and sends the page only then. The page shows the request as the
+    app's card does and decides it with `decideApproval` as that account, kept as decided on the surface.
+  - A nudge carries a page for each request that waits on the person (approvals, and agents' requests for a secret),
+    oldest first, at most 3 (`waitingViewLinks`). An approval from a confidential thread (ADR 0190) keeps no title
+    on its notification, and its page is titled "Approve or refuse a request".
+  - When a page connected something, the right hand says so on the surface (`surfaceConnected`). The service lists
+    these views only with `GET /deliveries?pages=true`, so the service ships first: a core that offers these pages
+    to a service that doesn't ask for them would have the right hand point at a button that never arrives. Code: engine `surfaces/views.ts`, `surfaces/connect-views.ts`;
+    server `/api/app/view/connect-ai*`, `/view/connect*`, `/view/approval*`; web `pages/view/ConnectAiView.tsx`,
+    `ConnectView.tsx`, `ApprovalView.tsx`.
 
 ### 13. A message to a teammate's chat, asked for in so many words
 Added 2026-12-08. A person who tells the right hand to reach a teammate on the surface ("send it to her <surface>")

@@ -1261,7 +1261,7 @@
       "fileLabel": "Dateien zum Importieren",
       "folderLabel": "Ordner zum Importieren",
       "paste": "Oder füge einen GitHub-Link oder die Antwort der anderen App ein",
-      "pastePlaceholder": "https://github.com/… oder das JSON der Antwort",
+      "pastePlaceholder": "https://github.com/… oder JSON",
       "readPasted": "Lesen",
       "privacy": "Wird in deinem Browser gelesen. Schlüssel- und Login-Dateien werden nie geöffnet.",
       "privacyLabel": "Datenschutz",
@@ -2710,13 +2710,18 @@
     "view": {
       "title": {
         "screen": "Bildschirm von {{name}}",
-        "board": "Aufgaben"
+        "board": "Aufgaben",
+        "plan": "Plan für {{org}}",
+        "secret": "{{title}} vertraulich eingeben",
+        "connect": "{{name}} verbinden",
+        "approval": "Freigeben oder ablehnen: {{title}}",
+        "approvalSealed": "Eine Anfrage freigeben oder ablehnen"
       },
-      "closes": "Schließt um {{time}}",
+      "closes": "Funktioniert bis {{when}}",
       "opening": "Seite wird geöffnet",
       "gone": {
         "title": "Dieser Link ist abgelaufen",
-        "lead": "Ein Link öffnet sich einmal, innerhalb von 10 Minuten. Bitte im Chat um einen neuen."
+        "lead": "Links zu Aufgaben funktionieren 2 Tage, Links zu einem Bildschirm 10 Minuten. Bitte im Chat um einen neuen."
       },
       "opened": {
         "title": "Dieser Link wurde schon geöffnet",
@@ -2734,6 +2739,72 @@
       },
       "task": {
         "all": "Alle Aufgaben"
+      },
+      "plan": {
+        "lead": "Wähle einen Plan für {{org}}. Du bezahlst auf unserer Abrechnungsseite und kommst dann hierher zurück.",
+        "choose": "Plan wählen",
+        "paid": {
+          "title": "Zahlung erhalten",
+          "waiting": "{{org}} wird gestartet",
+          "ready": "{{org}} ist bereit. Ich antworte dir in {{surface}}."
+        },
+        "back": "Zurück zu {{surface}}",
+        "has": "{{org}} hat schon einen Plan.",
+        "paidNoSession": "Zahlung erhalten. Du kannst jetzt zurück zum Chat."
+      },
+      "secret": {
+        "lead": {
+          "vault": "Es geht direkt in den Vault, nie durch den Chat. Agenten nutzen es, ohne es zu sehen.",
+          "request": "{{agent}} hat danach gefragt. Es geht direkt auf seinen Computer, nie durch den Chat."
+        },
+        "usedBy": "Genutzt von {{agents}}",
+        "replaces": "Das ersetzt den Wert, der schon im Vault ist. Wer ihn nutzen darf, bleibt gleich.",
+        "scope": {
+          "personal": "Nur ich",
+          "team": "Mein Team"
+        },
+        "keep": "Auch im Vault speichern",
+        "save": "Speichern",
+        "send": "Senden",
+        "notNow": "Jetzt nicht",
+        "done": {
+          "saved": "Im Vault gespeichert",
+          "sent": "An {{agent}} gesendet",
+          "notSaved": "Nicht im Vault gespeichert."
+        },
+        "back": "Zurück zu {{surface}}"
+      },
+      "connected": {
+        "lead": "Du kannst jetzt zurück zum Chat."
+      },
+      "connectAi": {
+        "lead": "Melde dich mit deinem KI-Abo an oder füge einen API-Schlüssel hinzu.",
+        "forAgents": "{{agents}} denkt damit. Melde dich mit deinem KI-Abo an oder füge einen API-Schlüssel hinzu.",
+        "way": "So verbinden",
+        "plan": "Mein KI-Abo",
+        "claudeOpen": "Claude-Anmeldung öffnen",
+        "codeEmpty": "Füge zuerst den Code ein.",
+        "chatgptOpen": "ChatGPT-Seite öffnen",
+        "waiting": "Warte, bis die Anmeldung fertig ist",
+        "failed": "Die Anmeldung wurde nicht abgeschlossen. Versuch es noch einmal.",
+        "provider": "Wessen Schlüssel",
+        "keyEmpty": "Füge zuerst den Schlüssel ein.",
+        "keyNote": "Er wird beim Anbieter geprüft und dann verschlossen aufbewahrt. Er geht nie durch den Chat."
+      },
+      "connect": {
+        "lead": {
+          "personal": "Deine eigene Verbindung. Deine Agenten nutzen sie, wenn du sie darum bittest.",
+          "team": "Für das ganze Team. Agenten nutzen sie im Rahmen ihrer Rechte."
+        },
+        "signIn": "Bei {{name}} anmelden",
+        "failed": "Die Anmeldung bei {{name}} wurde nicht abgeschlossen. Versuch es noch einmal.",
+        "notYet": "{{name}} ist noch nicht verbunden. Versuch es noch einmal.",
+        "database": {
+          "empty": "Füge zuerst den Verbindungsstring ein."
+        }
+      },
+      "approval": {
+        "lead": "Ein Agent wartet auf deine Antwort"
       },
       "screen": {
         "hint": "Ziehen zum Bewegen. Tippen zum Klicken. Halten zum Ziehen. Zwei Finger zum Scrollen.",
@@ -5779,6 +5850,7 @@
     "outcomeRefusedByYouCovering": "Von dir abgelehnt in Vertretung von {{for}}",
     "outcomeApprovedCoveringYou": "Freigegeben von {{name}} in deiner Vertretung",
     "outcomeRefusedCoveringYou": "Abgelehnt von {{name}} in deiner Vertretung",
+    "outcomeViaApp": "{{outcome}} über {{app}}",
     "refusedByYou": "Von dir abgelehnt · {{when}}",
     "expiresIn": "Läuft ab in {{time}}",
     "expired": "Abgelaufen",
@@ -5833,6 +5905,7 @@
         "send": "Eine Nachricht nach außen senden",
         "draft": "Einen Entwurf speichern"
       },
+      "deleteNamed": "{{target}} löschen",
       "vault_make_password": "Ein Passwort erstellen",
       "pg_query": "{{target}} abfragen",
       "request_approval": {
@@ -11746,7 +11819,7 @@
       }
     },
     "remove": {
-      "title": "Jev-Schlüssel entfernen?",
+      "title": "Jev-Schlüssel löschen?",
       "text": "Die Agenten arbeiten ohne ihn weiter."
     }
   },
@@ -12590,7 +12663,7 @@
     },
     "writer": {
       "main": "{{agent}} ändert gerade Dateien in der Hauptunterhaltung. Hier liest er nur, bis das erledigt ist.",
-      "other": "{{agent}} ändert gerade Dateien in Unterhaltung {{n}}. Hier liest er nur, bis das erledigt ist.",
+      "other": "{{agent}} ändert gerade Dateien in „{{name}}“. Hier liest er nur, bis das erledigt ist.",
       "task": "Die Aufgabe „{{title}}“ ändert gerade Dateien. Hier liest {{agent}} nur, bis sie fertig ist."
     },
     "panel": {
@@ -12645,7 +12718,25 @@
       "phone": "an {{host}} · {{status}}",
       "terminalClosed": "Öffnet eine Shell im Ordner der Sitzung",
       "terminalOpen": "{{name}} · offen",
-      "open": "offen"
+      "open": "offen",
+      "running": "läuft"
+    },
+    "commands": {
+      "title": "Befehle",
+      "label": "Befehle von {{name}}",
+      "label_female": "Befehle von {{name}}",
+      "empty": "Die Befehle, die {{name}} ausführt, erscheinen hier live.",
+      "empty_female": "Die Befehle, die {{name}} ausführt, erscheinen hier live.",
+      "running": "läuft seit {{time}}",
+      "runningLabel": "Läuft",
+      "passed_one": "{{count}} bestanden",
+      "passed_other": "{{count}} bestanden",
+      "failedTests_one": "{{count}} fehlgeschlagen",
+      "failedTests_other": "{{count}} fehlgeschlagen",
+      "exit": "mit {{code}} beendet",
+      "failed": "fehlgeschlagen",
+      "count_one": "{{count}} Befehl",
+      "count_other": "{{count}} Befehle"
     },
     "gitTab": {
       "openFile": "Datei öffnen",
@@ -12712,6 +12803,11 @@
       "label": "Tabs der Sitzung",
       "talk": "Unterhaltung",
       "conversationN": "Unterhaltung {{n}}",
+      "rename": "Umbenennen",
+      "nameLabel": "Name der Unterhaltung",
+      "closeWorking": "{{name}} arbeitet gerade in dieser Unterhaltung.",
+      "stopAndClose": "Stoppen und schließen",
+      "closedTalks": "Geschlossene Unterhaltungen",
       "terminalN": "Terminal {{n}}",
       "inOverview": "{{name}} (in der Übersicht)",
       "close": "{{name}} schließen",
@@ -17280,7 +17376,9 @@
       "deviceGone": "Dieses Handy ist nicht mehr im Workspace.",
       "terminalNotYours": "Nur wer dieses Terminal geöffnet hat, wer die Sitzung geöffnet hat, oder ein Admin kann es schließen.",
       "terminalGone": "Dieses Terminal ist schon geschlossen.",
-      "tooManyConversations": "Diese Sitzung hat schon so viele Unterhaltungen, wie sie zulässt."
+      "tooManyConversations": "Diese Sitzung hat schon so viele Unterhaltungen, wie sie zulässt.",
+      "mainConversation": "Die Hauptunterhaltung wird mit der Sitzung geschlossen.",
+      "conversationWorking": "Der Agent arbeitet noch in dieser Unterhaltung. Stoppe ihn zuerst, um sie zu schließen."
     },
     "webhook": {
       "githubNoAccess": "Das GitHub dieses Workspace kann keine Webhooks in {{repo}} anlegen. Folge den Schritten unten, um ihn von Hand anzulegen.",
@@ -19109,18 +19207,18 @@
       "access": "Zugriff",
       "write": "Lesen und Agenten Aufgaben schicken",
       "writeHelp": "Sendet Nachrichten in deinem Namen und liest die Antworten.",
-      "manage": "Agenten, Routinen und Skills erstellen und bearbeiten",
-      "manageHelp": "Erstellt auch Agenten, Routinen, Skills und Erinnerungen und schreibt Wiki-Seiten für dich, mit deinen Berechtigungen.",
+      "manage": "Alles, was du tun kannst",
+      "manageHelp": "Ändert auch Agenten, Routinen, Kanäle und Einstellungen für dich, nur wo deine Berechtigungen es erlauben.",
       "read": "Nur lesen",
       "readHelp": "Sieht Agenten, Kanäle, Wiki-Seiten und Antworten, ohne etwas zu senden.",
       "can": "Darf",
       "canSee": "Die Agenten, Kanäle und Wiki-Seiten sehen, die du siehst.",
       "canSend": "Nachrichten in deinem Namen senden, markiert mit „via {{app}}“.",
       "canRead": "Die Antworten lesen und sehen, was Agenten tun.",
-      "canManage": "Agenten, Routinen und Skills in deinem Namen erstellen und bearbeiten, mit einem Hinweis, was erstellt wurde. Wiki-Seiten in deinem Namen schreiben und in den Papierkorb legen.",
+      "canManage": "Die Änderungen in deinem Namen vornehmen, die du in agentes.chat vornehmen kannst: Agenten, Routinen, Kanäle, Konnektoren und Einstellungen, jeweils mit dem Namen dieser App protokolliert.",
       "never": "Niemals",
-      "neverApprove": "Aktionen von Agenten freigeben. Freigaben bleiben bei Personen in agentes.chat.",
-      "neverSettings": "Einstellungen, Mitglieder oder Berechtigungen ändern.",
+      "neverApprove": "Eine Freigabe entscheiden, die du selbst nicht entscheiden könntest.",
+      "neverSettings": "Etwas ändern, das deine Berechtigungen nicht erlauben.",
       "neverHidden": "Sehen, was du nicht sehen kannst.",
       "loopbackWarning": "Jedes Programm auf diesem Computer kann diesen Zugriff erhalten. Mach nur weiter, wenn du das gerade in Claude Code oder einer anderen App auf diesem Computer gestartet hast.",
       "startedNow": "Mach nur weiter, wenn du diese Verbindung gerade eben gestartet hast.",
@@ -19723,12 +19821,12 @@
     },
     "saveKey": "Schlüssel speichern",
     "rotate": "Schlüssel ersetzen",
-    "rotateTitle": "Schlüssel {{label}} ersetzen",
+    "rotateTitle": "{{label}} ersetzen",
     "rotateHelp": "Agenten, die diesen Schlüssel nutzen, wechseln sofort zum neuen.",
     "rotated": "Schlüssel ersetzt.",
     "revoke": "Widerrufen",
     "remove": "Löschen",
-    "removeTitle": "Schlüssel {{label}} löschen",
+    "removeTitle": "{{label}} löschen?",
     "removeText": "Der Schlüssel ist endgültig weg. Wenn ein Agent ihn noch nutzt, lehnt der Server ab: Ändere zuerst den Schlüssel dieser Agenten.",
     "removeUnused": "Der Schlüssel ist endgültig weg. Kein Agent denkt damit.",
     "removeUsedOther_one": "{{agents}} denkt mit diesem Schlüssel. Ohne ihn wechselt der Agent zu einem anderen Schlüssel oder bittet um eine KI, wenn keiner zu seinem Modell passt.",
@@ -19806,7 +19904,7 @@
         },
         "invalid": "GIPHY hat diesen Schlüssel nicht akzeptiert. Kopiere ihn noch einmal von GIPHY Developers.",
         "remove": {
-          "title": "GIPHY-Schlüssel entfernen?",
+          "title": "GIPHY-Schlüssel löschen?",
           "text": "GIFs verschwinden aus der Auswahl in jedem Workspace auf diesem Server. Sticker bleiben."
         },
         "jev": "Agenten senden nur mit Jev von selbst Sticker.",
@@ -20950,6 +21048,12 @@
       "surfaceShared": "Dein {{surface}} wurde gerade auch mit einem anderen agentes.chat-Konto verknüpft. Deine eigene Verknüpfung funktioniert wie bisher. Wenn du das nicht warst, heb sie in den Einstellungen auf.",
       "surfaceRelay": "{{name}} hat mich gebeten, dir zu sagen:",
       "surfaceVoiceDropped": "Ich konnte die Sprachnachricht nicht verstehen. Kannst du sie noch mal schicken oder es schreiben?",
+      "surfacePlanHold": "Ich habe deine Nachricht behalten. Wähle einen Plan für {{org}}, dann antworte ich direkt hier.",
+      "surfacePlanHoldAsk": "Ich habe deine Nachricht behalten. Ich antworte hier, sobald ein Owner oder Admin {{org}} in der App einen Plan gibt.",
+      "surfacePlanStarted": "{{org}} ist bereit.",
+      "surfacePlanNoAi": "Verbinde in der App eine KI mit {{org}}, dann antworte ich hier: {{url}}",
+      "surfaceSecretSaved": "{{title}} ist im Vault gespeichert. Der Wert ging nie durch diesen Chat.",
+      "surfaceConnected": "{{name}} ist verbunden. Nichts, was du dort eingegeben hast, ging durch diesen Chat.",
       "done": "Fertig.",
       "no_reply": "Die KI hat ihren Zug beendet, ohne eine Antwort zu schreiben. Was sie geändert hat, steht unten. Frag noch einmal nach ihrer Antwort.",
       "no_reply_limit": "Die KI hat ihr Ausgabelimit erreicht, bevor sie eine Antwort geschrieben hat. Was sie geändert hat, steht unten. Frag noch einmal nach ihrer Antwort.",

@@ -1295,7 +1295,7 @@
       "fileLabel": "Archivos para importar",
       "folderLabel": "Carpeta para importar",
       "paste": "O pega un enlace de GitHub o la respuesta de la otra app",
-      "pastePlaceholder": "https://github.com/… o el JSON de la respuesta",
+      "pastePlaceholder": "https://github.com/… o JSON",
       "readPasted": "Leer",
       "privacy": "Se lee en tu navegador. Los archivos de claves y de inicio de sesión nunca se abren.",
       "privacyLabel": "Privacidad",
@@ -2795,13 +2795,18 @@
     "view": {
       "title": {
         "screen": "Pantalla de {{name}}",
-        "board": "Tareas"
+        "board": "Tareas",
+        "plan": "Plan de {{org}}",
+        "secret": "Escribe {{title}} en privado",
+        "connect": "Conectar {{name}}",
+        "approval": "Aprobar o rechazar: {{title}}",
+        "approvalSealed": "Aprobar o rechazar una solicitud"
       },
-      "closes": "Se cierra a las {{time}}",
+      "closes": "Funciona hasta {{when}}",
       "opening": "Abriendo la página",
       "gone": {
         "title": "Este enlace caducó",
-        "lead": "Un enlace se abre una vez, en un máximo de 10 minutos. Pide uno nuevo en el chat."
+        "lead": "Los enlaces a tareas funcionan 2 días, y los de una pantalla 10 minutos. Pide uno nuevo en el chat."
       },
       "opened": {
         "title": "Este enlace ya se abrió",
@@ -2819,6 +2824,72 @@
       },
       "task": {
         "all": "Todas las tareas"
+      },
+      "plan": {
+        "lead": "Elige un plan para {{org}}. Pagas en nuestra página de facturación y vuelves aquí.",
+        "choose": "Elegir un plan",
+        "paid": {
+          "title": "Pago recibido",
+          "waiting": "Iniciando {{org}}",
+          "ready": "{{org}} está listo. Te respondo en {{surface}}."
+        },
+        "back": "Volver a {{surface}}",
+        "has": "{{org}} ya tiene un plan.",
+        "paidNoSession": "Pago recibido. Ya puedes volver al chat."
+      },
+      "secret": {
+        "lead": {
+          "vault": "Va directo al Vault, nunca por el chat. Los agentes lo usan sin verlo.",
+          "request": "{{agent}} lo pidió. Va directo a su computadora, nunca por el chat."
+        },
+        "usedBy": "Lo usa {{agents}}",
+        "replaces": "Esto reemplaza el que ya está en el Vault. Quién puede usarlo no cambia.",
+        "scope": {
+          "personal": "Solo yo",
+          "team": "Mi equipo"
+        },
+        "keep": "Guardar también en el Vault",
+        "save": "Guardar",
+        "send": "Enviar",
+        "notNow": "Ahora no",
+        "done": {
+          "saved": "Guardado en el Vault",
+          "sent": "Enviado a {{agent}}",
+          "notSaved": "No se guardó en el Vault."
+        },
+        "back": "Volver a {{surface}}"
+      },
+      "connected": {
+        "lead": "Ya puedes volver al chat."
+      },
+      "connectAi": {
+        "lead": "Inicia sesión con tu plan de IA o añade una clave de API.",
+        "forAgents": "{{agents}} pensará con ella. Inicia sesión con tu plan de IA o añade una clave de API.",
+        "way": "Cómo conectar",
+        "plan": "Mi plan de IA",
+        "claudeOpen": "Abrir el inicio de sesión de Claude",
+        "codeEmpty": "Pega el código primero.",
+        "chatgptOpen": "Abrir la página de ChatGPT",
+        "waiting": "Esperando a que termine el inicio de sesión",
+        "failed": "El inicio de sesión no terminó. Inténtalo de nuevo.",
+        "provider": "De quién es la clave",
+        "keyEmpty": "Pega la clave primero.",
+        "keyNote": "Se prueba con su proveedor y se guarda bajo llave. Nunca pasa por el chat."
+      },
+      "connect": {
+        "lead": {
+          "personal": "Tu propia conexión. Tus agentes la usan cuando se lo pides.",
+          "team": "Para todo el equipo. Los agentes la usan dentro de sus permisos."
+        },
+        "signIn": "Iniciar sesión en {{name}}",
+        "failed": "El inicio de sesión en {{name}} no terminó. Inténtalo de nuevo.",
+        "notYet": "{{name}} todavía no está conectado. Inténtalo de nuevo.",
+        "database": {
+          "empty": "Pega la cadena de conexión primero."
+        }
+      },
+      "approval": {
+        "lead": "Un agente espera tu respuesta"
       },
       "screen": {
         "hint": "Arrastra para mover. Toca para hacer clic. Mantén pulsado para arrastrar. Dos dedos para desplazarte.",
@@ -5954,6 +6025,7 @@
     "outcomeRefusedByYouCovering": "Rechazado por ti, en lugar de {{for}}",
     "outcomeApprovedCoveringYou": "Aprobado por {{name}}, en tu lugar",
     "outcomeRefusedCoveringYou": "Rechazado por {{name}}, en tu lugar",
+    "outcomeViaApp": "{{outcome}} a través de {{app}}",
     "refusedByYou": "Rechazado por ti · {{when}}",
     "expiresIn": "Vence en {{time}}",
     "expired": "Vencida",
@@ -6009,6 +6081,7 @@
         "send": "Enviar un mensaje hacia afuera",
         "draft": "Guardar un borrador"
       },
+      "deleteNamed": "Borrar {{target}}",
       "vault_make_password": "Crear una contraseña",
       "pg_query": "Consultar {{target}}",
       "request_approval": {
@@ -12127,7 +12200,7 @@
       }
     },
     "remove": {
-      "title": "¿Quitar la clave de Jev?",
+      "title": "¿Borrar la clave de Jev?",
       "text": "Los agentes siguen trabajando sin ella."
     }
   },
@@ -12991,7 +13064,7 @@
     },
     "writer": {
       "main": "{{agent}} está cambiando archivos en la conversación principal. Aquí solo lee hasta que termine.",
-      "other": "{{agent}} está cambiando archivos en la Conversación {{n}}. Aquí solo lee hasta que termine.",
+      "other": "{{agent}} está cambiando archivos en “{{name}}”. Aquí solo lee hasta que termine.",
       "task": "La tarea “{{title}}” está cambiando archivos. Aquí {{agent}} solo lee hasta que termine."
     },
     "panel": {
@@ -13048,7 +13121,28 @@
       "phone": "en {{host}} · {{status}}",
       "terminalClosed": "Abre una terminal en la carpeta de la sesión",
       "terminalOpen": "{{name}} · abierta",
-      "open": "abierta"
+      "open": "abierta",
+      "running": "ejecutando"
+    },
+    "commands": {
+      "title": "Comandos",
+      "label": "Comandos de {{name}}",
+      "label_female": "Comandos de {{name}}",
+      "empty": "Los comandos que ejecute {{name}} aparecen aquí, en vivo.",
+      "empty_female": "Los comandos que ejecute {{name}} aparecen aquí, en vivo.",
+      "running": "ejecutando desde hace {{time}}",
+      "runningLabel": "Ejecutando",
+      "passed_one": "{{count}} pasó",
+      "passed_many": "{{count}} pasaron",
+      "passed_other": "{{count}} pasaron",
+      "failedTests_one": "{{count}} falló",
+      "failedTests_many": "{{count}} fallaron",
+      "failedTests_other": "{{count}} fallaron",
+      "exit": "terminó con {{code}}",
+      "failed": "falló",
+      "count_one": "{{count}} comando",
+      "count_many": "{{count}} comandos",
+      "count_other": "{{count}} comandos"
     },
     "gitTab": {
       "openFile": "Abrir el archivo",
@@ -13118,6 +13212,11 @@
       "label": "Pestañas de la sesión",
       "talk": "Conversación",
       "conversationN": "Conversación {{n}}",
+      "rename": "Cambiar nombre",
+      "nameLabel": "Nombre de la conversación",
+      "closeWorking": "{{name}} está trabajando en esta conversación.",
+      "stopAndClose": "Detener y cerrar",
+      "closedTalks": "Conversaciones cerradas",
       "terminalN": "Terminal {{n}}",
       "inOverview": "{{name}} (en el resumen)",
       "close": "Cerrar {{name}}",
@@ -17790,7 +17889,9 @@
       "deviceGone": "Este teléfono ya no está en el espacio de trabajo.",
       "terminalNotYours": "Solo quien abrió esta terminal, quien abrió la sesión o un administrador puede cerrarla.",
       "terminalGone": "Esta terminal ya está cerrada.",
-      "tooManyConversations": "Esta sesión ya tiene el máximo de conversaciones."
+      "tooManyConversations": "Esta sesión ya tiene el máximo de conversaciones.",
+      "mainConversation": "La conversación principal se cierra con la sesión.",
+      "conversationWorking": "El agente sigue trabajando en esta conversación. Detenlo primero para cerrarla."
     },
     "webhook": {
       "githubNoAccess": "El GitHub de este workspace no puede crear webhooks en {{repo}}. Sigue los pasos de abajo para crearlo a mano.",
@@ -19643,18 +19744,18 @@
       "access": "Acceso",
       "write": "Leer y enviar tareas a los agentes",
       "writeHelp": "Envía mensajes en tu nombre y lee las respuestas.",
-      "manage": "Crear y editar agentes, rutinas y habilidades",
-      "manageHelp": "También crea agentes, rutinas, habilidades y recuerdos y escribe páginas de la wiki por ti, con tus permisos.",
+      "manage": "Todo lo que puedes hacer",
+      "manageHelp": "También cambia agentes, rutinas, canales y configuración por ti, solo donde tus permisos lo permiten.",
       "read": "Solo lectura",
       "readHelp": "Ve agentes, canales, páginas de la wiki y respuestas, sin enviar nada.",
       "can": "Puede",
       "canSee": "Ver los agentes, canales y páginas de la wiki que tú ves.",
       "canSend": "Enviar mensajes en tu nombre, marcados con via {{app}}.",
       "canRead": "Leer las respuestas y lo que están haciendo los agentes.",
-      "canManage": "Crear y editar agentes, rutinas y habilidades en tu nombre, con un aviso de lo que crea. Escribir páginas de la wiki y enviarlas a la papelera en tu nombre.",
+      "canManage": "Hacer en tu nombre los cambios que puedes hacer en agentes.chat: agentes, rutinas, canales, conectores y configuración, cada uno registrado con el nombre de esta app.",
       "never": "Nunca",
-      "neverApprove": "Aprobar acciones de los agentes. Las aprobaciones quedan en manos de las personas en agentes.chat.",
-      "neverSettings": "Cambiar la configuración, los miembros o los permisos.",
+      "neverApprove": "Decidir una aprobación que tú no podrías decidir.",
+      "neverSettings": "Cambiar algo que tus permisos no permiten.",
       "neverHidden": "Ver lo que tú no puedes ver.",
       "loopbackWarning": "Cualquier programa de esta computadora puede recibir este acceso. Continúa solo si acabas de iniciar esto en Claude Code o en otra app de esta computadora.",
       "startedNow": "Continúa solo si acabas de iniciar esta conexión.",
@@ -20265,12 +20366,12 @@
     },
     "saveKey": "Guardar clave",
     "rotate": "Reemplazar la clave",
-    "rotateTitle": "Reemplazar la clave {{label}}",
+    "rotateTitle": "Reemplazar {{label}}",
     "rotateHelp": "Los agentes que usan esta clave pasan a la nueva enseguida.",
     "rotated": "Clave reemplazada.",
     "revoke": "Revocar",
     "remove": "Borrar",
-    "removeTitle": "Borrar la clave {{label}}",
+    "removeTitle": "¿Borrar {{label}}?",
     "removeText": "La clave se borra para siempre. Si un agente todavía la usa, el servidor lo rechaza: primero cambia la clave de esos agentes.",
     "removeUnused": "La clave desaparece para siempre. Ningún agente piensa con ella.",
     "removeUsedOther_one": "{{agents}} piensa con esta clave. Sin ella, pasa a otra clave o pide una IA si ninguna sirve para su modelo.",
@@ -20351,7 +20452,7 @@
         },
         "invalid": "GIPHY no aceptó esta clave. Cópiala de nuevo desde GIPHY Developers.",
         "remove": {
-          "title": "¿Quitar la clave de GIPHY?",
+          "title": "¿Borrar la clave de GIPHY?",
           "text": "Los GIFs salen del selector en todos los espacios de trabajo de este servidor. Los stickers se quedan."
         },
         "jev": "Los agentes envían stickers por su cuenta solo con Jev.",
@@ -21512,6 +21613,12 @@
       "surfaceShared": "Tu {{surface}} acaba de vincularse también a otra cuenta de agentes.chat. Tu vínculo sigue como antes. Si no fuiste tú, desvincúlalo en Configuración.",
       "surfaceRelay": "{{name}} me pidió que te dijera:",
       "surfaceVoiceDropped": "No pude entender esa nota de voz. ¿Puedes enviarla de nuevo o escribirlo?",
+      "surfacePlanHold": "Guardé tu mensaje. Elige un plan para {{org}} y te respondo aquí mismo.",
+      "surfacePlanHoldAsk": "Guardé tu mensaje. Te respondo aquí en cuanto un propietario o admin le dé un plan a {{org}} en la app.",
+      "surfacePlanStarted": "{{org}} está listo.",
+      "surfacePlanNoAi": "Conecta una IA a {{org}} en la app y te respondo aquí: {{url}}",
+      "surfaceSecretSaved": "Guardé {{title}} en el Vault. El valor nunca pasó por este chat.",
+      "surfaceConnected": "{{name}} está conectado. Nada de lo que escribiste allí pasó por este chat.",
       "done": "Listo.",
       "no_reply": "La IA terminó su turno sin escribir una respuesta. Lo que cambió está abajo. Pídele de nuevo la respuesta.",
       "no_reply_limit": "La IA llegó a su límite de salida antes de escribir una respuesta. Lo que cambió está abajo. Pídele de nuevo la respuesta.",

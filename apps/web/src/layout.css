@@ -4792,6 +4792,32 @@ html:not([data-pointer]) .settings__link:focus-visible {
     white-space: nowrap;
   }
 }
+/* The settings' strip of sections, when wider than the screen, fades out at the side with more past it, so no section
+   shows as a cut word (`data-more` from `useScrollSides`). */
+.settings__groups[data-more="end"] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--space-8)), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--space-8)), transparent);
+}
+.settings__groups[data-more="start"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--space-8));
+  mask-image: linear-gradient(to right, transparent, #000 var(--space-8));
+}
+.settings__groups[data-more="both"] {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--space-8),
+    #000 calc(100% - var(--space-8)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--space-8),
+    #000 calc(100% - var(--space-8)),
+    transparent
+  );
+}
 
 /*
  * "Adicionar conector": a gallery with a big title, search and one
@@ -15355,16 +15381,13 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
 .shell:has(> .sidebar[data-layout="column"][data-float="true"]) {
   padding-left: 64px;
 }
-/* "Convite enviado" after an invited address: a long address keeps most of the row, the tag gives way first and ends
-   in an ellipsis (the row's title has it). */
+/* "Convite enviado" after an invited address: the tag is a word and stays whole, the address gives way and ends in an
+   ellipsis (the row's title has it whole). */
 .sidebar__item > .sidebar__item-label:has(+ .sidebar__kind) {
-  flex: 0 0 auto;
-  max-width: 60%;
+  flex: 0 1 auto;
 }
 .sidebar__kind.ac-tag {
-  flex: 0 1 auto;
-  min-width: 0;
-  text-overflow: ellipsis;
+  flex: none;
 }
 /*
  * A name and an agent's role (`RowName`), in both lists: the role right after the name, in the time's quiet words, no

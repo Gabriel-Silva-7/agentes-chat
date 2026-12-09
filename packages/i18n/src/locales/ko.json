@@ -1225,7 +1225,7 @@
       "fileLabel": "가져올 파일",
       "folderLabel": "가져올 폴더",
       "paste": "또는 GitHub 링크나 다른 앱의 답변을 붙여넣으세요",
-      "pastePlaceholder": "https://github.com/… 또는 답변의 JSON",
+      "pastePlaceholder": "https://github.com/… 또는 JSON",
       "readPasted": "읽기",
       "privacy": "브라우저에서 읽어요. 키와 로그인 파일은 절대 열지 않아요.",
       "privacyLabel": "개인정보",
@@ -2611,13 +2611,18 @@
     "view": {
       "title": {
         "screen": "{{name}}의 화면",
-        "board": "작업"
+        "board": "작업",
+        "plan": "{{org}} 플랜",
+        "secret": "{{title}} 비공개로 입력",
+        "connect": "{{name}} 연결",
+        "approval": "승인 또는 거절: {{title}}",
+        "approvalSealed": "요청 승인 또는 거절"
       },
-      "closes": "{{time}}에 닫힙니다",
+      "closes": "{{when}}까지 열 수 있습니다",
       "opening": "페이지를 여는 중",
       "gone": {
         "title": "이 링크는 만료되었습니다",
-        "lead": "링크는 10분 안에 한 번만 열립니다. 채팅에서 새 링크를 요청하세요."
+        "lead": "작업 링크는 2일, 화면 링크는 10분 동안 열 수 있습니다. 채팅에서 새 링크를 요청하세요."
       },
       "opened": {
         "title": "이 링크는 이미 열렸습니다",
@@ -2635,6 +2640,72 @@
       },
       "task": {
         "all": "모든 작업"
+      },
+      "plan": {
+        "lead": "{{org}}의 플랜을 고르세요. 결제 페이지에서 결제한 뒤 이곳으로 돌아옵니다.",
+        "choose": "플랜 고르기",
+        "paid": {
+          "title": "결제 완료",
+          "waiting": "{{org}} 시작하는 중",
+          "ready": "{{org}} 준비가 끝났어요. {{surface}}에서 답할게요."
+        },
+        "back": "{{surface}}로 돌아가기",
+        "has": "{{org}}에는 이미 플랜이 있습니다.",
+        "paidNoSession": "결제가 완료됐어요. 이제 채팅으로 돌아가도 됩니다."
+      },
+      "secret": {
+        "lead": {
+          "vault": "대화를 거치지 않고 Vault에 바로 저장돼요. 에이전트는 값을 보지 않고 사용해요.",
+          "request": "{{agent}}이(가) 요청했어요. 대화를 거치지 않고 그 컴퓨터로 바로 가요."
+        },
+        "usedBy": "사용: {{agents}}",
+        "replaces": "Vault에 이미 있는 값을 바꿉니다. 사용할 수 있는 대상은 그대로입니다.",
+        "scope": {
+          "personal": "나만",
+          "team": "내 팀"
+        },
+        "keep": "Vault에도 저장",
+        "save": "저장",
+        "send": "보내기",
+        "notNow": "나중에",
+        "done": {
+          "saved": "Vault에 저장됨",
+          "sent": "{{agent}}에게 보냄",
+          "notSaved": "Vault에는 저장되지 않았어요."
+        },
+        "back": "{{surface}}로 돌아가기"
+      },
+      "connected": {
+        "lead": "이제 채팅으로 돌아가도 돼요."
+      },
+      "connectAi": {
+        "lead": "AI 플랜으로 로그인하거나 API 키를 추가하세요.",
+        "forAgents": "{{agents}}이(가) 이걸로 생각해요. AI 플랜으로 로그인하거나 API 키를 추가하세요.",
+        "way": "연결 방법",
+        "plan": "내 AI 플랜",
+        "claudeOpen": "Claude 로그인 열기",
+        "codeEmpty": "먼저 코드를 붙여 넣으세요.",
+        "chatgptOpen": "ChatGPT 페이지 열기",
+        "waiting": "로그인이 끝나기를 기다리는 중",
+        "failed": "로그인이 끝나지 않았어요. 다시 시도하세요.",
+        "provider": "누구의 키인가요",
+        "keyEmpty": "먼저 키를 붙여 넣으세요.",
+        "keyNote": "제공업체에서 확인한 뒤 잠가서 보관해요. 채팅을 거치지 않아요."
+      },
+      "connect": {
+        "lead": {
+          "personal": "나만의 연결이에요. 요청하면 내 에이전트가 사용해요.",
+          "team": "팀 전체용이에요. 에이전트는 권한 안에서 사용해요."
+        },
+        "signIn": "{{name}}에 로그인",
+        "failed": "{{name}} 로그인이 끝나지 않았어요. 다시 시도하세요.",
+        "notYet": "{{name}}이(가) 아직 연결되지 않았어요. 다시 시도하세요.",
+        "database": {
+          "empty": "먼저 연결 문자열을 붙여 넣으세요."
+        }
+      },
+      "approval": {
+        "lead": "에이전트가 답을 기다리고 있어요"
       },
       "screen": {
         "hint": "드래그하여 이동. 탭하여 클릭. 길게 눌러 드래그. 두 손가락으로 스크롤.",
@@ -5539,6 +5610,7 @@
     "outcomeRefusedByYouCovering": "내가 {{for}}님 대신 거절함",
     "outcomeApprovedCoveringYou": "{{name}}님이 나 대신 승인함",
     "outcomeRefusedCoveringYou": "{{name}}님이 나 대신 거절함",
+    "outcomeViaApp": "{{outcome}} ({{app}} 통해)",
     "refusedByYou": "내가 거절함 · {{when}}",
     "expiresIn": "{{time}} 후 만료",
     "expired": "만료됨",
@@ -5592,6 +5664,7 @@
         "send": "외부로 메시지 보내기",
         "draft": "초안 저장"
       },
+      "deleteNamed": "{{target}} 삭제",
       "vault_make_password": "비밀번호 만들기",
       "pg_query": "{{target}} 조회",
       "request_approval": {
@@ -12072,7 +12145,7 @@
     },
     "writer": {
       "main": "{{agent}}이(가) 메인 대화에서 파일을 바꾸는 중이에요. 그 작업이 끝날 때까지 여기서는 읽기만 해요.",
-      "other": "{{agent}}이(가) 대화 {{n}}에서 파일을 바꾸는 중이에요. 그 작업이 끝날 때까지 여기서는 읽기만 해요.",
+      "other": "{{agent}}이(가) “{{name}}”에서 파일을 바꾸는 중이에요. 그 작업이 끝날 때까지 여기서는 읽기만 해요.",
       "task": "작업 “{{title}}”이(가) 파일을 바꾸는 중이에요. 끝날 때까지 여기서 {{agent}}은(는) 읽기만 해요."
     },
     "panel": {
@@ -12125,7 +12198,22 @@
       "phone": "{{host}}에 연결됨 · {{status}}",
       "terminalClosed": "세션 폴더에서 셸을 열어요",
       "terminalOpen": "{{name}} · 열림",
-      "open": "열림"
+      "open": "열림",
+      "running": "실행 중"
+    },
+    "commands": {
+      "title": "명령",
+      "label": "{{name}}의 명령",
+      "label_female": "{{name}}의 명령",
+      "empty": "{{name}}이(가) 실행하는 명령이 여기에 실시간으로 나와요.",
+      "empty_female": "{{name}}이(가) 실행하는 명령이 여기에 실시간으로 나와요.",
+      "running": "{{time}}째 실행 중",
+      "runningLabel": "실행 중",
+      "passed_other": "{{count}}개 통과",
+      "failedTests_other": "{{count}}개 실패",
+      "exit": "종료 코드 {{code}}",
+      "failed": "실패",
+      "count_other": "명령 {{count}}개"
     },
     "gitTab": {
       "openFile": "파일 열기",
@@ -12189,6 +12277,11 @@
       "label": "세션 탭",
       "talk": "대화",
       "conversationN": "대화 {{n}}",
+      "rename": "이름 바꾸기",
+      "nameLabel": "대화 이름",
+      "closeWorking": "{{name}}이(가) 이 대화에서 작업 중이에요.",
+      "stopAndClose": "멈추고 닫기",
+      "closedTalks": "닫은 대화",
       "terminalN": "터미널 {{n}}",
       "inOverview": "{{name}} (개요에 있음)",
       "close": "{{name}} 닫기",
@@ -16624,7 +16717,9 @@
       "deviceGone": "이 휴대폰은 더 이상 워크스페이스에 없어요.",
       "terminalNotYours": "이 터미널은 연 사람, 세션을 연 사람 또는 관리자만 닫을 수 있어요.",
       "terminalGone": "이 터미널은 이미 닫혔어요.",
-      "tooManyConversations": "이 세션은 이미 대화 수가 최대예요."
+      "tooManyConversations": "이 세션은 이미 대화 수가 최대예요.",
+      "mainConversation": "메인 대화는 세션과 함께 닫혀요.",
+      "conversationWorking": "에이전트가 아직 이 대화에서 작업 중이에요. 닫으려면 먼저 멈춰 주세요."
     },
     "webhook": {
       "githubNoAccess": "이 워크스페이스의 GitHub은 {{repo}}에 웹훅을 만들 수 없어요. 아래 단계를 따라 직접 만들어 주세요.",
@@ -18427,18 +18522,18 @@
       "access": "접근 권한",
       "write": "에이전트에게 작업 읽기 및 보내기",
       "writeHelp": "나를 대신해 메시지를 보내고 답장을 읽어요.",
-      "manage": "에이전트, 루틴, 스킬 만들기 및 편집",
-      "manageHelp": "내 권한으로 에이전트, 루틴, 스킬, 메모리를 만들고 Wiki 페이지도 작성해요.",
+      "manage": "내가 할 수 있는 모든 것",
+      "manageHelp": "내 권한이 허용하는 곳에서만 나를 대신해 에이전트, 루틴, 채널, 설정도 바꿔요.",
       "read": "읽기 전용",
       "readHelp": "아무것도 보내지 않고 에이전트, 채널, Wiki 페이지, 답장을 확인해요.",
       "can": "할 수 있는 일",
       "canSee": "내가 볼 수 있는 에이전트, 채널, Wiki 페이지 보기.",
       "canSend": "{{app}} 경유 표시와 함께 나를 대신해 메시지 보내기.",
       "canRead": "답장과 에이전트가 하는 일 읽기.",
-      "canManage": "나를 대신해 에이전트, 루틴, 스킬 만들기 및 편집. 무엇을 만들었는지 알림을 받아요. 나를 대신해 Wiki 페이지를 작성하고 휴지통으로 이동.",
+      "canManage": "agentes.chat에서 내가 할 수 있는 변경을 나로서 하기: 에이전트, 루틴, 채널, 커넥터, 설정. 각 변경은 이 앱의 이름으로 기록돼요.",
       "never": "할 수 없는 일",
-      "neverApprove": "에이전트의 작업 승인. 승인은 agentes.chat에서 사람이 해요.",
-      "neverSettings": "설정, 멤버, 권한 변경.",
+      "neverApprove": "내가 직접 결정할 수 없는 승인 결정.",
+      "neverSettings": "내 권한이 허용하지 않는 것 변경.",
       "neverHidden": "내가 볼 수 없는 것 보기.",
       "loopbackWarning": "이 컴퓨터의 어떤 프로그램이든 이 접근 권한을 받을 수 있어요. 방금 Claude Code나 이 컴퓨터의 다른 앱에서 시작한 경우에만 계속하세요.",
       "startedNow": "방금 이 연결을 시작한 경우에만 계속하세요.",
@@ -19033,12 +19128,12 @@
     },
     "saveKey": "키 저장",
     "rotate": "키 교체",
-    "rotateTitle": "{{label}} 키 교체",
+    "rotateTitle": "{{label}} 교체",
     "rotateHelp": "이 키를 쓰는 에이전트는 즉시 새 키로 바뀌어요.",
     "rotated": "키를 교체했어요.",
     "revoke": "취소",
     "remove": "삭제",
-    "removeTitle": "{{label}} 키 삭제",
+    "removeTitle": "{{label}}을(를) 삭제할까요?",
     "removeText": "키가 영구적으로 삭제돼요. 아직 이 키를 쓰는 에이전트가 있으면 서버가 거부하니, 먼저 해당 에이전트의 키를 바꾸세요.",
     "removeUnused": "키가 완전히 사라져요. 이 키로 생각하는 에이전트는 없어요.",
     "removeUsedOther_other": "{{agents}}은(는) 이 키로 생각해요. 키가 사라지면 다른 키로 옮기거나, 모델에 맞는 키가 없으면 AI를 요청해요.",
@@ -20238,6 +20333,12 @@
       "surfaceShared": "사용 중인 {{surface}}이(가) 방금 다른 agentes.chat 계정에도 연결되었습니다. 내 연결은 그대로 작동합니다. 본인이 아니라면 설정에서 연결을 해제하세요.",
       "surfaceRelay": "{{name}}님이 전해 달라고 했어요:",
       "surfaceVoiceDropped": "그 음성 메시지를 알아듣지 못했어요. 다시 보내거나 글로 써 주실래요?",
+      "surfacePlanHold": "메시지를 보관해 두었어요. {{org}}의 플랜을 고르면 바로 여기서 답할게요.",
+      "surfacePlanHoldAsk": "메시지를 보관해 두었어요. 소유자나 관리자가 앱에서 {{org}}의 플랜을 고르면 여기서 답할게요.",
+      "surfacePlanStarted": "{{org}} 준비가 끝났어요.",
+      "surfacePlanNoAi": "앱에서 {{org}}에 AI를 연결하면 여기서 답할게요: {{url}}",
+      "surfaceSecretSaved": "{{title}}을(를) Vault에 저장했어요. 값은 이 대화를 거치지 않았어요.",
+      "surfaceConnected": "{{name}}이(가) 연결됐어요. 거기서 입력한 내용은 이 채팅을 거치지 않았어요.",
       "done": "완료했어요.",
       "no_reply": "AI가 답장을 쓰지 않고 차례를 끝냈어요. 바뀐 내용은 아래에 있어요. 답을 다시 요청하세요.",
       "no_reply_limit": "AI가 답장을 쓰기 전에 출력 한도에 도달했어요. 바뀐 내용은 아래에 있어요. 답을 다시 요청하세요.",

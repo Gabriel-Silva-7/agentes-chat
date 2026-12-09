@@ -1330,7 +1330,7 @@
       "fileLabel": "Pliki do importu",
       "folderLabel": "Folder do importu",
       "paste": "Albo wklej link do GitHub lub odpowiedź drugiej aplikacji",
-      "pastePlaceholder": "https://github.com/… lub JSON z odpowiedzi",
+      "pastePlaceholder": "https://github.com/… lub JSON",
       "readPasted": "Wczytaj",
       "privacy": "Odczytywane w twojej przeglądarce. Pliki z kluczami i danymi logowania nigdy nie są otwierane.",
       "privacyLabel": "Prywatność",
@@ -2888,13 +2888,18 @@
     "view": {
       "title": {
         "screen": "Ekran agenta {{name}}",
-        "board": "Zadania"
+        "board": "Zadania",
+        "plan": "Plan dla {{org}}",
+        "secret": "Wpisz {{title}} poufnie",
+        "connect": "Połącz {{name}}",
+        "approval": "Zatwierdź lub odrzuć: {{title}}",
+        "approvalSealed": "Zatwierdź lub odrzuć prośbę"
       },
-      "closes": "Zamknie się o {{time}}",
+      "closes": "Działa do: {{when}}",
       "opening": "Otwieranie strony",
       "gone": {
         "title": "Ten link wygasł",
-        "lead": "Link otwiera się raz, w ciągu 10 minut. Poproś o nowy na czacie."
+        "lead": "Linki do zadań działają 2 dni, a linki do ekranu 10 minut. Poproś o nowy na czacie."
       },
       "opened": {
         "title": "Ten link został już otwarty",
@@ -2912,6 +2917,72 @@
       },
       "task": {
         "all": "Wszystkie zadania"
+      },
+      "plan": {
+        "lead": "Wybierz plan dla {{org}}. Płacisz na naszej stronie rozliczeń i wracasz tutaj.",
+        "choose": "Wybierz plan",
+        "paid": {
+          "title": "Płatność otrzymana",
+          "waiting": "Uruchamiamy {{org}}",
+          "ready": "{{org}} jest gotowe. Odpowiem ci w {{surface}}."
+        },
+        "back": "Wróć do {{surface}}",
+        "has": "{{org}} ma już plan.",
+        "paidNoSession": "Płatność otrzymana. Możesz wrócić do czatu."
+      },
+      "secret": {
+        "lead": {
+          "vault": "Trafia prosto do Vault, nigdy przez czat. Agenci używają tego, nie widząc wartości.",
+          "request": "Poprosił o to {{agent}}. Trafia prosto na jego komputer, nigdy przez czat."
+        },
+        "usedBy": "Używa: {{agents}}",
+        "replaces": "To zastąpi wartość, która jest już w Vault. Kto może jej używać, się nie zmienia.",
+        "scope": {
+          "personal": "Tylko ja",
+          "team": "Mój zespół"
+        },
+        "keep": "Zapisz też w Vault",
+        "save": "Zapisz",
+        "send": "Wyślij",
+        "notNow": "Nie teraz",
+        "done": {
+          "saved": "Zapisano w Vault",
+          "sent": "Wysłano: {{agent}}",
+          "notSaved": "Nie zapisano w Vault."
+        },
+        "back": "Wróć do {{surface}}"
+      },
+      "connected": {
+        "lead": "Możesz już wrócić do czatu."
+      },
+      "connectAi": {
+        "lead": "Zaloguj się swoim planem AI albo dodaj klucz API.",
+        "forAgents": "{{agents}} będzie z nim myśleć. Zaloguj się swoim planem AI albo dodaj klucz API.",
+        "way": "Jak połączyć",
+        "plan": "Mój plan AI",
+        "claudeOpen": "Otwórz logowanie Claude",
+        "codeEmpty": "Najpierw wklej kod.",
+        "chatgptOpen": "Otwórz stronę ChatGPT",
+        "waiting": "Czekam, aż logowanie się skończy",
+        "failed": "Logowanie się nie skończyło. Spróbuj ponownie.",
+        "provider": "Czyj to klucz",
+        "keyEmpty": "Najpierw wklej klucz.",
+        "keyNote": "Jest sprawdzany u dostawcy, a potem trzymany pod kluczem. Nigdy nie przechodzi przez czat."
+      },
+      "connect": {
+        "lead": {
+          "personal": "Twoje własne połączenie. Twoi agenci używają go, gdy ich poprosisz.",
+          "team": "Dla całego zespołu. Agenci używają go w ramach swoich uprawnień."
+        },
+        "signIn": "Zaloguj się do {{name}}",
+        "failed": "Logowanie do {{name}} się nie skończyło. Spróbuj ponownie.",
+        "notYet": "{{name}} nie jest jeszcze połączone. Spróbuj ponownie.",
+        "database": {
+          "empty": "Najpierw wklej ciąg połączenia."
+        }
+      },
+      "approval": {
+        "lead": "Agent czeka na twoją odpowiedź"
       },
       "screen": {
         "hint": "Przeciągnij, aby przesunąć. Dotknij, aby kliknąć. Przytrzymaj, aby przeciągnąć. Dwa palce, aby przewinąć.",
@@ -6185,6 +6256,7 @@
     "outcomeRefusedByYouCovering": "Odrzucone przez ciebie w zastępstwie: {{for}}",
     "outcomeApprovedCoveringYou": "Zatwierdził(a) {{name}} w twoim zastępstwie",
     "outcomeRefusedCoveringYou": "Odrzucił(a) {{name}} w twoim zastępstwie",
+    "outcomeViaApp": "{{outcome}} przez {{app}}",
     "refusedByYou": "Odrzucone przez ciebie · {{when}}",
     "expiresIn": "Wygasa za {{time}}",
     "expired": "Wygasło",
@@ -6241,6 +6313,7 @@
         "send": "Wysłać wiadomość na zewnątrz",
         "draft": "Zapisać wersję roboczą"
       },
+      "deleteNamed": "Usuń {{target}}",
       "vault_make_password": "Utwórz hasło",
       "pg_query": "Odpytaj {{target}}",
       "request_approval": {
@@ -13515,7 +13588,7 @@
     },
     "writer": {
       "main": "{{agent}} zmienia pliki w głównej rozmowie. Tutaj tylko czyta, dopóki tamto się nie skończy.",
-      "other": "{{agent}} zmienia pliki w Rozmowie {{n}}. Tutaj tylko czyta, dopóki tamto się nie skończy.",
+      "other": "{{agent}} zmienia pliki w rozmowie „{{name}}”. Tutaj tylko czyta, dopóki tamto się nie skończy.",
       "task": "Zadanie „{{title}}” zmienia pliki. Tutaj {{agent}} tylko czyta, dopóki się nie skończy."
     },
     "panel": {
@@ -13574,7 +13647,31 @@
       "phone": "na {{host}} · {{status}}",
       "terminalClosed": "Otwiera terminal w folderze sesji",
       "terminalOpen": "{{name}} · otwarty",
-      "open": "otwarty"
+      "open": "otwarty",
+      "running": "działa"
+    },
+    "commands": {
+      "title": "Polecenia",
+      "label": "Polecenia agenta {{name}}",
+      "label_female": "Polecenia agentki {{name}}",
+      "empty": "Polecenia, które uruchomi agent {{name}}, pojawiają się tutaj na żywo.",
+      "empty_female": "Polecenia, które uruchomi agentka {{name}}, pojawiają się tutaj na żywo.",
+      "running": "działa od {{time}}",
+      "runningLabel": "Działa",
+      "passed_one": "{{count}} zaliczony",
+      "passed_few": "{{count}} zaliczone",
+      "passed_many": "{{count}} zaliczonych",
+      "passed_other": "{{count}} zaliczonego",
+      "failedTests_one": "{{count}} nieudany",
+      "failedTests_few": "{{count}} nieudane",
+      "failedTests_many": "{{count}} nieudanych",
+      "failedTests_other": "{{count}} nieudanego",
+      "exit": "zakończone kodem {{code}}",
+      "failed": "nie powiodło się",
+      "count_one": "{{count}} polecenie",
+      "count_few": "{{count}} polecenia",
+      "count_many": "{{count}} poleceń",
+      "count_other": "{{count}} polecenia"
     },
     "gitTab": {
       "openFile": "Otwórz plik",
@@ -13647,6 +13744,11 @@
       "label": "Karty sesji",
       "talk": "Rozmowa",
       "conversationN": "Rozmowa {{n}}",
+      "rename": "Zmień nazwę",
+      "nameLabel": "Nazwa rozmowy",
+      "closeWorking": "{{name}} pracuje w tej rozmowie.",
+      "stopAndClose": "Zatrzymaj i zamknij",
+      "closedTalks": "Zamknięte rozmowy",
       "terminalN": "Terminal {{n}}",
       "inOverview": "{{name}} (w przeglądzie)",
       "close": "Zamknij {{name}}",
@@ -18477,7 +18579,9 @@
       "deviceGone": "Tego telefonu nie ma już w przestrzeni roboczej.",
       "terminalNotYours": "Ten terminal może zamknąć tylko osoba, która go otworzyła, osoba, która otworzyła sesję, albo administrator.",
       "terminalGone": "Ten terminal jest już zamknięty.",
-      "tooManyConversations": "Ta sesja ma już maksymalną liczbę rozmów."
+      "tooManyConversations": "Ta sesja ma już maksymalną liczbę rozmów.",
+      "mainConversation": "Główna rozmowa zamyka się razem z sesją.",
+      "conversationWorking": "Agent wciąż pracuje w tej rozmowie. Najpierw go zatrzymaj, aby ją zamknąć."
     },
     "webhook": {
       "githubNoAccess": "GitHub tego workspace’u nie może tworzyć webhooków w {{repo}}. Wykonaj kroki poniżej, żeby utworzyć go ręcznie.",
@@ -20355,18 +20459,18 @@
       "access": "Dostęp",
       "write": "Czytanie i zlecanie zadań agentom",
       "writeHelp": "Wysyła wiadomości w twoim imieniu i czyta odpowiedzi.",
-      "manage": "Tworzenie i edycja agentów, rutyn i umiejętności",
-      "manageHelp": "Tworzy też dla ciebie agentów, rutyny, umiejętności i wspomnienia oraz pisze strony wiki, z twoimi uprawnieniami.",
+      "manage": "Wszystko, co możesz zrobić",
+      "manageHelp": "Zmienia też dla ciebie agentów, rutyny, kanały i ustawienia, tylko tam, gdzie pozwalają twoje uprawnienia.",
       "read": "Tylko odczyt",
       "readHelp": "Widzi agentów, kanały, strony wiki i odpowiedzi, nic nie wysyłając.",
       "can": "Może",
       "canSee": "Widzieć agentów, kanały i strony wiki, które ty widzisz.",
       "canSend": "Wysyłać wiadomości w twoim imieniu, oznaczone jako wysłane przez {{app}}.",
       "canRead": "Czytać odpowiedzi i to, co robią agenci.",
-      "canManage": "Tworzyć i edytować agentów, rutyny i umiejętności w twoim imieniu, z powiadomieniem o tym, co utworzy. Pisać strony wiki i przenosić je do kosza w twoim imieniu.",
+      "canManage": "Wprowadzać w twoim imieniu zmiany, które możesz wprowadzić w agentes.chat: agenci, rutyny, kanały, konektory i ustawienia, każda zapisana z nazwą tej aplikacji.",
       "never": "Nigdy",
-      "neverApprove": "Zatwierdzać akcji agentów. Zatwierdzenia zostają w rękach ludzi w agentes.chat.",
-      "neverSettings": "Zmieniać ustawień, członków ani uprawnień.",
+      "neverApprove": "Rozstrzygać zatwierdzeń, których ty sam nie mógłbyś rozstrzygnąć.",
+      "neverSettings": "Zmieniać tego, na co nie pozwalają twoje uprawnienia.",
       "neverHidden": "Widzieć tego, czego ty nie widzisz.",
       "loopbackWarning": "Każdy program na tym komputerze może otrzymać ten dostęp. Kontynuuj tylko, jeśli przed chwilą uruchomiłeś(-aś) to w Claude Code lub innej aplikacji na tym komputerze.",
       "startedNow": "Kontynuuj tylko, jeśli to połączenie zostało uruchomione przez ciebie przed chwilą.",
@@ -20985,12 +21089,12 @@
     },
     "saveKey": "Zapisz klucz",
     "rotate": "Zastąp klucz",
-    "rotateTitle": "Zastąp klucz {{label}}",
+    "rotateTitle": "Zastąp {{label}}",
     "rotateHelp": "Agenci używający tego klucza od razu przejdą na nowy.",
     "rotated": "Klucz zastąpiony.",
     "revoke": "Unieważnij",
     "remove": "Usuń",
-    "removeTitle": "Usuń klucz {{label}}",
+    "removeTitle": "Usunąć {{label}}?",
     "removeText": "Klucz zniknie na zawsze. Jeśli jakiś agent wciąż go używa, serwer odmówi: najpierw zmień klucz tych agentów.",
     "removeUnused": "Klucz zniknie na dobre. Żaden agent z nim nie myśli.",
     "removeUsedOther_one": "{{agents}} myśli z tym kluczem. Bez niego przejdzie na inny klucz albo poprosi o AI, jeśli żaden nie pasuje do modelu.",
@@ -22264,6 +22368,12 @@
       "surfaceShared": "{{surface}}, z którego piszesz, właśnie połączono też z innym kontem agentes.chat. Twoje połączenie działa jak dotąd. Jeśli to nie Ty, odłącz je w Ustawieniach.",
       "surfaceRelay": "{{name}} prosi o przekazanie:",
       "surfaceVoiceDropped": "Nie udało mi się zrozumieć tej wiadomości głosowej. Wyślesz ją jeszcze raz albo napiszesz?",
+      "surfacePlanHold": "Twoja wiadomość czeka. Wybierz plan dla {{org}}, a odpowiem od razu tutaj.",
+      "surfacePlanHoldAsk": "Twoja wiadomość czeka. Odpowiem tutaj, gdy właściciel lub admin wybierze plan dla {{org}} w aplikacji.",
+      "surfacePlanStarted": "{{org}} jest gotowe.",
+      "surfacePlanNoAi": "Połącz AI z {{org}} w aplikacji, a odpowiem tutaj: {{url}}",
+      "surfaceSecretSaved": "Zapisano {{title}} w Vault. Wartość nie przeszła przez ten czat.",
+      "surfaceConnected": "Połączono {{name}}. Nic z tego, co tam wpisano, nie przeszło przez ten czat.",
       "done": "Gotowe.",
       "no_reply": "AI zakończyło swoją turę bez napisania odpowiedzi. To, co zmieniło, jest poniżej. Poproś ponownie o odpowiedź.",
       "no_reply_limit": "AI osiągnęło limit wyjścia przed napisaniem odpowiedzi. To, co zmieniło, jest poniżej. Poproś ponownie o odpowiedź.",

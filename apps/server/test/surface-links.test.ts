@@ -562,7 +562,7 @@ test("a new account from the surface: the emailed code makes it as a sign-up doe
   const made = await type(sent);
   expect([made.status, made.body]).toMatchObject([
     201,
-    { orgName: "Nova", locale: "fr", ready: true, appUrl: t.config.PUBLIC_URL, accounts: 1 },
+    { orgName: "Nova", locale: "fr", ready: true, appUrl: t.config.PUBLIC_URL, accounts: 1, views: [] },
   ]);
   const [user] = await t.db.select().from(schema.users).where(eq(schema.users.email, NEW));
   expect(user).toMatchObject({ name: "Nova Conta", emailVerified: true, locale: "fr" });
@@ -594,6 +594,29 @@ test("a new account from the surface: the emailed code makes it as a sign-up doe
     ["GET", 200],
   ]);
   expect(JSON.stringify(rows)).not.toMatch(/example\.com|sender-new/);
+});
+
+test("a new account whose workspace waits for its plan gets the plan view to pay from the chat", async () => {
+  const config = t.config as { BILLING_HOLD_NEW_WORKSPACES?: boolean };
+  config.BILLING_HOLD_NEW_WORKSPACES = true;
+  try {
+    const NEW = "paga.depois@example.com";
+    const SENDER_NEW = { externalId: "sender-pay", display: "+1 555 0144", profileName: "Paga Depois" };
+    await call("/link-requests", { ...SENDER_NEW, email: NEW, locale: "en" });
+    const code =
+      (await t.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "email.send")))
+        .map((j) => j.payload.template as { kind: string; code: string; to?: unknown })
+        .filter((template) => template.kind === "surface_code")
+        .at(-1)?.code ?? "";
+    const made = await call("/link-requests/code", { ...SENDER_NEW, email: NEW, code, locale: "en" });
+    expect(made.status).toBe(201);
+    expect(made.body).toMatchObject({ orgName: "Paga", ready: false });
+    expect(made.body.views).toEqual([
+      { kind: "plan", title: "Plan for Paga", url: expect.stringMatching(/\/v#t=[\w-]{40,}$/) },
+    ]);
+  } finally {
+    config.BILLING_HOLD_NEW_WORKSPACES = false;
+  }
 });
 
 test("only the signed-in owner of the account confirms an asked link, with the right digits, in one try", async () => {

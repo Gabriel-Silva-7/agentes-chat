@@ -2,7 +2,15 @@ import type { SurfaceViewKind } from "@agenteschat/client/lib/surface-view";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
-import { screenOf, TASK, VIEW_TOKEN, viewOf, viewState } from "../../test/view-fixtures";
+import {
+  CONNECT_DATABASE,
+  SECRET_FOR_REQUEST,
+  screenOf,
+  TASK,
+  VIEW_TOKEN,
+  viewOf,
+  viewState,
+} from "../../test/view-fixtures";
 import { screen } from "../app";
 import { press } from "../plays";
 
@@ -72,6 +80,37 @@ export const TaskFromBoard: StoryObj = page("board", {}, `/v?task=${TASK.id}`);
 
 /** A task's own page. */
 export const Task: StoryObj = { ...page("task"), tags: ["long-text"] };
+
+/** A workspace that waits for its plan: one button to the billing service's page. */
+export const Plan: StoryObj = page("plan");
+
+/** Back from paying: the plan is starting. */
+export const PlanPaid: StoryObj = page("plan", {}, "/v?paid=1");
+
+/** Back from paying, the plan started: the way back to the chat. */
+export const PlanReady: StoryObj = page(
+  "plan",
+  { plan: { orgName: "Acme", held: false, surface: "Example Chat", backUrl: "https://chat.example.com/open?text=" } },
+  "/v?paid=1",
+);
+
+/** A password or key typed for the Vault, never through the chat: the field, who may use it, theirs or the team's. */
+export const SecretForVault: StoryObj = page("secret");
+
+/** An agent asked for a site's password: sealed here to its computer, and kept in the Vault unless unticked. */
+export const SecretForRequest: StoryObj = page("secret", { secret: SECRET_FOR_REQUEST });
+
+/** Connecting an AI from the chat: a Claude or ChatGPT plan's sign-in, or the workspace's API key. */
+export const ConnectAi: StoryObj = page("connect_ai");
+
+/** Connecting an app from the chat: one button to its own sign-in, which comes back here. */
+export const ConnectApp: StoryObj = page("connect");
+
+/** Connecting a database from the chat: its connection string, typed here and never in the chat. */
+export const ConnectDatabase: StoryObj = page("connect", { connect: CONNECT_DATABASE });
+
+/** An agent's request the chat has no buttons for, as the app's card shows it, decided here. */
+export const Approval: StoryObj = page("approval");
 
 /** The link is past its ten minutes. */
 export const LinkRanOut: StoryObj = screen("/v", {
