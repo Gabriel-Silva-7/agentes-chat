@@ -9079,6 +9079,240 @@
   "rightHand.action.kpiLower": {
     "value": "lower is better"
   },
+  "rightHand.action.department": {
+    "value": "Change the department <b>{{name}}</b>"
+  },
+  "rightHand.action.department_create": {
+    "value": "Create the department <b>{{name}}</b>"
+  },
+  "rightHand.action.department_delete": {
+    "value": "Delete the department <b>{{name}}</b> for good"
+  },
+  "rightHand.action.duplicate_channel": {
+    "value": "Duplicate <b>#{{channel}}</b>, without its messages"
+  },
+  "rightHand.action.my_channel_join": {
+    "value": "Join <b>#{{channel}}</b>"
+  },
+  "rightHand.action.my_channel_leave": {
+    "value": "Leave <b>#{{channel}}</b>"
+  },
+  "rightHand.action.my_channel_mute": {
+    "value": "Mute <b>#{{channel}}</b>"
+  },
+  "rightHand.action.my_channel_unmute": {
+    "value": "Unmute <b>#{{channel}}</b>"
+  },
+  "rightHand.action.my_channel_pin": {
+    "value": "Pin the message in <b>#{{channel}}</b>"
+  },
+  "rightHand.action.my_channel_unpin": {
+    "value": "Unpin the message in <b>#{{channel}}</b>"
+  },
+  "rightHand.action.follow_thread_on": {
+    "value": "Follow the thread"
+  },
+  "rightHand.action.follow_thread_off": {
+    "value": "Stop following the thread"
+  },
+  "rightHand.action.routine_run_duplicate": {
+    "value": "Duplicate the routine <b>{{name}}</b>"
+  },
+  "rightHand.action.routine_run_stop": {
+    "value": "Stop what the routine <b>{{name}}</b> is doing"
+  },
+  "rightHand.action.routine_run_continue": {
+    "value": "Let the routine <b>{{name}}</b> go on"
+  },
+  "rightHand.action.routine_run_take_over": {
+    "value": "Take over the routine <b>{{name}}</b>"
+  },
+  "rightHand.action.routine_webhook_new_address": {
+    "value": "Give the routine <b>{{name}}</b> a new address and stop the old one"
+  },
+  "rightHand.action.routine_webhook_signature_off": {
+    "value": "Turn off the signature of the routine <b>{{name}}</b>"
+  },
+  "rightHand.action.routine_webhook_test": {
+    "value": "Send a test call to the routine <b>{{name}}</b>"
+  },
+  "rightHand.action.update_connection": {
+    "value": "Rename <b>{{name}}</b> to <b>{{to}}</b>"
+  },
+  "rightHand.action.update_connection_team": {
+    "value": "Move your connection <b>{{name}}</b> to the team for good"
+  },
+  "rightHand.action.disconnect_connection": {
+    "value": "Disconnect <b>{{name}}</b>"
+  },
+  "rightHand.action.disconnect_mailbox": {
+    "value": "Disconnect the mailbox <b>{{name}}</b>"
+  },
+  "rightHand.action.disconnect_database": {
+    "value": "Disconnect the database <b>{{name}}</b>"
+  },
+  "rightHand.action.set_connector_tools": {
+    "value": "Change what agents may do with <b>{{name}}</b>: {{tools}}"
+  },
+  "rightHand.action.mailbox": {
+    "value": "Change the mailbox <b>{{name}}</b>"
+  },
+  "rightHand.action.database": {
+    "value": "Change the database <b>{{name}}</b>"
+  },
+  "rightHand.action.browser_profile_rename": {
+    "value": "Rename the browser profile <b>{{name}}</b>"
+  },
+  "rightHand.action.browser_profile_agents": {
+    "value": "Change which agents use the browser profile <b>{{name}}</b>"
+  },
+  "rightHand.action.browser_profile_delete": {
+    "value": "Delete the browser profile <b>{{name}}</b> for good"
+  },
+  "rightHand.action.integration_app_rename": {
+    "value": "Rename the app <b>{{name}}</b>"
+  },
+  "rightHand.action.integration_app_delete": {
+    "value": "Delete the app <b>{{name}}</b> for good, its messages stay"
+  },
+  "rightHand.action.remove_oauth_client": {
+    "value": "Remove the workspace's OAuth client for <b>{{name}}</b>"
+  },
+  "rightHand.action.ai_key": {
+    "value": "Make <b>{{name}}</b> the workspace's default key"
+  },
+  "rightHand.action.plan_settings_serves_everyone": {
+    "value": "Let everyone in the workspace use your plan <b>{{name}}</b>"
+  },
+  "rightHand.action.plan_settings_serves_owner": {
+    "value": "Keep your plan <b>{{name}}</b> for you alone"
+  },
+  "rightHand.action.plan_settings_take_back": {
+    "value": "Take your plan <b>{{name}}</b> back from other people's agents"
+  },
+  "rightHand.action.plan_settings_release": {
+    "value": "Take the agents off your plan <b>{{name}}</b>"
+  },
+  "rightHand.action.plan_settings_fallback_on": {
+    "value": "Let agents go on with the workspace's key when their plan hits its limit"
+  },
+  "rightHand.action.plan_settings_fallback_off": {
+    "value": "Stop agents at their plan's limit, without the workspace's key"
+  },
+  "rightHand.action.approval_cancel": {
+    "value": "Withdraw the approval of <b>{{tool}}</b>"
+  },
+  "rightHand.action.approval_run_now": {
+    "value": "Run <b>{{tool}}</b> now, ahead of its turn"
+  },
+  "rightHand.action.my_cover": {
+    "value": "Let <b>{{name}}</b> approve for you"
+  },
+  "rightHand.action.my_cover_end": {
+    "value": "Have nobody approve for you"
+  },
+  "rightHand.action.right_hand_approvals": {
+    "value": "Change what I create and adjust for you"
+  },
+  "rightHand.action.right_hand_approvals_off": {
+    "value": "Stop me creating and adjusting agents for you"
+  },
+  "rightHand.action.invite_link_renew": {
+    "value": "Give the invitation link 30 more days"
+  },
+  "rightHand.action.invite_link_off": {
+    "value": "Turn off the invitation link"
+  },
+  "rightHand.action.suggest_person": {
+    "value": "Suggest inviting <b>{{email}}</b>"
+  },
+  "rightHand.action.suggest_person_cancel": {
+    "value": "Take back your suggestion of <b>{{email}}</b>"
+  },
+  "rightHand.action.workspace_accent": {
+    "value": "Set the workspace's accent color to <b>{{color}}</b>"
+  },
+  "rightHand.action.workspace_accent_default": {
+    "value": "Put the workspace's accent color back to the default"
+  },
+  "rightHand.action.usage_limits": {
+    "value": "Change people's monthly AI spend limits"
+  },
+  "rightHand.action.sandbox_settings": {
+    "value": "Change the workspace's code sandbox"
+  },
+  "rightHand.action.computer_rename": {
+    "value": "Rename the computer <b>{{name}}</b>"
+  },
+  "rightHand.action.computer_pause": {
+    "value": "Pause the computer <b>{{name}}</b>"
+  },
+  "rightHand.action.computer_resume": {
+    "value": "Resume the computer <b>{{name}}</b>"
+  },
+  "rightHand.action.computer_remove": {
+    "value": "Remove the computer <b>{{name}}</b> from the workspace"
+  },
+  "rightHand.action.set_my_profile": {
+    "value": "Change your profile"
+  },
+  "rightHand.action.wiki_page_rename": {
+    "value": "Rename the wiki page <b>{{title}}</b>"
+  },
+  "rightHand.action.wiki_page_move": {
+    "value": "Move the wiki page <b>{{title}}</b> to another folder"
+  },
+  "rightHand.action.wiki_page_delete": {
+    "value": "Send the wiki page <b>{{title}}</b> to the trash"
+  },
+  "rightHand.action.wiki_page_restore": {
+    "value": "Restore the wiki page <b>{{title}}</b>"
+  },
+  "rightHand.action.drive_file_rename": {
+    "value": "Rename the file <b>{{title}}</b>"
+  },
+  "rightHand.action.drive_file_delete": {
+    "value": "Delete the file <b>{{title}}</b>"
+  },
+  "rightHand.action.drive_file_restore": {
+    "value": "Restore the file <b>{{title}}</b>"
+  },
+  "rightHand.action.skill_admin_delete": {
+    "value": "Delete the skill <b>{{name}}</b>"
+  },
+  "rightHand.action.skill_admin_restore": {
+    "value": "Restore the skill <b>{{name}}</b>"
+  },
+  "rightHand.action.skill_admin_lock": {
+    "value": "Lock the skill <b>{{name}}</b>"
+  },
+  "rightHand.action.skill_admin_unlock": {
+    "value": "Unlock the skill <b>{{name}}</b>"
+  },
+  "rightHand.action.skill_admin_auto_update_on": {
+    "value": "Let the skill <b>{{name}}</b> update on its own"
+  },
+  "rightHand.action.skill_admin_auto_update_off": {
+    "value": "Stop the skill <b>{{name}}</b> updating on its own"
+  },
+  "rightHand.action.dashboard_delete": {
+    "value": "Delete the dashboard <b>{{name}}</b> for good, with its widgets"
+  },
+  "rightHand.action.dashboard_remove_widget": {
+    "value": "Take <b>{{widget}}</b> off the dashboard <b>{{name}}</b>, with its history"
+  },
+  "rightHand.action.delete_issue": {
+    "value": "Delete the task <b>#{{number}} {{title}}</b> for good, with its conversation"
+  },
+  "rightHand.action.calendar_event_create": {
+    "value": "Create the event <b>{{title}}</b> on your calendar"
+  },
+  "rightHand.action.calendar_event_update": {
+    "value": "Change the event <b>{{title}}</b>"
+  },
+  "rightHand.action.calendar_event_delete": {
+    "value": "Delete the event <b>{{title}}</b> for good"
+  },
   "teamWeek.title": {
     "value": "Team week"
   },
@@ -11346,6 +11580,240 @@
   },
   "agentActions.workspace.changed_stop_kpi": {
     "value": "Stopped tracking <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_department": {
+    "value": "Changed the department <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_department_create": {
+    "value": "Created the department <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_department_delete": {
+    "value": "Deleted the department <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_duplicate_channel": {
+    "value": "Duplicated <b>#{{channel}}</b>"
+  },
+  "agentActions.workspace.changed_my_channel_join": {
+    "value": "Added you to <b>#{{channel}}</b>"
+  },
+  "agentActions.workspace.changed_my_channel_leave": {
+    "value": "Took you out of <b>#{{channel}}</b>"
+  },
+  "agentActions.workspace.changed_my_channel_mute": {
+    "value": "Muted <b>#{{channel}}</b> for you"
+  },
+  "agentActions.workspace.changed_my_channel_unmute": {
+    "value": "Unmuted <b>#{{channel}}</b> for you"
+  },
+  "agentActions.workspace.changed_my_channel_pin": {
+    "value": "Pinned the message in <b>#{{channel}}</b>"
+  },
+  "agentActions.workspace.changed_my_channel_unpin": {
+    "value": "Unpinned the message in <b>#{{channel}}</b>"
+  },
+  "agentActions.workspace.changed_follow_thread_on": {
+    "value": "You now follow the thread"
+  },
+  "agentActions.workspace.changed_follow_thread_off": {
+    "value": "You no longer follow the thread"
+  },
+  "agentActions.workspace.changed_routine_run_duplicate": {
+    "value": "Duplicated the routine as <b>{{name}}</b>, paused"
+  },
+  "agentActions.workspace.changed_routine_run_stop": {
+    "value": "Stopped what the routine <b>{{name}}</b> was doing"
+  },
+  "agentActions.workspace.changed_routine_run_continue": {
+    "value": "Let the routine <b>{{name}}</b> go on"
+  },
+  "agentActions.workspace.changed_routine_run_take_over": {
+    "value": "The routine <b>{{name}}</b> is yours now"
+  },
+  "agentActions.workspace.changed_routine_webhook_new_address": {
+    "value": "Gave the routine <b>{{name}}</b> a new address"
+  },
+  "agentActions.workspace.changed_routine_webhook_signature_off": {
+    "value": "Turned off the signature of the routine <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_routine_webhook_test": {
+    "value": "Sent a test call to the routine <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_update_connection": {
+    "value": "Renamed <b>{{name}}</b> to <b>{{to}}</b>"
+  },
+  "agentActions.workspace.changed_update_connection_team": {
+    "value": "Moved your connection <b>{{name}}</b> to the team"
+  },
+  "agentActions.workspace.changed_disconnect_connection": {
+    "value": "Disconnected <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_disconnect_mailbox": {
+    "value": "Disconnected the mailbox <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_disconnect_database": {
+    "value": "Disconnected the database <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_set_connector_tools": {
+    "value": "Changed what agents may do with <b>{{name}}</b>: {{tools}}"
+  },
+  "agentActions.workspace.changed_mailbox": {
+    "value": "Changed the mailbox <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_database": {
+    "value": "Changed the database <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_browser_profile_rename": {
+    "value": "Renamed the browser profile <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_browser_profile_agents": {
+    "value": "Changed which agents use the browser profile <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_browser_profile_delete": {
+    "value": "Deleted the browser profile <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_integration_app_rename": {
+    "value": "Renamed the app <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_integration_app_delete": {
+    "value": "Deleted the app <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_remove_oauth_client": {
+    "value": "Removed the workspace's OAuth client for <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_ai_key": {
+    "value": "Made <b>{{name}}</b> the workspace's default key"
+  },
+  "agentActions.workspace.changed_plan_settings_serves_everyone": {
+    "value": "Everyone in the workspace now uses your plan <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_plan_settings_serves_owner": {
+    "value": "Only you use your plan <b>{{name}}</b> now"
+  },
+  "agentActions.workspace.changed_plan_settings_take_back": {
+    "value": "Took your plan <b>{{name}}</b> back from other people's agents"
+  },
+  "agentActions.workspace.changed_plan_settings_release": {
+    "value": "Took the agents off your plan <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_plan_settings_fallback_on": {
+    "value": "Agents now go on with the workspace's key when their plan hits its limit"
+  },
+  "agentActions.workspace.changed_plan_settings_fallback_off": {
+    "value": "Agents now stop at their plan's limit"
+  },
+  "agentActions.workspace.changed_approval_cancel": {
+    "value": "Withdrew the approval of <b>{{tool}}</b>"
+  },
+  "agentActions.workspace.changed_approval_run_now": {
+    "value": "Ran <b>{{tool}}</b> ahead of its turn"
+  },
+  "agentActions.workspace.changed_my_cover": {
+    "value": "<b>{{name}}</b> now approves for you"
+  },
+  "agentActions.workspace.changed_my_cover_end": {
+    "value": "Nobody approves for you now"
+  },
+  "agentActions.workspace.changed_right_hand_approvals": {
+    "value": "Changed what I create and adjust for you"
+  },
+  "agentActions.workspace.changed_right_hand_approvals_off": {
+    "value": "I no longer create or adjust agents for you"
+  },
+  "agentActions.workspace.changed_invite_link_renew": {
+    "value": "Gave the invitation link 30 more days"
+  },
+  "agentActions.workspace.changed_invite_link_off": {
+    "value": "Turned off the invitation link"
+  },
+  "agentActions.workspace.changed_suggest_person": {
+    "value": "Suggested inviting <b>{{email}}</b>"
+  },
+  "agentActions.workspace.changed_suggest_person_cancel": {
+    "value": "Took back your suggestion of <b>{{email}}</b>"
+  },
+  "agentActions.workspace.changed_workspace_accent": {
+    "value": "Set the workspace's accent color to <b>{{color}}</b>"
+  },
+  "agentActions.workspace.changed_workspace_accent_default": {
+    "value": "The workspace's accent color is the default again"
+  },
+  "agentActions.workspace.changed_usage_limits": {
+    "value": "Changed people's monthly AI spend limits"
+  },
+  "agentActions.workspace.changed_sandbox_settings": {
+    "value": "Changed the workspace's code sandbox"
+  },
+  "agentActions.workspace.changed_computer_rename": {
+    "value": "Renamed the computer <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_computer_pause": {
+    "value": "Paused the computer <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_computer_resume": {
+    "value": "Resumed the computer <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_computer_remove": {
+    "value": "Removed the computer <b>{{name}}</b> from the workspace"
+  },
+  "agentActions.workspace.changed_set_my_profile": {
+    "value": "Changed your profile"
+  },
+  "agentActions.workspace.changed_wiki_page_rename": {
+    "value": "Renamed the wiki page <b>{{title}}</b>"
+  },
+  "agentActions.workspace.changed_wiki_page_move": {
+    "value": "Moved the wiki page <b>{{title}}</b>"
+  },
+  "agentActions.workspace.changed_wiki_page_delete": {
+    "value": "Sent the wiki page <b>{{title}}</b> to the trash"
+  },
+  "agentActions.workspace.changed_wiki_page_restore": {
+    "value": "Restored the wiki page <b>{{title}}</b>"
+  },
+  "agentActions.workspace.changed_drive_file_rename": {
+    "value": "Renamed the file <b>{{title}}</b>"
+  },
+  "agentActions.workspace.changed_drive_file_delete": {
+    "value": "Deleted the file <b>{{title}}</b>"
+  },
+  "agentActions.workspace.changed_drive_file_restore": {
+    "value": "Restored the file <b>{{title}}</b>"
+  },
+  "agentActions.workspace.changed_skill_admin_delete": {
+    "value": "Deleted the skill <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_skill_admin_restore": {
+    "value": "Restored the skill <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_skill_admin_lock": {
+    "value": "Locked the skill <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_skill_admin_unlock": {
+    "value": "Unlocked the skill <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_skill_admin_auto_update_on": {
+    "value": "The skill <b>{{name}}</b> now updates on its own"
+  },
+  "agentActions.workspace.changed_skill_admin_auto_update_off": {
+    "value": "The skill <b>{{name}}</b> no longer updates on its own"
+  },
+  "agentActions.workspace.changed_dashboard_delete": {
+    "value": "Deleted the dashboard <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_dashboard_remove_widget": {
+    "value": "Took a widget off the dashboard <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_delete_issue": {
+    "value": "Deleted the task <b>#{{number}} {{title}}</b>"
+  },
+  "agentActions.workspace.changed_calendar_event_create": {
+    "value": "Created the event <b>{{title}}</b> on your calendar"
+  },
+  "agentActions.workspace.changed_calendar_event_update": {
+    "value": "Changed the event <b>{{title}}</b>"
+  },
+  "agentActions.workspace.changed_calendar_event_delete": {
+    "value": "Deleted the event <b>{{title}}</b>"
   },
   "agentActions.other": {
     "value": "Made a change"
