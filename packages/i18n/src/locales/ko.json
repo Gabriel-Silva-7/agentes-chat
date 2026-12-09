@@ -3382,7 +3382,12 @@
       "look": "모습",
       "group": "부서",
       "reports_to": "보고 대상",
-      "skill": "스킬 {{name}}"
+      "skill": "스킬 {{name}}",
+      "handle": "채팅에서",
+      "owner_role": "담당자",
+      "editors": "편집할 수 있는 사람",
+      "media_replies": "GIF와 스티커",
+      "learns_skills": "스스로 배워요"
     },
     "value": {
       "lookDefault": "기본 모습",
@@ -3491,6 +3496,7 @@
       "set_agent_approvals_level": "<b>{{agent}}</b>의 승인을 <b>{{level}}</b>(으)로 변경",
       "set_agent_approvals_level_workspace": "<b>{{agent}}</b>이(가) 워크스페이스 승인을 따르게 하기",
       "approve_always": "<b>{{agent}}</b>의 <b>{{actions}}</b> 항상 승인",
+      "approve_always_off": "<b>{{agent}}</b>의 <b>{{actions}}</b> 전에 다시 승인 요청",
       "invite_people": "<b>{{emails}}</b>을(를) 워크스페이스에 초대합니다.",
       "invite_roles_other": "{{roles}} 역할로 초대해요.",
       "invite_people_sent_other": "<b>{{emails}}</b>에게 초대를 보냈어요.",
@@ -4441,6 +4447,7 @@
       "changed_set_agent_approvals_level": "<b>{{agent}}</b>의 승인을 <b>{{level}}</b>(으)로 바꿨어요",
       "changed_set_agent_approvals_level_workspace": "<b>{{agent}}</b>이(가) 다시 워크스페이스 승인을 따라요",
       "changed_approve_always": "<b>{{agent}}</b>이(가) <b>{{actions}}</b>을(를) 묻지 않고 실행해요",
+      "changed_approve_always_off": "<b>{{agent}}</b>는 <b>{{actions}}</b> 전에 다시 승인을 요청합니다",
       "changed_invite_people": "<b>{{invited}}</b>을(를) 워크스페이스에 초대했어요",
       "changed_remove_ai_key": "API 키 <b>{{name}}</b>을(를) 삭제했어요",
       "changed_track_kpi": "이제 주간 카드가 <b>{{names}}</b>(으)로 시작해요",

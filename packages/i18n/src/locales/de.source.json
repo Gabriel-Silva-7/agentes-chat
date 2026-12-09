@@ -8749,6 +8749,21 @@
   "rightHand.field.skill": {
     "value": "{{name}} skill"
   },
+  "rightHand.field.handle": {
+    "value": "In chat"
+  },
+  "rightHand.field.owner_role": {
+    "value": "Owner"
+  },
+  "rightHand.field.editors": {
+    "value": "Who can edit"
+  },
+  "rightHand.field.media_replies": {
+    "value": "GIFs and stickers"
+  },
+  "rightHand.field.learns_skills": {
+    "value": "Learns on its own"
+  },
   "rightHand.value.lookDefault": {
     "value": "The default look"
   },
@@ -9042,6 +9057,9 @@
   },
   "rightHand.action.approve_always": {
     "value": "Always approve <b>{{actions}}</b> for <b>{{agent}}</b>"
+  },
+  "rightHand.action.approve_always_off": {
+    "value": "Ask again before <b>{{actions}}</b> for <b>{{agent}}</b>"
   },
   "rightHand.action.invite_people": {
     "value": "Invite <b>{{emails}}</b> to the workspace."
@@ -11334,6 +11352,9 @@
   },
   "agentActions.workspace.changed_approve_always": {
     "value": "<b>{{agent}}</b> does <b>{{actions}}</b> without asking"
+  },
+  "agentActions.workspace.changed_approve_always_off": {
+    "value": "<b>{{agent}}</b> asks again before <b>{{actions}}</b>"
   },
   "agentActions.workspace.changed_invite_people": {
     "value": "Invited <b>{{invited}}</b> to the workspace"

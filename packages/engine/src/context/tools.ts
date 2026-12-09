@@ -943,7 +943,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
     {
       name: "propose_instruction_change",
       description:
-        "When a person asks to change how agents work, change it: your instructions (my_instructions), other agents' (agents: with their handles, all on one card), or what every agent should know now and later (org_context). Add a rule with change. To change or remove existing text, put the exact text in replaces and the new text in change (empty removes it). To rewrite them whole when the person asks, give the full new text in instructions, for yourself or one agent (read it first: read_agent). With target agents you can also give an agent a new role (roles) and turn an app on or off for it (access: a connected app by its name, or a built-in area such as browser:use; your own apps go through request_permission). A connected app turned on gets level read (it only reads) or write (reads and writes); on with no level is write, so give level read whenever the person asks for reading only. What the person who asked may change is made as soon as you call this, with Undo, your own instructions included: write only what they asked for, close to their words. The result says what happened: say that and no more. Never tell the person only they can make the change: call this. Not for routines: a change to what a routine does ('a rotina', 'when a new error comes in…') is `update_routine`.",
+        "When a person asks to change how agents work, change it: your instructions (my_instructions), other agents' (agents: with their handles, all on one card), or what every agent should know now and later (org_context). Add a rule with change. To change or remove existing text, put the exact text in replaces and the new text in change (empty removes it). To rewrite them whole when the person asks, give the full new text in instructions, for yourself or one agent (read it first: read_agent). With target agents you can also give an agent a new role (roles) and set what it may use of an app, as its Access tab does (access: a connected app by its name, a built-in area by its name such as drive, or a built-in scope such as browser:use; your own apps go through request_permission). Give level none (Sem acesso), read (Ler: it only reads) or write (Ler e escrever); on with no level is write, so give level read whenever the person asks for reading only. tools turns a connected app's tools on or off one by one (Personalizado), by the names read_agent or the error lists. What the person who asked may change is made as soon as you call this, with Undo, your own instructions included: write only what they asked for, close to their words. The result says what happened: say that and no more. Never tell the person only they can make the change: call this. Not for routines: a change to what a routine does ('a rotina', 'when a new error comes in…') is `update_routine`.",
       scope: "memory:write",
       inputSchema: {
         type: "object",
@@ -981,9 +981,19 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
                 agent: { type: "string", minLength: 1, maxLength: 40 },
                 app: { type: "string", minLength: 1, maxLength: 200 },
                 on: { type: "boolean" },
-                level: { type: "string", enum: ["read", "write"] },
+                level: { type: "string", enum: ["none", "read", "write"] },
+                tools: {
+                  type: "array",
+                  maxItems: 50,
+                  items: {
+                    type: "object",
+                    properties: { name: { type: "string", minLength: 1, maxLength: 64 }, on: { type: "boolean" } },
+                    required: ["name", "on"],
+                    additionalProperties: false,
+                  },
+                },
               },
-              required: ["agent", "app", "on"],
+              required: ["agent", "app"],
               additionalProperties: false,
             },
           },
@@ -1007,8 +1017,9 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           const access = (Array.isArray(input.access) ? input.access : []) as {
             agent: string;
             app: string;
-            on: boolean;
-            level?: "read" | "write";
+            on?: boolean;
+            level?: "none" | "read" | "write";
+            tools?: { name: string; on: boolean }[];
           }[];
           const changesText = target !== "agents" || handles.length > 0;
           if (target !== "agents" && (handles.length > 0 || roles.length > 0 || access.length > 0))
@@ -1045,8 +1056,10 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             ctx.orgId,
             access.map((a) => ({
               app: apps.found.get(a.app) as { id: string; label: string },
-              on: a.on === true,
+              on: a.level ? a.level !== "none" : a.on !== false,
               level: a.level === "read" || a.level === "write" ? a.level : undefined,
+              tools: a.tools,
+              keepLevel: !a.level && a.on === undefined,
             })),
           );
           const lines = access.map((a, i) => ({ agent: a.agent, line: leveled[i] as (typeof leveled)[number] }));

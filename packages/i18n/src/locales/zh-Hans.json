@@ -3381,7 +3381,12 @@
       "look": "外观",
       "group": "部门",
       "reports_to": "汇报对象",
-      "skill": "技能 {{name}}"
+      "skill": "技能 {{name}}",
+      "handle": "在聊天中",
+      "owner_role": "负责人",
+      "editors": "谁可以编辑",
+      "media_replies": "GIF 和贴纸",
+      "learns_skills": "自己学习"
     },
     "value": {
       "lookDefault": "默认外观",
@@ -3490,6 +3495,7 @@
       "set_agent_approvals_level": "将 <b>{{agent}}</b> 的审批设为<b>{{level}}</b>",
       "set_agent_approvals_level_workspace": "让 <b>{{agent}}</b> 跟随工作区的审批",
       "approve_always": "始终批准 <b>{{agent}}</b> 的<b>{{actions}}</b>",
+      "approve_always_off": "<b>{{agent}}</b> 在 <b>{{actions}}</b> 前重新请求批准",
       "invite_people": "邀请 <b>{{emails}}</b> 加入工作区。",
       "invite_roles_other": "角色为 {{roles}}。",
       "invite_people_sent_other": "已向 <b>{{emails}}</b> 发送邀请。",
@@ -4443,6 +4449,7 @@
       "changed_set_agent_approvals_level": "已将 <b>{{agent}}</b> 的审批设为<b>{{level}}</b>",
       "changed_set_agent_approvals_level_workspace": "<b>{{agent}}</b> 重新跟随工作区的审批",
       "changed_approve_always": "<b>{{agent}}</b> 无需询问即可执行<b>{{actions}}</b>",
+      "changed_approve_always_off": "<b>{{agent}}</b> 在 <b>{{actions}}</b> 前会重新请求批准",
       "changed_invite_people": "邀请了 <b>{{invited}}</b> 加入工作区",
       "changed_remove_ai_key": "删除了 API 密钥 <b>{{name}}</b>",
       "changed_track_kpi": "你的每周卡片现在以 <b>{{names}}</b> 开头",

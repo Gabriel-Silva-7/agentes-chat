@@ -2039,6 +2039,7 @@
       "missions.span.m",
       "missions.span.s",
       "newAgent.handle",
+      "rightHand.field.handle",
       "newAgent.handlePlaceholder",
       "newAgent.roles.assistant.agent",
       "newAgent.roles.content.agent",

@@ -3515,7 +3515,12 @@
       "look": "Görünüm",
       "group": "Departman",
       "reports_to": "Rapor verdiği",
-      "skill": "{{name}} becerisi"
+      "skill": "{{name}} becerisi",
+      "handle": "Sohbette",
+      "owner_role": "Sorumlu",
+      "editors": "Kimler düzenleyebilir",
+      "media_replies": "GIF'ler ve çıkartmalar",
+      "learns_skills": "Kendi kendine öğrenir"
     },
     "value": {
       "lookDefault": "Varsayılan görünüm",
@@ -3630,6 +3635,7 @@
       "set_agent_approvals_level": "<b>{{agent}}</b> onaylarını <b>{{level}}</b> yap",
       "set_agent_approvals_level_workspace": "<b>{{agent}}</b> workspace onaylarına uysun",
       "approve_always": "<b>{{agent}}</b> için <b>{{actions}}</b> her zaman onayla",
+      "approve_always_off": "<b>{{agent}}</b> için <b>{{actions}}</b> öncesinde yeniden onay iste",
       "invite_people": "Çalışma alanına davet et: <b>{{emails}}</b>.",
       "invite_roles_one": "{{roles}} rolüyle.",
       "invite_roles_other": "{{roles}} rolleriyle.",
@@ -4612,6 +4618,7 @@
       "changed_set_agent_approvals_level": "<b>{{agent}}</b> onaylarını <b>{{level}}</b> yaptım",
       "changed_set_agent_approvals_level_workspace": "<b>{{agent}}</b> yeniden workspace onaylarına uyuyor",
       "changed_approve_always": "<b>{{agent}}</b>, <b>{{actions}}</b> işlemini sormadan yapıyor",
+      "changed_approve_always_off": "<b>{{agent}}</b>, <b>{{actions}}</b> öncesinde yeniden onay istiyor",
       "changed_invite_people": "Çalışma alanına davet ettim: <b>{{invited}}</b>",
       "changed_remove_ai_key": "<b>{{name}}</b> API anahtarını sildim",
       "changed_track_kpi": "Haftalık kartınız artık <b>{{names}}</b> ile başlıyor",

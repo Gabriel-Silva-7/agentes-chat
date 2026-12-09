@@ -3656,7 +3656,12 @@
       "look": "Aspetto",
       "group": "Reparto",
       "reports_to": "Risponde a",
-      "skill": "Skill {{name}}"
+      "skill": "Skill {{name}}",
+      "handle": "In chat",
+      "owner_role": "Responsabile",
+      "editors": "Chi può modificare",
+      "media_replies": "GIF e sticker",
+      "learns_skills": "Impara da solo"
     },
     "value": {
       "lookDefault": "L'aspetto predefinito",
@@ -3777,6 +3782,7 @@
       "set_agent_approvals_level": "Imposta le approvazioni di <b>{{agent}}</b> su <b>{{level}}</b>",
       "set_agent_approvals_level_workspace": "Fai seguire a <b>{{agent}}</b> le approvazioni del workspace",
       "approve_always": "Approva sempre <b>{{actions}}</b> per <b>{{agent}}</b>",
+      "approve_always_off": "Chiedere di nuovo prima di <b>{{actions}}</b> per <b>{{agent}}</b>",
       "invite_people": "Invita <b>{{emails}}</b> nello spazio di lavoro.",
       "invite_roles_one": "Con il ruolo {{roles}}.",
       "invite_roles_many": "Con i ruoli {{roles}}.",
@@ -4810,6 +4816,7 @@
       "changed_set_agent_approvals_level": "Ho impostato le approvazioni di <b>{{agent}}</b> su <b>{{level}}</b>",
       "changed_set_agent_approvals_level_workspace": "<b>{{agent}}</b> segue di nuovo le approvazioni del workspace",
       "changed_approve_always": "<b>{{agent}}</b> esegue <b>{{actions}}</b> senza chiedere",
+      "changed_approve_always_off": "<b>{{agent}}</b> chiede di nuovo prima di <b>{{actions}}</b>",
       "changed_invite_people": "Ho invitato <b>{{invited}}</b> nello spazio di lavoro",
       "changed_remove_ai_key": "Ho eliminato la chiave API <b>{{name}}</b>",
       "changed_track_kpi": "La tua scheda settimanale ora si apre con <b>{{names}}</b>",

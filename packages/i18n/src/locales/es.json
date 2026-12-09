@@ -3657,7 +3657,12 @@
       "look": "Aspecto",
       "group": "Departamento",
       "reports_to": "Responde a",
-      "skill": "Habilidad {{name}}"
+      "skill": "Habilidad {{name}}",
+      "handle": "En el chat",
+      "owner_role": "Responsable",
+      "editors": "Quién puede editar",
+      "media_replies": "GIFs y stickers",
+      "learns_skills": "Aprende solo"
     },
     "value": {
       "lookDefault": "El aspecto predeterminado",
@@ -3778,6 +3783,7 @@
       "set_agent_approvals_level": "Cambiar las aprobaciones de <b>{{agent}}</b> a <b>{{level}}</b>",
       "set_agent_approvals_level_workspace": "Hacer que <b>{{agent}}</b> siga las aprobaciones del workspace",
       "approve_always": "Aprobar siempre <b>{{actions}}</b> de <b>{{agent}}</b>",
+      "approve_always_off": "Volver a pedir aprobación antes de <b>{{actions}}</b> para <b>{{agent}}</b>",
       "invite_people": "Invitar a <b>{{emails}}</b> al espacio de trabajo.",
       "invite_roles_one": "Con el rol {{roles}}.",
       "invite_roles_many": "Con los roles {{roles}}.",
@@ -4797,6 +4803,7 @@
       "changed_set_agent_approvals_level": "Cambié las aprobaciones de <b>{{agent}}</b> a <b>{{level}}</b>",
       "changed_set_agent_approvals_level_workspace": "<b>{{agent}}</b> vuelve a seguir las aprobaciones del workspace",
       "changed_approve_always": "<b>{{agent}}</b> hace <b>{{actions}}</b> sin pedir aprobación",
+      "changed_approve_always_off": "<b>{{agent}}</b> vuelve a pedir aprobación antes de <b>{{actions}}</b>",
       "changed_invite_people": "Invité a <b>{{invited}}</b> al espacio de trabajo",
       "changed_remove_ai_key": "Eliminé la clave de API <b>{{name}}</b>",
       "changed_track_kpi": "Tu tarjeta semanal ahora empieza con <b>{{names}}</b>",

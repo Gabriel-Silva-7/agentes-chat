@@ -2190,7 +2190,7 @@ const agentApprovalsAction: WorkspaceAction = {
     required: ["agent", "level"],
     additionalProperties: false,
   },
-  mode: "card",
+  mode: "now",
   needs: "manage_agents",
   async resolve(ctx, person, input) {
     const why = await levelRefusal(ctx, person);
@@ -2268,7 +2268,7 @@ const approveAlwaysAction: WorkspaceAction = {
     required: ["agent", "tool"],
     additionalProperties: false,
   },
-  mode: "card",
+  mode: "now",
   needs: "approve_actions",
   async resolve(ctx, person, input) {
     const why = await levelRefusal(ctx, person);
@@ -2355,6 +2355,99 @@ const approveAlwaysAction: WorkspaceAction = {
   },
 };
 
+/** An agent's "Aprovar sempre" rules of one tool, as `removeApprovalRule` takes them off and Undo puts them back. */
+const rulesOf = (db: Database, orgId: string, agentId: string, tool: string) =>
+  db
+    .select({
+      id: schema.approvalRules.id,
+      connectionId: schema.approvalRules.connectionId,
+      action: schema.approvalRules.action,
+    })
+    .from(schema.approvalRules)
+    .where(
+      and(
+        eq(schema.approvalRules.orgId, orgId),
+        eq(schema.approvalRules.agentId, agentId),
+        eq(schema.approvalRules.tool, tool),
+      ),
+    );
+
+/** The words of a tool's rules: the tool, and the actions they keep (none: the tool itself). */
+const rulesWords = (agent: string, tool: string, rules: { action: string }[]): Record<string, string> => ({
+  agent,
+  tool,
+  actions: [...new Set(rules.map((r) => r.action || tool))].join("\n"),
+});
+
+/**
+ * Takes an "Aprovar sempre" back, as the agent page's list of approved actions does (`removeApprovalRule`): the tool's
+ * next calls ask again. Undo keeps the same rules again, as the card's button did.
+ */
+const approveAlwaysOffAction: WorkspaceAction = {
+  id: "approve_always_off",
+  does: 'Stop approving one tool of an agent for good: takes back its "Aprovar sempre", so its next calls ask a person again. Use it when a person says an agent should ask again before one action ("volta a pedir aprovação pra mandar").',
+  input: {
+    type: "object",
+    properties: {
+      agent: agentRef,
+      tool: { type: "string", minLength: 1, maxLength: 200, description: "The tool's name, as its calls use it." },
+    },
+    required: ["agent", "tool"],
+    additionalProperties: false,
+  },
+  mode: "now",
+  needs: "approve_actions",
+  async resolve(ctx, person, input) {
+    const why = await levelRefusal(ctx, person);
+    if (why) return why;
+    const handle = str(input.agent);
+    const agent = (await agentsByHandle(ctx.db, ctx.orgId, [handle])).rows[0];
+    if (!agent) return `No agent ${handle.startsWith("@") ? handle : `@${handle}`} here.`;
+    const tool = str(input.tool);
+    const rules = await rulesOf(ctx.db, ctx.orgId, agent.id, tool);
+    if (rules.length === 0) return `${agent.name} keeps no "Aprovar sempre" for ${tool}: it already asks.`;
+    return { input: { agentId: agent.id, tool }, words: rulesWords(agent.name, tool, rules) };
+  },
+  async run(deps, actorId, orgId, input) {
+    const agent = await getAgent(deps.db, orgId, str(input.agentId));
+    if (!agent) throw new NotFoundError("The agent is gone", "action.target_gone");
+    const tool = str(input.tool);
+    const rules = await rulesOf(deps.db, orgId, agent.id, tool);
+    if (rules.length === 0) throw new ValidationError(`${agent.name} already asks before ${tool}`);
+    for (const r of rules) await removeApprovalRule(deps.db, actorId, orgId, agent.id, r.id);
+    return {
+      target: { type: "agent", id: agent.id, title: agent.name },
+      words: rulesWords(agent.name, tool, rules),
+      before: { tool, rules: rules.map((r) => ({ connectionId: r.connectionId, action: r.action })) },
+      after: null,
+    };
+  },
+  async revert(deps, actorId, a, direction, changedSince) {
+    const before = obj(a.before);
+    const tool = str(before.tool);
+    const kept = (Array.isArray(before.rules) ? before.rules : []) as { connectionId: string | null; action: string }[];
+    const agent = await getAgent(deps.db, a.orgId, a.targetId);
+    if (!agent) throw changedSince();
+    const now = await rulesOf(deps.db, a.orgId, agent.id, tool);
+    if (direction === "redo") {
+      if (now.length === 0) throw changedSince();
+      for (const r of now) await removeApprovalRule(deps.db, actorId, a.orgId, agent.id, r.id);
+      return undefined;
+    }
+    if (now.length > 0) throw changedSince();
+    await mayKeepRule(deps.db, a.orgId, actorId, agent);
+    for (const connectionId of new Set(kept.map((r) => r.connectionId))) {
+      const of = kept.filter((r) => r.connectionId === connectionId);
+      const at = { orgId: a.orgId, agentId: agent.id, connectionId };
+      // A rule of the tool itself (no action) and rules of its actions are kept as their card kept them.
+      if (of.some((r) => !r.action)) await addApprovalRules(deps.db, at, { tool, actions: [] }, actorId);
+      const actions = of.map((r) => r.action).filter(Boolean);
+      if (actions.length > 0) await addApprovalRules(deps.db, at, { tool, actions }, actorId);
+    }
+    return undefined;
+  },
+};
+
 // ── The catalog ──────────────────────────────────────────────────────────────
 
 export const WORKSPACE_ACTIONS: readonly WorkspaceAction[] = [
@@ -2384,6 +2477,7 @@ export const WORKSPACE_ACTIONS: readonly WorkspaceAction[] = [
   workspaceApprovalsAction,
   agentApprovalsAction,
   approveAlwaysAction,
+  approveAlwaysOffAction,
   invitePeopleAction,
   removeAiKeyAction,
   trackKpiAction,

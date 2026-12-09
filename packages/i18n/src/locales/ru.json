@@ -3795,7 +3795,12 @@
       "look": "Внешний вид",
       "group": "Отдел",
       "reports_to": "Подчиняется",
-      "skill": "Навык {{name}}"
+      "skill": "Навык {{name}}",
+      "handle": "В чате",
+      "owner_role": "Ответственный",
+      "editors": "Кто может редактировать",
+      "media_replies": "GIF и стикеры",
+      "learns_skills": "Учится сам"
     },
     "value": {
       "lookDefault": "Внешний вид по умолчанию",
@@ -3922,6 +3927,7 @@
       "set_agent_approvals_level": "Установить одобрения <b>{{agent}}</b>: <b>{{level}}</b>",
       "set_agent_approvals_level_workspace": "Пусть <b>{{agent}}</b> следует одобрениям workspace",
       "approve_always": "Всегда одобрять <b>{{actions}}</b> для <b>{{agent}}</b>",
+      "approve_always_off": "Снова спрашивать перед <b>{{actions}}</b> для <b>{{agent}}</b>",
       "invite_people": "Пригласить <b>{{emails}}</b> в рабочее пространство.",
       "invite_roles_one": "С ролью {{roles}}.",
       "invite_roles_few": "С ролями {{roles}}.",
@@ -4972,6 +4978,7 @@
       "changed_set_agent_approvals_level": "Установлены одобрения <b>{{agent}}</b>: <b>{{level}}</b>",
       "changed_set_agent_approvals_level_workspace": "<b>{{agent}}</b> снова следует одобрениям workspace",
       "changed_approve_always": "<b>{{agent}}</b> выполняет <b>{{actions}}</b> без вопросов",
+      "changed_approve_always_off": "<b>{{agent}}</b> снова спрашивает перед <b>{{actions}}</b>",
       "changed_invite_people": "Приглашены в рабочее пространство: <b>{{invited}}</b>",
       "changed_remove_ai_key": "Удалён API-ключ <b>{{name}}</b>",
       "changed_track_kpi": "Ваша еженедельная карточка теперь начинается с <b>{{names}}</b>",

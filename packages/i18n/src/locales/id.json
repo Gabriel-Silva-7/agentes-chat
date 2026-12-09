@@ -3382,7 +3382,12 @@
       "look": "Tampilan",
       "group": "Departemen",
       "reports_to": "Melapor ke",
-      "skill": "Skill {{name}}"
+      "skill": "Skill {{name}}",
+      "handle": "Di chat",
+      "owner_role": "Penanggung jawab",
+      "editors": "Siapa yang bisa mengedit",
+      "media_replies": "GIF dan stiker",
+      "learns_skills": "Belajar sendiri"
     },
     "value": {
       "lookDefault": "Tampilan bawaan",
@@ -3491,6 +3496,7 @@
       "set_agent_approvals_level": "Ubah persetujuan <b>{{agent}}</b> menjadi <b>{{level}}</b>",
       "set_agent_approvals_level_workspace": "Buat <b>{{agent}}</b> mengikuti persetujuan workspace",
       "approve_always": "Selalu setujui <b>{{actions}}</b> untuk <b>{{agent}}</b>",
+      "approve_always_off": "Minta persetujuan lagi sebelum <b>{{actions}}</b> untuk <b>{{agent}}</b>",
       "invite_people": "Undang <b>{{emails}}</b> ke ruang kerja.",
       "invite_roles_other": "Dengan peran {{roles}}.",
       "invite_people_sent_other": "Undangan terkirim ke <b>{{emails}}</b>.",
@@ -4461,6 +4467,7 @@
       "changed_set_agent_approvals_level": "Mengubah persetujuan <b>{{agent}}</b> menjadi <b>{{level}}</b>",
       "changed_set_agent_approvals_level_workspace": "<b>{{agent}}</b> kembali mengikuti persetujuan workspace",
       "changed_approve_always": "<b>{{agent}}</b> menjalankan <b>{{actions}}</b> tanpa meminta persetujuan",
+      "changed_approve_always_off": "<b>{{agent}}</b> kembali meminta persetujuan sebelum <b>{{actions}}</b>",
       "changed_invite_people": "Mengundang <b>{{invited}}</b> ke ruang kerja",
       "changed_remove_ai_key": "Menghapus kunci API <b>{{name}}</b>",
       "changed_track_kpi": "Kartu mingguanmu kini dimulai dengan <b>{{names}}</b>",

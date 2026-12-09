@@ -3772,6 +3772,11 @@ export const ptBR = {
       group: "Setor",
       reports_to: "Responde a",
       skill: "Skill {{name}}",
+      handle: "No chat",
+      owner_role: "Responsável",
+      editors: "Quem pode editar",
+      media_replies: "GIFs e figurinhas",
+      learns_skills: "Aprende sozinho",
     },
     value: {
       anAgent: "Um agente",
@@ -3897,6 +3902,7 @@ export const ptBR = {
       set_agent_approvals_level_workspace: "Fazer <b>{{agent}}</b> seguir as aprovações do workspace",
       /** "Aprovar sempre" from the conversation: `actions`, what it covers, as the approval card's button says it. */
       approve_always: "Aprovar sempre <b>{{actions}}</b> de <b>{{agent}}</b>",
+      approve_always_off: "Voltar a pedir aprovação antes de <b>{{actions}}</b> de <b>{{agent}}</b>",
       invite_people: "Convidar <b>{{emails}}</b> para o workspace.",
       /** Under it: the roles every address gets ("Vendas e Suporte"). `count`: how many roles. */
       invite_roles_one: "Com o cargo {{roles}}.",
@@ -5035,6 +5041,7 @@ export const ptBR = {
       changed_set_agent_approvals_level: "Mudei as aprovações de <b>{{agent}}</b> para <b>{{level}}</b>",
       changed_set_agent_approvals_level_workspace: "<b>{{agent}}</b> voltou a seguir as aprovações do workspace",
       changed_approve_always: "<b>{{agent}}</b> faz <b>{{actions}}</b> sem pedir aprovação",
+      changed_approve_always_off: "<b>{{agent}}</b> volta a pedir aprovação antes de <b>{{actions}}</b>",
       changed_invite_people: "Convidei <b>{{invited}}</b> para o workspace",
       changed_remove_ai_key: "Apaguei a chave de API <b>{{name}}</b>",
       changed_track_kpi: "Seu cartão semanal agora abre com <b>{{names}}</b>",

@@ -3527,7 +3527,12 @@
       "look": "Aussehen",
       "group": "Abteilung",
       "reports_to": "Berichtet an",
-      "skill": "Skill {{name}}"
+      "skill": "Skill {{name}}",
+      "handle": "Im Chat",
+      "owner_role": "Verantwortlich",
+      "editors": "Wer bearbeiten darf",
+      "media_replies": "GIFs und Sticker",
+      "learns_skills": "Lernt selbstständig"
     },
     "value": {
       "lookDefault": "Das Standardaussehen",
@@ -3642,6 +3647,7 @@
       "set_agent_approvals_level": "Freigaben von <b>{{agent}}</b> auf <b>{{level}}</b> setzen",
       "set_agent_approvals_level_workspace": "<b>{{agent}}</b> wieder den Freigaben des Workspace folgen lassen",
       "approve_always": "<b>{{actions}}</b> für <b>{{agent}}</b> immer freigeben",
+      "approve_always_off": "Vor <b>{{actions}}</b> für <b>{{agent}}</b> wieder fragen",
       "invite_people": "<b>{{emails}}</b> in den Workspace einladen.",
       "invite_roles_one": "Mit der Rolle {{roles}}.",
       "invite_roles_other": "Mit den Rollen {{roles}}.",
@@ -4642,6 +4648,7 @@
       "changed_set_agent_approvals_level": "Freigaben von <b>{{agent}}</b> auf <b>{{level}}</b> gesetzt",
       "changed_set_agent_approvals_level_workspace": "<b>{{agent}}</b> folgt wieder den Freigaben des Workspace",
       "changed_approve_always": "<b>{{agent}}</b> macht <b>{{actions}}</b> ohne zu fragen",
+      "changed_approve_always_off": "<b>{{agent}}</b> fragt vor <b>{{actions}}</b> wieder nach",
       "changed_invite_people": "<b>{{invited}}</b> in den Workspace eingeladen",
       "changed_remove_ai_key": "API-Schlüssel <b>{{name}}</b> gelöscht",
       "changed_track_kpi": "Deine Wochenkarte beginnt jetzt mit <b>{{names}}</b>",

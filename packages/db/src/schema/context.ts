@@ -187,7 +187,10 @@ export const proposalTargetEnum = pgEnum("proposal_target", [
 /** `undone`: applied, then put back by a person (ADR 0219). */
 export const proposalStatusEnum = pgEnum("proposal_status", ["pending", "accepted", "rejected", "stale", "undone"]);
 
-/** An app turned on or off for an agent: `request_permission`'s unit (a built-in scope or `connector:<connectionId>`). */
+/**
+ * An app turned on or off for an agent: `request_permission`'s unit (a built-in scope or `connector:<connectionId>`),
+ * or a built-in area at a level (`area:<area>`, its scopes in `scopes`).
+ */
 export interface ProposedAccessLine {
   id: string;
   /** Its name when proposed (the connection's label, the scope's English label). */
@@ -197,8 +200,17 @@ export interface ProposedAccessLine {
   level?: "read" | "write";
   /** With level "read": the connection's read scopes when proposed. */
   scopes?: string[];
-  /** A connection's grants before the change (denials aside), so Undo puts back exactly those. */
+  /**
+   * A connection's grants before the change (denials aside; with `tools`, denials too), or a built-in area's (`area:`
+   * lines), so Undo puts back exactly those.
+   */
   before?: string[];
+  /** A connection's tools turned on or off one by one (the Access tab's "Personalizado"), after its level. */
+  tools?: { name: string; on: boolean }[];
+  /** With `tools` and no level: the connection keeps its level, only those tools change. */
+  keepLevel?: boolean;
+  /** `scopes` become every grant on the connection, denials included (the Undo of a line with `tools`). */
+  exact?: boolean;
 }
 
 /**
@@ -224,6 +236,11 @@ export interface ProposedSettingLine {
     | "look"
     | "group"
     | "reports_to"
+    | "handle"
+    | "owner_role"
+    | "editors"
+    | "media_replies"
+    | "learns_skills"
     | "archive"
     | "delete";
   from: unknown;

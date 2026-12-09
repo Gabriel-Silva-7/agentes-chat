@@ -3666,7 +3666,12 @@
       "look": "Apparence",
       "group": "Service",
       "reports_to": "Rend compte à",
-      "skill": "Compétence {{name}}"
+      "skill": "Compétence {{name}}",
+      "handle": "Dans la discussion",
+      "owner_role": "Responsable",
+      "editors": "Qui peut modifier",
+      "media_replies": "GIF et stickers",
+      "learns_skills": "Apprend tout seul"
     },
     "value": {
       "lookDefault": "L'apparence par défaut",
@@ -3787,6 +3792,7 @@
       "set_agent_approvals_level": "Passer les approbations de <b>{{agent}}</b> à <b>{{level}}</b>",
       "set_agent_approvals_level_workspace": "Faire suivre à <b>{{agent}}</b> les approbations du workspace",
       "approve_always": "Toujours approuver <b>{{actions}}</b> pour <b>{{agent}}</b>",
+      "approve_always_off": "Redemander avant <b>{{actions}}</b> pour <b>{{agent}}</b>",
       "invite_people": "Inviter <b>{{emails}}</b> dans l'espace de travail.",
       "invite_roles_one": "Avec le rôle {{roles}}.",
       "invite_roles_many": "Avec les rôles {{roles}}.",
@@ -4806,6 +4812,7 @@
       "changed_set_agent_approvals_level": "J'ai passé les approbations de <b>{{agent}}</b> à <b>{{level}}</b>",
       "changed_set_agent_approvals_level_workspace": "<b>{{agent}}</b> suit à nouveau les approbations du workspace",
       "changed_approve_always": "<b>{{agent}}</b> fait <b>{{actions}}</b> sans demander",
+      "changed_approve_always_off": "<b>{{agent}}</b> redemande avant <b>{{actions}}</b>",
       "changed_invite_people": "J'ai invité <b>{{invited}}</b> dans l'espace de travail",
       "changed_remove_ai_key": "J'ai supprimé la clé API <b>{{name}}</b>",
       "changed_track_kpi": "Votre carte hebdomadaire commence maintenant par <b>{{names}}</b>",
