@@ -75,7 +75,10 @@ describe("Chat with us", () => {
       "toggle-open",
     ]);
     expect(events[1]).toMatchObject({ identifier: "u-walter", user: { identifier_hash: "fake-hash" } });
-    expect(events[1].user.custom_attributes).toMatchObject({ workspace_id: ORG_ID });
+    expect(events[1].user.custom_attributes).toMatchObject({
+      workspace_id: ORG_ID,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
     expect(JSON.parse(localStorage.getItem("agentes.supportChat") ?? "{}")).toEqual({
       userId: "u-walter",
       token: "tok-1",
