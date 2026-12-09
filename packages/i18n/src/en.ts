@@ -20268,9 +20268,9 @@ export const en = {
       access: "Access",
       write: "Read and send tasks to agents",
       writeHelp: "Sends messages as you and reads the replies.",
-      manage: "Create and edit agents, routines and skills",
+      manage: "Everything you can do",
       manageHelp:
-        "Also creates agents, routines, skills and memories and writes wiki pages for you, with your permissions.",
+        "Also changes agents, routines, channels and settings for you, only where your own permissions allow.",
       read: "Read only",
       readHelp: "Sees agents, channels, wiki pages and replies, without sending anything.",
       can: "Can",
@@ -20278,10 +20278,10 @@ export const en = {
       canSend: "Send messages as you, marked via {{app}}.",
       canRead: "Read the replies and what agents are doing.",
       canManage:
-        "Create and edit agents, routines and skills as you, with a notice of what it creates. Write wiki pages and move them to the trash as you.",
+        "Make the changes you can make in agentes.chat, as you: agents, routines, channels, connectors and settings, each recorded with this app's name.",
       never: "Never",
-      neverApprove: "Approve agents' actions. Approvals stay with people in agentes.chat.",
-      neverSettings: "Change settings, members or permissions.",
+      neverApprove: "Decide an approval you couldn't decide yourself.",
+      neverSettings: "Change anything your own permissions don't allow.",
       neverHidden: "See what you can't see.",
       loopbackWarning:
         "Any program on this computer can receive this access. Continue only if you just started this in Claude Code or another app on this computer.",

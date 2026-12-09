@@ -46916,10 +46916,10 @@
     "value": "Sends messages as you and reads the replies."
   },
   "apps.consent.manage": {
-    "value": "Create and edit agents, routines and skills"
+    "value": "Everything you can do"
   },
   "apps.consent.manageHelp": {
-    "value": "Also creates agents, routines, skills and memories and writes wiki pages for you, with your permissions."
+    "value": "Also changes agents, routines, channels and settings for you, only where your own permissions allow."
   },
   "apps.consent.read": {
     "value": "Read only"
@@ -46940,16 +46940,16 @@
     "value": "Read the replies and what agents are doing."
   },
   "apps.consent.canManage": {
-    "value": "Create and edit agents, routines and skills as you, with a notice of what it creates. Write wiki pages and move them to the trash as you."
+    "value": "Make the changes you can make in agentes.chat, as you: agents, routines, channels, connectors and settings, each recorded with this app's name."
   },
   "apps.consent.never": {
     "value": "Never"
   },
   "apps.consent.neverApprove": {
-    "value": "Approve agents' actions. Approvals stay with people in agentes.chat."
+    "value": "Decide an approval you couldn't decide yourself."
   },
   "apps.consent.neverSettings": {
-    "value": "Change settings, members or permissions."
+    "value": "Change anything your own permissions don't allow."
   },
   "apps.consent.neverHidden": {
     "value": "See what you can't see."

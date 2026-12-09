@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { and, eq, schema } from "@agenteschat/db";
-import { APP_TOOL_NAMES, openWaits, sha256 } from "@agenteschat/engine";
+import { APP_TOOL_NAMES, AREA_READ_TOOL_NAMES, areaToolNames, openWaits, sha256 } from "@agenteschat/engine";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { callTool, connectApp, mcp, token } from "./ai-apps";
@@ -97,6 +97,7 @@ describe("protocol", () => {
       ...APP_TOOL_NAMES,
       "list_wiki_pages",
       "read_wiki_page",
+      ...areaToolNames(["read", "write"]),
       "propose_first_agents",
     ]);
     await client.close();
@@ -169,6 +170,7 @@ describe("protocol", () => {
       ...APP_TOOL_NAMES.filter((n) => n !== "send_to_agent"),
       "list_wiki_pages",
       "read_wiki_page",
+      ...AREA_READ_TOOL_NAMES,
       "propose_first_agents",
     ]);
   });
