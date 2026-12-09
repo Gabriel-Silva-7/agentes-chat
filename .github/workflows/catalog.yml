@@ -174,7 +174,7 @@ jobs:
       - name: Install the monorepo
         run: bun install --frozen-lockfile
       # Storybook needs Node 22.12 or newer; Bun installs it, Node runs it.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: Install the catalog
@@ -243,7 +243,7 @@ jobs:
           echo "Pictured (quarter $SHARD of 4): $(cat catalog-out/capture.txt) ($(nproc) browsers, $((took * 1000 / (shots > 0 ? shots : 1))) ms a picture)" \
             | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Main's pictures to compare with
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: main-pictures
           path: catalog-out/base
@@ -485,11 +485,11 @@ jobs:
           if grep -qE '^packages/(ui/src|tokens)/' catalog-out/changed.txt; then kit=true; else kit=false; fi
           echo "kit=$kit" >> "$GITHUB_OUTPUT"
           echo "$(wc -l < catalog-out/changed.txt) files changed; kit changed: $kit"
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: shard-*
           path: catalog-out/shards
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: main-pictures
           path: catalog-out/base
