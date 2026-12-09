@@ -5688,6 +5688,7 @@
     "outcomeRefusedByYouCovering": "내가 {{for}}님 대신 거절함",
     "outcomeApprovedCoveringYou": "{{name}}님이 나 대신 승인함",
     "outcomeRefusedCoveringYou": "{{name}}님이 나 대신 거절함",
+    "outcomeViaApp": "{{outcome}} ({{app}} 통해)",
     "refusedByYou": "내가 거절함 · {{when}}",
     "expiresIn": "{{time}} 후 만료",
     "expired": "만료됨",

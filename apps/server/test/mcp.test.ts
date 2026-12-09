@@ -451,7 +451,8 @@ describe("tools", () => {
       .structuredContent as { status: string; approval_url: string };
     expect(waiting.status).toBe("waiting_approval");
     expect(waiting.approval_url).toStartWith(`${ORIGIN}/org/${orgId}/c/`);
-    expect((await listTools(app.access)).map((x) => x.name).join(" ")).not.toMatch(/approv/);
+    // Deciding one through an app takes `manage` (ADR 0119 addendum of 2026-12-08); `write` only reads them.
+    expect((await listTools(app.access)).map((x) => x.name)).not.toContain("approvals");
   });
 
   test("a run parked on a provider outage is still running, not a question to answer", async () => {

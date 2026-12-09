@@ -5708,6 +5708,7 @@
     "outcomeRefusedByYouCovering": "Ditolak olehmu, menggantikan {{for}}",
     "outcomeApprovedCoveringYou": "Disetujui oleh {{name}}, menggantikanmu",
     "outcomeRefusedCoveringYou": "Ditolak oleh {{name}}, menggantikanmu",
+    "outcomeViaApp": "{{outcome}} melalui {{app}}",
     "refusedByYou": "Ditolak olehmu · {{when}}",
     "expiresIn": "Kedaluwarsa dalam {{time}}",
     "expired": "Kedaluwarsa",

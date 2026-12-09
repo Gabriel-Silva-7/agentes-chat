@@ -6406,6 +6406,7 @@ export const ptBR = {
     outcomeRefusedByYouCovering: "Recusado por você, cobrindo {{for}}",
     outcomeApprovedCoveringYou: "Aprovado por {{name}}, cobrindo você",
     outcomeRefusedCoveringYou: "Recusado por {{name}}, cobrindo você",
+    outcomeViaApp: "{{outcome}} via {{app}}",
     refusedByYou: "Recusado por você · {{when}}",
     expiresIn: "Expira em {{time}}",
     expired: "Expirou",

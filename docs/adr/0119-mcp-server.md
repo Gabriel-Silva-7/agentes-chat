@@ -161,8 +161,8 @@ Vault's reads), C (everything else, and a test that keeps parity).
    a day; conversation acts count with `send_to_agent`'s 20 and 500). `once` runs an action once per `idempotency_key`
    on the connection within 7 days and answers a repeat with the first call's ids and outcomes and `repeated: true`,
    from the audit row, which keeps no text (names, topics, titles, votes: people who can't see the thing read audit
-   rows); the same key on a call with other arguments is refused, never answered
-   with the first call's result. Actions that make something new (create, duplicate, run now, a webhook's
+   rows); the same key on another action, or on a call with other arguments, is refused, never answered
+   with the first call's result. One `writes.ts` serves every area's tools. Actions that make something new (create, duplicate, run now, a webhook's
    new address, secret or test, a post, a thread, a lesson, an answer, later invitations and connections) need a key;
    the others take one. Two calls with one key at the same instant can both act; a unique row per key is the upgrade.
 
@@ -181,7 +181,7 @@ Vault's reads), C (everything else, and a test that keeps parity).
    message is its stub (`stubOf`).
 
 7. **The size of `tools/list`.** With every scope it stays under the test's 60,000 characters: 35,000 at most after A,
-   46,000 after B, 57,000 after C. Ids use a short uuid pattern (zod's adds 200 characters to each field), a field has a
+   50,000 after B, 57,000 after C. Ids use a short uuid pattern (zod's adds 200 characters to each field), a field has a
    description only where its name doesn't say it, and a tool's description says in one line what each action needs.
    If C still doesn't fit, the per-action notes leave `tools/list` for a `describe_actions(area)` read tool.
 

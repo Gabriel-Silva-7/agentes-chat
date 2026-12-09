@@ -6334,6 +6334,7 @@
     "outcomeRefusedByYouCovering": "Odrzucone przez ciebie w zastępstwie: {{for}}",
     "outcomeApprovedCoveringYou": "Zatwierdził(a) {{name}} w twoim zastępstwie",
     "outcomeRefusedCoveringYou": "Odrzucił(a) {{name}} w twoim zastępstwie",
+    "outcomeViaApp": "{{outcome}} przez {{app}}",
     "refusedByYou": "Odrzucone przez ciebie · {{when}}",
     "expiresIn": "Wygasa za {{time}}",
     "expired": "Wygasło",

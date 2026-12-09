@@ -38,7 +38,7 @@ import { normalizeRule, ruleOccurrences } from "../rrule";
 import type { AppPrincipal } from "./grants";
 import { type AppsToolDeps, cleanUntrusted, matches, page, type RegisterTool } from "./tools";
 import { appsUrls } from "./urls";
-import { AGENT_REF, appWrites, CURSOR, ID, KEY, LIMIT, need, sameName } from "./writes";
+import { AGENT_REF, appWrites, CURSOR, ID, KEY, LIMIT, needFields, sameName } from "./writes";
 
 /**
  * Routines on `/mcp` (ADR 0119 addendum of 2026-12-08): every trigger, schedule and setting the Routines page has,
@@ -105,16 +105,16 @@ export function routineTriggerOf(a: TriggerArgs, editing: boolean): RoutineTrigg
     case undefined:
       return undefined;
     case "schedule":
-      need("A schedule trigger", { schedule: a.schedule });
+      needFields("A schedule trigger", { schedule: a.schedule });
       return { type, phrase: a.schedule, timezone: a.timezone };
     case "once": {
-      need("A once trigger", { at: a.at });
+      needFields("A once trigger", { at: a.at });
       const at = new Date(a.at as string);
       if (Number.isNaN(at.getTime())) throw new ValidationError("at is not a date-time.");
       return { type, at: at.toISOString(), timezone: a.timezone };
     }
     case "event":
-      need("An event trigger", { event: a.event });
+      needFields("An event trigger", { event: a.event });
       return {
         type,
         event: a.event as (typeof ROUTINE_EVENTS)[number],
@@ -128,7 +128,7 @@ export function routineTriggerOf(a: TriggerArgs, editing: boolean): RoutineTrigg
           : {}),
       };
     case "email":
-      need("An email trigger", { mailbox_id: a.mailbox_id });
+      needFields("An email trigger", { mailbox_id: a.mailbox_id });
       return {
         type,
         accountId: a.mailbox_id as string,
@@ -142,7 +142,7 @@ export function routineTriggerOf(a: TriggerArgs, editing: boolean): RoutineTrigg
         ...(a.group_by !== undefined ? { groupBy: a.group_by.trim() || null } : {}),
       };
     case "millionsend_email":
-      need("A millionsend_email trigger", { connection_id: a.connection_id });
+      needFields("A millionsend_email trigger", { connection_id: a.connection_id });
       return {
         type: "connector",
         connectionId: a.connection_id as string,
@@ -258,7 +258,7 @@ export function registerRoutineTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
         };
       }
       if (args.run_id) {
-        need("run_id", { routine_id: args.routine_id });
+        needFields("run_id", { routine_id: args.routine_id });
         const calls = await routineRunCalls(deps.db, await managed(args.routine_id as string), args.run_id);
         return {
           calls: calls.map((c) => ({
@@ -332,7 +332,7 @@ export function registerRoutineTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
       const trigger = routineTriggerOf(args, false) as RoutineTriggerInput;
       const signs = args.signature === "generate" || args.signature === "paste";
       if (signs && trigger.type !== "webhook") throw new ValidationError("signature is for a webhook trigger.");
-      if (args.signature === "paste") need("signature paste", { secret: args.secret });
+      if (args.signature === "paste") needFields("signature paste", { secret: args.secret });
       // Refused before the routine is made: a retry with the same key finds it and would skip the signature.
       if (signs) hooks();
       if (args.signature === "paste" && !PASTED_SECRET.test(args.secret?.trim() ?? ""))
@@ -422,7 +422,7 @@ export function registerRoutineTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
       const target = { type: "routine", id };
       const viewOf = async () => routineOut(await getRoutineView(deps.db, p.userId, p.orgId, id, d.hooks));
       if (args.action === "duplicate" || args.action === "run_now")
-        need(args.action, { idempotency_key: args.idempotency_key });
+        needFields(args.action, { idempotency_key: args.idempotency_key });
       if (args.action === "delete" && !args.confirm)
         throw new ValidationError(
           "Deleting it stops it and takes it off the list. Past runs stay in the history. Send confirm true to delete it.",
@@ -517,8 +517,8 @@ export function registerRoutineTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
       const routine = await managed(args.routine_id);
       if (args.action === "get") return hookOut(routine.id);
       if (args.action !== "paste_secret" && args.action !== "remove_secret")
-        need(args.action, { idempotency_key: args.idempotency_key });
-      if (args.action === "paste_secret") need(args.action, { secret: args.secret });
+        needFields(args.action, { idempotency_key: args.idempotency_key });
+      if (args.action === "paste_secret") needFields(args.action, { secret: args.secret });
       const target = { type: "routine", id: routine.id };
       return w.once(
         `routine_webhook.${args.action}`,

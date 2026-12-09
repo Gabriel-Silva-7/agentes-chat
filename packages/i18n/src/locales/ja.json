@@ -5690,6 +5690,7 @@
     "outcomeRefusedByYouCovering": "あなたが{{for}}の代わりに却下",
     "outcomeApprovedCoveringYou": "{{name}}があなたの代わりに承認",
     "outcomeRefusedCoveringYou": "{{name}}があなたの代わりに却下",
+    "outcomeViaApp": "{{outcome}}（{{app}} 経由）",
     "refusedByYou": "あなたが却下 · {{when}}",
     "expiresIn": "あと{{time}}で期限切れ",
     "expired": "期限切れ",

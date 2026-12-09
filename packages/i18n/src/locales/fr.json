@@ -6113,6 +6113,7 @@
     "outcomeRefusedByYouCovering": "Refusée par vous, à la place de {{for}}",
     "outcomeApprovedCoveringYou": "Approuvée par {{name}}, à votre place",
     "outcomeRefusedCoveringYou": "Refusée par {{name}}, à votre place",
+    "outcomeViaApp": "{{outcome}} via {{app}}",
     "refusedByYou": "Refusée par vous · {{when}}",
     "expiresIn": "Expire dans {{time}}",
     "expired": "Expirée",

@@ -47,7 +47,7 @@ import {
 } from "../threads";
 import type { AppPrincipal } from "./grants";
 import { type AppsToolDeps, cleanUntrusted, linkTo, matches, page, type RegisterTool } from "./tools";
-import { AGENT_REF, appWrites, CURSOR, ID, KEY, LIMIT, need } from "./writes";
+import { AGENT_REF, appWrites, CURSOR, ID, KEY, LIMIT, needFields } from "./writes";
 
 /**
  * Channels, their members, direct conversations and threads on `/mcp` (ADR 0119 addendum of 2026-12-08), through the
@@ -325,7 +325,7 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
     async (args) => {
       const id = args.channel_id;
       const target = { type: "channel", id };
-      if (args.action === "duplicate") need(args.action, { idempotency_key: args.idempotency_key });
+      if (args.action === "duplicate") needFields(args.action, { idempotency_key: args.idempotency_key });
       if (args.action === "delete" && !args.confirm_name)
         throw new ValidationError(
           "Deleting a channel takes now its messages, threads, files and pins, what agents kept from it and the routines that post in it. Send confirm_name with the channel's name to delete it. Archiving keeps the conversation.",
@@ -515,10 +515,10 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
     async (args) => {
       const a = args.action;
       const field = (key: "channel_id" | "message_id" | "thread_id" | "block_id" | "emoji" | "text") => {
-        need(a, { [key]: args[key] });
+        needFields(a, { [key]: args[key] });
         return args[key] as string;
       };
-      if (KEYED_ACTS.has(a)) need(a, { idempotency_key: args.idempotency_key });
+      if (KEYED_ACTS.has(a)) needFields(a, { idempotency_key: args.idempotency_key });
       if (a === "leave" && !args.confirm)
         throw new ValidationError(
           "Leaving a private channel takes someone in it to add this person back. Send confirm true to leave.",
@@ -579,7 +579,7 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
               return on("message", field("message_id"), { lesson_id: out.item.id });
             }
             case "thread_create": {
-              need(a, {
+              needFields(a, {
                 channel_id: args.channel_id,
                 from_message_id: args.from_message_id,
                 to_message_id: args.to_message_id,
@@ -614,7 +614,7 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
               return on("artifact", field("block_id"), { poll });
             }
             case "answer": {
-              need(a, { option_ids: args.option_ids });
+              needFields(a, { option_ids: args.option_ids });
               const out = await answerChoices(replies(), p.userId, p.orgId, field("block_id"), {
                 picks: args.option_ids as number[],
                 clientId: clientIdOf(args.idempotency_key),

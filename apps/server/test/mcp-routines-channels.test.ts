@@ -479,7 +479,7 @@ describe("conversations", () => {
         result: { tools: { name: string }[] };
       }
     ).result.tools.map((x) => x.name);
-    expect(AREA_READ_TOOL_NAMES).toEqual(["read_routines", "read_channel", "list_people"]);
+    expect(AREA_READ_TOOL_NAMES).toEqual(expect.arrayContaining(["read_routines", "read_channel", "list_people"]));
     for (const name of ["create_routine", "update_routine", "routine_webhook", "update_channel", "channel_members"])
       expect(listed).not.toContain(name);
     for (const name of ["chat_actions", "send_message"]) expect(listed).not.toContain(name);

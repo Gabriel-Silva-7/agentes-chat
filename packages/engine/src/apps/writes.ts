@@ -1,5 +1,6 @@
 import { and, eq, gte, inArray, schema, sql } from "@agenteschat/db";
 import { z } from "zod";
+import { getAgent, listAgents } from "../agents";
 import { recordAudit } from "../audit";
 import { sha256 } from "../crypto";
 import { TooManyError, ValidationError } from "../errors";
@@ -28,17 +29,36 @@ export const SEND_LIMITS = [
 /** How long an idempotency key keeps answering with what it did. */
 const KEY_MS = 7 * 86_400_000;
 
-/**
- * An id in a tool's input: a uuid's shape, by a short pattern (zod's own adds 200 characters to each field of
- * `tools/list`); the engine finds nothing for one that only looks like a uuid.
+/*
+ * Fields checked as strictly as zod's own limits, by refinements `tools/list` doesn't print: every bound and uuid
+ * pattern would cost characters of its size budget (mcp.test.ts).
  */
-export const ID = z.string().regex(/^[0-9a-fA-F-]{36}$/);
+/** Text of `min` to `max` characters. */
+export const text = (max: number, min = 0) =>
+  z.string().refine((v) => v.length >= min && v.length <= max, `Between ${min} and ${max} characters`);
+/** A name: trimmed, 1 to `max` characters. */
+export const named = (max: number) =>
+  z
+    .string()
+    .trim()
+    .refine((v) => v.length >= 1 && v.length <= max, `Between 1 and ${max} characters`);
+/** A whole number from `min` to `max`. */
+export const int = (min: number, max: number) =>
+  z.number().refine((v) => Number.isInteger(v) && v >= min && v <= max, `A whole number from ${min} to ${max}`);
+/** A number from `min` to `max`. */
+export const num = (min: number, max = Number.MAX_SAFE_INTEGER) =>
+  z.number().refine((v) => v >= min && v <= max, `From ${min} to ${max}`);
+/** At most `max` items. */
+export const list = <T extends z.ZodType>(item: T, max: number) =>
+  z.array(item).refine((v) => v.length <= max, `At most ${max} items`);
+export const ID = z.string().refine((v) => z.uuid().safeParse(v).success, "Not an id");
+export const IDS = list(ID, 200);
 /** The same key on the same connection acts once within 7 days (`once`, `madeWith`). */
-export const KEY = z.string().min(1).max(64).optional();
+export const KEY = text(64, 1).optional();
 /** Results per page; 25 when left out. */
-export const LIMIT = z.number().int().min(1).max(50).optional();
-export const CURSOR = z.string().max(200).optional().describe("next_cursor of the previous page");
-export const AGENT_REF = z.string().min(1).max(64).describe("Agent id or handle");
+export const LIMIT = int(1, 50).optional();
+export const CURSOR = text(200).optional().describe("next_cursor of the previous page");
+export const AGENT_REF = text(64, 1).describe("Agent id or handle");
 
 /** Two names are the same one, whatever their case and outer spaces. */
 export const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -48,12 +68,12 @@ export type CreatedKind = "agent" | "skill" | "routine" | "memory" | "channel";
 
 /** What a change did: the audit's target and summary, and what the tool answers. */
 export interface Done {
-  target: { type: string; id: string };
+  target: { type: string; id: string | null };
   /** What the tool answers. A repeat with the same key answers its `summarize`d ids and outcomes again. */
   result: Record<string, unknown>;
   /** A secret of ours, answered this once (`shown_once`) and kept nowhere on our side. */
   secret?: string;
-  /** Answered with the result but never stored, and null on a repeat: a webhook address works as a key. */
+  /** Answered with the result but never stored, and null on a repeat: a token shown once, a webhook address. */
   unkept?: Record<string, unknown>;
   changed?: string[];
   /** The audit action, when neither `apps.created` nor `apps.updated` says it (`apps.message_sent`). */
@@ -62,20 +82,12 @@ export interface Done {
   created?: { kind: CreatedKind; id: string; name: string };
 }
 
-/** Refused unless each named field is set: `fields` maps a name to its value. */
-export function need(action: string, fields: Record<string, unknown>) {
-  const missing = Object.entries(fields)
-    .filter(([, v]) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0))
-    .map(([k]) => k);
-  if (missing.length > 0) throw new ValidationError(`${action} needs ${missing.join(", ")}.`);
-}
-
 /**
- * The result an idempotency key keeps, in an audit row that people with `view_audit` read: ids and outcomes only
- * (numbers, booleans, null and ids), never text. A name, a topic, a thread title or a vote belongs to whoever may see
- * the thing itself, and audit rows aren't hidden by what their reader may see.
+ * What a key keeps, in an audit row that people with `view_audit` read: ids and outcomes only (numbers, booleans,
+ * null and ids), never text. A name, a body, a mailbox's address, an approval's words or a location belongs to whoever
+ * may see the thing itself, and audit rows aren't hidden by what their reader may see.
  */
-const summarize = (out: Record<string, unknown>) =>
+export const summarize = (out: Record<string, unknown>) =>
   Object.fromEntries(
     Object.entries(out).filter(
       ([k, v]) =>
@@ -86,6 +98,20 @@ const summarize = (out: Record<string, unknown>) =>
     ),
   );
 
+/** Refused unless each named field is set: `fields` maps a name to its value. */
+export function needFields(action: string, fields: Record<string, unknown>) {
+  const missing = Object.entries(fields)
+    .filter(([, v]) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0))
+    .map(([k]) => k);
+  if (missing.length > 0) throw new ValidationError(`${action} needs ${missing.join(", ")}.`);
+}
+
+/** A value an action needs: the field itself, or a refusal naming it. */
+export function need<T>(action: string, name: string, value: T | undefined | null): T {
+  if (value === undefined || value === null) throw new ValidationError(`${action} needs ${name}.`);
+  return value;
+}
+
 export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
   const limit = async (bucket: "manage" | "send", rules: typeof SEND_LIMITS, message: string) => {
     for (const [i, rule] of rules.entries()) {
@@ -94,6 +120,7 @@ export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
     }
   };
 
+  // ponytail: two calls with one key at the same moment can both run; a unique (grant, key) row if that shows up.
   const keyed = (key: string, ...where: ReturnType<typeof eq>[]) =>
     deps.db
       .select({ id: auditLog.targetId, details: auditLog.details })
@@ -143,7 +170,6 @@ export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
     /** What this connection already made with `key`: its id. */
     madeWith: async (key: string | undefined, kind: CreatedKind) => {
       if (!key) return null;
-      // ponytail: two calls with one key at the same moment can both create; a unique row per key if that shows up.
       const [row] = await keyed(key, eq(auditLog.action, "apps.created"), eq(auditLog.targetType, kind));
       return row?.id ?? null;
     },
@@ -162,8 +188,8 @@ export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
 
     /**
      * `run` once per key on this connection within 7 days, audited as the person through the app: a repeat answers
-     * the first call's ids and outcomes with `repeated: true`, and `secret: null` where the first showed one. With
-     * `args`, the same key on a different call is refused rather than answered with the first call's result.
+     * the first call's ids and outcomes with `repeated: true`, and null for each secret the first showed. The same key
+     * on another `op`, or with `args` on a different call, is refused rather than answered with the first's result.
      */
     once: async (
       op: string,
@@ -174,19 +200,16 @@ export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
       // A pasted secret stays out of the fingerprint: a hash of a short secret can be guessed back.
       const call = args && sha256(JSON.stringify(args, (k, v) => (k === "secret" ? undefined : v))).slice(0, 16);
       if (key) {
-        const [row] = await keyed(
-          key,
-          inArray(auditLog.action, ["apps.created", "apps.updated", "apps.message_sent"]),
-          sql`${auditLog.details}->>'op' = ${op}`,
-        );
+        const [row] = await keyed(key, inArray(auditLog.action, ["apps.created", "apps.updated", "apps.message_sent"]));
         if (row) {
           const d = row.details as {
+            op?: string;
             result?: Record<string, unknown>;
             secretShown?: boolean;
             unkept?: string[];
             call?: string;
           };
-          if (call && d.call && d.call !== call)
+          if (d.op !== op || (call && d.call && d.call !== call))
             throw new ValidationError(
               "This idempotency_key was used for another call in the last 7 days. Use a new key.",
             );
@@ -206,6 +229,16 @@ export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
         ...done.unkept,
         ...(done.secret !== undefined ? { secret: done.secret, shown_once: true } : {}),
       };
+    },
+
+    /** An agent of the workspace by id or handle; an archived one by its id only (it has no handle in use). */
+    agentByRef: async (ref: string) => {
+      const handle = ref.replace(/^@/, "").toLowerCase();
+      const agent =
+        (await listAgents(deps.db, p.userId, p.orgId)).find((a) => a.id === ref || a.handle.toLowerCase() === handle) ??
+        (z.uuid().safeParse(ref).success ? await getAgent(deps.db, p.orgId, ref) : null);
+      if (!agent) throw new ValidationError(`No agent "${ref}" in this workspace. list_agents lists the agents.`);
+      return agent;
     },
   };
 }

@@ -14586,6 +14586,9 @@
   "approval.outcomeRefusedCoveringYou": {
     "value": "Refused by {{name}}, covering for you"
   },
+  "approval.outcomeViaApp": {
+    "value": "{{outcome}} through {{app}}"
+  },
   "approval.refusedByYou": {
     "value": "Refused by you · {{when}}"
   },

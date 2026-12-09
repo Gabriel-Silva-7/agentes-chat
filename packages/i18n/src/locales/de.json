@@ -5928,6 +5928,7 @@
     "outcomeRefusedByYouCovering": "Von dir abgelehnt in Vertretung von {{for}}",
     "outcomeApprovedCoveringYou": "Freigegeben von {{name}} in deiner Vertretung",
     "outcomeRefusedCoveringYou": "Abgelehnt von {{name}} in deiner Vertretung",
+    "outcomeViaApp": "{{outcome}} über {{app}}",
     "refusedByYou": "Von dir abgelehnt · {{when}}",
     "expiresIn": "Läuft ab in {{time}}",
     "expired": "Abgelaufen",

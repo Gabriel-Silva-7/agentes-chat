@@ -5690,6 +5690,7 @@
     "outcomeRefusedByYouCovering": "由你代 {{for}} 拒绝",
     "outcomeApprovedCoveringYou": "由 {{name}} 代你批准",
     "outcomeRefusedCoveringYou": "由 {{name}} 代你拒绝",
+    "outcomeViaApp": "{{outcome}}（通过 {{app}}）",
     "refusedByYou": "由你拒绝 · {{when}}",
     "expiresIn": "{{time}}后过期",
     "expired": "已过期",
