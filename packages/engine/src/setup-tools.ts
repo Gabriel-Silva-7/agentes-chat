@@ -862,19 +862,16 @@ export function createSetupToolSource(deps: {
           // The right hand's card goes to whoever may create agents when the person who asked can't ("Pedir a um admin").
           const rightHand = isRightHand(await getAgentCached(ctx.db, ctx.orgId, ctx.agentId));
           // In the app, the right hand makes it at once with Undo when the person asked for it in their own words and
-          // may create agents (said means done); a first task to try it on still waits for "Criar e testar".
+          // may create agents (said means done); a first task to try it on still waits for "Criar e testar". The check
+          // reads the whole draft (instructions, apps, routine): a page the run read could have written any of it.
+          const draftText = JSON.stringify(input);
           const inApp =
             !onSurface &&
             forUserId &&
             rightHand &&
             !str(input.first_task).trim() &&
             (await mayCreateAgents(ctx.db, ctx.orgId, forUserId)) &&
-            (await askedFor(
-              deps.context,
-              ctx,
-              forUserId,
-              `A new agent, ${str(input.name)} (@${str(input.handle).replace(/^@/, "")}): ${why}`,
-            )) === "yes"
+            (await askedFor(deps.context, ctx, forUserId, `A new agent: ${draftText}`, draftText)) === "yes"
               ? { person: forUserId }
               : null;
           const makeNow = asked === "yes" ? onSurface : inApp;
