@@ -234,8 +234,8 @@ const approvalAction: WorkspaceAction = {
     required: ["approval", "op"],
     additionalProperties: false,
   },
-  mode: "now",
-  cardOps: ["cancel"],
+  // Neither puts anything back (an action run ahead of its turn, an approval withdrawn): a card.
+  mode: "card",
   needs: "approve_actions",
   async resolve(ctx, _person, input) {
     const [row] = await ctx.db
@@ -400,8 +400,8 @@ const inviteLinkAction: WorkspaceAction = {
     required: ["op"],
     additionalProperties: false,
   },
-  mode: "now",
-  cardOps: ["off"],
+  // Neither puts anything back (a link kept alive longer, or turned off): a card.
+  mode: "card",
   needs: "invite_people",
   async resolve(ctx, _person, input) {
     const live = await ctx.db

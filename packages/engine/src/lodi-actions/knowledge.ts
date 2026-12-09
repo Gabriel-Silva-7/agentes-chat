@@ -11,6 +11,7 @@ import {
 import { deleteDashboard, removeWidget } from "../dashboards/service";
 import { ConflictError, NotFoundError, ValidationError } from "../errors";
 import { deleteIssue } from "../issue-deletion";
+import { findVisible } from "../issues";
 import { setSkillAutoUpdate } from "../skill-updates";
 import { deleteSkill, restoreSkill, setSkillLocked } from "../skills";
 import { deleteWikiPages, moveWikiPage, renameWikiPage, restoreWikiPages } from "../wiki";
@@ -337,11 +338,14 @@ const deleteIssueAction: WorkspaceAction = {
   },
   mode: "card",
   needs: null,
-  async resolve(ctx, _person, input) {
-    const [row] = await ctx.db
-      .select({ id: issues.id, title: issues.title, number: issues.number })
-      .from(issues)
-      .where(and(eq(issues.orgId, ctx.orgId), eq(issues.number, Number(input.number))));
+  async resolve(ctx, person, input) {
+    // Only a task they see: a limited one's title never reaches the card.
+    const row = await findVisible(ctx.db, { type: "person", userId: person }, ctx.orgId, {
+      number: Number(input.number),
+    }).catch((error) => {
+      if (error instanceof NotFoundError) return null;
+      throw error;
+    });
     if (!row) return `No task #${input.number}.`;
     return { input: { issueId: row.id }, words: { title: row.title, number: String(row.number) } };
   },
@@ -406,7 +410,7 @@ const calendarEventAction: WorkspaceAction = {
   cardOps: ["delete"],
   needs: "post",
   self: true,
-  async resolve(ctx, _person, input) {
+  async resolve(ctx, person, input) {
     const op = str(input.op);
     if (op === "create") {
       if (!str(input.title) || !str(input.start) || !str(input.end)) return "Say its title, start and end.";
@@ -418,8 +422,11 @@ const calendarEventAction: WorkspaceAction = {
       const { op: _, participants: __, ...rest } = input;
       return { input: { op, ...rest, participants }, words: { title: str(input.title), variant: op } };
     }
+    // Only one of theirs (as it says): someone else's event, and its title, never reach the card.
     const event = await eventRow(ctx, ctx.orgId, str(input.event));
-    if (!event || event.deletedAt) return `No event ${str(input.event)}: list_events gives their ids.`;
+    const theirs = event?.createdByType === "person" && event.createdById === person;
+    if (!event || event.deletedAt || !theirs)
+      return `No event of theirs ${str(input.event)}: list_events gives their ids.`;
     const patch = Object.fromEntries(
       EVENT_FIELDS.filter((k) => typeof input[k] === "string").map((k) => [k, input[k]]),
     );

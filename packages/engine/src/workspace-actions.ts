@@ -2616,7 +2616,7 @@ export function workspaceActionTool(
           const done = await actNow(deps, ctx, person, a, resolved.input);
           if (!("refused" in done))
             return {
-              content: `Done at once${a.revert ? ", with Undo under your reply" : " (it can't be undone)"}: ${a.id} (${describe(done.words)}). Say it is done.`,
+              content: `Done at once${a.revert && !done.final ? ", with Undo under your reply" : " (it can't be undone)"}: ${a.id} (${describe(done.words)}). Say it is done.`,
             };
           // Refused by the engine's own rules (a role above theirs, a key they don't hold): someone who may decides.
           refused = done.refused;

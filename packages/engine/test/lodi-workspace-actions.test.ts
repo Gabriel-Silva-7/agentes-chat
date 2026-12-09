@@ -7,6 +7,8 @@ import {
   createCalendarEvent,
   createChannel,
   createFileArtifact,
+  createInviteLink,
+  createIssue,
   createRoutine,
   createSetupToolSource,
   createToolGateway,
@@ -457,5 +459,36 @@ describe("knowledge", () => {
     expect(await live()).toEqual(["Planning 2030-01-07T13:00:00.000Z"]);
     const del = await act(f, ctx, { action: "calendar_event", input: { op: "delete", event: made.id } });
     expect(del.content).toContain("Posted a card");
+  });
+
+  test("someone else's limited task or event is never named on a card; what nothing undoes is a card", async () => {
+    f = await setup({ rightHand: true });
+    const nina = await addMember(f.db, f.org.id, "member", "Nina Teste");
+    const task = await createIssue({ db: f.db }, { type: "person", userId: f.owner.id }, f.org.id, {
+      title: "Private plan",
+      audience: { mode: "people", userIds: [f.owner.id] },
+    });
+    const event = await createCalendarEvent({ db: f.db }, f.owner.id, f.org.id, {
+      title: "Private review",
+      start: "2030-01-07T13:00:00Z",
+      end: "2030-01-07T14:00:00Z",
+      participants: [],
+    });
+    const hers = await lodiRun(f, nina.id, "apaga a tarefa e muda o evento");
+    const gone = await act(f, hers, { action: "delete_issue", input: { number: task.number } });
+    expect(gone.isError).toBe(true);
+    expect(gone.content).not.toContain("Private plan");
+    const moved = await act(f, hers, {
+      action: "calendar_event",
+      input: { op: "update", event: event.id, title: "Mine now" },
+    });
+    expect(moved.isError).toBe(true);
+    expect(moved.content).not.toContain("Private review");
+    expect(await lastCard(f)).toBeNull();
+
+    const ctx = await lodiRun(f, f.owner.id, "renova o link de convite");
+    const { link } = await createInviteLink(f.db, "test-secret-not-real", f.owner.id, f.org.id, { maxUses: 1 });
+    const renewed = await act(f, ctx, { action: "invite_link", input: { op: "renew", link: link.id } });
+    expect(renewed.content).toContain("Posted a card");
   });
 });
