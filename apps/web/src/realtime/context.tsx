@@ -567,6 +567,8 @@ export function RealtimeProvider({
       }
       // The Vault changed (ADR 0144, org broadcast): what this person may see of it refetches. Never a value.
       if (event.type === "vault.changed") void qc.invalidateQueries({ queryKey: keys.vault(orgId) });
+      // Plugins changed (ADR 0280): the list refetches; an open install polls on its own.
+      if (event.type === "plugins.changed") void qc.invalidateQueries({ queryKey: keys.pluginList(orgId) });
       // The board's columns changed (org broadcast): set them; a deleted column moved its tasks.
       if (event.type === "issue.columns" && "columns" in event && Array.isArray(event.columns)) {
         qc.setQueryData(keys.issueColumns(orgId), event.columns as IssueColumn[]);
@@ -751,6 +753,15 @@ export function applyThreadEvent(
   void qc.invalidateQueries({ queryKey: keys.threads(orgId), predicate: (q) => q.queryKey[3] !== "one" });
   if (["created", "context", "moved", "returned", "deleted"].includes(event.change)) {
     void qc.invalidateQueries({ queryKey: ["org", orgId, "channel", event.channelId] });
+  }
+  // A code session's conversations are its channel's threads (ADR 0215 §16): a new name (the thread's assessment
+  // wrote one), closing or opening one again changes its tabs. Only that session is read again.
+  if (["title", "closed", "reopened"].includes(event.change)) {
+    void qc.invalidateQueries({
+      queryKey: ["org", orgId, "code", "one"],
+      predicate: (q) =>
+        q.queryKey.length === 5 && (q.state.data as { channelId?: string } | undefined)?.channelId === event.channelId,
+    });
   }
 }
 

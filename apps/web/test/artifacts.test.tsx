@@ -373,9 +373,13 @@ describe("artifact viewer", () => {
     await renderApp(`/org/${ORG_ID}/drive?artifact=${html.id}`, { api });
     await settle(8);
     const dialog = screen().getByRole("dialog", { name: "materia.html" });
-    // On the head's right only what is used while looking: an icon with its name and a tooltip.
+    // On the head's right only what is used while looking: an icon with its name and a tooltip. A page has comments
+    // (ADR 0208).
     const head = within(dialog.querySelector(".ac-details__actions") as HTMLElement).getAllByRole("button");
-    expect(head.map((b) => [b.getAttribute("aria-label"), b.getAttribute("title")])).toEqual([["Baixar", "Baixar"]]);
+    expect(head.map((b) => [b.getAttribute("aria-label"), b.getAttribute("title")])).toEqual([
+      ["Comentários", "Comentários"],
+      ["Baixar", "Baixar"],
+    ]);
     // The rest is the file's name's menu, this view's own entries before Ver versões and the trash.
     expect(await menuItems(dialog, "materia.html")).toEqual([
       "Compartilhar",

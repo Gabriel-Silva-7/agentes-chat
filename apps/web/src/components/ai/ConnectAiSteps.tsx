@@ -1891,6 +1891,7 @@ export function KeyPanel({
   refused,
   saving,
   onSave,
+  saveInline = true,
   endpoint,
 }: {
   draft: KeyDraft;
@@ -1908,6 +1909,8 @@ export function KeyPanel({
   refused?: ReturnType<typeof keyRefusal>;
   saving?: boolean;
   onSave?: () => void;
+  /** False where the dialog's footer holds the save (Enter still saves): no button beside the field. */
+  saveInline?: boolean;
 }) {
   const { t } = useTranslation();
   const fieldId = useId();
@@ -1981,7 +1984,7 @@ export function KeyPanel({
                   }}
                 />
               </Locked>
-              {onSave && apiKey.trim() && (
+              {onSave && saveInline && apiKey.trim() && (
                 <Button variant="primary" loading={saving} disabled={!valid} onClick={onSave}>
                   {t("settings.saveKey")}
                 </Button>

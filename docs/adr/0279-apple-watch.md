@@ -73,3 +73,55 @@ waits on the person) and the approval routes. The watch should read those, not a
   ("approve always" stays on the phone and the web).
 - The faces are a second port of the engine (after the phone's Skia one): a change to `engine.js` has to be carried to
   `apps/mobile/watch/Shared/AgentFace.swift` too.
+
+## Amendment of 2026-12-08: people, conversations, workspaces, and a strip that lands in the middle
+
+- **Workspaces.** The first page's strip goes workspace by workspace: the one where a request waits on the person
+  first, then where someone wrote them, then where agents work, then the rest in the person's order. With several
+  workspaces, the name under the face in the middle carries its workspace's mark (its logo, else its initial on its
+  accent) and name, and crossing into another workspace taps a little stronger than the next face does. Rows of
+  requests and works carry the mark too, conversations the mark and name, and "Talk to" has a section per workspace.
+  `orgs` in `GET /api/app/watch` carries each workspace's `logo` and `accent`.
+- **People.** `people` lists, per workspace (at most 24), everyone else with their photo (an app path, read with the
+  session, or a sign-in provider's address, read without it), their presence as everyone sees it (a hidden person
+  reads as offline; the presence adapter says who is connected), their written status, their DM with the person, its
+  unread count and, while unread, their last message. On the strip, after the agents waiting and before the ones at
+  work, come the people who wrote the person; after the agents, the ones here or who have a DM with them. A person is
+  their photo or initial on a neutral tile with the pixel presence badge (ADR 0084); the sky behind them is neutral
+  (agents are the ones with color); the balloon is their unread message, else their status, else where they are; a
+  tap opens the DM, opening it on the server the first time.
+- **Conversations.** `chats` lists the person's DMs and the channels they are in (at most 20), unread first, then the
+  latest, with the last message as the lists word it. A page of its own, after the requests, shows them like
+  notifications, unread as a count and a dot in the conversation's light (never a pill). A conversation opens with
+  its latest 20 messages (`GET /api/app/watch/chats/{orgId}/{channelId}`, `watchChatOf`: only what the chat shows
+  people, words in markdown cut at 1,200 characters, who wrote each), is marked read while open through the chat's
+  route (`POST …/channels/{id}/read`, only when something new came), reads again every 4 seconds, and is answered
+  with the system's text input through the chat's route. Files and threads stay on the phone: a message says how
+  many files it carries.
+- **The strip lands in the middle.** A swipe comes to rest a whole cell from the strip's start (`CellSnap`, a custom
+  scroll target behavior), with the room at both ends inside the content, so the face that lands is exactly in the
+  middle whatever the scroll view does with margins. The view-aligned behavior with content margins left faces off
+  center on the device.
+- The read now holds each workspace's members, channels and DMs too: heavier than before, still one read every few
+  seconds while the app is in front.
+
+## Amendment of 2026-12-08: accessories and voice messages
+
+- **Accessories.** An agent's look in `GET /api/app/watch` carries its `accessory` ("none", or the one it wears), and
+  the watch draws it as the apps do: the engine's pixel art on the body's 16×16 grid (`ACCESSORIES`,
+  `ACCESSORY_PALETTE`, `ACCESSORY_CHECK`, `drawAccessory`), copied into `apps/mobile/watch/Shared/Accessories.swift`,
+  with the head's lean as the body turns and breathes and the antenna's light blinking while the agent works. The body
+  stands smaller with one, as on the phone (`agentLayout`, `framedLayout`), so it has room above. A test in
+  `packages/ui` compares the Swift copy with the engine, so the two can't drift; an accessory a build doesn't know
+  draws as none.
+- **Voice messages.** The microphone records a voice message on the watch (AAC in an .m4a, the phone's format; its
+  level read every 50 ms for the live wave, on the wave's grid of ADR 0100) and sends it through the phone's route
+  (`POST …/channels/{id}/voice`, with its duration, wave and a `clientId`); the agent hears it as it hears the
+  phone's. The system's text input opened the keyboard first on the larger watches, with dictation behind a small
+  button, so it stays as writing, a second button beside the microphone, and alone where the workspace takes no voice
+  messages (`GET …/voice/allowed`, or the route's 409). Recording opens at once with the time and the wave; Send stops
+  and sends it, the bin or closing the screen throws it away, and leaving the app stops it and keeps it to send. A
+  blip is tried again with the same `clientId`. Talking to an agent shows the take until its words are in (the
+  message carrying its `clientId`; `WatchMessage.clientId` is the person's own message's), then follows the answer as
+  for a written one; a take whose message doesn't come within 90 seconds and its own length (nothing was heard) says it didn't go. The
+  watch asks for the microphone the first time (`NSMicrophoneUsageDescription`, worded in `InfoPlist.xcstrings`).

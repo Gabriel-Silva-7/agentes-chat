@@ -3,6 +3,7 @@ import { schema } from "@agenteschat/db";
 import {
   ARTIFACT_LIMITS,
   activeLink,
+  answerSurfaceQuestion,
   attachmentDisposition,
   claimLink,
   confirmSignUp,
@@ -13,11 +14,13 @@ import {
   MAX_MESSAGE_LENGTH,
   memoryJudging,
   openSurfaceAddress,
+  planViewLinks,
   postFromSurface,
   reactFromSurface,
   requestLink,
   SURFACE_APPROVAL_MAX,
   SURFACE_PREFIX,
+  SURFACE_QUESTION_OPTIONS,
   SURFACE_SWITCH_COMMAND,
   SURFACE_TRIES_PER_SENDER,
   SURFACE_VIEW_KINDS,
@@ -172,6 +175,20 @@ const amongOf = <T extends { account: (z.infer<typeof Account> & { current: bool
   account,
   ...rest
 }: T) => (account ? { ...rest, account } : rest);
+// Views (ADR 0187 §12): links to pages of core's own.
+const View = z
+  .object({
+    kind: z.enum(SURFACE_VIEW_KINDS).openapi({
+      description:
+        "`screen`: an agent's live screen. `board`: the workspace's tasks. `task`: one task. `plan`: where the workspace's plan is chosen and paid for, while it waits for one (only with `plans=true` on a delivery). `secret` (only with `secrets=true`): a field where the person types a password or key, which goes into the Vault or to the agent that asked for it and never through the chat. Label its button as a private way to type, never with the view's words alone. Only with `pages=true`: `connect_ai`, where the person signs in with their AI plan or adds an API key; `connect`, where they sign in to an app, a mailbox or a calendar, or type a database's connection string; `approval`, one request they decide, as the app's card shows it.",
+    }),
+    title: z.string().openapi({ description: "The view's name in the person's language: the button's label." }),
+    url: z.string().openapi({
+      description:
+        "Opens the page in the chat app's own browser, with no sign-in. Its secret is the part after `#`: never fetch, shorten, log or preview it.",
+    }),
+  })
+  .openapi("SurfaceViewLink");
 const SignedUp = z
   .object({
     linkId: z.uuid(),
@@ -180,9 +197,13 @@ const SignedUp = z
     locale: z.string().openapi({ description: "The new account's app language, for the service's own words." }),
     ready: z.boolean().openapi({
       description:
-        "False while the workspace waits for its plan: its assistant can't answer yet. Say that the account is ready and that its workspace is set up in the app, with `appUrl`.",
+        "False while the workspace waits for its plan: its assistant can't answer yet. Say that the account is ready, and send `views` when there is one: the person chooses a plan there. With none, say that its workspace is set up in the app, with `appUrl`.",
     }),
     appUrl: z.string().openapi({ description: "Where the person signs in with their address." }),
+    views: z.array(View).openapi({
+      description:
+        "With `ready` false, while the workspace waits on its billing hold: one `plan` view, where the person chooses a plan and pays on the billing service's page, then comes back to it. Send it as a link button. Empty otherwise.",
+    }),
     ...amongAccounts,
   })
   .openapi("SurfaceSignedUp");
@@ -246,6 +267,10 @@ const Posted = z
     locale: z.string(),
     workspaces: WorkspaceCount,
     ...amongAccounts,
+    keyHidden: z.literal(true).optional().openapi({
+      description:
+        "A key in `text` was taken out before core kept the message. Keep nothing of the text either (no digest, no copy): the person's own chat still shows it. Absent: none was.",
+    }),
   })
   .openapi("SurfacePosted");
 
@@ -342,7 +367,7 @@ const Delivery = z
     }),
     text: z.string().openapi({
       description:
-        "The message's Markdown as stored. For an approval's card, the request in one line in the person's language.",
+        "The message's Markdown, with each `@handle` of a person or agent in the workspace written as their name (no chip outside the app). The `@handle` stays for a name two of them share or one holding Markdown's characters, a handle nobody holds, the mention of everyone, and in code, links and emails. For an approval's card, the request in one line in the person's language.",
     }),
     files: z.array(
       z.object({ id: z.uuid(), name: z.string(), contentType: z.string(), size: z.number().int() }).openapi({
@@ -374,25 +399,38 @@ const Delivery = z
           "Only on the card of one of the few approvals decided from here: a new email from a mailbox of the workspace, a GitHub pull request's merge, branches deleted on GitHub, an item deleted from the Vault. It is also theirs to decide now, the only request waiting on its card, and one `title` says whole and plainly. Send `title`, whole, with two reply buttons of your chat app, approve and refuse, in place of `text`, and pass the tap to `POST /approvals/{approvalId}/decision`. Absent: nothing to decide here (no approval, any other act, one that waits on someone else, several at once, or one too long or not plain enough to show). Send it as any card, with `card.url`, so the person decides in the app.",
       }),
     choices: z.array(z.string()).nullable().openapi({ description: "A question's choices, to list in words." }),
-    // Views (ADR 0187 §12): links to pages of core's own, sent with a reply.
-    views: z
-      .array(
-        z.object({
-          kind: z.enum(SURFACE_VIEW_KINDS).openapi({
-            description: "`screen`: an agent's live screen. `board`: the workspace's tasks. `task`: one task.",
-          }),
-          title: z.string().openapi({ description: "The view's name in the person's language: the button's label." }),
-          url: z.string().openapi({
-            description:
-              "Opens the page in the chat app's own browser, with no sign-in. Its secret is the part after `#`: never fetch, shorten, log or preview it.",
-          }),
+    question: z
+      .object({
+        id: z.uuid().openapi({ description: "What `POST /questions/{questionId}/answer` takes." }),
+        title: z.string().openapi({
+          description:
+            "The whole question, as the agent asked it or, for an event, in the person's language with its day and time. Show all of it over the options.",
         }),
-      )
+        options: z
+          .array(
+            z.object({
+              id: z.string().openapi({ description: "What the answer sends back for this option." }),
+              title: z
+                .string()
+                .openapi({ description: "The option, whole. Cut it to fit a button, never in the text." }),
+            }),
+          )
+          .min(2)
+          .max(SURFACE_QUESTION_OPTIONS),
+      })
       .optional()
       .openapi({
-        description:
-          "Only on a reply the right hand sent a page with. Show each as a link button of your chat app under `text` (`title` as its label), or as a line with `title` and `url` where it has none. A link opens once, within 10 minutes of this listing, and only for this person: send it to nobody else, and never keep it. A delivery listed again carries new links. Absent: none.",
+        description: `Only on a reply that asks the person something they may answer with a tap: a question with choices, a choice card of one question, a vote, or an event to confirm. It is still theirs to answer when listed. Send \`text\` first unless \`title\` already holds it, then \`title\` with the options as your chat app's buttons (or a list past what its buttons hold, up to ${SURFACE_QUESTION_OPTIONS}), and pass the tap to \`POST /questions/{questionId}/answer\`. Where your chat app refuses them, list the options in words: what the person types instead reaches the agent as their message. With it, \`choices\` and \`card\` say nothing more. Absent: nothing to tap.`,
       }),
+    // Views (ADR 0187 §12): links to pages of core's own, sent with a reply.
+    views: z.array(View).optional().openapi({
+      description:
+        "Only on a reply the right hand sent a page with, on a `planHold` card (only with `plans=true`), on an agent's request for a secret (only with `secrets=true`), on an approval with no `approval` buttons and on a `nudge` while something waits on the person (only with `pages=true`; a nudge's request for a secret only with `secrets=true` too). Show each as a link button of your chat app under `text` (`title` as its label), or as a line with `title` and `url` where it has none. A link to a board or a task opens as often as needed for 48 hours from this listing; any other (a screen, a plan, a secret, a page to connect an account or to decide an approval) once, within 10 minutes. Each opens as this person for whoever has it: send it to nobody else, and never keep it. A delivery listed again carries new links. Absent: none.",
+    }),
+    planHold: z.boolean().openapi({
+      description:
+        "The right hand kept the person's message while the workspace waits for its plan (a billing hold): `text` says so in their language. With `plans=true`, someone who may pay gets the `plan` view in `views`. It is about billing, not use: never hold it back for the workspace's allowance.",
+    }),
     nudge: z
       .object({
         unread: z.number().int().openapi({ description: "What waits unread in `orgName` now." }),
@@ -477,6 +515,23 @@ const Decided = z
     }),
   })
   .openapi("SurfaceDecided");
+
+const Answer = z
+  .object({
+    externalId: ExternalId,
+    option: z.string().min(1).max(32).openapi({ description: "The tapped option's `id`, as the delivery listed it." }),
+  })
+  .strict()
+  .openapi("SurfaceAnswer");
+
+const Answered = z
+  .object({
+    outcome: z.enum(["answered", "already_answered", "closed"]).openapi({
+      description:
+        "`answered`: recorded as the person's own answer, as in the app. The agent's reply, when it has one, arrives as a delivery like any reply. `already_answered`: a second tap, or an answer given another way first. `closed`: the question ran out or the vote closed. Say either of those in your own words: nothing was done by this call.",
+    }),
+  })
+  .openapi("SurfaceAnswered");
 
 const Health = z
   .object({
@@ -681,7 +736,9 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       );
       Object.assign(audit, { linkId: link.id, userId: link.userId, orgId: link.orgId });
       deps.wakeWorkers?.();
-      return c.json(amongOf({ linkId: link.id, orgId: link.orgId, appUrl: config.PUBLIC_URL, ...made }), 201);
+      // An older service drops the field it doesn't know.
+      const views = made.ready ? [] : await planViewLinks(db, link.orgId, link, made.locale);
+      return c.json(amongOf({ linkId: link.id, orgId: link.orgId, appUrl: config.PUBLIC_URL, ...made, views }), 201);
     },
   );
 
@@ -927,23 +984,39 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
             description:
               "`true`: list `reaction` deliveries too. Without it none is listed, and none falls back to the app: a reaction is never a notice there.",
           }),
+          plans: z.enum(["true", "false"]).default("false").openapi({
+            description:
+              "`true`: a `planHold` card carries the `plan` view for someone who may pay. Without it, no view of that kind is listed.",
+          }),
+          secrets: z.enum(["true", "false"]).default("false").openapi({
+            description:
+              "`true`: list `secret` views. An agent's request for a secret then goes out with its `secret` view and `card` null, in place of a link to the app. Without it, no view of that kind is listed and such a request goes out as any card.",
+          }),
+          pages: z.enum(["true", "false"]).default("false").openapi({
+            description:
+              "`true`: list `connect_ai`, `connect` and `approval` views. An approval with no `approval` buttons then goes out with its `approval` view and `card` null, and a `nudge` carries a view for each request that waits on the person (at most 3). Without it, no view of those kinds is listed.",
+          }),
         }),
       },
       responses: { 200: json(z.object({ deliveries: z.array(Delivery) }).openapi("SurfaceDeliveries")), ...errors },
     }),
     async (c) => {
-      const { limit, nudges, unprompted, reactions } = c.req.valid("query");
+      const { limit, nudges, unprompted, reactions, plans, secrets, pages } = c.req.valid("query");
       const listed = await listSurfaceDeliveries(deliveryDeps(), limit, {
         nudges: nudges === "true",
         unprompted: unprompted === "true",
         reactions: reactions === "true",
+        plans: plans === "true",
+        secrets: secrets === "true",
+        pages: pages === "true",
       });
-      // `approval`, `views` and `relay` are left out, not null or empty, where there is none: a service from before them
+      // `approval`, `question`, `views` and `relay` are left out, not null or empty, where there is none: a service from before them
       // reads the rest as it did.
-      const deliveries = listed.map(({ approval, views, relay, ...delivery }) =>
+      const deliveries = listed.map(({ approval, question, views, relay, ...delivery }) =>
         amongOf({
           ...delivery,
           ...(approval ? { approval } : {}),
+          ...(question ? { question } : {}),
           ...(views.length > 0 ? { views } : {}),
           ...(relay ? { relay } : {}),
         }),
@@ -990,6 +1063,52 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       Object.assign(audit, { linkId: decided.link.id, userId: decided.link.userId, orgId: decided.orgId });
       deps.wakeWorkers?.();
       return c.json({ outcome: decided.outcome }, 200);
+    },
+  );
+
+  api.openapi(
+    createRoute({
+      method: "post",
+      path: "/questions/{questionId}/answer",
+      tags,
+      summary: "A linked sender's tap on an option of a question a delivery showed them",
+      description:
+        "Only a question listed to one of this sender's links in a delivery's `question`, and not reported `unsent` or fallen back to the app. Answered as that link's account, by the same call and checks as the app: the person a question is for, a member who may still post there, the requester of an event. At most 20 taps a minute for this person. Only for the sender's own tap: what they type goes to `POST /messages`.",
+      request: {
+        params: z.object({ questionId: z.uuid() }),
+        body: { required: true, content: { "application/json": { schema: Answer } } },
+      },
+      responses: {
+        200: json(Answered),
+        ...errors,
+        404: errorResponse(
+          "No active link for this sender (`surface.unlinked`), or no such question, one not listed to them, or one that is not theirs to answer (`surface.question_gone`, the same answer for each)",
+        ),
+        429: errorResponse("`surface.rate_limited` (this person, with `retryIn` and `window`)"),
+      },
+    }),
+    async (c) => {
+      const { questionId } = c.req.valid("param");
+      const { externalId, option } = c.req.valid("json");
+      const audit = c.get("audit");
+      audit.externalId = externalId;
+      const link = await activeLink(deps.db, externalId);
+      if (link) Object.assign(audit, { linkId: link.id, userId: link.userId, orgId: link.orgId ?? undefined });
+      const answered = await answerSurfaceQuestion(
+        {
+          db: deps.db,
+          pubsub: deps.adapters.pubsub,
+          rateLimiter: deps.adapters.rateLimiter,
+          artifacts: deps.extras?.artifacts,
+          judge: deps.extras?.context?.judge,
+          talker: deps.extras?.talker,
+          publicUrl: deps.config.PUBLIC_URL,
+        },
+        { externalId, questionId, option },
+      );
+      Object.assign(audit, { linkId: answered.link.id, userId: answered.link.userId, orgId: answered.orgId });
+      deps.wakeWorkers?.();
+      return c.json({ outcome: answered.outcome }, 200);
     },
   );
 

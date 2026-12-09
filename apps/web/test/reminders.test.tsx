@@ -5,7 +5,13 @@ setupDom();
 
 import type { Routine } from "@agenteschat/client";
 import { activityText, toolActivity } from "@agenteschat/client/lib/activity";
-import { isRoutineCall, onceParts, reminderBody, routineReplyOf } from "@agenteschat/client/lib/routines";
+import {
+  browserTimezone,
+  isRoutineCall,
+  onceParts,
+  reminderBody,
+  routineReplyOf,
+} from "@agenteschat/client/lib/routines";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createI18n } from "@/i18n";
 import { isDoneOnce } from "@/pages/RoutinesPage";
@@ -86,14 +92,14 @@ describe("Rotinas: reminders and one-offs from the chat", () => {
     await settle(8);
   };
 
-  test("a reminder's row: its bell for a trigger, 'Uma vez · sex, 16/10 às 09:00' (my own zone isn't repeated)", async () => {
+  test("a reminder's row: its bell for a trigger, 'Uma vez · sex, 16/10 às 09:00', its zone named only on a device elsewhere", async () => {
     await open();
     const dm = screen().getByRole("article", { name: "Lembrete: ligar para o fornecedor" });
     // No chip: the trigger's icon is the reminder's bell. Where it goes is in its details.
     expect(dm.querySelector(".ac-chip")).toBeNull();
     expect(dm.querySelector(".routine-row__to > svg")).not.toBeNull();
     expect(dm.textContent).toContain("Uma vez · sex, 16/10 às 09:00");
-    expect(dm.textContent).not.toContain("Brasília");
+    expect(dm.textContent?.includes("(horário\u00a0de\u00a0Brasília)")).toBe(browserTimezone() !== "America/Sao_Paulo");
     expect(dm.textContent).not.toContain("na DM com o Jorge");
     // A plain reminder has nothing to run now.
     expect(within(dm).queryByRole("button", { name: "Rodar agora" })).toBeNull();

@@ -1495,7 +1495,8 @@ describe("the dialog's size (computer.css)", () => {
     expect(text).toContain(".ac-dialog.cmp-dialog {\n  --cmp-line: 22px;\n}");
     // No state sizes the dialog on its own: no rule but the frame's (and full screen's) gives it a height.
     expect(text.match(/\n {0,2}height: calc\(var\(--cmp-screen\)[^;]*;/g)).toHaveLength(1);
-    expect(rule(text, ".cmp-body")).toContain("padding: 20px");
+    // Its 20 px named, for a foot that spans it from side to side.
+    expect(rule(text, ".cmp-body")).toMatch(/--cmp-pad: 20px;[\s\S]*padding: var\(--cmp-pad\);/);
     // The wait fills that box, its words in the middle (on a phone it is as tall as its words). Auto margins centre
     // them, so a box shorter than the words starts them at its top and scrolls all of them: `justify-content: center`
     // would push their top out of reach.

@@ -9,8 +9,8 @@ import { useOrg } from "@/components/org-context";
 import { ThreadLineBody } from "@/components/threads/ThreadLines";
 
 /*
- * A picture's, a video's or a PDF's comments outside the viewer's body (ADR 0208): "Comments N" in its header, and
- * the line under a posted file in the chat. Both lead to the viewer with the comments open.
+ * A picture's, a video's, a PDF's or a page's comments outside the viewer's body (ADR 0208): "Comments N" in its
+ * header, and the line under a posted file in the chat. Both lead to the viewer with the comments open.
  */
 
 /**
@@ -58,7 +58,7 @@ export function ViewerCommentsButton({
 }
 
 /**
- * Under a picture, a video or a PDF posted in a conversation, once it has comments: who commented, "3 comments on
+ * Under a picture, a video, a PDF or a page posted in a conversation, once it has comments: who commented, "3 comments on
  * the image" and when, the look of a thread's line; a press opens it in the viewer with its comments open.
  */
 export function ChatCommentsLine({ artifactId, version }: { artifactId: string; version?: number }) {

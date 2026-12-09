@@ -1295,7 +1295,7 @@
       "fileLabel": "File da importare",
       "folderLabel": "Cartella da importare",
       "paste": "Oppure incolla un link GitHub o la risposta dell'altra app",
-      "pastePlaceholder": "https://github.com/… o il JSON della risposta",
+      "pastePlaceholder": "https://github.com/… o JSON",
       "readPasted": "Leggi",
       "privacy": "Letto nel tuo browser. I file di chiavi e di accesso non vengono mai aperti.",
       "privacyLabel": "Privacy",
@@ -2795,13 +2795,18 @@
     "view": {
       "title": {
         "screen": "Schermo di {{name}}",
-        "board": "Attività"
+        "board": "Attività",
+        "plan": "Piano per {{org}}",
+        "secret": "Digita {{title}} in privato",
+        "connect": "Collega {{name}}",
+        "approval": "Approva o rifiuta: {{title}}",
+        "approvalSealed": "Approva o rifiuta una richiesta"
       },
-      "closes": "Si chiude alle {{time}}",
+      "closes": "Funziona fino a {{when}}",
       "opening": "Apertura della pagina",
       "gone": {
         "title": "Questo link è scaduto",
-        "lead": "Un link si apre una volta sola, entro 10 minuti. Chiedine uno nuovo nella chat."
+        "lead": "I link alle attività funzionano per 2 giorni, quelli a uno schermo per 10 minuti. Chiedine uno nuovo nella chat."
       },
       "opened": {
         "title": "Questo link è già stato aperto",
@@ -2819,6 +2824,72 @@
       },
       "task": {
         "all": "Tutte le attività"
+      },
+      "plan": {
+        "lead": "Scegli un piano per {{org}}. Paghi sulla nostra pagina di fatturazione e torni qui.",
+        "choose": "Scegli un piano",
+        "paid": {
+          "title": "Pagamento ricevuto",
+          "waiting": "Avvio di {{org}}",
+          "ready": "{{org}} è pronto. Ti rispondo su {{surface}}."
+        },
+        "back": "Torna a {{surface}}",
+        "has": "{{org}} ha già un piano.",
+        "paidNoSession": "Pagamento ricevuto. Puoi tornare alla chat."
+      },
+      "secret": {
+        "lead": {
+          "vault": "Va dritto nel Vault, mai nella chat. Gli agenti lo usano senza vederlo.",
+          "request": "L'ha chiesto {{agent}}. Va dritto al suo computer, mai nella chat."
+        },
+        "usedBy": "Usato da {{agents}}",
+        "replaces": "Sostituisce quello già nel Vault. Chi può usarlo resta uguale.",
+        "scope": {
+          "personal": "Solo io",
+          "team": "Il mio team"
+        },
+        "keep": "Salva anche nel Vault",
+        "save": "Salva",
+        "send": "Invia",
+        "notNow": "Non ora",
+        "done": {
+          "saved": "Salvato nel Vault",
+          "sent": "Inviato a {{agent}}",
+          "notSaved": "Non è stato salvato nel Vault."
+        },
+        "back": "Torna a {{surface}}"
+      },
+      "connected": {
+        "lead": "Ora puoi tornare alla chat."
+      },
+      "connectAi": {
+        "lead": "Accedi con il tuo piano IA o aggiungi una chiave API.",
+        "forAgents": "{{agents}} ci penserà. Accedi con il tuo piano IA o aggiungi una chiave API.",
+        "way": "Come collegare",
+        "plan": "Il mio piano IA",
+        "claudeOpen": "Apri l'accesso di Claude",
+        "codeEmpty": "Prima incolla il codice.",
+        "chatgptOpen": "Apri la pagina di ChatGPT",
+        "waiting": "In attesa che l'accesso finisca",
+        "failed": "L'accesso non è andato a buon fine. Riprova.",
+        "provider": "Di chi è la chiave",
+        "keyEmpty": "Prima incolla la chiave.",
+        "keyNote": "Viene verificata con il suo fornitore e poi custodita sotto chiave. Non passa mai dalla chat."
+      },
+      "connect": {
+        "lead": {
+          "personal": "La tua connessione. I tuoi agenti la usano quando glielo chiedi.",
+          "team": "Per tutto il team. Gli agenti la usano nei limiti dei loro permessi."
+        },
+        "signIn": "Accedi a {{name}}",
+        "failed": "L'accesso a {{name}} non è andato a buon fine. Riprova.",
+        "notYet": "{{name}} non è ancora collegato. Riprova.",
+        "database": {
+          "empty": "Prima incolla la stringa di connessione."
+        }
+      },
+      "approval": {
+        "lead": "Un agente aspetta la tua risposta"
       },
       "screen": {
         "hint": "Trascina per muovere. Tocca per fare clic. Tieni premuto per trascinare. Due dita per scorrere.",
@@ -3426,7 +3497,19 @@
       "passed": "Non ha risposto",
       "reacted": "Ha reagito"
     },
-    "failedShort": "Non ha potuto rispondere",
+    "failedWho": "{{agent}} non è riuscito a rispondere",
+    "failedWhy": "{{agent}} non è riuscito a rispondere:",
+    "refusedWhy": "{{agent}} non ha risposto:",
+    "why": {
+      "provider_model_unavailable": "modello non disponibile su {{provider}}",
+      "model_unlisted": "OpenRouter non offre più {{model}}",
+      "empty_reply": "l'IA ha finito senza scrivere una risposta",
+      "empty_reply_limit": "l'IA ha raggiunto il limite di output prima di rispondere",
+      "account_missing": "l'account scelto non è più sul computer",
+      "provider_no_credit": "credito esaurito su {{provider}}",
+      "provider_invalid_key": "chiave rifiutata da {{provider}}",
+      "credential_unreadable": "la chiave salvata non si apre"
+    },
     "popoverTitle": "Agenti",
     "sentToday": "Inviato oggi alle {{time}}",
     "sentYesterday": "Inviato ieri alle {{time}}",
@@ -3716,8 +3799,12 @@
     },
     "open": {
       "open": "Apri",
-      "web": "Apri sul sito",
-      "notAllowed": "Non hai accesso a questa schermata"
+      "notAllowed": "Non hai accesso a questa schermata",
+      "screen": "Apri “{{screen}}”",
+      "screenWeb": "Apri “{{screen}}” sul sito",
+      "agent": "Apri la pagina di {{name}}",
+      "channel": "Apri #{{channel}}",
+      "suggests": "{{agent}} ti suggerisce di aprire questa schermata."
     },
     "action": {
       "title": "Modifica nello spazio di lavoro",
@@ -5944,6 +6031,7 @@
     "outcomeRefusedByYouCovering": "Rifiutata da te, al posto di {{for}}",
     "outcomeApprovedCoveringYou": "Approvata da {{name}}, al posto tuo",
     "outcomeRefusedCoveringYou": "Rifiutata da {{name}}, al posto tuo",
+    "outcomeViaApp": "{{outcome}} tramite {{app}}",
     "refusedByYou": "Rifiutata da te · {{when}}",
     "expiresIn": "Scade tra {{time}}",
     "expired": "Scaduta",
@@ -5999,6 +6087,7 @@
         "send": "Inviare un messaggio all'esterno",
         "draft": "Salvare una bozza"
       },
+      "deleteNamed": "Elimina {{target}}",
       "vault_make_password": "Crea una password",
       "pg_query": "Interroga {{target}}",
       "request_approval": {
@@ -6984,6 +7073,10 @@
           "alsoUses_many": "Anche {{names}} pensano con {{account}}.",
           "alsoUses_other": "Anche {{names}} pensano con {{account}}.",
           "alsoSwitch": "Cambia anche loro",
+          "idleToo_one": "Anche {{names}} non ha un’IA.",
+          "idleToo_many": "Anche {{names}} non hanno un’IA.",
+          "idleToo_other": "Anche {{names}} non hanno un’IA.",
+          "idleUse": "Usa anche per loro",
           "signedOut": "{{account}} è uscito da {{brand}}. {{name}} non risponderà finché non accedi di nuovo o scegli un altro account.",
           "empty": "{{name}} non ha ancora un account di IA per pensare."
         }
@@ -7460,7 +7553,6 @@
       "channels": "Canali",
       "computer": "Computer",
       "danger": "Archivia o elimina",
-      "keySafe": "La chiave resta cifrata sul server. Nessuno la vede.",
       "spentOf": "spesi a {{month}}, su {{amount}}",
       "spentOfDefault": "spesi a {{month}}, su {{amount}} (predefinito dello spazio di lavoro)",
       "used": "del budget dell'agente usato a {{month}}",
@@ -7666,6 +7758,27 @@
     "undo": "Annulla",
     "askChange": "Faccio questa modifica?",
     "makeChange": "Fai la modifica",
+    "line": {
+      "proposedInstructions": "Ho proposto di cambiare le istruzioni di <b>{{agentName}}</b>",
+      "proposedRole": "Ho proposto di cambiare il ruolo di <b>{{agentName}}</b>",
+      "proposedApps": "Ho proposto di cambiare le app di <b>{{agentName}}</b>",
+      "proposedSettings": "Ho proposto di cambiare le impostazioni di <b>{{agentName}}</b>",
+      "proposedContext": "Ho proposto di cambiare ciò che sanno <b>tutti gli agenti</b>",
+      "proposedSkill": "Ho proposto di correggere la skill <b>{{name}}</b>",
+      "proposedChanges": "Ho proposto modifiche per <b>{{agentName}}</b>",
+      "askInstructions": "Cambio le istruzioni di <b>{{agentName}}</b>?",
+      "askRole": "Cambio il ruolo di <b>{{agentName}}</b>?",
+      "askApps": "Cambio le app di <b>{{agentName}}</b>?",
+      "askSettings": "Cambio le impostazioni di <b>{{agentName}}</b>?",
+      "askContext": "Cambio ciò che sanno <b>tutti gli agenti</b>?",
+      "askSkill": "Correggo la skill <b>{{name}}</b>?",
+      "askChanges": "Faccio le modifiche per <b>{{agentName}}</b>?",
+      "askDelete": "Elimino <b>{{agentName}}</b> per sempre?",
+      "madeChanges": "Ho fatto modifiche per <b>{{agentName}}</b>",
+      "leftOut": "Scartato: {{why}}",
+      "stale": "Superata: il testo è cambiato prima",
+      "staleAgent": "Superata: l'agente è cambiato prima"
+    },
     "appliedSome": "{{done}} di {{total}} applicati",
     "waitingAdmin": "In attesa di un admin",
     "stale": "Superata",
@@ -12158,7 +12271,7 @@
       }
     },
     "remove": {
-      "title": "Rimuovere la chiave di Jev?",
+      "title": "Eliminare la chiave di Jev?",
       "text": "Gli agenti continuano a lavorare anche senza."
     }
   },
@@ -12207,24 +12320,37 @@
     "detail": {
       "limits": "Limiti",
       "noLimits": "Limiti non ancora letti.",
-      "permissions": "Autorizzazioni",
       "saved": "Autorizzazioni salvate.",
       "more": "Altro per {{name}}",
-      "manage": "Gestire",
-      "manageLine": "Rinominare, accedere di nuovo, rimuovere",
+      "agents": "Agenti",
+      "agentsNone": "Nessuno",
+      "usage": "Utilizzo",
+      "shareWeek": "{{share}} della settimana",
+      "shareOf": "{{share}} in {{window}}",
+      "movesTo": "Passa a {{name}}",
+      "movesOwn": "Passa all’account del computer",
+      "movesApi": "Passa alla chiave API",
+      "leaves": "Lascia questo account",
+      "cantMove": "Non puoi togliere questo agente",
+      "saveChanges_one": "Salva {{count}} modifica",
+      "saveChanges_many": "Salva {{count}} modifiche",
+      "saveChanges_other": "Salva {{count}} modifiche",
+      "agentsSaved_one": "{{count}} agente cambiato.",
+      "agentsSaved_many": "{{count}} agenti cambiati.",
+      "agentsSaved_other": "{{count}} agenti cambiati.",
+      "manage": "Chi lo gestisce",
       "manageHint": "Chi può rinominare questo account, accedervi di nuovo, rimuoverlo e cambiare queste autorizzazioni.",
-      "use": "Usare negli agenti",
-      "useLine": "Sceglierlo in Chi pensa",
+      "use": "Chi può metterci agenti",
       "useHint": "Gli agenti di chi possono pensare con questo account.",
-      "reply": "Rispondere a tutti",
-      "replyLine": "Con chi parlano gli agenti",
+      "reply": "A chi rispondono i suoi agenti",
       "replyHint": "A chi risponde un agente su questo account oltre al suo proprietario.",
       "claudeTerms": "Secondo i termini di Claude, un piano personale è di una persona. Condividerlo è una zona grigia.",
       "pickRoles": "Le persone che hanno questi ruoli.",
       "pickPeople": "Oltre al proprietario dell'account.",
       "searchRoles": "Cerca ruoli",
       "searchPeople": "Cerca persone",
-      "nobody": "Nessuno da scegliere."
+      "nobody": "Nessuno da scegliere.",
+      "pickAgain": "Cambia"
     },
     "modes": {
       "owner": "Solo tu",
@@ -13035,7 +13161,7 @@
     },
     "writer": {
       "main": "{{agent}} sta modificando file nella conversazione principale. Qui legge soltanto finché non ha finito.",
-      "other": "{{agent}} sta modificando file nella Conversazione {{n}}. Qui legge soltanto finché non ha finito.",
+      "other": "{{agent}} sta modificando file in “{{name}}”. Qui legge soltanto finché non ha finito.",
       "task": "L'attività “{{title}}” sta modificando file. Qui {{agent}} legge soltanto finché non è finita."
     },
     "panel": {
@@ -13092,7 +13218,28 @@
       "phone": "su {{host}} · {{status}}",
       "terminalClosed": "Apre un terminale nella cartella della sessione",
       "terminalOpen": "{{name}} · aperto",
-      "open": "aperto"
+      "open": "aperto",
+      "running": "in corso"
+    },
+    "commands": {
+      "title": "Comandi",
+      "label": "Comandi di {{name}}",
+      "label_female": "Comandi di {{name}}",
+      "empty": "I comandi che {{name}} esegue compaiono qui, in diretta.",
+      "empty_female": "I comandi che {{name}} esegue compaiono qui, in diretta.",
+      "running": "in corso da {{time}}",
+      "runningLabel": "In corso",
+      "passed_one": "{{count}} superato",
+      "passed_many": "{{count}} superati",
+      "passed_other": "{{count}} superati",
+      "failedTests_one": "{{count}} fallito",
+      "failedTests_many": "{{count}} falliti",
+      "failedTests_other": "{{count}} falliti",
+      "exit": "uscito con {{code}}",
+      "failed": "non riuscito",
+      "count_one": "{{count}} comando",
+      "count_many": "{{count}} comandi",
+      "count_other": "{{count}} comandi"
     },
     "gitTab": {
       "openFile": "Apri il file",
@@ -13162,6 +13309,11 @@
       "label": "Schede della sessione",
       "talk": "Conversazione",
       "conversationN": "Conversazione {{n}}",
+      "rename": "Rinomina",
+      "nameLabel": "Nome della conversazione",
+      "closeWorking": "{{name}} sta lavorando in questa conversazione.",
+      "stopAndClose": "Ferma e chiudi",
+      "closedTalks": "Conversazioni chiuse",
       "terminalN": "Terminale {{n}}",
       "inOverview": "{{name}} (nella panoramica)",
       "close": "Chiudi {{name}}",
@@ -14563,7 +14715,6 @@
     "rendering": "Disegno in corso…",
     "showDiagram": "Mostra diagramma",
     "htmlFrame": "Pagina: {{title}}",
-    "htmlNote": "La pagina gira isolata, senza accesso al tuo account.",
     "htmlFailed": "La pagina non si è aperta in questo browser. Scaricala per aprirla altrove.",
     "htmlError": "La pagina ha avuto un errore: {{message}}",
     "markdownSource": "Testo Markdown"
@@ -15301,7 +15452,9 @@
       "marketing": "Marketing",
       "automation": "Automazione",
       "social": "Social network",
-      "email": "Email"
+      "email": "Email",
+      "messaging": "Messaggistica",
+      "appStores": "Store di app"
     },
     "emptyCategory": "Ancora nessun connettore in questa categoria",
     "soon": "In arrivo",
@@ -17664,10 +17817,13 @@
       "mark": "Segna",
       "markOff": "Smetti di segnare: il clic torna a spostare il file",
       "markOn": "Segna: il clic commenta un punto o un'area",
+      "markOffPage": "Smetti di segnare: il clic torna a usare la pagina",
+      "markOnPage": "Segna: il clic commenta un elemento della pagina",
       "hint": {
         "image": "Fai clic per segnare un punto o trascina per segnare una zona",
         "video": "Fai clic sul video per commentare questo momento, o trascina per segnare una zona",
-        "pdf": "Fai clic su una pagina per segnare un punto o trascina per segnare una zona"
+        "pdf": "Fai clic su una pagina per segnare un punto o trascina per segnare una zona",
+        "page": "Fai clic su un elemento della pagina per commentarlo"
       },
       "line": {
         "image_one": "{{count}} commento sull'immagine",
@@ -17678,7 +17834,10 @@
         "video_other": "{{count}} commenti sul video",
         "pdf_one": "{{count}} commento sul PDF",
         "pdf_many": "{{count}} commenti sul PDF",
-        "pdf_other": "{{count}} commenti sul PDF"
+        "pdf_other": "{{count}} commenti sul PDF",
+        "page_one": "{{count}} commento sulla pagina",
+        "page_many": "{{count}} commenti sulla pagina",
+        "page_other": "{{count}} commenti sulla pagina"
       },
       "empty": {
         "title": "Ancora nessun commento",
@@ -17686,14 +17845,16 @@
         "ask": {
           "image": "Commenta l'immagine o chiama {{names}} con @ per rivederla.",
           "video": "Commenta il video o chiama {{names}} con @ per rivederlo.",
-          "pdf": "Commenta il PDF o chiama {{names}} con @ per rivederlo."
+          "pdf": "Commenta il PDF o chiama {{names}} con @ per rivederlo.",
+          "page": "Commenta la pagina o chiama {{names}} con @ per rivederla."
         },
         "another": "un altro agente"
       },
       "write": {
         "image": "Scrivi sull'immagine…",
         "video": "Scrivi sul video…",
-        "pdf": "Scrivi sul PDF…"
+        "pdf": "Scrivi sul PDF…",
+        "page": "Scrivi sulla pagina…"
       }
     },
     "zoom": {
@@ -17821,7 +17982,9 @@
       "deviceGone": "Questo telefono non è più nello spazio di lavoro.",
       "terminalNotYours": "Solo chi ha aperto questo terminale, chi ha aperto la sessione o un amministratore può chiuderlo.",
       "terminalGone": "Questo terminale è già chiuso.",
-      "tooManyConversations": "Questa sessione ha già il numero massimo di conversazioni."
+      "tooManyConversations": "Questa sessione ha già il numero massimo di conversazioni.",
+      "mainConversation": "La conversazione principale si chiude con la sessione.",
+      "conversationWorking": "L'agente sta ancora lavorando in questa conversazione. Fermalo prima di chiuderla."
     },
     "webhook": {
       "githubNoAccess": "Il GitHub di questo workspace non può creare webhook in {{repo}}. Segui i passaggi qui sotto per crearlo a mano.",
@@ -19674,18 +19837,18 @@
       "access": "Accesso",
       "write": "Leggere e inviare attività agli agenti",
       "writeHelp": "Invia messaggi a tuo nome e legge le risposte.",
-      "manage": "Creare e modificare agenti, routine e skill",
-      "manageHelp": "Crea anche agenti, routine, skill e ricordi e scrive pagine della wiki per te, con i tuoi permessi.",
+      "manage": "Tutto ciò che puoi fare",
+      "manageHelp": "Cambia anche agenti, routine, canali e impostazioni per te, solo dove i tuoi permessi lo consentono.",
       "read": "Sola lettura",
       "readHelp": "Vede agenti, canali, pagine della wiki e risposte, senza inviare nulla.",
       "can": "Può",
       "canSee": "Vedere gli agenti, i canali e le pagine della wiki che vedi tu.",
       "canSend": "Inviare messaggi a tuo nome, con l'indicazione tramite {{app}}.",
       "canRead": "Leggere le risposte e cosa stanno facendo gli agenti.",
-      "canManage": "Creare e modificare agenti, routine e skill a tuo nome, con un avviso di ciò che crea. Scrivere pagine della wiki e spostarle nel cestino a tuo nome.",
+      "canManage": "Fare a tuo nome le modifiche che puoi fare in agentes.chat: agenti, routine, canali, connettori e impostazioni, ognuna registrata con il nome di questa app.",
       "never": "Mai",
-      "neverApprove": "Approvare le azioni degli agenti. Le approvazioni restano alle persone in agentes.chat.",
-      "neverSettings": "Cambiare impostazioni, membri o permessi.",
+      "neverApprove": "Decidere un'approvazione che non potresti decidere tu.",
+      "neverSettings": "Cambiare ciò che i tuoi permessi non consentono.",
       "neverHidden": "Vedere ciò che non puoi vedere tu.",
       "loopbackWarning": "Qualsiasi programma su questo computer può ricevere questo accesso. Continua solo se l'hai appena avviato in Claude Code o in un'altra app su questo computer.",
       "startedNow": "Continua solo se hai avviato questo collegamento proprio ora.",
@@ -20296,12 +20459,12 @@
     },
     "saveKey": "Salva chiave",
     "rotate": "Sostituisci la chiave",
-    "rotateTitle": "Sostituisci la chiave {{label}}",
+    "rotateTitle": "Sostituisci {{label}}",
     "rotateHelp": "Gli agenti che usano questa chiave passano subito a quella nuova.",
     "rotated": "Chiave sostituita.",
     "revoke": "Revoca",
     "remove": "Elimina",
-    "removeTitle": "Elimina la chiave {{label}}",
+    "removeTitle": "Eliminare {{label}}?",
     "removeText": "La chiave sparisce per sempre. Se un agente la usa ancora, il server rifiuta: prima cambia la chiave di quegli agenti.",
     "removeUnused": "La chiave sparisce per sempre. Nessun agente ragiona con essa.",
     "removeUsedOther_one": "{{agents}} ragiona con questa chiave. Senza, passa a un'altra chiave, o chiede un'IA se nessuna va bene per il suo modello.",
@@ -20382,7 +20545,7 @@
         },
         "invalid": "GIPHY non ha accettato questa chiave. Copiala di nuovo da GIPHY Developers.",
         "remove": {
-          "title": "Rimuovere la chiave GIPHY?",
+          "title": "Eliminare la chiave GIPHY?",
           "text": "Le GIF spariscono dal selettore in tutti gli spazi di lavoro di questo server. Gli sticker restano."
         },
         "jev": "Gli agenti inviano sticker di loro iniziativa solo con Jev.",
@@ -20983,6 +21146,7 @@
       "helping": "aiuta {{name}}",
       "helping_female": "aiuta {{name}}",
       "see": "Vedi conversazione",
+      "whole": "Vedi l'intera conversazione",
       "relay": "Risposta di {{name}}: {{excerpt}}. Vedi la conversazione"
     },
     "unshown": "Questo messaggio non si può mostrare",
@@ -21485,8 +21649,7 @@
       "usage_wait_anyway": "{{name}} mi ha chiesto di rispondere comunque.",
       "usage_paused": "{{agent}} ha messo in pausa questo lavoro · piano {{plan}} al {{percent}}% {{window}}",
       "usage_paused_budget": "{{agent}} ha messo in pausa questo lavoro · budget mensile al {{percent}}%",
-      "work_auto_moved": "Ci vorrà un po', quindi continuo in background. Pubblicherò aggiornamenti qui, il prossimo tra circa {{minutes}} min.",
-      "work_auto_movedOver": "Ci vorrà un po', quindi continuo in background. Pubblicherò aggiornamenti qui.",
+      "work_auto_moved": "Ci vorrà un po', quindi continuo in background. Pubblicherò aggiornamenti qui.",
       "moved_on": "Continua in {{link}}",
       "work_end_done": "Fatto ({{minutes}} min).",
       "work_end_failed": "Questo lavoro in background non è terminato ({{minutes}} min).",
@@ -21550,6 +21713,12 @@
       "surfaceShared": "Il tuo {{surface}} è appena stato collegato anche a un altro account agentes.chat. Il tuo collegamento funziona come prima. Se non sei stato tu, scollegalo nelle Impostazioni.",
       "surfaceRelay": "{{name}} mi ha chiesto di dirti:",
       "surfaceVoiceDropped": "Non sono riuscito a capire quel vocale. Puoi rimandarlo o scriverlo?",
+      "surfacePlanHold": "Ho tenuto il tuo messaggio. Scegli un piano per {{org}} e ti rispondo proprio qui.",
+      "surfacePlanHoldAsk": "Ho tenuto il tuo messaggio. Ti rispondo qui appena un proprietario o un admin dà un piano a {{org}} nell'app.",
+      "surfacePlanStarted": "{{org}} è pronto.",
+      "surfacePlanNoAi": "Collega un'IA a {{org}} nell'app e ti rispondo qui: {{url}}",
+      "surfaceSecretSaved": "Ho salvato {{title}} nel Vault. Il valore non è mai passato da questa chat.",
+      "surfaceConnected": "{{name}} è collegato. Niente di quello che hai scritto lì è passato da questa chat.",
       "done": "Fatto.",
       "no_reply": "L'IA ha chiuso il suo turno senza scrivere una risposta. Quello che ha cambiato è qui sotto. Chiedile di nuovo la risposta.",
       "no_reply_limit": "L'IA ha raggiunto il suo limite di output prima di scrivere una risposta. Quello che ha cambiato è qui sotto. Chiedile di nuovo la risposta.",
@@ -23283,8 +23452,7 @@
       "failed": "Non completata",
       "returnCanceled": "Follow-up annullato",
       "returnCanceledYou": "Hai annullato il follow-up",
-      "returnCanceledBy": "Follow-up annullato da {{name}}",
-      "none": "Ancora nulla di concluso oggi."
+      "returnCanceledBy": "Follow-up annullato da {{name}}"
     },
     "empty": {
       "title": "Nessun agente sta lavorando ora",
@@ -24496,6 +24664,10 @@
       "later": "Non ora"
     }
   },
+  "supportChat": {
+    "open": "Chatta con noi",
+    "failed": "La chat non si è aperta"
+  },
   "feedback": {
     "mark": "Beta",
     "open": "Invia feedback",
@@ -25178,7 +25350,8 @@
         "file": "Conversazione del file",
         "image": "Conversazione dell'immagine",
         "video": "Conversazione del video",
-        "pdf": "Conversazione del PDF"
+        "pdf": "Conversazione del PDF",
+        "page": "Conversazione della pagina"
       },
       "placeholder": {
         "canvas": "Scrivi su questa lavagna · usa @ per chiamare un agente",
@@ -25188,7 +25361,8 @@
         "file": "Scrivi su questo file · usa @ per chiamare un agente",
         "image": "Scrivi su questa immagine · usa @ per chiamare un agente",
         "video": "Scrivi su questo video · usa @ per chiamare un agente",
-        "pdf": "Scrivi su questo PDF · usa @ per chiamare un agente"
+        "pdf": "Scrivi su questo PDF · usa @ per chiamare un agente",
+        "page": "Scrivi su questa pagina · usa @ per chiamare un agente"
       },
       "this": {
         "canvas": "questa lavagna",
@@ -25197,7 +25371,8 @@
         "document": "questo documento",
         "image": "questa immagine",
         "video": "questo video",
-        "pdf": "questo PDF"
+        "pdf": "questo PDF",
+        "page": "questa pagina"
       },
       "origin": {
         "from": "<0>{{name}}</0> ha creato {{what}} dalla <1>{{place}}</1>",
@@ -25217,21 +25392,26 @@
         "imagePoint": "Sul punto {{n}} dell'immagine",
         "videoAt": "Sul momento {{time}} del video",
         "pdfPage": "Sulla pagina {{page}} del PDF",
+        "pageElement": "Sull'elemento {{n}} della pagina",
         "image": "Sull'immagine",
         "video": "Sul video",
-        "pdf": "Sul PDF"
+        "pdf": "Sul PDF",
+        "page": "Sulla pagina"
       },
       "what": {
         "area": "Zona {{n}}",
         "point": "Punto {{n}}",
         "anArea": "Una zona",
         "aPoint": "Un punto",
+        "element": "Elemento {{n}}",
+        "anElement": "Un elemento",
         "page": "Pagina {{page}}"
       },
       "where": {
         "image": "sull'immagine",
         "video": "nel video",
-        "pdf": "nel PDF"
+        "pdf": "nel PDF",
+        "page": "sulla pagina"
       },
       "drop": "Non inviare la selezione",
       "aboutLine": "Mostra {{what}} ({{where}}) nel file",
@@ -26132,6 +26312,239 @@
         "YEAR": "L'anno di una data",
         "YEARFRAC": "La frazione di anno tra due date"
       }
+    }
+  },
+  "plugins": {
+    "kind": {
+      "plugin": "Plugin",
+      "mcp": "MCP"
+    },
+    "whoOne": "Solo l'agente che scegli",
+    "canTitle": "Cosa potrà fare {{name}}",
+    "needsTitle": "Cosa ti serve",
+    "on": "Su",
+    "agentLabel": "Agente",
+    "install": "Installa su {{name}}",
+    "noAgents": "Crea prima un agente",
+    "whatsapp": {
+      "name": "WhatsApp",
+      "text": "Un agente legge, cerca e risponde alle tue chat di WhatsApp, e invia solo con il tuo ok.",
+      "how": "Scansionando un codice, in un minuto",
+      "asks": "L'invio passa da te",
+      "can": {
+        "1": "Leggere e cercare le tue chat e i tuoi gruppi",
+        "2": "Scaricare foto, audio e file ricevuti",
+        "3": "Trovare ciò che aspetta ancora una risposta",
+        "ask": "Inviare un messaggio chiede sempre la tua approvazione"
+      },
+      "needs": "Il telefono con il tuo WhatsApp, per scansionare un codice. L'agente resta connesso come dispositivo collegato, come WhatsApp Web.",
+      "notice": {
+        "title": "Non è un'app ufficiale di WhatsApp",
+        "text": "WhatsApp può disconnettere o persino bloccare i numeri che usano programmi come questo.",
+        "other": "Vedi WhatsApp Business, quello ufficiale"
+      },
+      "done": "{{name}} legge il WhatsApp di {{account}}. Le chat recenti arrivano entro pochi minuti, e l'invio passa da te."
+    },
+    "xApi": {
+      "name": "X API",
+      "text": "Tutto X per un agente: post, messaggi diretti, liste, segnalibri e metriche.",
+      "how": "Con l'app del tuo team su X",
+      "asks": "La pubblicazione passa da te",
+      "can": {
+        "1": "Leggere post, menzioni, liste e segnalibri",
+        "2": "Cercare post e profili",
+        "3": "Vedere le metriche dei tuoi post",
+        "ask": "Pubblicare, rispondere, seguire e inviare messaggi diretti chiedono sempre la tua approvazione"
+      },
+      "needs": "Un account sviluppatore X con un'app creata lì. Incolli le chiavi dell'app e accedi all'account X che userà l'agente.",
+      "notice": {
+        "title": "Usa i crediti del tuo account X",
+        "text": "X addebita ogni lettura e ogni post sul tuo account sviluppatore, separatamente da agentes.chat.",
+        "other": "Vedi il connettore X, con uso incluso"
+      },
+      "done": "{{name}} usa X come {{account}}, con i crediti della tua app. Pubblicare, rispondere e inviare messaggi diretti passano da te."
+    },
+    "telegram": {
+      "name": "Telegram",
+      "text": "Un tuo bot su Telegram: chi gli scrive parla con l'agente.",
+      "how": "Con un tuo bot",
+      "asks": "Le risposte passano da te",
+      "can": {
+        "1": "Leggere ciò che arriva al bot, dalle persone e dai gruppi in cui si trova",
+        "2": "Vedere foto, audio e file inviati",
+        "ask": "Rispondere e inviare messaggi chiedono sempre la tua approvazione"
+      },
+      "needs": "Un bot creato con @BotFather, direttamente in Telegram. Ci vuole un minuto, e la schermata successiva mostra come.",
+      "done": "{{account}} parla con {{name}}. Chi gli scrive diventa una chat qui, e le risposte passano da te."
+    },
+    "appStoreConnect": {
+      "name": "App Store Connect",
+      "text": "Un agente si occupa delle tue app Apple: build, TestFlight, recensioni e invii in revisione.",
+      "how": "Con una chiave API di Apple",
+      "asks": "Invio e pubblicazione passano da te",
+      "can": {
+        "1": "Vedere app, build, TestFlight e lo stato della revisione",
+        "2": "Leggere valutazioni, recensioni e ciò che inviano i tester",
+        "ask": "Inviare in revisione, pubblicare e tutto ciò che modifica lo store chiedono sempre la tua approvazione"
+      },
+      "needs": "Una chiave API di App Store Connect: il file .p8, il suo ID chiave e l'ID emittente. La crea un Admin dell'account in Utenti e accesso › Integrazioni.",
+      "done": "{{name}} vede le tue app: {{account}}. Inviare in revisione e pubblicare passano da te."
+    },
+    "googlePlay": {
+      "name": "Google Play Console",
+      "text": "Un agente si occupa delle tue app Android: versioni, test, recensioni e rilasci.",
+      "how": "Con un account di servizio",
+      "asks": "Ogni versione passa da te",
+      "can": {
+        "1": "Vedere versioni, canali di test, recensioni, arresti anomali e ANR",
+        "2": "Leggere e cercare le recensioni",
+        "ask": "Pubblicare su qualsiasi canale, modificare un rilascio graduale e rispondere alle recensioni chiedono sempre la tua approvazione"
+      },
+      "needs": "Un account di servizio Google Cloud con la sua chiave JSON, invitato in Play Console. Le prossime schermate mostrano l'indirizzo da invitare.",
+      "done": "{{name}} vede le tue app: {{account}}. Ogni versione passa da te."
+    },
+    "flow": {
+      "title": "{{plugin}} su {{name}}",
+      "doneTitle": "{{plugin}} collegato",
+      "stepOf": "Passaggio {{n}} di {{total}} · {{step}}",
+      "step": {
+        "program": "Installazione sul computer",
+        "configure": "Salvataggio della chiave",
+        "scan": "Creazione del codice",
+        "signIn": "Accesso all'account",
+        "ask": "In attesa dell'accesso",
+        "check": "Verifica dell'account"
+      },
+      "goesOn": "Prosegue da solo. Puoi chiudere questa finestra.",
+      "codeSoon": "Il codice compare qui tra pochi secondi.",
+      "whenScanned": "Prosegue da solo quando il telefono scansiona il codice.",
+      "whenAccepted": "Prosegue da solo quando il telefono accetta.",
+      "whenAllowed": "Prosegue da solo quando dai il permesso nella pagina del servizio.",
+      "whenInvited": "Prosegue da solo quando arriva l'invito.",
+      "whenApiOn": "Prosegue da solo quando l'API è attiva.",
+      "continue": "Continua",
+      "connect": "Connetti",
+      "tryAgain": "Riprova",
+      "done": "Fatto",
+      "said": "Cosa ha detto il programma",
+      "lockVault": "La chiave resta nel Vault e la usa solo il server.",
+      "lockComputer": "La chiave resta nel Vault e va sul computer di {{name}} come segreto: la legge solo il programma.",
+      "chooseFile": "Scegli file",
+      "changeFile": "Cambia",
+      "fileLabel": "{{label}} ({{ext}})",
+      "theComputer": "Il computer"
+    },
+    "whatsappFlow": {
+      "meanwhile": "Intanto, sul telefono:",
+      "step1": "Apri WhatsApp sul telefono.",
+      "step2": "Tocca <b>Dispositivi collegati</b>, nelle Impostazioni o nel menu ⋮.",
+      "step3": "Tocca <b>Collega un dispositivo</b> e inquadra il codice con la fotocamera.",
+      "qr": "Codice da scansionare con WhatsApp",
+      "byPhone": "Collega con il numero di telefono",
+      "phoneText": "Per quando WhatsApp è su questo stesso telefono, o non c'è una fotocamera.",
+      "phoneLabel": "Numero WhatsApp",
+      "phonePlaceholder": "+39 312 345 6789",
+      "makeCode": "Ottieni il codice",
+      "codeLabel": "Codice da digitare sul telefono",
+      "codeStep1": "In WhatsApp, apri <b>Dispositivi collegati</b> › <b>Collega un dispositivo</b>.",
+      "codeStep2": "Tocca <b>Collega con il numero di telefono</b> e digita questo codice.",
+      "backToQr": "Torna al codice",
+      "expired": "Il codice è scaduto.",
+      "newCode": "Ottieni un altro codice",
+      "linked": "Collegato. Recupero delle chat recenti…"
+    },
+    "xFlow": {
+      "text": "Nella X Developer Console, crea un'app, aggiungi questo indirizzo di ritorno e incolla le sue chiavi. Restano nel Vault. X addebita l'uso sui crediti di quell'app.",
+      "callback": "URI di callback",
+      "clientId": "ID client",
+      "clientSecret": "Segreto client",
+      "continue": "Continua su X",
+      "openX": "Apri X",
+      "signInText": "Accedi a X con l'account che userà l'agente e autorizza l'app.",
+      "expired": "La pagina di accesso è scaduta.",
+      "again": "Accedi di nuovo"
+    },
+    "telegramFlow": {
+      "text": "Crea il bot direttamente in Telegram e incolla qui il token che ti manda @BotFather.",
+      "step1": "In Telegram, apri <b>@BotFather</b> e invia <b>/newbot</b>.",
+      "step2": "Scegli il nome e il nome utente del bot (finisce con <b>bot</b>).",
+      "step3": "Copia il token che ti manda e incollalo qui.",
+      "open": "Apri @BotFather",
+      "token": "Token del bot",
+      "link": "Il link del bot"
+    },
+    "ascFlow": {
+      "text": "In App Store Connect, apri <b>Utenti e accesso › Integrazioni</b>, crea una chiave API con accesso <b>App Manager</b> e scarica il file. Apple te lo fa scaricare una sola volta.",
+      "issuerId": "ID emittente",
+      "keyId": "ID chiave",
+      "file": "File della chiave"
+    },
+    "playFlow": {
+      "text": "In Google Cloud, crea un account di servizio, attiva la Google Play Android Developer API e scarica la chiave in formato JSON.",
+      "file": "Chiave dell'account di servizio",
+      "invite": "Invita questo indirizzo in Play Console",
+      "inviteHow": "In <b>Utenti e autorizzazioni › Invita nuovi utenti</b>, con accesso alle app di cui si occuperà {{name}}.",
+      "inviteHow_female": "In <b>Utenti e autorizzazioni › Invita nuovi utenti</b>, con accesso alle app di cui si occuperà {{name}}.",
+      "waiting": "In attesa dell'invito. {{name}} controlla da sé.",
+      "waitingApi": "In attesa dell'API. {{name}} controlla da sé.",
+      "apiText": "Manca un passaggio: attivare la Google Play Developer Reporting API nel progetto dell'account di servizio.",
+      "openApi": "Apri in Google Cloud"
+    },
+    "state": {
+      "ready": "Aggiornato",
+      "installing": "Installazione in corso",
+      "waiting": "Ti aspetta",
+      "failed": "L'installazione si è fermata"
+    },
+    "settings": {
+      "title": "Plugin",
+      "computerLabel": "Computer",
+      "versionLabel": "Versione",
+      "resume": "Continua",
+      "reconnect": "Ricollega",
+      "remove": "Rimuovi",
+      "removeName": "Rimuovi {{plugin}} da {{name}}",
+      "removeTitle": "Rimuovere {{plugin}} da {{name}}?",
+      "removeText": "Il programma viene tolto dal computer, l'account si disconnette e le sue chiavi escono dal Vault.",
+      "removed": "{{plugin}} rimosso da {{name}}."
+    },
+    "error": {
+      "not_found": "Questo plugin non c'è più.",
+      "field_missing": "Compila tutti i campi.",
+      "field_wrong": "Uno dei campi non sembra corretto. Controllalo e riprova.",
+      "file_wrong": "Questo file non è la chiave richiesta.",
+      "file_too_large": "Questo file è troppo grande per essere la chiave richiesta.",
+      "phone_wrong": "Questo numero non sembra corretto. Inseriscilo con il prefisso del paese.",
+      "right_hand": "I plugin vanno sugli agenti del team, non sul braccio destro di qualcuno.",
+      "installed": "Questo agente ha già questo plugin.",
+      "no_computers": "Qui non ci sono computer per gli agenti.",
+      "no_computer": "Questo agente non ha ancora un computer. Collegane uno in Impostazioni › Computer.",
+      "computer_offline": "{{computer}} è spento. Accendilo e riprova.",
+      "computer_paused": "{{computer}} è in pausa.",
+      "computer_slow": "{{computer}} ci ha messo troppo a rispondere.",
+      "commands_off": "{{computer}} non esegue comandi. Attivali nelle impostazioni del computer.",
+      "unsupported_os": "I plugin funzionano su computer Linux e macOS.",
+      "computer_update": "{{computer}} ha bisogno di un aggiornamento per ricevere plugin.",
+      "computer_taken": "{{agent}} ha già questo plugin su {{computer}}. Lì gli agenti condividono lo stesso utente, quindi ogni plugin va su un solo agente.",
+      "no_vault": "Il Vault non è disponibile qui.",
+      "no_connectors": "I connettori non sono disponibili qui.",
+      "telegram_taken": "Questo spazio di lavoro ha già un bot di Telegram collegato.",
+      "token_refused": "Telegram ha rifiutato questo token. Controllalo e incollalo di nuovo.",
+      "configure_refused": "Il programma ha rifiutato la chiave. Controlla i dati inseriti e riprova.",
+      "keys_gone": "Le chiavi sono uscite dal Vault. Installalo di nuovo.",
+      "not_waiting": "Non è più in attesa di questo.",
+      "program_unsupported": "Questo computer non può eseguire il programma: non ne esiste una versione per il suo sistema.",
+      "program_no_downloader": "Il computer non riesce a scaricare il programma: installa curl, poi riprova.",
+      "program_download": "Il download del programma non è terminato. Controlla la connessione internet del computer e riprova.",
+      "program_checksum": "Il file scaricato non corrispondeva alla versione verificata, quindi non è stato installato.",
+      "program_unpack": "Il computer non è riuscito ad aprire il file del programma.",
+      "program_runs": "Il programma è stato installato ma non si avvia sul computer.",
+      "program_failed": "L'installazione del programma si è fermata a metà.",
+      "check_failed": "L'account non ha risposto. Controlla la chiave e i suoi accessi e riprova.",
+      "signin_failed": "L'accesso non è stato completato.",
+      "signin_refused": "L'accesso è stato rifiutato nella pagina del servizio.",
+      "signed_out": "L'account si è disconnesso: accedi di nuovo.",
+      "failed": "Qualcosa è andato storto durante l'installazione."
     }
   }
 }

@@ -161,14 +161,6 @@ export function parseSchedulePhrase(phrase: string, timezone = "America/Sao_Paul
   return { ok: true, cron: cronOf(rule), description: describeOf(rule), timezone };
 }
 
-/** A schedule's next run: by its rule, in the rule's zone, like the server; an old cron-only one by its cron. */
-function nextScheduleRun(trigger: Routine["trigger"], from: Date): string | null {
-  if (trigger.type !== "schedule") return null;
-  if (trigger.rule)
-    return nextOccurrences(fromApiRule(trigger.rule, localYmd(from)), from, 1)[0]?.toISOString() ?? null;
-  return nextCronRun(trigger.cron, from)?.toISOString() ?? null;
-}
-
 /** Next time a `m h dom * dow` cron fires after `from` (local time). */
 export function nextCronRun(cron: string, from: Date): Date | null {
   const [m, h, dom, , dow] = cron.split(" ");
@@ -188,6 +180,16 @@ export function nextCronRun(cron: string, from: Date): Date | null {
     if (c > from && okDay(c)) return c;
   }
   return null;
+}
+
+/**
+ * When a schedule runs next after `from`, as the server reads it: by its rule, in the routine's own zone (as
+ * `describe-rule`'s next runs), else by its cron in the machine's zone.
+ */
+function nextScheduleRun(trigger: Routine["trigger"], from: Date): Date | null {
+  if (trigger.type !== "schedule") return null;
+  if (!trigger.rule) return nextCronRun(trigger.cron, from);
+  return nextOccurrences(fromApiRule(trigger.rule, localYmd(from)), new Date(from.getTime() + 1), 1)[0] ?? null;
 }
 
 export function startOfWeek(d: Date) {
@@ -375,7 +377,7 @@ export function createMockPlanning(
         ...over,
       };
       if (!r.active) r.state = "paused";
-      if (r.active) r.nextRunAt = nextScheduleRun(r.trigger, now);
+      if (r.active) r.nextRunAt = nextScheduleRun(r.trigger, now)?.toISOString() ?? null;
       return r;
     };
     const sched = (phrase: string) => {
@@ -900,7 +902,7 @@ export function createMockPlanning(
           target: input.target,
           trigger,
           active: true,
-          nextRunAt: nextScheduleRun(trigger, ctx.now()),
+          nextRunAt: nextScheduleRun(trigger, ctx.now())?.toISOString() ?? null,
           createdAt: ctx.now().toISOString(),
           access: "act",
           report: input.report ?? "when_new",
@@ -934,7 +936,7 @@ export function createMockPlanning(
         } else if (patch.trigger?.type === "connector")
           r.trigger = { ...patch.trigger, status: "active", lastError: null };
         else if (patch.trigger) r.trigger = patch.trigger;
-        r.nextRunAt = r.active ? nextScheduleRun(r.trigger, ctx.now()) : null;
+        r.nextRunAt = (r.active && nextScheduleRun(r.trigger, ctx.now())?.toISOString()) || null;
         return clone(r);
       },
       remove: async (orgId, id) => {
@@ -964,7 +966,7 @@ export function createMockPlanning(
         record("routines.setActive", id, active);
         const r = await findRoutine(orgId, id);
         setActive(r, active);
-        r.nextRunAt = active ? nextScheduleRun(r.trigger, ctx.now()) : null;
+        r.nextRunAt = (active && nextScheduleRun(r.trigger, ctx.now())?.toISOString()) || null;
         return clone(r);
       },
       runNow: async (orgId, id) => {
@@ -1073,7 +1075,7 @@ export function createMockPlanning(
         const routines: Awaited<ReturnType<ApiClient["calendar"]["range"]>>["routines"] = [];
         for (const r of s.routines) {
           if (!r.active || r.trigger.type !== "schedule") continue;
-          let next = nextCronRun(r.trigger.cron, new Date(a.getTime() - 60_000));
+          let next = nextScheduleRun(r.trigger, new Date(a.getTime() - 60_000));
           while (next && next < b) {
             routines.push({
               routineId: r.id,
@@ -1082,7 +1084,7 @@ export function createMockPlanning(
               at: next.toISOString(),
               target: r.target,
             });
-            next = nextCronRun(r.trigger.cron, next);
+            next = nextScheduleRun(r.trigger, next);
           }
         }
         const day = (d: string) => new Date(`${d}T12:00:00`);

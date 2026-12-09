@@ -232,22 +232,40 @@ describe("Quem pensa: a coding plan's models", () => {
     expect(brainScreen(d)).toBe("Quem pensa pela Ada");
     expect(brainNotes(d).join(" ")).toContain("A Ada agora pensa com Plano.");
   });
-  test("Adicionar conta: a screen of this dialog, an API key through Connect for this agent; an admin adds only a key", async () => {
-    await onPlan("opencode");
+  test("Add account: the AIs and the API key in this same dialog; a key saved there is what the agent thinks with", async () => {
+    const { state } = await onPlan("opencode");
     let d = await brainDialog();
     await addAccount(d);
     expect(brainScreen(d)).toBe("Adicionar conta");
     expect(within(d).getByRole("button", { name: /^Claude/ })).toBeTruthy();
     await toScreen(d, "Chave de API");
-    await settle(6);
-    expect(screen().queryByRole("dialog", { name: /^Quem pensa|^Adicionar conta/ })).toBeNull();
-    expect(screen().getByRole("dialog")).toBeTruthy();
+    // The key's steps, here: no other dialog opens over or instead of this one.
+    expect(brainScreen(d)).toBe("Adicionar uma chave de API");
+    expect(screen().getAllByRole("dialog")).toHaveLength(1);
+    const field = within(d).getByPlaceholderText(/^sk-ant-/);
+    await act(async () => fireEvent.change(field, { target: { value: "sk-ant-api03-abcdefghijklmnopqrstuvwx" } }));
+    await click(within(d).getByRole("button", { name: "Salvar chave" }));
+    await settle(8);
+    expect(state.calls.some((c) => c.method === "agents.addCredential")).toBe(true);
+    expect(brainCalls(state).at(-1)).toMatchObject({ brain: "model" });
+    expect(brainScreen(d)).toBe("Quem pensa pela Ada");
     cleanup();
-    // Someone else's agent: a plan is its owner's to add, a key the workspace's.
+    // Someone else's agent, for an admin who adds sign-ins on its computer: a plan of their own too (ADR 0059 §3).
+    await onPlan("opencode", { canUsePlans: false, canManageAccounts: true });
+    d = await brainDialog();
+    await addAccount(d);
+    await toScreen(d, "Claude");
+    expect(brainScreen(d)).toBe("Adicionar conta do Claude");
+    cleanup();
+    // On a computer where only whoever connected it adds sign-ins: the AIs stay in the list, off, the line says who.
     await onPlan("opencode", { canUsePlans: false, canManageAccounts: false });
     d = await brainDialog();
     await addAccount(d);
-    expect(within(d).queryByRole("button", { name: /^Claude/ })).toBeNull();
+    expect(
+      within(d)
+        .getByRole("button", { name: /^Claude/ })
+        .hasAttribute("disabled"),
+    ).toBe(true);
     expect(within(d).getByRole("button", { name: /^Chave de API/ })).toBeTruthy();
   });
   test("an admin moves its owner's agent off the owner's coding plan, onto the owner's other plans or the API", async () => {

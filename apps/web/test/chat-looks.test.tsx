@@ -465,15 +465,15 @@ describe("opening at the last read message", () => {
   });
 });
 
-test("in bubbles, the cards under someone else's words are bubbles of that message", () => {
+test("in bubbles, the cards under someone else's words are bubbles of that message, its 18px on every corner", () => {
   // Unlayered, as the cards' own sheets are: in the app's layer (chat/looks.css) their face and corners won.
   const looks = readFileSync(new URL("../src/over-pages.css", import.meta.url), "utf8");
   expect(looks).toMatch(
-    /\.ac-msg\[data-look="bubbles"\]:not\(\.ac-msg--own\)\s*\.ac-msg__body\s*:is\(\.ag-rc, \.ag-rcg, \.rq\) \{\s*background: var\(--msg-bubble\);\s*box-shadow: none;\s*border-radius: 6px 18px 18px 6px;/,
+    /\.ac-msg\[data-look="bubbles"\]:not\(\.ac-msg--own\)\s*\.ac-msg__body\s*:is\(\.ag-rc, \.ag-rcg, \.rq, \.ag-chg\) \{\s*background: var\(--msg-bubble\);\s*box-shadow: none;\s*border-radius: 18px;/,
   );
   // A request card keeps the agent's sky there too, as wide as its words (ADR 0277).
   expect(looks).not.toContain(".rq > .ac-approval__sky");
-  expect(looks).toMatch(/\.ac-msg__body > \.ac-msg__text ~ :is\(\.ag-rcs, \.rq\) \{\s*margin-top: 3px;/);
+  expect(looks).toMatch(/\.ac-msg__body > \.ac-msg__text ~ :is\(\.ag-rcs, \.rq, \.ag-chgs\) \{\s*margin-top: 3px;/);
   // A request alone is its message's bubble: a bubble's corners in its run.
   expect(looks).toMatch(/:not\(\.ac-msg--own\) \.ac-msg__body \.rq\.rq--alone \{\s*border-radius: 18px;/);
   const base = readFileSync(new URL("../src/chat/looks.css", import.meta.url), "utf8");

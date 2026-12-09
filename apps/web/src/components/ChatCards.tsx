@@ -7,23 +7,11 @@ import {
   useUndoProposal,
 } from "@agenteschat/client";
 import { questionWaitsOn } from "@agenteschat/client/lib/agent-questions";
-import { formatTime, upperFirst, whenAt } from "@agenteschat/client/lib/format";
+import { formatTime, whenAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { MAX_MESSAGE_LENGTH } from "@agenteschat/client/lib/message-length";
 import { messagePath } from "@agenteschat/client/lib/message-links";
-import {
-  appLabel,
-  cardHead,
-  cardProposalIds,
-  changeView,
-  firstChange,
-  proposalSections,
-  proposalTarget,
-  proposalTitle,
-  proposerOf,
-  reviewWords,
-  settingLineText,
-} from "@agenteschat/client/lib/proposals";
+import { appLabel, cardProposalIds, settingLineText } from "@agenteschat/client/lib/proposals";
 import { sealSecret, secretAad } from "@agenteschat/client/lib/secret-box";
 import {
   latestSecret,
@@ -33,7 +21,7 @@ import {
   secretValueProblem,
 } from "@agenteschat/client/lib/secret-requests";
 import { secretEndedAt, secretOutcome } from "@agenteschat/client/lib/secret-words";
-import { Button, Chip, CodeInput, diffLines, Icon, Input, overLimit, Textarea } from "@agenteschat/ui";
+import { Button, Chip, CodeInput, Icon, Input, overLimit, Textarea } from "@agenteschat/ui";
 import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -46,21 +34,11 @@ import { TYPED_VALUES } from "@/i18n";
 import { inPlaceClick } from "@/lib/navigate";
 import { useToast } from "@/lib/toast";
 import { useLive, useLiveStore } from "@/realtime/context";
-import { AgentAvatar } from "./AgentAvatar";
 import { useOpenAgentPanel } from "./agent-panel-context";
 import { SiteIcon } from "./browser/SiteIcon";
 import { ChangeInChat } from "./ChangeLine";
 import { useOrg } from "./org-context";
-import { ProseDiff } from "./ProseDiff";
-import {
-  type RequestAnswer,
-  RequestCard,
-  RequestChoices,
-  RequestKeys,
-  RequestTile,
-  showRequest,
-  useExpired,
-} from "./RequestCard";
+import { type RequestAnswer, RequestCard, RequestChoices, RequestKeys, showRequest, useExpired } from "./RequestCard";
 import { savesToVault, VaultSaveLine, vaultSaveInput } from "./vault/VaultSave";
 import "./proposals.css";
 
@@ -171,8 +149,6 @@ export function SettingChange({ p }: { p: Proposal }) {
 }
 
 export const isText = (p: Proposal) => p.target.type === "agent_instructions" || p.target.type === "org_context";
-/** What shows a diff: a text, or a skill's. */
-const hasDiff = (p: Proposal) => isText(p) || p.target.type === "skill";
 
 /** Still being weighed by the agent's review (ADR 0219): nothing is applied yet, for a few seconds. */
 export const isReviewing = (p: Pick<Proposal, "status" | "stale">) => p.status === "pending" && !p.stale;
@@ -249,210 +225,20 @@ export function ProposalAction({
 }
 
 /**
- * A change an agent proposed in the chat (`message.meta.proposalId`, or a card of one), and how it ended: nobody
- * decides it here (ADR 0219). While the agent's review weighs it the header says so; then the footer says whether it
- * was applied or left out, and why, with Undo while it may be put back. The change is behind "See the change".
+ * A change an agent proposed in the chat (`message.meta.proposalId`, or a card of one), and how it stands: nobody
+ * decides it here (ADR 0219). It is the agent's bubble of a change (`ChangeInChat`) in every state.
  */
 export function InlineProposal({ proposalId }: { proposalId: string }) {
-  const { t, i18n } = useTranslation();
-  const { org, me } = useOrg();
-  const dir = useDirectory(org.id);
-  const [p] = useCardProposals(org.id, [proposalId]);
-  if (!p) return null;
-  if (changeView([p]) !== "card") return <ChangeInChat rows={[p]} />;
-  const agentName = (id: string) => dir.anyAgent(id)?.name ?? t("channel.unknownAgent");
-  const name = agentName(proposerOf(p));
-  // Written to follow "propõe ·", lowercase in most languages: a title starts with a capital.
-  const target = upperFirst(proposalTarget(t, p, agentName, org), i18n.language);
-  const reviewing = isReviewing(p);
-  const diff = (
-    <ProseDiff label={t("proposals.changeLabel")} lines={diffLines(p.before.split("\n"), p.after.split("\n"))} />
-  );
-
-  // A request card, the change behind "See the change". Decided, or overtaken by a newer text, it is the same card: how
-  // it ended in its footer.
-  const before = new Set(p.before.split("\n"));
-  const firstNew = hasDiff(p)
-    ? p.after
-        .split("\n")
-        .find((line) => line.trim() && !before.has(line))
-        ?.trim()
-    : undefined;
-  return (
-    <RequestCard
-      id={p.id}
-      kind="proposal"
-      agent={dir.anyAgent(proposerOf(p))}
-      label={t("inlineProposal.group", { name })}
-      mine={false}
-      waitingFor={reviewing ? proposalOutcome(t, p, me.user.id) : undefined}
-      answer={reviewing ? undefined : proposalAnswer(t, i18n.language, [p], me.user.id)}
-      lead={proposalTitle(t, p, org, agentName)}
-      object={{
-        logo: (
-          <RequestTile>
-            <Icon name={p.target.type === "agent_access" ? "layers" : "file"} size={16} />
-          </RequestTile>
-        ),
-        title: target,
-        detail: p.target.type === "agent_role" ? t("proposals.roleLine", { from: p.before, to: p.after }) : firstNew,
-        ...(hasDiff(p) ? { more: t("ask.seeChange") } : {}),
-      }}
-      details={
-        hasDiff(p) ? (
-          <>
-            {diff}
-            <div className="ac-acts">
-              <ProposalsLink agentId={p.agentId} />
-            </div>
-          </>
-        ) : undefined
-      }
-      // A new role reads in the well; the apps are chips, under it. Neither has anything to open.
-      body={
-        p.target.type === "agent_access" ? (
-          <div className="rq__field">
-            <SettingChange p={p} />
-          </div>
-        ) : undefined
-      }
-      what={target}
-    />
-  );
-}
-
-/**
- * How a card of proposals ended, for its footer: how its rows ended, when the last one did and, for a card of one, the
- * review's why under it and Undo (a card of several says those on each row).
- */
-function proposalAnswer(t: TFunction, locale: string, rows: Proposal[], meId: string): RequestAnswer {
-  // A row overtaken by a newer text was never decided.
-  const at = rows
-    .flatMap((p) => proposalEndedAt(p) ?? [])
-    .sort()
-    .at(-1);
-  const only = rows.length === 1 ? rows[0] : undefined;
-  return {
-    done: rows.some((p) => p.status === "accepted" && !p.stale),
-    text: proposalsOutcome(t, rows, meId),
-    note: (only && reviewWords(t, only)) ?? undefined,
-    time: at ? whenAt(t, locale, at) : undefined,
-    action: only ? <ProposalAction p={only} /> : undefined,
-  };
-}
-
-function ProposalsLink({ agentId }: { agentId: string }) {
-  const { t } = useTranslation();
   const { org } = useOrg();
-  return (
-    <Button asChild variant="ghost" size="sm">
-      <Link to="/org/$orgId/proposals" params={{ orgId: org.id }} search={{ agent: agentId }}>
-        {t("inlineProposal.open")}
-      </Link>
-    </Button>
-  );
+  const rows = useCardProposals(org.id, [proposalId]);
+  return rows.length > 0 ? <ChangeInChat rows={rows} /> : null;
 }
 
-/**
- * One change proposed for several agents (or several changes for one): each change shown once, then a row per agent
- * and kind of change saying how it ended (ADR 0219): while the agent's review weighs them, the header says so; then
- * each row applied or left out, its why under it, and Undo on the ones that may be put back.
- */
+/** One change proposed for several agents (or several changes for one): the same bubble, each change said once. */
 export function ProposalGroup({ proposalIds }: { proposalIds: string[] }) {
-  const { t, i18n } = useTranslation();
-  const { org, me } = useOrg();
-  const dir = useDirectory(org.id);
+  const { org } = useOrg();
   const rows = useCardProposals(org.id, proposalIds);
-  const [first] = rows;
-  if (!first) return null;
-  if (changeView(rows) !== "card") return <ChangeInChat rows={rows} />;
-  const agentName = (id: string) => dir.anyAgent(id)?.name ?? t("channel.unknownAgent");
-  const proposer = agentName(proposerOf(first));
-  const head = cardHead(t, rows, proposer, agentName, org);
-  const agents = new Set(rows.map((p) => p.agentId)).size;
-
-  const label = t("inlineProposal.groupMany", { name: proposer, count: agents });
-  const who = <Trans i18nKey={head.key} values={head.values} components={{ b: <b /> }} {...TYPED_VALUES} />;
-  const rowList = (list: Proposal[]) => (
-    <ul className="proposal-rows">
-      {list.map((p) => {
-        const name = p.target.type === "org_context" ? org.name : agentName(p.agentId);
-        const why = reviewWords(t, p);
-        return (
-          <li key={p.id} className="proposal-row ac-mediarow ac-mediarow--row">
-            <span className="ac-mediarow__face">
-              {p.target.type === "org_context" ? (
-                <Icon name="layers" size={20} />
-              ) : (
-                <AgentAvatar agentId={p.agentId} size="sm" name={name} />
-              )}
-            </span>
-            <span className="ac-mediarow__head">
-              <b className="proposal-row__name">{name}</b>
-            </span>
-            {/* How it ended and Undo drop under the row's words in a narrow card (the list is the size container). */}
-            <span className="ac-mediarow__end ac-mediarow__end--wrap ac-acts">
-              <span className="proposal-row__status">{proposalOutcome(t, p, me.user.id)}</span>
-              <ProposalAction p={p} />
-            </span>
-            {(!isText(p) || why) && (
-              <span className="ac-mediarow__body">
-                {!isText(p) && <SettingChange p={p} />}
-                {why && <span className="proposal-change proposal-row__why">{why}</span>}
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-  const groups = proposalSections(rows);
-
-  // A request card like every other, the rows under its change. Decided, the same card: each row says how it ended,
-  // and the footer how the card did and when.
-  const reviewing = rows.some(isReviewing);
-  const tt = t as unknown as (key: string, options: Record<string, unknown>) => string;
-  const texts = groups.flatMap((g) => (g.kind === "text" && g.lines.length > 0 ? [g] : []));
-  const firstLine = firstChange(texts[0]?.lines);
-  return (
-    <RequestCard
-      id={first.id}
-      kind="proposal"
-      agent={dir.anyAgent(proposerOf(first))}
-      label={label}
-      mine={false}
-      waitingFor={reviewing ? t("proposals.reviewing") : undefined}
-      answer={reviewing ? undefined : proposalAnswer(t, i18n.language, rows, me.user.id)}
-      lead={who}
-      object={
-        firstLine
-          ? {
-              logo: (
-                <RequestTile>
-                  <Icon name="file" size={16} />
-                </RequestTile>
-              ),
-              title: firstLine.text,
-              more: t("ask.seeChange"),
-            }
-          : undefined
-      }
-      details={
-        texts.length > 0 ? (
-          <>
-            {texts.map((g) => (
-              <ProseDiff key={g.rows[0]?.id} label={t("proposals.changeLabel")} lines={g.lines} />
-            ))}
-            <div className="ac-acts">
-              <ProposalsLink agentId={first.agentId} />
-            </div>
-          </>
-        ) : undefined
-      }
-      body={rowList(groups.flatMap((g) => g.rows))}
-      what={tt(head.key, head.values).replace(/<\/?b>/g, "")}
-    />
-  );
+  return rows.length > 0 ? <ChangeInChat rows={rows} /> : null;
 }
 
 /**

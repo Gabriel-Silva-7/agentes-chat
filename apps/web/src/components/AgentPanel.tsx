@@ -1,4 +1,4 @@
-import type { AgentSection, AgentTab, BrainScreen } from "@agenteschat/client/lib/agent-edit";
+import type { AgentSection, AgentTab, BrainLink } from "@agenteschat/client/lib/agent-edit";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { CloseButton } from "@agenteschat/ui";
 import { useEffect, useState } from "react";
@@ -37,7 +37,7 @@ export function AgentPanel({
   const shown = tab ?? "overview";
   // "brain:<screen>" (the model picker's "Mais opções"): "Quem pensa" opens on that screen.
   const [brainAt] = useState(() =>
-    tab === "settings" && item?.startsWith("brain:") ? (item.slice(6) as BrainScreen) : undefined,
+    tab === "settings" && item?.startsWith("brain:") ? (item.slice(6) as BrainLink) : undefined,
   );
   // A section belongs to the tab it was picked on: a tab the URL moves to (Back, a card) opens at its top.
   const [picked, setPicked] = useState<{ tab: AgentTab; section?: AgentSection }>(() =>

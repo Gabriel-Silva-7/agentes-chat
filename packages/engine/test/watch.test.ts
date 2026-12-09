@@ -5,11 +5,13 @@ import {
   addChannelMember,
   createAgent,
   notify,
+  openDm,
   postPersonMessage,
+  watchChatOf,
   watchSnapshotOf,
   watchStatusLine,
 } from "../src";
-import { type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
 
 /** What the Apple Watch app shows (ADR 0279): the Live Activity's list, worded, with looks, approvals and the team. */
 
@@ -47,7 +49,7 @@ describe("watchSnapshotOf", () => {
         statusSource: "auto",
         statusKind: "browsing",
         statusRunId: run.id,
-        appearance: { color: "violet", eyes: "wide", accessory: "none" },
+        appearance: { color: "violet", eyes: "wide", accessory: "crown" },
       })
       .where(eq(agents.id, f.agent.id));
 
@@ -66,13 +68,13 @@ describe("watchSnapshotOf", () => {
         since: expect.any(Number),
         resumesAt: null,
         line: "Navegando na web",
-        look: { color: "violet", eyes: "wide" },
+        look: { color: "violet", eyes: "wide", accessory: "crown" },
         approval: null,
       },
     ]);
     // English for an English watch.
     expect((await watchSnapshotOf(f.db, f.owner.id, "en")).now[0]?.line).toBe("Browsing the web");
-    expect(snapshot.orgs).toEqual([{ id: f.org.id, name: f.org.name }]);
+    expect(snapshot.orgs).toEqual([{ id: f.org.id, name: f.org.name, logo: null, accent: null }]);
   });
 
   test("an approval waiting on the person comes with what to decide", async () => {
@@ -149,7 +151,87 @@ describe("watchSnapshotOf", () => {
     expect(typeof team[0]?.role).toBe("string");
     expect(team.map((a) => a.name)).toContain("Iris");
     expect(team.map((a) => a.name)).not.toContain("Zed");
-    for (const a of team) expect(a.look).toEqual({ color: expect.any(String), eyes: expect.any(String) });
+    for (const a of team)
+      expect(a.look).toEqual({ color: expect.any(String), eyes: expect.any(String), accessory: expect.any(String) });
+  });
+
+  test("people: who wrote the person and isn't read yet first, then who is here; never the person", async () => {
+    f = await setup();
+    const lia = await addMember(f.db, f.org.id, "member", "Lia");
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    const dm = await openDm(f.db, lia.id, f.org.id, { userId: f.owner.id });
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, lia.id, f.org.id, dm.id, {
+      body: "Pode revisar o **post**?",
+    });
+
+    const { people } = await watchSnapshotOf(f.db, f.owner.id, "pt-BR", { online: async () => [bia.id] });
+    const names = people.map((p) => p.name);
+    expect(names.slice(0, 2)).toEqual(["Lia", "Bia"]);
+    expect(people.map((p) => p.id)).not.toContain(f.owner.id);
+    expect(people[0]).toEqual({
+      id: lia.id,
+      orgId: f.org.id,
+      name: "Lia",
+      photo: null,
+      presence: "offline",
+      status: null,
+      dmId: dm.id,
+      unread: 1,
+      line: "Pode revisar o post?",
+      lastAt: expect.any(Number),
+    });
+    expect(people[1]).toEqual(expect.objectContaining({ presence: "online", dmId: null, unread: 0, line: null }));
+  });
+
+  test("conversations: unread first, a DM with who it is with; then the channels the person is in", async () => {
+    f = await setup();
+    const lia = await addMember(f.db, f.org.id, "member", "Lia");
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, { body: "bom dia" });
+    const dm = await openDm(f.db, lia.id, f.org.id, { userId: f.owner.id });
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, lia.id, f.org.id, dm.id, { body: "Pode revisar?" });
+
+    const { chats } = await watchSnapshotOf(f.db, f.owner.id, "pt-BR");
+    expect(chats[0]).toEqual({
+      id: dm.id,
+      orgId: f.org.id,
+      kind: "dm",
+      name: "Lia",
+      with: { type: "person", id: lia.id, look: null, photo: null },
+      unread: 1,
+      mentions: 1,
+      muted: false,
+      last: { author: "Lia", mine: false, text: "Pode revisar?", media: null, at: expect.any(Number) },
+    });
+    const general = chats.find((c) => c.id === f.general.id);
+    expect(general).toEqual(
+      expect.objectContaining({
+        kind: "channel",
+        name: "#general",
+        with: null,
+        last: expect.objectContaining({ author: "", mine: true, text: "bom dia" }),
+      }),
+    );
+  });
+
+  test("one conversation as the wrist reads it: oldest first, who wrote each; only for who reads it", async () => {
+    f = await setup();
+    const lia = await addMember(f.db, f.org.id, "member", "Lia");
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    const dm = await openDm(f.db, lia.id, f.org.id, { userId: f.owner.id });
+    const post = (userId: string, body: string, clientId?: string) =>
+      postPersonMessage({ db: f.db, pubsub: f.pubsub }, userId, f.org.id, dm.id, { body, clientId });
+    await post(lia.id, "Pode revisar o **post**?", "lia-1");
+    await post(f.owner.id, "Claro", "wrist-1");
+
+    const chat = await watchChatOf(f.db, f.owner.id, f.org.id, dm.id);
+    expect(chat).toEqual(expect.objectContaining({ id: dm.id, orgId: f.org.id, kind: "dm", name: "Lia" }));
+    // Only your own message says the id it went with: a voice message sent from the wrist is found by it.
+    expect(chat.messages.map((m) => [m.author.name, m.mine, m.text, m.clientId])).toEqual([
+      ["Lia", false, "Pode revisar o **post**?", null],
+      [f.owner.name, true, "Claro", "wrist-1"],
+    ]);
+    expect(chat.messages[0]?.author).toEqual({ type: "person", id: lia.id, name: "Lia", look: null, photo: null });
+    await expect(watchChatOf(f.db, bia.id, f.org.id, dm.id)).rejects.toThrow();
   });
 
   test("a status line in the person's language; its own words as written; nothing when it says nothing", () => {

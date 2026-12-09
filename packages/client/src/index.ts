@@ -177,6 +177,7 @@ export {
   type CodeApi,
   type CodeChange,
   type CodeChangeStatus,
+  type CodeCommand,
   type CodeCommit,
   type CodeConversation,
   type CodeDiff,
@@ -218,6 +219,8 @@ export {
   newestCodeSessionNotices,
   useAddCodeSessionDevice,
   useCloseCodeSession,
+  useCodeCommands,
+  useCodeConversationActions,
   useCodeDiff,
   useCodeFile,
   useCodeFiles,
@@ -514,6 +517,30 @@ export {
   resolvedOf,
   type TalkKind,
 } from "./live/types";
+export {
+  PLUGIN_POLL_MS,
+  useFinishXSignIn,
+  useInstallPlugin,
+  usePlugin,
+  usePluginCatalog,
+  usePlugins,
+  useRemovePlugin,
+  useRestartPlugin,
+} from "./plugins/hooks";
+export {
+  isPluginId,
+  PLUGIN_IDS,
+  type PluginCatalog,
+  type PluginDetail,
+  type PluginField,
+  type PluginId,
+  type PluginInstall,
+  type PluginInstallInput,
+  type PluginRecipe,
+  type PluginStatus,
+  type PluginStep,
+  pluginBusy,
+} from "./plugins/types";
 export * from "./realtime/connection";
 export * from "./realtime/consults";
 export * from "./realtime/machines";

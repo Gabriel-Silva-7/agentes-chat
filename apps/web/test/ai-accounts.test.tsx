@@ -212,7 +212,7 @@ describe("IA e uso: the viewer's own accounts", () => {
     expect(within(detail).queryByRole("heading", { name: "Limites" })).toBeNull();
     expect(detail.querySelectorAll('[role="meter"]')).toHaveLength(0);
     expect(detail.textContent?.split("walt@acme.com")).toHaveLength(2);
-    expect(within(detail).getByRole("heading", { name: "Permissões" })).toBeTruthy();
+    expect(within(detail).getByRole("button", { name: /^Quem gerencia/ })).toBeTruthy();
     // Its button opens the same sign-in again as the ⋯'s.
     await click(within(note).getByRole("button", { name: "Entrar de novo" }));
     expect(screen().getAllByRole("dialog").at(-1)?.textContent).toContain("Entrar com Claude");

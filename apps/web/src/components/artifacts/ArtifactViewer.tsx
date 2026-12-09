@@ -83,7 +83,7 @@ export function ArtifactViewer({
   version?: number | undefined;
   /** The pictures it moves through (`ImageSet`): ‹ and › on the stage's sides, ← and →, a swipe, "2 de 4". */
   set?: ViewerItem[] | undefined;
-  /** A picture, a video or a PDF: opens with its comments open (ADR 0208). */
+  /** A picture, a video, a PDF or a page: opens with its comments open (ADR 0208). */
   comments?: ViewerCommentsAt | undefined;
   onVersion: (version: number | undefined) => void;
   onMove: (item: ViewerItem) => void;
@@ -141,8 +141,8 @@ export function ArtifactViewer({
   // The versions open from the name's menu, as the right column (in the comments' place while they show).
   const [versionsOpen, setVersionsOpen] = useState(false);
   const sideVersions = versioned && versionsOpen;
-  // A picture, a video or a PDF has comments (ADR 0208): "Comentários" opens them as the right column, in place of
-  // the versions while open. A PDF then takes the whole viewer too: its pages are drawn here, with their pins.
+  // A picture, a video, a PDF or a page has comments (ADR 0208): "Comentários" opens them as the right column, in
+  // place of the versions while open. A PDF or a page then takes the whole viewer too, drawn here with their pins.
   const media = a ? mediaKindOfArtifact(a) : null;
   // The comments open with the file, beside it: an empty card says there are none yet and takes the first one. Where
   // they would cover the file (a narrow window), one that already has comments opens with them, as it stood when it
@@ -157,7 +157,7 @@ export function ArtifactViewer({
     openedWith.current = { id: a.id, comments: commented };
   }
   const talkOpen = talkChoice ?? (a && openedWith.current?.id === a.id ? openedWith.current.comments : commented);
-  const filled = image || media === "pdf";
+  const filled = image || media === "pdf" || media === "page";
   const focusVersions = () =>
     requestAnimationFrame(() => document.querySelector<HTMLElement>(".artifact-viewer__versions button")?.focus());
   // Where this picture is among its message's, and the ones beside it.

@@ -19,6 +19,7 @@ import type { TFunction } from "i18next";
 import { type MouseEvent, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { useAgentBrainOpener } from "@/components/agent-brain-opener";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { useOpenComputer } from "@/components/computer/open";
 import { useConnectAi } from "@/components/connect-ai-context";
@@ -117,19 +118,26 @@ export const failureText = widgetFailureText;
  * What a widget waiting for an AI offers the viewer (the board, its panel, its notice, New widget's test): Connect to
  * whoever may set its agent's AI (for the right hand the workspace's, which a build falls back to when the AI of
  * whoever made the widget can't think; on a plan that can't take it, `reason` a plan line, a key: `planKeyIntent`),
- * else who can. Nothing on a billing hold (an AI comes after the plan, which the hold's own banner says).
+ * else who can. Nothing on a billing hold (an AI comes after the plan, which the hold's own banner says). `overDialog`:
+ * asked inside a modal dialog (New widget), where the agent's panel can't open (it leaves the page inert behind it and
+ * the modal takes the clicks): Connect there, a dialog of its own stacked on top.
  */
 export function useWidgetAiWay(
   agentId: string | null | undefined,
   reason?: string | null,
+  { overDialog = false }: { overDialog?: boolean } = {},
 ): { connect: () => void } | { locked: string } | null {
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
   const connect = useConnectAi();
+  const brainOf = useAgentBrainOpener();
   const held = usePlanHold() !== null;
   const agent = agentId ? dir.agentById.get(agentId) : undefined;
   if (!agent || !connect || held) return null;
+  // Who owns or manages it: its own "Who thinks", where an account or a key is added (the right hand: Connect).
+  const toBrain = overDialog ? null : brainOf(agent.id, "switch");
+  if (toBrain) return { connect: toBrain };
   if (maySetAgentAi(agent, me.user.id, org))
     return { connect: () => connect.open({ agentId: agent.id, ...planKeyIntent(agent, reason) }) };
   return { locked: noAiLockedLine(t, agent, dir.ownerName(agent)) };

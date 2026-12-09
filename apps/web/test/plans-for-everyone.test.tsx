@@ -5,9 +5,8 @@ setupDom();
 
 import { type AiAccounts, type AiComputer, ApiError } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { createFakeApi, fakeMachinesOf, ORG_ID, seedState } from "./fake-api";
+import { ADA_ID, ATLAS_ID, createFakeApi, fakeMachinesOf, ORG_ID, seedState } from "./fake-api";
 import { createFakeAuth } from "./fake-auth";
-import { pick } from "./new-agent-flow";
 import { renderApp, screen, settle, showIn } from "./render";
 
 /*
@@ -53,7 +52,7 @@ const click = async (el: Element) => {
 };
 
 describe("IA e uso › Contas de IA: who may use each account", () => {
-  test("one only its owner uses says so; its owner chooses Usar em agentes, anyone else sees it and can't", async () => {
+  test("one only its owner uses says so; its owner chooses who can put agents on it, anyone else sees it and can't", async () => {
     const state = seedState();
     const api = createFakeApi(state);
     fakeMachinesOf.get(api)?.setAiAccounts({
@@ -80,20 +79,63 @@ describe("IA e uso › Contas de IA: who may use each account", () => {
     expect(joao.textContent).not.toContain("Claude 2");
     expect(joao.querySelector(".aa-state")?.textContent).toBe("Só João usa");
     expect(mine.querySelector(".aa-state")).toBeNull();
-    // João's, opened: its permissions in sight, none to change.
+    // João's, opened: its permissions in sight, none that opens to change.
     await click(joao.querySelector(".plan-row__head") as HTMLElement);
     const his = screen().getByRole("dialog", { name: "Claude" });
-    expect(within(his).getByRole("combobox", { name: "Usar em agentes" }).hasAttribute("disabled")).toBe(true);
+    expect(his.textContent).toContain("Quem pode colocar agentes");
+    expect(within(his).queryByRole("button", { name: /^Quem pode colocar agentes/ })).toBeNull();
     await click(within(his).getByRole("button", { name: "Fechar" }));
     await click(mine.querySelector(".plan-row__head") as HTMLElement);
-    const own = screen().getByRole("dialog", { name: "Conta sem nome" });
-    const use = within(own).getByRole("combobox", { name: "Usar em agentes" });
-    expect(use.textContent).toBe("Todos");
-    expect(within(own).getByRole("button", { name: "Sobre Usar em agentes" })).toBeTruthy();
-    await pick(use, "Só você");
+    const row = within(screen().getByRole("dialog", { name: "Conta sem nome" })).getByRole("button", {
+      name: /^Quem pode colocar agentes/,
+    });
+    expect(row.textContent).toContain("Todos");
+    // Its page: what it means, then each choice.
+    await click(row);
+    const page = screen().getByRole("dialog", { name: "Quem pode colocar agentes" });
+    expect(page.textContent).toContain("De quem os agentes podem pensar com esta conta.");
+    await click(within(page).getByRole("radio", { name: /^Só você/ }));
     expect(state.calls.filter((c) => c.method === "machines.setAccountPermissions").map((c) => c.args)).toEqual([
       [ORG_ID, "acct_mine", { use: { mode: "owner", userIds: [], roleIds: [] } }],
     ]);
+    // ‹ goes back to the account.
+    await click(within(page).getByRole("button", { name: "Voltar" }));
+    expect(screen().getByRole("dialog", { name: "Conta sem nome" })).toBeTruthy();
+  });
+
+  test("Agentes: checked ones think with it; unchecking says where one goes, Salvar puts on and takes off", async () => {
+    const state = seedState();
+    const api = createFakeApi(state);
+    fakeMachinesOf.get(api)?.setAiAccounts({
+      accounts: [plan("acct_mine", { label: "Claude Team", usedBy: ["Ada"], usedByIds: [ADA_ID] })],
+      computers: [MAC],
+    });
+    await renderApp(`/org/${ORG_ID}/settings/usage`, { api });
+    await settle(6);
+    const plans = screen().getByRole("region", { name: "Contas" });
+    await click(plans.querySelector(".plan-row__head") as HTMLElement);
+    await click(
+      within(screen().getByRole("dialog", { name: "Conta sem nome" })).getByRole("button", { name: /^Agentes/ }),
+    );
+    const page = screen().getByRole("dialog", { name: "Agentes" });
+    const ada = within(page).getByRole("checkbox", { name: /^Ada/ });
+    const atlas = within(page).getByRole("checkbox", { name: /^Atlas/ });
+    expect(ada.getAttribute("aria-checked")).toBe("true");
+    expect(atlas.getAttribute("aria-checked")).toBe("false");
+    expect(within(page).getByRole("button", { name: "Salvar" }).hasAttribute("disabled")).toBe(true);
+    await click(ada);
+    // No other account of the viewer's there: Ada goes back to the API.
+    expect(page.textContent).toContain("Passa para a chave de API");
+    await click(atlas);
+    await click(within(page).getByRole("button", { name: "Salvar 2 mudanças" }));
+    const applied = state.calls.filter(
+      (c) => c.method === "agents.applySetup" && !(c.args[1] as { preview?: boolean }).preview,
+    );
+    expect(applied.map((c) => (c.args[1] as { agentIds: string[] }).agentIds)).toEqual([[ATLAS_ID]]);
+    expect(state.calls.filter((c) => c.method === "machines.releaseAccountAgents").map((c) => c.args)).toEqual([
+      [ORG_ID, "acct_mine", [ADA_ID]],
+    ]);
+    expect(screen().getByText("2 agentes mudaram.")).toBeTruthy();
   });
 });
 

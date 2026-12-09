@@ -102,6 +102,21 @@ describe("the members column", () => {
     expect(body.querySelector(":scope > .channel__col .channel__composer")).toBeTruthy();
   });
 
+  test("open as the page first draws, it stands there however early that is; pressed, it glides in", async () => {
+    widthIs(DESKTOP_QUERY);
+    // The page drawn 100 ms after it began to load.
+    const early = spyOn(performance, "now").mockReturnValue(100);
+    try {
+      await open();
+    } finally {
+      early.mockRestore();
+    }
+    expect(column()?.hasAttribute("data-entering")).toBe(false);
+    await act(async () => fireEvent.click(toggle()));
+    await act(async () => fireEvent.click(toggle()));
+    expect(column()?.hasAttribute("data-entering")).toBe(true);
+  });
+
   test("a personal workspace starts it closed on a desktop; opening it is remembered (ADR 0159)", async () => {
     widthIs(DESKTOP_QUERY);
     const personal = () => {
@@ -156,6 +171,10 @@ describe("the members column", () => {
     expect(within(owner).queryByRole("img", { name: "Dono do workspace" })).toBeNull();
     expect(owner.textContent).toContain("você");
     expect(within(side).getByRole("region", { name: "Admin" }).textContent).toContain("João");
+    // No line written: how they appear, never an empty space under the name ("Disponível" while online).
+    expect(owner.querySelector(".members-side__name")?.classList.contains("ac-captop")).toBe(true);
+    expect(owner.querySelector(".members-side__line")?.textContent).toBe("Disponível");
+    expect(row(side, "João")?.querySelector(".members-side__line")?.textContent).toBe("Disponível");
     const agents = within(side).getByRole("region", { name: "Agentes" });
     expect(agents.textContent).toContain("Dev");
     // Answering without a mention is said on the agent's card, not as a chip in the row.
@@ -214,6 +233,7 @@ describe("the members column", () => {
     const joao = offline.querySelector(".members-side__inner") as HTMLElement;
     expect(joao.textContent).toContain("João");
     expect(joao.getAttribute("data-presence")).toBe("offline");
+    expect(joao.querySelector(".members-side__line")?.textContent).toBe("Offline");
   });
 
   test("live: an agent someone else made and added, a person who joins, both leaving, without a reload", async () => {

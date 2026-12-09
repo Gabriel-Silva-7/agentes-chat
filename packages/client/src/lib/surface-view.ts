@@ -1,13 +1,23 @@
 import type { HttpApi } from "../api/client";
 import { ApiError } from "../api/http";
-import type { DesktopStatus, IssueActivity, IssuePriority, IssueStatus } from "../api/types";
+import type {
+  AccountLoginStatus,
+  Approval,
+  DesktopStatus,
+  IssueActivity,
+  IssuePriority,
+  IssueStatus,
+  SecretBox,
+  SecretRequest,
+} from "../api/types";
+import type { ProviderId } from "./providers";
 
 /*
  * A page opened from a link in an outside chat (the server's `/api/app/view/*`): what it shows and how it asks for
- * it. No sign-in: the link's token is traded once for a secret the page keeps and sends as a bearer.
+ * it. No sign-in: the link's token is traded for a secret the page keeps and sends as a bearer.
  */
 
-export type SurfaceViewKind = "screen" | "board" | "task";
+export type SurfaceViewKind = "screen" | "board" | "task" | "plan" | "secret" | "connect_ai" | "connect" | "approval";
 
 export interface SurfaceView {
   kind: SurfaceViewKind;
@@ -76,6 +86,85 @@ export interface ViewTask extends ViewBoardTask {
   messages: { id: string; author: ViewActor | null; body: string; createdAt: string }[];
 }
 
+/** A plan view's workspace, and whether it still waits for its plan. */
+export interface ViewPlan {
+  orgName: string;
+  held: boolean;
+  surface: string;
+  /** Opens the outside chat with nothing typed. */
+  backUrl: string;
+}
+
+/** A secret view's page: what it saves in the Vault, or the agent's request it answers. */
+export interface ViewSecret {
+  draft: {
+    kind: "login" | "key";
+    title: string;
+    website: string | null;
+    username: string | null;
+    keyName: string | null;
+    scope: "personal" | "team";
+    /** The person may keep it as the team's. */
+    canTeam: boolean;
+    /** The agents that may use it, by name. */
+    agents: string[];
+    /** Per scope: saving there replaces a value already in the Vault, with the draft's username; its access stays. */
+    replaces: Record<"personal" | "team", boolean>;
+  } | null;
+  request: SecretRequest | null;
+  /** The agent that asked, by name. */
+  agent: string | null;
+  surface: string;
+  /** Opens the outside chat with nothing typed. */
+  backUrl: string;
+}
+
+/** The value typed on a secret view's page, with the username and scope it shows. */
+export interface ViewSecretValue {
+  value: string;
+  username?: string;
+  scope?: "personal" | "team";
+}
+
+/** A `connect_ai` page: the way offered first, whether the person may add the workspace's key, the way back. */
+export interface ViewConnectAi {
+  what: "claude" | "chatgpt" | "api_key" | null;
+  provider: string | null;
+  /** The person may add the workspace's API key. */
+  canKey: boolean;
+  /** The agents that think with a plan once signed in, by name. */
+  agents: string[];
+  surface: string;
+  backUrl: string;
+}
+
+/** The plans a `connect_ai` page signs in. */
+export type ViewSignInKind = "claude_code" | "codex";
+
+/** A `connect_ai` page's sign-in, once done: the agents offered that think with it now, and those it couldn't move. */
+export type ViewSignInStatus = AccountLoginStatus & { moved?: string[]; notMoved?: string[] };
+
+/** A `connect` page: the app, whose connection it makes, and how it connects. */
+export interface ViewConnect {
+  connector: string;
+  label: string;
+  personal: boolean;
+  way: "oauth" | "database";
+  surface: string;
+  backUrl: string;
+}
+
+/** What a `connect` page sends back from the provider: its state and code, or a mailbox's word that it connected. */
+export type ViewConnectReturn = { state: string; code: string } | { mail: "connected" };
+
+/** An approval page: the request as the app's card shows it. */
+export interface ViewApproval {
+  approval: Approval;
+  agent: string | null;
+  surface: string;
+  backUrl: string;
+}
+
 export interface ViewScreen {
   /** The person the page is for. */
   me: string;
@@ -100,6 +189,23 @@ export function viewApiOf(views: HttpApi["views"], session: string) {
     board: () => views.board(session),
     task: (taskId: string) => views.task(session, taskId),
     screen: () => views.screen(session),
+    plan: () => views.plan(session),
+    billingLink: () => views.billingLink(session),
+    secret: () => views.secret(session),
+    saveSecret: (input: ViewSecretValue) => views.saveSecret(session, input),
+    answerSecret: (input: { box: SecretBox; keep?: ViewSecretValue }) => views.answerSecret(session, input),
+    declineSecret: () => views.declineSecret(session),
+    connectAi: () => views.connectAi(session),
+    saveKey: (input: { provider: ProviderId; apiKey: string }) => views.saveKey(session, input),
+    beginSignIn: (kind: ViewSignInKind) => views.beginSignIn(session, kind),
+    sendSignInCode: (box: SecretBox) => views.sendSignInCode(session, box),
+    signInStatus: () => views.signInStatus(session),
+    connect: () => views.connect(session),
+    startConnect: () => views.startConnect(session),
+    completeConnect: (input: ViewConnectReturn) => views.completeConnect(session, input),
+    connectDatabase: (url: string) => views.connectDatabase(session, url),
+    approval: () => views.approval(session),
+    decide: (input: { decision: "approve" | "refuse"; reason?: string }) => views.decide(session, input),
     takeover: () => views.takeover(session),
     done: () => views.done(session),
   };

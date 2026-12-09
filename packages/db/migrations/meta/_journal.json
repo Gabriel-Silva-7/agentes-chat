@@ -2843,6 +2843,20 @@
       "when": 1796715897198,
       "tag": "0410_surface_reactions",
       "breakpoints": true
+    },
+    {
+      "idx": 411,
+      "version": "7",
+      "when": 1796717460353,
+      "tag": "0411_agent_plugins",
+      "breakpoints": true
+    },
+    {
+      "idx": 412,
+      "version": "7",
+      "when": 1796775366121,
+      "tag": "0412_approval_decided_via_app",
+      "breakpoints": true
     }
   ]
 }

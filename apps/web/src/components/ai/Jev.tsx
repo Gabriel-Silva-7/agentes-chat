@@ -1,5 +1,6 @@
 import type { AiRouting, Credential, JevKey } from "@agenteschat/client";
 import {
+  instanceQuery,
   useAiStatus,
   useCheckJevKey,
   useCredentials,
@@ -32,9 +33,11 @@ import {
   ProviderLogo,
   SettingNote,
 } from "@agenteschat/ui";
+import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { Fragment, type ReactNode, type Ref, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useApi } from "@/api/context";
 import { HelpLink } from "@/components/HelpLink";
 import { useOrg } from "@/components/org-context";
 import { OpenPage, Step, StepTitle } from "./AddAccountFlow";
@@ -228,6 +231,8 @@ export function WhoPicksSection() {
   // The server's owner gets Jev's card where they aren't an admin too, and its reasons follow who picks.
   const status = useAiStatus(org.id, admin || Boolean(jev.data));
   const modelLabel = useModelLabel();
+  // The note asks for a provider key: never on agentes.chat Cloud, where a workspace is not asked for one.
+  const cloud = useQuery(instanceQuery(useApi())).data?.cloud;
   const line = admin ? routingLineOf(status.data, modelLabel) : null;
   if (!line && !jev.data) return null;
   return (
@@ -239,7 +244,9 @@ export function WhoPicksSection() {
         action={<HelpLink slug="who-answers">{t("routing.how")}</HelpLink>}
       />
       {line && <p className="who-line">{t(line.key, line.params)}</p>}
-      {line && status.data?.reflection === false && <p className="who-line">{t("routing.reflectionOff")}</p>}
+      {line && status.data?.reflection === false && cloud === false && (
+        <p className="who-line">{t("routing.reflectionOff")}</p>
+      )}
       {jev.data && <JevCard routing={status.data?.routing?.by} />}
     </Card>
   );

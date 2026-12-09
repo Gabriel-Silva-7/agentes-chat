@@ -144,7 +144,9 @@ describe("the connectors store: one page", () => {
     expect(within(slack).queryByRole("button", { name: "Conectar Slack" })).toBeNull();
     const page = await openService(store, "Slack");
     expect(within(page).getByRole("button", { name: "Em breve" }).hasAttribute("disabled")).toBe(true);
-    expect(page.textContent).not.toMatch(/MCP/);
+    // What it is shows once, beside its name (ADR 0280); the page says nothing else about MCP.
+    expect(page.querySelector(".store-kind")?.textContent).toBe("MCP");
+    expect(page.textContent?.replace("MCP", "")).not.toMatch(/MCP/);
     await backToList();
     await searchStore(storeRoot(), "");
 

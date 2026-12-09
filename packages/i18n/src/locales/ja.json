@@ -1225,7 +1225,7 @@
       "fileLabel": "インポートするファイル",
       "folderLabel": "インポートするフォルダ",
       "paste": "またはGitHubのリンクか、もう一方のアプリの返信を貼り付け",
-      "pastePlaceholder": "https://github.com/… または返信のJSON",
+      "pastePlaceholder": "https://github.com/… またはJSON",
       "readPasted": "読み込む",
       "privacy": "ブラウザ内で読み込みます。キーやログイン情報のファイルは開きません。",
       "privacyLabel": "プライバシー",
@@ -2611,13 +2611,18 @@
     "view": {
       "title": {
         "screen": "{{name}}の画面",
-        "board": "タスク"
+        "board": "タスク",
+        "plan": "{{org}}のプラン",
+        "secret": "{{title}}を非公開で入力",
+        "connect": "{{name}}を接続",
+        "approval": "承認または却下：{{title}}",
+        "approvalSealed": "リクエストを承認または却下"
       },
-      "closes": "{{time}}に閉じます",
+      "closes": "{{when}}まで使えます",
       "opening": "ページを開いています",
       "gone": {
         "title": "このリンクは期限切れです",
-        "lead": "リンクは10分以内に1回だけ開けます。チャットで新しいリンクを頼んでください。"
+        "lead": "タスクのリンクは2日間、画面のリンクは10分間使えます。チャットで新しいリンクを頼んでください。"
       },
       "opened": {
         "title": "このリンクはすでに開かれています",
@@ -2635,6 +2640,72 @@
       },
       "task": {
         "all": "すべてのタスク"
+      },
+      "plan": {
+        "lead": "{{org}}のプランを選んでください。お支払いは請求ページで行い、そのあとここに戻ります。",
+        "choose": "プランを選ぶ",
+        "paid": {
+          "title": "お支払いを受け付けました",
+          "waiting": "{{org}}を準備しています",
+          "ready": "{{org}}の準備ができました。{{surface}}で返信します。"
+        },
+        "back": "{{surface}}に戻る",
+        "has": "{{org}}にはすでにプランがあります。",
+        "paidNoSession": "お支払いを受け付けました。チャットに戻れます。"
+      },
+      "secret": {
+        "lead": {
+          "vault": "チャットを通らず、Vaultに直接保存されます。エージェントは値を見ずに使います。",
+          "request": "{{agent}}が求めています。チャットを通らず、そのコンピューターに直接届きます。"
+        },
+        "usedBy": "使うエージェント: {{agents}}",
+        "replaces": "Vaultにすでにあるものを置き換えます。使える人は変わりません。",
+        "scope": {
+          "personal": "自分だけ",
+          "team": "チーム"
+        },
+        "keep": "Vaultにも保存",
+        "save": "保存",
+        "send": "送信",
+        "notNow": "今はしない",
+        "done": {
+          "saved": "Vaultに保存しました",
+          "sent": "{{agent}}に送信しました",
+          "notSaved": "Vaultには保存されませんでした。"
+        },
+        "back": "{{surface}}に戻る"
+      },
+      "connected": {
+        "lead": "チャットに戻れます。"
+      },
+      "connectAi": {
+        "lead": "AIプランでサインインするか、APIキーを追加してください。",
+        "forAgents": "{{agents}}がこれで考えます。AIプランでサインインするか、APIキーを追加してください。",
+        "way": "接続方法",
+        "plan": "自分のAIプラン",
+        "claudeOpen": "Claudeのサインインを開く",
+        "codeEmpty": "先にコードを貼り付けてください。",
+        "chatgptOpen": "ChatGPTのページを開く",
+        "waiting": "サインインの完了を待っています",
+        "failed": "サインインが完了しませんでした。もう一度お試しください。",
+        "provider": "誰のキーか",
+        "keyEmpty": "先にキーを貼り付けてください。",
+        "keyNote": "提供元で確認してから、鍵をかけて保管します。チャットを通ることはありません。"
+      },
+      "connect": {
+        "lead": {
+          "personal": "あなた専用の接続です。頼んだときにあなたのエージェントが使います。",
+          "team": "チーム全体用です。エージェントは権限の範囲で使います。"
+        },
+        "signIn": "{{name}}にサインイン",
+        "failed": "{{name}}へのサインインが完了しませんでした。もう一度お試しください。",
+        "notYet": "{{name}}はまだ接続されていません。もう一度お試しください。",
+        "database": {
+          "empty": "先に接続文字列を貼り付けてください。"
+        }
+      },
+      "approval": {
+        "lead": "エージェントが返事を待っています"
       },
       "screen": {
         "hint": "ドラッグで移動。タップでクリック。長押しでドラッグ。2本指でスクロール。",
@@ -3150,7 +3221,19 @@
       "passed": "回答しませんでした",
       "reacted": "リアクションしました"
     },
-    "failedShort": "回答できませんでした",
+    "failedWho": "{{agent}}は返信できませんでした",
+    "failedWhy": "{{agent}}は返信できませんでした:",
+    "refusedWhy": "{{agent}}は返信しませんでした:",
+    "why": {
+      "provider_model_unavailable": "{{provider}}でこのモデルは利用できません",
+      "model_unlisted": "OpenRouterは{{model}}の提供を終了しました",
+      "empty_reply": "AIが返信を書かずに終了しました",
+      "empty_reply_limit": "AIが返信の前に出力上限に達しました",
+      "account_missing": "選んだアカウントがコンピューターにありません",
+      "provider_no_credit": "{{provider}}のクレジットがありません",
+      "provider_invalid_key": "{{provider}}にキーを拒否されました",
+      "credential_unreadable": "保存したキーを開けません"
+    },
     "popoverTitle": "エージェント",
     "sentToday": "今日 {{time}} に送信",
     "sentYesterday": "昨日 {{time}} に送信",
@@ -3430,8 +3513,12 @@
     },
     "open": {
       "open": "開く",
-      "web": "サイトで開く",
-      "notAllowed": "この画面へのアクセス権がありません"
+      "notAllowed": "この画面へのアクセス権がありません",
+      "screen": "「{{screen}}」を開く",
+      "screenWeb": "「{{screen}}」をサイトで開く",
+      "agent": "{{name}}のページを開く",
+      "channel": "#{{channel}}を開く",
+      "suggests": "{{agent}}がこの画面を開くことをおすすめしています。"
     },
     "action": {
       "title": "ワークスペースの変更",
@@ -5518,6 +5605,7 @@
     "outcomeRefusedByYouCovering": "あなたが{{for}}の代わりに却下",
     "outcomeApprovedCoveringYou": "{{name}}があなたの代わりに承認",
     "outcomeRefusedCoveringYou": "{{name}}があなたの代わりに却下",
+    "outcomeViaApp": "{{outcome}}（{{app}} 経由）",
     "refusedByYou": "あなたが却下 · {{when}}",
     "expiresIn": "あと{{time}}で期限切れ",
     "expired": "期限切れ",
@@ -5571,6 +5659,7 @@
         "send": "外部にメッセージを送信",
         "draft": "下書きを保存"
       },
+      "deleteNamed": "{{target}}を削除",
       "vault_make_password": "パスワードを作成",
       "pg_query": "{{target}}を照会",
       "request_approval": {
@@ -6447,6 +6536,8 @@
           "added": "アカウントを追加しました。{{name}}は今、{{account}}で考えています。",
           "alsoUses_other": "{{names}}も{{account}}で考えています。",
           "alsoSwitch": "こちらも切り替える",
+          "idleToo_other": "{{names}}もAIがありません。",
+          "idleUse": "こちらにも使う",
           "signedOut": "{{account}}は{{brand}}からログアウトしました。もう一度ログインするか別のアカウントを選ぶまで、{{name}}は返信しません。",
           "empty": "{{name}}にはまだ考えるためのAIアカウントがありません。"
         }
@@ -6879,7 +6970,6 @@
       "channels": "チャンネル",
       "computer": "コンピューター",
       "danger": "アーカイブまたは削除",
-      "keySafe": "キーはサーバー上で暗号化されたままです。誰にも見えません。",
       "spentOf": "{{month}}の支出 / {{amount}}",
       "spentOfDefault": "{{month}}の支出 / {{amount}}（ワークスペースのデフォルト）",
       "used": "{{month}}に使用したエージェントの予算",
@@ -7068,6 +7158,27 @@
     "undo": "元に戻す",
     "askChange": "この変更をしますか？",
     "makeChange": "変更する",
+    "line": {
+      "proposedInstructions": "<b>{{agentName}}</b>の指示の変更を提案しました",
+      "proposedRole": "<b>{{agentName}}</b>の役割の変更を提案しました",
+      "proposedApps": "<b>{{agentName}}</b>のアプリの変更を提案しました",
+      "proposedSettings": "<b>{{agentName}}</b>の設定の変更を提案しました",
+      "proposedContext": "<b>すべてのエージェント</b>が知っていることの変更を提案しました",
+      "proposedSkill": "スキル<b>{{name}}</b>の修正を提案しました",
+      "proposedChanges": "<b>{{agentName}}</b>への変更を提案しました",
+      "askInstructions": "<b>{{agentName}}</b>の指示を変更しますか？",
+      "askRole": "<b>{{agentName}}</b>の役割を変更しますか？",
+      "askApps": "<b>{{agentName}}</b>のアプリを変更しますか？",
+      "askSettings": "<b>{{agentName}}</b>の設定を変更しますか？",
+      "askContext": "<b>すべてのエージェント</b>が知っていることを変更しますか？",
+      "askSkill": "スキル<b>{{name}}</b>を修正しますか？",
+      "askChanges": "<b>{{agentName}}</b>への変更をしますか？",
+      "askDelete": "<b>{{agentName}}</b>を完全に削除しますか？",
+      "madeChanges": "<b>{{agentName}}</b>への変更をしました",
+      "leftOut": "見送り：{{why}}",
+      "stale": "古い提案：先に本文が変わりました",
+      "staleAgent": "古い提案：先にエージェントが変わりました"
+    },
     "appliedSome": "{{total}}件中{{done}}件を適用",
     "waitingAdmin": "管理者の対応待ち",
     "stale": "古い提案",
@@ -11258,24 +11369,33 @@
     "detail": {
       "limits": "上限",
       "noLimits": "上限はまだ読み取られていません。",
-      "permissions": "権限",
       "saved": "権限を保存しました。",
       "more": "{{name}}のその他の操作",
-      "manage": "管理",
-      "manageLine": "名前の変更、再サインイン、削除",
+      "agents": "エージェント",
+      "agentsNone": "なし",
+      "usage": "使用量",
+      "shareWeek": "週の{{share}}",
+      "shareOf": "{{window}}の{{share}}",
+      "movesTo": "{{name}}に移ります",
+      "movesOwn": "コンピューターのアカウントに移ります",
+      "movesApi": "APIキーに移ります",
+      "leaves": "このアカウントから外れます",
+      "cantMove": "このエージェントは外せません",
+      "saveChanges_other": "{{count}}件の変更を保存",
+      "agentsSaved_other": "{{count}}体のエージェントを変更しました。",
+      "manage": "管理できる人",
       "manageHint": "このアカウントの名前変更、再サインイン、削除、これらの権限の変更ができる人。",
-      "use": "エージェントで使う",
-      "useLine": "「考える担当」で選ぶ",
+      "use": "エージェントを設定できる人",
       "useHint": "このアカウントで考えられるエージェントの所有者。",
-      "reply": "全員に応答",
-      "replyLine": "エージェントが話す相手",
+      "reply": "エージェントが応答する相手",
       "replyHint": "このアカウントのエージェントが、自分の所有者以外に応答する相手。",
       "claudeTerms": "Claudeの規約では、個人プランは一人のものです。共有はグレーゾーンです。",
       "pickRoles": "これらのロールを持つ人。",
       "pickPeople": "アカウントの所有者に加えて。",
       "searchRoles": "ロールを検索",
       "searchPeople": "メンバーを検索",
-      "nobody": "選べる人がいません。"
+      "nobody": "選べる人がいません。",
+      "pickAgain": "変更"
     },
     "modes": {
       "owner": "あなただけ",
@@ -12024,7 +12144,7 @@
     },
     "writer": {
       "main": "{{agent}}がメインの会話でファイルを変更しています。それが終わるまで、ここでは読み取りだけを行います。",
-      "other": "{{agent}}が会話{{n}}でファイルを変更しています。それが終わるまで、ここでは読み取りだけを行います。",
+      "other": "{{agent}}が「{{name}}」でファイルを変更しています。それが終わるまで、ここでは読み取りだけを行います。",
       "task": "タスク「{{title}}」がファイルを変更しています。終わるまで、ここでは{{agent}}は読み取りだけを行います。"
     },
     "panel": {
@@ -12077,7 +12197,22 @@
       "phone": "{{host}}に接続 · {{status}}",
       "terminalClosed": "セッションのフォルダでシェルを開きます",
       "terminalOpen": "{{name}} · 起動中",
-      "open": "起動中"
+      "open": "起動中",
+      "running": "実行中"
+    },
+    "commands": {
+      "title": "コマンド",
+      "label": "{{name}}のコマンド",
+      "label_female": "{{name}}のコマンド",
+      "empty": "{{name}}が実行するコマンドがここにリアルタイムで表示されます。",
+      "empty_female": "{{name}}が実行するコマンドがここにリアルタイムで表示されます。",
+      "running": "{{time}}実行中",
+      "runningLabel": "実行中",
+      "passed_other": "{{count}}件成功",
+      "failedTests_other": "{{count}}件失敗",
+      "exit": "終了コード {{code}}",
+      "failed": "失敗",
+      "count_other": "{{count}}件のコマンド"
     },
     "gitTab": {
       "openFile": "ファイルを開く",
@@ -12141,6 +12276,11 @@
       "label": "セッションのタブ",
       "talk": "会話",
       "conversationN": "会話 {{n}}",
+      "rename": "名前を変更",
+      "nameLabel": "会話の名前",
+      "closeWorking": "{{name}}がこの会話で作業中です。",
+      "stopAndClose": "止めて閉じる",
+      "closedTalks": "閉じた会話",
       "terminalN": "ターミナル {{n}}",
       "inOverview": "{{name}}（概要内）",
       "close": "{{name}} を閉じる",
@@ -13435,7 +13575,6 @@
     "rendering": "描画中…",
     "showDiagram": "図を表示",
     "htmlFrame": "ページ: {{title}}",
-    "htmlNote": "このページは隔離された環境で動作し、あなたのアカウントにはアクセスできません。",
     "htmlFailed": "このブラウザではページを開けませんでした。ダウンロードして別の場所で開いてください。",
     "htmlError": "ページでエラーが発生しました: {{message}}",
     "markdownSource": "Markdownテキスト"
@@ -14133,7 +14272,9 @@
       "marketing": "マーケティング",
       "automation": "自動化",
       "social": "ソーシャル",
-      "email": "メール"
+      "email": "メール",
+      "messaging": "メッセージ",
+      "appStores": "アプリストア"
     },
     "emptyCategory": "このカテゴリにはまだコネクタがありません",
     "soon": "近日公開",
@@ -16418,15 +16559,19 @@
       "mark": "マーク",
       "markOff": "マークをやめる：クリックでまたファイルを動かせます",
       "markOn": "マーク：クリックで点や範囲にコメントします",
+      "markOffPage": "マークをやめる：クリックでまたページを操作できます",
+      "markOnPage": "マーク：クリックでページの要素にコメントします",
       "hint": {
         "image": "クリックでポイントを付ける、またはドラッグで範囲を指定",
         "video": "動画をクリックしてこの場面にコメント、またはドラッグで範囲を指定",
-        "pdf": "ページをクリックしてポイントを付ける、またはドラッグで範囲を指定"
+        "pdf": "ページをクリックしてポイントを付ける、またはドラッグで範囲を指定",
+        "page": "ページの要素をクリックしてコメント"
       },
       "line": {
         "image_other": "画像のコメント{{count}}件",
         "video_other": "動画のコメント{{count}}件",
-        "pdf_other": "PDFのコメント{{count}}件"
+        "pdf_other": "PDFのコメント{{count}}件",
+        "page_other": "ページのコメント{{count}}件"
       },
       "empty": {
         "title": "まだコメントはありません",
@@ -16434,14 +16579,16 @@
         "ask": {
           "image": "画像にコメントするか、{{names}}を@で呼んでレビューを頼みましょう。",
           "video": "動画にコメントするか、{{names}}を@で呼んでレビューを頼みましょう。",
-          "pdf": "PDFにコメントするか、{{names}}を@で呼んでレビューを頼みましょう。"
+          "pdf": "PDFにコメントするか、{{names}}を@で呼んでレビューを頼みましょう。",
+          "page": "ページにコメントするか、{{names}}を@で呼んでレビューを頼みましょう。"
         },
         "another": "ほかのエージェント"
       },
       "write": {
         "image": "画像について書く…",
         "video": "動画について書く…",
-        "pdf": "PDFについて書く…"
+        "pdf": "PDFについて書く…",
+        "page": "ページについて書く…"
       }
     },
     "zoom": {
@@ -16569,7 +16716,9 @@
       "deviceGone": "このスマートフォンはもうワークスペースにありません。",
       "terminalNotYours": "このターミナルを閉じられるのは、開いた人、セッションを開いた人、または管理者だけです。",
       "terminalGone": "このターミナルはすでに閉じています。",
-      "tooManyConversations": "このセッションの会話数は上限に達しています。"
+      "tooManyConversations": "このセッションの会話数は上限に達しています。",
+      "mainConversation": "メインの会話はセッションと一緒に閉じます。",
+      "conversationWorking": "エージェントはまだこの会話で作業中です。閉じるには先に止めてください。"
     },
     "webhook": {
       "githubNoAccess": "このワークスペースのGitHubは{{repo}}にWebhookを作成できません。下の手順で手動で作成してください。",
@@ -18374,18 +18523,18 @@
       "access": "アクセス",
       "write": "エージェントへのタスクの閲覧と送信",
       "writeHelp": "あなたとしてメッセージを送り、返信を読みます。",
-      "manage": "エージェント、ルーティン、スキルの作成と編集",
-      "manageHelp": "あなたの権限で、エージェント、ルーティン、スキル、メモリの作成とWikiページの作成も行います。",
+      "manage": "あなたができることすべて",
+      "manageHelp": "あなたの権限が許す範囲でのみ、エージェント、ルーティン、チャンネル、設定もあなたのために変更します。",
       "read": "読み取りのみ",
       "readHelp": "何も送信せずに、エージェント、チャンネル、Wikiページ、返信を閲覧します。",
       "can": "できること",
       "canSee": "あなたが見られるエージェント、チャンネル、Wikiページの閲覧。",
       "canSend": "あなたとしてのメッセージ送信（{{app}}経由と表示されます）。",
       "canRead": "返信とエージェントの作業内容の閲覧。",
-      "canManage": "あなたとしてエージェント、ルーティン、スキルを作成・編集します。作成されたものは通知されます。あなたとしてWikiページを書き、ゴミ箱に移します。",
+      "canManage": "agentes.chatであなたができる変更をあなたとして行います：エージェント、ルーティン、チャンネル、コネクタ、設定。それぞれこのアプリの名前で記録されます。",
       "never": "できないこと",
-      "neverApprove": "エージェントの操作の承認。承認はagentes.chatで人が行います。",
-      "neverSettings": "設定、メンバー、権限の変更。",
+      "neverApprove": "あなた自身が決められない承認の判断。",
+      "neverSettings": "あなたの権限で許されていない変更。",
       "neverHidden": "あなたが見られないものの閲覧。",
       "loopbackWarning": "このコンピューター上のどのプログラムでもこのアクセスを受け取れます。Claude Codeなど、このコンピューターのアプリで今まさに開始した場合にのみ続けてください。",
       "startedNow": "この接続を今開始した場合にのみ続けてください。",
@@ -18980,12 +19129,12 @@
     },
     "saveKey": "キーを保存",
     "rotate": "キーを置き換える",
-    "rotateTitle": "キー{{label}}を置き換える",
+    "rotateTitle": "{{label}}を置き換える",
     "rotateHelp": "このキーを使っているエージェントは、すぐに新しいキーに切り替わります。",
     "rotated": "キーを置き換えました。",
     "revoke": "無効化",
     "remove": "削除",
-    "removeTitle": "キー{{label}}を削除",
+    "removeTitle": "{{label}}を削除しますか？",
     "removeText": "キーは完全に削除されます。まだ使っているエージェントがあるとサーバーが拒否するため、先にそのエージェントのキーを変更してください。",
     "removeUnused": "キーは完全に削除されます。このキーで動くエージェントはありません。",
     "removeUsedOther_other": "{{agents}}はこのキーで動いています。削除すると別のキーに移るか、モデルに合うキーがなければAIを求めます。",
@@ -19629,6 +19778,7 @@
       "missing": "この会話はもうありません。",
       "helping": "{{name}}を手伝っています",
       "see": "会話を見る",
+      "whole": "会話全体を見る",
       "relay": "{{name}}の回答：{{excerpt}}。会話を見る"
     },
     "unshown": "このメッセージを表示できませんでした",
@@ -20120,8 +20270,7 @@
       "usage_wait_anyway": "{{name}}から、それでも返信するよう頼まれました。",
       "usage_paused": "{{agent}}がこの作業を一時停止しました · {{plan}}プラン {{window}} {{percent}}%",
       "usage_paused_budget": "{{agent}}がこの作業を一時停止しました · 月間予算 {{percent}}%",
-      "work_auto_moved": "時間がかかりそうなので、バックグラウンドで続けます。ここに進捗を投稿します。次回は約{{minutes}}分後です。",
-      "work_auto_movedOver": "時間がかかりそうなので、バックグラウンドで続けます。ここに進捗を投稿します。",
+      "work_auto_moved": "時間がかかりそうなので、バックグラウンドで続けます。ここに進捗を投稿します。",
       "moved_on": "続きは {{link}}",
       "work_end_done": "完了しました（{{minutes}}分）。",
       "work_end_failed": "このバックグラウンド作業は完了しませんでした（{{minutes}}分）。",
@@ -20185,6 +20334,12 @@
       "surfaceShared": "お使いの {{surface}} が、たった今、別の agentes.chat アカウントにも連携されました。あなたの連携はこれまでどおり使えます。心当たりがなければ、設定から連携を解除してください。",
       "surfaceRelay": "{{name}}さんから伝言です：",
       "surfaceVoiceDropped": "その音声メッセージを聞き取れませんでした。もう一度送るか、文字で書いてもらえますか？",
+      "surfacePlanHold": "メッセージは預かっています。{{org}}のプランを選ぶと、ここでそのまま返信します。",
+      "surfacePlanHoldAsk": "メッセージは預かっています。オーナーか管理者がアプリで{{org}}のプランを選んだら、ここで返信します。",
+      "surfacePlanStarted": "{{org}}の準備ができました。",
+      "surfacePlanNoAi": "アプリで{{org}}にAIを接続すると、ここで返信します: {{url}}",
+      "surfaceSecretSaved": "{{title}}をVaultに保存しました。値はこのチャットを通っていません。",
+      "surfaceConnected": "{{name}}を接続しました。そこで入力した内容はこのチャットを通っていません。",
       "done": "完了しました。",
       "no_reply": "AIが返信を書かずにターンを終えました。変更した内容は下にあります。もう一度回答を求めてください。",
       "no_reply_limit": "AIが返信を書く前に出力の上限に達しました。変更した内容は下にあります。もう一度回答を求めてください。",
@@ -21747,8 +21902,7 @@
       "failed": "完了できませんでした",
       "returnCanceled": "フォローアップを取り消し済み",
       "returnCanceledYou": "あなたがフォローアップを取り消しました",
-      "returnCanceledBy": "{{name}}がフォローアップを取り消しました",
-      "none": "今日終了したものはまだありません。"
+      "returnCanceledBy": "{{name}}がフォローアップを取り消しました"
     },
     "empty": {
       "title": "今作業中のエージェントはいません",
@@ -22929,6 +23083,10 @@
       "later": "あとで"
     }
   },
+  "supportChat": {
+    "open": "チャットで相談",
+    "failed": "チャットを開けませんでした"
+  },
   "feedback": {
     "mark": "Beta",
     "open": "フィードバックを送る",
@@ -23599,7 +23757,8 @@
         "file": "ファイルの会話",
         "image": "画像の会話",
         "video": "動画の会話",
-        "pdf": "PDFの会話"
+        "pdf": "PDFの会話",
+        "page": "ページの会話"
       },
       "placeholder": {
         "canvas": "このキャンバスについて書く · @でエージェントを呼ぶ",
@@ -23609,7 +23768,8 @@
         "file": "このファイルについて書く · @でエージェントを呼ぶ",
         "image": "この画像について書く · @でエージェントを呼ぶ",
         "video": "この動画について書く · @でエージェントを呼ぶ",
-        "pdf": "このPDFについて書く · @でエージェントを呼ぶ"
+        "pdf": "このPDFについて書く · @でエージェントを呼ぶ",
+        "page": "このページについて書く · @でエージェントを呼ぶ"
       },
       "this": {
         "canvas": "このキャンバス",
@@ -23618,7 +23778,8 @@
         "document": "このドキュメント",
         "image": "この画像",
         "video": "この動画",
-        "pdf": "このPDF"
+        "pdf": "このPDF",
+        "page": "このページ"
       },
       "origin": {
         "from": "<0>{{name}}</0>が<1>{{place}}</1>で{{what}}を作成しました",
@@ -23638,21 +23799,26 @@
         "imagePoint": "画像のポイント{{n}}について",
         "videoAt": "動画の{{time}}について",
         "pdfPage": "PDFの{{page}}ページについて",
+        "pageElement": "ページの要素{{n}}について",
         "image": "画像について",
         "video": "動画について",
-        "pdf": "PDFについて"
+        "pdf": "PDFについて",
+        "page": "ページについて"
       },
       "what": {
         "area": "範囲{{n}}",
         "point": "ポイント{{n}}",
         "anArea": "ある範囲",
         "aPoint": "あるポイント",
+        "element": "要素{{n}}",
+        "anElement": "ある要素",
         "page": "{{page}}ページ"
       },
       "where": {
         "image": "画像上",
         "video": "動画内",
-        "pdf": "PDF内"
+        "pdf": "PDF内",
+        "page": "ページ上"
       },
       "drop": "選択範囲を送らない",
       "aboutLine": "ファイルで{{what}}（{{where}}）を表示",
@@ -24514,6 +24680,239 @@
         "YEAR": "日付の年",
         "YEARFRAC": "2つの日付の間の期間が1年に占める割合"
       }
+    }
+  },
+  "plugins": {
+    "kind": {
+      "plugin": "プラグイン",
+      "mcp": "MCP"
+    },
+    "whoOne": "選んだエージェントだけ",
+    "canTitle": "{{name}}ができること",
+    "needsTitle": "必要なもの",
+    "on": "インストール先",
+    "agentLabel": "エージェント",
+    "install": "{{name}}にインストール",
+    "noAgents": "まずエージェントを作成してください",
+    "whatsapp": {
+      "name": "WhatsApp",
+      "text": "エージェントがあなたのWhatsAppのチャットを読み、検索し、返信します。送信はあなたの許可があるときだけです。",
+      "how": "コードを読み取るだけ、1分で完了",
+      "asks": "送信はあなたに確認します",
+      "can": {
+        "1": "チャットとグループを読んで検索する",
+        "2": "届いた写真、音声、ファイルをダウンロードする",
+        "3": "まだ返信を待っているものを見つける",
+        "ask": "メッセージの送信には必ずあなたの承認が必要です"
+      },
+      "needs": "WhatsAppが入っているスマートフォン。コードの読み取りに使います。エージェントはWhatsApp Webと同じように、リンク済みデバイスとして接続されたままになります。",
+      "notice": {
+        "title": "WhatsAppの公式アプリではありません",
+        "text": "WhatsAppは、このようなプログラムを使う番号をログアウトさせたり、利用停止にしたりすることがあります。",
+        "other": "公式のWhatsApp Businessを見る"
+      },
+      "done": "{{name}}が{{account}}のWhatsAppを読めるようになりました。最近のチャットは数分で届きます。送信はあなたに確認します。"
+    },
+    "xApi": {
+      "name": "X API",
+      "text": "Xのすべてを1つのエージェントに。ポスト、DM、リスト、ブックマーク、指標まで。",
+      "how": "チーム独自のXアプリで",
+      "asks": "投稿はあなたに確認します",
+      "can": {
+        "1": "ポスト、メンション、リスト、ブックマークを読む",
+        "2": "ポストとプロフィールを検索する",
+        "3": "あなたのポストの指標を見る",
+        "ask": "投稿、返信、フォロー、DMの送信には必ずあなたの承認が必要です"
+      },
+      "needs": "Xの開発者アカウントと、そこで作成したアプリ。アプリのキーを貼り付けて、エージェントが使うXアカウントにログインします。",
+      "notice": {
+        "title": "Xアカウントのクレジットを使います",
+        "text": "Xは読み取りや投稿のたびに、agentes.chatとは別にあなたの開発者アカウントへ課金します。",
+        "other": "利用料込みのXコネクタを見る"
+      },
+      "done": "{{name}}が{{account}}としてXを使えるようになりました。費用はアプリのクレジットから引かれます。投稿、返信、DMの送信はあなたに確認します。"
+    },
+    "telegram": {
+      "name": "Telegram",
+      "text": "Telegramにあなた専用のボットを。ボットにメッセージを送った人は、エージェントと話せます。",
+      "how": "あなた専用のボットで",
+      "asks": "返信はあなたに確認します",
+      "can": {
+        "1": "個人やボットが参加しているグループから、ボットに届くメッセージを読む",
+        "2": "送られてきた写真、音声、ファイルを見る",
+        "ask": "返信とメッセージの送信には必ずあなたの承認が必要です"
+      },
+      "needs": "Telegram内の@BotFatherで作成したボット。1分で作れます。作り方は次の画面で説明します。",
+      "done": "{{account}}が{{name}}とつながりました。ボットにメッセージを送った人は、ここにチャットとして表示されます。返信はあなたに確認します。"
+    },
+    "appStoreConnect": {
+      "name": "App Store Connect",
+      "text": "エージェントがあなたのAppleのアプリを管理します。ビルド、TestFlight、レビュー、審査への提出まで。",
+      "how": "AppleのAPIキーで",
+      "asks": "提出とリリースはあなたに確認します",
+      "can": {
+        "1": "アプリ、ビルド、TestFlight、審査の状況を見る",
+        "2": "評価、レビュー、テスターからのフィードバックを読む",
+        "ask": "審査への提出、リリース、その他ストアを変更する操作には必ずあなたの承認が必要です"
+      },
+      "needs": "App Store ConnectのAPIキー。.p8ファイル、キーID、発行者IDが必要です。アカウントの管理者が「ユーザとアクセス › 統合」で作成します。",
+      "done": "{{name}}があなたのアプリ（{{account}}）を見られるようになりました。審査への提出とリリースはあなたに確認します。"
+    },
+    "googlePlay": {
+      "name": "Google Play Console",
+      "text": "エージェントがあなたのAndroidアプリを管理します。リリース、テスト、レビュー、段階的な公開まで。",
+      "how": "サービスアカウントで",
+      "asks": "リリースは毎回あなたに確認します",
+      "can": {
+        "1": "リリース、テストトラック、レビュー、クラッシュ、ANRを見る",
+        "2": "レビューを読んで検索する",
+        "ask": "どのトラックへのリリースも、段階的な公開の変更も、レビューへの返信も、必ずあなたの承認が必要です"
+      },
+      "needs": "Google CloudのサービスアカウントとそのJSONキー。Play Consoleで招待しておきます。招待するアドレスは次の画面に表示されます。",
+      "done": "{{name}}があなたのアプリ（{{account}}）を見られるようになりました。リリースは毎回あなたに確認します。"
+    },
+    "flow": {
+      "title": "{{name}}の{{plugin}}",
+      "doneTitle": "{{plugin}}を接続しました",
+      "stepOf": "ステップ {{n}}/{{total}} · {{step}}",
+      "step": {
+        "program": "コンピューターにインストール中",
+        "configure": "キーを保存中",
+        "scan": "コードを作成中",
+        "signIn": "ログイン中",
+        "ask": "アクセスの許可を待っています",
+        "check": "アカウントを確認中"
+      },
+      "goesOn": "このまま自動で進みます。このウィンドウは閉じてもかまいません。",
+      "codeSoon": "数秒でここにコードが表示されます。",
+      "whenScanned": "スマートフォンでコードを読み取ると、自動で進みます。",
+      "whenAccepted": "スマートフォンで承認すると、自動で進みます。",
+      "whenAllowed": "サービスのページで許可すると、自動で進みます。",
+      "whenInvited": "招待が届くと、自動で進みます。",
+      "whenApiOn": "APIが有効になると、自動で進みます。",
+      "continue": "続ける",
+      "connect": "接続",
+      "tryAgain": "もう一度試す",
+      "done": "完了",
+      "said": "プログラムからのメッセージ",
+      "lockVault": "キーはVaultに保管され、使うのはサーバーだけです。",
+      "lockComputer": "キーはVaultに保管され、シークレットとして{{name}}のコンピューターに渡されます。読めるのはプログラムだけです。",
+      "chooseFile": "ファイルを選択",
+      "changeFile": "変更",
+      "fileLabel": "{{label}}（{{ext}}）",
+      "theComputer": "コンピューター"
+    },
+    "whatsappFlow": {
+      "meanwhile": "その間に、スマートフォンで：",
+      "step1": "スマートフォンでWhatsAppを開きます。",
+      "step2": "設定または⋮メニューから<b>リンク済みデバイス</b>をタップします。",
+      "step3": "<b>デバイスをリンク</b>をタップし、カメラをコードに向けます。",
+      "qr": "WhatsAppで読み取るコード",
+      "byPhone": "電話番号でリンクする",
+      "phoneText": "WhatsAppがこのスマートフォンに入っている場合や、カメラがない場合に使います。",
+      "phoneLabel": "WhatsAppの電話番号",
+      "phonePlaceholder": "+81 90 1234 5678",
+      "makeCode": "コードを取得",
+      "codeLabel": "スマートフォンで入力するコード",
+      "codeStep1": "WhatsAppで<b>リンク済みデバイス</b> › <b>デバイスをリンク</b>を開きます。",
+      "codeStep2": "<b>電話番号でリンクする</b>をタップし、このコードを入力します。",
+      "backToQr": "コードに戻る",
+      "expired": "コードの有効期限が切れました。",
+      "newCode": "新しいコードを取得",
+      "linked": "リンクしました。最近のチャットを読み込んでいます…"
+    },
+    "xFlow": {
+      "text": "X Developer Consoleでアプリを作成し、このコールバックアドレスを登録してから、キーを貼り付けてください。キーはVaultに保管されます。利用料はXがそのアプリのクレジットから差し引きます。",
+      "callback": "コールバックURI",
+      "clientId": "クライアントID",
+      "clientSecret": "クライアントシークレット",
+      "continue": "Xで続ける",
+      "openX": "Xを開く",
+      "signInText": "エージェントが使うアカウントでXにログインし、アプリを許可してください。",
+      "expired": "ログインページの有効期限が切れました。",
+      "again": "もう一度ログイン"
+    },
+    "telegramFlow": {
+      "text": "Telegram内でボットを作成し、@BotFatherから届くトークンをここに貼り付けてください。",
+      "step1": "Telegramで<b>@BotFather</b>を開き、<b>/newbot</b>を送信します。",
+      "step2": "ボットの名前とユーザー名を決めます（ユーザー名は<b>bot</b>で終わります）。",
+      "step3": "届いたトークンをコピーして、ここに貼り付けます。",
+      "open": "@BotFatherを開く",
+      "token": "ボットのトークン",
+      "link": "ボットのリンク"
+    },
+    "ascFlow": {
+      "text": "App Store Connectで<b>ユーザとアクセス › 統合</b>を開き、<b>App Manager</b>のアクセス権でAPIキーを作成して、ファイルをダウンロードします。ダウンロードできるのは一度だけです。",
+      "issuerId": "発行者ID",
+      "keyId": "キーID",
+      "file": "キーファイル"
+    },
+    "playFlow": {
+      "text": "Google Cloudでサービスアカウントを作成し、Google Play Android Developer APIを有効にして、キーをJSONでダウンロードします。",
+      "file": "サービスアカウントのキー",
+      "invite": "Play Consoleでこのアドレスを招待",
+      "inviteHow": "<b>ユーザーと権限 › 新しいユーザーを招待</b>で、{{name}}が管理するアプリへのアクセス権を付けて招待します。",
+      "inviteHow_female": "<b>ユーザーと権限 › 新しいユーザーを招待</b>で、{{name}}が管理するアプリへのアクセス権を付けて招待します。",
+      "waiting": "招待を待っています。{{name}}が自動で確認します。",
+      "waitingApi": "APIを待っています。{{name}}が自動で確認します。",
+      "apiText": "あと1ステップです。サービスアカウントのプロジェクトでGoogle Play Developer Reporting APIを有効にしてください。",
+      "openApi": "Google Cloudで開く"
+    },
+    "state": {
+      "ready": "最新です",
+      "installing": "インストール中",
+      "waiting": "あなたの対応待ち",
+      "failed": "インストールが止まりました"
+    },
+    "settings": {
+      "title": "プラグイン",
+      "computerLabel": "コンピューター",
+      "versionLabel": "バージョン",
+      "resume": "続ける",
+      "reconnect": "再接続",
+      "remove": "削除",
+      "removeName": "{{name}}から{{plugin}}を削除",
+      "removeTitle": "{{name}}から{{plugin}}を削除しますか？",
+      "removeText": "プログラムはコンピューターから削除され、アカウントはログアウトし、キーはVaultから削除されます。",
+      "removed": "{{name}}から{{plugin}}を削除しました。"
+    },
+    "error": {
+      "not_found": "このプラグインはもうありません。",
+      "field_missing": "すべての項目を入力してください。",
+      "field_wrong": "入力内容に正しくないものがあるようです。確認して、もう一度お試しください。",
+      "file_wrong": "このファイルは求められているキーではありません。",
+      "file_too_large": "このファイルは大きすぎて、求められているキーではないようです。",
+      "phone_wrong": "番号が正しくないようです。国番号を付けて入力してください。",
+      "right_hand": "プラグインはチームのエージェントに入れるものです。誰かの右腕には入れられません。",
+      "installed": "このエージェントにはすでにこのプラグインがあります。",
+      "no_computers": "ここにはエージェント用のコンピューターがありません。",
+      "no_computer": "このエージェントにはまだコンピューターがありません。設定 › コンピューターで接続してください。",
+      "computer_offline": "{{computer}}の電源が入っていません。電源を入れて、もう一度お試しください。",
+      "computer_paused": "{{computer}}は一時停止中です。",
+      "computer_slow": "{{computer}}の応答に時間がかかりすぎました。",
+      "commands_off": "{{computer}}はコマンドを実行しない設定です。コンピューターの設定でオンにしてください。",
+      "unsupported_os": "プラグインはLinuxとmacOSのコンピューターで動きます。",
+      "computer_update": "プラグインを使うには、{{computer}}のアップデートが必要です。",
+      "computer_taken": "{{agent}}はすでに{{computer}}でこのプラグインを使っています。このコンピューターではエージェントが同じユーザーを共有するため、各プラグインは1つのエージェントにしか入れられません。",
+      "no_vault": "ここではVaultを利用できません。",
+      "no_connectors": "ここではコネクタを利用できません。",
+      "telegram_taken": "このワークスペースにはすでにTelegramのボットが接続されています。",
+      "token_refused": "Telegramがこのトークンを拒否しました。確認して、もう一度貼り付けてください。",
+      "configure_refused": "プログラムがキーを拒否しました。入力内容を確認して、もう一度お試しください。",
+      "keys_gone": "キーがVaultからなくなりました。もう一度インストールしてください。",
+      "not_waiting": "この操作はもう待っていません。",
+      "program_unsupported": "このコンピューターではプログラムを実行できません。このシステム向けのバージョンがありません。",
+      "program_no_downloader": "コンピューターがプログラムをダウンロードできません。curlをインストールしてから、もう一度お試しください。",
+      "program_download": "プログラムのダウンロードが完了しませんでした。コンピューターのインターネット接続を確認して、もう一度お試しください。",
+      "program_checksum": "ダウンロードしたファイルが確認済みのバージョンと一致しなかったため、インストールしませんでした。",
+      "program_unpack": "コンピューターでプログラムのファイルを開けませんでした。",
+      "program_runs": "プログラムはインストールされましたが、コンピューターで起動しません。",
+      "program_failed": "プログラムのインストールが途中で止まりました。",
+      "check_failed": "アカウントから応答がありませんでした。キーとアクセス権を確認して、もう一度お試しください。",
+      "signin_failed": "ログインが完了しませんでした。",
+      "signin_refused": "サービスのページでログインが拒否されました。",
+      "signed_out": "アカウントがログアウトしました。もう一度ログインしてください。",
+      "failed": "インストール中に問題が発生しました。"
     }
   }
 }

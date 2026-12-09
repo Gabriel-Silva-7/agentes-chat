@@ -361,18 +361,21 @@ describe("the agent's AI", () => {
 
   test("Settings' Sign in again and a new key open Connect an AI on that login's plan, the same login signed in", async () => {
     const read = (file: string) => Bun.file(new URL(`../../src/features/ai/${file}`, import.meta.url).pathname).text();
-    const [settings, sheet, connect, card] = await Promise.all([
+    const [settings, sheet, connect, card, flow] = await Promise.all([
       read("AiAccountsScreen.tsx"),
       read("ConnectAi.tsx"),
       read("ConnectAiSteps.tsx"),
       read("NoAiCard.tsx"),
+      read("connect-flow.ts"),
     ]);
     // No sign-in drawn under the list (it never scrolled to it, and the keyboard covered it): its plan's page.
     expect(settings).not.toContain("<AddAccount");
     expect(settings).toContain("plan: planOfAccount(a),");
     // For one of the person's agents that thinks with it, else on its own.
     expect(settings).toContain("ownsAgentMe(agent, meId) || isRightHand(agent)");
-    expect(card).toMatch(/forNew\?: string;\s+again\?: string;/);
+    // Its address carries that login: Connect's ask, which `openConnectAi` takes as it is.
+    expect(card).toContain("export const openConnectAi = (request: ConnectAiAsk = {}) =>");
+    expect(flow).toMatch(/forNew\?: string;\s+\/\*\*[^/]*\*\/\s+again\?: string;/);
     // The page signs that login in again: for an agent, as a row's own sign-in; with none, by itself on its computer.
     expect(sheet).toContain("ask.again && againChoice ? { id: ask.again, choice: againChoice");
     expect(sheet).toContain('bare && !again && !more && view.page === "plan"');
@@ -1586,17 +1589,19 @@ describe("the order of use at a limit (ADR 0041 §6)", () => {
 });
 
 describe("Add account for an agent (the web's add screen on the phone)", () => {
-  test("one row per AI, the others folded under Outro plano, then the key; each row opens its sign-in for the agent", async () => {
+  test("one row per AI, the others folded under Another plan, then the key; each row opens its own step for the agent", async () => {
     const read = (f: string) => Bun.file(new URL(`../../${f}`, import.meta.url).pathname).text();
     const [screen, route] = await Promise.all([
       read("src/features/ai/AgentAddAccountScreen.tsx"),
       read("app/(app)/(main,sheet)/agent-add-account/[id].tsx"),
     ]);
-    expect(route).toContain('<AgentAddAccountScreen agentId={id ?? ""} />');
+    expect(route).toContain('<AgentAddAccountScreen agentId={id ?? ""} {...(from ? { from } : {})} />');
     expect(screen).toContain('const ADD_FIRST: readonly PlanChoice[] = ["claude", "chatgpt", "gemini"];');
     expect(screen).toContain("{others ? ADD_MORE.map(row) : null}");
-    expect(screen).toContain("openConnectAi({ agentId, ...(isPlanId(c) ? { plan: c } : { intent: c }) })");
-    expect(screen).toContain('openConnectAi({ agentId, intent: "api_key" })');
+    // Every plan's own sign-in (Gemini's, Grok's and the rest too) and the key's page, as steps of the agent's brain
+    // screens, never Connect an AI's first page.
+    expect(screen).toContain('router.push(brainStepHref(agentId, { at: "plan", plan: c }, from) as never)');
+    expect(screen).toContain('router.push(brainStepHref(agentId, { at: "key" }, from) as never)');
     // On a computer someone else connected: who connects a plan there.
     expect(screen).toContain('t("connectAi.accountsLocked"');
     expect(screen).toContain('t("agentPage.work.brain.add.have", { count: n })');
@@ -1605,7 +1610,8 @@ describe("Add account for an agent (the web's add screen on the phone)", () => {
   test("back on its AI, the account a sign-in brought is said with Undo, the others offered with Switch them too", async () => {
     const screen = await Bun.file(new URL("../../src/features/ai/AgentAiScreen.tsx", import.meta.url).pathname).text();
     expect(screen).toContain('line: t("agentPage.work.brain.v2.added", { ...g, account: said }),');
-    expect(screen).toContain('action={t("agentPage.work.brain.v2.undo")}');
+    // Undo, where it can put back what it had (not a key saved over another key: only said).
+    expect(screen).toContain(': { action: t("agentPage.work.brain.v2.undo"), onPress: () => void undo() })}');
     expect(screen).toContain('action={t("agentPage.work.brain.v2.alsoSwitch")}');
     // Each change is a row with its button, never a link inside the sentence.
     expect(screen).toContain('<Button size="sm" variant="secondary" label={action} onPress={onPress} />');

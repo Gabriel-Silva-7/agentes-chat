@@ -139,11 +139,27 @@ describe("Add account: one more account, then another", () => {
     expect(within(dialog).getByRole("heading", { name: "walt3@example.com está conectada" })).toBeTruthy();
   });
 
-  test("an API key goes to the key's own steps, a choice like the others", async () => {
-    const { dialog } = await addAccount();
+  test("an API key: its own steps in this same dialog, saved there for the agents, Back to the choices", async () => {
+    const { state, dialog } = await addAccount();
     await click(within(dialog).getByRole("button", { name: "Chave de API" }));
-    const key = screen().getAllByRole("dialog").at(-1) as HTMLElement;
-    expect(within(key).getByRole("radio", { name: "Com chave de API" }).getAttribute("aria-checked")).toBe("true");
+    // Never Connect's dialog over it: the same one, on the key's steps.
+    expect(screen().getAllByRole("dialog")).toHaveLength(1);
+    expect(within(dialog).getByRole("heading", { name: "Adicionar uma chave de API" })).toBeTruthy();
+    expect(within(dialog).getByRole("combobox", { name: "Provedor" })).toBeTruthy();
+    // Back leads to the choices, and the key again to its steps.
+    await click(within(dialog).getByRole("button", { name: "Voltar" }));
+    expect(within(dialog).getByRole("button", { name: "Chave de API" })).toBeTruthy();
+    await click(within(dialog).getByRole("button", { name: "Chave de API" }));
+    const field = within(dialog).getByPlaceholderText(/^sk-ant-/);
+    await act(async () => fireEvent.change(field, { target: { value: `sk-ant-api03-${"x".repeat(40)}` } }));
+    await click(within(dialog).getByRole("button", { name: "Salvar chave" }));
+    await settle(6);
+    expect(calls(state, "agents.addCredential")).toHaveLength(1);
+    // Saved: whom it thinks for, and Done closes; nobody's AI moved without being asked.
+    expect(shownText(dialog)).toContain("Salva.");
+    expect(calls(state, "agents.setBrain")).toHaveLength(0);
+    await click(within(dialog).getByRole("button", { name: "Pronto" }));
+    expect(screen().queryAllByRole("dialog")).toHaveLength(0);
   });
 
   test("from Connect an AI: once the team woke, its end offers another account of that maker, straight to its sign-in", async () => {
