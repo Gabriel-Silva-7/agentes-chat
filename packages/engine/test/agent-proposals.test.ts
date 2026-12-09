@@ -974,9 +974,11 @@ describe("the right hand's agent cards (ADR 0137)", () => {
   test("a newer card for the same handle takes the older one's place; another handle's stays", async () => {
     f = await setup({ rightHand: true });
     const ctx = await lodiRun(f, f.owner.id);
-    const first = (await propose(f, ctx, ADA)).data as { agentProposal: { messageId: string } };
-    const other = (await propose(f, ctx, { ...ADA, name: "Lia", handle: "lia" })).data as typeof first;
-    await propose(f, ctx, { ...ADA, role: "Designer de produto" });
+    // A first task keeps each a card ("Criar e testar"): asked plainly, the right hand makes the agent at once.
+    const card = { ...ADA, first_task: "Diga oi." };
+    const first = (await propose(f, ctx, card)).data as { agentProposal: { messageId: string } };
+    const other = (await propose(f, ctx, { ...card, name: "Lia", handle: "lia" })).data as typeof first;
+    await propose(f, ctx, { ...card, role: "Designer de produto" });
     expect((await cardOf(f, first.agentProposal.messageId)).state).toBe("superseded");
     expect((await cardOf(f, other.agentProposal.messageId)).state).toBe("pending");
   });

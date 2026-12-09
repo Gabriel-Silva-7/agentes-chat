@@ -2372,11 +2372,11 @@ const rulesOf = (db: Database, orgId: string, agentId: string, tool: string) =>
       ),
     );
 
-/** The words of a tool's rules: the tool, and the actions they keep (none: the tool itself). */
+/** The words of a tool's rules, as `approve_always` words them: the tool, and its actions one a line (none: itself). */
 const rulesWords = (agent: string, tool: string, rules: { action: string }[]): Record<string, string> => ({
   agent,
   tool,
-  actions: [...new Set(rules.map((r) => r.action || tool))].join("\n"),
+  actions: [...new Set(rules.map((r) => r.action).filter(Boolean))].join("\n"),
 });
 
 /**

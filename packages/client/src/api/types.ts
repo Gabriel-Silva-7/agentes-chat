@@ -4065,6 +4065,7 @@ export const WORKSPACE_ACTION_IDS = [
   "set_approvals_level",
   "set_agent_approvals_level",
   "approve_always",
+  "approve_always_off",
   "invite_people",
   "remove_ai_key",
   "track_kpi",

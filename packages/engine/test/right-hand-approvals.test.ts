@@ -248,7 +248,11 @@ describe("the right hand approves for a person (ADR 0139 §2)", () => {
   test("never its own: its own card, or a card from a chain it is in", async () => {
     const { lodi } = await world();
     await on();
-    const own = await proposeAndDecide(await runFor({ userId: f.owner.id }, lodi.id));
+    // A first task keeps its card ("Criar e testar"): asked plainly, the right hand makes the agent at once.
+    const own = await proposeAndDecide(await runFor({ userId: f.owner.id }, lodi.id), {
+      ...TRIAGEM,
+      first_task: "Olhe a fila.",
+    });
     expect(own.delegate?.state).toBe("own");
     // Ana asked the right hand, the right hand asked @dev, @dev proposed: still its own chain.
     const lodiCtx = await runFor({ userId: f.owner.id }, lodi.id);
