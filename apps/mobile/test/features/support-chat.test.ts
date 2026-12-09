@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { supportChatHello } from "@agenteschat/client/lib/support-chat";
 import { FORWARD_TOKENS, pageSays, postToPage, staysInChat } from "../../src/features/me/support-chat";
 
 const SRC = join(import.meta.dir, "..", "..");
@@ -35,6 +36,25 @@ describe("the support chat on the phone", () => {
     expect(page.toApp).toEqual([]);
     page.run(`window.postMessage('chatwoot-widget:{"event":"setAuthCookie","data":{"widgetAuthToken":"t2"}}', "*");`);
     expect(page.toApp).toEqual(['chatwoot-widget:{"event":"setAuthCookie","data":{"widgetAuthToken":"t2"}}']);
+  });
+
+  test("the page is told the phone's time zone with who the person is", () => {
+    const page = pageWindow();
+    page.run(
+      postToPage(
+        supportChatHello({
+          identity: { identifier: "u_1", identifierHash: "h", name: "Ana Souza", email: "ana@example.com" },
+          locale: "pt-BR",
+          scheme: "light",
+          workspaceId: "org_1",
+          role: "member",
+          appVersion: "1.0.0",
+          framed: false,
+        }),
+      ),
+    );
+    const user = JSON.parse(page.toSelf[0].slice("chatwoot-widget:".length));
+    expect(user.user.custom_attributes.timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
   });
 
   test("a message with quotes and a line break posts as it was", () => {

@@ -3044,6 +3044,8 @@ export interface ProposalAccessLine {
   id: string;
   label: string;
   on: boolean;
+  /** A connection turned on at a level ("read" reads only, "write" reads and writes); none on older proposals. */
+  level?: "read" | "write";
 }
 
 /** A setting the right hand's card changes on an agent (ADR 0137). */

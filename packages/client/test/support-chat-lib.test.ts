@@ -35,6 +35,7 @@ describe("the support chat's contract", () => {
       role: "admin",
       appVersion: "2026.12.08.1",
       framed: true,
+      timeZone: "America/Sao_Paulo",
     }).map(parse);
     expect(sent.map((m) => m.event)).toEqual([
       "config-set",
@@ -51,7 +52,12 @@ describe("the support chat's contract", () => {
         name: "Ana Souza",
         email: "ana@example.com",
         identifier_hash: "abc123",
-        custom_attributes: { workspace_id: "org_1", role: "admin", app_version: "2026.12.08.1" },
+        custom_attributes: {
+          workspace_id: "org_1",
+          role: "admin",
+          app_version: "2026.12.08.1",
+          timezone: "America/Sao_Paulo",
+        },
       },
     });
     expect(sent[4]).toEqual({ event: "toggle-open", isOpen: true });
@@ -66,9 +72,25 @@ describe("the support chat's contract", () => {
       role: null,
       appVersion: "1.0.0",
       framed: false,
+      timeZone: null,
     }).map(parse);
     expect(sent.map((m) => m.event)).toEqual(["set-user", "set-locale", "set-color-scheme"]);
     expect(sent[0].user.custom_attributes).toEqual({ app_version: "1.0.0" });
+  });
+
+  test("the device's time zone goes with the facts unless the caller says otherwise", () => {
+    const [user] = supportChatHello({
+      identity: IDENTITY,
+      locale: "en",
+      scheme: "light",
+      workspaceId: null,
+      role: null,
+      appVersion: "1.0.0",
+      framed: false,
+    })
+      .map(parse)
+      .filter((m) => m.event === "set-user");
+    expect(user.user.custom_attributes.timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
   });
 
   test("what the page says: its token, a new one after sign-in, its close; anything else is not ours", () => {

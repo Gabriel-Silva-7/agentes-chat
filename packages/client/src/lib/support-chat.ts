@@ -1,4 +1,5 @@
 import type { AuthConfig, SupportChatIdentity } from "../api/types";
+import { browserTimezone } from "./routines";
 
 /**
  * The support chat (`AuthConfig.supportChat`): a Chatwoot-compatible server's chat page (`/widget`), framed on the web
@@ -63,8 +64,8 @@ export const widgetCloses = (message: WidgetMessage) =>
 
 /**
  * What the page is told once it says `loaded`, in order: who the person is (the server's signed identity) with the
- * facts the support team sees beside the conversation (the workspace's id is the app's word, not verified), then the
- * language and theme. `framed`: the web's iframe, whose page also waits for its settings (`config-set`) before it
+ * facts the support team sees beside the conversation (the workspace's id is the app's word, not verified; the time
+ * zone is the device's, for greeting the person by their time of day), then the language and theme. `framed`: the web's iframe, whose page also waits for its settings (`config-set`) before it
  * reads its conversations, and is told it is open.
  */
 export function supportChatHello(input: {
@@ -75,13 +76,17 @@ export function supportChatHello(input: {
   role: string | null;
   appVersion: string;
   framed: boolean;
+  timeZone?: string | null;
 }): string[] {
-  const { identity, scheme, framed } = input;
+  const { identity, scheme, framed, timeZone = browserTimezone() } = input;
   const locale = supportChatLocale(input.locale);
   const attributes = Object.fromEntries(
-    Object.entries({ workspace_id: input.workspaceId, role: input.role, app_version: input.appVersion }).filter(
-      ([, v]) => v,
-    ),
+    Object.entries({
+      workspace_id: input.workspaceId,
+      role: input.role,
+      app_version: input.appVersion,
+      timezone: timeZone,
+    }).filter(([, v]) => v),
   );
   return [
     ...(framed
