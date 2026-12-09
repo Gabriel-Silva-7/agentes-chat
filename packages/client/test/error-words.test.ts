@@ -430,6 +430,9 @@ test("a provider refused this server's own OAuth app: what's wrong and who fixes
  * hit goes in `KNOWN` instead.
  */
 const PLAIN_LINE = new Set([
+  // A right hand's catalog action on a server that didn't pass it what its screen needs: only the agent reads it, and
+  // the app's own routes always pass it (`actionServices`).
+  "action.no_service",
   // "Pedir para falar" (talk asks): `refusalText` words the plan's refusal before `KNOWN`; the apps offer the ask only
   // on the person's own message.
   "audience.plan_owner_only",

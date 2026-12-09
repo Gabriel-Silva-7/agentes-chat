@@ -95,4 +95,3 @@ export function serviceOf<K extends keyof ActionServices>(deps: ActionDeps, key:
   if (!s) throw new ValidationError("This server can't do that from the chat: do it in the app.", "action.no_service");
   return s as NonNullable<ActionServices[K]>;
 }
-
