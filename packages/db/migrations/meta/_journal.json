@@ -2815,6 +2815,48 @@
       "when": 1796684027863,
       "tag": "0406_product_analytics_choice",
       "breakpoints": true
+    },
+    {
+      "idx": 407,
+      "version": "7",
+      "when": 1796697460353,
+      "tag": "0407_site_icons",
+      "breakpoints": true
+    },
+    {
+      "idx": 408,
+      "version": "7",
+      "when": 1796707460353,
+      "tag": "0408_code_session_work",
+      "breakpoints": true
+    },
+    {
+      "idx": 409,
+      "version": "7",
+      "when": 1796707461353,
+      "tag": "0409_surface_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 410,
+      "version": "7",
+      "when": 1796715897198,
+      "tag": "0410_surface_reactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 411,
+      "version": "7",
+      "when": 1796717460353,
+      "tag": "0411_agent_plugins",
+      "breakpoints": true
+    },
+    {
+      "idx": 412,
+      "version": "7",
+      "when": 1796775366121,
+      "tag": "0412_approval_decided_via_app",
+      "breakpoints": true
     }
   ]
 }

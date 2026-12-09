@@ -541,24 +541,9 @@ html:not([data-pointer]) .nw-quiet:focus-visible {
 .nwc .wg__head .ac-seg {
   flex: none;
 }
-/* The ask changed since the test: what Create would make isn't what shows. */
+/* A `Notice`: the ask changed since the test, so what Create would make isn't what shows. */
 .nwc__stale {
-  align-items: center;
-  margin: 8px 12px 0;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: var(--warn-soft);
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--ink);
-}
-/* Its icon on the first line of the words (`.ac-iconline`), an `.ac-actline`: Testar de novo goes under them when they
-   don't fit beside it, from the words' edge (past the icon). */
-.nwc__stale .ac-iconline > .ac-icon {
-  color: var(--warn);
-}
-.nwc__stale > .ac-btn {
-  margin-inline-start: calc(16px + var(--icon-gap));
+  margin: var(--space-2) var(--space-3) 0;
 }
 /* The ask, written in the card's body. */
 .nwc-ask {

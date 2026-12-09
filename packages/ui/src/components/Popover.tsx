@@ -2,8 +2,9 @@ import { Popover as RPopover } from "radix-ui";
 import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { cx } from "../cx";
 import { focusHeld } from "../device";
-import { EDGE_ROOM, pullToFit } from "../floating";
+import { EDGE_ROOM, fitsBeside, pullToFit } from "../floating";
 import type { HoverCard } from "../hooks/useHoverCard";
+import { useSideWithRoom } from "../hooks/useMatchMedia";
 
 /** Contents that opened without taking the focus: closing gives none back. */
 const keptFocus = new WeakSet<EventTarget>();
@@ -61,6 +62,7 @@ export function Popover({
    */
   placeBy?: RefObject<HTMLElement | null>;
 }) {
+  const placed = useSideWithRoom(side);
   const anchorBox = useRef<HTMLSpanElement>(null);
   // How far it moves over its trigger to fit the window (`pullToFit`): only ever for a card the room on its side cuts.
   const [pull, setPull] = useState(0);
@@ -69,6 +71,10 @@ export function Popover({
   // The hover card's ref rides on this stable one: a ref that changed each render would rerun `fit` and reset the pull.
   const hoverRef = useRef(hover?.content.ref);
   hoverRef.current = hover?.content.ref;
+  // A card asked to open beside its trigger with room on neither side opens under it instead (`fitsBeside`).
+  const [under, setUnder] = useState(false);
+  const placing = useRef({ side: placed, sideOffset });
+  placing.current = { side: placed, sideOffset };
   const fit = useCallback((el: HTMLDivElement | null) => {
     hoverRef.current?.(el);
     watch.current?.disconnect();
@@ -76,7 +82,15 @@ export function Popover({
     if (!el) {
       pulled.current.now = 0;
       setPull(0);
+      setUnder(false);
       return;
+    }
+    const { side: asked, sideOffset: gap } = placing.current;
+    if (asked === "left" || asked === "right") {
+      const at =
+        anchorBox.current ??
+        [...document.querySelectorAll("[aria-controls]")].find((t) => t.getAttribute("aria-controls") === el.id);
+      if (at && !fitsBeside(at.getBoundingClientRect(), el.offsetWidth, gap, window.innerWidth)) setUnder(true);
     }
     if (typeof ResizeObserver === "undefined") return;
     const check = () => {
@@ -139,7 +153,7 @@ export function Popover({
       <RPopover.Portal>
         <RPopover.Content
           className={cx("ac-menu ac-popover", className)}
-          side={side}
+          side={under ? "bottom" : placed}
           align={align}
           sideOffset={sideOffset - pull}
           collisionPadding={EDGE_ROOM}

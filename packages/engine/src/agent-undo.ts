@@ -1,6 +1,6 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, desc, eq, gt, gte, isNull, ne, or, schema, sql } from "@agenteschat/db";
-import { actionsFor, actionView, describeAction, publishMessageActions, UNDO_WINDOW_MS } from "./agent-actions";
+import { actionsFor, actionView, noteOnMessage, publishMessageActions, UNDO_WINDOW_MS } from "./agent-actions";
 import { getAgent } from "./agents";
 import { editsAgent, managesAgent, ownsAgent } from "./audience";
 import { recordAudit } from "./audit";
@@ -32,7 +32,6 @@ const {
   issueActivity,
   issues,
   messages,
-  users,
 } = schema;
 
 type Row = typeof agentActions.$inferSelect;
@@ -597,6 +596,25 @@ handlers["skill.updated"] = async (deps, a, _userId, direction) => {
 
 handlers["agent.settings_changed"] = async (deps, a, userId, direction) => {
   await revertSettings(deps, a, userId, direction, changedSince);
+  // The change itself says the same: its line and its history read the proposal.
+  const id = (a.params as { proposalId?: unknown }).proposalId;
+  if (typeof id === "string") {
+    const undone = direction === "undo";
+    await deps.db
+      .update(schema.contextProposals)
+      .set(
+        undone
+          ? { status: "undone", undoneByUserId: userId, undoneAt: new Date() }
+          : { status: "accepted", undoneByUserId: null, undoneAt: null },
+      )
+      .where(
+        and(
+          eq(schema.contextProposals.orgId, a.orgId),
+          eq(schema.contextProposals.id, id),
+          eq(schema.contextProposals.status, undone ? "accepted" : "undone"),
+        ),
+      );
+  }
   return undefined;
 };
 
@@ -644,19 +662,6 @@ async function requireMayUndo(db: Database, userId: string, a: Row) {
     "Only the person the agent worked for, its owner or an admin can undo this",
     "action.not_allowed",
   );
-}
-
-/** "Walter undid: created issue #23" on the agent's message, so its next turns know (`meta.actionNotes`). */
-async function noteOnMessage(db: Database, a: Row, userId: string, direction: Direction) {
-  if (!a.messageId) return;
-  const [user] = await db.select({ name: users.name }).from(users).where(eq(users.id, userId));
-  const note = `${user?.name ?? "Someone"} ${direction === "undo" ? "undid" : "redid"}: ${describeAction(actionView(a))}`;
-  await db
-    .update(messages)
-    .set({
-      meta: sql`jsonb_set(${messages.meta}, '{actionNotes}', coalesce(${messages.meta}->'actionNotes', '[]'::jsonb) || ${JSON.stringify([note])}::jsonb)`,
-    })
-    .where(and(eq(messages.orgId, a.orgId), eq(messages.id, a.messageId)));
 }
 
 async function toggle(deps: AgentUndoDeps, userId: string, orgId: string, id: string, direction: Direction) {

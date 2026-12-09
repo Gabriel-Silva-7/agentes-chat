@@ -7,6 +7,7 @@ import {
   ComposerFile,
   type ComposerFormatLabels,
   type ComposerProps,
+  ComposerStart,
 } from "../src/components/Composer";
 
 const FORMAT: ComposerFormatLabels = {
@@ -77,7 +78,7 @@ function Box(props: ComposerProps) {
 const meta = {
   title: "Kit/Chat/Composer",
   component: Composer,
-  subcomponents: { ComposerFile },
+  subcomponents: { ComposerFile, ComposerStart },
   parameters: { layout: "padded" },
   render: (args) => <Box {...args} />,
   args: {
@@ -105,6 +106,10 @@ type Story = StoryObj<typeof meta>;
 const field = (root: HTMLElement) => within(root).getByLabelText("Message to #acme-ops") as HTMLTextAreaElement;
 
 export const Empty: Story = {};
+/** Before its conversation exists (a file's comments with none yet): the composer drawn, one press starts it. */
+export const Start: Story = {
+  render: () => <ComposerStart placeholder="Write about the picture…" onStart={fn()} />,
+};
 export const WithText: Story = {
   name: "With text",
   args: { value: "Deploy tomorrow at 9, Atlas will watch the rollout." },

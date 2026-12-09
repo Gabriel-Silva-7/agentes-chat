@@ -34,16 +34,17 @@ import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { Button, cx, HintLine, Icon, InfoHint, Spinner } from "@agenteschat/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useMatchRoute, useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AuthShell } from "@/components/AuthLayout";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
-import { DeleteAccountEntry } from "@/components/DeleteAccount";
 import { useOrg } from "@/components/org-context";
 import { PlanMoveButtons, PlanMoveHow } from "@/components/PlanMove";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useSignOut } from "@/hooks/useSignOut";
+import { lazyDialog } from "@/lib/lazy-dialog";
+import { useOpenParam } from "@/lib/open-param";
 import { usePaidReturn } from "@/lib/paid-return";
 import { useToast } from "@/lib/toast";
 
@@ -378,6 +379,9 @@ export function SignOutButton({ leave, disabled }: { leave: ReturnType<typeof us
   );
 }
 
+// The account deletion dialog and its proof steps stay out of the first load: few people ever see this screen.
+const DeleteAccountDialog = lazyDialog(() => import("./DeleteAccount").then((m) => m.DeleteAccountDialog));
+
 /**
  * Deleting the account, only for someone with no workspace that opens: Sua conta isn't reachable from here for them,
  * and a person must always be able to delete their account (`accountOutOfReach`). Apart from the screen's own actions
@@ -385,18 +389,19 @@ export function SignOutButton({ leave, disabled }: { leave: ReturnType<typeof us
  */
 function WholeAccount({ me, disabled }: { me: Me; disabled?: boolean }) {
   const { t } = useTranslation();
+  // In the address, so a sign-in again (adding a password may ask for one) comes back to it.
+  const [account, setAccount] = useOpenParam("account");
   if (!accountOutOfReach(me.organizations)) return null;
   return (
     <section className="auth__apart" aria-labelledby="closed-account">
       <h2 id="closed-account">{t("deleteAccount.whole")}</h2>
       <p>{t("deleteAccount.card.text")}</p>
-      <DeleteAccountEntry
-        trigger={(open) => (
-          <Button size="sm" variant="danger" disabled={disabled} onClick={open}>
-            {t("deleteAccount.card.button")}
-          </Button>
-        )}
-      />
+      <Button size="sm" variant="danger" disabled={disabled} onClick={() => setAccount("delete")}>
+        {t("deleteAccount.card.button")}
+      </Button>
+      <Suspense fallback={null}>
+        <DeleteAccountDialog open={account === "delete"} onClose={() => setAccount(null)} />
+      </Suspense>
     </section>
   );
 }

@@ -122,6 +122,7 @@
 /* "Have a code?": read off another screen, so it is set as that screen shows it. */
 .auth__codeInput.ac-input {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   letter-spacing: 0.14em;
   text-align: center;
 }
@@ -331,6 +332,7 @@ html:not([data-pointer]) .auth__quiet:focus-visible {
 .auth__codeValue {
   white-space: nowrap;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 28px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -563,6 +565,7 @@ html:not([data-pointer]) .auth__quiet:focus-visible {
   border-radius: var(--radius-md);
   background: var(--sunken);
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 12px;
   line-height: 18px;
   color: var(--muted);

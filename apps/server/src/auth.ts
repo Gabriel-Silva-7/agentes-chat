@@ -41,6 +41,7 @@ import {
   INVITATION_TOKEN_HEADER,
   isAgentesCloud,
   isFeedbackRelay,
+  isUniqueViolation,
   normalizeUserCode,
   onUserCreated,
   pinnedOwner,
@@ -1248,6 +1249,31 @@ function confirmationLanding(verifyUrl: string, base: string): string {
   const back = url.searchParams.get("callbackURL");
   if (!back || back === "/") url.searchParams.set("callbackURL", CONFIRMATION_LANDING);
   return url.toString();
+}
+
+/**
+ * An account for an address proven outside this module (the outside chat surface's emailed code, ADR 0187 §11), made by
+ * Better Auth so the sign-up policy and the sign-up's hooks run on it. It has no password: its person makes one from
+ * the sign-in page, or signs in with a provider that vouches for the address. The `surface` method marks how it began,
+ * so the password made later reads as a second way in, not as the sign-up. Null when the policy refuses the address or
+ * an account has it.
+ */
+export async function createProvenAccount(
+  auth: Auth,
+  input: { email: string; name: string; locale: string | null },
+): Promise<string | null> {
+  const { internalAdapter } = await auth.$context;
+  if (await internalAdapter.findUserByEmail(input.email)) return null;
+  const user = await internalAdapter
+    .createUser({ ...input, emailVerified: true }, { method: "email-otp" })
+    .catch((error: unknown) => {
+      // A sign-up with the same address may land between the read and this write.
+      if (isAPIError(error) || isUniqueViolation(error)) return null;
+      throw error;
+    });
+  if (!user) return null;
+  await internalAdapter.createAccount({ userId: user.id, providerId: "surface", accountId: user.id });
+  return user.id;
 }
 
 /** Who may sign up here (ADR 0006; the owner's link or key, ADR 0060 §6). */

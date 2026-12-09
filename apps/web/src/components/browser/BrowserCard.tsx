@@ -1034,7 +1034,7 @@ export function BrowserCard({
   // The page as last seen, for the title: none while closed, opening or hidden.
   const pic = closed || opening || hidden ? null : (frame ?? still);
   const [host, path] = hostAndPath(closed || hidden ? null : browserSiteUrl(pic?.metadata.url, steps));
-  // The icon only of the page its browser shows: until then the host is what the agent asked to open.
+  // The address bar's site only for the page its browser shows: until then the host is what the agent asked to open.
   const onPage = host === hostAndPath(pic?.metadata.url)[0];
   const ask = handoff?.kind === "ask" ? handoff.instructions : null;
   const working = !inControl && !otherInControl;
@@ -1286,7 +1286,7 @@ export function BrowserCard({
         <div className="brw-mf__top ac-on-dark">
           <span className="brw-mf__site">
             {profile && <Chip>{profile.name}</Chip>}
-            {asTitle === "host" ? <SiteIcon host={host} letterOnly={!onPage} /> : <Icon name="globe" size={14} />}
+            {asTitle === "host" ? <SiteIcon host={host} /> : <Icon name="globe" size={14} />}
             {titleText}
           </span>
           <span className="brw-grow" />

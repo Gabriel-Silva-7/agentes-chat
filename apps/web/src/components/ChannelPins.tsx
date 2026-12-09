@@ -3,11 +3,12 @@ import { clockAt } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { pinPreview, pinsIn } from "@agenteschat/client/lib/pins";
 import { appAuthor } from "@agenteschat/client/lib/via";
-import { AppMark, CloseButton, CountChip, Icon, Popover } from "@agenteschat/ui";
-import { type ReactNode, useState } from "react";
+import { AppMark, CloseButton, CountChip, Icon } from "@agenteschat/ui";
+import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
 import { useChannelActions } from "@/components/channel-actions";
+import { HeaderList } from "@/components/HeaderList";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import "./threads/threads.css";
@@ -36,11 +37,19 @@ export function ChannelPinnedBar(props: { channelId: string; channelName?: strin
   );
 }
 
-/** The channel header's pin: every pin of the channel, or that there are none yet. */
-export function ChannelPinsButton({ channelId, channelName }: { channelId: string; channelName: string }) {
+/** The channel header's pin: every pin of the channel, or that there are none yet. `sheet`: on the members sheet. */
+export function ChannelPinsButton({
+  channelId,
+  channelName,
+  sheet,
+}: {
+  channelId: string;
+  channelName: string;
+  sheet?: boolean;
+}) {
   const { t } = useTranslation();
   return (
-    <PinsPopover channelId={channelId} channelName={channelName} align="end">
+    <PinsPopover channelId={channelId} channelName={channelName} align="end" sheet={sheet}>
       <button
         type="button"
         className="ac-btn ac-btn--ghost ac-btn--icon channel__icon channel__pin"
@@ -63,6 +72,7 @@ function PinsPopover({
   channelName,
   threadId,
   align,
+  sheet,
   children,
 }: {
   channelId: string;
@@ -70,7 +80,8 @@ function PinsPopover({
   channelName?: string;
   threadId?: string;
   align: "start" | "end";
-  children: ReactNode;
+  sheet?: boolean;
+  children: ReactElement<{ onClick?: () => void }>;
 }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
@@ -87,19 +98,22 @@ function PinsPopover({
   };
   const title = channelName ? t("channel.pins.in", { channel: channelName }) : t("channel.pins.title");
   return (
-    <Popover
+    <HeaderList
+      sheet={sheet}
       open={open}
       onOpenChange={setOpen}
-      side="bottom"
       align={align}
       className="thread-pop pins-pop"
       label={channelName ? t("channel.pins.label", { channel: channelName }) : t("channel.pins.title")}
+      title={title}
+      head={
+        <div className="thread-pop__head">
+          <b>{title}</b>
+          <small>{pins.length}</small>
+        </div>
+      }
       trigger={children}
     >
-      <div className="thread-pop__head">
-        <b>{title}</b>
-        <small>{pins.length}</small>
-      </div>
       {pins.length === 0 && <p className="thread-pop__empty">{t("channel.pins.empty")}</p>}
       <div className="thread-pop__list">
         {pins.map((p) => {
@@ -134,6 +148,6 @@ function PinsPopover({
           );
         })}
       </div>
-    </Popover>
+    </HeaderList>
   );
 }

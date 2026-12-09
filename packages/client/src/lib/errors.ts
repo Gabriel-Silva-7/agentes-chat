@@ -28,13 +28,15 @@ const KNOWN = {
   "plan_move.same": "errors.planMove.same",
   "plan_move.target_has_plan": "errors.planMove.targetHasPlan",
   "plan_move.target_deleting": "errors.planMove.targetDeleting",
+  // A plan's sign-in on a page opened from the outside chat, with no computer to sign in on.
+  "view.no_computer": "aiAccounts.connect.noComputer",
   // Linking an outside chat surface (ADR 0187). The lines name no surface: the server's errors carry no name.
   "surface.off": "errors.surface.off",
   "surface.not_allowed": "errors.surface.notAllowed",
   "surface.no_assistant": "errors.surface.noAssistant",
   "surface.no_workspace": "errors.surface.noWorkspace",
   "surface.link_gone": "errors.surface.linkGone",
-  "surface.taken": "errors.surface.taken",
+  "surface.accounts_full": "errors.surface.accountsFull",
   "surface.undo_gone": "errors.surface.undoGone",
   "surface.code_gone": "errors.surface.codeGone",
   "surface.digits_wrong": "errors.surface.digitsWrong",
@@ -222,6 +224,18 @@ const KNOWN = {
   "code_session.file_locked": "errors.codeSession.fileLocked",
   "code_session.suggestion_gone": "errors.codeSession.suggestionGone",
   "code_session.suggestion_not_yours": "errors.codeSession.suggestionNotYours",
+  // The session's phones (ADR 0215 §18): its cap comes as `max`.
+  "code_session.devices_full": "errors.codeSession.devicesFull",
+  "code_session.device_not_allowed": "errors.codeSession.deviceNotAllowed",
+  "code_session.device_gone": "errors.codeSession.deviceGone",
+  // Closing one of its terminals from its list (ADR 0215 §4).
+  "code_session.terminal_not_yours": "errors.codeSession.terminalNotYours",
+  "code_session.terminal_gone": "errors.codeSession.terminalGone",
+  // One more conversation in a session that has as many as it takes (ADR 0215 §16).
+  "code_session.too_many_conversations": "errors.codeSession.tooManyConversations",
+  // Closing one of its conversations: the main one closes with the session; one at work, only stopped first.
+  "code_session.main_conversation": "errors.codeSession.mainConversation",
+  "code_session.conversation_working": "errors.codeSession.conversationWorking",
   "mission.exec_disabled": "errors.mission.execDisabled",
   "mission.runner_outdated": "errors.mission.runnerOutdated",
   "mission.codex_windows": "errors.mission.codexWindows",
@@ -746,6 +760,31 @@ const KNOWN = {
   "github_app.callback_missing": "githubApp.callback.missing",
   "sign_in.last": "signIns.last",
   github_app_env: "githubApp.server.line.env",
+  // Installing a plugin on an agent (ADR 0280).
+  "plugin.not_found": "plugins.error.not_found",
+  "plugin.unknown": "plugins.error.not_found",
+  "plugin.field_missing": "plugins.error.field_missing",
+  "plugin.field_wrong": "plugins.error.field_wrong",
+  "plugin.file_wrong": "plugins.error.file_wrong",
+  "plugin.file_too_large": "plugins.error.file_too_large",
+  "plugin.phone_wrong": "plugins.error.phone_wrong",
+  "plugin.right_hand": "plugins.error.right_hand",
+  "plugin.installed": "plugins.error.installed",
+  "plugin.no_computers": "plugins.error.no_computers",
+  "plugin.no_computer": "plugins.error.no_computer",
+  "plugin.computer_offline": "plugins.error.computer_offline",
+  "plugin.unsupported_os": "plugins.error.unsupported_os",
+  "plugin.commands_off": "plugins.error.commands_off",
+  "plugin.computer_update": "plugins.error.computer_update",
+  "plugin.computer_taken": "plugins.error.computer_taken",
+  "plugin.no_vault": "plugins.error.no_vault",
+  "plugin.no_connectors": "plugins.error.no_connectors",
+  "plugin.no_key_name": "plugins.error.failed",
+  "plugin.telegram_taken": "plugins.error.telegram_taken",
+  "plugin.token_refused": "plugins.error.token_refused",
+  "plugin.configure_refused": "plugins.error.configure_refused",
+  "plugin.keys_gone": "plugins.error.keys_gone",
+  "plugin.not_waiting": "plugins.error.not_waiting",
 } as const;
 
 /** Better Auth's code when a blocked account tries to sign in (the server's `session.create.before` hook). */
@@ -1372,4 +1411,28 @@ export function runFailureLine(
   if (failure.code === "run.computer_busy") return t("channel.runBusy", { agent });
   const why = runErrorText(t, failure.code, failure.params);
   return why ? t("channel.runFailed", { agent, reason: lowerFirst(why.replace(/\.$/, ""), locale) }) : null;
+}
+
+/**
+ * A failed run on the line under the message it answers, in two parts: who couldn't answer (the line says it in the
+ * failure's color) and why, in a few words. The line's actions are the fix ("Change model", "Try again"), so `why`
+ * takes the short reason (`receipts.why`) where there is one, never the long one's "choose another model". `why` is
+ * null when no reason has words.
+ */
+export function runFailureParts(
+  t: TFunction,
+  agent: string,
+  failure: { code?: string | null; params?: Record<string, unknown> } | undefined,
+  locale?: string,
+): { lead: string; why: string | null } {
+  const refusal = failure ? restrictionLine(t, failure.code, failure.params) : null;
+  const key = failure?.code?.replace(/^run\./, "");
+  const say = t as unknown as (key: string, options: Record<string, unknown>) => string;
+  const short = key ? say(`receipts.why.${key}`, { ...failure?.params, defaultValue: "" }) : "";
+  const why = refusal ?? (short || (failure ? runErrorText(t, failure.code, failure.params) : null));
+  if (!why) return { lead: t("receipts.failedWho", { agent }), why: null };
+  return {
+    lead: t(refusal ? "receipts.refusedWhy" : "receipts.failedWhy", { agent }),
+    why: lowerFirst(why.replace(/\.$/, ""), locale),
+  };
 }

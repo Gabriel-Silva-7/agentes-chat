@@ -499,9 +499,9 @@ export function liveRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/messages/{messageId}/resolve",
       tags,
       security,
-      summary: "Resolve a comment on a picture, a video or a PDF, or open it again (ADR 0208)",
+      summary: "Resolve a comment on a picture, a video, a PDF or a page, or open it again (ADR 0208)",
       description:
-        "Only a message of a file's conversation that points at a place there (`liveRef.selection` with `mark`, `time` or `page`); 400 `message.not_comment` otherwise. Whoever writes in that conversation. The message stays; its pin leaves the file. Everyone there gets `message.resolved`.",
+        "Only a message of a file's conversation that points at a place there (`liveRef.selection` with `mark`, `time`, `page` or `element`); 400 `message.not_comment` otherwise. Whoever writes in that conversation. The message stays; its pin leaves the file. Everyone there gets `message.resolved`.",
       request: {
         params: OrgParams.extend({ messageId: z.uuid() }),
         body: { required: true, content: { "application/json": { schema: z.object({ resolved: z.boolean() }) } } },

@@ -1,4 +1,5 @@
 import {
+  BRAIN_LIMITS,
   type BrainTurnTimings,
   CODEX_FOLDER_PROTOCOL,
   PERMISSION_TOOL,
@@ -164,7 +165,13 @@ import {
   cliToolSummary,
   verbOfTool,
 } from "./cli-tools";
-import { type CodeSessionContext, codeSessionContext, loseCodeWorktree, recordCodeSessionPlan } from "./code-sessions";
+import {
+  type CodeSessionContext,
+  codeSessionContext,
+  codeSessionResume,
+  loseCodeWorktree,
+  recordCodeSessionPlan,
+} from "./code-sessions";
 import { type CodeSuggestion, codeSuggestionApplies, SUGGEST_CODE_SESSION_TOOL } from "./code-suggestions";
 import {
   fullSignIns,
@@ -515,7 +522,7 @@ import {
 import { recordWikiReads, retrieveWikiForRun } from "./wiki";
 import { RESTRICTED_HERE, sendHeldToDm } from "./wiki-dm";
 import { withWikiLinks } from "./wiki-links";
-import { movedNote, queuedNote, workMayStart, workStartsNote } from "./work-tools";
+import { autoMovedNote, queuedNote, workMayStart, workStartsNote } from "./work-tools";
 import {
   dropWorkNotices,
   endWork,
@@ -626,8 +633,11 @@ export interface EngineDeps {
    * here while a run holds for a person still typing, so the turn doesn't wait for it after.
    */
   prepareCode?(turn: BrainTurn, signal: AbortSignal): Promise<CodeSetup | null>;
-  /** Computers' status (machine hub): a computer brain's availability is checked before its turn. */
-  machines?: Pick<MachineCaller, "status" | "wake">;
+  /**
+   * Computers' status (machine hub): a computer brain's availability is checked before its turn. With `call`, a code
+   * session's fresh CLI session reads its worktree's git state there (ADR 0215 §3).
+   */
+  machines?: Pick<MachineCaller, "status" | "wake"> & Partial<Pick<MachineCaller, "call">>;
   /**
    * A file a computer brain's own tool left in the agent's folder (a `file` event: Codex's image generation), sent to
    * the Drive for this conversation (`shareSavedFile`): its `data.artifact` is the card on the reply. Absent: such
@@ -744,6 +754,8 @@ export interface Transcript {
   browser?: BrowserTrailStep[];
   /** Its desktop calls since the last post, for the card of what it did there (`meta.desktop`). */
   desktop?: BrowserTrailStep[];
+  /** Its phone calls since the last post, for the lines of what it tested there (`meta.phone`, ADR 0215 §18). */
+  phone?: BrowserTrailStep[];
   /** Tasks the right hand handed on, not yet on a posted message (`meta.tasks`, its chips). */
   tasks?: HandedTask[];
   /** A report it offered about the app, not yet on a posted message (`meta.feedbackOffer`, ADR 0160 §12). */
@@ -2066,11 +2078,17 @@ async function executeRunInner(
   };
   /**
    * A code session's conversation (ADR 0215): where the session works, read once for the run's turn (`resolveBrain`)
-   * and for the tools it calls (`ctx.codeSession`), and again when the run moves to another conversation.
+   * and for the tools it calls (`ctx.codeSession`), and again when the run moves to another conversation. The run
+   * takes the write there when nobody else holds it, else it only reads, plans and answers (ADR 0215 §15).
    */
   const readCodeSession = async () => {
     const session =
-      channelRow?.kind === "code" ? await codeSessionContext(db, run.orgId, run.channelId, run.agentId) : null;
+      channelRow?.kind === "code"
+        ? await codeSessionContext(db, run.orgId, run.channelId, run.agentId, {
+            claimFor: run.id,
+            pubsub: deps.pubsub,
+          })
+        : null;
     if (session) ctx.codeSession = session;
     else delete ctx.codeSession;
   };
@@ -2980,6 +2998,9 @@ async function executeRunInner(
                 runId: run.id,
                 withOwn: memoryArmOf(run.id) === "with",
                 queryEmbedding,
+                // What its code sessions keep comes where everyone here reads the session too, never in background
+                // work (ADR 0215 §19).
+                withSessions: !run.background,
               }),
             )
             .catch(() => ({ text: "", itemIds: [] as string[], matchedIds: [] as string[] }))
@@ -3766,6 +3787,23 @@ async function executeRunInner(
   // model's, and its plan would start the task again from the trigger.
   if (isRightHand(agent) && brainPlan.kind !== "model" && run.brain === "model" && transcript.fallback) {
     brainPlan = { kind: "model", ...(brainPlan.missionId ? { missionId: brainPlan.missionId } : {}) };
+  }
+  // A fresh session of the CLI in its code session (after a long pause, a cut or a change of settings) reads where the
+  // work was left off (ADR 0215 §3): the plan, the worktree's git state and its last steps there. Added once the brain
+  // plan settled, so it never enters the prompt key or the session's parts.
+  if (
+    needsContext &&
+    brainPlan.kind !== "model" &&
+    brainPlan.session &&
+    !brainPlan.session.resume &&
+    ctx.codeSession?.place
+  ) {
+    const hub = deps.machines?.call ? (deps.machines as Pick<MachineCaller, "call">) : null;
+    const text = await codeSessionResume(
+      { db, hub },
+      { orgId: run.orgId, channelId: run.channelId, agentId: agent.id, runId: run.id },
+    ).catch(() => null);
+    if (text) transcript.system = [...transcript.system, { turn: true, found: true, text } as ContextBlock];
   }
   if (brainPlan.kind !== "claude_code") onDemandForOtherBrain(transcript);
   // The run's effective brain (ADR 0053 §10): shared code reads it, never the agent's stored brain.
@@ -5554,7 +5592,7 @@ async function executeRunInner(
     const delivered = await db.transaction((tx) =>
       deliverNoticeToRun(tx, at, {
         kind: "work_check_in",
-        text: moved.queued ? queuedNote : movedNote(WORK_LIMITS.nextDefault),
+        text: moved.queued ? queuedNote : autoMovedNote(WORK_LIMITS.nextDefault, Boolean(moved.work.title)),
         refs: { workId: moved.work.id, kind: "moved" },
       }),
     );
@@ -5869,6 +5907,25 @@ async function executeRunInner(
       const stepTold = new Map<string, number>();
       /** Its subagents and workflows still at work (`tool_progress` not ended), by the call that started them. */
       const working = new Set<string>();
+      /** How much of each command's output went out live (`tool_output`), by its call: capped, and said once. */
+      const outputSent = new Map<string, number>();
+      /**
+       * A command's output under its line in a code session (ADR 0215), as `run_code`'s streams (`agent.tool.output`):
+       * live from a brain that streams it (Codex), else what its result printed, once it ended (Claude Code).
+       */
+      const cliOutput = (id: string, stream: "stdout" | "stderr", text: string) => {
+        const sent = outputSent.get(id) ?? 0;
+        if (!cliLines || run.background || !text || sent >= BRAIN_LIMITS.toolOutput) return;
+        const chunk = text.slice(0, BRAIN_LIMITS.toolOutput - sent);
+        outputSent.set(id, sent + chunk.length);
+        void publishChannelEvent(deps.pubsub, {
+          type: "agent.tool.output",
+          ...where,
+          toolUseId: id,
+          stream,
+          text: maskCredentials(chunk),
+        }).catch(() => {});
+      };
       /**
        * Its calls whose work went on in the background (a workflow, a subagent it didn't wait for): their line goes on
        * the trail once that work ended, timed to its end, so it lists under the reply that came after it, not under the
@@ -5905,13 +5962,16 @@ async function executeRunInner(
           ...(cli && ended ? { ended: true as const, ...(call.result?.isError ? { failed: true as const } : {}) } : {}),
         }).catch(() => {});
       };
-      /** Its CLI's plan, kept on the session as each `TodoWrite` lands (ADR 0215 §14), one write after the other. */
+      /**
+       * Its CLI's plan, kept on the session as each `TodoWrite` lands (ADR 0215 §14), one write after the other: only
+       * the run that writes there now sets it (ADR 0215 §15).
+       */
       let planKept: Promise<unknown> = Promise.resolve();
       const keepPlan = (call: OwnCall) => {
         const items = cliLines ? cliPlanOf(call.name, call.input) : null;
         if (!items) return;
         planKept = planKept
-          .then(() => recordCodeSessionPlan({ db, pubsub: deps.pubsub }, run.orgId, run.channelId, items))
+          .then(() => recordCodeSessionPlan({ db, pubsub: deps.pubsub }, run.orgId, run.channelId, items, run.id))
           .catch(() => {});
       };
       /** A call of its own in a code session on the run's trail (`cliTool`), timed from its start. */
@@ -6048,6 +6108,8 @@ async function executeRunInner(
               stepTold.set(call.id, Date.now());
               ownStep(call);
             },
+            // Only a command of its own streams this, never one of ours through the bridge.
+            onOutput: (o) => cliOutput(o.id, o.stream, o.text),
             // A subagent or a workflow of its own while it works: live in a code session, as its calls are.
             onProgress: (p) => {
               if (p.ended) {
@@ -6083,6 +6145,11 @@ async function executeRunInner(
                 ownStep(call, true);
                 stepTold.delete(call.id);
                 if (cliLine(call.name)) cliStepNow(call, startedAt);
+                // A command whose output didn't stream: what its result printed, under its line now.
+                if (cliLine(call.name) && verbOfTool(call.name) === "run" && !outputSent.has(call.id)) {
+                  const printed = cliToolStep(call, { cwd: cliFolder }).output;
+                  if (printed) cliOutput(call.id, call.result?.isError ? "stderr" : "stdout", printed);
+                }
               }
               // The text it streams next is another model call's: never one reply with what it wrote before.
               deltas.toolEnded();
@@ -7765,6 +7832,8 @@ async function thinkOnce(
     onStarted?(call: { id: string; name: string; input?: unknown }): void;
     /** A subagent or a workflow of its own while it works (`tool_progress`, ADR 0215). */
     onProgress?(progress: Extract<BrainEvent, { type: "tool_progress" }>): void;
+    /** What a command of its own prints while it runs (`tool_output`, Codex's). */
+    onOutput?(output: Extract<BrainEvent, { type: "tool_output" }>): void;
     /** A note it wrote between its calls, apart from its text (`note`). */
     onNote?(text: string): void;
     /** A file a tool of the brain's own made in the agent's folder (`file`). */
@@ -7831,6 +7900,7 @@ async function thinkOnce(
     }
     if (event.type === "text_delta") onDelta(event.text);
     else if (event.type === "tool_started") hooks.onStarted?.(event);
+    else if (event.type === "tool_output") hooks.onOutput?.(event);
     else if (event.type === "tool_progress") hooks.onProgress?.(event);
     else if (event.type === "note") hooks.onNote?.(event.text);
     else if (event.type === "stalled") hooks.onStalled?.(event);
@@ -8320,10 +8390,10 @@ const FEEDBACK_SEND = "feedbackSend";
 
 /**
  * Moves pending memory updates, artifacts, a proposed mission's link, a suggested code session, the
- * agents it consulted, where it browsed and what it did on its desktop onto the
+ * agents it consulted, where it browsed and what it did on its desktop and on phones onto the
  * message being posted (the "memory updated", file preview, mission link, code session,
- * "message from @agent", browser and desktop cards), a report it offered about the app (its row under the reply), and
- * that a file it opened reached it as text only.
+ * "message from @agent", browser and desktop cards, the phone lines), a report it offered about the app (its row under
+ * the reply), and that a file it opened reached it as text only.
  */
 function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   const updates = t.memoryUpdates ?? [];
@@ -8333,6 +8403,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   const consulted = t.consulted ?? [];
   const browser = t.browser ?? [];
   const desktop = t.desktop ?? [];
+  const phone = t.phone ?? [];
   const tasks = t.tasks ?? [];
   const offer = t.feedbackOffer;
   const textOnly = t.filesTextOnly === true;
@@ -8348,6 +8419,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
     consulted.length === 0 &&
     browser.length === 0 &&
     desktop.length === 0 &&
+    phone.length === 0 &&
     tasks.length === 0
   )
     return undefined;
@@ -8358,6 +8430,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   t.consulted = [];
   t.browser = [];
   t.desktop = [];
+  t.phone = [];
   t.tasks = [];
   t.feedbackOffer = undefined;
   t.filesTextOnly = undefined;
@@ -8373,6 +8446,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   if (consulted.length > 0) meta.consulted = consulted;
   if (browser.length > 0) meta.browser = { steps: browser };
   if (desktop.length > 0) meta.desktop = { steps: desktop };
+  if (phone.length > 0) meta.phone = { steps: phone };
   if (tasks.length > 0) meta.tasks = tasks;
   if (offer) {
     meta.feedbackOffer = offer.view;

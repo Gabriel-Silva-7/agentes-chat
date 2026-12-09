@@ -219,6 +219,7 @@ export type RightHandSentence =
   | "surface.row.hint"
   | "surface.row.none"
   | "surface.row.unlinkText"
+  | "surface.row.unlinkTextShared"
   | "surface.nudge.hint";
 
 /**

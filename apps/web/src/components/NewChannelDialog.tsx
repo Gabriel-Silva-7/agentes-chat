@@ -325,7 +325,11 @@ export function NewChannelDialog({
     <Field
       label={t("newChannel.name")}
       id="ch-name"
-      example={personal ? undefined : t("newChannel.nameHelp", { name: name || "canal" })}
+      hint={
+        personal
+          ? undefined
+          : { name: t("common.about", { label: t("newChannel.name") }), text: t("newChannel.nameInvalid") }
+      }
       error={
         touched || (name && error === "taken")
           ? error === "invalid"
@@ -406,7 +410,11 @@ export function NewChannelDialog({
         <DialogFooter bar note={t("newChannel.selected", { count: selected.size })}>
           <Button onClick={() => onOpenChange(false)}>{t("common.cancel")}</Button>
           <Button type="submit" variant="primary" disabled={create.isPending} loading={create.isPending}>
-            {personal ? t("newChannel.createPersonal") : t("newChannel.create", { name: name || "canal" })}
+            {personal
+              ? t("newChannel.createPersonal")
+              : name
+                ? t("newChannel.create", { name })
+                : t("newChannel.title")}
           </Button>
         </DialogFooter>
       </form>

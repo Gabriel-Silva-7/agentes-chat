@@ -28,6 +28,7 @@ import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AgentWorkLine } from "@/components/AgentWorkLine";
 import { ChannelPinsButton } from "@/components/ChannelPins";
+import { ChannelPinsSection, ChannelThreadsSection, useChannelSideRead } from "@/components/ChannelSideSections";
 import { arrivalProps } from "@/components/lodi-cursor/arrivals";
 import { useRowsDrawIn } from "@/components/lodi-cursor/runner";
 import { useNow } from "@/components/missions/MissionBits";
@@ -43,6 +44,7 @@ import { useModalSheet } from "@/hooks/useModalSheet";
 import {
   agentLine,
   personLine,
+  presenceLine,
   useAgentOff,
   useAgentPresence,
   useAgentsWorking,
@@ -69,23 +71,29 @@ interface Lists {
 }
 
 /**
- * The channel's right column: its recent files, then its members (a section that folds), grouped by the owner, hoisted roles,
- * agents, online, offline. The groups wait unseen for the files too, so the files coming in never push them down.
- * `onClose`: its header's ×.
+ * The channel's right column, everything about it the header no longer holds: its threads and pins (for a member), its
+ * recent files, then its members (each a section that folds), grouped by the owner, hoisted roles, agents, online,
+ * offline. The sections wait unseen for every read above the members, so one coming in never pushes another down, and
+ * the groups wait for their own. `onClose`: its header's ×.
  */
 export function MembersColumn({
   channel,
+  isMember,
   pending,
   onClose,
   ...lists
-}: Omit<Lists, "channelId"> & { channel: Channel; onClose?: () => void }) {
+}: Omit<Lists, "channelId"> & { channel: Channel; isMember: boolean; onClose?: () => void }) {
   const { t } = useTranslation();
   const files = useRecentFiles(channel.id);
-  const waiting = Boolean(pending) || files.pending;
+  const side = useChannelSideRead(channel.id, isMember);
+  const above = files.pending || side.pending;
+  const waiting = Boolean(pending) || above;
   return (
     <aside className="members-side" aria-label={t("members.column.label", { channel: channel.name })}>
       <SideHead onClose={onClose} />
-      <div className="side-col__scroll">
+      <div className="side-col__scroll" data-pending={above || undefined}>
+        <ChannelThreadsSection channelId={channel.id} read={side} />
+        <ChannelPinsSection read={side} />
         <RecentFiles channelId={channel.id} files={files} />
         {/* Unseen with its count until the files are in too, so their section never pushes it down. */}
         <SideSection
@@ -103,22 +111,20 @@ export function MembersColumn({
 }
 
 /**
- * On a phone, the members slide in from the right over the channel, with the header's buttons a phone has no room
- * for (threads, pins, the channel's settings) and a field that finds people and agents by name or handle.
+ * On a phone, the members slide in from the right over the channel, with the threads and the pins in its head (the
+ * column's sections on a wider screen) and a field that finds people and agents by name or handle.
  */
 export function MembersSheet({
   channel,
   isMember,
-  onDetails,
   onClose,
   ...lists
-}: Omit<Lists, "channelId"> & { channel: Channel; isMember: boolean; onDetails: () => void; onClose: () => void }) {
+}: Omit<Lists, "channelId"> & { channel: Channel; isMember: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const [find, setFind] = useState("");
   const touch = useRef<number | null>(null);
   const sheet = useRef<HTMLElement>(null);
   useModalSheet(sheet, ".members-sheet__scrim");
-  const settings = t("shell.sidebarMenu.channelSettings");
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
@@ -161,21 +167,12 @@ export function MembersSheet({
         <header className="members-sheet__head">
           <div className="ac-actline members-sheet__line">
             <span className="members-sheet__title">
-              <Icon name="channel" size={18} />
+              <Icon name={channel.visibility === "private" ? "lock" : "channel"} size={18} />
               <span>{channel.name}</span>
             </span>
             <span className="members-sheet__acts">
-              {isMember && <ChannelThreadsButton channelId={channel.id} channelName={channel.name} />}
-              {isMember && <ChannelPinsButton channelId={channel.id} channelName={channel.name} />}
-              <button
-                type="button"
-                className="ac-btn ac-btn--ghost ac-btn--icon channel__icon"
-                aria-label={settings}
-                title={settings}
-                onClick={onDetails}
-              >
-                <Icon name="cog" />
-              </button>
+              {isMember && <ChannelThreadsButton channelId={channel.id} channelName={channel.name} sheet />}
+              {isMember && <ChannelPinsButton channelId={channel.id} channelName={channel.name} sheet />}
             </span>
           </div>
           <CloseButton onClick={onClose} />
@@ -327,7 +324,7 @@ function MembersList({ channelId, people, agents, onAdd, pending }: Lists) {
 
 /**
  * A person: their face with the badge, the crown on an owner outside the owner's group (`crowned`; in it, its heading
- * says so), and their line (or away/busy when they wrote none).
+ * says so), and their line, or how they appear when they wrote none (`presenceLine`: "Disponível", "Ausente"…).
  */
 function PersonRow({
   member: m,
@@ -348,7 +345,6 @@ function PersonRow({
   const looks = presence === "hidden" ? "offline" : presence;
   const line = shown?.status ? personLine(shown.status) : null;
   const word = t(`presence.${presence}`);
-  const saysAway = presence === "away" || presence === "busy" || presence === "out";
   const seen = looks === "offline" ? shown?.person.lastSeenAt : null;
   const owner = t("members.column.ownerTitle");
   const shows = useId();
@@ -369,7 +365,7 @@ function PersonRow({
       >
         <Avatar size="sm" name={m.name} imageUrl={m.avatarUrl ?? m.image} presence={presence} presenceLabel={word} />
         <span className="members-side__text">
-          <span className={cx("members-side__name", (line || saysAway) && "ac-captop")}>
+          <span className="members-side__name ac-captop">
             <span className="members-side__label">{m.name}</span>
             {m.role === "owner" && crowned && (
               <span className="members-side__crown" role="img" aria-label={owner} title={owner}>
@@ -381,7 +377,7 @@ function PersonRow({
           {line ? (
             <StatusLine emoji={line.emoji} text={line.text} className="members-side__line" />
           ) : (
-            saysAway && <span className="members-side__line">{word}</span>
+            <span className="members-side__line">{presenceLine(t, presence)}</span>
           )}
         </span>
       </span>

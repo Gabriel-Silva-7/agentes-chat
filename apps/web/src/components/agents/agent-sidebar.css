@@ -22,66 +22,67 @@
 .dm-side__secs[data-pending] > * {
   visibility: hidden;
 }
-/* The picture: the screen from its top left corner, a click opens the computer. Its corner glyph shows only for a
-   pointer on it or the keyboard on it (under a finger the picture itself says it opens): unseen until then, so the
-   picture is never read as a button that is only an icon. */
+/* The computer, always the computer itself: its screen whole (1280 by 900, the desktops' size), the way in as the
+   frame's bottom edge. Under the picture, the computer at rest (`DESKTOP_AT_REST`: the desktops' wallpaper and dock),
+   which shows with no picture or behind one of one colour (`ScreenPicture`: a screen that draws nothing yet, or went
+   dark). Never words saying the screen is off. */
+.dm-side__frame {
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--raised);
+  box-shadow: 0 0 0 1px var(--line);
+}
 .dm-side__screen {
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 1280 / 900;
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: 10px;
-  background: var(--raised-2);
-  box-shadow: 0 0 0 1px var(--line);
+  background: #a6cbff;
+  box-shadow: 0 1px 0 var(--line);
   cursor: pointer;
 }
-html:not([data-pointer]) .dm-side__screen:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-.dm-side__screen img {
+.dm-side__screen > img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: left top;
 }
-.dm-side__open {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  color: #fff;
-  background: rgba(9, 20, 34, 0.55);
-  opacity: 0;
+.dm-side__shot[data-blank] {
   visibility: hidden;
 }
-.dm-side__screen:hover .dm-side__open,
-html:not([data-pointer]) .dm-side__screen:focus-visible .dm-side__open {
-  opacity: 1;
-  visibility: visible;
+/* Watching and taking control share the edge, each as wide as its words and a hairline between them; what the agent
+   asks of the viewer is the one button, inset on it. */
+.dm-side__ways {
+  display: flex;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .dm-side__open {
-    transition:
-      opacity var(--dur-fast),
-      visibility var(--dur-fast);
-  }
+.dm-side__way {
+  flex: 1 1 auto;
+  justify-content: center;
+  height: 40px;
+  border-radius: 0;
 }
+.dm-side__way + .dm-side__way {
+  border-inline-start: 1px solid var(--line);
+}
+html:not([data-pointer]) .dm-side__way:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+.dm-side__ways--ask {
+  padding: var(--space-2);
+}
+.dm-side__ways--ask > .dm-side__way {
+  height: revert-layer;
+  border-radius: revert-layer;
+}
+/* Kept while its facts come, unseen (`Sections`). */
 .dm-side__noscreen {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 16 / 10;
-  border-radius: 10px;
-  background: var(--raised-2);
-  box-shadow: 0 0 0 1px var(--line);
+  aspect-ratio: 1280 / 900;
 }
 /* Nothing can show (`ComputerCover`): the computer dialog's cover in small, on the picture's frame. The agent's sky
    fades out under the words; its portrait, its state at 14 and why at 13, and the way out, centered. */
@@ -121,12 +122,12 @@ html:not([data-pointer]) .dm-side__screen:focus-visible .dm-side__open {
   justify-content: center;
   margin-top: 0;
 }
-/* Under the picture: what it is doing (14, ink), and under that, quiet, where and since when, why the screen is off,
-   or how fresh the picture is. */
+/* Under the frame, only when something is going on: what it is doing (14, ink), and under that, quiet, where and since
+   when. */
 .dm-side__using {
   display: flex;
   flex-direction: column;
-  margin: var(--space-2) 0 0;
+  margin: var(--space-3) 0 0;
   font-size: 14px;
   line-height: 20px;
   color: var(--ink);

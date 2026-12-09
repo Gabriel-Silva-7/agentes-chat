@@ -23,7 +23,6 @@ import { dueLabel, dueTone, joinNames, namesText, stoppedLine } from "@agentesch
 import { githubLinkLabel } from "@agenteschat/client/lib/github-link";
 import { NO_PROJECT, projectOfFilter } from "@agenteschat/client/lib/issue-projects";
 import {
-  clampColumnWidth,
   ISSUE_COLUMN_WIDTHS,
   ISSUES_VIEW_DEFAULT,
   type IssuesViewChange,
@@ -54,8 +53,10 @@ import {
   MenuItem,
   MenuSeparator,
   MoreMenu,
+  Notice,
   PageHeader,
   Refreshing,
+  ResizeHandle,
   ScrollArea,
   SearchField,
   Toolbar,
@@ -65,9 +66,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   type CSSProperties,
   memo,
-  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
-  type PointerEvent as ReactPointerEvent,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -806,38 +805,37 @@ function StalledLine({ issues, onOpen }: { issues: Issue[]; onOpen: (n: number) 
   return (
     <>
       {left.length === 0 ? (
-        <div className="issues-stalled is-sent" role="status">
-          <Icon name="play" size={16} className="issues-stalled__icon" />
-          <span className="issues-stalled__text">{t("issues.now.sent", { count: groups.length, names })}</span>
-        </div>
+        <Notice icon="play" className="issues-stalled">
+          {t("issues.now.sent", { count: groups.length, names })}
+        </Notice>
       ) : (
-        <div className="issues-stalled">
-          <Icon name="pause" size={16} className="issues-stalled__icon" />
-          <span className="issues-stalled__text">
-            <b>{t("issues.now.stalledCount", { count: left.length })}</b>
-            <span className="issues-stalled__who">
-              <AvatarStack>
-                {groups.slice(0, 4).map((g) => (
-                  <AgentAvatar key={g.agent.id} agentId={g.agent.id} name={g.name} size="sm" expression="closed" />
-                ))}
-              </AvatarStack>
-              {names}
+        <Notice
+          icon="pause"
+          className="issues-stalled"
+          title={t("issues.now.stalledCount", { count: left.length })}
+          action={
+            <span className="ac-acts">
+              <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+                {t("issues.now.viewStalled")}
+              </Button>
+              <Button
+                size="sm"
+                icon="play"
+                loading={left.length > 0 && left.every(resume.isBusy)}
+                onClick={() => resume.send(left)}
+              >
+                {t("issues.now.continueAll")}
+              </Button>
             </span>
-          </span>
-          <span className="issues-stalled__acts">
-            <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
-              {t("issues.now.viewStalled")}
-            </Button>
-            <Button
-              size="sm"
-              icon="play"
-              loading={left.length > 0 && left.every(resume.isBusy)}
-              onClick={() => resume.send(left)}
-            >
-              {t("issues.now.continueAll")}
-            </Button>
-          </span>
-        </div>
+          }
+        >
+          <AvatarStack>
+            {groups.slice(0, 4).map((g) => (
+              <AgentAvatar key={g.agent.id} agentId={g.agent.id} name={g.name} size="xs" expression="closed" />
+            ))}
+          </AvatarStack>
+          {names}
+        </Notice>
       )}
       <StalledDialog
         open={open}
@@ -1160,9 +1158,6 @@ function columnTracks(shown: readonly IssueCardField[], widths: IssuesView["widt
 /** The columns a click on their name orders the list by, and that order. */
 const COLUMN_SORT: Partial<Record<IssueCardField, IssuesView["sort"]>> = { priority: "priority", due: "due" };
 
-/** How far an arrow key moves a column's edge. */
-const WIDTH_STEP = 16;
-
 /**
  * A column's width while its edge moves: `show` draws it on the table without saving (`null` puts the saved one back),
  * `save` keeps it in the view (`null`: the column's own width again).
@@ -1173,10 +1168,11 @@ interface ColumnSizing {
 }
 
 /**
- * The handle at the end of a column's name: dragged (mouse, pen or finger), it changes that column's width, the table
- * following as it moves and the view keeping the width once it is let go; a double click gives the column its own
- * width back. With the keyboard: the arrows move it a step, Home and End take it to its least and most, Enter gives
- * the column its own width back.
+ * The handle at the end of a column's name (the kit's `ResizeHandle`): dragged (mouse, pen or finger), it changes that
+ * column's width, the table following as it moves and the view keeping the width once it is let go; a double click or
+ * a double tap gives the column its own width back. With the keyboard: the arrows move it a step (Shift, four), Home
+ * and End take it to its least and most, Enter keeps the width it has. Its press and its click are its own: the name
+ * beside it orders nothing.
  */
 function ColumnGrip({
   column,
@@ -1195,72 +1191,23 @@ function ColumnGrip({
 }) {
   const { t } = useTranslation();
   const { min, max } = ISSUE_COLUMN_WIDTHS[column];
-  const drag = useRef<{ pointer: number; x: number; from: number; to: number; rtl: boolean } | null>(null);
-  const now = () => clampColumnWidth(column, measure?.() ?? width);
-  const rtl = (el: Element) => getComputedStyle(el).direction === "rtl";
-  const onPointerDown = (e: ReactPointerEvent<HTMLSpanElement>) => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    // The press is the handle's alone: it selects no text and starts nothing under it.
-    e.preventDefault();
-    e.stopPropagation();
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    const from = now();
-    drag.current = { pointer: e.pointerId, x: e.clientX, from, to: from, rtl: rtl(e.currentTarget) };
-  };
-  const onPointerMove = (e: ReactPointerEvent<HTMLSpanElement>) => {
-    const d = drag.current;
-    if (!d || d.pointer !== e.pointerId) return;
-    const to = clampColumnWidth(column, d.from + (e.clientX - d.x) * (d.rtl ? -1 : 1));
-    if (to === d.to) return;
-    d.to = to;
-    e.currentTarget.setAttribute("aria-valuenow", String(to));
-    sizing.show(column, to);
-  };
-  const end = (e: ReactPointerEvent<HTMLSpanElement>, keep: boolean) => {
-    const d = drag.current;
-    if (!d || d.pointer !== e.pointerId) return;
-    drag.current = null;
-    e.currentTarget.releasePointerCapture?.(e.pointerId);
-    sizing.show(column, null);
-    if (keep && d.to !== d.from) sizing.save(column, d.to);
-    else e.currentTarget.setAttribute("aria-valuenow", String(d.from));
-  };
-  const onKeyDown = (e: ReactKeyboardEvent<HTMLSpanElement>) => {
-    const grow = rtl(e.currentTarget) ? "ArrowLeft" : "ArrowRight";
-    const next =
-      e.key === "ArrowLeft" || e.key === "ArrowRight"
-        ? now() + (e.key === grow ? WIDTH_STEP : -WIDTH_STEP)
-        : e.key === "Home"
-          ? min
-          : e.key === "End"
-            ? max
-            : e.key === "Enter"
-              ? null
-              : undefined;
-    if (next === undefined) return;
-    e.preventDefault();
-    sizing.save(column, next);
-  };
   const label = t("issues.table.resize", { column: name });
+  // Drawn straight on the table while it moves; once it ends, the saved widths go back before React draws the new.
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a separator that moves is a control with a value, which `hr` is not.
-    <span
+    <ResizeHandle
+      axis="x"
+      variant="edge"
       className="issue-table__grip"
-      role="separator"
-      aria-orientation="vertical"
-      aria-label={label}
-      aria-valuenow={clampColumnWidth(column, width)}
-      aria-valuemin={min}
-      aria-valuemax={max}
+      value={width}
+      min={min}
+      max={max}
+      measure={measure}
+      onResize={(size) => sizing.show(column, size)}
+      onCommit={(size) => sizing.save(column, size)}
+      onEnd={() => sizing.show(column, null)}
+      onReset={() => sizing.save(column, null)}
+      label={label}
       title={label}
-      tabIndex={0}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={(e) => end(e, true)}
-      onPointerCancel={(e) => end(e, false)}
-      onClick={(e) => e.stopPropagation()}
-      onDoubleClick={() => sizing.save(column, null)}
-      onKeyDown={onKeyDown}
     />
   );
 }

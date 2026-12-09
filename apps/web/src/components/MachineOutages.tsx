@@ -128,7 +128,7 @@ function OutageNotice({
     .filter(Boolean)
     .join(" · ");
   return (
-    <div className="outage" role="status">
+    <div className="outage outage--wraps" role="status">
       <ComputerIcon kind={computerKind(o.platform)} size={20} className="outage__icon" />
       <span className="outage__text">
         <b>

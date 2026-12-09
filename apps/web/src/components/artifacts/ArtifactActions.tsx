@@ -211,7 +211,7 @@ export function useArtifactEntries() {
   };
   const build = (
     artifact: Artifact,
-    { onOpen, onVersions, onDelete, download, onRename, onMove }: ArtifactMenuOptions,
+    { onOpen, onVersions, onDelete, download, share: shareEntry = true, onRename, onMove }: ArtifactMenuOptions,
   ): MenuEntry[] => [
     ...(onOpen
       ? ([
@@ -229,7 +229,7 @@ export function useArtifactEntries() {
           },
         ] satisfies MenuEntry[])
       : []),
-    ...(artifact.inDrive !== false
+    ...(shareEntry && artifact.inDrive !== false
       ? ([
           { kind: "item", id: "share", label: t("share.button"), icon: "personAdd", run: () => share.open(artifact) },
         ] satisfies MenuEntry[])
@@ -270,6 +270,8 @@ export interface ArtifactMenuOptions {
   onDelete: () => void;
   /** "Baixar" the original (Drive's right click; the details and the viewer have their own button). */
   download?: boolean;
+  /** False where a Share button sits beside the menu (the viewer's header). */
+  share?: boolean;
   /** The Drive's own: "Renomear" and "Mover para" (who adds to the Drive). */
   onRename?: () => void;
   onMove?: () => void;

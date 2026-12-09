@@ -5,6 +5,7 @@ import { cutText, cutTextEnd } from "../format";
 import type { ModelGateway } from "../gateway";
 import type { IntentWriter } from "../intent-line";
 import { createLlmJudge, type Judge } from "../judge";
+import type { MachineCaller } from "../machine-hub";
 import { ownTyped } from "../message-origin";
 import type { Message } from "../messages";
 import { cheapModelForOrg } from "../router";
@@ -38,6 +39,8 @@ export interface ContextDeps {
   toolLabels?: ToolLabelWriter;
   /** Where learning's failures are reported (ADR 0104, `reportLearnFailure`); absent: not reported. */
   errors?: ErrorReporter;
+  /** The connected computers' plans: what checks a change a person asked for where no key or judge can (`asked.ts`). */
+  plans?: Pick<MachineCaller, "call" | "status">;
 }
 
 /** How memory writes are judged: by meaning, in every organization (ADR 0028). */

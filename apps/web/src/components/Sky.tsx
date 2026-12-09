@@ -576,12 +576,13 @@ export function WorkspaceSky({ part, rail = false }: { part: "bar" | "side"; rai
       const total = bar + side || 1;
       return headerField(u, (part === "bar" ? v * bar : bar + v * side) / total, tt);
     },
-    after: ({ buf, w, h }) => {
+    after: ({ buf, w, h, still }) => {
       const { bar, side } = workspaceSkyLayout;
       const offset = part === "bar" ? 0 : Math.round(bar / WORKSPACE_SKY_PX);
       const rows = Math.round((bar + side) / WORKSPACE_SKY_PX) || h;
-      // The clock, not this sky's own time: the other part draws the same clouds and stars.
-      const now = performance.now() / 1000;
+      // The clock, not this sky's own time: the other part draws the same clouds and stars. Still, one fixed moment, so
+      // a redraw (a resize, a theme) shows the same sky.
+      const now = still ? 0 : performance.now() / 1000;
       const draw = hour === "day" ? cloudAt : starAt;
       for (let y = 0; y < h; y++)
         for (let x = 0; x < w; x++) {

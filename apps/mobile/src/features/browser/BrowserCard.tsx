@@ -24,6 +24,7 @@ import { LEGACY_MOVE, maintenanceNamed, maintenanceOf } from "@agenteschat/clien
 import { lowerFirst } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { browserNoAnswerMessage, browserOffMessage, profileRefusalLine } from "@agenteschat/client/lib/machines";
+import { DEFAULT_DESKTOP } from "@agenteschat/client/lib/screen-view";
 import { useSeat } from "@agenteschat/client/lib/seat-context";
 import { isBlankPage, siteName } from "@agenteschat/client/lib/sites";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
@@ -56,7 +57,6 @@ import {
 import { useRowDirectory, useRowMeId } from "../chat/row-data";
 import { openComputer } from "../computer/AgentComputerRow";
 import { ScreenWatch, type ScreenWatchHandle } from "../computer/ScreenWatch";
-import { DEFAULT_DESKTOP } from "../computer/screen-view";
 import { MachineToolButton } from "../devices/ToolOneClick";
 import { ReportProblemButton } from "../report/ReportProblemButton";
 import { withAgentFaces } from "../shared/Face";
@@ -524,8 +524,6 @@ export const BrowserCard = memo(function BrowserCard({
     const going = nobody && !blocker && !shut && !stuck;
     const spinning = going || (reconnecting && !stuck);
     const [host, path] = hostAndPath(shut || hidden ? null : browserSiteUrl(pic?.metadata.url, steps));
-    // The icon only of the page its browser shows: until then the host is what the agent asked to open.
-    const onPage = host === hostAndPath(pic?.metadata.url)[0];
     const ask = handoff?.kind === "ask" ? handoff.instructions : null;
     const asTitle = titleKind({ inControl: mine, ask, host, opening: starting && !stuck });
     const title =
@@ -578,11 +576,7 @@ export const BrowserCard = memo(function BrowserCard({
         />
         <View style={styles.top}>
           <View style={styles.site}>
-            {asTitle === "host" ? (
-              <SiteIcon host={host} letterOnly={!onPage} />
-            ) : (
-              <Icon name="globe" size={16} color={FRAME_INK} />
-            )}
+            {asTitle === "host" ? <SiteIcon host={host} /> : <Icon name="globe" size={16} color={FRAME_INK} />}
             <Text
               variant="footnote"
               numberOfLines={asTitle === "ask" ? 2 : 1}

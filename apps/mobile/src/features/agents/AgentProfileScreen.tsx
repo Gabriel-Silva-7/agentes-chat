@@ -118,7 +118,8 @@ import { useReadableSide } from "@/ui/pane";
 import { rippleOf } from "@/ui/ripple";
 import { ToastAnchorInView } from "@/ui/Toast";
 import { openAgentAi } from "../ai/AgentAiScreen";
-import { openConnectAi } from "../ai/NoAiCard";
+import { BRAIN_LIST, opensAgentBrain } from "../ai/brain-flow";
+import { openAgentBrain, openConnectAi } from "../ai/NoAiCard";
 import { usePlanHold } from "../ai/parts";
 import { SignedOutRows } from "../ai/SignedOutRows";
 import { AgentPlanOwnerOnly } from "../chat/PlanOwnerOnly";
@@ -574,7 +575,13 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
               label={t("noAi.agent", agentGrammar(agent?.name ?? ""))}
               labelLines={3}
               chevron
-              onPress={() => openConnectAi({ agentId: id, plan: agentPlan(agent) ?? undefined })}
+              // Its own "Thinks with" for who may change its AI (its accounts, "Add account" at their foot), as the
+              // web's "No AI"; anyone else Connect, which says who connects it.
+              onPress={() =>
+                opensAgentBrain(agent, meId, dir.memberById)
+                  ? openAgentBrain(id, BRAIN_LIST)
+                  : openConnectAi({ agentId: id, plan: agentPlan(agent) ?? undefined })
+              }
             />
           </GroupedList>
         </View>

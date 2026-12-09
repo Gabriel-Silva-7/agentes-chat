@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import type { AiComputer, Credential, MachineAccount, PlanUsage } from "../src/api/types";
 import {
   accountAbout,
+  accountCardFacts,
   accountChain,
   accountChoices,
   accountSub,
@@ -38,6 +39,7 @@ import {
   planWordOf,
   removableLogins,
   reusableAccount,
+  runAccountName,
   shownLabel,
   signedOutWhy,
   signInNote,
@@ -944,4 +946,35 @@ test("nextAccountOf: where a removed account's agents go, as the server picks it
   expect(nextAccountOf(gone, all.slice(0, -1))?.id).toBe("b");
   // Nobody's account goes nowhere.
   expect(nextAccountOf([gemini("x", { ownerId: null })], all)).toBeNull();
+});
+
+test("a run's account pill and its card say one name, the card adds the plan the name doesn't say", () => {
+  const t = ((key: string, o?: Record<string, string>) =>
+    o ? `${key}(${Object.values(o).join(",")})` : key) as TFunction;
+  const walters = login("w", {
+    label: "Claude",
+    plan: "max",
+    mine: false,
+    ownerName: "Walter",
+    provider: null,
+    keyHint: null,
+  });
+  const found = { account: walters, computer: "MacBook" };
+  const name = runAccountName(t, { name: "Claude (Walter)" }, found);
+  expect(name).toBe("Claude (Walter)");
+  expect(accountCardFacts(t, walters, "MacBook", name)).toEqual([
+    "Max",
+    "accountRef.of(Walter)",
+    "accountRef.on(MacBook)",
+  ]);
+  // A name that already says its plan doesn't repeat it.
+  expect(accountCardFacts(t, walters, "MacBook", "Claude Max")).toEqual([
+    "accountRef.of(Walter)",
+    "accountRef.on(MacBook)",
+  ]);
+  // The viewer's own account reads as every app titles it, on the pill and the card alike.
+  const mine = login("m", { label: "Claude", email: "walter@example.com", mine: true, provider: null, keyHint: null });
+  expect(runAccountName(t, { name: "Claude 2" }, { account: mine })).toBe("walter@example.com");
+  // Gone from the workspace: the name it went by.
+  expect(runAccountName(t, { name: "Claude (Walter)" }, null)).toBe("Claude (Walter)");
 });

@@ -715,6 +715,30 @@ export const words: EmailWords = {
       why: (surface) =>
         `Je krijgt deze e-mail omdat iemand op ${surface} vroeg om je agentes.chat-account te koppelen.`,
     },
+    shared: {
+      subject: (surface) => `Er is nog een account gekoppeld aan je ${surface}`,
+      preheader: "Je eigen koppeling werkt zoals voorheen. Was jij het niet? Ontkoppel die van jou.",
+      headline: (surface) => `Nog een account op je ${surface}`,
+      body: (surface, display) => [
+        { b: display },
+        ` op ${surface} praat met je assistent en is zojuist ook aan een ander agentes.chat-account gekoppeld. Wie van daaruit schrijft, kiest met welk account er wordt gepraat.`,
+      ],
+      notYou: "Was jij het niet? Ontkoppel die van jou. Berichten van daar bereiken je account dan meteen niet meer.",
+      button: "Mijn koppeling verbreken",
+      small: "Was jij het wel? Dan hoef je niets te doen. Je koppeling werkt zoals voorheen.",
+      why: (surface) => `Je krijgt deze e-mail omdat ${surface} aan je agentes.chat-account is gekoppeld.`,
+    },
+    code: {
+      preheader: "Typ hem in de chat om je account te maken. Hij werkt 10 minuten.",
+      body: (surface, display) => [
+        { b: display },
+        ` op ${surface} vroeg om een agentes.chat-account te maken met dit adres. Ben jij dat? Typ deze code dan daar in de chat.`,
+      ],
+      onlyYou: "Ben jij dit niet? Geef deze code aan niemand. Wie hem typt, krijgt een account met jouw adres.",
+      small: "Hij werkt 10 minuten. Was jij het niet? Negeer deze e-mail. Er wordt geen account gemaakt.",
+      why: (surface) =>
+        `Je krijgt deze e-mail omdat iemand op ${surface} dit adres heeft ingevuld om een agentes.chat-account te maken.`,
+    },
   },
   supportReply: {
     subject: "Een antwoord op je hulpvraag",

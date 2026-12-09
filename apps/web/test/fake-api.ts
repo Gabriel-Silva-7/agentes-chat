@@ -25,6 +25,7 @@ import type {
   AuthConfig,
   Availability,
   BrainMachine,
+  BrowserHandoff,
   Channel,
   ChannelMember,
   ChannelOverride,
@@ -131,6 +132,17 @@ import { type LodiPrefs, lodiPrefsOf } from "@agenteschat/client/lib/right-hand-
 import { grants, rowMax, SUMMARY_ORDER, withRowHolders } from "@agenteschat/client/lib/roles";
 import type { ServerRelease } from "@agenteschat/client/lib/server-release";
 import { sidebarItemOrder, sidebarSections } from "@agenteschat/client/lib/sidebar-items";
+import type {
+  SurfaceView,
+  ViewApproval,
+  ViewBoard,
+  ViewConnect,
+  ViewConnectAi,
+  ViewPlan,
+  ViewScreen,
+  ViewSecret,
+  ViewTask,
+} from "@agenteschat/client/lib/surface-view";
 import { driveFolder, isSecretFile } from "@agenteschat/ui/names";
 import { createFakeAccess } from "./fakes/access";
 import { createFakeApps, type FakeApps } from "./fakes/apps";
@@ -155,6 +167,8 @@ import { createFakeThreads } from "./fakes/threads";
 import { createFakeWiki } from "./fakes/wiki";
 
 export const NOW = new Date("2026-10-14T13:44:00.000Z");
+/** The session the fake server answers a view link's token with (`views.open`). */
+export const FAKE_VIEW_SESSION = "view-session-0000000000000000";
 export const ORG_ID = "00000000-0000-4000-8000-000000000001";
 export const GENERAL_ID = "00000000-0000-4000-8000-0000000000c1";
 export const ENG_ID = "00000000-0000-4000-8000-0000000000c2";
@@ -227,6 +241,34 @@ export interface FakeState {
   roleMailLoss?: Record<string, RoleMailLoss[]>;
   /** Overrides `account.authConfig` (default: GitHub only, sign-up open). */
   authConfig?: Partial<AuthConfig>;
+  /**
+   * A page opened from a link in an outside chat (`views.*`, ADR 0187 §12): `token` opens it, once, and its session
+   * (`FAKE_VIEW_SESSION`) reads what it shows. Unset: every link is gone. `ended`: what every read answers from now.
+   */
+  view?: {
+    token: string;
+    view: SurfaceView;
+    board?: ViewBoard;
+    tasks?: ViewTask[];
+    screen?: ViewScreen;
+    /** A plan view's workspace; `billingLink` is what its button leaves for. */
+    plan?: ViewPlan;
+    /** A secret view's page; each of its sends ends the page, as the server's does. */
+    secret?: ViewSecret;
+    /** Keeping an answered request's value in the Vault fails, after it reached the agent. */
+    vaultFails?: boolean;
+    /** A connect_ai page's; a plan's sign-in on it is done by its second read. */
+    connectAi?: ViewConnectAi;
+    /** A connect page's; `startConnect` leaves for its provider's page. */
+    connect?: ViewConnect;
+    /** An approval page's; its decision ends the page. */
+    approval?: ViewApproval;
+    /** The link was opened before. */
+    opened?: boolean;
+    ended?: boolean;
+    /** Thrown by `views.me` in place of the page (no answer from the server…). */
+    meFails?: unknown;
+  };
   /**
    * The outside chat surface (`surfaces.*`, ADR 0187); unset: the server bridges none. Set, `authConfig.surface` is
    * true. `undo` is what `surfaces.undo` answers, or the error it throws.
@@ -335,6 +377,8 @@ export interface FakeState {
   consultations?: Record<string, RunConsultation[]>;
   /** By consultation id: what `agents.consultation` returns. */
   consultationConversations?: Record<string, ConsultationConversation>;
+  /** By consultation id: what it returns with `whole`. */
+  wholeConversations?: Record<string, ConsultationConversation>;
   platformKey: boolean;
   /** What `agents.importFromGithub` returns per link (else a 400 like the backend's). */
   githubFiles?: Record<string, { path: string; text: string }[]>;
@@ -434,6 +478,8 @@ export interface FakeState {
   billingLinkError?: ApiError;
   /** What `account.referralsLink` throws (default: a link on refer.example.com). */
   referralsLinkError?: ApiError;
+  /** What `account.supportChatIdentity` throws (default: the signed-in person). */
+  supportChatIdentityError?: ApiError;
   /** A new workspace's standing (`orgs.create`): agentes.chat Cloud starts it waiting for its first plan. */
   newWorkspaceStanding?: OrgStanding;
   /** `orgs.limits` (ADR 0079); unset = no limits, the members counted from `members`. */
@@ -953,10 +999,15 @@ export function seedState(overrides: Partial<FakeState> = {}): FakeState {
         channelId: ENG_ID,
         threadId: null,
         author: { type: "agent", id: ADA_ID },
-        body: "",
+        // As the server writes an approval card: its words for previews (the card itself says the action).
+        body: "Approval request: Merge PR #42 into main",
         mentionedAgentIds: [],
         agentRunId: "r-1",
-        meta: { approvalId: "ap-merge" },
+        meta: {
+          approvalId: "ap-merge",
+          bodyCode: "approval_request",
+          bodyParams: { title: "Merge PR #42 into main" },
+        },
         createdAt: minutesAgo(60),
       },
     ],
@@ -1345,6 +1396,8 @@ export const CATALOG: ConnectorCatalog = {
 
 let n = 0;
 const id = (prefix: string) => `${prefix}-${++n}`;
+/** A connect_ai page's sign-in: how many times its status was read. */
+let signInReads = 0;
 
 /** Served by the in-memory fakes in `test/fakes` (same shapes as the server). */
 type FakedParts =
@@ -1743,6 +1796,19 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         if (state.referralsLinkError) throw state.referralsLinkError;
         return { url: "https://refer.example.com/link?t=v1", expiresAt: NOW.toISOString() };
       },
+      supportChatIdentity: async () => {
+        log("account.supportChatIdentity");
+        if (state.supportChatIdentityError) throw state.supportChatIdentityError;
+        const user = meNow()?.user;
+        if (!user) throw new ApiError(401, "unauthorized", "Not signed in");
+        return {
+          identifier: user.id,
+          identifierHash: "fake-hash",
+          name: user.name,
+          // As the server: no email until it is confirmed (a seeded person, with no `emailVerified`, is).
+          ...(user.emailVerified === false ? {} : { email: user.email }),
+        };
+      },
       signInOptions: async (input, humanCheck) => {
         if (humanCheck !== undefined) state.calls.push({ method: "account.signInOptions", args: [input, humanCheck] });
         return state.signInOptions ?? { account: false, password: false, providers: [], canSignUp: true };
@@ -1834,6 +1900,180 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         };
       },
     },
+    views: (() => {
+      const gone = () => new ApiError(404, "view.gone", "This link ran out. Ask for a new one in the chat.");
+      /** The page behind a session, or `view.gone`. */
+      const page = (session: string) => {
+        const v = state.view;
+        if (!v || v.ended || session !== FAKE_VIEW_SESSION) throw gone();
+        return v;
+      };
+      return {
+        open: async (token) => {
+          log("views.open");
+          const v = state.view;
+          if (!v || v.ended || v.token !== token) throw gone();
+          if (v.opened) throw new ApiError(409, "view.opened", "This link was already opened.");
+          v.opened = true;
+          return { session: FAKE_VIEW_SESSION, view: v.view };
+        },
+        me: async (session) => {
+          if (state.view?.meFails) throw state.view.meFails;
+          return page(session).view;
+        },
+        board: async (session) => {
+          log("views.board");
+          return page(session).board ?? { columns: [], tasks: [] };
+        },
+        task: async (session, taskId) => {
+          log("views.task", taskId);
+          const task = page(session).tasks?.find((t) => t.id === taskId);
+          if (!task) throw new ApiError(404, "not_found", "Issue not found");
+          return task;
+        },
+        screen: async (session) => {
+          const screen = page(session).screen;
+          if (!screen) throw new ApiError(403, "view.not_allowed", "This page shows no screen");
+          return screen;
+        },
+        takeover: async (session) => {
+          log("views.takeover");
+          const v = page(session);
+          if (!v.screen) throw new ApiError(403, "view.not_allowed", "This page shows no screen");
+          const handoff = {
+            id: "handoff-view",
+            agentId: v.view.agentId ?? "",
+            runId: null,
+            machineId: "machine-view",
+            screen: "desktop",
+            kind: "takeover",
+            instructions: "",
+            status: "active",
+            requestedForUserId: null,
+            controllerUserId: v.screen.me,
+            note: null,
+            expiresAt: null,
+            createdAt: NOW.toISOString(),
+            resolvedAt: null,
+          } as unknown as BrowserHandoff;
+          v.screen = { ...v.screen, status: { ...v.screen.status, handoff, controllerUserId: v.screen.me } };
+          v.view = { ...v.view, control: true };
+          return { handoff, view: v.view };
+        },
+        done: async (session) => {
+          log("views.done");
+          const v = page(session);
+          const handoff = v.screen?.status.handoff ?? null;
+          if (v.screen)
+            v.screen = { ...v.screen, status: { ...v.screen.status, handoff: null, controllerUserId: null } };
+          return { handoff };
+        },
+        plan: async (session) => {
+          log("views.plan");
+          const plan = page(session).plan;
+          if (!plan) throw new ApiError(403, "view.not_allowed", "This page shows no plan");
+          return plan;
+        },
+        billingLink: async (session) => {
+          log("views.billingLink");
+          const plan = page(session).plan;
+          if (!plan) throw new ApiError(403, "view.not_allowed", "This page shows no plan");
+          if (!plan.held) throw new ApiError(409, "billing.not_held", "This workspace has its plan already");
+          return { url: "https://billing.example.com/link?t=v2.test" };
+        },
+        secret: async (session) => {
+          log("views.secret");
+          const secret = page(session).secret;
+          if (!secret) throw new ApiError(403, "view.not_allowed", "This page takes no secret");
+          return secret;
+        },
+        saveSecret: async (session, input) => {
+          log("views.saveSecret", { ...input, value: "<typed>" });
+          const v = page(session);
+          if (!v.secret?.draft) throw new ApiError(403, "view.not_allowed", "This page takes no secret");
+          v.ended = true;
+          return { title: v.secret.draft.title, keyHint: null };
+        },
+        answerSecret: async (session, input) => {
+          log("views.answerSecret", { keep: Boolean(input.keep) });
+          const v = page(session);
+          if (!v.secret?.request) throw new ApiError(403, "view.not_allowed", "This page takes no secret");
+          v.ended = true;
+          return { saved: Boolean(input.keep) && !v.vaultFails };
+        },
+        declineSecret: async (session) => {
+          log("views.declineSecret");
+          page(session).ended = true;
+        },
+        connectAi: async (session) => {
+          log("views.connectAi");
+          const connectAi = page(session).connectAi;
+          if (!connectAi) throw new ApiError(403, "view.not_allowed", "This page connects no AI");
+          return connectAi;
+        },
+        saveKey: async (session, input) => {
+          log("views.saveKey", { provider: input.provider, apiKey: "<typed>" });
+          page(session).ended = true;
+          return { keyHint: input.apiKey.slice(-4) };
+        },
+        beginSignIn: async (session, kind) => {
+          log("views.beginSignIn", kind);
+          page(session);
+          signInReads = 0;
+          return {
+            loginId: "login-view",
+            kind,
+            url: kind === "codex" ? "https://auth.example.com/device" : "https://claude.example.com/oauth",
+            ...(kind === "codex" ? { userCode: "ABCD-1234" } : { publicKey: "fake-public-key-for-tests" }),
+            expiresAt: new Date(NOW.getTime() + 600_000).toISOString(),
+          };
+        },
+        sendSignInCode: async (session) => {
+          log("views.sendSignInCode");
+          page(session);
+        },
+        signInStatus: async (session) => {
+          log("views.signInStatus");
+          const v = page(session);
+          signInReads += 1;
+          if (signInReads < 2) return { state: "waiting" };
+          v.ended = true;
+          return { state: "done", moved: [], notMoved: [] };
+        },
+        connect: async (session) => {
+          log("views.connect");
+          const connect = page(session).connect;
+          if (!connect) throw new ApiError(403, "view.not_allowed", "This page connects no app");
+          return connect;
+        },
+        startConnect: async (session) => {
+          log("views.startConnect");
+          page(session);
+          return { url: "https://provider.example.com/authorize", connected: false };
+        },
+        completeConnect: async (session, input) => {
+          log("views.completeConnect", "mail" in input ? "mail" : "oauth");
+          page(session).ended = true;
+          return { connected: true };
+        },
+        connectDatabase: async (session) => {
+          log("views.connectDatabase", "<typed>");
+          page(session).ended = true;
+          return { label: "Postgres" };
+        },
+        approval: async (session) => {
+          log("views.approval");
+          const approval = page(session).approval;
+          if (!approval) throw new ApiError(403, "view.not_allowed", "This page decides nothing");
+          return approval;
+        },
+        decide: async (session, input) => {
+          log("views.decide", input.decision);
+          page(session).ended = true;
+          return { status: input.decision === "approve" ? "approved" : "refused" };
+        },
+      };
+    })(),
     surfaces: {
       list: async () => {
         log("surfaces.list");
@@ -2901,7 +3141,10 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         if (card.state !== "pending") throw new ApiError(409, "agent_proposal.decided", "Already decided");
         const me = state.me?.user.id ?? null;
         const { draft } = card.params;
-        const agent: Agent = {
+        // A draft with the handle of an agent already here stands for it, made: a test reaches what opens once an
+        // agent is made (Connect for it alone) on one it seeded.
+        const seeded = state.agents.find((a) => a.handle === draft.handle);
+        const agent: Agent = seeded ?? {
           id: id("agent"),
           name: draft.name,
           handle: draft.handle,
@@ -2915,7 +3158,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           audience: { mode: "everyone", userIds: [] },
           ...(draft.appearance ? { appearance: draft.appearance } : {}),
         };
-        state.agents.push(agent);
+        if (!seeded) state.agents.push(agent);
         Object.assign(card, {
           state: "created",
           agentId: agent.id,
@@ -3382,8 +3625,9 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("agents.consultations", channelId);
         return state.consultations?.[channelId] ?? [];
       },
-      consultation: async (_orgId, _channelId, consultationId) => {
+      consultation: async (_orgId, _channelId, consultationId, whole) => {
         log("agents.consultation", consultationId);
+        if (whole) return state.wholeConversations?.[consultationId] ?? null;
         return state.consultationConversations?.[consultationId] ?? null;
       },
       run: async (_orgId, runId) => {
@@ -5223,6 +5467,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
           repo: s.repo,
           branch: null,
           baseBranch: null,
+          baseFrom: null,
           agentId: s.agentId,
           machineId: null,
           worktree: { state: "preparing" as const, error: null, errorCode: null },
@@ -5243,6 +5488,26 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
         return {
           suggestion: { ...s, status: "here" as const, by: state.me?.user.id ?? "", at: new Date().toISOString() },
         };
+      },
+      // A session's phones, terminals and other conversations, and its card where it was opened from (ADR 0215 §4,
+      // §16, §18, §19): no session here has any; its terminals read as a computer that doesn't list them.
+      addDevice: async () => {
+        throw new Error("code sessions aren't faked");
+      },
+      removeDevice: async () => {
+        throw new Error("code sessions aren't faked");
+      },
+      terminals: async () => ({ supported: false, open: 0, max: 0, computer: { open: 0, max: 0 }, terminals: [] }),
+      endTerminal: async () => {},
+      newConversation: async () => {
+        throw new Error("code sessions aren't faked");
+      },
+      commands: async () => ({ commands: [] }),
+      renameConversation: async () => {},
+      closeConversation: async () => {},
+      reopenConversation: async () => {},
+      link: async () => {
+        throw new Error("code sessions aren't faked");
       },
     },
     browser: browser.client,

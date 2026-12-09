@@ -402,10 +402,10 @@ test("Lodi's own fixes are its review's: never marked or applied here; Reviewing
     ["Arquivar", "Não aplicado pelo Lodi", "A Ada ainda responde em #eng."],
     ["Pode usar o mid-1", "Aplicado pelo Lodi", "Custa menos e dá conta."],
   ]);
-  // Each action starts the line under its row's words ("Aplicar mesmo assim", Desfazer), never beside them.
+  // Each action starts the line under its row's words ("Fazer a mudança", Desfazer), never beside them.
   const items = [...within(done).getByRole("group", { name: "Ada" }).querySelectorAll(".tw__item")];
   expect(items.map((i) => i.hasAttribute("data-stack"))).toEqual([true, true]);
-  expect(items.map((i) => i.querySelector(".tw__ends")?.textContent)).toEqual(["Aplicar mesmo assim", "Desfazer"]);
+  expect(items.map((i) => i.querySelector(".tw__ends")?.textContent)).toEqual(["Fazer a mudança", "Desfazer"]);
   expect(items.map((i) => i.querySelector(".tw__why")?.getAttribute("title"))).toEqual([
     "A Ada ainda responde em #eng.",
     "Custa menos e dá conta.",
@@ -448,7 +448,7 @@ test("a fix's line from before the review wrote for people (English, a setting's
     "Não aplicado pelo Lodi",
   ]);
   // Whoever may make it still applies it, from under the words.
-  expect(item?.querySelector(".tw__ends")?.textContent).toBe("Aplicar mesmo assim");
+  expect(item?.querySelector(".tw__ends")?.textContent).toBe("Fazer a mudança");
 });
 
 test("a suggestion applied from the card: the ok check, how it ended, and Undo while its receipt allows", async () => {

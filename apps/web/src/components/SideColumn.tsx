@@ -54,7 +54,8 @@ export function SideSection({
   id: string;
   title: string;
   icon: IconName;
-  count?: number;
+  /** How many: a number, or a word for more than the list holds ("50+"). */
+  count?: number | string;
   action?: ReactNode;
   /** What the section is for, behind an ⓘ after its title. */
   hint?: { name: string; text: ReactNode };
@@ -243,7 +244,8 @@ export function SideSheet({
   const head = useRef<{ of: Element; stop: () => void } | null>(null);
   useLayoutEffect(() => {
     const sheet = pages.querySelector<HTMLElement>(":scope > .members-side:not([data-leaving])");
-    const byHand = () => performance.now() - moved.current < MOVED_MS;
+    // Never pressed (0): a page drawn within its first 600 ms of `performance.now()` would read as just toggled.
+    const byHand = () => moved.current > 0 && performance.now() - moved.current < MOVED_MS;
     // Only its own glide ends it: what moves inside it (a row coming in) bubbles up here too.
     const entered = (e: AnimationEvent) => {
       if (sheet && e.target === sheet) delete sheet.dataset.entering;

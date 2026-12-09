@@ -205,6 +205,8 @@ export const extraIcons = {
   ],
   /** A text tool: a T. */
   textTool: [["path", { d: "M4.5 6V4.5h11V6M10 4.5v11M7.5 15.5h5" }]],
+  /** A subheading: the text tool's T, smaller, standing on the same line. */
+  subheading: [["path", { d: "M6.5 9V7.5h7V9M10 7.5v8M8.25 15.5h3.5" }]],
   /** The select tool: the classic arrow pointer. */
   pointerTool: [["path", { d: "M5.5 3.5v12.2l3.2-3 2.2 4.8 2-.9-2.1-4.7h4.4z" }]],
   /** The hand: drag the view around. */

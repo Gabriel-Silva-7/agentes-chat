@@ -1,6 +1,10 @@
 import type { Link } from "expo-router";
-import { NativeLinkPreview, NativeLinkPreviewAction } from "expo-router/build/link/preview/native";
-import type { ComponentProps, ReactNode } from "react";
+import {
+  NativeLinkPreview,
+  NativeLinkPreviewAction,
+  NativeLinkPreviewContent,
+} from "expo-router/build/link/preview/native";
+import { type ComponentProps, type ComponentRef, type ReactNode, useRef } from "react";
 import { Platform, View } from "react-native";
 
 /** The system's symbol beside a menu action. */
@@ -37,28 +41,59 @@ export const HAS_SYSTEM_MENU =
  * conversation's own row of the right height around them).
  *
  * The menu's views (`SystemMenuActions`) are `actions`: null mounts none, and the platform reads the actions only as
- * its menu shows, from the views there then.
+ * its menu shows, from the views there then. `preview` (`SystemMenuPreview`) is shown over the menu in place of the
+ * content lifted whole: content much taller than the screen lifted whole sat under the menu, the menu over half of it.
  */
 export function SystemMenu({
   actions,
+  preview,
   onArm,
+  onSize,
+  onClosed,
   children,
 }: {
   /** The menu's views (`SystemMenuActions`), or null while none are built. */
   actions: ReactNode;
+  /** What the menu shows in place of the content (`SystemMenuPreview`), or null: the content itself, lifted. */
+  preview?: ReactNode;
   /** A finger landed on the content: build the menu now, before a hold opens it. */
   onArm?: (() => void) | undefined;
+  /** The content's size, measured each time a finger lands on it (before a hold opens the menu). */
+  onSize?: ((size: { width: number; height: number }) => void) | undefined;
+  /** The menu is gone from the screen (its closing animation over). */
+  onClosed?: (() => void) | undefined;
   children: ReactNode;
 }) {
+  const box = useRef<ComponentRef<typeof View>>(null);
   if (!HAS_SYSTEM_MENU) return <>{children}</>;
+  const touched =
+    onArm || onSize
+      ? () => {
+          onArm?.();
+          if (onSize) box.current?.measure((_x, _y, width, height) => onSize({ width, height }));
+        }
+      : undefined;
   return (
-    <NativeLinkPreview previewActivationPath={undefined}>
+    <NativeLinkPreview previewActivationPath={undefined} onPreviewDidClose={onClosed}>
       {/* One plain view for the menu to lift (the content can be a fragment: a pair row, a quote). */}
-      <View collapsable={false} onTouchStart={onArm}>
+      <View ref={box} collapsable={false} onTouchStart={touched}>
         {children}
       </View>
+      {preview}
       {actions}
     </NativeLinkPreview>
+  );
+}
+
+/**
+ * What the system's menu shows in place of the content it would lift (`SystemMenu`'s `preview`): the caller's view, in
+ * the platform's rounded platter over the menu, at `width` × `height` (the height measured from the view itself).
+ */
+export function SystemMenuPreview({ width, height, children }: { width: number; height: number; children: ReactNode }) {
+  return (
+    <NativeLinkPreviewContent style={{ width, height }} preferredContentSize={{ width, height }}>
+      {children}
+    </NativeLinkPreviewContent>
   );
 }
 

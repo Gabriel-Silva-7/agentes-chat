@@ -541,11 +541,15 @@ export function SkillScreen({ id }: { id: string }) {
               ) : null}
             </>
           ) : (
-            <GroupedList>
-              <View style={styles.page}>
-                <MessageText body={s.body} />
-              </View>
-            </GroupedList>
+            <>
+              {/* "Read | Edit" stands clear of the text it switches, as of what is above it. */}
+              {manages ? <Gap /> : null}
+              <GroupedList>
+                <View style={styles.page}>
+                  <MessageText body={s.body} />
+                </View>
+              </GroupedList>
+            </>
           )}
           {/* One change at a time, as the web's: "Editar antes" would replace unsaved text. */}
           {manages && mode === "read" && !dirty ? (

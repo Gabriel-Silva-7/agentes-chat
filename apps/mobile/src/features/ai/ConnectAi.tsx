@@ -58,6 +58,7 @@ import { BottomBar, PushedHeader } from "../shared/parts";
 import { ConnectAiPage, viewOf } from "./ConnectAiSteps";
 import { ConnectScene } from "./ConnectScene";
 import {
+  answerOnce,
   askOf,
   type ConnectAiFlow,
   connectAiHref,
@@ -168,15 +169,17 @@ export type ConnectKey = ReturnType<typeof useConnectKey>;
 
 /**
  * "Conectar uma IA" (`/connect-ai?from=<messageId>&intent=<step>&provider=<id>&agentId=<id>&plan=<plan>
- * &email=<address>&ready=1&forNew=1&again=<login>`): its first page, which starts the flow from its address. The flow
- * is one pushed screen per question, asked in the bar ("Como a Dora vai pensar?") over a line that counts the steps
- * ("1 de 3"): how the agent will think (a plan or a key, and what the workspace already has), then the plan's sign-in
- * on the agent's computer or the workspace's API key, then done. Each page past this one is pushed over the one before
- * (`ConnectAiPushed`), so the system's back (the bar's button and the edge swipe) goes one page back, and from this
- * one leaves the flow. A message that asked for a plan or a key opens on that page, and `plan` on that plan's (Sign in
- * again). Once connected from a message, the agent answers it by itself. `email`: one more login of the account other
- * agents use. `again`: with `plan`, Settings' Sign in again (a new key for a coding plan's): that exact login, `email`
- * its own. `ready`: opened because the workspace's computer just got ready (its notification): a plan's page says so.
+ * &email=<address>&ready=1&forNew=1&again=<login>&brain=1`): its first page, which starts the flow from its address.
+ * The flow is one pushed screen per question, asked in the bar ("How will Dora think?") over a line that counts the
+ * steps ("1 de 3"): how the agent will think (a plan or a key, and what the workspace already has), then the plan's
+ * sign-in on the agent's computer or the workspace's API key, then done. Each page past this one is pushed over the one
+ * before (`ConnectAiPushed`), so the system's back (the bar's button and the edge swipe) goes one page back, and from
+ * this one leaves the flow. A message that asked for a plan or a key opens on that page, and `plan` on that plan's
+ * (Sign in again). Once connected from a message, the agent answers it by itself. `email`: one more login of the
+ * account other agents use. `again`: with `plan`, Settings' Sign in again (a new key for a coding plan's): that exact
+ * login, `email` its own. `ready`: opened because the workspace's computer just got ready (its notification): a plan's
+ * page says so. `brain=1`: the key's or a plan's page as a step of an agent's own brain screens, over its
+ * "Add account".
  */
 export function ConnectAiStart() {
   const params = useLocalSearchParams<Partial<Record<string, string>>>();
@@ -272,9 +275,10 @@ function FlowScreen({
   const [keySaved, setKeySaved] = useState(false);
   const [accountAdded, setAccountAdded] = useState(false);
   const [planDone, setPlanDone] = useState(false);
+  // Once per message: the agent's "Thinks with" under a step of its brain screens may see it able to think first.
   const answer = () => {
     void qc.invalidateQueries({ queryKey: keys.aiStatus(orgId) });
-    if (ask.from) void api.chat.answerNow(orgId, ask.from).catch(() => undefined);
+    if (ask.from) answerOnce(ask.from, (id) => api.chat.answerNow(orgId, id));
   };
   // Opened for one agent: its name in the title.
   const one = named?.length === 1 ? dir.agentById.get(named[0] ?? "") : undefined;
@@ -311,8 +315,9 @@ function FlowScreen({
         : t("noAi.lockedAdmins");
   // The next page, pushed over this one: the system's back comes back here.
   const go = (next: PushedPage) => router.push(connectAiHref(flowId, depth + 1, next) as never);
-  // Pronto: every page of the flow goes, down to its first, back to where it was opened from.
-  const leave = () => router.dismiss(depth);
+  // Done: every page of the flow goes, down to its first, back to where it was opened from; a step of an agent's
+  // brain screens takes its "Add account" along, back on its "Thinks with" (`brain-flow.ts`).
+  const leave = () => router.dismiss(depth + (ask.brain === "1" ? 1 : 0));
   const insets = useSafeAreaInsets();
   // Where the bar ends: on Android the navigator's own (Material 3's 64-point bar under the status bar), on iOS its 44.
   const headerHeight = useHeaderHeight();

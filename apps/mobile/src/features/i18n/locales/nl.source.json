@@ -5692,12 +5692,12 @@
   },
   "connectors.page.toolsAsk": {
     "value": {
-      "one": "{{count}} asks for approval",
-      "other": "{{count}} ask for approval"
+      "one": "{{count}} needs approval",
+      "other": "{{count}} need approval"
     }
   },
   "connectors.page.toolsAskNone": {
-    "value": "none asks for approval"
+    "value": "none needs approval"
   },
   "connectors.page.toolsLater": {
     "value": "once connected"

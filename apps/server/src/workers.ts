@@ -44,6 +44,7 @@ import {
   type MailDeps,
   type OutboxJob,
   onceOnDatabase,
+  type PluginDeps,
   pollGitHub,
   pollMailWatches,
   pollTelegramBots,
@@ -72,10 +73,12 @@ import {
   refreshNativeTokens,
   refreshPlanModels,
   releaseJobs,
+  type SiteIcons,
   sweepEndedInboxes,
   sweepExpiredVoice,
   sweepFeedbackFiles,
   sweepLiveActivityChannels,
+  sweepPlugins,
   sweepSupportRequests,
   sweepWidgetDrafts,
   type VoiceDeps,
@@ -141,6 +144,8 @@ export interface WorkerDeps {
   feedbackFiles?: FeedbackFileDeps;
   /** Voice recordings (deleting them past their retention, ADR 0100). */
   voice?: VoiceDeps;
+  /** Websites' icons (ADR 0278 §9), looked at again once a day, spread over it. */
+  siteIcons?: SiteIcons;
   /** Approval reminder emails. */
   approvalDigest?: { publicUrl: string; afterHours: number };
   /** People's mailboxes (ADR 0038): IMAP polling for routines, and Composio account checks. */
@@ -153,6 +158,8 @@ export interface WorkerDeps {
   browserLive?: BrowserLive;
   /** Connected computers: plans stuck at their limit are read again there (`recheckStuckPlans`). */
   machines?: Pick<MachineCaller, "call" | "status">;
+  /** Plugins on agents' computers (ADR 0280): installs left mid-way, invitations, and ready ones looked at again. */
+  plugins?: PluginDeps;
   /** Agents' desktops (ADR 0058): the ones with an open handoff stay up. */
   desktops?: Pick<DesktopControl, "keepAlive">;
   /** The daily stall-and-noise report (`OPS_REPORT_EMAIL`); absent: none. */
@@ -237,6 +244,9 @@ export async function runBootTasks(
 /** Pub/sub topic that wakes every instance's outbox worker (cross-replica, over LISTEN/NOTIFY). */
 export const WAKE_TOPIC = "system:outbox-wake";
 
+/** Sites looked at at once by the daily look, which leaves room for the ones someone just named. */
+const SITE_ICON_SWEEP_RUNNING = 4;
+
 /** How often each background job runs. */
 export const WORKER_INTERVALS_MS = {
   outbox: 1_000,
@@ -251,6 +261,10 @@ export const WORKER_INTERVALS_MS = {
   consolidation: 3600_000,
   /** Often enough that the routines of one minute fire as the ramp their offsets make (`fireDueRoutines`). */
   routines: 5_000,
+  /** Websites' icons whose daily look is due: a few hundred at a time on a big server. */
+  siteIcons: 5 * 60_000,
+  /** Websites' icons past their row cap: hourly, so someone naming sites by the thousand can't grow the table for long. */
+  siteIconsPrune: 3600_000,
   /** Snoozed notifications whose time came back to the inbox. */
   notifications: 30_000,
   /** Runs whose worker died (deploy, crash): also once at boot. */
@@ -273,6 +287,8 @@ export const WORKER_INTERVALS_MS = {
   connectorTokens: 12 * 3600_000,
   /** What Telegram bots heard past 30 days. */
   telegramPurge: 6 * 3600_000,
+  /** Plugins (ADR 0280): each install's own cadence is in `sweepPlugins`. */
+  plugins: 60_000,
   /** Composio accounts' state: mailboxes (expired → "Reconnect") and connectors marked to reconnect (working again → active). */
   mailReconcile: 15 * 60_000,
   /** Workspaces past their deletion's date that nothing keeps any more (a hold lifted, a job lost): also at boot. */
@@ -447,6 +463,27 @@ export function startWorkers(deps: WorkerDeps) {
     },
     bootDelay,
   );
+  const icons = deps.siteIcons;
+  if (icons) {
+    every(
+      "siteIcons",
+      WORKER_INTERVALS_MS.siteIcons,
+      async () => {
+        if (await sweepsHere(db, deps.role)) await icons.runDue(SITE_ICON_SWEEP_RUNNING);
+      },
+      bootDelay,
+    );
+    every(
+      "siteIconsPrune",
+      WORKER_INTERVALS_MS.siteIconsPrune,
+      async () => {
+        if (!(await sweepsHere(db, deps.role))) return;
+        const pruned = await icons.prune();
+        if (pruned > 0) log.info("pruned site icons", { pruned });
+      },
+      bootDelay,
+    );
+  }
   const channelSenders = deps.liveActivityChannels;
   if (channelSenders) {
     every(
@@ -585,6 +622,18 @@ export function startWorkers(deps: WorkerDeps) {
     });
   }
   every("telegramPurge", WORKER_INTERVALS_MS.telegramPurge, () => purgeTelegramUpdates(db));
+  const plugins = deps.plugins;
+  if (plugins) {
+    every(
+      "plugins",
+      WORKER_INTERVALS_MS.plugins,
+      async () => {
+        if (!(await sweepsHere(db, deps.role))) return;
+        await sweepPlugins(plugins);
+      },
+      bootDelay,
+    );
+  }
 
   every("wikiPurge", WORKER_INTERVALS_MS.wikiPurge, async () => {
     const purged = await purgeDeletedWikiPages(db);

@@ -86,31 +86,22 @@
   min-width: 0;
 }
 
-.aa-detail .ac-setrow__text {
-  flex-basis: 140px;
-}
 /* What the detail says before its sections: a signed-out account's way back in first, then who it is. */
 .aa-notes {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
-/* The permissions' selects share one width, whatever each one's value says. */
-.aa-detail .ac-setrow__end .ac-select {
-  width: 13rem;
-  max-width: 100%;
+/* Its limits: the bars, the models at a limit of their own and why it is near one, one gap apart. */
+.aa-limits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-gap);
+  min-width: 0;
 }
-/* On a phone the select goes under its words, as wide as the row. */
-@media (max-width: 560px) {
-  .aa-detail .ac-setrow__end {
-    flex-basis: 100%;
-  }
-  .aa-detail .ac-setrow__end .ac-select {
-    width: 100%;
-  }
-}
-.aa-detail .ac-setrow + .ac-setrow {
-  margin-top: var(--space-4);
+/* The gap already spaces the models from the bars: no margin of their own on top of it. */
+.aa-limits > .plan-models {
+  margin-top: 0;
 }
 
 .ac-dialog.aa-order .plan-order {

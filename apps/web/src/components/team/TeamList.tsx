@@ -105,8 +105,8 @@ function AgentsTable({ agents, groups }: { agents: TeamAgent[]; groups: AgentGro
     waiting: agents.filter((a) => waiting.has(a.id)).length,
     noOwner: agents.filter((a) => !hasAgentOwner(a)).length,
   };
-  const head = (by: TeamSort, label: string) => (
-    <th aria-sort={sort.by === by ? (sort.desc ? "descending" : "ascending") : undefined}>
+  const head = (by: TeamSort, label: string, className?: string) => (
+    <th className={className} aria-sort={sort.by === by ? (sort.desc ? "descending" : "ascending") : undefined}>
       <button
         type="button"
         className="pu-sort"
@@ -159,7 +159,7 @@ function AgentsTable({ agents, groups }: { agents: TeamAgent[]; groups: AgentGro
             )}
           </td>
         )}
-        <td>
+        <td className="team-table__who">
           <Link to="/org/$orgId/agents/$agentId" params={{ orgId: org.id, agentId: a.id }} className="team-who">
             <AgentAvatar agentId={a.id} name={a.name} size="sm" running={a.busy} />
             <span className="team-who__text">
@@ -377,7 +377,7 @@ function AgentsTable({ agents, groups }: { agents: TeamAgent[]; groups: AgentGro
         ))}
       </Toolbar>
       <Card className="pu-table-card team-table-card">
-        <table className="pu-table team-table">
+        <table className="pu-table team-table team-table--agents">
           <thead>
             <tr>
               {picks && (
@@ -397,7 +397,7 @@ function AgentsTable({ agents, groups }: { agents: TeamAgent[]; groups: AgentGro
                   />
                 </th>
               )}
-              {head("name", t("team.list.col.agent"))}
+              {head("name", t("team.list.col.agent"), "team-table__who")}
               {head("role", t("team.list.col.role"))}
               {showSector && head("sector", t("agentGroups.group"))}
               {head("owner", t("team.list.col.owner"))}

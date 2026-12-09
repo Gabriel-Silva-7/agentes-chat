@@ -5,7 +5,7 @@ setupDom();
 
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
-import { renderApp, screen, settle } from "./render";
+import { openChannelSettings, renderApp, screen, settle } from "./render";
 
 /** "Agentes respondem" (ADR 0214): in the channel or in a thread, from the channel's details, and the channel while they work. */
 
@@ -29,7 +29,7 @@ const rowOf = (text: string) =>
 
 test("the channel's details: both choices on screen, 'No canal' or 'Numa thread', saving replyInThreads", async () => {
   const { state } = await open();
-  await click(within(screen().getByRole("main")).getByRole("button", { name: "Configurações do canal" }));
+  await openChannelSettings();
   await settle(3);
   const dialog = screen().getByRole("dialog", { name: "#eng" });
   const choice = (name: string) => within(dialog).getByRole("radio", { name });

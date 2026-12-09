@@ -24,6 +24,10 @@
   overflow-y: auto;
   padding: var(--space-2) 0 var(--space-6);
 }
+/* Its sections wait unseen for every read above the members (MembersColumn.tsx), then show at once. */
+.side-col__scroll[data-pending] {
+  visibility: hidden;
+}
 .members-side > .side-col__scroll {
   flex: 1 1 auto;
   min-height: 0;

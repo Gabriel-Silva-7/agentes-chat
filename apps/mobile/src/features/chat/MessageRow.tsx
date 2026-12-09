@@ -17,6 +17,7 @@ import {
   useApi,
   useContinuedRun,
   useWaiting,
+  type WorkView,
 } from "@agenteschat/client";
 import {
   actionCardOf,
@@ -202,7 +203,9 @@ import { useRowEnv } from "./row-env";
 import { useCachedReactions, useRowReactionToggle } from "./row-reactions";
 import { rowMentionsMe, rowTalkOf, rowWideOf, rowWordsOf } from "./row-text";
 import { SecretCard } from "./SecretCard";
+import { SelectingWords } from "./SelectingWords";
 import { ModelStandInLine, SpeedFallbackLine, SpilledLine, StopPill } from "./StoppedLine";
+import { useSelectingThis } from "./selecting";
 import { useStopMovedOn, useStoppedRun } from "./stopped-runs";
 import { RowLanes, SwipeSlide, SwipeTime } from "./swipe-time";
 import { TalkAskLines } from "./TalkAsks";
@@ -277,6 +280,9 @@ interface RowProps {
   readOnly?: boolean;
   /** On its thread's own screen: a long message between agents is read whole there. */
   inThread?: boolean;
+  /** The works its run handed over whose cards it draws, and its run's questions drawn elsewhere (`placeConsults`). */
+  works?: readonly WorkView[] | undefined;
+  elsewhere?: string | undefined;
 }
 
 function RowBody({
@@ -297,6 +303,8 @@ function RowBody({
   run: runAt = "solo",
   above,
   aboveThread = false,
+  works,
+  elsewhere,
 }: RowProps) {
   // The app's words, language and clock, read once for every row (`RowEnv`).
   const { t, language, when } = useRowEnv();
@@ -372,6 +380,8 @@ function RowBody({
   const names = useRowNamesComputers();
   const look = useRowLook();
   const { body: rowBody } = rowWordsOf(m, t, language, names);
+  // "Select text": its words open to select, in place (`SelectingWords`).
+  const selecting = useSelectingThis(m.id);
   // A reminder opens with its head wherever its words stand in a column (`RoutineHead`), which says whom it is for:
   // its words lose the mentions they open with. Compact's one line keeps its tag and its words whole.
   const reminding = reminder ? reminderOf(meta) : null;
@@ -402,8 +412,9 @@ function RowBody({
     consulted,
     reached,
   );
-  // Work it handed over that reports here: its line under this reply says what the talk line would.
-  const paired = consults.filter((c) => !m.handedWorks?.some((w) => w.handedBy?.consultationId === c.id));
+  // Each question is one card here: not in this one when its work's card or the answer far below has it.
+  const left = elsewhere?.split(" ");
+  const paired = left ? consults.filter((c) => !left.includes(c.id)) : consults;
   // The agents it asked first: the talk line before the reply (its face and name again under it).
   const pairRow = isAgent && m.author.id && paired.length > 0;
   const grouped = groupedIn && !pairRow;
@@ -709,14 +720,18 @@ function RowBody({
         <ThreadBubbleVeil corners={MY_BUBBLE_CORNERS} />
         {quote ? <QuotePlate reply={quote} onJump={onQuote} {...(solidInk ? { ink: solidInk } : {})} /> : null}
         <ClippedMessage id={m.id} behind={[(bubbled && look.fill) || c.bubble]} ink={solidInk}>
-          <MessageText
-            body={body}
-            selectable={false}
-            accent={accent}
-            channelRefs={channelRefsOf(m.meta)}
-            everyone={m.meta?.mentionsEveryone === true}
-            {...(solidInk ? { ink: solidInk } : {})}
-          />
+          {selecting ? (
+            <SelectingWords id={m.id} body={body} ink={solidInk} />
+          ) : (
+            <MessageText
+              body={body}
+              selectable={false}
+              accent={accent}
+              channelRefs={channelRefsOf(m.meta)}
+              everyone={m.meta?.mentionsEveryone === true}
+              {...(solidInk ? { ink: solidInk } : {})}
+            />
+          )}
         </ClippedMessage>
       </View>
     ) : player ? (
@@ -964,11 +979,11 @@ function RowBody({
     <ClippedMessage
       id={m.id}
       behind={behindWords}
-      lead={talk ? saying(talk.lead) : undefined}
+      lead={talk && !selecting ? saying(talk.lead) : undefined}
       // In a bubble, where its words end keeps the bubble no taller than them (`useBubbleCap`).
       onEnd={bubbled ? bubbleCap.onEnd : undefined}
     >
-      {saying(body)}
+      {selecting ? <SelectingWords id={m.id} body={body} /> : saying(body)}
     </ClippedMessage>
   ) : null;
   // The bubble holds its words, the tags of its name line and, at its end, the time; a row with none keeps its line. A
@@ -1196,7 +1211,7 @@ function RowBody({
                 {m.author.type === "person" && m.mentionedAgentIds.length > 0 ? <TalkAskLines message={m} /> : null}
                 {isAgent && feedbackOfferOf(meta) ? <FeedbackOfferRow message={m} /> : null}
                 {isAgent && m.longWork ? <MessageWorkLine message={m} threaded={Boolean(thread)} /> : null}
-                {isAgent && !m.local && m.handedWorks?.length ? <HandedWorkLines message={m} /> : null}
+                {isAgent && !m.local && works?.length ? <HandedWorkLines message={m} works={works} /> : null}
                 {files.length > 0 ? <MessageFiles files={files} /> : null}
                 {localFiles.length > 0 ? <LocalFiles files={localFiles} sending={m.local === "pending"} /> : null}
                 {trails && m.author.id && trails.browser.length > 0 ? (

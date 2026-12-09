@@ -45,10 +45,9 @@ test("the members column: the right column's width on the work's sheet, rows at 
   expect(last(shipped, ".members-side__row.profile-trigger:hover", "background")).toBe("var(--side-hover)");
   // Every role mark (the group headers' too) is a full circle.
   expect(last(shipped, ".ac-rolemark", "border-radius")).toBe("50%");
-  // A phone: no column, the members in a sheet, and the threads button moves into it.
+  // A phone: no column, the members in a sheet.
   expect(last(phone, ".members-side", "display")).toBe("none");
   expect(last(shipped, ".members-sheet", "width")).toBe("86%");
-  expect(last(phone, ".channel__acts>.channel__threads", "display")).toBe("none");
 });
 
 test("the column's add row: a row as a member's, its 32px plus tile where a face is, ringed by a hairline", async () => {

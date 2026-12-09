@@ -52,6 +52,8 @@ export interface VoicePlayerProps {
   onSpeed?: (speed: number) => void;
   /** Given: a sound that can't play hands its place back (a file's tile) instead of offering to try again. */
   onFailed?: () => void;
+  /** `lg`: a sound file on its own (a file's viewer), the same player on a larger card, a bigger play and wave. */
+  size?: "md" | "lg";
   className?: string;
 }
 
@@ -80,6 +82,7 @@ export function VoicePlayer({
   speed: shared,
   onSpeed,
   onFailed,
+  size = "md",
   className,
   durationMs: givenMs,
 }: VoicePlayerProps) {
@@ -247,7 +250,11 @@ export function VoicePlayer({
 
   const hasWords = Boolean(words?.trim());
   return (
-    <div className={cx("ac-voice", className)} data-expired={dead || undefined} data-open={open || undefined}>
+    <div
+      className={cx("ac-voice", size === "lg" && "ac-voice--lg", className)}
+      data-expired={dead || undefined}
+      data-open={open || undefined}
+    >
       <div className="ac-voice__card">
         <div className="ac-voice__bar">
           {dead ? (

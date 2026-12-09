@@ -97,7 +97,7 @@ function VaultRow({ item, onOpen, picked }: { item: VaultItem; onOpen: () => voi
   const id = useId();
   const body = (
     <>
-      <VaultTile kind={item.kind} />
+      <VaultTile kind={item.kind} website={item.website} />
       <span className="vlt-row__text">
         <span className="vlt-row__name">
           <span className="vlt-row__title">{item.title}</span>

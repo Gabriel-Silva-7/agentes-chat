@@ -454,6 +454,12 @@ export function vaultRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId } = c.req.valid("param");
       const overview = await listVault(vaultDepsOf(deps), c.get("user").id, orgId);
+      // The logins' websites a person saved or a password manager holds: their icons are kept (ADR 0278 §9).
+      const sites = overview.items.flatMap((i) => {
+        const host = i.website && !i.createdByAgentId ? URL.parse(i.website)?.hostname : null;
+        return host ? [host] : [];
+      });
+      if (sites.length > 0) void deps.extras?.siteIcons?.name(sites);
       noStore(c);
       return c.json(overview, 200);
     },

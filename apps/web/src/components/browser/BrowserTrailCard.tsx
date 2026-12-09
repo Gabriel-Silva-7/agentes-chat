@@ -4,7 +4,6 @@ import {
   browserTrailHref,
   browserTrailKind,
   browserTrailLines,
-  browserTrailOpened,
   browserTrailPages,
   browserTrailSpanMs,
   type ScreenKind,
@@ -125,11 +124,7 @@ export function BrowserTrailCard({
         onClick={() => setOpen((o) => !o)}
       >
         {profile && <Chip>{profile}</Chip>}
-        {hosts[0] ? (
-          <SiteIcon host={hosts[0]} letterOnly={screen !== "browser" || !browserTrailOpened(steps, hosts[0])} />
-        ) : (
-          <Icon name={screenIcon(screen)} size={14} />
-        )}
+        {hosts[0] ? <SiteIcon host={hosts[0]} /> : <Icon name={screenIcon(screen)} size={14} />}
         <b>{title}</b>
         <span className="brw-grow" />
         <BrowserStrip kinds={steps.map(browserTrailKind)} color={color} rows={7} />

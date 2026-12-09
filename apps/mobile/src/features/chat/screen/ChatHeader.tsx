@@ -332,7 +332,7 @@ export function ChatHeader({
           subtitle={pillSubtitle}
           onPress={codeId ? pressCode : pressOptions}
           icon={codeId ? "code" : "reply"}
-          extraActions={threadExtra}
+          extraActions={menuBar ? 0 : threadExtra}
           leadRoom={leadRoom}
           sides={sides}
           onHold={onHoldPill}
@@ -354,7 +354,7 @@ export function ChatHeader({
           consultData={consultData}
           far={far}
           quietBelow={quietBelow}
-          extraActions={dmExtra}
+          extraActions={menuBar ? 0 : dmExtra}
           leadRoom={leadRoom}
           sides={sides}
           aura={aura}
@@ -366,11 +366,12 @@ export function ChatHeader({
       ) : pillKind === "channel" && channel ? (
         <ChannelPill
           title={channel.name}
+          locked={channel.visibility === "private"}
           subtitle={groupLine ?? hereLine}
           group={group}
           roster={roster.data}
           onPress={pressMembers}
-          extraActions={channelExtra}
+          extraActions={menuBar ? 0 : channelExtra}
           leadRoom={leadRoom}
           sides={sides}
           onHold={onHoldPill}
@@ -410,6 +411,7 @@ export function ChatHeader({
       roster.data,
       pressMembers,
       channelExtra,
+      menuBar,
       leadRoom,
       sides,
       aura,

@@ -581,19 +581,15 @@ export function TaskManagerPage({
         </section>
       )}
 
-      {view.data && (
+      {/* A fold only for what ended: an empty one would open on nothing. */}
+      {endedRows.length > 0 && (
         <section className="tm-ended" aria-label={t("taskManager.ended.title")}>
           <button type="button" className="tm-more" aria-expanded={endedOpen} onClick={() => setEndedOpen((o) => !o)}>
             <Icon name="chevronRight" size={16} className="tm-more__chevron" />
             {t("taskManager.ended.title")}
             <CountChip size="sm">{endedRows.length}</CountChip>
           </button>
-          {endedOpen &&
-            (endedRows.length > 0 ? (
-              <ul className="tm-list tm-list--ended ac-card">{endedRows.map((r) => r.node)}</ul>
-            ) : (
-              <p className="tm-none">{t("taskManager.ended.none")}</p>
-            ))}
+          {endedOpen && <ul className="tm-list tm-list--ended ac-card">{endedRows.map((r) => r.node)}</ul>}
         </section>
       )}
 

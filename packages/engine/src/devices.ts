@@ -21,6 +21,7 @@ import {
 import { and, type Database, type Executor, eq, gt, inArray, isNull, lt, rowsOf, schema, sql } from "@agenteschat/db";
 import { AUDIENCE_MODES, type AudienceMode } from "./audience";
 import { recordAudit } from "./audit";
+import { announceCodeSessionById } from "./code-session-events";
 import { tellBorrowersOnly } from "./egress-share";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishOrgEvent } from "./events";
@@ -52,6 +53,7 @@ import type { Stream, StreamInput, StreamTarget } from "./streams";
 const { agents, deviceAccessRequests, machineConnectLinks, machineDeviceCodes, machinePhones, machines, users } =
   schema;
 const { organizationMembers, organizationSettings, orgRoles } = schema;
+const { agentRuns, channelMembers, codeSessions } = schema;
 
 /**
  * Bring your own devices: computers people connect (`machines`) and the phones those reach (`machine_phones`), as
@@ -270,7 +272,9 @@ export function phoneRule(
 
 /**
  * Whether `userId`'s agents may use the device now: its rule, or an `Allow once` / `Always` answer to an access
- * request still in force (`device_access_requests`). `membership` saves a lookup when the caller has it.
+ * request still in force (`device_access_requests`). `membership` saves a lookup when the caller has it. Personal
+ * only: a request asked in a code session counts for that session alone (`sessionAllows`, ADR 0215 §18), and a
+ * phone's answer never counts for the computer it is on.
  */
 export async function mayUseDevice(
   db: Executor,
@@ -294,12 +298,85 @@ export async function mayUseDevice(
         eq(deviceAccessRequests.status, "once"),
         rule.phoneId
           ? eq(deviceAccessRequests.phoneId, rule.phoneId)
-          : eq(deviceAccessRequests.machineId, rule.machineId),
+          : and(eq(deviceAccessRequests.machineId, rule.machineId), isNull(deviceAccessRequests.phoneId)),
+        isNull(deviceAccessRequests.codeSessionId),
         gt(deviceAccessRequests.expiresAt, now),
       ),
     )
     .limit(1);
   return granted !== undefined;
+}
+
+/**
+ * Whether a code session's consent lets its agent use the device, for anyone in the session, and the session's people
+ * watch it (ADR 0215 §18): an `Allow for this session` or `Always` answer to a request asked in that session, while the
+ * session is open, whatever its `expires_at`. A computer counts only its own rows (`phone_id` null): a phone's answer
+ * never lends its host. Nothing else reads these rows.
+ */
+export async function sessionAllows(
+  db: Executor,
+  orgId: string,
+  codeSessionId: string,
+  rule: DeviceRule,
+): Promise<boolean> {
+  const [granted] = await db
+    .select({ id: deviceAccessRequests.id })
+    .from(deviceAccessRequests)
+    .innerJoin(
+      codeSessions,
+      and(
+        eq(codeSessions.id, deviceAccessRequests.codeSessionId),
+        eq(codeSessions.orgId, orgId),
+        isNull(codeSessions.archivedAt),
+      ),
+    )
+    .where(
+      and(
+        eq(deviceAccessRequests.orgId, orgId),
+        eq(deviceAccessRequests.codeSessionId, codeSessionId),
+        inArray(deviceAccessRequests.status, ["once", "always"]),
+        rule.phoneId
+          ? eq(deviceAccessRequests.phoneId, rule.phoneId)
+          : and(eq(deviceAccessRequests.machineId, rule.machineId), isNull(deviceAccessRequests.phoneId)),
+      ),
+    )
+    .limit(1);
+  return granted !== undefined;
+}
+
+/**
+ * Whether `userId` reads an open code session that shows the phone (ADR 0215 §18): a member of its conversation (code
+ * conversations are members only, as `requireCodeSession` reads them), with the phone in its `devices`, not taken out.
+ */
+export async function sessionShowsPhone(
+  db: Executor,
+  orgId: string,
+  userId: string,
+  codeSessionId: string,
+  phoneId: string,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: codeSessions.id })
+    .from(codeSessions)
+    .innerJoin(
+      channelMembers,
+      and(
+        eq(channelMembers.orgId, codeSessions.orgId),
+        eq(channelMembers.channelId, codeSessions.channelId),
+        eq(channelMembers.userId, userId),
+      ),
+    )
+    .where(
+      and(
+        eq(codeSessions.orgId, orgId),
+        eq(codeSessions.id, codeSessionId),
+        isNull(codeSessions.archivedAt),
+        sql`exists (select 1 from jsonb_array_elements(${codeSessions.devices}) d
+          where d->>'phoneId' = ${phoneId} and d->'removed' is null)`,
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
 }
 
 /** Who may change a device: its owner, or an admin (`configure`), who may only narrow a personal device's rule. */
@@ -452,6 +529,7 @@ export async function listDevices(
         )
         .groupBy(schema.machineTasks.machineId)
     : [];
+  // Personal grants only: one asked in a code session holds for that session alone (ADR 0215 §18).
   const grants = await db
     .select({ machineId: deviceAccessRequests.machineId, phoneId: deviceAccessRequests.phoneId })
     .from(deviceAccessRequests)
@@ -460,6 +538,7 @@ export async function listDevices(
         eq(deviceAccessRequests.orgId, orgId),
         eq(deviceAccessRequests.requesterUserId, viewerUserId),
         eq(deviceAccessRequests.status, "once"),
+        isNull(deviceAccessRequests.codeSessionId),
         gt(deviceAccessRequests.expiresAt, now),
       ),
     );
@@ -944,9 +1023,46 @@ export async function forgetPhone(
 const STOPPED = "stopped";
 
 /**
+ * A Stop by the phone's owner or an admin while a code session's own agent held it (ADR 0215 §18): that session's
+ * consent for the phone ends (its `Allow for this session` and `Always` rows expire), so its agent asks again and its
+ * people stop watching at the stream's next check. The session whose consent ended, or null.
+ */
+async function endHeldSessionConsent(db: Executor, orgId: string, runId: string, phoneId: string) {
+  const [session] = await db
+    .select({ id: codeSessions.id })
+    .from(agentRuns)
+    .innerJoin(
+      codeSessions,
+      and(
+        eq(codeSessions.orgId, agentRuns.orgId),
+        eq(codeSessions.channelId, agentRuns.channelId),
+        eq(codeSessions.agentId, agentRuns.agentId),
+        isNull(codeSessions.archivedAt),
+      ),
+    )
+    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)))
+    .limit(1);
+  if (!session) return null;
+  const ended = await db
+    .update(deviceAccessRequests)
+    .set({ status: "expired" })
+    .where(
+      and(
+        eq(deviceAccessRequests.orgId, orgId),
+        eq(deviceAccessRequests.codeSessionId, session.id),
+        eq(deviceAccessRequests.phoneId, phoneId),
+        inArray(deviceAccessRequests.status, ["once", "always"]),
+      ),
+    )
+    .returning({ id: deviceAccessRequests.id });
+  return ended.length > 0 ? session.id : null;
+}
+
+/**
  * `POST …/devices/phones/{phoneId}/stop`: takes the phone back from the agent holding it (its host releases the lock
  * for anyone). Its owner, an admin, or the person the agent works for. The run that held it is told on its next call
- * (`phoneStoppedBy`).
+ * (`phoneStoppedBy`). The owner's or an admin's Stop while a code session's agent holds it also ends that session's
+ * consent for it (ADR 0215 §18).
  */
 export async function stopPhone(
   deps: { db: Database; pubsub?: PubSub; hub: Pick<MachineCaller, "call"> },
@@ -992,6 +1108,11 @@ export async function stopPhone(
       expiresAt: new Date(now.getTime() + 24 * 3600_000),
     });
   }
+  const ruleOwner = phoneRule(phone, machineRule(host)).ownerUserId;
+  if (holder?.runId && (ruleOwner === actorId || can(membership, "configure"))) {
+    const session = await endHeldSessionConsent(deps.db, orgId, holder.runId, phone.id);
+    if (session) await announceCodeSessionById(deps, orgId, session).catch(() => undefined);
+  }
   await recordAudit(deps.db, {
     orgId,
     actor: { type: "person", id: actorId },
@@ -1025,19 +1146,21 @@ export async function phoneStoppedBy(
   return row ?? null;
 }
 
-type PhoneStreamInput = Pick<StreamInput, "userId" | "orgId" | "request">;
+type PhoneStreamInput = Pick<StreamInput, "userId" | "orgId" | "request" | "codeSessionId">;
 
 /**
  * Whether a person may see a phone's screen live, or control it (`kind: "phone"` streams): seeing it is using it (its
  * rule, as for its screenshots); control also needs it free, already theirs, or held by an agent they may stop (its
  * owner, an admin, or whom the agent works for), which then waits until they give it back. Another person in
- * control keeps it. A refusal of control only (`controlEnded`) lets the viewer open again as a watcher.
+ * control keeps it. A refusal of control only (`controlEnded`) lets the viewer open again as a watcher. Watching in a
+ * code session (`codeSessionId`, ADR 0215 §18) also passes on the session's consent for a phone the session shows to
+ * this reader; control stays personal.
  */
 async function phoneStreamAccess(
   db: Database,
   input: PhoneStreamInput,
 ): Promise<{ refused: number; reason: string } | { phone: MachinePhoneRow; host: MachineRow }> {
-  const { userId, orgId, request } = input;
+  const { userId, orgId, request, codeSessionId } = input;
   if (request.kind !== "phone") return { refused: STREAM_CLOSE.badRequest, reason: "bad_request" };
   const closed = closedRefusal(await orgStanding(db, orgId));
   if (closed) {
@@ -1053,7 +1176,15 @@ async function phoneStreamAccess(
   const { phone, host } = found;
   const rule = phoneRule(phone, machineRule(host));
   if (!(await mayUseDevice(db, orgId, userId, rule, { membership }))) {
-    return { refused: STREAM_CLOSE.forbidden, reason: "forbidden" };
+    // Only watching passes on a code session's consent, for a phone the session shows this reader.
+    const session = request.mode === "watch" ? codeSessionId : undefined;
+    if (
+      !session ||
+      !(await sessionShowsPhone(db, orgId, userId, session, phone.id)) ||
+      !(await sessionAllows(db, orgId, session, rule))
+    ) {
+      return { refused: STREAM_CLOSE.forbidden, reason: "forbidden" };
+    }
   }
   const h = phone.holder;
   if (request.mode === "control" && h && !(h.runId === null && h.agentId === null && h.userId === userId)) {

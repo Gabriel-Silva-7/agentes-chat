@@ -331,6 +331,8 @@ const BUILTIN: Record<string, ActivityKind> = {
   show_block: "preparingCard",
   offer_approvals: "preparingCard",
   offer_open_page: "preparingCard",
+  // A link to a page of ours, sent with the reply on an outside chat (ADR 0187 §12).
+  send_view_link: "preparingCard",
   offer_voice_setup: "preparingCard",
   offer_proxy: "preparingCard",
   set_team_week: "preparingCard",
@@ -373,6 +375,8 @@ const BUILTIN: Record<string, ActivityKind> = {
   propose_remove_agents: "proposingChange",
   // The right hand's catalog of what a person can do: a look for the action, the change at once, or its card.
   workspace_action: "workingOnWorkspace",
+  // "Undo" said on an outside chat: the right hand reverts the person's last change made there.
+  undo_last_change: "workingOnWorkspace",
   update_thread: "updatingThread",
   add_agent_to_channel: "addingAgent",
   set_channel_lead: "settingChannelLead",

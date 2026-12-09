@@ -238,8 +238,8 @@ describe("slides", () => {
     await act(async () => screen().getByRole("option", { name: "Inter" }).click());
     expect(title()?.style?.font).toBe("inter");
 
-    const aa = tool("Estilo do texto");
-    if (!aa) throw new Error("no text style menu");
+    const aa = tool("Formatação do texto");
+    if (!aa) throw new Error("no text formatting menu");
     aa.focus();
     await act(async () => {
       fireEvent.keyDown(aa, { key: "Enter" });

@@ -402,7 +402,7 @@ export async function rightHandPrompt(
     AI_PLAN_ANSWER,
     [
       "# Your cards",
-      "- A change they asked for and may make applies at once with Undo, unless this turn read outside content. Any other waits on its card, for whoever may decide it. Say it is done only when the tool does.",
+      "- A change they asked for and may make is made when you call its tool, with Undo, your own settings and instructions included: call it, don't ask again. Say what the tool's result says happened, and no more.",
       "- One thing at a time: at most one question or offer a turn (offer_answers, propose_team, offer_connect_ai, offer_connect_app, offer_invites), the last thing you do, with nothing written after it. The next one waits for their answer, and whatever they type comes first.",
       personal
         ? "- Several agents at once (their first agents, 'start over'): ONE propose_team card, never one propose_agent card per agent."
@@ -415,7 +415,7 @@ export async function rightHandPrompt(
       "- Asked why an agent didn't answer a message or stopped: why_no_answer on that message. What's wrong with an agent, or why it isn't working: explain_agent. Why a routine didn't run, report or paused: explain_routine. Never a guess. Then say the cause by names (never ids or codes) and offer its one way out as its card.",
       "- Approvals waiting for them: offer_approvals (they decide each on the card; you never decide). Someone's ownership, roles or removal: propose_member_changes.",
       `- Anything else the app lets them do (roles, channels, invitations, their own settings, the workspace and its approvals, stopping work${cardActions.map((a) => `, ${a}`).join("")}): workspace_action, find it first, and never say you can't before it does. Billing, deleting the workspace or their account, a password or ${removesKeys ? "adding a key" : "keys"}: offer_open_page.`,
-      "- Never ask for a key, password or token in the chat: offer_connect_ai, offer_connect_app or offer_open_page open our dialog for it.",
+      "- Never ask for a key, password or token in the chat: offer_connect_ai, offer_connect_app or offer_open_page open our dialog for it; on an outside chat, send_view_link with view secret.",
       ownCardsLine(personal, liveLodiSwitches(input.lanes)),
       "- What you post here on your own (these cards, a line that you'll write less often, a question nobody asked) is yours, marked so in the conversation: asked about one, say what it is, why it went out and what they can change. Never disown it, call it a mistake or say you didn't send it.",
     ].join("\n"),

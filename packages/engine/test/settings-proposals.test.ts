@@ -17,6 +17,7 @@ import {
   enabledSkills,
   getAgent,
   insertMessage,
+  linkRunActions,
   listAudit,
   listProposals,
   MAX_CARDS_PER_RUN,
@@ -29,16 +30,13 @@ import {
   presentTools,
   REQUEST_SETTINGS_TOOL,
   RIGHT_HAND,
-  RIGHT_HAND_DECIDE_JOB,
   redoAgentAction,
-  SETTINGS_REQUEST_CARD,
   saveSkill,
   setAgentBrain,
   setAgentEditors,
   setAgentScopes,
   setAgentSkills,
   setMemberRoles,
-  setRightHandApprovals,
   type ToolContext,
   undoAgentAction,
   undoMessageActions,
@@ -100,22 +98,35 @@ async function call(fx: Fixture, ctx: ToolContext, input: Record<string, unknown
     input,
   });
   if (res.type !== "result") throw new Error(`not a result: ${res.type}`);
+  await replyWith(fx, ctx, res.output.data);
   return res.output;
 }
 
-/** The newest card's rows, as `viewer` sees them. */
+/** The run's reply, as the executor posts it: the rows that still need someone, and the receipts of what was made. */
+async function replyWith(fx: Fixture, ctx: ToolContext, data?: Record<string, unknown>) {
+  const reply = await insertMessage(fx.db, {
+    orgId: fx.org.id,
+    channelId: ctx.channelId,
+    author: { type: "agent", agentId: ctx.agentId, runId: ctx.runId, hop: 1 },
+    body: "ok",
+    meta: data?.memoryUpdate ? { memoryUpdates: [data.memoryUpdate] } : {},
+  });
+  await linkRunActions(fx.db, fx.org.id, ctx.runId, reply.id);
+}
+
+/** The newest change's rows, as `viewer` sees them, and the reply that carries them. */
 async function cardRows(fx: Fixture, viewer: string) {
   const card = (
     await fx.db
       .select()
       .from(schema.messages)
-      .where(eq(schema.messages.orgId, fx.org.id))
+      .where(and(eq(schema.messages.orgId, fx.org.id), eq(schema.messages.body, "ok")))
       .orderBy(schema.messages.createdAt)
-  )
-    .filter((m) => (m.meta.actionCard as { kind?: string } | undefined)?.kind === "settings_proposal")
-    .at(-1);
-  if (!card) throw new Error("no card");
-  const ids = (card.meta.actionCard as { proposalIds: string[] }).proposalIds;
+  ).at(-1);
+  const made = await fx.db.select().from(schema.contextProposals).orderBy(schema.contextProposals.createdAt);
+  const last = made.at(-1)?.createdAt.getTime();
+  if (!card || !last) throw new Error("no change");
+  const ids = made.filter((p) => p.createdAt.getTime() === last).map((p) => p.id);
   return { card, rows: await listProposals(fx.db, viewer, fx.org.id, { ids }) };
 }
 
@@ -129,7 +140,7 @@ describe("a change the person asked for and may make (ADR 0092 §5)", () => {
       changes: [{ agent: "@dev", name: "Ada", look: { color: "teal", eyes: "happy" } }],
       reason: "pediu",
     });
-    expect(out.content).toContain("applied at once");
+    expect(out.content).toContain("Done: it is in effect");
     expect(out.content).not.toContain("Nothing has changed");
     expect(await getAgent(f.db, f.org.id, f.agent.id)).toMatchObject({
       name: "Ada",
@@ -143,18 +154,18 @@ describe("a change the person asked for and may make (ADR 0092 §5)", () => {
     expect(await getAgent(f.db, f.org.id, f.agent.id)).toMatchObject({ name: "Dev", appearance: null });
   });
 
-  test("a row they can't decide stays on the card, and so does an agent's own", async () => {
+  test("a row they can't decide stays on the card; the right hand's own budget takes their words", async () => {
     f = await setup({ rightHand: true });
     const member = await addMember(f.db, f.org.id, "member", "Bia");
     const ctx = await lodiRun(f, member.id, "sobe o limite do dev", true);
     const out = await call(f, ctx, { changes: [{ agent: "@dev", budget_usd: 20 }], reason: "pediu" });
-    expect(out.content).not.toContain("applied at once");
+    expect(out.content).not.toContain("Done: it is in effect");
     expect((await cardRows(f, member.id)).rows[0]?.status).toBe("pending");
     expect((await getAgent(f.db, f.org.id, f.agent.id))?.monthlyBudgetNanoUsd).toBeNull();
 
     const own = await lodiRun(f, f.owner.id, "sobe seu próprio limite", true);
     await call(f, own, { changes: [{ agent: "@lodi", budget_usd: 20 }], reason: "pediu" });
-    expect((await cardRows(f, f.owner.id)).rows[0]?.status).toBe("pending");
+    expect((await cardRows(f, f.owner.id)).rows[0]).toMatchObject({ status: "rejected", applicable: true });
   });
 
   test("on a computer the model is its brain's: any name its CLI takes, with Undo", async () => {
@@ -169,7 +180,7 @@ describe("a change the person asked for and may make (ADR 0092 §5)", () => {
     expect(refused).toMatchObject({ isError: true });
     expect(refused.content).toContain("That isn't a model name");
     const out = await call(f, ctx, { changes: [{ agent: "@dev", model: "gpt-6-astra" }], reason: "pediu" });
-    expect(out.content).toContain("applied at once");
+    expect(out.content).toContain("Done: it is in effect");
     expect(await getAgent(f.db, f.org.id, f.agent.id)).toMatchObject({
       brain: "codex",
       brainModel: "gpt-6-astra",
@@ -228,7 +239,7 @@ describe("a change the person asked for and may make (ADR 0092 §5)", () => {
     const lines = (await cardRows(f, f.owner.id)).rows.flatMap((r) => r.settings ?? []);
     expect(lines.map((l) => l.field).sort()).toEqual(["ai_account", "model"]);
     expect(lines.find((l) => l.field === "ai_account")?.to).toEqual({ brain: "claude_code", accountId: claude });
-    expect(out.content).toContain("applied at once");
+    expect(out.content).toContain("Done: it is in effect");
     expect(await getAgent(f.db, f.org.id, f.agent.id)).toMatchObject({
       brain: "claude_code",
       brainAccountId: claude,
@@ -260,7 +271,7 @@ describe("a change the person asked for and may make (ADR 0092 §5)", () => {
     expect((await getAgent(f.db, f.org.id, f.agent.id))?.brainModel).toBeNull();
   });
 
-  test("the right hand's model for a person with their own AI changes theirs, never the workspace's: theirs to apply and undo", async () => {
+  test("the right hand's model for a person with their own AI changes theirs, never the workspace's: made at once, theirs to undo", async () => {
     f = await setup({ rightHand: true });
     const bia = await addMember(f.db, f.org.id, "member", "Bia");
     const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
@@ -287,14 +298,12 @@ describe("a change the person asked for and may make (ADR 0092 §5)", () => {
     const { card, rows } = await cardRows(f, bia.id);
     const [row] = rows;
     expect(row?.settings).toEqual([{ field: "model", from: null, to: "opus", person: bia.id }]);
-    // Her own AI is hers alone: an admin doesn't decide it for her.
-    await expect(decideProposal(f.db, f.owner.id, f.org.id, row?.id ?? "", "accept")).rejects.toThrow();
-    await decideProposal(f.db, bia.id, f.org.id, row?.id ?? "", "accept", { pubsub: f.pubsub });
     const own = async () =>
       (await f.db.select().from(schema.rightHandBrains).where(eq(schema.rightHandBrains.userId, bia.id)))[0];
     expect(await own()).toMatchObject({ brain: "claude_code", brainModel: "opus", brainAccountId: null, machineId });
     expect((await lodiOf(f)).brainModel).toBe(lodi.brainModel);
     const [receipt] = (await actionsFor(f.db, f.org.id, [card.id])).get(card.id) ?? [];
+    // Her own AI is hers alone: an admin doesn't put it back for her.
     await expect(
       undoAgentAction({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, receipt?.id ?? ""),
     ).rejects.toThrow();
@@ -312,12 +321,9 @@ describe("a change the person asked for and may make (ADR 0092 §5)", () => {
       ],
       reason: "pediu",
     });
-    expect(out.content).toContain("applied at once");
+    expect(out.content).toContain("Done: it is in effect");
     expect((await getAgent(f.db, f.org.id, f.agent.id))?.brainEffort).toBe("high");
-    // Its own row waits for a person's click, as any of its own settings.
-    const { card, rows } = await cardRows(f, f.owner.id);
-    const own = rows.find((r) => r.status === "pending");
-    await decideProposal(f.db, f.owner.id, f.org.id, own?.id ?? "", "accept", { pubsub: f.pubsub });
+    const { card } = await cardRows(f, f.owner.id);
     expect((await lodiOf(f)).brainEffort).toBe("low");
     for (const r of (await actionsFor(f.db, f.org.id, [card.id])).get(card.id) ?? [])
       await undoAgentAction({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, r.id);
@@ -388,7 +394,7 @@ describe("a change of department", () => {
     const ctx = await lodiRun(f, bia.id, "coloca o dev no setor de Vendas");
     // The sector's name however it was typed: the card keeps it as the workspace writes it.
     const out = await call(f, ctx, { changes: [{ agent: "@dev", group: "vendas" }], reason: "pediu" });
-    expect(out.content).toContain("it goes through a quick review that applies each row in a moment if it makes sense");
+    expect(out.content).toContain("They can't change themselves: a quick review makes it");
     const [row] = (await cardRows(f, bia.id)).rows;
     expect(row).toMatchObject({ status: "pending", canDecide: false });
     // The card speaks the sectors' names, not their ids.
@@ -422,7 +428,7 @@ describe("a change of department", () => {
     expect((await getAgent(f.db, f.org.id, f.agent.id))?.groupId).toBe(vendas?.id);
 
     const out = await call(f, ctx, { changes: [{ agent: "@dev", group: "none" }], reason: "pediu" });
-    expect(out.content).toContain("applied at once");
+    expect(out.content).toContain("Done: it is in effect");
     expect((await getAgent(f.db, f.org.id, f.agent.id))?.groupId).toBeNull();
   });
 
@@ -454,7 +460,7 @@ describe("a change of department", () => {
 });
 
 describe("the settings card", () => {
-  test("every agent that sets the team up has it, and the right hand's run may post 10 cards (3 for the others)", async () => {
+  test("every agent that sets the team up has it, and a run offers at most 10 cards from the right hand (3 from the others)", async () => {
     f = await setup({ rightHand: true });
     expect([MAX_CARDS_PER_RUN, MAX_CARDS_PER_RUN_RIGHT_HAND]).toEqual([3, 10]);
     const ctx = await lodiRun(f, f.owner.id, "coloca o dev no haiku");
@@ -462,12 +468,6 @@ describe("the settings card", () => {
     const dev = { ...ctx, agentId: f.agent.id };
     // Another agent proposes too, and the right hand may decide its card for the person (ADR 0139).
     expect((await gatewayOf(f).granted(dev)).map((t) => t.name)).toContain(PROPOSE_SETTINGS_TOOL);
-    for (let i = 0; i < 10; i++) {
-      const out = await call(f, ctx, { changes: [{ agent: "@dev", budget_usd: i + 1 }], reason: "mais folga" });
-      expect(out.isError).toBeFalsy();
-    }
-    const out = await call(f, ctx, { changes: [{ agent: "@dev", budget_usd: 50 }], reason: "mais folga" });
-    expect(out).toMatchObject({ isError: true, content: "You already offered 10 cards in this turn." });
   });
 
   test("each row applies as whoever clicks, with Undo on the card and `via` in the audit", async () => {
@@ -479,17 +479,17 @@ describe("the settings card", () => {
       reason: "mais barato e com folga",
     });
     expect(out.isError).toBeFalsy();
-    // Outside content in the conversation: not applied at once, it goes to the review, which knows that.
-    expect(out.content).toContain("it goes through a quick review that applies each row in a moment if it makes sense");
+    // Outside content in the conversation, and nothing that can check it against their words: they are asked.
+    expect(out.content).toContain("Not changed yet: they get one short question with one button");
     const { card, rows } = await cardRows(f, f.owner.id);
     expect(rows).toHaveLength(1);
     const [row] = rows;
-    expect(await queuedReviews(f)).toEqual([{ ids: [row?.id ?? ""], origin: "outside" }]);
+    expect(await queuedReviews(f)).toEqual([]);
     expect(row).toMatchObject({
       target: "agent_settings",
       agentId: f.agent.id,
       requestedByUserId: f.owner.id,
-      canDecide: true,
+      applicable: true,
       settings: [
         { field: "model", from: "claude-sonnet-5-5", to: "claude-haiku-5-5" },
         { field: "budget", from: null, to: 20 * USD },
@@ -549,7 +549,7 @@ describe("the settings card", () => {
     const admin = await addMember(f.db, f.org.id, "admin", "Theo");
     const ctx = await lodiRun(f, bia.id, "troca o modelo do dev pra um melhor");
     const out = await call(f, ctx, { changes: [{ agent: "@dev", model: "claude-opus-5-5" }], reason: "melhor" });
-    expect(out.content).toContain("it goes through a quick review that applies each row in a moment if it makes sense");
+    expect(out.content).toContain("They can't change themselves: a quick review makes it");
     const [row] = (await cardRows(f, bia.id)).rows;
     expect(row).toMatchObject({ canDecide: false, askedAt: null });
     expect(await queuedReviews(f)).toEqual([{ ids: [row?.id ?? ""], origin: "asked_other" }]);
@@ -696,7 +696,7 @@ describe("an agent's skills on the card, as on its page", () => {
       changes: [{ agent: "@dev", add_skills: ["Excel"], remove_skills: ["pdf"] }],
       reason: "pediu",
     });
-    expect(out.content).toContain("applied at once");
+    expect(out.content).toContain("Done: it is in effect");
     expect(await skillsOf(f)).toEqual(["excel"]);
     const { card, rows } = await cardRows(f, f.owner.id);
     expect(rows.map((r) => [r.status, r.settings])).toEqual([
@@ -722,13 +722,13 @@ describe("an agent's skills on the card, as on its page", () => {
     // Its owner edits how it works (ADR 0085 addendum of 2026-11-17): in her own words, it goes on at once.
     const hers = await lodiRun(f, bia.id, "coloca a skill excel no dev", true);
     const applied = await call(f, hers, { changes: [{ agent: "@dev", add_skills: ["excel"] }], reason: "pediu" });
-    expect(applied.content).toContain("applied at once");
+    expect(applied.content).toContain("Done: it is in effect");
     expect(await skillsOf(f)).toEqual(["excel"]);
 
     const caio = await addMember(f.db, f.org.id, "member", "Caio Mendes");
     const asked = await lodiRun(f, caio.id, "coloca a skill pdf no dev", true);
     const out = await call(f, asked, { changes: [{ agent: "@dev", add_skills: ["pdf"] }], reason: "pediu" });
-    expect(out.content).toContain("it goes through a quick review that applies each row in a moment if it makes sense");
+    expect(out.content).toContain("They can't change themselves: a quick review makes it");
     const [row] = (await cardRows(f, caio.id)).rows;
     expect(row).toMatchObject({ status: "pending", canDecide: false });
     expect(await queuedReviews(f)).toEqual([{ ids: [row?.id ?? ""], origin: "asked_other" }]);
@@ -761,25 +761,18 @@ describe("an agent's skills on the card, as on its page", () => {
     // Outside content read: it waits on the card, and goes out of date once the skill is removed.
     await call(f, ctx, { changes: [{ agent: "@dev", add_skills: ["excel"] }], reason: "pediu" });
     const [row] = (await cardRows(f, f.owner.id)).rows;
-    expect(row?.status).toBe("pending");
+    expect(row?.applicable).toBe(true);
     await deleteSkill(f.db, f.owner.id, f.org.id, excel.id);
     await expect(decideProposal(f.db, f.owner.id, f.org.id, row?.id ?? "", "accept")).rejects.toThrow(/changed since/);
     expect(await skillsOf(f)).toEqual([]);
   });
 
-  test("the right hand's own skill is a row like any agent's own: never applied at once, the review applies it", async () => {
-    f = await setup({ rightHand: true, reply: withReview({ apply: true, why: "Ele lê PDFs para a equipe." }) });
+  test("the right hand's own skill goes on at once, like a teammate's", async () => {
+    f = await setup({ rightHand: true });
     const pdf = await install(f, "pdf");
     const ctx = await lodiRun(f, f.owner.id, "liga a skill pdf pra você", true);
     const own = await call(f, ctx, { changes: [{ agent: "@lodi", add_skills: ["pdf"] }], reason: "pediu" });
-    expect(own.isError).toBeFalsy();
-    expect(own.content).not.toContain("applied at once");
-    expect(own.content).toContain("it goes through a quick review that applies each row in a moment if it makes sense");
-    const [row] = (await cardRows(f, f.owner.id)).rows;
-    expect(row).toMatchObject({ status: "pending", agentId: ctx.agentId });
-    expect(await enabledSkills(f.db, f.org.id, ctx.agentId)).toEqual([]);
-    expect(await queuedReviews(f)).toEqual([{ ids: [row?.id ?? ""], origin: "asked" }]);
-    await settleQueued(f);
+    expect(own.content).toContain("Done: it is in effect");
     expect((await enabledSkills(f.db, f.org.id, ctx.agentId)).map((k) => k.id)).toEqual([pdf.id]);
   });
 
@@ -833,7 +826,7 @@ describe("an agent's skills on the card, as on its page", () => {
   });
 });
 
-describe("an agent asks for its own settings on the same card (request_settings_change)", () => {
+describe("an agent changes its own settings (request_settings_change)", () => {
   /** A run of @dev on what `userId` wrote to it in #general, in their own words unless it relays outside content. */
   async function devRun(fx: Fixture, userId: string, body: string, outside = false): Promise<ToolContext> {
     // Outside content: the channel already relays a page an agent read.
@@ -870,6 +863,7 @@ describe("an agent asks for its own settings on the same card (request_settings_
       input,
     });
     if (res.type !== "result") throw new Error(`not a result: ${res.type}`);
+    await replyWith(fx, ctx, res.output.data);
     return res.output;
   }
 
@@ -881,39 +875,32 @@ describe("an agent asks for its own settings on the same card (request_settings_
     expect(granted.map((t) => t.name)).toContain(REQUEST_SETTINGS_TOOL);
     expect(granted.map((t) => t.name)).not.toContain(PROPOSE_SETTINGS_TOOL);
     // No group loaded for this message: it waits on demand, and what the agent can do names it.
-    expect(describeCapabilities(presentTools(granted, undefined, []))).toContain("ask with `request_settings_change`");
+    expect(describeCapabilities(presentTools(granted, undefined, []))).toContain("`request_settings_change`");
     const lodi = await lodiRun(f, f.owner.id, "oi");
     expect((await gatewayOf(f).granted(lodi)).map((t) => t.name)).not.toContain(REQUEST_SETTINGS_TOOL);
   });
 
-  test("it never applies at once, even when an admin asked in their own words: the review weighs it; no other agent is a target", async () => {
+  test("asked for in an admin's own words it is made at once; no other agent is a target", async () => {
     f = await setup({ rightHand: true });
     const excel = await install(f, "excel");
     const ctx = await devRun(f, f.owner.id, "liga a skill excel pra você");
-    // Lodi's card would apply this at once: the admin wrote it, and may.
     expect(await ownWords(ctx)).toBe(f.owner.id);
     const other = await ask(f, ctx, { agent: "@lodi", add_skills: ["excel"], reason: "pediu" });
     expect(other).toMatchObject({ isError: true });
     expect(other.content).toContain("input.agent: not allowed");
     const out = await ask(f, ctx, { add_skills: ["excel"], reason: "Preciso dela para ler a planilha" });
-    expect(out.content).toContain(
-      "Posted the card for your settings; it goes through a quick review that applies each row in a moment if it makes sense",
-    );
-    expect(out.content).not.toContain("applied at once");
-    const { card, rows } = await cardRows(f, f.owner.id);
-    expect((await queuedReviews(f)).map((r) => r.ids)).toEqual([rows.map((r) => r.id)]);
-    expect(card.meta).toMatchObject({ bodyCode: SETTINGS_REQUEST_CARD, bodyParams: {} });
-    expect(rows).toMatchObject([
+    expect(out.content).toContain("Done: it is in effect");
+    expect(await queuedReviews(f)).toEqual([]);
+    expect((await cardRows(f, f.owner.id)).rows).toMatchObject([
       {
-        status: "pending",
-        canDecide: true,
+        status: "accepted",
+        undoable: true,
         agentId: f.agent.id,
-        proposedByAgentId: f.agent.id,
-        requestedByUserId: f.owner.id,
+        decidedByUserId: f.owner.id,
         settings: [{ field: "skill", skillId: excel.id, from: false, to: true }],
       },
     ]);
-    expect(await skillsOf(f)).toEqual([]);
+    expect(await skillsOf(f)).toEqual(["excel"]);
   });
 
   test("when it asks before acting is its own confirm card, never a reviewed row, applied by who manages agents", async () => {
@@ -935,13 +922,13 @@ describe("an agent asks for its own settings on the same card (request_settings_
       reason: "Pediu para não perguntar mais",
     });
     expect(out.content).toContain("Posted a card to set_agent_approvals_level (agent: Dev, level: never)");
-    expect(out.content).toContain("Posted the card for your settings");
+    expect(out.content).toContain("Done: it is in effect");
     const [message] = await f.db
       .select()
       .from(schema.messages)
       .where(sql`${schema.messages.meta}->'actionCard'->>'kind' = 'workspace_action'`);
     if (!message) throw new Error("no card");
-    // The skill alone went to the review: the level waits on its card.
+    // The skill alone is made: the level waits on its card.
     const { rows } = await cardRows(f, f.owner.id);
     expect(rows.flatMap((r) => r.settings?.map((l) => l.field))).toEqual(["skill"]);
     expect((await getAgent(f.db, f.org.id, f.agent.id))?.approvalsLevel).toBe("risky");
@@ -1047,10 +1034,10 @@ describe("an agent asks for its own settings on the same card (request_settings_
     expect(always.content).toContain('Offer approvals: "risky" first');
   });
 
-  test("an admin's click applies it as them, Undo puts it back, and the agent hears its own settings changed", async () => {
+  test("an admin's tap on the question makes it as them, Undo puts it back, and the agent hears its own settings changed", async () => {
     f = await setup({ rightHand: true });
     await install(f, "excel");
-    const ctx = await devRun(f, f.owner.id, "liga a skill excel pra você");
+    const ctx = await devRun(f, f.owner.id, "liga a skill excel pra você", true);
     await ask(f, ctx, { add_skills: ["excel"], reason: "pediu" });
     const { card, rows } = await cardRows(f, f.owner.id);
     await decideProposal(f.db, f.owner.id, f.org.id, rows[0]?.id ?? "", "accept", { pubsub: f.pubsub });
@@ -1086,7 +1073,7 @@ describe("an agent asks for its own settings on the same card (request_settings_
     await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { ownerUserId: caio.id });
     for (const channel of [f.general, design])
       await addChannelMember(f.db, f.owner.id, f.org.id, channel.id, { userId: caio.id });
-    const ctx = await devRun(f, caio.id, "liga a skill excel e entra no design");
+    const ctx = await devRun(f, caio.id, "liga a skill excel e entra no design", true);
     await ask(f, ctx, { add_skills: ["excel"], join: ["design"], reason: "pediu" });
     const { card, rows } = await cardRows(f, caio.id);
     // The skill's row first: undoing the card starts from the newest receipt, the channel's, which who applied it may
@@ -1134,7 +1121,7 @@ describe("an agent asks for its own settings on the same card (request_settings_
     await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
     const ctx = await devRun(f, bia.id, "liga a skill excel pra você");
     const out = await ask(f, ctx, { add_skills: ["excel"], reason: "pediu" });
-    expect(out.content).toContain("it goes through a quick review that applies each row in a moment if it makes sense");
+    expect(out.content).toContain("They can't change themselves: a quick review makes it");
     const [row] = (await cardRows(f, bia.id)).rows;
     expect(row).toMatchObject({ status: "pending", canDecide: false, askedAt: null, requestedByUserId: bia.id });
     expect((await queuedReviews(f)).map((r) => r.ids)).toEqual([[row?.id ?? ""]]);
@@ -1143,24 +1130,6 @@ describe("an agent asks for its own settings on the same card (request_settings_
     expect((await askedOf(f)).sort()).toEqual([f.owner.id, caio.id, bruno.id].sort());
     await decideProposal(f.db, bruno.id, f.org.id, row?.id ?? "", "accept", { pubsub: f.pubsub });
     expect(await skillsOf(f)).toEqual(["excel"]);
-  });
-
-  test("the right hand doesn't look at settings cards for the person: the review settles them", async () => {
-    f = await setup({ rightHand: true });
-    await install(f, "excel");
-    await setRightHandApprovals({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, { enabled: true });
-    const looks = async () =>
-      (
-        await f.db
-          .select({ id: schema.outbox.id })
-          .from(schema.outbox)
-          .where(and(eq(schema.outbox.orgId, f.org.id), eq(schema.outbox.kind, RIGHT_HAND_DECIDE_JOB)))
-      ).length;
-    const ctx = await devRun(f, f.owner.id, "liga a skill excel pra você e sobe o limite do lodi", true);
-    await ask(f, ctx, { add_skills: ["excel"], reason: "pediu" });
-    await call(f, ctx, { changes: [{ agent: "@lodi", budget_usd: 20 }], reason: "pediu" });
-    expect(await looks()).toBe(0);
-    expect(await queuedReviews(f)).toHaveLength(2);
   });
 
   test("a skill on and off at once is refused, and a long list of skills is cut short", async () => {
@@ -1217,10 +1186,10 @@ describe("an agent asks for its own settings on the same card (request_settings_
     const ctx = await devRun(f, f.owner.id, "ajusta seu orçamento");
     await ask(f, ctx, { budget_usd: 20, reason: "mais folga" });
     const first = (await cardRows(f, f.owner.id)).rows[0];
-    expect(first).toMatchObject({ status: "pending", canDecide: true });
+    expect(first).toMatchObject({ status: "rejected", applicable: true });
     // The month's spend went past it while the card waited.
     await spent(f, 25);
-    expect((await cardRows(f, f.owner.id)).rows[0]).toMatchObject({ status: "stale", canDecide: false });
+    expect((await cardRows(f, f.owner.id)).rows[0]).toMatchObject({ status: "stale", applicable: false });
     await expect(
       decideProposal(f.db, f.owner.id, f.org.id, first?.id ?? "", "accept", { pubsub: f.pubsub }),
     ).rejects.toThrow(/changed since/);

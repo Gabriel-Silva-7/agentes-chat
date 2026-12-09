@@ -254,12 +254,10 @@ describe("propose_agent", () => {
     });
     expect(removal.type === "result" && removal.output.content).toContain("propose the new agents now");
     expect((await propose(f, ctx, { ...ADA, handle: "ada-2" })).content).toStartWith("Posted the proposal of Ada");
-    // Someone else's ask to remove her keeps her on the team for another person.
+    // Archived as asked: she doesn't stop anyone else's new Ada either.
     const bia = await addMember(f.db, f.org.id, "member", "Bia Rocha");
     const other = await runFor(f, bia.id, "cria um agente de design");
-    expect((await propose(f, other, { ...ADA, handle: "ada-3" })).content).toContain(
-      "Not posted: an agent like this already exists: Ada (@ada, Designer)",
-    );
+    expect((await propose(f, other, { ...ADA, handle: "ada-3" })).content).toStartWith("Posted the proposal of Ada");
   });
 
   test("how it introduces itself and the catalog apps it still needs: on the draft, in its checklist made in one click", async () => {

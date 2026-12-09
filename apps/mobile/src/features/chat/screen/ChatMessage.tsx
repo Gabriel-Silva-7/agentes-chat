@@ -12,6 +12,7 @@ import { MessageMenuFor } from "../MessageMenu";
 import { MessageRow } from "../MessageRow";
 import { useRowDirectory } from "../row-data";
 import { SwipeReply } from "../SwipeReply";
+import { useSelectingThis } from "../selecting";
 import type { MessageActionsContext } from "../sheets";
 import { ENTER, NATIVE_MENU } from "./constants";
 import type { MessageItem } from "./rows";
@@ -19,7 +20,7 @@ import type { MessageItem } from "./rows";
 /** What every message row of the conversation is handed alike: callbacks that keep their identity. */
 export interface RowHands {
   onReply: (m: Message) => void;
-  /** "Selecionar texto" in its menu: its words open to quote a passage of them. */
+  /** "Select text" in its menu: its words open in place, to copy or quote a passage of them. */
   onSelectText: (m: Message) => void;
   onMission: (goal: string, threadId: string) => void;
   onRemind: (m: Message) => void;
@@ -95,6 +96,8 @@ export const ChatMessage = memo(function ChatMessage({
   const c = useColors();
   const dir = useRowDirectory();
   const { onReply, onSelectText, onMission, onRemind } = hands;
+  // Its words open to select (`SelectingWords`): no swipe or menu of its own while the handles move over them.
+  const selecting = useSelectingThis(m.id);
   const reply = useCallback(() => onReply(m), [onReply, m]);
   const menu = useMemo<MessageActionsContext>(
     () => ({
@@ -117,6 +120,8 @@ export const ChatMessage = memo(function ChatMessage({
       run={runPosition(item.grouped, item.continued ?? false)}
       above={item.above}
       aboveThread={aboveThread}
+      works={item.works}
+      elsewhere={item.elsewhere}
       meId={meId}
       thread={thread}
       replying={replying}
@@ -135,8 +140,8 @@ export const ChatMessage = memo(function ChatMessage({
           message still on its way can't be swiped, and its menu offers only copying its words; the same views stand
           around it either way, so it isn't drawn again when it turns sent. The menu brings the plain view it lifts (the
           row can be a fragment: a pair row, a quote). */}
-      <SwipeReply enabled={canReply && !m.local} onReply={reply}>
-        {NATIVE_MENU ? <MessageMenuFor context={menu}>{row}</MessageMenuFor> : row}
+      <SwipeReply enabled={canReply && !m.local && !selecting} onReply={reply}>
+        {NATIVE_MENU && !selecting ? <MessageMenuFor context={menu}>{row}</MessageMenuFor> : row}
       </SwipeReply>
       <LayoutAnimationConfig skipEntering>
         {m.author.type === "agent" && m.mentionedAgentIds.length > 1 ? (
