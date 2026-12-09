@@ -111,6 +111,75 @@
 .team-table-card:has(.team-table__row[data-picked]) {
   margin-bottom: calc(var(--space-8) + var(--space-4));
 }
+/*
+ * A phone is too narrow for the agents' columns: each agent is a block, set apart by space. Its box, its name and its
+ * menu share the first line, the other columns follow under the name, and only the agent column keeps its heading (to
+ * sort by). Above the shared table's `.pu-table` padding, as the section row's rule above is.
+ */
+@media (max-width: 760px) {
+  .team-table--agents,
+  .team-table--agents thead,
+  .team-table--agents tbody {
+    display: block;
+  }
+  .team-table--agents tr {
+    --team-indent: 0px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + var(--team-indent));
+  }
+  .team-table--agents tr:has(> .team-table__pick) {
+    --team-indent: 32px;
+  }
+  /* A cell is as tall as what it holds (a flex box has no line strut under an inline box), so a row's room under its
+     last line is the room above its first. */
+  .team-table.team-table--agents tr > :is(th, td) {
+    display: flex;
+    align-items: center;
+    padding: 0;
+    border: 0;
+  }
+  /* The face on the name's line, the handle under it: lines as tall as the face (24px), which also hold their words. */
+  .team-table--agents .team-table__who .team-who {
+    align-items: flex-start;
+  }
+  .team-table--agents .team-who__text {
+    line-height: 24px;
+  }
+  .team-table--agents thead th:not(.team-table__pick, .team-table__who) {
+    display: none;
+  }
+  .team-table--agents .team-table__pick {
+    flex: 0 0 calc(var(--team-indent) - var(--space-3));
+    margin-left: calc(-1 * var(--team-indent));
+  }
+  .team-table--agents .team-table__who {
+    flex: 1 1 0;
+    min-width: 0;
+    order: 1;
+  }
+  .team-table--agents .team-table__menu {
+    order: 2;
+  }
+  /* The break between the first line and the rest. */
+  .team-table--agents .team-table__row::before {
+    content: "";
+    order: 3;
+    flex-basis: 100%;
+  }
+  .team-table--agents .team-table__row > td:not(.team-table__pick, .team-table__who, .team-table__menu) {
+    order: 4;
+    max-width: 100%;
+  }
+  .team-table--agents .team-table__row[data-picked] {
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+  }
+  .team-table--agents .team-table__row[data-picked] td {
+    background: none;
+  }
+}
 /* Its rows are MediaRows (the kit's `.ac-mediarow`): Restaurar and Apagar go under the name by the card's width. */
 .team-archived {
   gap: 0;

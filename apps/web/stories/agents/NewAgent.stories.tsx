@@ -114,3 +114,18 @@ export const ImportDialog: StoryObj = screen(`/org/${ORG_ID}/team`, {
     await body().findByRole("dialog", { name: "Bring agents from another app" }, { timeout: 5000 });
   },
 });
+
+/** The longest name the card takes (40 characters): it stays inside the bubble, the rest scrolled in its field. */
+export const DialogLongName: StoryObj = screen(`/org/${ORG_ID}/team`, {
+  play: async () => {
+    const [button] = await body().findAllByRole("button", { name: "Create agent" }, { timeout: 5000 });
+    await userEvent.click(button as HTMLElement);
+    const dialog = await body().findByRole("dialog", {}, { timeout: 5000 });
+    await userEvent.click(await within(dialog).findByRole("option", { name: /^From scratch/ }, { timeout: 5000 }));
+    await pause(200);
+    const name = await within(dialog).findByRole("textbox", { name: "Name" }, { timeout: 5000 });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Quartermaster of the Northern Warehouses");
+    await pause(200);
+  },
+});

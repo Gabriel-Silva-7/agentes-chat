@@ -348,6 +348,44 @@ describe("Tabs", () => {
       HTMLElement.prototype.getBoundingClientRect = native;
     }
   });
+
+  test("what follows the tabs goes in the strip's end, where it stays in view", () => {
+    render(
+      <Tabs
+        value="a"
+        onValueChange={() => {}}
+        label="Faixa"
+        items={[{ value: "a", label: "a" }]}
+        after={<button type="button">Mais</button>}
+      >
+        {null}
+      </Tabs>,
+    );
+    const end = body().getByRole("tablist", { name: "Faixa" }).lastElementChild as HTMLElement;
+    expect(end.className).toBe("ac-tabs__end");
+    expect(end.textContent).toBe("Mais");
+  });
+
+  test("a strip wider than its box marks the side with more to see, as it slides", () => {
+    render(
+      <Tabs
+        value="a"
+        onValueChange={() => {}}
+        label="Faixa"
+        items={["a", "b", "c"].map((v) => ({ value: v, label: v }))}
+      >
+        {null}
+      </Tabs>,
+    );
+    const list = body().getByRole("tablist", { name: "Faixa" });
+    Object.defineProperty(list, "clientWidth", { value: 200, configurable: true });
+    Object.defineProperty(list, "scrollWidth", { value: 450, configurable: true });
+    list.dispatchEvent(new Event("scroll"));
+    expect([list.dataset.fadeStart, list.dataset.fadeEnd]).toEqual(["false", "true"]);
+    list.scrollLeft = 250;
+    list.dispatchEvent(new Event("scroll"));
+    expect([list.dataset.fadeStart, list.dataset.fadeEnd]).toEqual(["true", "false"]);
+  });
 });
 
 describe("PickerHeading", () => {

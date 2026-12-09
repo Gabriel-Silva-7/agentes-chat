@@ -1,10 +1,10 @@
+import { DEFAULT_DESKTOP } from "@agenteschat/client/lib/screen-view";
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { CARD_PAD, ComputerSky, Glass, type IconName, LineIcon, PixelOrbit, Text, useTheme } from "@/ui";
 import { withAlpha } from "@/ui/palette";
 import { DOCK_HANG, EdgeDock } from "./EdgeDock";
-import { DEFAULT_DESKTOP } from "./screen-view";
 
 /** The agent's screen switched off: a device's dark glass, whatever the app's theme. */
 const SCREEN_OFF = "#101010";

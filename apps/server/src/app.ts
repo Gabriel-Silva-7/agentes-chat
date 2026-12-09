@@ -1,4 +1,5 @@
 import { StorageError } from "@agenteschat/adapters";
+import { supportChatOf } from "@agenteschat/config";
 import {
   hostLook,
   isAgentesCloud,
@@ -74,6 +75,7 @@ import { missionRoutes } from "./routes/app/missions";
 import { notificationRoutes } from "./routes/app/notifications";
 import { personUsageRoutes } from "./routes/app/person-usage";
 import { planUsageRoutes } from "./routes/app/plan-usage";
+import { pluginRoutes } from "./routes/app/plugins";
 import { problemReportRoutes } from "./routes/app/problem-reports";
 import { pushRoutes } from "./routes/app/push";
 import { questionRoutes } from "./routes/app/questions";
@@ -84,6 +86,7 @@ import { sandboxRoutes } from "./routes/app/sandboxes";
 import { secretRoutes } from "./routes/app/secrets";
 import { skillRoutes } from "./routes/app/skills";
 import { storageRoutes } from "./routes/app/storage";
+import { supportChatRoutes } from "./routes/app/support-chat";
 import { surfaceRoutes } from "./routes/app/surfaces";
 import { teamWeekRoutes } from "./routes/app/team-week";
 import { telemetryRoutes } from "./routes/app/telemetry";
@@ -92,8 +95,10 @@ import { thumbRoutes } from "./routes/app/thumbs";
 import { toolLabelRoutes } from "./routes/app/tool-labels";
 import { trackerRoutes } from "./routes/app/tracker";
 import { vaultRoutes } from "./routes/app/vault";
+import { viewRoutes } from "./routes/app/views";
 import { speechKeyRoutes, voiceRoutes } from "./routes/app/voice";
 import { waitingRoutes } from "./routes/app/waiting";
+import { watchRoutes } from "./routes/app/watch";
 import { wikiRoutes } from "./routes/app/wiki";
 import {
   createDesktopReleases,
@@ -106,11 +111,14 @@ import { registerFonts } from "./routes/fonts";
 import { registerGitProxy } from "./routes/git";
 import { githubAppRoutes, registerGitHubAppWebhook } from "./routes/github-app";
 import { registerHealth } from "./routes/health";
+import { registerHelpGuide } from "./routes/help-guide";
 import { registerInstance } from "./routes/instance";
 import { registerIntegrationApi } from "./routes/integration-api";
 import { machineAppRoutes, registerMachinePublicRoutes } from "./routes/machines";
 import { type AppsRouteOptions, registerAppsRoot, registerOauthRoutes } from "./routes/oauth";
+import { registerPluginTokens } from "./routes/plugin-tokens";
 import { pushRelayRoutes } from "./routes/push-relay";
+import { registerSiteIcons } from "./routes/site-icons";
 import { registerWaitlist } from "./routes/waitlist";
 import { registerRoutineHooks, registerWebhookReceiver, webhookAdminRoutes } from "./routes/webhooks";
 
@@ -143,6 +151,7 @@ export interface AppOptions {
  * Layout:
  * - `/api/health`         health probe
  * - `/api/fonts/*`        public: the fonts live files use, their `@font-face` CSS and files (ADR 0220)
+ * - `/api/help/guide.md`  public: the help pages and the app's labels as one Markdown file, for a support assistant
  * - `/api/instance`       public: what this server is, for the phone and desktop apps choosing a server
  * - `/api/auth/*`         Better Auth (sign-up, sign-in, sessions, OAuth callbacks)
  * - `/api/app/*`          private API of the web and phone apps (cookie session + CSRF, ADR 0035)
@@ -150,6 +159,7 @@ export interface AppOptions {
  * - `/api/github-app/webhook` our GitHub App's events (installs, suspensions), signature-checked
  * - `/api/git/*`          git proxy for agents' computers (their own credential, ADR 0024)
  * - `/api/machines/*`     connected computers' runner: device-code connection, uploads, install.sh, a connect link's info (ADR 0025, 0036)
+ * - `/api/plugins/token` a plugin's program on an agent's computer: a short-lived token, its install's credential (ADR 0280)
  * - `/api/desktop/*`      public: the desktop app's latest build and its download (ADR 0036)
  * - `/api/native/*`       public: the packages that run agentes.chat without Docker, for the installer (ADR 0060);
  *                         `/api/native/here-id` is answered in front of the app by a native server only (ADR 0265 §4)
@@ -184,7 +194,14 @@ export function createApp(options: AppOptions) {
     description: "Session cookie set by `/api/auth/sign-in/*`.",
   });
 
+  api.openAPIRegistry.registerComponent("securitySchemes", "viewSession", {
+    type: "http",
+    scheme: "bearer",
+    description: "The secret `POST /api/app/view/open` answers, for the page a view link opened (ADR 0187).",
+  });
+
   registerFonts(api);
+  registerHelpGuide(api);
   registerHealth(api, {
     version,
     // agentes.chat itself runs the self-host image: its apps must still hide what only a self-hosted server has.
@@ -226,6 +243,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", gifRoutes(deps));
     // Link previews (ADR 0278): the card under an address in a message, read by this server.
     api.route("/app", linkPreviewRoutes(deps));
+    registerSiteIcons(api, deps);
     api.route("/app", actionRoutes(deps));
     api.route("/app", channelRoutes(deps));
     api.route("/app", approvalRoutes(deps));
@@ -248,13 +266,18 @@ export function createApp(options: AppOptions) {
     api.route("/app", waitingRoutes(deps));
     api.route("/app", toolLabelRoutes(deps));
     api.route("/app", pushRoutes(deps));
+    // The Apple Watch app (ADR 0279): its one read; its actions use the phone's routes.
+    api.route("/app", watchRoutes(deps));
     api.route("/app", secretRoutes(deps));
     api.route("/app", vaultRoutes(deps));
+    // Plugins (ADR 0280): programs set up on an agent's computer from the connector store.
+    api.route("/app", pluginRoutes(deps));
     api.route("/app", inviteRoutes(deps));
     api.route("/app", roleRoutes(deps));
     api.route("/app", storageRoutes(deps));
     api.route("/app", billingRoutes(deps));
     api.route("/app", referralRoutes(deps));
+    api.route("/app", supportChatRoutes(deps));
     api.route("/app", artifactRoutes(deps));
     api.route("/app", thumbRoutes(deps));
     api.route("/app", liveRoutes(deps));
@@ -290,6 +313,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", speechKeyRoutes(deps));
     api.route("/app", voiceRoutes(deps));
     api.route("/app", surfaceRoutes(deps));
+    api.route("/app", viewRoutes(deps));
     api.route("/app", webhookAdminRoutes(deps));
     // Integration apps (ADR 0251): Settings › Integrations, and their own public API.
     api.route("/app", integrationAppRoutes(deps));
@@ -300,6 +324,8 @@ export function createApp(options: AppOptions) {
     registerRoutineHooks(api, deps);
     registerGitHubAppWebhook(api, deps);
     registerMachinePublicRoutes(api, deps);
+    // A plugin's program asks for its short-lived token here, with its install's credential (ADR 0280).
+    registerPluginTokens(api, deps);
     registerConnectLinkInfo(api, deps);
     registerDesktopRoutes(
       api,
@@ -409,13 +435,16 @@ export function createApp(options: AppOptions) {
   // cards), <base> is pinned to our own origin, and HSTS is sent where the instance is served over TLS. `frame-src`
   // keeps a frame on our pages from navigating itself to another site with what it holds: an agent's page has no
   // other way out (ADR 0019), and no policy inside the page can stop that. Frames are our own blobs (pages, PDFs)
-  // and the bot check.
+  // and the bot check, and the support chat's page where this server has one.
   const httpsPublicUrl = options.services?.config.PUBLIC_URL?.startsWith("https:") ?? false;
+  const supportChat = options.services && supportChatOf(options.services.config);
+  // `frame-src` is APP_CSP's last directive.
+  const csp = supportChat ? `${APP_CSP} ${supportChat.url}` : APP_CSP;
   app.use("*", async (c, next) => {
     await next();
     const h = c.res.headers;
     if (!h.has("x-frame-options")) h.set("x-frame-options", "DENY");
-    if (!h.has("content-security-policy")) h.set("content-security-policy", APP_CSP);
+    if (!h.has("content-security-policy")) h.set("content-security-policy", csp);
     // Never on a loopback address: a native server's own window opens it over http there (ADR 0265 §5).
     if (httpsPublicUrl && !h.has("strict-transport-security") && !isLoopbackHost(c.req.header("host"))) {
       h.set("strict-transport-security", "max-age=63072000");

@@ -26,12 +26,12 @@ import {
 import { delegateLine } from "@agenteschat/client/lib/approval-words";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { can } from "@agenteschat/client/lib/permissions";
-import { proposalWhy, settingLineText } from "@agenteschat/client/lib/proposals";
+import { changeView, proposalWhy, settingLineText } from "@agenteschat/client/lib/proposals";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Button, Icon, Text } from "@/ui";
-import { ApplyProposal, UndoProposal } from "../agents/InstructionProposalCard";
+import { ApplyProposal, ChangeInChat, UndoProposal } from "../agents/InstructionProposalCard";
 import { proposalOutcome } from "../agents/logic";
 import { AgentProposalView } from "../agents/ProposalCard";
 import { useDelegateUndoAction } from "../agents/RightHandDelegate";
@@ -61,6 +61,8 @@ export function SettingsProposals({ message: m }: { message: Message }) {
         actions={m.actions}
       />
     );
+  const delegated = card?.kind === "settings_proposal" && card.delegate;
+  if (!delegated && changeView(rows) !== "card") return <ChangeInChat rows={rows} />;
   return (
     <>
       {rows.map((p, i) => (
@@ -105,7 +107,7 @@ function ChangeRequestProposal({ n }: { n: AppNotification }) {
   const proposalId = n.source.proposalId;
   const [p] = useCardProposals(orgId, proposalId ? [proposalId] : []);
   const agentCard = useAgentProposal(orgId, proposalId ? null : (n.source.messageId ?? null)).data;
-  if (p) return <SettingsRow p={p} />;
+  if (p) return changeView([p]) === "card" ? <SettingsRow p={p} /> : <ChangeInChat rows={[p]} />;
   if (!agentCard) return null;
   return (
     <AgentProposalView messageId={agentCard.messageId} proposerId={agentCard.proposedByAgentId} card={agentCard} />

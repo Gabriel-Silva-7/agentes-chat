@@ -31,6 +31,7 @@ import {
   MenuItem,
   MenuRadioGroup,
   MenuReactions,
+  MenuSub,
   Message,
   MessageText,
   Meter,
@@ -817,6 +818,36 @@ describe("Menu", () => {
     await act(async () => fireEvent.click(items[1] as HTMLElement));
     expect(picked).toBe("out");
     expect(body().queryByRole("menu")).toBeNull();
+  });
+
+  test("on a phone a submenu unfolds its choices under its item, in the same menu", async () => {
+    const real = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: query === "(max-width: 640px)" })) as typeof window.matchMedia;
+    try {
+      render(
+        <Menu trigger={<Button>João</Button>} label="Mais">
+          <MenuItem>Mensagem direta</MenuItem>
+          <MenuSub label="Cargos">
+            <MenuCheckboxItem checked onCheckedChange={() => {}}>
+              Admin
+            </MenuCheckboxItem>
+          </MenuSub>
+        </Menu>,
+      );
+      const trigger = body().getByRole("button", { name: "João" });
+      trigger.focus();
+      await act(async () => fireEvent.keyDown(trigger, { key: "Enter" }));
+      const menu = body().getByRole("menu");
+      const sub = within(menu).getByRole("menuitem", { name: "Cargos" });
+      expect(sub.getAttribute("aria-expanded")).toBe("false");
+      expect(within(menu).queryByRole("menuitemcheckbox")).toBeNull();
+      await act(async () => fireEvent.click(sub));
+      expect(body().getAllByRole("menu")).toHaveLength(1);
+      expect(sub.getAttribute("aria-expanded")).toBe("true");
+      expect(within(menu).getByRole("menuitemcheckbox", { name: "Admin" })).toBeTruthy();
+    } finally {
+      window.matchMedia = real;
+    }
   });
 
   test("checkable items keep their check at the row's end, after the label and the hint", async () => {

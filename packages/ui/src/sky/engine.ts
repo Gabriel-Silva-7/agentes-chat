@@ -414,7 +414,7 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
       if (spriteNear(clear, ox, oy, p.k, pad)) continue;
       drawSprite({ buf, w, h }, ox, oy, p.k, p.ghost ? ghostBody : body, WHITE, p.blink < 0, skip);
     }
-    o.after?.({ buf, w, h, t, tones });
+    o.after?.({ buf, w, h, t, tones, still: reduced });
     ctx?.putImageData(img, 0, 0);
   }
 

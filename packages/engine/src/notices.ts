@@ -1,4 +1,4 @@
-import { type SQL, sql } from "@agenteschat/db";
+import { type SQL, schema, sql } from "@agenteschat/db";
 import { neutralizeUntrusted, quotedUntrusted, untrustedBlock } from "./untrusted";
 
 /**
@@ -11,7 +11,9 @@ import { neutralizeUntrusted, quotedUntrusted, untrustedBlock } from "./untruste
  * a change (`proposal_result`), how a vote it started came out (`poll_result`), its own follow-up (`follow_up`: the line it set, and at
  * its time the notice that wakes it, `refs.wake`), agents its @mention couldn't wake (`wake_skipped`, ADR 0097), a person stopping one of its tasks (`run_stopped`, ADR 0128),
  * something that happened on GitHub to an item it worked on or that names the app (`github_event`, `git/github-events.ts`), a check
- * that failed on the branch of the code session it works in (`github_check`, ADR 0215), its background
+ * that failed on the branch of the code session it works in (`github_check`, ADR 0215), a milestone of a code session
+ * of its own told once in the conversation the session was opened from: its pull request opened or merged, the
+ * session closed (`code_session`, `code-sessions.ts`, ADR 0215 §8), its background
  * work ending after people's messages were passed on to it (`work_follow_up`, `works.ts`), another agent asking or handing it
  * something for the person of the DM it lands in (`hand_off`: the trace of that exchange there, `consultations.ts`), people or
  * agents joining or leaving a channel (`joined`, `left`: the conversation's line, written as the first of them,
@@ -39,6 +41,7 @@ export type NoticeKind =
   | "run_stopped"
   | "github_event"
   | "github_check"
+  | "code_session"
   | "work_follow_up"
   | "channel_work"
   | "hand_off"
@@ -82,8 +85,9 @@ export const agentOnlyNoticeSql = (meta: SQL): SQL =>
  * follow-up's line and the notice that wakes it are followed by the agent's own reply, as a check that failed on a
  * code session's branch is (ADR 0215), and an @mention that couldn't wake an agent is said under the message that
  * named it (`meta.reach`), another agent's request is a record in the DM of the one it went to (its own
- * message about it is the news), and who joined or left a channel is said in one line there. Their text is written for
- * the agent, in English. Conversation previews, unread counts, a
+ * message about it is the news), who joined or left a channel is said in one line there, and a code session's
+ * milestone in the conversation it was opened from is drawn there as the session's live card, waking nobody (ADR 0215
+ * §8). Their text is written for the agent, in English. Conversation previews, unread counts, a
  * thread's activity, notifications and search skip them, like the agent-only ones.
  */
 export const QUIET_NOTICES: readonly NoticeKind[] = [
@@ -91,6 +95,7 @@ export const QUIET_NOTICES: readonly NoticeKind[] = [
   "follow_up",
   "wake_skipped",
   "github_check",
+  "code_session",
   "hand_off",
   "joined",
   "left",
@@ -120,6 +125,27 @@ export const quietNoticeSql = (meta: SQL): SQL =>
     QUIET_NOTICES.map((k) => sql`${k}`),
     sql`, `,
   )}))`;
+
+/** What a helper posts for the person: its own row in the apps (mirrors `FOR_PEOPLE` in the client's consult-group.ts). */
+const FOR_PEOPLE = ["approvalId", "question", "secretRequest", "files", "artifacts", "media", "actionCard"];
+
+/**
+ * How many replies a thread's messages are to people: the updates, the report and the answer's notice of one question
+ * or hand-off draw as its one row (`placeConsults` in the client), so they count once together.
+ */
+export const repliesCountSql = (meta: SQL): SQL<number> => {
+  const work = sql`coalesce(${meta}->'workUpdate'->>'id', ${meta}->'workEnd'->>'id')`;
+  const talk = sql`(case
+    when ${meta}->'notice'->>'kind' = 'consult_reply' then ${meta}->'notice'->'refs'->>'consultationId'
+    when ${work} ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
+      and not jsonb_exists_any(${meta}, array[${sql.join(
+        FOR_PEOPLE.map((k) => sql`${k}`),
+        sql`, `,
+      )}]::text[])
+      then (select hw.consultation_id::text from ${schema.agentWorks} hw where hw.id = (${work})::uuid)
+    end)`;
+  return sql<number>`(count(*) filter (where ${talk} is null) + count(distinct ${talk}))::int`;
+};
 
 /** What the agent picked to welcome a newcomer reads with it: a light turn that may say nothing (ADR 0090). */
 export const WELCOME_GUIDANCE =

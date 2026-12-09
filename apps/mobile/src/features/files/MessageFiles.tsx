@@ -158,7 +158,8 @@ export function MessageFiles({ files: all, align = "start" }: { files: MessageFi
   const media: FileRef[] = (tiles.length > 0 ? [...videos, ...images] : [...pictures, ...videos]).map(
     ({ file, detail }) => ({ id: file.id, version: file.version, title: file.title, detail }),
   );
-  // The pictures, videos and PDFs here that have comments (ADR 0208), in the message's order: each gets its line.
+  // The pictures, videos, PDFs and pages here that have comments (ADR 0208), in the message's order: each gets its
+  // line.
   const commented = [...images, ...videos, ...others].flatMap(({ file, detail }) => {
     const kind = mediaKindOfArtifact(detail);
     const talk = detail?.conversation;
@@ -221,8 +222,8 @@ export function MessageFiles({ files: all, align = "start" }: { files: MessageFi
           onPress={() =>
             openFile(
               { id: file.id, version: file.version, title: file.title, detail },
-              // A PDF opens on its own screen; a picture or a video among the message's.
-              kind === "pdf" ? undefined : media,
+              // A PDF or a page opens on its own screen; a picture or a video among the message's.
+              kind === "pdf" || kind === "page" ? undefined : media,
             )
           }
         />

@@ -137,6 +137,8 @@ export interface ToolSideEffects {
   browser?: BrowserTrailStep[];
   /** Its desktop calls since the last post (`meta.desktop`, ADR 0062), the same shape: the app an open started. */
   desktop?: BrowserTrailStep[];
+  /** Its phone calls since the last post (`meta.phone`, ADR 0215 §18), the same shape: the phone each one reached. */
+  phone?: BrowserTrailStep[];
   /** Tasks the right hand handed to an agent (`create_issue`), shown as chips on its reply (`meta.tasks`). */
   tasks?: HandedTask[];
   /** A report it offered about the app (`offer_feedback`, ADR 0160 §12), for its next reply (`meta.feedbackOffer`). */
@@ -171,25 +173,32 @@ export interface BrowserTrailStep {
   /** It ran in a shared browser profile (ADR 0110): its id and its name then (a renamed one still reads). */
   profileId?: string;
   profileName?: string;
+  /** A phone's call: the phone it reached (its result's `data.phoneId`, ADR 0215 §18). */
+  phoneId?: string;
 }
 
-/** The most browser steps one message keeps (the latest ones); as many desktop steps. */
+/** The most browser steps one message keeps (the latest ones); as many desktop steps, and phone steps. */
 export const BROWSER_TRAIL_MAX = 200;
 
 /** The screens whose calls a message keeps as a trail, by their tools' prefix. */
-type TrailScreen = "browser" | "desktop";
+type TrailScreen = "browser" | "desktop" | "phone";
 
-/** A plan's result carries its steps (`browserTrail`, `desktopTrail`): the plan call itself isn't one. */
-const TRAIL_DATA: Record<TrailScreen, { data: string; plan: string }> = {
+/**
+ * A plan's result carries its steps (`browserTrail`, `desktopTrail`): the plan call itself isn't one. The phone tools
+ * have no plan: each call is one step.
+ */
+const TRAIL_DATA = {
   browser: { data: "browserTrail", plan: "browser_do" },
   desktop: { data: "desktopTrail", plan: "desktop_do" },
-};
+  phone: { data: null, plan: null },
+} as const satisfies Record<TrailScreen, { data: string | null; plan: string | null }>;
 
 /** A computer brain's call carries the bridge's prefix (`mcp__agentes__browser_open`); the screen whose trail it joins. */
 const screenTool = (name: string): { tool: string; screen: TrailScreen } | null => {
   const tool = name.replace(HARNESS_PREFIX, "");
   if (tool.startsWith("browser_")) return { tool, screen: "browser" };
   if (tool.startsWith("desktop_")) return { tool, screen: "desktop" };
+  if (tool.startsWith("phone_")) return { tool, screen: "phone" };
   return null;
 };
 
@@ -197,10 +206,10 @@ const withTrail = (list: BrowserTrailStep[] | undefined, more: BrowserTrailStep[
   [...(list ?? []), ...more].slice(-BROWSER_TRAIL_MAX);
 
 /**
- * Adds a browser or desktop call to `t`'s trail of that screen; any other tool
- * leaves it as it is. A plan (`browser_do`, `desktop_do`) isn't one step: its
- * steps come in its result (`absorbToolData`), each as the tool it stands for.
- * `failed` null: it hasn't run (it waits for a person).
+ * Adds a browser, desktop or phone call to `t`'s trail of that screen; any
+ * other tool leaves it as it is. A plan (`browser_do`, `desktop_do`) isn't one
+ * step: its steps come in its result (`absorbToolData`), each as the tool it
+ * stands for. `failed` null: it hasn't run (it waits for a person).
  */
 export function absorbBrowserCall(
   t: ToolSideEffects,
@@ -236,7 +245,15 @@ export type ArtifactLink = {
   /** A picture's size (`pictureSize`): its card's box before it loads. */
   width?: number;
   height?: number;
+  /** A phone's recording or screenshot (ADR 0215 §6): in a code session it opens as one of the session's tabs. */
+  capture?: ArtifactCapture;
 };
+
+/**
+ * Which phone took a recording or screenshot (ADR 0215 §6), on its file's link: the device tools set it, and the
+ * reply's `meta.artifacts` keeps it as it is. `device`: the phone's name; `seconds`: a recording's length.
+ */
+export type ArtifactCapture = { kind: "video" | "screenshot"; phoneId: string; device: string; seconds?: number };
 
 /**
  * Most files one reply carries as cards. A run that saves more (a hundred uploads, a batch of pictures) leaves the rest
@@ -291,7 +308,9 @@ export function absorbToolData(t: ToolSideEffects, data: Record<string, unknown>
   if (data.reacted) t.reacted = true;
   if (data.mediaSent) t.mediaSent = true;
   if (data.reported) t.reported = true;
-  const passed = data.passed as { reason?: unknown } | undefined;
+  // Only the `pass` tool's `{ reason }` (reply-policy.ts) ends the run without a message: a phone flow's `passed` says
+  // whether its test did, and never swallows the reply.
+  const passed = typeof data.passed === "object" ? (data.passed as { reason?: unknown } | null) : undefined;
   if (passed) t.passed = { reason: typeof passed.reason === "string" ? passed.reason : "" };
   if (typeof data.repo === "string") t.repo = data.repo;
   if (typeof data.deniedRepo === "string") t.deniedRepo = data.deniedRepo;
@@ -323,6 +342,10 @@ export function absorbToolData(t: ToolSideEffects, data: Record<string, unknown>
       step.profileName = profile.name;
     }
   }
+  // The call reached a phone (ADR 0215 §18): its step, absorbed just before, says which. A step that already says
+  // one keeps it: a simulator's start or stop names its phone too, but adds no step of its own.
+  const reached = t.phone?.at(-1);
+  if (typeof data.phoneId === "string" && reached && !reached.phoneId) reached.phoneId = data.phoneId;
   const task = data.handedTask as HandedTask | undefined;
   if (task && typeof task.issueId === "string" && typeof task.rootId === "string")
     t.tasks = [...(t.tasks ?? []).filter((x) => x.issueId !== task.issueId), task];
@@ -354,6 +377,7 @@ export function mergeToolEffects(t: ToolSideEffects, e: ToolSideEffects | null |
   if (e.deniedRepo) t.deniedRepo = e.deniedRepo;
   if (e.browser?.length) t.browser = withTrail(t.browser, e.browser);
   if (e.desktop?.length) t.desktop = withTrail(t.desktop, e.desktop);
+  if (e.phone?.length) t.phone = withTrail(t.phone, e.phone);
   if (e.tasks?.length) t.tasks = [...(t.tasks ?? []), ...e.tasks];
   if (e.feedbackOffer) t.feedbackOffer = e.feedbackOffer;
   if (e.toolOff) t.toolOff = e.toolOff;
@@ -374,6 +398,7 @@ const hasEffects = (e: ToolSideEffects) =>
       e.deniedRepo ||
       e.browser?.length ||
       e.desktop?.length ||
+      e.phone?.length ||
       e.tasks?.length ||
       e.feedbackOffer ||
       e.toolOff ||
@@ -506,6 +531,7 @@ type ChipEnd = {
   refusal?: string;
   requestId?: string;
   autoApproved?: { by: string | null; reads: boolean };
+  phoneId?: string;
 };
 
 /** The end's fields that say something. */
@@ -517,11 +543,16 @@ const endFields = (end: ChipEnd) => ({
   ...(end.refusal ? { refusal: end.refusal } : {}),
   ...(end.requestId ? { requestId: end.requestId } : {}),
   ...(end.autoApproved ? { autoApproved: end.autoApproved } : {}),
+  ...(end.phoneId ? { phoneId: end.phoneId } : {}),
 });
 
 /** The Tool Gateway's own refusal of a call (`data.refusal`), for the apps' words under its line. */
 const gatewayRefusal = (output: ToolOutput): Pick<ChipEnd, "refusal"> =>
   output.isError && typeof output.data?.refusal === "string" ? { refusal: output.data.refusal.slice(0, 40) } : {};
+
+/** The phone a call reached (`data.phoneId`, ADR 0215 §18): its line opens that phone's screen in a code session. */
+const reachedPhone = (output: ToolOutput): Pick<ChipEnd, "phoneId"> =>
+  typeof output.data?.phoneId === "string" ? { phoneId: output.data.phoneId } : {};
 
 /**
  * A permission check's end as the chat shows it: refused (the policy's own reason, and its code for the apps'
@@ -586,8 +617,9 @@ export async function invokeWithChip(
   const connector = def?.connectorLabel;
   // A short label for the UI (skill, issue, file); built-in tools only, never connector inputs.
   const builtIn = scope.turnTools !== null && !(connector || def?.connectionId);
-  // The agent's browser and desktop are ours on every brain (a computer brain's open names its site too), and so
-  // is the computer's permission check, which only exists on the bridge: its line says the command it checked.
+  // The agent's browser, desktop and phones are ours on every brain (a computer brain's open names its site too, its
+  // phone call the phone), and so is the computer's permission check, which only exists on the bridge: its line says
+  // the command it checked.
   const screen = screenTool(use.name)?.tool;
   const prompt = use.name === PERMISSION_TOOL;
   const detail = screen
@@ -641,6 +673,7 @@ export async function invokeWithChip(
                 slip: outcome.output.isError === true && codeOf(outcome.output.content) === "tool.invalid_input",
                 ...gatewayRefusal(outcome.output),
                 autoApproved: outcome.autoApproved,
+                ...reachedPhone(outcome.output),
               },
       );
       // An action approved ahead went out (or couldn't): its cards, Aprovações and its routine's page show it.
@@ -660,11 +693,18 @@ type Located = { ctx: ToolContext; run: RunRow | null };
 
 /**
  * The code session of a conversation, for a tool context (ADR 0215): read only in a session's conversation, the same
- * place the run's own turn got.
+ * place the run's own turn got. `as`: the run or the task behind the call, so its tools know whether it writes there
+ * now (ADR 0215 §15), never claiming the write (only a run starting does).
  */
-const codeSessionOf = async (db: Database, orgId: string, channelId: string, agentId: string) =>
+const codeSessionOf = async (
+  db: Database,
+  orgId: string,
+  channelId: string,
+  agentId: string,
+  as: { runId: string } | { taskId: string },
+) =>
   (await getChannelCached(db, orgId, channelId))?.kind === "code"
-    ? await codeSessionContext(db, orgId, channelId, agentId)
+    ? await codeSessionContext(db, orgId, channelId, agentId, as)
     : null;
 
 /**
@@ -681,7 +721,7 @@ async function locate(db: Database, id: BridgeIdentity): Promise<Located> {
         and(eq(machineTasks.id, id.taskId), eq(machineTasks.orgId, id.orgId), eq(machineTasks.agentId, id.agentId)),
       );
     if (!task) throw new NotFoundError("Task not found");
-    const codeSession = await codeSessionOf(db, task.orgId, task.channelId, task.agentId);
+    const codeSession = await codeSessionOf(db, task.orgId, task.channelId, task.agentId, { taskId: task.id });
     return {
       run: null,
       ctx: {
@@ -702,7 +742,7 @@ async function locate(db: Database, id: BridgeIdentity): Promise<Located> {
     .from(agentRuns)
     .where(and(eq(agentRuns.id, id.runId), eq(agentRuns.orgId, id.orgId), eq(agentRuns.agentId, id.agentId)));
   if (!run) throw new NotFoundError("Run not found");
-  const codeSession = await codeSessionOf(db, run.orgId, run.channelId, run.agentId);
+  const codeSession = await codeSessionOf(db, run.orgId, run.channelId, run.agentId, { runId: run.id });
   return {
     run,
     ctx: {

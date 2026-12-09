@@ -11,6 +11,7 @@ import { Icon, motion, Text, useTheme } from "@/ui";
 import { keepSize, keptHeightAfter, keptSize, keptWordHeights, PAST_RULE, restoreWordHeights } from "./kept-sizes";
 import { useLayoutKey } from "./look";
 import { useRowEnv } from "./row-env";
+import { useSelectingThis } from "./selecting";
 import { withOpacity } from "./turn";
 
 /** How much of the clipped words fades out at their end (the web's `.msg-clip--cut` mask). */
@@ -158,7 +159,9 @@ export function ClippedMessage({
   const [tapped, setTapped] = useState(false);
   const fullMessages = useOrg().org?.chatPrefs?.fullMessages === true;
   if (lead == null && screen?.answer(id)) shownWhole.add(id);
-  const open = fullMessages || tapped || Boolean(screen?.has(id)) || shownWhole.has(id);
+  // Its words open to select ("Select text") are whole: the passage may be anywhere in them.
+  const selecting = useSelectingThis(id);
+  const open = fullMessages || tapped || selecting || Boolean(screen?.has(id)) || shownWhole.has(id);
   // How tall the words are whole, kept across the list's unmounts (`kept-sizes.ts`): a row coming back is cut from its
   // first frame. Never measured yet, they show no taller than a whole message may, a point past it (`PAST_RULE`: a long
   // paragraph under the cap reads the cap): a long one drew whole for a frame and then shrank, moving every row under

@@ -1,10 +1,10 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, asc, type Database, type Executor, eq, inArray, isNull, schema } from "@agenteschat/db";
+import { and, asc, type Database, type Executor, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { publishChannelEvent } from "./events";
 import { personBehindCall } from "./requester";
 import type { ToolContext } from "./tools/types";
 
-const { agentActions, messages } = schema;
+const { agentActions, messages, users } = schema;
 
 /**
  * Act with undo (ADR 0037 round 2). Internal, reversible changes an agent
@@ -267,6 +267,19 @@ export async function publishMessageActions(deps: { db: Database; pubsub?: PubSu
   });
 }
 
+/** "Walter undid: created issue #23" on the agent's message, so its next turns know (`meta.actionNotes`). */
+export async function noteOnMessage(db: Database, a: Row, userId: string, direction: "undo" | "redo") {
+  if (!a.messageId) return;
+  const [user] = await db.select({ name: users.name }).from(users).where(eq(users.id, userId));
+  const note = `${user?.name ?? "Someone"} ${direction === "undo" ? "undid" : "redid"}: ${describeAction(actionView(a))}`;
+  await db
+    .update(messages)
+    .set({
+      meta: sql`jsonb_set(${messages.meta}, '{actionNotes}', coalesce(${messages.meta}->'actionNotes', '[]'::jsonb) || ${JSON.stringify([note])}::jsonb)`,
+    })
+    .where(and(eq(messages.orgId, a.orgId), eq(messages.id, a.messageId)));
+}
+
 /** The receipt in English, for the agent's own history ("created issue #23 "Title""). */
 export function describeAction(a: Pick<AgentActionView, "kind" | "target" | "params">): string {
   const t = a.target;
@@ -313,7 +326,7 @@ export function describeAction(a: Pick<AgentActionView, "kind" | "target" | "par
     case "skill.updated":
       return `changed the skill${title}`;
     case "agent.settings_changed":
-      return `changed ${Array.isArray(p.fields) ? p.fields.join(", ") : "settings"} of ${t.title ?? "an agent"} from your card`;
+      return `changed ${Array.isArray(p.fields) ? p.fields.join(", ") : "settings"} of ${t.title ?? "an agent"}`;
     case "pr.merged":
       return `merged ${p.number ? `PR #${p.number}` : `${String(p.ref ?? "a branch")}`} in ${String(p.repo ?? t.title ?? "a repository")}`;
     case "workspace.changed":

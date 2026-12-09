@@ -1,5 +1,6 @@
 import { Tabs as RTabs } from "radix-ui";
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { useScrollEdges } from "../hooks/useScrollEdges";
 
 export interface TabItem<V extends string> {
   value: V;
@@ -26,12 +27,17 @@ export function Tabs<V extends string>({
   items: TabItem<V>[];
   label: string;
   variant?: "line" | "segmented";
-  /** At the end of the list, after the tabs: a menu of the tabs that don't fit ("More"). */
+  /**
+   * At the end of the list, after the tabs: a menu of the tabs that don't fit ("More"). In a strip too narrow for every
+   * tab it stays in view at the strip's end, the tabs sliding under it.
+   */
   after?: ReactNode;
   children: ReactNode;
 }) {
   const seg = variant === "segmented";
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const list = useRef<HTMLDivElement>(null);
+  useScrollEdges(list, [items.length], "x");
   const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
   const index = Math.max(
     0,
@@ -65,7 +71,7 @@ export function Tabs<V extends string>({
   }, [index]);
   return (
     <RTabs.Root value={value} onValueChange={(v) => onValueChange(v as V)} style={{ display: "contents" }}>
-      <RTabs.List className={seg ? "ac-seg ac-tabs--seg" : "ac-tabs"} aria-label={label}>
+      <RTabs.List ref={list} className={seg ? "ac-seg ac-tabs--seg" : "ac-tabs"} aria-label={label}>
         {seg && pill && (
           <span
             className="ac-seg__pill"
@@ -92,7 +98,7 @@ export function Tabs<V extends string>({
             )}
           </RTabs.Trigger>
         ))}
-        {after}
+        {after && <span className="ac-tabs__end">{after}</span>}
       </RTabs.List>
       {children}
     </RTabs.Root>

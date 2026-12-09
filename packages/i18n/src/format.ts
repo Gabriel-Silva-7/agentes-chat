@@ -236,6 +236,15 @@ export const formatPhone = (value: string) => printPhone(value, false);
 export const maskPhone = (value: string) => printPhone(value, true);
 
 /**
+ * "a•••@example.com": the first character of an address's name, dots, and its domain whole, so a person tells their
+ * own addresses apart where none may be spelled out. A value that isn't an address comes back as dots alone.
+ */
+export const maskEmail = (value: string) => {
+  const at = value.lastIndexOf("@");
+  return at > 0 ? `${[...value][0]}•••${value.slice(at)}` : "•••";
+};
+
+/**
  * The app's own starter names (`newAgent.roles.*.agent`, the onboarding's work agents) that are feminine without ending
  * in "a".
  */

@@ -166,7 +166,7 @@ export function actionTextValues(
       return { name: str(p.name) || title };
     case "agent.settings_changed": {
       const [only] = fields;
-      const applied = fields.length === 1 && (only === "instructions" || only === "role" || only === "apps");
+      const applied = fields.length === 1 && ["instructions", "role", "apps", "context"].includes(only ?? "");
       return { agentName: str(p.agentName) || title, ...(applied ? { context: only } : {}) };
     }
     case "pr.merged":
@@ -260,6 +260,7 @@ interface Blend {
 /**
  * The kinds whose changes blend into one row (`receiptRows`). The row says `agentActions.several.<kind>`, or the kind's
  * own sentence for a `slot`.
+ * An agent's changed settings stay one row each: each has its own "See the change" and Undo.
  * ponytail: a workspace change, a renamed conversation, a channel's responsible agent, a branch merge and a restricted
  * page stay one row each, their sentences saying more than a name. Give them `several` sentences once agents make many of them in one reply.
  */
@@ -292,15 +293,14 @@ const BLENDS: Partial<Record<AgentActionKind, Blend>> = {
   "thread.closed": { ref: named("title") },
   "skill.created": { ref: named("name"), contexts: ["asked"] },
   "skill.updated": { ref: named("name") },
-  "agent.settings_changed": { ref: named("agentName") },
   "pr.merged": { ref: hashed("number"), same: (_a, v) => v.repo },
 };
 
 /**
- * A sentence that says what changed (a status, a priority, paused or resumed, an agent's instructions, role or apps): a
+ * A sentence that says what changed (a status, a priority, paused or resumed): a
  * row of several would drop it, so each such change keeps its row.
  */
-const SAYS_WHAT = new Set(["status", "priority", "paused", "resumed", "instructions", "role", "apps"]);
+const SAYS_WHAT = new Set(["status", "priority", "paused", "resumed"]);
 /** Fields whose words are one routine's ("o que pode fazer sozinha", "quando posta"): never said of several. */
 const OWN_FIELDS = new Set(["access", "report"]);
 

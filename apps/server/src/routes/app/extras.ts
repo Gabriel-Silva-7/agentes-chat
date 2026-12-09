@@ -16,6 +16,7 @@ import type {
   ResolveHost,
   RouterDeps,
   SandboxDeps,
+  SiteIcons,
   SpeechSettings,
   StorageDeps,
   StreamBroker,
@@ -35,6 +36,8 @@ export interface AppExtras {
   mcpConnect?: McpConnect;
   /** DNS for the SSRF guard on URLs people type (tests: fake). */
   resolveHost?: ResolveHost;
+  /** Websites' icons (ADR 0278 §9): the engine's own; absent: one made for the routes. */
+  siteIcons?: SiteIcons;
   /** Query embeddings for search (the Model Gateway's `embed`, which records usage). */
   embed?: ModelGateway["embed"];
   /** Context deps (cheap-model calls such as schedule parsing). */

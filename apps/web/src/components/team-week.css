@@ -276,7 +276,7 @@ label.tw__mark {
   color: var(--ink);
   text-wrap: pretty;
 }
-/* A fix the agents weighed: its words take the row whole, and its action ("Apply anyway", Undo) always starts the line
+/* A fix the agents weighed: its words take the row whole, and its action ("Make the change", Undo) always starts the line
    under them, on their edge. Beside them, a long why kept to a narrow column. */
 .tw__item[data-stack] > .tw__mark {
   flex-basis: 100%;

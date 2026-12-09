@@ -7,7 +7,7 @@ import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { COMPACT_QUERY } from "@/components/NavDrawer";
 import { DM_SIDE_WIDE_QUERY } from "@/hooks/useMembersColumn";
 import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
-import { renderApp, screen, settle } from "./render";
+import { openChannelSettings, renderApp, screen, settle } from "./render";
 
 let media: { mockRestore: () => void } | null = null;
 afterEach(() => {
@@ -139,9 +139,10 @@ describe("the picture on an agent's card", () => {
 describe("the picture in a channel's details", () => {
   test("opens the panel, and the dialog closes with what it was saving", async () => {
     await go(seedState());
-    await click(within(screen().getByRole("main")).getByRole("button", { name: "Configurações do canal" }));
-    const dialog = () => screen().queryByRole("dialog", { name: "#eng" });
-    await click(within(dialog() as HTMLElement).getByRole("button", { name: "Membros" }));
+    await openChannelSettings();
+    await click(within(screen().getByRole("dialog", { name: "#eng" })).getByRole("button", { name: /^Membros/ }));
+    // The members' page: the dialog is named for it.
+    const dialog = () => screen().queryByRole("dialog", { name: "Membros" });
     await click(within(dialog() as HTMLElement).getByRole("button", PICTURE));
     expect(panel()).toBeTruthy();
     expect(dialog()).toBeNull();
@@ -154,7 +155,7 @@ describe("the picture on the card from the phone's members sheet", () => {
     widthIs(COMPACT_QUERY);
     await go(seedState());
     const sheet = () => screen().queryByRole("dialog", { name: "Membros de #eng" });
-    await click(screen().getByRole("button", { name: /^Membros do canal/ }));
+    await click(screen().getByRole("button", { name: "Detalhes" }));
     await click(within(sheet() as HTMLElement).getByRole("button", PICTURE));
     await click(picture(card() as HTMLElement) as HTMLElement);
     expect(panel()).toBeTruthy();

@@ -52,9 +52,12 @@ export function memorySource(t: TFunction, language: string, m: Memory) {
     defaultValue: "",
   });
   if (!how) return m.source;
-  const where = o.channel
-    ? tt("memory.origin.inChannel", { channel: o.channel, defaultValue: ` in #${o.channel}` })
-    : "";
+  // A memory from a code session names the session, never its conversation's channel (ADR 0215 §19).
+  const where = o.session
+    ? tt("memory.origin.inSession", { title: o.session, defaultValue: "" })
+    : o.channel
+      ? tt("memory.origin.inChannel", { channel: o.channel, defaultValue: ` in #${o.channel}` })
+      : "";
   const date = new Date(o.at)
     .toLocaleDateString(language, { day: "numeric", month: "short", timeZone: "UTC" })
     .replace(".", "");

@@ -27,7 +27,7 @@ import { landedAfterSql } from "./message-place";
 import { type PreviewMeta, previewMeta, readableBody } from "./message-preview";
 import { type Message, messageView, replyExcerpt } from "./messages";
 import { pendingCommandsSql } from "./mission-command-rules";
-import { quietNoticeSql } from "./notices";
+import { quietNoticeSql, repliesCountSql } from "./notices";
 import { readConversationNotifications, resolveNotifications } from "./notifications";
 import { can, type Membership, requirePermission } from "./organizations";
 import { maySql } from "./permissions";
@@ -523,6 +523,73 @@ export async function createThreadFromRange(
   });
   if (deps.pubsub) await publishMessageCreated(deps.pubsub, messageView(root));
   return publishThread(deps, actorId, orgId, root.id, "created", { alsoChannelId: source.id });
+}
+
+/** The most top-level messages a code session's origin range holds (`insertOriginRange`). */
+export const ORIGIN_RANGE_MAX = 20;
+/** How many hours before the suggestion a code session's origin range reaches back, at most. */
+export const ORIGIN_RANGE_HOURS = 24;
+
+/**
+ * The conversation a code session was opened from, as the context range of the session's thread (ADR 0029, ADR 0215
+ * §11): the thread's root alone when the suggestion was made in a thread (its agent reads the rest with
+ * `read_conversation` when it needs it), else the last `ORIGIN_RANGE_MAX` or fewer top-level messages of the
+ * `ORIGIN_RANGE_HOURS` before the suggestion, ending at it. Written in the session's own transaction on its root's row:
+ * no root of its own, no audit, no event (nobody sees it as a thread). At run time it is read like any range, only
+ * while everyone in the session can see where it comes from (`rangeStillVisible`). False when nothing was written: the
+ * suggestion (or its thread's root) isn't a live top-level message there, or the row is there already.
+ */
+export async function insertOriginRange(
+  tx: Executor,
+  input: {
+    orgId: string;
+    channelId: string;
+    rootMessageId: string;
+    createdBy: string;
+    from: { channelId: string; messageId: string; threadId: string | null };
+  },
+): Promise<boolean> {
+  const { orgId, from } = input;
+  const last = from.threadId ?? from.messageId;
+  // Bounds read in the database: a JS Date drops the microseconds.
+  const lastAt = createdAtOf(orgId, last);
+  const ids = await tx
+    .select({ id: messages.id })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        eq(messages.channelId, from.channelId),
+        isNull(messages.threadId),
+        isNull(messages.deletedAt),
+        from.threadId
+          ? eq(messages.id, from.threadId)
+          : and(
+              sql`${messages.createdAt} <= ${lastAt}`,
+              sql`${messages.createdAt} >= ${lastAt} - make_interval(hours => ${ORIGIN_RANGE_HOURS})`,
+            ),
+      ),
+    )
+    .orderBy(desc(messages.createdAt), desc(messages.id))
+    .limit(ORIGIN_RANGE_MAX);
+  const first = ids.at(-1)?.id;
+  if (!first || !ids.some((m) => m.id === last)) return false;
+  const written = await tx
+    .insert(threads)
+    .values({
+      orgId,
+      channelId: input.channelId,
+      rootMessageId: input.rootMessageId,
+      createdBy: input.createdBy,
+      contextChannelId: from.channelId,
+      contextFirstMessageId: first,
+      contextLastMessageId: last,
+      contextFirstAt: createdAtOf(orgId, first),
+      contextLastAt: lastAt,
+    })
+    .onConflictDoNothing({ target: [threads.orgId, threads.rootMessageId] })
+    .returning({ id: threads.id });
+  return written.length > 0;
 }
 
 /**
@@ -1149,7 +1216,7 @@ async function queryThreads(
         left join ${channelMembers} cm on cm.org_id = c.org_id and cm.channel_id = c.id and cm.user_id = ${userId}
         where c.org_id = ${orgId}::uuid and c.archived_at is null and c.kind in ('channel', 'dm') and ${inList}
       ), replies as (
-        select m.thread_id as root_id, count(*)::int as reply_count, max(m.created_at) as last_at
+        select m.thread_id as root_id, ${repliesCountSql(sql`m.meta`)} as reply_count, max(m.created_at) as last_at
         from ${messages} m
         where m.org_id = ${orgId}::uuid and m.channel_id in (select id from visible)
           and m.thread_id is not null and m.deleted_at is null

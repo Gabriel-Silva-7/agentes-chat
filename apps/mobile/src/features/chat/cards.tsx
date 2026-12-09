@@ -997,7 +997,7 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
 }
 
 /**
- * Under a picture, a video or a PDF posted in a conversation, once it has comments (ADR 0208): who commented,
+ * Under a picture, a video, a PDF or a page posted in a conversation, once it has comments (ADR 0208): who commented,
  * "3 comments on the image" and when, the look of a thread's link; a tap opens the file, its conversation under it.
  */
 export function FileCommentsLink({
@@ -1006,7 +1006,7 @@ export function FileCommentsLink({
   onPress,
 }: {
   talk: Pick<FileConversation, "count" | "lastAt" | "participants">;
-  media: "image" | "video" | "pdf";
+  media: "image" | "video" | "pdf" | "page";
   onPress: () => void;
 }) {
   const { t } = useTranslation();

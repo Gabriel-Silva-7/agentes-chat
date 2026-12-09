@@ -183,6 +183,8 @@ const HERE = new Set([
   "share_artifact",
   // A picture from the web on the reply, here (ADR 0217).
   "show_image",
+  // A link to a page of ours on the reply, for who reads it on an outside chat (ADR 0187 §12).
+  "send_view_link",
   "propose_mission",
   "browser_ask_person",
   "desktop_ask_person",

@@ -9,6 +9,7 @@ const css = await builtCss(
   "src/components/missions/missions.css",
   "src/components/browser/browser.css",
   "src/components/request-card.css",
+  "src/components/change-in-chat.css",
 );
 const value = (selector: string, property: string) =>
   declarations(css, selector).findLast(([p]) => p === property)?.[1];
@@ -35,9 +36,10 @@ test("the cards in a message share one width: the tools, a lone call's line, the
   expect(value(":root", "--msg-card-w")).toBe("640px");
   for (const selector of [
     ".ac-tools",
-    // What it changed.
+    // What it changed, and a change it made or proposed.
     ".ag-rc",
     ".ag-rcg",
+    ".ag-chg",
     // A request, a memory change, a question to another agent, the older work line.
     ".ac-approval",
     ".consult-pair__detail",

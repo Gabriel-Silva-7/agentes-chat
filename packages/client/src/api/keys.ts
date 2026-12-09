@@ -12,6 +12,7 @@ export const keys = {
   speechKey: ["speech-key"] as const,
   speechLocal: ["speech-local"] as const,
   authConfig: ["auth-config"] as const,
+  supportChatIdentity: ["support-chat", "identity"] as const,
   me: ["me"] as const,
   signIns: ["me", "sign-ins"] as const,
   accountDeletion: ["account-deletion"] as const,
@@ -295,6 +296,11 @@ export const keys = {
   browserProfiles: (orgId: string) => ["org", orgId, "browser", "profiles"] as const,
   /** Under the devices list: `devices.changed` reads it again too. */
   agentProxies: (orgId: string) => ["org", orgId, "machines", "devices", "proxies"] as const,
+  /** Plugins (ADR 0280): the catalog, the workspace's installs (the prefix `plugins.changed` refreshes) and one. */
+  plugins: (orgId: string) => ["org", orgId, "plugins"] as const,
+  pluginCatalog: (orgId: string) => ["org", orgId, "plugins", "catalog"] as const,
+  pluginList: (orgId: string) => ["org", orgId, "plugins", "list"] as const,
+  plugin: (orgId: string, id: string) => ["org", orgId, "plugins", "install", id] as const,
   /** Everything of the Vault (ADR 0144), the prefix `vault.changed` refreshes. */
   vault: (orgId: string) => ["org", orgId, "vault"] as const,
   /** The Vault as this person sees it: items (never a value), connections, sources. */

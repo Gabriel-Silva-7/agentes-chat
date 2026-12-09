@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { createMemoryRateLimiter, type RateLimiter, type RealtimeEvent, userTopic } from "@agenteschat/adapters";
 import { type Database, eq, like, lt, schema } from "@agenteschat/db";
 import {
+  ACCOUNTS_PER_SENDER,
   activeLink,
   claimLink,
   confirmLink,
@@ -178,11 +179,27 @@ test("two requests of one sender for one address at once record exactly one, and
   expect(await requests()).toHaveLength(3);
 });
 
-test("a sender linked to another account gets the same answer and records nothing", async () => {
+test("a sender linked to another account asks for one more: recorded, and confirmed beside the first", async () => {
   const bea = await addMember(f.db, f.org.id, "member", "bea");
   const { code } = await mintLinkCode(f.db, bea.id, f.org.id);
   const { link } = await claimLink(deps(), { externalId: SENDER, display: null, profileName: null, code });
   await confirmLink(deps(), bea.id, link.id);
+  const asked = await ask();
+  expectAck(asked, true);
+  // The confirm step says the sender is linked to another account, and never which.
+  expect(await listLinks(f.db, f.owner.id)).toMatchObject([{ id: asked.link?.id, asked: true, shared: true }]);
+  await confirmLink(deps(), f.owner.id, asked.link?.id ?? "", asked.digits);
+  const active = await f.db.select().from(schema.surfaceLinks).where(eq(schema.surfaceLinks.status, "active"));
+  expect(active.map((l) => l.userId).sort()).toEqual([f.owner.id, bea.id].sort());
+});
+
+test("a sender linked to as many accounts as it may be gets the same answer and records nothing", async () => {
+  for (let i = 0; i < ACCOUNTS_PER_SENDER; i++) {
+    const other = await addMember(f.db, f.org.id, "member", `m${i}`);
+    const { code } = await mintLinkCode(f.db, other.id, f.org.id);
+    const { link } = await claimLink(deps(), { externalId: SENDER, display: null, profileName: null, code });
+    await confirmLink(deps(), other.id, link.id);
+  }
   expectAck(await ask(), false);
   expect(await links()).toEqual([]);
 });

@@ -382,6 +382,8 @@ export const AGENT_BROWSER_PROFILE = ".agentes/browser";
 /** Whether a path (either separator) is an agent browser's profile or inside one, whoever's folder it is in. */
 export const inBrowserProfile = (p: string) => /(^|[\\/])\.agentes[\\/]browser([\\/]|$)/i.test(p);
 
+/** Plugins (ADR 0280): their sessions and keys, and the programs' own stores (WhatsApp's link, X's tokens). */
+const PLUGIN_DIRS = [".agentes-plugins", ".local/state/wacli", ".wacli", ".xurl", ".asc", ".gplay"] as const;
 /**
  * Folders that hold keys and tokens, anywhere (the runner's own home and its agents' workers' too): nothing
  * under them is read. One list for the server's checks (`SECRET_PATH`) and Claude Code's own rules
@@ -404,6 +406,7 @@ const SECRET_DIRS = [
   SYSTEM_RUNNER_HOME.slice(1),
   ".config/gh",
   ".config/gcloud",
+  ...PLUGIN_DIRS,
 ] as const;
 /**
  * Files that hold tokens, anywhere (a project's `.npmrc` or service account too; Claude Code's own sign-in;
@@ -453,7 +456,7 @@ const SECRET_ENV_FILES = [
   ".env.old",
 ] as const;
 /** Keys and certificates, by name. */
-const SECRET_KEY_FILES = ["*.pem", "*.key", "id_rsa", "id_ed25519", "id_ecdsa", "id_dsa"] as const;
+const SECRET_KEY_FILES = ["*.pem", "*.key", "*.p8", "id_rsa", "id_ed25519", "id_ecdsa", "id_dsa"] as const;
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
@@ -472,7 +475,7 @@ const SYSTEM_SECRETS = [
  * scan from every `/` of a long word to its end.
  */
 const SECRET_PATH = new RegExp(
-  `(^|/)(${SECRET_DIRS.map(escapeRe).join("|")})(/|$)|^~/(${HOME_SECRETS.map(escapeRe).join("|")})(/|$)|(^|/)(${SECRET_FILES.map(escapeRe).join("|")}|\\.env(\\.(?!(example|sample|template|dist|defaults)$)[\\w.-]+)?|id_[a-z0-9]+(\\.pub)?|[^/]*\\.pem|[^/]*\\.key)$|(^|/)(${SECRET_SIGN_IN_FILES.map((f) => escapeRe(f).replaceAll("\\*", "[^/]+")).join("|")})$|${SYSTEM_SECRETS.join("|")}`,
+  `(^|/)(${SECRET_DIRS.map(escapeRe).join("|")})(/|$)|^~/(${HOME_SECRETS.map(escapeRe).join("|")})(/|$)|(^|/)(${SECRET_FILES.map(escapeRe).join("|")}|\\.env(\\.(?!(example|sample|template|dist|defaults)$)[\\w.-]+)?|id_[a-z0-9]+(\\.pub)?|[^/]*\\.pem|[^/]*\\.key|[^/]*\\.p8)$|(^|/)(${SECRET_SIGN_IN_FILES.map((f) => escapeRe(f).replaceAll("\\*", "[^/]+")).join("|")})$|${SYSTEM_SECRETS.join("|")}`,
   "i",
 );
 
@@ -1089,6 +1092,15 @@ export function readOnlyCall(
 }
 
 /**
+ * A plugin program's rules (ADR 0280): as typed (`wacli send …`) and by the path the agent is told to run it from
+ * (`~/.local/share/agentes-plugins/bin/wacli send …`), which Claude Code's own rules read as written; our checks read
+ * the program's name either way (`normalizedCommand`).
+ */
+function pluginRules(program: string, tails: readonly string[]): string[] {
+  return tails.flatMap((tail) => [`Bash(${program} ${tail})`, `Bash(*/${program} ${tail})`]);
+}
+
+/**
  * What a person approves first, by kind, with the words a refusal names it by (ADR 0053 §3, amended
  * 2026-10-30). Never judged and never run alone: Claude Code checks deny before asking, and the runner's
  * prompt tool, its commands and background tasks, and the server refuse a match at once. Pushes aren't
@@ -1151,13 +1163,95 @@ const SENSITIVE_KINDS: ReadonlyArray<{ what: string; rules: readonly string[] }>
     what: "This calls the GitHub API directly, which can merge, delete or change settings",
     rules: ["Bash(gh api *)"],
   },
+  // Plugins (ADR 0280): what they do outside, by the program's own name or the path the agent is told to run.
+  {
+    what: "This sends a WhatsApp message or changes the WhatsApp account",
+    rules: pluginRules("wacli", [
+      "send *",
+      "--json send *",
+      "groups create*",
+      "groups join*",
+      "groups leave*",
+      "groups rename*",
+      "groups participants*",
+      "profile *",
+      "auth logout*",
+    ]),
+  },
+  {
+    what: "This posts, deletes or changes something on X",
+    rules: pluginRules("xurl", [
+      ...["POST", "PUT", "PATCH", "DELETE"].flatMap((m) => [
+        `-X ${m}*`,
+        `* -X ${m}*`,
+        `--method ${m}*`,
+        `* --method ${m}*`,
+      ]),
+      "-d *",
+      "* -d *",
+      "--data*",
+      "* --data*",
+      "media *",
+      "auth *",
+      ...["post", "reply", "quote", "delete", "like", "unlike", "repost", "unrepost", "follow", "unfollow"].map(
+        (verb) => `${verb} *`,
+      ),
+      ...["block", "unblock", "mute", "unmute", "dm", "bookmark", "unbookmark"].map((verb) => `${verb} *`),
+    ]),
+  },
+  {
+    what: "This changes something in App Store Connect",
+    rules: pluginRules("asc", [
+      "*--confirm*",
+      "*--submit*",
+      ...[
+        "submit",
+        "publish",
+        "release",
+        "create",
+        "update",
+        "delete",
+        "add",
+        "remove",
+        "upload",
+        "set",
+        "expire",
+      ].flatMap((verb) => [`${verb} *`, `* ${verb}*`]),
+      "*respond*",
+      "*reply*",
+      "auth login*",
+      "auth logout*",
+    ]),
+  },
+  {
+    what: "This changes something in Google Play Console",
+    rules: pluginRules("gplay", [
+      ...[
+        "upload",
+        "release",
+        "promote",
+        "rollout",
+        "reply",
+        "commit",
+        "update",
+        "delete",
+        "create",
+        "halt",
+        "patch",
+        "publish",
+      ].flatMap((verb) => [`${verb}*`, `* ${verb}*`]),
+      "auth login*",
+      "auth logout*",
+    ]),
+  },
 ];
 
-/** The person's GitHub token, printed: refused like any secret, never asked. */
+/** The person's GitHub token, printed: refused like any secret, never asked. So is a plugin's X token (ADR 0280). */
 const TOKEN_RULES: readonly string[] = [
   "Bash(gh auth token*)",
   "Bash(gh auth status *--show-token*)",
   "Bash(gh auth status *-t*)",
+  ...pluginRules("xurl", ["token*", "* token*"]),
 ];
 
 /** The deny list as Claude Code reads it (`--settings`): every kind above and the token rules. */
@@ -1216,6 +1310,7 @@ export const SECRET_BASH_DENY_RULES: readonly string[] = [
   ".netrc",
   ".pgpass",
   "Library/Keychains",
+  ...PLUGIN_DIRS,
 ]
   .flatMap((p) => [`Bash(*~/${p}*)`, `Bash(*/${p}/*)`])
   .concat(HOME_SECRETS.map((p) => `Bash(*~/${p}*)`))

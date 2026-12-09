@@ -193,6 +193,8 @@ export interface SkyFrame {
   h: number;
   t: number;
   tones: number[];
+  /** Held still (reduced motion, or nobody looking): what it draws from a clock of its own draws one fixed moment. */
+  still: boolean;
 }
 
 /** Whether a pixel agent at (x, y), `k` sky pixels per sprite pixel, comes within `pad` sky pixels of any box. */

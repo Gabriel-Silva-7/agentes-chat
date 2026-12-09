@@ -103,6 +103,14 @@ const inZone = (timeZone?: string) => (timeZone ? { timeZone } : {});
 export const formatTime = (locale: string, iso: string, timeZone?: string) =>
   dateFormat(locale, { hour: clockHour(locale), minute: "2-digit", ...inZone(timeZone) }).format(new Date(iso));
 
+/** A wall-clock "HH:MM" (a routine's time, in its own zone) as the language writes a time: "8:00 AM", "08:00". */
+export function formatWallTime(locale: string, hhmm: string) {
+  const [h = 0, m = 0] = hhmm.split(":").map(Number);
+  return dateFormat(locale, { hour: clockHour(locale), minute: "2-digit", timeZone: "UTC" }).format(
+    Date.UTC(2000, 0, 1, h, m),
+  );
+}
+
 /**
  * The clock alone, without its day period: "8:39" for "8:39 PM", "1:32" for "오후 1:32", "10:42" in 24-hour
  * locales. For a column too narrow for "PM" on the same line (a grouped message's gutter, under a turn whose header

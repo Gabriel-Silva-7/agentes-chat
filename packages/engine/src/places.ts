@@ -23,6 +23,10 @@ const PLACES = {
   github_repositories: { path: "/settings/connectors", names: [SETTINGS, CONNECTORS, "githubApp.title"] },
   vault: { path: "/settings/vault", names: [SETTINGS, "settings.section.vault"] },
   vault_connections: { path: "/settings/vault", names: [SETTINGS, "settings.section.vault", "vault.tab.connections"] },
+  notifications: {
+    path: "/settings/notifications",
+    names: [SETTINGS, "settings.section.account", "settings.section.notifications"],
+  },
   devices: { path: "/settings/devices", names: [SETTINGS, "settings.section.devices"] },
   /** A tab of the workspace's page (self-hosted only). */
   voice: { path: "/settings/voice", names: [SETTINGS, "settings.group.org", "settings.section.voice"] },

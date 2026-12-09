@@ -2,7 +2,7 @@ import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, gte, isNull, lt, ne, schema, sql } from "@agenteschat/db";
 import { runAuthorityById } from "./authority";
 import { readableChannelIds, requireChannelAccess } from "./channels";
-import { findMember, plainName } from "./chat-tools";
+import { findMember, personNames, textNames } from "./chat-tools";
 import { consultedFor, NO_PERSON_READS } from "./consultations";
 import { isAgentOnlyDm } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
@@ -180,14 +180,7 @@ async function peopleNamedIn(db: Executor, orgId: string, channelId: string, tex
       and(eq(organizationMembers.userId, channelMembers.userId), eq(organizationMembers.orgId, orgId)),
     )
     .where(eq(channelMembers.channelId, channelId));
-  const spaced = (v: string) =>
-    ` ${plainName(v)
-      .replace(/[^\p{L}\p{N}_]+/gu, " ")
-      .trim()} `;
-  const words = spaced(text);
-  return people.filter(({ name, handle }) =>
-    [name, name.split(/\s+/)[0] ?? "", handle ?? ""].some((n) => words.includes(spaced(n))),
-  );
+  return people.filter((p) => textNames(text, personNames(p)));
 }
 
 /**

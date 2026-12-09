@@ -193,6 +193,7 @@ html:not([data-pointer]) .onb-ask__ai:focus-visible {
 .onb-ask__answer.ac-input {
   width: 100%;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 13px;
   resize: vertical;
 }

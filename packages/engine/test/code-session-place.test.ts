@@ -145,21 +145,28 @@ describe("the session's place", () => {
     await f.db.update(schema.agents).set({ machineId: mac }).where(eq(schema.agents.id, f.agent.id));
     const channelId = await session(mac);
     const here = () => codeSessionContext(f.db, f.org.id, channelId, f.agent.id);
-    expect(await here()).toEqual({ place: { machineId: mac, cwd: WORKTREE } });
+    const [row] = await f.db.select().from(schema.codeSessions).where(eq(schema.codeSessions.channelId, channelId));
+    const id = row?.id;
+    // Its own agent reads the session's id in every state (its phones, ADR 0215 §18).
+    expect(await here()).toEqual({ id, place: { machineId: mac, cwd: WORKTREE } });
     // An agent called in is in the session, with no place: it works in its own folder.
     expect(await codeSessionContext(f.db, f.org.id, channelId, crypto.randomUUID())).toEqual({ place: null });
     // Moved to another computer since: nothing goes to the one it left.
     await f.db.update(schema.agents).set({ machineId: box }).where(eq(schema.agents.id, f.agent.id));
     expect((await here())?.place).toBeNull();
     expect((await here())?.unavailable).toContain("a computer you no longer use");
+    expect((await here())?.id).toBe(id);
     await f.db.update(schema.agents).set({ machineId: mac }).where(eq(schema.agents.id, f.agent.id));
-    // Still being prepared, or gone: no place, and the agent reads why.
+    // Still being prepared, or gone: no place, and the agent reads why (and the session's id, in every state).
     await f.db.update(schema.codeSessions).set({ worktreeState: "preparing" });
     expect((await here())?.unavailable).toContain("still being prepared");
+    expect((await here())?.id).toBe(id);
     await f.db.update(schema.codeSessions).set({ worktreeState: "removed" });
     expect((await here())?.unavailable).toContain("is gone");
+    expect((await here())?.id).toBe(id);
     await f.db.update(schema.codeSessions).set({ worktreeState: "ready", archivedAt: new Date() });
     expect((await here())?.unavailable).toContain("is gone");
+    expect((await here())?.id).toBe(id);
     // Any other conversation: no session at all.
     expect(await codeSessionContext(f.db, f.org.id, f.general.id, f.agent.id)).toBeNull();
   });

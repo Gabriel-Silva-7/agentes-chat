@@ -121,6 +121,7 @@ p {
 .dk-path,
 .dk-code-inline {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 11px;
   color: var(--ink2);
   overflow-wrap: anywhere;
@@ -873,6 +874,7 @@ body[data-window="popover"] {
   flex: 1;
   min-width: 0;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 11px;
   color: var(--ink);
   -webkit-user-select: text;
@@ -1278,6 +1280,7 @@ body[data-window="popover"] {
   border-radius: var(--radius-sm);
   background: var(--plate);
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 11px;
   line-height: 1.6;
   color: var(--ink2);

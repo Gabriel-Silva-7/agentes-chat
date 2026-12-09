@@ -159,7 +159,7 @@ export const DocumentParagraphStyle: StoryObj = opened("document", async () => {
 
 /** A document's text look: weight, letter spacing, all caps. */
 export const DocumentTextLook: StoryObj = opened("document", async () => {
-  await openMenu("Text style");
+  await openMenu("Text formatting");
 });
 
 /** An image from the Drive, picked for a document: the Drive has none yet. */

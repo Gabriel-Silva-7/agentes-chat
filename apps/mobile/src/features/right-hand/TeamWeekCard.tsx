@@ -682,7 +682,7 @@ function MarkRow({
 /**
  * One of Lodi's fixes, under its agent's face: never marked, as its review applies it or leaves it out (ADR 0219).
  * "Reviewing…" for the few seconds before, then how it ended with the review's why (at most three lines), and Undo
- * while the reader may put it back, or "Apply anyway" on one left out: under the words, at their start, never beside
+ * while the reader may put it back, or "Make the change" on one left out: under the words, at their start, never beside
  * them, where it took half the row and wrapped the words every two or three. One put back from its receipt (an older
  * card's Undo) reads undone, with nothing left to undo.
  */

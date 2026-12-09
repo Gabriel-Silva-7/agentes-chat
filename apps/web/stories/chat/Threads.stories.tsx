@@ -133,10 +133,18 @@ export const ChannelThreadsPopover: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID
     await api.threads.act(ORG_ID, "th-copy", "close");
   },
   play: async () => {
-    // A phone has the button in the members sheet's head, from the header's members button.
-    if (window.matchMedia(PHONE_QUERY).matches)
-      await userEvent.click(await page().findByRole("button", { name: /^Channel members/ }, { timeout: 5000 }));
-    const [threads] = await page().findAllByRole("button", { name: /^Threads: / }, { timeout: 5000 });
+    // A desktop lists them in the right column's Threads section; a phone has the button in the members sheet's head,
+    // which the header's Details opens.
+    if (!window.matchMedia(PHONE_QUERY).matches) {
+      await expect(await page().findByRole("region", { name: "Threads" }, { timeout: 5000 })).toBeVisible();
+      return;
+    }
+    await userEvent.click(await page().findByRole("button", { name: "Details" }, { timeout: 5000 }));
+    const [threads] = await page().findAllByRole(
+      "button",
+      { name: /^Threads: \d+ in this channel/ },
+      { timeout: 5000 },
+    );
     await userEvent.click(threads as HTMLElement);
     await expect(await page().findByRole("dialog", { name: "Threads in #eng" }, { timeout: 5000 })).toBeVisible();
   },

@@ -18,12 +18,13 @@ import { recordAgentActions } from "../agent-actions";
 import { handleOf } from "../agents";
 import { othersEditAgent } from "../audience";
 import { steeredByOthers } from "../authority";
+import { cliWorkCall, runCliWork } from "../cli-work";
 import { isConfidentialRun, threadIsConfidential } from "../confidential";
 import { callLine, type LearnSignal, type RunCall, runCalls } from "../continuation";
 import { cutText, cutTextEnd } from "../format";
 import { ownTyped } from "../message-origin";
 import { enqueue } from "../outbox";
-import { runItselfReadOutside, runReadOutsideById } from "../outside";
+import { conversationHasOthers, runItselfReadOutside, runReadOutsideById } from "../outside";
 import { lineLocale, personBehindCall, typedPersonBehindCall } from "../requester";
 import { isRightHand } from "../right-hand";
 import { lodiPrefsOf } from "../right-hand-prefs";
@@ -175,6 +176,19 @@ const OTHERS_WORDS = new Set([
   "search_wiki",
   "read_wiki_page",
   "ask_agent",
+  "read_conversation",
+  "search_context",
+  "read_artifact",
+  "read_document",
+  "read_file",
+  "read_spreadsheet",
+  "read_presentation",
+  "read_canvas",
+  "read_call",
+  "notebook_read",
+  "list_tasks",
+  "task_status",
+  "list_events",
 ]);
 
 /** A teammate's instructions this run read (`read_agent`) that someone besides `person` may have written. */
@@ -198,7 +212,8 @@ async function readOthersInstructions(db: Database, orgId: string, person: strin
 /**
  * The person whose own words this run answers, when it may act on them with no card (ADR 0092 §5, amended): it is high
  * trust, the message that started it is theirs (not a colleague's or a notice's), nobody else wrote into it or answered
- * it while it worked, and it read nothing others wrote (`OTHERS_WORDS`). Null otherwise. Only says whose words: what
+ * it while it worked, it read nothing others wrote (`OTHERS_WORDS`), and its conversation holds only their words and
+ * the agent's own (`conversationHasOthers`). Null otherwise. Only says whose words: what
  * that person may decide is the caller's to check.
  *
  * `conversation: false` for a card the person still confirms themselves: what the conversation relayed before their
@@ -206,7 +221,7 @@ async function readOthersInstructions(db: Database, orgId: string, person: strin
  * for good. The run's own outside reads, its trigger and anyone else writing into it still do.
  */
 export async function ownWords(
-  ctx: Pick<ToolContext, "orgId" | "runId" | "triggerMessageId"> & { db: Database },
+  ctx: Pick<ToolContext, "orgId" | "agentId" | "runId" | "triggerMessageId"> & { db: Database },
   conversation = true,
 ): Promise<string | null> {
   if (!ctx.runId) return null;
@@ -231,6 +246,7 @@ export async function ownWords(
     .where(and(eq(agentQuestions.runId, ctx.runId), ne(agentQuestions.answeredByUserId, person)))
     .limit(1);
   if (answered) return null;
+  if (conversation && (await conversationHasOthers(ctx.db, ctx, person, ctx.agentId))) return null;
   return (await steeredByOthers(ctx.db, ctx.orgId, person, [ctx.runId])) ? null : person;
 }
 
@@ -548,6 +564,9 @@ export async function learnRun(
   const runTrust = await learnTrust(ctx);
   const conversation = await conversationOf(db, run);
   const calls = await runCalls(db, run);
+  // A computer brain's own calls (ADR 0215 §7) come after the tool calls, one line of work each: it learns from them
+  // too, a fetch as read from outside.
+  const listed = [...calls, ...(await runCliWork(db, run, 40)).map(cliWorkCall)];
   const loaded = [
     ...new Set(
       calls
@@ -576,7 +595,7 @@ export async function learnRun(
     (m, i) =>
       `m${i + 1} ${isTrustedMessage(m) ? "" : "[untrusted] "}[${conversation.names.get(m.id) ?? "?"}]: ${cutText(m.body, 1500)}`,
   );
-  const steps = calls.map(
+  const steps = listed.map(
     (c, i) => `s${i + 1} ${readsOutside(c) ? "[outside] " : ""}${callLine(c.name, c.input, c.result)}`,
   );
   const text = [
@@ -656,7 +675,7 @@ export async function learnRun(
       }),
       calls: refs.flatMap((r) => {
         const m = /^s(\d+)$/.exec(r);
-        const call = m ? calls[Number(m[1]) - 1] : undefined;
+        const call = m ? listed[Number(m[1]) - 1] : undefined;
         return call ? [call] : [];
       }),
     };

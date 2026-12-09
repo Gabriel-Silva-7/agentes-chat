@@ -176,6 +176,35 @@ describe("the right hand elsewhere", () => {
     expect(state.messages.some((m) => m.body === "Me ajuda a montar o time.")).toBe(true);
   });
 
+  test("a long DM shows its greeting above its first message, once older pages reach it: none lands under it", async () => {
+    const state = withRightHand(seedState());
+    const channelId = seedDm(state, { type: "agent", id: LODI_ID }, { ago: 200, body: "a primeira" });
+    for (let i = 0; i < 130; i++)
+      state.messages.push({
+        id: `line-${i}`,
+        channelId,
+        threadId: null,
+        author: { type: "person", id: state.me?.user.id ?? "" },
+        body: `linha ${i}`,
+        mentionedAgentIds: [],
+        agentRunId: null,
+        createdAt: new Date(Date.now() - (130 - i) * 60_000).toISOString(),
+      });
+    await go(state, `dm/agent/${LODI_ID}`);
+    const list = screen().getByRole("region", { name: "Mensagens" });
+    expect(list.textContent).toContain("linha 129");
+    expect(list.textContent).not.toContain("Oi, eu sou o Lodi");
+    await act(async () => {
+      fireEvent.wheel(list);
+      fireEvent.scroll(list, { target: { scrollTop: 0 } });
+    });
+    await settle(6);
+    const greeting = [...list.querySelectorAll(".ac-msg")].find((m) => m.textContent?.includes("Oi, eu sou o Lodi"));
+    const first = list.querySelector(`[data-message-id="m-${channelId}"]`);
+    expect(first?.textContent).toContain("a primeira");
+    expect(greeting?.compareDocumentPosition(first as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  }, 15_000);
+
   test("someone it greeted when they joined: its stored question with the areas to tap, and no other ask above it", async () => {
     const state = withRightHand(seedState());
     const channelId = seedDm(state, { type: "agent", id: LODI_ID }, { body: "You just joined Acme." });

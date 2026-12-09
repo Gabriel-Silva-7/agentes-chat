@@ -1,7 +1,7 @@
 import type { ApiClient } from "../api/client";
 import type { Message, ThreadInfo, ThreadStartMeta } from "../api/types";
 import { clockHour } from "./format";
-import { plainLine } from "./markdown";
+import { namedMentions, plainLine } from "./markdown";
 
 /**
  * Threads in the web (ADR 0029): the range suggested by "Criar thread a partir daqui", the
@@ -87,9 +87,17 @@ export function timeSpan(locale: string, fromIso: string, toIso: string): string
   return `${full.format(from)} – ${full.format(to)}`;
 }
 
-/** The name a thread shows: its title, else its root's text. */
-/** A thread's name: its title, else its first message in plain words. */
-export const threadTitle = (t: Pick<ThreadInfo, "title" | "rootText">) => t.title?.trim() || plainLine(t.rootText);
+/**
+ * A thread's name: its title, else its first message in plain words. With `nameOf`, its mentions by the names they
+ * stand for, as the message shows them ("@Ada", not "@ada").
+ */
+export const threadTitle = (
+  t: Pick<ThreadInfo, "title" | "rootText">,
+  nameOf?: (handle: string) => string | null | undefined,
+) => {
+  const title = t.title?.trim() || plainLine(t.rootText);
+  return nameOf ? namedMentions(title, nameOf) : title;
+};
 
 // ── "Ajustar trecho": the selection on the channel ───────────────────────────
 

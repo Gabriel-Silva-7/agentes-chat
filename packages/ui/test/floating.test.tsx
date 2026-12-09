@@ -3,7 +3,7 @@ import { setupDom } from "../testing/dom";
 
 setupDom();
 
-import { act, fireEvent, render, within } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, within } from "@testing-library/react";
 import { useRef, useState } from "react";
 import {
   Dialog,
@@ -17,9 +17,10 @@ import {
   Select,
   Token,
   timeOptions,
+  useSideWithRoom,
 } from "../src";
 import { TIP_OPEN_MS } from "../src/components/Tip";
-import { EDGE_ROOM, placeList, placeTip, pullToFit, TIP_GAP } from "../src/floating";
+import { EDGE_ROOM, fitsBeside, placeList, placeTip, pullToFit, TIP_GAP } from "../src/floating";
 import { HOVER_CLOSE_MS } from "../src/hooks/useHoverCard";
 
 const body = () => within(document.body);
@@ -157,6 +158,62 @@ describe("floating layers", () => {
     expect(within(dialog).getByRole("combobox", { name: "Repetir" }).textContent).toContain("Toda semana");
   }, 10_000);
 
+  test("a card asked to open beside its trigger fits on either side, or on neither (a trigger as wide as a phone)", () => {
+    // A calendar event spanning a phone's day column: 67 px on its left, 18 on its right, for a 320 px card.
+    expect(fitsBeside({ left: 67, right: 372 }, 320, 6, 390)).toBe(false);
+    // The same event in a week's narrow column on a laptop: room on its right.
+    expect(fitsBeside({ left: 400, right: 520 }, 320, 6, 1280)).toBe(true);
+    // A trigger at the window's right edge: room on its left only.
+    expect(fitsBeside({ left: 1200, right: 1270 }, 320, 6, 1280)).toBe(true);
+    // Exactly the room it needs, gap and edge room included.
+    expect(fitsBeside({ left: 0, right: 40 }, 320, 6, 40 + 320 + 6 + EDGE_ROOM)).toBe(true);
+    expect(fitsBeside({ left: 0, right: 40 }, 320, 6, 40 + 320 + 6 + EDGE_ROOM - 1)).toBe(false);
+  });
+
+  test("on a phone, a card asked to open beside a trigger as wide as the screen opens under it", async () => {
+    const proto = HTMLElement.prototype;
+    const was = {
+      width: Object.getOwnPropertyDescriptor(proto, "offsetWidth"),
+      window: Object.getOwnPropertyDescriptor(window, "innerWidth"),
+    };
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 390 });
+    Object.defineProperty(proto, "offsetWidth", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains("ac-popover") ? 320 : 0;
+      },
+    });
+    const trigger = (
+      <button
+        type="button"
+        ref={(el) => {
+          if (el)
+            el.getBoundingClientRect = () =>
+              ({ left: 67, right: 372, top: 200, bottom: 240, width: 305, height: 40, x: 67, y: 200 }) as DOMRect;
+        }}
+      >
+        Daily standup
+      </button>
+    );
+    try {
+      const { unmount } = render(
+        <Popover open side="right" label="Evento" trigger={trigger}>
+          <p>Edit</p>
+        </Popover>,
+      );
+      await act(() => new Promise((r) => setTimeout(r, 0)));
+      // Asked under it (this DOM has no layout, so the placer may flip it over the trigger): never beside it.
+      expect(["bottom", "top"]).toContain(
+        body().getByRole("dialog", { name: "Evento" }).getAttribute("data-side") ?? "",
+      );
+      unmount();
+    } finally {
+      if (was.width) Object.defineProperty(proto, "offsetWidth", was.width);
+      else delete (proto as { offsetWidth?: number }).offsetWidth;
+      if (was.window) Object.defineProperty(window, "innerWidth", was.window);
+    }
+  });
+
   test("a card the room on its side cuts moves over its trigger by what it lacks, never past the window's edges", () => {
     const card = { scroll: 473, client: 420, height: 420, room: 420, base: 420, window: 900 };
     expect(pullToFit(card)).toBe(53);
@@ -251,6 +308,26 @@ describe("floating layers", () => {
       await act(async () => time.blur());
       expect(document.querySelector(".ac-tip")).toBeNull();
       unmount();
+    } finally {
+      window.matchMedia = was;
+    }
+  });
+
+  test("a menu or a card meant beside its trigger opens under it on a phone, where no side has its room", () => {
+    const was = window.matchMedia;
+    const sides = ["left", "right", "top", "bottom"] as const;
+    try {
+      window.matchMedia = ((query: string) => ({
+        matches: query === "(max-width: 640px)",
+      })) as typeof window.matchMedia;
+      expect(sides.map((side) => renderHook(() => useSideWithRoom(side)).result.current)).toEqual([
+        "bottom",
+        "bottom",
+        "top",
+        "bottom",
+      ]);
+      window.matchMedia = (() => ({ matches: false })) as unknown as typeof window.matchMedia;
+      expect(sides.map((side) => renderHook(() => useSideWithRoom(side)).result.current)).toEqual([...sides]);
     } finally {
       window.matchMedia = was;
     }

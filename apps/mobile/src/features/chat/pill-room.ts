@@ -1,4 +1,4 @@
-import { materialCentredTitle, paneCapsuleWidth, paneTitleRoom } from "@/ui/pane-bar";
+import { MATERIAL_PANE_BAR, materialCentredTitle, paneCapsuleWidth, paneTitleRoom } from "@/ui/pane-bar";
 
 /**
  * iOS 26's bar as it lays out (measured on a device): 20 from each side, the back button 44 wide, the title 20 from what
@@ -77,4 +77,24 @@ export function panePillRoom(pane: number, extra: number, lead: number): number 
  */
 export function materialPanePill(pane: number, extra: number, lead: number): { room: number; shift: number } {
   return materialCentredTitle(pane, extra + 1, lead, PILL_MIN);
+}
+
+/**
+ * Where the conversation's title starts on Android's own bar (the navigator's Material toolbar): past the back arrow, at
+ * the toolbar's inset for a title after a navigation icon.
+ */
+export const MATERIAL_BAR_TITLE_START = 72;
+
+/**
+ * The conversation's title's room on Android's own bar (`HeaderPill`'s `BarTitle`, outside a pane): from where the bar
+ * starts a title (`MATERIAL_BAR_TITLE_START`) to its buttons at the end, as Material 3's small app bar lays them
+ * (`MATERIAL_PANE_BAR`: "⋮" and `extra` 48-point icon buttons besides it, `lead` points of our own views first, 4 from
+ * the edge, 4 of room before them). The native bar handed a long title (a thread's first words) the room under "⋮"
+ * too. `screen` is the window's width less its side insets. Never under the face and a few letters. Pure, so its
+ * numbers are tested.
+ */
+export function materialBarTitleRoom(screen: number, extra: number, lead: number): number {
+  const { edge, titleGap, button } = MATERIAL_PANE_BAR;
+  const end = edge + (Math.max(0, extra) + 1) * button + Math.max(0, lead) + titleGap;
+  return Math.max(PILL_MIN, screen - MATERIAL_BAR_TITLE_START - end);
 }

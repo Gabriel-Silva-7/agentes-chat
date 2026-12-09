@@ -40,6 +40,7 @@
     "code": "Kode",
     "fullScreen": "Layar penuh",
     "wrapLines": "Bungkus baris",
+    "resizeHint": "Seret untuk mengubah ukuran · klik dua kali untuk mengembalikan",
     "raw": "Asli",
     "table": "Tabel",
     "tableRows_other": "Tabel · {{count}} baris",
@@ -1224,7 +1225,7 @@
       "fileLabel": "File untuk diimpor",
       "folderLabel": "Folder untuk diimpor",
       "paste": "Atau tempel tautan GitHub atau balasan dari aplikasi lain",
-      "pastePlaceholder": "https://github.com/… atau JSON balasannya",
+      "pastePlaceholder": "https://github.com/… atau JSON",
       "readPasted": "Baca",
       "privacy": "Dibaca di browsermu. File kunci dan login tidak pernah dibuka.",
       "privacyLabel": "Privasi",
@@ -2497,7 +2498,7 @@
     "moveDown": "Pindah ke bawah",
     "delete": "Hapus departemen",
     "deleteTitle": "Hapus departemen {{name}}?",
-    "deleteText": "Agen di dalamnya kembali ke Agen.",
+    "deleteText": "Agen di dalamnya pindah ke Tanpa departemen.",
     "deleteChannels": "Kanal di dalamnya kembali ke Kanal.",
     "dropHere": "Seret agen ke sini",
     "moved": "{{name}} pindah ke {{group}}",
@@ -2607,6 +2608,110 @@
     "passwordNudge": "Untuk masuk di sana nanti dengan email, <a>tambahkan kata sandi</a>."
   },
   "surface": {
+    "view": {
+      "title": {
+        "screen": "Layar {{name}}",
+        "board": "Tugas",
+        "plan": "Paket untuk {{org}}",
+        "secret": "Ketik {{title}} secara pribadi",
+        "connect": "Hubungkan {{name}}",
+        "approval": "Setujui atau tolak: {{title}}",
+        "approvalSealed": "Setujui atau tolak permintaan"
+      },
+      "closes": "Berlaku sampai {{when}}",
+      "opening": "Membuka halaman",
+      "gone": {
+        "title": "Tautan ini sudah kedaluwarsa",
+        "lead": "Tautan ke tugas berlaku 2 hari, dan tautan ke layar 10 menit. Minta yang baru di chat."
+      },
+      "opened": {
+        "title": "Tautan ini sudah pernah dibuka",
+        "lead": "Tautan hanya bisa dibuka sekali. Minta yang baru di chat."
+      },
+      "closed": {
+        "title": "Halaman ini sudah ditutup",
+        "lead": "Minta tautan baru di {{surface}}."
+      },
+      "failed": {
+        "title": "Halaman ini gagal dimuat"
+      },
+      "board": {
+        "empty": "Belum ada tugas di sini."
+      },
+      "task": {
+        "all": "Semua tugas"
+      },
+      "plan": {
+        "lead": "Pilih paket untuk {{org}}. Kamu bayar di halaman tagihan kami lalu kembali ke sini.",
+        "choose": "Pilih paket",
+        "paid": {
+          "title": "Pembayaran diterima",
+          "waiting": "Menyiapkan {{org}}",
+          "ready": "{{org}} sudah siap. Aku akan menjawabmu di {{surface}}."
+        },
+        "back": "Kembali ke {{surface}}",
+        "has": "{{org}} sudah punya paket.",
+        "paidNoSession": "Pembayaran diterima. Kamu bisa kembali ke chat."
+      },
+      "secret": {
+        "lead": {
+          "vault": "Langsung masuk ke Vault, tidak pernah lewat obrolan. Agen memakainya tanpa melihatnya.",
+          "request": "{{agent}} memintanya. Langsung ke komputernya, tidak pernah lewat obrolan."
+        },
+        "usedBy": "Dipakai oleh {{agents}}",
+        "replaces": "Ini menggantikan yang sudah ada di Vault. Siapa yang boleh memakainya tetap sama.",
+        "scope": {
+          "personal": "Hanya saya",
+          "team": "Tim saya"
+        },
+        "keep": "Simpan juga di Vault",
+        "save": "Simpan",
+        "send": "Kirim",
+        "notNow": "Nanti saja",
+        "done": {
+          "saved": "Tersimpan di Vault",
+          "sent": "Terkirim ke {{agent}}",
+          "notSaved": "Tidak tersimpan di Vault."
+        },
+        "back": "Kembali ke {{surface}}"
+      },
+      "connected": {
+        "lead": "Kamu bisa kembali ke chat sekarang."
+      },
+      "connectAi": {
+        "lead": "Masuk dengan paket AI-mu, atau tambahkan kunci API.",
+        "forAgents": "{{agents}} akan berpikir dengannya. Masuk dengan paket AI-mu, atau tambahkan kunci API.",
+        "way": "Cara menghubungkan",
+        "plan": "Paket AI-ku",
+        "claudeOpen": "Buka halaman masuk Claude",
+        "codeEmpty": "Tempel kodenya dulu.",
+        "chatgptOpen": "Buka halaman ChatGPT",
+        "waiting": "Menunggu proses masuk selesai",
+        "failed": "Proses masuk tidak selesai. Coba lagi.",
+        "provider": "Kunci milik siapa",
+        "keyEmpty": "Tempel kuncinya dulu.",
+        "keyNote": "Kunci dicek ke penyedianya, lalu disimpan terkunci. Kunci tidak pernah lewat chat."
+      },
+      "connect": {
+        "lead": {
+          "personal": "Koneksimu sendiri. Agenmu memakainya saat kamu minta.",
+          "team": "Untuk seluruh tim. Agen memakainya sesuai izin mereka."
+        },
+        "signIn": "Masuk ke {{name}}",
+        "failed": "Proses masuk ke {{name}} tidak selesai. Coba lagi.",
+        "notYet": "{{name}} belum terhubung. Coba lagi.",
+        "database": {
+          "empty": "Tempel string koneksinya dulu."
+        }
+      },
+      "approval": {
+        "lead": "Ada agen yang menunggu jawabanmu"
+      },
+      "screen": {
+        "hint": "Geser untuk memindahkan. Ketuk untuk mengeklik. Tahan untuk menyeret. Dua jari untuk menggulir.",
+        "pasteFailed": "Tidak bisa membaca yang Anda salin. Tempelkan di kolom."
+      }
+    },
     "link": {
       "consent": "{{assistant}} dari agentes.chat boleh mengirimimu pesan di {{surface}} tentang ruang kerjamu, dan meneleponmu hanya saat ada yang mendesak dan kamu mengizinkannya. Tulis stop untuk mematikannya.",
       "title": "Ngobrol dengan {{assistant}} di {{surface}}",
@@ -2624,6 +2729,7 @@
       "onlyYou": "Tautkan hanya jika ini kamu.",
       "askedBy": "Pengirim ini meminta menautkan akunmu",
       "onlyIfAsked": "Tautkan hanya jika ini kamu dan kamu baru saja memintanya di {{surface}}.",
+      "shared": "Pengirim ini sudah tertaut ke akun lain. Keduanya tetap tertaut, dan di {{surface}} kamu memilih akun mana yang kamu ajak bicara.",
       "digits": "Dua angka dari chat",
       "digitsHint": "Ketik dua angka yang ditampilkan {{surface}} kepadamu. Kamu punya satu kali percobaan.",
       "workspace": "Menjawab di {{workspace}}",
@@ -2642,6 +2748,7 @@
       "unlink": "Lepas tautan",
       "unlinkTitle": "Lepas tautan {{surface}}?",
       "unlinkText": "{{assistant}} berhenti menjawabmu di sana. Kamu bisa menautkannya lagi kapan saja.",
+      "unlinkTextShared": "{{assistant}} berhenti menjawabmu di sana untuk akun ini. Akun lain yang tertaut ke pengirim yang sama tetap tertaut.",
       "unlinked": "Tautan {{surface}} dilepas"
     },
     "workspace": {
@@ -2867,8 +2974,6 @@
   "channel": {
     "teamStalled": "Tim terhenti",
     "settingsNav": {
-      "label": "Pengaturan kanal",
-      "overview": "Ringkasan",
       "permissions": "Izin",
       "members": "Anggota"
     },
@@ -2922,11 +3027,10 @@
     },
     "header": {
       "pins": "Pesan yang disematkan",
-      "showMembers": "Tampilkan anggota",
-      "hideMembers": "Sembunyikan anggota",
+      "showDetails": "Tampilkan detail",
+      "hideDetails": "Sembunyikan detail",
       "more": "Opsi lainnya"
     },
-    "membersButton_other": "Anggota kanal ({{count}})",
     "membersAgents": "Agen",
     "you": "kamu",
     "agentState": {
@@ -2944,6 +3048,7 @@
     "replyingTo": "Membalas {{name}}",
     "quoteFull": "Pesan ini sudah berisi {{max}} kutipan. Kirim dulu, lalu lanjutkan di pesan berikutnya.",
     "selectText": "Pilih teks",
+    "selectDone": "Selesai",
     "cancelReply": "Batalkan balasan",
     "jumpMissing": "Pesan itu tidak tersedia. Mungkin sudah dihapus, atau kamu tidak bisa melihatnya.",
     "emoji": "Emoji",
@@ -2957,7 +3062,7 @@
     "reactions": "Reaksi",
     "reactionCount": "{{name}}, {{count}}",
     "loadingOlder": "Memuat pesan sebelumnya…",
-    "routineTag": "Rutinitas «{{name}}»",
+    "routineTag": "Rutinitas “{{name}}”",
     "routineTagTip": "Buka rutinitas",
     "routineReport": "Lihat laporan",
     "routineReportHide": "Sembunyikan laporan",
@@ -2998,7 +3103,6 @@
     "topicPlaceholder": "Kanal ini tentang apa?",
     "noTopic": "Tanpa deskripsi",
     "nameLabel": "Nama",
-    "nameHelp": "Berubah untuk semua orang. Tautan lama tetap berfungsi.",
     "replyInThreads": "Agen membalas di utas",
     "agentsReply": "Agen membalas",
     "replyWhere": {
@@ -3006,10 +3110,9 @@
       "thread": "Di utas"
     },
     "replyInChannel": "Agen membalas di kanal",
-    "replyInThreadsHelp": "Agen yang dipanggil di kanal menjawab di utas di bawah pesan itu, dan kanal menampilkan satu baris untuk utas itu. Pekerjaan yang sudah berjalan tetap di tempatnya.",
+    "agentsReplySub": "Di utas, balasan ada di bawah pesan dan kanal hanya menampilkan satu baris.",
     "nameTaken": "Sudah ada #{{name}}.",
     "nameTakenPersonal": "Sudah ada percakapan grup bernama “{{name}}”.",
-    "generalName": "#general tetap dengan namanya.",
     "duplicate": "Duplikat kanal",
     "duplicated": "#{{channel}} dibuat dengan pengaturan yang sama.",
     "duplicatedPersonal": "“{{channel}}” dibuat dengan pengaturan yang sama.",
@@ -3039,7 +3142,7 @@
     "deleteOrArchive": "Untuk menyimpan percakapannya, arsipkan kanal alih-alih menghapusnya.",
     "deleteTypeName": "Ketik {{channel}} untuk mengonfirmasi",
     "deleteDone": "#{{channel}} telah dihapus.",
-    "detailsSub": "{{category}} · {{visibility}}",
+    "memberCount_other": "{{count}} anggota",
     "visibilityPublic": "Publik",
     "visibilityPrivate": "Privat",
     "actions": "Tindakan untuk pesan {{name}}",
@@ -3118,7 +3221,19 @@
       "passed": "Tidak menjawab",
       "reacted": "Bereaksi"
     },
-    "failedShort": "Tidak bisa menjawab",
+    "failedWho": "{{agent}} tidak bisa menjawab",
+    "failedWhy": "{{agent}} tidak bisa menjawab:",
+    "refusedWhy": "{{agent}} tidak menjawab:",
+    "why": {
+      "provider_model_unavailable": "model tidak tersedia di {{provider}}",
+      "model_unlisted": "OpenRouter tidak lagi menyediakan {{model}}",
+      "empty_reply": "AI selesai tanpa menulis jawaban",
+      "empty_reply_limit": "AI mencapai batas output sebelum menjawab",
+      "account_missing": "akun yang dipilih sudah tidak ada di komputer",
+      "provider_no_credit": "kredit di {{provider}} habis",
+      "provider_invalid_key": "kunci ditolak oleh {{provider}}",
+      "credential_unreadable": "kunci yang tersimpan tidak bisa dibuka"
+    },
     "popoverTitle": "Agen",
     "sentToday": "Dikirim hari ini pukul {{time}}",
     "sentYesterday": "Dikirim kemarin pukul {{time}}",
@@ -3371,7 +3486,8 @@
     "remove": {
       "archiveTitle_other": "Arsipkan {{count}} agen?",
       "deleteTitle_other": "Hapus {{count}} agen selamanya?",
-      "deleteHelp": "Instruksi, memori, dan rutinnya hilang selamanya. Pesannya tetap ada."
+      "deleteHelp": "Instruksi, memori, dan rutinnya hilang selamanya. Pesannya tetap ada.",
+      "deleteNow": "Hapus"
     },
     "people": {
       "title": "Ubah orang",
@@ -3397,8 +3513,12 @@
     },
     "open": {
       "open": "Buka",
-      "web": "Buka di situs",
-      "notAllowed": "Kamu tidak punya akses ke layar ini"
+      "notAllowed": "Kamu tidak punya akses ke layar ini",
+      "screen": "Buka “{{screen}}”",
+      "screenWeb": "Buka “{{screen}}” di situs",
+      "agent": "Buka halaman {{name}}",
+      "channel": "Buka #{{channel}}",
+      "suggests": "{{agent}} menyarankan kamu membuka layar ini."
     },
     "action": {
       "title": "Perubahan di ruang kerja",
@@ -4367,7 +4487,8 @@
       "settings_changed": "Mengubah pengaturan <b>{{agentName}}</b>",
       "settings_changed_instructions": "Mengubah instruksi <b>{{agentName}}</b>",
       "settings_changed_role": "Mengubah peran <b>{{agentName}}</b>",
-      "settings_changed_apps": "Mengubah aplikasi <b>{{agentName}}</b>"
+      "settings_changed_apps": "Mengubah aplikasi <b>{{agentName}}</b>",
+      "settings_changed_context": "Mengubah apa yang diketahui <b>semua agen</b>"
     },
     "pr": {
       "merged": "Merge PR <b>#{{number}}</b> di <b>{{repo}}</b>",
@@ -4478,9 +4599,6 @@
         "created_asked": "Membuat skill {{refs}}",
         "updated": "Memperbaiki skill {{refs}}"
       },
-      "agent": {
-        "settings_changed": "Mengubah pengaturan {{refs}}"
-      },
       "pr": {
         "merged": "Merge di <b>{{repo}}</b>: PR {{refs}}"
       }
@@ -4508,7 +4626,6 @@
     "name": "Nama",
     "namePlaceholder": "misalnya pemasaran",
     "namePlaceholderPersonal": "misalnya liburan",
-    "nameHelp": "Huruf kecil, angka, dan tanda hubung. Tampil sebagai #{{name}}.",
     "nameInvalid": "Pakai huruf kecil, angka, dan tanda hubung, diawali huruf atau angka.",
     "nameInvalidPersonal": "Beri nama hingga 80 karakter, dalam satu baris.",
     "nameTaken": "Sudah ada kanal #{{name}}.",
@@ -5399,11 +5516,11 @@
     "waitingAdmin": "Menunggu admin",
     "reasonLine": "Alasan: {{reason}}",
     "origin": {
-      "routine": "Diminta oleh rutinitas «{{name}}» saat tidak ada yang memantau",
+      "routine": "Diminta oleh rutinitas “{{name}}” saat tidak ada yang memantau",
       "unattended": "Diminta saat tidak ada yang memantau"
     },
     "originShort": {
-      "routine": "rutinitas «{{name}}»",
+      "routine": "rutinitas “{{name}}”",
       "unattended": "tidak ada yang memantau"
     },
     "said": "<b>{{name}}:</b> “{{text}}”",
@@ -5508,6 +5625,7 @@
     "outcomeRefusedByYouCovering": "Ditolak olehmu, menggantikan {{for}}",
     "outcomeApprovedCoveringYou": "Disetujui oleh {{name}}, menggantikanmu",
     "outcomeRefusedCoveringYou": "Ditolak oleh {{name}}, menggantikanmu",
+    "outcomeViaApp": "{{outcome}} melalui {{app}}",
     "refusedByYou": "Ditolak olehmu · {{when}}",
     "expiresIn": "Kedaluwarsa dalam {{time}}",
     "expired": "Kedaluwarsa",
@@ -5561,6 +5679,7 @@
         "send": "Mengirim pesan ke luar",
         "draft": "Menyimpan draf"
       },
+      "deleteNamed": "Hapus {{target}}",
       "vault_make_password": "Buat kata sandi",
       "pg_query": "Kueri {{target}}",
       "request_approval": {
@@ -6441,6 +6560,8 @@
           "added": "Akun ditambahkan. {{name}} sekarang berpikir dengan {{account}}.",
           "alsoUses_other": "{{names}} juga berpikir dengan {{account}}.",
           "alsoSwitch": "Ganti juga",
+          "idleToo_other": "{{names}} juga belum punya AI.",
+          "idleUse": "Pakai juga",
           "signedOut": "{{account}} keluar dari {{brand}}. {{name}} tidak akan menjawab sampai kamu masuk lagi atau memilih akun lain.",
           "empty": "{{name}} belum punya akun AI untuk berpikir."
         }
@@ -6541,6 +6662,7 @@
       "handle": "Sebutan"
     },
     "lines": {
+      "changed_other": "{{count}} baris diubah",
       "added_other": "{{count}} baris baru",
       "removed_other": "{{count}} dihapus",
       "edited": "teks disesuaikan"
@@ -6872,7 +6994,6 @@
       "channels": "Kanal",
       "computer": "Komputer",
       "danger": "Arsipkan atau hapus",
-      "keySafe": "Kunci tetap terenkripsi di server. Tidak ada yang bisa melihatnya.",
       "spentOf": "terpakai di {{month}}, dari {{amount}}",
       "spentOfDefault": "terpakai di {{month}}, dari {{amount}} (default ruang kerja)",
       "used": "dari anggaran agen terpakai di {{month}}",
@@ -7007,7 +7128,8 @@
       "lesson": "Dipelajari",
       "recorded": "Direkam",
       "someone": "seseorang",
-      "inChannel": " di #{{channel}}"
+      "inChannel": " di #{{channel}}",
+      "inSession": " di sesi «{{title}}»"
     }
   },
   "proposals": {
@@ -7050,18 +7172,40 @@
     "leftOutBy_female": "Tidak diterapkan oleh {{name}}",
     "leftOut": "Tidak diterapkan",
     "reviewLine": {
-      "noReview": "Tidak diterapkan: tidak ada akun AI di sini yang bisa meninjaunya. Tambahkan satu dengan kunci API di Pengaturan › AI dan pemakaian, atau lakukan perubahannya sendiri.",
       "noAnswer": "Peninjauan tidak memberi jawaban soal ini.",
       "leftOut": "Peninjauan tidak melihat alasan untuk menerapkannya sekarang.",
       "ruleRefused": "Aturan yang akan ditambahkannya ditolak oleh pemeriksaan konten.",
       "noRule": "Pelajaran ini tidak menghasilkan aturan yang cocok dengan instruksi saat ini.",
       "nobodyMay": "Tidak ada orang di ruang kerja yang boleh membuat perubahan ini.",
-      "notApplied": "Tidak bisa diterapkan seperti yang diusulkan."
+      "notApplied": "Tidak bisa diterapkan seperti yang diusulkan.",
+      "waits": "Menunggu OK dari orang yang meminta."
     },
     "undoneBy": "Diurungkan oleh {{name}}",
     "undoneByYou": "Diurungkan olehmu",
     "undo": "Urungkan",
-    "applyAnyway": "Tetap terapkan",
+    "askChange": "Saya lakukan perubahan ini?",
+    "makeChange": "Lakukan perubahan",
+    "line": {
+      "proposedInstructions": "Mengusulkan perubahan instruksi <b>{{agentName}}</b>",
+      "proposedRole": "Mengusulkan perubahan peran <b>{{agentName}}</b>",
+      "proposedApps": "Mengusulkan perubahan aplikasi <b>{{agentName}}</b>",
+      "proposedSettings": "Mengusulkan perubahan pengaturan <b>{{agentName}}</b>",
+      "proposedContext": "Mengusulkan perubahan pada apa yang diketahui <b>semua agen</b>",
+      "proposedSkill": "Mengusulkan perbaikan skill <b>{{name}}</b>",
+      "proposedChanges": "Mengusulkan perubahan untuk <b>{{agentName}}</b>",
+      "askInstructions": "Saya ubah instruksi <b>{{agentName}}</b>?",
+      "askRole": "Saya ubah peran <b>{{agentName}}</b>?",
+      "askApps": "Saya ubah aplikasi <b>{{agentName}}</b>?",
+      "askSettings": "Saya ubah pengaturan <b>{{agentName}}</b>?",
+      "askContext": "Saya ubah apa yang diketahui <b>semua agen</b>?",
+      "askSkill": "Saya perbaiki skill <b>{{name}}</b>?",
+      "askChanges": "Saya lakukan perubahan untuk <b>{{agentName}}</b>?",
+      "askDelete": "Saya hapus <b>{{agentName}}</b> untuk selamanya?",
+      "madeChanges": "Membuat perubahan untuk <b>{{agentName}}</b>",
+      "leftOut": "Tidak diterapkan: {{why}}",
+      "stale": "Kedaluwarsa: teksnya berubah lebih dulu",
+      "staleAgent": "Kedaluwarsa: agennya berubah lebih dulu"
+    },
     "appliedSome": "{{done}} dari {{total}} diterapkan",
     "waitingAdmin": "Menunggu admin",
     "stale": "Kedaluwarsa",
@@ -11283,24 +11427,33 @@
     "detail": {
       "limits": "Batas",
       "noLimits": "Batas belum terbaca.",
-      "permissions": "Izin",
       "saved": "Izin disimpan.",
       "more": "Lainnya untuk {{name}}",
-      "manage": "Kelola",
-      "manageLine": "Ganti nama, masuk lagi, hapus",
+      "agents": "Agen",
+      "agentsNone": "Tidak ada",
+      "usage": "Penggunaan",
+      "shareWeek": "{{share}} dari minggu ini",
+      "shareOf": "{{share}} dari {{window}}",
+      "movesTo": "Pindah ke {{name}}",
+      "movesOwn": "Pindah ke akun komputer",
+      "movesApi": "Pindah ke kunci API",
+      "leaves": "Keluar dari akun ini",
+      "cantMove": "Kamu tidak bisa mengeluarkan agen ini",
+      "saveChanges_other": "Simpan {{count}} perubahan",
+      "agentsSaved_other": "{{count}} agen berubah.",
+      "manage": "Siapa yang mengelola",
       "manageHint": "Siapa yang boleh mengganti nama akun ini, masuk lagi, menghapusnya, dan mengubah izin ini.",
-      "use": "Pakai di agen",
-      "useLine": "Pilih di Siapa yang berpikir",
+      "use": "Siapa yang bisa memasang agen",
       "useHint": "Agen milik siapa yang boleh berpikir dengan akun ini.",
-      "reply": "Layani semua",
-      "replyLine": "Dengan siapa agen berbicara",
+      "reply": "Siapa yang dilayani agennya",
       "replyHint": "Siapa yang dilayani agen di akun ini selain pemiliknya sendiri.",
       "claudeTerms": "Menurut ketentuan Claude, paket pribadi milik satu orang. Membaginya adalah wilayah abu-abu.",
       "pickRoles": "Orang yang memegang peran ini.",
       "pickPeople": "Selain pemilik akun.",
       "searchRoles": "Cari peran",
       "searchPeople": "Cari orang",
-      "nobody": "Tidak ada yang bisa dipilih."
+      "nobody": "Tidak ada yang bisa dipilih.",
+      "pickAgain": "Ubah"
     },
     "modes": {
       "owner": "Hanya kamu",
@@ -12025,7 +12178,7 @@
       "agent": "Agen",
       "repo": "Di mana bekerja",
       "repoPlaceholder": "Repositori atau proyek",
-      "repoSearch": "Cari, atau ketik owner/name, alamat repositori, atau nama baru",
+      "repoSearch": "Cari atau ketik owner/name",
       "newLocal": "Proyek baru di komputer: {{name}}",
       "useRepo": "Pakai {{repo}}",
       "repoNote": "Nama tanpa owner membuat proyek hanya di komputer agen, tanpa repositori remote.",
@@ -12040,15 +12193,24 @@
       "openPr": "Buka PR #{{number}}",
       "close": "Tutup sesi",
       "closeHint": "Sesi keluar dari daftar: worktree dihapus, branch tetap ada",
+      "closeHintKeeps": "Sesi keluar dari daftar: worktree dihapus, branch tetap ada, dan yang belum di-commit disimpan di komputer",
+      "closeDirtyTitle": "Tutup sesi tanpa menyimpan?",
+      "closeDirty_other": "{{count}} file yang terbuka punya perubahan yang belum kamu simpan. Perubahan itu hilang saat sesi ditutup.",
       "failed": "Worktree tidak bisa disiapkan.",
       "retry": "Coba lagi",
       "githubAccess": "Workspace ini tidak punya akses ke repositori ini. Hubungkan tempat repositori itu berada (GitHub, GitLab, atau Bitbucket) di Pengaturan › Konektor, atau mulai sesi pada proyek di komputer (cukup sebuah nama)."
     },
+    "leave": {
+      "title": "Keluar tanpa menyimpan?",
+      "text_other": "{{count}} file punya perubahan yang belum kamu simpan. Jika keluar sekarang, perubahan itu hilang."
+    },
+    "writer": {
+      "main": "{{agent}} sedang mengubah file di percakapan utama. Di sini ia hanya membaca sampai itu selesai.",
+      "other": "{{agent}} sedang mengubah file di “{{name}}”. Di sini ia hanya membaca sampai itu selesai.",
+      "task": "Tugas “{{title}}” sedang mengubah file. Di sini {{agent}} hanya membaca sampai tugas itu selesai."
+    },
     "panel": {
-      "label": "Panel sesi",
-      "screen": "Layar",
       "terminal": "Terminal",
-      "terminalHeight": "Tinggi terminal",
       "notReady": "Worktree masih disiapkan.",
       "agent_preparing": "sedang menyiapkan worktree",
       "agent_failed": "tidak bisa menyiapkan worktree",
@@ -12056,10 +12218,70 @@
       "agent_waiting": "menunggumu",
       "agent_idle": "tersedia"
     },
+    "overview": {
+      "title": "Ringkasan",
+      "label": "Ringkasan sesi",
+      "addScreen": "Layar",
+      "addScreenLabel": "Tampilkan layar ponsel",
+      "phones": "Ponsel",
+      "inSession": "Di sesi",
+      "noPhones": "Tidak ada ponsel terhubung yang bisa kamu pakai.",
+      "connectPhone": "Hubungkan ponsel",
+      "sharesNote": "Semua orang di sesi akan melihat layar ponsel.",
+      "more": "Opsi ringkasan lainnya",
+      "collapseAll": "Ciutkan semua",
+      "expandAll": "Bentangkan semua",
+      "reset": "Kembali ke tata letak bawaan"
+    },
+    "section": {
+      "changes": "Perubahan",
+      "phone": "Ponsel",
+      "more": "Opsi lainnya untuk {{name}}",
+      "moveUp": "Pindah ke atas",
+      "moveDown": "Pindah ke bawah",
+      "collapse": "Ciutkan",
+      "expand": "Bentangkan",
+      "removePhone": "Keluarkan dari sesi",
+      "moved": "{{name}}: posisi {{n}} dari {{total}}",
+      "height": "Tinggi {{name}}",
+      "drag": "Seret untuk mengubah urutan"
+    },
+    "summary": {
+      "changes_other": "+{{added}} −{{removed}} di {{count}} file",
+      "noChanges": "Belum ada yang berubah",
+      "on": "menyala",
+      "offline": "offline",
+      "paused": "dijeda",
+      "agentUses": "{{name}} sedang memakainya",
+      "personControls": "{{name}} memegang kendali",
+      "elsewhere": "sesi ada di komputer lain",
+      "watching_other": "{{count}} orang menonton",
+      "phone": "di {{host}} · {{status}}",
+      "terminalClosed": "Membuka terminal di folder sesi",
+      "terminalOpen": "{{name}} · terbuka",
+      "open": "terbuka",
+      "running": "berjalan"
+    },
+    "commands": {
+      "title": "Perintah",
+      "label": "Perintah {{name}}",
+      "label_female": "Perintah {{name}}",
+      "empty": "Perintah yang dijalankan {{name}} muncul di sini, secara langsung.",
+      "empty_female": "Perintah yang dijalankan {{name}} muncul di sini, secara langsung.",
+      "running": "berjalan selama {{time}}",
+      "runningLabel": "Berjalan",
+      "passed_other": "{{count}} lulus",
+      "failedTests_other": "{{count}} gagal",
+      "exit": "keluar dengan {{code}}",
+      "failed": "gagal",
+      "count_other": "{{count}} perintah"
+    },
     "gitTab": {
       "openFile": "Buka file",
       "label": "Git",
       "from": "dari {{base}}",
+      "startedCached": "Dimulai dari {{branch}} seperti saat terakhir kali komputer terhubung ke remote ({{sha}}).",
+      "startedCheckout": "Dimulai dari branch {{branch}} di komputer ini ({{sha}}), bukan versi terbaru di remote. Sebelum PR, pastikan hanya ada commit dari sesi ini.",
       "ahead_other": "{{count}}{{more}} commit di depan",
       "refresh": "Baca lagi",
       "reading": "Membaca git di komputer…",
@@ -12115,18 +12337,43 @@
     "tabs": {
       "label": "Tab sesi",
       "talk": "Percakapan",
+      "conversationN": "Percakapan {{n}}",
+      "rename": "Ganti nama",
+      "nameLabel": "Nama percakapan",
+      "closeWorking": "{{name}} sedang bekerja di percakapan ini.",
+      "stopAndClose": "Hentikan dan tutup",
+      "closedTalks": "Percakapan yang ditutup",
       "terminalN": "Terminal {{n}}",
+      "inOverview": "{{name}} (di ringkasan)",
       "close": "Tutup {{name}}",
-      "add": "Tab baru"
+      "add": "Tab baru",
+      "newConversation": "Percakapan",
+      "newConversationHint": "Percakapan lain di worktree yang sama",
+      "terminalCount": "Terminal ({{open}} dari {{max}})",
+      "terminalsFull": "Sesi ini sudah membuka {{max}} terminal. Tutup satu untuk membuka yang lain:",
+      "computerFull": "Komputer ini sudah membuka {{max}} terminal dari semua sesi dan agennya. Tutup satu di sesi lain untuk membuka di sini.",
+      "working": "Sedang bekerja",
+      "more": "Lainnya",
+      "moreLabel": "Tab yang tidak muat di sini",
+      "recording": "Rekaman · {{phone}}",
+      "screenshot": "Tangkapan layar · {{phone}}"
+    },
+    "terminals": {
+      "yours": "Dibuka olehmu",
+      "by": "Dibuka oleh {{name}}",
+      "someone": "Dibuka oleh seseorang",
+      "watched": "Sedang terbuka di sebuah jendela"
     },
     "screen": {
       "computer": "Komputer {{name}}",
       "computer_female": "Komputer {{name}}",
-      "menu": "Layar yang dipakai {{name}}",
-      "menu_female": "Layar yang dipakai {{name}}",
-      "computerHint": "Tempat worktree berada",
-      "onHost": "di {{host}}",
-      "exitFull": "Keluar dari layar penuh"
+      "exitFull": "Keluar dari layar penuh",
+      "elsewhere": "Sesi ada di {{computer}}",
+      "elsewhereText": "{{name}} sedang di komputer lain. Layar kembali ke sini begitu {{name}} ada di {{computer}} lagi.",
+      "elsewhereText_female": "{{name}} sedang di komputer lain. Layar kembali ke sini begitu {{name}} ada di {{computer}} lagi.",
+      "alt": "Layar {{name}}, langsung: {{state}}.",
+      "altStep": "Langkah terakhir: {{step}}.",
+      "thisPhone": "ponsel ini"
     },
     "who": {
       "label": "Di sesi ini",
@@ -12139,7 +12386,15 @@
     },
     "screenLine": {
       "show": "Lihat di Layar",
-      "held": "Seseorang sedang mengendalikan layar"
+      "held": "Seseorang sedang mengendalikan layar",
+      "phone": "Diuji di {{phone}}",
+      "phoneNow": "Menguji di {{phone}}"
+    },
+    "media": {
+      "recorded": "Merekam layar {{phone}}",
+      "captured": "Mengambil tangkapan layar {{phone}}",
+      "open": "Buka",
+      "download": "Unduh"
     },
     "suggestion": {
       "label": "Saran sesi kode",
@@ -12157,6 +12412,15 @@
       "dm": "Dibuka dari percakapanmu dengan {{name}}",
       "channel": "Dibuka dari #{{name}}",
       "see": "Lihat percakapan"
+    },
+    "link": {
+      "label": "Sesi kode «{{title}}»",
+      "state": {
+        "open": "Sedang berjalan",
+        "pr": "PR terbuka",
+        "merged": "Digabung",
+        "closed": "Sesi ditutup"
+      }
     }
   },
   "code": {
@@ -13335,6 +13599,9 @@
     "subtitle": "{{kind}} · {{name}} · {{where}} · {{when}}",
     "subtitleSize": "{{kind}} · {{name}} · {{where}} · {{when}} · {{size}}",
     "noChannel": "tanpa kanal",
+    "sentIn": "{{name}} di <where>{{where}}</where>",
+    "versionShort": "v{{version}}",
+    "closeVersions": "Tutup versi",
     "download": "Unduh",
     "downloadCsv": "Unduh CSV",
     "downloadPdf": "Unduh PDF",
@@ -13371,7 +13638,6 @@
     "rendering": "Menggambar…",
     "showDiagram": "Tampilkan diagram",
     "htmlFrame": "Halaman: {{title}}",
-    "htmlNote": "Halaman ini berjalan terisolasi, tanpa akses ke akunmu.",
     "htmlFailed": "Halaman tidak terbuka di browser ini. Unduh untuk membukanya di tempat lain.",
     "htmlError": "Halaman mengalami error: {{message}}",
     "markdownSource": "Teks Markdown"
@@ -13935,7 +14201,7 @@
       "help": "Di repositori ini merge berjalan tanpa kartu persetujuan, tercatat di audit, dan meninggalkan tanda terima di percakapan. Agen yang selalu bertanya tetap bertanya.",
       "short": "Di repositori ini merge berjalan tanpa kartu persetujuan.",
       "dialogTitle": "Tempat {{name}} merge tanpa bertanya",
-      "dialogDesc": "Hanya repositori yang sudah digunakan. Merge di tempat lain meminta persetujuan."
+      "dialogDesc": "Hanya repositori yang sudah digunakan {{name}}. Merge di tempat lain perlu persetujuan."
     },
     "label": "Repositori mana",
     "all": "Semua repositori",
@@ -14069,7 +14335,9 @@
       "marketing": "Pemasaran",
       "automation": "Otomatisasi",
       "social": "Media sosial",
-      "email": "Email"
+      "email": "Email",
+      "messaging": "Perpesanan",
+      "appStores": "Toko aplikasi"
     },
     "emptyCategory": "Belum ada konektor di kategori ini",
     "soon": "Segera",
@@ -15480,6 +15748,7 @@
       "react": "Beri reaksi ke pesan",
       "send_gif": "Kirim GIF",
       "send_sticker": "Kirim stiker",
+      "send_view_link": "Kirim tautan ke halaman",
       "start_poll": "Buat polling",
       "show_block": "Tampilkan kartu",
       "hand_off": "Serahkan pekerjaan",
@@ -15578,9 +15847,9 @@
       "off": "mati"
     },
     "many": {
-      "read_other": "{{count}} melihat",
-      "write_other": "{{count}} mengubah",
-      "approval_other": "{{count}} minta persetujuan",
+      "read_other": "{{count}} hanya melihat",
+      "write_other": "{{count}} mengubah sesuatu",
+      "approval_other": "{{count}} perlu persetujuan",
       "off_other": "{{count}} mati"
     },
     "legend": {
@@ -16353,20 +16622,36 @@
       "mark": "Tandai",
       "markOff": "Berhenti menandai: klik kembali menggerakkan file",
       "markOn": "Tandai: klik mengomentari satu titik atau satu area",
+      "markOffPage": "Berhenti menandai: klik kembali memakai halaman",
+      "markOnPage": "Tandai: klik mengomentari satu elemen halaman",
       "hint": {
         "image": "Klik untuk menandai titik atau seret untuk menandai bagian",
         "video": "Klik video untuk berkomentar di momen ini, atau seret untuk menandai bagian",
-        "pdf": "Klik halaman untuk menandai titik atau seret untuk menandai bagian"
+        "pdf": "Klik halaman untuk menandai titik atau seret untuk menandai bagian",
+        "page": "Klik elemen halaman untuk mengomentarinya"
       },
       "line": {
         "image_other": "{{count}} komentar di gambar",
         "video_other": "{{count}} komentar di video",
-        "pdf_other": "{{count}} komentar di PDF"
+        "pdf_other": "{{count}} komentar di PDF",
+        "page_other": "{{count}} komentar di halaman"
+      },
+      "empty": {
+        "title": "Belum ada komentar",
+        "text": "Komentari file ini atau panggil agen dengan @.",
+        "ask": {
+          "image": "Komentari gambar ini atau panggil {{names}} dengan @ untuk meninjaunya.",
+          "video": "Komentari video ini atau panggil {{names}} dengan @ untuk meninjaunya.",
+          "pdf": "Komentari PDF ini atau panggil {{names}} dengan @ untuk meninjaunya.",
+          "page": "Komentari halaman ini atau panggil {{names}} dengan @ untuk meninjaunya."
+        },
+        "another": "agen lain"
       },
       "write": {
         "image": "Tulis tentang gambar…",
         "video": "Tulis tentang video…",
-        "pdf": "Tulis tentang PDF…"
+        "pdf": "Tulis tentang PDF…",
+        "page": "Tulis tentang halaman…"
       }
     },
     "zoom": {
@@ -16400,7 +16685,7 @@
       "noAssistant": "Asisten di ruang kerja ini tidak diatur untuk bicara denganmu. Pilih ruang kerja lain untuk ditautkan.",
       "noWorkspace": "Kamu tidak lagi ada di ruang kerja ini. Pilih ruang kerja lain untuk ditautkan.",
       "linkGone": "Tautan ini tidak lagi menunggu: kedaluwarsa setelah 10 menit atau dibatalkan. Buat kode baru untuk mulai lagi.",
-      "taken": "Pengirim itu tertaut ke akun agentes.chat lain. Lepaskan tautannya di sana, lalu kirim kode baru.",
+      "accountsFull": "Pengirim itu sudah tertaut ke akun sebanyak yang diizinkan. Lepaskan salah satu tautannya dulu, lalu buat kode baru.",
       "undoGone": "Tautan pembatalan ini sudah dipakai atau kedaluwarsa. Lepaskan tautan lewat pengaturan notifikasimu saja.",
       "codeGone": "Kode ini salah, sudah dipakai, atau kedaluwarsa setelah 10 menit. Buat kode baru dan kirim lagi.",
       "digitsWrong": "Angkanya tidak tepat, jadi permintaan dibatalkan. Minta lagi dari aplikasi chat, atau buat kode di sini.",
@@ -16488,7 +16773,15 @@
       "fileChanged": "File ini berubah di komputer setelah Anda membukanya.",
       "fileLocked": "File ini tidak bisa diedit di sini.",
       "suggestionGone": "Saran ini sudah dijawab.",
-      "suggestionNotYours": "Hanya yang meminta yang memutuskan apakah sesi dibuka."
+      "suggestionNotYours": "Hanya yang meminta yang memutuskan apakah sesi dibuka.",
+      "devicesFull": "Sesi ini sudah menampilkan {{max}} ponsel. Keluarkan satu untuk menambahkan yang lain.",
+      "deviceNotAllowed": "Kamu belum bisa memakai ponsel ini: minta izin ke pemiliknya.",
+      "deviceGone": "Ponsel ini sudah tidak ada di ruang kerja.",
+      "terminalNotYours": "Hanya yang membuka terminal ini, yang membuka sesi, atau administrator yang bisa menutupnya.",
+      "terminalGone": "Terminal ini sudah ditutup.",
+      "tooManyConversations": "Sesi ini sudah mencapai batas jumlah percakapan.",
+      "mainConversation": "Percakapan utama ditutup bersama sesinya.",
+      "conversationWorking": "Agen masih bekerja di percakapan ini. Hentikan dulu untuk menutupnya."
     },
     "webhook": {
       "githubNoAccess": "GitHub workspace ini tidak bisa membuat webhook di {{repo}}. Ikuti langkah di bawah untuk membuatnya manual.",
@@ -17387,7 +17680,6 @@
       "noTake": "Hanya pemiliknya, admin, atau orang yang dibantu {{agent}} yang bisa mengambil kendali.",
       "personControls": "{{name}} yang mengendalikan",
       "home": "Beranda",
-      "fullExit": "Keluar dari layar penuh",
       "opening": "Membuka layar…",
       "offline": "{{name}} tidak bisa dijangkau sekarang",
       "offlineText": "Layar muncul lagi sendiri begitu {{host}} melihat ponselnya.",
@@ -17901,6 +18193,7 @@
       "join": "<b>{{name}}</b> ingin bergabung ke {{org}}",
       "inUse": "<b>{{who}}</b> sedang memakai <b>{{deviceName}}</b>",
       "access": "<b>{{who}}</b> minta izin memakai <b>{{deviceName}}</b>",
+      "sessionLine": "Ini untuk sesi kode: semua orang di dalamnya, sekarang atau nanti, melihat layarnya selama sesi terbuka.",
       "waiting": "<b>{{who}}</b> sedang menunggu <b>{{deviceName}}</b>",
       "toolRequest": "<b>{{who}}</b> memintamu menyalakan {{tool}} di <b>{{deviceName}}</b> milikmu",
       "cliRequest": "<b>{{who}}</b> meminta kamu memasang {{tool}} di <b>{{deviceName}}</b> kamu",
@@ -17912,10 +18205,12 @@
       "internetOff": "Matikan",
       "internetOffDone": "Agen tidak lagi memakai internet {{deviceName}}.",
       "once": "Izinkan sekali",
+      "onceSession": "Izinkan untuk sesi ini",
       "always": "Selalu",
       "no": "Tidak",
       "decided": {
         "once": "Diizinkan sekali.",
+        "onceSession": "Diizinkan untuk sesi ini.",
         "always": "{{deviceName}} sekarang dibagikan dengan mereka.",
         "no": "Kamu menolak."
       }
@@ -18291,18 +18586,18 @@
       "access": "Akses",
       "write": "Membaca dan mengirim tugas ke agen",
       "writeHelp": "Mengirim pesan atas namamu dan membaca balasannya.",
-      "manage": "Membuat dan mengedit agen, rutinitas, dan skill",
-      "manageHelp": "Juga membuat agen, rutinitas, skill, dan memori serta menulis halaman wiki untukmu, dengan izinmu.",
+      "manage": "Semua yang bisa kamu lakukan",
+      "manageHelp": "Juga mengubah agen, rutinitas, kanal, dan pengaturan untukmu, hanya di mana izinmu mengizinkan.",
       "read": "Hanya baca",
       "readHelp": "Melihat agen, kanal, halaman wiki, dan balasan, tanpa mengirim apa pun.",
       "can": "Bisa",
       "canSee": "Melihat agen, kanal, dan halaman wiki yang kamu lihat.",
       "canSend": "Mengirim pesan atas namamu, ditandai via {{app}}.",
       "canRead": "Membaca balasan dan apa yang sedang dikerjakan agen.",
-      "canManage": "Membuat dan mengedit agen, rutinitas, dan skill atas namamu, dengan pemberitahuan tentang apa yang dibuatnya. Menulis halaman wiki dan memindahkannya ke tempat sampah atas namamu.",
+      "canManage": "Membuat perubahan yang bisa kamu buat di agentes.chat atas namamu: agen, rutinitas, kanal, konektor, dan pengaturan, masing-masing dicatat dengan nama aplikasi ini.",
       "never": "Tidak pernah",
-      "neverApprove": "Menyetujui tindakan agen. Persetujuan tetap di tangan orang di agentes.chat.",
-      "neverSettings": "Mengubah pengaturan, anggota, atau izin.",
+      "neverApprove": "Memutuskan persetujuan yang tidak bisa kamu putuskan sendiri.",
+      "neverSettings": "Mengubah apa pun yang tidak diizinkan oleh izinmu.",
       "neverHidden": "Melihat yang tidak bisa kamu lihat.",
       "loopbackWarning": "Program apa pun di komputer ini bisa menerima akses ini. Lanjutkan hanya jika kamu baru saja memulainya di Claude Code atau aplikasi lain di komputer ini.",
       "startedNow": "Lanjutkan hanya jika kamu baru saja memulai koneksi ini.",
@@ -18897,12 +19192,12 @@
     },
     "saveKey": "Simpan kunci",
     "rotate": "Ganti kunci",
-    "rotateTitle": "Ganti kunci {{label}}",
+    "rotateTitle": "Ganti {{label}}",
     "rotateHelp": "Agen yang memakai kunci ini langsung beralih ke kunci baru.",
     "rotated": "Kunci diganti.",
     "revoke": "Cabut",
     "remove": "Hapus",
-    "removeTitle": "Hapus kunci {{label}}",
+    "removeTitle": "Hapus {{label}}?",
     "removeText": "Kunci ini hilang selamanya. Kalau masih ada agen yang memakainya, server akan menolak: ganti dulu kunci agen-agen itu.",
     "removeUnused": "Kunci hilang untuk selamanya. Tidak ada agen yang berpikir dengannya.",
     "removeUsedOther_other": "{{agents}} berpikir dengan kunci ini. Setelah kunci hilang, mereka pindah ke kunci lain, atau meminta AI jika tidak ada yang cocok dengan modelnya.",
@@ -19546,12 +19841,13 @@
       "missing": "Percakapan ini sudah tidak ada di sini.",
       "helping": "membantu {{name}}",
       "see": "Lihat percakapan",
+      "whole": "Lihat seluruh percakapan",
       "relay": "Jawaban {{name}}: {{excerpt}}. Lihat percakapan"
     },
     "unshown": "Pesan ini tidak bisa ditampilkan",
     "unshownPart": "Sebagian pesan ini tidak bisa ditampilkan",
     "notice": {
-      "routineHandoff": "Rutinitas «{{routine}}» mengirim laporan",
+      "routineHandoff": "Rutinitas “{{routine}}” mengirim laporan",
       "routineHandoffAnon": "Sebuah rutinitas mengirim laporan",
       "consultReply": "{{from}} sudah menjawab",
       "consultReplyAnon": "Agen lain sudah menjawab",
@@ -19579,10 +19875,15 @@
         "merged": "{{who}} menggabungkan PR #{{number}} ({{repo}}) di GitHub",
         "closed": "{{who}} menutup PR #{{number}} ({{repo}}) di GitHub",
         "closedIssue": "{{who}} menutup issue #{{number}} ({{repo}}) di GitHub",
-        "checkFailed": "Pemeriksaan «{{check}}» tidak lolos di PR #{{number}} ({{repo}}) di GitHub",
-        "checkFailedCommit": "Pemeriksaan «{{check}}» tidak lolos di commit {{commit}} ({{repo}}) di GitHub",
+        "checkFailed": "Pemeriksaan “{{check}}” tidak lolos di PR #{{number}} ({{repo}}) di GitHub",
+        "checkFailedCommit": "Pemeriksaan “{{check}}” tidak lolos di commit {{commit}} ({{repo}}) di GitHub",
         "ask": "Minta balasan",
         "asked": "{{asker}} meminta {{name}} membalas {{who}} di GitHub"
+      },
+      "codeSession": {
+        "prOpened": "Sesi «{{title}}»: PR #{{number}} dibuka",
+        "prMerged": "Sesi «{{title}}»: PR #{{number}} digabung",
+        "closed": "Sesi «{{title}}» ditutup"
       },
       "show": "Tampilkan",
       "hide": "Sembunyikan",
@@ -20032,8 +20333,7 @@
       "usage_wait_anyway": "{{name}} memintaku tetap menjawab.",
       "usage_paused": "{{agent}} menjeda pekerjaan ini · paket {{plan}} di {{percent}}% {{window}}",
       "usage_paused_budget": "{{agent}} menjeda pekerjaan ini · anggaran bulanan di {{percent}}%",
-      "work_auto_moved": "Ini akan makan waktu, jadi aku lanjutkan di latar belakang. Aku akan memposting kabar di sini, berikutnya sekitar {{minutes}} menit lagi.",
-      "work_auto_movedOver": "Ini akan makan waktu, jadi aku lanjutkan di latar belakang. Aku akan memposting kabar di sini.",
+      "work_auto_moved": "Ini akan makan waktu, jadi aku lanjutkan di latar belakang. Aku akan memposting kabar di sini.",
       "moved_on": "Berlanjut di {{link}}",
       "work_end_done": "Selesai ({{minutes}} menit).",
       "work_end_failed": "Pekerjaan latar belakang ini tidak selesai ({{minutes}} menit).",
@@ -20094,7 +20394,15 @@
       "issue_work_start": "Tolong kerjakan tugas #{{number}}.",
       "issue_taken": "Mengambil tugas #{{number}}.",
       "surfaceUnlinked": "Tautan {{surface}} diputus karena identitasnya berubah. Tautkan lagi di Pengaturan kalau itu kamu.",
+      "surfaceShared": "{{surface}} kamu baru saja ditautkan ke akun agentes.chat lain juga. Tautanmu sendiri tetap berfungsi seperti biasa. Kalau bukan kamu, putuskan tautannya di Pengaturan.",
+      "surfaceRelay": "{{name}} memintaku menyampaikan ini:",
       "surfaceVoiceDropped": "Aku tidak bisa menangkap pesan suara itu. Bisa kirim lagi atau ketik saja?",
+      "surfacePlanHold": "Pesanmu aku simpan. Pilih paket untuk {{org}} dan aku jawab langsung di sini.",
+      "surfacePlanHoldAsk": "Pesanmu aku simpan. Aku jawab di sini setelah pemilik atau admin memberi {{org}} paket di aplikasi.",
+      "surfacePlanStarted": "{{org}} sudah siap.",
+      "surfacePlanNoAi": "Hubungkan AI ke {{org}} di aplikasi dan aku jawab di sini: {{url}}",
+      "surfaceSecretSaved": "{{title}} tersimpan di Vault. Nilainya tidak pernah lewat obrolan ini.",
+      "surfaceConnected": "{{name}} sudah terhubung. Tidak ada yang kamu ketik di sana yang lewat chat ini.",
       "done": "Selesai.",
       "no_reply": "AI mengakhiri gilirannya tanpa menulis balasan. Yang diubahnya ada di bawah. Minta lagi jawabannya.",
       "no_reply_limit": "AI mencapai batas keluarannya sebelum menulis balasan. Yang diubahnya ada di bawah. Minta lagi jawabannya.",
@@ -20729,7 +21037,11 @@
         "Tab": "Tab",
         "Enter": "Enter",
         "Backspace": "Hapus",
-        "Escape": "Esc"
+        "Escape": "Esc",
+        "ArrowLeft": "Panah kiri",
+        "ArrowUp": "Panah atas",
+        "ArrowDown": "Panah bawah",
+        "ArrowRight": "Panah kanan"
       },
       "doneTitle": "Selesai.",
       "doneText": "{{name}} akan memeriksa apakah berhasil lalu lanjut. Kamu bisa menutup layar ini.",
@@ -21400,12 +21712,8 @@
     "owner": "Penanggung jawab",
     "usage": "Bulan ini",
     "spentOf": "{{spent}} dari {{limit}}",
-    "pictureNow": "Baru saja diperbarui",
-    "pictureAt": "Diperbarui {{time}}",
     "usingBrowser": "Menggunakan Chrome",
-    "usingScreen": "Menggunakan komputer",
-    "screenOff": "Layar mati",
-    "screenOffHelp": "Layar menyala saat ada yang menonton."
+    "usingScreen": "Menggunakan komputer"
   },
   "sideColumn": {
     "title": "Detail",
@@ -21413,7 +21721,9 @@
     "seeAllFiles": "Lihat semua",
     "filesEmpty": "File dari percakapan ini muncul di sini.",
     "you": "Kamu",
-    "resize": "Lebar kolom"
+    "resize": "Lebar kolom",
+    "seeAllThreads": "Lihat semua",
+    "threadBy": "Utas dari {{name}}"
   },
   "cliTools": {
     "read": "Membaca",
@@ -21562,6 +21872,9 @@
     "unavailable": "Komputer agen ini tidak membuka terminal",
     "off": "Terminal dimatikan di {{computer}}",
     "busy": "Komputer ini sudah membuka terminal sebanyak yang ia bisa. Tutup satu lalu buka lagi.",
+    "sessionFull": "Sesi ini sudah membuka {{max}} terminal. Tutup satu untuk membuka yang lain.",
+    "ownFull": "Agen ini sudah membuka {{max}} terminal di foldernya sendiri. Tutup satu untuk membuka yang lain.",
+    "machineFull": "Komputer ini sudah membuka {{max}} terminal dari semua agen dan sesinya. Tutup satu untuk membuka yang lain.",
     "paused": "Komputer sedang dijeda",
     "failed": "Tidak bisa membuka terminal",
     "agentFolder": "Terminal terbuka di folder agen. Perbarui komputer agar terbuka di folder sesi."
@@ -21656,7 +21969,7 @@
     },
     "where": {
       "dm": "Pesan langsung",
-      "routine": "Rutinitas «{{name}}»",
+      "routine": "Rutinitas “{{name}}”",
       "background": "Di latar belakang",
       "here": "Percakapan ini"
     },
@@ -21698,8 +22011,7 @@
       "failed": "Tidak bisa selesai",
       "returnCanceled": "Tindak lanjut dibatalkan",
       "returnCanceledYou": "Kamu membatalkan tindak lanjut",
-      "returnCanceledBy": "Tindak lanjut dibatalkan oleh {{name}}",
-      "none": "Belum ada yang selesai hari ini."
+      "returnCanceledBy": "Tindak lanjut dibatalkan oleh {{name}}"
     },
     "empty": {
       "title": "Tidak ada agen yang bekerja sekarang",
@@ -21716,7 +22028,7 @@
     "stopped": {
       "line": "Kamu menghentikan {{agent}}",
       "lineBy": "{{name}} menghentikan {{agent}}",
-      "reason": "Alasan: «{{reason}}»",
+      "reason": "Alasan: “{{reason}}”",
       "sayWhy": "Beri alasan",
       "whyPlaceholder": "Mau kasih alasan? (opsional)",
       "send": "Kirim"
@@ -21788,7 +22100,7 @@
       "hour": "Setiap jam",
       "day": "Setiap hari · 8.00",
       "week": "Setiap Senin",
-      "manual": "Saat saya minta"
+      "manual": "Saat kamu minta"
     },
     "schedulesInline": {
       "half": "setiap 30 menit",
@@ -21927,7 +22239,7 @@
       "alerted": "memperingatkan: {{text}}",
       "changed": "Diubah: {{text}}",
       "ask": "Minta perubahan",
-      "askPlaceholder": "Mis.: periode lain atau perbandingan lain",
+      "askPlaceholder": "Mis.: periode lain",
       "askTo": "ke {{name}}",
       "send": "Kirim",
       "sent": "{{name}} sedang membuat ulang widget-nya.",
@@ -22880,6 +23192,10 @@
       "later": "Nanti saja"
     }
   },
+  "supportChat": {
+    "open": "Chat dengan kami",
+    "failed": "Chat tidak terbuka"
+  },
   "feedback": {
     "mark": "Beta",
     "open": "Kirim masukan",
@@ -22994,7 +23310,7 @@
       "brought": "{{name}} sekarang ada di file",
       "notFont": "File ini bukan font. Pilih file .ttf, .otf, atau .woff.",
       "done": "Selesai",
-      "text": "Gaya teks",
+      "text": "Format teks",
       "glyph": "Aa",
       "weight": "Ketebalan",
       "weights": {
@@ -23550,7 +23866,8 @@
         "file": "Percakapan file",
         "image": "Percakapan gambar",
         "video": "Percakapan video",
-        "pdf": "Percakapan PDF"
+        "pdf": "Percakapan PDF",
+        "page": "Percakapan halaman"
       },
       "placeholder": {
         "canvas": "Tulis tentang kanvas ini · pakai @ untuk memanggil agen",
@@ -23560,7 +23877,8 @@
         "file": "Tulis tentang file ini · pakai @ untuk memanggil agen",
         "image": "Tulis tentang gambar ini · pakai @ untuk memanggil agen",
         "video": "Tulis tentang video ini · pakai @ untuk memanggil agen",
-        "pdf": "Tulis tentang PDF ini · pakai @ untuk memanggil agen"
+        "pdf": "Tulis tentang PDF ini · pakai @ untuk memanggil agen",
+        "page": "Tulis tentang halaman ini · pakai @ untuk memanggil agen"
       },
       "this": {
         "canvas": "kanvas ini",
@@ -23569,7 +23887,8 @@
         "document": "dokumen ini",
         "image": "gambar ini",
         "video": "video ini",
-        "pdf": "PDF ini"
+        "pdf": "PDF ini",
+        "page": "halaman ini"
       },
       "origin": {
         "from": "<0>{{name}}</0> membuat {{what}} dari <1>{{place}}</1>",
@@ -23589,21 +23908,26 @@
         "imagePoint": "Tentang titik {{n}} di gambar",
         "videoAt": "Tentang {{time}} di video",
         "pdfPage": "Tentang halaman {{page}} di PDF",
+        "pageElement": "Tentang elemen {{n}} di halaman",
         "image": "Tentang gambar",
         "video": "Tentang video",
-        "pdf": "Tentang PDF"
+        "pdf": "Tentang PDF",
+        "page": "Tentang halaman"
       },
       "what": {
         "area": "Bagian {{n}}",
         "point": "Titik {{n}}",
         "anArea": "Satu bagian",
         "aPoint": "Satu titik",
+        "element": "Elemen {{n}}",
+        "anElement": "Satu elemen",
         "page": "Halaman {{page}}"
       },
       "where": {
         "image": "di gambar",
         "video": "di video",
-        "pdf": "di PDF"
+        "pdf": "di PDF",
+        "page": "di halaman"
       },
       "drop": "Jangan kirim pilihan",
       "aboutLine": "Tampilkan {{what}} ({{where}}) di file",
@@ -24466,6 +24790,239 @@
         "YEAR": "Tahun dari sebuah tanggal",
         "YEARFRAC": "Bagian tahun di antara dua tanggal"
       }
+    }
+  },
+  "plugins": {
+    "kind": {
+      "plugin": "Plugin",
+      "mcp": "MCP"
+    },
+    "whoOne": "Hanya agen yang kamu pilih",
+    "canTitle": "Yang akan bisa dilakukan {{name}}",
+    "needsTitle": "Yang kamu perlukan",
+    "on": "Di",
+    "agentLabel": "Agen",
+    "install": "Pasang di {{name}}",
+    "noAgents": "Buat agen dulu",
+    "whatsapp": {
+      "name": "WhatsApp",
+      "text": "Agen membaca, mencari, dan membalas chat WhatsApp-mu, dan hanya mengirim dengan persetujuanmu.",
+      "how": "Dengan memindai kode, dalam satu menit",
+      "asks": "Mengirim menanyakan kamu",
+      "can": {
+        "1": "Membaca dan mencari chat dan grupmu",
+        "2": "Mengunduh foto, audio, dan file yang masuk",
+        "3": "Menemukan yang masih menunggu jawaban",
+        "ask": "Mengirim pesan selalu meminta persetujuanmu"
+      },
+      "needs": "Ponsel dengan WhatsApp-mu, untuk memindai kode. Agen tetap terhubung sebagai perangkat tertaut, seperti WhatsApp Web.",
+      "notice": {
+        "title": "Bukan aplikasi resmi WhatsApp",
+        "text": "WhatsApp bisa mengeluarkan atau bahkan memblokir nomor yang memakai program seperti ini.",
+        "other": "Lihat WhatsApp Business, yang resmi"
+      },
+      "done": "{{name}} kini membaca WhatsApp {{account}}. Chat terbaru masuk dalam beberapa menit, dan mengirim menanyakan kamu."
+    },
+    "xApi": {
+      "name": "X API",
+      "text": "Semua fitur X untuk satu agen: postingan, DM, daftar, markah, dan metrik.",
+      "how": "Dengan aplikasi X milik timmu",
+      "asks": "Memposting menanyakan kamu",
+      "can": {
+        "1": "Membaca postingan, sebutan, daftar, dan markah",
+        "2": "Mencari postingan dan profil",
+        "3": "Melihat metrik postinganmu",
+        "ask": "Memposting, membalas, mengikuti, dan mengirim DM selalu meminta persetujuanmu"
+      },
+      "needs": "Akun developer X dengan aplikasi yang dibuat di sana. Kamu menempelkan kunci aplikasi itu dan masuk ke akun X yang akan dipakai agen.",
+      "notice": {
+        "title": "Memakai kredit akun X-mu",
+        "text": "X menagih setiap pembacaan dan setiap postingan ke akun developer-mu, terpisah dari agentes.chat.",
+        "other": "Lihat konektor X, dengan penggunaan sudah termasuk"
+      },
+      "done": "{{name}} memakai X sebagai {{account}}, dengan kredit aplikasimu. Memposting, membalas, dan mengirim DM menanyakan kamu."
+    },
+    "telegram": {
+      "name": "Telegram",
+      "text": "Bot milikmu sendiri di Telegram: siapa pun yang mengirim pesan ke bot itu berbicara dengan agen.",
+      "how": "Dengan bot milikmu sendiri",
+      "asks": "Membalas menanyakan kamu",
+      "can": {
+        "1": "Membaca pesan yang masuk ke bot, dari orang dan dari grup tempat bot berada",
+        "2": "Melihat foto, audio, dan file yang dikirim orang",
+        "ask": "Membalas dan mengirim pesan selalu meminta persetujuanmu"
+      },
+      "needs": "Bot yang dibuat dengan @BotFather, langsung di Telegram. Hanya butuh satu menit, dan layar berikutnya menunjukkan caranya.",
+      "done": "{{account}} kini terhubung dengan {{name}}. Siapa pun yang mengirim pesan ke bot itu menjadi chat di sini, dan balasannya menanyakan kamu."
+    },
+    "appStoreConnect": {
+      "name": "App Store Connect",
+      "text": "Agen mengurus aplikasi Apple-mu: build, TestFlight, ulasan, dan pengiriman untuk ditinjau.",
+      "how": "Dengan kunci API Apple",
+      "asks": "Mengirim dan merilis menanyakan kamu",
+      "can": {
+        "1": "Melihat aplikasi, build, TestFlight, dan status peninjauan",
+        "2": "Membaca rating, ulasan, dan masukan dari penguji",
+        "ask": "Mengirim untuk ditinjau, merilis, dan apa pun yang mengubah toko selalu meminta persetujuanmu"
+      },
+      "needs": "Kunci API App Store Connect: file .p8, ID kuncinya, dan ID penerbit. Admin akun membuatnya di Users and Access › Integrations.",
+      "done": "{{name}} bisa melihat aplikasimu: {{account}}. Mengirim untuk ditinjau dan merilis menanyakan kamu."
+    },
+    "googlePlay": {
+      "name": "Google Play Console",
+      "text": "Agen mengurus aplikasi Android-mu: rilis, pengujian, ulasan, dan peluncuran bertahap.",
+      "how": "Dengan akun layanan",
+      "asks": "Setiap rilis menanyakan kamu",
+      "can": {
+        "1": "Melihat rilis, jalur pengujian, ulasan, crash, dan ANR",
+        "2": "Membaca dan mencari ulasan",
+        "ask": "Merilis ke jalur mana pun, mengubah peluncuran bertahap, dan membalas ulasan selalu meminta persetujuanmu"
+      },
+      "needs": "Akun layanan Google Cloud dengan kunci JSON-nya, yang diundang di Play Console. Layar berikutnya menunjukkan alamat yang perlu diundang.",
+      "done": "{{name}} bisa melihat aplikasimu: {{account}}. Setiap rilis menanyakan kamu."
+    },
+    "flow": {
+      "title": "{{plugin}} di {{name}}",
+      "doneTitle": "{{plugin}} terhubung",
+      "stepOf": "Langkah {{n}} dari {{total}} · {{step}}",
+      "step": {
+        "program": "Memasang di komputer",
+        "configure": "Menyimpan kunci",
+        "scan": "Membuat kode",
+        "signIn": "Masuk ke akun",
+        "ask": "Menunggu akses",
+        "check": "Memeriksa akun"
+      },
+      "goesOn": "Prosesnya berlanjut sendiri. Kamu bisa menutup jendela ini.",
+      "codeSoon": "Kode muncul di sini dalam beberapa detik.",
+      "whenScanned": "Prosesnya berlanjut sendiri setelah ponsel memindai kode.",
+      "whenAccepted": "Prosesnya berlanjut sendiri setelah ponsel menerimanya.",
+      "whenAllowed": "Prosesnya berlanjut sendiri setelah kamu mengizinkannya di halaman layanan.",
+      "whenInvited": "Prosesnya berlanjut sendiri setelah undangan diterima.",
+      "whenApiOn": "Prosesnya berlanjut sendiri setelah API diaktifkan.",
+      "continue": "Lanjutkan",
+      "connect": "Hubungkan",
+      "tryAgain": "Coba lagi",
+      "done": "Selesai",
+      "said": "Pesan dari program",
+      "lockVault": "Kunci tetap di Vault, dan hanya server yang memakainya.",
+      "lockComputer": "Kunci tetap di Vault dan dikirim ke komputer {{name}} sebagai rahasia: hanya program yang membacanya.",
+      "chooseFile": "Pilih file",
+      "changeFile": "Ganti",
+      "fileLabel": "{{label}} ({{ext}})",
+      "theComputer": "Komputer"
+    },
+    "whatsappFlow": {
+      "meanwhile": "Sementara itu, di ponsel:",
+      "step1": "Buka WhatsApp di ponsel.",
+      "step2": "Ketuk <b>Perangkat tertaut</b>, di Setelan atau menu ⋮.",
+      "step3": "Ketuk <b>Tautkan perangkat</b> dan arahkan kamera ke kode.",
+      "qr": "Kode untuk dipindai dengan WhatsApp",
+      "byPhone": "Tautkan dengan nomor telepon saja",
+      "phoneText": "Untuk saat WhatsApp ada di ponsel ini juga, atau tidak ada kamera.",
+      "phoneLabel": "Nomor WhatsApp",
+      "phonePlaceholder": "+62 812 3456 7890",
+      "makeCode": "Dapatkan kode",
+      "codeLabel": "Kode untuk diketik di ponsel",
+      "codeStep1": "Di WhatsApp, buka <b>Perangkat tertaut</b> › <b>Tautkan perangkat</b>.",
+      "codeStep2": "Ketuk <b>Tautkan dengan nomor telepon saja</b> lalu ketik kode ini.",
+      "backToQr": "Kembali ke kode",
+      "expired": "Kode sudah kedaluwarsa.",
+      "newCode": "Dapatkan kode lain",
+      "linked": "Tertaut. Mengambil chat terbaru…"
+    },
+    "xFlow": {
+      "text": "Di X Developer Console, buat aplikasi, tambahkan alamat kembali ini ke aplikasi itu, lalu tempel kuncinya. Kunci itu disimpan di Vault. X menagih penggunaannya ke kredit aplikasi itu.",
+      "callback": "URI callback",
+      "clientId": "ID klien",
+      "clientSecret": "Rahasia klien",
+      "continue": "Lanjutkan di X",
+      "openX": "Buka X",
+      "signInText": "Masuk ke X dengan akun yang akan dipakai agen, lalu izinkan aplikasinya.",
+      "expired": "Halaman masuk sudah kedaluwarsa.",
+      "again": "Masuk lagi"
+    },
+    "telegramFlow": {
+      "text": "Buat bot langsung di Telegram, lalu tempel di sini token yang dikirim @BotFather.",
+      "step1": "Di Telegram, buka <b>@BotFather</b> dan kirim <b>/newbot</b>.",
+      "step2": "Pilih nama dan nama pengguna bot (harus diakhiri <b>bot</b>).",
+      "step3": "Salin token yang dikirimnya dan tempel di sini.",
+      "open": "Buka @BotFather",
+      "token": "Token bot",
+      "link": "Tautan bot"
+    },
+    "ascFlow": {
+      "text": "Di App Store Connect, buka <b>Users and Access › Integrations</b>, buat kunci API dengan akses <b>App Manager</b>, lalu unduh filenya. Apple hanya mengizinkan file ini diunduh sekali.",
+      "issuerId": "ID Penerbit",
+      "keyId": "ID Kunci",
+      "file": "File kunci"
+    },
+    "playFlow": {
+      "text": "Di Google Cloud, buat akun layanan, aktifkan Google Play Android Developer API, lalu unduh kuncinya dalam format JSON.",
+      "file": "Kunci akun layanan",
+      "invite": "Undang alamat ini di Play Console",
+      "inviteHow": "Di <b>Pengguna dan izin › Undang pengguna baru</b>, dengan akses ke aplikasi yang akan diurus {{name}}.",
+      "inviteHow_female": "Di <b>Pengguna dan izin › Undang pengguna baru</b>, dengan akses ke aplikasi yang akan diurus {{name}}.",
+      "waiting": "Menunggu undangan. {{name}} memeriksanya sendiri.",
+      "waitingApi": "Menunggu API. {{name}} memeriksanya sendiri.",
+      "apiText": "Satu langkah lagi: aktifkan Google Play Developer Reporting API di proyek akun layanan.",
+      "openApi": "Buka di Google Cloud"
+    },
+    "state": {
+      "ready": "Sudah terbaru",
+      "installing": "Memasang",
+      "waiting": "Menunggumu",
+      "failed": "Pemasangan berhenti"
+    },
+    "settings": {
+      "title": "Plugin",
+      "computerLabel": "Komputer",
+      "versionLabel": "Versi",
+      "resume": "Lanjutkan",
+      "reconnect": "Hubungkan lagi",
+      "remove": "Hapus",
+      "removeName": "Hapus {{plugin}} dari {{name}}",
+      "removeTitle": "Hapus {{plugin}} dari {{name}}?",
+      "removeText": "Program dihapus dari komputer, akun dikeluarkan, dan kuncinya dihapus dari Vault.",
+      "removed": "{{plugin}} dihapus dari {{name}}."
+    },
+    "error": {
+      "not_found": "Plugin ini sudah tidak ada di sini.",
+      "field_missing": "Isi semua kolom.",
+      "field_wrong": "Salah satu kolom sepertinya tidak benar. Periksa lalu coba lagi.",
+      "file_wrong": "File itu bukan kunci yang diminta.",
+      "file_too_large": "File itu terlalu besar untuk menjadi kunci yang diminta.",
+      "phone_wrong": "Nomor itu sepertinya tidak benar. Tulis dengan kode negara.",
+      "right_hand": "Plugin dipasang di agen tim, bukan di tangan kanan seseorang.",
+      "installed": "Agen ini sudah punya plugin ini.",
+      "no_computers": "Belum ada komputer untuk agen di sini.",
+      "no_computer": "Agen ini belum punya komputer. Hubungkan satu di Pengaturan › Komputer.",
+      "computer_offline": "{{computer}} mati. Nyalakan lalu coba lagi.",
+      "computer_paused": "{{computer}} sedang dijeda.",
+      "computer_slow": "{{computer}} terlalu lama menjawab.",
+      "commands_off": "{{computer}} tidak menjalankan perintah. Aktifkan di pengaturan komputer.",
+      "unsupported_os": "Plugin berjalan di komputer Linux dan macOS.",
+      "computer_update": "{{computer}} perlu diperbarui agar bisa menerima plugin.",
+      "computer_taken": "{{agent}} sudah punya plugin ini di {{computer}}. Di sana para agen berbagi satu pengguna, jadi setiap plugin hanya bisa dipasang di satu agen.",
+      "no_vault": "Vault tidak tersedia di sini.",
+      "no_connectors": "Konektor tidak tersedia di sini.",
+      "telegram_taken": "Ruang kerja ini sudah punya bot Telegram yang terhubung.",
+      "token_refused": "Telegram menolak token itu. Periksa lalu tempel lagi.",
+      "configure_refused": "Program menolak kunci itu. Periksa yang kamu isi lalu coba lagi.",
+      "keys_gone": "Kuncinya sudah tidak ada di Vault. Pasang lagi.",
+      "not_waiting": "Proses ini sudah tidak menunggu itu lagi.",
+      "program_unsupported": "Komputer ini tidak bisa menjalankan program itu: tidak ada versinya untuk sistem komputer ini.",
+      "program_no_downloader": "Komputer tidak bisa mengunduh program: pasang curl, lalu coba lagi.",
+      "program_download": "Unduhan program tidak selesai. Periksa internet komputer lalu coba lagi.",
+      "program_checksum": "File yang diunduh tidak cocok dengan versi yang diperiksa, jadi tidak dipasang.",
+      "program_unpack": "Komputer tidak bisa membuka file program.",
+      "program_runs": "Program sudah terpasang, tapi tidak bisa dijalankan di komputer.",
+      "program_failed": "Pemasangan program berhenti di tengah jalan.",
+      "check_failed": "Akun tidak merespons. Periksa kunci dan aksesnya lalu coba lagi.",
+      "signin_failed": "Proses masuk tidak selesai.",
+      "signin_refused": "Proses masuk ditolak di halaman layanan.",
+      "signed_out": "Akun sudah keluar: masuk lagi.",
+      "failed": "Terjadi kesalahan saat pemasangan."
     }
   }
 }

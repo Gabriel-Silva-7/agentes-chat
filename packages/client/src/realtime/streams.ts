@@ -217,6 +217,8 @@ export type LiveWork =
       requestId?: string;
       /** A rule ("Aprovar sempre") let it run without asking: whose person, a reads one or not. */
       autoApproved?: { by: string | null; reads: boolean };
+      /** The phone a phone tool's call reached, told by its end (`agent.tool`'s `phoneId`, ADR 0215 §18). */
+      phoneId?: string;
       /** What it wrote before this call (`agent.tool`'s `said`): the live trail quotes it above the call's line. */
       said?: string;
       /** A call of the computer brain's own in a code session (`agent.step`, ADR 0215): its line, as in a terminal. */
@@ -327,7 +329,12 @@ export interface AgentToolEvent {
    * answer to that request (`failed` when they said no), which ends the line that waited for it.
    */
   requestId?: string | null;
+  /** On the end of a call that reached a phone (ADR 0215 §18): which phone, for a code session to show it. */
+  phoneId?: string | null;
 }
+
+/** What an `agent.tool` end tells of its call. */
+type CallEndFields = "failed" | "slip" | "held" | "why" | "refusal" | "requestId" | "autoApproved" | "phoneId";
 
 /** A computer brain's own call (Claude Code's Read, Codex's shell) that ended with no `agent.tool`: its step line. */
 export interface AgentStepEvent {
@@ -584,10 +591,7 @@ function applyEvent(state: StreamsState, event: StreamEvent): StreamsState {
       // A new call starts fresh; `tool: null` (the call ended) keeps the last code and output on screen.
       const newCall = event.tool !== null;
       let work = current?.work ?? [];
-      const end = (
-        w: Extract<LiveWork, { kind: "call" }>,
-        how: Pick<AgentToolEvent, "failed" | "slip" | "held" | "why" | "refusal" | "requestId" | "autoApproved"> = {},
-      ) => ({
+      const end = (w: Extract<LiveWork, { kind: "call" }>, how: Pick<AgentToolEvent, CallEndFields> = {}) => ({
         ...w,
         running: false,
         ...(w.since !== undefined ? { ms: Math.max(0, Date.now() - w.since) } : {}),
@@ -598,6 +602,7 @@ function applyEvent(state: StreamsState, event: StreamEvent): StreamsState {
         ...(how.refusal ? { refusal: how.refusal } : {}),
         ...(how.requestId ? { requestId: how.requestId } : {}),
         ...(how.autoApproved ? { autoApproved: how.autoApproved } : {}),
+        ...(how.phoneId ? { phoneId: how.phoneId } : {}),
       });
       if (!newCall && event.requestId && !event.toolUseId) {
         // A person's answer to a command that waited on them: the line that waited ends as they decided.

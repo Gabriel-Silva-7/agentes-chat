@@ -3,7 +3,7 @@ import type { LegalDocument } from "./types";
 export const privacyPtBR: LegalDocument = {
   title: "Política de privacidade",
   summary: "O que coletamos, o que os agentes enviam e para onde, quem pode ver o seu workspace e os seus direitos.",
-  updated: "2026-12-07",
+  updated: "2026-12-08",
   sections: [
     {
       id: "overview",
@@ -47,6 +47,7 @@ export const privacyPtBR: LegalDocument = {
         "Quando um workspace é criado, verificamos o cadastro contra abuso: o domínio do e-mail vai ao registro do domínio, a rede do primeiro login (nunca o endereço) à Team Cymru e o nome do workspace à TypeSafe. Nas páginas de cadastro e de login, uma verificação contra robôs feita pelo nosso provedor de rede lê sinais do seu navegador.",
         "**Indicações:** se você cria um workspace pelo link ou código de afiliado de outra pessoa, essa pessoa vê o workspace só como um código e uma data. Se o workspace assinar um plano, ela vê também o plano, o status dele, quanto cada pagamento dele rende para ela e, durante os 12 meses em que recebe comissão pelos pagamentos dele, o e-mail de quem paga, parcialmente oculto (como r•••••@g•••.com). Ela nunca vê um nome, o nome do workspace nem um e-mail completo. A pessoa afiliada também vê os totais das visitas pelo link dela: quantas foram e de quais sites e países. Para mostrar o ícone de cada site, enviamos ao serviço de favicons do Google o nome do site, nunca quem o visitou.",
         "**Análise de uso:** usamos a análise do site e do app para ver como as pessoas encontram e usam o agentes.chat e para melhorá-lo. Enquanto a análise do app está ativada, entrar na sua conta liga a ela as suas visitas ao site no mesmo navegador, anteriores e posteriores. A Himetrica trata esses dados, incluindo o seu endereço IP, para nós e não pode usá-los para fins próprios. Nos apoiamos no nosso legítimo interesse em melhorar o Serviço (art. 7º, IX, da LGPD e art. 6(1)(f) do GDPR). Onde o site público pergunta antes (Seção 14), a análise dele se apoia no seu consentimento (art. 6(1)(a) do GDPR). No Espaço Econômico Europeu, no Reino Unido e na Suíça, a análise do app se apoia no seu consentimento (art. 6(1)(a) do GDPR). Nesses lugares, e onde não conseguimos saber em que país você está, a análise do app fica desativada até você permitir. Nos demais, ela vem ativada por padrão. Você pode ativá-la ou desativá-la quando quiser, na configuração inicial ou em **Configurações** › **Sua conta** (no celular, **Você** › **Editar**), e a escolha vale para a sua conta em todos os seus aparelhos.",
+        "**Pedidos de reembolso:** quando você usa a página de reembolso (https://agentes.chat/reembolso), usamos seu endereço de e-mail, um código que enviamos a ele e os dados das suas compras que a Stripe guarda (datas, valores, o país da fatura e o CPF ou CNPJ, se houver) para decidir se a lei lhe dá um reembolso e para fazê-lo. Guardamos o código e a sessão por um dia, e o reembolso como registro financeiro.",
         "Não vendemos dados pessoais, não usamos o Conteúdo do Workspace para treinar modelos de aprendizado de máquina e não permitimos que os nossos suboperadores façam isso.",
       ],
     },
@@ -79,6 +80,7 @@ export const privacyPtBR: LegalDocument = {
             "**Verificações de abuso.** Um avaliador automático que roda na TypeSafe lê uma amostra do que os agentes fizeram. Guardamos só o veredito.",
             "**Outros serviços de IA que oferecemos.** A TypeSafe também avalia se uma ação de um agente deve esperar por uma pessoa, escolhe um modelo ou ferramentas para uma tarefa e lê o texto ou a imagem de uma tela para achar onde clicar quando um agente usa um computador.",
             "**Busca na web.** Quando um agente busca na web, as palavras da busca vão a um buscador: o DuckDuckGo a partir dos nossos servidores, ou o que o agente abrir no próprio navegador. Quando ele abre uma página, o site vê o endereço pedido, como o de qualquer visitante.",
+            "**Ícones de sites.** Para mostrar o ícone de um site, os nossos servidores pedem o ícone a esse site só pelo domínio principal dele (example.com para docs.example.com), no máximo cerca de uma vez por dia. Quando o ícone de um site muito conhecido não pode ser obtido do próprio site, eles o pedem ao serviço de ícones do DuckDuckGo, só com esse domínio, e nunca enviam a esse serviço o nome de nenhum outro site. Nenhum dos dois pedidos leva nada que identifique você ou o seu workspace.",
             "**GIFs.** Quando um agente ou uma pessoa busca um GIF, as palavras da busca vão ao provedor de GIFs, a GIPHY.",
           ],
         },

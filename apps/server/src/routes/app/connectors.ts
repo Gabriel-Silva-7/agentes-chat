@@ -1,7 +1,6 @@
 import { connectorOAuthApps } from "@agenteschat/config";
 import {
   abandonComposioOAuth,
-  acceptCustomSuggestion,
   agentScopesFor,
   appOAuthRedirect,
   BUILTIN_SCOPES,
@@ -21,25 +20,24 @@ import {
   GITHUB_APP_AUTH,
   isAgentesCloud,
   isAppReturn,
-  isCustom,
   isDesktopReturn,
+  isViewReturn,
   listConnections,
   listGitHubAppInstallations,
   moveConnectionToTeam,
   NotFoundError,
   peekOAuthState,
   personalAgents,
-  presetForServer,
   renameConnection,
   revokeAtProvider,
   revokeConnection,
   setAgentScopes,
   settleConnectCards,
   startOAuth,
-  syncCustomTools,
   takeConnectionOffAgent,
   uninstallInstallation,
   ValidationError,
+  viewOAuthRedirect,
   withComposio,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -47,7 +45,7 @@ import { sessionUser } from "../../auth";
 import { isExpectedError } from "../../http/errors";
 import { trustedLoopbackOrigin } from "../../http/native-hosts";
 import { githubAccess } from "../github-app";
-import { OthersQuery, Outcome, Personal } from "./connectors-custom";
+import { afterOAuthConnected, customDepsOf, OthersQuery, Outcome, Personal } from "./connectors-custom";
 import {
   type AppDeps,
   body,
@@ -163,6 +161,31 @@ const CatalogEntry = z
   .openapi("Connector");
 
 const Grant = z.object({ connectionId: z.uuid().nullable(), scope: z.string() }).openapi("ScopeGrant");
+
+/**
+ * Removes a connection (`DELETE …/connectors/{id}`, and the MCP's `connect` disconnect): who may remove it is checked
+ * before anything is undone at GitHub, then its token is revoked at the provider where it can be.
+ */
+export async function disconnectConnection(
+  deps: AppDeps,
+  connectorDeps: ConnectorDeps,
+  userId: string,
+  orgId: string,
+  connectionId: string,
+) {
+  const { db } = deps;
+  await connectionFor(db, userId, orgId, connectionId, "remove");
+  const rows = await listConnections(db, userId, orgId, { others: true });
+  const github = githubAccess(deps);
+  const githubApp = github.app;
+  if (githubApp && rows.find((r) => r.id === connectionId)?.authType === GITHUB_APP_AUTH) {
+    for (const i of await listGitHubAppInstallations(db, userId, orgId)) {
+      await uninstallInstallation(githubApp, github.http, i.installationId);
+    }
+  }
+  await revokeAtProvider(connectorDeps, orgId, connectionId).catch(() => false);
+  await revokeConnection(db, userId, orgId, connectionId, connectorDeps.composio);
+}
 
 /**
  * Connectors in two layers (ADR 0016): the organization connects an MCP server once
@@ -328,19 +351,7 @@ export function connectorRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId, connectionId } = c.req.valid("param");
-      const userId = c.get("user").id;
-      // Who may remove it, before anything is undone at GitHub.
-      await connectionFor(db, userId, orgId, connectionId, "remove");
-      const rows = await listConnections(db, userId, orgId, { others: true });
-      const github = githubAccess(deps);
-      const githubApp = github.app;
-      if (githubApp && rows.find((r) => r.id === connectionId)?.authType === GITHUB_APP_AUTH) {
-        for (const i of await listGitHubAppInstallations(db, userId, orgId)) {
-          await uninstallInstallation(githubApp, github.http, i.installationId);
-        }
-      }
-      await revokeAtProvider(connectorDeps, orgId, connectionId).catch(() => false);
-      await revokeConnection(db, c.get("user").id, orgId, connectionId, composio);
+      await disconnectConnection(deps, connectorDeps, c.get("user").id, orgId, connectionId);
       return c.body(null, 204);
     },
   );
@@ -452,6 +463,11 @@ export function connectorRoutes(deps: AppDeps) {
             : desktopOAuthRedirect({ org, state: q.state, code: q.code });
         return c.redirect(desktopBackPage(base, link), 302);
       }
+      // Started on a connect page of the outside chat: that page's tab finishes with its own session.
+      if (started && isViewReturn(started.returnTo)) {
+        const back = q.error || !q.code ? { error: q.error ?? "missing_code" } : { state: q.state, code: q.code };
+        return c.redirect(viewOAuthRedirect(base, back), 302);
+      }
       // The web app's: back where it started (its state's page) while the state can still be read, else the start.
       // A misconfigured one names which connector's app it is, for the app to say.
       const fail = (reason: string) => {
@@ -559,13 +575,7 @@ export function connectorRoutes(deps: AppDeps) {
 
   /** A server connected by address: its tools are read; a one-click one gets our classification right away. */
   async function afterConnected(connection: Awaited<ReturnType<typeof completeOAuth>>["connection"], userId: string) {
-    if (!isCustom(connection)) return;
-    const judge = deps.extras?.context?.judge;
-    const custom = { ...connectorDeps, judge, blobs: adapters.platformBlobs, log: deps.log };
-    await syncCustomTools(custom, connection).catch(() => {});
-    if (presetForServer(connection.serverUrl)) {
-      await acceptCustomSuggestion(connectorDeps, userId, connection.orgId, connection.id).catch(() => {});
-    }
+    await afterOAuthConnected(customDepsOf(deps), connection, userId);
   }
 
   // ── Agent permissions (layer 2) ───────────────────────────────────────────

@@ -764,14 +764,31 @@ export function accountInOrder(groups: readonly AccountOrderGroup[] | undefined,
   return null;
 }
 
-/** An account's card under its title: whose it is ("Sua conta", "Conta de Ada") and on which computer. */
+/**
+ * The name a run's account pill and its card both show. The run stored the name it went by then, with its owner's for
+ * someone else's; the viewer's own reads as every app titles it now (its email, never the automatic "Claude 2").
+ */
+export function runAccountName(
+  t: TFunction,
+  account: { name: string },
+  found: { account: TitledAccount } | null,
+): string {
+  return found?.account.mine ? accountTitle(t, found.account) : account.name;
+}
+
+/**
+ * An account's card under its title (`name`): its plan when the title doesn't say it, whose it is ("Sua conta",
+ * "Conta de Ada") and on which computer.
+ */
 export function accountCardFacts(
   t: TFunction,
-  a: Pick<MachineAccount, "mine" | "ownerName">,
+  a: Pick<MachineAccount, "mine" | "ownerName" | "plan">,
   computer: string,
+  name: string,
 ): string[] {
+  const plan = a.plan && withPlan(name, a.plan) !== name ? planName(a.plan) : null;
   const whose = a.mine ? t("accountRef.mine") : a.ownerName ? t("accountRef.of", { name: a.ownerName }) : null;
-  return [whose, t("accountRef.on", { computer })].filter((x): x is string => Boolean(x));
+  return [plan, whose, t("accountRef.on", { computer })].filter((x): x is string => Boolean(x));
 }
 
 /** An account's mark: a key account's coding plan, else its CLI's maker. */

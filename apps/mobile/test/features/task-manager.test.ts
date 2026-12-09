@@ -233,6 +233,9 @@ describe("by how each stands (direction A)", () => {
     // "Terminadas hoje" folds by default, remembered on this phone.
     expect(rows).toContain("STORED.taskManagerOpened");
     expect(rows).toContain("collapsed={!endedOpen}");
+    // Only when something ended: an empty fold would open on nothing.
+    expect(rows).toContain("{endedRows.length > 0 ? (");
+    expect(rows).not.toContain("taskManager.ended.none");
   });
 
   test("a row, two lines: the face (its aura at work), the title with its time and a chevron, how it stands", () => {

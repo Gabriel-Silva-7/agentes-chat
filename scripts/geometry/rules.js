@@ -1462,11 +1462,11 @@
      * Rounded inside rounded: a plate or a face near a corner of the box it sits on, with room between them, has that
      * box's corner less the room (`outer - gap`). In a fully round pill that makes what sits at its ends fully round. A
      * thing flush with the edge is `corner`'s. Percent corners resolve against the box, every corner clamps to half the
-     * shorter side, as the browser draws them. Only on the surfaces built to it (the notice island, toasts, the banners
-     * over the composer and the computer's stage): elsewhere a card's buttons keep the kit's own corner.
+     * shorter side, as the browser draws them. Only on the surfaces built to it (the notice island, toasts, the kit's
+     * notices and the computer's stage): elsewhere a card's buttons keep the kit's own corner.
      */
     nest(out) {
-      const NESTED = ".ni,.ac-toast,.noai-banner,.cmp-banner";
+      const NESTED = ".ni,.ac-toast,.ac-notice,.cmp-banner";
       const CORNERS = [
         ["TopLeft", "Top", "Left"],
         ["TopRight", "Top", "Right"],
@@ -2229,6 +2229,36 @@
       }
     },
     /**
+     * On a phone a notice's action (the kit's `Notice`) goes under its words, never beside them where it squeezes them
+     * into a column, and its lone plated button takes 90% or more of the notice's width inside its padding, the one a
+     * group of actions holds too. A ghost keeps its own width. Phone widths only (`PHONE_ONLY` in check.ts).
+     */
+    noticeact(out) {
+      if (innerWidth >= 640) return;
+      for (const box of document.querySelectorAll(".ac-notice")) {
+        if (!seen(box)) continue;
+        const [text, ...acts] = flow(box);
+        if (!text || !acts.length) continue;
+        const under = text.getBoundingClientRect().bottom - 1;
+        const beside = acts.find((a) => a.getBoundingClientRect().top < under);
+        const lone = acts.length === 1 && acts[0].matches(".ac-acts") ? flow(acts[0]) : acts;
+        const only = lone.length === 1 && lone[0].matches(".ac-btn:not(.ac-btn--ghost)") ? lone[0] : null;
+        const s = style(box);
+        const inside = box.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+        const share = only ? only.getBoundingClientRect().width / inside : 1;
+        const narrow = share < 0.9;
+        if (beside || narrow)
+          out.push({
+            rule: "noticeact",
+            node: beside ?? only,
+            el: sig(beside ?? only),
+            box: sig(box),
+            ...(beside ? { beside: true } : { share: +share.toFixed(2) }),
+            text: words(beside ?? only),
+          });
+      }
+    },
+    /**
      * Buttons side by side stand 8 apart (rule 8): two plated ones, or two icon buttons' plates (each its whole box, a
      * glyph's too: `.ac-btn--glyph`), in a row of actions (`.ac-acts`) too. A ghost with words reads by its words
      * (`.ac-acts`), and the parts of one
@@ -2594,6 +2624,41 @@
       }
     },
     /**
+     * Words a background is clipped to (`background-clip: text`, a light running across them) are that box's own:
+     * WebKit (Safari, the Mac app's window) leaves out of the clip the words of a box inside it that it draws apart (an
+     * inline-block, or a box while it animates), and words with no colour of their own then show as a gap. The check
+     * runs with animations off, so it counts every box of its own in between (not inline, positioned, transformed,
+     * clipping or faded): stricter than WebKit, never looser. A name in a colour of its own is no such word.
+     */
+    textclip(out) {
+      for (const el of document.querySelectorAll("[class],[style]")) {
+        const s = style(el);
+        if (s.backgroundClip !== "text" && s.webkitBackgroundClip !== "text") continue;
+        if (!seen(el)) continue;
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+          const host = t.parentElement;
+          if (!host || host === el || !t.textContent.trim() || painted(style(host).color)) continue;
+          let apart = null;
+          for (let p = host; p && p !== el && !apart; p = p.parentElement) {
+            const ps = style(p);
+            if (
+              (ps.display !== "inline" && ps.display !== "contents") ||
+              ps.position !== "static" ||
+              ps.transform !== "none" ||
+              ps.overflowX !== "visible" ||
+              +ps.opacity < 1
+            )
+              apart = p;
+          }
+          if (apart) {
+            out.push({ rule: "textclip", node: el, el: sig(el), box: sig(apart), text: words(el) });
+            break;
+          }
+        }
+      }
+    },
+    /**
      * A row's hover plate (an absolute `::before` under it, as `.ac-optlinks--flat` and the sidebar draw theirs) stays
      * inside the row's own box, and 8 or more from a hairline above or below it: a plate past its row reads as the row
      * next to it, one on a divider as stuck to it.
@@ -2828,10 +2893,13 @@
     async load(html) {
       document.body.innerHTML = html;
       // The tests' DOM measures nothing, so a captured popover says it has no room (-24px) and its cap folds it to
-      // nothing: it gets the window's, as Radix gives a card on a side with the room.
+      // nothing: it gets the window's, as Radix gives a card on a side with the room. Its width as well: a card beside
+      // its button is held to the room on that side.
       for (const w of document.querySelectorAll("[data-radix-popper-content-wrapper]")) {
         if (parseFloat(w.style.getPropertyValue("--radix-popper-available-height")) <= 0)
           w.style.setProperty("--radix-popper-available-height", "calc(100vh - 24px)");
+        if (parseFloat(w.style.getPropertyValue("--radix-popper-available-width")) <= 0)
+          w.style.setProperty("--radix-popper-available-width", "calc(100vw - 24px)");
       }
       await document.fonts.ready;
     },
