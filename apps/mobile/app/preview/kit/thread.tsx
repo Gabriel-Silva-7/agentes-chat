@@ -103,6 +103,8 @@ function Thread() {
   useTour([
     { name: "thread", ms: STEP_MS },
     { name: "thread-end", ms: STEP_MS, run: () => scroll.current?.scrollToEnd({ animated: false }) },
+    // The answer's words under the floating day, as when someone reads up a long message.
+    { name: "day-over", ms: STEP_MS, run: () => scroll.current?.scrollTo({ y: 160, animated: false }) },
     { name: "done", ms: 0 },
   ]);
   const subtitle = t("mobile.chat.threadIn", { channel: PREVIEW_THREAD_CHANNEL });
@@ -137,7 +139,7 @@ function Thread() {
             style={styles.fill}
             contentInsetAdjustmentBehavior="never"
             automaticallyAdjustContentInsets={false}
-            contentContainerStyle={{ paddingTop: headerHeight + 8, paddingBottom: safe.bottom + END_AIR }}
+            contentContainerStyle={{ paddingTop: headerHeight + 8, paddingBottom: safe.bottom + END_AIR + 640 }}
           >
             <MessageRow message={PREVIEW_THREAD_QUESTION} grouped={false} meId={PREVIEW_ME} readOnly inThread />
             <MessageRow
