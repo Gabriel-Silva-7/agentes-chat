@@ -556,6 +556,9 @@ describe("the work its first agent does (ADR 0264)", () => {
     expect(box().querySelector(".onb-other, .onbx__pinned")).toBeNull();
     // The faces on the cover are the works' agents, never the right hand.
     expect(box().querySelector(".onb-wall [data-accessory='headset']")).toBeNull();
+    // A catalog with fewer marks than a row holds fills one row: never a face alone on a row under it.
+    const wallRows = [...box().querySelectorAll(".onb-wall__row")];
+    expect(wallRows.every((row) => row.querySelector(".onb-wall__tile:not(.onb-wall__tile--agent)"))).toBe(true);
     // One tap goes on: no button of the step's own.
     expect(footActs()).toEqual([]);
   });

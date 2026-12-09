@@ -167,6 +167,21 @@ the app.
   once, and what asks a person there asks them (ADR 0226, amended 2026-12-07, which replaced the wider refusals this
   section first had: anything needing a person's approval, tools that send, delete or pay, tools about roles, budgets
   or money, routines that post elsewhere, and work that runs apart from the turn).
+- Setting things up by words (amended 2026-12-08): on the surface's own turn, `propose_agent`, `propose_team`,
+  `offer_invites`, `offer_install_skill` and `propose_member_changes` are not refused. When the person asked in their
+  own words (`askedFor`), each makes it at once as that person, through the function the card's button calls and under
+  their rights: the proposal's "Criar", "Criar o time", the invite card's send (the app's invite rules), the install
+  dialog's import, the people card's roles. A card it posts as the record of that carries `meta.doneOnSurface` and is
+  neither sent to the surface nor notified. Each gets an Undo receipt (`workspace.changed` with `create_agent`,
+  `create_team` or `invite_people`, or `skill.created`). The reply says what was done and that replying "undo" within
+  the receipts' window takes it back, and `undo_last_change` (the right hand's, where a surface is on) undoes the
+  newest such reply's receipts, or the quoted one's, as "Desfazer tudo" does. Ownership and removal stay with the
+  People screen's own confirmation. An agent asked or told by the turn still answers in words. Invitations sent this way count
+  toward the turn's `MAX_ACTIONS_PER_RUN`, as `workspace_action`'s changes do. When the check of their words can only
+  run on the plan this turn holds (`askedFor` "busy"), asking them again would wait on it again: an agent's, a team's,
+  an invitation's or a skill's card goes as in the app and reaches them as a link, and people's roles wait for the
+  turn to end, as in the app. An invitation the app refuses them goes to whoever may invite, as "Pedir a quem
+  pode" does.
 - A forwarded message steered into a running turn makes that run one that read outside content (ADR 0117), as it
   would if it had started the run.
 - The right hand deciding cards for the person (ADR 0139) never acts on a surface conversation: every one is with the
@@ -330,6 +345,8 @@ sign-in by code: the code proves the address once, with the rules of every email
 - Its workspace is the onboarding's (`newWorkspace`, shared with `POST /organizations`), personal, named after the
   person, its onboarding left open for the app. Where new workspaces wait for a plan (ADR 0079) the account and its
   link are made all the same, and the answer says `ready: false` with the app's address.
+  *Amended 2026-12-08:* with that, the answer carries `views`: one `plan` view (§12), so the person can pay from the
+  chat. Empty when the workspace is ready, or waits for anything but a billing hold.
 - The sender is linked at once, with no step in the app: they proved the mailbox and the chat together. The "linked"
   email with its undo goes to the address, the sender's other accounts hear of it, and §10's rule of who is current
   holds.
@@ -348,11 +365,27 @@ socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/cl
   to, while they may see it. Each listing mints its own, so a delivery listed twice never carries a dead one
   and never ends one already sent. The daily pruning deletes what ran out.
 - The token is after the `#`: no server, proxy log or link preview gets it, and a fetch of the address opens nothing.
-  The page takes it out of the address and posts it, once, within 10 minutes. It gets a secret that it keeps in its
-  tab's own storage and sends as a bearer, never as a cookie, which a chat app's browser may not keep. A second try
-  anywhere else answers `view.opened`. Both are kept only hashed, as rows of `verifications`.
-- Open, a board or a task stays usable 60 minutes, a screen 30, and 15 from the first time its person takes control.
-  The bar says when it closes.
+  The page takes it out of the address and posts it. It gets a secret that it keeps in its tab's own storage and
+  sends as a bearer, never as a cookie, which a chat app's browser may not keep. Both are kept only hashed, as rows of
+  `verifications`.
+- How long a link lasts goes by its kind (`VIEW_LINK_MS`, amended 2026-12-08). A board's or a task's link opens as
+  often as its person likes for 48 hours from being sent: each open is a session of its own that ends with the link,
+  and the same link tapped again in the tab that holds a session goes on with it. These only show what the person
+  sees in the app, and a link that opened once within 10 minutes made people ask for a new one each time they looked.
+  Such a link keeps at most 20 sessions at once (`VIEW_SESSIONS_PER_LINK`): one more open ends its oldest, so whoever
+  taps now gets in and a leaked link grows no more rows than that. Its row keeps its last 20 opens (when, and the
+  session each made) and how many there were in all, so reuse can be seen.
+  Such a link works from any device the address reaches until it expires: a forward, a screenshot, a shared screen,
+  or browser history synced to the person's other devices, which may record the address with its token before the
+  page takes it out. That is why only kinds that show what the person already sees in the app may open again.
+  Any other kind opens once, within 10 minutes, and its page stays 30 minutes, a second try answering `view.opened`.
+  So does a screen's, since its page can take control of the agent's computer, and a forwarded link that opened again
+  would give that control to whoever has it, as its person, again after each 15-minute close. So does a plan's, since
+  it moves money. So must any kind that moves money, reveals or takes a secret, decides an approval or connects an
+  account, and a kind left out of `VIEW_LINK_MS` gets this by default. The bar says until when the page works.
+- The page needs no session of the app. A session of the app that ended in the same browser (its saved snapshot
+  finding none behind it) never sends `/v` to the sign-in: the web app's 401 answer (`backToSignIn`) leaves that page
+  alone and only forgets what the old session held.
 - Every request checks again that the surface is on, the link is active and that person's, they are a member of an
   active workspace, and they may see that object, by the app's own functions (`requireDesktopAccess`, `getIssue`).
   Anything less answers `view.gone`, the same as a link that never was. A screen's socket is checked the same way
@@ -364,9 +397,29 @@ socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/cl
   the page. A page that closes while in control lets go of it as a closed app does (`CONTROL_GRACE_MS`).
 - Only an agent's desktop has a page. An agent with a browser and no desktop, and a person whose roles give the
   browser alone, use the app.
-- Whoever opens the link first is taken for its person. What limits a link passed on is its one use, its 10 minutes
-  and the page's closing time. A stolen bridge token reads links as it reads replies, so it can open these pages as a
+- Whoever has the link is taken for its person. What limits a link passed on is its time (48 hours for a board or a
+  task, one use within 10 minutes for a screen, a plan or any other kind), and every request checking again the link,
+  the membership and what its person may see. A stolen bridge token reads links as it reads replies, so it can open these pages as a
   linked person.
+- *Amended 2026-12-08: paying from the chat.* A workspace on a billing hold (ADR 0079) gets a fourth view, `plan`,
+  which core mints by itself and the right hand never asks for (`send_view_link` offers only the other three).
+  Nothing is paid inside the chat app: the page has one button that mints the billing link with `from: "surface"`
+  (`POST /api/app/view/billing-link`), whose `return` is `/v`. The billing service's own page takes the plan and
+  Checkout, then sends the person back to `/v?paid=1` in the same tab, whose session says the payment arrived and asks
+  `GET /api/app/view/plan` every 2 seconds until the hold lifts. It opens only for someone who may pay
+  (`manage_billing`), once, within 10 minutes, like every kind outside `VIEW_LINK_MS`, stays usable 30 minutes, answers `billing.off` on a server with no billing service and
+  `billing.not_held` once the plan started. A self-hosted server never writes a billing hold, so it never mints one.
+  - The kept message's card (`plan_hold`, from a surface turn) is a delivery with `planHold: true`, its `text` in the
+    person's language: "choose a plan" for who may pay, "an owner or admin" for anyone else. It carries the plan view
+    only with `GET /deliveries?plans=true`, since an older service can't read the kind. Every message from the chat on
+    a hold gets its card, past the in-app rule of one every 6 hours: its button lasts 10 minutes, and a person who
+    missed it would otherwise hear nothing.
+  - When the hold lifts (`setBillingHold(null)`), the job `surface.plan_started` (one attempt) tells each linked person
+    of that workspace that it is ready for its first plan, and answers their newest kept message (`answerNow`), whose
+    reply goes out quoting it. With no AI to answer, the line says to connect one in the app instead. The line never
+    says "payment": an operator lifts the same hold by hand. The job runs once every process's cached standing (5 s)
+    has seen the lift, so the answer it restarts never meets the hold again. A card still waiting to be listed once the
+    hold lifted is dropped.
 
 ### 13. A message to a teammate's chat, asked for in so many words
 Added 2026-12-08. A person who tells the right hand to reach a teammate on the surface ("send it to her <surface>")
@@ -455,6 +508,28 @@ of a message from the surface, in its `meta.via.inboundId`.
   way to show it as theirs.
 - What the agent reads: on a surface turn, the turn's line says a reaction it adds with `react` to the person's message
   from the surface shows there too (§6).
+
+### 15. Questions answered with a tap
+A question with a few options goes out as options to tap, and the tap is the person's own answer, as in the app.
+Nothing new is stored.
+- What counts (`surfaces/questions.ts`): an `ask_user` question with choices, a choice card of one question
+  (`ask_choices`), a vote (`start_poll`) and an event proposal (`propose_event`), with 2 to 10 options, still open, and
+  for this person (the question's addressee or anyone, the event's requester, one who has not voted). `ask_choices` and
+  `start_poll` are no longer refused on a surface turn. A choice card of several questions is not one: it goes as any
+  card, and the turn's line asks the model for one question at a time. Nor is a vote that takes several options: a tap
+  is one option, which would replace the person's earlier ones.
+- Listed on the reply as `question { id, title, options[{ id, title }] }`. `id` is the message that asks, so an answer
+  is checked against the delivery that carried it. An event's `title` is the card's line in the person's language with
+  its start and end in their zone and who it invites, as the app's card shows them, and its options are the app's own
+  two buttons, `confirm` and `dismiss`. The other options' ids are their places, `0` to `9`. An event proposal's
+  `text` is that line too, as an approval's is.
+- `POST /questions/{questionId}/answer { externalId, option }`: only for a question listed to one of the sender's links
+  in a delivery not reported unsent nor fallen back to the app, answered as that link's account by the app's own call
+  (`answerQuestion`, `answerChoices`, `votePoll`, `confirmCalendarProposal`, `dismissCalendarProposal`) with its checks,
+  20 a minute a person. A tapped choice card's reply carries the surface's `via` as typed words do, so the run it
+  starts answers on the surface (§3). `already_answered` and `closed` change nothing. Anything else is `surface.question_gone`, one
+  answer for each case.
+- Typed words still answer as before: they are the person's message (§3).
 
 ### Later
 What a surface may send first, and a confirmation for sensitive acts, are later decisions, each with its own ADR. ADR 0226 settled the confirmation: there is none of its own. A surface turn follows the app's approval rules, and a few simple approvals the person may decide are decided on the surface with two buttons, the rest in the app. The first thing a surface sends first is the unread nudge, ADR 0234. The second is what the right hand posts by itself while the person's conversation is on the surface (§4). The third is a message a teammate asked the right hand, in so many words, to send there (§13).

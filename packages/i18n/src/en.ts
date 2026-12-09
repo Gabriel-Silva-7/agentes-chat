@@ -1365,7 +1365,7 @@ export const en = {
       fileLabel: "Files to import",
       folderLabel: "Folder to import",
       paste: "Or paste a GitHub link or the other app's reply",
-      pastePlaceholder: "https://github.com/… or the reply's JSON",
+      pastePlaceholder: "https://github.com/… or JSON",
       readPasted: "Read",
       privacy: "Read in your browser. Key and login files are never opened.",
       privacyLabel: "Privacy",
@@ -2986,23 +2986,26 @@ export const en = {
       title: {
         screen: "{{name}}'s screen",
         board: "Tasks",
+        /** {{org}} is the workspace's name. */
+        plan: "Plan for {{org}}",
       },
-      /** In the page's bar: when it stops working. {{time}} is a time of day. */
-      closes: "Closes at {{time}}",
+      /** In the page's bar: when it stops working. {{when}} is "today 14:05", "tomorrow 09:00" or "Fri 10:00". */
+      closes: "Works until {{when}}",
       opening: "Opening the page",
-      /** The link is past its 10 minutes, or never was one. */
+      /** The link is past its time, its person lost what it shows, or it never was one. */
       gone: {
         title: "This link ran out",
-        lead: "A link opens once, within 10 minutes. Ask for a new one in the chat.",
+        lead: "Links to tasks work for 2 days, and links to a screen for 10 minutes. Ask for a new one in the chat.",
       },
+      /** A link of a kind that opens once, opened before. */
       opened: {
         title: "This link was already opened",
         lead: "A link opens once. Ask for a new one in the chat.",
       },
-      /** The page was open and its time ended. {{surface}} is the chat app's name. */
+      /** The page was open and its time ended, or its person lost what it shows. {{surface}} is the chat app's name. */
       closed: {
         title: "This page closed",
-        lead: "Ask for a new link in {{surface}}.",
+        lead: "Ask for a new one in {{surface}}.",
       },
       failed: {
         title: "This page didn't load",
@@ -3013,6 +3016,26 @@ export const en = {
       task: {
         /** Back from one task to the board. */
         all: "All tasks",
+      },
+      /**
+       * The plan view: where a workspace that waits for its plan gets one, from the outside chat. The button opens the
+       * billing service's page, which sends the person back here once they paid. {{org}} is the workspace's name.
+       */
+      plan: {
+        lead: "Choose a plan for {{org}}. You pay on our billing page and come back here.",
+        /** The button. Short: it is also the chat's button label. */
+        choose: "Choose a plan",
+        paid: {
+          title: "Payment received",
+          /** While the workspace starts, after paying. */
+          waiting: "Starting {{org}}",
+          /** {{surface}} is the chat app's name. */
+          ready: "{{org}} is ready. I'll answer you in {{surface}}.",
+        },
+        back: "Back to {{surface}}",
+        has: "{{org}} already has a plan.",
+        /** Back from paying in a browser that no longer holds the page. */
+        paidNoSession: "Payment received. You can go back to the chat.",
       },
       screen: {
         /** Under the trackpad: its four gestures. */
@@ -3647,7 +3670,21 @@ export const en = {
       passed: "Didn't reply",
       reacted: "Reacted",
     },
-    failedShort: "Couldn't answer",
+    /** A failed run on the line under the message (`runFailureParts`): who, in the failure's color, then why. */
+    failedWho: "{{agent}} couldn't answer",
+    failedWhy: "{{agent}} couldn't answer:",
+    refusedWhy: "{{agent}} didn't answer:",
+    /** The reason in a few words where the line's action is the fix ("Change model", "Use an API key"). */
+    why: {
+      provider_model_unavailable: "model unavailable at {{provider}}",
+      model_unlisted: "OpenRouter no longer offers {{model}}",
+      empty_reply: "the AI ended without writing a reply",
+      empty_reply_limit: "the AI hit its output limit before replying",
+      account_missing: "the chosen account isn't on the computer anymore",
+      provider_no_credit: "no credit left at {{provider}}",
+      provider_invalid_key: "key refused by {{provider}}",
+      credential_unreadable: "the saved key can't be opened",
+    },
     popoverTitle: "Agents",
     /** The receipt popover's last line: when the message went out (touch screens have no hover time). */
     sentToday: "Sent today at {{time}}",
@@ -4002,7 +4039,23 @@ export const en = {
       each: "One by one",
     },
     /** Its "Abrir" card (`offer_open_page`): one of the app's screens. */
-    open: { open: "Open", web: "Open on the website", notAllowed: "You don't have access to this screen" },
+    open: {
+      open: "Open",
+      notAllowed: "You don't have access to this screen",
+      /**
+       * The card's button, which names where it goes. `screen`: the screen's name as the app shows it ("Vault",
+       * "Delete workspace"), in quotes so the sentence holds whatever the name's gender or case.
+       */
+      screen: "Open “{{screen}}”",
+      /** The same on the phone, for a screen only the website has. */
+      screenWeb: "Open “{{screen}}” on the website",
+      /** The button to an agent's page. `name`: the agent's. */
+      agent: "Open {{name}}'s page",
+      /** The button to a channel. `channel`: its name, without the `#`. */
+      channel: "Open #{{channel}}",
+      /** The card's line when the agent gave no reason, above the button. `agent`: the agent that posted it. */
+      suggests: "{{agent}} suggests you open this screen.",
+    },
     /** Its card of a change in the workspace (`workspace_action`): applied as whoever clicks, Undo on it after. */
     action: {
       title: "Change in the workspace",
@@ -5434,7 +5487,10 @@ export const en = {
     hidden: "Invisible",
     offline: "Offline",
     out: "Out of office",
-    /** An agent's face (ADR 0084 addendum of 2026-11-13): free, at work, or waiting on you. Never a person's. */
+    /**
+     * An agent's face (ADR 0084 addendum of 2026-11-13): free, at work, or waiting on you. Never a person's face, but
+     * `available` is also the line under the name of a person online who wrote none (§30).
+     */
     available: "Available",
     working: "Working",
     waiting: "Waiting for you",
@@ -6439,6 +6495,8 @@ export const en = {
     outcomeRefusedByYouCovering: "Refused by you, covering {{for}}",
     outcomeApprovedCoveringYou: "Approved by {{name}}, covering for you",
     outcomeRefusedCoveringYou: "Refused by {{name}}, covering for you",
+    /** Decided through an AI app (`/mcp`): the outcome, then the app's name. */
+    outcomeViaApp: "{{outcome}} through {{app}}",
     refusedByYou: "Refused by you · {{when}}",
     expiresIn: "Expires in {{time}}",
     expired: "Expired",
@@ -6495,6 +6553,8 @@ export const en = {
         send: "Send a message outside",
         draft: "Save a draft",
       },
+      /** A deletion whose call names what goes (a key, a file, a page). */
+      deleteNamed: "Delete {{target}}",
       vault_make_password: "Make a password",
       pg_query: "Query {{target}}",
       request_approval: {
@@ -12509,7 +12569,7 @@ export const en = {
       },
     },
     remove: {
-      title: "Remove the Jev key?",
+      title: "Delete the Jev key?",
       text: "Agents keep working without it.",
     },
   },
@@ -20235,9 +20295,9 @@ export const en = {
       access: "Access",
       write: "Read and send tasks to agents",
       writeHelp: "Sends messages as you and reads the replies.",
-      manage: "Create and edit agents, routines and skills",
+      manage: "Everything you can do",
       manageHelp:
-        "Also creates agents, routines, skills and memories and writes wiki pages for you, with your permissions.",
+        "Also changes agents, routines, channels and settings for you, only where your own permissions allow.",
       read: "Read only",
       readHelp: "Sees agents, channels, wiki pages and replies, without sending anything.",
       can: "Can",
@@ -20245,10 +20305,10 @@ export const en = {
       canSend: "Send messages as you, marked via {{app}}.",
       canRead: "Read the replies and what agents are doing.",
       canManage:
-        "Create and edit agents, routines and skills as you, with a notice of what it creates. Write wiki pages and move them to the trash as you.",
+        "Make the changes you can make in agentes.chat, as you: agents, routines, channels, connectors and settings, each recorded with this app's name.",
       never: "Never",
-      neverApprove: "Approve agents' actions. Approvals stay with people in agentes.chat.",
-      neverSettings: "Change settings, members or permissions.",
+      neverApprove: "Decide an approval you couldn't decide yourself.",
+      neverSettings: "Change anything your own permissions don't allow.",
       neverHidden: "See what you can't see.",
       loopbackWarning:
         "Any program on this computer can receive this access. Continue only if you just started this in Claude Code or another app on this computer.",
@@ -20911,12 +20971,12 @@ export const en = {
     },
     saveKey: "Save key",
     rotate: "Replace the key",
-    rotateTitle: "Replace the key {{label}}",
+    rotateTitle: "Replace {{label}}",
     rotateHelp: "Agents using this key switch to the new one right away.",
     rotated: "Key replaced.",
     revoke: "Revoke",
     remove: "Delete",
-    removeTitle: "Delete the key {{label}}",
+    removeTitle: "Delete {{label}}?",
     removeText:
       "The key is gone for good. If an agent still uses it, the server refuses: change those agents' key first.",
     removeUnused: "The key is gone for good. No agent thinks with it.",
@@ -20984,7 +21044,7 @@ export const en = {
         },
         invalid: "GIPHY didn't accept this key. Copy it again from GIPHY Developers.",
         remove: {
-          title: "Remove the GIPHY key?",
+          title: "Delete the GIPHY key?",
           text: "GIFs leave the picker in every workspace on this server. Stickers stay.",
         },
         jev: "Agents send stickers on their own only with Jev.",
@@ -21644,6 +21704,8 @@ export const en = {
       /** On a card the consulted agent posted where the person asked. */
       helping: "helping {{name}}",
       see: "See conversation",
+      /** Over one exchange: everything the two agents said to each other from this conversation. */
+      whole: "See the whole conversation",
       /** The quote of another agent's answer at the top of the message that passes it on; opens the conversation. */
       relay: "{{name}}'s answer: {{excerpt}}. See the conversation",
     },
@@ -22235,10 +22297,7 @@ export const en = {
       usage_wait_anyway: "{{name}} asked me to answer anyway.",
       usage_paused: "{{agent}} paused this work · {{plan}} plan at {{percent}}% {{window}}",
       usage_paused_budget: "{{agent}} paused this work · monthly budget at {{percent}}%",
-      work_auto_moved:
-        "This will take a while, so I'll keep going in the background. I'll post updates here, the next one in about {{minutes}} min.",
-      /** The same once the work is over: its line says how it ended, so no promise is left (ADR 0121). */
-      work_auto_movedOver: "This will take a while, so I'll keep going in the background. I'll post updates here.",
+      work_auto_moved: "This will take a while, so I'll keep going in the background. I'll post updates here.",
       moved_on: "Continues in {{link}}",
       work_end_done: "Done ({{minutes}} min).",
       work_end_failed: "This background work didn't finish ({{minutes}} min).",
@@ -22324,6 +22383,18 @@ export const en = {
       surfaceRelay: "{{name}} asked me to tell you:",
       /** A voice note sent from an outside chat surface had no words to post; the line goes back out there. */
       surfaceVoiceDropped: "I couldn't make out that voice note. Could you send it again, or type it?",
+      /**
+       * On an outside chat, the right hand kept a message while the workspace waits for its plan. For someone who may
+       * pay: a "Choose a plan" button goes with it. {{org}} is the workspace's name.
+       */
+      surfacePlanHold: "I kept your message. Choose a plan for {{org}} and I'll answer it right here.",
+      /** The same, for someone who may not pay. */
+      surfacePlanHoldAsk:
+        "I kept your message. I'll answer it here once an owner or admin gives {{org}} a plan in the app.",
+      /** On an outside chat: the workspace's first plan started (paid, or an operator lifted the hold). */
+      surfacePlanStarted: "{{org}} is ready.",
+      /** On an outside chat: the plan started, but the workspace has no AI to answer with. {{url}} opens the app. */
+      surfacePlanNoAi: "Connect an AI to {{org}} in the app and I'll answer here: {{url}}",
       /** Older messages only: a run no longer stands in for a reply the model didn't write. */
       done: "Done.",
       /** What a run changed, when the model wrote no reply (its last call ended with no words). */
@@ -25346,6 +25417,13 @@ export const en = {
       without: "Without an AI, agents don't answer.",
       later: "Not now",
     },
+  },
+  /** Chat with us: the support chat a server may offer (`AuthConfig.supportChat`). */
+  supportChat: {
+    /** The row under the sidebar's list and its entry in the person's menu; also the chat panel's title. */
+    open: "Chat with us",
+    /** The chat's page or who the person is to it didn't load. Followed by "Try again". */
+    failed: "The chat didn't open",
   },
   /** The feedback form behind the Beta mark (ADR 0160): what the person writes goes by email. */
   feedback: {

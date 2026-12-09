@@ -30,7 +30,17 @@ import {
 import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
-import { Button, Chip, Dialog, DialogFooter, EventPill, EventPillAction, Icon, InfoHint } from "@agenteschat/ui";
+import {
+  Button,
+  Chip,
+  Dialog,
+  DialogFooter,
+  EventPill,
+  EventPillAction,
+  Icon,
+  InfoHint,
+  Notice,
+} from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -82,17 +92,18 @@ export function NoAiBanner({ agentIds, dmAgentId }: { agentIds: string[]; dmAgen
     const name = agent?.name ?? t("channel.unknownAgent");
     const toBrain = brainOf(dmAgentId, "switch");
     return (
-      <div className="noai-banner ac-actline" role="status">
-        <span className="noai-banner__text ac-iconline">
-          <Icon name="plug" size={16} />
-          <b>{t(noAiStatusKey(status.data, dmAgentId), agentGrammar(name))}</b>
-        </span>
-        {mayConnectAi(agent, me.user.id, org) && (
-          <Button size="sm" onClick={toBrain ?? (() => connect.open({ agentId: dmAgentId, chat: true }))}>
-            {t("noAi.action")}
-          </Button>
-        )}
-      </div>
+      <Notice
+        icon="plug"
+        className="noai-banner"
+        title={t(noAiStatusKey(status.data, dmAgentId), agentGrammar(name))}
+        action={
+          mayConnectAi(agent, me.user.id, org) && (
+            <Button size="sm" onClick={toBrain ?? (() => connect.open({ agentId: dmAgentId, chat: true }))}>
+              {t("noAi.action")}
+            </Button>
+          )
+        }
+      />
     );
   }
   if (status.data.any || agentIds.length === 0) return null;
@@ -104,24 +115,26 @@ export function NoAiBanner({ agentIds, dmAgentId }: { agentIds: string[]; dmAgen
   const theirs = lone !== undefined && !ownsAgentMe(lone, me.user.id) && !isRightHand(lone);
   const toBrain = theirs ? brainOf(lone.id, "switch") : null;
   return (
-    <div className="noai-banner ac-actline" role="status">
-      <span className="noai-banner__text ac-iconline">
-        <Icon name="plug" size={16} />
-        {/* Asking in the chat is understood only where Jev reads the message (`ai-intent.ts`). */}
-        {status.data.routing?.by === "jev" ? (
-          <span className="ac-hintline">
-            <b>{t("noAi.banner.org")}</b>
-            {/* Named by its topic, the button's: the line beside it is a whole sentence. */}
-            <InfoHint name={t("common.about", { label: action })}>{t("noAi.banner.orgHint")}</InfoHint>
-          </span>
-        ) : (
+    <Notice
+      icon="plug"
+      className="noai-banner"
+      action={
+        <Button size="sm" onClick={toBrain ?? (() => connect.open(theirs ? { agentId: lone.id } : {}))}>
+          {action}
+        </Button>
+      }
+    >
+      {/* Asking in the chat is understood only where Jev reads the message (`ai-intent.ts`). */}
+      {status.data.routing?.by === "jev" ? (
+        <span className="ac-hintline">
           <b>{t("noAi.banner.org")}</b>
-        )}
-      </span>
-      <Button size="sm" onClick={toBrain ?? (() => connect.open(theirs ? { agentId: lone.id } : {}))}>
-        {action}
-      </Button>
-    </div>
+          {/* Named by its topic, the button's: the line beside it is a whole sentence. */}
+          <InfoHint name={t("common.about", { label: action })}>{t("noAi.banner.orgHint")}</InfoHint>
+        </span>
+      ) : (
+        <b>{t("noAi.banner.org")}</b>
+      )}
+    </Notice>
   );
 }
 
@@ -464,36 +477,61 @@ function PlanLineCard({
   );
 }
 
-/**
- * Beside a failed run's reason: the one thing that fixes it, for who can do it, a key, another model or another account
- * ("Who thinks" on that screen; a key for an agent the person doesn't manage, the Connect dialog).
- */
-export function FailedRunFix({ code, agentId }: { code: string | undefined; agentId: string }) {
-  const { t } = useTranslation();
+/** The one fix for a failed run that this person can make (`failedRunFix`): null when there is none for them. */
+export function useFailedRunFix(code: string | undefined, agentId: string | undefined) {
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
   const connect = useConnectAi();
-  const brainOf = useAgentBrainOpener();
   const held = usePlanHold() !== null;
-  const agent = dir.agentById.get(agentId);
-  const fix = failedRunFix(code, {
-    keys: can(org, "manage_credentials") && !held,
-    admin: managesAgent(agent),
-    owner: ownsAgentMe(agent, me.user.id),
-  });
-  if (fix === "useKey" && connect)
-    return (
-      <Button size="sm" onClick={brainOf(agentId, "key") ?? (() => connect.open({ agentId, intent: "api_key" }))}>
+  const agent = agentId ? dir.agentById.get(agentId) : undefined;
+  const fix = agentId
+    ? failedRunFix(code, {
+        keys: can(org, "manage_credentials") && !held,
+        admin: managesAgent(agent),
+        owner: ownsAgentMe(agent, me.user.id),
+      })
+    : null;
+  return fix === "useKey" && !connect ? null : fix;
+}
+
+/**
+ * Beside a failed run's reason: the one thing that fixes it, for who can do it, a key, another model or another account
+ * ("Who thinks" on that screen; a key for an agent the person doesn't manage, the Connect dialog). A button, or with
+ * `className` words in a line (the receipt's action under the message).
+ */
+export function FailedRunFix({
+  code,
+  agentId,
+  className,
+}: {
+  code: string | undefined;
+  agentId: string;
+  className?: string;
+}) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const connect = useConnectAi();
+  const brainOf = useAgentBrainOpener();
+  const fix = useFailedRunFix(code, agentId);
+  if (fix === "useKey" && connect) {
+    const open = brainOf(agentId, "key") ?? (() => connect.open({ agentId, intent: "api_key" }));
+    return className ? (
+      <Button variant="link" className={className} onClick={open}>
+        {t("noAi.rightHand.useKey")}
+      </Button>
+    ) : (
+      <Button size="sm" onClick={open}>
         {t("noAi.rightHand.useKey")}
       </Button>
     );
+  }
   if (fix !== "changeModel" && fix !== "changeAccount") return null;
   return (
     <Link
       to="/org/$orgId/agents/$agentId"
       params={{ orgId: org.id, agentId }}
       search={{ tab: "settings", sec: "brain", brain: FIX_BRAIN_SCREEN[fix] }}
-      className="ac-btn ac-btn--sm"
+      className={className ?? "ac-btn ac-btn--sm"}
     >
       {t(`usageCard.${fix}`)}
     </Link>
@@ -555,52 +593,57 @@ export function SignedOutLines({ agentIds }: { agentIds: readonly string[] }) {
         const { hold } = signedOut;
         if (hold)
           return (
-            <div key={agentId} className="noai-banner ac-actline" role="status">
-              <span className="noai-banner__text ac-iconline">
-                <Icon name="alert" size={16} />
-                <b>
-                  {signedOut.via ? t("noAi.heldVia", { ...words, via: signedOut.via }) : t("noAi.heldAccount", words)}
-                </b>
-              </span>
-              <span className="ac-acts">
-                {mine && hold.appealUrl && (
-                  <Button asChild size="sm">
-                    <a href={hold.appealUrl} target="_blank" rel="noopener noreferrer">
-                      <Icon name="external" size={14} />
-                      {t("aiAccounts.held.appeal")}
-                    </a>
-                  </Button>
-                )}
-                {connect && mayConnectAi(agent, me.user.id, org) && (
-                  <Button
-                    size="sm"
-                    onClick={brainOf(agentId, "switch") ?? (() => connect.open({ agentId, ...(plan ? { plan } : {}) }))}
-                  >
-                    {t("noAi.heldSwitch")}
-                  </Button>
-                )}
-              </span>
-            </div>
+            <Notice
+              key={agentId}
+              icon="alert"
+              className="noai-banner"
+              title={signedOut.via ? t("noAi.heldVia", { ...words, via: signedOut.via }) : t("noAi.heldAccount", words)}
+              action={
+                <span className="ac-acts">
+                  {mine && hold.appealUrl && (
+                    <Button asChild size="sm">
+                      <a href={hold.appealUrl} target="_blank" rel="noopener noreferrer">
+                        <Icon name="external" size={14} />
+                        {t("aiAccounts.held.appeal")}
+                      </a>
+                    </Button>
+                  )}
+                  {connect && mayConnectAi(agent, me.user.id, org) && (
+                    <Button
+                      size="sm"
+                      onClick={
+                        brainOf(agentId, "switch") ?? (() => connect.open({ agentId, ...(plan ? { plan } : {}) }))
+                      }
+                    >
+                      {t("noAi.heldSwitch")}
+                    </Button>
+                  )}
+                </span>
+              }
+            />
           );
         return (
-          <div key={agentId} className="noai-banner ac-actline" role="status">
-            <span className="noai-banner__text ac-iconline">
-              <Icon name="plug" size={16} />
-              <b>
-                {signedOut.via
-                  ? t("noAi.signedOutVia", { ...words, via: signedOut.via })
-                  : t("noAi.signedOutAccount", words)}
-              </b>
-            </span>
-            {connect && mine && (
-              <Button
-                size="sm"
-                onClick={brainOf(agentId, "model") ?? (() => connect.open({ agentId, ...(plan ? { plan } : {}) }))}
-              >
-                {t("agentPage.work.brain.signInAgain")}
-              </Button>
-            )}
-          </div>
+          <Notice
+            key={agentId}
+            icon="plug"
+            className="noai-banner"
+            title={
+              signedOut.via
+                ? t("noAi.signedOutVia", { ...words, via: signedOut.via })
+                : t("noAi.signedOutAccount", words)
+            }
+            action={
+              connect &&
+              mine && (
+                <Button
+                  size="sm"
+                  onClick={brainOf(agentId, "model") ?? (() => connect.open({ agentId, ...(plan ? { plan } : {}) }))}
+                >
+                  {t("agentPage.work.brain.signInAgain")}
+                </Button>
+              )
+            }
+          />
         );
       })}
     </>

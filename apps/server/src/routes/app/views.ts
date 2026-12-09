@@ -1,8 +1,10 @@
 import {
+  billingHold,
   desktopStatus,
   finishHandoff,
   type HandoffDeps,
   markViewControl,
+  mintBillingLink,
   NotFoundError,
   openSurfaceView,
   SURFACE_VIEW_KINDS,
@@ -10,6 +12,7 @@ import {
   surfaceViewInfo,
   surfaceViewSession,
   viewBoard,
+  viewPlan,
   viewTask,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -115,6 +118,17 @@ const Task = BoardTask.extend({
   messages: z.array(z.object({ id: z.uuid(), author: Actor.nullable(), body: z.string(), createdAt: z.string() })),
 }).openapi("SurfaceViewTask");
 
+const Plan = z
+  .object({
+    orgName: z.string(),
+    held: z.boolean().openapi({
+      description: "The workspace still waits for its plan. Back from paying, the page checks again until it doesn't.",
+    }),
+    surface: z.string().openapi({ description: "The outside chat's name." }),
+    backUrl: z.string().openapi({ description: "Opens the outside chat with nothing typed." }),
+  })
+  .openapi("SurfaceViewPlan");
+
 const Screen = z
   .object({
     me: z.string().openapi({ description: "The person the page is for, to tell their control from someone else's." }),
@@ -135,7 +149,7 @@ export function viewSecret(headers: Headers): string | null {
 
 /**
  * Pages opened from a link in the outside chat (ADR 0187 §12): public, with no sign-in. `POST /view/open` trades the
- * link's token, once, for a secret the page keeps in its tab and sends as a bearer; every other route reads only what
+ * link's token for a secret the page keeps in its tab and sends as a bearer; every other route reads only what
  * that page's view shows, as the linked person, by the app's own rules checked again on each call.
  */
 export function viewRoutes(deps: AppDeps) {
@@ -169,9 +183,9 @@ export function viewRoutes(deps: AppDeps) {
       method: "post",
       path: "/view/open",
       tags,
-      summary: "Trade a view link's token for the page's session, once",
+      summary: "Trade a view link's token for the page's session",
       description:
-        "Public. The token is the part of the link after `#t=`, which a browser never sends by itself: only the page posts it, so a chat app's link preview, which only fetches the address, opens nothing. A link opens within 10 minutes of being sent, once: a second try answers 409 `view.opened`. The page then stays usable for its view's time (a screen 30 minutes, a board or a task 60) and keeps `session` in its tab's own storage. 300 tries per 10 minutes per IP address.",
+        "Public. The token is the part of the link after `#t=`, which a browser never sends by itself: only the page posts it, so a chat app's link preview, which only fetches the address, opens nothing. A link to a board or a task opens as often as needed for 48 hours from being sent, and each page's session ends with its link. At most 20 of a link's pages stay open at once: one more open ends its oldest. A link to a screen, whose page can take control, or to a plan, which moves money, opens once, within 10 minutes of being sent: a second try answers 409 `view.opened`, and its page stays usable 30 minutes. The page keeps `session` in its tab's own storage. 300 tries per 10 minutes per IP address.",
       request: { body: body(z.object({ token: Secret })) },
       responses: {
         ...errors,
@@ -226,6 +240,54 @@ export function viewRoutes(deps: AppDeps) {
     async (c) => {
       const { taskId } = c.req.valid("param");
       return c.json(await viewTask(db, await surfaceViewSession(db, secretOf(c)), taskId), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/view/plan",
+      tags,
+      ...session,
+      summary: "A plan view's workspace, and whether it still waits for its plan",
+      responses: { ...errors, 200: json(Plan), 404: gone },
+    }),
+    async (c) => c.json(await viewPlan(db, await surfaceViewSession(db, secretOf(c))), 200),
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/view/billing-link",
+      tags,
+      ...session,
+      summary: "From a plan view: the signed link to the billing service's page, where the plan is chosen and paid for",
+      description:
+        "The same link as `POST /organizations/{orgId}/billing-link`, as the linked person, for 5 minutes and once. The billing service sends the person back to `/v`, where this tab's session says the payment arrived. 404 `billing.off` when this server has no billing service; 409 `billing.not_held` once the workspace has its plan.",
+      request: { body: body(z.object({})) },
+      responses: {
+        ...errors,
+        200: json(z.object({ url: z.string() })),
+        404: errorResponse("`view.gone`, or `billing.off`: this server has no billing service"),
+        409: errorResponse("The workspace has its plan already (`billing.not_held`)"),
+      },
+    }),
+    async (c) => {
+      const view = await surfaceViewSession(db, secretOf(c));
+      if (view.kind !== "plan") return apiError(c, 403, "view.not_allowed", "This page shows no plan");
+      const { BILLING_URL, BILLING_LINK_SECRET } = deps.config;
+      if (!BILLING_URL || !BILLING_LINK_SECRET)
+        return apiError(c, 404, "billing.off", "This server has no billing service");
+      if ((await billingHold(db, view.orgId)) === null)
+        return apiError(c, 409, "billing.not_held", "This workspace has its plan already");
+      const link = await mintBillingLink(db, {
+        secret: BILLING_LINK_SECRET,
+        baseUrl: BILLING_URL,
+        userId: view.userId,
+        orgId: view.orgId,
+        from: "surface",
+      });
+      return c.json({ url: link.url }, 200);
     },
   );
 

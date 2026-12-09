@@ -1260,7 +1260,7 @@
       "fileLabel": "İçe aktarılacak dosyalar",
       "folderLabel": "İçe aktarılacak klasör",
       "paste": "Ya da bir GitHub bağlantısı veya diğer uygulamanın yanıtını yapıştırın",
-      "pastePlaceholder": "https://github.com/… veya yanıtın JSON'u",
+      "pastePlaceholder": "https://github.com/… veya JSON",
       "readPasted": "Oku",
       "privacy": "Tarayıcınızda okunur. Anahtar ve oturum dosyaları asla açılmaz.",
       "privacyLabel": "Gizlilik",
@@ -2702,13 +2702,14 @@
     "view": {
       "title": {
         "screen": "{{name}} ekranı",
-        "board": "Görevler"
+        "board": "Görevler",
+        "plan": "{{org}} için plan"
       },
-      "closes": "{{time}} saatinde kapanır",
+      "closes": "{{when}} saatine kadar çalışır",
       "opening": "Sayfa açılıyor",
       "gone": {
         "title": "Bu bağlantının süresi doldu",
-        "lead": "Bir bağlantı 10 dakika içinde, bir kez açılır. Sohbette yenisini isteyin."
+        "lead": "Görev bağlantıları 2 gün, ekran bağlantıları 10 dakika çalışır. Sohbette yenisini isteyin."
       },
       "opened": {
         "title": "Bu bağlantı zaten açıldı",
@@ -2726,6 +2727,18 @@
       },
       "task": {
         "all": "Tüm görevler"
+      },
+      "plan": {
+        "lead": "{{org}} için bir plan seçin. Ödemeyi faturalama sayfamızda yapıp buraya dönersiniz.",
+        "choose": "Plan seç",
+        "paid": {
+          "title": "Ödeme alındı",
+          "waiting": "{{org}} başlatılıyor",
+          "ready": "{{org}} hazır. Size {{surface}} üzerinden yanıt vereceğim."
+        },
+        "back": "{{surface}} uygulamasına dön",
+        "has": "{{org}} zaten bir plana sahip.",
+        "paidNoSession": "Ödeme alındı. Sohbete dönebilirsiniz."
       },
       "screen": {
         "hint": "Taşımak için sürükleyin. Tıklamak için dokunun. Sürüklemek için basılı tutun. Kaydırmak için iki parmak.",
@@ -3286,7 +3299,19 @@
       "passed": "Yanıtlamadı",
       "reacted": "Tepki verdi"
     },
-    "failedShort": "Yanıtlayamadı",
+    "failedWho": "{{agent}} yanıt veremedi",
+    "failedWhy": "{{agent}} yanıt veremedi:",
+    "refusedWhy": "{{agent}} yanıt vermedi:",
+    "why": {
+      "provider_model_unavailable": "model {{provider}} üzerinde kullanılamıyor",
+      "model_unlisted": "OpenRouter artık {{model}} sunmuyor",
+      "empty_reply": "yapay zekâ yanıt yazmadan bitirdi",
+      "empty_reply_limit": "yapay zekâ yanıt vermeden çıktı sınırına ulaştı",
+      "account_missing": "seçilen hesap artık bilgisayarda değil",
+      "provider_no_credit": "{{provider}} hesabında kredi kalmadı",
+      "provider_invalid_key": "anahtar {{provider}} tarafından reddedildi",
+      "credential_unreadable": "kayıtlı anahtar açılamıyor"
+    },
     "popoverTitle": "Ajanlar",
     "sentToday": "Gönderildi: bugün {{time}}",
     "sentYesterday": "Gönderildi: dün {{time}}",
@@ -3569,8 +3594,12 @@
     },
     "open": {
       "open": "Aç",
-      "web": "Sitede aç",
-      "notAllowed": "Bu ekrana erişiminiz yok"
+      "notAllowed": "Bu ekrana erişiminiz yok",
+      "screen": "“{{screen}}” ekranını aç",
+      "screenWeb": "“{{screen}}” ekranını sitede aç",
+      "agent": "{{name}} ajanının sayfasını aç",
+      "channel": "#{{channel}} kanalını aç",
+      "suggests": "{{agent}} bu ekranı açmanızı öneriyor."
     },
     "action": {
       "title": "Çalışma alanında değişiklik",
@@ -5724,6 +5753,7 @@
     "outcomeRefusedByYouCovering": "{{for}} yerine siz reddettiniz",
     "outcomeApprovedCoveringYou": "{{name}} sizin yerinize onayladı",
     "outcomeRefusedCoveringYou": "{{name}} sizin yerinize reddetti",
+    "outcomeViaApp": "{{outcome}} ({{app}} üzerinden)",
     "refusedByYou": "Siz reddettiniz · {{when}}",
     "expiresIn": "{{time}} içinde sona erer",
     "expired": "Süresi doldu",
@@ -5778,6 +5808,7 @@
         "send": "Dışarıya mesaj gönderme",
         "draft": "Taslak kaydetme"
       },
+      "deleteNamed": "{{target}} silme",
       "vault_make_password": "Parola oluştur",
       "pg_query": "{{target}} sorgula",
       "request_approval": {
@@ -11652,7 +11683,7 @@
       }
     },
     "remove": {
-      "title": "Jev anahtarı kaldırılsın mı?",
+      "title": "Jev anahtarı silinsin mi?",
       "text": "Ajanlar onsuz da çalışmaya devam eder."
     }
   },
@@ -19006,18 +19037,18 @@
       "access": "Erişim",
       "write": "Ajanlara görev gönderme ve okuma",
       "writeHelp": "Sizin adınıza mesaj gönderir ve yanıtları okur.",
-      "manage": "Ajan, rutin ve beceri oluşturma ve düzenleme",
-      "manageHelp": "Ayrıca sizin izinlerinizle sizin için ajanlar, rutinler, beceriler ve bellek kayıtları oluşturur ve wiki sayfaları yazar.",
+      "manage": "Yapabileceğiniz her şey",
+      "manageHelp": "Ayrıca yalnızca izinlerinizin izin verdiği yerlerde sizin için ajanları, rutinleri, kanalları ve ayarları değiştirir.",
       "read": "Yalnızca okuma",
       "readHelp": "Hiçbir şey göndermeden ajanları, kanalları, wiki sayfalarını ve yanıtları görür.",
       "can": "Yapabilecekleri",
       "canSee": "Sizin gördüğünüz ajanları, kanalları ve wiki sayfalarını görme.",
       "canSend": "{{app}} üzerinden gönderildiği belirtilerek sizin adınıza mesaj gönderme.",
       "canRead": "Yanıtları ve ajanların ne yaptığını okuma.",
-      "canManage": "Sizin adınıza ajan, rutin ve beceri oluşturma ve düzenleme, oluşturduğu her şey için bir bildirimle. Sizin adınıza wiki sayfaları yazma ve onları çöp kutusuna taşıma.",
+      "canManage": "agentes.chat'te yapabileceğiniz değişiklikleri sizin adınıza yapma: ajanlar, rutinler, kanallar, bağlayıcılar ve ayarlar. Her biri bu uygulamanın adıyla kaydedilir.",
       "never": "Asla",
-      "neverApprove": "Ajanların işlemlerini onaylamaz. Onaylar agentes.chat içinde kişilerde kalır.",
-      "neverSettings": "Ayarları, üyeleri veya izinleri değiştirmez.",
+      "neverApprove": "Sizin karar veremeyeceğiniz bir onaya karar vermez.",
+      "neverSettings": "İzinlerinizin izin vermediği hiçbir şeyi değiştirmez.",
       "neverHidden": "Sizin göremediğinizi göremez.",
       "loopbackWarning": "Bu bilgisayardaki herhangi bir program bu erişimi alabilir. Yalnızca bunu az önce bu bilgisayarda Claude Code'da veya başka bir uygulamada başlattıysanız devam edin.",
       "startedNow": "Yalnızca bu bağlantıyı az önce siz başlattıysanız devam edin.",
@@ -19620,12 +19651,12 @@
     },
     "saveKey": "Anahtarı kaydet",
     "rotate": "Anahtarı değiştir",
-    "rotateTitle": "{{label}} anahtarını değiştirin",
+    "rotateTitle": "{{label}} değiştirin",
     "rotateHelp": "Bu anahtarı kullanan ajanlar hemen yenisine geçer.",
     "rotated": "Anahtar değiştirildi.",
     "revoke": "İptal et",
     "remove": "Sil",
-    "removeTitle": "{{label}} anahtarını silin",
+    "removeTitle": "{{label}} silinsin mi?",
     "removeText": "Anahtar kalıcı olarak silinir. Hâlâ onu kullanan bir ajan varsa sunucu reddeder: önce o ajanların anahtarını değiştirin.",
     "removeUnused": "Anahtar kalıcı olarak silinir. Bu anahtarla düşünen ajan yok.",
     "removeUsedOther_one": "{{agents}} bu anahtarla düşünüyor. Anahtar gidince başka bir anahtara geçer veya modeline uyan yoksa yapay zekâ ister.",
@@ -19703,7 +19734,7 @@
         },
         "invalid": "GIPHY bu anahtarı kabul etmedi. GIPHY Developers'dan yeniden kopyalayın.",
         "remove": {
-          "title": "GIPHY anahtarı kaldırılsın mı?",
+          "title": "GIPHY anahtarı silinsin mi?",
           "text": "Bu sunucudaki her çalışma alanında GIF'ler seçiciden kalkar. Çıkartmalar kalır."
         },
         "jev": "Ajanlar kendiliğinden çıkartmayı yalnızca Jev ile gönderir.",
@@ -20280,6 +20311,7 @@
       "missing": "Bu konuşma artık burada değil.",
       "helping": "{{name}} ajanına yardım ediyor",
       "see": "Konuşmayı gör",
+      "whole": "Konuşmanın tamamını gör",
       "relay": "Yanıt ({{name}}): {{excerpt}}. Konuşmayı gör"
     },
     "unshown": "Bu mesaj gösterilemedi",
@@ -20776,8 +20808,7 @@
       "usage_wait_anyway": "{{name}} yine de yanıt vermemi istedi.",
       "usage_paused": "{{agent}} bu işi duraklattı · {{plan}} planı %{{percent}} {{window}}",
       "usage_paused_budget": "{{agent}} bu işi duraklattı · aylık bütçe %{{percent}}",
-      "work_auto_moved": "Bu biraz sürecek, o yüzden arka planda devam ediyorum. Güncellemeleri buraya yazacağım, bir sonraki yaklaşık {{minutes}} dk içinde.",
-      "work_auto_movedOver": "Bu biraz sürecek, o yüzden arka planda devam ediyorum. Güncellemeleri buraya yazacağım.",
+      "work_auto_moved": "Bu biraz sürecek, o yüzden arka planda devam ediyorum. Güncellemeleri buraya yazacağım.",
       "moved_on": "{{link}} içinde devam ediyor",
       "work_end_done": "Bitti ({{minutes}} dk).",
       "work_end_failed": "Bu arka plan işi tamamlanmadı ({{minutes}} dk).",
@@ -20841,6 +20872,10 @@
       "surfaceShared": "{{surface}} az önce başka bir agentes.chat hesabına da bağlandı. Senin bağlantın eskisi gibi çalışıyor. Sen değilsen bağlantını Ayarlar'dan kaldır.",
       "surfaceRelay": "{{name}} sana şunu söylememi istedi:",
       "surfaceVoiceDropped": "O sesli mesajı anlayamadım. Tekrar gönderebilir ya da yazabilir misin?",
+      "surfacePlanHold": "Mesajını sakladım. {{org}} için bir plan seç, hemen burada yanıtlayayım.",
+      "surfacePlanHoldAsk": "Mesajını sakladım. Bir sahip ya da yönetici uygulamada {{org}} için plan seçtiğinde burada yanıtlayacağım.",
+      "surfacePlanStarted": "{{org}} hazır.",
+      "surfacePlanNoAi": "Uygulamada {{org}} için bir yapay zekâ bağla, burada yanıtlayayım: {{url}}",
       "done": "Bitti.",
       "no_reply": "Yapay zeka yanıt yazmadan sırasını bitirdi. Değiştirdikleri aşağıda. Yanıtını yeniden isteyin.",
       "no_reply_limit": "Yapay zeka yanıt yazmadan önce çıktı sınırına ulaştı. Değiştirdikleri aşağıda. Yanıtını yeniden isteyin.",
@@ -23635,6 +23670,10 @@
       "without": "Yapay zeka olmadan ajanlar yanıt vermez.",
       "later": "Şimdi değil"
     }
+  },
+  "supportChat": {
+    "open": "Bizimle sohbet et",
+    "failed": "Sohbet açılmadı"
   },
   "feedback": {
     "mark": "Beta",

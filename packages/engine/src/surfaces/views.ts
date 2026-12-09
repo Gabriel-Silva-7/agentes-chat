@@ -1,4 +1,4 @@
-import { and, asc, type Database, type Executor, eq, gt, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, type Executor, eq, gt, inArray, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { agentsByHandle } from "../agents";
@@ -7,19 +7,23 @@ import { requireDesktopAccess } from "../desktop";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { getIssue } from "../issues";
 import { publicPageLink } from "../message-links";
-import { getMembership, requireActiveMembership } from "../organizations";
+import { getMembership, requireActiveMembership, requirePermission } from "../organizations";
 import { personLocale } from "../requester";
 import { isRightHand } from "../right-hand";
+import { billingHold } from "../standing";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { SEND_VIEW_LINK_TOOL, surfaceAllowed, surfaceOn } from "./config";
 import { startedByAnother, surfaceConversation, surfaceOfRun } from "./deliveries";
 
 /**
  * Pages of ours that open from a link in the outside chat, each built for one view (ADR 0187 §12): an agent's live
- * screen, the board of tasks, one task. The right hand asks for one with `send_view_link` on a turn that came from the
- * surface; the link is minted when the reply's delivery is listed, for the linked person alone, and its token is the
- * proof: no sign-in. The page trades the token once for a session it keeps in its tab, and every request of that
- * session checks again the link, the membership and what the person may see.
+ * screen, the board of tasks, one task, and the workspace's way to a plan while it waits for one. The right hand asks
+ * for the first three with `send_view_link` on a turn that came from the surface; the plan view is minted by core
+ * alone, on a billing hold (`planViewLinks`). A link is minted when the reply's delivery is listed, for the linked
+ * person alone, and its token is the proof: no sign-in. The page trades the token for a session it keeps in its tab,
+ * and every request of that session checks again the link, the membership and what the person may see. A link to
+ * something that only shows (a board, a task) opens again until it ends; any other kind (a screen, whose page can take
+ * control, and a plan, which moves money) opens once, within minutes (`VIEW_LINK_MS`).
  *
  * ponytail: the link, its opened mark and the session are rows of `verifications`, like link codes. A table of their
  * own when views need listing, or closing from somewhere else.
@@ -27,21 +31,35 @@ import { startedByAnother, surfaceConversation, surfaceOfRun } from "./deliverie
 
 const { verifications, surfaceLinks, surfaceDeliveries, users, agents, agentRunSteps } = schema;
 
-export const SURFACE_VIEW_KINDS = ["screen", "board", "task"] as const;
+export const SURFACE_VIEW_KINDS = ["screen", "board", "task", "plan"] as const;
 export type SurfaceViewKind = (typeof SURFACE_VIEW_KINDS)[number];
+/** The views the right hand may ask for. Never `plan`: only a billing hold makes one. */
+const ASKED_VIEW_KINDS = ["screen", "board", "task"] as const satisfies readonly SurfaceViewKind[];
 
-/** How long a link waits for its first open. A chat keeps a sent button forever: the short wait makes an old one safe. */
-export const VIEW_FIRST_OPEN_MS = 10 * 60_000;
-/** How long the page stays usable once opened. */
-export const VIEW_OPEN_MS: Record<SurfaceViewKind, number> = {
-  board: 60 * 60_000,
-  task: 60 * 60_000,
-  screen: 30 * 60_000,
+const HOUR_MS = 60 * 60_000;
+/**
+ * The kinds whose link opens again and again, as long as each lasts from when it is sent, and its pages with it. A
+ * kind not here opens once, within `VIEW_FIRST_OPEN_MS`, and its page then stays `VIEW_OPEN_MS`: so must any kind that
+ * moves money (a plan), reveals or takes a secret, decides an approval, connects an account or takes control of a
+ * computer (a screen), since a chat keeps a sent button forever and a forwarded one opens for whoever has it.
+ */
+export const VIEW_LINK_MS: Partial<Record<SurfaceViewKind, number>> = {
+  board: 48 * HOUR_MS,
+  task: 48 * HOUR_MS,
 };
+/** How long a link of a kind that opens once waits for that open. */
+export const VIEW_FIRST_OPEN_MS = 10 * 60_000;
+/** How long the page of a link that opens once stays usable. */
+export const VIEW_OPEN_MS = 30 * 60_000;
 /** Taking control on a screen's page closes it this long after, at the latest. */
 export const VIEW_CONTROL_MS = 15 * 60_000;
 /** Links one reply carries at most. */
 export const VIEWS_PER_REPLY = 3;
+/**
+ * Pages one link that opens again keeps open at once: an open past it ends that link's oldest page, so whoever taps
+ * now gets in and a link that leaked grows no more than this many sessions. Its last opens are kept as many.
+ */
+export const VIEW_SESSIONS_PER_LINK = 20;
 
 const linkId = (token: string) => `surface-view:${sha256(token)}`;
 const openedId = (token: string) => `surface-view-opened:${sha256(token)}`;
@@ -50,13 +68,22 @@ const sessionId = (secret: string) => `surface-view-session:${sha256(secret)}`;
 /** What a link opens, for whom: kept on the tool's step, on the link and on the session. */
 interface ViewGrant {
   kind: SurfaceViewKind;
-  /** The agent whose screen it is, the task, or the workspace for its board. */
+  /** The agent whose screen it is, the task, or the workspace for its board or its plan. */
   targetId: string;
   userId: string;
   linkId: string;
   orgId: string;
   /** A screen's session after "Take control". */
   control?: true;
+}
+
+/**
+ * A link row of a kind that opens again: its grant, its last opens (`VIEW_SESSIONS_PER_LINK` of them, oldest first,
+ * each with the session row it made) and how many there were in all.
+ */
+interface ViewLinkRecord extends ViewGrant {
+  opened?: { at: string; session: string }[];
+  opens?: number;
 }
 
 export interface SurfaceViewSession extends ViewGrant {
@@ -68,7 +95,8 @@ export interface SurfaceViewSession extends ViewGrant {
 type ViewSubject =
   | { kind: "screen"; agentId: string; name: string }
   | { kind: "board" }
-  | { kind: "task"; number: number; title: string };
+  | { kind: "task"; number: number; title: string }
+  | { kind: "plan"; orgName: string };
 
 const gone = () => new NotFoundError("This link ran out. Ask for a new one in the chat.", "view.gone");
 
@@ -89,13 +117,18 @@ const storedGrant = (value: string | undefined): ViewGrant | null => {
 
 /**
  * What the person may see of a view's object now, by the app's own rule for it: the agent's screen
- * (`requireDesktopAccess`), the task (`getIssue`), the board (a member). Throws what the app's route would.
+ * (`requireDesktopAccess`), the task (`getIssue`), the board (a member), the plan (`manage_billing`, as the billing
+ * link's own rule). Throws what the app's route would.
  */
 async function subjectOf(
   db: Database,
   grant: Pick<ViewGrant, "kind" | "targetId" | "userId" | "orgId">,
 ): Promise<ViewSubject> {
   if (grant.kind === "board") return { kind: "board" };
+  if (grant.kind === "plan") {
+    const membership = await requirePermission(db, grant.userId, grant.orgId, "manage_billing");
+    return { kind: "plan", orgName: membership.orgName };
+  }
   if (grant.kind === "task") {
     const task = await getIssue(db, { type: "person", userId: grant.userId }, grant.orgId, { id: grant.targetId });
     return { kind: "task", number: task.number, title: task.title };
@@ -143,6 +176,7 @@ async function standing(db: Database, grant: ViewGrant): Promise<ViewSubject | n
 export function viewTitle(locale: AppLocale, subject: ViewSubject): string {
   if (subject.kind === "screen") return serverText(locale, "surface.view.title.screen", { name: subject.name });
   if (subject.kind === "task") return `#${subject.number} ${subject.title}`;
+  if (subject.kind === "plan") return serverText(locale, "surface.view.title.plan", { org: subject.orgName });
   return serverText(locale, "surface.view.title.board");
 }
 
@@ -175,8 +209,8 @@ async function requestView(input: Record<string, unknown>, ctx: ToolContext): Pr
       "Nobody reads this conversation on an outside chat right now, so no link is sent. In the app the person opens the screen, the board or the task themselves: say where it is.",
     );
   }
-  const kind = input.view as SurfaceViewKind;
-  if (!SURFACE_VIEW_KINDS.includes(kind)) return refused(`Pick a view: ${SURFACE_VIEW_KINDS.join(", ")}.`);
+  const kind = input.view as (typeof ASKED_VIEW_KINDS)[number];
+  if (!ASKED_VIEW_KINDS.includes(kind)) return refused(`Pick a view: ${ASKED_VIEW_KINDS.join(", ")}.`);
   let targetId = ctx.orgId;
   if (kind === "screen") {
     const named = await agentsByHandle(ctx.db, ctx.orgId, [input.agent]);
@@ -201,9 +235,12 @@ async function requestView(input: Record<string, unknown>, ctx: ToolContext): Pr
         : "They can't open this from there right now. Say so in one line.",
     );
   }
-  const minutes = VIEW_OPEN_MS[kind] / 60_000;
+  const reuse = VIEW_LINK_MS[kind];
+  const lasts = reuse
+    ? `It opens as often as they like for ${reuse / HOUR_MS} hours.`
+    : `It opens once, within ${VIEW_FIRST_OPEN_MS / 60_000} minutes, and the page then stays open ${VIEW_OPEN_MS / 60_000} minutes.`;
   return {
-    content: `A link to ${viewTitle("en", subject)} goes with your reply on ${surface.name}, as a button that opens the page for them alone. It works once, for ${VIEW_FIRST_OPEN_MS / 60_000} minutes, and the page then stays open ${minutes} minutes. Say in one line what it opens. Never write a link yourself.`,
+    content: `A link to ${viewTitle("en", subject)} goes with your reply on ${surface.name}, as a button that opens the page as them for whoever has it, so they should keep it to themselves. ${lasts} Say in one line what it opens and how long it works. Never write a link yourself.`,
     data: { surfaceView: grant },
   };
 }
@@ -244,14 +281,14 @@ export function createSurfaceViewToolSource(): ToolSource {
   const tool: ToolDefinition = {
     name: SEND_VIEW_LINK_TOOL,
     description:
-      "Send the person a link that opens one page of ours inside the outside chat they are reading you on, with no sign-in: an agent's live screen (where they may also take control of it), the board of the workspace's tasks, or one task. Use it when they ask to see, watch or open any of these, or to take control of an agent's computer. The link goes with your next reply as a button, works once and only for them, and closes by itself. Only for a conversation they read on the outside chat: in the app it sends nothing.",
+      "Send the person a link that opens one page of ours inside the outside chat they are reading you on, with no sign-in: an agent's live screen (where they may also take control of it), the board of the workspace's tasks, or one task. Use it when they ask to see, watch or open any of these, or to take control of an agent's computer. The link goes with your next reply as a button, opens as them for whoever has it, and stops by itself: a board or a task after 2 days, a screen after one open within 10 minutes. Only for a conversation they read on the outside chat: in the app it sends nothing.",
     scope: "",
     inputSchema: {
       type: "object",
       properties: {
         view: {
           type: "string",
-          enum: [...SURFACE_VIEW_KINDS],
+          enum: [...ASKED_VIEW_KINDS],
           description:
             "screen: an agent's live screen, with Take control on it. board: the workspace's tasks. task: one task.",
         },
@@ -319,8 +356,8 @@ export interface SurfaceViewLink {
 
 /**
  * The links a reply's delivery carries, minted now: one per view its run asked for, for the link the delivery goes
- * out on and that person alone, while they may still see it. Each listing mints new ones, so a link starts its
- * `VIEW_FIRST_OPEN_MS` as the service gets it. The token is shown here once and kept only hashed.
+ * out on and that person alone, while they may still see it. Each listing mints new ones, so a link's time starts as
+ * the service gets it. The token is shown here once and kept only hashed.
  */
 export async function viewLinksOf(
   db: Database,
@@ -336,18 +373,39 @@ export async function viewLinksOf(
   const out: SurfaceViewLink[] = [];
   for (const { control: _, ...grant } of unique.slice(0, VIEWS_PER_REPLY)) {
     const subject = await standing(db, grant);
-    if (!subject) continue;
-    const token = randomToken(32);
-    await db.insert(verifications).values({
-      id: Bun.randomUUIDv7(),
-      identifier: linkId(token),
-      value: JSON.stringify(grant),
-      expiresAt: new Date(Date.now() + VIEW_FIRST_OPEN_MS),
-    });
-    // After the `#`: a browser sends no fragment to a server, so the token stays out of every request and log.
-    out.push({ kind: grant.kind, title: viewTitle(locale, subject), url: publicPageLink(`/v#t=${token}`) });
+    if (subject) out.push(await mint(db, grant, viewTitle(locale, subject)));
   }
   return out;
+}
+
+/** A link's token, kept hashed, and the link that shows it once. */
+async function mint(db: Database, grant: ViewGrant, title: string): Promise<SurfaceViewLink> {
+  const token = randomToken(32);
+  await db.insert(verifications).values({
+    id: Bun.randomUUIDv7(),
+    identifier: linkId(token),
+    value: JSON.stringify(grant),
+    expiresAt: new Date(Date.now() + (VIEW_LINK_MS[grant.kind] ?? VIEW_FIRST_OPEN_MS)),
+  });
+  // After the `#`: a browser sends no fragment to a server, so the token stays out of every request and log.
+  return { kind: grant.kind, title, url: publicPageLink(`/v#t=${token}`) };
+}
+
+/**
+ * The plan view for the linked person, minted now: one link while the workspace waits on a billing hold and they may
+ * pay for it (`manage_billing`), none otherwise. Only the billing service writes a billing hold, so a server with no
+ * billing service never mints one.
+ */
+export async function planViewLinks(
+  db: Database,
+  orgId: string,
+  link: { id: string; userId: string },
+  locale: AppLocale,
+): Promise<SurfaceViewLink[]> {
+  if ((await billingHold(db, orgId)) === null) return [];
+  const grant: ViewGrant = { kind: "plan", targetId: orgId, userId: link.userId, linkId: link.id, orgId };
+  const subject = await standing(db, grant);
+  return subject ? [await mint(db, grant, viewTitle(locale, subject))] : [];
 }
 
 // ── Opened by the page ────────────────────────────────────────────────────────
@@ -396,9 +454,11 @@ async function infoOf(db: Database, session: SurfaceViewSession): Promise<Surfac
 }
 
 /**
- * The page trades its link's token for a session, once: the secret it then sends with every request, kept only
- * hashed. `view.opened` for a link already traded (while its page could still be open), `view.gone` for one that ran
- * out, never existed, or whose person lost what it shows.
+ * The page trades its link's token for a session: the secret it then sends with every request, kept only hashed. A
+ * link of a `VIEW_LINK_MS` kind trades again until it ends, each session ending with it or when the link's
+ * `VIEW_SESSIONS_PER_LINK` later opens push it out, and each open is kept on the link's row. Any other link trades once:
+ * `view.opened` after (while its page could still be open). `view.gone` for one that ran out, never existed, or whose
+ * person lost what it shows.
  */
 export async function openSurfaceView(
   db: Database,
@@ -406,17 +466,37 @@ export async function openSurfaceView(
 ): Promise<{ session: string; view: SurfaceViewInfo }> {
   const at = new Date();
   const secret = randomToken(32);
+  const live = and(eq(verifications.identifier, linkId(token)), gt(verifications.expiresAt, at));
   const opened = await db.transaction(async (tx) => {
+    // Locked: two opens at once each keep their session in the link's list, and the cap counts both.
     const [row] = await tx
-      .delete(verifications)
-      .where(and(eq(verifications.identifier, linkId(token)), gt(verifications.expiresAt, at)))
-      .returning({ value: verifications.value });
-    const grant = storedGrant(row?.value);
-    if (!grant) return null;
-    const expiresAt = new Date(at.getTime() + VIEW_OPEN_MS[grant.kind]);
+      .select({ id: verifications.id, value: verifications.value, expiresAt: verifications.expiresAt })
+      .from(verifications)
+      .where(live)
+      .for("update");
+    const stored = storedGrant(row?.value) as ViewLinkRecord | null;
+    if (!row || !stored) return null;
+    const { opened: earlier = [], opens = 0, ...grant } = stored;
+    const session = { id: Bun.randomUUIDv7(), identifier: sessionId(secret), value: JSON.stringify(grant) };
+    if (VIEW_LINK_MS[grant.kind]) {
+      const last = [...earlier, { at: at.toISOString(), session: session.id }];
+      const ended = last.splice(0, Math.max(0, last.length - VIEW_SESSIONS_PER_LINK)).map((o) => o.session);
+      if (ended.length > 0) await tx.delete(verifications).where(inArray(verifications.id, ended));
+      await tx.insert(verifications).values({ ...session, expiresAt: row.expiresAt });
+      const record: ViewLinkRecord = { ...grant, opened: last, opens: opens + 1 };
+      await tx
+        .update(verifications)
+        .set({ value: JSON.stringify(record), updatedAt: at })
+        .where(eq(verifications.id, row.id));
+      return { grant, expiresAt: row.expiresAt };
+    }
+    // Spent by whichever open deletes it first.
+    const [spent] = await tx.delete(verifications).where(live).returning({ id: verifications.id });
+    if (!spent) return null;
+    const expiresAt = new Date(at.getTime() + VIEW_OPEN_MS);
     await tx.insert(verifications).values([
       { id: Bun.randomUUIDv7(), identifier: openedId(token), value: "1", expiresAt },
-      { id: Bun.randomUUIDv7(), identifier: sessionId(secret), value: JSON.stringify(grant), expiresAt },
+      { ...session, expiresAt },
     ]);
     return { grant, expiresAt };
   });
@@ -470,4 +550,25 @@ export async function markViewControl(db: Database, secret: string): Promise<Sur
     .set({ value: JSON.stringify({ ...grant, control: true }), expiresAt })
     .where(eq(verifications.identifier, sessionId(secret)));
   return infoOf(db, { ...grant, control: true, expiresAt, subject });
+}
+
+/** What a plan view's page shows: whose plan, whether the workspace still waits for one, and the way back to the chat. */
+export interface SurfaceViewPlan {
+  orgName: string;
+  /** Still on a billing hold: the page offers the plan, or, back from paying, waits for the hold to lift. */
+  held: boolean;
+  surface: string;
+  /** Opens the outside chat with nothing typed. */
+  backUrl: string;
+}
+
+export async function viewPlan(db: Database, session: SurfaceViewSession): Promise<SurfaceViewPlan> {
+  if (session.subject.kind !== "plan") throw new ForbiddenError("This page shows no plan", "view.not_allowed");
+  const surface = surfaceOn();
+  return {
+    orgName: session.subject.orgName,
+    held: (await billingHold(db, session.orgId)) !== null,
+    surface: surface?.name ?? "",
+    backUrl: surface?.openUrl.replace("{text}", "") ?? "",
+  };
 }

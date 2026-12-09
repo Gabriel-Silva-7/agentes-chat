@@ -3,9 +3,10 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { SocketFactory } from "@agenteschat/client";
+import { ApiError, type SocketFactory } from "@agenteschat/client";
 import { LOCALE_CODES } from "@agenteschat/i18n/locale";
 import { act, cleanup, fireEvent } from "@testing-library/react";
+import { setNavigateAway } from "@/lib/navigate";
 import { createFakeApi, FAKE_VIEW_SESSION, type FakeState, seedState } from "./fake-api";
 import { fakeSockets } from "./fake-socket";
 import { renderApp, screen, settle, showIn } from "./render";
@@ -103,7 +104,7 @@ test("the token after the # is traded once, taken out of the address, and the se
   // The slim bar: the view's name, the workspace's, and when it closes. Nothing leads anywhere else.
   expect(screen().getByRole("heading", { level: 1, name: "Tarefas" })).toBeTruthy();
   expect(text()).toContain("Acme");
-  expect(text()).toMatch(/Fecha às \d{1,2}:\d{2}/);
+  expect(text()).toMatch(/Funciona até hoje \d{1,2}:\d{2}/);
   expect(document.querySelector("nav, .sidebar, .shell")).toBeNull();
   expect([...document.querySelectorAll("a")].every((a) => a.getAttribute("href")?.startsWith("/v"))).toBe(true);
 });
@@ -154,7 +155,7 @@ test("no link, a link that ran out and one opened before each end on a plain pag
   expect(screen().getByRole("heading", { name: "Este link já foi aberto" })).toBeTruthy();
 });
 
-test("a reload in the same tab goes on with its session, and the same link tapped there again reopens it", async () => {
+test("a reload in the same tab, or the same link tapped there again, goes on with its session", async () => {
   const view = viewState("board");
   const first = await open(view);
   expect(calls(first.state, "views.open")).toHaveLength(1);
@@ -165,8 +166,59 @@ test("a reload in the same tab goes on with its session, and the same link tappe
   expect(screen().getByRole("heading", { level: 1, name: "Tasks" })).toBeTruthy();
   cleanup();
   const tapped = await open({ ...view, opened: true });
+  expect(calls(tapped.state, "views.open")).toEqual([]);
+  expect(screen().getByRole("heading", { level: 1, name: "Tasks" })).toBeTruthy();
+});
+
+test("a link tapped again whose tab's session fails to load says so, instead of that it was already opened", async () => {
+  const view = viewState("screen", { view: viewOf("screen", { locale: "pt-BR" }) });
+  await open(view);
+  cleanup();
+  const tapped = await open({ ...view, opened: true, meFails: new TypeError("Failed to fetch") });
+  expect(calls(tapped.state, "views.open")).toEqual([]);
+  expect(screen().getByRole("heading", { name: "Esta página não carregou" })).toBeTruthy();
+  expect(text()).not.toContain("Este link já foi aberto");
+});
+
+test("a link tapped again whose tab's session ended, as one pushed out by newer opens, opens a new one", async () => {
+  const view = viewState("board");
+  await open(view);
+  cleanup();
+  const tapped = await open({ ...view, opened: false, meFails: new ApiError(404, "view.gone", "") });
   expect(calls(tapped.state, "views.open")).toHaveLength(1);
   expect(screen().getByRole("heading", { level: 1, name: "Tasks" })).toBeTruthy();
+});
+
+/** What main.tsx does when a saved snapshot finds no session behind it: a 401 through the app's own handler. */
+const oldSessionEnds = async (app: Awaited<ReturnType<typeof open>>["app"]) => {
+  await act(async () => {
+    await app.services.queryClient
+      .fetchQuery({
+        queryKey: ["me-of-before"],
+        queryFn: () => Promise.reject(new ApiError(401, "unauthorized", "Sign in to continue")),
+        retry: false,
+      })
+      .catch(() => {});
+  });
+  await settle(6);
+};
+
+test("an old session of this browser ending never leads the page to the sign-in", async () => {
+  const { app } = await open(viewState("board", { view: viewOf("board", { locale: "pt-BR", title: "Tarefas" }) }));
+  await oldSessionEnds(app);
+  expect(app.router.state.location.pathname).toBe("/v");
+  expect(text()).not.toContain("Sua sessão terminou");
+  expect(screen().getByRole("heading", { level: 1, name: "Tarefas" })).toBeTruthy();
+  expect(app.services.queryClient.getQueryCache().find({ queryKey: ["me-of-before"] })).toBeUndefined();
+  cleanup();
+  window.sessionStorage.clear();
+  // A link that ran out: its own plain page, which says how long links last.
+  const gone = await open(undefined);
+  await oldSessionEnds(gone.app);
+  expect(gone.app.router.state.location.pathname).toBe("/v");
+  expect(screen().getByRole("heading", { name: "Este link expirou" })).toBeTruthy();
+  expect(text()).toContain("Links de tarefas funcionam por 2 dias, e os de uma tela por 10 minutos.");
+  expect(text()).not.toContain("Sua sessão terminou");
 });
 
 test("another link, opened somewhere else, says so instead of showing the page this tab already holds", async () => {
@@ -187,7 +239,7 @@ test("a page whose person lost what it shows says it closed, and where to ask fo
   });
   await settle(6);
   expect(screen().getByRole("heading", { name: "Esta página fechou" })).toBeTruthy();
-  expect(text()).toContain("Peça um novo link no Example Chat.");
+  expect(text()).toContain("Peça um novo no Example Chat.");
   expect(document.querySelector(".sv-col")).toBeNull();
 });
 
@@ -281,4 +333,45 @@ test("the page's own words exist in each of the 14 languages", async () => {
     seen.add(title);
   }
   expect(seen.size).toBe(14);
+});
+
+test("a plan's page: one button mints the billing link on the click and leaves for it", async () => {
+  const left: string[] = [];
+  setNavigateAway((url) => left.push(url));
+  const { state } = await open(viewState("plan"));
+  expect(screen().getByRole("heading", { level: 1, name: "Plan for Acme" })).toBeTruthy();
+  expect(text()).toContain("Choose a plan for Acme. You pay on our billing page and come back here.");
+  // Nothing is minted before the click: a link opens once and lasts minutes.
+  expect(calls(state, "views.billingLink")).toEqual([]);
+  await click(screen().getByRole("button", { name: "Choose a plan" }));
+  expect(calls(state, "views.billingLink")).toHaveLength(1);
+  expect(left.map((url) => new URL(url).origin)).toEqual(["https://billing.example.com"]);
+});
+
+test("back from paying, the page waits for the plan to start, then leads back to the chat", async () => {
+  const left: string[] = [];
+  setNavigateAway((url) => left.push(url));
+  const view = viewState("plan");
+  await open(view);
+  cleanup();
+  // The billing service sends the person back to `/v?paid=1`: the tab's session goes on.
+  const { state, app } = await open({ ...view, opened: true }, { token: null, search: "?paid=1" });
+  expect(screen().getByRole("heading", { level: 1, name: "Payment received" })).toBeTruthy();
+  expect(text()).toContain("Starting Acme");
+  expect(screen().queryByRole("button")).toBeNull();
+  if (state.view?.plan) state.view.plan = { ...state.view.plan, held: false };
+  await act(async () => {
+    await app.services.queryClient.refetchQueries({ queryKey: ["surface-view", "data"] });
+  });
+  await settle(6);
+  expect(text()).toContain("Acme is ready. I'll answer you in Example Chat.");
+  await click(screen().getByRole("button", { name: "Back to Example Chat" }));
+  expect(left).toEqual(["https://chat.example.com/open?text="]);
+});
+
+test("back from paying in a tab that lost its page: the payment still reads as received, in the app's language", async () => {
+  await open(undefined, { token: null, search: "?paid=1" });
+  expect(
+    screen().getByRole("heading", { level: 1, name: "Pagamento recebido. Você já pode voltar para a conversa." }),
+  ).toBeTruthy();
 });

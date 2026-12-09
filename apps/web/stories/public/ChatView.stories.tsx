@@ -73,6 +73,19 @@ export const TaskFromBoard: StoryObj = page("board", {}, `/v?task=${TASK.id}`);
 /** A task's own page. */
 export const Task: StoryObj = { ...page("task"), tags: ["long-text"] };
 
+/** A workspace that waits for its plan: one button to the billing service's page. */
+export const Plan: StoryObj = page("plan");
+
+/** Back from paying: the plan is starting. */
+export const PlanPaid: StoryObj = page("plan", {}, "/v?paid=1");
+
+/** Back from paying, the plan started: the way back to the chat. */
+export const PlanReady: StoryObj = page(
+  "plan",
+  { plan: { orgName: "Acme", held: false, surface: "Example Chat", backUrl: "https://chat.example.com/open?text=" } },
+  "/v?paid=1",
+);
+
 /** The link is past its ten minutes. */
 export const LinkRanOut: StoryObj = screen("/v", {
   state: (state) => {

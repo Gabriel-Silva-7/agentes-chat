@@ -33,6 +33,7 @@ import {
   consultsIn,
   desktopTrailOf,
   dropLocalVoice,
+  failureSaidUnder,
   fileConversationOf,
   heldRowsIn,
   inMainTimeline,
@@ -171,7 +172,6 @@ import { brainUnavailableOf, isOfflineNotice } from "@agenteschat/client/lib/out
 import { can, leavesChannel, makesAgents, managesChannel, setsAutoReply } from "@agenteschat/client/lib/permissions";
 import { modelStandInText } from "@agenteschat/client/lib/plan-usage";
 import { draftQuotes, forgetQuotes, insertQuote, MAX_QUOTES, rememberQuote } from "@agenteschat/client/lib/quotes";
-import { reachHandoffs } from "@agenteschat/client/lib/reach";
 import { localMeta, replyOf } from "@agenteschat/client/lib/reply";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import {
@@ -342,6 +342,7 @@ import {
   ConsultHelpingTag,
   ConsultPairRow,
   useConsultGroups,
+  useHandedWorks,
   useReplyConsults,
 } from "@/components/ConsultGroup";
 import { CorrectionAsk } from "@/components/CorrectionAsk";
@@ -635,8 +636,13 @@ const OLDER_PAGE = 50;
 export const MESSAGES_KEPT = 300;
 /** Trimmed once this many more came, not at each one: every trim draws the conversation again. */
 const TRIM_SLACK = 50;
-/** Pinned this long, it lets go of what is far above (shorter in tests). */
-export const trimming = { afterMs: 10_000 };
+/** Pinned this long, it lets go of what is far above. Returns how to call the wait off; a test ends it by hand. */
+export const trimming = {
+  wait(run: () => void): () => void {
+    const timer = setTimeout(run, 10_000);
+    return () => clearTimeout(timer);
+  },
+};
 /** Older pages a channel already loaded, and whether there are no more. */
 type OlderPages = { pages: MessageType[]; done: boolean };
 /** Same limit as the server (`MAX_MESSAGE_ATTACHMENTS`). */
@@ -669,7 +675,9 @@ function highlightMessage(scroller: HTMLElement | null, messageId: string) {
   // at loses it when the thread sends the person on to a message of the conversation.
   for (const lit of scroller?.querySelectorAll(".ac-msg--focus") ?? []) lit.classList.remove("ac-msg--focus");
   el.classList.add("ac-msg--focus");
-  setTimeout(() => el.classList.remove("ac-msg--focus"), HIGHLIGHT_MS);
+  // Its time counts from the first frame that draws it, where its fade starts: counted from here, it also took what runs
+  // before that frame (a page of rows just landed), and a tab in the background lost it before it was ever seen.
+  requestAnimationFrame(() => setTimeout(() => el.classList.remove("ac-msg--focus"), HIGHLIGHT_MS));
   return true;
 }
 
@@ -1482,9 +1490,19 @@ function ChannelView({
   const [olderState, setOlderState] = useState<"idle" | "loading" | "done">(() =>
     qc.getQueryData<OlderPages>(olderKey)?.done ? "done" : "idle",
   );
-  // Going to a message far back shows the page around it on its own (`older`), apart from the latest page: newer
-  // pages come as the person scrolls down, until they reach it.
-  const [gap, setGap] = useState(false);
+  // Going to a message shows the page around it (`older`, with the newer pages read below it): joined to the latest
+  // page where they meet, else on its own (`gap`), newer pages coming as the person scrolls down until they reach it.
+  // Decided against the latest page as it is now: a saved copy that showed first gives way to the server's page, which
+  // can start before the page around the message or after its end.
+  const [aroundPage, setAroundPage] = useState(false);
+  const latestStart = channelMessages.data?.find((m) => !m.local)?.createdAt;
+  const aroundEnd = aroundPage ? older.at(-1)?.createdAt : undefined;
+  const gap = aroundEnd !== undefined && latestStart !== undefined && aroundEnd < latestStart;
+  // What stands above the latest page: older pages, or the page around a message up to where the latest page starts.
+  const above = useMemo(
+    () => (gap || latestStart === undefined ? older : older.filter((m) => m.createdAt < latestStart)),
+    [gap, older, latestStart],
+  );
   const [newerLoading, setNewerLoading] = useState(false);
   const anchor = useRef<{ row: HTMLElement; top: number } | null>(null);
   /** Keeps what's on screen where it is as older rows land: the list moves down by what lands above its first row. */
@@ -1496,7 +1514,7 @@ function ChannelView({
   const loadOlder = (limit = OLDER_PAGE) => {
     // A thread view loads its whole conversation at once.
     if (thread || olderState !== "idle" || !messages.data) return;
-    const oldest = older[0] ?? messages.data[0];
+    const oldest = above[0] ?? messages.data[0];
     if (!oldest || messages.data.length < MESSAGES_PAGE) {
       setOlderState("done");
       return;
@@ -1511,7 +1529,7 @@ function ChannelView({
           setOlder((prev) => {
             const known = new Set(prev.map((m) => m.id));
             const next = [...page.filter((m) => !known.has(m.id)), ...prev];
-            if (!gap) qc.setQueryData<OlderPages>(olderKey, { pages: next, done: page.length < limit });
+            if (!aroundPage) qc.setQueryData<OlderPages>(olderKey, { pages: next, done: page.length < limit });
             return next;
           });
           setOlderState(page.length < limit ? "done" : "idle");
@@ -1519,17 +1537,17 @@ function ChannelView({
       })
       .catch(() => setOlderState("idle"));
   };
-  /** Shows the page around a message: joined to the latest page when they meet, apart (`gap`) when not. */
+  /**
+   * Shows the page around a message (`aroundPage`). Kept out of the older pages' cache: where it meets the latest page
+   * can still change.
+   */
   const showAround = (page: MessageType[]) => {
     // Asked before the latest page landed, it can land after that page brought the message on screen: above it.
     keepPlace();
-    const start = channelMessages.data?.[0]?.createdAt;
-    const joins = !start || (page.at(-1)?.createdAt ?? "") >= start;
-    const kept = joins && start ? page.filter((m) => m.createdAt < start) : page;
-    setOlder(kept);
-    setGap(!joins);
+    setOlder(page);
+    setAroundPage(true);
     setOlderState("idle");
-    qc.setQueryData<OlderPages>(olderKey, { pages: joins ? kept : [], done: false });
+    qc.setQueryData<OlderPages>(olderKey, { pages: [], done: false });
   };
   const loadNewer = () => {
     const newest = older.at(-1);
@@ -1539,14 +1557,9 @@ function ChannelView({
       .messages(org.id, channel.id, { after: newest.createdAt, limit: OLDER_PAGE, onCards: cardsInto(qc, org.id) })
       .then((page) => {
         const known = new Set(older.map((m) => m.id));
-        const start = channelMessages.data?.[0]?.createdAt;
-        const met = page.length < OLDER_PAGE || (start !== undefined && (page.at(-1)?.createdAt ?? "") >= start);
-        if (!met) {
-          setOlder([...older, ...page.filter((m) => !known.has(m.id))]);
-          return;
-        }
-        showAround([...older, ...page.filter((m) => !known.has(m.id))]);
-        setGap(false);
+        setOlder([...older, ...page.filter((m) => !known.has(m.id))]);
+        // The conversation's end reached: one list with the latest page, whatever that page holds.
+        if (page.length < OLDER_PAGE) setAroundPage(false);
       })
       .catch(() => undefined)
       .finally(() => setNewerLoading(false));
@@ -1567,7 +1580,7 @@ function ChannelView({
   // holding it in place, would push what the person reads down by a page.
   const startLoaded =
     olderState === "done" ||
-    (messages.data !== undefined && messages.data.length < MESSAGES_PAGE && older.length === 0 && !gap);
+    (messages.data !== undefined && messages.data.length < MESSAGES_PAGE && above.length === 0 && !gap);
 
   // Every thread with replies is one line under its root; its replies live in the panel.
   const threadLines = useMemo(() => {
@@ -1583,14 +1596,12 @@ function ChannelView({
   // The channel's messages: only what was said in the channel (agents asked there answer there).
   const channelList = useMemo(() => {
     if (thread) return null;
-    // By id: the page around a message was cut where the latest page started then, and the latest page read again
-    // can start further back (the snapshot's newest 50 replaced by the server's page), over that page's end.
-    const top = gap ? older : mergeTimeline([...older, ...(channelMessages.data ?? [])], []);
+    const top = gap ? older : mergeTimeline([...above, ...(channelMessages.data ?? [])], []);
     const hidden = hiddenByThreads(threadList, top);
     // My replies from the panel wait in the channel's page until sent: they belong to the thread.
     const visible = top.filter((m) => !m.threadId && !hidden(m));
     return { visible, lines: threadLines };
-  }, [thread, older, gap, channelMessages.data, threadList, threadLines]);
+  }, [thread, older, above, gap, channelMessages.data, threadList, threadLines]);
   // The channel's threads as the timeline draws them (none in a thread view). Every row reads this context, so it
   // must not change with the messages: a new message or an older page would draw every row again.
   const threadsView = useMemo<ChannelThreadsView | null>(() => {
@@ -1758,12 +1769,18 @@ function ChannelView({
   // Pinned to the end a while, the conversation keeps only its newest messages: the pages loaded above leave and the
   // latest list keeps `MESSAGES_KEPT`, so a long session on a busy channel stops growing (rows, memory, the work of
   // every new message). Scrolling up loads them again, as pages.
-  const trimTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // A trim on its way: how to call it off.
+  const trimPending = useRef<(() => void) | null>(null);
   const trimNow = useRef(() => {});
   trimNow.current = () => {
-    if (thread || gap || olderState === "loading" || !stick.current) return;
+    const el = scroller.current;
+    // Off its end, the browser scrolled the list for the person before the page heard of it. Hidden, nobody scrolls,
+    // and a glide down waits for frames: a pinned list stays short of its end there.
+    if (thread || gap || olderState === "loading" || !stick.current || (el && !document.hidden && !nearBottom(el)))
+      return;
     if (older.length > 0) {
       setOlder([]);
+      setAroundPage(false);
       setOlderState("idle");
       qc.removeQueries({ queryKey: olderKey, exact: true });
     }
@@ -1772,18 +1789,25 @@ function ChannelView({
     );
   };
   const trimSoon = () => {
-    if (trimTimer.current) return;
-    trimTimer.current = setTimeout(() => {
-      trimTimer.current = null;
+    if (trimPending.current) return;
+    let frame = 0;
+    const run = () => {
+      trimPending.current = null;
       trimNow.current();
-    }, trimming.afterMs);
+    };
+    const stopWait = trimming.wait(() => {
+      // A browser scrolls on its own while the page is busy, and tells the page at the start of its next frame: there
+      // the trim sees where the person scrolled before it decides. Hidden, nobody scrolls, and frames don't come.
+      if (document.hidden) run();
+      else frame = requestAnimationFrame(run);
+    });
+    trimPending.current = () => {
+      stopWait();
+      cancelAnimationFrame(frame);
+      trimPending.current = null;
+    };
   };
-  useEffect(
-    () => () => {
-      if (trimTimer.current) clearTimeout(trimTimer.current);
-    },
-    [],
-  );
+  useEffect(() => () => trimPending.current?.(), []);
   // A conversation pinned to its end that holds more than it keeps (pages from before, a busy channel's new messages).
   const holdsMore = older.length > 0 || (channelMessages.data?.length ?? 0) > MESSAGES_KEPT + TRIM_SLACK;
   // biome-ignore lint/correctness/useExhaustiveDependencies: checked again as the lists change
@@ -1794,8 +1818,7 @@ function ChannelView({
   const letGo = () => {
     stick.current = false;
     autoScrollUntil.current = 0;
-    if (trimTimer.current) clearTimeout(trimTimer.current);
-    trimTimer.current = null;
+    trimPending.current?.();
   };
   // Long answers open at their start: rows by someone else (`data-read-id`; an agent's is the run's
   // id, shared by the live row and its final message) that already landed, and whether one is held
@@ -2018,7 +2041,7 @@ function ChannelView({
   const toBottom = (smooth = false) => {
     // Away from the latest page: back to it.
     if (gap) {
-      setGap(false);
+      setAroundPage(false);
       setOlder([]);
       setOlderState("idle");
     }
@@ -2083,9 +2106,7 @@ function ChannelView({
   const [rowsDrawn, setRowsDrawn] = useState(0);
   const rowDrawn = useCallback(() => setRowsDrawn((n) => n + 1), []);
   // Hand-offs whose line under the reply that handed them is on screen (`HandedWorkLine`): the bar leaves those out.
-  const handoffsKey = timeline
-    .flatMap((i) => (i.kind === "message" ? (i.message.handedWorks ?? []).map((w) => w.id) : []))
-    .join(" ");
+  const handoffsKey = [...consultGroups.works].flatMap(([id, works]) => works.map((w) => `${id}:${w.id}`)).join(" ");
   const handoffsInView = useBlocksInView(scroller, `${handoffsKey} ${rowsDrawn}`, "data-handoff");
   // Requests waiting for you that scrolled out of view: the same line says so first (waiting beats working).
   // Their cards register with this view's scroller (`RowsProvider` around it, not around the panels).
@@ -2309,7 +2330,8 @@ function ChannelView({
   // Before paint: the rows show at the message in the frame they first draw.
   // biome-ignore lint/correctness/useExhaustiveDependencies: steps while the timeline grows
   useLayoutEffect(() => {
-    if (focusDone || !focusTarget || !serverRead) return;
+    // Lands once the rows are drawn (a new agent's DM holds them under its intro until its checklist's data is in).
+    if (focusDone || !focusTarget || !serverRead || introPending) return;
     if (found) {
       setFocusDone(true);
       // A search hit's Ir para: the message is there, so the panel over it goes (the header's field keeps the words).
@@ -2317,6 +2339,12 @@ function ChannelView({
       jumping.current = false;
       stick.current = false;
       highlightMessage(scroller.current, focusTarget);
+      // Found in a saved copy that the server's page is on its way to replace: its rows stay as the page around the
+      // message, or the message would leave with them when that page starts after it.
+      if (!thread && channelMessages.isFetching && !older.some((m) => m.id === focusTarget)) {
+        setOlder(mergeTimeline([...older, ...(channelMessages.data ?? []).filter((m) => !m.local)], []));
+        setAroundPage(true);
+      }
       return;
     }
     const missing = (error?: unknown) => {
@@ -2374,7 +2402,7 @@ function ChannelView({
         setAround({ id: focusTarget, done: true });
       })
       .catch(missing);
-  }, [found, focusDone, focusTarget, serverRead, around, messages.isFetching]);
+  }, [found, focusDone, focusTarget, serverRead, introPending, around, messages.isFetching]);
   /** A quote was clicked: the original on screen, or paged in like `?m=`. */
   const jumpTo = (messageId: string) => {
     if (highlightMessage(scroller.current, messageId)) {
@@ -3694,7 +3722,10 @@ function ChannelView({
                   <ConsultationDialog
                     key={consultId}
                     channelId={channel.id}
-                    channelName={chrome?.composerTarget ? null : channel.name}
+                    // The same header from a DM and from a thread of it.
+                    channelName={
+                      chrome?.composerTarget || (thread?.channelKind ?? "channel") !== "channel" ? null : channel.name
+                    }
                     consultationId={consultId}
                     group={consult?.group}
                     onClose={() => setConsult(null)}
@@ -4235,7 +4266,14 @@ function RunBlock({
   // At work the bar above the composer speaks for it, and the block draws only for something to show (`rowShows`): in
   // a code session also its phone's line, which leads to that phone on the session's Screen (ADR 0215 §18).
   const screenPanel = useContext(ScreenPanelContext);
-  const hidden = Boolean(live && !message && !rowShows(live) && !(screenPanel && showsPhoneLine(live)));
+  const phoneLine = Boolean(live && screenPanel && showsPhoneLine(live));
+  // Failed while answering a person's message: the line under that message says it (`failureSaidUnder`), so the row
+  // stays only for the work it got to.
+  const failureSaid = useLive((s) =>
+    live?.status === "failed" && !message ? failureSaidUnder(s.receipts, live) : false,
+  );
+  const nothingElse = failureSaid && (live?.work ?? []).length === 0;
+  const hidden = Boolean(live && !message && !phoneLine && (!rowShows(live) || nothingElse));
   const shown = message ?? placeholder;
   // Its live row on the page: the view measures which blocks are in view again (the bar speaks for those out of it).
   const rowDrawn = useContext(RowDrawnContext);
@@ -4253,6 +4291,7 @@ function RunBlock({
     <TimelineMessage
       message={shown}
       live={live ?? null}
+      failureSaid={failureSaid}
       seenLive={message ? last.current : undefined}
       grouped={together}
       {...rest}
@@ -4649,8 +4688,8 @@ function useWorkHere({ channelId, threadId, visible, pendingAsks, consultBlocks,
     sameList,
   );
   // A reply near the end shows its questions with where each is and its clock: the asker's own work stays here. Work
-  // handed off (ADR 0095 addendum) stays for as long as it is out, wherever its divider is, unless its line under the
-  // reply that handed it is on screen: that line says the same with its own Ver. One whose card waits on the reader
+  // handed off (ADR 0095 addendum) stays for as long as it is out, wherever its divider is. Neither shows here while
+  // its work's line under the reply that handed it is on screen: that line says the same with its own Ver. One whose card waits on the reader
   // stays, since its Ver goes to that card.
   const consultList = useConsultations(org.id, channelId).data;
   const agentLines = useAgentLines();
@@ -4670,7 +4709,7 @@ function useWorkHere({ channelId, threadId, visible, pendingAsks, consultBlocks,
         (id) => lineStep(t, agentLines.get(id)),
       ),
     }))
-    .filter((c) => !(c.kind === "note" && !c.yours && c.id && handoffsInView.has(c.id)));
+    .filter((c) => c.yours || !c.id || !handoffsInView.has(c.id));
   asking.current = consults.length > 0;
   const ids = typingIn({ [channelId]: typing ?? {} }, channelId, now - TYPING_LINGER_MS, me.user.id, threadId);
   const agentName = (id: string) => dir.agentById.get(id)?.name ?? t("channel.unknownAgent");
@@ -4950,6 +4989,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   modelLabels,
   replyContext,
   live = null,
+  failureSaid = false,
   seenLive,
   lastOfRun = false,
   dmPersonId,
@@ -4967,6 +5007,8 @@ export const TimelineMessage = memo(function TimelineMessage({
   replyContext?: ReplyRef;
   /** The run still at work (the row is its live block; `message` is a placeholder). */
   live?: LiveRun | null;
+  /** Its run failed and the line under the message it answers says so (`failureSaidUnder`): the row doesn't. */
+  failureSaid?: boolean;
   /** This answer was watched live here: its last live state (the steps fold into "3 passos"). */
   seenLive?: LiveRun;
   /** The last message of its run here: it carries the run's browser card while a take over holds it. */
@@ -5037,7 +5079,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   // A voice message's own text is what was typed beside its recording: its words are in the player.
   const said = reminderBody(listedText(stopped.body, m.meta), m.meta);
   // A long work's anchor once it's over: no promise left, and dimmed (its line says how it ended).
-  const body = m.longWork ? workAnchorBody(t, said, m.meta, m.longWork) : said;
+  const body = m.longWork ? workAnchorBody(said, m.longWork) : said;
   const workOver = Boolean(m.longWork && workIsOver(m.longWork));
   // The person's pick on a choice card (ADR 0124): one compact line.
   const choiceReply = Boolean(m.meta?.choiceReply);
@@ -5166,19 +5208,18 @@ export const TimelineMessage = memo(function TimelineMessage({
   // message here; a run at work shows them on none until its reply comes, the working line says them) and the ones
   // its `meta.consulted` names.
   const consulted = useMemo(() => (m.author.type === "agent" ? consultationsOf(m.meta) : []), [m.author.type, m.meta]);
-  const reached = useMemo(() => reachHandoffs(m.meta), [m.meta]);
+  // One that ended badly has no reply to come: its block shows them.
+  const showsAsked = live ? live.status === "failed" : lastOfRun;
   const consults = useReplyConsults(
-    m.author.type !== "agent" || m.local ? null : live ? m.agentRunId : lastOfRun ? replyRun : null,
+    m.author.type !== "agent" || m.local || !showsAsked ? null : live ? m.agentRunId : replyRun,
     consulted,
     !live,
-    reached,
   );
   // Work it handed over that reports here: its line under this reply says what the pair row would.
-  const handedWorks = lastOfRun && !m.local ? (m.handedWorks ?? []) : [];
-  const paired = consults.filter((c) => !handedWorks.some((w) => w.handedBy?.consultationId === c.id));
+  const handedWorks = useHandedWorks(m.id);
   const pair =
-    m.author.type === "agent" && m.author.id && paired.length > 0 ? (
-      <ConsultPairRow askerId={m.author.id} items={paired} />
+    m.author.type === "agent" && m.author.id && consults.length > 0 ? (
+      <ConsultPairRow askerId={m.author.id} items={consults} />
     ) : null;
   // Another agent's message in an agent's DM (it helps that agent): its name on its first line, the DM names only one.
   const look = useContext(MessageLookContext);
@@ -5481,7 +5522,7 @@ export const TimelineMessage = memo(function TimelineMessage({
         ) : live ? (
           // Ended badly while at work: what went wrong, how to fix it, and its tools as far as they got.
           <Parts resetKey={m}>
-            {liveFailed && (
+            {liveFailed && !failureSaid && (
               <div className="ac-msg__error-row" role="alert">
                 <p className="ac-msg__error ac-iconline">
                   <Icon name="alert" size={16} />

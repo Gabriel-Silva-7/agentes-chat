@@ -1295,7 +1295,7 @@
       "fileLabel": "Archivos para importar",
       "folderLabel": "Carpeta para importar",
       "paste": "O pega un enlace de GitHub o la respuesta de la otra app",
-      "pastePlaceholder": "https://github.com/… o el JSON de la respuesta",
+      "pastePlaceholder": "https://github.com/… o JSON",
       "readPasted": "Leer",
       "privacy": "Se lee en tu navegador. Los archivos de claves y de inicio de sesión nunca se abren.",
       "privacyLabel": "Privacidad",
@@ -2795,13 +2795,14 @@
     "view": {
       "title": {
         "screen": "Pantalla de {{name}}",
-        "board": "Tareas"
+        "board": "Tareas",
+        "plan": "Plan de {{org}}"
       },
-      "closes": "Se cierra a las {{time}}",
+      "closes": "Funciona hasta {{when}}",
       "opening": "Abriendo la página",
       "gone": {
         "title": "Este enlace caducó",
-        "lead": "Un enlace se abre una vez, en un máximo de 10 minutos. Pide uno nuevo en el chat."
+        "lead": "Los enlaces a tareas funcionan 2 días, y los de una pantalla 10 minutos. Pide uno nuevo en el chat."
       },
       "opened": {
         "title": "Este enlace ya se abrió",
@@ -2819,6 +2820,18 @@
       },
       "task": {
         "all": "Todas las tareas"
+      },
+      "plan": {
+        "lead": "Elige un plan para {{org}}. Pagas en nuestra página de facturación y vuelves aquí.",
+        "choose": "Elegir un plan",
+        "paid": {
+          "title": "Pago recibido",
+          "waiting": "Iniciando {{org}}",
+          "ready": "{{org}} está listo. Te respondo en {{surface}}."
+        },
+        "back": "Volver a {{surface}}",
+        "has": "{{org}} ya tiene un plan.",
+        "paidNoSession": "Pago recibido. Ya puedes volver al chat."
       },
       "screen": {
         "hint": "Arrastra para mover. Toca para hacer clic. Mantén pulsado para arrastrar. Dos dedos para desplazarte.",
@@ -3423,7 +3436,19 @@
       "passed": "No respondió",
       "reacted": "Reaccionó"
     },
-    "failedShort": "No pudo responder",
+    "failedWho": "{{agent}} no pudo responder",
+    "failedWhy": "{{agent}} no pudo responder:",
+    "refusedWhy": "{{agent}} no respondió:",
+    "why": {
+      "provider_model_unavailable": "modelo no disponible en {{provider}}",
+      "model_unlisted": "OpenRouter ya no ofrece {{model}}",
+      "empty_reply": "la IA terminó sin escribir una respuesta",
+      "empty_reply_limit": "la IA llegó a su límite de salida antes de responder",
+      "account_missing": "la cuenta elegida ya no está en la computadora",
+      "provider_no_credit": "sin crédito en {{provider}}",
+      "provider_invalid_key": "clave rechazada por {{provider}}",
+      "credential_unreadable": "la clave guardada no se puede abrir"
+    },
     "popoverTitle": "Agentes",
     "sentToday": "Enviado hoy a las {{time}}",
     "sentYesterday": "Enviado ayer a las {{time}}",
@@ -3717,8 +3742,12 @@
     },
     "open": {
       "open": "Abrir",
-      "web": "Abrir en el sitio",
-      "notAllowed": "No tienes acceso a esta pantalla"
+      "notAllowed": "No tienes acceso a esta pantalla",
+      "screen": "Abrir “{{screen}}”",
+      "screenWeb": "Abrir “{{screen}}” en el sitio",
+      "agent": "Abrir la página de {{name}}",
+      "channel": "Abrir #{{channel}}",
+      "suggests": "{{agent}} te sugiere abrir esta pantalla."
     },
     "action": {
       "title": "Cambio en el espacio de trabajo",
@@ -5931,6 +5960,7 @@
     "outcomeRefusedByYouCovering": "Rechazado por ti, en lugar de {{for}}",
     "outcomeApprovedCoveringYou": "Aprobado por {{name}}, en tu lugar",
     "outcomeRefusedCoveringYou": "Rechazado por {{name}}, en tu lugar",
+    "outcomeViaApp": "{{outcome}} a través de {{app}}",
     "refusedByYou": "Rechazado por ti · {{when}}",
     "expiresIn": "Vence en {{time}}",
     "expired": "Vencida",
@@ -5986,6 +6016,7 @@
         "send": "Enviar un mensaje hacia afuera",
         "draft": "Guardar un borrador"
       },
+      "deleteNamed": "Borrar {{target}}",
       "vault_make_password": "Crear una contraseña",
       "pg_query": "Consultar {{target}}",
       "request_approval": {
@@ -12104,7 +12135,7 @@
       }
     },
     "remove": {
-      "title": "¿Quitar la clave de Jev?",
+      "title": "¿Borrar la clave de Jev?",
       "text": "Los agentes siguen trabajando sin ella."
     }
   },
@@ -19620,18 +19651,18 @@
       "access": "Acceso",
       "write": "Leer y enviar tareas a los agentes",
       "writeHelp": "Envía mensajes en tu nombre y lee las respuestas.",
-      "manage": "Crear y editar agentes, rutinas y habilidades",
-      "manageHelp": "También crea agentes, rutinas, habilidades y recuerdos y escribe páginas de la wiki por ti, con tus permisos.",
+      "manage": "Todo lo que puedes hacer",
+      "manageHelp": "También cambia agentes, rutinas, canales y configuración por ti, solo donde tus permisos lo permiten.",
       "read": "Solo lectura",
       "readHelp": "Ve agentes, canales, páginas de la wiki y respuestas, sin enviar nada.",
       "can": "Puede",
       "canSee": "Ver los agentes, canales y páginas de la wiki que tú ves.",
       "canSend": "Enviar mensajes en tu nombre, marcados con via {{app}}.",
       "canRead": "Leer las respuestas y lo que están haciendo los agentes.",
-      "canManage": "Crear y editar agentes, rutinas y habilidades en tu nombre, con un aviso de lo que crea. Escribir páginas de la wiki y enviarlas a la papelera en tu nombre.",
+      "canManage": "Hacer en tu nombre los cambios que puedes hacer en agentes.chat: agentes, rutinas, canales, conectores y configuración, cada uno registrado con el nombre de esta app.",
       "never": "Nunca",
-      "neverApprove": "Aprobar acciones de los agentes. Las aprobaciones quedan en manos de las personas en agentes.chat.",
-      "neverSettings": "Cambiar la configuración, los miembros o los permisos.",
+      "neverApprove": "Decidir una aprobación que tú no podrías decidir.",
+      "neverSettings": "Cambiar algo que tus permisos no permiten.",
       "neverHidden": "Ver lo que tú no puedes ver.",
       "loopbackWarning": "Cualquier programa de esta computadora puede recibir este acceso. Continúa solo si acabas de iniciar esto en Claude Code o en otra app de esta computadora.",
       "startedNow": "Continúa solo si acabas de iniciar esta conexión.",
@@ -20242,12 +20273,12 @@
     },
     "saveKey": "Guardar clave",
     "rotate": "Reemplazar la clave",
-    "rotateTitle": "Reemplazar la clave {{label}}",
+    "rotateTitle": "Reemplazar {{label}}",
     "rotateHelp": "Los agentes que usan esta clave pasan a la nueva enseguida.",
     "rotated": "Clave reemplazada.",
     "revoke": "Revocar",
     "remove": "Borrar",
-    "removeTitle": "Borrar la clave {{label}}",
+    "removeTitle": "¿Borrar {{label}}?",
     "removeText": "La clave se borra para siempre. Si un agente todavía la usa, el servidor lo rechaza: primero cambia la clave de esos agentes.",
     "removeUnused": "La clave desaparece para siempre. Ningún agente piensa con ella.",
     "removeUsedOther_one": "{{agents}} piensa con esta clave. Sin ella, pasa a otra clave o pide una IA si ninguna sirve para su modelo.",
@@ -20328,7 +20359,7 @@
         },
         "invalid": "GIPHY no aceptó esta clave. Cópiala de nuevo desde GIPHY Developers.",
         "remove": {
-          "title": "¿Quitar la clave de GIPHY?",
+          "title": "¿Borrar la clave de GIPHY?",
           "text": "Los GIFs salen del selector en todos los espacios de trabajo de este servidor. Los stickers se quedan."
         },
         "jev": "Los agentes envían stickers por su cuenta solo con Jev.",
@@ -20923,6 +20954,7 @@
       "missing": "Esta conversación ya no está aquí.",
       "helping": "ayudando a {{name}}",
       "see": "Ver conversación",
+      "whole": "Ver la conversación completa",
       "relay": "Respuesta de {{name}}: {{excerpt}}. Ver la conversación"
     },
     "unshown": "Este mensaje no se pudo mostrar",
@@ -21424,8 +21456,7 @@
       "usage_wait_anyway": "{{name}} me pidió que respondiera de todos modos.",
       "usage_paused": "{{agent}} pausó este trabajo · plan {{plan}} al {{percent}}% {{window}}",
       "usage_paused_budget": "{{agent}} pausó este trabajo · presupuesto mensual al {{percent}}%",
-      "work_auto_moved": "Esto va a tardar, así que sigo en segundo plano. Publicaré novedades aquí, la próxima en unos {{minutes}} min.",
-      "work_auto_movedOver": "Esto va a tardar, así que sigo en segundo plano. Publicaré novedades aquí.",
+      "work_auto_moved": "Esto va a tardar, así que sigo en segundo plano. Publicaré novedades aquí.",
       "moved_on": "Continúa en {{link}}",
       "work_end_done": "Listo ({{minutes}} min).",
       "work_end_failed": "Este trabajo en segundo plano no terminó ({{minutes}} min).",
@@ -21489,6 +21520,10 @@
       "surfaceShared": "Tu {{surface}} acaba de vincularse también a otra cuenta de agentes.chat. Tu vínculo sigue como antes. Si no fuiste tú, desvincúlalo en Configuración.",
       "surfaceRelay": "{{name}} me pidió que te dijera:",
       "surfaceVoiceDropped": "No pude entender esa nota de voz. ¿Puedes enviarla de nuevo o escribirlo?",
+      "surfacePlanHold": "Guardé tu mensaje. Elige un plan para {{org}} y te respondo aquí mismo.",
+      "surfacePlanHoldAsk": "Guardé tu mensaje. Te respondo aquí en cuanto un propietario o admin le dé un plan a {{org}} en la app.",
+      "surfacePlanStarted": "{{org}} está listo.",
+      "surfacePlanNoAi": "Conecta una IA a {{org}} en la app y te respondo aquí: {{url}}",
       "done": "Listo.",
       "no_reply": "La IA terminó su turno sin escribir una respuesta. Lo que cambió está abajo. Pídele de nuevo la respuesta.",
       "no_reply_limit": "La IA llegó a su límite de salida antes de escribir una respuesta. Lo que cambió está abajo. Pídele de nuevo la respuesta.",
@@ -24372,6 +24407,10 @@
       "without": "Sin una IA, los agentes no responden.",
       "later": "Ahora no"
     }
+  },
+  "supportChat": {
+    "open": "Chatea con nosotros",
+    "failed": "El chat no se abrió"
   },
   "feedback": {
     "mark": "Beta",

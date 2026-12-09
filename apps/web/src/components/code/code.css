@@ -634,22 +634,7 @@
 }
 .code-failed {
   flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 8px 10px 0;
-  padding: 10px 12px;
-  border-radius: 12px 12px 12px 4px;
-  background: color-mix(in srgb, var(--danger) 9%, var(--pane));
-  color: var(--ink);
-  font-size: 13px;
-}
-.code-failed > .ac-icon {
-  color: var(--danger);
-}
-.code-failed__t {
-  flex: 1;
-  min-width: 0;
+  margin: var(--space-2) var(--space-2h) 0;
 }
 .code-panes {
   flex: 1;

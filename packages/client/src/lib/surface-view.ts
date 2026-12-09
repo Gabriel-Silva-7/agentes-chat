@@ -4,10 +4,10 @@ import type { DesktopStatus, IssueActivity, IssuePriority, IssueStatus } from ".
 
 /*
  * A page opened from a link in an outside chat (the server's `/api/app/view/*`): what it shows and how it asks for
- * it. No sign-in: the link's token is traded once for a secret the page keeps and sends as a bearer.
+ * it. No sign-in: the link's token is traded for a secret the page keeps and sends as a bearer.
  */
 
-export type SurfaceViewKind = "screen" | "board" | "task";
+export type SurfaceViewKind = "screen" | "board" | "task" | "plan";
 
 /** A view a reply sent a link to on the outside chat, as the message keeps it (`meta.views`): what it opens there. */
 export interface SurfaceViewRef {
@@ -100,6 +100,15 @@ export interface ViewTask extends ViewBoardTask {
   messages: { id: string; author: ViewActor | null; body: string; createdAt: string }[];
 }
 
+/** A plan view's workspace, and whether it still waits for its plan. */
+export interface ViewPlan {
+  orgName: string;
+  held: boolean;
+  surface: string;
+  /** Opens the outside chat with nothing typed. */
+  backUrl: string;
+}
+
 export interface ViewScreen {
   /** The person the page is for. */
   me: string;
@@ -124,6 +133,8 @@ export function viewApiOf(views: HttpApi["views"], session: string) {
     board: () => views.board(session),
     task: (taskId: string) => views.task(session, taskId),
     screen: () => views.screen(session),
+    plan: () => views.plan(session),
+    billingLink: () => views.billingLink(session),
     takeover: () => views.takeover(session),
     done: () => views.done(session),
   };

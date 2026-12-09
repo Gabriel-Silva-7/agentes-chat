@@ -28,6 +28,7 @@ import {
   MenuItem,
   MoreMenu,
   mayTakeFocus,
+  Notice,
   Popover,
   planLevel,
   planLine,
@@ -592,15 +593,18 @@ function FailedBar({ session }: { session: CodeSession }) {
   const { org } = useOrg();
   const retry = useRetryCodeSession(org.id, session.id);
   return (
-    <div className="code-failed" role="alert">
-      <Icon name="alert" size={16} />
-      <span className="code-failed__t">
-        <b>{t("codeSessions.view.failed")}</b>{" "}
-        {session.worktree.errorCode === "github_access" ? t("codeSessions.view.githubAccess") : session.worktree.error}
-      </span>
-      <Button size="sm" loading={retry.isPending} onClick={() => retry.mutate()}>
-        {t("codeSessions.view.retry")}
-      </Button>
-    </div>
+    <Notice
+      tone="danger"
+      icon="alert"
+      className="code-failed"
+      title={t("codeSessions.view.failed")}
+      action={
+        <Button size="sm" loading={retry.isPending} onClick={() => retry.mutate()}>
+          {t("codeSessions.view.retry")}
+        </Button>
+      }
+    >
+      {session.worktree.errorCode === "github_access" ? t("codeSessions.view.githubAccess") : session.worktree.error}
+    </Notice>
   );
 }

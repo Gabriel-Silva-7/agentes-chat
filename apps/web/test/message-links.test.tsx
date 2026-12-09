@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -10,7 +10,24 @@ import { messageLink } from "@/components/MessageMore";
 import { ADA_ID, createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
-afterEach(() => cleanup());
+let restoreFrames = () => {};
+afterEach(() => {
+  restoreFrames();
+  cleanup();
+  mock.restore();
+});
+/** No frame drawn yet: what waits for one runs at `draw()`, which draws the first. */
+function holdFrames() {
+  const real = globalThis.requestAnimationFrame;
+  const waiting: FrameRequestCallback[] = [];
+  Object.assign(globalThis, { requestAnimationFrame: (cb: FrameRequestCallback) => waiting.push(cb) });
+  restoreFrames = () => Object.assign(globalThis, { requestAnimationFrame: real });
+  return () =>
+    act(async () => {
+      restoreFrames();
+      for (const frame of waiting.splice(0)) frame(performance.now());
+    });
+}
 
 const SECRET_ID = "00000000-0000-4000-8000-0000000000c9";
 const DM_ID = "00000000-0000-4000-8000-0000000000d9";
@@ -164,12 +181,16 @@ describe("a link to a message far back", () => {
   const row = (id: string) => document.querySelector(`[data-message-id="${id}"]`);
   const toLatest = () =>
     document.querySelector(".channel__latest-btn[aria-label='Ir para as mensagens mais recentes']") as HTMLElement;
+  const shown = () =>
+    [...document.querySelectorAll(".channel__messages [data-message-id]")].map((r) =>
+      r.getAttribute("data-message-id"),
+    );
   /**
-   * #general's newest 50 as the snapshot restores them, read again once the conversation opens: `open` goes to a
-   * message, and the latest page and the page around it each wait until released.
+   * #general's saved copy as the snapshot restores it (its newest 50 of 300, or `copy` of `n`), read again once the
+   * conversation opens: `open` goes to a message, and the latest page and the page around it each wait until released.
    */
-  async function fromSavedCopy() {
-    const api = createFakeApi(longChannel(300));
+  async function fromSavedCopy(n = 300, copy: [number, number] = [250, 300]) {
+    const api = createFakeApi(longChannel(n));
     const real = api.chat.messages;
     const around = Promise.withResolvers<void>();
     const latest = Promise.withResolvers<void>();
@@ -181,7 +202,7 @@ describe("a link to a message far back", () => {
     };
     const { services, router } = await renderApp(`/org/${ORG_ID}/issues`, { api });
     const key = keys.messages(ORG_ID, GENERAL_ID);
-    services.queryClient.setQueryData(key, await real(ORG_ID, GENERAL_ID, { limit: 50 }));
+    services.queryClient.setQueryData(key, (await real(ORG_ID, GENERAL_ID, {})).slice(...copy));
     await services.queryClient.invalidateQueries({ queryKey: key, refetchType: "none" });
     const open = async (m: string) => {
       await act(() =>
@@ -198,9 +219,13 @@ describe("a link to a message far back", () => {
 
   test("older than every page the list could load: it opens at it, lit, read around it by id", async () => {
     const state = longChannel(6000);
+    // Its plate lasts 2.4 s from the first frame that draws it: held, it is there however long the app takes to load.
+    const draw = holdFrames();
     await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}?m=far-2`, { api: createFakeApi(state) });
-    await settle(10);
-    expect(row("far-2")?.classList.contains("ac-msg--focus")).toBe(true);
+    // Opened far back, the list waits for the page around the message before it lands: a loaded machine takes
+    // longer than a fixed number of ticks.
+    await waitFor(() => expect(row("far-2")?.classList.contains("ac-msg--focus")).toBe(true), { timeout: 4000 });
+    await draw();
     expect(state.calls.find((c) => c.method === "chat.messages")?.args[1]).toMatchObject({
       around: "far-2",
       limit: 200,
@@ -213,9 +238,13 @@ describe("a link to a message far back", () => {
 
   test("scrolling down reads the newer pages until the latest; the round button goes straight back to it", async () => {
     const state = longChannel(400);
+    // Its plate lasts 2.4 s from the first frame that draws it: held, it is there however long the app takes to load.
+    const draw = holdFrames();
     await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}?m=far-150`, { api: createFakeApi(state) });
-    await settle(10);
-    expect(row("far-150")?.classList.contains("ac-msg--focus")).toBe(true);
+    // Opened far back, the list waits for the page around the message before it lands: a loaded machine takes
+    // longer than a fixed number of ticks.
+    await waitFor(() => expect(row("far-150")?.classList.contains("ac-msg--focus")).toBe(true), { timeout: 4000 });
+    await draw();
     expect(row("far-249")).not.toBeNull();
     expect(row("far-250")).toBeNull();
     const list = document.querySelector(".channel__messages") as HTMLElement;
@@ -235,6 +264,19 @@ describe("a link to a message far back", () => {
     expect(row("far-399")).not.toBeNull();
     expect(row("far-150")).not.toBeNull();
   });
+
+  test("a page slow to draw keeps its plate: its 2.4 s count from the first frame that draws it", async () => {
+    const draw = holdFrames();
+    await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}?m=far-150`, { api: createFakeApi(longChannel(400)) });
+    await waitFor(() => expect(row("far-150")?.classList.contains("ac-msg--focus")).toBe(true), { timeout: 4000 });
+    // More than 2.4 s with no frame drawn: a slow machine still busy with the rows that landed and the rest of the app.
+    await act(() => new Promise((r) => setTimeout(r, 2600)));
+    expect(row("far-150")?.classList.contains("ac-msg--focus")).toBe(true);
+    await draw();
+    expect(row("far-150")?.classList.contains("ac-msg--focus")).toBe(true);
+    await act(() => new Promise((r) => setTimeout(r, 2600)));
+    expect(row("far-150")?.classList.contains("ac-msg--focus")).toBe(false);
+  }, 15_000);
 
   test("the round button leaves the page far back for the latest", async () => {
     await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}?m=far-2`, { api: createFakeApi(longChannel(1000)) });
@@ -261,16 +303,13 @@ describe("a link to a message far back", () => {
   test("opened from the saved copy of the newest 50, it waits for the message, then shows each message once", async () => {
     const { around, latest, open } = await fromSavedCopy();
     await open("far-230");
-    const shown = () =>
-      [...document.querySelectorAll(".channel__messages [data-message-id]")].map((r) =>
-        r.getAttribute("data-message-id"),
-      );
     // Not the saved rows from their top, to jump from once the message is in: the skeleton.
     expect(shown()).toEqual([]);
     expect(screen().getByRole("status", { name: "Carregando mensagens" })).toBeTruthy();
     await act(async () => around.resolve());
-    await settle(10);
-    expect(row("far-230")?.classList.contains("ac-msg--focus")).toBe(true);
+    // Opened far back, the list waits for the page around the message before it lands: a loaded machine takes
+    // longer than a fixed number of ticks.
+    await waitFor(() => expect(row("far-230")?.classList.contains("ac-msg--focus")).toBe(true), { timeout: 4000 });
     // The server's latest page lands last, starting 50 before the saved copy.
     await act(async () => latest.resolve());
     await settle(10);
@@ -295,8 +334,9 @@ describe("a link to a message far back", () => {
       await open("far-230");
       // The server's latest page lands first, and brings it: lit, 30 messages above it.
       await act(async () => latest.resolve());
-      await settle(10);
-      expect(row("far-230")?.classList.contains("ac-msg--focus")).toBe(true);
+      // Opened far back, the list waits for the page around the message before it lands: a loaded machine takes
+      // longer than a fixed number of ticks.
+      await waitFor(() => expect(row("far-230")?.classList.contains("ac-msg--focus")).toBe(true), { timeout: 4000 });
       expect(row("far-199")).toBeNull();
       const stood = row("far-230")?.getBoundingClientRect().top;
       // The page around it, asked from the saved copy, lands last: 70 messages above it.
@@ -307,6 +347,85 @@ describe("a link to a message far back", () => {
     } finally {
       delete (proto as Partial<typeof proto>).getBoundingClientRect;
     }
+  });
+
+  test("an old saved copy that holds it: it lands at once and stays when the server's page starts after the copy", async () => {
+    const draw = holdFrames();
+    // Saved when #general had 250 messages: 150 came since, and the server's latest page is 300..399.
+    const { latest, open } = await fromSavedCopy(400, [200, 250]);
+    await open("far-230");
+    expect(row("far-230")?.classList.contains("ac-msg--focus")).toBe(true);
+    await act(async () => latest.resolve());
+    // The copy's rows stay, as the page around it, apart from the server's page.
+    await waitFor(() => expect(toLatest().closest(".channel__latest")?.hasAttribute("data-shown")).toBe(true), {
+      timeout: 4000,
+    });
+    expect(row("far-230")?.classList.contains("ac-msg--focus")).toBe(true);
+    expect(row("far-300")).toBeNull();
+    await draw();
+  });
+
+  // Just before the copy, the page around the message meets the copy and stays apart from the server's page (80..279);
+  // just after the copy, it reaches past the copy's end and joins the server's page (160..399).
+  for (const [m, first, rows] of [
+    ["far-180", "around", ["far-80", "far-279"]],
+    ["far-180", "latest", ["far-80", "far-279"]],
+    ["far-260", "around", ["far-160", "far-399"]],
+    ["far-260", "latest", ["far-160", "far-399"]],
+  ] as const)
+    test(`an old saved copy, ${m} beside it and the ${first} page first: it lands, no message missing around it`, async () => {
+      const draw = holdFrames();
+      const reads = await fromSavedCopy(400, [200, 250]);
+      await reads.open(m);
+      await act(async () => reads[first].resolve());
+      await settle(10);
+      await act(async () => reads[first === "around" ? "latest" : "around"].resolve());
+      await waitFor(() => expect([shown()[0], shown().at(-1)]).toEqual([...rows]), { timeout: 4000 });
+      expect(row(m)?.classList.contains("ac-msg--focus")).toBe(true);
+      expect(document.body.textContent).not.toContain("Essa mensagem não está disponível.");
+      const at = shown().map((id) => Number(id?.slice("far-".length)));
+      expect(at).toEqual(at.map((_, i) => (at[0] ?? 0) + i));
+      await draw();
+    });
+});
+
+describe("an agent's DM opened at a message", () => {
+  test("a new agent's checklist read after the conversation: it lands, lit and in view, once the rows show", async () => {
+    const draw = holdFrames();
+    const state = withLinks("");
+    const ada = state.agents.find((a) => a.id === ADA_ID);
+    if (ada) ada.setup = { role: null, done: [] };
+    const api = createFakeApi(state);
+    // The checklist's data comes after the DM's page: the rows wait for it, with the intro.
+    const checklist = Promise.withResolvers<void>();
+    const detail = api.agents.detail;
+    api.agents.detail = async (...args) => {
+      await checklist.promise;
+      return detail(...args);
+    };
+    let page = false;
+    const messages = api.chat.messages;
+    api.chat.messages = async (orgId, channelId, options = {}) => {
+      const read = await messages(orgId, channelId, options);
+      if (channelId === DM_ID) page = true;
+      return read;
+    };
+    const centered: string[] = [];
+    spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(function (this: HTMLElement) {
+      centered.push(this.dataset.messageId ?? "");
+    });
+    await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}?m=${IN_DM}`, { api });
+    await waitFor(() => expect(page).toBe(true), { timeout: 4000 });
+    await settle(10);
+    expect(document.querySelector(`[data-message-id="${IN_DM}"]`)).toBeNull();
+    await act(async () => checklist.resolve());
+    await waitFor(
+      () =>
+        expect(document.querySelector(`[data-message-id="${IN_DM}"]`)?.classList.contains("ac-msg--focus")).toBe(true),
+      { timeout: 4000 },
+    );
+    expect(centered).toContain(IN_DM);
+    await draw();
   });
 });
 

@@ -13,12 +13,19 @@ export const viewOf = (kind: SurfaceView["kind"], over: Partial<SurfaceView> = {
   control: false,
   orgId: ORG_ID,
   orgName: "Acme",
-  title: kind === "screen" ? "Ada's screen" : kind === "task" ? "#131 Fix the sign-in on Safari" : "Tasks",
+  title:
+    kind === "screen"
+      ? "Ada's screen"
+      : kind === "task"
+        ? "#131 Fix the sign-in on Safari"
+        : kind === "plan"
+          ? "Plan for Acme"
+          : "Tasks",
   agentId: kind === "screen" ? ADA_ID : null,
   agentName: kind === "screen" ? "Ada" : null,
   taskId: kind === "task" ? "00000000-0000-4000-8000-000000000131" : null,
-  expiresAt: at(kind === "screen" ? 30 : 60),
-  closesInMs: (kind === "screen" ? 30 : 60) * 60_000,
+  expiresAt: at(kind === "screen" || kind === "plan" ? 30 : 60),
+  closesInMs: (kind === "screen" || kind === "plan" ? 30 : 60) * 60_000,
   locale: "en",
   surface: "Example Chat",
   ...over,
@@ -165,5 +172,8 @@ export const viewState = (
   board: BOARD,
   tasks: [TASK],
   ...(kind === "screen" ? { screen: screenOf() } : {}),
+  ...(kind === "plan"
+    ? { plan: { orgName: "Acme", held: true, surface: "Example Chat", backUrl: "https://chat.example.com/open?text=" } }
+    : {}),
   ...over,
 });

@@ -1,4 +1,11 @@
-import { type CodeSession, useCodeFiles, useCodeGitLog, useCodeSession } from "@agenteschat/client";
+import {
+  type CodeSession,
+  useCodeFiles,
+  useCodeGitLog,
+  useCodeSession,
+  useRetryCodeSession,
+} from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +17,7 @@ import {
   GroupedList,
   GroupedRow,
   type HeaderAction,
+  Notice,
   RefreshControl,
   SCREEN_X,
   SearchField,
@@ -17,6 +25,7 @@ import {
   SkeletonList,
   Text,
   useTheme,
+  useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { LoadFailed } from "../shared/FirstUse";
@@ -87,14 +96,41 @@ export function SessionCodeScreen({ sessionId }: { sessionId: string }) {
         </ScrollView>
       ) : s.worktree.state !== "ready" ? (
         <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: c.grouped }}>
-          <Text variant="callout" tone="muted" style={styles.note}>
-            {s.worktree.state === "failed" ? t("codeSessions.view.failed") : t("codeSessions.panel.notReady")}
-          </Text>
+          {s.worktree.state === "failed" ? (
+            <WorktreeFailed session={s} />
+          ) : (
+            <Text variant="callout" tone="muted" style={styles.note}>
+              {t("codeSessions.panel.notReady")}
+            </Text>
+          )}
         </ScrollView>
       ) : (
         <SessionPanes session={s} pane={pane} onPane={setPane} />
       )}
     </>
+  );
+}
+
+/** The worktree couldn't be prepared: why, and Try again, as the web's bar over the session. Its terminal says it too. */
+export function WorktreeFailed({ session }: { session: CodeSession }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const retry = useRetryCodeSession(useOrgId(), session.id);
+  const again = () => retry.mutate(undefined, { onError: (err) => toast({ title: errorText(t, err), icon: "x" }) });
+  return (
+    <Notice
+      tone="danger"
+      icon="x"
+      style={styles.failed}
+      action={{ label: t("codeSessions.view.retry"), onPress: again, loading: retry.isPending }}
+    >
+      <Text variant="small" tone="ink">
+        <Text variant="small" tone="ink" style={styles.strong}>
+          {t("codeSessions.view.failed")}
+        </Text>{" "}
+        {session.worktree.errorCode === "github_access" ? t("codeSessions.view.githubAccess") : session.worktree.error}
+      </Text>
+    </Notice>
   );
 }
 
@@ -294,5 +330,7 @@ const styles = StyleSheet.create({
   views: { paddingBottom: 12 },
   search: { paddingBottom: 12 },
   note: { paddingHorizontal: GROUPED_ROW.padX, paddingTop: 16 },
+  failed: { marginHorizontal: SCREEN_X, marginTop: 8 },
+  strong: { fontWeight: "600" },
   // The step's button and its words, on the grouped gray above the first group, at the groups' inset.
 });
