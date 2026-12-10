@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { EventEmitter } from "node:events";
-import { chmodSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createConnection, createServer, type Server, type Socket } from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -110,26 +110,76 @@ export interface McpTaskInfo {
 export type McpContent =
   | { type: "text"; text: string }
   | { type: "image"; data: string; mimeType: string }
-  /** A PDF a tool returned, as an embedded resource: the CLIs keep it as a file their own reader opens. */
+  /**
+   * A PDF a tool returned, as an embedded resource, only when it has no folder of the turn to be written in: a CLI
+   * keeps it in its own config folder, inside the runner's home, which every turn's deny rules refuse (issue #2346).
+   */
   | { type: "resource"; resource: { uri: string; mimeType: string; blob: string } };
 
 /** A picture or a PDF in a server tool's answer (`MCP_IMAGES_PROTOCOL`), base64. */
 export type McpImage = { mediaType: string; data: string; name?: string };
 
-/** A server tool's pictures as MCP content: images as `image`, a PDF as an embedded `resource`. */
-export function mcpImageContent(images: readonly McpImage[]): McpContent[] {
-  return images.map((i) =>
-    i.mediaType === "application/pdf"
+/** Where a tool's own file goes, inside the task's folder: the turn reads it there (never the runner's home). */
+export const MCP_FILES_FOLDER = ".agentes/files";
+
+/** A PDF's name without directories or anything a shell or a folder would trip on; `file` when nothing is left. */
+function pdfStem(name: string | undefined) {
+  const last = (name ?? "").replace(/\\/g, "/").split("/").pop() ?? "";
+  return (
+    last
+      .replace(/\.pdf$/i, "")
+      .replace(/[^\p{L}\p{N}._-]+/gu, "-")
+      .replace(/^[.-]+|[.-]+$/g, "")
+      .slice(0, 80) || "file"
+  );
+}
+
+/**
+ * A PDF from a server tool, written into the task's own folder as `<cwd>/.agentes/files/<name>-<hash>.pdf`, where
+ * Claude Code's Read opens it (issue #2346). The hash of its bytes: two reads of different PDFs that share a name keep
+ * both files, and one read again rewrites the same bytes in the same file. Null when the folder can't be had or
+ * written: the caller then falls back to the embedded resource.
+ */
+export function writePdfForTask(dir: string, image: McpImage): string | null {
+  if (!path.isAbsolute(dir)) return null;
+  const bytes = Buffer.from(image.data, "base64");
+  if (bytes.length === 0) return null;
+  const name = `${pdfStem(image.name)}-${createHash("sha256").update(bytes).digest("hex").slice(0, 8)}.pdf`;
+  try {
+    const folder = path.join(dir, MCP_FILES_FOLDER);
+    mkdirSync(folder, { recursive: true, mode: 0o700 });
+    const file = path.join(folder, name);
+    // `name` comes from `pdfStem`, which keeps no separator: the file can't land outside `folder`.
+    writeFileSync(file, bytes, { mode: 0o600 });
+    return file;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A server tool's pictures and PDFs as MCP content. A picture is an `image`. A PDF is a text block naming its copy in
+ * the task's folder (`dir`), which the turn's Read opens by page ranges; without a folder, or where it can't be
+ * written, an embedded `resource`, as before.
+ */
+export function mcpImageContent(images: readonly McpImage[], dir?: string): McpContent[] {
+  return images.map((i) => {
+    if (i.mediaType !== "application/pdf") return { type: "image" as const, data: i.data, mimeType: i.mediaType };
+    const file = dir ? writePdfForTask(dir, i) : null;
+    return file
       ? {
+          type: "text" as const,
+          text: `The PDF is saved at ${file}. Read it by page ranges (for example pages: "1-20").`,
+        }
+      : {
           type: "resource" as const,
           resource: {
             uri: `agentes://file/${encodeURIComponent(i.name ?? "file.pdf")}`,
             mimeType: i.mediaType,
             blob: i.data,
           },
-        }
-      : { type: "image" as const, data: i.data, mimeType: i.mediaType },
-  );
+        };
+  });
 }
 export type McpToolResult = { content: McpContent[]; isError: boolean };
 
@@ -1036,7 +1086,7 @@ export async function handleMcpMessage(
         result: {
           content: [
             { type: "text", text: reply.ok ? reply.text : reply.error },
-            ...(reply.ok && reply.images ? mcpImageContent(reply.images) : []),
+            ...(reply.ok && reply.images ? mcpImageContent(reply.images, scope?.cwd) : []),
           ],
           isError: !reply.ok,
         },

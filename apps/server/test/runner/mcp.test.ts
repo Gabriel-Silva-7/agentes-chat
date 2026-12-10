@@ -203,6 +203,79 @@ test("pictures and PDFs a server tool returns reach the CLI as MCP image and res
   expect(mcpImageContent([])).toEqual([]);
 });
 
+test("a PDF a tool returns is saved in the task's folder for the CLI to Read, not left as a resource", async () => {
+  const cwd = tempDir("mcp-pdf-");
+  dirs.push(cwd);
+  const files = path.join(cwd, ".agentes", "files");
+  const pdf = {
+    mediaType: "application/pdf",
+    data: Buffer.from("%PDF-1.7 a plan\n").toString("base64"),
+    name: "Relatório final.pdf",
+  };
+  const png = { mediaType: "image/png", data: "iVBORw0KGgo=" };
+  const reply = { ok: true as const, text: "File relatório.pdf.", images: [png, pdf] };
+  const list = async () => [{ name: "read_artifact", description: "Read", inputSchema: { type: "object" } }];
+  const answer = (await handleMcpMessage(
+    { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "read_artifact", arguments: {} } },
+    async () => reply,
+    { cwd, folders: [cwd] },
+    list,
+  )) as { result: { content: { type: string; text?: string }[]; isError: boolean } };
+  const [text, image, saved] = answer.result.content;
+  expect(text).toEqual({ type: "text", text: "File relatório.pdf." });
+  // Pictures stay as they are.
+  expect(image).toEqual({ type: "image", data: png.data, mimeType: "image/png" });
+  // The PDF is a text block naming its own copy inside the folder the turn reads.
+  expect(saved?.type).toBe("text");
+  const at = /saved at (.+?)\. Read it/.exec(saved?.text ?? "")?.[1] ?? "";
+  expect(path.dirname(at)).toBe(files);
+  expect(path.basename(at)).toBe("Relatório-final-913a8df5.pdf");
+  expect(readFileSync(at)).toEqual(Buffer.from(pdf.data, "base64"));
+  expect(saved?.text).toContain('pages: "1-20"');
+  expect(answer.result.content.some((c) => c.type === "resource")).toBe(false);
+});
+
+test("a PDF's file name never leaves the folder, and two reads with one name keep both files", async () => {
+  const cwd = tempDir("mcp-pdf-");
+  dirs.push(cwd);
+  const files = path.join(cwd, ".agentes", "files");
+  const list = async () => [{ name: "read_artifact", description: "Read", inputSchema: { type: "object" } }];
+  const read = async (name: string, body: string) => {
+    const reply = {
+      ok: true as const,
+      text: "File.",
+      images: [{ mediaType: "application/pdf", data: Buffer.from(body).toString("base64"), name }],
+    };
+    const answer = (await handleMcpMessage(
+      { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "read_artifact", arguments: {} } },
+      async () => reply,
+      { cwd, folders: [cwd] },
+      list,
+    )) as { result: { content: { type: string; text?: string }[] } };
+    return (
+      /saved at (.+?)\. Read it/.exec(
+        answer.result.content.find((c) => c.type === "text" && c.text?.includes("saved at"))?.text ?? "",
+      )?.[1] ?? ""
+    );
+  };
+  // A name with directories in it (and `..`) is cut to its last part: nothing is written outside the folder.
+  const [escaped, other] = await Promise.all([
+    read("../../escape.pdf", "first"),
+    read("C:\\Users\\ana\\one.pdf", "second"),
+  ]);
+  for (const at of [escaped, other]) {
+    expect(path.dirname(at)).toBe(files);
+    expect(path.basename(at)).toMatch(/^[a-z]+-[0-9a-f]{8}\.pdf$/);
+  }
+  expect(escaped).not.toBe(other);
+  expect(readFileSync(escaped as string, "utf8")).toBe("first");
+  expect(readFileSync(other as string, "utf8")).toBe("second");
+  expect(existsSync(path.join(cwd, "escape.pdf"))).toBe(false);
+  // A name with nothing usable falls back, and never to a dot file.
+  const unnamed = await read("...", "third");
+  expect(path.basename(unnamed)).toMatch(/^file-[0-9a-f]{8}\.pdf$/);
+});
+
 test("a task's call cut by a drop goes again only to a server that runs it once, and says when it may have run", async () => {
   const task: McpTaskInfo = { token: "secret-token-1", missionId: "m1", running: true };
   const req = { taskId: TASK, token: "secret-token-1", tool: "report", args: { summary: "hi" } };
