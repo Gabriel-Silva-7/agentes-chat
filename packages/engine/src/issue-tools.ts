@@ -19,7 +19,7 @@ import {
   type IssuePriority,
   type IssueStatus,
   type IssueView,
-  listIssues,
+  listIssuesPage,
   nameableIn,
   openTaskConversation,
   setCriterion,
@@ -109,14 +109,23 @@ async function chosenColumn(deps: IssueDeps, ctx: ToolContext, input: Record<str
   return column.id;
 }
 
-const line = (i: IssueView, names: Map<string, string>, columns: IssueColumnView[]) =>
+const line = (i: IssueView, names: Map<string, string>, columns?: IssueColumnView[], facets = false) =>
   `#${i.number} [${i.status}] ${i.title}${i.project ? ` [project: ${i.project.name}]` : ""}${
+    facets ? ` [priority: ${i.priority}]${i.labels.length ? ` [labels: ${i.labels.join(", ")}]` : ""}` : ""
+  }${
     i.assignees.length
       ? ` (${i.assignees.length === 1 ? "assignee" : "assignees"}: ${i.assignees
           .map((a) => names.get(a.id) ?? `${a.type} ${a.id}`)
           .join(", ")})`
       : ""
-  }${i.dueDate ? ` due ${i.dueDate}` : ""} id=${i.id} [column: ${columns.find((c) => c.id === i.columnId)?.name ?? i.status} (${i.columnId})]`;
+  }${i.dueDate ? ` due ${i.dueDate}` : ""} id=${i.id}${columns ? ` [column: ${columns.find((c) => c.id === i.columnId)?.name ?? i.status} (${i.columnId})]` : ""}`;
+
+/** How many match and where the next page starts, when the list shows only some of them. */
+function pageNote(shown: number, total: number, offset: number) {
+  const end = offset + shown;
+  if (shown === 0 || end >= total) return "";
+  return `\n${shown} of ${total} tasks shown. More: call list_issues with offset ${end}.`;
+}
 
 const projectField = (unset: string) => ({
   type: "string",
@@ -513,7 +522,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
     {
       name: "list_issues",
       description:
-        "Find tasks by words, number, status or exact board column (list_issue_columns). Pass issue for details.",
+        "List or find issues of the organization (by words, number, status, priority, labels or due date); says how many match and takes an offset for the rest. Also shows one in detail.",
       scope: "issues:read",
       inputSchema: {
         type: "object",
@@ -526,12 +535,25 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
             minimum: 0,
             maximum: 50_000,
             description: "Continue a long description with issue and the returned offset.",
+          priority: { enum: PRIORITIES },
+          labels: {
+            type: "array",
+            items: { type: "string", maxLength: 40 },
+            maxItems: 10,
+            description: "Only tasks with any of these labels",
+          },
+          due: {
+            type: "string",
+            maxLength: 10,
+            description:
+              '"overdue" for tasks past their due date and not done; or a day (YYYY-MM-DD) for tasks due on or before it',
           },
           project: {
             type: "string",
             maxLength: 80,
             description: 'Only the tasks of this project, by its name; "none" for tasks with no project',
           },
+          offset: { type: "integer", minimum: 0, description: "Matches to skip: the next page" },
           issue: issueRef,
         },
         additionalProperties: false,
@@ -549,7 +571,11 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
               ),
             };
           const reader = await rightHandReader(ctx);
-          const list = await listIssues(
+          const offset =
+            typeof input.offset === "number" && Number.isFinite(input.offset)
+              ? Math.max(0, Math.floor(input.offset))
+              : 0;
+          const page = await listIssuesPage(
             deps.db,
             reader ? { type: "person", userId: reader } : actorOf(ctx),
             ctx.orgId,
@@ -557,6 +583,9 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
               q: str(input.query) || undefined,
               columnId: await chosenColumn(deps, ctx, input),
               status: (input.status as IssueStatus | undefined) ?? undefined,
+              priority: (input.priority as IssuePriority | undefined) ?? undefined,
+              labels: Array.isArray(input.labels) ? input.labels.map(String) : undefined,
+              due: str(input.due) || undefined,
               projectId:
                 projectOf(input).toLowerCase() === "none"
                   ? "none"
@@ -564,11 +593,17 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
                     ? (await projectByName(deps, ctx.orgId, projectOf(input), "list")).id
                     : undefined,
               limit: 30,
+              offset,
             },
           );
-          const names = await assigneeNames(deps, ctx, list);
+          const names = await assigneeNames(deps, ctx, page.issues);
           const columns = await boardColumns(deps.db, ctx.orgId);
-          return { content: list.length ? list.map((i) => line(i, names, columns)).join("\n") : "No issues." };
+          const body = page.issues.length
+            ? page.issues.map((i) => line(i, names, columns, true)).join("\n")
+            : page.total
+              ? `No tasks at offset ${offset}; ${page.total} match.`
+              : "No issues.";
+          return { content: body + pageNote(page.issues.length, page.total, offset) };
         } catch (error) {
           return failed(error);
         }
