@@ -273,6 +273,32 @@ describe("a person's quoted own message (ADR 0167)", () => {
     expect(updated?.evidence.at(-1)).toMatchObject({ type: "human", ref: said.id, quote: true });
   });
 
+  test("a team save from the person's own quote keeps that quote as its source, once", async () => {
+    f = await setup({ contextTools: true });
+    await markChannel();
+    const said = await personSays(f.owner.id, rules);
+    const save = async () =>
+      call(await runQuoting(f.owner.id, "@dev guarda", said), "remember", {
+        for: "team",
+        kind: "preference",
+        title: "Relatórios em português",
+        content: "Relatórios sempre em português.",
+      });
+    expect((await save()).isError).toBeFalsy();
+    expect((await save()).isError).toBeFalsy();
+    const [item] = await items();
+    expect(item).toMatchObject({
+      scopeType: "org",
+      scopeId: f.org.id,
+      agentId: null,
+      createdByKind: "person",
+      createdById: f.owner.id,
+      content: "Relatórios sempre em português.",
+      sourceIds: [said.id],
+    });
+    expect(item?.evidence[0]).toMatchObject({ type: "human", ref: said.id, quote: true });
+  });
+
   test("another person's quoted message vouches for nothing", async () => {
     f = await setup({ contextTools: true });
     await markChannel();
