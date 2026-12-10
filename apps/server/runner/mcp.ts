@@ -1,6 +1,19 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { EventEmitter } from "node:events";
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  closeSync,
+  constants,
+  existsSync,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeSync,
+} from "node:fs";
 import { createConnection, createServer, type Server, type Socket } from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -134,11 +147,66 @@ function pdfStem(name: string | undefined) {
   );
 }
 
+/** Whether `p` is `root` or inside it (both real paths). */
+function under(root: string, p: string) {
+  const rel = path.relative(root, p);
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
+
+/**
+ * `<root>/<rel>` as a folder of real directories: an existing part must be one (`lstat`: a link refuses), a missing
+ * one is made on its own (never recursively, so no link is followed), and the folder it ends at must still be under
+ * `root` once resolved. Null otherwise: nothing is written through a link a workspace's content put there.
+ */
+function realFolder(root: string, rel: string): string | null {
+  let at = root;
+  for (const part of rel.split("/")) {
+    at = path.join(at, part);
+    const st = lstatSync(at, { throwIfNoEntry: false });
+    if (!st) {
+      try {
+        mkdirSync(at, { mode: 0o700 });
+      } catch {
+        return null;
+      }
+      continue;
+    }
+    if (!st.isDirectory()) return null;
+  }
+  try {
+    return under(root, realpathSync(at)) ? at : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The existing `file` holds exactly `bytes`, as a regular file under `folder`: a link is never followed or reused. */
+function sameBytes(file: string, folder: string, bytes: Buffer): boolean {
+  // `O_NOFOLLOW` where the platform has one (Linux, macOS); elsewhere the checks after opening are the fallback.
+  const noFollow = (constants as { O_NOFOLLOW?: number }).O_NOFOLLOW ?? 0;
+  let fd: number;
+  try {
+    fd = openSync(file, constants.O_RDONLY | noFollow);
+  } catch {
+    return false;
+  }
+  try {
+    if (!fstatSync(fd).isFile() || !under(folder, realpathSync(file))) return false;
+    return readFileSync(fd).equals(bytes);
+  } catch {
+    return false;
+  } finally {
+    closeSync(fd);
+  }
+}
+
 /**
  * A PDF from a server tool, written into the task's own folder as `<cwd>/.agentes/files/<name>-<hash>.pdf`, where
  * Claude Code's Read opens it (issue #2346). The hash of its bytes: two reads of different PDFs that share a name keep
- * both files, and one read again rewrites the same bytes in the same file. Null when the folder can't be had or
- * written: the caller then falls back to the embedded resource.
+ * both files, and one read again finds the same bytes there, already. Every part of the way is checked to be a real
+ * directory under the task's folder (a symlink refuses the whole write, issue #2346's review), and the file is opened
+ * exclusively, so no link at its name is ever followed or truncated. Null when it can't be had or written this way:
+ * the caller then falls back to the embedded resource.
  */
 export function writePdfForTask(dir: string, image: McpImage): string | null {
   if (!path.isAbsolute(dir)) return null;
@@ -146,12 +214,39 @@ export function writePdfForTask(dir: string, image: McpImage): string | null {
   if (bytes.length === 0) return null;
   const name = `${pdfStem(image.name)}-${createHash("sha256").update(bytes).digest("hex").slice(0, 8)}.pdf`;
   try {
-    const folder = path.join(dir, MCP_FILES_FOLDER);
-    mkdirSync(folder, { recursive: true, mode: 0o700 });
+    const root = realpathSync(dir);
+    const folder = realFolder(root, MCP_FILES_FOLDER);
+    if (!folder) return null;
+    // `name` comes from `pdfStem`, which keeps no separator: it can't reach outside `folder`.
     const file = path.join(folder, name);
-    // `name` comes from `pdfStem`, which keeps no separator: the file can't land outside `folder`.
-    writeFileSync(file, bytes, { mode: 0o600 });
-    return file;
+    let fd: number;
+    try {
+      // Exclusive: an existing path, a link included, is refused unopened (EEXIST), never truncated.
+      fd = openSync(file, "wx", 0o600);
+    } catch (err) {
+      // One read of the same PDF again: its bytes are already there. Anything else (a link, another file's data)
+      // refuses, and the outside file keeps what it had.
+      return (err as { code?: unknown }).code === "EEXIST" && sameBytes(file, folder, bytes) ? file : null;
+    }
+    try {
+      // A part swapped for a link between the checks and the open: the file it just made is ours, and goes.
+      if (!under(root, realpathSync(file))) {
+        closeSync(fd);
+        rmSync(file, { force: true });
+        return null;
+      }
+      writeSync(fd, bytes);
+      closeSync(fd);
+      return file;
+    } catch {
+      try {
+        closeSync(fd);
+      } catch {
+        // already closed
+      }
+      rmSync(file, { force: true });
+      return null;
+    }
   } catch {
     return null;
   }

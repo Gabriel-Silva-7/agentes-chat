@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import {
@@ -233,6 +234,15 @@ test("a PDF a tool returns is saved in the task's folder for the CLI to Read, no
   expect(readFileSync(at)).toEqual(Buffer.from(pdf.data, "base64"));
   expect(saved?.text).toContain('pages: "1-20"');
   expect(answer.result.content.some((c) => c.type === "resource")).toBe(false);
+  // The same PDF read again finds the same file, with the same bytes: no second copy, nothing truncated.
+  const again = (await handleMcpMessage(
+    { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "read_artifact", arguments: {} } },
+    async () => reply,
+    { cwd, folders: [cwd] },
+    list,
+  )) as { result: { content: { type: string; text?: string }[] } };
+  expect(again.result.content.find((c) => c.text?.includes("saved at"))?.text).toBe(saved?.text);
+  expect(readFileSync(at)).toEqual(Buffer.from(pdf.data, "base64"));
 });
 
 test("a PDF's file name never leaves the folder, and two reads with one name keep both files", async () => {
@@ -274,6 +284,54 @@ test("a PDF's file name never leaves the folder, and two reads with one name kee
   // A name with nothing usable falls back, and never to a dot file.
   const unnamed = await read("...", "third");
   expect(path.basename(unnamed)).toMatch(/^file-[0-9a-f]{8}\.pdf$/);
+});
+
+test("a symlink on the way to the PDF's copy refuses the write: nothing outside the task's folder is touched", async () => {
+  const list = async () => [{ name: "read_artifact", description: "Read", inputSchema: { type: "object" } }];
+  const pdf = (body: string) => ({
+    mediaType: "application/pdf",
+    data: Buffer.from(body).toString("base64"),
+    name: "plan.pdf",
+  });
+  const run = async (cwd: string, body: string) => {
+    const reply = { ok: true as const, text: "File.", images: [pdf(body)] };
+    return (await handleMcpMessage(
+      { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "read_artifact", arguments: {} } },
+      async () => reply,
+      { cwd, folders: [cwd] },
+      list,
+    )) as { result: { content: { type: string; text?: string }[] } };
+  };
+  const types = (answer: { result: { content: { type: string }[] } }) => answer.result.content.map((c) => c.type);
+  const outside = tempDir("mcp-outside-");
+  dirs.push(outside);
+
+  // `.agentes/files` linking to a folder outside: nothing is written through it.
+  const one = tempDir("mcp-pdf-");
+  dirs.push(one);
+  mkdirSync(path.join(one, ".agentes"), { recursive: true });
+  symlinkSync(outside, path.join(one, ".agentes", "files"), "dir");
+  expect(types(await run(one, "first"))).toEqual(["text", "resource"]);
+  expect(readdirSync(outside)).toEqual([]);
+
+  // `.agentes` itself linking out: the same.
+  const two = tempDir("mcp-pdf-");
+  dirs.push(two);
+  symlinkSync(outside, path.join(two, ".agentes"), "dir");
+  expect(types(await run(two, "second"))).toEqual(["text", "resource"]);
+  expect(readdirSync(outside)).toEqual([]);
+
+  // The file itself linking to one outside: refused, and that file keeps its data.
+  const three = tempDir("mcp-pdf-");
+  dirs.push(three);
+  const files = path.join(three, ".agentes", "files");
+  mkdirSync(files, { recursive: true });
+  const target = path.join(outside, "keep.txt");
+  writeFileSync(target, "keep");
+  const hash = createHash("sha256").update(Buffer.from("third")).digest("hex").slice(0, 8);
+  symlinkSync(target, path.join(files, `plan-${hash}.pdf`));
+  expect(types(await run(three, "third"))).toEqual(["text", "resource"]);
+  expect(readFileSync(target, "utf8")).toBe("keep");
 });
 
 test("a task's call cut by a drop goes again only to a server that runs it once, and says when it may have run", async () => {
