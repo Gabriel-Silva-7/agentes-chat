@@ -1,13 +1,18 @@
 import { PERMISSION_TOOL, type PubSub } from "@agenteschat/adapters";
 import {
   and,
+  arrayOverlaps,
   asc,
+  count,
   type Database,
   desc,
   type Executor,
   eq,
   inArray,
   isNull,
+  lt,
+  lte,
+  notInArray,
   or,
   rowsOf,
   type SQL,
@@ -1126,51 +1131,79 @@ export async function getIssueDetail(
   return { ...view, subIssues };
 }
 
-/** Issues the actor can see, open first then by most recent update. */
-export async function listIssues(
-  db: Database,
-  actor: IssueActor,
-  orgId: string,
-  filters: {
-    q?: string;
-    status?: IssueStatus;
-    /** Only the tasks this person or agent is on, alone or with others. */
-    assignee?: WorkActor;
-    parentIssueId?: string;
-    /** Only that project's tasks; `none`: the ones with no project. */
-    projectId?: string;
-    limit?: number;
-  } = {},
-): Promise<IssueView[]> {
-  await requireOrgMember(db, actor, orgId);
+export interface IssueListFilters {
+  q?: string;
+  status?: IssueStatus;
+  /** Only the tasks this person or agent is on, alone or with others. */
+  assignee?: WorkActor;
+  parentIssueId?: string;
+  /** Only that project's tasks; `none`: the ones with no project. */
+  projectId?: string;
+  /** Only tasks with any of these labels. */
+  labels?: string[];
+  priority?: IssuePriority;
+  /** `overdue`: past due and not done or canceled; a `YYYY-MM-DD` day: due on or before it. */
+  due?: string;
+  limit?: number;
+  /** Matches to skip, for the next page. */
+  offset?: number;
+}
+
+export interface IssueListPage {
+  issues: IssueView[];
+  /** How many tasks match the filters, before `limit` and `offset`. */
+  total: number;
+}
+
+/** Due dates are stored as days: a task is compared with today's date, in UTC. */
+const today = () => new Date().toISOString().slice(0, 10);
+
+const listLimit = (filters: IssueListFilters) => Math.min(500, filters.limit ?? 200);
+
+const listOffset = (filters: IssueListFilters) => {
+  const given = filters.offset ?? 0;
+  return Number.isFinite(given) ? Math.max(0, Math.floor(given)) : 0;
+};
+
+/** The list's filters as one condition; an agent's own reach is checked on the rows. */
+function listIssuesWhere(actor: IssueActor, orgId: string, filters: IssueListFilters) {
   const q = filters.q?.trim();
-  const rows = await db
-    .select()
-    .from(issues)
-    .where(
-      and(
-        eq(issues.orgId, orgId),
-        actor.type === "person" ? taskSeenSql("issues", sql`${actor.userId}::text`) : undefined,
-        filters.status ? eq(issues.status, filters.status) : undefined,
-        filters.parentIssueId ? eq(issues.parentIssueId, filters.parentIssueId) : undefined,
-        filters.projectId === "none"
-          ? isNull(issues.projectId)
-          : filters.projectId
-            ? eq(issues.projectId, filters.projectId)
-            : undefined,
-        filters.assignee ? assignedSql("issues", filters.assignee.type, sql`${filters.assignee.id}`) : undefined,
-        q
-          ? or(
-              sql`${issues.title} ilike ${`%${q}%`}`,
-              sql`${issues.description} ilike ${`%${q}%`}`,
-              /^#?\d+$/.test(q) ? eq(issues.number, Number(q.replace("#", ""))) : undefined,
-            )
-          : undefined,
-      ),
-    )
-    .orderBy(sql`${issues.status} in ('done', 'canceled')`, desc(issues.updatedAt))
-    .limit(Math.min(500, filters.limit ?? 200));
-  if (actor.type === "person") return views(db, rows, actor.userId);
+  const labels = cleanLabels(filters.labels);
+  const due = filters.due?.trim().toLowerCase();
+  const dueBy = due && due !== "overdue" ? checkDate(due) : null;
+  return and(
+    eq(issues.orgId, orgId),
+    actor.type === "person" ? taskSeenSql("issues", sql`${actor.userId}::text`) : undefined,
+    filters.status ? eq(issues.status, filters.status) : undefined,
+    filters.parentIssueId ? eq(issues.parentIssueId, filters.parentIssueId) : undefined,
+    filters.projectId === "none"
+      ? isNull(issues.projectId)
+      : filters.projectId
+        ? eq(issues.projectId, filters.projectId)
+        : undefined,
+    filters.assignee ? assignedSql("issues", filters.assignee.type, sql`${filters.assignee.id}`) : undefined,
+    filters.priority ? eq(issues.priority, filters.priority) : undefined,
+    labels?.length ? arrayOverlaps(issues.labels, labels) : undefined,
+    due === "overdue"
+      ? and(lt(issues.dueDate, today()), notInArray(issues.status, ["done", "canceled"]))
+      : dueBy
+        ? lte(issues.dueDate, dueBy)
+        : undefined,
+    q
+      ? or(
+          sql`${issues.title} ilike ${`%${q}%`}`,
+          sql`${issues.description} ilike ${`%${q}%`}`,
+          /^#?\d+$/.test(q) ? eq(issues.number, Number(q.replace("#", ""))) : undefined,
+        )
+      : undefined,
+  );
+}
+
+/** Open first then by most recent update; the number keeps pages stable when two updates share a millisecond. */
+const listOrder = [sql`${issues.status} in ('done', 'canceled')`, desc(issues.updatedAt), desc(issues.number)];
+
+/** The rows an agent may list: its own reach, or what its run's person sees everywhere in the conversation. */
+async function visibleToAgent(db: Database, actor: AgentActor, orgId: string, rows: IssueRow[]) {
   const person = await runPerson(db, orgId, actor.runId);
   const shared = person
     ? await seenByConversation(
@@ -1182,7 +1215,60 @@ export async function listIssues(
     : new Set<string>();
   const visible: IssueRow[] = [];
   for (const r of rows) if (shared.has(r.id) || (await agentReaches(db, actor, orgId, r))) visible.push(r);
-  return views(db, visible);
+  return visible;
+}
+
+/** Issues the actor can see, open first then by most recent update. */
+export async function listIssues(
+  db: Database,
+  actor: IssueActor,
+  orgId: string,
+  filters: IssueListFilters = {},
+): Promise<IssueView[]> {
+  await requireOrgMember(db, actor, orgId);
+  const rows = await db
+    .select()
+    .from(issues)
+    .where(listIssuesWhere(actor, orgId, filters))
+    .orderBy(...listOrder)
+    .limit(listLimit(filters))
+    .offset(listOffset(filters));
+  if (actor.type === "person") return views(db, rows, actor.userId);
+  return views(db, await visibleToAgent(db, actor, orgId, rows));
+}
+
+/** A page of the list and how many tasks match in all (`list_issues` says "30 of 188"). */
+export async function listIssuesPage(
+  db: Database,
+  actor: IssueActor,
+  orgId: string,
+  filters: IssueListFilters = {},
+): Promise<IssueListPage> {
+  await requireOrgMember(db, actor, orgId);
+  const where = listIssuesWhere(actor, orgId, filters);
+  const limit = listLimit(filters);
+  const offset = listOffset(filters);
+  if (actor.type === "person") {
+    const [rows, counted] = await Promise.all([
+      db
+        .select()
+        .from(issues)
+        .where(where)
+        .orderBy(...listOrder)
+        .limit(limit)
+        .offset(offset),
+      db.select({ count: count() }).from(issues).where(where),
+    ]);
+    return { issues: await views(db, rows, actor.userId), total: Number(counted[0]?.count ?? 0) };
+  }
+  // An agent's reach is per task: read every match, keep what it may list, then take the page.
+  const rows = await db
+    .select()
+    .from(issues)
+    .where(where)
+    .orderBy(...listOrder);
+  const visible = await visibleToAgent(db, actor, orgId, rows);
+  return { issues: await views(db, visible.slice(offset, offset + limit)), total: visible.length };
 }
 
 /** Mirrors `GITHUB_LINK`, packages/client/src/lib/github-link.ts. */
