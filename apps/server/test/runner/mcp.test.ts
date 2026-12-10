@@ -1,6 +1,16 @@
 import { afterEach, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import {
@@ -16,6 +26,7 @@ import {
 } from "@agenteschat/adapters/machine-protocol";
 import {
   ALWAYS_LOADED,
+  ANCHORED_PDF_FILES,
   claudeMcpConfig,
   claudePermissionSettings,
   cleanRules,
@@ -29,6 +40,7 @@ import {
   missionExecutorArgs,
   missionFolderRules,
   runMcpServer,
+  writePdfForTask,
 } from "../../runner/mcp";
 import { agentWorkspace } from "../../runner/paths";
 import { TaskManager } from "../../runner/tasks";
@@ -303,6 +315,16 @@ test("a symlink on the way to the PDF's copy refuses the write: nothing outside 
     )) as { result: { content: { type: string; text?: string }[] } };
   };
   const types = (answer: { result: { content: { type: string }[] } }) => answer.result.content.map((c) => c.type);
+  // A CLI turn whose copy is refused says so, names where it would have gone, and never claims it was saved.
+  const refused = (answer: { result: { content: { type: string; text?: string }[] } }, cwd: string, body: string) => {
+    const hash = createHash("sha256").update(Buffer.from(body)).digest("hex").slice(0, 8);
+    const at = path.join(cwd, ".agentes", "files", `plan-${hash}.pdf`);
+    expect(types(answer)).toEqual(["text", "text"]);
+    const said = answer.result.content[1]?.text ?? "";
+    expect(said).toContain(`could not be saved at ${at}`);
+    expect(said).toContain("link");
+    expect(said).not.toContain("is saved at");
+  };
   const outside = tempDir("mcp-outside-");
   dirs.push(outside);
 
@@ -311,14 +333,14 @@ test("a symlink on the way to the PDF's copy refuses the write: nothing outside 
   dirs.push(one);
   mkdirSync(path.join(one, ".agentes"), { recursive: true });
   symlinkSync(outside, path.join(one, ".agentes", "files"), "dir");
-  expect(types(await run(one, "first"))).toEqual(["text", "resource"]);
+  refused(await run(one, "first"), one, "first");
   expect(readdirSync(outside)).toEqual([]);
 
   // `.agentes` itself linking out: the same.
   const two = tempDir("mcp-pdf-");
   dirs.push(two);
   symlinkSync(outside, path.join(two, ".agentes"), "dir");
-  expect(types(await run(two, "second"))).toEqual(["text", "resource"]);
+  refused(await run(two, "second"), two, "second");
   expect(readdirSync(outside)).toEqual([]);
 
   // The file itself linking to one outside: refused, and that file keeps its data.
@@ -330,8 +352,57 @@ test("a symlink on the way to the PDF's copy refuses the write: nothing outside 
   writeFileSync(target, "keep");
   const hash = createHash("sha256").update(Buffer.from("third")).digest("hex").slice(0, 8);
   symlinkSync(target, path.join(files, `plan-${hash}.pdf`));
-  expect(types(await run(three, "third"))).toEqual(["text", "resource"]);
+  refused(await run(three, "third"), three, "third");
   expect(readFileSync(target, "utf8")).toBe("keep");
+});
+
+test("a folder the CLI can't write gets a clear text, and never a resource", async () => {
+  // root writes into a 0500 folder anyway: the case needs an ordinary user, as CI and a computer run this.
+  if (process.getuid?.() === 0) return;
+  const cwd = tempDir("mcp-pdf-");
+  dirs.push(cwd);
+  const files = path.join(cwd, ".agentes", "files");
+  mkdirSync(files, { recursive: true });
+  chmodSync(files, 0o500);
+  try {
+    const reply = {
+      ok: true as const,
+      text: "File.",
+      images: [{ mediaType: "application/pdf", data: Buffer.from("blocked").toString("base64"), name: "plan.pdf" }],
+    };
+    const answer = (await handleMcpMessage(
+      { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "read_artifact", arguments: {} } },
+      async () => reply,
+      { cwd, folders: [cwd] },
+      async () => [{ name: "read_artifact", description: "Read", inputSchema: { type: "object" } }],
+    )) as { result: { content: { type: string; text?: string }[] } };
+    expect(answer.result.content.map((c) => c.type)).toEqual(["text", "text"]);
+    const said = answer.result.content[1]?.text ?? "";
+    expect(said).toContain(`${path.join(files, "plan-")}`);
+    expect(said).toContain("could not");
+    expect(said).not.toContain("is saved at");
+    expect(readdirSync(files)).toEqual([]);
+  } finally {
+    chmodSync(files, 0o700);
+  }
+});
+
+test.if(ANCHORED_PDF_FILES)("a folder swapped for a link after it was anchored can't take the write outside", () => {
+  const cwd = tempDir("mcp-pdf-");
+  const outside = tempDir("mcp-outside-");
+  dirs.push(cwd, outside);
+  const files = path.join(cwd, ".agentes", "files");
+  mkdirSync(files, { recursive: true });
+  const moved = `${files}-moved`;
+  const image = { mediaType: "application/pdf", data: Buffer.from("raced").toString("base64"), name: "plan.pdf" };
+  const saved = writePdfForTask(cwd, image, () => {
+    renameSync(files, moved);
+    symlinkSync(outside, files, "dir");
+  });
+  // The bytes stayed in the folder the descriptor holds (now `moved`), and the visible path (now a link out) is refused.
+  expect(saved).toMatchObject({ refused: expect.stringContaining("swapped") });
+  expect(readdirSync(outside)).toEqual([]);
+  expect(readdirSync(moved)).toEqual([]);
 });
 
 test("a task's call cut by a drop goes again only to a server that runs it once, and says when it may have run", async () => {

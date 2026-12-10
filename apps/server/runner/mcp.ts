@@ -6,12 +6,15 @@ import {
   constants,
   existsSync,
   fstatSync,
+  linkSync,
   lstatSync,
   mkdirSync,
+  mkdtempSync,
   openSync,
   readFileSync,
   realpathSync,
   rmSync,
+  writeFileSync,
   writeSync,
 } from "node:fs";
 import { createConnection, createServer, type Server, type Socket } from "node:net";
@@ -153,12 +156,55 @@ function under(root: string, p: string) {
   return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
 }
 
+/** A failed filesystem call's short code (`EACCES`, `ENOSPC`…), or `no access` when it has none. */
+function failureCode(err: unknown) {
+  const code = (err as { code?: unknown } | null)?.code;
+  return typeof code === "string" && /^[A-Z][A-Z0-9_]{1,20}$/.test(code) ? code : "no access";
+}
+
+/** A folder that couldn't be opened: a link in the way says so; anything else names its code. */
+function folderReason(part: string, err: unknown) {
+  const code = failureCode(err);
+  return code === "ELOOP" || code === "ENOTDIR"
+    ? `a symbolic link or a file is in the way of "${part}"`
+    : `the folder "${part}" could not be opened (${code})`;
+}
+
+/** Linux's folder of open descriptors: a path under one resolves inside the directory the descriptor holds. */
+const PROC_FD = "/proc/self/fd";
+/**
+ * Whether a write can be anchored to an open directory. Linux has `/proc/self/fd`; elsewhere the copy is staged in a
+ * private folder and installed with `linkSync` (atomic: an existing name refuses), never written into the workspace
+ * through whatever the path became after the checks (macOS, Windows).
+ */
+export const ANCHORED_PDF_FILES = process.platform === "linux" && existsSync(PROC_FD);
+const DIR_FLAGS =
+  constants.O_RDONLY |
+  ((constants as { O_DIRECTORY?: number }).O_DIRECTORY ?? 0) |
+  ((constants as { O_NOFOLLOW?: number }).O_NOFOLLOW ?? 0);
+
+/** `p` made if it isn't there; an existing one (a link included) is left for the open after it to take or refuse. */
+function mkdirHere(p: string) {
+  try {
+    mkdirSync(p, { mode: 0o700 });
+  } catch (err) {
+    if ((err as { code?: unknown }).code !== "EEXIST") throw err;
+  }
+}
+
+/** Whether an open folder is a directory of this process's own user: the runner's, never somebody else's. */
+function folderProblem(st: ReturnType<typeof fstatSync>, part: string) {
+  if (!st.isDirectory()) return `"${part}" is not a folder`;
+  const uid = process.getuid?.();
+  return uid !== undefined && st.uid !== uid ? `the folder "${part}" belongs to another user` : null;
+}
+
 /**
  * `<root>/<rel>` as a folder of real directories: an existing part must be one (`lstat`: a link refuses), a missing
  * one is made on its own (never recursively, so no link is followed), and the folder it ends at must still be under
- * `root` once resolved. Null otherwise: nothing is written through a link a workspace's content put there.
+ * `root` once resolved. The refusal says which part and why: the fallback for platforms without `/proc/self/fd`.
  */
-function realFolder(root: string, rel: string): string | null {
+function realFolder(root: string, rel: string): { folder: string } | { refused: string } {
   let at = root;
   for (const part of rel.split("/")) {
     at = path.join(at, part);
@@ -166,22 +212,23 @@ function realFolder(root: string, rel: string): string | null {
     if (!st) {
       try {
         mkdirSync(at, { mode: 0o700 });
-      } catch {
-        return null;
+      } catch (err) {
+        return { refused: `the folder "${part}" could not be made (${failureCode(err)})` };
       }
       continue;
     }
-    if (!st.isDirectory()) return null;
+    if (!st.isDirectory()) return { refused: `a symbolic link or a file is in the way of "${part}"` };
   }
   try {
-    return under(root, realpathSync(at)) ? at : null;
-  } catch {
-    return null;
+    if (!under(root, realpathSync(at))) return { refused: "the folder resolves outside the task's folder" };
+  } catch (err) {
+    return { refused: `the folder could not be resolved (${failureCode(err)})` };
   }
+  return { folder: at };
 }
 
-/** The existing `file` holds exactly `bytes`, as a regular file under `folder`: a link is never followed or reused. */
-function sameBytes(file: string, folder: string, bytes: Buffer): boolean {
+/** The existing `file` holds exactly `bytes`, as a regular file under `root`: a link is never followed or reused. */
+function sameBytes(file: string, root: string, bytes: Buffer): boolean {
   // `O_NOFOLLOW` where the platform has one (Linux, macOS); elsewhere the checks after opening are the fallback.
   const noFollow = (constants as { O_NOFOLLOW?: number }).O_NOFOLLOW ?? 0;
   let fd: number;
@@ -191,7 +238,7 @@ function sameBytes(file: string, folder: string, bytes: Buffer): boolean {
     return false;
   }
   try {
-    if (!fstatSync(fd).isFile() || !under(folder, realpathSync(file))) return false;
+    if (!fstatSync(fd).isFile() || !under(root, realpathSync(file))) return false;
     return readFileSync(fd).equals(bytes);
   } catch {
     return false;
@@ -201,79 +248,185 @@ function sameBytes(file: string, folder: string, bytes: Buffer): boolean {
 }
 
 /**
+ * Where a tool's PDF went, or why it didn't. `at` (a refusal) is where it would have gone: a path to clear, never a
+ * file to read.
+ */
+export type PdfSave = { file: string } | { refused: string; at: string };
+
+/** Whether the path handed to the turn still reaches the file just written, and not a link somewhere else. */
+const atIsReal = (at: string, root: string, name: string) => {
+  try {
+    return realpathSync(at) === path.join(root, MCP_FILES_FOLDER, name);
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Linux: `.agentes` and `files` opened by descriptor (`O_DIRECTORY | O_NOFOLLOW`), the file made under `files`' own
+ * descriptor (`openat` by `/proc/self/fd`), so a folder swapped for a link after the checks can't take the bytes: the
+ * descriptor keeps the directory it opened.
+ */
+function anchoredSave(root: string, at: string, name: string, bytes: Buffer, beforeOpen?: () => void): PdfSave {
+  const agentes = path.join(root, ".agentes");
+  let agentesFd: number;
+  try {
+    mkdirHere(agentes);
+    agentesFd = openSync(agentes, DIR_FLAGS);
+  } catch (err) {
+    return { refused: folderReason(".agentes", err), at };
+  }
+  try {
+    const bad = folderProblem(fstatSync(agentesFd), ".agentes");
+    if (bad) return { refused: bad, at };
+    const filesPath = `${PROC_FD}/${agentesFd}/files`;
+    let filesFd: number;
+    try {
+      mkdirHere(filesPath);
+      filesFd = openSync(filesPath, DIR_FLAGS);
+    } catch (err) {
+      return { refused: folderReason("files", err), at };
+    }
+    try {
+      const bad = folderProblem(fstatSync(filesFd), "files");
+      if (bad) return { refused: bad, at };
+      beforeOpen?.();
+      const anchored = `${PROC_FD}/${filesFd}/${name}`;
+      let fd: number;
+      try {
+        fd = openSync(
+          anchored,
+          constants.O_WRONLY |
+            constants.O_CREAT |
+            constants.O_EXCL |
+            ((constants as { O_NOFOLLOW?: number }).O_NOFOLLOW ?? 0),
+          0o600,
+        );
+      } catch (err) {
+        if ((err as { code?: unknown }).code !== "EEXIST") {
+          return { refused: `the file could not be opened for writing (${failureCode(err)})`, at };
+        }
+        // One read of the same PDF again: its bytes are already there. Anything else (a link, another file's data)
+        // refuses, and the outside file keeps what it had.
+        if (sameBytes(anchored, root, bytes) && atIsReal(at, root, name)) return { file: at };
+        return { refused: "a symbolic link or another file already holds that name", at };
+      }
+      try {
+        writeSync(fd, bytes);
+      } catch (err) {
+        try {
+          closeSync(fd);
+        } catch {
+          // already closed
+        }
+        rmSync(anchored, { force: true });
+        return { refused: `the file could not be written (${failureCode(err)})`, at };
+      }
+      closeSync(fd);
+      // The visible path is what the turn Reads: if it no longer reaches this file (a swap after the open), refuse.
+      if (atIsReal(at, root, name)) return { file: at };
+      rmSync(anchored, { force: true });
+      return { refused: "the folder was swapped for a link while saving", at };
+    } finally {
+      closeSync(filesFd);
+    }
+  } finally {
+    closeSync(agentesFd);
+  }
+}
+
+/**
+ * macOS and Windows: the copy is written in a private folder (`mkdtemp` 0700, outside the workspace) and installed by
+ * `linkSync`, atomically: an existing name (a link included) refuses, and no bytes are written through the path. An
+ * install whose visible path no longer reaches the file refuses; the link stays, out of the turn's reach.
+ */
+function stagedSave(root: string, at: string, name: string, bytes: Buffer, beforeOpen?: () => void): PdfSave {
+  const made = realFolder(root, MCP_FILES_FOLDER);
+  if ("refused" in made) return { refused: made.refused, at };
+  const { folder } = made;
+  const dest = path.join(folder, name);
+  let tmp: string | null = null;
+  try {
+    tmp = mkdtempSync(path.join(os.tmpdir(), "agentes-pdf-"));
+    const staged = path.join(tmp, name);
+    writeFileSync(staged, bytes, { mode: 0o600 });
+    beforeOpen?.();
+    try {
+      linkSync(staged, dest);
+    } catch (err) {
+      if ((err as { code?: unknown }).code !== "EEXIST") {
+        return { refused: `the file could not be installed (${failureCode(err)})`, at };
+      }
+      return sameBytes(dest, root, bytes)
+        ? { file: at }
+        : { refused: "a symbolic link or another file already holds that name", at };
+    }
+    return atIsReal(at, root, name) ? { file: at } : { refused: "the folder was swapped for a link while saving", at };
+  } catch (err) {
+    return { refused: `the file could not be written (${failureCode(err)})`, at };
+  } finally {
+    if (tmp) rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+/**
  * A PDF from a server tool, written into the task's own folder as `<cwd>/.agentes/files/<name>-<hash>.pdf`, where
  * Claude Code's Read opens it (issue #2346). The hash of its bytes: two reads of different PDFs that share a name keep
- * both files, and one read again finds the same bytes there, already. Every part of the way is checked to be a real
- * directory under the task's folder (a symlink refuses the whole write, issue #2346's review), and the file is opened
- * exclusively, so no link at its name is ever followed or truncated. Null when it can't be had or written this way:
- * the caller then falls back to the embedded resource.
+ * both files, and one read again finds the same bytes there, already. On Linux the write is anchored to directory
+ * descriptors; elsewhere it is staged and linked into place. A refusal says why, for the CLI to read; null only when
+ * `dir` isn't a task folder at all (not a CLI turn that runs in one).
  */
-export function writePdfForTask(dir: string, image: McpImage): string | null {
+export function writePdfForTask(
+  dir: string,
+  image: McpImage,
+  /** Tests: runs once the folders are anchored (or staged), just before the file is opened, to race a swap. */
+  beforeOpen?: () => void,
+): PdfSave | null {
   if (!path.isAbsolute(dir)) return null;
   const bytes = Buffer.from(image.data, "base64");
-  if (bytes.length === 0) return null;
   const name = `${pdfStem(image.name)}-${createHash("sha256").update(bytes).digest("hex").slice(0, 8)}.pdf`;
+  const at = path.join(dir, MCP_FILES_FOLDER, name);
+  if (bytes.length === 0) return { refused: "the tool returned no bytes", at };
   try {
     const root = realpathSync(dir);
-    const folder = realFolder(root, MCP_FILES_FOLDER);
-    if (!folder) return null;
-    // `name` comes from `pdfStem`, which keeps no separator: it can't reach outside `folder`.
-    const file = path.join(folder, name);
-    let fd: number;
-    try {
-      // Exclusive: an existing path, a link included, is refused unopened (EEXIST), never truncated.
-      fd = openSync(file, "wx", 0o600);
-    } catch (err) {
-      // One read of the same PDF again: its bytes are already there. Anything else (a link, another file's data)
-      // refuses, and the outside file keeps what it had.
-      return (err as { code?: unknown }).code === "EEXIST" && sameBytes(file, folder, bytes) ? file : null;
-    }
-    try {
-      // A part swapped for a link between the checks and the open: the file it just made is ours, and goes.
-      if (!under(root, realpathSync(file))) {
-        closeSync(fd);
-        rmSync(file, { force: true });
-        return null;
-      }
-      writeSync(fd, bytes);
-      closeSync(fd);
-      return file;
-    } catch {
-      try {
-        closeSync(fd);
-      } catch {
-        // already closed
-      }
-      rmSync(file, { force: true });
-      return null;
-    }
-  } catch {
-    return null;
+    return ANCHORED_PDF_FILES
+      ? anchoredSave(root, at, name, bytes, beforeOpen)
+      : stagedSave(root, at, name, bytes, beforeOpen);
+  } catch (err) {
+    return { refused: `the task's folder could not be resolved (${failureCode(err)})`, at };
   }
 }
 
 /**
  * A server tool's pictures and PDFs as MCP content. A picture is an `image`. A PDF is a text block naming its copy in
- * the task's folder (`dir`), which the turn's Read opens by page ranges; without a folder, or where it can't be
- * written, an embedded `resource`, as before.
+ * the task's folder (`dir`), which the turn's Read opens by page ranges. A CLI turn whose copy can't be saved reads
+ * why, at the path it was meant for — never a path that isn't there. Without a task folder at all (not a CLI turn
+ * that runs in one), an embedded `resource`, as before.
  */
 export function mcpImageContent(images: readonly McpImage[], dir?: string): McpContent[] {
   return images.map((i) => {
     if (i.mediaType !== "application/pdf") return { type: "image" as const, data: i.data, mimeType: i.mediaType };
-    const file = dir ? writePdfForTask(dir, i) : null;
-    return file
-      ? {
-          type: "text" as const,
-          text: `The PDF is saved at ${file}. Read it by page ranges (for example pages: "1-20").`,
-        }
-      : {
-          type: "resource" as const,
-          resource: {
-            uri: `agentes://file/${encodeURIComponent(i.name ?? "file.pdf")}`,
-            mimeType: i.mediaType,
-            blob: i.data,
-          },
-        };
+    const resource: McpContent = {
+      type: "resource" as const,
+      resource: {
+        uri: `agentes://file/${encodeURIComponent(i.name ?? "file.pdf")}`,
+        mimeType: i.mediaType,
+        blob: i.data,
+      },
+    };
+    if (!dir) return resource;
+    const saved = writePdfForTask(dir, i);
+    if (!saved) return resource;
+    if ("file" in saved) {
+      return {
+        type: "text" as const,
+        text: `The PDF is saved at ${saved.file}. Read it by page ranges (for example pages: "1-20").`,
+      };
+    }
+    return {
+      type: "text" as const,
+      text: `The PDF could not be saved at ${saved.at}: ${saved.refused}. Its pages are not shown here; what the tool read as text is above. Clear what is in the way (or make that folder writable), or save a copy of the PDF in your folder and Read that.`,
+    };
   });
 }
 export type McpToolResult = { content: McpContent[]; isError: boolean };
