@@ -26,10 +26,10 @@ import {
 } from "@agenteschat/adapters/machine-protocol";
 import {
   ALWAYS_LOADED,
-  ANCHORED_PDF_FILES,
   claudeMcpConfig,
   claudePermissionSettings,
   cleanRules,
+  fdBase,
   handleMcpMessage,
   ipcCall,
   MCP_CUT_OFF,
@@ -387,7 +387,7 @@ test("a folder the CLI can't write gets a clear text, and never a resource", asy
   }
 });
 
-test.if(ANCHORED_PDF_FILES)("a folder swapped for a link after it was anchored can't take the write outside", () => {
+test.if(fdBase() !== null)("a folder swapped for a link after it was anchored can't take the write outside", () => {
   const cwd = tempDir("mcp-pdf-");
   const outside = tempDir("mcp-outside-");
   dirs.push(cwd, outside);
@@ -395,14 +395,33 @@ test.if(ANCHORED_PDF_FILES)("a folder swapped for a link after it was anchored c
   mkdirSync(files, { recursive: true });
   const moved = `${files}-moved`;
   const image = { mediaType: "application/pdf", data: Buffer.from("raced").toString("base64"), name: "plan.pdf" };
-  const saved = writePdfForTask(cwd, image, () => {
-    renameSync(files, moved);
-    symlinkSync(outside, files, "dir");
+  const saved = writePdfForTask(cwd, image, {
+    beforeOpen: () => {
+      renameSync(files, moved);
+      symlinkSync(outside, files, "dir");
+    },
   });
   // The bytes stayed in the folder the descriptor holds (now `moved`), and the visible path (now a link out) is refused.
   expect(saved).toMatchObject({ refused: expect.stringContaining("swapped") });
   expect(readdirSync(outside)).toEqual([]);
   expect(readdirSync(moved)).toEqual([]);
+});
+
+test("the anchor is the first open-descriptor base there is; none refuses, and the folder stays as it was", () => {
+  // `/proc/self/fd` on Linux, `/dev/fd` on macOS (faked here: this host has the first).
+  expect(fdBase((p) => p === "/proc/self/fd")).toBe("/proc/self/fd");
+  expect(fdBase((p) => p === "/dev/fd")).toBe("/dev/fd");
+  expect(fdBase(() => false)).toBeNull();
+  const cwd = tempDir("mcp-pdf-");
+  dirs.push(cwd);
+  const image = { mediaType: "application/pdf", data: Buffer.from("nowhere").toString("base64"), name: "plan.pdf" };
+  const hash = createHash("sha256").update(Buffer.from("nowhere")).digest("hex").slice(0, 8);
+  expect(writePdfForTask(cwd, image, { fdBase: null })).toEqual({
+    refused: "this platform cannot anchor the write safely",
+    at: path.join(cwd, ".agentes", "files", `plan-${hash}.pdf`),
+  });
+  // No folder was made and nothing was written: a platform without a base writes nothing in the workspace.
+  expect(existsSync(path.join(cwd, ".agentes"))).toBe(false);
 });
 
 test("a task's call cut by a drop goes again only to a server that runs it once, and says when it may have run", async () => {

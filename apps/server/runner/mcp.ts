@@ -6,15 +6,11 @@ import {
   constants,
   existsSync,
   fstatSync,
-  linkSync,
-  lstatSync,
   mkdirSync,
-  mkdtempSync,
   openSync,
   readFileSync,
   realpathSync,
   rmSync,
-  writeFileSync,
   writeSync,
 } from "node:fs";
 import { createConnection, createServer, type Server, type Socket } from "node:net";
@@ -170,14 +166,19 @@ function folderReason(part: string, err: unknown) {
     : `the folder "${part}" could not be opened (${code})`;
 }
 
-/** Linux's folder of open descriptors: a path under one resolves inside the directory the descriptor holds. */
-const PROC_FD = "/proc/self/fd";
+/** Where a platform keeps open descriptors as paths: Linux's procfs and macOS's devfs. */
+const FD_BASES = ["/proc/self/fd", "/dev/fd"] as const;
+
 /**
- * Whether a write can be anchored to an open directory. Linux has `/proc/self/fd`; elsewhere the copy is staged in a
- * private folder and installed with `linkSync` (atomic: an existing name refuses), never written into the workspace
- * through whatever the path became after the checks (macOS, Windows).
+ * The first base of open descriptors this computer has, or null. A path under it reaches the directory a descriptor
+ * holds, whatever the workspace's own path became: the only way this runner writes a tool's file safely. Without one
+ * the write refuses (`this platform cannot anchor the write safely`), never by a path that was only checked.
+ * `exists` is for the tests: macOS's base can't be had on this host.
  */
-export const ANCHORED_PDF_FILES = process.platform === "linux" && existsSync(PROC_FD);
+export function fdBase(exists: (p: string) => boolean = existsSync): string | null {
+  return FD_BASES.find((base) => exists(base)) ?? null;
+}
+
 const DIR_FLAGS =
   constants.O_RDONLY |
   ((constants as { O_DIRECTORY?: number }).O_DIRECTORY ?? 0) |
@@ -199,37 +200,9 @@ function folderProblem(st: ReturnType<typeof fstatSync>, part: string) {
   return uid !== undefined && st.uid !== uid ? `the folder "${part}" belongs to another user` : null;
 }
 
-/**
- * `<root>/<rel>` as a folder of real directories: an existing part must be one (`lstat`: a link refuses), a missing
- * one is made on its own (never recursively, so no link is followed), and the folder it ends at must still be under
- * `root` once resolved. The refusal says which part and why: the fallback for platforms without `/proc/self/fd`.
- */
-function realFolder(root: string, rel: string): { folder: string } | { refused: string } {
-  let at = root;
-  for (const part of rel.split("/")) {
-    at = path.join(at, part);
-    const st = lstatSync(at, { throwIfNoEntry: false });
-    if (!st) {
-      try {
-        mkdirSync(at, { mode: 0o700 });
-      } catch (err) {
-        return { refused: `the folder "${part}" could not be made (${failureCode(err)})` };
-      }
-      continue;
-    }
-    if (!st.isDirectory()) return { refused: `a symbolic link or a file is in the way of "${part}"` };
-  }
-  try {
-    if (!under(root, realpathSync(at))) return { refused: "the folder resolves outside the task's folder" };
-  } catch (err) {
-    return { refused: `the folder could not be resolved (${failureCode(err)})` };
-  }
-  return { folder: at };
-}
-
 /** The existing `file` holds exactly `bytes`, as a regular file under `root`: a link is never followed or reused. */
 function sameBytes(file: string, root: string, bytes: Buffer): boolean {
-  // `O_NOFOLLOW` where the platform has one (Linux, macOS); elsewhere the checks after opening are the fallback.
+  // `O_NOFOLLOW` is on Linux and macOS; without it the file and real-path checks after opening refuse a link.
   const noFollow = (constants as { O_NOFOLLOW?: number }).O_NOFOLLOW ?? 0;
   let fd: number;
   try {
@@ -263,11 +236,18 @@ const atIsReal = (at: string, root: string, name: string) => {
 };
 
 /**
- * Linux: `.agentes` and `files` opened by descriptor (`O_DIRECTORY | O_NOFOLLOW`), the file made under `files`' own
- * descriptor (`openat` by `/proc/self/fd`), so a folder swapped for a link after the checks can't take the bytes: the
- * descriptor keeps the directory it opened.
+ * Anchored: `.agentes` and `files` opened by descriptor (`O_DIRECTORY | O_NOFOLLOW`) under `base` (`/proc/self/fd`,
+ * `/dev/fd`), the file made under `files`' own descriptor (`openat` by path), so a folder swapped for a link after the
+ * checks can't take the bytes: the descriptor keeps the directory it opened.
  */
-function anchoredSave(root: string, at: string, name: string, bytes: Buffer, beforeOpen?: () => void): PdfSave {
+function anchoredSave(
+  base: string,
+  root: string,
+  at: string,
+  name: string,
+  bytes: Buffer,
+  beforeOpen?: () => void,
+): PdfSave {
   const agentes = path.join(root, ".agentes");
   let agentesFd: number;
   try {
@@ -279,7 +259,7 @@ function anchoredSave(root: string, at: string, name: string, bytes: Buffer, bef
   try {
     const bad = folderProblem(fstatSync(agentesFd), ".agentes");
     if (bad) return { refused: bad, at };
-    const filesPath = `${PROC_FD}/${agentesFd}/files`;
+    const filesPath = `${base}/${agentesFd}/files`;
     let filesFd: number;
     try {
       mkdirHere(filesPath);
@@ -291,7 +271,7 @@ function anchoredSave(root: string, at: string, name: string, bytes: Buffer, bef
       const bad = folderProblem(fstatSync(filesFd), "files");
       if (bad) return { refused: bad, at };
       beforeOpen?.();
-      const anchored = `${PROC_FD}/${filesFd}/${name}`;
+      const anchored = `${base}/${filesFd}/${name}`;
       let fd: number;
       try {
         fd = openSync(
@@ -336,62 +316,31 @@ function anchoredSave(root: string, at: string, name: string, bytes: Buffer, bef
 }
 
 /**
- * macOS and Windows: the copy is written in a private folder (`mkdtemp` 0700, outside the workspace) and installed by
- * `linkSync`, atomically: an existing name (a link included) refuses, and no bytes are written through the path. An
- * install whose visible path no longer reaches the file refuses; the link stays, out of the turn's reach.
- */
-function stagedSave(root: string, at: string, name: string, bytes: Buffer, beforeOpen?: () => void): PdfSave {
-  const made = realFolder(root, MCP_FILES_FOLDER);
-  if ("refused" in made) return { refused: made.refused, at };
-  const { folder } = made;
-  const dest = path.join(folder, name);
-  let tmp: string | null = null;
-  try {
-    tmp = mkdtempSync(path.join(os.tmpdir(), "agentes-pdf-"));
-    const staged = path.join(tmp, name);
-    writeFileSync(staged, bytes, { mode: 0o600 });
-    beforeOpen?.();
-    try {
-      linkSync(staged, dest);
-    } catch (err) {
-      if ((err as { code?: unknown }).code !== "EEXIST") {
-        return { refused: `the file could not be installed (${failureCode(err)})`, at };
-      }
-      return sameBytes(dest, root, bytes)
-        ? { file: at }
-        : { refused: "a symbolic link or another file already holds that name", at };
-    }
-    return atIsReal(at, root, name) ? { file: at } : { refused: "the folder was swapped for a link while saving", at };
-  } catch (err) {
-    return { refused: `the file could not be written (${failureCode(err)})`, at };
-  } finally {
-    if (tmp) rmSync(tmp, { recursive: true, force: true });
-  }
-}
-
-/**
  * A PDF from a server tool, written into the task's own folder as `<cwd>/.agentes/files/<name>-<hash>.pdf`, where
  * Claude Code's Read opens it (issue #2346). The hash of its bytes: two reads of different PDFs that share a name keep
- * both files, and one read again finds the same bytes there, already. On Linux the write is anchored to directory
- * descriptors; elsewhere it is staged and linked into place. A refusal says why, for the CLI to read; null only when
- * `dir` isn't a task folder at all (not a CLI turn that runs in one).
+ * both files, and one read again finds the same bytes there, already. The write is anchored to directory descriptors
+ * (`/proc/self/fd`, else `/dev/fd`); without either it refuses rather than write by a path that was only checked. A
+ * refusal says why, for the CLI to read; null only when `dir` isn't a task folder at all (not a CLI turn that runs in
+ * one).
  */
 export function writePdfForTask(
   dir: string,
   image: McpImage,
-  /** Tests: runs once the folders are anchored (or staged), just before the file is opened, to race a swap. */
-  beforeOpen?: () => void,
+  /**
+   * Tests: `beforeOpen` races a swap once the folders are anchored; `fdBase` picks the descriptor base (`null`: none).
+   */
+  opts: { beforeOpen?: () => void; fdBase?: string | null } = {},
 ): PdfSave | null {
   if (!path.isAbsolute(dir)) return null;
   const bytes = Buffer.from(image.data, "base64");
   const name = `${pdfStem(image.name)}-${createHash("sha256").update(bytes).digest("hex").slice(0, 8)}.pdf`;
   const at = path.join(dir, MCP_FILES_FOLDER, name);
   if (bytes.length === 0) return { refused: "the tool returned no bytes", at };
+  const base = opts.fdBase === undefined ? fdBase() : opts.fdBase;
+  if (!base) return { refused: "this platform cannot anchor the write safely", at };
   try {
     const root = realpathSync(dir);
-    return ANCHORED_PDF_FILES
-      ? anchoredSave(root, at, name, bytes, beforeOpen)
-      : stagedSave(root, at, name, bytes, beforeOpen);
+    return anchoredSave(base, root, at, name, bytes, opts.beforeOpen);
   } catch (err) {
     return { refused: `the task's folder could not be resolved (${failureCode(err)})`, at };
   }
