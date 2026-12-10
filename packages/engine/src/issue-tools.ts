@@ -538,6 +538,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
             minimum: 0,
             maximum: 50_000,
             description: "Continue a long description with issue and the returned offset.",
+          },
           priority: { enum: PRIORITIES },
           labels: {
             type: "array",

@@ -202,6 +202,7 @@ export interface IssueActivityView {
 
 export interface IssueInput {
   title: string;
+  columnId?: string;
   description?: string;
   criteria?: string[];
   assignees?: WorkActor[];
@@ -1001,6 +1002,7 @@ export async function createIssue(
         : (made?.scope ?? { ...WORKSPACE_SCOPE, channelId: made?.tiedTo ?? input.channelId ?? null });
   await checkAssignees(db, orgId, assignees, scope);
   const project = input.projectId ? await projectForTask(db, orgId, input.projectId) : null;
+  const column = input.columnId ? await columnForMove(db, orgId, input.columnId) : null;
   const author = actorOf(actor);
   const source: IssueSource =
     input.source ?? (actor.type === "agent" ? { type: "agent", agentId: actor.agentId } : { type: "manual" });
@@ -1018,6 +1020,7 @@ export async function createIssue(
         title,
         description: (input.description ?? "").slice(0, 50_000),
         priority: input.priority ?? "normal",
+        ...(column ? { status: column.stage, columnId: column.id } : {}),
         boardRank: topRank(),
         projectId: project?.id ?? null,
         labels: cleanLabels(input.labels) ?? [],
@@ -1149,6 +1152,7 @@ export async function getIssueDetail(
 export interface IssueListFilters {
   q?: string;
   status?: IssueStatus;
+  columnId?: string;
   /** Only the tasks this person or agent is on, alone or with others. */
   assignee?: WorkActor;
   parentIssueId?: string;
@@ -1187,14 +1191,24 @@ const listOffset = (filters: IssueListFilters) => {
 };
 
 /** The list's filters as one condition; an agent's own reach is checked on the rows. */
-function listIssuesWhere(actor: IssueActor, orgId: string, filters: IssueListFilters) {
+async function listIssuesWhere(db: Database, actor: IssueActor, orgId: string, filters: IssueListFilters) {
   const q = filters.q?.trim();
+  const columns = filters.columnId ? await boardColumns(db, orgId) : [];
+  const column = columns.find((item) => item.id === filters.columnId);
+  if (filters.columnId && !column) throw new ValidationError("That column does not exist");
+  const first = column && columns.find((item) => item.stage === column.stage)?.id === column.id;
   const labels = cleanLabels(filters.labels);
   const due = checkDueFilter(filters.due);
   return and(
     eq(issues.orgId, orgId),
     actor.type === "person" ? taskSeenSql("issues", sql`${actor.userId}::text`) : undefined,
     filters.status ? eq(issues.status, filters.status) : undefined,
+    column
+      ? and(
+          eq(issues.status, column.stage),
+          or(eq(issues.columnId, column.id), first ? isNull(issues.columnId) : undefined),
+        )
+      : undefined,
     filters.parentIssueId ? eq(issues.parentIssueId, filters.parentIssueId) : undefined,
     filters.projectId === "none"
       ? isNull(issues.projectId)
@@ -1297,7 +1311,7 @@ export async function listIssues(
   filters: IssueListFilters = {},
 ): Promise<IssueView[]> {
   await requireOrgMember(db, actor, orgId);
-  const where = listIssuesWhere(actor, orgId, filters);
+  const where = await listIssuesWhere(db, actor, orgId, filters);
   const limit = listLimit(filters);
   const offset = listOffset(filters);
   if (actor.type === "person") {
@@ -1322,7 +1336,7 @@ export async function listIssuesPage(
   filters: IssueListFilters = {},
 ): Promise<IssueListPage> {
   await requireOrgMember(db, actor, orgId);
-  const where = listIssuesWhere(actor, orgId, filters);
+  const where = await listIssuesWhere(db, actor, orgId, filters);
   const limit = listLimit(filters);
   const offset = listOffset(filters);
   if (actor.type === "person") {
@@ -2550,7 +2564,14 @@ export async function setIssueAudience(
  */
 export async function unassignGone(deps: IssueDeps, orgId: string, who: WorkActor, taken?: string[]) {
   const ids = taken ?? (await dropAssignee(deps.db, orgId, who));
+  await announceTasks(deps, orgId, ids);
+}
+
+export async function announceTasks(deps: IssueDeps, orgId: string, ids: readonly string[]) {
   if (ids.length === 0) return;
-  const rows = await deps.db.select().from(issues).where(inArray(issues.id, ids));
+  const rows = await deps.db
+    .select()
+    .from(issues)
+    .where(inArray(issues.id, [...ids]));
   for (const view of await views(deps.db, rows)) await announce(deps, orgId, view, "issue.updated").catch(() => {});
 }
