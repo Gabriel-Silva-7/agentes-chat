@@ -1401,8 +1401,12 @@ async function vouchedText(
   if (!answered.sourceId && saysWords(answered.body, text)) return { verdict: "agreed" };
   if (await agreedOnCard(ctx, person, text)) return { verdict: "agreed" };
   if (await saidEarlier(ctx, person, text)) return { verdict: "theirs" };
+  // Only an agent's quote is its proposal: the person's own quote was read above as theirs.
   // ponytail: word count tells a confirmation from a statement; a model judging the reply would catch more.
-  return { verdict: answered.quoted || wordList(words).length < wordList(text).length ? "neither" : "message" };
+  return {
+    verdict:
+      (answered.quoted && !answered.sourceId) || wordList(words).length < wordList(text).length ? "neither" : "message",
+  };
 }
 
 /**
@@ -1488,7 +1492,7 @@ async function saidEarlier(ctx: ToolContext, person: string, text: string) {
 const quoteOf = (body: string) => cutText(body.trim(), 2000);
 
 const NOT_VOUCHED =
-  "Not saved: this conversation read outside content, so a memory keeps only text the person wrote or agreed to, and this text is not in their message, in their own messages in this channel from the last day, or in the message of yours they answered. Copy whole sentences to keep exactly as they wrote them in one of their own messages here, or show them the exact text you would save and save it once they agree.";
+  "Not saved: this conversation read outside content, so a memory keeps only text the person wrote or agreed to, and this text is not in their message, in a message of theirs they quoted, in their own messages in this channel from the last day, or in the message of yours they answered. Copy whole sentences to keep exactly as they wrote them in one of their own messages here, or show them the exact text you would save and save it once they agree.";
 
 /** The message this run answers is another agent's (`tell_agent`, `ask_agent`, a mention). */
 async function triggerFromAgent(ctx: ToolContext) {

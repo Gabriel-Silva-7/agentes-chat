@@ -273,6 +273,57 @@ describe("a person's quoted own message (ADR 0167)", () => {
     expect(updated?.evidence.at(-1)).toMatchObject({ type: "human", ref: said.id, quote: true });
   });
 
+  test("a long instruction quoting the person's unrelated message still saves as their message", async () => {
+    f = await setup({ contextTools: true });
+    await markChannel();
+    const greeting = await personSays(f.owner.id, "Bom dia a todos.");
+    const instruction =
+      "@dev de agora em diante, antes de enviar qualquer relatório do financeiro para a diretoria, confira os totais com o time e registre quem aprovou cada versão.";
+    const ctx = await runQuoting(f.owner.id, instruction, greeting);
+    const out = await call(ctx, "remember", {
+      kind: "preference",
+      title: "Revisar relatórios antes de enviar",
+      content: "Revise os relatórios do financeiro antes de enviar à diretoria.",
+    });
+    expect(out.isError).toBeUndefined();
+    const [item] = await items();
+    expect(item).toMatchObject({
+      trust: "high",
+      createdByKind: "person",
+      content: instruction,
+      sourceIds: [ctx.triggerMessageId],
+    });
+    expect(item?.evidence[0]).toMatchObject({ type: "human", ref: ctx.triggerMessageId, quote: true });
+  });
+
+  test("a quoted own message does not vouch for part of its sentence", async () => {
+    f = await setup({ contextTools: true });
+    await markChannel();
+    const said = await personSays(f.owner.id, "Nunca mande nada sem revisão do time.");
+    const out = await call(await runQuoting(f.owner.id, "@dev guarda", said), "remember", {
+      kind: "preference",
+      content: "mande nada sem revisão",
+    });
+    expect(out).toMatchObject({ isError: true });
+    expect(out.content).toContain("read outside content");
+    expect(await items()).toEqual([]);
+  });
+
+  test("a quote of the person's own thread root vouches, with the root as source", async () => {
+    f = await setup({ contextTools: true });
+    await markChannel();
+    const root = await personSays(f.owner.id, rules);
+    const out = await call(await runQuoting(f.owner.id, "@dev guarda", root, root.id), "remember", {
+      kind: "rule",
+      content: "Relatórios sempre em português.",
+      title: "Relatórios em português",
+    });
+    expect(out.isError).toBeFalsy();
+    const [item] = await items();
+    expect(item).toMatchObject({ content: "Relatórios sempre em português.", sourceIds: [root.id] });
+    expect(item?.evidence[0]).toMatchObject({ type: "human", ref: root.id, quote: true });
+  });
+
   test("a team save from the person's own quote keeps that quote as its source, once", async () => {
     f = await setup({ contextTools: true });
     await markChannel();
