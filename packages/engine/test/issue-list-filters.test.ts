@@ -1,6 +1,17 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { createChannel, createIssue, createIssueToolSource, listIssues, listIssuesPage, updateIssue } from "../src";
-import { type Fixture, setup } from "./fixtures";
+import { and, eq, schema } from "@agenteschat/db";
+import {
+  createChannel,
+  createIssue,
+  createIssueToolSource,
+  listIssues,
+  listIssuesPage,
+  openPersonAgentDm,
+  postPersonMessage,
+  type ToolContext,
+  updateIssue,
+} from "../src";
+import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
 afterEach(async () => {
@@ -9,8 +20,8 @@ afterEach(async () => {
 
 const person = (userId: string) => ({ type: "person" as const, userId });
 
-async function listTool(fixture: Fixture) {
-  const ctx = {
+async function listTool(fixture: Fixture, ctx?: ToolContext) {
+  const context = ctx ?? {
     db: fixture.db,
     orgId: fixture.org.id,
     agentId: fixture.agent.id,
@@ -19,9 +30,55 @@ async function listTool(fixture: Fixture) {
     threadRootId: crypto.randomUUID(),
     triggerMessageId: crypto.randomUUID(),
   };
-  const tool = (await createIssueToolSource(fixture.artifactDeps).tools(ctx)).find((t) => t.name === "list_issues");
+  const tool = (await createIssueToolSource(fixture.artifactDeps).tools(context)).find((t) => t.name === "list_issues");
   if (!tool) throw new Error("no list_issues");
-  return (input: Record<string, unknown>) => tool.execute(input, ctx);
+  return (input: Record<string, unknown>) => tool.execute(input, context);
+}
+
+/** A run of the fixture's agent in `channelId`, rooted in a message `userId` wrote there. */
+async function agentRunIn(fixture: Fixture, channelId: string, userId = fixture.owner.id): Promise<ToolContext> {
+  const message = await postPersonMessage(
+    { db: fixture.db, pubsub: fixture.pubsub },
+    userId,
+    fixture.org.id,
+    channelId,
+    { body: "quais as tarefas?" },
+  );
+  const [existing] = await fixture.db
+    .select({ id: schema.agentRuns.id })
+    .from(schema.agentRuns)
+    .where(
+      and(
+        eq(schema.agentRuns.orgId, fixture.org.id),
+        eq(schema.agentRuns.triggerMessageId, message.id),
+        eq(schema.agentRuns.agentId, fixture.agent.id),
+      ),
+    );
+  let runId = existing?.id;
+  if (!runId) {
+    const [run] = await fixture.db
+      .insert(schema.agentRuns)
+      .values({
+        orgId: fixture.org.id,
+        agentId: fixture.agent.id,
+        channelId,
+        threadRootId: message.id,
+        triggerMessageId: message.id,
+        trigger: "mention",
+        hop: 1,
+      })
+      .returning();
+    runId = run?.id;
+  }
+  return {
+    db: fixture.db,
+    orgId: fixture.org.id,
+    agentId: fixture.agent.id,
+    runId: runId ?? "",
+    channelId,
+    threadRootId: message.id,
+    triggerMessageId: message.id,
+  };
 }
 
 describe("list_issues filters", () => {
@@ -117,7 +174,31 @@ describe("list_issues filters", () => {
     expect(second.content).not.toContain("More:");
   });
 
-  test("an agent scans matches in batches through its reach, in order, with a proven total", async () => {
+  test("tasks outside an agent's reach stay out of the page, total and next-page hint", async () => {
+    f = await setup();
+    const deps = { db: f.db, pubsub: f.pubsub };
+    const secret = await createChannel(f.db, f.owner.id, f.org.id, { name: "secret", visibility: "private" });
+    for (let n = 1; n <= 31; n++) {
+      await createIssue(deps, person(f.owner.id), f.org.id, { title: `Visível ${String(n).padStart(2, "0")}` });
+    }
+    for (let n = 1; n <= 3; n++) {
+      await createIssue(deps, person(f.owner.id), f.org.id, {
+        title: `Oculta ${String(n).padStart(2, "0")}`,
+        channelId: secret.id,
+      });
+    }
+    const list = await listTool(f);
+    const first = await list({});
+    expect(first.content).not.toContain("Oculta");
+    expect(first.content).toContain("30 of 31 tasks shown");
+    expect(first.content).toContain("offset 30");
+
+    const second = await list({ offset: 30 });
+    expect(second.content).not.toContain("Oculta");
+    expect(second.content).toContain("Visível 01");
+  }, 120_000);
+
+  test("a page boundary after filtering spans scan batches, in order, with a proven total", async () => {
     f = await setup();
     const deps = { db: f.db, pubsub: f.pubsub };
     const ana = person(f.owner.id);
@@ -138,6 +219,7 @@ describe("list_issues filters", () => {
     const first = await listIssuesPage(f.db, actor, f.org.id, { limit: 30 });
     expect(first.total).toBe(35);
     expect(first.totalComplete).toBe(true);
+    expect(first.issues.every((i) => i.title.startsWith("Visible"))).toBe(true);
     expect(first.issues.map((i) => i.title)).toEqual([
       ...Array.from({ length: 20 }, (_, i) => `Visible late ${String(20 - i).padStart(2, "0")}`),
       ...Array.from({ length: 10 }, (_, i) => `Visible early ${String(15 - i).padStart(2, "0")}`),
@@ -146,6 +228,7 @@ describe("list_issues filters", () => {
     const second = await listIssuesPage(f.db, actor, f.org.id, { limit: 30, offset: 30 });
     expect(second.total).toBe(35);
     expect(second.totalComplete).toBe(true);
+    expect(second.issues.every((i) => i.title.startsWith("Visible"))).toBe(true);
     expect(second.issues.map((i) => i.title)).toEqual([
       "Visible early 05",
       "Visible early 04",
@@ -156,7 +239,34 @@ describe("list_issues filters", () => {
 
     const list = await listTool(f);
     const { content } = await list({});
+    expect(content).not.toContain("Hidden");
     expect(content).toContain("30 of 35 tasks shown");
     expect(content).toContain("offset 30");
+  }, 120_000);
+
+  test("the run's person brings their task into reach, and only theirs", async () => {
+    f = await setup();
+    const deps = { db: f.db, pubsub: f.pubsub };
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    const dm = await openPersonAgentDm(f.db, f.org.id, bia.id, f.agent.id);
+    await createIssue(deps, person(f.owner.id), f.org.id, {
+      title: "Do dono",
+      audience: { mode: "people", userIds: [f.owner.id] },
+    });
+    await createIssue(deps, person(f.owner.id), f.org.id, {
+      title: "Da Bia",
+      audience: { mode: "people", userIds: [bia.id] },
+    });
+    const ctx = await agentRunIn(f, dm.id, bia.id);
+    const actor = { type: "agent" as const, agentId: f.agent.id, channelId: dm.id, runId: ctx.runId };
+    const page = await listIssuesPage(f.db, actor, f.org.id, { limit: 30 });
+    expect(page.issues.map((i) => i.title)).toEqual(["Da Bia"]);
+    expect(page.total).toBe(1);
+    expect(page.totalComplete).toBe(true);
+
+    const list = await listTool(f, ctx);
+    const { content } = await list({});
+    expect(content).toContain("Da Bia");
+    expect(content).not.toContain("Do dono");
   }, 120_000);
 });
