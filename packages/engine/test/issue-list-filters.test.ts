@@ -280,24 +280,40 @@ describe("list_issues filters", () => {
     const deps = { db: f.db, pubsub: f.pubsub };
     const bia = await addMember(f.db, f.org.id, "member", "Bia");
     const dm = await openPersonAgentDm(f.db, f.org.id, bia.id, f.agent.id);
-    await createIssue(deps, person(f.owner.id), f.org.id, {
-      title: "Do dono",
-      audience: { mode: "people", userIds: [f.owner.id] },
-    });
-    await createIssue(deps, person(f.owner.id), f.org.id, {
-      title: "Da Bia",
-      audience: { mode: "people", userIds: [bia.id] },
-    });
+    await createIssue(deps, person(f.owner.id), f.org.id, { title: "Do dono" });
+    for (let n = 1; n <= 31; n++) {
+      await createIssue(deps, person(f.owner.id), f.org.id, {
+        title: `Da Bia ${String(n).padStart(2, "0")}`,
+        labels: ["bia"],
+        audience: { mode: "people", userIds: [bia.id] },
+      });
+    }
     const ctx = await agentRunIn(f, dm.id, bia.id);
     const actor = { type: "agent" as const, agentId: f.agent.id, channelId: dm.id, runId: ctx.runId };
-    const page = await listIssuesPage(f.db, actor, f.org.id, { limit: 30 });
-    expect(page.issues.map((i) => i.title)).toEqual(["Da Bia"]);
-    expect(page.total).toBe(1);
-    expect(page.totalComplete).toBe(true);
+    const first = await listIssuesPage(f.db, actor, f.org.id, { labels: ["bia"], limit: 30 });
+    expect(first.total).toBe(31);
+    expect(first.totalComplete).toBe(true);
+    expect(first.issues).toHaveLength(30);
+    expect(first.issues[0]?.title).toBe("Da Bia 31");
+    const second = await listIssuesPage(f.db, actor, f.org.id, { labels: ["bia"], limit: 30, offset: 30 });
+    expect(second.total).toBe(31);
+    expect(second.totalComplete).toBe(true);
+    expect(second.issues.map((i) => i.title)).toEqual(["Da Bia 01"]);
 
-    const list = await listTool(f, ctx);
-    const { content } = await list({});
-    expect(content).toContain("Da Bia");
-    expect(content).not.toContain("Do dono");
+    const biaList = await listTool(f, ctx);
+    const biaFirst = await biaList({ labels: ["bia"] });
+    expect(biaFirst.content).toContain("Da Bia");
+    expect(biaFirst.content).not.toContain("Do dono");
+    expect(biaFirst.content).toContain("30 of 31 tasks shown");
+    expect(biaFirst.content).toContain("offset 30");
+    const biaSecond = await biaList({ labels: ["bia"], offset: 30 });
+    expect(biaSecond.content).toContain("Da Bia 01");
+    expect(biaSecond.content).not.toContain("Do dono");
+    expect(biaSecond.content).not.toContain("More:");
+
+    const ownList = await listTool(f);
+    const own = await ownList({});
+    expect(own.content).toContain("Do dono");
+    expect(own.content).not.toContain("Da Bia");
   }, 120_000);
 });
