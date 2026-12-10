@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { createIssue, createIssueToolSource, listIssues, updateIssue } from "../src";
+import { createChannel, createIssue, createIssueToolSource, listIssues, listIssuesPage, updateIssue } from "../src";
 import { type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
@@ -116,4 +116,47 @@ describe("list_issues filters", () => {
     expect(new Set([...firstNumbers, ...secondNumbers]).size).toBe(35);
     expect(second.content).not.toContain("More:");
   });
+
+  test("an agent scans matches in batches through its reach, in order, with a proven total", async () => {
+    f = await setup();
+    const deps = { db: f.db, pubsub: f.pubsub };
+    const ana = person(f.owner.id);
+    const secret = await createChannel(f.db, f.owner.id, f.org.id, { name: "secret", visibility: "private" });
+    for (let n = 1; n <= 15; n++) {
+      await createIssue(deps, ana, f.org.id, { title: `Visible early ${String(n).padStart(2, "0")}` });
+    }
+    for (let n = 1; n <= 205; n++) {
+      await createIssue(deps, ana, f.org.id, {
+        title: `Hidden ${String(n).padStart(3, "0")}`,
+        channelId: secret.id,
+      });
+    }
+    for (let n = 1; n <= 20; n++) {
+      await createIssue(deps, ana, f.org.id, { title: `Visible late ${String(n).padStart(2, "0")}` });
+    }
+    const actor = { type: "agent" as const, agentId: f.agent.id, channelId: f.general.id };
+    const first = await listIssuesPage(f.db, actor, f.org.id, { limit: 30 });
+    expect(first.total).toBe(35);
+    expect(first.totalComplete).toBe(true);
+    expect(first.issues.map((i) => i.title)).toEqual([
+      ...Array.from({ length: 20 }, (_, i) => `Visible late ${String(20 - i).padStart(2, "0")}`),
+      ...Array.from({ length: 10 }, (_, i) => `Visible early ${String(15 - i).padStart(2, "0")}`),
+    ]);
+
+    const second = await listIssuesPage(f.db, actor, f.org.id, { limit: 30, offset: 30 });
+    expect(second.total).toBe(35);
+    expect(second.totalComplete).toBe(true);
+    expect(second.issues.map((i) => i.title)).toEqual([
+      "Visible early 05",
+      "Visible early 04",
+      "Visible early 03",
+      "Visible early 02",
+      "Visible early 01",
+    ]);
+
+    const list = await listTool(f);
+    const { content } = await list({});
+    expect(content).toContain("30 of 35 tasks shown");
+    expect(content).toContain("offset 30");
+  }, 120_000);
 });

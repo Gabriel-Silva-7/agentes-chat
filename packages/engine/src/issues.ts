@@ -1151,12 +1151,18 @@ export interface IssueListFilters {
 
 export interface IssueListPage {
   issues: IssueView[];
-  /** How many tasks match the filters, before `limit` and `offset`. */
+  /** Visible tasks counted while scanning; a lower bound when `totalComplete` is false. */
   total: number;
+  /** False when an agent's list stopped at its scan cap before reading every match. */
+  totalComplete: boolean;
 }
 
 /** Due dates are stored as days: a task is compared with today's date, in UTC. */
 const today = () => new Date().toISOString().slice(0, 10);
+
+/** Rows read per batch while an agent's reach filters a list, and the most rows one call reads. */
+const LIST_BATCH = 200;
+const LIST_SCAN_MAX = 5000;
 
 const listLimit = (filters: IssueListFilters) => Math.min(500, filters.limit ?? 200);
 
@@ -1218,6 +1224,57 @@ async function visibleToAgent(db: Database, actor: AgentActor, orgId: string, ro
   return visible;
 }
 
+/**
+ * An agent's list, read in bounded batches through its reach: keep the page, and when `withTotal` count every visible
+ * task until the matches end or `LIST_SCAN_MAX` is reached. `totalComplete` says whether every match was read.
+ */
+async function agentIssuePage(
+  db: Database,
+  actor: AgentActor,
+  orgId: string,
+  where: SQL | undefined,
+  limit: number,
+  offset: number,
+  withTotal: boolean,
+): Promise<{ rows: IssueRow[]; total: number; totalComplete: boolean }> {
+  const rows: IssueRow[] = [];
+  let total = 0;
+  let scanned = 0;
+  let totalComplete = false;
+  while (scanned < LIST_SCAN_MAX) {
+    const take = Math.min(LIST_BATCH, LIST_SCAN_MAX - scanned);
+    const batch = await db
+      .select()
+      .from(issues)
+      .where(where)
+      .orderBy(...listOrder)
+      .limit(take)
+      .offset(scanned);
+    scanned += batch.length;
+    for (const row of await visibleToAgent(db, actor, orgId, batch)) {
+      if (total >= offset && rows.length < limit) rows.push(row);
+      total++;
+    }
+    if (batch.length < take) {
+      totalComplete = true;
+      break;
+    }
+    if (!withTotal && rows.length >= limit) break;
+  }
+  // At the cap, one extra row proves whether the total is exact; it is never counted or shown.
+  if (!totalComplete && withTotal) {
+    const [more] = await db
+      .select({ id: issues.id })
+      .from(issues)
+      .where(where)
+      .orderBy(...listOrder)
+      .limit(1)
+      .offset(scanned);
+    totalComplete = !more;
+  }
+  return { rows, total, totalComplete };
+}
+
 /** Issues the actor can see, open first then by most recent update. */
 export async function listIssues(
   db: Database,
@@ -1226,15 +1283,21 @@ export async function listIssues(
   filters: IssueListFilters = {},
 ): Promise<IssueView[]> {
   await requireOrgMember(db, actor, orgId);
-  const rows = await db
-    .select()
-    .from(issues)
-    .where(listIssuesWhere(actor, orgId, filters))
-    .orderBy(...listOrder)
-    .limit(listLimit(filters))
-    .offset(listOffset(filters));
-  if (actor.type === "person") return views(db, rows, actor.userId);
-  return views(db, await visibleToAgent(db, actor, orgId, rows));
+  const where = listIssuesWhere(actor, orgId, filters);
+  const limit = listLimit(filters);
+  const offset = listOffset(filters);
+  if (actor.type === "person") {
+    const rows = await db
+      .select()
+      .from(issues)
+      .where(where)
+      .orderBy(...listOrder)
+      .limit(limit)
+      .offset(offset);
+    return views(db, rows, actor.userId);
+  }
+  const page = await agentIssuePage(db, actor, orgId, where, limit, offset, false);
+  return views(db, page.rows);
 }
 
 /** A page of the list and how many tasks match in all (`list_issues` says "30 of 188"). */
@@ -1259,16 +1322,14 @@ export async function listIssuesPage(
         .offset(offset),
       db.select({ count: count() }).from(issues).where(where),
     ]);
-    return { issues: await views(db, rows, actor.userId), total: Number(counted[0]?.count ?? 0) };
+    return { issues: await views(db, rows, actor.userId), total: Number(counted[0]?.count ?? 0), totalComplete: true };
   }
-  // An agent's reach is per task: read every match, keep what it may list, then take the page.
-  const rows = await db
-    .select()
-    .from(issues)
-    .where(where)
-    .orderBy(...listOrder);
-  const visible = await visibleToAgent(db, actor, orgId, rows);
-  return { issues: await views(db, visible.slice(offset, offset + limit)), total: visible.length };
+  const page = await agentIssuePage(db, actor, orgId, where, limit, offset, true);
+  return {
+    issues: await views(db, page.rows),
+    total: page.total,
+    totalComplete: page.totalComplete,
+  };
 }
 
 /** Mirrors `GITHUB_LINK`, packages/client/src/lib/github-link.ts. */

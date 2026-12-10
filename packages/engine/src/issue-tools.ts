@@ -99,10 +99,12 @@ const line = (i: IssueView, names: Map<string, string>, facets = false) =>
   }${i.dueDate ? ` due ${i.dueDate}` : ""} id=${i.id}`;
 
 /** How many match and where the next page starts, when the list shows only some of them. */
-function pageNote(shown: number, total: number, offset: number) {
+function pageNote(shown: number, total: number, offset: number, totalComplete: boolean) {
   const end = offset + shown;
-  if (shown === 0 || end >= total) return "";
-  return `\n${shown} of ${total} tasks shown. More: call list_issues with offset ${end}.`;
+  if (shown === 0) return "";
+  const proven = totalComplete ? `${total}` : `${total}+`;
+  if (end < total) return `\n${shown} of ${proven} tasks shown. More: call list_issues with offset ${end}.`;
+  return totalComplete ? "" : `\n${shown} of ${proven} tasks shown; the list's scan stopped at its limit.`;
 }
 
 const projectField = (unset: string) => ({
@@ -546,9 +548,11 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
           const body = page.issues.length
             ? page.issues.map((i) => line(i, names, true)).join("\n")
             : page.total
-              ? `No tasks at offset ${offset}; ${page.total} match.`
-              : "No issues.";
-          return { content: body + pageNote(page.issues.length, page.total, offset) };
+              ? `No tasks at offset ${offset}; ${page.total}${page.totalComplete ? "" : "+"} match.`
+              : page.totalComplete
+                ? "No issues."
+                : "No issues in the matches read before the list's scan limit.";
+          return { content: body + pageNote(page.issues.length, page.total, offset, page.totalComplete) };
         } catch (error) {
           return failed(error);
         }
