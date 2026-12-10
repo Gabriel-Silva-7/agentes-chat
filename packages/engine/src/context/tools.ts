@@ -784,9 +784,11 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           // that read outside content, where only text the person wrote or agreed to is kept (`vouchedText`).
           const vouched =
             said && outside && person ? await vouchedText(ctx, person, author?.body ?? "", content) : null;
-          if (vouched === "neither") return { content: NOT_VOUCHED, isError: true };
-          const quote = vouched === "theirs" || vouched === "message";
-          const text = vouched === "message" ? quoteOf(author?.body ?? "") : content;
+          if (vouched?.verdict === "neither") return { content: NOT_VOUCHED, isError: true };
+          const quote = vouched?.verdict === "theirs" || vouched?.verdict === "message";
+          const text = vouched?.verdict === "message" ? quoteOf(author?.body ?? "") : content;
+          // The quote the person vouched with, when that is where the words are: it is the memory's source.
+          const sourceId = vouched?.sourceId ?? ctx.triggerMessageId;
           // Another agent's words carry no person's (ADR 0167): a copy kept here would hold only in this DM.
           if (!said && input.basis !== "found" && (await triggerFromAgent(ctx)))
             return { content: RELAYED_SAVE, isError: true };
@@ -802,6 +804,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               quoted: quote,
               everywhere: input.everywhere !== false,
               words: author?.body ?? "",
+              sourceId,
             });
             return { ...team, content: `${team.content}${note}` };
           }
@@ -819,7 +822,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               subject: str(input.key).trim() || str(input.title) || content.slice(0, 120),
               content: text,
               link,
-              sourceIds: [ctx.triggerMessageId],
+              sourceIds: [sourceId],
               // A rule about the agent's own conduct holds in every conversation: no channel keeps it out of a run.
               // Only when a person said it. What the right hand keeps for a person stays in their DM with it.
               // Its rule too: it holds by its giver, not by channel (`rulesForPerson`), and lists only to who reads there.
@@ -829,7 +832,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
                 ? [
                     {
                       type: "human",
-                      ref: ctx.triggerMessageId,
+                      ref: sourceId,
                       at: new Date().toISOString(),
                       ...(quote ? { quote: true } : {}),
                     },
@@ -915,11 +918,13 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             author && author.id === requester
               ? await vouchedText(ctx, requester, author.body, str(input.content))
               : null;
-          if (vouched === "neither") return { content: NOT_VOUCHED, isError: true };
-          const quote = vouched === "theirs" || vouched === "message";
+          if (vouched?.verdict === "neither") return { content: NOT_VOUCHED, isError: true };
+          const quote = vouched?.verdict === "theirs" || vouched?.verdict === "message";
+          // The quote the person vouched with, when that is where the words are: it is the change's source.
+          const sourceId = vouched?.sourceId ?? ctx.triggerMessageId;
           // Their whole message after the old text, when that was a person's words too: a change reads with what it
           // changes.
-          const said = author && vouched === "message" ? quoteOf(author.body) : null;
+          const said = author && vouched?.verdict === "message" ? quoteOf(author.body) : null;
           const text = said
             ? item.trust === "high" && personSaid(item)
               ? `${item.content}\n${said}`
@@ -937,14 +942,14 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               title: quote ? str(input.title).trim() || cutText(str(input.content), 200) : str(input.title).trim(),
               content: text,
               link: input.link === undefined ? item.link : str(input.link),
-              sourceIds: [...item.sourceIds, ctx.triggerMessageId],
+              sourceIds: [...new Set([...item.sourceIds, sourceId])],
               channelIds: item.kind === "rule" ? [] : [...new Set([...item.channelIds, ctx.channelId])],
               trust,
               evidence: requester
                 ? [
                     {
                       type: "human",
-                      ref: ctx.triggerMessageId,
+                      ref: sourceId,
                       at: new Date().toISOString(),
                       ...(quote ? { quote: true } : {}),
                     },
@@ -1373,7 +1378,8 @@ const notRequested = {
 
 /**
  * In a run that read outside content, what vouches for the text to keep (ADR 0167): `theirs` when the person's own
- * message says it in whole sentences (`saysSentences`), `agreed` when the message of this agent's they answered (the
+ * message says it in whole sentences (`saysSentences`), or when the same person's own message that this one quotes
+ * (`meta.replyTo`) does (`sourceId`: that quoted message), `agreed` when the message of this agent's they answered (the
  * one they quoted, else the one right before theirs) or a card of this run they said yes to (`agreedOnCard`) proposed
  * it, `theirs` too when one of their own recent messages here says it in whole sentences (`saidEarlier`: a rule they
  * wrote before asking why it wasn't kept), `message` when their whole message is to be kept as their words instead, and
@@ -1386,14 +1392,17 @@ async function vouchedText(
   person: string,
   words: string,
   text: string,
-): Promise<"theirs" | "agreed" | "message" | "neither"> {
-  if (saysSentences(words, text)) return "theirs";
-  const answered = await answeredProposal(ctx);
-  if (saysWords(answered.body, text)) return "agreed";
-  if (await agreedOnCard(ctx, person, text)) return "agreed";
-  if (await saidEarlier(ctx, person, text)) return "theirs";
+): Promise<{ verdict: "theirs" | "agreed" | "message" | "neither"; sourceId?: string }> {
+  if (saysSentences(words, text)) return { verdict: "theirs" };
+  const answered = await answeredProposal(ctx, person);
+  if (answered.sourceId && saysSentences(answered.body, text))
+    return { verdict: "theirs", sourceId: answered.sourceId };
+  // A person's own quote is read like their own message, whole sentences only; never as an agent's proposal.
+  if (!answered.sourceId && saysWords(answered.body, text)) return { verdict: "agreed" };
+  if (await agreedOnCard(ctx, person, text)) return { verdict: "agreed" };
+  if (await saidEarlier(ctx, person, text)) return { verdict: "theirs" };
   // ponytail: word count tells a confirmation from a statement; a model judging the reply would catch more.
-  return answered.quoted || wordList(words).length < wordList(text).length ? "neither" : "message";
+  return { verdict: answered.quoted || wordList(words).length < wordList(text).length ? "neither" : "message" };
 }
 
 /**
@@ -1560,6 +1569,8 @@ async function saveForTeam(
     everywhere: boolean;
     /** The person's message it is saved from. */
     words: string;
+    /** Their message the words are in: the trigger's, or the live one it quotes. */
+    sourceId: string;
   },
 ) {
   const membership = await getMembership(ctx.db, input.person, ctx.orgId);
@@ -1592,13 +1603,13 @@ async function saveForTeam(
       subject: input.subject,
       content: input.content,
       link: input.link,
-      sourceIds: [ctx.triggerMessageId],
+      sourceIds: [input.sourceId],
       channelIds: input.everywhere ? [] : [ctx.channelId],
       trust: "high",
       evidence: [
         {
           type: "human",
-          ref: ctx.triggerMessageId,
+          ref: input.sourceId,
           at: new Date().toISOString(),
           ...(input.quoted ? { quote: true } : {}),
         },
