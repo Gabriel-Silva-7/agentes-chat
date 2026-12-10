@@ -10,6 +10,7 @@ import {
   postPersonMessage,
   type ToolContext,
   updateIssue,
+  ValidationError,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -150,6 +151,36 @@ describe("list_issues filters", () => {
     expect(dueBy.content).toContain("Atrasada");
     expect(dueBy.content).not.toContain("Futura");
     expect(dueBy.content).not.toContain("Sem prazo");
+  });
+
+  test("a malformed due is refused, never silently dropped", async () => {
+    f = await setup();
+    const deps = { db: f.db, pubsub: f.pubsub };
+    await createIssue(deps, person(f.owner.id), f.org.id, { title: "Com prazo válido", dueDate: "2026-06-01" });
+    await createIssue(deps, person(f.owner.id), f.org.id, { title: "Sem prazo" });
+    const list = await listTool(f);
+    for (const due of ["2026-13-01", "30-12-2026", "2026-02-30"]) {
+      const refused = await list({ due });
+      expect(refused.isError).toBe(true);
+      expect(refused.content).toContain('"overdue"');
+      expect(refused.content).toContain("YYYY-MM-DD");
+      expect(refused.content).not.toContain("Com prazo válido");
+    }
+
+    const valid = await list({ due: "2026-06-01" });
+    expect(valid.isError).toBeFalsy();
+    expect(valid.content).toContain("Com prazo válido");
+    expect(valid.content).not.toContain("Sem prazo");
+
+    await expect(listIssuesPage(f.db, person(f.owner.id), f.org.id, { due: "2026-02-30" })).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+    await expect(listIssues(f.db, person(f.owner.id), f.org.id, { due: "30-12-2026" })).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+    await expect(
+      createIssue(deps, person(f.owner.id), f.org.id, { title: "Data impossível", dueDate: "2026-02-30" }),
+    ).rejects.toBeInstanceOf(ValidationError);
   });
 
   test("says how many match and offset reads the rest, 30 at a time", async () => {

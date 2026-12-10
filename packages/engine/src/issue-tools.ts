@@ -11,6 +11,7 @@ import { boardColumns, type IssueColumnView } from "./issue-columns";
 import { projectByName } from "./issue-projects";
 import {
   askAgentToImplement,
+  checkDueFilter,
   commentIssue,
   createIssue,
   getIssue,
@@ -577,6 +578,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
             typeof input.offset === "number" && Number.isFinite(input.offset)
               ? Math.max(0, Math.floor(input.offset))
               : 0;
+          const due = checkDueFilter(str(input.due) || undefined);
           const page = await listIssuesPage(
             deps.db,
             reader ? { type: "person", userId: reader } : actorOf(ctx),
@@ -587,7 +589,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
               status: (input.status as IssueStatus | undefined) ?? undefined,
               priority: (input.priority as IssuePriority | undefined) ?? undefined,
               labels: Array.isArray(input.labels) ? input.labels.map(String) : undefined,
-              due: str(input.due) || undefined,
+              due,
               projectId:
                 projectOf(input).toLowerCase() === "none"
                   ? "none"
