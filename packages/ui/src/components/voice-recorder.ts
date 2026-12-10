@@ -25,16 +25,40 @@ const PEAKS = 48;
 /** Below this the whole recording was silence. */
 const SILENCE = 0.05;
 const LEVEL_MS = 45;
-/** Prefers what also plays on an iPhone. */
-const TYPES = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"];
+/** WebM/Opus first, which the transcriber takes; MP4 is the fallback for a browser that only records it. */
+const WEBM_FIRST = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4;codecs=mp4a.40.2", "audio/mp4"];
+
+/** An iPhone or Safari records MP4 and plays it back through its AudioContext, so that comes first there. */
+const MP4_FIRST = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"];
+
+/**
+ * The best recording type this browser takes, asked through `supported` (`MediaRecorder.isTypeSupported`): empty when
+ * it takes none, which leaves the browser's own default. `mp4First` covers WebKit, whose playback needs its own MP4.
+ */
+export function bestVoiceType(supported: (type: string) => boolean, mp4First = false): string {
+  return (mp4First ? MP4_FIRST : WEBM_FIRST).find((type) => supported(type)) ?? "";
+}
+
+/**
+ * iOS, iPadOS and WebKit on a Mac, which record MP4 and play it back through their AudioContext. Every browser on an
+ * iPhone runs WebKit, so the device decides; on a Mac, Chromium and Firefox are the ones that don't.
+ */
+export function isAppleWebKit(userAgent: string): boolean {
+  if (/iP(hone|ad|od)/.test(userAgent)) return true;
+  return /Macintosh/.test(userAgent) && !/Chrome\/|Chromium\/|Edg\/|OPR\/|Firefox\//.test(userAgent);
+}
+
+const bestType = () =>
+  bestVoiceType(
+    (type) => MediaRecorder.isTypeSupported(type),
+    typeof navigator !== "undefined" && isAppleWebKit(navigator.userAgent),
+  );
 
 export const voiceRecordingSupported = () =>
   typeof window !== "undefined" &&
   typeof window.MediaRecorder === "function" &&
   typeof navigator.mediaDevices?.getUserMedia === "function" &&
   typeof window.AudioContext === "function";
-
-const bestType = () => TYPES.find((type) => MediaRecorder.isTypeSupported(type)) ?? "";
 
 /** About `PEAKS` bars from every level heard: each the loudest of its stretch, scaled to the loudest of all. */
 export function peaksOf(levels: readonly number[], n = PEAKS): number[] {
