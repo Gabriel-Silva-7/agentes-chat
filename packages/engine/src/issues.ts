@@ -263,11 +263,26 @@ const STATUS_WORDS: Record<IssueStatus, string> = {
 const actorOf = (a: IssueActor): WorkActor =>
   a.type === "person" ? { type: "person", id: a.userId } : { type: "agent", id: a.agentId };
 
+/** A real calendar day as YYYY-MM-DD: 2026-02-30 and 2026-13-01 are not. */
+export function isCalendarDay(day: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const at = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === day;
+}
+
+const DUE_FILTER_FORMS = '"overdue" or a real calendar day in YYYY-MM-DD';
+
+/** `due` as list filters take it; anything else is an error, never a dropped filter. */
+export function checkDueFilter(due: string | undefined) {
+  const value = due?.trim().toLowerCase();
+  if (!value) return undefined;
+  if (value === "overdue" || isCalendarDay(value)) return value;
+  throw new ValidationError(`due must be ${DUE_FILTER_FORMS}`);
+}
+
 function checkDate(d: string | null | undefined) {
   if (d === undefined || d === null) return d;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(`${d}T00:00:00Z`))) {
-    throw new ValidationError("dueDate must be YYYY-MM-DD");
-  }
+  if (!isCalendarDay(d)) throw new ValidationError("dueDate must be a real day in YYYY-MM-DD");
   return d;
 }
 
@@ -1175,8 +1190,7 @@ const listOffset = (filters: IssueListFilters) => {
 function listIssuesWhere(actor: IssueActor, orgId: string, filters: IssueListFilters) {
   const q = filters.q?.trim();
   const labels = cleanLabels(filters.labels);
-  const due = filters.due?.trim().toLowerCase();
-  const dueBy = due && due !== "overdue" ? checkDate(due) : null;
+  const due = checkDueFilter(filters.due);
   return and(
     eq(issues.orgId, orgId),
     actor.type === "person" ? taskSeenSql("issues", sql`${actor.userId}::text`) : undefined,
@@ -1192,8 +1206,8 @@ function listIssuesWhere(actor: IssueActor, orgId: string, filters: IssueListFil
     labels?.length ? arrayOverlaps(issues.labels, labels) : undefined,
     due === "overdue"
       ? and(lt(issues.dueDate, today()), notInArray(issues.status, ["done", "canceled"]))
-      : dueBy
-        ? lte(issues.dueDate, dueBy)
+      : due
+        ? lte(issues.dueDate, due)
         : undefined,
     q
       ? or(
