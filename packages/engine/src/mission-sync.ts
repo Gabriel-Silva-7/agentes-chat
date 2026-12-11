@@ -336,7 +336,7 @@ export async function onMissionTaskEnded(deps: MissionDeps, taskId: string) {
   // Closed while it ran (its " (stopped)" commit is in now): the folder goes away with the last task.
   await removeClosedWorktree(deps, mission.id).catch(() => undefined);
   const open = ["proposed", "active", "paused", "awaiting_close"].includes(mission.status);
-  if (open && isAgentTask(task)) {
+  if (open && (await isAgentTask(deps.db, task))) {
     // A task the main session's run started with its own tools: its end wakes the run.
     await wakeAgentForTask(deps, mission, task);
   } else if (open) {
