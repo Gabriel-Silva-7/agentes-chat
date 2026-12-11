@@ -95,7 +95,7 @@ export const BUILTIN_TOOLS: Record<string, string[]> = {
   ],
   "issues:read": ["list_issues"],
   "issues:write": ["create_issue", "update_issue", "comment_issue"],
-  "calendar:read": ["list_events", "find_free_time"],
+  "calendar:read": ["list_events", "get_event", "find_free_time"],
   "calendar:write": ["propose_event"],
   "skills:read": [
     "load_skill",
@@ -290,6 +290,7 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   update_issue: { label: "Update issue", description: "Changes status or priority, or links a PR." },
   comment_issue: { label: "Comment on issue", description: "Comments on progress in an issue." },
   list_events: { label: "View calendar", description: "Lists events." },
+  get_event: { label: "View event", description: "Reads an event's place or meeting link and description." },
   find_free_time: { label: "Find free time", description: "Looks for free slots in common." },
   propose_event: { label: "Propose event", description: "Suggests an event. The person who asked confirms." },
   load_skill: { label: "Load skill", description: "Loads a skill's instructions." },

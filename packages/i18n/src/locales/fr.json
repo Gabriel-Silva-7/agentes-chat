@@ -16695,6 +16695,7 @@
       "list_calendars": "Lister les agendas",
       "events_list": "Lister les événements",
       "list_events": "Lister les événements",
+      "get_event": "Voir un événement",
       "find_event": "Trouver un événement",
       "events_get": "Voir un événement",
       "find_free_slots": "Trouver un créneau libre",
@@ -22195,6 +22196,10 @@
     "list_events": {
       "label": "Voir l'agenda",
       "description": "Liste les événements."
+    },
+    "get_event": {
+      "label": "Voir un événement",
+      "description": "Lit le lieu ou le lien de réunion et la description d'un événement."
     },
     "find_free_time": {
       "label": "Trouver un créneau libre",

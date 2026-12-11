@@ -15512,6 +15512,7 @@
       "list_calendars": "캘린더 목록 조회",
       "events_list": "일정 목록 조회",
       "list_events": "일정 목록 조회",
+      "get_event": "일정 조회",
       "find_event": "일정 찾기",
       "events_get": "일정 조회",
       "find_free_slots": "빈 시간 찾기",
@@ -20805,6 +20806,10 @@
     "list_events": {
       "label": "캘린더 보기",
       "description": "일정을 나열해요."
+    },
+    "get_event": {
+      "label": "일정 보기",
+      "description": "일정의 장소나 회의 링크와 설명을 읽어요."
     },
     "find_free_time": {
       "label": "빈 시간 찾기",

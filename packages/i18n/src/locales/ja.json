@@ -15518,6 +15518,7 @@
       "list_calendars": "カレンダーを一覧表示",
       "events_list": "イベントを一覧表示",
       "list_events": "イベントを一覧表示",
+      "get_event": "イベントを表示",
       "find_event": "イベントを検索",
       "events_get": "イベントを表示",
       "find_free_slots": "空き時間を検索",
@@ -20813,6 +20814,10 @@
     "list_events": {
       "label": "カレンダーを見る",
       "description": "予定を一覧表示します。"
+    },
+    "get_event": {
+      "label": "予定を見る",
+      "description": "予定の場所または会議リンクと説明を読みます。"
     },
     "find_free_time": {
       "label": "空き時間を探す",

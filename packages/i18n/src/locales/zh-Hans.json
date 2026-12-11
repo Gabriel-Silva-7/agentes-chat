@@ -15587,6 +15587,7 @@
       "list_calendars": "列出日历",
       "events_list": "列出活动",
       "list_events": "列出活动",
+      "get_event": "查看活动",
       "find_event": "查找活动",
       "events_get": "查看活动",
       "find_free_slots": "查找空闲时间",
@@ -20891,6 +20892,10 @@
     "list_events": {
       "label": "查看日历",
       "description": "列出日程。"
+    },
+    "get_event": {
+      "label": "查看日程",
+      "description": "读取日程的地点或会议链接以及描述。"
     },
     "find_free_time": {
       "label": "查找空闲时间",

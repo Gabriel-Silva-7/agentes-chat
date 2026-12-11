@@ -17275,6 +17275,7 @@
       "list_calendars": "Wyświetl kalendarze",
       "events_list": "Wyświetl wydarzenia",
       "list_events": "Wyświetl wydarzenia",
+      "get_event": "Zobacz wydarzenie",
       "find_event": "Znajdź wydarzenie",
       "events_get": "Zobacz wydarzenie",
       "find_free_slots": "Znajdź wolne terminy",
@@ -22872,6 +22873,10 @@
     "list_events": {
       "label": "Zobacz kalendarz",
       "description": "Wyświetla wydarzenia."
+    },
+    "get_event": {
+      "label": "Zobacz wydarzenie",
+      "description": "Odczytuje miejsce lub link do spotkania i opis wydarzenia."
     },
     "find_free_time": {
       "label": "Znajdź wolny czas",

@@ -16718,6 +16718,7 @@
       "list_calendars": "Elenca calendari",
       "events_list": "Elenca eventi",
       "list_events": "Elenca eventi",
+      "get_event": "Vedi evento",
       "find_event": "Trova evento",
       "events_get": "Vedi evento",
       "find_free_slots": "Trova orari liberi",
@@ -22212,6 +22213,10 @@
     "list_events": {
       "label": "Vedi calendario",
       "description": "Elenca gli eventi."
+    },
+    "get_event": {
+      "label": "Vedi evento",
+      "description": "Legge il luogo o il link della riunione e la descrizione di un evento."
     },
     "find_free_time": {
       "label": "Trova tempo libero",

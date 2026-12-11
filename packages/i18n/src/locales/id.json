@@ -15578,6 +15578,7 @@
       "list_calendars": "Daftar kalender",
       "events_list": "Daftar acara",
       "list_events": "Daftar acara",
+      "get_event": "Lihat acara",
       "find_event": "Temukan acara",
       "events_get": "Lihat acara",
       "find_free_slots": "Temukan waktu kosong",
@@ -20873,6 +20874,10 @@
     "list_events": {
       "label": "Lihat kalender",
       "description": "Menampilkan daftar acara."
+    },
+    "get_event": {
+      "label": "Lihat acara",
+      "description": "Membaca tempat atau tautan rapat dan deskripsi sebuah acara."
     },
     "find_free_time": {
       "label": "Cari waktu luang",

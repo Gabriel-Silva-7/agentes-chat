@@ -1,4 +1,4 @@
-import type { PubSub } from "@agenteschat/adapters";
+import { isUuid, type PubSub } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, gte, inArray, isNull, lte, or, schema, sql } from "@agenteschat/db";
 import { localeInfo } from "@agenteschat/i18n/locale";
 import { currentHandles, getAgent } from "./agents";
@@ -1266,15 +1266,8 @@ export async function resolveParticipants(db: Database, orgId: string, refs: str
   return out;
 }
 
-/** Events an agent may see: those it attends and those of channels it can read in this run. */
-export async function agentEvents(
-  db: Database,
-  orgId: string,
-  agentId: string,
-  visibleChannelIds: string[],
-  from: Date,
-  to: Date,
-) {
+/** The rows an agent may see: those it attends and those of channels it can read in this run. */
+function agentSees(db: Database, orgId: string, agentId: string, visibleChannelIds: string[]) {
   const attending = db
     .select({ id: calendarAttendees.eventId })
     .from(calendarAttendees)
@@ -1285,22 +1278,50 @@ export async function agentEvents(
         eq(calendarAttendees.attendeeId, agentId),
       ),
     );
+  return and(
+    eq(calendarEvents.orgId, orgId),
+    isNull(calendarEvents.deletedAt),
+    visibleChannelIds.length > 0
+      ? or(inArray(calendarEvents.id, attending), inArray(calendarEvents.channelId, visibleChannelIds))
+      : inArray(calendarEvents.id, attending),
+  );
+}
+
+/** Events an agent may see: those it attends and those of channels it can read in this run. */
+export async function agentEvents(
+  db: Database,
+  orgId: string,
+  agentId: string,
+  visibleChannelIds: string[],
+  from: Date,
+  to: Date,
+) {
   const rows = await db
     .select()
     .from(calendarEvents)
-    .where(
-      and(
-        eq(calendarEvents.orgId, orgId),
-        isNull(calendarEvents.deletedAt),
-        lte(calendarEvents.startAt, to),
-        visibleChannelIds.length > 0
-          ? or(inArray(calendarEvents.id, attending), inArray(calendarEvents.channelId, visibleChannelIds))
-          : inArray(calendarEvents.id, attending),
-      ),
-    );
+    .where(and(agentSees(db, orgId, agentId, visibleChannelIds), lte(calendarEvents.startAt, to)));
   const attendees = await attendeesOf(
     db,
     rows.map((r) => r.id),
   );
   return expand(rows, from, to).map((o) => view(o.row, attendees, o));
+}
+
+/**
+ * One event by the id `agentEvents` gives it (a series' id stands for each of its occurrences), by the same rule:
+ * null for an id that is no event, another workspace's, deleted, or of a channel the agent can't read in this run.
+ */
+export async function agentEvent(
+  db: Database,
+  orgId: string,
+  agentId: string,
+  visibleChannelIds: string[],
+  id: string,
+): Promise<CalendarEventView | null> {
+  if (!isUuid(id)) return null;
+  const [row] = await db
+    .select()
+    .from(calendarEvents)
+    .where(and(agentSees(db, orgId, agentId, visibleChannelIds), eq(calendarEvents.id, id)));
+  return row ? view(row, await attendeesOf(db, [row.id])) : null;
 }

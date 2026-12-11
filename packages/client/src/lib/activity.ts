@@ -237,6 +237,7 @@ const BUILTIN: Record<string, ActivityKind> = {
   notebook_write: "updatingMemory",
   propose_instruction_change: "updatingMemory",
   list_events: "checkingCalendar",
+  get_event: "checkingCalendar",
   find_free_time: "checkingCalendar",
   propose_event: "schedulingEvent",
   ask_user: "askingQuestion",

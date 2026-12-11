@@ -16058,6 +16058,7 @@
       "list_calendars": "Takvimleri listele",
       "events_list": "Etkinlikleri listele",
       "list_events": "Etkinlikleri listele",
+      "get_event": "Etkinliği görüntüle",
       "find_event": "Etkinliği bul",
       "events_get": "Etkinliği görüntüle",
       "find_free_slots": "Boş zamanı bul",
@@ -21444,6 +21445,10 @@
     "list_events": {
       "label": "Takvimi gör",
       "description": "Etkinlikleri listeler."
+    },
+    "get_event": {
+      "label": "Etkinliği gör",
+      "description": "Bir etkinliğin yerini veya toplantı bağlantısını ve açıklamasını okur."
     },
     "find_free_time": {
       "label": "Boş zaman bul",

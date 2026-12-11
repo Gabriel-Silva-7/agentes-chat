@@ -441,6 +441,7 @@ const QUIET_TOOLS = [
   "read_artifact",
   "list_issues",
   "list_events",
+  "get_event",
   "find_free_time",
   "load_skill",
   "read_skill_file",

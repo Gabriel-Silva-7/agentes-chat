@@ -39417,6 +39417,9 @@
   "toolNames.label.list_events": {
     "value": "List events"
   },
+  "toolNames.label.get_event": {
+    "value": "See event"
+  },
   "toolNames.label.find_event": {
     "value": "Find event"
   },
@@ -52956,6 +52959,12 @@
   },
   "builtinTools.list_events.description": {
     "value": "Lists events."
+  },
+  "builtinTools.get_event.label": {
+    "value": "View event"
+  },
+  "builtinTools.get_event.description": {
+    "value": "Reads an event's place or meeting link and description."
   },
   "builtinTools.find_free_time.label": {
     "value": "Find free time"
