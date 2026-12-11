@@ -225,7 +225,7 @@ export async function setup(
     chatTools?: boolean;
     /** Add the issue tools (create_issue, comment_issue…). */
     issueTools?: boolean;
-    /** Add the calendar tools (list_events, find_free_time, propose_event). */
+    /** Add the calendar tools (list_events, get_event, find_free_time, propose_event). */
     calendarTools?: boolean;
     /** Add the skill tools (load_skill, read_skill_file). */
     skillTools?: boolean;
