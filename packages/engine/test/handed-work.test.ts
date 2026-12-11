@@ -8,11 +8,13 @@ import {
   CHANNEL_LEAD_JOB,
   consultationConversation,
   createAgent,
+  workRunId as currentRunOf,
   endWork,
   FOLLOW_UP_TOOL,
   getIssue,
   handOffsFrom,
   insertMessage,
+  invokeToolForRun,
   JevOffError,
   listMessages,
   listThreads,
@@ -26,6 +28,8 @@ import {
   recoverStaleRuns,
   replyPolicyFor,
   runReturns,
+  STEER_WORK_TOOL,
+  STOP_WORK_TOOL,
   steerWork,
   type ToolContext,
   tellChannelLead,
@@ -58,20 +62,25 @@ const addAgent = (name: string) =>
   );
 
 /** A run of @dev in #general on the person's message: the conversation the hand-off reports to. */
-async function devRun(body: string, channelId = f.general.id) {
+async function devRun(
+  body: string,
+  channelId = f.general.id,
+  at: { threadId?: string; agentId?: string; userId?: string } = {},
+) {
   const trigger = await insertMessage(f.db, {
     orgId: f.org.id,
     channelId,
-    author: { type: "person", userId: f.owner.id },
+    ...(at.threadId ? { threadId: at.threadId } : {}),
+    author: { type: "person", userId: at.userId ?? f.owner.id },
     body,
   });
   const [run] = await f.db
     .insert(schema.agentRuns)
     .values({
       orgId: f.org.id,
-      agentId: f.agent.id,
+      agentId: at.agentId ?? f.agent.id,
       channelId,
-      threadRootId: trigger.id,
+      threadRootId: at.threadId ?? trigger.id,
       triggerMessageId: trigger.id,
       trigger: "mention",
       hop: 1,
@@ -475,6 +484,86 @@ describe("the person who asked for a work reaches it from any conversation they 
     const hers = await dmRun(bia.id, "Stop that work");
     expect(await workBrief(f.db, hers.row)).toBeNull();
     expect(await steerWork({ db: f.db }, hers.row, w?.id ?? "")).toMatchObject({ ok: false });
+  });
+});
+
+describe("a handed work is its thread's (#1870)", () => {
+  test("its thread reads, steers and stops it; another thread or the main timeline only for its asker, as elsewhere", async () => {
+    f = await setup({ askAgent: true, workTools: true });
+    const atlas = await addAgent("Atlas");
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const post = (body: string, threadId?: string) =>
+      insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId: f.general.id,
+        ...(threadId ? { threadId } : {}),
+        author: { type: "person", userId: f.owner.id },
+        body,
+      });
+    const rootA = await post("October numbers");
+    const rootB = await post("Hiring plan");
+    // Asked in thread A, @dev hands it to Atlas: the work reports to thread A.
+    await tell(await devRun("@dev get the report ready", f.general.id, { threadId: rootA.id }), "@atlas", "Build it.");
+    const [w] = await works();
+    expect(w).toMatchObject({ how: "handed", channelId: f.general.id, handedThreadId: rootA.id, ownThread: false });
+    const workRunId = (await consultations())[0]?.targetRunId ?? "";
+    await f.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, workRunId));
+    const workId = w?.id ?? "";
+    // Atlas's own runs in #general, each on a person's message.
+    const atlasIn = async (body: string, threadId?: string, userId = f.owner.id) => {
+      const run = await devRun(body, f.general.id, { agentId: atlas.id, userId, ...(threadId ? { threadId } : {}) });
+      await f.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, run.id));
+      return run;
+    };
+    const listed = async (run: AgentRun) => ((await f.tools?.list(ctxOf(run))) ?? []).map((t) => t.name);
+    const call = (run: AgentRun, name: string) =>
+      invokeToolForRun(
+        { db: f.db, pubsub: f.pubsub, tools: f.tools ?? null },
+        { orgId: f.org.id, agentId: atlas.id, runId: run.id, machineId: "" },
+        { id: `${name}-${run.id}`, name, input: { work_id: workId } },
+      );
+    const unchanged = async () => {
+      const [still] = await works();
+      expect(still?.status).toBe("live");
+      const target = await runOf(workRunId);
+      expect(target.status).toBe("running");
+      expect(target.pendingMessageIds).toEqual([]);
+    };
+
+    // Someone else, in thread B or the main timeline: nothing, and the server's own checks refuse it too.
+    for (const hers of [
+      await atlasIn("@atlas the hiring plan?", rootB.id, bia.id),
+      await atlasIn("@atlas hi", undefined, bia.id),
+    ]) {
+      expect(await workBrief(f.db, hers)).toBeNull();
+      expect(await listed(hers)).not.toContain(STEER_WORK_TOOL);
+      expect(await listed(hers)).not.toContain(STOP_WORK_TOOL);
+      expect((await call(hers, STEER_WORK_TOOL)).result.isError).toBe(true);
+      expect((await call(hers, STOP_WORK_TOOL)).result.isError).toBe(true);
+      expect(await steerWork({ db: f.db, pubsub: f.pubsub }, hers, workId)).toEqual({
+        ok: false,
+        reason: "No background work of yours here has that id.",
+      });
+      expect(await currentRunOf(f.db, hers, workId, bia.id)).toBeNull();
+      await unchanged();
+    }
+
+    // Its asker in thread B: a work in another thread, not this thread's.
+    const mineInB = await atlasIn("@atlas and the hiring plan?", rootB.id);
+    expect(await workBrief(f.db, mineInB)).toContain(
+      `work_id ${workId}: "Build it." (0 min in, in another thread of this conversation)`,
+    );
+    expect(await currentRunOf(f.db, mineInB, workId, f.owner.id)).toBe(workRunId);
+
+    // Thread A: its own, with no place.
+    const inA = await atlasIn("@atlas only the refunds", rootA.id);
+    expect(await workBrief(f.db, inA)).toContain(`work_id ${workId}: "Build it." (0 min in).`);
+    expect(await currentRunOf(f.db, inA, workId, null)).toBe(workRunId);
+    expect(await listed(inA)).toEqual(expect.arrayContaining([STEER_WORK_TOOL, STOP_WORK_TOOL]));
+    expect((await call(inA, STEER_WORK_TOOL)).result.isError).not.toBe(true);
+    expect((await runOf(workRunId)).pendingMessageIds).toContain(inA.triggerMessageId);
+    expect((await call(inA, STOP_WORK_TOOL)).result.isError).not.toBe(true);
+    expect((await runOf(workRunId)).status).toBe("canceled");
   });
 });
 

@@ -78,8 +78,8 @@ export async function workMayStart(ctx: ToolContext) {
 /**
  * Long work's tools (ADR 0121), the same on every brain (the bridge lists them to Claude Code, Codex and Cursor):
  * `work_in_background` and `post_update` for a person's run in a conversation people read, `steer_work` and
- * `stop_work` for a run there while the agent has background work in that conversation. They act only on the
- * run's own work (`self` in the run policy).
+ * `stop_work` for a run there while it reaches some of the agent's background work (`liveWorksHere`: its own where it
+ * answers, and the ones its person asked for elsewhere). They act only on the run's own work (`self` in the run policy).
  */
 export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
   const move: ToolDefinition = {
@@ -208,7 +208,7 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
       if (!run) return refused("Only a conversation's run can stop background work.");
       const personId = (await runAuthority(ctx.db, run)).personId;
       if (!personId) return refused("No person asked for this stop.");
-      const target = await workRunId(ctx.db, run.orgId, run.agentId, str(input.work_id));
+      const target = await workRunId(ctx.db, run, str(input.work_id), personId);
       if (!target) return refused("No background work of yours here has that id, or it already ended.");
       try {
         await cancelRun({ db: ctx.db, pubsub: deps.pubsub }, personId, run.orgId, target, { tell: false });

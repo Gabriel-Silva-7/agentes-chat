@@ -96,9 +96,9 @@ const saidAfter = async (threadId: string, afterId: string) => {
 };
 
 /** A run that started on `body` and is working now (its job not run: the test drives it). */
-async function working(body: string, threadId?: string, channelId?: string): Promise<AgentRun> {
+async function working(body: string, threadId?: string, channelId?: string, userId = f.owner.id): Promise<AgentRun> {
   const before = new Set((await runs()).map((r) => r.id));
-  await ask(body, threadId, f.owner.id, channelId);
+  await ask(body, threadId, userId, channelId);
   const run = (await runs()).find((r) => !before.has(r.id));
   if (!run) throw new Error("no run started");
   const [moved] = await f.db
@@ -400,6 +400,99 @@ test("the conversation's run knows the work, passes a message on with steer_work
   );
   expect(refused.result.isError).toBe(true);
   expect(refused.result.content).toContain("Only who asked");
+});
+
+test("a work asked in a thread is that thread's: another thread reads it only for its asker, as elsewhere (#1870)", async () => {
+  f = await setup({ workTools: true });
+  const bia = await addMember(f.db, f.org.id, "member", "bia");
+  await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
+  const rootA = await ask("Deploy de hoje");
+  const rootB = await ask("Relatório do mês");
+  const { work } = await moved(await working("@dev investiga os erros do deploy", rootA.id));
+  const tools = { ...deps(), tools: f.tools ?? null };
+  const call = (runId: string, name: string, workId = work.id) =>
+    invokeToolForRun(
+      tools,
+      { orgId: f.org.id, agentId: f.agent.id, runId, machineId: "" },
+      { id: `${name}-${runId}-${workId}`, name, input: { work_id: workId } },
+    );
+  const listed = async (run: AgentRun) =>
+    (
+      (await f.tools?.list({
+        db: f.db,
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        runId: run.id,
+        channelId: run.channelId,
+        threadRootId: run.threadRootId,
+        triggerMessageId: run.triggerMessageId,
+      })) ?? []
+    ).map((t) => t.name);
+
+  // Someone else in thread B: nothing of thread A's work in its context, no tool, and a call by id is refused.
+  const hersInB = await working("@dev e o relatório, como está?", rootB.id, undefined, bia.id);
+  expect(await workBrief(f.db, hersInB)).toBeNull();
+  expect(await listed(hersInB)).not.toContain(STEER_WORK_TOOL);
+  expect(await steerWork(deps(), hersInB, work.id)).toMatchObject({ ok: false });
+  expect((await call(hersInB.id, STOP_WORK_TOOL)).result.isError).toBe(true);
+  const [still] = await works();
+  expect(still?.status).toBe("live");
+  // Nor in the main timeline: the work talks in thread A.
+  expect(await workBrief(f.db, await working("@dev bom dia", undefined, undefined, bia.id))).toBeNull();
+
+  // Its asker in thread B reads it as a work elsewhere, not as this thread's, and may still pass a change on.
+  const mineInB = await working("@dev aliás, só o worker", rootB.id);
+  const elsewhere = await workBrief(f.db, mineInB);
+  expect(elsewhere).toContain(
+    `work_id ${work.id}: "Migrar a cobrança" (0 min in, in another thread of this conversation)`,
+  );
+  expect(await steerWork(deps(), mineInB, work.id)).toMatchObject({ ok: true, delivered: 1 });
+
+  // Thread A keeps it as its own: read with no place, steered and stopped.
+  const inA = await working("@dev olha só o worker", rootA.id);
+  const here = await workBrief(f.db, inA);
+  expect(here).toContain(`work_id ${work.id}: "Migrar a cobrança" (0 min in).`);
+  expect(await listed(inA)).toContain(STOP_WORK_TOOL);
+  expect((await call(inA.id, STEER_WORK_TOOL)).result.isError).not.toBe(true);
+  expect((await call(inA.id, STOP_WORK_TOOL)).result.isError).not.toBe(true);
+  const [stopped] = await works();
+  expect(stopped?.status).toBe("canceled");
+
+  // Its asker stops one from another thread too, as from another conversation (addendum 2026-12-10); nobody else.
+  const done = (run: AgentRun) =>
+    f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, run.id));
+  for (const run of [hersInB, mineInB, inA]) await done(run);
+  const next = await working("@dev agora os logs do worker", rootA.id);
+  const { work: second } = await moved(next);
+  const hersAgain = await working("@dev para isso", rootB.id, undefined, bia.id);
+  expect((await call(hersAgain.id, STOP_WORK_TOOL, second.id)).result.isError).toBe(true);
+  expect((await works()).find((w) => w.id === second.id)?.status).toBe("live");
+  await done(hersAgain);
+  const mineAgain = await working("@dev pode parar os logs", rootB.id);
+  expect(await listed(mineAgain)).toContain(STOP_WORK_TOOL);
+  expect((await call(mineAgain.id, STOP_WORK_TOOL, second.id)).result.isError).not.toBe(true);
+  expect((await works()).find((w) => w.id === second.id)?.status).toBe("canceled");
+  const [nextRun] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, next.id));
+  expect(nextRun?.status).toBe("canceled");
+});
+
+test("a work asked in the main timeline is read there and in its own thread; from another thread only by its asker", async () => {
+  f = await setup({ workTools: true });
+  const bia = await addMember(f.db, f.org.id, "member", "bia");
+  await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
+  const { work, anchor } = await moved(await working("@dev roda a migração"));
+  expect(work.ownThread).toBe(true);
+  const top = await workBrief(f.db, await working("@dev oi", undefined, undefined, bia.id));
+  expect(top).toContain(`work_id ${work.id}: "Migrar a cobrança" (0 min in).`);
+  const inOwn = await working("@dev e aí?", anchor.id, undefined, bia.id);
+  expect(await workBrief(f.db, inOwn)).toContain(`work_id ${work.id}: "Migrar a cobrança" (0 min in).`);
+  expect(await steerWork(deps(), inOwn, work.id)).toMatchObject({ ok: true, delivered: 0, kept: ["bia"] });
+  const other = await ask("Outro assunto");
+  const hers = await working("@dev e a migração?", other.id, undefined, bia.id);
+  expect(await workBrief(f.db, hers)).toBeNull();
+  expect(await steerWork(deps(), hers, work.id)).toMatchObject({ ok: false });
+  const mine = await working("@dev e a migração?", other.id);
+  expect(await workBrief(f.db, mine)).toContain("in this conversation's main timeline");
 });
 
 test("the safety net: a slow tool past the time moves the run by itself, and the brain hears it", async () => {
