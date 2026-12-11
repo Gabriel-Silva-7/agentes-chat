@@ -319,8 +319,12 @@ const whenFormat = (timeZone: string, locale: EmailLocale) =>
     timeZoneName: "short",
   });
 
-/** Tells invited people: in the app, and by email. */
-async function notifyInvited(deps: CalendarDeps, e: EventRow, inviterId: string, people: string[]) {
+/**
+ * Tells invited people: in the app, and by email. `invites` maps each to their attendee row, a new one each time they
+ * are added: someone removed and added again is told again, and one invitation is never mailed twice.
+ */
+async function notifyInvited(deps: CalendarDeps, e: EventRow, inviterId: string, invites: Map<string, string>) {
+  const people = [...invites.keys()];
   if (people.length === 0) return;
   const [inviter] = await deps.db.select({ name: users.name }).from(users).where(eq(users.id, inviterId));
   const [org] = await deps.db
@@ -341,7 +345,7 @@ async function notifyInvited(deps: CalendarDeps, e: EventRow, inviterId: string,
     await publishUserEvent(deps.pubsub, e.orgId, r.id, { type: "calendar.invited", eventId: e.id, title: e.title });
     await queueEmail(deps.db, {
       orgId: e.orgId,
-      key: `calendar-invite:${e.id}:${r.id}`,
+      key: `calendar-invite:${invites.get(r.id)}`,
       to: [r.email],
       template: {
         kind: "calendar_invite",
@@ -457,7 +461,7 @@ export async function createCalendarEvent(
       .where(and(eq(issues.id, input.issueId), eq(issues.orgId, orgId)));
     if (!issue) throw new NotFoundError("Issue not found");
   }
-  const event = await db.transaction(async (tx) => {
+  const { row: event, invites } = await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(calendarEvents)
       .values({
@@ -480,24 +484,22 @@ export async function createCalendarEvent(
       .returning();
     if (!row) throw new Error("event insert returned nothing");
     const list = uniqueActors([{ type: "person", id: userId }, ...participants]);
-    await tx.insert(calendarAttendees).values(
-      list.map((p) => ({
-        orgId,
-        eventId: row.id,
-        attendeeType: p.type,
-        attendeeId: p.id,
-        status: p.type === "person" && p.id === userId ? "accepted" : "needs_action",
-        respondedAt: p.type === "person" && p.id === userId ? new Date() : null,
-      })),
-    );
-    return row;
+    const attendees = await tx
+      .insert(calendarAttendees)
+      .values(
+        list.map((p) => ({
+          orgId,
+          eventId: row.id,
+          attendeeType: p.type,
+          attendeeId: p.id,
+          status: p.type === "person" && p.id === userId ? "accepted" : "needs_action",
+          respondedAt: p.type === "person" && p.id === userId ? new Date() : null,
+        })),
+      )
+      .returning();
+    return { row, invites: invitesOf(attendees, row.id, userId) };
   });
-  await notifyInvited(
-    deps,
-    event,
-    userId,
-    participants.filter((p) => p.type === "person").map((p) => p.id),
-  );
+  await notifyInvited(deps, event, userId, invites);
   const result = view(event, await attendeesOf(db, [event.id]));
   if (event.channelId) {
     await publishChannelEvent(deps.pubsub, {
@@ -583,6 +585,19 @@ async function attendeeChange(
   };
 }
 
+/** The people among attendee rows just added to `eventId`, other than who added them, each with their row. */
+function invitesOf(
+  rows: { id: string; eventId: string; attendeeType: string; attendeeId: string }[],
+  eventId: string,
+  userId: string,
+) {
+  return new Map(
+    rows
+      .filter((a) => a.eventId === eventId && a.attendeeType === "person" && a.attendeeId !== userId)
+      .map((a) => [a.attendeeId, a.id]),
+  );
+}
+
 /** Applies a change to these events (an edited series' own occurrences take it too); the rest keep their answer. */
 async function changeAttendees(
   tx: Executor,
@@ -591,7 +606,7 @@ async function changeAttendees(
   eventIds: string[],
   change: AttendeeChange,
 ) {
-  if (eventIds.length === 0) return;
+  if (eventIds.length === 0) return [];
   for (const a of change.drop) {
     await tx
       .delete(calendarAttendees)
@@ -604,9 +619,9 @@ async function changeAttendees(
         ),
       );
   }
-  if (change.add.length === 0) return;
+  if (change.add.length === 0) return [];
   const mine = (a: CalendarActor) => a.type === "person" && a.id === userId;
-  await tx
+  return tx
     .insert(calendarAttendees)
     .values(
       eventIds.flatMap((eventId) =>
@@ -620,7 +635,8 @@ async function changeAttendees(
         })),
       ),
     )
-    .onConflictDoNothing();
+    .onConflictDoNothing()
+    .returning();
 }
 
 /** The live edited occurrences of a series. */
@@ -688,16 +704,16 @@ export async function updateCalendarEvent(
   const row = await requireEventEditor(db, userId, orgId, eventId);
   const scope = patch.scope ?? "all";
   const repeating = !row.overrideOf && storedRule(row) !== null;
-  // People newly invited by this edit, told once it is saved.
-  const invited: string[] = [];
+  // People newly invited by this edit (with their new attendee row), told once it is saved.
+  let invited = new Map<string, string>();
   const result = await db.transaction(async (tx) => {
     /** A new participant list, measured against `baseId` and applied to it and `alsoIds`. */
     const attend = async (baseId: string, alsoIds: string[] = []) => {
       if (patch.participants === undefined) return;
       const change = await attendeeChange(tx, row, baseId, patch.participants);
       await checkParticipants(tx, orgId, change.add);
-      await changeAttendees(tx, orgId, userId, [baseId, ...alsoIds], change);
-      invited.push(...change.add.filter((a) => a.type === "person" && a.id !== userId).map((a) => a.id));
+      const added = await changeAttendees(tx, orgId, userId, [baseId, ...alsoIds], change);
+      invited = invitesOf(added, baseId, userId);
     };
     // An edited occurrence, or a single event: change it in place.
     if (row.overrideOf || !repeating) {
@@ -853,7 +869,7 @@ export async function updateCalendarEvent(
     await attend(row.id, await overridesOf(tx, row.id));
     return updated ?? row;
   });
-  await notifyInvited(deps, result, userId, [...new Set(invited)]);
+  await notifyInvited(deps, result, userId, invited);
   const out = view(result, await attendeesOf(db, [result.id]));
   if (result.channelId) {
     await publishChannelEvent(deps.pubsub, { type: "calendar.event_updated", channelId: result.channelId, event: out });

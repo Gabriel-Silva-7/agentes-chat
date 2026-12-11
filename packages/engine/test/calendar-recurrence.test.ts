@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { userTopic } from "@agenteschat/adapters";
+import { schema } from "@agenteschat/db";
 import {
   addChannelMember,
   calendarRange,
@@ -260,6 +261,39 @@ describe("editing who takes part", () => {
     expect(who(without.participants)).toEqual(who([me]));
   });
 
+  test("someone removed and added again is invited again; saving the same list invites nobody", async () => {
+    f = await setup();
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const event = await createCalendarEvent(deps(), f.owner.id, f.org.id, {
+      title: "Planejamento",
+      start: "2026-10-20T13:00:00Z",
+      end: "2026-10-20T14:00:00Z",
+      participants: [],
+    });
+    const me = { type: "person" as const, id: f.owner.id };
+    const withBia = [me, { type: "person" as const, id: bia.id }];
+    const invites = async () =>
+      (await f.db.select().from(schema.outbox))
+        .filter((j) => j.kind === "email.send")
+        .map((j) => j.payload as { key: string; to: string[]; template: { kind: string } })
+        .filter((p) => p.template.kind === "calendar_invite" && p.to.includes(bia.email))
+        .map((p) => p.key);
+    const edit = (patch: Parameters<typeof updateCalendarEvent>[4]) =>
+      updateCalendarEvent(deps(), f.owner.id, f.org.id, event.id, patch);
+
+    await edit({ participants: withBia });
+    expect(await invites()).toHaveLength(1);
+    await edit({ participants: [me] });
+    await edit({ participants: withBia });
+    const keys = await invites();
+    expect(keys).toHaveLength(2);
+    expect(new Set(keys).size).toBe(2);
+    // Saving again with nobody new, or changing only the title, invites nobody.
+    await edit({ participants: withBia });
+    await edit({ title: "Planejamento da sprint", participants: withBia });
+    expect(await invites()).toEqual(keys);
+  });
+
   test("only the event's editors change who takes part, and only with members of the workspace", async () => {
     f = await setup();
     const bia = await addMember(f.db, f.org.id, "member", "bia");
@@ -309,5 +343,53 @@ describe("editing who takes part", () => {
       who([me, { type: "person", id: bia.id }, { type: "person", id: caio.id }]),
     );
     expect(who(list[0]?.participants ?? [])).toEqual(who([me, { type: "person", id: caio.id }]));
+  });
+
+  test("a series: this and the following ones, edited ones after the split included, earlier ones untouched", async () => {
+    f = await setup();
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const caio = await addMember(f.db, f.org.id, "member", "caio");
+    const dani = await addMember(f.db, f.org.id, "member", "dani");
+    const created = await createCalendarEvent(deps(), f.owner.id, f.org.id, {
+      title: "Sync",
+      start: "2026-10-12T13:00:00Z",
+      end: "2026-10-12T13:30:00Z",
+      timezone: SP,
+      rule: { freq: "weekly", interval: 2, byWeekday: ["MO", "WE"], until: "2026-11-25" },
+      participants: [{ type: "person", id: bia.id }],
+    });
+    const me = { type: "person" as const, id: f.owner.id };
+    const person = (id: string) => ({ type: "person" as const, id });
+    const before = await range();
+    expect(before).toHaveLength(8);
+    // One occurrence after the split point was edited alone, and Dani was added only there.
+    await updateCalendarEvent(deps(), f.owner.id, f.org.id, created.id, {
+      scope: "this",
+      occurrenceStart: before[5]?.occurrenceStart ?? "",
+      title: "Sync (remarcado)",
+      participants: [me, person(bia.id), person(dani.id)],
+    });
+    // From the third occurrence on: Bia leaves, Caio joins.
+    const next = await updateCalendarEvent(deps(), f.owner.id, f.org.id, created.id, {
+      scope: "following",
+      occurrenceStart: before[2]?.occurrenceStart ?? "",
+      participants: [me, person(caio.id)],
+    });
+    expect(next.id).not.toBe(created.id);
+    expect(who(next.participants)).toEqual(who([me, person(caio.id)]));
+    const list = await range();
+    expect(list).toHaveLength(8);
+    // Earlier occurrences keep the old series' list.
+    for (const e of list.slice(0, 2)) {
+      expect(e.seriesId).toBe(created.id);
+      expect(who(e.participants)).toEqual(who([me, person(bia.id)]));
+    }
+    // The new series has the new list; the occurrence edited alone moves with it and takes the change, keeping Dani.
+    for (const e of list.slice(2)) expect(e.seriesId).toBe(next.id);
+    const edited = list.find((e) => e.title === "Sync (remarcado)");
+    expect(who(edited?.participants ?? [])).toEqual(who([me, person(caio.id), person(dani.id)]));
+    for (const e of list.slice(2).filter((e) => e !== edited)) {
+      expect(who(e.participants)).toEqual(who([me, person(caio.id)]));
+    }
   });
 });
