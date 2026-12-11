@@ -14,6 +14,7 @@ import {
   createIssueToolSource,
   createToolGateway,
   drainOutbox,
+  ensureHomeBoard,
   executeRun,
   ForbiddenError,
   getIssue,
@@ -1001,9 +1002,18 @@ describe("a routine reporting to its creator's own DM finds the tasks only they 
     // Nor Bia's, reported to a DM Caio reads too.
     await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: shared.id, userId: bia.id });
     expect(await finds(await routineRun(bia.id, shared.id), task.number)).toEqual(none);
-    // Bia's routine fed by a webhook's calls, reported to the Drive, or to her DM once she has left, reads for nobody.
+    // Bia's routine fed by a webhook's calls or reported to the Drive reads for nobody.
     expect(await finds(await routineRun(bia.id, dm.id, { webhook: true }), task.number)).toEqual(none);
     expect(await finds(await routineRun(bia.id, dm.id, { toDrive: true }), task.number)).toEqual(none);
+    // Nor a widget's refresh, even on her own Home, which the right hand's widgets read for her.
+    const home = await ensureHomeBoard(deps, f.org.id, bia.id);
+    const [widget] = await f.db
+      .insert(schema.dashboardWidgets)
+      .values({ orgId: f.org.id, dashboardId: home.id, agentId: f.agent.id, title: "Tarefas", createdByUserId: bia.id })
+      .returning();
+    const onHome = { widget: { widgetId: widget?.id ?? "", dashboardId: home.id } };
+    expect(await finds(await routineRun(bia.id, dm.id, onHome), task.number)).toEqual(none);
+    // Nor her DM once she has left the workspace.
     await f.db.delete(schema.organizationMembers).where(eq(schema.organizationMembers.userId, bia.id));
     expect(await finds(await routineRun(bia.id, dm.id), task.number)).toEqual(none);
   });
