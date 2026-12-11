@@ -231,6 +231,9 @@ export function calendarRoutes(deps: AppDeps) {
             recurrence: Recurrence.optional(),
             rule: EventRule.nullable().optional(),
             location: z.string().max(300).nullable().optional(),
+            participants: z.array(Actor).max(100).optional().openapi({
+              description: "Everyone who takes part: new ones are invited, missing ones removed, the creator stays.",
+            }),
           }),
         ),
       },

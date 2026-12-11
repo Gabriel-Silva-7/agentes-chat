@@ -278,7 +278,7 @@ const proposalView = (p: ProposalRow): CalendarProposalView => ({
   rule: (p.rule as EventRule | null) ?? null,
 });
 
-async function checkParticipants(db: Database, orgId: string, participants: CalendarActor[]) {
+async function checkParticipants(db: Executor, orgId: string, participants: CalendarActor[]) {
   const people = participants.filter((p) => p.type === "person").map((p) => p.id);
   const bots = participants.filter((p) => p.type === "agent").map((p) => p.id);
   if (people.length > 0) {
@@ -528,6 +528,8 @@ export interface CalendarEventPatch {
   recurrence?: Recurrence;
   rule?: EventRule | null;
   location?: string | null;
+  /** Everyone who takes part, the whole list: new ones are invited, missing ones dropped, the rest keep their answer. */
+  participants?: CalendarActor[];
 }
 
 /** The event's creator or admins change or delete it. */
@@ -551,6 +553,83 @@ async function copyAttendees(tx: Executor, orgId: string, fromId: string, toId: 
     .insert(calendarAttendees)
     .values(rows.map(({ id: _id, eventId: _e, ...a }) => ({ ...a, orgId, eventId: toId })))
     .onConflictDoNothing();
+}
+
+interface AttendeeChange {
+  add: CalendarActor[];
+  drop: CalendarActor[];
+}
+
+const actorKey = (a: CalendarActor) => `${a.type}:${a.id}`;
+
+/** Who an edit's list adds and drops against what `eventId` has now; whoever made the event always stays in it. */
+async function attendeeChange(
+  tx: Executor,
+  row: EventRow,
+  eventId: string,
+  wanted: CalendarActor[],
+): Promise<AttendeeChange> {
+  const creator: CalendarActor[] = row.createdByType === "person" ? [{ type: "person", id: row.createdById }] : [];
+  const list = uniqueActors([...creator, ...wanted]);
+  const now = await tx
+    .select({ type: calendarAttendees.attendeeType, id: calendarAttendees.attendeeId })
+    .from(calendarAttendees)
+    .where(eq(calendarAttendees.eventId, eventId));
+  const had = new Set(now.map((a) => `${a.type}:${a.id}`));
+  const kept = new Set(list.map(actorKey));
+  return {
+    add: list.filter((a) => !had.has(actorKey(a))),
+    drop: now.filter((a) => !kept.has(`${a.type}:${a.id}`)).map((a) => ({ type: a.type, id: a.id }) as CalendarActor),
+  };
+}
+
+/** Applies a change to these events (an edited series' own occurrences take it too); the rest keep their answer. */
+async function changeAttendees(
+  tx: Executor,
+  orgId: string,
+  userId: string,
+  eventIds: string[],
+  change: AttendeeChange,
+) {
+  if (eventIds.length === 0) return;
+  for (const a of change.drop) {
+    await tx
+      .delete(calendarAttendees)
+      .where(
+        and(
+          eq(calendarAttendees.orgId, orgId),
+          inArray(calendarAttendees.eventId, eventIds),
+          eq(calendarAttendees.attendeeType, a.type),
+          eq(calendarAttendees.attendeeId, a.id),
+        ),
+      );
+  }
+  if (change.add.length === 0) return;
+  const mine = (a: CalendarActor) => a.type === "person" && a.id === userId;
+  await tx
+    .insert(calendarAttendees)
+    .values(
+      eventIds.flatMap((eventId) =>
+        change.add.map((a) => ({
+          orgId,
+          eventId,
+          attendeeType: a.type,
+          attendeeId: a.id,
+          status: mine(a) ? "accepted" : "needs_action",
+          respondedAt: mine(a) ? new Date() : null,
+        })),
+      ),
+    )
+    .onConflictDoNothing();
+}
+
+/** The live edited occurrences of a series. */
+async function overridesOf(tx: Executor, seriesId: string) {
+  const rows = await tx
+    .select({ id: calendarEvents.id })
+    .from(calendarEvents)
+    .where(and(eq(calendarEvents.overrideOf, seriesId), isNull(calendarEvents.deletedAt)));
+  return rows.map((r) => r.id);
 }
 
 /** The occurrence an "only this one / this and following" refers to, checked against the series. */
@@ -609,7 +688,17 @@ export async function updateCalendarEvent(
   const row = await requireEventEditor(db, userId, orgId, eventId);
   const scope = patch.scope ?? "all";
   const repeating = !row.overrideOf && storedRule(row) !== null;
+  // People newly invited by this edit, told once it is saved.
+  const invited: string[] = [];
   const result = await db.transaction(async (tx) => {
+    /** A new participant list, measured against `baseId` and applied to it and `alsoIds`. */
+    const attend = async (baseId: string, alsoIds: string[] = []) => {
+      if (patch.participants === undefined) return;
+      const change = await attendeeChange(tx, row, baseId, patch.participants);
+      await checkParticipants(tx, orgId, change.add);
+      await changeAttendees(tx, orgId, userId, [baseId, ...alsoIds], change);
+      invited.push(...change.add.filter((a) => a.type === "person" && a.id !== userId).map((a) => a.id));
+    };
     // An edited occurrence, or a single event: change it in place.
     if (row.overrideOf || !repeating) {
       const fields = patched(row, patch, { start: row.startAt, end: row.endAt });
@@ -630,6 +719,7 @@ export async function updateCalendarEvent(
         })
         .where(eq(calendarEvents.id, row.id))
         .returning();
+      await attend(row.id);
       return updated ?? row;
     }
     const duration = row.endAt.getTime() - row.startAt.getTime();
@@ -652,6 +742,7 @@ export async function updateCalendarEvent(
           .set({ ...fields, updatedAt: new Date() })
           .where(eq(calendarEvents.id, existing.id))
           .returning();
+        await attend(existing.id);
         return updated ?? existing;
       }
       const { id: _id, createdAt: _c, updatedAt: _u, ...copy } = row;
@@ -670,6 +761,7 @@ export async function updateCalendarEvent(
         .returning();
       if (!override) throw new Error("override insert returned nothing");
       await copyAttendees(tx, orgId, row.id, override.id);
+      await attend(override.id);
       return override;
     }
     if (scope === "following") {
@@ -722,6 +814,7 @@ export async function updateCalendarEvent(
           .update(calendarEvents)
           .set({ overrideOf: next.id })
           .where(and(eq(calendarEvents.overrideOf, row.id), gte(calendarEvents.originalStart, at)));
+        await attend(next.id, await overridesOf(tx, next.id));
         return next;
       }
       // "This and following" from the first one is the whole series.
@@ -757,8 +850,10 @@ export async function updateCalendarEvent(
         .set({ originalStart: sql`${calendarEvents.originalStart} + ${`${shift} milliseconds`}::interval` })
         .where(eq(calendarEvents.overrideOf, row.id));
     }
+    await attend(row.id, await overridesOf(tx, row.id));
     return updated ?? row;
   });
+  await notifyInvited(deps, result, userId, [...new Set(invited)]);
   const out = view(result, await attendeesOf(db, [result.id]));
   if (result.channelId) {
     await publishChannelEvent(deps.pubsub, { type: "calendar.event_updated", channelId: result.channelId, event: out });

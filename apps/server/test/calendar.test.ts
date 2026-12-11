@@ -61,3 +61,37 @@ test("calendar API: a task's due date says who has it", async () => {
     ["Textos", []],
   ]);
 });
+
+test("calendar API: a participant added while editing an event is still there when it opens again", async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId, agentId } = await seedOrg(owner);
+  const api = (path: string, init?: Parameters<typeof owner>[1]) =>
+    owner(`/api/app/organizations/${orgId}${path}`, init);
+  const created = await api("/calendar/events", {
+    json: {
+      title: "Revisão",
+      description: "Pauta",
+      start: "2026-10-20T13:00:00Z",
+      end: "2026-10-20T14:00:00Z",
+      location: "Sala 2",
+      participants: [],
+    },
+  });
+  expect(created.status).toBe(201);
+  const event = (await created.json()) as { id: string; participants: { type: string; id: string }[] };
+  const me = event.participants[0];
+  // What the edit dialog sends: only what changed, the participants as the whole list.
+  const edited = await api(`/calendar/events/${event.id}`, {
+    method: "PATCH",
+    json: { participants: [me, { type: "agent", id: agentId }] },
+  });
+  expect(edited.status).toBe(200);
+  const range = (await (await api("/calendar?from=2026-10-19T00:00:00Z&to=2026-10-26T00:00:00Z")).json()) as {
+    events: { id: string; title: string; description: string; location: string; participants: unknown[] }[];
+  };
+  const reopened = range.events.find((e) => e.id === event.id);
+  expect(reopened).toMatchObject({ title: "Revisão", description: "Pauta", location: "Sala 2" });
+  expect(reopened?.participants).toEqual(expect.arrayContaining([me, { type: "agent", id: agentId }]));
+  expect(reopened?.participants).toHaveLength(2);
+});

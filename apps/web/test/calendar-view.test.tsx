@@ -183,6 +183,74 @@ describe("Calendário: views, moves and series", () => {
     expect(within(details()).queryByRole("button", { name: "Vou" })).toBeNull();
   });
 
+  test("editing: a participant added goes with everyone already in it", async () => {
+    const { state } = await go(async (api) => {
+      await api.calendar.create(ORG_ID, {
+        title: "Planejamento",
+        start: at(15).toISOString(),
+        end: at(16).toISOString(),
+        recurrence: "none",
+        participants: [
+          { type: "person", id: "u-walter" },
+          { type: "person", id: "u-joao" },
+        ],
+      });
+    });
+    await click(screen().getByRole("button", { name: "Planejamento, 15:00–16:00" }));
+    await settle(3);
+    await click(within(screen().getByRole("region", { name: "Planejamento" })).getByRole("button", { name: "Editar" }));
+    await settle(3);
+    const dialog = screen().getByRole("dialog", { name: "Editar evento" });
+    await click(within(dialog).getByRole("checkbox", { name: /Ada/ }));
+    await click(within(dialog).getByRole("button", { name: "Salvar" }));
+    await settle(6);
+    const patch = state.calls.find((c) => c.method === "calendar.update")?.args[1] as {
+      participants?: { type: string; id: string }[];
+      title?: string;
+    };
+    expect(patch.title).toBeUndefined();
+    expect(patch.participants?.map((p) => `${p.type}:${p.id}`).sort()).toEqual([
+      `agent:${ADA_ID}`,
+      "person:u-joao",
+      "person:u-walter",
+    ]);
+  });
+
+  test("editing someone else's event never adds whoever edits it to its participants", async () => {
+    const { state } = await go(async (api) => {
+      const created = await api.calendar.create(ORG_ID, {
+        title: "Revisão",
+        start: at(15).toISOString(),
+        end: at(16).toISOString(),
+        recurrence: "none",
+        participants: [{ type: "person", id: "u-joao" }],
+      });
+      // João made it and Walter, who opens the calendar, isn't in it.
+      const range = api.calendar.range;
+      api.calendar.range = async (org, from, to) => {
+        const out = await range(org, from, to);
+        return {
+          ...out,
+          events: out.events.map((e) =>
+            e.id === created.id
+              ? { ...e, createdBy: { type: "person", id: "u-joao" }, participants: [{ type: "person", id: "u-joao" }] }
+              : e,
+          ),
+        };
+      };
+    });
+    await click(screen().getByRole("button", { name: "Revisão, 15:00–16:00" }));
+    await settle(3);
+    await click(within(screen().getByRole("region", { name: "Revisão" })).getByRole("button", { name: "Editar" }));
+    await settle(3);
+    const dialog = screen().getByRole("dialog", { name: "Editar evento" });
+    const title = within(dialog).getByRole("textbox", { name: "Título" });
+    await act(async () => fireEvent.change(title, { target: { value: "Revisão do trimestre" } }));
+    await click(within(dialog).getByRole("button", { name: "Salvar" }));
+    await settle(6);
+    expect(state.calls.find((c) => c.method === "calendar.update")?.args[1]).toEqual({ title: "Revisão do trimestre" });
+  });
+
   test("a link whose day doesn't exist opens on today's week", async () => {
     for (const day of ["2026-13-45", "2026-02-30", "garbage", "20261028"]) {
       await renderApp(`/org/${ORG_ID}/calendar?open=x&day=${day}`, { api: createFakeApi(seedState()) });

@@ -128,8 +128,11 @@ export function EventDialog({
   const start = at(startDay, allDay ? "00:00" : startTime);
   const end = allDay ? at(endDay, "00:00") : at(endDay, endTime);
   const timeOk = allDay ? end >= start : end > start;
+  // Who writes a new event takes part in it; editing one keeps me in it only if I was (an admin editing
+  // someone else's event isn't invited by it).
+  const withMe = !event || event.participants.some((p) => p.type === "person" && p.id === me.user.id);
   const participants: Actor[] = [
-    { type: "person", id: me.user.id },
+    ...(withMe ? [{ type: "person" as const, id: me.user.id }] : []),
     ...[...picked].map((k) => {
       const [type, id] = k.split(":");
       return { type: type as Actor["type"], id: id ?? "" };
