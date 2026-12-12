@@ -5,6 +5,7 @@ import {
   actionsFor,
   addChannelMember,
   askProposal,
+  createAgent,
   createAgentGroup,
   createChannel,
   createRole,
@@ -581,6 +582,48 @@ describe("the settings card", () => {
     await decideProposal(f.db, f.owner.id, f.org.id, row?.id ?? "", "accept");
     expect((await getAgent(f.db, f.org.id, f.agent.id))?.model).toBe("claude-opus-5-5");
     expect((await inbox()).every((n) => n.doneAt !== null)).toBe(true);
+  });
+
+  test.each([
+    ["rows the review left out and an owner applies anyway wake the proposer again, once", false],
+    ["a notice written before notices said their card's state holds back nothing decided after it", true],
+  ])("%s", async (_, legacy) => {
+    f = await setup({ rightHand: true, reply: withReview({ apply: false, why: "Fica para quem cuida do Dev." }) });
+    const bia = await addMember(f.db, f.org.id, "member", "Bia Rocha");
+    const ana = await createAgent(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      { name: "Ana", handle: "ana", role: "Suporte", instructions: "Seja breve." },
+      { model: "claude-sonnet-5-5" },
+    );
+    const ctx = await lodiRun(f, bia.id, "troca o modelo do dev pra um melhor e faz a ana pensar mais");
+    await call(f, ctx, {
+      changes: [
+        { agent: "@dev", model: "claude-opus-5-5" },
+        { agent: "@ana", effort: "high" },
+      ],
+      reason: "melhor",
+    });
+    // Unsent, only Bia sees them on the card.
+    const { rows } = await cardRows(f, bia.id);
+    expect(rows).toHaveLength(2);
+    expect(await settleQueued(f)).toMatchObject({ left: expect.arrayContaining(rows.map((r) => r.id)) });
+    const told = async () => (await notices(f)).length;
+    expect(await told()).toBe(1);
+    if (legacy)
+      await f.db
+        .update(schema.messages)
+        .set({ meta: sql`${schema.messages.meta} #- '{notice,refs,proposalCardState}'` })
+        .where(sql`${schema.messages.meta}->'notice'->>'kind' = 'proposal_result'`);
+    // Both rows applied at once: the card's new state is told once, whichever decision ends up telling it.
+    await Promise.all(
+      rows.map((r) => decideProposal(f.db, f.owner.id, f.org.id, r.id, "accept", { pubsub: f.pubsub })),
+    );
+    expect((await getAgent(f.db, f.org.id, f.agent.id))?.model).toBe("claude-opus-5-5");
+    expect((await getAgent(f.db, f.org.id, ana.id))?.brainEffort).toBe("high");
+    expect(await told()).toBe(2);
+    expect((await notices(f)).at(-1)).toContain("accepted");
   });
 
   test("an AI account is decided by its owner alone, who must own the agent", async () => {

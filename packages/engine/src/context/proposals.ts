@@ -1293,7 +1293,8 @@ async function cardOf(db: Executor, p: Proposal) {
 
 /**
  * Tells the agent that proposed a card what people decided: a proposal suspends no run, so nothing else wakes
- * it (ADR 0092 §6). One notice per card, when its last open row is decided, in the conversation it proposed in.
+ * it (ADR 0092 §6). One notice per state of the card, when its last open row is decided, in the conversation it
+ * proposed in: what the review left out and a person then applied anyway is a new state, told again (ADR 0219).
  * A card that only went stale changed nothing to tell. After the commit.
  */
 async function tellProposer(deps: { db: Database; pubsub?: PubSub }, p: Proposal, via?: string) {
@@ -1318,8 +1319,13 @@ async function tellProposer(deps: { db: Database; pubsub?: PubSub }, p: Proposal
       .from(agentRuns)
       .where(and(eq(agentRuns.orgId, p.orgId), eq(agentRuns.id, runId)));
     if (!run || run.agentId !== p.proposedByAgentId) return null;
-    const [sent] = await tx
-      .select({ id: messages.id })
+    // What the card says now: each row and how it ended (the rows are in id order).
+    const state = rows.map((r) => `${r.id}:${r.status}`).join(",");
+    const sent = await tx
+      .select({
+        state: sql<string | null>`${messages.meta}->'notice'->'refs'->>'proposalCardState'`,
+        at: messages.createdAt,
+      })
       .from(messages)
       .where(
         and(
@@ -1328,15 +1334,17 @@ async function tellProposer(deps: { db: Database; pubsub?: PubSub }, p: Proposal
           eq(messages.authorAgentId, run.agentId),
           sql`${messages.meta}->'notice'->'refs'->>'proposalCardId' = ${key}`,
         ),
-      )
-      .limit(1);
-    if (sent) return null;
+      );
+    // A notice written before notices said their state told every state reached by then: no row decided since.
+    const told = (n: (typeof sent)[number]) =>
+      n.state === null ? rows.every((r) => !r.decidedAt || r.decidedAt <= n.at) : n.state === state;
+    if (sent.some(told)) return null;
     return deliverNoticeToRun(tx, run, {
       kind: "proposal_result",
       from: "Your proposed change",
       text: await cardResult(tx, run.agentId, rows, via),
       // `runId`: the run that proposed it, so what comes next is that run's work, for whoever is behind it.
-      refs: { proposalCardId: key, runId },
+      refs: { proposalCardId: key, proposalCardState: state, runId },
     });
   });
   if (delivered) await publishDelivery(deps.pubsub, delivered).catch(() => {});
