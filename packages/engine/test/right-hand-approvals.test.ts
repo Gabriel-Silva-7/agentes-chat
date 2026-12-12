@@ -172,8 +172,11 @@ describe("the right hand approves for a person (ADR 0139 §2)", () => {
       .from(schema.notifications)
       .where(eq(schema.notifications.kind, "right_hand_decided"));
     expect(entry).toMatchObject({ userId: f.owner.id, waiting: false, count: 1 });
-    // The agent that proposed it reads who decided, for whom.
-    const notice = (await f.db.select().from(schema.messages)).find((m) => m.meta.notice);
+    // The agent that proposed it reads who decided, for whom. Its own notice: the channel's join line for the new
+    // agent is a notice too, written once its delay passes (a slow drain), and rows come back in no set order.
+    const notice = (await f.db.select().from(schema.messages)).find(
+      (m) => (m.meta.notice as { kind?: string } | undefined)?.kind === "proposal_result",
+    );
     expect(notice?.body ?? JSON.stringify(notice?.meta)).toContain("Gerente, on behalf of");
   });
 
