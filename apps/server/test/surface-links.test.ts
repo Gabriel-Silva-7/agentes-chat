@@ -345,8 +345,16 @@ test("several workspaces of one account: the bridge lists them and moves the sen
   const moved = await ask("PUT", `/links/${linkId}/workspace`, { externalId: "sender-dora", orgId: two });
   expect([moved.status, moved.body]).toEqual([
     200,
-    // One account: no `account` to name.
-    { linkId, orgId: two, orgName: "Dora Two", locale: "pt-BR", workspaces: 2, accounts: 1 },
+    // One account, named all the same.
+    {
+      linkId,
+      orgId: two,
+      orgName: "Dora Two",
+      locale: "pt-BR",
+      workspaces: 2,
+      accounts: 1,
+      account: { email: "d•••@example.com", name: "dora", current: true },
+    },
   ]);
   const [audit] = await t.db.select().from(schema.surfaceCalls).orderBy(desc(schema.surfaceCalls.id)).limit(1);
   expect(audit).toMatchObject({ method: "PUT", status: 200, linkId, orgId: two });
@@ -533,7 +541,7 @@ test("a link asked for from the surface: the bridge answers the same whatever th
   const sent = await requestEmails();
   expect(sent.map((p) => p.to)).toEqual([["iris@example.com"]]);
   expect(sent[0]?.template.url).toBe(
-    `${t.config.PUBLIC_URL.replace(/\/$/, "")}/org/${org}/settings/notifications?link=1`,
+    `${t.config.PUBLIC_URL.replace(/\/$/, "")}/org/${org}/settings/notifications?link=asked`,
   );
 
   // The calls' rows hold whom a recorded request touched, the sender as a hash, and never the address. Asking again
@@ -570,7 +578,15 @@ test("a new account from the surface: the emailed code makes it as a sign-up doe
   const made = await type(sent);
   expect([made.status, made.body]).toMatchObject([
     201,
-    { orgName: "Nova", locale: "fr", ready: true, appUrl: t.config.PUBLIC_URL, accounts: 1, views: [] },
+    {
+      orgName: "Personnel",
+      locale: "fr",
+      ready: true,
+      appUrl: t.config.PUBLIC_URL,
+      accounts: 1,
+      account: { email: "n•••@example.com", name: "Nova Conta", current: true },
+      views: [],
+    },
   ]);
   const [user] = await t.db.select().from(schema.users).where(eq(schema.users.email, NEW));
   expect(user).toMatchObject({ name: "Nova Conta", emailVerified: true, locale: "fr" });
@@ -591,7 +607,7 @@ test("a new account from the surface: the emailed code makes it as a sign-up doe
     .select()
     .from(schema.organizations)
     .where(eq(schema.organizations.id, String(made.body.orgId)));
-  expect(org).toMatchObject({ name: "Nova", onboardedAt: null, standing: "active" });
+  expect(org).toMatchObject({ name: "Personnel", onboardedAt: null, standing: "active" });
   expect((await ask("GET", "/senders/sender-new/workspaces")).body).toMatchObject({ linkId: made.body.linkId });
   expect((await type(sent)).code).toBe("surface.code_gone");
 
@@ -627,7 +643,7 @@ test("a chat with no form hands back the request id in place of the address, whi
   expect((await type({})).code).toBe("invalid_request");
 
   const made = await type({ requestId });
-  expect([made.status, made.body]).toMatchObject([201, { orgName: "Rui", ready: true }]);
+  expect([made.status, made.body]).toMatchObject([201, { orgName: "Personal", ready: true }]);
   const [user] = await t.db.select().from(schema.users).where(eq(schema.users.email, NEW));
   expect(user).toMatchObject({ name: "Rui Texto", emailVerified: true });
   expect((await ask("GET", "/senders/sender-text/workspaces")).body).toMatchObject({ linkId: made.body.linkId });
@@ -647,9 +663,9 @@ test("a new account whose workspace waits for its plan gets the plan view to pay
         .at(-1)?.code ?? "";
     const made = await call("/link-requests/code", { ...SENDER_NEW, email: NEW, code, locale: "en" });
     expect(made.status).toBe(201);
-    expect(made.body).toMatchObject({ orgName: "Paga", ready: false });
+    expect(made.body).toMatchObject({ orgName: "Personal", ready: false });
     expect(made.body.views).toEqual([
-      { kind: "plan", title: "Plan for Paga", url: expect.stringMatching(/\/v#t=[\w-]{40,}$/) },
+      { kind: "plan", title: "Plan for Personal", url: expect.stringMatching(/\/v\/plan#t=[\w-]{40,}$/) },
     ]);
   } finally {
     config.BILLING_HOLD_NEW_WORKSPACES = false;

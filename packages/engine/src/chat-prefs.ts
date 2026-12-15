@@ -6,8 +6,8 @@ const { organizationMembers } = schema;
 /** How a conversation's rows are drawn. Mirrored in packages/client/src/lib/chat-look.ts, which also holds the defaults. */
 export const CHAT_STYLES = ["comfortable", "left", "bubbles", "compact"] as const;
 export type ChatStyle = (typeof CHAT_STYLES)[number];
-/** My bubbles in the Bolhas style: a light tint or the solid color. */
-export const CHAT_TONES = ["light", "strong"] as const;
+/** My bubbles: the theme’s ink or a light or strong shade of the conversation’s color. */
+export const CHAT_TONES = ["ink", "light", "strong"] as const;
 export type ChatTone = (typeof CHAT_TONES)[number];
 /** Where a conversation opens: at its newest message, or where the person stopped reading. */
 export const CHAT_OPEN_AT = ["latest", "read"] as const;
@@ -36,6 +36,8 @@ export interface ChatPrefs {
   agentList?: ChatAgentList;
   /** Show every message in full, without folding it behind See more. */
   fullMessages?: boolean;
+  /** Requests waiting for the person sit over the composer; absent: they do. */
+  dockRequests?: boolean;
   /**
    * "Always send" (ADR 0160 §12): a report an agent offers about the app goes with its reply, without asking. Kept
    * here because it is theirs alone, per workspace, on every device.
@@ -139,6 +141,7 @@ export function chatPrefsOf(stored: unknown): ChatPrefs {
     listStyle: oneOf(CHAT_LIST_STYLES, o.listStyle),
     agentList: oneOf(CHAT_AGENT_LISTS, o.agentList),
     fullMessages: typeof o.fullMessages === "boolean" ? o.fullMessages : undefined,
+    dockRequests: typeof o.dockRequests === "boolean" ? o.dockRequests : undefined,
     feedbackAuto: typeof o.feedbackAuto === "boolean" ? o.feedbackAuto : undefined,
     wallpaper: wallpaperOf(o.wallpaper),
     wallpapers: wallpapersOf(o.wallpapers),

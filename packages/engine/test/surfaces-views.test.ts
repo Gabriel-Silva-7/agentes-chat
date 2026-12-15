@@ -29,9 +29,7 @@ import {
   surfaceViewInfo,
   surfaceViewSession,
   VIEW_CONTROL_MS,
-  VIEW_FIRST_OPEN_MS,
   VIEW_LINK_MS,
-  VIEW_OPEN_MS,
   VIEW_SESSIONS_PER_LINK,
   viewBoard,
   viewLinksOf,
@@ -114,7 +112,7 @@ describe("asking for a view", () => {
     await link();
     const views = await asked();
     expect(views.map((v) => [v.kind, v.title])).toEqual([["board", "Tarefas"]]);
-    expect(views[0]?.url).toMatch(/^http:\/\/localhost:3000\/v#t=[A-Za-z0-9_-]{40,}$/);
+    expect(views[0]?.url).toMatch(/^http:\/\/localhost:3000\/v\/board#t=[A-Za-z0-9_-]{40,}$/);
     const [result] = await toolResults();
     expect(result?.isError).toBe(false);
     expect(result?.content).not.toContain("http");
@@ -523,21 +521,26 @@ describe("an agent's screen", () => {
     await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: DESKTOP_SCOPE }]);
   }
 
-  test("the page is the agent's, its link opens once within ten minutes, and taking control closes it sooner", async () => {
+  test("the page is the agent's, its link opens again within 30 minutes, and taking control closes it sooner", async () => {
     await start({ view: "screen", agent: "@dev" }, { machines: true });
     await withScreen();
     await link();
     const [view] = await asked();
     expect([view?.kind, view?.title]).toEqual(["screen", "Tela de Dev"]);
+    expect(view?.url).toMatch(/\/v\/screen#t=/);
     const token = tokenOf(view?.url ?? "");
     const [row] = await f.db.select().from(verifications).where(like(verifications.identifier, "surface-view:%"));
-    expect((row?.expiresAt.getTime() ?? 0) - Date.now()).toBeLessThanOrEqual(VIEW_FIRST_OPEN_MS);
+    const lasts = (row?.expiresAt.getTime() ?? 0) - Date.now();
+    expect(VIEW_LINK_MS.screen).toBe(30 * 60_000);
+    expect(lasts).toBeLessThanOrEqual(VIEW_LINK_MS.screen);
+    expect(lasts).toBeGreaterThan(VIEW_LINK_MS.screen - 5_000);
     const opened = await openSurfaceView(f.db, token);
     expect(opened.view).toMatchObject({ kind: "screen", agentId: f.agent.id, agentName: "Dev", control: false });
-    const before = Date.parse(opened.view.expiresAt);
-    expect(before - Date.now()).toBeGreaterThan(VIEW_OPEN_MS - 5_000);
-    // Its page can take control, so a forwarded link never opens a second one.
-    expect(await codeOf(openSurfaceView(f.db, token))).toBe("view.opened");
+    expect(Date.parse(opened.view.expiresAt)).toBe(row?.expiresAt.getTime() ?? 0);
+    // A reload, another tab or another phone opens it again while it lasts.
+    const again = await openSurfaceView(f.db, token);
+    expect(again.session).not.toBe(opened.session);
+    expect(await codeOf(surfaceViewSession(f.db, opened.session))).toBe("ok");
 
     const taken = await markViewControl(f.db, opened.session);
     expect(taken.control).toBe(true);

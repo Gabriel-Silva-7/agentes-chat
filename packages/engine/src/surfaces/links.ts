@@ -16,6 +16,7 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
+import { serverText } from "@agenteschat/i18n";
 import { maskEmail } from "@agenteschat/i18n/format";
 import { CODE_ALPHABET, newConfirmationCode } from "../codes";
 import { sha256 } from "../crypto";
@@ -70,7 +71,7 @@ export interface SurfaceAccount {
   email: string;
   name: string | null;
 }
-/** The account something on the surface is from, for a sender with several: `current` when they talk to it now. */
+/** The account something on the surface is from: `current` when the sender talks to it now. */
 export type SurfaceSpeaker = SurfaceAccount & { current: boolean };
 export const surfaceAccountOf = (link: Pick<SenderLink, "email" | "name">): SurfaceAccount => ({
   email: maskEmail(link.email),
@@ -443,7 +444,7 @@ export async function requestLink(
             locale: emailLocale(user.locale),
             surface: surface.name,
             display: shownAs(link),
-            url: `${mailFrom.replace(/\/$/, "")}/org/${home.orgId}/settings/notifications?link=1`,
+            url: `${mailFrom.replace(/\/$/, "")}/org/${home.orgId}/settings/notifications?link=asked`,
           },
         });
       }
@@ -552,7 +553,13 @@ export async function confirmSignUp(
       userId = await signUp.createAccount({ email, name, locale: requestLocale(input.locale) });
     }
     if (!userId) throw gone();
-    const workspace = await signUp.createWorkspace(userId, firstName(name));
+    // The app names a personal workspace after the name its person gave. A chat profile's name is none they gave
+    // here, and a workspace called by it reads as anyone's of that name: the app's word for one with no name instead.
+    // An account an earlier chat sign-up made before its workspace failed carries that profile's name: none given.
+    const given = known && known.name.trim() !== profileName?.trim() ? known.name.trim() : undefined;
+    const workspaceName =
+      (given && firstName(given)) || serverText(await personLocale(db, userId), "onboarding.personal.name");
+    const workspace = await signUp.createWorkspace(userId, workspaceName);
     const link = await linkProvenAccount(deps, {
       userId,
       orgId: workspace.id,
@@ -1166,8 +1173,9 @@ export async function requireSenderLink(db: Executor, externalId: string): Promi
 }
 
 /**
- * How many accounts the link's sender is linked to, and how this link's is told apart from the others: null with one
- * account, where there is nothing to tell apart. What a post's answer, a delivery and a switch's answer carry.
+ * How many accounts the link's sender is linked to, and the link's own account as the person tells theirs apart, with
+ * one account too: lines that confirm a link or a sign-up name it. What a post's answer, a delivery and a switch's
+ * answer carry.
  */
 export async function accountAmong(
   db: Executor,
@@ -1177,7 +1185,7 @@ export async function accountAmong(
   const own = links.find((l) => l.id === link.id);
   return {
     accounts: Math.max(links.length, 1),
-    account: own && links.length > 1 ? { ...surfaceAccountOf(own), current: isCurrent(links, own) } : null,
+    account: own ? { ...surfaceAccountOf(own), current: isCurrent(links, own) } : null,
   };
 }
 

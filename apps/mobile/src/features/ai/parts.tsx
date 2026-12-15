@@ -34,6 +34,7 @@ import { openLink } from "../links/open-link";
 import { usePersonalView } from "../settings/hooks";
 import { useColors } from "../shared/hooks";
 import { errorHaptic, successHaptic } from "../shared/parts";
+import { showPlanReplies } from "./logic";
 
 /** Our own website's pages in the in-app browser (its own module, for the links opened at launch). */
 export { openOwnPage } from "../links/own-page";
@@ -86,7 +87,7 @@ export function AiRow({
   const { t } = useTranslation();
   return (
     <GroupedRow
-      leading={<ProviderLogo id={row.mark} size="sm" off={row.off} />}
+      leading={<ProviderLogo id={row.mark} size="row" off={row.off} />}
       label={row.label}
       faint={row.unnamed === true}
       {...(row.sub ? { sub: row.sub } : {})}
@@ -147,9 +148,7 @@ export function Note({
  * "Atende outras pessoas" (ADR 0059 §5), the web's `PlanReplies`: off, an agent on its owner's plan answers only them;
  * on, everyone who may talk to it. Under it, a line saying which, on which plan (whose, to an admin), and the plan's
  * terms behind its ⓘ.
- * A plan's page and the agent's AI draw the same. Alone in a personal workspace (ADR 0159) it waits while off, there
- * being nobody else to answer, but where `keep` asks (the agent's Advanced): it comes back as someone joins, and shows
- * whenever it is on.
+ * A plan's page and the agent's AI share the switch. Its visibility in a personal workspace follows ADR 0159.
  */
 export function PlanReplies({
   on,
@@ -160,7 +159,7 @@ export function PlanReplies({
   plan,
   coding,
   disabled,
-  keep = false,
+  advanced,
 }: {
   on: boolean;
   onChange: (on: boolean) => void;
@@ -175,11 +174,11 @@ export function PlanReplies({
   coding?: CodingPlan;
   disabled?: boolean;
   /** Shown even while off and alone in a personal workspace: the agent's Advanced, where the switch always is. */
-  keep?: boolean;
+  advanced?: boolean;
 }) {
   const { t } = useTranslation();
   const { solo } = usePersonalView();
-  if (solo && !on && !keep) return null;
+  if (!showPlanReplies({ solo, on, advanced })) return null;
   const says = planReplies(t, { on, agent, owner, brain, plan, coding });
   return (
     <View>
@@ -309,22 +308,25 @@ export function alertKeyRefused(t: TFunction, refusal: NonNullable<ReturnType<ty
   ]);
 }
 
-/** The web's `OpenPage`: a small button with the external mark. */
+/** The web's `OpenPage`: a small button with the external mark. `wide`: a step's action, the card's whole width. */
 export function OpenPage({
   href,
   label,
   primary = false,
+  wide = false,
   onOpened,
 }: {
   href: string;
   label: string;
   primary?: boolean;
+  wide?: boolean;
   onOpened?: () => void;
 }) {
   return (
     <Button
       size="sm"
       variant={primary ? "primary" : "secondary"}
+      wide={wide}
       icon="out"
       label={label}
       onPress={() => {
@@ -449,7 +451,8 @@ const styles = StyleSheet.create({
   nText: { fontWeight: "700", lineHeight: 14 },
   text: { flex: 1, minWidth: 0, gap: 4 },
   bold: { fontWeight: "600" },
-  side: { marginTop: 6, flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  // A column, so a `wide` button takes the words' whole width, as a step's button does on the web's phone layout.
+  side: { marginTop: 6, gap: 8 },
   pressed: { opacity: 0.6 },
   wait: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
   inset: {

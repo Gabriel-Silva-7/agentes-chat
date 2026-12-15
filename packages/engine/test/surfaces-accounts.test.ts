@@ -297,10 +297,11 @@ test("switching takes a place: an account's link and a workspace of it, and that
   expect((await activeLink(f.db, SENDER))?.id).toBe(mine.id);
 });
 
-test("a message is posted in the current place, and its answer names the account once there are several", async () => {
+test("a message is posted in the current place, and its answer names its account, alone or among several", async () => {
   await link(f.owner.id, f.org.id);
   const alone = await post("oi", "in-1");
-  expect(alone).toMatchObject({ orgId: f.org.id, orgName: "Acme", accounts: 1, account: null });
+  expect(alone).toMatchObject({ orgId: f.org.id, orgName: "Acme", accounts: 1, account: { current: true } });
+  expect(alone.account?.email).toMatch(/^.•••@/);
 
   // An account added beside it takes nothing the sender writes until they choose it.
   const hers = await link(bea.id, beta.id);
@@ -455,8 +456,10 @@ test("a reply from the place the sender left still arrives, named with its works
   const first = await replyInAcme(mine.id);
   expect(await queueSurfaceDelivery(f.db, f.org.id, first.id)).toBe(true);
   const list = () => listSurfaceDeliveries({ ...deps(), artifacts: f.artifactDeps }, 10);
-  // One account: nothing to tell apart.
-  expect((await list()).map((d) => [d.orgName, d.accounts, d.account])).toEqual([["Acme", 1, null]]);
+  // One account: named all the same, for the lines that confirm a link.
+  expect((await list()).map((d) => [d.orgName, d.accounts, d.account])).toEqual([
+    ["Acme", 1, { email: "a•••@example.com", name: "ana", current: true }],
+  ]);
 
   const hers = await link(bea.id, beta.id);
   // The notice of the new link speaks for its own account, which the sender doesn't talk to yet.
@@ -524,7 +527,7 @@ test("an account taken off the list of who may use the surface carries nothing: 
   expect((await senderWorkspaces(f.db, SENDER)).accounts.map((a) => a.linkId)).toEqual([mine.id]);
   expect(await errorOf(post("oi", "in-8"))).toBe("surface.choose_place");
   await switchSenderWorkspace(deps(), { externalId: SENDER, linkId: mine.id, orgId: f.org.id });
-  expect(await post("oi", "in-9")).toMatchObject({ orgId: f.org.id, accounts: 1, account: null });
+  expect(await post("oi", "in-9")).toMatchObject({ orgId: f.org.id, accounts: 1, account: { current: true } });
   expect(await errorOf(switchSenderWorkspace(deps(), { externalId: SENDER, linkId: hers.id, orgId: beta.id }))).toBe(
     "surface.link_gone",
   );

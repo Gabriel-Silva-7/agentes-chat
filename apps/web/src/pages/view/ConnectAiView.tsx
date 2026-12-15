@@ -1,24 +1,40 @@
-import { type AccountLoginStart, ApiError } from "@agenteschat/client";
+import type { AiComputer, Credential } from "@agenteschat/client";
+import { ApiError, useHealth } from "@agenteschat/client";
+import { existingAi, lendsOthersPlan, pickable } from "@agenteschat/client/lib/ai-accounts";
+import { CUSTOM_PROVIDER } from "@agenteschat/client/lib/endpoints";
 import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
-import { PROVIDERS, type ProviderId, providerGuess } from "@agenteschat/client/lib/providers";
-import { accountCodeAad, sealSecret } from "@agenteschat/client/lib/secret-box";
-import type { ViewApi, ViewConnectAi, ViewSignInKind } from "@agenteschat/client/lib/surface-view";
-import { Button, Field, Input, Segmented, Select } from "@agenteschat/ui";
+import {
+  type AiChoice,
+  dimmedLine,
+  firstDimmed,
+  gateDims,
+  kindOf,
+  type PlanChoice,
+  planGateWithoutAgent,
+  planOffSystem,
+  planTitle,
+} from "@agenteschat/client/lib/no-ai";
+import { isPlanId } from "@agenteschat/client/lib/plans";
+import { keyName, keyThinks, providerGuess } from "@agenteschat/client/lib/providers";
+import type { ViewApi, ViewConnectAi } from "@agenteschat/client/lib/surface-view";
+import { Button, Card, SettingNote } from "@agenteschat/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { navigateAway } from "@/lib/navigate";
-import { Said } from "./Said";
-
-/** While a plan's sign-in waits, how often the page asks the computer how it goes. */
-const CHECK_MS = 2_000;
-
-type Way = "plan" | "key";
+import { AddAccount } from "@/components/ai/AddAccountFlow";
+import { AiPicker, ExistingList, type KeyDraft, KeyPanel } from "@/components/ai/ConnectAiSteps";
+import { EndpointForm } from "@/components/ai/EndpointForm";
+import { type SignInHost, SignInHostContext } from "@/components/ai/sign-in-host";
+import { haveId } from "@/components/arrival/ConnectHave";
+import { ProviderKeySelect } from "@/components/ProviderKey";
+import { useToast } from "@/lib/toast";
+import { ConnectedSaid, Said } from "./Said";
 
 /**
- * A `connect_ai` view (ADR 0187 §12): the person signs in with their Claude or ChatGPT plan, through the CLI on the
- * workspace's computer as the app's own dialog does, or adds the workspace's API key. Claude's code is sealed here to
- * the computer's key; a key goes to our server once, to be checked and sealed there. Neither enters the chat.
+ * A `connect_ai` view (ADR 0187 §12): the app's own "Conectar uma IA", on the page's session. What the person already
+ * has first (`ExistingList`, used in one tap), then every plan the app signs in (`AiPicker`, then `AddAccount` on the
+ * workspace's computer, its code sealed here to the computer's key), or the workspace's API key of any maker or its own
+ * endpoint (`KeyPanel`, `EndpointForm`), checked and sealed on our server. Nothing typed enters the chat.
  */
 export function ConnectAiView({
   api,
@@ -53,23 +69,9 @@ export function ConnectAiView({
   return <ConnectAiForm api={api} orgId={orgId} data={data} onDone={() => setDone(true)} onError={onError} />;
 }
 
-/** The end of a connect page: what it connected, and the way back to the chat. */
-export function ConnectedSaid({ title, data }: { title: string; data: { surface: string; backUrl: string } }) {
-  const { t } = useTranslation();
-  return (
-    <Said title={title} lead={t("surface.view.connected.lead")}>
-      {data.backUrl && data.surface ? (
-        <Button variant="primary" size="lg" block onClick={() => navigateAway(data.backUrl)}>
-          {t("surface.view.secret.back", { surface: data.surface })}
-        </Button>
-      ) : undefined}
-    </Said>
-  );
-}
-
-/** Ends the page on what says it ended (`view.gone`, a 409 of the page); anything else stays on the form. */
+/** Ends the page on what says it ended (`view.gone`, `view.done`); anything else stays on the form. */
 const pageEnded = (error: unknown) =>
-  error instanceof ApiError && (error.code === "view.gone" || error.code === "view.opened");
+  error instanceof ApiError && (error.code === "view.gone" || error.code === "view.done");
 
 function ConnectAiForm({
   api,
@@ -84,229 +86,193 @@ function ConnectAiForm({
   onDone: () => void;
   onError: (error: unknown) => void;
 }) {
-  const { t } = useTranslation();
-  const [way, setWay] = useState<Way>(data.what === "api_key" && data.canKey ? "key" : "plan");
-  const lead = data.agents.length
-    ? t("surface.view.connectAi.forAgents", { agents: data.agents.join(", ") })
-    : t("surface.view.connectAi.lead");
-  return (
-    <Said title={t("connectAi.title.any")} lead={lead}>
-      <div className="sv-secret">
-        {data.canKey && (
-          <Segmented<Way>
-            value={way}
-            onValueChange={setWay}
-            label={t("surface.view.connectAi.way")}
-            block
-            options={[
-              { value: "plan", label: t("surface.view.connectAi.plan") },
-              { value: "key", label: t("connectAi.key.title") },
-            ]}
-          />
-        )}
-        {way === "plan" ? (
-          <PlanSignIn api={api} orgId={orgId} data={data} onDone={onDone} onError={onError} />
-        ) : (
-          <KeyForm api={api} data={data} onDone={onDone} onError={onError} />
-        )}
-      </div>
-    </Said>
-  );
-}
-
-function PlanSignIn({
-  api,
-  orgId,
-  data,
-  onDone,
-  onError,
-}: {
-  api: ViewApi;
-  orgId: string;
-  data: ViewConnectAi;
-  onDone: () => void;
-  onError: (error: unknown) => void;
-}) {
   const { t, i18n } = useTranslation();
-  const [login, setLogin] = useState<AccountLoginStart | null>(null);
-  const [code, setCode] = useState("");
-  const [sent, setSent] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const failed = useCallback(
-    (error: unknown) => (pageEnded(error) ? onError(error) : setProblem(errorText(t, error, i18n.language))),
-    [onError, t, i18n.language],
+  const toast = useToast();
+  const [choice, setChoice] = useState<AiChoice>(
+    data.what === "api_key" && data.canKey ? "key" : data.what === "chatgpt" ? "chatgpt" : "claude",
   );
-  const begin = useMutation({
-    meta: { silent: true },
-    mutationFn: api.beginSignIn,
-    onSuccess: (started) => {
-      setProblem(null);
-      setSent(false);
-      setLogin(started);
-    },
-    onError: failed,
-  });
-  const send = useMutation({
-    meta: { silent: true },
-    gcTime: 0,
-    mutationFn: async (typed: string) => {
-      if (!login?.publicKey) return;
-      await api.sendSignInCode(await sealSecret(login.publicKey, typed, accountCodeAad(login.loginId, orgId)));
-    },
-    onSuccess: () => {
-      setCode("");
-      setSent(true);
-    },
-    onError: failed,
-  });
-  const status = useQuery({
-    queryKey: ["surface-view", "data", "sign-in", login?.loginId],
-    queryFn: api.signInStatus,
-    enabled: Boolean(login),
-    retry: false,
-    refetchInterval: (q) => (q.state.data && q.state.data.state !== "waiting" ? false : CHECK_MS),
-  });
-  const state = status.data?.state;
-  useEffect(() => {
-    if (state === "done") onDone();
-    if (state === "failed" || state === "expired") setProblem(t("surface.view.connectAi.failed"));
-  }, [state, onDone, t]);
-  const statusError = status.error;
-  useEffect(() => {
-    if (statusError) failed(statusError);
-  }, [statusError, failed]);
-
-  if (!login || state === "failed" || state === "expired") {
-    // Claude first, unless ChatGPT was the one offered.
-    const kinds: ViewSignInKind[] = data.what === "chatgpt" ? ["codex", "claude_code"] : ["claude_code", "codex"];
-    return (
-      <>
-        {problem && <p className="sv-secret__note">{problem}</p>}
-        <div className="sv-secret__acts">
-          {kinds.map((kind, i) => (
-            <Button
-              key={kind}
-              variant={i === 0 ? "primary" : undefined}
-              size="lg"
-              block
-              loading={begin.isPending && begin.variables === kind}
-              disabled={begin.isPending}
-              onClick={() => begin.mutate(kind)}
-            >
-              {t(
-                kind === "codex" ? "agentPage.work.brain.add.open.codex" : "agentPage.work.brain.add.open.claude_code",
-              )}
-            </Button>
-          ))}
-        </div>
-      </>
-    );
-  }
-  const open = () => window.open(login.url, "_blank", "noopener");
-  if (login.userCode) {
-    return (
-      <>
-        <p className="sv-secret__note">{t("agentPage.work.brain.add.deviceCodeText")}</p>
-        <p className="sv-connect__code tabular">{login.userCode}</p>
-        <Button variant="primary" size="lg" block onClick={open}>
-          {t("surface.view.connectAi.chatgptOpen")}
-        </Button>
-        <p className="sv-secret__note">{t("surface.view.connectAi.waiting")}</p>
-      </>
-    );
-  }
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!code.trim()) return setProblem(t("surface.view.connectAi.codeEmpty"));
-    setProblem(null);
-    send.mutate(code.trim(), { onSettled: () => send.reset() });
-  };
-  return (
-    <form className="sv-secret" onSubmit={submit} noValidate>
-      <Button type="button" size="lg" block onClick={open}>
-        {t("surface.view.connectAi.claudeOpen")}
-      </Button>
-      <Field label={t("agentPage.work.brain.add.stepTwo")} error={problem ?? undefined}>
-        <Input
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          value={code}
-          invalid={Boolean(problem)}
-          disabled={send.isPending}
-          onChange={(e) => setCode(e.target.value)}
-        />
-      </Field>
-      <Button type="submit" variant="primary" size="lg" block loading={send.isPending}>
-        {t("surface.view.secret.send")}
-      </Button>
-      {sent && <p className="sv-secret__note">{t("surface.view.connectAi.waiting")}</p>}
-    </form>
-  );
-}
-
-function KeyForm({
-  api,
-  data,
-  onDone,
-  onError,
-}: {
-  api: ViewApi;
-  data: ViewConnectAi;
-  onDone: () => void;
-  onError: (error: unknown) => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const [provider, setProvider] = useState<ProviderId>(() => providerGuess(undefined, data.provider ?? undefined));
-  const [apiKey, setApiKey] = useState("");
-  const [problem, setProblem] = useState<string | null>(null);
+  const [draft, setDraft] = useState<KeyDraft>(() => ({
+    provider: providerGuess(undefined, data.provider ?? undefined),
+    apiKey: "",
+  }));
+  const [refused, setRefused] = useState<ReturnType<typeof keyRefusal>>(null);
   const save = useMutation({
     meta: { silent: true },
     gcTime: 0,
     mutationFn: api.saveKey,
-    onSuccess: () => {
-      setApiKey("");
-      onDone();
-    },
+    onSuccess: onDone,
     onError: (error) => {
       if (pageEnded(error)) return onError(error);
-      setProblem(keyRefusal(t, error)?.text ?? errorText(t, error, i18n.language));
+      const refusal = keyRefusal(t, error);
+      setRefused(refusal);
+      if (!refusal) toast.show(errorText(t, error, i18n.language), "error");
     },
   });
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!apiKey.trim()) return setProblem(t("surface.view.connectAi.keyEmpty"));
-    setProblem(null);
-    save.mutate({ provider, apiKey: apiKey.trim() }, { onSettled: () => save.reset() });
+  const saveKey = () => {
+    if (draft.provider === CUSTOM_PROVIDER || !draft.apiKey.trim()) return;
+    setRefused(null);
+    save.mutate({ provider: draft.provider, apiKey: draft.apiKey.trim() });
   };
+  // What the person already has, as the app lists it for one agent: rows that ask for one more sign-in of an account
+  // stay in the app, since the page begins none but new ones.
+  const rows = useMemo(
+    () =>
+      data.have
+        ? existingAi(data.have, data.have.keys).filter(
+            (r) => r.kind === "key" || (r.act !== "also" && r.act !== "again"),
+          )
+        : [],
+    [data.have],
+  );
+  const [haveRefused, setHaveRefused] = useState<ReturnType<typeof keyRefusal>>(null);
+  const use = useMutation({
+    meta: { silent: true },
+    gcTime: 0,
+    mutationFn: api.pickHave,
+    onSuccess: onDone,
+    onError: (error) => {
+      if (pageEnded(error)) return onError(error);
+      const refusal = keyRefusal(t, error);
+      setHaveRefused(refusal);
+      if (!refusal) toast.show(errorText(t, error, i18n.language), "error");
+    },
+  });
+  const pickRow = (id: string) => {
+    const r = rows.find((x) => haveId(x) === id);
+    if (!r || use.isPending) return;
+    setHaveRefused(null);
+    use.mutate(
+      r.kind === "key"
+        ? { credentialId: r.key.id }
+        : { account: r.choice.login.id, ...(r.act === "move" ? { move: true } : {}) },
+    );
+  };
+  // The page's one computer, read by the app's own gate: what can sign in there, and what doesn't run on its system.
+  const { computer } = data;
+  const edition = useHealth().data?.edition ?? null;
+  const computers = useMemo(() => (computer ? [{ ...computer, mine: false } as AiComputer] : []), [computer]);
+  const gateOf = (c: PlanChoice) => planGateWithoutAgent({ choice: c, edition, setup: null, computers }).gate;
+  const host = useMemo<SignInHost>(() => {
+    // The page ended (another phone connected, newer opens pushed it out): it says so, not "the sign-in didn't finish".
+    const ends = <T,>(call: Promise<T>) =>
+      call.catch((error: unknown) => {
+        if (pageEnded(error)) onError(error);
+        throw error;
+      });
+    return {
+      orgId,
+      os: computer?.os ?? null,
+      agents: {
+        addCredential: (_org, input) => ends(api.saveKey(input)),
+        endpointModels: (_org, input) => ends(api.endpointModels(input)),
+      },
+      machines: {
+        beginAccountLogin: (_org, _machine, kind, options) =>
+          ends(api.beginSignIn({ kind, ...(options?.provider ? { provider: options.provider } : {}) })),
+        cancelAccountLogin: (_org, _machine, login) => ends(api.cancelSignIn(login)),
+        sendAccountCode: (_org, _machine, login, box) => ends(api.sendSignInCode(login, box)),
+        accountLogin: (_org, _machine, login) => ends(api.signInStatus(login)),
+      },
+    };
+  }, [api, orgId, computer?.os, onError]);
+
+  const plan = choice === "key" ? null : choice;
+  const gate = plan ? gateOf(plan) : null;
+  const dims = (c: PlanChoice) => gateDims(gateOf(c));
+  const [one] = data.agents;
+  const dimmed = firstDimmed(rows, gateOf);
+  const have = pickable(rows).length > 0 && (
+    <ExistingList
+      rows={rows}
+      agentName={one ?? ""}
+      lead={t("connectAi.have.title")}
+      dims={dims}
+      onPick={pickRow}
+      busy={use.isPending}
+      refused={haveRefused}
+      why={
+        dimmed && (
+          <SettingNote icon="alert">
+            {dimmedLine(t, dimmed.gate, { edition, kind: dimmed.kind, computer: computer?.name ?? "" })}
+          </SettingNote>
+        )
+      }
+      lends={lendsOthersPlan(rows, data.have?.ownerId)}
+    />
+  );
+  // An endpoint none of whose models passed a test is kept and the page stays open: its form again, filled in, to fix.
+  const [untested, setUntested] = useState<{ key: Credential; tries: number } | null>(null);
+  const endpoint = (
+    <>
+      {untested && (
+        <SettingNote icon="alert" live>
+          {t("connectAi.key.untested", { name: keyName(untested.key) })}
+        </SettingNote>
+      )}
+      <EndpointForm
+        key={untested?.tries ?? 0}
+        orgId={orgId}
+        {...(untested ? { from: untested.key } : {})}
+        onDone={(saved) =>
+          keyThinks(saved) ? onDone() : setUntested((u) => ({ key: saved, tries: (u?.tries ?? 0) + 1 }))
+        }
+      />
+    </>
+  );
+  const panel = !plan ? (
+    <KeyPanel
+      draft={draft}
+      onDraft={setDraft}
+      locked={!data.canKey}
+      refused={refused}
+      saving={save.isPending}
+      onSave={saveKey}
+      endpoint={endpoint}
+    />
+  ) : (
+    // The provider select above already names the plan with its mark: no head repeating it.
+    <Card as="section" className="ai-panel ai-panel--plan" aria-label={planTitle(t, plan)}>
+      {computer && gate?.state === "ready" ? (
+        <AddAccount
+          key={plan}
+          machineId={computer.machineId}
+          kind={kindOf(plan)}
+          computer={computer.name}
+          {...(isPlanId(plan) ? { provider: plan } : {})}
+          fresh
+          onAdded={onDone}
+        />
+      ) : (
+        gate?.state !== "loading" && (
+          <SettingNote icon="alert">
+            {gate && dimmedLine(t, gate, { edition, kind: kindOf(plan), computer: computer?.name ?? "" })}
+          </SettingNote>
+        )
+      )}
+    </Card>
+  );
   return (
-    <form className="sv-secret" onSubmit={submit} noValidate>
-      <Field label={t("surface.view.connectAi.provider")}>
-        <Select<ProviderId>
-          value={provider}
-          onValueChange={setProvider}
-          disabled={save.isPending}
-          options={PROVIDERS.map((p) => ({ value: p.id, label: p.label }))}
+    <Said title={t("connectAi.title.any")}>
+      <SignInHostContext.Provider value={host}>
+        <AiPicker
+          choice={choice}
+          onPick={setChoice}
+          busy={save.isPending || use.isPending}
+          have={() => have}
+          dims={dims}
+          offSystem={(c) => planOffSystem(t, gateOf(c))}
+          panel={panel}
+          keySelect={
+            data.canKey && (
+              <ProviderKeySelect
+                value={draft.provider}
+                disabled={save.isPending}
+                onChange={(provider) => setDraft((d) => ({ ...d, provider }))}
+              />
+            )
+          }
         />
-      </Field>
-      <Field label={t("vault.kind.key")} error={problem ?? undefined}>
-        <Input
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          value={apiKey}
-          invalid={Boolean(problem)}
-          disabled={save.isPending}
-          onChange={(e) => {
-            setApiKey(e.target.value);
-            setProvider((was) => providerGuess(e.target.value, was));
-          }}
-        />
-      </Field>
-      <p className="sv-secret__note">{t("surface.view.connectAi.keyNote")}</p>
-      <Button type="submit" variant="primary" size="lg" block loading={save.isPending}>
-        {t("surface.view.secret.save")}
-      </Button>
-    </form>
+      </SignInHostContext.Provider>
+    </Said>
   );
 }

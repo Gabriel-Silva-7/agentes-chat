@@ -242,8 +242,19 @@ export function ItemFields({
             onChange={(e) => onDraft({ website: e.target.value })}
           />
         </Field>
-        <div className="ac-field">
-          <span className="ac-field__label">{t("vault.field.match")}</span>
+        <Field
+          label={t("vault.field.match")}
+          group
+          hint={{
+            name: t("common.about", { label: t("vault.field.match") }),
+            text:
+              draft.match === "exact"
+                ? origin
+                  ? t("vault.match.exactHelp", { origin })
+                  : t("vault.match.exactHelpNone")
+                : t("vault.match.siteHelp"),
+          }}
+        >
           <Segmented<VaultMatch>
             label={t("vault.field.match")}
             value={draft.match}
@@ -254,14 +265,7 @@ export function ItemFields({
               { value: "site", label: t("vault.match.site") },
             ]}
           />
-          <span className="ac-field__example">
-            {draft.match === "exact"
-              ? origin
-                ? t("vault.match.exactHelp", { origin })
-                : t("vault.match.exactHelpNone")
-              : t("vault.match.siteHelp")}
-          </span>
-        </div>
+        </Field>
         {filled(draft.username, fixed) && (
           <Field label={t("vault.field.username")}>
             <Input
@@ -398,11 +402,7 @@ function SecretValue({
           )}
         </span>
       </div>
-      {error ? (
-        <span className="ac-field__error">{error}</span>
-      ) : (
-        canChange && item.hasSecret && <span className="ac-field__example">{t("vault.item.sealedHelp")}</span>
-      )}
+      {error && <span className="ac-field__error">{error}</span>}
     </div>
   );
 }
@@ -471,7 +471,6 @@ export function VaultItemDialog({
       key={fieldsPending ? "listed" : "detail"}
       item={item}
       uses={detail.data?.uses}
-      usesLoading={detail.isPending}
       usesFailed={detail.isError}
       fieldsPending={fieldsPending}
       unreadable={detail.data?.unreadable === true}
@@ -485,7 +484,6 @@ export function VaultItemDialog({
 function ItemDialog({
   item,
   uses,
-  usesLoading,
   usesFailed,
   fieldsPending,
   unreadable,
@@ -495,7 +493,6 @@ function ItemDialog({
 }: {
   item: VaultItem;
   uses: VaultUse[] | undefined;
-  usesLoading: boolean;
   /** The item's details didn't load: its uses are unknown, not none. */
   usesFailed: boolean;
   /** A contact whose fields haven't come yet (or didn't load): no form until they do. */
@@ -647,13 +644,8 @@ function ItemDialog({
           </div>
           {/* The fields on the left; who has access and its recent uses beside them (ADR 0144 §7). */}
           <aside className="vlt-aside">
+            {/* Personal or Team is the head's line: here the people and agents it reaches, then moving it. */}
             <DetailsSection title={t("vault.access.title")}>
-              <ScopeLine scope={item.scope} />
-              {movable && (
-                <Button size="sm" className="vlt-move" disabled={actions.moving} onClick={() => setMoving(true)}>
-                  {moveLabel}
-                </Button>
-              )}
               <AccessBlock
                 scope={item.scope}
                 access={item.access}
@@ -674,22 +666,26 @@ function ItemDialog({
                   </div>
                 )}
               </AccessBlock>
-            </DetailsSection>
-            <DetailsSection title={t("vault.use.title")} count={uses?.length || undefined}>
-              {usesLoading && !uses ? (
-                <LoadingList count={2} />
-              ) : usesFailed && !uses ? (
-                <p className="vlt-uses__none">{t("common.loadFailed")}</p>
-              ) : uses && uses.length > 0 ? (
-                <ul className="vlt-uses">
-                  {uses.map((u) => (
-                    <UseRow key={u.id} use={u} />
-                  ))}
-                </ul>
-              ) : (
-                <p className="vlt-uses__none">{t("vault.use.none")}</p>
+              {movable && (
+                <Button size="sm" className="vlt-move" disabled={actions.moving} onClick={() => setMoving(true)}>
+                  {moveLabel}
+                </Button>
               )}
             </DetailsSection>
+            {/* Recent uses only once there are some (or they failed to load). */}
+            {(usesFailed && !uses) || (uses && uses.length > 0) ? (
+              <DetailsSection title={t("vault.use.title")} count={uses?.length || undefined}>
+                {uses && uses.length > 0 ? (
+                  <ul className="vlt-uses">
+                    {uses.map((u) => (
+                      <UseRow key={u.id} use={u} />
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="vlt-uses__none">{t("common.loadFailed")}</p>
+                )}
+              </DetailsSection>
+            ) : null}
           </aside>
         </Locked>
       </div>

@@ -1,8 +1,15 @@
 import type { TFunction } from "i18next";
 import type { Approval, ApprovalCoverView, ApprovalRule, CardDelegate } from "../api/types";
-import { serviceKey } from "./activity";
 import type { AgentOwnerLike } from "./agent-owner";
-import { aheadPhase, approvalAction, emailTitleWords, innerTool, sqlReadsTarget } from "./approval-kind";
+import {
+  aheadPhase,
+  approvalAction,
+  driveTrash,
+  emailTitleWords,
+  innerTool,
+  ownToolName,
+  sqlReadsTarget,
+} from "./approval-kind";
 import { humanize } from "./custom-tools";
 import { formatShortDate, formatTime, isUuid, lowerFirst, relativeDay } from "./format";
 import { agentGrammar } from "./grammar";
@@ -49,28 +56,6 @@ const GITHUB_TITLES = new Set([
 
 /** What `request_approval` was asked for (mission tools): `approval.titles.request_approval.*`. */
 const ASKED_ACTIONS = new Set(["merge", "deploy", "rollback"]);
-
-/** What a connection's name starts its tools with; mirrors engine `connectors/connections.ts` `toolPrefixOf`. */
-const prefixOf = (label: string) =>
-  label
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_|_$/g, "")
-    .slice(0, 24);
-
-/**
- * The tool's own name, without what its connection adds: `slack_2_SLACK_SEND_MESSAGE` → `SEND_MESSAGE`. A connection's
- * tools start with its id, or for a server connected by address (`custom:…`) its name in a word: "Supabase (read-only)"
- * → `supabase_read_only`, "Slack (Acme)" (a later account) → `slack`, `slack_2`.
- */
-function ownToolName(approval: Pick<Approval, "tool"> & Partial<Pick<Approval, "title" | "connector">>) {
-  const label = approval.title?.split(": ")[0] ?? "";
-  const prefix =
-    approval.connector && !approval.connector.startsWith("custom")
-      ? approval.connector
-      : [prefixOf(label), prefixOf(serviceKey(label))].filter(Boolean).join("|");
-  return prefix ? approval.tool.replace(new RegExp(`^(?:(?:${prefix})(?:_\\d+)?_)+`, "i"), "") : approval.tool;
-}
 
 const say = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
 
@@ -195,11 +180,29 @@ function githubObjectTitle(t: TFunction, own: string, p: Record<string, unknown>
 type TitledApproval = Pick<Approval, "tool" | "title" | "params" | "email"> &
   Partial<Pick<Approval, "connector" | "scope" | "why">>;
 
+/** The strings of a list value (`artifact_ids`, `folders`). */
+const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+
+/**
+ * A move to the Drive's trash or out of it (`driveTrash`), by what it takes: "Mover 2 arquivos para a lixeira do
+ * Drive", "Mover a pasta Rascunhos para a lixeira do Drive"; files and folders together are counted as items.
+ */
+function trashTitle(t: TFunction, approval: TitledApproval): string {
+  const tt = t as unknown as Tt;
+  const files = strings(approval.params?.artifact_ids).length;
+  if (approval.tool === "restore_files") return tt("approval.titles.restore_files", { count: files });
+  const folders = strings(approval.params?.folders);
+  if (folders.length === 0) return tt("approval.titles.delete_files", { count: files });
+  if (folders.length === 1 && files === 0) return tt("approval.titles.delete_folder", { folder: quoted(folders[0]) });
+  return tt("approval.titles.delete_items", { count: files + folders.length });
+}
+
 function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
   if (approval.email) {
     const words = emailTitleWords(approval.email);
     return (t as unknown as Tt)(words.key, words.values);
   }
+  if (driveTrash(approval)) return trashTitle(t, approval);
   const inner = innerTool(approval);
   if (inner) return toolName(t, doneParts(inner, false) ?? AS_WRITTEN, inner);
   const p = approval.params ?? {};
@@ -415,9 +418,27 @@ export function approvalLetter(
   };
 }
 
+/** The values a connector's message (`approvalLetter`) already shows, for its exact rows to leave out. */
+export function approvalLetterKeys(
+  approval: Pick<Approval, "params" | "connector" | "email"> & Partial<Pick<Approval, "tool">>,
+): string[] {
+  return approvalLetter(approval) && !innerTool(approval) ? ["to", "subject", ...BODY_KEYS] : [];
+}
+
 /** Who a connector's message goes to, in words: its addresses, or the sender of the message it answers. */
 export const approvalLetterTo = (t: TFunction, letter: NonNullable<ReturnType<typeof approvalLetter>>) =>
   letter.to ? t("approval.email.toList", { to: letter.to }) : letter.reply ? t("approval.email.toSender") : "";
+
+/**
+ * What an agent's own request (`request_approval`, ADR 0126) will do once approved, in its words: its `details` (a
+ * mission's `detail`). Its card says it as the request itself, under the agent's why, never as a tool's values. Null
+ * for any other tool, and when it said nothing more.
+ */
+export function ownRequestWords(approval: Pick<Approval, "tool" | "params">): string | null {
+  if (approval.tool !== "request_approval") return null;
+  const p = approval.params ?? {};
+  return sentText((say(p.details) || say(p.detail)).trim()) || null;
+}
 
 /**
  * Its values in words, label and value ("Issue id", "ACME-177"), one level into objects: a value inside one says
@@ -430,7 +451,8 @@ export const approvalLetterTo = (t: TFunction, letter: NonNullable<ReturnType<ty
 export const approvalValues = (approval: ValuedApproval, options: ValueOptions = {}): [string, string][] =>
   readValues(approval, options).values;
 
-type ValuedApproval = Pick<Approval, "params" | "connector" | "email"> & Partial<Pick<Approval, "tool">>;
+type ValuedApproval = Pick<Approval, "params" | "connector" | "email"> &
+  Partial<Pick<Approval, "tool" | "scope" | "detail">>;
 interface ValueOptions {
   max?: number;
   long?: boolean;
@@ -453,14 +475,26 @@ function readValues(
     : null;
   // An email is said by its sentence and its letter; its fields aren't values.
   if (approval.email) return { values: [], whole: true };
+  // The public link's reviewed name, count, duration and replacement warning sit on the card.
+  // Only the technical disclosure needs the internal ids and the digest.
+  if (approval.tool === "request_public_link") return { values: [], whole: false };
+  // An agent's own request (ADR 0126) is no tool's action: its title (`summary`) and its words (`ownRequestWords`) say
+  // all it holds, never as a tool's values with their keys for labels.
+  if (approval.tool === "request_approval") return { values: [], whole: true };
   const ran = innerTool(approval);
   const letter = !long && approvalLetter(approval);
+  // The Drive's trash names its files by the titles the server read when the call asked, never by their ids.
+  const titles = driveTrash(approval) ? sentLine(approval.detail ?? "") : "";
   const out: [string, string][] = [];
   let whole = true;
   const plain = (v: unknown) => typeof v === "string" || typeof v === "number" || typeof v === "boolean";
   const walk = (obj: Record<string, unknown>, top: boolean, inside = "") => {
     for (const [k, v] of Object.entries(obj)) {
       if (top && ran && k === "name" && !long) continue;
+      if (top && titles && k === "artifact_ids") {
+        out.push([sentLine(humanize("files")), long || titles.length <= 60 ? titles : `${titles.slice(0, 59)}…`]);
+        continue;
+      }
       const label = inside + sentLine(humanize(k));
       if (letter && (k === "subject" || k === "to" || (BODY_KEYS as readonly string[]).includes(k))) continue;
       if (plain(v)) {
@@ -683,24 +717,14 @@ export function approvalGroupWaitsFor(items: Pick<Approval, "approvers" | "statu
 }
 
 /**
- * The keys that let someone decide any approval of its kind, as the server's `decidingKeys` (engine `approvals.ts`):
- * `approve_actions`; turning on access for good (`request_permission`), the keys that give it on the agent's page,
- * where `manage_agents` counts only on an agent the person manages (the agent's `canManage`, as the server's
- * `decides`, ADR 0085 addendum of 2026-11-17): the keys alone don't decide a request of someone's private agent.
- */
-export function approvalDecidingKeys(a: Pick<Approval, "tool" | "params">): string[] {
-  if (a.tool !== "request_permission") return ["approve_actions"];
-  const permission = a.params?.permission;
-  return typeof permission === "string" && permission.startsWith("browser-profile:")
-    ? ["manage_agents", "manage_connectors"]
-    : ["manage_agents"];
-}
-
-/**
  * The line saying the person whose request it is decides it too, as an approver by role (ADR 0126): while it waits
  * and once they decided it. Null for any other approval.
  */
-export function requesterDecidesLine(t: TFunction, a: Pick<Approval, "approvers" | "status" | "decidedByUserId">) {
+export function requesterDecidesLine(
+  t: TFunction,
+  a: Pick<Approval, "approvers" | "status" | "decidedByUserId"> & Partial<Pick<Approval, "tool">>,
+) {
+  if (a.tool === "request_public_link") return null;
   const asked = a.approvers;
   if (!asked?.requesterDecides || !asked.requestedByUserId) return null;
   if (a.status !== "pending" && a.decidedByUserId !== asked.requestedByUserId) return null;

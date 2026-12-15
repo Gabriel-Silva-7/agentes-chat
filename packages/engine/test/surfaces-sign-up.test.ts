@@ -108,7 +108,14 @@ test("a new address gets a code, with the answer every address gets, and the rig
   expect(await account()).toBeUndefined();
 
   const made = await type(`${code.slice(0, 3)} ${code.slice(3)}`, "NOVA@example.com");
-  expect(made).toMatchObject({ orgName: "Nova", locale: "pt-BR", ready: true, accounts: 1, account: null });
+  // Named as the app names a personal workspace of a person who gave no name: the chat profile's is none they gave.
+  expect(made).toMatchObject({
+    orgName: "Pessoal",
+    locale: "pt-BR",
+    ready: true,
+    accounts: 1,
+    account: { email: "n•••@example.com", name: "Nova Lima", current: true },
+  });
   const user = await account();
   expect(user).toMatchObject({ name: "Nova Lima", emailVerified: true, locale: "pt-BR" });
   expect(made.link).toMatchObject({ userId: user?.id, status: "active", externalId: SENDER });
@@ -199,7 +206,7 @@ test("an account with no workspace gets a code, whoever may sign up, and the rig
   expect(sent?.template).toMatchObject({ kind: "surface_code", account: true, display: "+1 555 0100" });
 
   const made = await type(await lastCode(), "rui@example.com", SENDER, { signUp: closed, hold: true });
-  expect(made).toMatchObject({ orgName: "Rui", ready: false, accounts: 1 });
+  expect(made).toMatchObject({ orgName: "Rui", ready: false, accounts: 1, account: { email: "r•••@example.com" } });
   expect(made.link).toMatchObject({ userId: "no-workspace", status: "active", externalId: SENDER });
   expect((await f.db.select().from(users).where(eq(users.email, "rui@example.com"))).length).toBe(1);
   const [member] = await f.db
@@ -207,6 +214,15 @@ test("an account with no workspace gets a code, whoever may sign up, and the rig
     .from(schema.organizationMembers)
     .where(eq(schema.organizationMembers.userId, "no-workspace"));
   expect(member).toMatchObject({ orgId: made.link.orgId, role: "owner" });
+});
+
+test("an account left by a chat sign-up whose workspace failed carries the chat profile's name: its workspace is not named by it", async () => {
+  await f.db
+    .insert(users)
+    .values({ id: "half-made", name: "Nova Lima", email: "nova@example.com", emailVerified: true, locale: "pt-BR" });
+  await ask("nova@example.com");
+  const made = await type(await lastCode(), "nova@example.com");
+  expect(made).toMatchObject({ orgName: "Pessoal", account: { name: "Nova Lima" } });
 });
 
 test("an account with no workspace whose address was never proven gets nothing, and one that made a workspace meanwhile keeps the code from linking", async () => {

@@ -635,6 +635,8 @@ export function useChatSend({
         channelId,
         ...(threadId ? { threadId } : {}),
       });
+      // The row switches from the upload to the delivered file with its version and dimensions already known.
+      qc.setQueryData(keys.artifact(orgId, saved.id), saved);
       return { id: saved.id, version: saved.version, title: saved.title };
     } catch (error) {
       // A file this phone couldn't read or hand over; the server's refusals and the network's are no bug here.
@@ -729,7 +731,8 @@ export function useChatSend({
     // The phone's own copies stand in for the server's: the sent pictures never fade out and back in.
     results.forEach((r, i) => {
       const f = files[i];
-      if (r.status === "fulfilled" && f && isLocalMedia(f)) rememberLocalCopy(r.value.id, sentCopyOf(f.uri));
+      if (r.status === "fulfilled" && f && isLocalMedia(f))
+        rememberLocalCopy(orgId, r.value.id, sentCopyOf(f.uri), r.value.version);
     });
     const meta = Object.fromEntries(Object.entries(local.meta ?? {}).filter(([k]) => k !== LOCAL_FILES));
     // Awaited (its answer or its failure, which marks the row): what waits behind it goes after it (`behindFiles`).

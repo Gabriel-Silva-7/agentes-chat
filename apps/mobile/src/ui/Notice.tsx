@@ -3,7 +3,6 @@ import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
 import { ACT_LINE } from "./ActLine";
 import { BUTTON_SIZES, Button } from "./Button";
-import { linePlate, useFieldGlass } from "./Composer";
 import { Icon, type IconName } from "./Icon";
 import { LineIcon } from "./LineIcon";
 import { withAlpha } from "./palette";
@@ -12,10 +11,11 @@ import { useReducedMotion, useTheme } from "./theme";
 
 /**
  * A notice and its way out (an agent with no AI and Connect above the box, a session that failed and Try again), as
- * the web kit's `Notice`: its icon on the words' first line. On a phone the action goes under the words, as wide as
- * the notice. On a wide screen it sits beside them while they fit on one line (`ACT_LINE`), the icon and their first
- * line on the button's middle. A quiet one has no plate of its own on iOS 26's glass (`linePlate`); a failure keeps
- * its tint there.
+ * the web kit's `Notice`: its icon on the words' first line, its corners round all around and concentric with its
+ * button's, on the content's edge. On a phone the action goes under the words, as wide as the notice, the primary:
+ * the tonal fill vanished into the notice's own. On a wide screen it sits beside them while they fit on one line
+ * (`ACT_LINE`), the icon and their first line on the button's middle. A quiet one has no fill, a hairline on the page
+ * (a gray box read heavier than its one sentence), a failure stands on its tint.
  */
 export function Notice({
   tone = "neutral",
@@ -33,14 +33,13 @@ export function Notice({
   children: ReactNode;
 }) {
   const { colors } = useTheme();
-  const glass = useFieldGlass();
   const reduced = useReducedMotion();
   const beside = useWide() && action !== undefined;
   const danger = tone === "danger";
   const sign = danger ? colors.danger : colors.ink2;
   const button = action ? (
     <Button
-      variant="secondary"
+      variant="primary"
       size="sm"
       wide={!beside}
       label={action.label}
@@ -56,8 +55,9 @@ export function Notice({
       accessibilityLiveRegion="polite"
       style={[
         styles.notice,
-        beside ? styles.besideEnd : null,
-        danger ? { backgroundColor: withAlpha(colors.danger, 0.09) } : linePlate(colors, glass),
+        danger
+          ? { backgroundColor: withAlpha(colors.danger, 0.09) }
+          : { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line2 },
         style,
       ]}
     >
@@ -84,22 +84,18 @@ export function Notice({
   );
 }
 
+/** The notice's room around its button: its corner is the button's and this much more (rounded inside rounded). */
+const PAD = 8;
+
 const styles = StyleSheet.create({
-  // The connection line's shape ("tato com canto"), in the quiet fill (none on iOS 26's glass: `linePlate`).
   notice: {
     gap: 8,
-    marginHorizontal: 4,
     marginBottom: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderTopLeftRadius: 10,
-    borderTopRightRadius: 10,
-    borderBottomRightRadius: 10,
-    borderBottomLeftRadius: 3,
+    padding: PAD,
+    borderRadius: BUTTON_SIZES.sm.radius + PAD,
   },
-  // A button at the end stands as far from the edge as from the top and the bottom.
-  besideEnd: { paddingRight: 8 },
-  row: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  // The words 12 in from the edge, as the web's: the button keeps the notice's 8.
+  row: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingLeft: 4 },
   words: { flex: 1, minWidth: 0 },
   line: { flex: 1, minWidth: 0, rowGap: 8, columnGap: 16 },
   // The small button's height: the first line (20) and the icon sit on its middle.

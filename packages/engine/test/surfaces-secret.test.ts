@@ -268,6 +268,23 @@ describe("a page for the Vault", () => {
     expect(both.sort()).toEqual(["ok", "view.gone"]);
     expect(await f.db.select().from(vaultItems)).toHaveLength(1);
   });
+
+  test("the link opens on two phones: one saves, the other's page ends, and the link then says it was done", async () => {
+    await start();
+    await link();
+    const { delivery } = await asked({ kind: "key", keyName: "MY_OPENAI_API_KEY" });
+    const token = tokenOf(delivery?.views[0]?.url ?? "");
+    const pages = await Promise.all([openSurfaceView(f.db, token), openSurfaceView(f.db, token)]);
+    const sessions = await Promise.all(pages.map((p) => surfaceViewSession(f.db, p.session)));
+    const both = await Promise.all(
+      [VALUE, "sk-test-FAKE-second-1111111111"].map((value, i) =>
+        codeOf(saveViewSecret(vaultDeps(), pages[i]?.session ?? "", sessions[i] as (typeof sessions)[0], { value })),
+      ),
+    );
+    expect(both.sort()).toEqual(["ok", "view.gone"]);
+    expect(await f.db.select().from(vaultItems)).toHaveLength(1);
+    expect(await codeOf(openSurfaceView(f.db, token))).toBe("view.done");
+  });
 });
 
 describe("a page for an agent's request", () => {

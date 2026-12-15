@@ -84,17 +84,18 @@ test("on a billing hold each message from the chat gets its card, in the person'
   ]);
   const [card] = await listed(true);
   expect(card?.views).toEqual([
-    { kind: "plan", title: `Plano de ${f.org.name}`, url: expect.stringMatching(/\/v#t=[\w-]{20,}$/) },
+    { kind: "plan", title: `Plano de ${f.org.name}`, url: expect.stringMatching(/\/v\/plan#t=[\w-]{20,}$/) },
   ]);
   // Within the 6 hours that keep a card from repeating in the app, the chat gets one again, with a new link.
   await say("Tem alguém aí?");
   const [again] = await listed(true);
   expect(again).toMatchObject({ planHold: true, views: [{ kind: "plan" }] });
   expect(again?.views[0]?.url).not.toBe(card?.views[0]?.url);
-  // It moves money, so it opens once: a forwarded link never opens a second page.
+  // It opens again while it lasts: a reload, another tab or another phone.
   const token = (card?.views[0]?.url ?? "").split("#t=")[1] ?? "";
-  await openSurfaceView(f.db, token);
-  await expect(openSurfaceView(f.db, token)).rejects.toMatchObject({ code: "view.opened" });
+  const first = await openSurfaceView(f.db, token);
+  const second = await openSurfaceView(f.db, token);
+  expect(second.session).not.toBe(first.session);
 
   // A member who may not pay is told who can, and gets no plan view.
   const member = await addMember(f.db, f.org.id, "member", "Bruno");

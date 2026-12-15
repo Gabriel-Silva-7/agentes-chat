@@ -17,7 +17,7 @@ export function backToSignIn(app: {
 }) {
   const { pathname, search } = app.router.history.location;
   if (pathname.startsWith("/login")) return;
-  if (pathname === "/v") {
+  if (pathname === "/v" || pathname.startsWith("/v/")) {
     app.queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "surface-view" });
     return;
   }

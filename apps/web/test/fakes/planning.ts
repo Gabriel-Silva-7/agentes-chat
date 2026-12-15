@@ -84,7 +84,14 @@ const webhookOf = (s: { webhooks: Map<WebhookProvider, WebhookSetup> }, provider
 };
 
 const hookOf = (s: { hooks: Map<string, RoutineHook> }, routineId: string) => {
-  const hook = s.hooks.get(routineId) ?? { url: hookUrl(), signed: false, methods: ["POST"], groupBy: null, calls: [] };
+  const hook = s.hooks.get(routineId) ?? {
+    url: hookUrl(),
+    signed: false,
+    methods: ["POST"],
+    groupBy: null,
+    trusted: false,
+    calls: [],
+  };
   s.hooks.set(routineId, hook);
   return hook;
 };
@@ -335,10 +342,10 @@ export function createMockPlanning(
         labels: ["produto", "agendamento"],
         dueDate: day(4),
         description:
-          "31 reviews da semana pedem confirmação por WhatsApp; 12 citam faltas de pacientes. Enviar uma mensagem 24 h antes da consulta com botões para confirmar ou remarcar.",
+          "31 reviews da semana pedem confirmação por WhatsApp e 12 citam faltas de pacientes. Enviar uma mensagem 24 h antes da consulta com botões para confirmar ou remarcar.",
         criteria: [
           "Mensagem enviada 24 h antes da consulta, no fuso da clínica",
-          "Botões “Confirmar” e “Remarcar”; a resposta atualiza a agenda",
+          "Botões “Confirmar” e “Remarcar”, e a resposta atualiza a agenda",
           "Paciente sem WhatsApp recebe SMS",
           "Relatório semanal de faltas no Drive",
         ].map((text) => ({ id: mockId("crit"), text, done: false })),
@@ -858,7 +865,6 @@ export function createMockPlanning(
     },
     routines: {
       list: async (orgId) => clone((await store(orgId)).routines),
-      parseSchedule: async (_orgId, phrase, timezone) => parseSchedulePhrase(phrase, timezone),
       parseRule: async (_orgId, phrase, timezone = "America/Sao_Paulo") => {
         const rule = PHRASES[phrase.trim().toLowerCase()];
         if (!rule) return { ok: false, error: UNREADABLE };
@@ -884,6 +890,7 @@ export function createMockPlanning(
             signed: false,
             methods: input.trigger.methods ?? ["POST"],
             groupBy: input.trigger.groupBy ?? null,
+            trusted: input.trigger.trusted ?? false,
           };
         else if (input.trigger.type === "connector") trigger = { ...input.trigger, status: "active", lastError: null };
         else trigger = input.trigger;
@@ -932,7 +939,15 @@ export function createMockPlanning(
           const hook = hookOf(await store(orgId), id);
           if (patch.trigger.methods) hook.methods = patch.trigger.methods;
           if (patch.trigger.groupBy !== undefined) hook.groupBy = patch.trigger.groupBy?.trim() || null;
-          r.trigger = { type: "webhook", url: hook.url, signed: false, methods: hook.methods, groupBy: hook.groupBy };
+          if (patch.trigger.trusted !== undefined) hook.trusted = patch.trigger.trusted;
+          r.trigger = {
+            type: "webhook",
+            url: hook.url,
+            signed: false,
+            methods: hook.methods,
+            groupBy: hook.groupBy,
+            trusted: hook.trusted,
+          };
         } else if (patch.trigger?.type === "connector")
           r.trigger = { ...patch.trigger, status: "active", lastError: null };
         else if (patch.trigger) r.trigger = patch.trigger;

@@ -2,15 +2,18 @@ import type { HttpApi } from "../api/client";
 import { ApiError } from "../api/http";
 import type {
   AccountLoginStatus,
+  AiComputer,
   Approval,
+  Credential,
   DesktopStatus,
   IssueActivity,
   IssuePriority,
   IssueStatus,
+  MachineAccount,
+  MachineAccountKind,
   SecretBox,
   SecretRequest,
 } from "../api/types";
-import type { ProviderId } from "./providers";
 
 /*
  * A page opened from a link in an outside chat (the server's `/api/app/view/*`): what it shows and how it asks for
@@ -18,6 +21,9 @@ import type { ProviderId } from "./providers";
  */
 
 export type SurfaceViewKind = "screen" | "board" | "task" | "plan" | "secret" | "connect_ai" | "connect" | "approval";
+
+/** A view's page path segment (`/v/connect-ai`), as the server mints its links (`viewPath`). */
+export const viewSlug = (kind: SurfaceViewKind) => kind.replaceAll("_", "-");
 
 /** A view a reply sent a link to on the outside chat, as the message keeps it (`meta.views`): what it opens there. */
 export interface SurfaceViewRef {
@@ -158,12 +164,40 @@ export interface ViewConnectAi {
   canKey: boolean;
   /** The agents that think with a plan once signed in, by name. */
   agents: string[];
+  /** The computer a plan signs in on, as "Contas de IA" lists it; null where there is none. */
+  computer: ViewComputer | null;
+  /** What the person already has for the offered agents, as `existingAi` reads it; null where they may not choose. */
+  have: ViewHave | null;
   surface: string;
   backUrl: string;
 }
 
-/** The plans a `connect_ai` page signs in. */
-export type ViewSignInKind = "claude_code" | "codex";
+/** The first offered agent's accounts and the workspace's keys the person may give it (`ViewConnectAi.have`). */
+export interface ViewHave {
+  accounts: MachineAccount[];
+  account: string | null;
+  canUseOthersPlans: boolean;
+  keys: Credential[];
+  /** The first offered agent's owner: their own plan on it is no one else's lent to it. */
+  ownerId: string | null;
+}
+
+/** What a `connect_ai` page saves, as the app's key and "Outro provedor" forms do; a maker's key needs no `label`. */
+export type ViewKey = Omit<Parameters<HttpApi["agents"]["addCredential"]>[1], "label"> & { label?: string };
+
+/** A row of `ViewHave` a `connect_ai` page uses: an account (`move`: taken from the agent on it), or a key. */
+export type ViewHaveUse = { account: string; move?: boolean } | { credentialId: string };
+
+export type ViewComputer = Pick<
+  AiComputer,
+  "machineId" | "name" | "os" | "online" | "keys" | "canAdd" | "brains" | "off"
+>;
+
+/** A plan's sign-in a `connect_ai` page begins: any the app signs in, `provider` as `beginAccountLogin` takes it. */
+export interface ViewSignIn {
+  kind: MachineAccountKind;
+  provider?: string;
+}
 
 /** A `connect_ai` page's sign-in, once done: the agents offered that think with it now, and those it couldn't move. */
 export type ViewSignInStatus = AccountLoginStatus & { moved?: string[]; notMoved?: string[] };
@@ -172,6 +206,9 @@ export type ViewSignInStatus = AccountLoginStatus & { moved?: string[]; notMoved
 export interface ViewConnect {
   connector: string;
   label: string;
+  /** Its mark, as the connectors store shows it: null for a monogram. */
+  iconUrl: string | null;
+  brandColor: string | null;
   personal: boolean;
   way: "oauth" | "database";
   surface: string;
@@ -179,7 +216,7 @@ export interface ViewConnect {
 }
 
 /** What a `connect` page sends back from the provider: its state and code, or a mailbox's word that it connected. */
-export type ViewConnectReturn = { state: string; code: string } | { mail: "connected" };
+export type ViewConnectReturn = { state: string; code: string; iss?: string } | { mail: "connected" };
 
 /** An approval page: the request as the app's card shows it. */
 export interface ViewApproval {
@@ -195,13 +232,16 @@ export interface ViewScreen {
   status: DesktopStatus;
 }
 
-/** How a page ended, for the one screen that says so: the link ran out, was opened before, or its time was up. */
-export type ViewEnd = "gone" | "opened" | "closed";
+/**
+ * How a page ended, for the one screen that says so: the link ran out, a page of it already did what it is for, or
+ * its time was up.
+ */
+export type ViewEnd = "gone" | "done" | "closed";
 
 /** What an error of the page's calls means for it: an end, or null for one worth trying again. */
 export function viewEnd(error: unknown, opened: boolean): ViewEnd | null {
   if (!(error instanceof ApiError)) return null;
-  if (error.code === "view.opened") return "opened";
+  if (error.code === "view.done") return "done";
   if (error.code === "view.gone") return opened ? "closed" : "gone";
   return null;
 }
@@ -220,10 +260,13 @@ export function viewApiOf(views: HttpApi["views"], session: string) {
     answerSecret: (input: { box: SecretBox; keep?: ViewSecretValue }) => views.answerSecret(session, input),
     declineSecret: () => views.declineSecret(session),
     connectAi: () => views.connectAi(session),
-    saveKey: (input: { provider: ProviderId; apiKey: string }) => views.saveKey(session, input),
-    beginSignIn: (kind: ViewSignInKind) => views.beginSignIn(session, kind),
-    sendSignInCode: (box: SecretBox) => views.sendSignInCode(session, box),
-    signInStatus: () => views.signInStatus(session),
+    saveKey: (input: ViewKey) => views.saveKey(session, input),
+    endpointModels: (input: Parameters<HttpApi["agents"]["endpointModels"]>[1]) => views.endpointModels(session, input),
+    pickHave: (input: ViewHaveUse) => views.pickHave(session, input),
+    beginSignIn: (input: ViewSignIn) => views.beginSignIn(session, input),
+    cancelSignIn: (loginId: string) => views.cancelSignIn(session, loginId),
+    sendSignInCode: (loginId: string, box: SecretBox) => views.sendSignInCode(session, loginId, box),
+    signInStatus: (loginId: string) => views.signInStatus(session, loginId),
     connect: () => views.connect(session),
     startConnect: () => views.startConnect(session),
     completeConnect: (input: ViewConnectReturn) => views.completeConnect(session, input),
