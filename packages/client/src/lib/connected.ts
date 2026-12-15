@@ -44,6 +44,8 @@ export interface ConnectedItem {
   reconnectAdds: string[];
   /** A server by address whose tools couldn't be read last time (its words): agents have none from it now. */
   toolsError: string | null;
+  /** Signed in with an API key: Reconectar asks for one again instead of opening the service's page. */
+  withKey: boolean;
   createdAt: string;
   /** Tools agents can be given. */
   tools: number;
@@ -84,6 +86,7 @@ export function fromConnection(c: Connection, catalog: ConnectorDef[]): Connecte
     needsReconnect: c.status === "needs_reconnect",
     reconnectAdds: c.reconnectAdds ?? [],
     toolsError: null,
+    withKey: c.authType === "api_key",
     createdAt: c.createdAt,
     tools: def?.tools.length ?? 0,
     pending: 0,
@@ -108,6 +111,7 @@ export function fromServer(s: CustomServer, catalog: ConnectorDef[]): ConnectedI
     needsReconnect: s.status === "needs_reconnect",
     reconnectAdds: [],
     toolsError: s.toolsError ?? null,
+    withKey: s.authType === "api_key",
     createdAt: s.createdAt,
     tools: exposedTools(s).length,
     pending,
@@ -207,12 +211,16 @@ export function asksCount(t: TFunction, item: Pick<ConnectedItem, "server" | "de
 }
 
 /**
- * What a connection just made is, in a sentence or two: every agent has it and how many actions ask ("Todos os
- * agentes podem usar. 4 ações pedem aprovação no chat."). A server's tools work as they come in (ADR 0016 addendum
+ * What a connection just made is, in a sentence or two: who has it and how many actions ask ("Todos os agentes podem
+ * usar. 4 ações pedem aprovação no chat."). A server's tools work as they come in (ADR 0016 addendum
  * of 2026-12-09). Nothing asking adds no second sentence.
  */
-export function connectedSummary(t: TFunction, item: Pick<ConnectedItem, "server" | "def">) {
-  const lead = t("connectFlow.done.everyone");
+export function connectedSummary(
+  t: TFunction,
+  item: Pick<ConnectedItem, "server" | "def">,
+  /** Who can use it, when its connect asked (`whoCanUseText`). */
+  lead: string = t("connectFlow.done.everyone"),
+) {
   const asks = asksCount(t, item);
   return asks > 0 ? t("common.joinSentences", { a: lead, b: t("connectFlow.done.asks", { count: asks }) }) : lead;
 }

@@ -111,6 +111,17 @@ import { phoneBrowserSignIn, phoneFlowStarted } from "./phone-browser-sign-in";
  * The Mac app's window loads the site itself and signs in like the web; for
  * Google and Apple it borrows the browser (`desktop-sign-in.ts`, ADR 0036).
  */
+/**
+ * How long a sign-in lasts without use: `SESSION_IDLE_DAYS`, else 90 days on agentes.chat Cloud and never on a
+ * self-hosted server, whose owner may have no password and no email to sign in again with. "Never" is 400 days, the
+ * longest a cookie may last (RFC 6265bis; Better Auth refuses more): renewed daily while used, only a year without
+ * any use ends it.
+ */
+export function sessionIdleSeconds(config: Pick<Config, "SESSION_IDLE_DAYS" | "PUBLIC_URL">) {
+  const days = config.SESSION_IDLE_DAYS ?? (isAgentesCloud(config.PUBLIC_URL) ? 90 : 0);
+  return 60 * 60 * 24 * (days || 400);
+}
+
 export function createAuth(deps: {
   db: Database;
   config: Config;
@@ -261,6 +272,9 @@ export function createAuth(deps: {
     },
     session: {
       additionalFields: { activeOrganizationId: { type: "string", required: false, input: false } },
+      // Renewed at most once a day while in use. A long limit is safe because nothing caches a session.
+      expiresIn: sessionIdleSeconds(config),
+      updateAge: 60 * 60 * 24,
       // No signed cookie cache: every request reads its session from the database (once, `sessionOf`), so a session
       // that ends (signing out, a new password, "This wasn't me", a block) stops working at once everywhere.
       cookieCache: { enabled: false },

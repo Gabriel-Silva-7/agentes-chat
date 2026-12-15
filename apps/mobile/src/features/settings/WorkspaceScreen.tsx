@@ -34,7 +34,7 @@ import {
   type SettingsGroup,
   visibleSections,
 } from "./logic";
-import { confirmAction, Gap, HeaderRoom, SettingsPage } from "./parts";
+import { confirmAction, Gap, SettingsPage } from "./parts";
 
 /**
  * The workspace's settings, a screen pushed from Você on the grouped gray, as the phone's own settings: the web's
@@ -151,7 +151,7 @@ export function SectionGroups({
         const lone = loneGroup(title && t(title), rows.map(label), Boolean(more));
         return (
           <Fragment key={group}>
-            {lone ? <HeaderRoom /> : title ? <GroupedHeader>{t(title)}</GroupedHeader> : <Gap />}
+            {title && !lone ? <GroupedHeader>{t(title)}</GroupedHeader> : <Gap />}
             <GroupedList>
               {rows.map((s) =>
                 s.id === "general" ? (
@@ -160,10 +160,6 @@ export function SectionGroups({
                     // The size of the other rows' tiles, so the workspace's mark lines up with them.
                     leading={<OrgAvatar logo={org?.logo} size={ROW_TILE} />}
                     label={name}
-                    // What it holds, whole, under the mark and the name: never a mark beside three lines.
-                    sub={t("mobile.settings.editSub")}
-                    subLines={0}
-                    media
                     {...lit(s.href)}
                     chevron
                     onPress={() => open(s.href)}

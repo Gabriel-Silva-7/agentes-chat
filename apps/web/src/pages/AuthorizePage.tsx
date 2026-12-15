@@ -1,28 +1,25 @@
 import type { AppAccess, AppConsent } from "@agenteschat/client";
 import { useAppConsent, useDecideAppConsent } from "@agenteschat/client";
-import {
-  appName,
-  type ConsentError,
-  consentErrorOf,
-  defaultWorkspace,
-  requestedAccess,
-} from "@agenteschat/client/lib/apps";
+import { type ConsentError, consentErrorOf, defaultWorkspace, requestedAccess } from "@agenteschat/client/lib/apps";
 import { workspaceLabel, workspaceNotes } from "@agenteschat/client/lib/deletion";
+import { joinSentences } from "@agenteschat/client/lib/format";
 import { signInPath } from "@agenteschat/client/lib/guards";
+import { PRESET_LOOK } from "@agenteschat/client/lib/onboarding";
 import { visibleText } from "@agenteschat/client/lib/text";
 import { isAppLocale } from "@agenteschat/i18n/locale";
 import {
   Alert,
   Button,
   Card,
+  DAWN_MS,
   EmptyState,
   Field,
   HintLine,
-  Icon,
   type IconName,
   Locked,
   OptionList,
   Select,
+  useDawn,
 } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -32,13 +29,21 @@ import { Trans, useTranslation } from "react-i18next";
 import { useAuth } from "@/auth/context";
 import { AppMark } from "@/components/AiApps";
 import { CenteredLayout } from "@/components/AuthLayout";
+import { TeamScene, Trail } from "@/components/arrival/TeamScene";
 import { LoadingLine } from "@/components/Loading";
 import { signOutByHand } from "@/hooks/useSignOut";
 import { DEFAULT_LOCALE, type LocaleCode, locales, TYPED_VALUES, usePageT } from "@/i18n";
 import "@/components/ai-apps.css";
 
-/** How long "Pronto" shows before the browser goes back to the app. */
-export const LEAVE_MS = 1_100;
+/** How long "Pronto" shows before the browser goes back to the app: the sky turns to day and the team wakes first. */
+export const LEAVE_MS = DAWN_MS + 400;
+
+/** The agents a new workspace starts with, drawn by their looks alone: this page is outside any workspace. */
+const CONSENT_TEAM = (["theo", "ada", "lia"] as const).map((id) => ({
+  id,
+  name: id[0]?.toUpperCase() + id.slice(1),
+  appearance: PRESET_LOOK[id],
+}));
 
 /** The states that take the whole card; a paused or lost workspace is said under the picker instead. */
 type PageError = Exclude<ConsentError, "workspace_paused" | "not_member">;
@@ -49,7 +54,7 @@ type Outcome = { kind: "allowed"; app: string | null; to: string } | { kind: "de
 /**
  * `/autorizar?req=` (ADR 0119): an AI app asks to act as this person. The page says who asks (a site by its address,
  * never by what it says of itself unless verified; a program on this computer by its name, with where it runs), the
- * workspace and the access, what it can and can never do, and Permitir or Cancelar. Either way the browser goes back to the app once:
+ * workspace and the access, each option with its one line and "never more than you" behind an ⓘ, and Permitir or Cancelar. Either way the browser goes back to the app once:
  * an app's own scheme (`cursor://`) leaves this page open on its last state. `?erro=` is the server's refusal before
  * there was a request to show. The language switch here is for this page only.
  */
@@ -79,9 +84,6 @@ export function AuthorizePage({ requestId, error }: { requestId: string; error: 
   );
 }
 
-/** The page's end states: the card's own content, never a dashed box inside it. */
-const STATE = "consent__state";
-
 /** A refusal's mark: a stop for what won't go, time for what waits, and a retry for a server out of reach for now. */
 const ERROR_ICONS: Partial<Record<PageError, IconName>> = {
   expirado: "waiting",
@@ -94,7 +96,6 @@ function ConsentErrorCard({ t, error, onRetry }: { t: TFunction; error: PageErro
   return (
     <Card padded as="div" className="consent">
       <EmptyState
-        className={STATE}
         icon={ERROR_ICONS[error] ?? "block"}
         title={t(`apps.consent.error.${error}`)}
         actions={
@@ -143,23 +144,21 @@ function Consent({ t, requestId }: { t: TFunction; requestId: string }) {
     return () => clearTimeout(timer);
   }, [outcome]);
 
-  if (outcome?.kind === "allowed") {
+  if (outcome && consent.data) {
+    const allowed = outcome.kind === "allowed";
     return (
       <Card padded as="div" className="consent">
-        <EmptyState className={`${STATE} ${STATE}--ok`} icon="check" title={t("apps.consent.doneTitle")}>
-          <span role="status">
-            {outcome.app ? t("apps.consent.done", { app: outcome.app }) : t("apps.consent.doneNameless")}
+        <ConsentBand client={consent.data.request.client} allowed={allowed} />
+        <div className="consent__outcome" role="status">
+          <h1 className="consent__title">{t(allowed ? "apps.consent.doneTitle" : "apps.consent.cancelledTitle")}</h1>
+          <span className="muted">
+            {outcome.kind === "denied"
+              ? t("apps.consent.cancelled")
+              : outcome.app
+                ? t("apps.consent.done", { app: outcome.app })
+                : t("apps.consent.doneNameless")}
           </span>
-        </EmptyState>
-      </Card>
-    );
-  }
-  if (outcome?.kind === "denied") {
-    return (
-      <Card padded as="div" className="consent">
-        <EmptyState className={STATE} icon="block" title={t("apps.consent.cancelledTitle")}>
-          {t("apps.consent.cancelled")}
-        </EmptyState>
+        </div>
       </Card>
     );
   }
@@ -187,7 +186,6 @@ function Consent({ t, requestId }: { t: TFunction; requestId: string }) {
     return (
       <Card padded as="div" className="consent">
         <EmptyState
-          className={STATE}
           icon="home"
           title={t("apps.consent.error.noWorkspace")}
           actions={
@@ -256,12 +254,13 @@ function ConsentForm({
   const client = consent.request.client;
   const [orgId, setOrgId] = useState(() => defaultWorkspace(consent));
   const [access, setAccess] = useState<AppAccess>(() => requestedAccess(consent));
-  const name = appName(client.name);
+  // Whole, as the server keeps it (64 characters at most): the title and its line wrap it, never cut it.
+  const name = client.name.trim();
   const app = shownName(client);
   // A site is named by its address. A program on this computer goes by the name it gives, with where it runs under it:
   // nothing could confirm that name, and only a program already on this computer can receive the code.
   const title =
-    client.displayKind === "https" ? "https" : client.displayKind === "loopback" && !name.short ? "loopback" : "named";
+    client.displayKind === "https" ? "https" : client.displayKind === "loopback" && !name ? "loopback" : "named";
   const bold =
     title === "https"
       ? (client.host ?? "")
@@ -269,19 +268,32 @@ function ConsentForm({
         ? t("apps.consent.thisComputer")
         : client.displayKind === "app_scheme"
           ? "Cursor"
-          : name.short;
+          : name;
   const canWrite = consent.request.access.requested.includes("write");
   const canManage = consent.request.access.requested.includes("manage");
+  const accessOptions = [
+    ...(canManage
+      ? [{ value: "manage" as const, title: t("apps.consent.manage"), description: t("apps.consent.manageHelp") }]
+      : []),
+    ...(canWrite
+      ? [{ value: "write" as const, title: t("apps.consent.write"), description: t("apps.consent.writeHelp") }]
+      : []),
+    { value: "read" as const, title: t("apps.consent.read"), description: t("apps.consent.readHelp") },
+  ];
   const only = consent.workspaces.length === 1 ? consent.workspaces[0] : null;
   // Every workspace paused (on hold until billing is paid, say): Permitir can't be pressed, so the page says why.
   const nonePickable = !defaultWorkspace(consent);
   const chosenPaused = consent.workspaces.some((w) => w.id === orgId && w.paused);
   const notes = workspaceNotes(t, i18n.language, consent.workspaces);
-  // One being deleted is paused too, and its note says the rest.
+  // One being deleted is paused too, and its note says the rest. The only one, paused, is said so by the alert under it.
   const named = (w: AppConsent["workspaces"][number]) =>
-    workspaceLabel(w.paused && !w.deletion ? t("apps.consent.paused", { name: w.name }) : w.name, notes.get(w.id));
+    workspaceLabel(
+      w.paused && !w.deletion && !(only && nonePickable) ? t("apps.consent.paused", { name: w.name }) : w.name,
+      notes.get(w.id),
+    );
   return (
     <Card padded as="div" className="consent">
+      <ConsentBand client={client} allowed={false} />
       <form
         className="consent"
         onSubmit={(e) => {
@@ -291,9 +303,8 @@ function ConsentForm({
       >
         <Locked when={busy}>
           <div className="consent__app">
-            <AppMark app={{ ...client, name: app ?? "" }} size="tile" />
             <div className="consent__names">
-              <h1 className="consent__title" title={title === "named" ? (name.full ?? undefined) : undefined}>
+              <h1 className="consent__title">
                 <Trans
                   t={t}
                   i18nKey={`apps.consent.title.${title}`}
@@ -302,19 +313,14 @@ function ConsentForm({
                   {...TYPED_VALUES}
                 />
               </h1>
-              {secondLine(t, client, name) && (
-                <span
-                  className="small muted"
-                  title={client.displayKind === "https" ? (name.full ?? undefined) : undefined}
-                >
-                  {secondLine(t, client, name)}
-                </span>
-              )}
+              {secondLine(t, client, name) && <span className="small muted">{secondLine(t, client, name)}</span>}
             </div>
           </div>
           {client.reservedNameWarning && <Alert>{t("apps.consent.reservedName")}</Alert>}
+          {/* One workspace is no choice: its name joins the account's line. */}
           <p className="consent__account small muted">
-            <span>{t("apps.consent.signedInAs", consent.account)}</span>
+            {only && <b className="consent__workspace">{named(only)}</b>}
+            <span>{consent.account.email}</span>
             <button
               type="button"
               className="ac-link"
@@ -327,12 +333,7 @@ function ConsentForm({
               {t("apps.consent.switchAccount")}
             </button>
           </p>
-          {only ? (
-            <div className="ac-field">
-              <span className="ac-field__label">{t("apps.consent.workspace")}</span>
-              <span>{named(only)}</span>
-            </div>
-          ) : (
+          {!only && (
             <Field label={t("apps.consent.workspace")} id="consent-org">
               <Select
                 value={orgId}
@@ -363,80 +364,62 @@ function ConsentForm({
               </Link>
             </Alert>
           )}
-          <div className="ac-field">
-            <span className="ac-field__label" id="consent-access">
-              {t("apps.consent.access")}
-            </span>
-            <OptionList
-              aria-labelledby="consent-access"
-              value={access}
-              onValueChange={setAccess}
-              // Titles only: the list under them says what the chosen one gives.
-              options={[
-                ...(canManage ? [{ value: "manage" as const, title: t("apps.consent.manage") }] : []),
-                ...(canWrite ? [{ value: "write" as const, title: t("apps.consent.write") }] : []),
-                { value: "read" as const, title: t("apps.consent.read") },
-              ]}
-            />
-          </div>
-          <div className="consent__lists">
-            <div className="ac-field">
-              <span className="ac-field__label">{t("apps.consent.can")}</span>
-              <ul className="consent__list consent__list--can small">
-                <li className="ac-iconline">
-                  <Icon name="check" size={16} />
-                  <span>{t("apps.consent.canSee")}</span>
-                </li>
-                {access !== "read" && (
-                  <li className="ac-iconline">
-                    <Icon name="check" size={16} />
-                    <span>{app ? t("apps.consent.canSend", { app }) : t("apps.consent.canSendNameless")}</span>
-                  </li>
+          {/* Every workspace paused: nothing can be allowed, so the alert is all there is to read before Cancel. */}
+          {!nonePickable && (
+            <>
+              {/* One access asked for is no choice: its title and line, not a lone selected card. */}
+              {accessOptions.length === 1 ? (
+                <div className="consent__only">
+                  <span>{accessOptions[0]?.title}</span>
+                  <span className="small muted">{accessOptions[0]?.description}</span>
+                </div>
+              ) : (
+                <OptionList
+                  aria-label={t("apps.tokens.access")}
+                  value={access}
+                  onValueChange={setAccess}
+                  options={accessOptions}
+                />
+              )}
+              <p className="consent__never small muted">
+                <HintLine
+                  name={t("common.about", { label: t("apps.consent.neverLine") })}
+                  hint={joinSentences(
+                    t,
+                    t("apps.consent.neverApprove"),
+                    t("apps.consent.neverSettings"),
+                    t("apps.consent.neverHidden"),
+                  )}
+                >
+                  {t("apps.consent.neverLine")}
+                </HintLine>
+              </p>
+              {/* A program on this computer by its name: any program here could start this with that name (the MCP
+                  spec's localhost redirect risk), so the line names the one the person should have just used. Where
+                  the browser goes back is said once: Cursor's line under the title says where in words, and an
+                  address shown above isn't repeated (the spec asks for the redirect's host on this page). */}
+              <p className="consent__note small muted">
+                {joinSentences(
+                  t,
+                  client.displayKind === "loopback" && name
+                    ? t("apps.consent.startedIn", { app: name })
+                    : t("apps.consent.startedNow"),
+                  client.displayKind !== "app_scheme" && client.returnsTo !== client.host
+                    ? t("apps.consent.returnsTo", { place: visibleText(client.returnsTo) })
+                    : null,
                 )}
-                {access === "manage" && (
-                  <li className="ac-iconline">
-                    <Icon name="check" size={16} />
-                    <span>{t("apps.consent.canManage")}</span>
-                  </li>
-                )}
-                <li className="ac-iconline">
-                  <Icon name="check" size={16} />
-                  <span>{t("apps.consent.canRead")}</span>
-                </li>
-              </ul>
-            </div>
-            <div className="ac-field">
-              <span className="ac-field__label">{t("apps.consent.never")}</span>
-              <ul className="consent__list consent__list--never small">
-                {(["neverApprove", "neverSettings", "neverHidden"] as const).map((key) => (
-                  <li key={key} className="ac-iconline">
-                    <Icon name="dash" size={16} />
-                    <span>{t(`apps.consent.${key}`)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-          <div className="consent__note small muted">
-            {/* A program on this computer by its name: any program here could start this with that name (the MCP
-                spec's localhost redirect risk), so the line names the one the person should have just used. */}
-            <span>
-              {client.displayKind === "loopback" && name.short
-                ? t("apps.consent.startedIn", { app: name.short })
-                : t("apps.consent.startedNow")}
-            </span>
-            {/* Said once: Cursor's line under the title says where in words, and an address shown above isn't repeated. */}
-            {client.displayKind !== "app_scheme" && client.returnsTo !== client.host && (
-              <span>{t("apps.consent.returnsTo", { place: visibleText(client.returnsTo) })}</span>
-            )}
-          </div>
+              </p>
+            </>
+          )}
           <div className="consent__actions">
             <Button type="button" disabled={busy} onClick={() => onDecide({ decision: "deny" }, app)}>
               {t("apps.consent.cancel")}
             </Button>
-            <Button type="submit" variant="primary" loading={busy} disabled={busy || !orgId || chosenPaused}>
-              {t("apps.consent.allow")}
-            </Button>
+            {!nonePickable && (
+              <Button type="submit" variant="primary" loading={busy} disabled={busy || !orgId || chosenPaused}>
+                {t("apps.consent.allow")}
+              </Button>
+            )}
           </div>
         </Locked>
       </form>
@@ -444,13 +427,35 @@ function ConsentForm({
   );
 }
 
+/**
+ * The card's band: the team asleep on the night sky and the app's mark on its plate, pixels walking between them. On
+ * Permitir the sky turns to day and the team wakes. The mark follows `appMark`: a program gets the computer, and only
+ * a verified app its brand.
+ */
+function ConsentBand({ client, allowed }: { client: AppConsent["request"]["client"]; allowed: boolean }) {
+  // The "Done" card mounts its own band: it starts at night for one frame, so the dawn plays rather than jumps.
+  const [lit, setLit] = useState(false);
+  useEffect(() => setLit(allowed), [allowed]);
+  const day = useDawn(lit);
+  return (
+    <div className="consent__band">
+      <TeamScene agents={CONSENT_TEAM} asleep={!lit} day={day} expression={lit ? "happy" : undefined}>
+        <Trail from={0} state={lit ? "done" : "walk"} />
+        <span className="team-scene__mark">
+          <AppMark app={{ ...client, name: shownName(client) ?? "" }} size="tile" />
+        </span>
+      </TeamScene>
+    </div>
+  );
+}
+
 /** The line under the title: where a verified app proved itself, where a program runs, or what a site says it is. */
-function secondLine(t: TFunction, client: AppConsent["request"]["client"], name: { short: string }) {
+function secondLine(t: TFunction, client: AppConsent["request"]["client"], name: string) {
   if (client.displayKind === "verified")
     return client.host ? t("apps.consent.second.verified", { host: client.host }) : null;
   if (client.displayKind === "app_scheme") return t("apps.consent.second.app_scheme");
-  if (!name.short) return null;
+  if (!name) return null;
   return client.displayKind === "loopback"
     ? t("apps.consent.second.loopback")
-    : t("apps.consent.second.https", { name: name.short });
+    : t("apps.consent.second.https", { name });
 }

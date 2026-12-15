@@ -43,6 +43,7 @@ import { ModelPickerButton } from "@/components/ai/ModelPicker";
 import { ScreenPanelContext } from "@/components/browser/screen-panel";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
+import { usePageTitle } from "@/lib/page-title";
 import { useToast } from "@/lib/toast";
 import { ChannelPage, ChannelSkeleton } from "@/pages/ChannelPage";
 import { CodeFileTab } from "./CodeFileTab";
@@ -77,6 +78,8 @@ export function CodeSessionView({ sessionId }: { sessionId: string }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const session = useCodeSession(org.id, sessionId);
+  // "Corrigir o login · Código · Acme".
+  usePageTitle([session.data?.title, t("codeSessions.title")]);
   if (session.isPending) return <ChannelSkeleton thread panel />;
   if (!session.data)
     return (
@@ -111,7 +114,7 @@ function SessionPage({ session: s }: { session: CodeSession }) {
     withResolver: true,
   });
 
-  // Its conversations (ADR 0215 §16): the main one, then the others by number. An older server has only the main one.
+  // Its conversations (ADR 0215 §16): the main one, then the others by number.
   const others = (s.conversations ?? []).filter((c) => c.n > 1 && !c.closed).sort((a, b) => a.n - b.n);
   const conversations = [
     { key: TALK_TAB, rootId: s.rootId, n: 1 },
@@ -551,9 +554,7 @@ function CodeHeader({
     });
   return (
     <header className="code-head">
-      <h1 className="code-head__t" title={session.title}>
-        {session.title}
-      </h1>
+      <h1 className="code-head__t">{session.title}</h1>
       <div className="code-head__r">
         <SessionPeople session={session} />
         <MoreMenu label={t("codeSessions.view.more")}>

@@ -67,6 +67,8 @@ const KEPT: Record<string, string[]> = {
     "approvals_level",
     "audience_mode",
     "operator_hold_reason",
+    // Not returned: the database holds it to three words (ADR 0298).
+    "call_look",
   ],
   provider_credentials: ["provider"],
   machines: ["name", "kind", "runner_version", "executors.claude.version", "executors.browser.version"],
@@ -965,6 +967,7 @@ beforeAll(async () => {
   const paths = [
     "/openapi.json",
     "/health",
+    "/db-health",
     "/vitals",
     "/storage",
     "/orgs?limit=200",

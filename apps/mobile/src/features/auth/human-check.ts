@@ -18,6 +18,7 @@ import {
 } from "@agenteschat/client/lib/human-check";
 import { originOf } from "@agenteschat/client/lib/server";
 import type { TFunction } from "i18next";
+import type { SignInStep } from "./sign-in-flow";
 
 /** Where Turnstile's script and its frame come from. */
 export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
@@ -238,12 +239,22 @@ export function socialReturnText(
 /**
  * The step after the e-mail lookup, as the web's sign-in takes it: the account's way in, else a name for a new
  * account, an early-access link that expired, or sign-up closed. `usable`: the account signs in with a provider
- * this server has. `signUp`: this phone makes accounts on this server (`signUpInApp`); where it doesn't, a new e-mail
- * reads as sign-up closed.
+ * this server has.
  */
-export function lookUpStep(found: SignInOptions, usable: boolean, signUp = true) {
+export function lookUpStep(found: SignInOptions, usable: boolean): SignInStep {
   if (found.account) return found.password ? "password" : usable ? "social" : "noPassword";
-  return found.canSignUp && signUp ? "name" : found.accessExpired ? "expired" : "closed";
+  return found.canSignUp ? "name" : found.accessExpired ? "expired" : "closed";
+}
+
+/** An account linked to a provider this phone can't offer can still use a signed-in computer. */
+export function passwordlessWay(
+  linked: readonly SignInProvider[],
+  usable: readonly SignInProvider[],
+  canEmail: boolean,
+) {
+  if (usable.length) return "provider";
+  if (canEmail) return "email";
+  return linked.length ? "scan" : "desktop";
 }
 
 /**

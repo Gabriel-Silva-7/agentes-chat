@@ -54,7 +54,7 @@ import {
 } from "./right-hand-seats";
 import { folderPickable, runByApp, runnerUpdateOf } from "./runner-update";
 
-const { machines, agents, users, organizationMembers } = schema;
+const { machines, agents, organizations, users, organizationMembers } = schema;
 
 /**
  * Connected computers (ADR 0025): the machine token, the list, pause and
@@ -273,7 +273,9 @@ type ReconnectRow = Pick<MachineRow, "online" | "lastSeenAt" | "deletedAt" | "ki
  * A computer just gone that comes back by itself (a network blip, its runner dialing again, our own restart): the
  * apps say it is reconnecting, never offline, for the outage grace (`TASK_OFFLINE_GRACE_MS`, when an outage starts
  * and its runs stop waiting quietly). One cut off by our own stop counts it from this server's start: no runner could
- * dial back while it was down. Not one that quit (`stopped`), went to another workspace, or sleeps in standby.
+ * dial back while it was down. Not one that quit (`stopped`), went to another workspace, or sleeps in standby. A
+ * workspace's own computer never quits: its runner stops only for the platform's own restarts (an update), so its
+ * `stopped` is a reconnect too.
  */
 export function shownReconnecting(row: ReconnectRow, now = new Date()): ShownMaintenance | null {
   if (row.deletedAt || row.movedToMachineId || !row.lastSeenAt || machineOnline(row, now)) return null;
@@ -282,7 +284,7 @@ export function shownReconnecting(row: ReconnectRow, now = new Date()): ShownMai
   const seen = row.lastSeenAt.getTime();
   const last = row.disconnects?.[0];
   const closed = last && Date.parse(last.at) >= seen ? last : undefined;
-  if (closed?.code === RUNNER_STOPPED_CLOSE) return null;
+  if (closed?.code === RUNNER_STOPPED_CLOSE && row.kind !== "managed") return null;
   const ourStop =
     closed?.code === SERVER_STOP_CLOSE.code &&
     serverStartedAt !== null &&
@@ -1262,8 +1264,10 @@ export async function machineAgents(db: Database, orgId: string, machineId: stri
       account: agents.brainAccountId,
       builtin: agents.builtin,
       locale: users.locale,
+      accent: organizations.accent,
     })
     .from(agents)
+    .innerJoin(organizations, eq(organizations.id, agents.orgId))
     .leftJoin(users, eq(users.id, agents.ownerUserId))
     .where(
       and(
@@ -1316,6 +1320,7 @@ export async function machineAgents(db: Database, orgId: string, machineId: stri
       ...(a.appearance
         ? { look: { color: a.appearance.color, eyes: a.appearance.eyes, accessory: a.appearance.accessory } }
         : {}),
+      ...(a.accent ? { accent: a.accent } : {}),
       // System mode keeps an account's folder with this agent's user only while it thinks with it.
       ...(account ? { account } : {}),
       ...(extra.length > 0 ? { accounts: extra } : {}),
@@ -1337,8 +1342,14 @@ const agentLocale = (locale: string | null) => appLocale([locale], true) ?? "en"
 
 async function rightHandRow(db: Database, orgId: string) {
   const [row] = await db
-    .select({ handle: agents.handle, name: agents.name, appearance: agents.appearance })
+    .select({
+      handle: agents.handle,
+      name: agents.name,
+      appearance: agents.appearance,
+      accent: organizations.accent,
+    })
     .from(agents)
+    .innerJoin(organizations, eq(organizations.id, agents.orgId))
     .where(and(eq(agents.orgId, orgId), eq(agents.builtin, RIGHT_HAND), isNull(agents.archivedAt)));
   return row ?? null;
 }
@@ -1355,13 +1366,14 @@ const seatListed = (a: RightHandRow, seat: Awaited<ReturnType<typeof seatPlaces>
   ...(a.appearance
     ? { look: { color: a.appearance.color, eyes: a.appearance.eyes, accessory: a.appearance.accessory } }
     : {}),
+  ...(a.accent ? { accent: a.accent } : {}),
   // Its turns never run there (the locked chat turn is the agent's own), so its containers service is no way out.
   containers: true,
 });
 
 /**
  * The agents on the org's machines changed (pointed at or away, renamed, a
- * new look, archived): the replica holding each machine's socket sends its
+ * new look or workspace accent, archived): the replica holding each machine's socket sends its
  * `agents` frame again.
  */
 export async function publishMachineAgentsChanged(pubsub: PubSub | undefined, orgId: string) {

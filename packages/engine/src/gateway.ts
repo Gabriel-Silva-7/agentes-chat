@@ -2,6 +2,7 @@ import type { ErrorReporter, KeyWrapper, PlatformCredentials, PubSub, SearchKind
 import { and, type Database, desc, type Executor, eq, gt, isNull, lt, rowsOf, schema, sql } from "@agenteschat/db";
 import {
   costNanoUsd,
+  customModelId,
   customModelOf,
   customModelsOf,
   type EmbeddingProvider,
@@ -10,6 +11,7 @@ import {
   embeddingCostNanoUsd,
   endpointKeyCheck,
   ensureOpenRouterModels,
+  estimatedModelOf,
   estimateTokens,
   IMAGE_CATALOG,
   IMAGE_MODEL_IDS,
@@ -27,6 +29,7 @@ import {
   keyCheckRequest,
   keyFailureWords,
   keyRefusalOf,
+  listedProviderOf,
   looksLikeImageModel,
   MAX_IMAGE_PROMPT_CHARS,
   MAX_VIDEO_PROMPT_CHARS,
@@ -50,7 +53,9 @@ import {
   parseCustomModel,
   promptChars,
   type SystemPrompt,
+  type TokenPrices,
   type ToolSpec,
+  tokensCost,
   VIDEO_CATALOG,
   VIDEO_MODEL_IDS,
   type VideoCheck,
@@ -62,7 +67,7 @@ import {
 import { type Agent, getAgent } from "./agents";
 import { agentOwnerIds } from "./audience";
 import { caches } from "./cache";
-import { decryptCredential, usableCredentialRow } from "./credentials";
+import { decryptCredential, loadListedModels, modelInfoFor, usableCredentialRow } from "./credentials";
 import { loadEndpointModels } from "./endpoints";
 import { BudgetExceededError, MissingCredentialError, NotFoundError, ValidationError } from "./errors";
 import { publishUserEvent } from "./events";
@@ -183,7 +188,8 @@ export interface GatewayCall {
  */
 export interface OrgCall {
   orgId: string;
-  kind: "router" | "summary";
+  /** `voice`: an agent's spoken answer in a call (ADR 0298), recorded with the agent and never held to its budget. */
+  kind: "router" | "summary" | "voice";
   model: string;
   system: SystemPrompt;
   messages: ModelMessage[];
@@ -196,7 +202,26 @@ export interface OrgCall {
   agentId?: string | null;
   runId?: string;
   signal?: AbortSignal;
+  /** The text as it streams (a call's spoken answer starts speaking before it ends). */
+  onDelta?: (text: string) => void;
+  /** Call this server's own endpoint instead of `model` (calls' model calls, ADR 0298). */
+  server?: ServerModel;
 }
+
+/**
+ * A model on an endpoint this server is configured with (`VOICE_REPLY_*`), not a workspace's: only callers handed one
+ * reach it, at its own prices, its key never stored or shown.
+ */
+export interface ServerModel {
+  endpoint: Endpoint;
+  apiKey: string;
+  /** The endpoint's own model id. */
+  model: string;
+  prices: TokenPrices;
+}
+
+/** The credential part of a server model's `custom:` id: no workspace's key has it. */
+const SERVER_CREDENTIAL = "00000000-0000-0000-0000-000000000000";
 
 export interface GatewayResult extends ModelResult {
   usageRecordId: string;
@@ -493,14 +518,34 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     resolveKey(agent.orgId, provider, pinnedKey(agent.model) ?? agent.credentialId);
   const orgKey = (orgId: string, provider: string, model: string) => resolveKey(orgId, provider, pinnedKey(model));
 
+  /** A model's provider; one only the workspace's keys list (estimated) is looked up in their lists first. */
+  async function providerOf(orgId: string, model: string) {
+    const known = modelProvider(model);
+    if (known) return known;
+    await loadListedModels(db, orgId);
+    return estimatedModelOf(orgId, model)?.provider;
+  }
+
   /**
-   * A model's entry from the catalog or OpenRouter's list (read first when due), or why there is none. Called once
-   * its key resolved: no key, no read of OpenRouter's list.
+   * Why a model can't run: one named like a listing provider's (its key stopped listing it) fails as that provider's
+   * missing model, so the run says to choose another.
    */
-  async function infoFor(orgId: string, model: string): Promise<ModelInfo> {
+  function unknownModel(model: string) {
+    const gone = listedProviderOf(model);
+    if (!gone) return new ValidationError(`Model ${model} is not in the catalog`);
+    const error = new ProviderError(`${model} is not in the catalog or in what this workspace's keys list`, false, 404);
+    error.provider = label(gone);
+    return error;
+  }
+
+  /**
+   * A model's entry from the catalog, OpenRouter's list (read first when due) or the workspace's keys' lists, or why
+   * there is none. Called once its key resolved: no key, no read of OpenRouter's list. A model priced by estimate runs
+   * only on the workspace's own key: the platform's is never billed on a guess.
+   */
+  async function infoFor(orgId: string, model: string, key: Key): Promise<ModelInfo> {
     if (isCustomModel(model)) {
-      await loadEndpointModels(db, orgId);
-      const own = customModelOf(orgId, model);
+      const own = await modelInfoFor(db, model, orgId);
       if (own) return own;
       throw new ValidationError(
         "This model was removed from its endpoint. Pick another model in the agent's settings.",
@@ -508,8 +553,17 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     }
     if (isOpenRouterModel(model)) await ensureOpenRouterModels(model);
     const info = modelInfo(model);
-    if (info) return info;
-    if (!isOpenRouterModel(model)) throw new ValidationError(`Model ${model} is not in the catalog`);
+    if (info && !info.estimated) return info;
+    if (!isOpenRouterModel(model)) {
+      await loadListedModels(db, orgId);
+      const listed = estimatedModelOf(orgId, model);
+      if (!listed) throw unknownModel(model);
+      if (key.credentialId === null)
+        throw new MissingCredentialError(
+          `${listed.label} isn't priced here yet, so it runs only on the workspace's own ${label(listed.provider)} key.`,
+        );
+      return listed;
+    }
     // Without its list no call can be priced: like an outage, the run tries again later.
     if (!openRouterListed()) {
       const outage = new ProviderError("could not reach provider", true);
@@ -565,13 +619,15 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     const at = limitKey(key, model);
     // Also for a model its row knows: a refusal may have said the row is wrong for this key.
     await loadLimit(at, key, model);
-    if (!info.maxOutputTokens && !learnedLimits.has(at) && provider.outputLimit) {
+    if (!info.endpointListed && !info.maxOutputTokens && !learnedLimits.has(at) && provider.outputLimit) {
       const told = await provider
         .outputLimit(model, { apiKey: key.apiKey, ...(key.endpoint ? { endpoint: key.endpoint } : {}) })
         .catch(() => null);
       await learnLimit(at, key, model, told);
     }
-    return Math.min(maxTokens, info.maxOutputTokens ?? maxTokens, learnedLimits.get(at) ?? maxTokens);
+    const fallback =
+      info.endpointListed && info.contextWindow ? Math.max(1, Math.floor(info.contextWindow / 4)) : maxTokens;
+    return Math.min(maxTokens, info.maxOutputTokens ?? fallback, learnedLimits.get(at) ?? maxTokens);
   }
 
   /**
@@ -633,7 +689,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     input: {
       orgId: string;
       agentId: string | null;
-      kind: "agent" | "router" | "summary" | "image" | "video";
+      kind: "agent" | "router" | "summary" | "image" | "video" | "voice";
       runId?: string | null;
       personId?: string | null;
       credentialId: string | null;
@@ -649,6 +705,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     // Price by the model that answered (a server-side fallback may differ), if we know it.
     const pricedModel = isKnownModel(input.model) ? input.model : input.requestedModel;
     const cost = input.reportedCost ?? costNanoUsd(pricedModel, input.usage, now());
+    const costEstimated = input.reportedCost === undefined && modelInfo(pricedModel)?.estimated === true;
     const [record] = await tx
       .insert(usageRecords)
       .values({
@@ -666,6 +723,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         cacheReadTokens: input.usage.cacheReadTokens,
         cacheWriteTokens: input.usage.cacheWriteTokens,
         costNanoUsd: cost,
+        costEstimated,
         partial: input.partial,
         createdAt: now(),
       })
@@ -869,6 +927,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     // ponytail: OpenRouter may route to an upstream dearer than its listed price, so a call can spend past what it
     // reserved; the counter takes the reported cost. Its `provider.max_price` would cap the route.
     const cost = input.reportedCost ?? costNanoUsd(pricedModel, usage, now());
+    const estimated = input.reportedCost === undefined && modelInfo(pricedModel)?.estimated === true;
     const id = Bun.randomUUIDv7();
     const period = input.reservation?.periodStart ?? periodOf(now());
     const at = now().toISOString();
@@ -877,11 +936,12 @@ export function createModelGateway(deps: ModelGatewayDeps) {
           delete from ${budgetReservations} where id = ${input.reservation?.id ?? null}::uuid returning amount_nano_usd
         ), u as (
           insert into ${usageRecords} (id, org_id, agent_id, kind, run_id, credential_id, provider, model, requested_model,
-            input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_nano_usd, partial, person_id, created_at)
+            input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_nano_usd, cost_estimated, partial,
+            person_id, created_at)
           values (${id}::uuid, ${agent.orgId}::uuid, ${agent.id}::uuid, ${kind}::usage_kind,
             ${input.runId ?? null}::uuid, ${input.credentialId}::uuid, ${input.provider}, ${input.model},
             ${input.requestedModel ?? agent.model}, ${usage.inputTokens}, ${usage.outputTokens},
-            ${usage.cacheReadTokens}, ${usage.cacheWriteTokens}, ${cost}, false, ${input.personId ?? null},
+            ${usage.cacheReadTokens}, ${usage.cacheWriteTokens}, ${cost}, ${estimated}, false, ${input.personId ?? null},
             ${at}::timestamptz)
           returning id
         ), p as (
@@ -1039,7 +1099,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
      * key (a network call per key with a KMS wrapper).
      */
     async hasModelCredential(agent: Pick<Agent, "orgId" | "model" | "credentialId">): Promise<boolean> {
-      const provider = modelProvider(agent.model);
+      const provider = await providerOf(agent.orgId, agent.model).catch(() => undefined);
       if (!provider || !deps.providers[provider]) return false;
       const usable = async (id: string) => (await usableCredentialRow(db, agent.orgId, id))?.provider === provider;
       try {
@@ -1047,6 +1107,8 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         if (own) return await usable(own);
         const defaultId = await orgDefaultCredentialId(agent.orgId, provider);
         if (defaultId && (await usable(defaultId))) return true;
+        // An estimated model never runs on the platform's key (`infoFor`).
+        if (!isKnownModel(agent.model) && !isOpenRouterModel(agent.model)) return false;
         const platform = deps.platformCredentials;
         return platform.available
           ? await platform.available(agent.orgId, provider)
@@ -1066,11 +1128,11 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       if (!row || row.archivedAt) throw new NotFoundError("Agent not found");
       // Every agent has a budget: its own, else the organization's default.
       const agent = await withEffectiveBudget(db, row);
-      const providerId = modelProvider(agent.model);
-      if (!providerId) throw new ValidationError(`Model ${agent.model} is not in the catalog`);
+      const providerId = await providerOf(agent.orgId, agent.model);
+      if (!providerId) throw unknownModel(agent.model);
       const provider = providerFor(providerId);
       const key = await agentKey(agent, providerId);
-      const info = await infoFor(agent.orgId, agent.model);
+      const info = await infoFor(agent.orgId, agent.model, key);
 
       const request: ModelRequest = {
         model: agent.model,
@@ -1697,19 +1759,27 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     /** A call for the organization (router, summaries). Not streamed to anyone; no agent budget. */
     async complete(call: OrgCall): Promise<GatewayResult> {
       await assertCanWork(db, call.orgId);
-      const providerId = modelProvider(call.model);
-      if (!providerId) throw new ValidationError(`Model ${call.model} is not in the catalog`);
+      const { server } = call;
+      const model = server ? customModelId(SERVER_CREDENTIAL, server.model) : call.model;
+      const providerId = server ? "custom" : await providerOf(call.orgId, model);
+      if (!providerId) throw unknownModel(model);
       const provider = providerFor(providerId);
-      const key = await orgKey(call.orgId, providerId, call.model);
-      const info = await infoFor(call.orgId, call.model);
+      const key: Key = server
+        ? { apiKey: server.apiKey, endpoint: server.endpoint, credentialId: null }
+        : await orgKey(call.orgId, providerId, model);
+      const priced = (usage: ModelUsage) => (server ? tokensCost(server.prices, usage) : undefined);
       const request: ModelRequest = {
-        model: call.model,
+        model,
         system: call.system,
         messages: call.messages,
-        maxTokens: await capOf(call.maxTokens, info, provider, call.model, key),
+        // The server's endpoint takes the call's cap as is: reading its model list first would hold a spoken answer.
+        maxTokens: server
+          ? call.maxTokens
+          : await capOf(call.maxTokens, await infoFor(call.orgId, model, key), provider, model, key),
         ...(call.tools ? { tools: call.tools } : {}),
         outputSchema: call.outputSchema,
         effort: call.effort,
+        ...(call.kind === "summary" ? { promptCache: false as const } : {}),
         signal: call.signal,
       };
       const base = {
@@ -1719,26 +1789,31 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         runId: call.runId,
         credentialId: key.credentialId,
         provider: providerId,
-        requestedModel: call.model,
+        requestedModel: model,
       };
       let result: ModelResult;
       try {
         result = await streamWithinCap(
           provider,
           request,
-          { apiKey: key.apiKey, workspaceId: key.workspaceId, endpoint: key.endpoint, onDelta: () => {} },
+          {
+            apiKey: key.apiKey,
+            workspaceId: key.workspaceId,
+            endpoint: key.endpoint,
+            onDelta: call.onDelta ?? (() => {}),
+          },
           key,
         );
       } catch (error) {
         const usage = error instanceof ProviderError ? await partialUsage(error, provider, request, key) : null;
-        if (usage) await recordUsage(db, { ...base, model: call.model, usage, partial: true });
+        if (usage) await recordUsage(db, { ...base, model, usage, reportedCost: priced(usage), partial: true });
         throw masked(error, label(providerId), key);
       }
       const record = await recordUsage(db, {
         ...base,
         model: result.model,
         usage: result.usage,
-        reportedCost: result.costNanoUsd,
+        reportedCost: priced(result.usage) ?? result.costNanoUsd,
         partial: false,
       });
       return { ...result, usageRecordId: record.id, costNanoUsd: record.cost, maxTokens: request.maxTokens };

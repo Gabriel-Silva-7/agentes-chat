@@ -88,7 +88,7 @@ describe("the system's lists", () => {
     expect(grouped).toContain("<View style={[styles.list, { backgroundColor: c.raised }, cardEdge(scheme)]}>");
     expect(cardEdge("dark")).toEqual({
       outlineWidth: 1,
-      outlineColor: "rgba(255, 255, 255, 0.1)",
+      outlineColor: "rgba(255, 255, 255, 0.14)",
       outlineStyle: "solid",
     });
     expect(cardEdge("light")).toEqual({
@@ -101,7 +101,7 @@ describe("the system's lists", () => {
     expect(grouped).toContain(
       'header: { paddingTop: 20, paddingBottom: 8, paddingHorizontal: 16, fontWeight: "600" },',
     );
-    expect(grouped.match(/\{headerWords\(children\)\}/g)?.length).toBe(2);
+    expect(grouped.match(/\{headerCase\(children\)\}/g)?.length).toBe(2);
     expect(grouped).toContain("backgroundColor: c.separator,");
     expect(grouped).toContain("<IconTile icon={icon} danger={danger} mark={mark ?? null} />");
     // A value in the system's secondary color, or its tone (an answer "vai" in green).

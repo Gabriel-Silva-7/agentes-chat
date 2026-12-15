@@ -13,10 +13,8 @@ import { autonomyWords, type NewAgentStart } from "@agenteschat/client/lib/agent
 import {
   type AccountChoice,
   accountAbout,
-  accountChain,
   accountInLine,
   accountTitle,
-  chainHasRoom,
   type ExistingAi,
   existingAi,
   groupPlans,
@@ -25,7 +23,9 @@ import {
   lendable,
   lockedByOwner,
   lockedText,
+  nextAccounts,
   orderStep,
+  ownSignInGoesFirst,
   ownSignInLower,
   pickable,
   signInOf,
@@ -53,7 +53,8 @@ import {
 } from "@agenteschat/client/lib/no-ai";
 import { planWord, roomWord } from "@agenteschat/client/lib/plan-usage";
 import { brainPlan } from "@agenteschat/client/lib/plans";
-import { AUTO, isAuto, keyLine } from "@agenteschat/client/lib/providers";
+import { AUTO, isAuto, keyLine, keyThinks } from "@agenteschat/client/lib/providers";
+import { keyResult, type SavedKey } from "@agenteschat/client/lib/right-hand";
 import { planState, sortHave } from "@agenteschat/ui/plan-state";
 import type { TFunction } from "i18next";
 
@@ -89,6 +90,30 @@ export const FLOW_STEPS = 3;
 /** The step a page stands for: the two ways and what the person has first, any page after them second, done last. */
 export const flowStep = (view: FlowView, done: boolean) =>
   done ? FLOW_STEPS : view.page === "home" || view.page === "have" ? 1 : 2;
+
+/**
+ * What saving a key on the key's page came to, a screen of its own as on the web (ADR 0160, addendum of 2026-12-13): a
+ * key that thinks says who thinks with it now (`keyResult`) under the day, and offers it to everyone when another key
+ * stays the workspace's (`forAll`); one its provider refused says why under the night, with the page that fixes it
+ * (`fix`). Null while the page stays the key's own: nothing saved yet, or a key that doesn't think yet (an endpoint
+ * none of whose models passed a test), which that page says. `saved`: what the save came to, its outcome null when
+ * moving anything onto it failed.
+ */
+export function keyEnding(
+  t: TFunction,
+  view: FlowView,
+  saved: { key: Credential; outcome: SavedKey | null } | undefined,
+  refused: { text: string; href: string; site: string } | null,
+): { title: string; line: string; day: boolean; forAll: boolean; fix: { href: string; label: string } | null } | null {
+  if (view.page !== "key") return null;
+  if (saved && keyThinks(saved.key)) {
+    const { title, lines } = keyResult(t, saved.outcome, saved.key);
+    return { title, line: lines.join(" "), day: true, forAll: saved.outcome?.kind === "other", fix: null };
+  }
+  if (saved || !refused) return null;
+  const fix = refused.href ? { href: refused.href, label: t("aiAccounts.add.openKeys", { site: refused.site }) } : null;
+  return { title: t("connectAi.result.refused"), line: refused.text, day: false, forAll: false, fix };
+}
 
 /** How often a plan's page asks again while it waits (the web's first run asks as often). */
 export const PLAN_POLL_MS = 5000;
@@ -159,25 +184,39 @@ export function accountRowAct(o: {
 }
 
 /**
- * Where its runs go at a limit (ADR 0041 §6, as the web's "Quem pensa"): `moves`, another account follows its own in
- * the order; `waits`, its own is at its limit and none of the others has room, so it is the agent that waits.
+ * Where its runs go at a limit (ADR 0041 §6, as the web's "Quem pensa"): `next`, the accounts after its own in the order
+ * (`nextAccounts`: null where none ever takes its runs), its computer's own sign-in's included; `moves`, one follows its
+ * own; `goesOnWith`, the first with room while its own is at its limit; `waits`, its own is at its limit and none of the
+ * others has room, so it is the agent that waits; `ownFirst`, alone on an added account, its computer's own sign-in
+ * would go first instead with this one after it (`ownSignInGoesFirst`), as that sign-in thinks for it and, with this one
+ * at its limit, has room.
  */
 export function agentChain(
-  view: Pick<AgentBrain, "accounts" | "account" | "accountPinned" | "scope">,
-  agentId: string,
+  view: Pick<AgentBrain, "accounts" | "account" | "accountPinned" | "scope" | "brain" | "ownSignIn" | "ownUsage">,
   ownerUserId: string | null | undefined,
 ) {
-  const chain = accountChain(view.accounts, {
-    id: agentId,
+  const kind = accountKindOf(view.brain);
+  const order = {
     ownerId: ownerUserId ?? null,
     account: view.account,
+    kind,
     pinned: view.accountPinned === true,
     ...(view.scope ? { scope: view.scope } : {}),
-  });
-  const limited = (a: MachineAccount) =>
-    a.usage ? planState(a.usage, Date.now(), a.ownerId === ownerUserId).state === "limited" : false;
-  const own = chain[0];
-  return { moves: chain.length > 1, waits: own !== undefined && limited(own) && !chainHasRoom(chain, limited) };
+  };
+  // The computer's own sign-in only while it can think for it.
+  const next = view.account === null && !view.ownSignIn ? null : nextAccounts(view.accounts, order);
+  const full = (usage: PlanUsage | null | undefined, ownerId: string | null | undefined) =>
+    usage ? planState(usage, Date.now(), ownerId === ownerUserId).state === "limited" : false;
+  const own = kind ? thinkingUsage(view, kind) : undefined;
+  const goesOnWith = full(own, ownerUserId) ? next?.find((a) => !full(a.usage, a.ownerId)) : undefined;
+  const signInFull = full(own, ownerUserId) && kind !== null && full(view.ownUsage[kind], ownerUserId);
+  return {
+    next,
+    moves: (next?.length ?? 0) > 0,
+    goesOnWith,
+    waits: full(own, ownerUserId) && !goesOnWith,
+    ownFirst: view.ownSignIn && ownSignInGoesFirst(view.accounts, order) && !signInFull,
+  };
 }
 
 /** The plan usage of what it thinks with: its account's, or the computer's own sign-in's where that thinks for it. */
@@ -401,6 +440,11 @@ export function setupWords(
   });
   const autonomy = view.autonomy ? autonomyWords(t, view.autonomy) : null;
   return [thinksNow(t, view), ...parts, autonomy].filter(Boolean).join(" · ");
+}
+
+/** Advanced always offers the switch. During setup, a person on their own only sees it if already enabled. */
+export function showPlanReplies({ solo, on, advanced = false }: { solo: boolean; on: boolean; advanced?: boolean }) {
+  return advanced || !solo || on;
 }
 
 /**

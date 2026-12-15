@@ -14,6 +14,7 @@ import {
   accountAbout,
   accountChoices,
   accountInLine,
+  limitOrderText,
   offersSignInAgain,
   ownSignInListed,
   ownSignInName,
@@ -26,12 +27,12 @@ import { computerNameOf } from "@agenteschat/client/lib/computer";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { firstName, namesText } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { aiChoiceOf, aiStateOf, planOfAccount } from "@agenteschat/client/lib/no-ai";
+import { aiChoiceOf, aiStateOf, planOfAccount, planOfKind } from "@agenteschat/client/lib/no-ai";
 import { modelLimitText } from "@agenteschat/client/lib/plan-usage";
 import { brainMissingHint, brainPlan, geminiPersonal, isPlanId, planFreeHint } from "@agenteschat/client/lib/plans";
 import { apiProviderOf, isAuto, providerLabel } from "@agenteschat/client/lib/providers";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
-import { planState } from "@agenteschat/ui/plan-state";
+import { limitOffers, planState } from "@agenteschat/ui/plan-state";
 import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -41,6 +42,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  FacePile,
   Glass,
   GROUPED_ROW,
   GroupedFooter,
@@ -89,6 +91,7 @@ import {
   takenFrom,
   thinkingUsage,
 } from "./logic";
+import { openConnectAi } from "./NoAiCard";
 import { Note, PlanHoldNote, usePlanHold } from "./parts";
 import { useSaveBrain } from "./useSaveBrain";
 
@@ -373,6 +376,12 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
   const startAdd = () => {
     if (arm()) openAgentAddAccount(agentId, from);
   };
+  /** At its limit with nothing to go on with: one more account of its AI, signed in for this agent to think with now. */
+  const addNow = () => {
+    if (!kind || !arm()) return;
+    const plan = current ? planOfAccount(current) : planOfKind(kind);
+    router.push(agentSignInHref(agentId, { plan, from }) as never);
+  };
   /** A row's sign-in, for this agent: that login signed in again, or one more login of its account. */
   const signIn = (a: MachineAccount, how: "again" | "also") => {
     if (how === "also") arm();
@@ -490,7 +499,9 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
   const usage = view && kind ? thinkingUsage(view, kind) : undefined;
   const limited = usage ? planState(usage, Date.now(), view?.extraUsage !== false).state === "limited" : false;
   const modelLimit = modelLimitText(t, i18n.language, usage, current?.provider, model?.value);
-  const chain = view ? agentChain(view, agentId, agent?.ownerUserId) : { moves: false, waits: false };
+  const chain = view
+    ? agentChain(view, agent?.ownerUserId)
+    : { next: null, moves: false, goesOnWith: undefined, waits: false, ownFirst: false };
   // At its limit with another account of its order that has room, its runs go on there: no way out by hand.
   const waits = limited && (chain.waits || !chain.moves);
   const signedOut = current != null && signInOf(current) === "signed_out" && current.mine;
@@ -510,12 +521,28 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
           : view && !view.canUsePlans && ownerFirst
             ? t("agentPage.work.brain.accountWho", { ...g, owner: ownerFirst })
             : null;
+  // What its runs do at its plan's limit (the web's line under the account in use): the accounts they go on with, or
+  // that it waits. At its limit with none to go on with, the note above says it.
+  const limitLine =
+    chain.next === null || signedOut || waits
+      ? null
+      : chain.goesOnWith
+        ? t("agentPage.work.brain.limit.now", { account: accountInLine(t, chain.goesOnWith) })
+        : limitOrderText(t, chain.next);
   const ownRow = view !== undefined && kind !== null && ownSignInListed(view, row, kind);
   const choices = view ? accountChoices(accounts, [view.account]) : [];
   const adds = allowed && view?.canManageAccounts === true;
+  // The way out where nothing else takes its runs: its computer's own sign-in first, where that thinks for it, else one
+  // more account of its AI (at its limit for this agent now; before it, next in its order, its own first). At its
+  // limit with one of its owner's free accounts of that AI with room (`limitOffers`), its row in the list is the way.
+  const offers = waits && kind && view ? limitOffers(accounts, kind, view.account) : [];
+  const alone = waits ? offers.length === 0 : !limited && chain.next?.length === 0 && view?.accountPinned !== true;
+  const ownFirst = allowed && alone && ownRow && chain.ownFirst;
   // "Add account" closes the list, as on the web: for whoever may change its AI (its screen says what each may add).
   // Its account signed out, the row signs that one in again instead (a refused key: a new key).
   const mayAdd = view !== undefined && allowed && !hold;
+  // Not twice: the list's own "Add account" right above already adds one, unless it signs one in again instead.
+  const addsOne = adds && alone && !ownFirst && (!mayAdd || signInAgain);
   // On someone else's computer only whoever connected it adds a sign-in: with nothing of the owner's there, why, under
   // the list.
   const lockedHere = view !== undefined && kind !== null && !ownRow && choices.length === 0 && !adds;
@@ -622,7 +649,14 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
           <LoadFailed onRetry={() => void brain.refetch()} />
         ) : (
           <>
-            <GroupedHeader>{t("agentPage.work.brain.account")}</GroupedHeader>
+            {/* Where it goes at its limit is read on a tap: the rows say what it thinks with now. */}
+            <GroupedHeader
+              {...(limitLine
+                ? { hint: { name: t("common.about", { label: t("agentPage.work.brain.account") }), text: limitLine } }
+                : {})}
+            >
+              {t("agentPage.work.brain.account")}
+            </GroupedHeader>
             {choice.loading && rows.length === 0 ? (
               <SkeletonList rows={2} />
             ) : (
@@ -630,7 +664,7 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
                 {ownRow && kind ? (
                   <GroupedRow
                     key={OWN}
-                    leading={<ProviderLogo id={kind} size="sm" />}
+                    leading={<ProviderLogo id={kind} size="row" />}
                     label={ownSignInName(t, view.ownSignIn && view.canUsePlans, computer, kind)}
                     checked={ownChecked}
                     disabled={!view.canEdit}
@@ -640,7 +674,7 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
                 {rows.map((r) => (
                   <GroupedRow
                     key={r.key}
-                    leading={r.mark ? <ProviderLogo id={r.mark} size="sm" off={r.off} /> : undefined}
+                    leading={r.mark ? <ProviderLogo id={r.mark} size="row" off={r.off} /> : undefined}
                     {...(r.icon ? { icon: r.icon } : {})}
                     label={r.label}
                     {...(r.sub ? { sub: r.sub } : {})}
@@ -721,12 +755,36 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
                 {t("connectAi.accountsLocked", { name: pairer?.name.split(" ")[0] ?? "", computer })}
               </Note>
             ) : null}
-            {accountNote || chain.moves ? (
-              <GroupedFooter>
-                {[accountNote, chain.moves && !waits ? t("agentPage.work.brain.movesOn") : null]
-                  .filter(Boolean)
-                  .join("\n")}
-              </GroupedFooter>
+            {accountNote ? <GroupedFooter>{accountNote}</GroupedFooter> : null}
+            {kind && (ownFirst || addsOne) ? (
+              <>
+                <Gap />
+                <GroupedList>
+                  {ownFirst ? (
+                    <GroupedRow
+                      icon="laptop"
+                      label={t("agentPage.work.brain.limit.ownFirst")}
+                      labelLines={0}
+                      disabled={pending.account !== undefined || tapped !== null}
+                      onPress={() => void choose(null)}
+                    />
+                  ) : (
+                    <GroupedRow
+                      icon="plus"
+                      label={t("usageCard.addAccount")}
+                      onPress={() =>
+                        waits
+                          ? addNow()
+                          : openConnectAi({
+                              plan: planOfKind(kind),
+                              more: "1",
+                              ...(view?.computer ? { machine: view.computer.machineId } : {}),
+                            })
+                      }
+                    />
+                  )}
+                </GroupedList>
+              </>
             ) : null}
             {/* Modelo and Esforço: the one choice every picker shares (`AiChoiceFields`), with something to think. */}
             {choice.selected ? (
@@ -779,16 +837,15 @@ function ChangeRow({
   action?: string;
   onPress?: () => void;
 }) {
+  const { colors } = useTheme();
   return (
     <View style={styles.change}>
       {agents.length > 0 ? (
-        <View style={styles.faces}>
-          {agents.map((id, i) => (
-            <View key={id} style={i > 0 ? styles.faceOver : null}>
-              <AgentFace agentId={id} size={CHANGE_FACE} live={false} />
-            </View>
+        <FacePile size={CHANGE_FACE} ground={colors.raised}>
+          {agents.map((id) => (
+            <AgentFace key={id} agentId={id} size={CHANGE_FACE} live={false} />
           ))}
-        </View>
+        </FacePile>
       ) : null}
       <Text variant="subhead" tone="muted">
         {text}
@@ -842,6 +899,7 @@ function EffortDock({
   const { orgId } = useOrg();
   const view = useAgentBrain(orgId, agentId, true, false, scope).data;
   const effort = useEffortChoice(agentId, view?.effort, scope);
+  const catalog = useModels().data?.models;
   const out = useSharedValue(shown ? 0 : 1);
   const height = useSharedValue(0);
   // A drawer's slide (`motion.sheet`); with reduced motion it is simply there or gone.
@@ -861,6 +919,7 @@ function EffortDock({
               view.brain,
               view.brain === "model" ? dir.agentById.get(agentId)?.model : view.effectiveModel,
               view.options,
+              { catalog, provider: view.accounts.find((a) => a.id === view.account)?.provider },
             )
           : []
       }
@@ -881,7 +940,8 @@ function EffortDock({
         ...(DOCKED
           ? [
               styles.docked,
-              { paddingBottom: insets.bottom + 12, backgroundColor: colors.chrome },
+              // A card's surface in both themes: the bars' tone was a band in dark and the page's own gray in light.
+              { paddingBottom: insets.bottom + 12, backgroundColor: colors.raised },
               foldSide && padPastFold(foldSide, SCREEN_X),
             ]
           : [
@@ -965,11 +1025,12 @@ export function AgentModelScreen({ agentId, scope }: { agentId: string; scope?: 
                     <GroupedRow
                       key={r.value}
                       label={r.label}
-                      {...(r.sub ? { status: r.sub } : {})}
+                      // What tells the models apart, whole: "Uses up the plan fast…" lost it.
+                      {...(r.sub ? { status: r.sub, subLines: 2 } : {})}
                       {...(r.note ? { hint: { name: t("common.about", { label: r.label }), text: r.note } } : {})}
                       {...(isAuto(r.value)
                         ? { icon: "sparkle" as const }
-                        : { leading: <ProviderLogo id={r.maker ?? mark} size="sm" /> })}
+                        : { leading: <ProviderLogo id={r.maker ?? mark} size="row" /> })}
                       checked={checked}
                       disabled={!view.canEdit}
                       onPress={() => {
@@ -1010,8 +1071,6 @@ const styles = StyleSheet.create({
   notes: { marginTop: 12 },
   // A change's row: its faces, its sentence and its button one under the other, on the rows' edges.
   change: { paddingHorizontal: GROUPED_ROW.padX, paddingTop: 14, paddingBottom: 16, gap: 8, alignItems: "flex-start" },
-  faces: { flexDirection: "row" },
-  faceOver: { marginLeft: -6 },
   changeAct: { marginTop: 4 },
   // Floating over the list on the screen's own sides, as everything else on it.
   dock: { position: "absolute", left: SCREEN_X, right: SCREEN_X, borderRadius: 28 },

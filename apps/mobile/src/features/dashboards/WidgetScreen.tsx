@@ -42,12 +42,13 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
-import { FieldGlass, useFieldGlass } from "@/ui/Composer";
 import { router } from "@/ui/navigation";
 import { ToastAnchorInView } from "@/ui/Toast";
 import { openAgentEdit } from "../agents/AgentEditScreen";
 import { openAgentAi } from "../ai/AgentAiScreen";
 import { openComputer } from "../computer/AgentComputerRow";
+import { HomeWidgetRow } from "../home-widgets/HomeWidgetRow";
+import { homeWidgets } from "../home-widgets/store";
 import { boardHref, routineHref } from "../links/logic";
 import { useFailed } from "../routines/hooks";
 import { useDirectory, useOrgId, useOwnsAgent, usePullRefresh } from "../shared/hooks";
@@ -60,7 +61,7 @@ import { widgetEditHref } from "./WidgetEditScreen";
 import { WidgetCard } from "./WidgetView";
 
 const ANDROID = Platform.OS === "android";
-/** "Ask … for a change": a conversation's field, 48 tall and round, its glass as round (`FieldGlass`). */
+/** "Ask … for a change": a conversation's field, 48 tall and round. */
 const FIELD_RADIUS = 24;
 
 /** Rows of the history shown (the server keeps the latest 20). */
@@ -109,6 +110,7 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
   const aiWay = useWidgetAiWay(needsAi ? w.agentId : null, w.failure?.detail);
   const pick = usePickMenu();
   const home = w.dashboard.kind === "home";
+  const screen = w.draft ? null : homeWidgets;
   // A refresh that waits stands still: Update now on it goes on now, or says why it can't.
   const waiting = widgetWaiting(w, words.now);
   const status = widgetCardStatus(w, words.now);
@@ -172,9 +174,10 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
       ? t("widgets.alert.line", { condition: w.alert.condition })
       : t("widgets.alert.lineAny")
     : t("widgets.alert.none");
+  // Only a coming update is said: "Only when you ask" needs no second line saying it doesn't update by itself.
   const next = w.nextRunAt
     ? t("widgets.panel.next", { name: look.name, when: upcomingAt(t, i18n.language, w.nextRunAt) })
-    : t("widgets.panel.noRoutine");
+    : undefined;
   const history = w.history.slice(0, HISTORY_SHOWN);
   // A failed update says why (the agent's own words when it reported them), as the web's panel does: the card's
   // balloon says only that it couldn't update (ADR 0135 §22).
@@ -222,10 +225,6 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
           contentContainerStyle={{ paddingBottom: insets.bottom + (w.canEdit ? 96 : 28) }}
         >
           <View style={styles.in}>
-            {/* Who looks after it, first under the bar (as a board's line), not as a subtitle in the bar. */}
-            <Text variant="footnote" tone="muted" style={styles.cares}>
-              {t("mobile.dashboards.widget.caresFor", { name: look.name })}
-            </Text>
             <WidgetCard
               big
               // Its name is the bar's: the card under it draws the data alone.
@@ -296,17 +295,20 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
               ) : null
             ) : null}
 
-            {w.canEdit ? (
+            {screen || w.canEdit ? (
               <>
                 <View style={styles.gap} />
                 <GroupedList>
-                  <GroupedRow
-                    icon="pen"
-                    label={t("mobile.dashboards.widget.title")}
-                    value={shown}
-                    chevron
-                    onPress={() => router.push(widgetEditHref(w.id, "title"))}
-                  />
+                  {screen ? <HomeWidgetRow store={screen} widget={w} /> : null}
+                  {w.canEdit ? (
+                    <GroupedRow
+                      icon="pen"
+                      label={t("mobile.dashboards.widget.title")}
+                      value={shown}
+                      chevron
+                      onPress={() => router.push(widgetEditHref(w.id, "title"))}
+                    />
+                  ) : null}
                 </GroupedList>
               </>
             ) : null}
@@ -325,7 +327,8 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
                 icon="bell"
                 label={alertLine}
                 labelLines={2}
-                sub={t("widgets.alert.where")}
+                // Where an alert goes, only with one set (as the web's): under "No alerts" it read as a broken line.
+                sub={w.alert.enabled ? t("widgets.alert.where") : undefined}
                 chevron={w.canEdit}
                 {...(w.canEdit ? { onPress: () => router.push(widgetEditHref(w.id, "alert")) } : {})}
               />
@@ -348,7 +351,6 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
               <GroupedRow
                 icon="chart"
                 label={home ? t("dashboards.home") : w.dashboard.title}
-                sub={t("mobile.dashboards.widget.onBoard")}
                 chevron
                 onPress={() => router.push(boardHref(home ? HOME : w.dashboard.id))}
               />
@@ -425,14 +427,12 @@ function WaitFix({ agentId, wait }: { agentId: string; wait: WidgetWait }) {
  * "Ask Theo for a change": a field at the bottom; what is sent goes to the agent, who redoes the widget in place. While
  * the workspace is being deleted it says why it takes none, as a conversation does (ADR 0088 §7). Folded like a book,
  * the field keeps to the half past the fold, never across it (ADR 0212); its fade still spans the screen. On Android
- * the snackbar keeps over the bar while the widget is in view, rising with it on the keyboard. On iOS 26 and later, in
- * a phone's window, it is a conversation's field (`useFieldGlass`): the system's glass (`FieldGlass`), send a plain
- * glyph until there are words to send, then the ink circle; raised elsewhere.
+ * the snackbar keeps over the bar while the widget is in view, rising with it on the keyboard. The field is raised, as
+ * a conversation's; send is a quiet circle until there are words to send, then the ink one.
  */
 function AskChange({ widget: w, name }: { widget: WidgetDetail; name: string }) {
   const { t } = useTranslation();
-  const { colors: c, shadows } = useTheme();
-  const glass = useFieldGlass();
+  const { colors: c, shadows, fieldEdges } = useTheme();
   const insets = useSafeAreaInsets();
   const foldSide = useFoldRoom();
   const { orgId, org } = useOrg();
@@ -493,10 +493,10 @@ function AskChange({ widget: w, name }: { widget: WidgetDetail; name: string }) 
             <View
               style={[
                 styles.field,
-                glass ? null : { backgroundColor: c.raised, boxShadow: `${shadows.e1}, ${shadows.top}` },
+                { backgroundColor: c.raised },
+                fieldEdges?.shadow ?? { boxShadow: `${shadows.e1}, ${shadows.top}` },
               ]}
             >
-              <FieldGlass on={glass} radius={FIELD_RADIUS} />
               <TextInput
                 value={text}
                 onChangeText={setText}
@@ -513,7 +513,7 @@ function AskChange({ widget: w, name }: { widget: WidgetDetail; name: string }) 
                 disabled={!ready}
                 accessibilityRole="button"
                 accessibilityLabel={t("widgets.panel.send")}
-                style={[styles.send, { backgroundColor: ready ? c.ink : glass ? "transparent" : c.plate }]}
+                style={[styles.send, { backgroundColor: ready ? c.ink : c.plate }]}
                 contentStyle={styles.sendIn}
               >
                 <Icon name="send" size={18} color={ready ? c.bg : c.faint} />
@@ -529,8 +529,7 @@ function AskChange({ widget: w, name }: { widget: WidgetDetail; name: string }) 
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  in: { paddingHorizontal: 16 },
-  cares: { paddingHorizontal: 4, paddingTop: 8, marginBottom: 10 },
+  in: { paddingHorizontal: 16, paddingTop: 8 },
   grow: { flex: 1, minWidth: 0 },
   // Under the card, start-aligned: a failure's or a wait's way out (its button), or who can give it an AI.
   failure: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4, paddingTop: 10 },

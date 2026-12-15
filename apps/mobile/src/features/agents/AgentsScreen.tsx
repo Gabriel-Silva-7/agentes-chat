@@ -14,6 +14,7 @@ import {
 import { seesFactsOnly } from "@agenteschat/client/lib/agent-facts";
 import { type WorkLine, workLine, workLineText } from "@agenteschat/client/lib/agent-work";
 import { listsAgent, startsDm } from "@agenteschat/client/lib/audience";
+import { inCallWords } from "@agenteschat/client/lib/call-card";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { waitingComputerByAgent } from "@agenteschat/client/lib/machine-outages";
@@ -41,8 +42,6 @@ import type { Gaze } from "@/agent/AgentAvatar";
 import { STORED } from "@/lib/storage";
 import { useOrg } from "@/providers/org";
 import {
-  FAB_ROOM,
-  Fab,
   type HeaderAction,
   IconButton,
   LargeTitleScreen,
@@ -64,6 +63,7 @@ import {
 import { router } from "@/ui/navigation";
 import { withAlpha } from "@/ui/palette";
 import { usePlanHold } from "../ai/parts";
+import { useCallPresence } from "../calls/queries";
 import { CollapsibleSection, LandRow, useCollapsedSections } from "../chats/HomeSection";
 import { usePins } from "../chats/pins";
 import { useWarm } from "../links/warm";
@@ -76,9 +76,10 @@ import { FirstUse, LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useNow, useOrgId, usePullRefresh } from "../shared/hooks";
 import { PickMark, successHaptic, Tile } from "../shared/parts";
 import { useWaitingApprovals, useWorkingNow } from "../shared/queries";
-import { StatusWord } from "../shared/StatusBadge";
-import { FAB_HERE, openNew, useTabHeader } from "../shared/tabHeader";
+import { StatusWord } from "../shared/StatusWord";
+import { useTabHeader } from "../shared/tabHeader";
 import { channelNameIn, useChannelNames, usePresenceOf } from "../status/hooks";
+import { tabCreateAction } from "../tabs/logic";
 import { useTasksToday } from "../task-manager/hooks";
 import { useSectorMenu } from "../team/SectorScreen";
 import { TeamEntry } from "../team/TeamEntry";
@@ -130,7 +131,7 @@ const CONTEXTUAL = Platform.OS === "android";
  * in plain words), split by the workspace's departments when it has some. Each row says its state as text in the
  * state's color (amber only for what waits on you; no badges, no dots), one fact per line, and the face is the state
  * too: running at work, asleep without an AI or while its computer is away. Tapping an agent opens its profile; the
- * bar's "+" creates one (on Android the FAB over the list); an archived agent restores with a swipe. On a large screen
+ * bar's "+" creates one; an archived agent restores with a swipe. On a large screen
  * (ADR 0212: the iPhone Duo's inner display) the profile opens beside the list instead (`AgentsSplit`), each pane with
  * its own bar: the tab's bar would stand over both. A compact window shows the list alone, as before.
  */
@@ -225,6 +226,13 @@ function AgentsList() {
   const held = usePlanHold(orgId, org) !== null;
   const channelNames = useChannelNames();
   const keptWork = useRef(new Map<string, WorkLine>());
+  const inCalls = useCallPresence();
+  const inCallOf = (id: string) => {
+    const where = inCalls.get(`agent:${id}`);
+    return where
+      ? inCallWords(t, where, where.channelId ? channelNameIn(channelNames, where.channelId) : undefined)
+      : null;
+  };
   const rowOf = (l: TeamLine): RowProps => {
     const id = l.agent.id;
     const shown = presence.agent(id);
@@ -253,6 +261,7 @@ function AgentsList() {
       outOfOffice: isOutOfOffice(shown?.status?.status),
       statusText: shown?.line?.text ?? null,
       workLine: kept,
+      inCall: inCallOf(id),
       routine,
       now: ticks ? now : 0,
     };
@@ -334,17 +343,6 @@ function AgentsList() {
       ? []
       : [{ icon: "check", sf: "checkmark", label: t("mobile.common.done"), onPress: () => setPicked(null) }]
     : [
-        // On Android the FAB creates instead (`FAB_HERE`): the bar keeps no "+".
-        ...(creates && !FAB_HERE
-          ? [
-              {
-                icon: "plus",
-                sf: "plus",
-                label: t("mobile.agents.create"),
-                onPress: () => router.push("/new-agent"),
-              } satisfies HeaderAction,
-            ]
-          : header.actions),
         ...(canPick.size > 0
           ? [
               {
@@ -355,6 +353,11 @@ function AgentsList() {
               } satisfies HeaderAction,
             ]
           : []),
+        ...(creates
+          ? Platform.OS === "android" && !dir.loading && dir.agents.length === 0
+            ? [] // The first-use screen already has its own create button.
+            : [tabCreateAction({ label: t("mobile.agents.create"), onPress: () => router.push("/new-agent") })]
+          : header.actions),
       ];
   const contextual = CONTEXTUAL && picked !== null;
   // The contextual bar's title: how many are chosen, the choice's own word before the first.
@@ -379,25 +382,8 @@ function AgentsList() {
           header.left
         )
       }
-      // Android: the workspace's mark ends the bar (`useTabHeader`), and gives way to the choice's bar while agents are
-      // being chosen.
-      trail={contextual ? undefined : header.trail}
       actions={actions}
       pull={pull}
-      // Android: the FAB over the list's foot creates (a new agent, else the tabs' "Novo"), in the screen's fixed layer
-      // over its foot, and stands aside while agents are being chosen, and while the first agent's own button says
-      // the same; the list keeps its room at its end.
-      {...(FAB_HERE && !picked && !(creates && !dir.loading && dir.agents.length === 0)
-        ? {
-            bottomInset: FAB_ROOM,
-            pastEnd: () =>
-              creates ? (
-                <Fab icon="plus" label={t("mobile.agents.create")} onPress={() => router.push("/new-agent")} />
-              ) : (
-                <Fab icon="plus" label={t("mobile.new.title")} onPress={openNew} />
-              ),
-          }
-        : {})}
     >
       {/* The rows' shape while the team loads, fading away over the rows as they come in one after the other; a team
           that didn't load is not an empty one. */}
@@ -407,7 +393,7 @@ function AgentsList() {
         </SkeletonOver>
       ) : null}
       {dir.loading ? null : directory.isError && !directory.data ? (
-        <LoadFailed onRetry={() => void directory.refetch()} />
+        <LoadFailed onRetry={() => void directory.refetch()} size="page" />
       ) : dir.agents.length === 0 ? (
         <FirstUse
           place="agents"
@@ -498,6 +484,7 @@ function AgentsList() {
                         divider={i > 0}
                         leading={<AgentFace agentId={a.id} size={LIST_AVATAR} mode="rest" live={false} />}
                         title={a.name}
+                        titleLines={2}
                         sub={
                           <Text variant="small" tone="faint" numberOfLines={1} style={LIST_PREVIEW}>
                             {t("mobile.agents.state.archived")}
@@ -522,28 +509,19 @@ function AgentsList() {
  */
 function ManagerRow({ working, waiting, onPress }: { working: number; waiting: number; onPress: () => void }) {
   const { t } = useTranslation();
-  const c = useColors();
-  // Its tasks as a whole, what waits on you among them: "Nothing in progress" beside work that waits on you misread.
+  // How many are at work; what waits on you is its own section right under, with its count, so not said here too.
+  // "Quiet" only when nothing is at work and nothing waits: beside a waiting section it would be wrong.
   const line =
-    [
-      working > 0 ? t("taskManager.working", { count: working }) : null,
-      waiting > 0 ? t("taskManager.waiting", { count: waiting }) : null,
-    ]
-      .filter(Boolean)
-      .join(" · ") || t("mobile.agents.managerQuiet");
+    working > 0 ? t("taskManager.working", { count: working }) : waiting > 0 ? "" : t("mobile.agents.managerQuiet");
   return (
     <ListRow
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={[t("mobile.taskManager.title"), line].join(", ")}
+      accessibilityLabel={[t("mobile.taskManager.title"), line].filter(Boolean).join(", ")}
       leading={<Tile icon="list" size={LIST_AVATAR} />}
       title={t("mobile.taskManager.title")}
-      sub={
-        <Text variant="small" style={[LIST_PREVIEW, { color: waiting > 0 ? c.amber : c.muted }]} numberOfLines={1}>
-          {line}
-        </Text>
-      }
-      subLines={1}
+      titleLines={0}
+      {...(line ? { sub: line } : {})}
       chevron
     />
   );
@@ -676,6 +654,8 @@ interface RowPresence {
   statusText: string | null;
   /** Its work for me, workspace-wide, in the web lists' words (`workLine`); null: none. */
   workLine: WorkLine | null;
+  /** The call it is in, in words (`inCallWords`); null: none. */
+  inCall: string | null;
 }
 
 /** A row's props from its line, as the screen reads them for every row (`rowOf`). */
@@ -713,6 +693,7 @@ const AgentRow = memo(function AgentRow({
   outOfOffice,
   statusText,
   workLine: work,
+  inCall,
   now,
   divider,
   live,
@@ -804,14 +785,25 @@ const AgentRow = memo(function AgentRow({
           : state === "routine"
             ? [a.name, t("mobile.agents.state.routineShort")].join(", ")
             : a.name;
+  // What it asks stays under "Waiting on you"; anything else gives way to the call it is in.
+  const calls = state === "asks" ? null : inCall;
   const sub = (
-    <Animated.View key={state} entering={reduced ? undefined : STATE_IN} style={styles.state}>
+    <Animated.View key={calls ? "call" : state} entering={reduced ? undefined : STATE_IN} style={styles.state}>
       {/* Its status in words, as the web's lists say it, then what follows (its time, what it asks). What it asks
           alone under "Waiting on you", whose heading already says it waits (every such row is under it). */}
       {state === "asks" ? (
-        <Text variant="small" tone="ink2" numberOfLines={1} style={[LIST_PREVIEW, styles.shrink]}>
+        // What it asks, whole: up to two lines rather than cut mid-request.
+        <Text variant="small" tone="ink2" numberOfLines={2} style={[LIST_PREVIEW, styles.shrink]}>
           {asks}
         </Text>
+      ) : calls ? (
+        // In a call, that is what it does: said over its work, as the web's lists.
+        <>
+          <LineIcon name="call" size={15} color={c.ok} variant="small" text={LIST_PREVIEW} />
+          <Text variant="small" tone="muted" numberOfLines={1} style={[LIST_PREVIEW, styles.shrink]}>
+            {calls}
+          </Text>
+        </>
       ) : state === "works" ? (
         <StatusWord
           text={t("agentWork.working")}
@@ -895,6 +887,7 @@ const AgentRow = memo(function AgentRow({
           pinned ? t("sidebarFavorites.marked") : null,
           a.role.trim() || null,
           time,
+          calls,
           state === "waits" && waits ? workLineText(waits) : state === "away" ? null : role,
         ]
           .filter(Boolean)
@@ -920,9 +913,15 @@ const AgentRow = memo(function AgentRow({
           )
         }
         title={a.name}
+        // A long name wraps onto a second line rather than being cut.
+        titleLines={2}
         time={time}
         // An agent with no role and nothing on has no second line, never an empty one.
-        sub={(state === "free" || (state === "out" && statusText === null)) && !role && !seesFactsOnly(a) ? null : sub}
+        sub={
+          (state === "free" || (state === "out" && statusText === null)) && !role && !seesFactsOnly(a) && !calls
+            ? null
+            : sub
+        }
       />
     </Animated.View>
   );

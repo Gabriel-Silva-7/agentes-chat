@@ -107,25 +107,6 @@ export function hookCurl(url: string, secret: string | null, methods: readonly s
   return [`SECRET='${secret}'`, `BODY='${body}'`, sign('"$BODY"'), send([`${signature} \\`], '"$BODY"')].join("\n");
 }
 
-/** Zones people pick most often, around the world; the select also keeps whatever zone a routine already has. */
-export const COMMON_TIMEZONES = [
-  "UTC",
-  "America/Los_Angeles",
-  "America/New_York",
-  "America/Sao_Paulo",
-  "Europe/London",
-  "Europe/Paris",
-  "Europe/Berlin",
-  "Europe/Istanbul",
-  "Europe/Moscow",
-  "Asia/Kolkata",
-  "Asia/Jakarta",
-  "Asia/Shanghai",
-  "Asia/Tokyo",
-  "Asia/Seoul",
-  "Australia/Sydney",
-];
-
 /** English names (the Portuguese ones below are the default), one for every zone named there. */
 const NAMES_EN: Record<keyof typeof NAMES, string> = {
   "America/Sao_Paulo": "Brasília time",

@@ -1,6 +1,5 @@
 import { useChannelsPick } from "@agenteschat/client";
 import { groupFaceOf } from "@agenteschat/client/lib/group-conversations";
-import { markTerms } from "@agenteschat/client/lib/search-filters";
 import * as Clipboard from "expo-clipboard";
 import { type NativeStackNavigationOptions, Stack, useIsFocused } from "expo-router";
 import { memo, type ReactNode, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -36,7 +35,6 @@ import {
   useTheme,
 } from "@/ui";
 import { BAR_SUBTITLE, BAR_TITLE } from "@/ui/cover";
-import { withAlpha } from "@/ui/palette";
 import { usePane, usePaneHeader, useReadableSide } from "@/ui/pane";
 import { usePaneBack } from "@/ui/pane-back";
 import { useToastAnchor } from "@/ui/Toast";
@@ -130,8 +128,6 @@ export interface ActionItem {
    */
   avatar?: boolean;
   label: string;
-  /** Search words lit in the label, as the web's results mark them. */
-  marks?: readonly string[];
   hint?: string;
   /** The label and the hint each on one line, cut with an ellipsis (a pick list of names and roles). */
   oneLine?: boolean;
@@ -252,18 +248,7 @@ const ActionRow = memo(function ActionRow({ item: it }: { item: ActionItem; lead
               }
             : {})}
         >
-          {it.marks
-            ? markTerms(it.label, it.marks).map((part, k) =>
-                part.mark ? (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: segments of one fixed text
-                  <Text key={k} variant="body" style={{ backgroundColor: withAlpha(c.info, 0.22) }}>
-                    {part.text}
-                  </Text>
-                ) : (
-                  part.text
-                ),
-              )
-            : it.label}
+          {it.label}
         </Text>
         {it.hint ? (
           <Text variant={ACTION_HINT.variant} tone={ACTION_HINT.tone} {...(it.oneLine ? { numberOfLines: 1 } : {})}>
@@ -467,7 +452,7 @@ function NativeHeader({
                 type: "button" as const,
                 label: word,
                 accessibilityLabel: word,
-                variant: wordVariant(wordOpens),
+                variant: wordVariant(wordOpens, wordOff),
                 disabled: wordOff,
                 onPress: () => press.current?.(),
               },
@@ -544,8 +529,9 @@ const titleSide = (word: string | null, buttons: number) => {
 };
 
 /** The system's bar button for a word: plain when it opens a screen, filled (prominent on iOS 26) when it saves. */
-const wordVariant = (opens: boolean) =>
-  opens ? ("plain" as const) : liquidGlass ? ("prominent" as const) : ("done" as const);
+// A disabled prominent button darkens the word and its background together on glass.
+const wordVariant = (opens: boolean, disabled: boolean) =>
+  opens || (disabled && liquidGlass) ? ("plain" as const) : liquidGlass ? ("prominent" as const) : ("done" as const);
 
 /**
  * A word and buttons together on a bar (a task's "Mark done" beside its "…"): on iOS the word at the bar's end, the
@@ -571,7 +557,7 @@ function withWord(
           type: "button" as const,
           label: word,
           accessibilityLabel: word,
-          variant: wordVariant(opens),
+          variant: wordVariant(opens, disabled),
           disabled,
           onPress,
         },
@@ -760,7 +746,10 @@ export function BottomBar({
       onLayout={IOS ? undefined : (e) => setHeight(Math.round(e.nativeEvent.layout.height))}
       style={[
         styles.bar,
-        IOS ? { backgroundColor: c.grouped, borderTopColor: c.line2 } : { backgroundColor: c.chrome },
+        // The page's own gray in both themes: the bars' tone (Android) stood out as a band in dark only, being the
+        // page's own in light.
+        { backgroundColor: c.grouped },
+        IOS ? { borderTopColor: c.line2 } : null,
         { paddingHorizontal: 16 + side, paddingBottom: bottom + BAR_ROOM },
       ]}
     >
@@ -803,9 +792,11 @@ const styles = StyleSheet.create({
 });
 
 /**
- * A raised, neutral surface (the cards inside messages): raised background, the e1 shadow (e2 for what
- * asks for you: an approval) and lit top edge. Under someone else's words in a conversation of bubbles, the bubble's
- * own fill and no shadow (`BubblePartContext`): the card is a bubble of that message.
+ * A raised, neutral surface (the cards inside messages): raised background, its edge's line, the e1 shadow (e2 for
+ * what asks for you: an approval) and lit top edge. The line keeps a white card's edge on the white page, where the
+ * shadow alone left it to faint gray (a 1dp outline on Android, as its containers'). Under a message's words in a
+ * conversation of bubbles, the bubbles' own gray with no hairline and no shadow (`BubblePartContext`): the card is a
+ * bubble of that message (ADR 0259, addendum of 2026-12-14).
  */
 export function useSurface(elevation: "e1" | "e2" = "e1") {
   const { colors, shadows } = useTheme();
@@ -814,8 +805,13 @@ export function useSurface(elevation: "e1" | "e2" = "e1") {
     () =>
       part
         ? { backgroundColor: part.fill, ...part.edge }
-        : { backgroundColor: colors.raised, boxShadow: `${shadows[elevation]}, ${shadows.top}` },
-    [part, colors.raised, shadows, elevation],
+        : {
+            backgroundColor: colors.raised,
+            borderWidth: Platform.OS === "android" ? 1 : StyleSheet.hairlineWidth,
+            borderColor: colors.line,
+            boxShadow: `${shadows[elevation]}, ${shadows.top}`,
+          },
+    [part, colors.raised, colors.line, shadows, elevation],
   );
 }
 

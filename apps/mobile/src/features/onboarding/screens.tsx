@@ -1,7 +1,6 @@
 import type { WorkspaceMode } from "@agenteschat/client";
 import { FIRST_AREAS, type FirstArea } from "@agenteschat/client/lib/first-areas";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import type { PhoneStep } from "@agenteschat/client/lib/onboarding";
 import type { TFunction } from "i18next";
 import type { ComponentProps, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -117,7 +116,7 @@ export function NameScreen({
 }: Frame &
   ComponentProps<typeof NameView> & {
     title: string;
-    subtitle: string;
+    subtitle?: string;
     agent: AgentLookInput;
     agentMode: AgentMode;
     onContinue: () => void;
@@ -157,11 +156,10 @@ export function AreaScreen({
 }: Frame & ComponentProps<typeof AreaView> & { working: FirstArea | null }) {
   const { t } = useTranslation();
   return (
+    // The usual sky: the crew stands the screen's width, and on the low one its first face met the bar's back.
     <StepScaffold
-      sky="low"
       progress={progress}
       title={t("onboarding.areas.title")}
-      subtitle={t("onboarding.areas.lead")}
       stepKey="area"
       hero={<AreaCrew areas={area.areas} working={working} />}
       footer={footer}
@@ -255,7 +253,7 @@ export function AgentScreen({
   );
 }
 
-/** What the plan step says: who the team starts with, what it delivers today, and why the agent sleeps meanwhile. */
+/** What the plan step says: who the team starts with, and why the agent sleeps meanwhile. */
 export function planWords(
   t: TFunction,
   f: { area: FirstArea | null; name: string; org: string; personal: boolean; mayPay: boolean },
@@ -267,9 +265,6 @@ export function planWords(
     title: f.personal
       ? t("onboarding.hire.titlePersonal", { agent: the })
       : t("onboarding.hire.title", { org: f.org, agent: the }),
-    subtitle: f.area
-      ? t("onboarding.hire.lead", { ...who, today: t(`onboarding.areas.list.${f.area}.today`, { org: f.org }) })
-      : t("onboarding.hire.leadAny", who),
     agentTitle: f.area ? t(`onboarding.areas.list.${f.area}.heading`, { name: f.name, org: f.org }) : f.name,
     sleepLine: t("mobile.onb.sleepingLine", who),
     note: f.mayPay ? t("common.joinSentences", { a: wakes, b: t("connectAi.billingWeb") }) : wakes,
@@ -305,7 +300,6 @@ export function PlanScreen({
       hero={<NightCrew agent={agent} places={places} />}
       progress={progress}
       title={words.title}
-      subtitle={words.subtitle}
       stepKey="plan"
       footer={
         <>
@@ -318,18 +312,4 @@ export function PlanScreen({
       {children}
     </StepScaffold>
   );
-}
-
-/** "Passo 3 de 5", what the workspace is for first; the agent's and the plan's step name themselves too. */
-export function stepProgress(t: TFunction, steps: readonly PhoneStep[], step: PhoneStep) {
-  const counted: ("purpose" | PhoneStep)[] = ["purpose", ...steps];
-  const at = counted.indexOf(step);
-  // A step a payment took off the rail meanwhile counts last.
-  const n = at >= 0 ? at + 1 : counted.length + 1;
-  const line = t("onboarding.flow.stepOf", { n, total: Math.max(counted.length, n) });
-  return step === "agent"
-    ? `${line} · ${t("onboarding.meet.eyebrowAlone")}`
-    : step === "plan"
-      ? `${line} · ${t("onboarding.flow.steps.plan")}`
-      : line;
 }

@@ -1,5 +1,6 @@
 import type { WorkspaceMode } from "@agenteschat/client";
 import { knownErrorText } from "@agenteschat/client/lib/errors";
+import type { PhoneStep } from "@agenteschat/client/lib/onboarding";
 import { platformZoneName } from "@agenteschat/client/lib/routines";
 import { webmailOf } from "@agenteschat/client/lib/text";
 import { formatList } from "@agenteschat/i18n/format";
@@ -22,6 +23,18 @@ export const workspaceAnswer = (t: TFunction, purpose: WorkspaceMode, name: stri
   purpose === "personal"
     ? { name: t("onboarding.personal.name"), mode: "personal" as const }
     : { name: name.trim(), mode: "team" as const };
+
+/**
+ * "Passo 3 de 5", what the workspace is for first. One form for every step and the invitation's: the title under it
+ * names the step.
+ */
+export function stepProgress(t: TFunction, steps: readonly PhoneStep[], step: PhoneStep) {
+  const counted: ("purpose" | PhoneStep)[] = ["purpose", ...steps];
+  const at = counted.indexOf(step);
+  // A step a payment took off the rail meanwhile counts last.
+  const n = at >= 0 ? at + 1 : counted.length + 1;
+  return t("onboarding.flow.stepOf", { n, total: Math.max(counted.length, n) });
+}
 
 /** A save that failed: what the server's code says (a refused workspace, a restriction), else that it didn't save. */
 export const stepFailedText = (t: TFunction, error: unknown, locale?: string) =>

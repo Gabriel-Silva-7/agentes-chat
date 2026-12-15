@@ -67,7 +67,7 @@ function setup() {
 }
 
 describe("an agent with no internet", () => {
-  test("its line in the reader's words, marked Automatic, with the way out, and an ended one as a card", async () => {
+  test("its line in the reader's words, with no tag, with the way out, and an ended one as a card", async () => {
     const { state, api } = setup();
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
     await settle(10);
@@ -77,10 +77,8 @@ describe("an agent with no internet", () => {
     );
     expect(body).toContain("PC do escritório está sem internet, então não alcanço minha IA.");
     expect(body).not.toMatch(/EAI_AGAIN|Anthropic|suporte/);
-    // Written by us, not the agent's AI.
-    expect([...document.querySelectorAll(".ac-msg__note")].map((n) => n.firstChild?.textContent)).toContain(
-      "Automática",
-    );
+    // No "Automática" tag beside the name: the line's own words already say it.
+    expect(document.querySelectorAll(".ac-msg__note")).toHaveLength(0);
     // The line that ended: its words kept, a done card under them.
     const back = [...document.querySelectorAll<HTMLElement>(".rq-done")].find((e) =>
       e.textContent?.includes("Internet de volta ·"),

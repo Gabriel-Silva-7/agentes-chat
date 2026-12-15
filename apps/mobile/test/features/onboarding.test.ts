@@ -5,7 +5,14 @@ import { knownErrorText } from "@agenteschat/client/lib/errors";
 import { planHoldPhoneLine } from "@agenteschat/client/lib/no-ai";
 import { phoneRail } from "@agenteschat/client/lib/onboarding";
 import { isInviteToken } from "../../src/features/auth/links";
-import { PURPOSES, stepFailedText, workspaceAnswer, zoneCity, zoneLabel } from "../../src/features/onboarding/logic";
+import {
+  PURPOSES,
+  stepFailedText,
+  stepProgress,
+  workspaceAnswer,
+  zoneCity,
+  zoneLabel,
+} from "../../src/features/onboarding/logic";
 import { translator } from "./fixtures";
 
 test("the time zone reads as its city; invitation tokens only url-safe", () => {
@@ -73,6 +80,21 @@ test("a step that failed says why the server refused it, else that it didn't sav
   expect(stepFailedText(pt, new TypeError("Network request failed"))).toBe(pt("mobile.onb.failed"));
 });
 
+test("each step says where it stands in one form, the title under it naming the step", async () => {
+  const en = await translator("en");
+  const rail = ["name", "area", "agent", "plan"] as const;
+  // What the workspace is for counts first.
+  expect(rail.map((step) => stepProgress(en, rail, step))).toEqual([
+    "Step 2 of 5",
+    "Step 3 of 5",
+    "Step 4 of 5",
+    "Step 5 of 5",
+  ]);
+  // A step a payment took off the rail meanwhile counts last.
+  expect(stepProgress(en, ["name", "area", "agent"], "plan")).toBe("Step 5 of 5");
+  expect(stepProgress(await translator("pt-BR"), rail, "agent")).toBe("Passo 4 de 5");
+});
+
 const src = (f: string) => readFileSync(new URL(`../../src/features/${f}`, import.meta.url), "utf8");
 
 test("the phone's steps are the web's rail on screens, read from the workspace's data (ADR 0162, ADR 0264)", () => {
@@ -120,7 +142,6 @@ test("the phone's plan step: the agent asleep and when it wakes, with no price, 
     const who = { name: "Iara", context: "female" };
     const said = [
       t("onboarding.hire.title", { org: "Acme", agent: t("onboarding.hire.the", who) }),
-      t("onboarding.hire.leadAny", who),
       t("mobile.onb.sleepingLine", who),
       t("mobile.onb.wakes", who),
       t("connectAi.billingWeb"),

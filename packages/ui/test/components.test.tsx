@@ -55,6 +55,9 @@ describe("Button", () => {
         <Button variant="link" className="ac-link--danger" disabled>
           Remover a chave de um nome bem comprido
         </Button>
+        <Button variant="link" wrap>
+          Membros de #vendas-e-marketing-da-america-latina
+        </Button>
       </>,
     );
     const edit = getByRole("button", { name: "Editar" });
@@ -63,6 +66,20 @@ describe("Button", () => {
     const remove = getByRole("button", { name: /^Remover/ }) as HTMLButtonElement;
     expect(remove.className).toBe("ac-link ac-link--action ac-link--danger");
     expect(remove.disabled).toBe(true);
+    // A name of any length wraps within its line, never past it.
+    expect(getByRole("button", { name: /^Membros/ }).className).toBe("ac-link ac-link--action ac-link--wrap");
+  });
+
+  test("variant bare: the caller's words and classes, pressable, with none of a button's box or a link's look", () => {
+    const { getByRole } = render(
+      <Button variant="bare" size="sm" className="tm-state" data-wait="">
+        <b>Esperando o plano</b>
+      </Button>,
+    );
+    const state = getByRole("button", { name: "Esperando o plano" });
+    expect(state.className).toBe("ac-bare tm-state");
+    expect(state.getAttribute("type")).toBe("button");
+    expect(state.hasAttribute("data-wait")).toBe(true);
   });
 
   test("its words are one label a narrow place can cut, its icon and keys beside it; an element child stays as written", () => {
@@ -108,14 +125,14 @@ describe("Button", () => {
     expect(close.textContent).toBe("");
   });
 
-  test("a tinted place: its main action filled with the color, its other words quiet, icon buttons as they are", () => {
+  test("a tinted place: its main action filled with the color, its other words on the card's well, their words alone, icon buttons as they are", () => {
     render(
       <>
         <Button variant="primary" tint="rgb(20, 60, 120)">
           Compartilhar
         </Button>
         <ButtonTint color="rgb(90, 30, 60)">
-          <Button variant="primary" size="sm">
+          <Button variant="primary" size="sm" icon="check">
             Aprovar
           </Button>
           <Button size="sm">Recusar</Button>
@@ -134,9 +151,12 @@ describe("Button", () => {
     expect(button("Compartilhar").style.getPropertyValue("--btn-tint")).toBe("rgb(20, 60, 120)");
     expect(button("Aprovar").className).toBe("ac-btn ac-btn--primary ac-btn--tint ac-btn--sm");
     expect(button("Aprovar").style.getPropertyValue("--btn-tint")).toBe("rgb(90, 30, 60)");
-    expect(button("Recusar").className).toBe("ac-btn ac-btn--quiet ac-btn--sm");
-    expect(button("Pular").className).toBe("ac-btn ac-btn--quiet ac-btn--sm");
+    // A decision's buttons side by side are their words alone: an icon would make one wrap before the other.
+    expect(button("Aprovar").querySelector("svg")).toBeNull();
+    expect(button("Recusar").className).toBe("ac-btn ac-btn--well ac-btn--sm");
+    expect(button("Pular").className).toBe("ac-btn ac-btn--well ac-btn--sm");
     expect(button("Mais").className).toBe("ac-btn ac-btn--ghost ac-btn--sm ac-btn--icon");
+    expect(button("Mais").querySelector("svg")).not.toBeNull();
     expect(button("Enviar").className).toBe("ac-btn ac-btn--primary");
   });
 
@@ -302,7 +322,8 @@ describe("ApprovalCard", () => {
       />,
     );
     const card = body().getByRole("group", { name: "Pedido de aprovação" });
-    expect(card.className).toBe("ac-approval");
+    // In the one frame of a message's cards.
+    expect(card.className).toBe("ac-approval ac-msgcard");
     expect(container.querySelector(".ac-chip--waiting")?.textContent).toBe("Aguardando você");
     expect(card.textContent).toContain("Fazer merge do PR #42 em main");
     expect(within(card).getByRole("button", { name: "Aprovar merge" })).toBeTruthy();
@@ -311,7 +332,8 @@ describe("ApprovalCard", () => {
   test("the detail sits in a well in both themes, never in the page's tone (the light card's own white)", async () => {
     const css = await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text();
     const rule = (selector: string) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
-    expect(rule(".ac-approval")).toContain("background: var(--surface-raised);");
+    // The card's face is the frame's (`.ac-msgcard`, a kit card in a message too), a step above the page.
+    expect(rule(".ac-msgcard,\n.ac-msg__body > .ac-card")).toContain("background: var(--msg-card-face);");
     expect(rule(".ac-approval__detail")).toContain("background: var(--surface-sunken);");
   });
 
@@ -674,9 +696,14 @@ describe("boxes as tall as their text", () => {
       }
       render(<Chat />);
       const box = body().getByRole("textbox", { name: "Mensagem" });
+      expect(box.getAttribute("rows")).toBe("1");
+      expect(box.style.height).toBe("");
+      await type(box, "um");
       expect(box.style.height).toBe("44px");
       await type(box, "um\ndois");
       expect(box.style.height).toBe("66px");
+      await type(box, "");
+      expect(box.style.height).toBe("");
     }));
 
   test("typing at the end never lets the box go to auto: the page around it isn't laid out twice per key", () =>
@@ -1073,6 +1100,14 @@ describe("Logo, Icon, Meter", () => {
     const meter = body().getByRole("meter", { name: "Orçamento usado" });
     expect(meter.getAttribute("aria-valuenow")).toBe("12.3");
     expect((meter.firstElementChild as HTMLElement).style.width).toBe("31%");
+    expect(meter.hasAttribute("data-over")).toBe(false);
+  });
+
+  test("a meter past its max says so (red), one at its max does not", () => {
+    render(<Meter value={55} max={40} label="Acima" />);
+    render(<Meter value={40} max={40} label="No limite" />);
+    expect(body().getByRole("meter", { name: "Acima" }).hasAttribute("data-over")).toBe(true);
+    expect(body().getByRole("meter", { name: "No limite" }).hasAttribute("data-over")).toBe(false);
   });
 
   test("step track: nodes carry no words, one line tells one step whole (the waiting one, else the pointed or pressed)", () => {
@@ -1356,6 +1391,15 @@ describe("Message aside and foot", () => {
     expect(value("html:not([data-pointer]) .ac-msg:focus-within .ac-msg__actions", "transform")).toBe(
       "translateY(-50%)",
     );
+    const clock = ".ac-msg__bubble-head .ac-msg__time";
+    expect(value(`.ac-msg[data-bubble-face] ${clock}`, "opacity")).toBe("0");
+    for (const state of [":hover", ":focus-within", '[data-menu-open="true"]', "[data-live]"]) {
+      expect(value(`.ac-msg[data-bubble-face]${state} ${clock}`, "opacity")).toBe("1");
+    }
+    expect(value(".ac-msg:focus-within > .ac-msg__bubble-time", "opacity")).toBe("1");
+    expect(value(".ac-msg:focus-within .ac-msg__bubble-check", "pointer-events")).toBe("auto");
+    expect(value('article.ac-msg--own[data-look="bubbles"]', "container")).toBe("ac-bubble / inline-size");
+    expect(value('article.ac-msg[data-look="bubbles"]', "container")).toBeUndefined();
     expect(bodies(bar)).not.toMatch(/(^|;)\s*(bottom|translate):/);
     // Its middle on the row's top edge, grouped or not: half of it in the gap above, never over the first line.
     expect(value(bar, "top")).toBe("0");
