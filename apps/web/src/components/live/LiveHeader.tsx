@@ -129,7 +129,7 @@ export function LiveHeader({
           ...(shares
             ? ([
                 { kind: "item", id: "share", label: t("share.button"), icon: "personAdd", run: onShare },
-                { kind: "item", id: "link", label: t("live.shell.menu.copyLink"), icon: "link", run: onCopyLink },
+                { kind: "item", id: "link", label: t("publicLink.workspace"), icon: "link", run: onCopyLink },
               ] as const)
             : []),
           { kind: "item", id: "versions", label: t("live.shell.menu.versions"), icon: "clock", run: onVersions },
@@ -237,7 +237,7 @@ export function LiveHeader({
                 </MenuItem>
                 {shares && (
                   <MenuItem icon="link" onSelect={onCopyLink}>
-                    {t("live.shell.menu.copyLink")}
+                    {t("publicLink.workspace")}
                   </MenuItem>
                 )}
                 <MenuItem icon="copy" disabled={duplicate.isPending} onSelect={copy}>

@@ -1,5 +1,5 @@
 import { and, type Executor, eq, schema } from "@agenteschat/db";
-import { fedByRoutine, fedByWebhook, fromApp, type RunAuthority } from "../authority";
+import { fedByInbound, fedByRoutine, fedByWebhook, fromApp, type RunAuthority } from "../authority";
 import { gitVerbOf } from "../git/hosts/refs";
 import { directoryRole } from "./directory";
 import type { JsonSchema } from "./json-schema";
@@ -224,6 +224,7 @@ const READS = new Set([
   "read_file",
   "review_media",
   "list_files",
+  "search_files",
   "list_tasks",
   "task_status",
   "get_context",
@@ -234,6 +235,7 @@ const READS = new Set([
   // No scope (the help pages are public), so its name says it reads.
   "product_help",
   "list_dashboards",
+  "read_widget",
   "team_status",
   "phone_screenshot",
   "phone_logs",
@@ -314,6 +316,8 @@ const INTERNAL_BY_NAME: Readonly<Record<string, InternalArea>> = {
   // Boards and widgets for the person behind the run (ADR 0135 §10): private until the person widens them.
   create_dashboard: "dashboards",
   create_widget: "dashboards",
+  edit_widget: "dashboards",
+  refresh_widget: "dashboards",
   share_dashboard: "dashboards",
   // Its scope only says the agent may read the file: this sends it to an app.
   send_file_to_url: "drive",
@@ -444,6 +448,14 @@ const ROUTINE_HERE_REFUSAL: Readonly<Record<string, string>> = {
 
 /** Whether text from outside the team feeds the run: a plain webhook's calls (`fedByWebhook`) or an app's message (`fromApp`). */
 export const outsideFed = (authority: RunAuthority | null): boolean => fedByWebhook(authority) || fromApp(authority);
+
+/**
+ * Whether text from outside the team feeds the run, for what it reads and what a server is told (`fed`): `outsideFed`,
+ * an email its routine's mailbox received or a connector's event (`fedByInbound`). What governs writes and code stays
+ * `outsideFed`.
+ */
+export const outsideText = (authority: RunAuthority | null): boolean =>
+  outsideFed(authority) || fedByInbound(authority);
 
 /**
  * Our tools that run whatever their input says on the agent's computer, by name and scope: code, a command, a CLI task,

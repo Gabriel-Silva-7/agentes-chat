@@ -33,6 +33,7 @@ import {
   runCaption,
   targetChoice,
   targetIcon,
+  tickHours,
   toastParts,
   whenIcon,
   zoneOf,
@@ -209,6 +210,15 @@ describe("the row's lines", () => {
     expect(at(3 * HOUR)).toEqual({ kind: "hours", h: 3, m: 0 });
     expect(at(25 * HOUR)).toEqual({ kind: "at", iso: later(25 * HOUR) });
     expect(nextLine(routine({ id: "r" }), NOW)).toEqual({ kind: "none" });
+  });
+
+  test("the detail skips a date it already lists but keeps countdowns and other dates", () => {
+    const far = later(25 * HOUR);
+    const r = routine({ id: "r", nextRunAt: far });
+    expect(nextLine(r, NOW, [far.replace("Z", "+00:00")])).toEqual({ kind: "none" });
+    expect(nextLine(r, NOW, [later(26 * HOUR)])).toEqual({ kind: "at", iso: far });
+    expect(nextLine({ ...r, nextRunAt: later(HOUR) }, NOW, [later(HOUR)])).toMatchObject({ kind: "hours" });
+    expect(nextLine({ ...r, active: false }, NOW, [far])).toEqual({ kind: "paused" });
   });
 
   test("working, a one-off that ran or was cancelled, paused, an event's week", () => {
@@ -476,6 +486,29 @@ describe("the horizon", () => {
       expect(k.pos).toBeCloseTo(horizonPos(k.at, from, to), 10);
     }
     expect(horizonPos(NOW, from, to)).toBeCloseTo(4 / 24, 10);
+    // On a phone's track the labels need room: a 300-point track over a day steps every six hours, each label clear.
+    const every = tickHours(300, from, to, 56);
+    expect(every).toBe(6);
+    const wide = horizonTicks(from, to, NOW, every);
+    for (const [a, b] of wide.slice(1).map((k, i) => [wide[i], k] as const))
+      expect(((b?.pos ?? 0) - (a?.pos ?? 0)) * 300).toBeGreaterThanOrEqual(56);
+    for (const k of wide) expect(k.at.getHours() % 6).toBe(0);
+    expect(tickHours(1000, from, to, 56)).toBe(3);
+  });
+
+  test("full clock labels have room on compact phones at large text sizes", () => {
+    const from = new Date(NOW.getTime() - 4 * HOUR);
+    const to = new Date(NOW.getTime() + 20 * HOUR);
+    for (const width of [234, 280, 320, 600]) {
+      const ticks = horizonTicks(from, to, NOW, tickHours(width, from, to, 84), 84 / width);
+      expect(ticks.length).toBeGreaterThan(0);
+      let end = 0;
+      for (const tick of ticks) {
+        expect(tick.pos * width - 42).toBeGreaterThanOrEqual(end);
+        end = tick.pos * width + 42;
+        expect(end).toBeLessThanOrEqual(width);
+      }
+    }
   });
 
   test("a lane's tag: minutes within the hour, else the time; none while the agent works", () => {
@@ -603,6 +636,9 @@ describe("the rule in words (the web's sentence, on the phone)", () => {
 
 test("a run's Abrir na conversa keeps off the Ver mais right above it: no slop on top", () => {
   const screen = readFileSync(join(import.meta.dir, "../../src/features/routines/RoutineScreen.tsx"), "utf8");
+  // A paused routine's Resume stays on its screen; only Pause goes in the bar's menu.
+  expect(screen).toContain('key="resume"');
+  expect(screen).toContain("r.canManage && r.active && !hasFired(r)");
   const open = screen.slice(0, screen.indexOf(`t("routines.openInChat")`));
   expect(open.slice(open.lastIndexOf("<Pressable"))).toContain("hitSlop={{ bottom: 13, left: 13, right: 13 }}");
 });
@@ -624,8 +660,8 @@ test("Nova rotina's templates: one row pushes the search, by area, and picking o
   expect(picker).toContain('router.push("/option-pick")');
   expect(picker).toContain("group: o.group");
   expect(picker).not.toContain("<Sheet");
-  // An app not connected yet has its way there, as a mailbox does.
-  expect(picker).toContain('router.push("/connectors")');
+  // An app not connected yet has its way there, the app store, as a mailbox does.
+  expect(picker).toContain('router.push("/connectors/store")');
 });
 
 test('a routine\'s runs line shows its words whole: it wraps, never ends in a "…" that hides them', async () => {

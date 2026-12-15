@@ -1,66 +1,48 @@
-/** A pair's faces: each this share of the box, the second over the first. */
-export const PAIR = 0.66;
+import { memberLayout } from "../../agent/poses";
 
-/** Where a group's faces sit in its box (`GroupFace`). Pure, so its numbers are tested. */
-export interface GroupCells {
-  /** A face's side. */
-  cell: number;
-  /** Where each face sits (left, top), in order. */
-  at: [number, number][];
-  /** The ring around the face drawn over another (a pair's second), in what the box stands on; 0 for none. */
-  ring: number;
+/** A portrait is drawn in a transparent square. Keep the bodies level even when a hat needs room above one. */
+export function portraitBox(width: number, height: number, pair: boolean, accessory?: string) {
+  const unit = memberLayout(1, accessory);
+  // A tall column has room for the hat without shrinking the body to the size of one in a square cell.
+  const size = pair
+    ? Math.min(width * 1.32, (width * 0.97) / unit.inner)
+    : height > width
+      ? (width * 0.82) / unit.inner
+      : width * (unit.withAccessory ? 0.92 : 0.76);
+  const top = pair ? height * (unit.withAccessory ? 0.6 : 0.5) - (unit.y + unit.inner / 2) * size : (height - size) / 2;
+  return { size, left: (width - size) / 2, top };
 }
 
 /**
- * The cells of a group's face of `count` (its faces and its "+N") in a box of `size`: one fills it; two overlap, each
- * two thirds of the box, the first at its top-left and the second over it at its bottom-right, ringed in the ground (two
- * small faces on a diagonal left two empty corners and read as broken); three as two over one, four as two by two.
+ * The list's count straddles the bottom edge, between the last two faces. The name covers that edge on the iPhone,
+ * so the count moves to the top right there. Keep it clear of the initials and the unread count on a pinned face.
  */
-export function groupCells(count: number, size: number): GroupCells {
-  if (count <= 1) return { cell: size, at: [[0, 0]], ring: 0 };
-  if (count === 2) {
-    const cell = Math.round(size * PAIR);
-    return {
-      cell,
-      at: [
-        [0, 0],
-        [size - cell, size - cell],
-      ],
-      ring: Math.max(1, Math.round(size / 20)),
-    };
-  }
-  const gap = Math.max(2, Math.round(size / 18));
-  const cell = (size - gap) / 2;
-  const far = cell + gap;
-  if (count === 3)
-    return {
-      cell,
-      at: [
-        [0, 0],
-        [far, 0],
-        [(size - cell) / 2, far],
-      ],
-      ring: 0,
-    };
+export function moreBadge(size: number, label: string, header: boolean) {
+  const font = Math.min(14, Math.max(8, Math.round(size * 0.275)));
+  const height = Math.round(font * 1.45);
+  const width = Math.ceil(font * (label.length > 2 ? 2.5 : 2));
+  const bottom = Math.min(8, Math.round(height * 0.5));
+  const lift = header ? 0 : Math.min(2, Math.round(size * 0.05));
   return {
-    cell,
-    at: [
-      [0, 0],
-      [far, 0],
-      [0, far],
-      [far, far],
-    ],
-    ring: 0,
+    font,
+    width,
+    height,
+    lift,
+    left: header ? size - 4 : (size - width) / 2,
+    top: header ? -4 : size + bottom - height,
   };
 }
 
-/**
- * Where cell `i` of a group's face stands in its box: a pair's second cell (a face, or the "+N" after one face) with its
- * ring's room around it, to be filled with what the box stands on; any other cell at its place.
- */
-export function cellPlace(g: GroupCells, i: number) {
-  const [left, top] = g.at[i] ?? [0, 0];
-  return i > 0 && g.ring > 0
-    ? { left: left - g.ring, top: top - g.ring, padding: g.ring, borderRadius: g.cell * 0.3 + g.ring }
-    : { left, top };
+/** A roster can interleave agents and people, including two with the same id. Match the actual picture, in order. */
+export function portraitMembers<T extends { type: string; id: string }>(
+  roster: readonly T[],
+  me: string,
+  shown: readonly { type: string; id: string }[],
+) {
+  const pictured = shown.flatMap((face) => {
+    const member = roster.find((m) => m.type === face.type && m.id === face.id);
+    return member ? [member] : [];
+  });
+  const others = roster.filter((m) => !(m.type === "person" && m.id === me) && !pictured.includes(m));
+  return { pictured, others };
 }

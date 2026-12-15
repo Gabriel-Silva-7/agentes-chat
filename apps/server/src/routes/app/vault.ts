@@ -372,7 +372,7 @@ export function vaultDepsOf(deps: AppDeps): VaultDeps {
   return {
     db: deps.db,
     keyWrapper: adapters.keyWrapper,
-    keyWrappers: [adapters.keyWrapper, ...adapters.legacyKeyWrappers],
+    keyWrappers: [adapters.keyWrapper],
     sources: adapters.vaultSources ?? {},
     pubsub: adapters.pubsub,
   };

@@ -57,7 +57,7 @@ export const Route = createFileRoute("/org/$orgId/")({
       throw redirect(home);
     }
     // "Onde você parou" is where the person was last on any device (`GET …/recents`), so a new device lands there
-    // too; this browser's own last page only when the server has none (nothing in 30 days, or an older server).
+    // too; this browser's own last page only when the server has none (nothing in 30 days).
     const newest =
       choice.page === "last"
         ? await context.queryClient

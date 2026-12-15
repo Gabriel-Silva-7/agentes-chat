@@ -23,6 +23,7 @@ import {
   GroupedHeader,
   GroupedList,
   GroupedRow,
+  rowFace,
   SkeletonList,
   useToast,
 } from "@/ui";
@@ -155,7 +156,7 @@ function WhoUses({ accountId }: { accountId: string }) {
             key={a.id}
             agentId={a.id}
             accountId={accountId}
-            leading={<AgentFace agentId={a.id} size={36} live={false} />}
+            leading={<AgentFace agentId={a.id} size={rowFace(36)} live={false} />}
           />
         ))}
       </GroupedList>

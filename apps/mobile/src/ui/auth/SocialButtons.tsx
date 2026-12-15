@@ -124,7 +124,10 @@ export function SocialButtons({
   onSignedIn?: () => void;
   /** An early-access link's token, for the sign-up it opens (as the web's). */
   earlyAccess?: string;
-  /** One row of tiles, each its mark alone, the sentence said to a screen reader (the first screen's). */
+  /**
+   * One row of tiles, each its mark alone, the sentence said to a screen reader (the first screen's). A lone provider
+   * is its button with the sentence instead: a mark alone under two worded buttons read as no action.
+   */
   tiles?: boolean;
 }) {
   const { t } = useTranslation();
@@ -212,7 +215,7 @@ export function SocialButtons({
   };
   const label = (p: SignInProvider, short: boolean) => (short ? t(`auth.provider.${p}`) : full[p]);
 
-  if (tiles)
+  if (tiles && providers.length > 1)
     return (
       <View style={styles.tiles}>
         {providers.map((p) => (

@@ -116,6 +116,7 @@ html:not([data-pointer]) .onb__logo:focus-visible {
   padding: var(--space-3) 14px;
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
+  box-shadow: var(--sunken-edge, none);
   font-size: 13px;
   overflow-wrap: anywhere;
 }

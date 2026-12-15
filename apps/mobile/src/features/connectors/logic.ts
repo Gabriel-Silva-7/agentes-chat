@@ -12,7 +12,8 @@ import {
 } from "@agenteschat/client/lib/connected";
 import { checkedLevel, namesAndMore, whoMode } from "@agenteschat/client/lib/connector-use";
 import { heldWhole, joinNames } from "@agenteschat/client/lib/format";
-import { mixHex } from "@agenteschat/ui/agent/engine";
+import { plainInline } from "@agenteschat/client/lib/markdown";
+import { messagePath, parseMessageLink } from "@agenteschat/client/lib/message-links";
 import { matchesWords } from "@agenteschat/ui/search";
 import type { TFunction } from "i18next";
 
@@ -181,7 +182,10 @@ export function needsKeyText(
   if (start.reason !== "not_approved") {
     return t(sentHeaders ? "connectFlow.headers.refused" : "mobile.connectors.needsKey");
   }
-  const text = t(ownClient ? "connectFlow.ownClient.notApproved" : "connectFlow.notApproved", { name });
+  // The phone draws this line as plain text: the shared copy's `PUBLIC_URL` loses its code marks.
+  const text = start.cimdUnreachable
+    ? plainInline(t("connectFlow.needsPublicUrl", { name }))
+    : t(ownClient ? "connectFlow.ownClient.notApproved" : "connectFlow.notApproved", { name });
   return start.detail ? `${text}\n${t("connectFlow.serverSaid", { detail: start.detail })}` : text;
 }
 
@@ -214,10 +218,26 @@ export function connectHow(def: ConnectorDef): ConnectHow {
  */
 export interface ConnectTarget {
   def: ConnectorDef | null;
+  /** A personal MCP from an installed package. The server also checks org and ownership at sign-in. */
+  initialAgentIds?: string[] | undefined;
+  packagePath?: string | undefined;
+  mcpUrl?: string | undefined;
   item?: ConnectedItem | undefined;
   mode?: "add" | "reconnect" | undefined;
   account?: boolean | undefined;
   personal?: boolean | undefined;
+}
+
+/** A package's computer fallback reopens the receipt and its consent prompt. Never send credentials or agent ids. */
+export function packageHandoffLink(server: string, orgId: string, path?: string): string | null {
+  const link = path && parseMessageLink(path);
+  if (!link || link.orgId !== orgId) return null;
+  const receipt = messagePath(orgId, {
+    id: link.messageId,
+    channelId: link.channelId ?? "",
+    threadId: link.threadId,
+  });
+  return receipt === path ? server.replace(/\/$/, "") + receipt : null;
 }
 
 /** A server connected by its address (any, or a vendor's official one), not our catalog connector. */
@@ -374,15 +394,20 @@ export function connectedDetail(
   t: TFunction,
   item: Pick<ConnectedItem, "def" | "server" | "toolsError" | "ownerUserId">,
   routine: { agent: string; name: string; later?: boolean } | null,
+  /** Who can use it, when connecting asked (`whoCanUseText`). */
+  who?: string,
 ): string {
   // In the first run its first delivery is its first run: it was made, nothing started.
   if (routine?.later) return t("connectFlow.routine.created", { name: routine.name });
-  if (routine) return t("connectorUse.routineStarted", routine);
+  if (routine) {
+    const started = t("connectorUse.routineStarted", routine);
+    return who ? t("common.joinSentences", { a: who, b: started }) : started;
+  }
   if (item.toolsError) return t("connectors.noToolsNow");
   if (item.ownerUserId) {
     return t(isGitHostConnector(item.def?.id) ? "connectors.personal.githubDone" : "connectors.personal.done");
   }
-  return connectedSummary(t, item);
+  return connectedSummary(t, item, who);
 }
 
 /** i18n key of an id (`cloudflare-bindings` → `cloudflare_bindings`). */
@@ -489,17 +514,6 @@ export function hasOwnMark(def: Pick<ConnectorDef, "iconUrl"> | null, image?: st
 /** A brand color we can trust ("#rrggbb"), else null. */
 export const brandOf = (color: string | null) => (color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : null);
 
-/** The suggestion card's strip: tones from the surface into the brand's color, deep last. */
-export function brandTones(surface: string, brand: string): string[] {
-  return [
-    surface,
-    mixHex(surface, brand, 0.1),
-    mixHex(surface, brand, 0.2),
-    mixHex(surface, brand, 0.34),
-    mixHex(surface, brand, 0.5),
-  ];
-}
-
 /** "GitHub" → "G", "Google Drive" → "GD": the monogram of a service without an icon. */
 export function monogram(label: string): string {
   const words = label.trim().split(/\s+/).filter(Boolean);
@@ -517,24 +531,6 @@ export function isHttpsUrl(value: string): boolean {
 }
 
 // ── A service's own page ─────────────────────────────────────────────────────────────────────────────────────────
-
-/** Each category's icon on a service's page (its facts' first column). */
-const CATEGORY_ICONS: Record<StoreCategory, string> = {
-  dev: "code",
-  product: "issue",
-  docs: "doc",
-  data: "chart",
-  payments: "wallet",
-  sales: "target",
-  support: "help",
-  marketing: "sparkle",
-  automation: "bolt",
-  social: "members",
-  messaging: "message",
-  appStores: "phone",
-};
-
-export const categoryIcon = (category: StoreCategory): string => CATEGORY_ICONS[category] ?? "plug";
 
 /**
  * What a service's page says of it before it is connected: how many tools it brings and how many always ask for
@@ -562,13 +558,4 @@ export function serviceFacts(def: Pick<ConnectorDef, "kind" | "tools" | "auth" |
     how: connectHow(def as ConnectorDef),
     host,
   };
-}
-
-/** "Mais em <categoria>" on a service's page: the others of its category it could connect, in the catalog's order. */
-export function relatedServices(
-  def: Pick<ConnectorDef, "id" | "category">,
-  offered: readonly ConnectorDef[],
-  max = 6,
-): ConnectorDef[] {
-  return offered.filter((d) => d.category === def.category && d.id !== def.id).slice(0, max);
 }

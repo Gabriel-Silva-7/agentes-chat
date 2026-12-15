@@ -116,6 +116,7 @@ export function AgentNotFound() {
   const { org } = useOrg();
   return (
     <EmptyState
+      size="page"
       icon="agent"
       actions={
         <Button asChild>

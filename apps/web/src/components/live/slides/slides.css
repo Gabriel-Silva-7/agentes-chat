@@ -824,7 +824,7 @@ html:not([data-pointer]) .sl-notes__head:focus-visible {
   cursor: pointer;
 }
 .sl-pick:hover {
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
   color: var(--ink);
 }
 html:not([data-pointer]) .sl-pick:focus-visible {
@@ -903,7 +903,7 @@ html:not([data-pointer]) .sl-tablepick__grid:focus-visible {
   cursor: pointer;
 }
 .sl-swatches__none:hover {
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
 }
 .sl-swatches__none[aria-pressed="true"] {
   font-weight: 600;
@@ -995,7 +995,7 @@ html:not([data-pointer]) .sl-swatch:focus-visible {
   cursor: pointer;
 }
 .sl-drivepick__item:hover {
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
 }
 html:not([data-pointer]) .sl-drivepick__item:focus-visible {
   outline: none;

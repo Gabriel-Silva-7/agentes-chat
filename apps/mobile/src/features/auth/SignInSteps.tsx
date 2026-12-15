@@ -5,7 +5,7 @@ import { emailTypoFix, isEmail, webmailOf } from "@agenteschat/client/lib/text";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking } from "react-native";
+import { Linking, View } from "react-native";
 import { authClient } from "@/lib/auth";
 import { writeValue } from "@/lib/storage";
 import { AuthField } from "@/ui/auth/AuthField";
@@ -17,7 +17,7 @@ import { haptics } from "@/ui/haptics";
 import { Locked } from "@/ui/Locked";
 import { goBack, router } from "@/ui/navigation";
 import { useHumanCheck } from "./HumanCheck";
-import { refusalOf } from "./human-check";
+import { passwordlessWay, refusalOf } from "./human-check";
 import { ResendLine } from "./InviteSteps";
 import { DidYouMean, ErrorLine } from "./invite-parts";
 import { refusalWords, thrownWords } from "./SignInStages";
@@ -104,47 +104,62 @@ function useSendEmailCode(step: ReturnType<typeof useStep>) {
 
 /** The account signs in with a provider this server has: its buttons, a code or a password made by email instead. */
 export function SocialStep() {
-  const { t } = useTranslation();
-  const step = useStep("sign-in");
-  const canReset = useAuthConfig().data?.passwordReset === true;
-  const sendCode = useSendEmailCode(step);
-  const linked = useSocialProviders(step.flow?.options?.providers);
-  const providers = linked.map((p) => t(`auth.provider.${p}`)).join(" · ");
-  return (
-    <AuthScaffold
-      title={t("auth.flow.social", { providers })}
-      subtitle={t("auth.flow.socialLead")}
-      agentMode={step.pending ? "run" : "idle"}
-      overlay={step.human.view}
-    >
-      <ErrorLine error={step.error} />
-      <SocialButtons providers={linked} divider={false} onError={step.setError} />
-      {canReset ? (
-        <Locked when={step.pending} style={{ gap: 8 }}>
-          <Quiet
-            label={t("auth.flow.codeInstead")}
-            onPress={() => void sendCode().then((sent) => sent && step.push("emailCode", "social"))}
-          />
-          <Quiet label={t("auth.flow.createPassword")} onPress={() => step.push("forgot", "social")} />
-        </Locked>
-      ) : null}
-    </AuthScaffold>
-  );
+  return <PasswordlessStep social />;
 }
 
 /**
  * The account has no password and no provider this server signs in with (made from an outside chat, or the owner's
  * account the desktop app made). Where the server sends email, a code to its address signs it in. Where it doesn't
- * (the desktop app's own server), where a password is added, or another e-mail.
+ * (the desktop app's own server), the QR code a signed-in device shows (Open on another device › Phone), or another
+ * e-mail.
  */
 export function NoPasswordStep() {
+  return <PasswordlessStep social={false} />;
+}
+
+// A provider may disappear between lookup and opening this step. In particular a server with GitHub alone
+// has no usable provider on iOS. The same alternatives apply as for a fresh lookup on this phone.
+function PasswordlessStep({ social }: { social: boolean }) {
   const { t } = useTranslation();
   const step = useStep("sign-in");
   const canReset = useAuthConfig().data?.passwordReset === true;
   const sendCode = useSendEmailCode(step);
-  if (!canReset)
+  const linked = step.flow?.options?.providers ?? [];
+  const usable = useSocialProviders(linked);
+  const way = passwordlessWay(linked, social ? usable : [], canReset);
+  if (way === "provider") {
+    const providers = usable.map((p) => t(`auth.provider.${p}`)).join(" · ");
     return (
-      <AuthScaffold title={t("auth.flow.noPassword")} subtitle={t("auth.flow.noPasswordLead")}>
+      <AuthScaffold
+        title={t("auth.flow.social", { providers })}
+        agentMode={step.pending ? "run" : "idle"}
+        overlay={step.human.view}
+      >
+        <ErrorLine error={step.error} />
+        <SocialButtons providers={usable} divider={false} onError={step.setError} />
+        {canReset ? (
+          <Locked when={step.pending} style={{ gap: 8 }}>
+            <Quiet
+              label={t("auth.flow.codeInstead")}
+              onPress={() => void sendCode().then((sent) => sent && step.push("emailCode", "social"))}
+            />
+            <Quiet label={t("auth.flow.createPassword")} onPress={() => step.push("forgot", "social")} />
+          </Locked>
+        ) : null}
+      </AuthScaffold>
+    );
+  }
+  if (way === "scan")
+    return (
+      <AuthScaffold title={t("auth.flow.noPasswordEmail")} subtitle={t("mobile.auth.social.scanLead")}>
+        <Button variant="primary" wide label={t("mobile.auth.server.scan")} onPress={() => router.push("/scan")} />
+        <Button variant="secondary" wide label={t("auth.flow.otherEmail")} onPress={step.toEmail} />
+      </AuthScaffold>
+    );
+  if (way === "desktop")
+    return (
+      <AuthScaffold title={t("auth.flow.noPassword")} subtitle={t("mobile.auth.flow.noPasswordScan")}>
+        <Button variant="primary" wide label={t("mobile.auth.server.scan")} onPress={() => router.push("/scan")} />
         <Button variant="secondary" wide label={t("auth.flow.otherEmail")} onPress={step.toEmail} />
       </AuthScaffold>
     );
@@ -156,17 +171,20 @@ export function NoPasswordStep() {
       overlay={step.human.view}
     >
       <ErrorLine error={step.error} />
-      <Button
-        variant="primary"
-        wide
-        label={t("auth.flow.sendCode")}
-        loading={step.pending}
-        onPress={() => void sendCode().then((sent) => sent && step.push("emailCode", "noPassword"))}
-      />
-      <Locked when={step.pending} style={{ gap: 8 }}>
-        <Button variant="secondary" wide label={t("auth.flow.otherEmail")} onPress={step.toEmail} />
-        <Quiet label={t("auth.flow.createPassword")} onPress={() => step.push("forgot", "noPassword")} />
-      </Locked>
+      {/* The two buttons 8 apart, as the kit's plated buttons are. */}
+      <View style={{ gap: 8 }}>
+        <Button
+          variant="primary"
+          wide
+          label={t("auth.flow.sendCode")}
+          loading={step.pending}
+          onPress={() => void sendCode().then((sent) => sent && step.push("emailCode", "noPassword"))}
+        />
+        <Locked when={step.pending} style={{ gap: 8 }}>
+          <Button variant="secondary" wide label={t("auth.flow.otherEmail")} onPress={step.toEmail} />
+          <Quiet label={t("auth.flow.createPassword")} onPress={() => step.push("forgot", "noPassword")} />
+        </Locked>
+      </View>
     </AuthScaffold>
   );
 }
@@ -221,9 +239,10 @@ export function EmailCodeStep() {
   };
 
   return (
+    // The address it went to, under the question (the field and the countdown under it say the rest).
     <AuthScaffold
       title={t("auth.flow.emailCode")}
-      subtitle={t("auth.flow.emailCodeLead")}
+      {...(email ? { subtitle: email, subtitleStrong: true } : {})}
       agentMode={pending ? "run" : "idle"}
       expression={wrong ? "cross" : undefined}
       overlay={step.human.view}
@@ -349,12 +368,8 @@ export function ForgotStep() {
     );
 
   return (
-    <AuthScaffold
-      title={t("auth.flow.forgot")}
-      subtitle={t("auth.flow.forgotLead")}
-      agentMode={pending ? "run" : "idle"}
-      overlay={step.human.view}
-    >
+    // The address is the field right under the question: no line to say "check it".
+    <AuthScaffold title={t("auth.flow.forgot")} agentMode={pending ? "run" : "idle"} overlay={step.human.view}>
       <Locked when={pending} keepKeyboard style={{ gap: 8 }}>
         <AuthField
           value={email}

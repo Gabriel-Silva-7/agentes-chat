@@ -259,6 +259,9 @@ export function AgentComputersCard() {
   const machines = useMachines(org.id);
   const noComputer = useNoComputer();
   const list = agents.data ?? [];
+  // With no computer at all there is nothing to choose: every agent would read "No computer" under the page's own
+  // "No devices yet".
+  if (machines.isSuccess && machines.data.length === 0) return null;
   return (
     <Card aria-labelledby="sec-agent-computers">
       <CardHeader id="sec-agent-computers" title={t("computers.agents.title")} />

@@ -226,15 +226,3 @@ html:not([data-pointer]) .dm-side__way:focus-visible {
 .dm-side__acts:empty {
   display: none;
 }
-/* The right hand's AI for this person is a row that opens, as the column's other pressable rows: its plate reaches 8
-   past the section's sides, so its icon starts on the heading's edge and stays 8 inside the plate. */
-.dm-side .side-sec .ac-setrow--open {
-  width: calc(100% + 2 * var(--space-2));
-  margin: 0 calc(-1 * var(--space-2));
-  padding: var(--space-2);
-  border-top: 0;
-  border-radius: 8px;
-}
-.dm-side .side-sec .ac-setrow--open:hover {
-  background: var(--side-hover);
-}

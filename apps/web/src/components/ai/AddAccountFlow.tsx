@@ -2,7 +2,7 @@ import type { AccountLoginStart, AccountLoginStatus, MachineAccount, MachineAcco
 import { keys, useAccountLogin, useAiAccounts, useMachines } from "@agenteschat/client";
 import { accountInLine, accountTitle, reusableAccount, signInOf } from "@agenteschat/client/lib/ai-accounts";
 import { useStalled } from "@agenteschat/client/lib/devices";
-import { errorText, knownErrorText } from "@agenteschat/client/lib/errors";
+import { errorText, loginStartErrorText } from "@agenteschat/client/lib/errors";
 import {
   beginLogin,
   freeDuplicate,
@@ -387,8 +387,7 @@ function AddAccountFlow({
       return l;
     } catch (error) {
       tab?.close();
-      if (!gone.current)
-        setStartFailed(knownErrorText(t, error) ?? t("agentPage.work.brain.add.startFailed", { computer }));
+      if (!gone.current) setStartFailed(loginStartErrorText(t, error, computer));
       return null;
     } finally {
       if (!gone.current) setStarting(false);
@@ -864,7 +863,7 @@ function AddAccountFlow({
         <Step
           n={1}
           side={
-            <OpenPage href={plan.site} primary={!opened && !code.trim()} onOpened={() => setOpened(true)}>
+            <OpenPage href={plan.site} primary={!opened && !code.trim() && !busy} onOpened={() => setOpened(true)}>
               {t("aiAccounts.add.openKeys", { site: site.host })}
             </OpenPage>
           }
@@ -881,12 +880,7 @@ function AddAccountFlow({
           />
         </Step>
         <Step n={2} side={reads.includes("reconnecting") ? waiting : undefined}>
-          <StepTitle
-            title={t("aiAccounts.add.keyTitle")}
-            hint={t("aiAccounts.add.keySafe", { computer })}
-            htmlFor={codeId}
-            hintId={keyHintId}
-          />
+          <StepTitle title={t("aiAccounts.add.keyTitle")} htmlFor={codeId} />
           {busy
             ? busyLine
             : pasteRow(t("aiAccounts.add.keyLabel", { plan: plan.label }), plan.placeholder, true, keyOk)}

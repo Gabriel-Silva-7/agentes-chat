@@ -183,3 +183,29 @@ one phrase and found nothing, with a note that blamed conversations out of reach
   card says it on lines of its own under who made it, its viewers first on their one-line head, and a long press on a
   file offers Compartilhar. A live file's page keeps its
   header's Share as the one way to who sees it.
+
+## Amendment (2026-12-11): a file private elsewhere, asked about where others read
+
+By id an agent read whatever the person behind its run read where it lives, wherever it answered. In a public channel
+it opened a file private to that person's DM with another agent, and its answer showed the file to everyone there,
+while `share_artifact` refused to post that same file there.
+
+- **One rule for reading** (`agentLevel`, so reading, changing, a live file's tools, a connector posting the file): an
+  agent reaches a file only where everyone who reads its run's answer sees it too (`readersSee` at `placeFile`'s place:
+  the run's conversation, or for a room no person reads, where its people read). A room's own files stay its runs'.
+- **Its tools say the file is there** (`agentRefusal`, `privateMarks`), never what it holds. For a file of a
+  conversation the person behind the run is in, or one they made in the Drive itself (`inItsPlace`): its name and where
+  it is private, and what to offer in one short sentence: share it here, or continue in the DM with that person.
+  `list_artifacts` marks such a file private. Any other file they see (as an administrator, or only shared with them)
+  is said to be private without its name or where it is, since that would name someone else's private conversation
+  (a DM is its two participants', administrators included): the offer is their DM, and lists leave it out and only
+  count it. A file of theirs in the trash is said to be there.
+- **Bringing it on the person's word** (`shareArtifact` with `onWord`, which only `share_artifact` sets): a file of a
+  conversation the person behind the run is in (a DM, a private channel), or one they made in the Drive itself, comes
+  here as a copy when they say to share it here or attached it here. Not as an administrator who isn't there, never one
+  only shared with them nor one closed to agents. A message's or a task's files keep the rule from before (the person
+  and the agent both in the file's conversation): the agent picks those on its own. The copy comes with a receipt
+  whose Undo puts it in the trash (`drive_file`, variant `share`). The agent then reads the copy.
+
+This replaces the 2026-12-10 amendment's refusals that never named the file and sent people to Compartilhar, for
+files of the person's own conversations.

@@ -106,7 +106,13 @@ export const MEASURE = String.raw`(() => {
         const at = row && firstPainted.get(row);
         return at !== undefined && at !== null && at >= e.startTime - 1;
       };
-      if (e.sources && e.sources.length > 0 && e.sources.every((x) => stayed(x) || fresh(x))) continue;
+      // A day's divider that leaves for the top of its day as an older page of that day lands above, as jumps read it
+      // below: which day the sample's older messages fall on follows the clock, so its move is no shift either.
+      const divider = (x) => {
+        const el = x.node && x.node.nodeType === 3 ? x.node.parentElement : x.node;
+        return Boolean(el && el.closest('.channel__messages > .ac-divider'));
+      };
+      if (e.sources && e.sources.length > 0 && e.sources.every((x) => stayed(x) || fresh(x) || divider(x))) continue;
       const box = (r) => [r.x, r.y, r.width, r.height].map(Math.round).join(',');
       // Where the conversation's list stood then (scrolled to, how tall, what it holds first): what moved it.
       const list = document.querySelector('.channel__messages');
@@ -121,11 +127,19 @@ export const MEASURE = String.raw`(() => {
   const watch = () => new MutationObserver(() => { s.lastChange = performance.now(); }).observe(document, changing);
   if (document.documentElement) watch(); else addEventListener('DOMContentLoaded', watch);
   const gliding = (row) => row.getAnimations().some((a) => a.effect && a.effect.getKeyframes().some((k) => 'transform' in k || 'translate' in k || 'top' in k));
+  // Where the last painted frame had the rows, where this frame has them so far, and the jump this frame counted.
   let before = new Map();
+  let seen = new Map();
+  let jump = null;
   const firstPainted = new WeakMap();
-  const sample = () => {
+  // sample(true): an observer ran after this frame's sample and before its paint, so the frame is read again.
+  const sample = (again) => {
+    if (!again) {
+      before = seen;
+      jump = null;
+    }
     const now = performance.now();
-    const seen = new Map();
+    seen = new Map();
     let area = 0;
     let far = 0;
     const moved = [];
@@ -151,20 +165,41 @@ export const MEASURE = String.raw`(() => {
         moved.push(label(row) + ' ' + Math.round(top - was) + 'px');
       }
     }
-    before = seen;
+    const at = s.jumps.indexOf(jump);
+    if (at >= 0) s.jumps.splice(at, 1);
+    jump = null;
     if (moved.length && now - s.lastInput > 500) {
       const value = Math.min(1, area / (innerWidth * innerHeight)) * Math.min(1, far / Math.max(innerWidth, innerHeight));
-      s.jumps.push({ at: Math.round(now), value, sources: moved.slice(0, 4) });
+      jump = { at: Math.round(now), value, sources: moved.slice(0, 4) };
+      s.jumps.push(jump);
     }
   };
   // Each frame as it is about to paint: a ResizeObserver made during the frame runs after the app's (the pin of a list
   // to its end) and before the paint. A task's change after a paint (rows a response just added, laid out before
-  // content-visibility draws them) is only read once a frame has drawn it.
+  // content-visibility draws them) is only read once a frame has drawn it. An app's observer made later in the frame
+  // (a view mounted from a frame callback, as a query cache that notifies once a frame) runs after the sample, still
+  // before the paint: the frame is sampled again after each one.
+  let sampled = false;
+  const NativeObserver = window.ResizeObserver;
+  if (NativeObserver)
+    window.ResizeObserver = class extends NativeObserver {
+      constructor(callback) {
+        super((entries, observer) => {
+          try {
+            callback(entries, observer);
+          } finally {
+            if (sampled) sample(true);
+          }
+        });
+      }
+    };
   const frame = () => requestAnimationFrame(() => {
+    sampled = false;
     if (!document.documentElement) return frame();
-    const ro = new ResizeObserver(() => {
+    const ro = new NativeObserver(() => {
       ro.disconnect();
-      sample();
+      sample(false);
+      sampled = true;
       frame();
     });
     ro.observe(document.documentElement);
@@ -694,6 +729,8 @@ export const TWINS = [
   "good-shift--overflow",
   "bad-shift--fresh",
   "good-shift--fresh",
+  "bad-shift--late",
+  "good-shift--late",
   "bad-shift--stack",
   "good-shift--stack",
 ];
@@ -857,7 +894,7 @@ async function screens(
   await press(".ac-dialog .ac-close");
   // Settings › Usage, its AI accounts, then Add account: Connect an AI opens on the tab Claude's gate decides (the
   // seed's server has no computer: the key), never on the plan's first and then the key's.
-  await tab.navigate(`${app}/org/${ids.orgId}/settings/usage`);
+  await tab.navigate(`${app}/org/${ids.orgId}/settings/usage?tab=accounts`);
   await tab.settle();
   await measure("connect-ai", () => press("button", "Adicionar conta"), shots);
   if (!(await tab.run<boolean>("Boolean(document.querySelector('.ac-dialog'))")))

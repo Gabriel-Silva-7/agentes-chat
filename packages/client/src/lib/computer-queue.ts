@@ -60,7 +60,7 @@ export const queueButtonText = (t: TFunction, queue: ComputerQueue | null | unde
   queue?.waiting.length ? t("queue.button", { count: queue.waiting.length }) : t("queue.buttonIdle");
 
 /** "In line · starts soon" whatever holds the line, or "Nobody in line". */
-export function queueStatusText(t: TFunction, view: QueueView, queue?: Pick<ComputerQueue, "moving" | "maintenance">) {
+export function queueStatusText(t: TFunction, view: QueueView, queue?: Pick<ComputerQueue, "maintenance">) {
   const away = maintenanceOf(queue);
   return away?.away ? maintenanceLine(t, away) : t(view.full ? "queue.waiting" : "queue.free");
 }

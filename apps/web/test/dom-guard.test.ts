@@ -81,12 +81,11 @@ describe("the kit's frames, not copies", () => {
     expect(measures).toEqual([]);
   });
 
-  test("one settings row and one bulk bar: no app copies of PrefRow, PrefCard, CardTitle or SelectionBar", () => {
+  test("one settings row and one bulk bar: no app copies of PrefRow, CardTitle or SelectionBar", () => {
     const copies = countBy(
       APP_SOURCE,
       read,
-      (s) =>
-        s.match(/<(PrefRow|PrefCard|CardTitle|SelectionBar)\b|\bsettings-row|\.(dk-crow|drive-selbar)\b/g)?.length ?? 0,
+      (s) => s.match(/<(PrefRow|CardTitle|SelectionBar)\b|\bsettings-row|\.(dk-crow|drive-selbar)\b/g)?.length ?? 0,
     );
     expect(ratchet("legacy-rows", copies)).toEqual([]);
   });

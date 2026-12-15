@@ -161,7 +161,6 @@ export {
   type TakeoverInput,
   TEXT_EVENT_MAX,
   type TouchMode,
-  textEvent,
   trailProfile,
   useAgentBrowserHandoff,
   useAgentBrowserSettings,
@@ -179,6 +178,7 @@ export {
   useUpdateAgentBrowserSettings,
   wheelEvent,
 } from "./browser";
+export * from "./calls";
 export {
   applyCodeSessionEvent,
   type CodeApi,
@@ -231,7 +231,6 @@ export {
   useCodeDiff,
   useCodeFile,
   useCodeFiles,
-  useCodeGit,
   useCodeGitLog,
   useCodeSession,
   useCodeSessionLink,
@@ -244,7 +243,6 @@ export {
   useNewCodeConversation,
   useOpenCodeSuggestion,
   useRemoveCodeSessionDevice,
-  useRenameCodeSession,
   useRetryCodeSession,
   useSaveCodeFile,
 } from "./code";
@@ -259,6 +257,7 @@ export {
   type CreateWidgetInput,
   cacheDashboard,
   cacheWidget,
+  canSetDefaultDashboard,
   createDashboardsApi,
   DASHBOARD_CHANGED,
   DASHBOARD_WIDGET,
@@ -289,6 +288,7 @@ export {
   frozenBoard,
   type GoalWidgetSpec,
   type HomeTile,
+  homeDashboardPicker,
   type KpiWidgetSpec,
   type LineWidgetSpec,
   type ListWidgetSpec,
@@ -311,7 +311,6 @@ export {
   useBuildOnceAi,
   useConfirmWidget,
   useCreateDashboard,
-  useCreateWidget,
   useDashboard,
   useDashboards,
   useDecideDashboardProposal,
@@ -323,13 +322,13 @@ export {
   useRefreshWidget,
   useRemoveWidget,
   useSaveLayout,
+  useSetDefaultDashboard,
   useSetHomeDashboard,
   useShareDashboard,
   useTestWidget,
   useUpdateDashboard,
   useUpdateWidget,
   useWidget,
-  useWidgetCost,
   useWidgetDraft,
   useWidgetLacksAi,
   useWidgetSuggestions,
@@ -457,9 +456,7 @@ export {
 export {
   LIVE_PRESENCE_REFRESH_MS,
   liveKeys,
-  useAskAgentAbout,
   useBringFont,
-  useCopyAsset,
   useCreateLiveFile,
   useDuplicateLiveFile,
   useFileFonts,
@@ -485,8 +482,6 @@ export {
 } from "./live/rooms";
 export { type LiveSchedule, nextFrame, type Signal, scheduleSignal, throttleSignal } from "./live/signals";
 export {
-  type AskAgentInput,
-  type AskAgentResult,
   type CreateLiveFileInput,
   type FileConversationRoot,
   type FileMediaKind,

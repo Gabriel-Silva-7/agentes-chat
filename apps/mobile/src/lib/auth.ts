@@ -1,6 +1,7 @@
 import type { SignInProvider } from "@agenteschat/client";
 import { expoClient } from "@better-auth/expo/client";
 import { createAuthClient } from "better-auth/react";
+import Constants from "expo-constants";
 import { getRandomBytes } from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import i18n from "i18next";
@@ -10,6 +11,15 @@ import { createCookieCache } from "./cookie-cache";
 import { placeKey, prefixOf } from "./server";
 import { cookieTo, serverOf } from "./server-choice";
 import { challengeOf, newVerifier } from "./sign-in-proof";
+
+/**
+ * What says this is the app, on every request (ADR 0035 §3): the app header, and its version so the server can tell
+ * which builds are still in use before it drops what it keeps for older ones.
+ */
+const APP_IDENTITY: Record<string, string> = {
+  "X-Agentes-Client": "mobile",
+  ...(Constants.expoConfig?.version ? { "X-Agentes-App-Version": Constants.expoConfig.version } : {}),
+};
 
 /** A sign-out request, by its path. */
 const SIGN_OUT = /\/sign-out(?:[?#]|$)/;
@@ -25,7 +35,7 @@ const createClient = (place: string, server: string, storagePrefix: string) =>
     baseURL: server,
     basePath: "/api/auth",
     fetchOptions: {
-      headers: { "X-Agentes-Client": "mobile" },
+      headers: APP_IDENTITY,
       onRequest: (request) => {
         if (i18n.language) request.headers.set("accept-language", i18n.language);
         // Signing out: the plugin empties its store as the request starts, and nothing sends the old cookie again.
@@ -151,9 +161,9 @@ export function useSessionCookie(place: string = placeKey()): string | undefined
   return useSyncExternalStore(cookies.subscribe, () => cookies.now(place));
 }
 
-/** Headers every app request carries (ADR 0035 §3: no `Origin`, the app header and the cookie). */
+/** Headers every app request carries (ADR 0035 §3: no `Origin`, the app header, its version and the cookie). */
 export function appHeaders(currentCookie: string): Record<string, string> {
-  const headers: Record<string, string> = { "X-Agentes-Client": "mobile" };
+  const headers: Record<string, string> = { ...APP_IDENTITY };
   if (currentCookie) headers.Cookie = currentCookie;
   return headers;
 }

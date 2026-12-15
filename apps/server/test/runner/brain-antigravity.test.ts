@@ -462,7 +462,13 @@ test.skipIf(!posix)(
     const log = path.join(root, "agy.log");
     process.env.FAKE_AGY_LOG = log;
     const events = await run(ctx, turn());
-    expect(events.at(-1)).toEqual({ type: "done", text: "Let me check. All good.", session: { id: SESSION } });
+    const done = events.at(-1);
+    expect(done).toMatchObject({ type: "done", text: "Let me check. All good.", session: { id: SESSION } });
+    // A new process each turn: until its `init`, then to its first step, as `cli_init` and `cli_first_byte`.
+    const timings = done?.type === "done" ? done.timings : undefined;
+    expect(timings?.warm).toBe(false);
+    expect(timings?.initMs).toBeGreaterThanOrEqual(0);
+    expect(timings?.firstEventMs).toBeGreaterThanOrEqual(timings?.initMs ?? 0);
     expect(
       events
         .filter((e) => e.type === "text_delta")
@@ -509,6 +515,34 @@ test.skipIf(!posix)(
     const again = await run(other.ctx, turn({ runId: RUN.replace(/1$/, "3"), prompt: "still there?" }));
     expect(again.at(-1)).toMatchObject({ type: "done" });
     expect(logOf(log).at(-1)?.args[1]).toBe("You are Dev, the team's developer.\n\nstill there?");
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "a resume of a conversation the CLI no longer has: the new one reads the whole conversation (promptFresh), told once",
+  async () => {
+    const root = tempDir("brain-agy-");
+    dirs.push(root);
+    const { ctx, home, accountDir } = turnContext(root);
+    signIn(accountDir);
+    mkdirSync(path.dirname(antigravityChatsFile(home)), { recursive: true });
+    writeFileSync(
+      antigravityChatsFile(home),
+      JSON.stringify({ [`${ACCOUNT}:${SESSION}`]: "c3b60000-0000-4000-8000-0000000000ff" }),
+    );
+    const log = path.join(root, "agy.log");
+    process.env.FAKE_AGY_LOG = log;
+    const whole = "The conversation so far:\n\nUser: build it\n\nYou: built\n\nNow answer this:\n\nand now?";
+    const events = await run(
+      ctx,
+      turn({ session: { id: SESSION, resume: true }, prompt: "and now?", promptFresh: whole }),
+    );
+    expect(events.at(-1)).toMatchObject({ type: "done" });
+    const [lost, fresh] = logOf(log);
+    expect(lost?.args[1]).toBe("and now?");
+    expect(fresh?.args[1]).toBe(`You are Dev, the team's developer.\n\n${whole}`);
+    expect(events.filter((e) => e.type === "session_fresh")).toHaveLength(1);
   },
   20_000,
 );

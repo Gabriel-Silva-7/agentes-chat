@@ -28,7 +28,9 @@ describe("loading is the list's shape, a failure asks again", () => {
       expect([file, screen.includes("<SkeletonList")]).toEqual([file, true]);
     }
     // A usage view that didn't load says so with the way to ask again, never a line of words alone.
-    expect(source("usage/AgentUsageScreen.tsx")).toContain("<LoadFailed onRetry={() => void usage.refetch()} />");
+    expect(source("usage/AgentUsageScreen.tsx")).toContain(
+      '<LoadFailed onRetry={() => void usage.refetch()} size="page" />',
+    );
     expect(source("usage/people.tsx").match(/<LoadFailed onRetry=/g)).toHaveLength(2);
   });
 });

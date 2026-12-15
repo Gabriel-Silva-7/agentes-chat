@@ -1,4 +1,3 @@
-import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { planLabel, planMark } from "@agenteschat/client/lib/no-ai";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -43,16 +42,12 @@ export function AiAskView({
           <ThinksWith />
         </View>
       </SheetSky>
-      <Head
-        line={plan ? <StatusLine text={plan} /> : undefined}
-        title={t("onboarding.flow.ai.title")}
-        lead={t("onboarding.flow.ai.lead", agentGrammar(agent.name))}
-      />
+      <Head line={plan ? <StatusLine text={plan} /> : undefined} title={t("onboarding.flow.ai.title")} />
       <GroupedList>
         {AI_CHOICES.map((choice) => (
           <GroupedRow
             key={choice}
-            leading={<ProviderLogo id={planMark(choice)} size="sm" />}
+            leading={<ProviderLogo id={planMark(choice)} size="row" />}
             label={planLabel(t, choice)}
             sub={t(`connectAi.plan.${choice}.tiers`)}
             subLines={2}

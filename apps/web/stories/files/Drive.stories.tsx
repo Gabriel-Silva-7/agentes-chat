@@ -1,4 +1,4 @@
-import type { ApiClient } from "@agenteschat/client";
+import { type ApiClient, ApiError } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
@@ -20,6 +20,8 @@ const meta = {
         "components/artifacts/ArtifactCard.tsx",
         "components/drive/DriveFolders.tsx",
         "components/drive/DriveItems.tsx",
+        "components/artifacts/PublicLink.tsx",
+        "components/artifacts/ShareDialog.tsx",
       ],
     },
   },
@@ -28,9 +30,17 @@ export default meta;
 
 const drive = `/org/${ORG_ID}/drive`;
 const page = () => within(document.body);
+/** The Drive header keeps the trash in its more menu. */
+const openHeadMenu = async () => {
+  const head = document.querySelector(".ac-pagehead") as HTMLElement;
+  await userEvent.click(await within(head).findByRole("button", { name: "More options" }, { timeout: 5000 }));
+  await page().findByRole("menuitem", { name: "Trash" }, { timeout: 5000 });
+};
 
 /** Everything the agents and people made, as cards. */
 export const Grid: StoryObj = screen(drive, {});
+
+export const DriveMenu: StoryObj = screen(drive, { play: openHeadMenu });
 
 /** The same files in the list, grouped. */
 export const List: StoryObj = screen(drive, {
@@ -103,13 +113,10 @@ const privateFiles = {
   },
 };
 
-/**
- * Files only some people see, in Private: what it means behind its ⓘ, and who sees each file after a lock, which opens
- * Share.
- */
+/** Files only some people see, in Private: what it means behind its ⓘ, and a lock on each whose hint says who sees it. */
 export const PrivateFiles: StoryObj = { ...screen(drive, privateFiles), tags: ["long-text"] };
 
-/** The same in the list: who sees each in Where, and on the line under its name where Where folds away. */
+/** The same in the list: the lock in Where, and on the line under its name where Where folds away. */
 export const PrivateFilesList: StoryObj = {
   ...screen(drive, {
     ...privateFiles,
@@ -121,7 +128,7 @@ export const PrivateFilesList: StoryObj = {
   tags: ["long-text"],
 };
 
-/** A private file in the viewer: where it was sent and who sees it, both a long channel's name, wrap in its head. */
+/** A private file in the viewer: where it was sent, a long channel's name, wraps in its head; who sees it is its lock. */
 export const PrivateFileViewer: StoryObj = {
   ...screen(drive, {
     ...privateFiles,
@@ -129,9 +136,12 @@ export const PrivateFileViewer: StoryObj = {
       await privateFiles.play();
       await press("Quarter budget");
       const viewer = await dialogOpen();
-      await waitFor(() => expect(viewer.querySelector(".artifact-sheet__byline .ac-link--wrap")).not.toBeNull(), {
-        timeout: 5000,
-      });
+      await waitFor(
+        () => expect(viewer.querySelector(".artifact-sheet__byline .artifact-sheet__lock")).not.toBeNull(),
+        {
+          timeout: 5000,
+        },
+      );
     },
   }),
   tags: ["long-text"],
@@ -193,7 +203,8 @@ export const Trash: StoryObj = screen(drive, {
     if (file) await api.artifacts.remove(ORG_ID, file.id);
   },
   play: async () => {
-    await press("Trash");
+    await openHeadMenu();
+    await press("Trash", "menuitem");
     await page().findByRole("button", { name: "Back to Drive" }, { timeout: 5000 });
   },
 });
@@ -259,5 +270,64 @@ export const FileCardMenu: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
   },
   play: async () => {
     await openMenu(/^More actions: /);
+  },
+});
+
+const showSharing = async () => {
+  const name = "Most asked for in reviews";
+  await press(name);
+  const viewer = await dialogOpen(name);
+  await userEvent.click(await within(viewer).findByRole("button", { name }));
+  await press("Share", "menuitem");
+  return within(await dialogOpen(`Share “${name}”`));
+};
+
+export const ShareFile: StoryObj = screen(drive, {
+  play: async () => {
+    const sheet = await showSharing();
+    await sheet.findByRole("button", { name: "Create link for 24 hours" });
+  },
+});
+
+export const PublicLinkUnavailable: StoryObj = screen(drive, {
+  prepare: (api) => {
+    api.artifacts.inspectLink = async () => {
+      throw new ApiError(500, "internal", "Server fallback");
+    };
+  },
+  play: async () => {
+    const sheet = await showSharing();
+    await sheet.findByRole("alert");
+  },
+});
+
+const published = (expiresAt: string | null) => (api: ApiClient) => {
+  api.artifacts.inspectLink = async () => ({
+    title: "Most asked for in reviews",
+    count: 1,
+    snapshot: "reviewed",
+    link: {
+      id: "review",
+      url: "https://example.com/s/JDPd72S0FEKc24oiE9Rf4w",
+      viewUrl: "https://example.com/api/public-drive/JDPd72S0FEKc24oiE9Rf4w/view",
+      expiresAt,
+    },
+  });
+};
+
+export const ActivePublicLink: StoryObj = screen(drive, {
+  prepare: published("2027-04-05T15:00:00.000Z"),
+  play: async () => {
+    const sheet = await showSharing();
+    await sheet.findByRole("button", { name: "Renew for 24 hours" });
+  },
+});
+
+export const PublicFileUntilRevoked: StoryObj = screen(drive, {
+  prepare: published(null),
+  play: async () => {
+    const sheet = await showSharing();
+    await sheet.findByRole("switch", { name: "No expiration", checked: true });
+    await sheet.findByRole("button", { name: "Revoke link" });
   },
 });

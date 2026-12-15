@@ -140,17 +140,18 @@ export const DRIVE_FILE_ACTION = "drive_file";
 
 /**
  * A Drive file's change as its receipt keeps it, `before` being what Undo puts back. The agents' own Drive tools record
- * theirs alike (`catalogReceipt`), so every receipt of a file reads the same and is undone here.
+ * theirs alike (`catalogReceipt`), so every receipt of a file reads the same and is undone here. A share is the copy
+ * `share_artifact` brought into a conversation: Undo puts it in the trash, as for a restore.
  */
 export function driveFileDone(
   file: { id: string; title: string },
-  op: "rename" | "delete" | "restore",
+  op: "rename" | "delete" | "restore" | "share",
   title = "",
 ): ActionDone {
   const target = { type: "workspace" as const, id: file.id, title: file.title };
   const said = words({ title: file.title, variant: op });
   if (op === "rename") return { target, words: said, before: { title: file.title }, after: { title } };
-  return { target, words: said, before: { deleted: op === "restore" }, after: { deleted: op === "delete" } };
+  return { target, words: said, before: { deleted: op !== "delete" }, after: { deleted: op === "delete" } };
 }
 
 const driveFileAction: WorkspaceAction = {

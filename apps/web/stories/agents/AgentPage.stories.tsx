@@ -230,10 +230,12 @@ export const NothingSetUp: StoryObj = screen(page(), {
   },
 });
 
-/** The bar's More menu, with the tabs that do not fit the bar. */
+/** The bar's More menu, with the tabs that do not fit the bar; on a phone the bar slides until More shows. */
 export const MoreTabsMenu: StoryObj = screen(page(), {
   play: async () => {
-    await click("More");
+    const more = (await body().findAllByRole("button", { name: "More" }, { timeout: 5000 })).at(-1) as HTMLElement;
+    more.scrollIntoView({ block: "nearest", inline: "nearest" });
+    await userEvent.click(more);
     await body().findByRole("menu", {}, { timeout: 5000 });
   },
 });

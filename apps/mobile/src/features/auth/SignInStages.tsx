@@ -11,7 +11,7 @@ import { authClient } from "@/lib/auth";
 import { reportError } from "@/lib/error-reports";
 import { writeValue } from "@/lib/storage";
 import { AuthField } from "@/ui/auth/AuthField";
-import { CENTER, unbrokenHyphens } from "@/ui/auth/AuthScaffold";
+import { CENTER, EVEN_LINES, unbrokenHyphens } from "@/ui/auth/AuthScaffold";
 import { PasswordField } from "@/ui/auth/PasswordField";
 import { Shake } from "@/ui/auth/Shake";
 import { rememberSignIn } from "@/ui/auth/SocialButtons";
@@ -34,7 +34,13 @@ import { LAST_EMAIL, NameHint, Quiet } from "./sign-in-parts";
 export function StageWords({ title, lead, strong = false }: { title: string; lead?: string | null; strong?: boolean }) {
   return (
     <>
-      <Text variant="display" accessibilityRole="header" accessibilityLiveRegion="polite" style={CENTER}>
+      <Text
+        variant="display"
+        accessibilityRole="header"
+        accessibilityLiveRegion="polite"
+        style={CENTER}
+        {...EVEN_LINES}
+      >
         {unbrokenHyphens(title)}
       </Text>
       {lead ? (
@@ -45,6 +51,7 @@ export function StageWords({ title, lead, strong = false }: { title: string; lea
           numberOfLines={strong ? 1 : undefined}
           ellipsizeMode="middle"
           style={[CENTER, styles.lead, strong ? styles.strong : null]}
+          {...EVEN_LINES}
         >
           {lead}
         </Text>
@@ -338,7 +345,7 @@ export function NameStage({
 const styles = StyleSheet.create({
   lead: { marginTop: 8 },
   strong: { fontWeight: "600" },
-  answer: { marginTop: 24, gap: 8 },
-  fields: { gap: 8 },
+  answer: { marginTop: 24, gap: 16 },
+  fields: { gap: 16 },
   terms: { marginTop: 24 },
 });

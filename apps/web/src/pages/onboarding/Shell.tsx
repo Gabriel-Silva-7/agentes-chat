@@ -22,6 +22,7 @@ import {
 import { type CSSProperties, type ReactNode, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { Trail } from "@/components/arrival/TeamScene";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { agentCoverOptions, facePool } from "@/components/Sky";
 import { reachOf } from "@/lib/look";
@@ -42,17 +43,6 @@ export interface ShellFace {
   name: string;
   look: AgentAppearance | undefined;
   asleep?: boolean;
-}
-
-/** The pixels between the team and a mark on the sky: still, walking while it waits, lit once done. */
-function Trail({ from, state }: { from: number; state: "walk" | "done" }) {
-  return (
-    <span className="team-scene__trail" data-state={state}>
-      {[4, 3, 2, 1, 0].map((n) => (
-        <i key={n} style={{ "--n": from + n } as CSSProperties} />
-      ))}
-    </span>
-  );
 }
 
 /**
@@ -225,7 +215,7 @@ export function Box({
       </header>
       {/* Only the answer scrolls, inside the box: the header and the footer stay. */}
       {children && <DialogBody className="onbx__body">{children}</DialogBody>}
-      <DialogFooter note={footNote}>
+      <DialogFooter className="onbx__foot" note={footNote}>
         {acts}
         {phone && wayOut}
       </DialogFooter>
@@ -379,7 +369,7 @@ export function Meet({ who }: { who: ShellFace }) {
   }, [look]);
   const tone = dotTone(look?.color ?? "indigo");
   return (
-    <div className="onb-meet" aria-hidden="true" style={{ "--tone": tone } as CSSProperties}>
+    <div className="onb-meet" aria-hidden="true" style={{ "--tone": tone, ...reachOf(look) } as CSSProperties}>
       <div className="onb-meet__grid">
         {faces.map((f) =>
           f.look ? (
@@ -565,7 +555,7 @@ export function AppWall({ faces }: { faces: readonly ShellFace[] }) {
                   <ConnectorIcon def={tile.def} label={tile.def.label} size="lg" />
                 </span>
               ) : (
-                <span key={tile.id} className="onb-wall__tile onb-wall__tile--agent">
+                <span key={tile.id} className="onb-wall__tile onb-wall__tile--agent" style={reachOf(tile.who.look)}>
                   <AgentAvatar
                     name={tile.who.name}
                     appearance={tile.who.look}

@@ -177,8 +177,9 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
           {checked}
         </Text>
       ) : null}
+      {/* The fix on a line of its own, the words-only actions together under it: three in one line wrapped one alone. */}
+      {fix ? <Button variant="secondary" size="sm" label={t(`usageCard.${fix}`)} onPress={openFix} /> : null}
       <View style={styles.textActs}>
-        {fix ? <Button variant="secondary" size="sm" label={t(`usageCard.${fix}`)} onPress={openFix} /> : null}
         {skipped ? (
           <AnswerAnywayButton runId={wait.runId} agentId={m.author.id ?? null} closed={skipped} />
         ) : (

@@ -8,6 +8,7 @@ import { SignInScreen } from "@/features/auth/SignInScreen";
  */
 export default function SignIn() {
   const params = useLocalSearchParams<{ email?: string }>();
-  if (typeof params.email === "string") return <SignInScreen start="in" email={params.email} />;
+  // A link can reuse the open sign-in route. A new address needs its own lookup, stage and draft.
+  if (typeof params.email === "string") return <SignInScreen key={params.email} start="in" email={params.email} />;
   return <SignInScreen />;
 }

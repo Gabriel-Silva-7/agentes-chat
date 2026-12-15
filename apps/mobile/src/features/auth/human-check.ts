@@ -246,6 +246,17 @@ export function lookUpStep(found: SignInOptions, usable: boolean): SignInStep {
   return found.canSignUp ? "name" : found.accessExpired ? "expired" : "closed";
 }
 
+/** An account linked to a provider this phone can't offer can still use a signed-in computer. */
+export function passwordlessWay(
+  linked: readonly SignInProvider[],
+  usable: readonly SignInProvider[],
+  canEmail: boolean,
+) {
+  if (usable.length) return "provider";
+  if (canEmail) return "email";
+  return linked.length ? "scan" : "desktop";
+}
+
 /**
  * A refused sign-up means sign-up is closed only when it is a 403 that isn't the bot check's, nor an early-access
  * link's for another address (said in its own words, as on the web).

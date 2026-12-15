@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { AttentionNote, Chip, ChipButton, CountBadge, CountChip } from "../src/components/Chip";
+import { Chip, ChipButton, CountBadge, CountChip } from "../src/components/Chip";
 
 const meta = {
   title: "Kit/Status/Chip",
   component: Chip,
-  subcomponents: { ChipButton, CountChip, CountBadge, AttentionNote },
+  subcomponents: { ChipButton, CountChip, CountBadge },
   parameters: { layout: "centered" },
   args: { children: "Draft" },
 } satisfies Meta<typeof Chip>;
@@ -48,7 +48,6 @@ export const Counts: Story = {
     </div>
   ),
 };
-export const Attention: Story = { render: () => <AttentionNote>Needs approval</AttentionNote> };
 export const LongText: Story = {
   name: "Long text",
   render: () => (

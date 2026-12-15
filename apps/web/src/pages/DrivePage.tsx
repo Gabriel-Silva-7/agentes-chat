@@ -18,6 +18,7 @@ import {
 import { joinNames } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
+  AvatarStack,
   BulkBar,
   Button,
   Checkbox,
@@ -27,6 +28,8 @@ import {
   HintLine,
   Icon,
   Kbd,
+  MenuItem,
+  MoreMenu,
   PageHeader,
   Refreshing,
   SearchField,
@@ -62,8 +65,9 @@ import { COMPACT_QUERY } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
-import type { MenuEntry } from "@/lib/context-menu";
+import { copyText, type MenuEntry } from "@/lib/context-menu";
 import { entityMenu } from "@/lib/entity-menu";
+import { usePageTitle } from "@/lib/page-title";
 import { publicOrigin } from "@/lib/public-origin";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
@@ -180,6 +184,8 @@ export function DrivePage({
     if (folder && arrange.loaded && trail.length === 0) onFolder(null);
   }, [folder, arrange.loaded, trail.length, onFolder]);
   const here = trail.at(-1) ?? null;
+  // The folder shown before the Drive, "Contratos · Drive · Acme"; the trash by its own name.
+  usePageTitle(trashOpen ? [t("artifacts.trashTitle")] : [here?.name, t("drive.title")]);
   const needle = search.toLocaleLowerCase();
   const subfolders = filtered
     ? needle && kinds.length === 0 && channelIds.length === 0 && authors.length === 0 && who === "all"
@@ -248,10 +254,8 @@ export function DrivePage({
   const sections = driveSections(rows, group);
   const shown = sections.flatMap((s) => s.items);
   const counts = new Map(Object.entries(list.counts ?? {}) as [ArtifactKind, number][]);
-  // All the files these filters find, beyond the pages loaded (an older server sends no counts).
-  const total = list.counts
-    ? [...counts].reduce((n, [k, c]) => (kinds.length === 0 || kinds.includes(k) ? n + c : n), 0)
-    : rows.length;
+  // All the files these filters find, beyond the pages loaded.
+  const total = [...counts].reduce((n, [k, c]) => (kinds.length === 0 || kinds.includes(k) ? n + c : n), 0);
 
   const clearFilters = () => {
     setKinds([]);
@@ -347,13 +351,15 @@ export function DrivePage({
     // A live file as it is now: its versions are checkpoints behind it (ADR 0196 §7).
     for (const a of picked) await downloads.save(a, undefined, isLiveFileKind(a.kind) ? undefined : a.version);
   };
-  const copyLinks = async () => {
-    await navigator.clipboard?.writeText(picked.map((a) => artifactLink(publicOrigin(), org.id, a.id)).join("\n"));
-    // The share dialog's rule, for many at once: say which links only their conversation opens, with the way to share.
-    const closed = picked.find(onlyItsConversation);
-    if (closed) {
-      toast.show(t("share.someOnlyHere"), "info", { label: t("share.button"), run: () => share.open(closed) });
-    } else toast.show(t("drive.linksCopied", { count: picked.length }));
+  const copyLinks = () => {
+    const links = picked.map((a) => artifactLink(publicOrigin(), org.id, a.id)).join("\n");
+    return copyText(links, () => {
+      // The share dialog's rule, for many at once: say which links only their conversation opens, with the way to share.
+      const closed = picked.find(onlyItsConversation);
+      if (closed) {
+        toast.show(t("share.someOnlyHere"), "info", { label: t("share.button"), run: () => share.open(closed) });
+      } else toast.show(t("drive.linksCopied", { count: picked.length }));
+    });
   };
   const deletable = picked.filter((a) => a.canDelete);
   // Folders go only for who arranges the Drive; their own files the server sorts (trash, or up a level).
@@ -484,11 +490,11 @@ export function DrivePage({
         count={s.items.length}
         aside={
           group === "channel" && (
-            <span className="drive-group__stack" aria-hidden="true">
+            <AvatarStack className="drive-group__stack" aria-hidden="true">
               {[...people.values()].slice(0, STACK_MAX).map((p) => (
                 <ActorAvatar key={`${p.type}:${p.id}`} size="xs" actor={p} name={authorName(p)} />
               ))}
-            </span>
+            </AvatarStack>
           )
         }
       />
@@ -516,9 +522,7 @@ export function DrivePage({
               >
                 {t("artifacts.trashHint")}
               </HintLine>
-            ) : here ? undefined : (
-              t("drive.subtitle")
-            )
+            ) : undefined
           }
           lead={
             trashOpen ? (
@@ -546,17 +550,6 @@ export function DrivePage({
           actions={
             !trashOpen && (
               <>
-                <Button
-                  variant="ghost"
-                  icon="trash"
-                  className="drive-trashbtn"
-                  onClick={() => {
-                    setTrashOpen(true);
-                    clearSelection();
-                  }}
-                >
-                  {t("artifacts.trash")}
-                </Button>
                 {uploads && !(list.isSuccess && rows.length === 0 && subfolders.length === 0 && !filtered) && (
                   <>
                     {/* A folder or a live file (ADR 0196 §9); Upload stays the one primary. */}
@@ -571,6 +564,17 @@ export function DrivePage({
                     />
                   </>
                 )}
+                <MoreMenu plain>
+                  <MenuItem
+                    icon="trash"
+                    onSelect={() => {
+                      setTrashOpen(true);
+                      clearSelection();
+                    }}
+                  >
+                    {t("artifacts.trash")}
+                  </MenuItem>
+                </MoreMenu>
               </>
             )
           }

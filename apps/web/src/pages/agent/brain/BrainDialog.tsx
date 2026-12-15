@@ -25,7 +25,7 @@ import { EVERYONE_AUDIENCE, managesAgent } from "@agenteschat/client/lib/audienc
 import { type Advanced, advancedDefaults } from "@agenteschat/client/lib/brain-advanced";
 import { contextSize } from "@agenteschat/client/lib/context-limits";
 import { CUSTOM_PROVIDER } from "@agenteschat/client/lib/endpoints";
-import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
+import { errorText, keyRefusal, saveErrorText } from "@agenteschat/client/lib/errors";
 import { heldWhole, namesText } from "@agenteschat/client/lib/format";
 import { brainTool, cliCommandWayOut, installableCli } from "@agenteschat/client/lib/machines";
 import {
@@ -300,7 +300,7 @@ function BrainFlow({ view, onClose, at: link }: { view: AgentBrain; onClose: () 
   const glide = useGlide<HTMLDivElement>(`${screen}:${trail.length}`);
 
   const failed = (e: unknown) => {
-    toast.show(keyRefusal(t, e)?.text ?? t("agentPage.work.failed"), "error");
+    toast.show(keyRefusal(t, e)?.text ?? saveErrorText(t, e), "error");
     refresh();
   };
 
@@ -414,7 +414,7 @@ function BrainFlow({ view, onClose, at: link }: { view: AgentBrain; onClose: () 
                 run: () =>
                   void api.agents.setBrain(org.id, agent.id, { onlyOwner: false }).then(
                     () => refresh(),
-                    () => toast.show(t("agentPage.work.failed"), "error"),
+                    (e: unknown) => toast.show(saveErrorText(t, e), "error"),
                   ),
               },
         );
@@ -673,7 +673,11 @@ function BrainFlow({ view, onClose, at: link }: { view: AgentBrain; onClose: () 
   /** "Gerenciar contas": every account in Settings (Contas de IA). */
   const manage = () => {
     onClose();
-    void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section: "usage" } });
+    void navigate({
+      to: "/org/$orgId/settings/$section",
+      params: { orgId: org.id, section: "usage" },
+      search: { tab: "accounts" },
+    });
   };
 
   // What a chosen model needs from its plan's account, with where to give it.
@@ -1120,7 +1124,6 @@ function BrainFlow({ view, onClose, at: link }: { view: AgentBrain; onClose: () 
           <KeyPanel
             draft={keyDraft}
             onDraft={setKeyDraft}
-            forLine={t("connectAi.key.forAgent", { agent: agent.name })}
             refused={keyRefused}
             saving={addKey.isPending || busy}
             onSave={saveKey}
@@ -1344,7 +1347,6 @@ function BrainFlow({ view, onClose, at: link }: { view: AgentBrain; onClose: () 
       // At its limit, its owner's account with the most room, one click away.
       const best = atLimit && can("brain") ? s.offers[0] : undefined;
       return footer({
-        note: t("agentPage.work.brain.v2.only", g),
         main: signIn ? (
           <Button
             variant="primary"
@@ -1381,15 +1383,7 @@ function BrainFlow({ view, onClose, at: link }: { view: AgentBrain; onClose: () 
             </Button>
           ),
       });
-    if (screen === "signin")
-      return footer({
-        icon: "lock",
-        note:
-          addCoding || addKind === "opencode"
-            ? t("agentPage.work.brain.add.footKey", { computer: s.computerName })
-            : t("agentPage.work.brain.add.footSignIn", { brand }),
-        main: cancel,
-      });
+    if (screen === "signin") return footer({ main: cancel });
     if (screen === "more") {
       const now: Advanced = {
         effort: m.effort,

@@ -73,14 +73,14 @@ const updates = (state: ReturnType<typeof seedState>) =>
   state.calls.filter((c) => c.method === "agents.update").map((c) => c.args[2]);
 
 describe("agent page: tabs and the URL", () => {
-  test("four tabs and More; the chosen one goes to ?tab=; a link opens a tab", async () => {
+  test("the first tabs, Aplicativos among them, and More; the chosen one goes to ?tab=; a link opens a tab", async () => {
     const { router } = await go();
     const tabs = screen().getByRole("tablist", { name: "Seções da Ada" });
     expect(
       within(tabs)
         .getAllByRole("tab")
         .map((t) => t.textContent),
-    ).toEqual(["Visão geral", "Instruções", "Skills", "Memória", "Atividade"]);
+    ).toEqual(["Visão geral", "Aplicativos", "Instruções", "Skills", "Memória", "Atividade"]);
     // The rest are in More; the one opened from there shows in the bar, and More keeps the others.
     await openTab(/^Uso/);
     expect(router.state.location.search).toMatchObject({ tab: "usage" });
@@ -88,7 +88,7 @@ describe("agent page: tabs and the URL", () => {
       within(screen().getByRole("tablist", { name: "Seções da Ada" }))
         .getAllByRole("tab")
         .map((t) => t.textContent),
-    ).toEqual(["Visão geral", "Instruções", "Skills", "Memória", "Atividade", "Uso"]);
+    ).toEqual(["Visão geral", "Aplicativos", "Instruções", "Skills", "Memória", "Atividade", "Uso"]);
     await act(async () =>
       fireEvent.pointerDown(
         within(screen().getByRole("tablist", { name: "Seções da Ada" })).getByRole("button", { name: /^Mais/ }),
@@ -100,7 +100,7 @@ describe("agent page: tabs and the URL", () => {
       within(screen().getByRole("menu", { name: "Mais" }))
         .getAllByRole("menuitem")
         .map((m) => m.textContent),
-    ).toEqual(["Ferramentas e acesso", "Arquivos", "Configurações"]);
+    ).toEqual(["Arquivos", "Configurações"]);
     await act(async () => fireEvent.keyDown(screen().getByRole("menu", { name: "Mais" }), { key: "Escape" }));
     await settle(2);
     expect(screen().getByRole("heading", { level: 1, name: "Ada" })).toBeTruthy();
@@ -262,23 +262,23 @@ describe("agent page: its files", () => {
     expect(card.textContent).toContain("Corrige o checkout com carrinho vazio");
     // Another agent's file isn't here.
     expect(card.textContent).not.toContain("Organograma do time");
-    // Which files show is the title's ⓘ, not a second line under the list.
-    expect(hintText(card, "Arquivos da Ada")).toBe("Só aparecem arquivos de conversas que você vê.");
-    expect(card.querySelector(".agp-files__note")).toBeNull();
+    // The title alone: no line under it, no ⓘ.
+    expect(card.querySelector(".ac-hint")).toBeNull();
     expect(within(card).getByRole("radiogroup", { name: "Tipo" })).toBeTruthy();
   });
 
-  test("a private file says who sees it, as the Drive does, in place of where it lives", async () => {
+  test("a private file shows a lock, as the Drive does, in place of where it lives", async () => {
     const state = seedState();
     const eng = state.channels.find((c) => c.id === ENG_ID);
     if (!eng) throw new Error("#eng expected");
     eng.visibility = "private";
     await go("?tab=files", state);
     const card = screen().getByRole("region", { name: "Arquivos da Ada" });
-    const line = card.querySelector(".agp-file .small.muted")?.textContent;
-    // Each fact whole: a narrow row breaks the line between facts, never inside who sees it.
-    expect(line).toContain("Membros\u00a0de\u00a0#eng");
-    expect(line).not.toContain("· #eng");
+    const line = card.querySelector(".agp-file .small.muted") as HTMLElement;
+    // Who sees it is the lock's hint, never words on the line; the channel isn't named in its place either.
+    const lock = within(line).getByRole("button", { name: "Quem vê" });
+    expect(document.getElementById(lock.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Membros de #eng");
+    expect(line.textContent).not.toContain("· #eng");
   });
 });
 
@@ -288,7 +288,8 @@ describe("agent page: its usage (ADR 0063)", () => {
     const month = screen().getByRole("region", { name: "Uso da Ada" });
     // The MacBook's own sign-in, the viewer's: the account their agents share, as the Connect cards name it.
     expect(month.textContent).toContain("97% na conta que os seus agentes dividem e 2,6% pela API.");
-    expect(month.textContent).toContain("Pelo preço da API, seria ≈ US$\u00a077,00.");
+    // Of Ada's $62 in the overview, $0.80 was paid separately by API key.
+    expect(month.textContent).toContain("Pelo preço da API, seria ≈ US$\u00a061,20.");
     expect(within(month).getByRole("img", { name: /^Tokens por dia em / })).toBeTruthy();
     const now = screen().getByRole("region", { name: "Agora" });
     expect(now.textContent).toContain("A conta que os seus agentes dividem");
@@ -304,7 +305,7 @@ describe("agent page: its usage (ADR 0063)", () => {
     // It informs: changing the account is "Quem pensa"'s. Its one button is the ⓘ.
     expect(within(now).getAllByRole("button")).toEqual([hintOf("Agora", now).button]);
     const sources = screen().getByRole("region", { name: "Por conta, este mês" });
-    expect(sources.textContent).toContain("≈ US$\u00a076,00 pelo preço da API");
+    expect(sources.textContent).toContain("≈ US$\u00a061,20 pelo preço da API");
     expect(sources.textContent).toContain("US$\u00a00,80 pagos");
   });
 
@@ -383,9 +384,10 @@ describe("agent page: the budget on the overview", () => {
       await click(within(dialog).getByRole("button", { name: "Cancelar" }));
       expect(screen().queryByRole("dialog", { name: title })).toBeNull();
     }
-    await click(within(work).getByRole("button", { name: "Pode usar" }));
-    const uses = screen().getByRole("dialog", { name: "Pode usar" });
-    await click(within(uses).getByRole("button", { name: "Mudar acessos" }));
+    // What it may use is in the open on the overview (no row of the Ficha), and its card opens the Aplicativos tab.
+    expect(within(work).queryByRole("button", { name: "Pode usar" })).toBeNull();
+    const apps = screen().getByRole("region", { name: "Aplicativos" });
+    await click(within(apps).getByRole("button", { name: "Mudar acessos" }));
     expect(router.state.location.search).toMatchObject({ tab: "access" });
   });
 
@@ -515,7 +517,7 @@ describe("agent page: who edits what", () => {
     expect(document.body.textContent).not.toContain("US$");
     await openTab(/^Visão geral/);
     expect(document.body.textContent).not.toContain("US$");
-    await openTab(/^Ferramentas/);
+    await openTab(/^Aplicativos/);
     expect(screen().queryByRole("radiogroup", { name: "Nível em GitHub" })).toBeNull();
     await openTab(/^Atividade/);
     // Who sees the runs is one quiet line, not a card holding one sentence.
@@ -540,7 +542,7 @@ describe("agent page: who edits what", () => {
     await type(screen().getByRole("textbox", { name: "Instruções" }), "Instruções de Ada.\nAbre PRs pequenos.");
     expect(saveBar()?.textContent).toContain("2 alterações");
     // Access is an admin's call, like the agent's scopes: the owner reads it.
-    await openTab(/^Ferramentas/);
+    await openTab(/^Aplicativos/);
     expect(screen().queryByRole("radiogroup", { name: "Nível em GitHub" })).toBeNull();
     expect(document.body.textContent).toContain("Só admins dão ou tiram acessos e repositórios.");
     await click(within(saveBar() as HTMLElement).getByRole("button", { name: /^Salvar/ }));
@@ -1194,7 +1196,8 @@ describe("agent page: Run code on a computer brain (ADR 0252 addendum)", () => {
     const ada = state.agents.find((a) => a.id === ADA_ID);
     if (ada) ada.brain = { kind: "claude_code", model: "Sonnet" };
     await open(state);
-    expect(runCodeRow().textContent).toContain(LOCKED);
+    // The full explanation belongs below the level control, where it can use the whole row.
+    expect(runCodeRow().querySelector(".ac-mediarow__body")?.textContent).toContain(LOCKED);
     cleanup();
 
     await open();

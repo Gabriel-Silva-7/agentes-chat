@@ -1,5 +1,5 @@
 import type { ManagedTask } from "@agenteschat/client";
-import { useCatalog, useContinueTasks, useStopReason, useStopTasks } from "@agenteschat/client";
+import { useCatalog, useContinueTasks, useStopTasks } from "@agenteschat/client";
 import { activityVerb, appLabel } from "@agenteschat/client/lib/activity";
 import { capitalize, joinNames } from "@agenteschat/client/lib/format";
 import { brainName } from "@agenteschat/client/lib/outages";
@@ -20,7 +20,7 @@ import {
   waitsOnYou,
 } from "@agenteschat/client/lib/task-manager";
 import { callLogo } from "@agenteschat/client/lib/work";
-import { Button, Chip, cx, Icon, Input, Locked, PixelStop, Popover, ProviderLogo, Spinner, Tip } from "@agenteschat/ui";
+import { Button, Chip, cx, Icon, Input, PixelStop, Popover, ProviderLogo, Spinner, Tip } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import {
@@ -102,51 +102,6 @@ export function useTaskStop() {
     );
   };
   return { stop, stopping, said };
-}
-
-/**
- * "Dizer por quê" after a stop (only who stopped it, once): a field and Mandar; the agent reads it on its next turn.
- * Enter sends, Esc leaves it.
- */
-export function SayWhy({
-  runId,
-  onSent,
-  onCancel,
-  autoFocus = false,
-  className,
-}: {
-  runId: string;
-  onSent: (reason: string) => void;
-  onCancel?: () => void;
-  autoFocus?: boolean;
-  className?: string;
-}) {
-  const { t } = useTranslation();
-  const { org } = useOrg();
-  const save = useStopReason(org.id);
-  const [text, setText] = useState("");
-  const send = () => {
-    const why = text.trim();
-    if (!why || save.isPending) return;
-    save.mutate({ runId, reason: why }, { onSuccess: () => onSent(why) });
-  };
-  return (
-    <span className={cx("tm-saywhy", className)}>
-      <Locked when={save.isPending}>
-        <ReasonInput
-          value={text}
-          onChange={setText}
-          onEnter={send}
-          onEscape={onCancel}
-          placeholder={t("taskManager.stopped.whyPlaceholder")}
-          autoFocus={autoFocus}
-        />
-      </Locked>
-      <Button size="sm" disabled={!text.trim()} loading={save.isPending} onClick={send}>
-        {t("taskManager.stopped.send")}
-      </Button>
-    </span>
-  );
 }
 
 /**
@@ -453,8 +408,8 @@ export function ProgramStack({ tasks }: { tasks: ManagedTask[] }) {
 }
 
 /**
- * "Parar": the stop square and the word; "Parando…" with the orbit once pressed. `compact`: only the square (the
- * agent's panel, where the word crowds the title), its words for screen readers and on hover.
+ * "Parar": the stop square and the word; "Parando…" with the orbit once pressed. `compact`: only the square (a
+ * long work's card, where the word crowds the title), its words for screen readers and on hover.
  */
 export function StopTaskButton({
   label,
@@ -740,7 +695,7 @@ export function taskSub(t: TFunction, task: Pick<ManagedTask, "plan">, where: st
 export const rowTip = (title: string, lines: string[]) => (
   <>
     <b>{title}</b>
-    {lines.map((line) => (
+    {lines.filter(Boolean).map((line) => (
       <span key={line}>{line}</span>
     ))}
   </>

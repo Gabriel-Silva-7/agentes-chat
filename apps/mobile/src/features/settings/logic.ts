@@ -15,7 +15,7 @@ import type {
 import { type AccessResource, resourcesOf } from "@agenteschat/client/lib/access-levels";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import { type NoComputer, noComputerChoice, type SetupView, setupPending } from "@agenteschat/client/lib/computer";
-import { clockAt, formatInt, formatPercent, relativeTime } from "@agenteschat/client/lib/format";
+import { clockAt, formatInt, formatPercent, relativeTime, upperFirst } from "@agenteschat/client/lib/format";
 import { folderName, hostDescKey, isPaused } from "@agenteschat/client/lib/machines";
 import { can } from "@agenteschat/client/lib/permissions";
 import { type ModeSwitchLine, personalSettingsHost, personalSettingsNav } from "@agenteschat/client/lib/personal-view";
@@ -69,8 +69,9 @@ export const GROUP_LABEL = {
 export const groupLabel = (group: SettingsGroup) => (group === "vault" ? null : GROUP_LABEL[group]);
 
 /**
- * A group whose one row says its name ("AI and usage" over "AI and usage"): no header to say it twice, only the header's
- * room. `title` and `labels` as read; `more`: rows of the screen's own end the group too, so the header names them.
+ * A group whose one row says its name ("AI and usage" over "AI and usage"): no header to say it twice, only the gap of
+ * a group without one (the Vault's). `title` and `labels` as read; `more`: rows of the screen's own end the group too,
+ * so the header names them.
  */
 export const loneGroup = (title: string | null, labels: readonly string[], more: boolean) =>
   Boolean(title) && !more && labels.length === 1 && labels[0] === title;
@@ -105,7 +106,8 @@ export const SETTINGS_SECTIONS: readonly SettingsEntry[] = [
   // "IA e uso", for everyone (ADR 0063): the workspace's AI accounts with their meters and the agents whose details
   // they see, in tokens and percentages; money only for who has `view_usage`. It leads to the AI accounts screen.
   { id: "usage", group: "ai", icon: "chart", href: "/usage", allowed: () => true },
-  { id: "connectors", group: "connectors", icon: "join", href: "/connectors", allowed: () => true },
+  // Apps, what is connected: the app store's icon, as the web's (ADR 0016 addendum of 2026-12-13).
+  { id: "connectors", group: "connectors", icon: "apps", href: "/connectors", allowed: () => true },
   // Every member keeps skills of their own there, as on the web; the team's library is changed by who manages agents.
   { id: "skills", group: "connectors", icon: "sparkle", href: "/settings/skills", allowed: (o) => can(o, "read") },
   {
@@ -223,7 +225,8 @@ export function areaValues(t: TFunction, locale: string, f: TileFacts): Partial<
   if (f.overview) {
     out.members = String(f.overview.people);
     out.access = String(f.overview.agents);
-    if (f.usesApi) out.usage = formatPercent(locale, f.overview.budgetUsedPercent);
+    if (f.usesApi)
+      out.usage = t("mobile.settings.usedShare", { share: formatPercent(locale, f.overview.budgetUsedPercent) });
   }
   if (f.waiting) out.invites = formatInt(locale, f.waiting);
   if (f.connectors && f.connectors.length > 0) out.connectors = String(f.connectors.length);
@@ -298,25 +301,28 @@ export function searchSkills<S extends Pick<Skill, "name" | "description">>(skil
 /** A link to a skill's folder on GitHub (the only link the import reads). */
 export const isGithubSkillLink = (url: string) => /^https:\/\/github\.com\/[^/\s]+\/[^/\s]+/.test(url.trim());
 
-/** "GitHub · Em agentes novos · v3 · 2 agentes usam": a skill's facts in the list. */
+/**
+ * "GitHub · Em agentes novos · 2 agentes usam": a skill's facts in the list, those that change what it does. A link it
+ * updates from is named; made here or uploaded, and its version, are its page's.
+ */
 export function skillLine(
   t: TFunction,
-  s: Pick<Skill, "source" | "sourceUrl" | "version" | "defaultForNewAgents" | "autoUpdate" | "pendingUpdate">,
+  s: Pick<Skill, "source" | "sourceUrl" | "defaultForNewAgents" | "autoUpdate" | "pendingUpdate">,
   users: number | null,
 ): string {
-  return [
-    t(`skills.source.${skillSourceKey(s)}`),
+  const line = [
+    s.source === "url" ? t(`skills.source.${skillSourceKey(s)}`) : null,
     s.defaultForNewAgents ? t("skills.defaultChip") : null,
     s.pendingUpdate && !s.pendingUpdate.dismissed
       ? t(skillWaitingChip(s.pendingUpdate))
       : s.autoUpdate
         ? t("skills.autoChip")
         : null,
-    t("skills.version", { version: s.version }),
     users !== null ? t("skills.usedBy", { count: users }) : null,
   ]
     .filter(Boolean)
     .join(" · ");
+  return upperFirst(line);
 }
 
 /** How often a long action's line moves on ("Baixando a skill…" → "Lendo os arquivos…"). */
@@ -468,8 +474,12 @@ export const DESKTOP_TURN_ON = "agentes-runner tools enable desktop && agentes-r
 export const storageKey = (kind: "agentes" | "s3", edition: "cloud" | "selfhost") =>
   kind === "s3" ? "storage.s3" : edition === "cloud" ? "storage.agentes" : "storage.server";
 
-/** Where this server keeps files, in words: the folder by its path when the server says it. */
-export function platformText(t: TFunction, platform: StoragePlatform): string {
+/**
+ * Where this server keeps files, in words: the folder by its path when the server says it. A disk with no path said
+ * gives nothing: "This server" already says where.
+ */
+export function platformText(t: TFunction, platform: StoragePlatform): string | null {
+  if (platform.kind === "disk" && !platform.folder) return null;
   if (platform.kind !== "disk" || !platform.folder) return t(`storage.serverText.${platform.kind}`);
   return t("storage.serverText.folder").replace("<folder/>", platform.folder);
 }

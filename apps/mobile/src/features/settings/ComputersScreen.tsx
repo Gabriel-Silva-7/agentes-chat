@@ -11,6 +11,7 @@ import {
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { type NoComputer, setupView } from "@agenteschat/client/lib/computer";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { upperFirst } from "@agenteschat/client/lib/format";
 import { computerStateText, machineTitle } from "@agenteschat/client/lib/machines";
 import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
@@ -21,7 +22,17 @@ import { Trans, useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { ComputerPortrait } from "@/computer/ComputerPortrait";
 import { useOrg } from "@/providers/org";
-import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, Text, useToast } from "@/ui";
+import {
+  EmptyState,
+  GroupedFooter,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  rowFace,
+  SkeletonList,
+  Text,
+  useToast,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { openPage } from "../ai/parts";
 import { computerIcon } from "../outages/logic";
@@ -158,7 +169,7 @@ export function AgentComputers() {
             return (
               <GroupedRow
                 key={a.id}
-                leading={<AgentFace agentId={a.id} size={30} live={false} />}
+                leading={<AgentFace agentId={a.id} size={rowFace(30)} live={false} />}
                 label={a.name}
                 value={choiceName(t, org ?? null, pick, pick.value)}
                 chevron={pick.canPick || rightHand}
@@ -185,7 +196,7 @@ export function AgentComputers() {
  * back with a toast.
  */
 export function AgentComputerScreen({ agentId }: { agentId: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const toast = useToast();
   const { orgId, org } = useOrg();
   const meId = useMeId();
@@ -256,7 +267,8 @@ export function AgentComputerScreen({ agentId }: { agentId: string }) {
             key={m.id}
             icon={computerIcon(m.os)}
             label={machineTitle(m, t("machines.host.label"))}
-            sub={computerStateText(t, m)}
+            // A row's own line starts with a capital (the web's word sits mid-line, "Studio Mac · online").
+            sub={upperFirst(computerStateText(t, m), i18n.language)}
             checked={pick.value === m.id}
             disabled={setTarget.isPending}
             onPress={() => choose(m.id)}

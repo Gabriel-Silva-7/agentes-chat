@@ -116,7 +116,7 @@ export async function createFolder(
 }
 
 /** The folder and every folder inside it, at any depth. */
-async function subtree(db: Database, orgId: string, id: string) {
+export async function driveFolderTreeIds(db: Database, orgId: string, id: string) {
   const rows = rowsOf<{ id: string }>(
     await db.execute(sql`with recursive t(id) as (
       select ${id}::uuid
@@ -142,7 +142,7 @@ export async function updateFolder(
   if (input.name !== undefined) patch.name = cleanFolderName(input.name);
   if (input.parentId !== undefined) {
     const parentId = input.parentId ? (await loadFolder(db, orgId, input.parentId)).id : null;
-    if (parentId && (await subtree(db, orgId, id)).includes(parentId)) {
+    if (parentId && (await driveFolderTreeIds(db, orgId, id)).includes(parentId)) {
       throw new ValidationError("A folder can't go inside itself", "drive.folder_into_itself");
     }
     patch.parentId = parentId;
@@ -175,7 +175,7 @@ export async function deleteFolder(deps: ArtifactDeps, by: string | ArtifactActo
   const actor = actorFrom(by);
   await requireArranger(db, actor, orgId);
   const folder = await loadFolder(db, orgId, id);
-  const ids = await subtree(db, orgId, id);
+  const ids = await driveFolderTreeIds(db, orgId, id);
   const inside = await db
     .select({ id: artifacts.id })
     .from(artifacts)

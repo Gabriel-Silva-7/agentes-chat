@@ -63,6 +63,8 @@ export interface AccessDialogProps<L extends string = string> {
   labels: AccessDialogLabels;
   /** Before the buttons: another way to go ("Definir para a pasta…"). */
   footerStart?: ReactNode;
+  /** Other ways to share with their own controls, just below the list. */
+  afterList?: ReactNode;
   /** Who may only look: the list as it is, no way to add or change anyone, and Fechar alone. */
   readOnly?: boolean;
   saving?: boolean;
@@ -135,6 +137,7 @@ export function AccessDialog<L extends string = string>({
   onLevelChange,
   labels,
   footerStart,
+  afterList,
   readOnly,
   saving,
   onSave,
@@ -207,6 +210,7 @@ export function AccessDialog<L extends string = string>({
               />
             ))}
           </div>
+          {afterList}
         </DialogBody>
       </Locked>
       {/* Another way to go is the footer's note: Cancelar and Salvar stay one group, never split by it. */}

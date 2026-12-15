@@ -113,7 +113,7 @@ describe("Tool Gateway", () => {
       type: "result",
       output: {
         content: localizePlaces(
-          "Not allowed: this agent lacks the scope github:pr.merge, which request_permission can't offer. Only an admin can give it, on the agent's page in [Tools and access](/agents/{agentId}?tab=access): say so, never ask the person to try again",
+          "Not allowed: this agent lacks the scope github:pr.merge, which request_permission can't offer. Only an admin can give it, on the agent's page in [Apps](/agents/{agentId}?tab=access): say so, never ask the person to try again",
           "pt-BR",
           ctx,
         ),
@@ -135,6 +135,26 @@ describe("Tool Gateway", () => {
     const steps = await f.db.select().from(schema.agentRunSteps).orderBy(asc(schema.agentRunSteps.seq));
     expect(steps.filter((s) => s.kind === "tool_call")).toHaveLength(5);
     expect(steps.filter((s) => s.kind === "tool_result")).toHaveLength(5);
+  });
+
+  test("a tool result arriving after a reset erased the run is discarded", async () => {
+    f = await setup();
+    const ctx = await ctxOf(f);
+    const tool: ToolDefinition = {
+      name: "late_reply",
+      description: "Return after the run is gone",
+      scope: "test:read",
+      inputSchema: { type: "object", properties: {} },
+      async execute() {
+        await f.db.delete(schema.agentRuns).where(eq(schema.agentRuns.id, ctx.runId));
+        return { content: "The old workspace's answer" };
+      },
+    };
+    const tools = createToolGateway({ sources: [{ name: "test-tools", tools: async () => [tool] }] });
+    await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: tool.scope }]);
+    const result = await tools.invoke(ctx, { toolUseId: "late", name: tool.name, input: {} });
+    expect(result).toMatchObject({ type: "result", output: { isError: true, content: "This run was erased." } });
+    expect(await f.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.runId, ctx.runId))).toEqual([]);
   });
 
   test("a call the gateway turns down or that throws keeps why as a code, and the number its error carried", async () => {
@@ -692,6 +712,20 @@ describe("approval flow (end to end)", () => {
     // The turns before its step, never the one after it.
     const detail = await getApproval(f.db, f.owner.id, f.org.id, ran?.id ?? "");
     expect(detail.trail?.map((s) => s.text)).toEqual(["Let me look at the PR.", "Tests pass, merging."]);
+    // The message its run answers, to open in its conversation; a list reads no messages for it.
+    expect(detail.trigger).toMatchObject({
+      channelId: f.general.id,
+      threadId: null,
+      author: { type: "person", id: f.owner.id },
+      text: "@dev merge PR 42 if the tests pass",
+    });
+    expect(listed.filter((query) => query.includes("trigger_message_id"))).toEqual([]);
+    // A long one is quoted by its start.
+    await f.db
+      .update(schema.messages)
+      .set({ body: "x".repeat(400) })
+      .where(eq(schema.messages.body, "@dev merge PR 42 if the tests pass"));
+    expect((await getApproval(f.db, f.owner.id, f.org.id, ran?.id ?? "")).trigger?.text).toBe(`${"x".repeat(280)}…`);
   });
 
   test("refused: the model is told why, nothing is merged", async () => {

@@ -19,8 +19,6 @@ export const STORED = {
   org: "org",
   pushToken: "push-token",
   pushAsked: "push-asked",
-  /** The last push registration every server took (`push-registration.ts`), so a launch sends it only on a change. */
-  pushRegistered: "push-registered",
   /** The person turned notifications off in the app (no silent re-registration). */
   pushOff: "push-off",
   /** "0": the agents' Live Activity is off on this phone (Você › Notificações, ADR 0210); on by default. */
@@ -53,6 +51,8 @@ export const STORED = {
   homeSectorsCollapsed: "home-sectors-collapsed",
   /** Which of Conversas' parts show and in what order (JSON `HomeLayout`, Você › Personalizar Conversas); none: all. */
   homeLayout: "home-layout",
+  /** The phone's Home Screen choices by place, person and workspace. No card data (ADR 0307). */
+  homeWidgets: "home-widgets",
   /** The Threads list's sections the person collapsed (JSON list). */
   threadsCollapsed: "threads-collapsed",
   /** Agentes' groups the person collapsed, in every workspace (JSON list of group ids). */
@@ -65,6 +65,10 @@ export const STORED = {
   joinAsked: "join-asked",
   /** The app's sounds on this phone: "tactile" (default), "sky", "pixel" or "off" (lib/sounds.ts). */
   sounds: "sounds",
+  /** How loud they play: "quiet", "normal" (default) or "loud" (lib/sounds.ts). */
+  soundVolume: "sound-volume",
+  /** The kinds of sound turned off on this phone, comma-separated ("ringing,mic"). */
+  soundsOff: "sounds-off",
   /** Offline-computer notices the person closed, by outage (JSON list; features/outages). */
   outagesDismissed: "outages-dismissed",
   /** The last conversation opened in each workspace (JSON by workspace id): "Onde você parou" (ADR 0108). */

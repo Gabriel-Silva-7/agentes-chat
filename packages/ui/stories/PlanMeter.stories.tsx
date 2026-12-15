@@ -19,6 +19,7 @@ const text: PlanMeterText = {
   updated: (iso) => `Updated at ${hm(iso)}`,
   ago: (iso) => `updated at ${hm(iso)}`,
   stale: (iso) => `out of date, from ${hm(iso)}`,
+  lastRead: (windows, iso) => `${windows}: last read at ${hm(iso)}`,
   group: (name) => (name ? `Only ${name}` : "All models"),
 };
 
@@ -150,6 +151,25 @@ export const WithChildren: Story = {
   },
 };
 export const Compact: Story = { args: { compact: true, label: "Acme account" } };
+export const CompactSegments: Story = {
+  name: "Compact, split by agent",
+  args: {
+    compact: true,
+    label: "Acme account",
+    usage: usage([
+      {
+        kind: "seven_day",
+        usedPercent: 46,
+        resetsAt: at(48 * HOUR),
+        segments: [
+          { key: "ada", value: 23, light: "#ae8cf7", deep: "#6e45d1" },
+          { key: "atlas", value: 13, light: "#5fcf8b", deep: "#1f8a4c" },
+          { key: "lodi", value: 8, light: "#f58aa6", deep: "#c9406a" },
+        ],
+      },
+    ]),
+  },
+};
 export const CompactAlmost: Story = {
   name: "Compact, almost",
   args: {

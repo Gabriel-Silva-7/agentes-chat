@@ -15,10 +15,6 @@ export const DRIVE_SORTS: DriveSort[] = ["recent", "name", "kind"];
 
 export const isDriveView = (v: unknown): v is DriveView => v === "grid" || v === "list";
 
-/** Made by an agent, by a person, or anyone. */
-export const byWho = (a: Pick<Artifact, "createdBy">, who: DriveWho) =>
-  who === "all" || a.createdBy.type === (who === "agents" ? "agent" : "person");
-
 const newest = (a: Artifact, b: Artifact) => b.updatedAt.localeCompare(a.updatedAt);
 
 export function sortArtifacts(list: Artifact[], sort: DriveSort, locale: string): Artifact[] {

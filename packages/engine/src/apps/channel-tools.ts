@@ -22,9 +22,10 @@ import { stubOf } from "../confidential";
 import { addReaction, correctAgentMessage, removeReaction } from "../context/feedback";
 import { memoryJudging } from "../context/summaries";
 import { sha256 } from "../crypto";
-import { dmReads, markChannelRead, openDm, setChannelMuted } from "../dms";
+import { dmReads, markChannelRead, markChannelUnread, openDm, setChannelMuted } from "../dms";
 import { ConflictError, ValidationError } from "../errors";
 import { channelMembersDetail, updateChannel } from "../management";
+import { appWordsMeta } from "../message-origin";
 import { postPersonMessage } from "../messages";
 import { listMembers, requirePermission } from "../organizations";
 import { CHANNEL_KEYS } from "../permissions";
@@ -72,6 +73,7 @@ const CHAT_ACTIONS = [
   "join",
   "leave",
   "mark_read",
+  "mark_unread",
   "mute",
   "unmute",
   "pin",
@@ -505,7 +507,7 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
     {
       scope: "write",
       title: "Act in a conversation",
-      description: `${person}'s own acts. channel_id: join, leave (confirm true), mark_read, mute, unmute, pin and unpin (message_id). message_id: react, unreact (emoji), correct (text, a lesson for its agent). thread_create: channel_id, from_message_id, to_message_id, text (title). Other thread_ actions: thread_id; rename takes text. block_id: vote, answer (option_ids, one per question), keep_block, reply_block (text). correct, thread_create, answer, reply_block need idempotency_key.`,
+      description: `${person}'s own acts. channel_id: join, leave (confirm true), mark_read, mark_unread, mute, unmute, pin and unpin (message_id). message_id: react, unreact (emoji), correct (text, a lesson for its agent). thread_create: channel_id, from_message_id, to_message_id, text (title). Other thread_ actions: thread_id; rename takes text. block_id: vote, answer (option_ids, one per question), keep_block, reply_block (text). correct, thread_create, answer, reply_block need idempotency_key.`,
       input: z
         .object({
           action: z.enum(CHAT_ACTIONS),
@@ -565,6 +567,9 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
               return on("channel", field("channel_id"));
             case "mark_read":
               await markChannelRead(deps.db, p.userId, p.orgId, field("channel_id"), new Date(), deps.pubsub);
+              return on("channel", field("channel_id"));
+            case "mark_unread":
+              await markChannelUnread(deps.db, p.userId, p.orgId, field("channel_id"), deps.pubsub);
               return on("channel", field("channel_id"));
             case "mute":
             case "unmute":
@@ -695,10 +700,10 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
               threadId: args.thread_id ?? null,
               clientId: clientIdOf(args.idempotency_key),
               origin: "mcp",
-              // As `send_to_agent`'s: the person's request, written by their AI (ADR 0117, ADR 0120).
+              // As `send_to_agent`'s: the person's request, written by their AI (ADR 0250 addendum of 2026-12-13).
               meta: {
                 via: { kind: "app", grantId: p.grantId, name: p.app.name, brand: p.app.brand, host: p.app.host },
-                readOutside: true,
+                ...appWordsMeta(p.scopes),
               },
             },
           );

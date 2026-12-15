@@ -3,10 +3,12 @@ import type { ConnectorDef, ToolDecision } from "../src/api/types";
 import {
   checkedLevel,
   connectChoices,
+  connectChosen,
   levelChoices,
   levelOfUse,
   NAMES_SAID,
   namesAndMore,
+  signInUnreachable,
   TOOL_GROUPS,
   TOOL_USES,
   toolGroups,
@@ -119,6 +121,17 @@ describe("names in a sentence", () => {
   });
 });
 
+describe("a sign-in this server can't reach", () => {
+  test("only a server listed without a key that would take our document at a public address", () => {
+    const unreachable = { cimdUnreachable: true as const };
+    expect(signInUnreachable(unreachable, def({ auth: ["oauth"] }))).toBe(true);
+    expect(signInUnreachable(unreachable, def({}))).toBe(false);
+    expect(signInUnreachable(unreachable, null)).toBe(false);
+    expect(signInUnreachable({}, def({ auth: ["oauth"] }))).toBe(false);
+    expect(signInUnreachable(null, def({ auth: ["oauth"] }))).toBe(false);
+  });
+});
+
 describe("what Advanced settings has to offer before connecting", () => {
   test("a one-click server with a key besides its page has a choice for anyone", () => {
     expect(connectChoices(def({}), false, false)).toBe(true);
@@ -165,5 +178,15 @@ describe("who uses it: every agent at the top level, or the ones picked", () => 
   test("a level to pick only where there are two", () => {
     expect(levelChoices(["none", "read", "write"])).toEqual(["read", "write"]);
     expect(levelChoices(["none", "read"])).toEqual([]);
+  });
+});
+
+describe("connectChosen", () => {
+  const all = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  const mine = all.slice(0, 2);
+  test("an agent the person can't change keeps what connecting gave it; nobody unchecked says nothing", () => {
+    expect(connectChosen(all, mine, () => true)).toBeNull();
+    expect(connectChosen(all, mine, (id) => id === "a")).toEqual({ agents: [{ id: "a" }, { id: "c" }], total: 3 });
+    expect(connectChosen(all, mine, () => false)).toEqual({ agents: [{ id: "c" }], total: 3 });
   });
 });

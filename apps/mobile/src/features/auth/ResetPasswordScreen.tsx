@@ -61,7 +61,11 @@ export function ResetPasswordScreen({ token }: { token: string | null }) {
   const leave = () => landOn(session.signedIn ? "/" : "/sign-in");
   if (state === "expired")
     return (
-      <AuthScaffold title={t("mobile.reset.expired")} subtitle={t("auth.reset.expiredLead")} expression="closed">
+      <AuthScaffold
+        title={t("auth.reset.expired")}
+        subtitle={t("mobile.reset.expiredLead", { forgot: t("auth.forgotPassword") })}
+        expression="closed"
+      >
         <Button variant="primary" wide label={t("mobile.reset.toSignIn")} onPress={toSignIn} />
       </AuthScaffold>
     );

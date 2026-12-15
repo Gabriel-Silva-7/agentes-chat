@@ -2,7 +2,6 @@ import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState }
 import { cx } from "../cx";
 import { useCentreCurrent } from "../hooks/useCentreCurrent";
 import { useScrollEdges } from "../hooks/useScrollEdges";
-import { Button, type ButtonProps } from "./Button";
 import { useFieldControl } from "./Field";
 
 export interface SegmentedOption<V extends string> {
@@ -130,30 +129,6 @@ export function Segmented<V extends string>({
           {o.count ? <span className="ac-seg__count ac-num">{o.count}</span> : null}
         </button>
       ))}
-    </div>
-  );
-}
-
-/**
- * A button with a second part that opens more options ("Criar issue" | ▾). A label longer than its room wraps, so the
- * second part, the only way to the options, stays in reach. Its menu belongs at the control's end (`align="end"`).
- */
-export function SplitButton({
-  children,
-  onClick,
-  menu,
-  className,
-  ...rest
-}: Omit<ButtonProps, "variant" | "asChild"> & {
-  /** The second part (e.g. a `Menu` whose trigger is a Button with `aria-label`). */
-  menu: ReactNode;
-}) {
-  return (
-    <div className={cx("ac-split", className)}>
-      <Button onClick={onClick} wrap {...rest}>
-        {children}
-      </Button>
-      {menu}
     </div>
   );
 }

@@ -131,7 +131,8 @@ export function AppsPickerDialog({
           ))
         )}
       </DialogBody>
-      <DialogFooter>
+      {/* A list's footer on its line: the catalog scrolls under it, so a row cut there reads as more to come. */}
+      <DialogFooter bar>
         <Button variant="primary" onClick={onClose}>
           {t("newAgentCard.app.done")}
         </Button>

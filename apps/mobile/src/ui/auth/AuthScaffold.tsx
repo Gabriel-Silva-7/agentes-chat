@@ -58,6 +58,12 @@ const APP_AGENT: AgentLookInput = { color: "sky", eyes: "round", id: "agentes" }
 /** The text of the screens before the app: centered under the agent (fields and buttons keep the width). */
 export const CENTER = { textAlign: "center" } as const;
 
+/**
+ * A centred question's lines evened out (Android's balanced breaking, iOS's push-out), so no word is left alone on
+ * its last line ("works.", "do?").
+ */
+export const EVEN_LINES = { textBreakStrategy: "balanced", lineBreakStrategyIOS: "push-out" } as const;
+
 /** Entering a step: a short ease-out fade, the same curve as the rest of the UI (never ease-in). */
 const STEP_IN = FadeIn.duration(220).easing(Easing.bezier(0.23, 1, 0.32, 1));
 
@@ -70,7 +76,7 @@ export interface AuthScaffoldProps {
   subtitle?: string;
   /** The subtitle in ink, semibold: an address or an e-mail the question is about, not a second sentence. */
   subtitleStrong?: boolean;
-  /** Where this question stands among several ("1 de 3 · Seu e-mail"), over the title. */
+  /** Where this question stands among several ("Passo 1 de 3"), over the title. */
   progress?: string;
   children?: ReactNode;
   footer?: ReactNode;
@@ -178,7 +184,13 @@ export function AuthScaffold({
           {title === undefined ? (
             <QuestionBones />
           ) : (
-            <Text variant="display" accessibilityRole="header" accessibilityLiveRegion="polite" style={CENTER}>
+            <Text
+              variant="display"
+              accessibilityRole="header"
+              accessibilityLiveRegion="polite"
+              style={CENTER}
+              {...EVEN_LINES}
+            >
               {unbrokenHyphens(title)}
             </Text>
           )}
@@ -189,11 +201,13 @@ export function AuthScaffold({
               numberOfLines={subtitleStrong ? 1 : undefined}
               ellipsizeMode="middle"
               style={[CENTER, { marginTop: 8 }, subtitleStrong ? { fontWeight: "600" } : null]}
+              {...EVEN_LINES}
             >
               {subtitle}
             </Text>
           ) : null}
-          <View style={{ marginTop: 24, gap: 8 }}>{children}</View>
+          {/* Fields 16 apart, the action 16 under the last (the kit's form rhythm). */}
+          <View style={{ marginTop: 24, gap: 16 }}>{children}</View>
           <View style={{ flex: 1 }} />
           {footer ? <View style={{ marginTop: 24, alignItems: "center", gap: 12 }}>{footer}</View> : null}
         </Animated.View>

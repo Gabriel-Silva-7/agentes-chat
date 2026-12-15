@@ -10,7 +10,7 @@ import type {
   TaskWait,
 } from "../api/types";
 import { type Activity, toolActivity } from "./activity";
-import { LEGACY_MOVE, maintenanceLine, maintenanceOf } from "./computer-maintenance";
+import { maintenanceLine } from "./computer-maintenance";
 import { durationText } from "./format";
 import { agentGrammar } from "./grammar";
 import { stopperOf } from "./notices";
@@ -106,12 +106,10 @@ export function taskWaitWords(
   switch (reason) {
     case "ok":
       // "Esperando você" only when the ok was asked of you; someone else's says whose turn it is without naming them.
-      return {
-        state: s(waitsOnYou(task) ? waitKey(reason) : "taskManager.state.okOther"),
-        next: s("taskManager.wait.okNext"),
-      };
+      // What comes after an ok or an answer goes without saying.
+      return { state: s(waitsOnYou(task) ? waitKey(reason) : "taskManager.state.okOther"), next: null };
     case "answer":
-      return { state: s(waitKey(reason)), next: s("taskManager.wait.answerNext") };
+      return { state: s(waitKey(reason)), next: null };
     // One state whatever holds the turn (its computer's room or its plan sign-in's): it waits its turn in line.
     case "computer_busy":
       return { state: s(waitKey(reason)), next: null };
@@ -120,8 +118,7 @@ export function taskWaitWords(
         return { state: s("taskManager.wait.workLine"), next: s("taskManager.wait.workLineNext") };
       if (w && !COMPUTER_GONE.has(w.code))
         return { state: s("taskManager.wait.computerWait"), next: s("taskManager.wait.computerWaitNext") };
-      if (w?.moving)
-        return { state: s("taskManager.wait.computerWait"), next: maintenanceLine(t, maintenanceOf(w) ?? LEGACY_MOVE) };
+      if (w?.maintenance) return { state: s("taskManager.wait.computerWait"), next: maintenanceLine(t, w.maintenance) };
       return { state: s(waitKey(reason)), next: s("taskManager.wait.computerOfflineNext") };
     case "budget": {
       if (!paused && w?.code !== "budget") return { state: s(waitKey(reason)), next: null };

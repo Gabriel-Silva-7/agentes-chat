@@ -1,8 +1,5 @@
-import type { TFunction } from "i18next";
-import type { Agent, AgentInput, OrgStanding, Routine } from "../api/types";
+import type { Agent, OrgStanding, Routine } from "../api/types";
 import { billingHoldOf } from "./billing";
-import { AUTO } from "./providers";
-import { handleFrom } from "./text";
 
 /** The ready-made agents a new workspace is offered (in its right hand's DM, ADR 0137), in this order. */
 export const PRESETS = ["theo", "ada", "lia", "atlas"] as const;
@@ -15,24 +12,6 @@ export const PRESET_LOOK: Record<Preset, { color: string; eyes: string; accessor
   lia: { color: "rose", eyes: "dots", accessory: "flower" },
   atlas: { color: "amber", eyes: "round", accessory: "antenna" },
 };
-
-/** The "Criar agente" role whose instructions each preset starts with; Lia has her own. */
-const PRESET_ROLE: Record<Preset, "pm" | "dev" | "ops" | null> = { theo: "pm", ada: "dev", lia: null, atlas: "ops" };
-
-/** A preset as the create route takes it: on Automático and the workspace's default key. */
-export function presetInput(t: TFunction, preset: Preset): AgentInput {
-  const name = t(`onboarding.presets.${preset}.name`);
-  const role = PRESET_ROLE[preset];
-  return {
-    name,
-    handle: handleFrom(name),
-    role: t(`onboarding.presets.${preset}.role`),
-    instructions: role ? t(`newAgent.roles.${role}.instructions`) : t("onboarding.presets.lia.instructions"),
-    model: AUTO,
-    credentialId: null,
-    appearance: PRESET_LOOK[preset],
-  };
-}
 
 /**
  * The onboarding's steps, in order (the server's `ONBOARDING_STEPS`, `packages/db/src/schema/tenancy.ts`, keeps the

@@ -90,7 +90,12 @@ function Task({ runId }: { runId: string }) {
             <LoadFailed onRetry={() => void tasks.refetch()} />
           ) : (
             // Ended before today, or out of reach: said in the page's middle, as an empty place is.
-            <EmptyState size="page" icon="clock" title={t("mobile.taskManager.gone")} />
+            <EmptyState
+              size="page"
+              icon="clock"
+              title={t("mobile.taskManager.gone")}
+              subtitle={t("mobile.taskManager.goneWhy")}
+            />
           )}
         </ScrollView>
       </View>
@@ -132,7 +137,8 @@ function Live({ task }: { task: ManagedTask }) {
       title={title}
       state={<StateLine task={task} state={state} now={now} said={said} />}
       working={working}
-      now={working ? taskNowWords(t, i18n.language, task) : null}
+      // Once it has steps, the live one says what it does now.
+      now={working && task.steps === 0 ? taskNowWords(t, i18n.language, task) : null}
       plan={task.plan && task.plan.total > 0 ? t("taskManager.plan", task.plan) : null}
       ask={
         !waitsOnYou ? null : approval ? (
@@ -146,10 +152,9 @@ function Live({ task }: { task: ManagedTask }) {
       line={inLine?.machineId ?? null}
       held={heldRow(t, task, state)}
       stop={task.canStop && state !== "stopping" ? ask : null}
+      // What stopping does is the confirmation's to say; only that the asking agent hears of it is said here.
       stopNote={
-        task.delegation
-          ? t("taskManager.delegated.stopNote", { name: nameOf(task.delegation.agentId) ?? "" })
-          : t("mobile.taskManager.stopBody", agentGrammar(name))
+        task.delegation ? t("taskManager.delegated.stopNote", { name: nameOf(task.delegation.agentId) ?? "" }) : null
       }
     />
   );
@@ -387,7 +392,7 @@ function AskOk({ approval: a, name }: { approval: Approval; name: string }) {
   const more = useApprovalEntries(a, name, () => approve(true));
   const title = approvalHeadline(t, a, i18n.language);
   const where = useApprovalWhere(a, title);
-  const detail = a.connector ? null : approvalDetail(a);
+  const detail = a.connector ? null : approvalDetail(a, { t });
   return (
     <>
       <GroupedHeader>{t("mobile.taskManager.asks", agentGrammar(name))}</GroupedHeader>
@@ -607,8 +612,9 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0, gap: 2 },
   screen: { flex: 1 },
   scroll: { paddingTop: 4, paddingHorizontal: SCREEN_X },
-  // The title over the page's groups, on their words' side.
-  title: { paddingHorizontal: 4, paddingTop: 4, paddingBottom: 16 },
+  // The title over the page's groups, on their left edge, where every large title starts (4 in, it lined up with
+  // nothing).
+  title: { paddingTop: 4, paddingBottom: 16 },
   row: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 },
   num: { fontVariant: ["tabular-nums"] },
   // A group with no header of its own: 20 under the one before.

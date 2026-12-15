@@ -224,6 +224,8 @@ export function toolDetail(name: string, input: Record<string, unknown> | undefi
       return Array.isArray(i.folders) ? short(i.folders.filter((f) => typeof f === "string").join(", ")) : undefined;
     case "run_code":
       return short(i.language);
+    case "search_files":
+      return short(i.pattern);
     case "write_file":
     case "read_file":
     case "review_media":

@@ -209,6 +209,26 @@ describe("live files in the Drive", () => {
     expect((await api.artifacts.get(ORG_ID, id as string)).kind).toBe("spreadsheet");
   });
 
+  test("an old table offers Edit as spreadsheet over it, which makes a live copy and opens it", async () => {
+    const { api, methods } = setup();
+    const table = await api.artifacts.create(ORG_ID, {
+      title: "Metas",
+      content: { kind: "table", columns: ["Mês", "Meta"], rows: [["jan", "10"]] },
+    });
+    const app = await renderApp(`/org/${ORG_ID}/drive?artifact=${table.id}`, { api });
+    await settle(8);
+    const bar = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>(".artifact-table__bar");
+      if (!found) throw new Error("no bar");
+      return found;
+    });
+    expect(bar.textContent).toContain("Tabela");
+    await click(within(bar).getByRole("button", { name: "Editar como planilha" }));
+    await settle(8);
+    expect(methods()).toContain("live.openAs");
+    expect(pageOf(app.router.state.location.pathname)).toBeTruthy();
+  });
+
   test("a PowerPoint shows its slides, a Word document its page; one the server can't read says so", async () => {
     const { api, live } = setup();
     const deck = await api.artifacts.upload(

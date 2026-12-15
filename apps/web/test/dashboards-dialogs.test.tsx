@@ -383,7 +383,7 @@ describe("New widget (ADR 0135 §3)", () => {
     expect(ada.querySelector(".connector-icon")).toBeTruthy();
     expect(atlas.getAttribute("aria-pressed")).toBe("false");
     expect(atlas.textContent).toContain("Ops");
-    expect(atlas.textContent).toContain("Sem conectores");
+    expect(atlas.querySelector(".apk-row__conns")).toBeNull();
     // Two agents: no search.
     expect(within(picker).queryByRole("searchbox")).toBeNull();
     // Choosing closes it and the card is Atlas's.
@@ -453,7 +453,6 @@ describe("New widget (ADR 0135 §3)", () => {
     ]);
     // Created: kept (not deleted with the dialog), on the board, and the dialog closed.
     expect(callOf(state, "dashboards.removeWidget")).toBeUndefined();
-    expect(callOf(state, "dashboards.createWidget")).toBeUndefined();
     expect(screen().getByText("Widget adicionado em Metas")).toBeTruthy();
     expect(screen().queryByRole("dialog", { name: "Novo widget" })).toBeNull();
     expect(screen().getByRole("article", { name: "PRs parados" })).toBeTruthy();

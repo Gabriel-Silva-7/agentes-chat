@@ -291,6 +291,9 @@ export function SignInScreen({
   const toolbar = stage === "name";
   const keyboardBar = toolbar ? TOOLBAR_HEIGHT : 0;
   const words = stage === "cover" || stage === "email" ? stageWords(stage, mode) : null;
+  // A server the app runs on a computer (owner key): its owner has no password, so the QR that computer shows is said
+  // before the email. The phone is never that computer.
+  const ownerElsewhere = mode === "in" && config.data?.ownerOnItsComputer === true;
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
@@ -325,7 +328,7 @@ export function SignInScreen({
         >
           {stage === "cover" && words ? (
             <>
-              <StageWords title={t(words.title)} lead={purpose ?? t(words.lead)} />
+              <StageWords title={t(words.title)} lead={purpose ?? (words.lead && t(words.lead))} />
               <View style={styles.ways}>
                 <ErrorLine error={error} />
                 {unconfirmed ? (
@@ -355,7 +358,14 @@ export function SignInScreen({
 
           {stage === "email" && words ? (
             <>
-              <StageWords title={t(words.title)} lead={mode === "in" ? (purpose ?? t(words.lead)) : t(words.lead)} />
+              <StageWords
+                title={t(words.title)}
+                lead={
+                  mode === "in"
+                    ? (purpose ?? (ownerElsewhere ? t("mobile.auth.flow.ownerElsewhere") : null))
+                    : words.lead && t(words.lead)
+                }
+              />
               <View style={styles.answer}>
                 <Locked when={looking} keepKeyboard style={styles.fields}>
                   <AuthField
@@ -413,6 +423,9 @@ export function SignInScreen({
                   disabled={!ready}
                   onPress={submit}
                 />
+                {ownerElsewhere ? (
+                  <Quiet label={t("mobile.auth.server.scan")} onPress={() => router.push("/scan")} />
+                ) : null}
               </View>
             </>
           ) : null}
@@ -466,8 +479,8 @@ const styles = StyleSheet.create({
   team: { transformOrigin: "bottom" },
   body: { paddingHorizontal: 16, paddingTop: OVERLAP + 16 },
   ways: { marginTop: 32, gap: 8 },
-  answer: { marginTop: 24, gap: 8 },
-  fields: { gap: 8 },
+  answer: { marginTop: 24, gap: 16 },
+  fields: { gap: 16 },
   terms: { marginTop: 16, gap: 12 },
   shrink: { flexShrink: 1 },
 });

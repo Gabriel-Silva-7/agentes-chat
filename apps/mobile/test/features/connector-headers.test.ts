@@ -122,8 +122,8 @@ describe("the screen that connects a server by address", () => {
     expect(sheet).toContain('const savedHeaders = (mode === "reconnect" && item?.server?.headerNames) || [];');
   });
 
-  test("they go with a key and without one, and alone they connect", () => {
-    expect(sheet.split("connectionId, headers, own }").length - 1).toBe(2);
+  test("headers and the package's initial agents go with both the sign-in and key requests", () => {
+    expect(sheet.split("connectionId, headers, own, initialAgentIds }").length - 1).toBe(2);
     expect(sheet).toContain(
       'if (canHeaders && connectsWithoutKey(headers, savedHeaders) && key.trim() === "") return signIn();',
     );

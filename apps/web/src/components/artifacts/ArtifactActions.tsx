@@ -237,7 +237,7 @@ export function useArtifactEntries() {
     {
       kind: "item",
       id: "copy-link",
-      label: t("artifacts.copyLink"),
+      label: t("publicLink.workspace"),
       icon: "link",
       run: () => share.copyLink(artifact),
     },

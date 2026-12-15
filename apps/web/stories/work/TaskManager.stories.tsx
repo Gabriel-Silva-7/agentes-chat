@@ -168,14 +168,14 @@ export const AgentMenu: StoryObj = {
   parameters: menus,
 };
 
-/** Stop everything of Ada asks first, under the ⋯: what happens, and why, for her to read. */
+/** Stop all of Ada's tasks asks first, under the ⋯: what happens, and why, for her to read. */
 export const StopAllAsks: StoryObj = {
   ...screen(path, {
     state: { taskManager: busy() },
     play: async () => {
       await openMenu("More actions: Ada");
-      await press("Stop everything of Ada", "menuitem");
-      await dialogOpen(/of Ada\?$/);
+      await press("Stop all of Ada's tasks", "menuitem");
+      await dialogOpen(/^Stop Ada's \d+ tasks\?$/);
     },
   }),
   parameters: menus,
@@ -192,12 +192,12 @@ export const TaskMenu: StoryObj = {
   parameters: menus,
 };
 
-/** Ada's card chosen, and "Stop everything of Ada" asking first: what happens, and a reason she reads. */
+/** Ada's card chosen, and "Stop all of Ada's tasks" asking first: what happens, and a reason she reads. */
 export const StopEverythingConfirm: StoryObj = screen(`${path}?agent=${ADA_ID}`, {
   state: { taskManager: busy() },
   play: async () => {
     const page = within(document.body);
-    const [stop] = await page.findAllByRole("button", { name: "Stop everything of Ada" }, { timeout: 5000 });
+    const [stop] = await page.findAllByRole("button", { name: "Stop all of Ada's tasks" }, { timeout: 5000 });
     await userEvent.click(stop as HTMLElement);
     await expect(await page.findByRole("dialog", {}, { timeout: 5000 })).toBeVisible();
   },

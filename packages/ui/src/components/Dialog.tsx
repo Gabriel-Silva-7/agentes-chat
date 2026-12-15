@@ -65,12 +65,16 @@ export interface DialogProps {
   /** Accessible name of the close button; "Close" in the person's language by default (`KitWords`). */
   closeLabel?: string;
   /**
+   * False: no × in the head, and its actions end on the head's edge (a dialog with nothing under it to go back to).
+   * Esc and a press outside still call `onOpenChange`, which decides.
+   */
+  closable?: boolean;
+  /**
    * One width per kind: `sm` 440 (a confirm, a short form), `md` 600 (a form or a list, the default), `lg` 960 (an
-   * editor, a dialog with `DialogSections`), `full` the window less a margin.
+   * editor, a dialog with `DialogSections`), `xl` 1200 (a store of many things beside its sections, the app store),
+   * `full` the window less a margin.
    */
   size?: DialogSize;
-  /** @deprecated A width of its own: use `size`. */
-  width?: number;
   children: ReactNode;
   className?: string;
   /** A class for the scrim behind it, for a dialog whose backdrop is its own (the welcome tour's sky). */
@@ -102,7 +106,7 @@ export interface DialogProps {
   unsaved?: boolean;
 }
 
-export type DialogSize = "sm" | "md" | "lg" | "full";
+export type DialogSize = "sm" | "md" | "lg" | "xl" | "full";
 
 export interface DialogShellProps {
   open: boolean;
@@ -151,13 +155,14 @@ export function DialogShell({
     returnTo.current = document.activeElement as HTMLElement | null;
   }
   wasOpen.current = open;
-  // Toasts float over the dialog: pressing one isn't pressing outside it, which would close it. Read as the press
-  // starts, since a toast's own button can remove the toast before Radix looks, at the click.
-  const onToast = useRef(false);
+  // Toasts and the shell's right-click menu float over the dialog from outside its React tree: pressing one isn't
+  // pressing outside it, which would close it. Read as the press starts, since a toast's own button can remove the
+  // toast before Radix looks, at the click.
+  const onFloating = useRef(false);
   useEffect(() => {
     if (!open) return;
     const pressed = (e: PointerEvent) => {
-      onToast.current = e.target instanceof Element && e.target.closest(".ac-toasts") !== null;
+      onFloating.current = e.target instanceof Element && e.target.closest(".ac-toasts, .ac-menu--at") !== null;
     };
     document.addEventListener("pointerdown", pressed, true);
     return () => document.removeEventListener("pointerdown", pressed, true);
@@ -204,7 +209,7 @@ export function DialogShell({
             last.focus();
           }}
           onPointerDownOutside={(e) => {
-            if (onToast.current || ignoreOutside?.()) e.preventDefault();
+            if (onFloating.current || ignoreOutside?.()) e.preventDefault();
             else if (keep()) {
               e.preventDefault();
               setAsking(true);
@@ -263,8 +268,8 @@ export function Dialog({
   description,
   descriptionAside,
   closeLabel,
+  closable = true,
   size = "md",
-  width,
   children,
   className,
   scrimClassName,
@@ -281,8 +286,7 @@ export function Dialog({
     <DialogShell
       open={open}
       onOpenChange={onOpenChange}
-      className={cx("ac-dialog", width === undefined && size !== "md" && `ac-dialog--${size}`, className)}
-      style={width === undefined ? undefined : ({ "--ac-dialog-width": `${width}px` } as CSSProperties)}
+      className={cx("ac-dialog", size !== "md" && `ac-dialog--${size}`, className)}
       scrimClassName={scrimClassName}
       unsaved={unsaved}
       onEscapeKeyDown={onEscapeKeyDown}
@@ -309,11 +313,13 @@ export function Dialog({
             )}
             {actions && <span className="ac-dialog__acts ac-acts">{actions}</span>}
           </div>
-          <span className="ac-dialog__close ac-acts">
-            <RDialog.Close asChild>
-              <CloseButton label={closeLabel} />
-            </RDialog.Close>
-          </span>
+          {closable && (
+            <span className="ac-dialog__close ac-acts">
+              <RDialog.Close asChild>
+                <CloseButton label={closeLabel} />
+              </RDialog.Close>
+            </span>
+          )}
         </div>
       )}
       {description &&
@@ -393,6 +399,8 @@ export interface DialogSearchListProps {
   isEmpty: boolean;
   children: ReactNode;
   listLabel?: string;
+  /** Let the keyboard scroll a list whose rows have no focusable controls of their own. */
+  focusableList?: boolean;
   /** False hides the search field (a short list doesn't need one). */
   search?: boolean;
 }
@@ -407,6 +415,7 @@ export function DialogSearchList({
   isEmpty,
   children,
   listLabel,
+  focusableList,
   search = true,
 }: DialogSearchListProps) {
   return (
@@ -427,6 +436,7 @@ export function DialogSearchList({
         className={cx("ac-dialog__list", search && "ac-dialog__list--search")}
         role="region"
         aria-label={listLabel}
+        tabIndex={focusableList && !isEmpty ? 0 : undefined}
       >
         {isEmpty ? <p className="ac-dialog__empty">{emptyText}</p> : children}
       </ScrollArea>
@@ -443,7 +453,7 @@ export interface DialogSection<V extends string> {
 
 /**
  * A dialog of several pages (an app's settings): their list beside the chosen one's body, which scrolls under the
- * dialog's fixed head. On a phone the list is a row over the body. Use it in a `size="lg"` `Dialog`.
+ * dialog's fixed head. On a phone the list is a row over the body. Use it in a `size="lg"` (or `"xl"`) `Dialog`.
  */
 export function DialogSections<V extends string>({
   label,

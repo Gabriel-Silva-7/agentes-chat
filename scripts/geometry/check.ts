@@ -328,6 +328,7 @@ export async function openTab(send: Send, url: string) {
 /** What `rules.js` reports, each with a `bad-` offender and a `good-` twin in `fixture.html`. */
 export const SELF_TESTED = [
   "edge",
+  "titlecount",
   "pad",
   "clipped",
   "overlap",
@@ -375,22 +376,33 @@ export const SELF_TESTED = [
   "undoinline",
   "barend",
   "countfill",
+  "iconmark",
   "calstack",
   "bleed",
   "stampout",
+  "msgcard",
   "stampover",
   "msgaside",
+  "plateover",
+  "rowbadge",
+  "pillstart",
+  "pilljoin",
   "strayend",
   "formfill",
   "imgsize",
   "nowrapmeta",
   "platein",
   "closebtn",
+  "headplate",
+  "headglyph",
   "cardbleed",
   "dialogshell",
+  "pagebox",
   "pieceout",
   "textclip",
   "stripcut",
+  "collapse",
+  "ghostedge",
   "focusring",
   "covered",
   "band",
@@ -398,7 +410,7 @@ export const SELF_TESTED = [
 ];
 
 /** Rules about a desktop layout only (panes floating beside the conversation, a toolbar's one row): a phone has none. */
-export const DESKTOP_ONLY = ["floating", "toolorder"];
+export const DESKTOP_ONLY = ["floating", "toolorder", "ghostedge"];
 /**
  * Rules about a phone's layout only (a lone main button as wide as its card, a notice's action under its words): a
  * desktop keeps its own width and puts the action beside one line of words.

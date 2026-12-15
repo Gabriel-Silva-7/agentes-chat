@@ -79,12 +79,18 @@ export const namedAis = (): AppClient[] => NAMED_AIS.flatMap((id) => named(id) ?
 export const otherAis = (): AppClient[] => ASK_CLIENTS.filter((c) => !(NAMED_AIS as readonly string[]).includes(c.id));
 
 /** An AI's mark, or the plug for one without. */
-export function AiMark({ client, size = "sm" }: { client: Pick<AppClient, "mark">; size?: "xs" | "chip" | "sm" }) {
+export function AiMark({
+  client,
+  size = "sm",
+}: {
+  client: Pick<AppClient, "mark">;
+  size?: "xs" | "chip" | "sm" | "row";
+}) {
   const { colors: c } = useTheme();
   return client.mark ? (
     <ProviderLogo id={client.mark} size={size} />
   ) : (
-    <Icon name="plug" size={size === "sm" ? 18 : 14} color={c.muted} />
+    <Icon name="plug" size={size === "sm" || size === "row" ? 18 : 14} color={c.muted} />
   );
 }
 
@@ -98,19 +104,6 @@ function AppLogo({ card, size = 30 }: { card: (typeof NAMED_APPS)[number]["card"
       style={{ width: size, height: size, borderRadius: size * 0.3 }}
       contentFit="contain"
     />
-  );
-}
-
-/** The marks on "Ask your AI"'s row: the AIs it asks most. */
-export function AskMarks() {
-  return (
-    <View style={styles.marks}>
-      {namedAis()
-        .slice(0, 3)
-        .map((c) => (
-          <AiMark key={c.id} client={c} size="xs" />
-        ))}
-    </View>
   );
 }
 
@@ -162,7 +155,7 @@ export function AskListView({
           {ais.map((c) => (
             <GroupedRow
               key={c.id}
-              leading={<AiMark client={c} />}
+              leading={<AiMark client={c} size="row" />}
               label={c.name ?? ""}
               chevron
               onPress={() => onAi(c)}
@@ -202,7 +195,7 @@ export function MoreAisView({ onAi }: { onAi: (client: AppClient) => void }) {
         {otherAis().map((c) => (
           <GroupedRow
             key={c.id}
-            leading={<AiMark client={c} />}
+            leading={<AiMark client={c} size="row" />}
             label={c.name ?? t("apps.dialog.client.other")}
             chevron
             onPress={() => onAi(c)}
@@ -606,7 +599,6 @@ const styles = StyleSheet.create({
   // Under the sky's faces, whose feet go over its edge: the title starts clear of them.
   title: { marginTop: SHEET_SKY_OVERLAP },
   head: { gap: 8, marginTop: SHEET_SKY_OVERLAP },
-  marks: { flexDirection: "row", gap: 4, alignItems: "center" },
   skyRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   dots: { width: 24, borderTopWidth: 2, borderStyle: "dotted", marginBottom: 16 },
   number: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },

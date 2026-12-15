@@ -124,7 +124,7 @@ export function ThreadsScreen() {
         </>
       ) : list.failed && rows.length === 0 ? (
         // Nothing kept to read: the list's error, with the way to ask again.
-        <LoadFailed onRetry={() => void list.refetch()} />
+        <LoadFailed onRetry={() => void list.refetch()} size="page" />
       ) : rows.length === 0 ? (
         <TeamSkyEmpty
           title={t("mobile.empty.threads.title")}

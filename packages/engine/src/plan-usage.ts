@@ -5,8 +5,8 @@ import {
   type PlanWindow,
   type PlanWindowKind,
 } from "@agenteschat/adapters";
-import { and, type Database, eq, gte, inArray, isNull, or, schema, sql } from "@agenteschat/db";
-import { catalogModelOf, nanoUsdToUsd, summedCostNanoUsd } from "@agenteschat/providers";
+import { and, type Database, eq, gte, inArray, isNull, lt, or, schema, sql } from "@agenteschat/db";
+import { nanoUsdToUsd, pricedModelOf, summedCostNanoUsd } from "@agenteschat/providers";
 import { modelLimitOf } from "@agenteschat/providers/plans";
 import { agentIdsWithDetails, canTalkTo, speakerFor } from "./audience";
 import { sha256 } from "./crypto";
@@ -131,9 +131,12 @@ interface Counts {
 }
 export const tokensOf = (u: Counts) => u.input + u.output + u.cacheRead + u.cacheWrite;
 
-/** What these tokens (an hour's or a day's) would cost through the API, in nano-USD; null for a model without a price. */
+/**
+ * What these tokens (an hour's or a day's) would cost through the API, in nano-USD: a model newer than the catalog at
+ * its family's newest row (`pricedModelOf`); null for a model of no known maker.
+ */
 export function apiNano(model: string | null, u: Counts): number | null {
-  const id = catalogModelOf(model);
+  const id = pricedModelOf(model)?.id;
   return id
     ? summedCostNanoUsd(id, {
         inputTokens: u.input,
@@ -172,7 +175,7 @@ async function readUsage(
   db: Database,
   orgId: string,
   since: Date,
-  opts: { agentId?: string; hourly?: boolean; planOnly?: boolean } = {},
+  opts: { agentId?: string; hourly?: boolean; planOnly?: boolean; until?: Date } = {},
 ): Promise<UsageRow[]> {
   // A literal, never a parameter: Postgres must see the same expression in the select and the group by.
   const fmt = sql.raw(opts.hourly ? `'YYYY-MM-DD"T"HH24'` : `'YYYY-MM-DD'`);
@@ -205,6 +208,7 @@ async function readUsage(
       and(
         eq(usageRecords.orgId, orgId),
         gte(usageRecords.createdAt, since),
+        ...(opts.until ? [lt(usageRecords.createdAt, opts.until)] : []),
         sql`${usageRecords.agentId} is not null`,
         // A plan's rows, the router's too (they spend its limits), and the agent's own calls: Jev's and the router's
         // on a key are recorded with its id but are no API use of its own (`agentBudgetsThisMonth`).
@@ -426,13 +430,20 @@ function windowStart(w: PlanWindow, now: number): number | null {
   return (w.resetsAt ? Date.parse(w.resetsAt) : now) - minutes * 60_000;
 }
 
+/**
+ * An account's key, or one seat's logins' keys: a plan's windows are the seat's, so they count what every login of it
+ * spent (`PlanAccountInfo.seat`).
+ */
+export type AccountKeys = string | ReadonlySet<string>;
+const hasKey = (keys: AccountKeys, key: string) => (typeof keys === "string" ? keys === key : keys.has(key));
+
 /** The account's rows by hour since a window started (`only` its model's); null for a window of unknown length. */
-function windowRows(w: PlanWindow, key: string, hourly: UsageRow[], now: number): UsageRow[] | null {
+function windowRows(w: PlanWindow, key: AccountKeys, hourly: UsageRow[], now: number): UsageRow[] | null {
   const start = windowStart(w, now);
   if (start === null) return null;
   const from = new Date(start).toISOString().slice(0, 13);
   const only = WINDOW_MODEL[w.kind];
-  return hourly.filter((r) => r.key === key && r.bucket >= from && (!only || r.model?.includes(only)));
+  return hourly.filter((r) => hasKey(key, r.key) && r.bucket >= from && (!only || r.model?.includes(only)));
 }
 
 /**
@@ -441,7 +452,7 @@ function windowRows(w: PlanWindow, key: string, hourly: UsageRow[], now: number)
  */
 function partsOf(
   w: PlanWindow,
-  key: string,
+  key: AccountKeys,
   hourly: UsageRow[],
   now: number,
   by: (r: UsageRow) => string,
@@ -489,7 +500,7 @@ async function hourlySince(db: Database, orgId: string, usages: (PlanUsage | nul
  */
 function usageForView(
   ctx: Context,
-  key: string,
+  key: AccountKeys,
   usage: PlanUsage,
   hourly: UsageRow[],
   now: Date,
@@ -593,6 +604,21 @@ function accountUsage(
     ...(money ? { equivalentUsd: equivalent === null ? null : nanoUsdToUsd(equivalent) } : {}),
   };
 }
+
+export type { Context as UsageContext, FoundAccount as UsageAccount, UsageRow };
+/** What the usage overview (`usage-overview.ts`, ADR 0296) reads the same way as these views. */
+export {
+  API_SOURCE as API_USAGE_KEY,
+  accountOf as usageAccountOf,
+  currentKey as currentAccountKey,
+  hourlySince as hourlyPlanRows,
+  loadContext as loadUsageContext,
+  partsOf as planWindowParts,
+  readUsage as readUsageRows,
+  usageForView as planUsageForView,
+  windowRows as planWindowRows,
+  windowStart as planWindowStart,
+};
 
 // ── Configurações › Uso ──────────────────────────────────────────────────────
 

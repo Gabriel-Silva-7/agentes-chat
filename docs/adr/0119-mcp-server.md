@@ -180,8 +180,9 @@ Vault's reads), C (everything else, and a test that keeps parity).
    task text, comments, page and file bodies, a webhook call's body) comes back as `untrusted_text`; a confidential
    message is its stub (`stubOf`).
 
-7. **The size of `tools/list`.** With every scope it stays under the test's 60,000 characters: 35,000 after A,
-   49,000 after B, 58,600 after C. Lengths, counts and ids are checked by refinements `tools/list` doesn't print
+7. **The size of `tools/list`.** With every scope it stays under the test's 60,027 characters: 35,000 after A,
+   49,000 after B, 58,600 after C (60,000 until chat_actions' mark_unread added 27). Lengths, counts and ids are
+   checked by refinements `tools/list` doesn't print
    (`text`, `int`, `list`, `ID` in `writes.ts`), a field has a description only where its name doesn't say it, and a
    tool's description says in one line what each action needs. C's tools take their fields in one `fields` object,
    listed by the `describe_actions` read tool.
@@ -216,3 +217,52 @@ like an attack, which no other app's consent screen does for a program on the pe
    the browser returns when the page hasn't already said it (a verified app's host is the address it returns to). The
    access options carry their titles only, since the "can" list under them says what the chosen one gives, and the
    line about disconnecting in Settings went: the "App connected" email links to the list.
+
+## Addendum (2026-12-13): the consent page, shorter and on the sky
+
+The consent page read as dense and unlike the app's other "connect" screens. This reverses the "titles
+only" line of the 2026-12-09 addendum (3).
+
+1. **No Can and Never lists.** Each access option carries its one line (`writeHelp`, `readHelp`, `manageHelp`, the
+   same lines the personal-token dialog shows). What the app never does is one line, "Never more than you can do
+   yourself", with the three "never" sentences behind its ⓘ. The "via {app}" fact on sent messages is no longer said
+   here: every message an app sends still carries it.
+2. **One note line before the buttons.** "Continue only if you just started this in {app}" (or "...this connection
+   just now") and "Returns to {host}" are one muted line, joined as sentences. Neither is dropped: the spec's MUST
+   (show the redirect's hostname) and SHOULD (warn for a program on this computer) still hold.
+3. **The account line holds the workspace when there is one.** "Acme · walter@example.com · Switch account": the email
+   only, no "Signed in as". With several workspaces the picker stays, labelled.
+4. **The band.** The card opens with the team sky (ADR 0160): the agents a new workspace starts with (Theo, Ada, Lia,
+   drawn from `PRESET_LOOK`, since the page is outside any workspace), asleep at night, and the app's mark on the white
+   plate with pixels walking between them. The mark keeps `appMark`'s rules: a program gets the computer, and only a
+   verified app its brand. On Allow day comes and the team wakes, and the browser goes back after `DAWN_MS` plus a
+   beat (`LEAVE_MS`). On Cancel it stays night. Decorative: `aria-hidden`, what it says is said in words.
+
+## Addendum (2026-12-13): a `manage` connection's messages are the person's words (changes §7)
+
+`send_to_agent` and `send_message` through a connection holding `manage` no longer carry `meta.readOutside`: they are
+the person's own words, as if typed in the app (ADR 0250, amendment of 2026-12-13), so an agent may set a routine, a
+rule or a memory from them as from the app. A `write`-only connection's messages stay outside content as §7 says.
+`meta.via` and the "sent through" line are unchanged. `add_memory` (addendum of 2026-11-02 §5) is unchanged.
+
+## Addendum (2026-12-14): who sees and edits a wiki page or folder, read and set
+
+The wiki's "Acesso" dialog sets who sees a page or a folder and who edits among them, for people, roles and agents.
+Through `/mcp` the who-sees half was there (`knowledge` `wiki_audience`, `wiki_folder_audience`), but which agents edit
+was always "every agent that reads", and nothing read the access back, so a connection had to send the person to the
+dialog. A connection is meant to be as autonomous as the person in the app, so:
+
+1. **Set.** `knowledge` `wiki_audience` and `wiki_folder_audience` take `agent_editor_ids` beside `editors`, and any
+   of `role_ids`, `user_ids`, `agent_ids`, `editors`, `agent_editor_ids` may be null (everyone). They pass what the
+   app's routes pass: a folder call sets the folder's whole access, as the dialog's Save (an omitted list is
+   everyone); a page call keeps the page's agents when `agent_ids` is omitted, and its editors when both `editors` and
+   `agent_editor_ids` are, so changing who sees alone still needs only to edit the page. Who sees is always said
+   (`everyone`, or `role_ids` or `user_ids`): a default would open a page or close it. Same engine calls
+   (`setWikiPageAudience`, `setWikiFolderAudience`), so the same people may (choosing agents or editors, and any
+   folder, takes `edit_wiki` and `manage_roles`), the same checks hold (keep yourself in, only narrower than the
+   folder above) and the same `wiki.page_*`/`wiki.folder_*` audit rows are written, beside the app's `apps.updated`.
+2. **Read.** `read_wiki_page` answers `access` (`everyone`, `role_ids`, `user_ids`, `agent_ids`, `editors`,
+   `agent_editor_ids`, null = everyone, and `follows_folder`), in the fields the writes take. `list_wiki_pages` with
+   `folder` answers `folder_access` (`own` and the closest limited folder `above`, as the dialog shows them) to the
+   people who may open the folder's dialog, and leaves it out for the others (`getWikiFolderAudience`).
+3. **Budget.** The field details live in `describe_actions`; `tools/list` grew by 49 characters, under §7's budget.

@@ -29,7 +29,7 @@ export const WithActions: Story = {
     actions: (
       <>
         <EventPillAction onClick={fn()}>Continue</EventPillAction>
-        <EventPillAction onClick={fn()}>Add a reason</EventPillAction>
+        <EventPillAction onClick={fn()}>Open</EventPillAction>
       </>
     ),
   },
@@ -92,7 +92,7 @@ export const LongText: Story = {
         <EventPillAction primary onClick={fn()}>
           Continue now
         </EventPillAction>
-        <EventPillAction onClick={fn()}>Add a reason</EventPillAction>
+        <EventPillAction onClick={fn()}>Open</EventPillAction>
         <EventPillMore open={false} onClick={fn()}>
           See details
         </EventPillMore>

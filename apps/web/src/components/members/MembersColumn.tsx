@@ -1,6 +1,6 @@
 import type { Agent, Channel, Member } from "@agenteschat/client";
 import { agentStateIn, useChannelName, useRoles } from "@agenteschat/client";
-import { WORK_TICK_MS, workLine } from "@agenteschat/client/lib/agent-work";
+import { WORK_TICK_MS, workForConversation, workLine } from "@agenteschat/client/lib/agent-work";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { memberGroups } from "@agenteschat/client/lib/member-groups";
@@ -25,6 +25,7 @@ import {
 } from "@agenteschat/ui";
 import { type KeyboardEvent, type TouchEvent, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { InCallLine, useInCallLine } from "@/calls/presence";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AgentWorkLine } from "@/components/AgentWorkLine";
 import { ChannelPinsButton } from "@/components/ChannelPins";
@@ -287,6 +288,7 @@ function MembersList({ channelId, people, agents, onAdd, pending }: Lists) {
                     member={r.person}
                     you={r.person.userId === me.user.id}
                     crowned={g.key !== "owner"}
+                    channelId={channelId}
                     arrival={arrivalProps(arrived, r.person.userId)}
                   />
                 </ErrorBoundary>
@@ -329,11 +331,13 @@ function PersonRow({
   member: m,
   you,
   crowned,
+  channelId,
   arrival,
 }: {
   member: Member;
   you: boolean;
   crowned: boolean;
+  channelId: string;
   /** Its marks while it lands (`arrivalProps`). */
   arrival?: ReturnType<typeof arrivalProps>;
 }) {
@@ -346,6 +350,7 @@ function PersonRow({
   const word = t(`presence.${presence}`);
   const seen = looks === "offline" ? shown?.person.lastSeenAt : null;
   const owner = t("members.column.ownerTitle");
+  const inCall = useInCallLine("person", m.userId, channelId);
   const shows = useId();
   return (
     <ProfileTrigger
@@ -373,7 +378,9 @@ function PersonRow({
             )}
             {you && <span className="members-side__you">{t("channel.you")}</span>}
           </span>
-          {line ? (
+          {inCall ? (
+            <InCallLine text={inCall} className="members-side__line" />
+          ) : line ? (
             <StatusLine emoji={line.emoji} text={line.text} className="members-side__line" />
           ) : (
             <span className="members-side__line">{presenceLine(t, presence)}</span>
@@ -405,7 +412,7 @@ function AgentRow({
   const dir = useDirectory(org.id);
   const state = useStreams((s) => agentStateIn(s, agent.id, channelId));
   const shown = useAgentPresence(agent.id);
-  const work = shown?.work ?? null;
+  const work = workForConversation(shown?.work, channelId);
   // The name of where it works alone: the whole list moves with every message's unread count.
   const workChannel = useChannelName(org.id, work?.channelId);
   const clock = useNow(work !== null, WORK_TICK_MS);
@@ -425,6 +432,8 @@ function AgentRow({
   const line = shown?.line ? agentStatusShort(t, shown.line, i18n.language) : null;
   const full = agentLine(t, shown?.line ?? null, i18n.language)?.text;
   const under = agentMemberLine(now, line, shown ? agentWhyKey(shown.presence, shown.noAi) : null);
+  // In a call, that is what it does: the line says it over its work and its own words.
+  const inCall = useInCallLine("agent", agent.id, channelId);
   // Its work in words, where it is included ("Working · here · 3 min"): the line under the name only says the status.
   const workWords = now ? [now.text, now.place, now.time].filter(Boolean).join(" · ") : null;
   // What it does here now (a run this tab hears), else its work's words: the aura's label and the row's title.
@@ -434,6 +443,8 @@ function AgentRow({
       : work?.state === "working"
         ? workWords || agentFaceWord(t, "working")
         : null;
+  // What it does, whole: the row's title. Its line under the name, cut short, says this, so the tip says it once.
+  const says = inCall ?? doing ?? workWords ?? full ?? word ?? undefined;
   // Under the name, one line of one height: `agentMemberLine`, else its role (the agent's fixed label), else its
   // presence. Working, its face wears its aura, so the row never jumps; the aura says it, so its "working" badge goes.
   const atWork = doing !== null || shown?.presence === "working";
@@ -465,24 +476,26 @@ function AgentRow({
         data-arriving-agent={arrival && "data-arriving" in arrival ? agent.id : undefined}
         data-presence={shown?.presence}
         data-busy={busy || undefined}
-        title={[doing ?? workWords ?? full ?? word, agent.role].filter(Boolean).join(" · ") || undefined}
+        title={[says, agent.role].filter(Boolean).join(" · ") || undefined}
       >
         {face}
         <span className="members-side__text">
           <span
             className={cx(
               "members-side__name",
-              Boolean(under?.work || under?.line || under?.why || agent.role || word) && "ac-captop",
+              Boolean(inCall || under?.work || under?.line || under?.why || agent.role || word) && "ac-captop",
             )}
           >
             <span className="members-side__label">{agent.name}</span>
           </span>
           {/* What it does, for screen readers, after its name (the aura before it says it to the eye). */}
           {atWork && (doing ?? word) && <span className="ac-visually-hidden">{doing ?? word}</span>}
-          {under?.work ? (
-            <AgentWorkLine line={under.work} className="members-side__line" />
+          {inCall ? (
+            <InCallLine text={inCall} className="members-side__line" />
+          ) : under?.work ? (
+            <AgentWorkLine line={under.work} className="members-side__line" whole={says} />
           ) : under?.line ? (
-            <StatusLine {...under.line} className="members-side__line" />
+            <StatusLine {...under.line} className="members-side__line" whole={says} />
           ) : under?.why ? (
             <span className="members-side__line">{t(`presence.agentWhy.${under.why}`)}</span>
           ) : agent.role ? (

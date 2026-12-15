@@ -448,6 +448,18 @@ describe("receipts in rows, one line each", () => {
     expect(receiptRows([file("f1", "rename"), file("f2", "rename")], pt).map((r) => r.refs)).toEqual([null, null]);
   });
 
+  test("a file an agent shared here is a row of its own, in each language", () => {
+    const shared = action({
+      kind: "workspace.changed",
+      target: { type: "workspace", id: "f1", title: "precos.html" },
+      params: { action: "drive_file", title: "precos.html", variant: "share" },
+    });
+    const [row] = receiptRows([shared, { ...shared, id: "a2" }], pt);
+    expect(row?.refs).toBeNull();
+    expect(words(row)).toBe("Compartilhei o arquivo [precos.html] aqui");
+    expect(words(row, en)).toBe("Shared the file [precos.html] here");
+  });
+
   test("an Undo the Drive refuses says who may, never 'try again'", () => {
     for (const code of ["artifact.restore_forbidden", "artifact.delete_forbidden"]) {
       expect(pt(actionErrorKey(code), { defaultValue: "?" })).toStartWith("Só quem pode apagar este arquivo");

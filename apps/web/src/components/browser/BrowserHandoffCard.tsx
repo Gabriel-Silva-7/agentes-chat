@@ -11,7 +11,7 @@ import {
   useDesktopStatus,
 } from "@agenteschat/client";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
-import { formatTime } from "@agenteschat/client/lib/format";
+import { formatTime, upperFirst } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { Button, Icon } from "@agenteschat/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -145,7 +145,7 @@ export function BrowserHandoffCard({ handoff }: { handoff: BrowserHandoff }) {
           active
             ? mineInControl
               ? t("browser.card.helpingYou")
-              : t("browser.card.helping", { name: helper ?? "" })
+              : upperFirst(t("browser.card.helping", { name: helper ?? t("agentActions.someone") }), i18n.language)
             : askedName
               ? t("ask.waitingFor", { name: askedName })
               : undefined

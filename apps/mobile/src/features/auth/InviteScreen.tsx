@@ -20,7 +20,7 @@ import {
   sendsEmail,
   typedCode,
 } from "@agenteschat/client/lib/join-requests";
-import { emailTypoFix, isEmail } from "@agenteschat/client/lib/text";
+import { breaksAfterAt, emailTypoFix, isEmail } from "@agenteschat/client/lib/text";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from "react";
@@ -163,7 +163,7 @@ function Invitation({ token, mail, onAsked }: { token: string; mail?: string; on
       <AgentsThere agents={invitation.agents ?? []} more={invitation.moreAgents ?? 0} />
       <View style={[styles.locked, { backgroundColor: c.sunken }]}>
         <InfoHint name={t("common.about", { label: t("auth.email") })} text={t("invite.emailHelp")} variant="body">
-          <Text variant="body">{invitation.email}</Text>
+          <Text variant="body">{breaksAfterAt(invitation.email)}</Text>
         </InfoHint>
       </View>
       {error ? (

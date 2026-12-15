@@ -35,7 +35,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { AgentAvatar, Button, Icon, LineIcon, Text, useTheme } from "@/ui";
+import { AgentAvatar, Button, Icon, LineIcon, ProviderLogo, Text, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
 import { openConnectAi } from "../ai/NoAiCard";
 import { ASK_FACE, type AskAnswer, AskButtons, AskCard, AskFoot, useAskStore } from "../chat/asks";
@@ -50,10 +50,10 @@ import { useDelegateUndoAction } from "./RightHandDelegate";
 
 /**
  * An agent's proposal of a new agent (ADR 0081): while it is open, the request card (the agent's reason, the draft
- * in the well, the AI it would think with under "Ver a mudança", what it gets a line each with who gives a line the
- * viewer can't). Criar makes it as it is in one tap, Revisar opens "Criar agente" filled in with it, Recusar says no,
- * for who may create agents. Then one line with what was decided; it opens the draft, the lines it got and, once
- * created, the way to the new agent's page.
+ * in the well with its role, and under "O que Ada recebe" the AI it would think with and what it gets, a line each with
+ * who gives a line the viewer can't). Criar makes it as it is in one tap, Revisar opens "Criar agente" filled in with
+ * it, Recusar says no, for who may create agents. Then one line with what was decided; the lines it got stay under
+ * "O que Ada recebe" and, once created, the way to the new agent's page.
  *
  * The right hand's (ADR 0137) reads Criar e testar, full width, when it comes with a first task (created, the task goes
  * from the tapper in their DM with it, which opens), then Editar antes and Descartar; a newer one for the same agent
@@ -202,26 +202,18 @@ export function AgentProposalView({
       well={{
         tile: <AgentAvatar agent={fullLook(draft.appearance)} size={ASK_FACE} name={draft.name} live={false} />,
         title: draft.name,
-        detail: [`@${draft.handle}`, draft.role].filter(Boolean).join(" · "),
+        // One fact at a glance; its AI and what it gets wait under "O que Ada recebe".
+        detail: draft.role || `@${draft.handle}`,
         more: {
-          label: t("ask.seeChange"),
-          content: (
-            <Text variant="footnote" tone="muted">
-              {suggestedAiText(t, draft.ai)}
-            </Text>
-          ),
+          label: t("actionCard.agentProposal.lines", { name: draft.name }),
+          content: <Lines lines={lines} draft={draft} />,
         },
       }}
       body={
-        (delegated && open) || lines.length > 0 ? (
-          <>
-            {delegated && open ? (
-              <Text variant="footnote" tone="muted">
-                {delegated}
-              </Text>
-            ) : null}
-            {lines.length > 0 ? <Lines lines={lines} draft={draft} /> : null}
-          </>
+        delegated && open ? (
+          <Text variant="footnote" tone="muted">
+            {delegated}
+          </Text>
         ) : undefined
       }
       foot={
@@ -314,7 +306,10 @@ export function AgentProposalView({
   );
 }
 
-/** What the proposed agent gets, a line each; a line the viewer can't give says who does, one it got takes a check. */
+/**
+ * What the proposed agent gets, a line each, after the AI it would think with; a line the viewer can't give says who
+ * does, one it got takes a check.
+ */
 function Lines({ lines, draft }: { lines: ProposalLine[]; draft: AgentDraft }) {
   const { t, i18n } = useTranslation();
   const { orgId } = useOrg();
@@ -397,8 +392,21 @@ function Lines({ lines, draft }: { lines: ProposalLine[]; draft: AgentDraft }) {
         : t("actionCard.agentProposal.needsPerson", {
             name: dir.memberById.get(l.needs.userId)?.name ?? t("actionCard.agentProposal.itsOwner"),
           });
+  const ai = draft.ai;
   return (
     <View style={styles.lines} accessibilityLabel={t("actionCard.agentProposal.lines", { name: draft.name })}>
+      <View style={styles.line}>
+        <View style={styles.mark}>
+          {ai.kind === "account" ? (
+            <ProviderLogo id={ai.brain} size="xs" />
+          ) : (
+            <Icon name="brain" size={13} color={colors.muted} />
+          )}
+        </View>
+        <Text variant="footnote" tone="ink2" style={styles.fill}>
+          {suggestedAiText(t, ai)}
+        </Text>
+      </View>
       {lines.map((l) => {
         const { icon, text } = shown(l);
         const who = [
@@ -417,7 +425,7 @@ function Lines({ lines, draft }: { lines: ProposalLine[]; draft: AgentDraft }) {
                 {who ? <Text style={{ color: colors.muted }}>{` · ${who}`}</Text> : null}
               </Text>
               {l.kind === "routine" && draft.routine ? (
-                <Text variant="footnote" tone="muted" numberOfLines={2}>
+                <Text variant="footnote" tone="muted">
                   {draft.routine.prompt}
                 </Text>
               ) : null}

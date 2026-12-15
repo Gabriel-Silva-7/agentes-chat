@@ -51,7 +51,6 @@ test("every page starts at the page's top and side: lists, Settings, the wiki, t
   expect(last(layout, ".page", "gap")).toBe("var(--space-4)");
   expect(declarations(layout, ".page--list").filter(([p]) => p === "gap")).toEqual([]);
   for (const [sheet, column] of [
-    ["pages/approvals.css", ".ap__main"],
     ["pages/issues.css", ".issues__main"],
     ["pages/threads.css", ".threads__main"],
     ["pages/routines.css", ".routines__main"],

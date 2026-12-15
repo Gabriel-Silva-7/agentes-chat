@@ -123,9 +123,10 @@ export interface AccountSwitch {
   to: { id: string; name: string };
   /**
    * What moved it: its plan's limit, the pause line (99%) of long work, the paid extra usage it would go into, its
-   * sign-in thinking for all the runs it takes at once (`busy`), or its sign-in ended (`signed_out`).
+   * sign-in thinking for all the runs it takes at once (`busy`), its sign-in ended (`signed_out`), or its account
+   * doesn't answer the person behind the run (`not_shared`).
    */
-  cause: "limit" | "line" | "extra" | "busy" | "signed_out";
+  cause: "limit" | "line" | "extra" | "busy" | "signed_out" | "not_shared";
 }
 
 /** Where `nextAccountPlan` landed: the plan on the next account, else how many accounts are all limited and the first reset. */

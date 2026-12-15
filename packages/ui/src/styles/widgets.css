@@ -63,6 +63,22 @@
   }
 }
 
+/* Folded tiles take just a header at the top. The grid packs the other cards on its usual tracks.
+   Organize restores all tiles to their saved places. */
+.wgrid:has(> .wb-cell[data-folded]) {
+  grid-template-rows: auto;
+}
+.wgrid:has(> .wb-cell[data-folded] ~ .wb-cell[data-folded]) {
+  grid-template-rows: auto auto;
+}
+.wgrid > .wb-cell[data-folded][data-w] {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.wgrid > .wb-cell[data-folded] ~ .wb-cell[data-folded] {
+  grid-row: 2;
+}
+
 /*
  * ── The widget ─────────────────────────────────────────────────────────
  * The app's raised card (white, its fine edge and short shadow, as every card in the app), and every card on Home
@@ -141,7 +157,8 @@ html:not([data-pointer]) button.wg__title:focus-visible {
   white-space: nowrap;
 }
 /* Its menu open, focus and the pointer are in the menu, off the card: the buttons stay, so the time stays away too. */
-.wg:is(:hover, :focus-within) .wg__time,
+.wg:hover .wg__time,
+.wg:focus-within .wg__time,
 .wg:has(.wg__acts [data-state="open"]) .wg__time {
   visibility: hidden;
 }
@@ -188,22 +205,18 @@ html:not([data-pointer]) button.wg__title:focus-visible {
   color: var(--faint);
 }
 /*
- * What the agent says about the data (ADR 0135 §22): a balloon right after the block, in the chat's bubble tone, its
- * face in its tile inside, one line and the rest in "…" (the whole sentence on hover). Under a number it sits right
- * under it and how it moved, its corner by the number tight, and the trend takes the rest of the card; after any other
- * block it closes the card. After a failure it says why in the same balloon, the way out beside it. With nothing to
- * say, its face and name close the card; a wait says what for in the same place. No hairline: the card is one surface.
+ * What the agent says about the data (ADR 0135 §22): a quiet line right after the block, no fill of its own (a gray
+ * balloon was the heaviest thing on the card), its face in its tile first, one line and the rest in "…" (the whole
+ * sentence on hover). Under a number it sits right under it and how it moved, and the trend takes the rest of the
+ * card; after any other block it closes the card. After a failure it says why on the same line, the way out beside it.
+ * With nothing to say, its face and name close the card; a wait says what for in the same place. No hairline: the card
+ * is one surface.
  */
 .wg__say {
-  /* The chat's bubble on the card: the ink at 6% (10% on dark), as `--own-bubble` takes it on the page. */
-  --wg-bub: color-mix(in srgb, var(--ink) 6%, var(--wg-bg));
   display: flex;
   flex: none;
   min-width: 0;
   padding: 0 20px 16px;
-}
-[data-theme="dark"] .wg__say {
-  --wg-bub: color-mix(in srgb, var(--ink) 10%, var(--wg-bg));
 }
 .wg[data-kind="kpi"] > .wg__body:has(+ .wg__say) {
   flex: none;
@@ -226,15 +239,9 @@ html:not([data-pointer]) button.wg__title:focus-visible {
   min-width: 0;
   max-width: 100%;
   margin: 6px 0 0;
-  padding: 5px 12px 5px 6px;
-  border-radius: 12px;
-  background: var(--wg-bub);
   font-size: 13px;
   line-height: 18px;
-  color: var(--ink2);
-}
-.wg[data-kind="kpi"] .wg__saybub {
-  border-top-left-radius: 4px;
+  color: var(--ink-muted);
 }
 .wg__sayface {
   display: inline-flex;
@@ -503,8 +510,14 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
 }
 
 /* ── Kinds ──────────────────────────────────────────────────────────────── */
+/* The figure, its currency and its unit on the digits' baseline, in a row that wraps: a unit that can't share the
+   figure's line goes under it, on its edge and close under it (inline, it starts 6px in, a whole 44px line down). */
 .wk-num {
   container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
   font-family: var(--font-sans);
   font-size: 40px;
   font-weight: 700;
@@ -530,19 +543,13 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
   color: var(--ink2);
   white-space: nowrap;
 }
-.wk-num__pre {
-  margin-right: 6px;
-}
-.wk-num__suf {
-  margin-left: 6px;
-}
-.wk-num__pct {
-  margin-left: 2px;
+.wk-num:has(> .wk-num__pct) {
+  column-gap: 2px;
 }
 /* A unit that is a mark ("★"): drawn around its own middle, so on the baseline it hangs under the digits' middle.
    Raised to it (measured: the mark's middle sits 0.32em of its size under the digits'), taking no height of the line. */
 .wk-num__mark {
-  vertical-align: 0.32em;
+  translate: 0 -0.32em;
   line-height: 0;
 }
 .wk-sub {
@@ -857,8 +864,9 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
   color: var(--ink2);
 }
 
-/* Being built on a card (its words are in the agent's balloon): the agent's dither wave, taller. */
-.wk-build:not(:has(p)) .wk-build__dither {
+/* On a card the wave stands alone. Checking its siblings keeps a paragraph added anywhere else
+   (including every chat message) out of WebKit's style invalidation for this rule. */
+.wk-build > .wk-build__dither:only-child {
   height: 104px;
 }
 
@@ -1329,11 +1337,12 @@ body.wb-dragging * {
     transform 0.18s var(--spring),
     box-shadow 0.18s;
 }
+/* No plate at rest (a gray chip outshone the title): it shows on hover, as every header control's. */
 .wg__size {
   padding: 2px 7px;
   border: 0;
   border-radius: 7px;
-  background: var(--plate);
+  background: none;
   font: inherit;
   font-size: 11.5px;
   font-weight: 700;
@@ -1358,52 +1367,55 @@ body.wb-dragging * {
 .wg__size:active {
   transform: scale(0.9);
 }
+.wg__size:is(:hover, [data-state="open"]) {
+  background: var(--plate);
+}
 html:not([data-pointer]) :is(.wg__size, .wg__grip):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
 
-/* A board's fixed tile (Home's "Waiting on you", "Working now"): rows from edge to edge, its title, its rows and its
-   empty line on the widgets' 20px inset (the app's rows take it from `--wg-inset`). As tall as what it holds: empty,
-   one line. */
+/* Both the heading and its action stay reachable after folding. They wrap independently. */
 .wg--fixed {
-  --wg-inset: 20px;
+  --wg-inset: calc(var(--space-4) + var(--space-1));
   min-height: 0;
 }
 .wg--fixed .wg__head {
-  padding-right: var(--wg-inset);
-  padding-left: var(--wg-inset);
+  padding-inline: var(--wg-inset);
+  flex-wrap: wrap;
 }
-.wg--fixed .wg__body {
-  padding: 4px 0 8px;
+.wg--fixed[data-folded] .wg__head {
+  padding-block: var(--space-2);
 }
 .wg--fixed .wg__title {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-/* Nothing here: one quiet line, its mark (or the team's faces) 24 high, 10 from the words, on the words' middle. */
-.wg__empty {
-  display: flex;
+  flex: 1 1 auto;
   align-items: center;
-  gap: 10px;
-  margin: 0;
-  padding: 4px var(--wg-inset, 20px) 8px;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--muted);
+  gap: var(--space-2);
+  white-space: normal;
+  overflow: visible;
 }
-.wg__empty-mark {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 24px;
-  height: 24px;
+.wg__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h-sm);
+  overflow-wrap: anywhere;
+}
+.wg__toggle:hover {
+  color: var(--ink);
+}
+html:not([data-pointer]) .wg__toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
   border-radius: var(--radius-sm);
-  background: var(--plate);
 }
-.wg__empty-faces {
-  flex: none;
+.wg--fixed .wg__body {
+  padding: var(--space-1) 0 var(--space-2);
+}
+.wg--fixed .wg__body > .ac-empty--panel {
+  min-height: 100%;
+  --empty-surface: var(--wg-bg);
 }
 /* Faces stacked on a widget card are cut out of its own face, not the page's. */
 .wg {

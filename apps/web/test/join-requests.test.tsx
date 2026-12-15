@@ -126,7 +126,7 @@ describe("an invitation link asks to join", () => {
     // The host is the workspace's first agent, as it looks there.
     expect(document.querySelector(".auth__ask .ac-avatar")?.getAttribute("data-accessory")).toBe("beanie");
     expect(heading()).toBe("Oi. Este é o convite da Acme.");
-    expect(lead()).toBe("Qual é o seu e-mail? Um admin aprova cada pessoa nova.");
+    expect(lead()).toBe("Qual é o seu e-mail?");
     expect(steps()).toBe("Passo 1 de 5");
     const signIn = () => screen().getByRole("link", { name: "Já tem conta? Entrar" }).getAttribute("href");
     expect(signIn()).toBe("/login?redirect=%2Finvite%2Flnk");
@@ -649,7 +649,6 @@ const requests = (): JoinRequest[] => [
     email: "ana@estudio.com",
     note: "Designer nova da Paula",
     verified: true,
-    confirmed: true,
     createdAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
     expiresAt: new Date(Date.now() + 12 * 86_400_000).toISOString(),
   },
@@ -659,7 +658,6 @@ const requests = (): JoinRequest[] => [
     email: "bruno@lima.dev",
     note: null,
     verified: false,
-    confirmed: false,
     createdAt: new Date(Date.now() - 3 * 86_400_000).toISOString(),
     expiresAt: new Date(Date.now() + 13 * 86_400_000).toISOString(),
   },
@@ -682,7 +680,6 @@ const suggestion = (): JoinRequest => ({
   email: "carla.dias@estudio.com",
   note: "Freelancer de design, vai ajudar no site novo.",
   verified: false,
-  confirmed: false,
   suggestedBy: "João",
   createdAt: new Date(Date.now() - 30 * 60_000).toISOString(),
   expiresAt: new Date(Date.now() + 14 * 86_400_000).toISOString(),

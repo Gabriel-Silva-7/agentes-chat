@@ -1,5 +1,5 @@
 import { holdEvents } from "@agenteschat/adapters";
-import { actWithUndo, catalogReceipt } from "./agent-actions";
+import { actWithUndo, catalogReceipt, recordAgentActions } from "./agent-actions";
 import {
   ARTIFACT_KINDS,
   ARTIFACT_TRASH_DAYS,
@@ -21,18 +21,21 @@ import {
   moveArtifacts,
   moveToSharedDrive,
   nothingListed,
+  privateMarks,
   readableTitles,
   renameArtifact,
   restoreArtifact,
   shareArtifact,
   TEXT_ARTIFACT_KINDS,
   tableToCsv,
-  updateArtifact,
+  validateContent,
 } from "./artifacts";
 import { deleteFolder, folderByPath, folderPath, pathWithin, updateFolder } from "./drive-folders";
 import { NotFoundError } from "./errors";
 import type { ModelFile } from "./file-reader";
 import { andList, plural } from "./format";
+import { saveTable, saveVersion } from "./live/create";
+import type { LiveDocs } from "./live/docs";
 import { DRIVE_FILE_ACTION, driveFileDone } from "./lodi-actions/knowledge";
 import { personBehindCall } from "./requester";
 import { replyThreadOf } from "./runs";
@@ -222,7 +225,11 @@ async function landed(deps: ArtifactDeps, ctx: ToolContext, artifactId: string, 
  * Drive; the reply carries `meta.artifacts` for the preview card. A delete, a restore and a rename are receipts with
  * Undo, as the right hand's own (`drive_file`).
  */
-export function createArtifactToolSource(deps: ArtifactDeps): ToolSource {
+export function createArtifactToolSource(
+  deps: ArtifactDeps,
+  /** Live files' documents: a table sent to a spreadsheet becomes its cells (`saveVersion`). None: refused. */
+  live?: LiveDocs,
+): ToolSource {
   /** The files a call names, by the titles the run reads, for its approval card ("Plan, Logo"). */
   const fileTitles = async (ctx: ToolContext, ids: unknown) =>
     (await readableTitles(deps.db, actorOf(ctx), ctx.orgId, listOf(ids))).join(", ");
@@ -230,7 +237,7 @@ export function createArtifactToolSource(deps: ArtifactDeps): ToolSource {
     {
       name: "create_artifact",
       description:
-        "Save a file people can open in the Drive: a document written in Markdown (reports, plans: a live document people and you then edit together, changed with edit_document), a table, a diff, a Mermaid diagram (org charts, flows) or a self-contained HTML page. Use it for anything longer than a chat message or meant to be kept. Its result says who sees it: tell people that, never more.",
+        "Save a file people can open in the Drive: a document written in Markdown (reports, plans: a live document people and you then edit together, changed with edit_document), a spreadsheet from columns and rows (kind table: a live spreadsheet, changed with edit_spreadsheet; create_spreadsheet also takes formulas and several sheets), a diff, a Mermaid diagram (org charts, flows) or a self-contained HTML page. Use it for anything longer than a chat message or meant to be kept. Its result says who sees it: tell people that, never more.",
       scope: "drive:write",
       inputSchema: {
         type: "object",
@@ -247,6 +254,19 @@ export function createArtifactToolSource(deps: ArtifactDeps): ToolSource {
       async execute(input, ctx) {
         try {
           const kind = input.kind as ArtifactKind;
+          // A table is made as a live spreadsheet: one kind of sheet people and agents edit together.
+          if (kind === "table") {
+            const table = validateContent(contentFrom(kind, input)) as Extract<ArtifactContent, { kind: "table" }>;
+            const a = await saveTable(deps, actorOf(ctx), ctx.orgId, {
+              title: str(input.title),
+              columns: table.columns,
+              rows: table.rows,
+            });
+            return {
+              content: `Saved "${a.title}" (${a.kind}) as artifact ${a.id}, version 1. ${await fileLanded(deps, ctx, a.id, input.shared_drive, input.folder)}`,
+              data: { artifact: { id: a.id, version: a.version, title: a.title } },
+            };
+          }
           const a = await createArtifact(deps, actorOf(ctx), ctx.orgId, {
             title: str(input.title),
             content: contentFrom(kind, input),
@@ -263,7 +283,7 @@ export function createArtifactToolSource(deps: ArtifactDeps): ToolSource {
     {
       name: "update_artifact",
       description:
-        "Save a new version of an artifact (old versions are kept). Send the whole new content and a short note on what changed. Documents are live files: change them with edit_document instead, and uploaded files (kind file) get new versions with upload_file and artifact_id. With a title and no content it only renames the file, with no new version (any kind). With shared_drive or folder and no content, it only moves the file: moving never posts it in the conversation. To move several files, use move_files.",
+        "Save a new version of an artifact (old versions are kept). Send the whole new content and a short note on what changed. Documents are live files: change them with edit_document instead. A spreadsheet takes columns and rows as a table: they replace all its sheets (to change some cells, use edit_spreadsheet), and uploaded files (kind file) get new versions with upload_file and artifact_id. With a title and no content it only renames the file, with no new version (any kind). With shared_drive or folder and no content, it only moves the file: moving never posts it in the conversation. To move several files, use move_files.",
       scope: "drive:write",
       inputSchema: {
         type: "object",
@@ -310,8 +330,9 @@ export function createArtifactToolSource(deps: ArtifactDeps): ToolSource {
               content: `${renamed}"${name}": ${await fileLanded(deps, ctx, current.id, false, input.folder)}`,
             };
           }
-          const a = await updateArtifact(deps, actor, ctx.orgId, current.id, {
-            content: contentFrom(current.kind, input),
+          // A spreadsheet takes a table's columns and rows as its new cells.
+          const a = await saveVersion(deps, live, actor, ctx.orgId, current.id, {
+            content: contentFrom(current.kind === "spreadsheet" ? "table" : current.kind, input),
             note: str(input.note),
             title: str(input.title) || undefined,
           });
@@ -533,7 +554,7 @@ export function createArtifactToolSource(deps: ArtifactDeps): ToolSource {
     {
       name: "read_artifact",
       description:
-        "Read an artifact (latest version unless you ask for one). Tables come as CSV, diffs as a patch; uploaded files as name, type and size, plus their text (pictures and PDFs shown to you). Long ones go on at `offset`.",
+        "Read an artifact (latest version unless you ask for one). Tables come as CSV, diffs as a patch; uploaded files as name, type and size, plus their text (pictures and PDFs shown to you). Long ones go on at `offset`. A file some people here can't see (one private to a DM, asked about in a channel) doesn't open here, since they would read your answer: the result says where it is private and what to offer.",
       scope: "drive:read",
       inputSchema: {
         type: "object",
@@ -579,7 +600,7 @@ export function createArtifactToolSource(deps: ArtifactDeps): ToolSource {
     {
       name: "list_artifacts",
       description:
-        "List Drive files you can see, newest first, with where each came from (#channel, DM, Drive) and who made it. By default it includes the conversations (DMs, private channels) you share with the person who asked, and your own files wherever they read them; filter by words, kind, your own files or date.",
+        "List Drive files you can see, newest first, with where each came from (#channel, DM, Drive) and who made it. By default it includes the conversations (DMs, private channels) you share with the person who asked, and your own files wherever they read them; filter by words, kind, your own files or date. A file some people here can't see is marked private: don't open it here.",
       scope: "drive:read",
       inputSchema: {
         type: "object",
@@ -605,7 +626,8 @@ export function createArtifactToolSource(deps: ArtifactDeps): ToolSource {
       async execute(input, ctx) {
         try {
           const since = str(input.since) ? new Date(str(input.since)) : undefined;
-          const requester = input.visibleToRequester === false ? null : await personBehindCall(ctx);
+          const person = await personBehindCall(ctx);
+          const requester = input.visibleToRequester === false ? null : person;
           const folderId = str(input.folder)
             ? await folderByPath(deps, actorOf(ctx), ctx.orgId, str(input.folder), { create: false })
             : undefined;
@@ -620,10 +642,18 @@ export function createArtifactToolSource(deps: ArtifactDeps): ToolSource {
             folderId,
             inTrash: input.in_trash === true,
           };
-          const list = await listArtifacts(deps.db, actor, ctx.orgId, {
+          const found = await listArtifacts(deps.db, actor, ctx.orgId, {
             ...filters,
             limit: typeof input.limit === "number" && input.limit >= 1 ? Math.min(30, Math.floor(input.limit)) : 30,
           });
+          const { mark, note, unnamed } = await privateMarks(
+            deps.db,
+            actor,
+            ctx.orgId,
+            found.map((a) => a.id),
+            person,
+          );
+          const list = found.filter((a) => !unnamed.has(a.id));
           if (list.length === 0 && input.in_trash === true)
             return { content: "No file you can reach is in the trash." };
           if (list.length === 0) return { content: await nothingListed(deps.db, actor, ctx.orgId, filters) };
@@ -638,9 +668,9 @@ export function createArtifactToolSource(deps: ArtifactDeps): ToolSource {
             const path = a.folderId ? paths.get(a.folderId) : null;
             const inFolder = path ? `; in folder "${path}"` : "";
             const trash = input.in_trash === true ? "; in the trash" : "";
-            return `${a.id} "${a.title}" (${a.kind}, v${a.version}, ${when}) — from: ${here}; created by ${names.creator(a)}${inFolder}${trash}`;
+            return `${a.id} "${a.title}" (${a.kind}, v${a.version}, ${when}) — from: ${here}; created by ${names.creator(a)}${inFolder}${trash}${mark(a.id)}`;
           });
-          return { content: lines.join("\n") };
+          return { content: [...lines, note].filter(Boolean).join("\n") };
         } catch (error) {
           return failed(error);
         }
@@ -649,7 +679,7 @@ export function createArtifactToolSource(deps: ArtifactDeps): ToolSource {
     {
       name: "share_artifact",
       description:
-        "Bring an existing file into this conversation: its card goes with your reply (documents and tables can be downloaded as PDF from the card). Use it when someone asks for a file you made elsewhere, e.g. in a DM. It comes as is when everyone here already sees it, and as a copy from a DM or a private channel you and the person who asked are both in. Otherwise it says why not and the way out.",
+        "Bring an existing file into this conversation: its card goes with your reply (documents and tables can be downloaded as PDF from the card). Use it when someone asks for a file from elsewhere, e.g. one private to a DM. It comes as is when everyone here already sees it. Otherwise a copy is saved here for the people here, with Undo: call it at once when the person who asked says to share it here (their word is the approval, don't ask again), for a file they see in its DM, private channel or the Drive. Otherwise it says why not and the way out.",
       scope: "drive:read",
       inputSchema: {
         type: "object",
@@ -666,14 +696,22 @@ export function createArtifactToolSource(deps: ArtifactDeps): ToolSource {
           const result = await shareArtifact(deps, actor, ctx.orgId, str(input.artifact_id), {
             requesterUserId: await personBehindCall(ctx),
             note: str(input.note) || null,
+            onWord: true,
           });
+          // A copy shows the file to everyone here: its receipt's Undo puts the copy in the trash. Written after the copy,
+          // not in its transaction: the blob store reads the database on a handle of its own.
+          if (result.copied) {
+            await recordAgentActions(ctx.db, ctx, [
+              catalogReceipt(DRIVE_FILE_ACTION, driveFileDone(result.artifact, "share")),
+            ]);
+          }
           const a = result.artifact;
           let from = "It was already visible here.";
           if (result.copied && result.from.kind === "dm") {
             from =
               'It came from a DM: a copy was saved here. Say you are bringing it from your private conversation (e.g. "bringing it over from our DM").';
           } else if (result.copied) from = "It came from another conversation: a copy was saved here.";
-          if (result.copied) from += ` ${await fileReach(deps.db, ctx.orgId, a.id)}`;
+          if (result.copied) from += ` ${await fileReach(deps.db, ctx.orgId, a.id)} Read it here by this new id.`;
           return {
             content: `Shared "${a.title}" (${a.kind}) in this conversation as artifact ${a.id}; its card goes with your reply. ${from}`,
             data: { artifact: { id: a.id, version: a.version, title: a.title } },

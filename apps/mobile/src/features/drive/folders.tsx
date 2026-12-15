@@ -236,32 +236,30 @@ export function FolderRows({
 }) {
   const { t } = useTranslation();
   if (folders.length === 0) return null;
+  const rows = folders.map((f) => (
+    <GroupedRow
+      key={f.id}
+      icon="drive"
+      label={f.name}
+      labelLines={0}
+      // One centred line for the folder's tile, its name and its "…" (a long name still wraps): as a wrapping
+      // row, the tile and the "…" sat a few points under a one-line name's middle.
+      media
+      chevron={!more}
+      onPress={() => openFolder(f.id)}
+      onLongPress={() => onMenu(f)}
+      {...(more
+        ? {
+            buttons: [
+              { icon: "more" as const, label: t("drive.folderMore", { name: f.name }), onPress: () => onMenu(f) },
+            ],
+          }
+        : {})}
+    />
+  ));
   return (
-    <View style={styles.rows}>
-      <GroupedList>
-        {folders.map((f) => (
-          <GroupedRow
-            key={f.id}
-            icon="drive"
-            label={f.name}
-            labelLines={0}
-            // One centred line for the folder's tile, its name and its "…" (a long name still wraps): as a wrapping
-            // row, the tile and the "…" sat a few points under a one-line name's middle.
-            media
-            chevron={!more}
-            onPress={() => openFolder(f.id)}
-            onLongPress={() => onMenu(f)}
-            {...(more
-              ? {
-                  buttons: [
-                    { icon: "more" as const, label: t("drive.folderMore", { name: f.name }), onPress: () => onMenu(f) },
-                  ],
-                }
-              : {})}
-          />
-        ))}
-      </GroupedList>
-    </View>
+    // Android: the rows alone, flat on the page in both looks (a list's containers showed only in dark, edge to edge).
+    <View style={styles.rows}>{Platform.OS === "android" ? rows : <GroupedList>{rows}</GroupedList>}</View>
   );
 }
 

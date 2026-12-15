@@ -123,9 +123,10 @@ describe("uploaded files in the Drive", () => {
     expect(row.querySelector(".artifact-tile__title")?.textContent).toBe("carrossel.zip");
     expect(row.querySelector(".artifact-tile__type")?.textContent).toBe("ZIP");
     expect(row.querySelector(".artifact-tile__meta")?.textContent).toMatch(/^ZIP · /);
+    // A file in a message downloads as it is now, whichever version the message named.
     await click(within(row).getByRole("button", { name: "Baixar" }));
     expect(saved.at(-1)).toEqual({
-      url: `/api/app/organizations/${ORG_ID}/artifacts/${zip.id}/file?version=1`,
+      url: `/api/app/organizations/${ORG_ID}/artifacts/${zip.id}/file`,
       name: "carrossel.zip",
     });
     await click(within(thumb).getByRole("button", { name: "Abrir contato.jpg" }));
@@ -264,6 +265,57 @@ describe("uploaded files in the Drive", () => {
     expect(previewKind("application/octet-stream", "entrevista.m4a")).toBe("audio");
   });
 
+  test("a video's Drive card shows its frame a moment in and its length; one the browser can't play, its type", async () => {
+    const api = createFakeApi(seedState());
+    const clip = await api.artifacts.upload(
+      ORG_ID,
+      new File([new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112])], "demo.mp4", { type: "video/mp4" }),
+    );
+    // What the browser says of the video as it loads (happy-dom loads none).
+    const says = (el: HTMLVideoElement, facts: Record<string, number | boolean>) => {
+      for (const [name, value] of Object.entries(facts))
+        Object.defineProperty(el, name, { configurable: true, get: () => value });
+    };
+    const undo = onScreen(".drive-pv");
+    try {
+      await renderApp(`/org/${ORG_ID}/drive`, { api });
+      await settle(8);
+      const card = document.querySelector<HTMLElement>(".drive-card:has(.drive-pv__video)");
+      const video = card?.querySelector("video");
+      if (!card || !video) throw new Error("no video on the Drive card");
+      // Only its header and one frame, from the file at its version; it never plays on the card.
+      expect(video.getAttribute("src")).toBe(
+        `/api/app/organizations/${ORG_ID}/artifacts/${clip.id}/file?version=1#t=0.001`,
+      );
+      expect(video.getAttribute("preload")).toBe("metadata");
+      expect(video.autoplay).toBe(false);
+      expect(video.muted).toBe(true);
+      expect(card.querySelector(".drive-pv")?.getAttribute("aria-hidden")).toBe("true");
+      // Its type's tile until the frame is drawn.
+      expect(card.querySelector(".drive-pv__ext")?.textContent).toBe("MP4");
+      expect(video.hasAttribute("data-drawn")).toBe(false);
+      // Its length known: it goes a moment in (a fifth of the way, 2 s at most), and its length shows on the tag.
+      says(video, { duration: 42 });
+      await act(async () => video.dispatchEvent(new Event("loadedmetadata")));
+      expect(video.currentTime).toBe(2);
+      expect(card.querySelector(".drive-pv__tag")?.textContent).toBe("0:42");
+      // A frame on the way there never shows: only the one it went to.
+      says(video, { readyState: 2, seeking: true });
+      await act(async () => video.dispatchEvent(new Event("loadeddata")));
+      expect(video.hasAttribute("data-drawn")).toBe(false);
+      says(video, { seeking: false });
+      await act(async () => video.dispatchEvent(new Event("seeked")));
+      expect(video.hasAttribute("data-drawn")).toBe(true);
+      // One this browser can't play leaves its type's tile alone.
+      await act(async () => video.dispatchEvent(new Event("error")));
+      expect(card.querySelector("video")).toBeNull();
+      expect(card.querySelector(".drive-pv__tag")).toBeNull();
+      expect(card.querySelector(".drive-pv__ext")?.textContent).toBe("MP4");
+    } finally {
+      undo();
+    }
+  });
+
   test("SVG and other types are download-only; small text files show their text, read-only", async () => {
     const api = createFakeApi(seedState());
     const svg = await api.artifacts.upload(
@@ -351,7 +403,7 @@ describe("uploaded files in the Drive", () => {
     expect(screen().getByRole("dialog", { name: "vendas.png" })).toBeTruthy();
   });
 
-  test("over 50 MB: a translated message and nothing is sent", async () => {
+  test("over 256 MB: a translated message and nothing is sent", async () => {
     const state = seedState();
     const api = createFakeApi(state);
     await renderApp(`/org/${ORG_ID}/drive`, { api });
@@ -360,7 +412,7 @@ describe("uploaded files in the Drive", () => {
     Object.defineProperty(big, "size", { value: MAX_UPLOAD_BYTES + 1 });
     await choose(document.querySelector("input[data-upload-input]") as HTMLInputElement, [big]);
     await settle(4);
-    expect(screen().getByRole("alert").textContent).toContain("“video.png” passa de 50 MB, o limite por arquivo.");
+    expect(screen().getByRole("alert").textContent).toContain("“video.png” passa de 256 MB, o limite por arquivo.");
     expect(state.calls.some((c) => c.method === "artifacts.upload")).toBe(false);
   });
 
@@ -420,9 +472,9 @@ test("a picture (an agent's screenshot): a big viewer, its details in the header
   // The name, its kind's mark and who sent it on the bar with the buttons, the size among the details.
   const bar = dialog.querySelector(".ac-details__bar") as HTMLElement;
   expect(bar.querySelector(".ac-details__title")?.textContent).toBe("tela.png");
-  // Each fact whole (no-break spaces inside one): a narrow head breaks the line between facts.
+  // Each fact whole (no-break spaces inside one): a narrow head breaks the line between facts, each "·" at a line's end.
   expect(bar.querySelector(".ac-details__subtitle .artifact-sheet__byline")?.textContent).toBe(
-    "Walter · agora · 7\u00a0bytes",
+    "Walter\u00a0· agora\u00a0· 7\u00a0bytes",
   );
   expect(within(bar).getByRole("button", { name: "Baixar" })).toBeTruthy();
   expect(dialog.querySelector(".file-view__head, .file-summary")).toBeNull();
@@ -460,9 +512,6 @@ describe("Configurações → Dispositivos (self-host)", () => {
     expect(links).toContain("Dispositivos");
     expect(links).not.toContain("Sandbox");
     const body = document.querySelector(".settings__body") as HTMLElement;
-    expect(body.textContent).toContain(
-      "Onde seus agentes trabalham: os computadores e celulares que as pessoas conectam.",
-    );
     expect(body.textContent).not.toMatch(/Na nuvem|No seu computador|Computador na nuvem/);
     expect(screen().getByRole("button", { name: "Conectar um dispositivo" })).toBeTruthy();
     // Never internal names in the UI.
@@ -672,7 +721,7 @@ describe("Configurações → Dispositivos (self-host)", () => {
     await settle(6);
     const r = row("Escritório");
     expect(r.querySelector(".dv-status")?.textContent).toBe("Pronto");
-    expect(r.querySelector(".dv-row__owner")?.textContent).toContain("Walter");
+    expect(r.querySelector(".dv-row__people [hidden]")?.textContent).toContain("Walter");
     await click(within(r).getByRole("link", { name: "Escritório" }));
     await settle(6);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/devices/${m.id}`);
@@ -1284,7 +1333,7 @@ describe("agent page: which computer", () => {
     const i18n = createI18n("pt-BR");
     const t = i18n.t.bind(i18n);
     expect(errorText(t, new ApiError(413, "artifact.file_too_large", "too large"))).toBe(
-      "O arquivo passa de 50 MB, o limite por arquivo.",
+      "O arquivo passa de 256 MB, o limite por arquivo.",
     );
     expect(errorText(t, new ApiError(500, "boom", "Server exploded"))).toBe(
       "Algo deu errado do nosso lado. Tente de novo daqui a pouco.",

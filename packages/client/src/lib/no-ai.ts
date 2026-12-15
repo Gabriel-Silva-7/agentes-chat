@@ -75,20 +75,24 @@ export interface NoAiCard {
   plan?: string;
   /**
    * Not a card: the right hand answered with another AI than its plan (`postStandInLine`), a quiet line under its reply
-   * with "Change" (`isStandInLine`). No banner, Connect or "Answer now" goes with it.
+   * with "See accounts" (`isStandInLine`). No banner, Connect or "Answer now" goes with it.
    */
   standIn?: StandIn;
 }
 
-/** Why the right hand's own plan didn't answer, as its stand-in line says it (`chat.standIn.{why}`). */
+/** Why the right hand's own plan didn't answer, as its stand-in line says it (`chat.standIn.{viaKind}.{why}`). */
 export type StandInWhy = "needsComputer" | "away" | "notShared" | "limit" | "cant";
 const STAND_IN_WHYS: ReadonlySet<string> = new Set<StandInWhy>(["needsComputer", "away", "notShared", "limit", "cant"]);
 
-/** What answered for the right hand (`via`, "Acme OpenAI"), the plan that couldn't ("Claude Max") and why. */
+/**
+ * What answered for the right hand (`via`, "Acme OpenAI"), the plan that couldn't ("Claude Max") and why. `viaKind`:
+ * another maker's plan, or the workspace's API key (billed by use); a line from before it said neither reads as a plan.
+ */
 export interface StandIn {
   via: string;
   plan: string;
   why: StandInWhy;
+  viaKind: "plan" | "key";
 }
 
 function standInOf(raw: unknown): StandIn | null {
@@ -99,6 +103,7 @@ function standInOf(raw: unknown): StandIn | null {
     via: o.via,
     plan: o.plan,
     why: typeof o.why === "string" && STAND_IN_WHYS.has(o.why) ? (o.why as StandInWhy) : "cant",
+    viaKind: o.viaKind === "key" ? "key" : "plan",
   };
 }
 
@@ -190,8 +195,8 @@ export const noAiCardShown = (meta: Record<string, unknown> | null | undefined) 
   return card && !card.standIn ? card : null;
 };
 
-/** The stand-in line's words (`chat.standIn.{why}`, with `via` and `plan`). */
-export const standInKey = (why: StandInWhy) => `chat.standIn.${why}` as const;
+/** The stand-in line's words (`chat.standIn.{viaKind}.{why}`, with `via` and `plan`). */
+export const standInKey = (s: Pick<StandIn, "why" | "viaKind">) => `chat.standIn.${s.viaKind}.${s.why}` as const;
 
 /**
  * "O Claude daqui é só de Walter" (`plans_not_yours`, ADR 0059 §3): whose the workspace's plans are when none serves
@@ -328,14 +333,16 @@ export const connectsPlanFor = (agent: ConnectingAgent | null | undefined, meId:
 /**
  * The way out of a plan line for this person: their own plan when the workspace's doesn't serve them, or when a key
  * isn't theirs to set (an API key is always the workspace's, §11), else an API key. A request no person made thinks
- * with no one's own plan: only a key helps there. Null: neither is theirs to do.
+ * with no one's own plan: only a key helps there. A guard's stop (`plan_tools`) is one turn, not the plan: trying
+ * again is the way out, never leaving the plan for a key. Null: neither is theirs to do.
  */
 export function planLineFix(
   line: RightHandPlanLine,
   agent: ConnectingAgent | null | undefined,
   meId: string | null | undefined,
   org: Parameters<typeof can>[0],
-): "connectMine" | "useKey" | null {
+): "connectMine" | "useKey" | "retry" | null {
+  if (line === "plan_tools") return "retry";
   if (line === "plan_unattended") return maySetAgentAi(agent, meId, org) ? "useKey" : null;
   if (!mayConnectAi(agent, meId, org)) return null;
   return line === "plan_not_shared" || line === "plans_not_yours" || !maySetAgentAi(agent, meId, org)

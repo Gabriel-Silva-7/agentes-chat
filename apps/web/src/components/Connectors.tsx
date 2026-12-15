@@ -54,6 +54,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { useAppStore } from "@/components/app-store-context";
 import { ConnectedRow } from "@/components/ConnectedRow";
 import { ConnectFlow, type FlowState, useConnectorReturn } from "@/components/ConnectFlow";
 import {
@@ -129,8 +130,8 @@ interface Linked {
 }
 
 /**
- * Settings → Conectores: a line with a few services' marks and "Browse connectors" (the store, a page of its own:
- * `/connectors`), then what is connected, one line per connection whatever its kind (a service, an MCP server, a
+ * Settings › Apps: a line with a few services' marks and "Browse apps" (the app store, a dialog over the page:
+ * `useAppStore`), then what is connected, one line per connection whatever its kind (a service, an MCP server, a
  * mailbox, a database, this server's GitHub app). Only what needs a person shows a state, with the button that settles
  * it. A service's line opens its dialog over the list (`?service=on:…`: who uses it, what they can do, its routine,
  * its ⋯); a mailbox's or a database's opens its page.
@@ -267,8 +268,9 @@ export function ConnectorsSection({
   // Who uses a connection, in words: the agents by name while they are few, else how many of the team.
   const whoText = (list: Agent[]) => whoUsesText(t, i18n.language, list, agentList.length);
   const faces = (list: Agent[]) => <AgentFaces list={list} />;
-  const act = (label: string, name: string, run: () => void) => (
-    <Button size="sm" aria-label={name} onClick={run}>
+  // `main`: the line's button is the page's way out (Reconnect, where the sign-in ended), so it takes the main look.
+  const act = (label: string, name: string, run: () => void, main = false) => (
+    <Button size="sm" variant={main ? "primary" : undefined} aria-label={name} onClick={run}>
       {label}
     </Button>
   );
@@ -350,11 +352,12 @@ export function ConnectorsSection({
         {
           id: "account",
           title: t("connectors.store.account"),
+          // A mailbox whose sign-in ended names its address alone: the page says it needs reconnecting.
           text: [
-            t("connectors.connectedAs", { account: box.address }),
+            box.status === "needs_reconnect" ? box.address : t("connectors.connectedAs", { account: box.address }),
             relativeTime(t, i18n.language, box.createdAt),
           ].join(" · "),
-          action: act(t("mail.reconnect"), t("mail.reconnectName", { name }), signIn),
+          action: act(t("mail.reconnect"), t("mail.reconnectName", { name }), signIn, box.status === "needs_reconnect"),
         },
       ],
       more: [],
@@ -612,8 +615,9 @@ export function ConnectorsSection({
   const listed = first([...(serverAppRow && !setUp ? [serverAppRow] : []), ...linked]);
   const everyLinked = [...ownMail, ...(setUp ? [setUp] : []), ...listed];
 
-  // The store is a page of its own (Browse connectors); a service by its address connects in the dialog right here.
-  const openStore = () => void navigate({ to: "/org/$orgId/connectors", params: { orgId: org.id } });
+  // The app store opens over this page; a service by its address connects in the dialog right here.
+  const appStore = useAppStore();
+  const openStore = () => appStore?.();
   const { entries } = useCatalogEntries({
     connectors: personal ? defs.filter((d) => personalAllowed(d.id)) : defs,
     connected: connectedIds(items),
@@ -684,7 +688,7 @@ export function ConnectorsSection({
                 <span className="store-state" data-s={current.need ? "wait" : "ok"}>
                   {current.need ? current.need.text : t("connectors.store.connected")}
                 </span>
-                {current.sub.length > 0 && ` · ${current.sub.join(" · ")}`}
+                {current.sub.length > 0 && softBreaks(` · ${current.sub.join(" · ")}`, "@.\\-")}
               </p>
             </div>
             {current.mayChange && current.more.length > 0 && (
@@ -713,8 +717,13 @@ export function ConnectorsSection({
               </ul>
               {current.disconnect && (
                 <p className="store-foot">
-                  <Button variant="link" className="store-danger" onClick={current.disconnect}>
-                    {current.disconnectLabel ?? t("connectors.disconnectName", { name: current.name })}
+                  <Button variant="link" wrap className="store-danger" onClick={current.disconnect}>
+                    <span>
+                      {softBreaks(
+                        current.disconnectLabel ?? t("connectors.disconnectName", { name: current.name }),
+                        "@.\\-",
+                      )}
+                    </span>
                   </Button>
                 </p>
               )}
@@ -733,6 +742,7 @@ export function ConnectorsSection({
               onValueChange={setPicked}
               team={tabs.team}
               personal={tabs.mine}
+              note={!loading && items.length > 0 ? t("connectors.personal.note") : undefined}
             />
           )}
           {composio.data && nearComposioLimit(composio.data) && (
@@ -759,7 +769,7 @@ export function ConnectorsSection({
                 )
               }
             >
-              {t(personal ? "connectors.personal.emptyText" : admin ? "connectors.none" : "access.noConnectorsViewer")}
+              {personal ? t("connectors.personal.emptyText") : admin ? null : t("access.noConnectorsViewer")}
             </EmptyState>
           ) : (
             mayAdd && <StoreBand entries={entries} onOpen={() => openStore()} />
@@ -772,12 +782,6 @@ export function ConnectorsSection({
               <p className="small muted">{t("connectors.personal.mailNote")}</p>
               <ul className="store-list">{first(ownMail).map((l) => linkedRow(l))}</ul>
             </section>
-          )}
-          {!loading && personal && items.length > 0 && (
-            <p className="small muted ac-iconline connected-note">
-              <Icon name="lock" size={14} />
-              <span>{t("connectors.personal.note")}</span>
-            </p>
           )}
           {!loading && setUp && (
             <section className="store-sec" aria-labelledby="sec-set-up">

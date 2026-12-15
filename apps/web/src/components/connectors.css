@@ -3,9 +3,11 @@
  * on one line, centred on each other, and what waits on a person under them from the name's edge, wrapping whole. On a
  * phone the button goes under that line, full width.
  */
-.store-item--step {
-  /* The connector mark's size (`.connector-icon`): the state line starts past it, on the name's edge. */
+/* The connector mark's size (`.connector-icon`): a step's state line starts past it, a name's one line on its middle. */
+.store-item {
   --store-mark: 36px;
+}
+.store-item--step {
   flex-wrap: wrap;
   gap: 0 var(--space-4);
   padding-block: var(--space-3);
@@ -56,6 +58,21 @@
 .store-item__open > .store-item__text > small {
   grid-column: 1 / -1;
 }
+/* A connection's name of one line centres on its mark, one that wraps starts its capitals at the mark's top (the
+   `.ac-captop` rise). The name's box is as tall as one line's centring needs, its words at its foot: a second line
+   outgrows it, so the words start on the rise. */
+@supports (top: 1lh) {
+  .store-item__open:has(> .store-item__text > b.ac-captop + small) {
+    align-items: start;
+  }
+  .store-item__open > .store-item__text > b.ac-captop {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: calc(var(--store-mark) / 2 + 1lh - var(--cap-top));
+    margin-block-start: calc(var(--cap-top) - 0.5lh);
+  }
+}
 
 /*
  * A connection's dialog (ConnectorDialog.tsx): its rows under the service's art; a page opened from a row (who uses
@@ -90,6 +107,12 @@
   flex: 1;
   min-width: 0;
   cursor: pointer;
+}
+/* "Selecionar todos": its words on the check's axis, where each agent's face starts (no face column of its own). */
+.conn-who__all {
+  display: flex;
+  align-items: center;
+  min-height: var(--mediarow-axis);
 }
 /* The level: its words and the mark that opens its menu, a small ghost button that reaches out by its padding, so its
    chevron ends on the row's edge as a row's chevron does. */

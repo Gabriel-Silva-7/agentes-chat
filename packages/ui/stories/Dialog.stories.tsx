@@ -5,6 +5,7 @@ import { Button } from "../src/components/Button";
 import { Dialog, DialogBody, DialogFooter, DialogSearchList, DialogSections } from "../src/components/Dialog";
 import { Field, Input } from "../src/components/Field";
 import { OptionList } from "../src/components/OptionList";
+import { Row, Stack } from "../src/components/Stack";
 
 const footer = (
   <DialogFooter>
@@ -22,7 +23,6 @@ const meta = {
     open: true,
     onOpenChange: fn(),
     title: "Monthly budget",
-    description: "Ada stops and tells you when the month's budget runs out.",
     children: (
       <>
         <DialogBody>
@@ -43,6 +43,7 @@ export const Open: Story = {};
 export const Small: Story = { args: { size: "sm" } };
 export const Medium: Story = { args: { size: "md" } };
 export const Large: Story = { args: { size: "lg" } };
+export const ExtraLarge: Story = { name: "Extra large", args: { size: "xl" } };
 export const Full: Story = { args: { size: "full" } };
 export const FooterNote: Story = {
   name: "Footer with a note",
@@ -161,6 +162,40 @@ export const SearchList: Story = {
         <OptionList layout="list" aria-label="People" value="Ada" onValueChange={fn()} options={people} />
       </DialogSearchList>
     ),
+  },
+};
+export const ReadOnlyList: Story = {
+  name: "List with no row actions",
+  args: {
+    title: "People",
+    description: null,
+    children: (
+      <DialogSearchList
+        query=""
+        onQueryChange={fn()}
+        searchLabel="Search people"
+        search={false}
+        emptyText="Nobody matches."
+        isEmpty={false}
+        listLabel="People"
+        focusableList
+      >
+        <Stack as="ul">
+          {"Ada Atlas Bea Cris Dara Eli Fabi Gus Hana Ivo Jade Kai Lodi Mila Nina Otto Pia Rui Sol Téo"
+            .split(" ")
+            .map((name) => (
+              <Row as="li" key={name}>
+                <Avatar name={name} size="sm" />
+                {name}
+              </Row>
+            ))}
+        </Stack>
+      </DialogSearchList>
+    ),
+  },
+  play: async () => {
+    await userEvent.tab({ shift: true });
+    await expect(within(document.body).getByRole("region", { name: "People" })).toHaveFocus();
   },
 };
 export const SearchListEmpty: Story = {

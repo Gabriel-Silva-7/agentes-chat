@@ -137,7 +137,7 @@ export const APP_PAGES = {
   right_hand: "Your own settings (name, AI, budget, who may use you)",
   import: "Importing agents",
   approvals: "Approvals, waiting and decided",
-  proposals: "Proposed changes to agents and the workspace context, waiting and decided (a tab of Approvals)",
+  proposals: "The Agent improvements filter in the inbox (what changed, why and how to undo it)",
   routines: "Routines",
   drive: "Drive (files)",
   wiki: "Wiki",
@@ -982,7 +982,7 @@ export function createSetupToolSource(deps: {
             ? " The person who asked can't create agents: the card lets them send it to an admin or owner, who creates it."
             : " The person who asked can't create agents: an admin or owner reviews it.";
           return {
-            content: `Posted the proposal of ${draft.name} (@${draft.handle}). A person creates it from the card, in one click or after reviewing it: nothing exists until they do, and you'll be told what they decided and what it got.${(await mayCreateAgents(ctx.db, ctx.orgId, forUserId)) ? "" : asks}${draft.routine ? ` Its routine «${draft.routine.name}» runs: ${draft.routine.description}.` : ""} Suggested AI: ${aiWords(draft.ai)}.${onSurface ? waitsInApp(onSurface.name) : ""}`,
+            content: `Posted the proposal of ${draft.name} (@${draft.handle}). A person creates it from the card, in one click or after reviewing it: nothing exists until they do, and you'll be told what they decided and what it got.${(await mayCreateAgents(ctx.db, ctx.orgId, forUserId)) ? "" : asks}${draft.routine ? ` Its routine «${draft.routine.name}» runs: ${draft.routine.description}.` : ""} Suggested AI: ${aiWords(draft.ai)}.${onSurface ? waitsInApp(onSurface.name) : " The card shows the agent, your why and all it gets: never repeat or describe any of it. Write at most one short line, only for what the card can't show (a step left once it is created)."}`,
             data: { agentProposal: { messageId: message.id } },
           };
         } catch (error) {
@@ -1121,7 +1121,7 @@ export function createSetupToolSource(deps: {
             const near = where ? [] : catalogNear(app, deps.catalog);
             return {
               content: where
-                ? `This isn't connected with a card: a person who manages connectors does it in ${place("connectors_browse")}, under ${where}. Tell the person exactly this.`
+                ? `This isn't connected with a card: a person who manages connectors does it in ${place("app_store")}, under ${where}. Tell the person exactly this.`
                 : near.length
                   ? `"${app}" isn't in the catalog by that name. Closest: ${near.join(", ")}. If the person meant one of them, call again with it as \`app\` (when more than one could be it, ask which in one short line). Otherwise ask for its MCP server's https address and pass it as \`url\`.`
                   : `"${app}" isn't in the catalog. Ask the person for its MCP server's https address and pass it as \`url\`.`,

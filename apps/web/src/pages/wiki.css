@@ -336,7 +336,7 @@ button.wiki-folder-row__act:hover {
   height: 18px;
   padding: 0 6px;
   border-radius: 999px;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   color: var(--muted);
   font-size: 10.5px;
   font-weight: 650;
@@ -465,7 +465,7 @@ html:not([data-pointer]) .wiki-card:focus-visible {
   height: 22px;
   padding: 0 8px;
   border-radius: 999px;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   color: var(--muted);
   font-size: 11.5px;
   font-weight: 600;
@@ -532,9 +532,6 @@ html:not([data-pointer]) .wiki-read:focus-visible {
   display: flex;
   flex: none;
 }
-.wiki-read__crew > * + * {
-  margin-left: -6px;
-}
 .wiki-read__t {
   flex: 1;
   min-width: 0;
@@ -560,7 +557,7 @@ html:not([data-pointer]) .wiki-read:focus-visible {
   width: 84px;
   height: 6px;
   border-radius: 99px;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   overflow: hidden;
 }
 .wiki-read__bar i {
@@ -588,6 +585,7 @@ html:not([data-pointer]) .wiki-read:focus-visible {
   padding: 12px;
   border-radius: 14px;
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
 }
 .wiki-folder__icon {
   flex: none;
@@ -803,6 +801,9 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   color: var(--muted);
   font-size: 13px;
 }
+.wiki-meta__hintline {
+  display: block;
+}
 /* "editou ontem": opens the history. */
 .wiki-meta__when {
   padding: 0;
@@ -866,7 +867,7 @@ html:not([data-pointer]) .wiki-meta__when:focus-visible {
   padding: 0 9px;
   border: 0;
   border-radius: 999px;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   color: var(--muted);
   font: inherit;
   font-size: 12px;
@@ -909,9 +910,6 @@ html:not([data-pointer]) button.wiki-chip:focus-visible {
 }
 .wiki-chip__crew {
   display: inline-flex;
-}
-.wiki-chip__crew > * + * {
-  margin-left: -5px;
 }
 
 /* The text of a page */
@@ -986,7 +984,7 @@ html:not([data-pointer]) button.wiki-chip:focus-visible {
   display: grid;
   place-items: center;
   border-radius: 9px;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   color: var(--ink2);
   font-size: 12px;
   font-weight: 700;
@@ -998,7 +996,7 @@ html:not([data-pointer]) button.wiki-chip:focus-visible {
 }
 .md__callout[data-kind="tip"]::before {
   content: "✓";
-  background: var(--ok-soft, var(--sunken));
+  background: var(--ok-soft, var(--tray, var(--sunken)));
   color: var(--ok, var(--ink2));
 }
 .md__callout-title {
@@ -1036,7 +1034,7 @@ a.wiki-embed:hover {
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   color: var(--muted);
   overflow: hidden;
 }
@@ -1094,10 +1092,10 @@ a.wiki-embed:hover {
   height: 100%;
   image-rendering: pixelated;
 }
-/* "Sobre a página", after the text: three columns on a hairline, no cards. */
+/* "Sobre a página", after the text: a column each for what it holds, on a hairline, no cards. */
 .wiki-about {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 28px;
   margin-top: 44px;
   padding-top: 22px;
@@ -1109,20 +1107,11 @@ a.wiki-embed:hover {
   flex-direction: column;
   min-width: 0;
 }
-.wiki-about__empty,
 .wiki-about__note {
   margin: 6px 0 0;
   color: var(--faint);
   font-size: 12.5px;
   line-height: 1.45;
-}
-.wiki-about__empty {
-  margin: 0;
-  color: var(--muted);
-}
-.wiki-about__more {
-  align-self: flex-start;
-  margin-top: 4px;
 }
 /* An agent that used the page: its share of the week's reads. */
 .wiki-use {
@@ -1141,7 +1130,7 @@ a.wiki-embed:hover {
   min-width: 30px;
   height: 5px;
   border-radius: 99px;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   overflow: hidden;
 }
 .wiki-use__bar i {
@@ -1163,8 +1152,7 @@ a.wiki-embed:hover {
   margin: var(--space-1) var(--space-1) var(--space-2);
 }
 .wiki-uses-pop .wiki-use,
-.wiki-uses-pop .wiki-about__note,
-.wiki-uses-pop .wiki-about__empty {
+.wiki-uses-pop .wiki-about__note {
   padding-inline: 4px;
 }
 /* Where the page is mentioned: one row each (a conversation shows who it is with). */
@@ -1237,40 +1225,6 @@ html:not([data-pointer]) .wiki-outline__item:focus-visible {
   border-radius: 4px;
   box-shadow: var(--focus-ring);
 }
-.wiki-hist {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.wiki-hist__item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 7px 8px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 12.5px;
-  line-height: 1.4;
-  text-align: left;
-  cursor: pointer;
-}
-.wiki-hist__item:hover {
-  background: var(--plate);
-}
-.wiki-hist__item b {
-  color: var(--ink2);
-  font-weight: 600;
-}
-.wiki-hist__item small {
-  display: block;
-  color: var(--faint);
-  font-size: 12px;
-}
-
-/* History dialog: versions on the left, the diff on the right. */
 .wiki-history {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
@@ -1318,7 +1272,7 @@ html:not([data-pointer]) .wiki-history__item:focus-visible {
 }
 .wiki-history__item:hover,
 .wiki-history__item[aria-pressed="true"] {
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
 }
 .wiki-history__diff {
   min-width: 0;
@@ -1349,7 +1303,7 @@ html:not([data-pointer]) .wiki-history__item:focus-visible {
   height: var(--control-h-sm);
   padding: 0 4px 0 10px;
   border-radius: var(--control-r-sm);
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   color: var(--ink2);
   font-size: var(--control-fs-sm);
   font-weight: 600;
@@ -1491,7 +1445,7 @@ html:not([data-pointer]) .wiki-folders-pop__row:focus-visible {
   gap: 6px;
   padding: 2px 8px;
   border-radius: 8px;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   color: var(--muted);
   font-size: 0.9em;
   user-select: all;
@@ -1541,6 +1495,7 @@ p.wiki-rich__raw {
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
   color: var(--muted);
   font-size: 13px;
   line-height: 1.5;
@@ -1586,6 +1541,24 @@ p.wiki-rich__raw {
   height: calc(100vh - 220px);
   min-height: 420px;
 }
+/* Fitted, one finger still scrolls the page; two pinch the graph. Zoomed in, every touch is the graph's. */
+.wiki-graph__svg {
+  touch-action: pan-y;
+}
+.wiki-graph__svg[data-zoomed] {
+  cursor: grab;
+  touch-action: none;
+}
+.wiki-graph__svg[data-zoomed][data-panning] {
+  cursor: grabbing;
+}
+/* Pinch, Ctrl/⌘ + wheel or these zoom; the wheel or a drag moves around once zoomed in. A toolbar of 32 px buttons,
+   as tall as the legend beside it. */
+.wiki-graph__zoom {
+  margin-left: auto;
+  /* A hovered plate stands 8 in from the bar's sides; the glyphs then sit 16 in, as the legend's words do. */
+  padding: 0 calc(var(--ghost-plate) + var(--space-2));
+}
 .wiki-graph__edges line {
   stroke: var(--line2);
   stroke-width: 1.2;
@@ -1623,15 +1596,23 @@ p.wiki-rich__raw {
 .wiki-graph__node[data-dim] {
   opacity: 0.3;
 }
-.wiki-graph__node text {
-  font-size: 12px;
+/* A halo in the box's colour, so a line crossing a name never runs through its letters. */
+.wiki-graph__labels text {
   font-weight: 500;
   fill: var(--ink2);
+  stroke: var(--raised);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
   pointer-events: none;
+  transition: opacity 0.15s;
 }
-.wiki-graph__node[data-lit] text {
+.wiki-graph__labels text[data-lit] {
   fill: var(--ink);
   font-weight: 650;
+}
+.wiki-graph__labels text[data-dim] {
+  opacity: 0.3;
 }
 html:not([data-pointer]) .wiki-graph__node:focus-visible {
   outline: none;
@@ -1640,19 +1621,39 @@ html:not([data-pointer]) .wiki-graph__node:focus-visible {
   stroke: var(--ink);
   stroke-width: 3;
 }
-.wiki-graph__legend {
+/* The legend on the left, the zoom on the right; stacked when the box is too narrow for both. */
+.wiki-graph__foot {
   position: absolute;
-  left: 14px;
+  left: 12px;
+  right: 12px;
   bottom: 12px;
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+.wiki-graph__foot > * {
+  pointer-events: auto;
+}
+/* The legend and the zoom bar: one glass plate, one height (the kit's toolbar height and radius). */
+.wiki-graph__legend,
+.wiki-graph__zoom {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--control-h-sm);
   margin: 0;
-  padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--control-r-sm);
   background: var(--glass);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   box-shadow: 0 0 0 1px var(--line);
+}
+.wiki-graph__legend {
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
   color: var(--muted);
   font-size: 12px;
 }

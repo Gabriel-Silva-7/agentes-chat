@@ -96,7 +96,16 @@ describe("the covers' bars over their pages", () => {
     const pushesYou = ALL.filter((path) => read(path).includes('router.push("/me")'));
     expect(pushesYou).toEqual(["src/features/shared/tabHeader.tsx"]);
     expect(read("src/features/shared/tabHeader.tsx")).toContain(
-      "if (inSheet) return { left: undefined, trail: undefined, actions };",
+      "return { left: inSheet ? undefined : button, actions };",
     );
+  });
+});
+
+describe("a screen's own sheets", () => {
+  test("a screen that opens sheets holds their host: a route has none above it, and it threw as it opened", () => {
+    const screens = ALL.filter((path) => /Screen\.tsx$/.test(path) && read(path).includes("useSheet()"));
+    expect(screens).toContain("src/features/channel-sectors/PickSectorScreen.tsx");
+    for (const path of screens)
+      expect({ path, host: read(path).includes("<SheetHostProvider>") }).toEqual({ path, host: true });
   });
 });

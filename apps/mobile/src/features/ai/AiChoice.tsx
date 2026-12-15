@@ -133,7 +133,7 @@ export function AiChoiceFields({
         keywords: text.keywords,
         ...(group ? { section: t(`mobile.aiHub.choice.${group}`) } : {}),
         ...(text.mark
-          ? { leading: { kind: "node" as const, node: <ProviderLogo id={text.mark} size="sm" off={!r.usable} /> } }
+          ? { leading: { kind: "node" as const, node: <ProviderLogo id={text.mark} size="row" off={!r.usable} /> } }
           : {
               leading: {
                 kind: "icon" as const,

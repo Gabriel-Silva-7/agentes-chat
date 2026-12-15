@@ -19,15 +19,15 @@ import {
   approvalPhase,
   approveAllByAgent,
   approveAllScope,
-  byAsked,
   type LinePlace,
   PHASE_STATUS,
 } from "@agenteschat/client/lib/approval-card";
-import { aheadPhase } from "@agenteschat/client/lib/approval-kind";
+import { aheadPhase, approvalEndedAt } from "@agenteschat/client/lib/approval-kind";
 import { approvalWords } from "@agenteschat/client/lib/approval-origin";
 import {
   type ApprovalEffect,
   type ApprovalUndo,
+  approvalCommand,
   approvalEffects,
   approvalTarget,
   approvalText,
@@ -38,6 +38,7 @@ import {
   approvalDoing,
   approvalOwnerOf,
   approvalWaitsFor,
+  ownRequestWords,
   requesterDecidesLine,
 } from "@agenteschat/client/lib/approval-words";
 import { fromServer, itemName } from "@agenteschat/client/lib/connected";
@@ -122,12 +123,8 @@ const titleOnCard = (t: TFunction, b: Approval, place: Pick<LinePlace, "position
     : approvalTitle(t, b);
 const usePhase = (a: Approval) => approvalPhase(a, Date.now(), useLinePlace(a));
 
-/** In the order the agents asked (each card's requests together at its first, `approvalCards`). */
-export function sortOpen(list: Approval[]) {
-  return [...list].sort(byAsked);
-}
-
-const decidedAt = (a: Approval) => a.decidedAt ?? (a.status === "expired" ? a.expiresAt : a.createdAt);
+/** When it ended, the instant its row says: its order and its day's heading follow it. */
+const decidedAt = (a: Approval) => approvalEndedAt(a) ?? a.createdAt;
 
 /** A GitHub PR the action points at, when its values say so. */
 export function prLink(a: Approval) {
@@ -244,7 +241,8 @@ export function ConnectorMark({ approval }: { approval: Approval }) {
 /**
  * The exact action, in words (AprovacaoConector B): the connector and "Só lê" on one line, then its values
  * with labels; a list shows a few as chips, the details every one, and the tool's own name and values
- * behind "Detalhes técnicos". An email shows as the email itself.
+ * behind "Detalhes técnicos". An email shows as the email itself. An agent's own request (`request_approval`, ADR 0126)
+ * is no tool's action: only its words, as a paragraph, with no tool, no labels and no technical details.
  */
 /** A value longer than this (a message, a command with its flags) takes a row of its own in the details, whole. */
 const LONG_VALUE = 80;
@@ -254,27 +252,47 @@ export function ExactAction({
   max,
   bare,
   without,
+  why,
 }: {
   approval: Approval;
   max?: number;
-  /** A value shown on its own above (the text a request writes): left out of the rows, kept in the technical details. */
-  without?: string;
+  /** The agent's why, said above it: an own request's words that only repeat it aren't said again. */
+  why?: string | null;
+  /** Values shown on their own above (the text a request writes): left out of the rows, kept in the technical details. */
+  without?: string | (string | undefined)[];
   /** Without the connector line and "Só lê" (the review's facts say both). */
   bare?: boolean;
 }) {
   const { t } = useTranslation();
   // An email shows as the email itself (folded in lists, whole in the details).
   if (approval.email) return <EmailLetter email={approval.email} full={!max} />;
+  if (approval.tool === "request_approval") {
+    const words = ownRequestWords(approval);
+    const said = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, " ").trim();
+    return words && said(words) !== said(why) ? <p className="ap-exact__words">{words}</p> : null;
+  }
   const full = max === undefined;
-  const params = Object.fromEntries(Object.entries(approval.params ?? {}).filter(([key]) => key !== without));
+  // A command reads as one block of code in the details; a list keeps its values short.
+  const command = full ? approvalCommand(approval) : null;
+  const skip = new Set([without, command?.keys].flat());
+  const params = Object.fromEntries(Object.entries(approval.params ?? {}).filter(([key]) => !skip.has(key)));
   const values = approvalValues({ ...approval, params }, full ? { long: true } : { max });
+  const reads = approvalReadsOnly(approval);
   return (
     <div className="ap-exact">
-      {!bare && (
+      {/* Where it goes through; the app's own tool says nothing there unless it only reads (its id: technical). */}
+      {!bare && (approval.connector || reads) && (
         <div className="ap-exact__via">
           <ConnectorLine approval={approval} />
-          <code className="ac-inlinecode">{approval.tool}</code>
-          {approvalReadsOnly(approval) && <Chip icon="eye">{t("approvals.readsOnly")}</Chip>}
+          {reads && <Chip icon="eye">{t("approvals.readsOnly")}</Chip>}
+        </div>
+      )}
+      {command && (
+        <div className="ap-exact__command">
+          <span>
+            {command.language ? t("approval.commandIn", { language: command.language }) : t("approval.command")}
+          </span>
+          <pre>{sentText(command.code)}</pre>
         </div>
       )}
       {values.length > 0 &&
@@ -665,7 +683,18 @@ export function RefuseBox({ approval, agent, onCancel }: { approval: Approval; a
  * Where a list row of a request goes: its agent, what it wants in one line, where and when it was asked, and who it
  * waits for when that isn't the viewer. Nothing counts down on it (ADR 0273).
  */
-function ReqRow({ approval: a, selected, onOpen }: { approval: Approval; selected: boolean; onOpen: () => void }) {
+/** `clock`: under a day's heading ("Ontem"), a decided one says its time alone. */
+function ReqRow({
+  approval: a,
+  selected,
+  onOpen,
+  clock = false,
+}: {
+  approval: Approval;
+  selected: boolean;
+  onOpen: () => void;
+  clock?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
@@ -732,7 +761,7 @@ function ReqRow({ approval: a, selected, onOpen }: { approval: Approval; selecte
             {place && place.count > 1 && `${t("approvals.position", { n: place.position, total: place.count })} · `}
             {live
               ? relativeTime(t, i18n.language, a.createdAt)
-              : decisionLabel(t, i18n.language, a, me.user.id, dir.memberById)}
+              : decisionLabel(t, i18n.language, a, me.user.id, dir.memberById, { clock })}
           </span>
         </span>
       </span>

@@ -1,6 +1,8 @@
+import type { TFunction } from "i18next";
 import type { ConnectorDef, ToolDecision } from "../api/types";
 import type { Level, LevelState } from "./access-levels";
 import { personalAllowed } from "./connected";
+import { joinNames } from "./format";
 import { SENSITIVE_LEVELS } from "./tool-review";
 
 /**
@@ -84,8 +86,46 @@ export function namesAndMore(names: readonly string[], said = NAMES_SAID) {
   return { names: names.slice(0, said), more: names.length - said };
 }
 
+/**
+ * Who can use a connection, as its connect's last step left it: every agent, a few by name, or none ("Ana e Bia
+ * podem usar."). `names`: the agents that have it; `total`: how many the person could give it to.
+ */
+export function whoCanUseText(t: TFunction, chosen: { names: readonly string[]; total: number }) {
+  if (chosen.names.length >= chosen.total) return t("connectFlow.done.everyone");
+  if (chosen.names.length === 0) return t("connectFlow.done.nobody");
+  const said = namesAndMore(chosen.names);
+  return said.more > 0
+    ? t("connectFlow.done.someMore", { names: said.names.join(", "), count: said.more })
+    : t("connectFlow.done.some", { names: joinNames(said.names, t), count: said.names.length });
+}
+
+/**
+ * Who has a team connection after its connect's last step: the agents checked there, and every agent the person
+ * couldn't change, which keep what connecting gave them (every agent). `null` when every agent still has it: the notice
+ * then says what it says with no question.
+ */
+export function connectChosen<A extends { id: string }>(
+  all: readonly A[],
+  mine: readonly A[],
+  has: (id: string) => boolean,
+): { agents: A[]; total: number } | null {
+  const changeable = new Set(mine.map((a) => a.id));
+  const agents = all.filter((a) => !changeable.has(a.id) || has(a.id));
+  return agents.length < all.length ? { agents, total: all.length } : null;
+}
+
 /** The mark a server by address shows in its art: it has no brand of its own (a plug, the web's public `connectors/`). */
 export const MCP_MARK = "/connectors/mcp.svg";
+export const MCP_ICON = { iconUrl: MCP_MARK, brandColor: null };
+
+/**
+ * A server that would take our client ID metadata document but this server's address isn't public https
+ * (`cimdUnreachable`), listed with no key: nothing can connect it here, so only the line saying why shows.
+ */
+export const signInUnreachable = (
+  needs: { cimdUnreachable?: true } | null | undefined,
+  listed: Pick<ConnectorDef, "auth"> | null | undefined,
+) => Boolean(needs?.cimdUnreachable && listed && !listed.auth.includes("api_key"));
 
 /**
  * Whether connecting `def` has anything to choose beyond the common case, which "Configurações avançadas" opens: for

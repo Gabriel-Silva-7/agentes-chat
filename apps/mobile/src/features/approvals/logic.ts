@@ -1,9 +1,7 @@
 import type { Approval } from "@agenteschat/client";
 import { approvalCards } from "@agenteschat/client/lib/approval-card";
-import { approvalWhy } from "@agenteschat/client/lib/approval-origin";
 import { type ApprovalChangeKind, approvalChange } from "@agenteschat/client/lib/approval-review";
 import { approvalLetter, approvalValues } from "@agenteschat/client/lib/approval-words";
-import { plainLine } from "@agenteschat/client/lib/markdown";
 import type { TFunction } from "i18next";
 import { genderOf } from "../shared/logic";
 
@@ -74,10 +72,4 @@ export function approvalWrites(
   const letter = approvalLetter(a);
   if (!letter?.body) return null;
   return { kind: "message", text: letter.subject ? `**${letter.subject}**\n\n${letter.body}` : letter.body };
-}
-
-/** What the agent said right before asking: its `why`, else the last turn of the trail. */
-export function approvalSaid(a: Pick<Approval, "why" | "trail">): string | null {
-  const last = a.trail?.at(-1)?.text;
-  return approvalWhy(a) || (last ? plainLine(last) : "") || null;
 }

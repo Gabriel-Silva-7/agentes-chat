@@ -61,12 +61,12 @@ html:not([data-pointer]) .dv-status-tip:focus-visible {
 }
 
 /* ---------- Device row (on .ac-list__row) -------------------------------------------
-   portrait · name over kind · status pill over its detail · owner over who can use it · ⋯
+   portrait · name over kind · status pill over its detail · who can use it (an icon, whose it is in its hint) · ⋯
    Every column's first line is one 22 box, so the second lines share a baseline. The columns start where two lines
    centre on the portrait, and a column that wraps grows down: its pill never rises above the portrait's top. */
 .ac-list__row.dv-row {
   --dv-col-status: 148px;
-  --dv-col-people: 172px;
+  --dv-col-people: 24px;
   --dv-lines: calc(22px + 2px + 18px);
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) var(--dv-col-status) var(--dv-col-people) var(--control-h-sm);
@@ -94,8 +94,7 @@ html:not([data-pointer]) .dv-status-tip:focus-visible {
   overflow-wrap: anywhere;
 }
 .dv-row__kind,
-.dv-row__detail,
-.dv-row__who {
+.dv-row__detail {
   font-size: var(--text-sm);
   line-height: 18px;
   color: var(--ink-muted);
@@ -108,38 +107,28 @@ a.dv-row__detail {
   font-size: var(--text-sm);
   line-height: 18px;
 }
-.dv-row__owner {
-  display: inline-flex;
+/* The access icon on the name's first line: a 22 row it centres in, on the capitals (the hint's `centred`). */
+.dv-row__people {
+  flex-direction: row;
   align-items: center;
-  gap: var(--space-2);
+  justify-content: center;
   min-height: 22px;
-  font-size: var(--text-sm);
-  line-height: 18px;
-  color: var(--ink2);
 }
-.dv-row__owner > :first-child {
-  flex: none;
+.dv-access__line {
+  display: block;
 }
-.dv-row__who {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-/* The access icon sits in an 18 box, so its words start where the owner's name does. */
-.dv-row__who > .ac-icon {
-  width: 14px;
-  height: 14px;
-  margin-inline: 2px;
-  flex: none;
-  color: var(--faint);
-}
-/* A phone is drawn 23 wide in its 48 box: its row keeps only the drawing's width, so its words sit right beside it. */
-.ac-list__row.dv-row--phone {
+/* A phone drawing and a browser globe both fit a narrow column beside the name. */
+.dv-row:is(.dv-row--phone, .dv-row--browser) {
   grid-template-columns: 24px minmax(0, 1fr) var(--dv-col-status) var(--dv-col-people) var(--control-h-sm);
 }
-.dv-row--phone > .dv-pic {
+:is(.dv-row--phone, .dv-row--browser) > .dv-pic {
   width: 24px;
   overflow: hidden;
+}
+/* The globe sits on the name's first line, above the device kind. */
+.dv-row--browser > .dv-pic {
+  align-items: flex-start;
+  padding-top: var(--space-1);
 }
 /* A row's name rises to the portrait's top (`.ac-captop`) only where it leads lines under it (a phone's width, a
    computer asking to join): on a wide row it centres on its status pill's line. */
@@ -221,15 +210,22 @@ a.dv-row__detail {
     grid-column: 3;
     grid-row: 1;
   }
-  .ac-list__row.dv-row--phone {
+  .dv-row:is(.dv-row--phone, .dv-row--browser) {
     grid-template-columns: 24px minmax(0, 1fr) var(--control-h-sm);
     row-gap: 2px;
   }
+  .dv-row.dv-row--browser {
+    row-gap: var(--space-1);
+  }
+  .dv-row--browser > .dv-pic {
+    height: auto;
+    padding-top: 0;
+  }
   .dv-row--phone > .dv-pic,
-  .dv-row--phone > .dv-row__end {
+  :is(.dv-row--phone, .dv-row--browser) > .dv-row__end {
     grid-row: 1 / span 2;
   }
-  .dv-row--phone > .dv-row__status {
+  :is(.dv-row--phone, .dv-row--browser) > .dv-row__status {
     grid-column: 2;
   }
   .ac-list__row.dv-row--child {
@@ -1255,4 +1251,30 @@ html:not([data-pointer]) .dv-screen:focus-visible {
 .dv-wifi__name {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.dv-browser-step p {
+  text-wrap: balance;
+}
+/* The heading already leaves room for its description. */
+.dv-browser-description {
+  margin: 0;
+}
+/* Keep a long one-time code balanced beside Copy, without changing the bytes on the clipboard. */
+.dv-browser-step[data-private] .machine-command__code {
+  white-space: normal;
+  line-break: anywhere;
+  text-wrap: balance;
+}
+/* Keep the dialog frame steady. Only the new step enters. */
+@media (prefers-reduced-motion: no-preference) {
+  .dv-browser-step {
+    animation: dv-browser-enter 180ms var(--out);
+  }
+  @keyframes dv-browser-enter {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-1));
+    }
+  }
 }

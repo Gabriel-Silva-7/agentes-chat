@@ -1,7 +1,10 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 /** Clicks the first button (or link) named `name` on the page, portals included. */
-export async function press(name: string | RegExp, role: "button" | "link" | "menuitem" | "tab" = "button") {
+export async function press(
+  name: string | RegExp,
+  role: "button" | "link" | "menuitem" | "tab" | "radio" | "switch" = "button",
+) {
   const [target] = await within(document.body).findAllByRole(role, { name }, { timeout: 5000 });
   await userEvent.click(target as HTMLElement);
 }
@@ -18,7 +21,7 @@ export async function openMenu(name: string | RegExp) {
  * one taken on a slower machine did not.
  */
 export async function plateGone() {
-  await waitFor(() => expect(document.querySelector(".ac-msg--focus")).toBeNull(), { timeout: 5000 });
+  await waitFor(() => expect(document.querySelector("[data-message-focus]")).toBeNull(), { timeout: 5000 });
 }
 
 /**
@@ -68,10 +71,13 @@ export async function rightClick(element: Element) {
   );
 }
 
-/** `openMenu` for a trigger a phone's window may not reach: brought to the window's middle first, so the menu shows. */
-export async function openMenuInView(name: string | RegExp) {
+/**
+ * `openMenu` for a trigger a phone's window may not reach: brought to the window's middle first, so the menu shows.
+ * `block: "nearest"` for one in a bar that slides sideways (a toolbar): only the bar moves, the page stays.
+ */
+export async function openMenuInView(name: string | RegExp, block: ScrollLogicalPosition = "center") {
   const [trigger] = await within(document.body).findAllByRole("button", { name }, { timeout: 5000 });
-  (trigger as HTMLElement).scrollIntoView({ block: "center" });
+  (trigger as HTMLElement).scrollIntoView({ block, inline: "nearest" });
   return openMenu(name);
 }
 

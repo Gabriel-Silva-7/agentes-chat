@@ -65,6 +65,16 @@ export interface AvatarProps extends HTMLAttributes<HTMLSpanElement> {
    * ground, whatever this says.
    */
   ground?: "light" | "dark";
+  /**
+   * Agents in a call: its voice's level (0..1) in a ref the audio code writes, read each frame (never a render per
+   * frame). The body squashes and the eyes swell with it. While set the agent keeps moving: give it to a call's tiles
+   * only.
+   */
+  level?: { current: number };
+  /** Agents in a call: where it looks, [x, y] in -1..1 toward a tile ([0, 0] at the viewer); null looks around. */
+  gaze?: readonly [number, number] | null;
+  /** In a call, while its voice is heard: a ring in the face's own shape (the call bar, a voice channel's roster). */
+  speaking?: boolean;
 }
 
 /** Set by `AvatarStack` around its faces. */
@@ -92,7 +102,11 @@ function AgentBody({
   reactionKey,
   framed,
   ground,
+  level,
+  gaze,
 }: {
+  level?: AvatarProps["level"];
+  gaze?: AvatarProps["gaze"];
   appearance: AgentAppearance | undefined;
   state: AgentState;
   expression: Expression | undefined;
@@ -113,6 +127,8 @@ function AgentBody({
     reactionKey,
     framed,
     ground,
+    gaze,
+    level,
   };
   const live = useRef<LiveAgent | null>(null);
   useLayoutEffect(() => {
@@ -135,7 +151,7 @@ function AgentBody({
     if (!live.current) return;
     drawLive(live.current, typeof performance === "object" ? performance.now() / 1000 : 0);
     wakeLiveAgents();
-  }, [color, eyes, accessory, state, expression, framed, ground]);
+  }, [color, eyes, accessory, state, expression, framed, ground, gaze?.[0], gaze?.[1], level]);
   return <canvas className="ac-avatar__canvas" ref={canvas} />;
 }
 
@@ -166,6 +182,9 @@ export function Avatar({
   reactionKey,
   framed,
   ground,
+  level,
+  gaze,
+  speaking,
   className,
   style,
   ...rest
@@ -195,6 +214,7 @@ export function Avatar({
       {...a11y}
       data-kind={kind}
       data-state={agent ? mood : undefined}
+      data-speaking={speaking ? "" : undefined}
       data-accessory={
         agent && appearance?.accessory && appearance.accessory !== "none" ? appearance.accessory : undefined
       }
@@ -212,11 +232,13 @@ export function Avatar({
           reactionKey={reactionKey}
           framed={tile}
           ground={ground}
+          level={level}
+          gaze={gaze}
         />
       ) : portrait ? (
         <PersonPortrait recipe={portrait} />
       ) : imageUrl ? (
-        <img src={imageUrl} alt="" />
+        <img src={imageUrl} alt="" loading="lazy" decoding="async" />
       ) : (
         // One letter in a stack: a second one was cut by the face over the tile's end.
         <span className="ac-avatar__initials">{stacked ? firstLetter(letters) : letters}</span>

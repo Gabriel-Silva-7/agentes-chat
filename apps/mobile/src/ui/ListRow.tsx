@@ -1,12 +1,12 @@
 import { type ReactNode, useState } from "react";
 import { type LayoutChangeEvent, Platform, type PressableProps, StyleSheet, type TextStyle, View } from "react-native";
 import { Icon } from "./Icon";
-import { listRowBand, pastTwoLines } from "./list-row";
+import { listRowAccessories, listRowBand, pastTwoLines } from "./list-row";
 import { Disclosure } from "./RowMarks";
 import { RowPressable } from "./RowPressable";
 import { rippleOf } from "./ripple";
 import { os, Text, textLineOf } from "./Text";
-import { useFontScale } from "./text-scale";
+import { useRowType } from "./text-scale";
 import { useTheme } from "./theme";
 import { weights } from "./type-scale";
 
@@ -43,7 +43,7 @@ export const LIST_TIME: TextStyle = { fontVariant: ["tabular-nums"] };
 const TIME_VARIANT = IOS ? "footnote" : "caption";
 const ANDROID_TIME: TextStyle = { fontWeight: weights.medium, letterSpacing: 0.5 };
 /** Line 1's name: the semibold headline on iOS; Material's list label on Android, body large at the regular weight. */
-const TITLE_VARIANT = ANDROID ? "body" : "title";
+export const TITLE_VARIANT = ANDROID ? "body" : "title";
 
 export interface ListRowProps extends Omit<PressableProps, "style" | "children"> {
   /** The avatar column's content (`LIST_AVATAR`). */
@@ -127,7 +127,8 @@ export function ListRow({
   ...press
 }: ListRowProps) {
   const { colors: c } = useTheme();
-  const fontScale = useFontScale();
+  const { fontScale, fullWidth } = useRowType();
+  const { separate, showDivider, showChevron } = listRowAccessories(os, { fullWidth, titleLines, chevron, divider });
   // The badge or state stays on the preview's first line: centred on a two-line preview it sat between lines. It takes
   // that line's height, no more: as tall as itself it made an unread row's words 2 taller than a read one's.
   const previewLine = textLineOf("small", fontScale, LIST_PREVIEW).height;
@@ -159,11 +160,20 @@ export function ListRow({
       hold={opens && !ANDROID}
       style={[styles.row, background ? { backgroundColor: background } : null]}
     >
-      {divider && !ANDROID ? <View style={[styles.divider, { backgroundColor: c.separator }]} /> : null}
+      {showDivider ? (
+        <View style={[styles.divider, separate && styles.fullDivider, { backgroundColor: c.separator }]} />
+      ) : null}
       {/* The row's parts on one line, as tall as the taller of the face and the words, centred in the row's 72. */}
-      <View style={styles.line}>
-        <View style={[styles.avatar, band]}>{leading}</View>
-        <View style={styles.tx} {...measure}>
+      <View style={separate ? styles.column : styles.line}>
+        {separate ? (
+          <View style={styles.marks}>
+            {leading}
+            {showChevron ? <Disclosure /> : null}
+          </View>
+        ) : (
+          <View style={[styles.avatar, band]}>{leading}</View>
+        )}
+        <View style={separate ? styles.wideText : styles.tx} {...measure}>
           <View style={styles.l1}>
             {typeof title === "string" && titleAside ? (
               <View style={[styles.shrink, styles.titleRow, { height: titleLine }]}>
@@ -221,7 +231,7 @@ export function ListRow({
           ) : null}
         </View>
         {/* The chevron stands beside the face, on the same band of the words' first lines. */}
-        {chevron && !ANDROID ? (
+        {showChevron && !separate ? (
           <View style={[styles.end, band]}>
             <Disclosure />
           </View>
@@ -242,6 +252,10 @@ const styles = StyleSheet.create({
   // The face, the words and what ends the row, as tall as the taller of the face and the words; the words centred in
   // it, so a line shorter than the face sits on the face's middle.
   line: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: GAP },
+  column: { flex: 1, minWidth: 0, gap: 8 },
+  marks: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  wideText: { gap: LINE_GAP },
+  fullDivider: { left: SIDE },
   divider: { position: "absolute", top: 0, left: LIST_INSET, right: 0, height: StyleSheet.hairlineWidth },
   dot: { width: 10, height: 10, borderRadius: 5 },
   // The face's column, down the words as far as its band (`listRowBand`), the face in the band's middle: the words'

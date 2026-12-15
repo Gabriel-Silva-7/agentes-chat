@@ -182,8 +182,7 @@ export const BUILTIN_SCOPES: Record<string, { label: string; description: string
   },
   "browser:use": {
     label: "Use a browser",
-    description:
-      "Browse websites in its own browser on the agent's computer (logins kept per agent). Needs the browser turned on on that computer.",
+    description: "Browse in the agent's own browser or in tabs a person shares through the extension.",
   },
   "desktop:use": {
     label: "Use its desktop",

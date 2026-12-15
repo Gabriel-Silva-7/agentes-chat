@@ -291,6 +291,60 @@ describe("what carries a tip", () => {
     expect(await shows(cut(120, "ac-filter__text"))).toBeNull();
   });
 
+  test("a list row says only the words it cuts, whole, once; a titled one says them before what its title adds", async () => {
+    const row = (title: string | null, cut: { name?: boolean; line?: boolean }) => {
+      const a = page(
+        `<a href="/x"${title === null ? "" : ` title="${title}"`}><span data-tip-whole="Ada · Suporte"><span data-tip-whole>Ada</span><span>Suporte</span></span><span data-tip-whole>Sem limite no plano · volta às 10:00</span></a>`,
+      );
+      const [who, name, line] = a.querySelectorAll<HTMLElement>("[data-tip-whole]");
+      const size = (el: HTMLElement | undefined, over: boolean) => {
+        if (!el) return;
+        Object.defineProperty(el, "scrollWidth", { configurable: true, value: over ? 240 : 120 });
+        Object.defineProperty(el, "clientWidth", { configurable: true, value: 120 });
+      };
+      // A name cut short also wraps its role out of sight: the two say it.
+      size(who, false);
+      if (who && cut.name) Object.defineProperty(who, "scrollHeight", { configurable: true, value: 40 });
+      size(name, Boolean(cut.name));
+      size(line, Boolean(cut.line));
+      return a;
+    };
+    expect(await shows(row(null, {}))).toBeNull();
+    expect(await shows(row(null, { line: true }))).toBe("Sem limite no plano · volta às 10:00");
+    expect(await shows(row(null, { name: true }))).toBe("Ada · Suporte");
+    // The rail: its name clipped for screen readers, then where it works.
+    expect(await shows(row("Trabalhando em #vendas", { name: true }))).toBe("Ada · Suporte · Trabalhando em #vendas");
+    expect(await shows(row("Trabalhando em #vendas", {}))).toBe("Trabalhando em #vendas");
+  });
+
+  test("a titled row's cut words are the tip's alone: its title is given back as written, a new one keeps them", async () => {
+    const a = page(
+      '<a href="/x" title="Trabalhando em #vendas"><span data-tip-whole>Ada</span><span data-tip-whole>Bia mandou uma linha longa</span></a>',
+    );
+    const line = a.querySelectorAll<HTMLElement>("[data-tip-whole]")[1] as HTMLElement;
+    const cut = (on: boolean) => {
+      Object.defineProperty(line, "scrollWidth", { configurable: true, value: on ? 240 : 120 });
+      Object.defineProperty(line, "clientWidth", { configurable: true, value: 120 });
+    };
+    cut(true);
+    expect(await shows(a)).toBe("Bia mandou uma linha longa · Trabalhando em #vendas");
+    expect(a.getAttribute("title")).toBe("Trabalhando em #vendas");
+    // A new last line that fits: the title alone, never the old line.
+    line.textContent = "Oi";
+    cut(false);
+    expect(await shows(a)).toBe("Trabalhando em #vendas");
+    // The page writes a new title while it shows (minutes that tick): the cut words stay before it.
+    line.textContent = "Caio mandou outra linha longa";
+    cut(true);
+    await over(a);
+    await tick(TITLE_TIP_OPEN_MS);
+    await step(() => a.setAttribute("title", "Trabalhando em #suporte"));
+    await tick(0);
+    expect(tip()?.textContent).toBe("Caio mandou outra linha longa · Trabalhando em #suporte");
+    await out(a);
+    expect(a.getAttribute("title")).toBe("Trabalhando em #suporte");
+  });
+
   test("a filter's and a token's words cut short are said whole, unless the token has a tip of its own", async () => {
     const cut = (html: string) => {
       const el = page(html);

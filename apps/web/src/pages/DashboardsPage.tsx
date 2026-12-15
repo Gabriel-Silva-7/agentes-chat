@@ -11,6 +11,7 @@ import { BoardFacts, roleNames, useCustomRoles } from "@/components/dashboards/p
 import { ErrorState, LoadingCards } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
+import { usePageTitle } from "@/lib/page-title";
 import "./dashboards.css";
 
 /**
@@ -22,6 +23,7 @@ import "./dashboards.css";
 export function DashboardsPage() {
   const { t } = useTranslation();
   const { org, me } = useOrg();
+  usePageTitle([t("dashboards.title")]);
   const list = useDashboards(org.id);
   const members = useMembers(org.id);
   const roles = useCustomRoles(org.id);
@@ -55,7 +57,6 @@ export function DashboardsPage() {
     <div className="page page--list dashboards">
       <PageHeader
         title={t("dashboards.title")}
-        meta={t("dashboards.subtitle")}
         actions={
           !(list.data && onlyHome) && (
             <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
@@ -109,6 +110,7 @@ export function DashboardsPage() {
             hint={null}
             boards={groups.workspace}
             homeId={list.data.homeDashboardId}
+            defaultId={list.data.defaultDashboardId}
           />
           <BoardGroup
             title={t("dashboards.groups.roles")}
@@ -134,20 +136,22 @@ function BoardGroup({
   hint,
   boards,
   homeId,
+  defaultId,
 }: {
   title: string;
   hint: string | null;
   boards: DashboardSummary[];
   /** The board on Início, marked "On Home". */
   homeId: string | null;
+  defaultId?: string | null | undefined;
 }) {
   if (boards.length === 0) return null;
   return (
     <section className="db-group" aria-label={title}>
-      <GroupHeading title={title} count={boards.length} note={hint} />
+      <GroupHeading title={title} hint={hint ? { name: hint, text: hint, icon: "person" } : undefined} />
       <div className="db-list">
         {boards.map((b) => (
-          <BoardCard key={b.id} board={b} onHome={b.id === homeId} />
+          <BoardCard key={b.id} board={b} onHome={b.id === homeId} workspaceDefault={b.id === defaultId} />
         ))}
       </div>
     </section>
@@ -155,7 +159,15 @@ function BoardGroup({
 }
 
 /** A board on the list: its thumbnail, its title (a lock when not the whole workspace's), who made it, its size. */
-function BoardCard({ board: b, onHome = false }: { board: DashboardSummary; onHome?: boolean }) {
+function BoardCard({
+  board: b,
+  onHome,
+  workspaceDefault,
+}: {
+  board: DashboardSummary;
+  onHome: boolean;
+  workspaceDefault: boolean;
+}) {
   const { t } = useTranslation();
   const { org } = useOrg();
   return (
@@ -177,7 +189,19 @@ function BoardCard({ board: b, onHome = false }: { board: DashboardSummary; onHo
             {t("dashboards.onHome")}
           </span>
         )}
-        <BoardFacts owner={b.owner} mine={b.mine} widgets={b.widgetCount} updatedAt={b.updatedAt} />
+        {workspaceDefault && (
+          <span className="ac-chip db-card__home">
+            <Icon name="globe" size={14} />
+            {t("dashboards.workspaceDefault")}
+          </span>
+        )}
+        {/* Only yours: who made it goes without saying. */}
+        <BoardFacts
+          owner={b.audience === "private" ? null : b.owner}
+          mine={b.mine}
+          widgets={b.widgetCount}
+          updatedAt={b.updatedAt}
+        />
       </span>
     </Link>
   );

@@ -86,6 +86,7 @@ import { TaskPanel } from "@/components/tasks/TaskPanel";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useNow } from "@/hooks/useNow";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
+import { usePageTitle } from "@/lib/page-title";
 import { useToast } from "@/lib/toast";
 import "./task-manager.css";
 
@@ -117,6 +118,7 @@ export function TaskManagerPage({
 }) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
+  usePageTitle([t("taskManager.title")]);
   const dir = useDirectory(org.id);
   const look = useRightHandLook();
   const view = useTaskManager(org.id, { since: todayStart() });
@@ -259,15 +261,16 @@ export function TaskManagerPage({
     selTask?.canStop && !stopping.has(selTask.runId) && selTask.helpers ? (
       stopChain(
         selTask,
-        <Button size="sm" variant="ghost" className="tm-tool-stop">
+        <Button size="sm" variant="ghost">
           <PixelStop size={12} />
           {t("taskManager.actions.stopAll")}
         </Button>,
       )
-    ) : selTask?.canStop && !stopping.has(selTask.runId) ? (
-      <Button size="sm" variant="ghost" className="tm-tool-stop" onClick={() => stopOne(selTask)}>
+    ) : selTask?.canStop ? (
+      // While its stop is on the way, the same button waits in place.
+      <Button size="sm" variant="ghost" loading={stopping.has(selTask.runId)} onClick={() => stopOne(selTask)}>
         <PixelStop size={12} />
-        {t("taskManager.actions.stopTask")}
+        {t(selTask.helpers ? "taskManager.actions.stopAll" : "taskManager.actions.stopTask")}
       </Button>
     ) : !selTask && card && barRunIds.length > 0 ? (
       <StopAllConfirm
@@ -278,18 +281,13 @@ export function TaskManagerPage({
         onOpenChange={(open) => setConfirm(open ? "bar" : null)}
         onStop={(runIds, reason) => stop(runIds, reason, barHelpers > 0)}
         trigger={
-          <Button size="sm" variant="ghost" className="tm-tool-stop">
+          <Button size="sm" variant="ghost" wrap>
             <PixelStop size={12} />
             {t("taskManager.actions.stopAllOf", { name: nameOf(card) })}
           </Button>
         }
       />
-    ) : (
-      <Button size="sm" variant="ghost" disabled>
-        <PixelStop size={12} />
-        {t("taskManager.actions.stopTask")}
-      </Button>
-    );
+    ) : null;
 
   const endedShown = (e: EndedTask) =>
     (!card || e.agentId === card) &&
@@ -460,18 +458,17 @@ export function TaskManagerPage({
           <section className="tm-now" aria-label={heading}>
             <div className="tm-tools">
               <h2>{heading}</h2>
-              <span className="tm-tools__acts">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon="list"
-                  disabled={!selTask}
-                  onClick={() => selTask && setPanel(selTask.runId)}
-                >
-                  {t("taskManager.actions.steps")}
-                </Button>
-                {stopTool}
-              </span>
+              {/* A selected task's actions (each row's ⋯ has them too); nothing greyed out while none is. */}
+              {(selTask || stopTool) && (
+                <span className="tm-tools__acts">
+                  {selTask && (
+                    <Button size="sm" variant="ghost" icon="list" onClick={() => setPanel(selTask.runId)}>
+                      {t("taskManager.actions.steps")}
+                    </Button>
+                  )}
+                  {stopTool}
+                </span>
+              )}
             </div>
             {shown.length === 0 ? (
               <EmptyState size="panel" actions={<Button onClick={() => setQ("")}>{t("filters.clearSearch")}</Button>}>
@@ -697,7 +694,7 @@ function CapacityStrip({
               </span>
               <Tip className="tm-computer__text" tip={rowTip(r.name, [r.fact])} look="ac-msg__tip tm-tip">
                 <b>{r.name}</b>
-                <small>{r.fact}</small>
+                {r.fact && <small>{r.fact}</small>}
               </Tip>
               <Tip button look="ac-msg__tip tm-tip" tip={rowTip(r.name, [r.fact])}>
                 <Button variant="link" aria-label={`${r.act}: ${r.name}`} onClick={r.onAct}>

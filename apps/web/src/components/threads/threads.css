@@ -93,12 +93,6 @@ html:not([data-pointer]) .thread-marker__open:focus-visible {
 .thread-closed--quiet {
   box-shadow: none;
 }
-/* Under its root message, in the place of the replies' line: the message's own column, not the timeline's indent. */
-.thread-closed--under {
-  align-self: flex-start;
-  max-width: 100%;
-  margin-inline: 0;
-}
 .thread-closed__text {
   min-width: 0;
 }
@@ -187,6 +181,13 @@ html:not([data-pointer]) .thread-pop__row:focus-visible {
   color: var(--faint);
   overflow-wrap: anywhere;
 }
+/* Opened from the pinned bar, which starts on the conversation's own edge: the card stands 8 inside it, off the
+   column's border (a phone's window edge keeps the popovers' own room). */
+@media (min-width: 641px) {
+  .pins-pop[data-align="start"] {
+    margin-inline-start: var(--space-2);
+  }
+}
 /*
  * "Fixadas": a row goes to the message, its Desafixar a button of its own (never inside the row's button), both in
  * one card that lights as a whole, the × inside its edge, 16 after the time (its plate shows on hover). A row with no ×
@@ -211,6 +212,14 @@ html:not([data-pointer]) .pins-pop__item:has(> .thread-pop__row:focus-visible) {
   min-width: 0;
   padding-right: 8px;
   background: transparent;
+  /* No column after the name: its time ends the row's words, 16 before the ×. */
+  grid-template-columns: auto minmax(0, 1fr);
+}
+/* Who and when on one line that wraps (`.ac-tailrow`): the time ends the name's line while the name fits there, else it
+   starts the next one, so a long name in a narrow popover takes the line instead of breaking a word a line. */
+.pins-pop__item .thread-pop__name {
+  --tail-gap: var(--space-3);
+  column-gap: var(--tail-gap);
 }
 .pins-pop__time {
   font-size: 12px;
@@ -246,7 +255,7 @@ html:not([data-pointer]) .pins-pop__item:has(> .thread-pop__row:focus-visible) {
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-item);
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   color: var(--ink2);
 }
 
@@ -276,10 +285,27 @@ html:not([data-pointer]) .pins-pop__item:has(> .thread-pop__row:focus-visible) {
   min-height: 120px;
   padding-top: 4px;
 }
+/* On a phone the list runs edge to edge (`.channel__messages`): its rows stand on the sheet's sides, the title's and
+   the day lines' edge, and the quiet lines under them (who is at work, the answer) on the words' column. */
+@media (max-width: 760px) {
+  .channel__messages.consult-dialog__list {
+    --thread-indent: calc(var(--dialog-pad) + var(--name-face) + 10px);
+  }
+  .channel__messages.consult-dialog__list > .ac-msg {
+    --msg-inline: var(--dialog-pad);
+  }
+}
 /* A row of several asked agents: one choice each, between the dialog's head and the chosen exchange, on its sides. */
 .consult-dialog__choice {
   flex: none;
   margin: 0 var(--dialog-pad) var(--space-1);
+  /* The kit's `max-width: 100%` leaves no room for the side margins, so a long row ran past the dialog's edge. */
+  max-width: calc(100% - 2 * var(--dialog-pad));
+}
+/* The lock alone in the foot: a box as tall as its glyph, so the foot centres it on its buttons. As an `.ac-iconline`
+   lead it moved to a first line of words that it no longer has. */
+.consult-dialog__lock {
+  display: flex;
 }
 /* Over one exchange, the way to the rest of what the two agents said. */
 .consult-dialog__whole {
@@ -440,7 +466,7 @@ html:not([data-pointer]) .pins-pop__item:has(> .thread-pop__row:focus-visible) {
   cursor: text;
 }
 .thread-title__button:hover {
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
 }
 html:not([data-pointer]) .thread-title__button:focus-visible {
   outline: none;
@@ -491,7 +517,7 @@ html:not([data-pointer]) .thread-context__head:focus-visible {
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-item);
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   color: var(--ink2);
 }
 .thread-context__head .thread-context__title {
@@ -600,6 +626,7 @@ html:not([data-pointer]) .thread-context__link:focus-visible {
   padding: 10px 10px 10px 14px;
   border-radius: 16px;
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
   font-size: 13.5px;
   color: var(--muted);
 }
@@ -871,6 +898,7 @@ html:not([data-pointer]) .thsel-cap__handle:focus-visible,
   padding: 12px;
   border-radius: 16px;
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
   font-size: 13.5px;
   color: var(--ink2);
 }
@@ -1340,7 +1368,7 @@ html:not([data-pointer]) .pinbar:focus-visible {
 }
 .pinbar:hover,
 .pinbar[data-state="open"] {
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
 }
 .pinbar > svg {
   flex: none;

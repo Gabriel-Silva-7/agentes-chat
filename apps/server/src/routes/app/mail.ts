@@ -440,7 +440,7 @@ export function mailRoutes(deps: AppDeps, log: Logger) {
 export function mailDepsOf(deps: AppDeps): MailDeps {
   return {
     db: deps.db,
-    keyWrappers: [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers],
+    keyWrappers: [deps.adapters.keyWrapper],
     mail: deps.adapters.mail,
     publicUrl: deps.config.PUBLIC_URL,
     resolveHost: deps.extras?.resolveHost,

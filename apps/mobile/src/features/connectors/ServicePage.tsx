@@ -2,7 +2,7 @@ import type { ConnectorDef } from "@agenteschat/client";
 import { brandLook } from "@agenteschat/client/lib/brand-look";
 import { personalAllowed } from "@agenteschat/client/lib/connected";
 import { connectorDescription, connectorName, scopeText } from "@agenteschat/client/lib/scopes";
-import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
+import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -11,17 +11,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Button,
   EmptyState,
-  GroupedFooter,
+  FacePile,
   GroupedHeader,
   GroupedList,
   GroupedRow,
   Icon,
-  type IconName,
-  IconTile,
-  SideScroll,
   SkeletonList,
   Text,
-  useFontScale,
   useTheme,
 } from "@/ui";
 import { CoverBarBackdrop, CoverParallax, useCoverScroll } from "@/ui/cover";
@@ -32,35 +28,22 @@ import { PushedHeader } from "../shared/parts";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { BrandArt } from "./BrandArt";
 import { ConnectorIcon } from "./ConnectorIcon";
-import { openCategory, openService, ShelfRow, useGallery } from "./ConnectorsScreen";
+import { useGallery } from "./ConnectorsScreen";
 import { openConnectForm, openConnection, useConnectNow } from "./connect";
-import {
-  capabilityLines,
-  categoryIcon,
-  connectChoices,
-  connectionOf,
-  galleryTiles,
-  relatedServices,
-  serviceFacts,
-} from "./logic";
+import { capabilityLines, connectChoices, connectionOf, galleryTiles, serviceFacts } from "./logic";
 
 /** The page's brand art, behind the bar and the mark, going into the page under it. */
 const SKY = 300;
 /** The service's mark over its art. */
 const MARK = 100;
-/** One column of the facts that slide sideways. */
-const FACT = 108;
-/** The height of a fact's icon or number at the default text size; it grows with the text. */
-const FACT_VALUE = 26;
 
 /**
  * A service of the catalog on a page of its own, pushed from its row in Conectores (or a category's, a search's, its
  * page's "Mais em …"): its mark in the middle of its brand's art (its mark in tilted rows, a brand color each, as the
  * web's service dialog), its name and what it is, then Conectar across the page, which goes straight to its sign-in
  * page, asking nothing (ADR 0016 addendum of 2026-12-10: a screen comes first only for a key), and, where there is
- * something to choose, "Configurações avançadas" under it (for whom, how to sign in). Under it the facts that slide
- * sideways (its category, how many tools and how many ask for approval, who connects it, how one signs in), what
- * agents do with it (what always asks marked), the same facts as a grouped list, and the others of its category.
+ * something to choose, "Configurações avançadas" under it (for whom, how to sign in). Under it what agents do with
+ * it (what always asks said in its line) and the address it connects to.
  * Connected, the page says so, who uses it, and opens the connection's own screen. Whoever can't connect it reads who
  * does. Only what the catalog says: a vendor's server shows its tools once connected, so the page says they come then.
  */
@@ -98,7 +81,7 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
   const { colors: c, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const dir = useDirectory();
-  const { org, tabs, personal, list, frozen, manages, members } = g;
+  const { org, tabs, personal, frozen, manages, members } = g;
   const connectNow = useConnectNow();
   const name = connectorName(t, def);
   const line = connectorDescription(t, def);
@@ -107,16 +90,6 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
   // As connecting assumes: the team's for who manages connectors, one's own for anyone.
   const mayConnect = !frozen && (manages || personalAllowed(def.id));
   const facts = serviceFacts(def);
-  const category = t(`connectors.category.${def.category}`);
-  // Who connects it: one's own (Pessoal, or anyone who doesn't manage connectors), whoever runs a personal workspace,
-  // or the team's admins.
-  const yours = personal || (!manages && personalAllowed(def.id));
-  const who = yours
-    ? t("mobile.connectors.page.whoYou")
-    : isPersonal(org)
-      ? t("mobile.connectors.page.whoRuns")
-      : t("mobile.connectors.page.whoAdmins", { org: org?.name ?? "" });
-  const how = t(`mobile.connectors.page.how.${facts.how}`);
   const tr = t as unknown as (key: string) => string;
   const caps = capabilityLines(
     tr,
@@ -132,10 +105,6 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
           { text: t("connectors.otherSteps.2"), asks: false, said: true },
           { text: t("connectors.otherSteps.ask"), asks: true, said: true },
         ];
-  const offered = galleryTiles(list, tabs.items)
-    .filter((x) => x.opens && !x.connected)
-    .map((x) => x.def);
-  const related = relatedServices(def, offered);
   const users = (existing?.agentIds ?? []).filter((a) => dir.agentById.has(a));
   const connect = () => void connectNow.run({ def, personal });
   const choices = connectChoices(def, manages, members > 1);
@@ -187,13 +156,11 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
                   </View>
                   {users.length > 0 ? (
                     <View style={styles.users}>
-                      <View style={styles.faces}>
-                        {users.slice(0, 3).map((a, i) => (
-                          <View key={a} style={i > 0 ? [styles.over, { borderColor: c.grouped }] : null}>
-                            <AgentFace agentId={a} size={18} live={false} />
-                          </View>
+                      <FacePile size={18} ground={c.grouped}>
+                        {users.slice(0, 3).map((a) => (
+                          <AgentFace key={a} agentId={a} size={18} live={false} />
                         ))}
-                      </View>
+                      </FacePile>
                       <Text variant="footnote" tone="muted" numberOfLines={1}>
                         {t("mobile.connectors.usedBy", {
                           count: users.length,
@@ -252,39 +219,8 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
           </View>
         </View>
 
-        {/* The facts, sliding sideways (a fade at the edge where more of them waits): what it is, what it brings,
-            who connects it, how one signs in. */}
-        <SideScroll fade={c.grouped} style={[styles.facts, { borderColor: c.separator }]}>
-          <Fact
-            label={t("mobile.connectors.page.category")}
-            icon={categoryIcon(def.category) as IconName}
-            sub={category}
-          />
-          <Fact
-            label={t("mobile.connectors.page.tools")}
-            divider
-            {...(facts.tools === null
-              ? { icon: "plug" as IconName, sub: t("mobile.connectors.page.toolsLater") }
-              : {
-                  value: String(facts.tools),
-                  sub:
-                    facts.asks > 0
-                      ? t("mobile.connectors.page.toolsAsk", { count: facts.asks })
-                      : t("mobile.connectors.page.toolsAskNone"),
-                })}
-          />
-          <Fact label={t("mobile.connectors.page.who")} icon="shield" sub={who} divider />
-          <Fact
-            label={t("mobile.connectors.page.signIn")}
-            icon={facts.how === "key" ? "key" : "person"}
-            sub={how}
-            divider
-          />
-        </SideScroll>
-
-        {/* Every section under the grouped lists' own header, one hierarchy down the page. What agents do with it, as
-            grouped rows with their tiles; what always asks for approval is the orange shield's row, its words saying
-            so (no tag). */}
+        {/* Every section under the grouped lists' own header, one hierarchy down the page. What agents do with it as
+            plain rows; what always asks for approval says so in its words. */}
         <View style={styles.groups}>
           {lines.length > 0 ? (
             <>
@@ -293,7 +229,6 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
                 {lines.map((l) => (
                   <GroupedRow
                     key={l.text}
-                    leading={l.asks ? <IconTile icon="shield" tint="orange" /> : <IconTile icon="sparkle" />}
                     label={l.asks && !l.said ? t("mobile.connectors.asks", { text: l.text }) : l.text}
                     labelLines={0}
                   />
@@ -301,77 +236,18 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
               </GroupedList>
             </>
           ) : null}
-          {/* Where it connects, the one fact the strip above doesn't say (nothing said twice). */}
+          {/* Where it connects: one row, the address its value. */}
           {facts.host ? (
             <>
               <GroupedHeader>{t("mobile.connectors.page.address")}</GroupedHeader>
               <GroupedList>
-                <GroupedRow icon="globe" label={t("mobile.connectors.page.host")} value={facts.host} />
+                <GroupedRow label={facts.host} />
               </GroupedList>
-              <GroupedFooter>{t("mobile.connectors.page.addressNote")}</GroupedFooter>
             </>
           ) : null}
         </View>
-
-        {related.length > 0 ? (
-          <ShelfRow
-            grouped
-            title={t("mobile.connectors.page.more", { category })}
-            defs={related}
-            name={(d) => connectorName(t, d)}
-            text={(d) => connectorDescription(t, d)}
-            onOpen={(d) => openService(d.id, personal)}
-            {...(def.category
-              ? {
-                  onAll: () => openCategory(def.category ?? "", personal),
-                }
-              : {})}
-          />
-        ) : null}
       </Animated.ScrollView>
       <CoverBarBackdrop y={y} from={SKY - headerHeight - 24} to={SKY - headerHeight} height={headerHeight} />
-    </View>
-  );
-}
-
-/** One column of the facts: its label, an icon or a big number, and a line under it. */
-export function Fact({
-  label,
-  icon,
-  value,
-  sub,
-  divider = false,
-}: {
-  label: string;
-  icon?: IconName;
-  value?: string;
-  sub: string;
-  divider?: boolean;
-}) {
-  const { colors: c } = useTheme();
-  // The number grows with the text size: its box with it, so it never runs over the caption above or below.
-  const valueHeight = FACT_VALUE * useFontScale();
-  return (
-    <View
-      style={[styles.fact, divider && [styles.factLine, { borderLeftColor: c.separator }]]}
-      accessible
-      accessibilityLabel={[label, value, sub].filter(Boolean).join(", ")}
-    >
-      <Text variant="caption" tone="faint" numberOfLines={1}>
-        {label}
-      </Text>
-      <View style={[styles.factValue, { height: valueHeight }]}>
-        {value ? (
-          <Text variant="title2" tone="muted">
-            {value}
-          </Text>
-        ) : icon ? (
-          <Icon name={icon} size={22} color={c.muted} />
-        ) : null}
-      </View>
-      <Text variant="caption" tone="faint" numberOfLines={1}>
-        {sub}
-      </Text>
     </View>
   );
 }
@@ -389,19 +265,7 @@ const styles = StyleSheet.create({
   button: { alignSelf: "stretch", marginTop: 8 },
   connected: { flexDirection: "row", alignItems: "center", gap: 5 },
   users: { flexDirection: "row", alignItems: "center", gap: 6 },
-  faces: { flexDirection: "row", alignItems: "center" },
-  over: { marginLeft: -5, borderWidth: 1.5, borderRadius: 6 },
   bold: { fontWeight: "600" },
-  facts: {
-    flexGrow: 0,
-    marginLeft: 16,
-    paddingVertical: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  fact: { width: FACT, alignItems: "center", gap: 3, paddingHorizontal: 4 },
-  factLine: { borderLeftWidth: StyleSheet.hairlineWidth },
-  factValue: { alignItems: "center", justifyContent: "center" },
-  // The grouped lists at the screen's sides, under the strip.
+  // The grouped lists at the screen's sides, under the hero.
   groups: { paddingHorizontal: 16, paddingTop: 10 },
 });
