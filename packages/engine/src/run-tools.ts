@@ -9,8 +9,13 @@ import { readableChannelIds } from "./channels";
 import { codeSessionContext } from "./code-sessions";
 import { type CodeSuggestion, codeSuggestionOf } from "./code-suggestions";
 import { isConfidential, threadIsConfidential } from "./confidential";
-import { announceConsultationChange, consultationCardThread, consultationOrigin } from "./consultations";
-import { getChannelCached } from "./context";
+import {
+  announceConsultationChange,
+  asksThroughAsker,
+  consultationCardThread,
+  consultationOrigin,
+} from "./consultations";
+import { APPROVAL_PAUSE_NEXT, getChannelCached } from "./context";
 import { NotFoundError } from "./errors";
 import { type MemoryUpdate, publishChannelEvent, publishMessageCreated, takeStepWords } from "./events";
 import { type PendingFeedbackOffer, pendingFeedbackOfferOf } from "./feedback-offers";
@@ -276,7 +281,7 @@ export type ArtifactCapture = { kind: "video" | "screenshot"; phoneId: string; d
 export const REPLY_FILES_MAX = 10;
 
 /** Adds files to the reply's cards: one per file, its newest version in the first one's place, up to `REPLY_FILES_MAX`. */
-function withArtifacts(list: ArtifactLink[] | undefined, more: ArtifactLink[]): ArtifactLink[] {
+export function withArtifacts(list: ArtifactLink[] | undefined, more: ArtifactLink[]): ArtifactLink[] {
   const out = [...(list ?? [])];
   for (const a of more) {
     const i = out.findIndex((x) => x.id === a.id);
@@ -646,6 +651,8 @@ export async function invokeWithChip(
   const connector = def?.connectorLabel;
   // A short label for the UI (skill, issue, file); built-in tools only, never connector inputs.
   const builtIn = scope.turnTools !== null && !(connector || def?.connectionId);
+  // Taken before anything awaits: of reads started side by side, the first one called carries the words.
+  const words = takeStepWords(where.runId);
   // The agent's browser, desktop and phones are ours on every brain (a computer brain's open names its site too, its
   // phone call the phone), and so is the computer's permission check, which only exists on the bridge: its line says
   // the command it checked.
@@ -663,7 +670,6 @@ export async function invokeWithChip(
   const command = toolCommand(use.name, input);
   // The agent's line follows what it does now (ADR 0084 §10), beside the call, never in its way.
   if (def) void followWork(deps, ctx, def).catch(() => {});
-  const words = takeStepWords(where.runId);
   // What it wrote before staying quiet was never meant for people: shown, it would vanish with the pass. Before its line
   // on the way (`say_now`) it is that line again, which the chat already shows.
   const said = use.name === PASS_TOOL || isSayNow(use.name) ? undefined : words;
@@ -785,6 +791,7 @@ async function locate(db: Database, id: BridgeIdentity): Promise<Located> {
       ...(codeSession ? { codeSession } : {}),
       replyInThread: run.replyInThread,
       ...(id.machineId ? { bridge: { machineId: id.machineId } } : {}),
+      ...(id.askOnly ? { askOnly: true } : {}),
       ...(run.brain ? { thinksWith: run.brain } : {}),
       // Tools on demand (ADR 0043): the same list the run's turns see.
       loadedGroups: loadedGroupsOf(run.state),
@@ -1007,10 +1014,13 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
   // root. The message that asked carries the thread's mark, and only then is the thread's row read.
   const confidential = isConfidential(trigger?.meta) && (await threadIsConfidential(tx, run.orgId, run.threadRootId));
   const home = brief?.deliverTo ?? { channelId: run.channelId, threadId: replyThreadOf({ ...run, confidential }) };
-  // A consulted run asks from the agents' DM, which no person reads: its questions and secret requests go where
-  // the person behind it asked, like its approvals (the gateway already placed those). Only a DM run answers one.
+  // A consulted run asks from the agents' DM, or a handed task's conversation the person isn't in
+  // (`asksThroughAsker`), which no person reads: its questions and secret requests go where the person behind it
+  // asked, like its approvals (the gateway already placed those).
   const origin =
-    !brief && run.trigger === "dm" && requests.questions.length + requests.secretRequestIds.length > 0
+    !brief &&
+    requests.questions.length + requests.secretRequestIds.length > 0 &&
+    (run.trigger === "dm" || (await asksThroughAsker(tx, run)))
       ? await consultationOrigin(tx, run.orgId, run.id)
       : null;
   const asked = origin ? { channelId: origin.channelId, threadId: origin.threadId } : home;
@@ -1320,13 +1330,14 @@ export async function suspendRunForTool(
 
   if (gated.type === "approval") {
     return {
-      content: `Waiting for a person to approve: ${gated.approval.title}. Stop now and end your turn; you'll be resumed with the decision.`,
+      content: `Asked a person to approve: ${gated.approval.title}.${gated.offers ? ` ${gated.offers}` : ""} ${APPROVAL_PAUSE_NEXT}`,
       pause: { kind: "approval", id: gated.approval.id },
     };
   }
   if (gated.type === "secret") {
     return {
-      content: "Waiting for a person to provide the secret. Stop now and end your turn; you'll be resumed.",
+      content:
+        "Waiting for a person to provide the secret: its card shows under your reply. Stop now and end your turn; you'll be resumed.",
       pause: { kind: "input", id: gated.requestId },
     };
   }

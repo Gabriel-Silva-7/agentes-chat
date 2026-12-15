@@ -90,6 +90,8 @@ export const STORAGE_KEYS = {
   sidebarCollapsed: "agentes.sidebar.collapsed",
   /** Prefix (`.<user id>.<org id>`): the sidebar categories that person closed in that workspace (JSON array of ids). */
   sidebarSections: "agentes.sidebar.sections",
+  /** Prefix (`.<user id>.<org id>`): which Home sections this person folded in this browser. */
+  homeFolded: "agentes.home.folded",
   /** Prefix (`.<user id>.<org id>`): "1" or "0", the person opened or closed a channel's members column there. */
   membersColumn: "agentes.members.column",
   /** Prefix (`.<user id>.<org id>`): "1" or "0", the person opened or closed the sidebar of a DM with an agent there. */
@@ -132,8 +134,6 @@ export const STORAGE_KEYS = {
   paidMomentShown: "agentes.billing.momentShown",
   /** Prefix (`.<orgId>`, in `sessionStore`): what this tab last came back from buying there (`PaidReturn`, JSON). */
   paidPlan: "agentes.billing.bought",
-  /** Prefix (`.<orgId>`, in `sessionStore`): the agents the onboarding imported there, with their models (JSON). */
-  onboardingImports: "agentes.onboarding.imports",
   /**
    * In `sessionStore`: the install an agent's card opened in this tab (`CardInstall`, JSON), so the agent survives
    * connecting GitHub on its site, and a link that only names an agent turns nothing on (`cardInstallAgent`).
@@ -155,6 +155,10 @@ export const STORAGE_KEYS = {
   appIcon: "agentes.appIcon",
   /** The app's sounds on this device: "tactile" (default), "sky", "pixel" or "off" (lib/sounds.ts). */
   sounds: "agentes.sounds",
+  /** How loud they play on this device: "quiet", "normal" (default) or "loud". */
+  soundVolume: "agentes.sounds.volume",
+  /** The kinds of sound turned off on this device, comma-separated ("ringing,mic"). */
+  soundsOff: "agentes.sounds.off",
   /** In `sessionStore`, this tab's id; in `storage`, the tab the person used last (it plays sounds while hidden). */
   soundTab: "agentes.sounds.tab",
   /** The speed voice messages play at in this browser: "1" (default), "1.5" or "2" (lib/voice-speed.ts). */
@@ -184,6 +188,11 @@ export const STORAGE_KEYS = {
    * `@agenteschat/client/lib/composer-drafts`), forgotten on sign-out.
    */
   composerDrafts: "agentes.drafts",
+  /**
+   * Prefix (`.<user id>.<org id>`): the wait the bigger computer's offer last showed on and until when "Not now" hides
+   * it (JSON, `lib/bigger-computer.ts`).
+   */
+  biggerSeen: "agentes.bigger.seen",
 } as const;
 
 /** Who has seen the microphone's first-press dialog where voice doesn't become text yet (`useVoiceSetup`), by user id. */

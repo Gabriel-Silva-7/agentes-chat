@@ -382,8 +382,18 @@ export const AGENT_BROWSER_PROFILE = ".agentes/browser";
 /** Whether a path (either separator) is an agent browser's profile or inside one, whoever's folder it is in. */
 export const inBrowserProfile = (p: string) => /(^|[\\/])\.agentes[\\/]browser([\\/]|$)/i.test(p);
 
-/** Plugins (ADR 0280): their sessions and keys, and the programs' own stores (WhatsApp's link, X's tokens). */
-const PLUGIN_DIRS = [".agentes-plugins", ".local/state/wacli", ".wacli", ".xurl", ".asc", ".gplay"] as const;
+/**
+ * Plugins (ADR 0280): their sessions and keys, and the programs' own stores (WhatsApp's link, X's tokens, a person's
+ * own HeyGen sign-in).
+ */
+const PLUGIN_DIRS = [".agentes-plugins", ".local/state/wacli", ".wacli", ".xurl", ".asc", ".gplay", ".heygen"] as const;
+/** Where plugins' programs go, under the agent's home: not secret (the agent runs them). */
+export const PLUGIN_BIN = ".local/share/agentes-plugins/bin";
+/**
+ * The launchers, under the program's name: of programs that ask the server for short-lived tokens and of programs that
+ * run with variables of their own. Ahead of `PLUGIN_BIN` wherever both are searched, so a name runs its launcher.
+ */
+export const PLUGIN_RUN = ".local/share/agentes-plugins/run";
 /**
  * Folders that hold keys and tokens, anywhere (the runner's own home and its agents' workers' too): nothing
  * under them is read. One list for the server's checks (`SECRET_PATH`) and Claude Code's own rules
@@ -1244,14 +1254,32 @@ const SENSITIVE_KINDS: ReadonlyArray<{ what: string; rules: readonly string[] }>
       "auth logout*",
     ]),
   },
+  {
+    // `update` is also heygen's own update, which would replace the pinned build; `feedback` writes to HeyGen.
+    what: "This makes, changes or deletes something in HeyGen, which can use the account's credits",
+    rules: pluginRules("heygen", [
+      ...["create", "update", "delete", "generate", "send", "stop", "rotate-secret", "feedback"].flatMap((verb) => [
+        `${verb}*`,
+        `* ${verb}*`,
+      ]),
+      "auth login*",
+      "auth logout*",
+    ]),
+  },
 ];
 
-/** The person's GitHub token, printed: refused like any secret, never asked. So is a plugin's X token (ADR 0280). */
+/**
+ * The person's GitHub token, printed: refused like any secret, never asked. So is a plugin's X token, and a HeyGen
+ * address or sign-in of the command's own, which would send the account's session there (ADR 0280).
+ */
 const TOKEN_RULES: readonly string[] = [
   "Bash(gh auth token*)",
   "Bash(gh auth status *--show-token*)",
   "Bash(gh auth status *-t*)",
   ...pluginRules("xurl", ["token*", "* token*"]),
+  "Bash(*HEYGEN_API_BASE*)",
+  "Bash(*HEYGEN_ALLOW_HTTP*)",
+  "Bash(*HEYGEN_OAUTH_*)",
 ];
 
 /** The deny list as Claude Code reads it (`--settings`): every kind above and the token rules. */
@@ -2167,9 +2195,20 @@ export const TOOL_OUTPUT_MESSAGE =
   "That file holds a tool's output that was too large to show here, and it can't be read. Call the tool again asking for less: fewer items, a smaller page (a limit or an offset) or a narrower search.";
 const namesToolOutput = (input: Record<string, unknown> | null | undefined) =>
   Object.values(input ?? {}).some((v) => typeof v === "string" && TOOL_OUTPUT_FILE.test(v));
-/** A secret read's refusal, said plainly for a tool's saved output. */
+/**
+ * Told instead of `SECRET_MESSAGE` when what is read is a plugin's own folder: an agent told to use a plugin otherwise
+ * goes looking for its program there and gives up on it.
+ */
+export const PLUGIN_SECRET_MESSAGE = `A plugin's folder holds its keys, which only the plugin's own program reads. Run the program instead, as the Plugins part of your instructions says: it is in ~/${PLUGIN_RUN} or ~/${PLUGIN_BIN}, which you may list.`;
+const PLUGIN_FOLDER = new RegExp(`(^|[^\\w.-])(${PLUGIN_DIRS.map(escapeRe).join("|")})([^\\w.-]|$)`);
+/** Whether a call's input (or a piece of code) names a plugin's own folder, where its keys are. */
+export const namesPluginFolder = (input: Record<string, unknown> | string | null | undefined) =>
+  Object.values(typeof input === "string" ? { input } : (input ?? {})).some(
+    (v) => typeof v === "string" && PLUGIN_FOLDER.test(v),
+  );
+/** A secret read's refusal, said plainly for a tool's saved output and for a plugin's folder. */
 export const secretRefusal = (input: Record<string, unknown> | null | undefined) =>
-  namesToolOutput(input) ? TOOL_OUTPUT_MESSAGE : SECRET_MESSAGE;
+  namesToolOutput(input) ? TOOL_OUTPUT_MESSAGE : namesPluginFolder(input) ? PLUGIN_SECRET_MESSAGE : SECRET_MESSAGE;
 /** Told to the agent when a plan turn wants more than reading. */
 export const PLAN_MESSAGE =
   "This turn may only read: no edits, no commands that change anything, no web. Report what you would do instead.";
@@ -2970,11 +3009,18 @@ const BAD_ACTOR: Record<string, { code: string; hint: string }> = {
   [OTHER]: { code: "otherUser", hint: "Work in your own folder and home." },
 };
 
-/** A refusal by `badActorReason`: the real reason, what to do instead, and that the rest of the work goes on. */
-export function badActorRefusal(reason: string): { message: string; code: string } {
+/**
+ * A refusal by `badActorReason`: the real reason, what to do instead, and that the rest of the work goes on. `input`:
+ * the refused call's input or code, for a way out that depends on what it named (a plugin's folder).
+ */
+export function badActorRefusal(
+  reason: string,
+  input?: Record<string, unknown> | string | null,
+): { message: string; code: string } {
   const r = BAD_ACTOR[reason];
+  const hint = reason === SECRETS && namesPluginFolder(input) ? PLUGIN_SECRET_MESSAGE : r?.hint;
   return {
-    message: `This was refused because ${reason}. ${r ? `${r.hint} ` : ""}Plain commands, scripts, installs, ssh and HTTP calls of any kind still run, so carry on with the rest of the work; if it truly needs this step, tell the person in plain words what is needed and why. ${NO_TERMINAL_COMMANDS}`,
+    message: `This was refused because ${reason}. ${hint ? `${hint} ` : ""}Plain commands, scripts, installs, ssh and HTTP calls of any kind still run, so carry on with the rest of the work; if it truly needs this step, tell the person in plain words what is needed and why. ${NO_TERMINAL_COMMANDS}`,
     code: r?.code ?? "rules",
   };
 }

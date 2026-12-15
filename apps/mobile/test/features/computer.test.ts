@@ -30,6 +30,7 @@ import { bannedIn, CLOUD_BANNED } from "../../../../packages/i18n/test/edition-w
 import { offersKeyNow, pollsPlan } from "../../src/features/ai/logic";
 import { pageGapKey, stepText } from "../../src/features/browser/logic";
 import {
+  coverFrame,
   offersSwitch,
   phoneEntryButton,
   phoneStage,
@@ -276,6 +277,12 @@ describe("the agent's computer full screen on the phone: what its stage shows", 
     );
   });
 
+  test("the offline screen keeps its proportions as a minimum and lets larger text take more height", () => {
+    expect(coverFrame(0)).toEqual({ aspectRatio: 1280 / 900 });
+    expect(coverFrame(320)).toEqual({ minHeight: 225 });
+    expect(coverFrame(640)).toEqual({ minHeight: 450 });
+  });
+
   test("the screen's steps in its words", async () => {
     const en = await translator("en");
     expect(stepText(en, { tool: "desktop_click", detail: null }, "desktop")).toBe("Clicked");
@@ -334,7 +341,7 @@ describe("the profile's Computador entry on the phone", () => {
       desktop: { available: false, reason: "offline" },
       browser: false,
     });
-    expect(entryLine(t, entryState(asleep, NOW), words)).toBe("Disponível · ninguém usando agora");
+    expect(entryLine(t, entryState(asleep, NOW), words)).toBe("Disponível");
     expect(entryLine(t, entryState({ ...offline, edition: "selfhost" }, NOW), { ...words, edition: "selfhost" })).toBe(
       `Offline desde ${clockAt("pt-BR", ACME.lastSeenAt, new Date(NOW))}`,
     );

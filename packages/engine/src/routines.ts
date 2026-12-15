@@ -16,6 +16,7 @@ import {
   sql,
 } from "@agenteschat/db";
 import { ROUTINE_PROMPT_MAX } from "@agenteschat/tokens/routines";
+import { TOOL_CALL } from "./agent-audit";
 import { getAgent } from "./agents";
 import { type AiStatusDeps, rightHandWorkAi } from "./ai-status";
 import { decidesAgentApprovals, MAX_OWN_ACTIONS, OWN_ACTION_NAME } from "./approval-rules";
@@ -109,6 +110,7 @@ import {
   routineHookKeys,
   WEBHOOK_EVENT,
 } from "./routine-hooks";
+import { inboundOfRun } from "./routine-inbound";
 import { afterRoutineRunEnded, endRoutineRun } from "./routine-ledger";
 import { startRoutineRun } from "./routine-room";
 import { pauseRoutine, personCanPost, type RoutinePausedReason } from "./routine-state";
@@ -126,6 +128,7 @@ import { providerFailure } from "./runs";
 import { describeWhen, parseSchedule, readSchedule, type ScheduleParse } from "./schedule";
 import { assertCanWork, closedRefusal, deletionPending, orgStanding, standingRefusal } from "./standing";
 import { alwaysAsks } from "./tools/gateway";
+import { OUTSIDE_REFUSAL } from "./tools/run-policy";
 import {
   assertMayContinuePause,
   overrideUsagePause,
@@ -140,6 +143,7 @@ const {
   routines,
   routineRuns,
   agentRuns,
+  auditLog,
   agents,
   approvals,
   usageRecords,
@@ -318,6 +322,11 @@ export interface RoutineRunView {
   link: { channelId: string; threadId: string | null; messageId: string } | null;
   /** While it waits for a person: the approval it waits on, if any (readers only). */
   approvalId?: string | null;
+  /**
+   * Ended as reported, but a call of its run was refused because text from outside started it (`OUTSIDE_REFUSAL`):
+   * what it was asked to do didn't all happen, so its agent never reads it as having run to the end.
+   */
+  refused?: true;
   /** A webhook routine's run: how many calls it carried (readers only; who manages it reads them, `routineRunCalls`). */
   calls?: number;
   finishedAt: string | null;
@@ -644,6 +653,8 @@ interface RunDetails {
   /** The pending approval each waiting agent run waits on. */
   approvals: Map<string, string>;
   names: Map<string, string>;
+  /** Agent runs with a call refused because text from outside started them (`OUTSIDE_REFUSAL`). */
+  refused: Set<string>;
 }
 
 type RoutineWeekUsage = { routineId: string; tokens: string; cost: string; plan: boolean; api: boolean };
@@ -660,7 +671,7 @@ function lookup<T>(keys: readonly unknown[], query: () => PromiseLike<T[]>): Pro
 async function runDetails(db: Database, orgId: string, runs: RunRow[]): Promise<RunDetails> {
   const ids = runs.flatMap((r) => (r.agentRunId ? [r.agentRunId] : []));
   const messageIds = runs.flatMap((r) => (r.messageId ? [r.messageId] : []));
-  const [agentRows, usageRows, linkRows] = await Promise.all([
+  const [agentRows, usageRows, linkRows, refusedRows] = await Promise.all([
     lookup(ids, () =>
       db
         .select({
@@ -710,6 +721,21 @@ async function runDetails(db: Database, orgId: string, runs: RunRow[]): Promise<
         .from(messages)
         .where(and(eq(messages.orgId, orgId), inArray(messages.id, messageIds))),
     ),
+    // The audit's row of each refused call (`audit_log_run_action_idx`), not the run's steps: those hold whole results.
+    lookup(ids, () =>
+      db
+        .selectDistinct({ runId: auditLog.runId })
+        .from(auditLog)
+        .where(
+          and(
+            eq(auditLog.orgId, orgId),
+            inArray(auditLog.runId, ids),
+            eq(auditLog.action, TOOL_CALL),
+            eq(auditLog.outcome, "refused"),
+            sql`${auditLog.details}->>'refusal' = ${OUTSIDE_REFUSAL}`,
+          ),
+        ),
+    ),
   ]);
   const waiting = agentRows.filter((a) => a.status === "waiting_approval").map((a) => a.id);
   // Who stopped a run: in its agent run's error, or kept on the routine run when it never started one.
@@ -739,6 +765,7 @@ async function runDetails(db: Database, orgId: string, runs: RunRow[]): Promise<
     links: new Map(linkRows.map((m) => [m.id, { channelId: m.channelId, threadId: m.threadId }])),
     approvals: pending,
     names: new Map(nameRows.map((u) => [u.id, u.name])),
+    refused: new Set(refusedRows.flatMap((r) => r.runId ?? [])),
   };
 }
 
@@ -792,6 +819,9 @@ function runView(run: RunRow, details: RunDetails, detailed: boolean): RoutineRu
     brain: run.brain,
     link: link && run.messageId ? { ...link, messageId: run.messageId } : null,
     ...(status === "waiting" ? { approvalId } : {}),
+    ...(status === "reported" && run.agentRunId && details.refused.has(run.agentRunId)
+      ? { refused: true as const }
+      : {}),
     ...(detailed && calls !== null ? { calls } : {}),
     finishedAt: run.finishedAt?.toISOString() ?? null,
   };
@@ -2154,6 +2184,14 @@ export async function setRoutineActive(
 ): Promise<RoutineView> {
   const current = await loadRoutine(deps.db, orgId, id);
   await requireRoutineManager(deps.db, actorId, orgId, current.agentId);
+  const row = await switchRoutine(deps, current, active, actorId);
+  const [view] = await views(deps.db, row ? [row] : [], actorId, deps.hooks);
+  return view as RoutineView;
+}
+
+/** A pause or resume once it is allowed: `actorId` is who did it, null for an operator. */
+async function switchRoutine(deps: RoutineDeps, current: RoutineRow, active: boolean, actorId: string | null) {
+  const { orgId, id } = current;
   // A routine waiting on a person's own connection stays off unless it is theirs.
   const waitsOn = active ? await connectorOf(deps.db, current.id) : null;
   const refusal = waitsOn ? await connectorRefusal(deps.db, current, waitsOn.connectionId) : null;
@@ -2179,8 +2217,31 @@ export async function setRoutineActive(
   const connector = row ? await connectorOf(deps.db, row.id) : null;
   if (row && connector) await syncConnector(deps, row, connector);
   await publishListChanged(deps.pubsub, orgId, "routines");
-  const [view] = await views(deps.db, row ? [row] : [], actorId, deps.hooks);
-  return view as RoutineView;
+  return row;
+}
+
+/**
+ * The operator's pause (operator API, ADR 0056): a routine paused or resumed as a person does on its page, for an
+ * outage or a routine that harms its workspace. Recorded in the workspace's audit log as the operator's when it
+ * changes. Null: no routine with this id in this workspace.
+ */
+export async function setRoutinePausedByOperator(deps: RoutineDeps, orgId: string, id: string, paused: boolean) {
+  const [current] = await deps.db
+    .select()
+    .from(routines)
+    .where(and(eq(routines.id, id), eq(routines.orgId, orgId), isNull(routines.deletedAt)));
+  if (!current) return null;
+  if (current.active === paused) {
+    await switchRoutine(deps, current, !paused, null);
+    await recordAudit(deps.db, {
+      orgId,
+      actor: { type: "system", id: null },
+      action: "operator.routine_paused_changed",
+      target: { type: "routine", id },
+      details: { from: !current.active, to: paused },
+    });
+  }
+  return { routineId: id, paused };
 }
 
 /**
@@ -2267,6 +2328,79 @@ export async function resumeArchivedAgentRoutines(
   }
   if (rows.length > 0) await publishListChanged(deps.pubsub, orgId, "routines");
   return rows.length;
+}
+
+/**
+ * An agent's routines that are on, handed to `toId` as it is archived (the archive dialog's "Passar para"), with the
+ * widgets they redo and its widgets no routine redoes. Each routine passes what `updateRoutine` checks of a new agent
+ * (its conversation, repositories, mailbox, connection, the agent's cap, and that its creator talks to `toId`), or
+ * stays behind for the archive to pause. A refusal undoes only its own routine (a savepoint). Returns how many moved.
+ */
+export async function handRoutinesTo(
+  deps: { db: Database; pubsub?: PubSub },
+  actorId: string,
+  orgId: string,
+  fromId: string,
+  toId: string,
+): Promise<number> {
+  const { db } = deps;
+  const to = await getAgent(db, orgId, toId);
+  if (!to || to.archivedAt) return 0;
+  const rows = await db
+    .select()
+    .from(routines)
+    .where(
+      and(
+        eq(routines.orgId, orgId),
+        eq(routines.agentId, fromId),
+        eq(routines.active, true),
+        isNull(routines.deletedAt),
+      ),
+    );
+  const watched = await watchesOf(
+    db,
+    rows.map((r) => r.id),
+  );
+  let moved = 0;
+  for (const r of rows) {
+    const target = targetOf(r);
+    const ok = await db
+      .transaction(async (raw) => {
+        const tx = raw as unknown as Database;
+        if (r.createdByUserId && !canTalkTo(to, r.createdByUserId, await speakerFor(tx, orgId, r.createdByUserId)))
+          throw new ForbiddenError("Its creator can't talk to that agent");
+        await checkTarget(tx, orgId, toId, target, r.createdByUserId);
+        if (r.eventFilter) await checkGitHubFilter(tx, orgId, toId, githubFilterOf(r.eventFilter));
+        const watch = watched.get(r.id);
+        if (watch) await checkWatchable(tx, orgId, toId, watch.accountId, r.createdByUserId);
+        const connector = await connectorOf(tx, r.id);
+        if (connector) await checkConnectorTrigger(tx, orgId, toId, connector, r.createdByUserId);
+        if (startsRuns(r.triggerType, target)) await checkRoutineCap(tx, orgId, toId, r.id);
+        await tx.update(routines).set({ agentId: toId, updatedAt: new Date() }).where(eq(routines.id, r.id));
+        await tx
+          .update(dashboardWidgets)
+          .set({ agentId: toId, updatedAt: new Date() })
+          .where(and(eq(dashboardWidgets.orgId, orgId), eq(dashboardWidgets.routineId, r.id)));
+        await recordAudit(tx, {
+          orgId,
+          actor: { type: "person", id: actorId },
+          action: "routine.updated",
+          target: { type: "routine", id: r.id },
+          details: { before: { agentId: fromId }, after: { agentId: toId } },
+        });
+        return true;
+      })
+      .catch(() => false);
+    if (ok) moved++;
+  }
+  await db
+    .update(dashboardWidgets)
+    .set({ agentId: toId, updatedAt: new Date() })
+    .where(
+      and(eq(dashboardWidgets.orgId, orgId), eq(dashboardWidgets.agentId, fromId), isNull(dashboardWidgets.routineId)),
+    );
+  if (moved > 0) await publishListChanged(deps.pubsub, orgId, "routines");
+  return moved;
 }
 
 /**
@@ -2669,6 +2803,8 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
           .from(schema.routineHooks)
           .where(eq(schema.routineHooks.routineId, routine.id))
       : [];
+  // Text anyone outside could have written (an email, a Telegram message, a connector's event, a fork's pull request).
+  const inbound = inboundOfRun(run.event ?? null, hook ?? null);
   const brief: RoutineBrief = {
     routineId: routine.id,
     routineRunId: run.id,
@@ -2680,6 +2816,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     report: routineReportOf(routine.report),
     trigger: run.trigger,
     ...(run.event?.type === WEBHOOK_EVENT && !hook?.source && !hook?.trusted ? { webhook: true as const } : {}),
+    ...(inbound ? { inbound: true as const } : {}),
     dueAt: run.at.toISOString(),
     ...(widget ? { widget } : {}),
     ...(aiUserId !== undefined ? { aiUserId } : {}),

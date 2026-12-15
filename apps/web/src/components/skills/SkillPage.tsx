@@ -17,6 +17,7 @@ import {
   changedByText,
   changesSinceLink,
   SKILL_UPDATE_TOAST,
+  skillBodyToRead,
   skillChangedMeanwhile,
   skillPendingViews,
   skillRefusalText,
@@ -55,6 +56,7 @@ import { ProseDiff } from "@/components/ProseDiff";
 import { PendingDiff } from "@/components/Skills";
 import { useDirectory } from "@/hooks/useDirectory";
 import { Markdown } from "@/lib/markdown";
+import { usePageTitle } from "@/lib/page-title";
 import { useToast } from "@/lib/toast";
 import { SkillFaces, SkillMark, skillLine, skillTitle } from "./common";
 import { SkillProposalCard, SkillSaveBar, type SkillText, SkillTextEditor } from "./SkillEditor";
@@ -142,6 +144,7 @@ export function SkillPage({ id }: { id: string }) {
   const [askError, setAskError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const s = skill.data;
+  usePageTitle([s?.name, t("skills.title")]);
   const dirty = Boolean(s && draft && (draft.description !== s.description || draft.body !== s.body));
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
@@ -634,7 +637,7 @@ export function SkillPage({ id }: { id: string }) {
             />
           ) : (
             <div className="sk-one__body">
-              <Markdown source={s.body} />
+              <Markdown source={skillBodyToRead(s.body, title)} />
             </div>
           )}
           {mode === "read" && files.length > 0 && (
@@ -678,7 +681,7 @@ export function SkillPage({ id }: { id: string }) {
                   {t("skills.one.askSend")}
                 </Button>
               </span>
-              {askError ? <Alert>{askError}</Alert> : <small className="muted">{t("skills.one.askHelp")}</small>}
+              {askError && <Alert>{askError}</Alert>}
             </form>
           )}
         </div>

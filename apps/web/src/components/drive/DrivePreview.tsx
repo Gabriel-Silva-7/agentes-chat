@@ -10,6 +10,7 @@ import { FileAudio } from "@/components/artifacts/FileAudio";
 import { MAX_THUMB_BYTES, usePreviewUrl } from "@/components/artifacts/FileView";
 import { MermaidDiagram } from "@/components/artifacts/Mermaid";
 import { PdfCover } from "@/components/artifacts/PdfCover";
+import { VideoCover } from "@/components/artifacts/VideoCover";
 import { LiveCover } from "@/components/live/LiveCover";
 import { useOrg } from "@/components/org-context";
 
@@ -25,7 +26,7 @@ const extensionOf = (name: string) => (/\.([a-z0-9]{1,8})$/i.exec(name)?.[1] ?? 
 /**
  * A real preview of a Drive item: the first
  * lines of a document, a mini table, the diff's first lines, the diagram,
- * a page's frame, an image's thumbnail, a PDF's sheet or the file's type.
+ * a page's frame, an image's thumbnail, a video's frame, a PDF's sheet or the file's type.
  * Scales with its box (container units). Neutral placeholder until loaded.
  * `player`: an audio file plays right here (only where the preview sits in no button of its own: the Drive's card).
  * `xs`: a face's size (a side column's row), square, drawn as `sm` is.
@@ -252,6 +253,10 @@ function FilePreview({
       <span className="drive-pv__ext">{ext}</span>
     </span>
   );
+  if (kind === "video")
+    return (
+      <VideoCover src={api.artifacts.fileUrl(org.id, artifact.id, { version: artifact.version })} fallback={glyph} />
+    );
   if (!onAudioFailed) return glyph;
   return (
     <>
