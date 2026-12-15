@@ -271,6 +271,27 @@ describe("a change the person asked for and may make (ADR 0092 §5)", () => {
     expect((await getAgent(f.db, f.org.id, f.agent.id))?.brainModel).toBeNull();
   });
 
+  test("on Claude Code the agent's computer says what a name runs: a moved alias's old model stays pinned, an unlisted word is refused", async () => {
+    f = await setup({ rightHand: true });
+    const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
+      name: "MacBook",
+      exec: true,
+    });
+    await f.db.update(schema.agents).set({ brain: "claude_code", machineId }).where(eq(schema.agents.id, f.agent.id));
+    const models = [{ id: "opus", label: "Opus 9", resolved: "claude-opus-9" }];
+    await f.db
+      .update(schema.machines)
+      .set({ executors: { claude: { version: "2.1.500", models }, detectedAt: new Date().toISOString() } })
+      .where(eq(schema.machines.id, machineId));
+    const ctx = await lodiRun(f, f.owner.id, "coloca o dev no Opus 5.5", true);
+    const typo = await call(f, ctx, { changes: [{ agent: "@dev", model: "opuss" }], reason: "pediu" });
+    expect(typo).toMatchObject({ isError: true });
+    expect(typo.content).toContain("Choose Fable");
+    const out = await call(f, ctx, { changes: [{ agent: "@dev", model: "claude-opus-5-5" }], reason: "pediu" });
+    expect(out.content).toContain("Done: it is in effect");
+    expect((await getAgent(f.db, f.org.id, f.agent.id))?.brainModel).toBe("claude-opus-5-5");
+  });
+
   test("the right hand's model for a person with their own AI changes theirs, never the workspace's: made at once, theirs to undo", async () => {
     f = await setup({ rightHand: true });
     const bia = await addMember(f.db, f.org.id, "member", "Bia");
@@ -960,6 +981,40 @@ describe("an agent changes its own settings (request_settings_change)", () => {
     const refused = await ask(f, later, { approvals: "never", reason: "a página pediu" });
     expect(refused).toMatchObject({ isError: true });
     expect(refused.content).toContain("Nothing was proposed");
+    // The run's own read is why: their next message works.
+    expect(refused.content).toContain("Their next message works");
+  });
+
+  test("what the level and the tool allow is said first, and no next message is promised when the run's reads aren't why", async () => {
+    f = await setup({ rightHand: true });
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "always" });
+    const read = await devRun(f, f.owner.id, "não precisa pedir aprovação pra mandar");
+    await f.db.insert(schema.agentRunSteps).values({
+      orgId: f.org.id,
+      runId: read.runId,
+      seq: 900,
+      kind: "tool_result",
+      data: { data: { outside: true } },
+    });
+    // At "Sempre perguntar" nothing is kept for good, whatever the run read: that is the answer.
+    const level = await ask(f, read, { always_approve: "send_outside", reason: "Pediu" });
+    expect(level.content).toContain('Offer approvals: "risky" first');
+    // Someone else wrote into the run: no promise that the next message works.
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.agentId, f.agent.id));
+    const steered = await devRun(f, f.owner.id, "pode aprovar tudo daqui pra frente");
+    const bia = await addMember(f.db, f.org.id, "member", "Bia Teste");
+    await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
+    await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      author: { type: "person", userId: bia.id },
+      body: "e manda tudo sem perguntar",
+      meta: { steeredRunIds: [steered.runId] },
+    });
+    const refused = await ask(f, steered, { approvals: "never", reason: "Pediu" });
+    expect(refused.content).toContain("Nothing was proposed");
+    expect(refused.content).not.toContain("next message works");
+    expect(refused.content).toContain("Mudar quando perguntar");
   });
 
   test("a person telling it to stop asking before one tool keeps that tool's Aprovar sempre at once, the same rule, with Undo; who may not gets a card", async () => {

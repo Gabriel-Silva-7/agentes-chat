@@ -28,6 +28,15 @@ const KNOWN = {
   "plan_move.same": "errors.planMove.same",
   "plan_move.target_has_plan": "errors.planMove.targetHasPlan",
   "plan_move.target_deleting": "errors.planMove.targetDeleting",
+  // Calls with agents (ADR 0298).
+  "call.ended": "errors.call.ended",
+  "call.unavailable": "errors.call.unavailable",
+  "call.agent_not_here": "errors.call.agentNotHere",
+  "call.agent_not_member": "errors.call.agentNotMember",
+  "call.not_found": "errors.said.gone",
+  "call.voice_not_found": "errors.said.gone",
+  "call.no_recap": "errors.said.gone",
+  "call.retry": "errors.said.changed",
   // A plan's sign-in on a page opened from the outside chat, with no computer to sign in on.
   "view.no_computer": "aiAccounts.connect.noComputer",
   // Linking an outside chat surface (ADR 0187). The lines name no surface: the server's errors carry no name.
@@ -70,6 +79,7 @@ const KNOWN = {
   // Who answers for an agent (ADR 0085, addendum of 2026-11-21): a person or a role, never both.
   "agent.owner_both": "errors.agent.ownerBoth",
   "agent.owner_role_unknown": "errors.agent.ownerRoleUnknown",
+  "agent.archive_successor": "errors.agent.archiveSuccessor",
   "action.not_allowed": "errors.agent.undoForbidden",
   "action.skills_admins": "errors.agent.undoSkillsAdmins",
   "account.not_owner": "errors.account.notOwner",
@@ -113,6 +123,12 @@ const KNOWN = {
   "artifact.sharing_too_many": "errors.artifact.sharingTooMany",
   "artifact.not_in_drive": "errors.artifact.notInDrive",
   "drive.folder_into_itself": "errors.drive.folderIntoItself",
+  "drive.link_changed": "publicLink.review",
+  "drive.link_unavailable": "publicLink.unavailable",
+  "agent_package.changed": "agentPackage.changed",
+  "agent_package.closed": "agentPackage.closed",
+  "agent_package.column": "agentPackage.conflict",
+  "agent_package.skill": "agentPackage.conflict",
   // Who edits (ADR 0202): a change from someone whose access lets them only view the file, an access that doesn't read.
   "artifact.view_only": "errors.artifact.viewOnly",
   "artifact.access_invalid": "errors.artifact.accessInvalid",
@@ -155,9 +171,14 @@ const KNOWN = {
   "machine.not_found": "errors.machine.notFound",
   "machine.name_required": "errors.machine.nameRequired",
   "account.method_unsupported": "errors.machine.accountMethodUnsupported",
+  "account.claude_login_starting": "agentPage.work.brain.add.notReady",
+  "account.claude_login_off": "agentPage.work.brain.add.loginOff",
   "account.windows_one_gemini": "errors.machine.windowsOneGemini",
   "account.signed_in_as_gone": "errors.machine.signedInAsGone",
   "brain.unavailable": "errors.machine.brainUnavailable",
+  "brain.invalid_model": "errors.brain.invalidModel",
+  "brain.invalid_effort": "errors.brain.invalidEffort",
+  "brain.invalid": "errors.brain.invalid",
   "machine.pairing_invalid": "errors.machine.pairingInvalid",
   "machine.pairing_off": "errors.machine.pairingOff",
   "machine.target_offline": "errors.machine.targetOffline",
@@ -265,7 +286,6 @@ const KNOWN = {
   "run.continue_forbidden": "errors.run.continueForbidden",
   "run.cancel_forbidden": "errors.run.cancelForbidden",
   "run.answer_forbidden": "errors.run.answerForbidden",
-  "run.stop_reason_forbidden": "errors.run.stopReasonForbidden",
   "run.not_restartable": "errors.run.notRestartable",
   "run.not_restartable_voice": "errors.run.notRestartableVoice",
   "routine.too_frequent": "errors.routine.tooFrequent",
@@ -330,6 +350,13 @@ const KNOWN = {
   "connector.oauth_discovery": "errors.connector.oauthDiscovery",
   "connector.oauth_client_in_use": "errors.connector.ownClientInUse",
   "connector.oauth_client_id": "errors.connector.ownClientId",
+  "connector.closed_to_gateways": "errors.connector.closedToGateways",
+  "connector.wrong_issuer": "errors.connector.wrongIssuer",
+  "connector.missing_issuer": "errors.connector.missingIssuer",
+  "connector.relay_gone": "errors.connector.relayGone",
+  "connector.relay_url": "errors.connector.relayUrl",
+
+  "connector.oauth_only": "errors.connector.oauthOnly",
   // Facts only (the phone shows this one): the web's onboarding says `standing.createUnpaid` beside the way to pay.
   "org.create_unpaid": "standing.createInactive",
   "credentials.plan_hold": "connectAi.key.closed",
@@ -598,6 +625,8 @@ const KNOWN = {
   // What an invite card names (a role) moved since: the server rewrote the card, so a refresh shows it as it is.
   "action_card.changed": "errors.said.changed",
   "agent.mail_loss_changed": "errors.said.changed",
+  // A card for several items, sent as one by an app that predates them.
+  "secret.several": "errors.said.changed",
   "mission.plan_conflict": "errors.said.changed",
   "run.state_changed": "errors.said.changed",
   "action.changed_since": "errors.said.tooLateUndo",
@@ -1113,6 +1142,16 @@ export const invitedErrorText = (t: TFunction, error: unknown, locale?: string):
   errorCode(error) === "org.members_full" ? t("errors.org.membersFull") : knownErrorText(t, error, locale);
 
 /**
+ * An AI account's sign-in its computer couldn't start: the server's reason when the app has words for it, the
+ * computer's own refusal (`machine.<code>`) by its kind, anything else that the computer didn't answer.
+ */
+export const loginStartErrorText = (t: TFunction, error: unknown, computer: string): string =>
+  knownErrorText(t, error) ??
+  (errorCode(error)?.startsWith("machine.")
+    ? errorText(t, error)
+    : t("agentPage.work.brain.add.startFailed", { computer }));
+
+/**
  * The device says it has no network: a browser's `navigator.onLine`. React Native has none, so the phone says the
  * server is out of reach instead.
  */
@@ -1262,6 +1301,8 @@ export function signInRefusalText(t: TFunction, code: string, emails: boolean): 
  */
 const OAUTH_RETURNS = {
   cancelled: "oauthReturn.cancelled",
+  // The provider's own word for it (OAuth's `error=access_denied`), as Better Auth and the phone's answer carry it.
+  access_denied: "oauthReturn.cancelled",
   expired: "oauthReturn.expired",
   "oauth.link_expired": "oauthReturn.expired",
   used: "oauthReturn.used",
@@ -1289,6 +1330,12 @@ const OAUTH_RETURNS = {
   account_already_linked_to_different_user: "githubApp.linkOtherUser",
   email_does_not_match: "signIns.emailMismatch",
 } as const;
+
+/**
+ * A provider's return called off at the provider, by the person or by the provider with nothing changed: our callbacks'
+ * `cancelled`, OAuth's own `access_denied`. News, never an error: the page or sheet comes back as it was.
+ */
+export const cancelledReturn = (code: string | null | undefined) => code === "cancelled" || code === "access_denied";
 
 /**
  * A provider's return that didn't connect, by its code, in the person's words (any other code: it failed). `params`:
@@ -1343,6 +1390,10 @@ export function errorText(t: TFunction, error: unknown, locale?: string, { maxMb
   return error instanceof ApiError ? untranslatedText(t, error) : t("common.unknownError");
 }
 
+/** A failed save: the server's reason when it answered, else "couldn't save, try again" (never "unknown error"). */
+export const saveErrorText = (t: TFunction, error: unknown): string =>
+  error instanceof ApiError ? errorText(t, error) : t("agentPage.work.failed");
+
 const KEY_FAILURES = new Set([
   "run.missing_credential",
   "run.credential_revoked",
@@ -1382,7 +1433,8 @@ export function failedRunFix(
   who: { keys: boolean; admin: boolean; owner: boolean },
 ): "useKey" | "changeModel" | "changeAccount" | null {
   if (CHANGE_MODEL_FAILURES.has(code ?? "")) return who.admin || who.owner ? "changeModel" : null;
-  if (code === "run.account_missing") return who.admin || who.owner ? "changeAccount" : null;
+  if (code === "run.account_missing" || code === "run.plan_not_shared")
+    return who.admin || who.owner ? "changeAccount" : null;
   return code && KEY_FAILURES.has(code) && who.keys ? "useKey" : null;
 }
 
@@ -1397,7 +1449,10 @@ export function runErrorText(t: TFunction, code: string | null | undefined, para
   const key = code?.replace(/^run\./, "");
   if (!key || key === "failed") return null;
   const say = t as unknown as (key: string, options: Record<string, unknown>) => string;
-  return say(`agentPage.activity.errors.${key}`, { ...params, defaultValue: "" }) || null;
+  // `no_ai` with why it had nothing to think with, where that has a line of its own (a guard's stop is no missing AI).
+  const why = key === "no_ai" && typeof params?.why === "string" ? params.why : "";
+  const own = why ? say(`agentPage.activity.errors.no_ai_${why}`, { ...params, defaultValue: "" }) : "";
+  return own || say(`agentPage.activity.errors.${key}`, { ...params, defaultValue: "" }) || null;
 }
 
 /**

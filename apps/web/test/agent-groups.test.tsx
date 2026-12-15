@@ -83,6 +83,8 @@ describe("setores on Equipe (ADR 0083, ADR 0148)", () => {
     await team();
     expect(view().textContent).toContain("Organize o time por área");
     expect(within(view()).getByRole("button", { name: "Criar setor" })).toBeTruthy();
+    // One way in: the bar's own "Novo setor" waits for the first one.
+    expect(within(view()).queryByRole("button", { name: "Novo setor" })).toBeNull();
   });
 
   test("each setor is a card; the agents in none are under Sem setor", async () => {
@@ -97,7 +99,11 @@ describe("setores on Equipe (ADR 0083, ADR 0148)", () => {
     expect(group("Integrations").agents()).toEqual(["Atlas"]);
     // An empty setor says where its agents go, to whoever organizes them; one with no lead says so.
     expect(group("Lumen | Gestão e Financeiro").root.textContent).toContain("Arraste agentes para cá");
-    expect(group("Integrations").root.textContent).toContain("Sem responsável. Escolha quem cuida deste setor.");
+    // Its gap is a dot by its name, the words on hover.
+    expect(group("Integrations").root.textContent).not.toContain("Sem responsável");
+    expect(group("Integrations").root.querySelector(".team-sector-card__gap-dot")?.getAttribute("aria-label")).toBe(
+      "Sem responsável. Escolha quem cuida deste setor.",
+    );
   });
 
   test("owners and admins create, edit, reorder and delete setores; deleting puts its agents back", async () => {
@@ -138,10 +144,12 @@ describe("setores on Equipe (ADR 0083, ADR 0148)", () => {
     const { state } = await team(withGroups());
     await pick("Responsável por Integrations", "João");
     expect(calls(state, "agentGroups.update").at(-1)).toEqual([INTEGRATIONS, { leadUserId: "u-joao" }]);
-    expect(group("Integrations").root.textContent).toContain("Sem substituto.");
+    expect(
+      group("Integrations").root.querySelector(".team-sector-card__gap-dot")?.getAttribute("aria-label"),
+    ).toContain("Sem substituto.");
     await pick("Substituto em Integrations", "Walter");
     expect(calls(state, "agentGroups.update").at(-1)).toEqual([INTEGRATIONS, { backupUserId: "u-walter" }]);
-    expect(group("Integrations").root.querySelector(".team-sector-card__gap")).toBeNull();
+    expect(group("Integrations").root.querySelector(".team-sector-card__gap-dot")).toBeNull();
   });
 
   test("an agent moves by dragging between cards, and from its row's menu in Lista", async () => {
@@ -271,6 +279,7 @@ describe("the Group field on the agent's page", () => {
     cleanup();
     await go(asMember(withGroups()), `agents/${ATLAS_ID}?tab=settings&sec=identity`);
     expect(screen().queryByRole("combobox", { name: "Setor" })).toBeNull();
-    expect(document.querySelector(".agp-id")?.textContent).toContain("Integrations");
+    // Under the face and its name, the card's width.
+    expect(document.querySelector(".agp-id__more")?.textContent).toContain("Integrations");
   });
 });

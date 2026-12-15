@@ -24,10 +24,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { useTranslation } from "react-i18next";
 import { markRowId, receiptMessageId } from "../agent-receipts";
 import { buildRows, inTimeOrder, keepSameRows, sameItems } from "../logic";
-import { timesOnPull } from "../look";
 import type { Unseen } from "../scroll";
 import { movedOnKey, stoppedRunsKey, stoppedRunsOf } from "../stopped-runs";
-import { DIVIDER_KEY, isQuietLine, type Row, withLiveRows } from "./rows";
+import { DIVIDER_KEY, type Row, visibleTurn, withLiveRows } from "./rows";
 import type { ChatData } from "./useChatData";
 
 /** No questions to other agents here (yet): the same list each time, so the memos over it keep. */
@@ -102,9 +101,8 @@ export function useChatRows({
   // #eng"). Its count, not the lists' objects: the DM and channel lists are read again with each message, and the rows
   // were all built again with them.
   const replyCount = thread.data?.replyCount;
-  // In bubbles and compact the messages show no time (a pull does): a line says when the conversation picks up again
-  // (`PAUSE_MS`).
-  const timeLines = timesOnPull(rowLook.style);
+  // Both the time dividers and which requests join the speaker's turn depend on the look.
+  const style = rowLook.style;
   // Questions agents asked other agents from here, and work they handed over: each is one card in the conversation
   // (`placeConsults`), and the consulted agents' words draw nothing of their own. An asker at work that posted nothing
   // yet shows none: the line says them, and its reply brings the card. Out of the rows themselves, so what groups
@@ -208,12 +206,12 @@ export function useChatRows({
               ]
             : [];
       const hidden = (m: Message) => superseded.has(m.id) || folded(m);
-      return withTalks(withRelays([...head, ...buildRows(replies, hidden, timeLines)]));
+      return withTalks(withRelays([...head, ...buildRows(replies, hidden, style)]));
     }
     // A thread's replies live in the thread; the channel shows its link.
     const hidden = (m: Message) => superseded.has(m.id) || Boolean(m.threadId) || folded(m);
-    return withTalks(withRelays(buildRows(list, hidden, timeLines)));
-  }, [isThread, threadId, list, replyCount, superseded, timeLines, relays, t]);
+    return withTalks(withRelays(buildRows(list, hidden, style)));
+  }, [isThread, threadId, list, replyCount, superseded, style, relays, t]);
   // What agents do here now, after the messages (a browser card where it showed): browser cards, a picture on its way,
   // turns waiting for a computer.
   const liveRows = useMemo<Row[]>(
@@ -225,28 +223,38 @@ export function useChatRows({
     ],
     [browsing, held, making, waits],
   );
+  // The exchanges a hand-off card stands for, the same lists while they are the same: the rows aren't drawn again.
+  const earlierNow = relaysNow.earlier;
+  const earlierKey = [...earlierNow]
+    .map(([id, items]) => `${id}:${items.map((c) => `${c.id}.${c.status}`).join(",")}`)
+    .join(" ");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `earlierKey` stands for the lists
+  const earlier = useMemo(() => earlierNow, [earlierKey]);
   // Each message with the works whose cards it draws and the questions its pair card leaves out.
   const placedRows = useMemo<Row[]>(() => {
     const { works, elsewhere } = relaysNow;
     if (works.size === 0 && elsewhere.size === 0) return messageRows;
     const asked = groupsByRun(consultList);
     return messageRows.map((row) => {
-      if (row.kind !== "message" || !row.message.agentRunId) return row;
+      // A thread's root carries every work handed into the thread, whoever wrote it.
+      if (row.kind !== "message" || (!row.message.agentRunId && !works.has(row.message.id))) return row;
       const { id, agentRunId, meta, handedWorks } = row.message;
       const mine = works.get(id);
       const own = [
-        ...(asked.get(agentRunId) ?? []).map((c) => c.id),
+        ...((agentRunId && asked.get(agentRunId)) || []).map((c) => c.id),
         ...consultationsOf(meta).map((c) => c.consultationId),
       ].filter((c) => elsewhere.has(c));
       if (!mine && own.length === 0) return row;
+      const before = mine?.[0] ? earlier.get(mine[0].id) : undefined;
       return {
         ...row,
         // The message's own list while it is the same: the row isn't drawn again.
         ...(mine ? { works: sameItems(handedWorks ?? [], mine) } : {}),
+        ...(before ? { before } : {}),
         ...(own.length > 0 ? { elsewhere: own.join(" ") } : {}),
       };
     });
-  }, [messageRows, relaysNow, consultList]);
+  }, [messageRows, relaysNow, consultList, earlier]);
   const rows = useMemo(() => withLiveRows(placedRows, liveRows), [placedRows, liveRows]);
   // From the messages' rows alone (the live rows hold none): what is built on them keeps through run events.
   const shownMessages = useMemo(
@@ -317,12 +325,22 @@ export function useChatRows({
  * The rows as the list shows them: the "Novas" line placed among them, a quiet line's and a turn's gaps, and each row
  * object kept as it was when nothing in it changed (`keepSameRows`).
  */
-export function useShownRows({ rows, unseen, focused }: { rows: Row[]; unseen: Unseen; focused: boolean }) {
+export function useShownRows({
+  rows,
+  unseen,
+  focused,
+  openingKey,
+}: {
+  rows: Row[];
+  unseen: Unseen;
+  focused: boolean;
+  openingKey: string | null;
+}) {
   // "Novas": before the first new row while the person reads above, in the same frame as that row (put a render later,
   // it pushed the row down under the person's eyes). It stays where it was put for as long as the conversation is on
   // screen, as a chat's own line does, and goes once the screen is left (out of sight): a line taken out while the
   // person scrolls moved every message under it.
-  const [placedDivider, setPlacedDivider] = useState<string | null>(null);
+  const [placedDivider, setPlacedDivider] = useState(openingKey);
   const dividerKey = placedDivider ?? unseen.firstKey;
   useEffect(() => {
     if (unseen.firstKey && !placedDivider) setPlacedDivider(unseen.firstKey);
@@ -335,12 +353,7 @@ export function useShownRows({ rows, unseen, focused }: { rows: Row[]; unseen: U
   const shownRows = useMemo(() => {
     const at = dividerKey ? rows.findIndex((r) => r.key === dividerKey) : -1;
     const all: Row[] = at >= 0 ? [...rows.slice(0, at), { kind: "unseen", key: DIVIDER_KEY }, ...rows.slice(at)] : rows;
-    const next = all.map((r, i): Row => {
-      if (r.kind !== "message") return r;
-      const above = all[i - 1];
-      if (isQuietLine(r)) return isQuietLine(above) ? { ...r, afterLine: true } : r;
-      return r.grouped && (above?.kind !== "message" || isQuietLine(above)) ? { ...r, newTurn: true } : r;
-    });
+    const next = all.map(visibleTurn);
     shownRef.current = keepSameRows(shownRef.current, next);
     return shownRef.current;
   }, [rows, dividerKey]);

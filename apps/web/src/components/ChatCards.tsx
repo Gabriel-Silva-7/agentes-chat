@@ -40,7 +40,7 @@ import { useOpenAgentPanel } from "./agent-panel-context";
 import { SiteIcon } from "./browser/SiteIcon";
 import { ChangeInChat } from "./ChangeLine";
 import { useOrg } from "./org-context";
-import { type RequestAnswer, RequestCard, RequestChoices, RequestKeys, showRequest, useExpired } from "./RequestCard";
+import { AnswerWords, type RequestAnswer, RequestCard, RequestChoices, showRequest, useExpired } from "./RequestCard";
 import { savesToVault, VaultSaveLine, vaultSaveInput } from "./vault/VaultSave";
 import "./proposals.css";
 
@@ -349,14 +349,14 @@ function WordsQuestionCard({ question, asker }: { question: AgentQuestion; asker
           <Trans
             i18nKey="question.answered"
             values={{ name: who, answer: answerText }}
-            components={{ b: <b /> }}
+            components={{ b: <AnswerWords text={answerText} /> }}
             {...TYPED_VALUES}
           />
         ) : (
           <Trans
             i18nKey="question.answeredByYou"
             values={{ answer: answerText }}
-            components={{ b: <b /> }}
+            components={{ b: <AnswerWords text={answerText} /> }}
             {...TYPED_VALUES}
           />
         ),
@@ -462,8 +462,6 @@ function WordsQuestionCard({ question, asker }: { question: AgentQuestion; asker
               {t("common.cancel")}
             </Button>
           </>
-        ) : choices.length > 1 ? (
-          <RequestKeys count={choices.length} />
         ) : choices.length === 0 ? (
           <Button ref={reopen} variant="primary" size="sm" onClick={() => setWriting(true)}>
             {t("question.answer")}

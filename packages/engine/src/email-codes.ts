@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import type { RateLimiter } from "@agenteschat/adapters";
 import { type Database, type Executor, eq, rowsOf, schema, sql } from "@agenteschat/db";
-import { safeEqual, sha256 } from "./crypto";
+import { sha256 } from "./crypto";
 import { type EmailLocale, type EmailTemplate, emailLocale, queueEmail } from "./email";
 import { ConflictError, ForbiddenError, TooManyError, ValidationError } from "./errors";
 import type { OutboxJob } from "./outbox";
@@ -107,13 +107,8 @@ const proofCodeInput = (id: string, code: string, bound: string) =>
  */
 const proofCodeHash = (id: string, code: string, bound: string) =>
   Bun.password.hash(proofCodeInput(id, code, bound), { algorithm: "argon2id" });
-// ponytail: codes sent before the slow hash were kept as a 64-hex SHA-256; they expire within CODE_TTL_MS, so this
-// branch can go once that version has been out for 10 minutes.
-const LEGACY_HASH = /^[0-9a-f]{64}$/;
 const proofCodeMatches = (hash: string, id: string, code: string, bound: string) =>
-  LEGACY_HASH.test(hash)
-    ? safeEqual(hash, sha256(proofCodeInput(id, code, bound)))
-    : Bun.password.verify(proofCodeInput(id, code, bound), hash);
+  Bun.password.verify(proofCodeInput(id, code, bound), hash);
 /**
  * A sign-in code is asked for by whoever types the address, so its caps are its own and its wrong tries aren't counted
  * by the day: a stranger can't lock the account out of its only way in, nor use up the codes a signed-in person asks

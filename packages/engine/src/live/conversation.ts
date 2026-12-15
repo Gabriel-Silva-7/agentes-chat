@@ -1,4 +1,4 @@
-import { and, type Database, type Executor, eq, rowsOf, schema, sql } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, isNull, rowsOf, schema, sql } from "@agenteschat/db";
 import { type ArtifactDeps, fileRefOf, type LiveArtifactKind, liveFileAccess } from "../artifacts";
 import { caches } from "../cache";
 import { NotFoundError, ValidationError } from "../errors";
@@ -6,7 +6,7 @@ import { clockOf } from "../format";
 import { quietNoticeSql } from "../notices";
 import { fileConversationReaderSql } from "../task-access";
 import { neutralizeUntrusted, untrustedBlock } from "../untrusted";
-import { isMediaKind, type MediaKind, mediaOfFile, talkKindOf } from "./media";
+import { isMediaKind, type MediaKind, mediaOfFile, oneFileOf, talkKindOf } from "./media";
 
 const { artifacts, channels, channelMembers, messages, users, agents } = schema;
 
@@ -414,6 +414,42 @@ async function liveAgent(tx: Executor, agentId: string) {
 }
 
 /**
+ * The file whose comments take a reply to `rootId`, a message of the main timeline (ADR 0199, addendum of 2026-12-14):
+ * the one picture, video, PDF or page it carries, when it carries only that, `userId` reads it, and no thread has
+ * started under it yet. Null: the reply goes in the message's own thread, as before (an older thread goes on there).
+ */
+export async function talkFileOfRoot(
+  db: Database,
+  userId: string,
+  orgId: string,
+  channelId: string,
+  rootId: string,
+): Promise<string | null> {
+  const [root] = await db
+    .select({ meta: messages.meta })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        eq(messages.channelId, channelId),
+        eq(messages.id, rootId),
+        isNull(messages.threadId),
+        isNull(messages.deletedAt),
+      ),
+    );
+  const id = oneFileOf(root?.meta);
+  if (!id) return null;
+  const [replied] = await db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(and(eq(messages.orgId, orgId), eq(messages.channelId, channelId), eq(messages.threadId, rootId)))
+    .limit(1);
+  if (replied) return null;
+  const file = await fileRefOf(db, userId, orgId, id);
+  return file && mediaOfFile(file.artifactKind, file.contentType) ? file.id : null;
+}
+
+/**
  * The file's conversation for a person who reads the file, made on first use (opening it). Not found for a file
  * they don't read (or one in the trash); refused for a file of a kind with no conversation.
  */
@@ -557,6 +593,10 @@ export async function fileConversationSummaries(
 
 // ── The agent's context ─────────────────────────────────────────────────────────────────────────────────────────────
 
+/** A brief's line for its file in the Drive's trash, as `agentRefusal` (artifacts.ts) says it. */
+const inTrash = (asked: string) =>
+  `The file is in the Drive's trash now: say so if asked ${asked}. restore_files brings it back, or a person restores it from the trash.`;
+
 /**
  * The block a run in a file's conversation gets (ADR 0199): the file in focus, read from the artifact now, and that
  * its tools act on it without an id. What each message points at comes under it (`liveRefLine`).
@@ -589,7 +629,7 @@ export async function fileConversationBrief(
     `# This conversation: the ${word} "${titleWords(file.title)}"`,
     `This is the conversation of the live ${word} "${titleWords(file.title)}" (artifact ${file.id}), the file in focus here${mine ? ", which you made" : ""}. Everyone who reads the file reads and writes here, and your replies land here, next to the file.`,
     file.deletedAt
-      ? "The file is in the Drive's trash now: say so if asked to change it; a person can restore it."
+      ? inTrash("to change it")
       : tools
         ? `Read it with \`${tools.read}\` before you answer about it, and change it with \`${tools.edit}\`: here both act on this file when you name no other. People see your changes as you make them.`
         : "",
@@ -621,7 +661,7 @@ function mediaBrief(
     `# This conversation: the ${word} "${title}"`,
     `This is the conversation of the ${word} "${title}" (artifact ${file.id}), the file in focus here${mine ? ", which you made" : ""}. Everyone who reads the file reads and writes here, and your replies land here, next to the file.`,
     file.deletedAt
-      ? "The file is in the Drive's trash now: say so if asked about it; a person can restore it."
+      ? inTrash("about it")
       : kind === "video"
         ? "No AI here watches videos: what you see of it is what people mark (the frame at that moment, with `look_at_comment`)."
         : `See the whole ${word} with \`read_artifact\`.`,
@@ -640,9 +680,7 @@ function pageBrief(file: { id: string; deletedAt: Date | null }, title: string, 
   return [
     `# This conversation: the page "${title}"`,
     `This is the conversation of the page "${title}" (artifact ${file.id}), an HTML page the apps show in an isolated frame, the file in focus here${mine ? ", which you made" : ""}. Everyone who reads the file reads and writes here, and your replies land here, next to the file.`,
-    file.deletedAt
-      ? "The file is in the Drive's trash now: say so if asked about it; a person can restore it."
-      : "Read its HTML with `read_artifact`.",
+    file.deletedAt ? inTrash("about it") : "Read its HTML with `read_artifact`.",
     "People comment on an element of it (a heading, a button, a section): each such comment has a numbered pin on that element, and its message gives the element's CSS path and words. `look_at_comment` shows you the element's markup as their browser had it: look before you answer about it.",
     "To point at an element yourself, use `comment_on_file` with a CSS selector of it, from the page's HTML: it posts your words with a pin there, as your answer. When what a comment asked is done, mark it with `resolve_comment` (its pin leaves the page; the comment stays here).",
   ]

@@ -401,7 +401,6 @@ describe("a picture's, a video's and a PDF's conversation (ADR 0208)", () => {
   test("the viewer and the PDF's screen push the conversation; a held touch marks a point; a link opens it", () => {
     const viewer = src("features/files/ImageViewer.tsx");
     // One way in, the line; no Comment at the top. A played video's line opens it about that moment.
-    expect(viewer).toContain("{talkFile ? <FileTalkLine file={talkFile} bare onOpen={onLine} /> : null}");
     expect(viewer).toContain("onLine={openLine}");
     expect(viewer).not.toContain('icon="comment"');
     expect(viewer).toContain("if (talkFile && time > PLAYED_S) openTalk({ selection: commentSelection(pins, { time }");
@@ -417,9 +416,7 @@ describe("a picture's, a video's and a PDF's conversation (ADR 0208)", () => {
     expect(zoom).toContain("const gesture = useCompetingGestures(hold, rest);");
     const document = src("features/files/DocumentViewer.tsx");
     // A PDF's or a page's conversation, under it; a page with comments has its line under the message too.
-    expect(document).toContain('const docTalk = talkKind === "pdf" || talkKind === "page" ? detail : undefined;');
     expect(document).toContain("useTalkFocus(docTalk, focusId);");
-    expect(document).toContain("{docTalk ? <FileTalkLine file={docTalk} /> : null}");
     expect(src("features/files/MessageFiles.tsx")).toContain('kind === "pdf" || kind === "page" ? undefined : media,');
     expect(document).toContain("router.replace({ ...route, params: { ...route.params, m: focusId } });");
     // A PDF drawn by the system's renderer on both platforms, a held touch marking its page and point.
@@ -446,6 +443,29 @@ describe("a picture's, a video's and a PDF's conversation (ADR 0208)", () => {
     expect(src("features/chat/MessageRow.tsx")).toContain(
       "{resolved ? <ResolvedLine resolved={resolved} end={onRight} /> : null}",
     );
+  });
+});
+
+describe("a message whose talk is its file's comments (ADR 0199, addendum of 2026-12-14)", () => {
+  test("one picture, video, PDF or page: only its comments line, and Responder opens them", () => {
+    const row = src("features/chat/MessageRow.tsx");
+    // Its thread's link and "is replying in the thread" give way to the comments line its files draw.
+    expect(row).toContain("const talkFile = talkFileOf(artifactRefs(meta), () => oneFile);");
+    expect(row).toContain("const thread = talkFile ? undefined : threadIn;");
+    expect(row).toContain("const replying = talkFile ? undefined : replyingIn;");
+    // Responder in the conversation pushes the comments; in a thread it quotes as before.
+    const screen = src("features/chat/ChatScreen.tsx");
+    expect(screen).toContain("const file = isThread ? null : messageTalkFile(qc, orgId, m);");
+    expect(screen).toContain("if (!file) return quoteReply(m);");
+    expect(screen).toContain("openFileTalkOf(api, qc, orgId, file)");
+    // No "Responder em thread" on it: its comments are where its talk goes. A thread it started earlier keeps
+    // "Abrir thread", the phone's only way back to it.
+    expect(src("features/chat/sheets.tsx")).toContain(
+      "!inThread && !m.local && (thread || !messageTalkFile(qc, orgId, m))",
+    );
+    const hooks = src("features/live-files/talk/hooks.ts");
+    expect(hooks).toContain("if (m.threadId || m.local) return null;");
+    expect(hooks).toContain("router.push(chatHref(at.channelId, at.rootId));");
   });
 });
 

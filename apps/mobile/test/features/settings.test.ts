@@ -15,6 +15,7 @@ import { type SetupView, setupView } from "@agenteschat/client/lib/computer";
 import { proofToSend } from "@agenteschat/client/lib/deletion";
 import { changedByText, changesSinceLink, skillPendingViews, skillUpdateWords } from "@agenteschat/client/lib/skills";
 import { storageUsageLine } from "@agenteschat/client/lib/storage";
+import { showPlanReplies } from "../../src/features/ai/logic";
 import {
   agentComputerPick,
   areaValues,
@@ -114,6 +115,8 @@ describe("the workspace's settings on the phone: who opens what (the web's sub-n
       "advanced:audit",
     ]);
     expect(SETTINGS_GROUPS).toEqual(["org", "people", "ai", "connectors", "vault", "advanced"]);
+    // Apps wears the app store's icon, as the web's list and You › Work's row to the store (ADR 0016 addendum).
+    expect(SETTINGS_SECTIONS.find((s) => s.id === "connectors")?.icon).toBe("apps");
     // A group goes by the words the web's list shows for that entry.
     expect(GROUP_LABEL).toEqual({
       org: "mobile.settings.group.org",
@@ -270,11 +273,15 @@ describe("a personal workspace's settings on the phone (ADR 0159 §3): one short
   test("alone, what has nobody else to be for waits until someone joins, unless it was set", () => {
     // Who approves for you: only the right hand's part while alone with no cover set.
     expect(src("me/ApprovalsPage.tsx")).toContain("{solo && !cover ? null : (");
-    // Answers other people on a plan: hidden while off, but on the agent's Advanced, where the switch always is.
-    expect(src("ai/parts.tsx")).toContain("if (solo && !on && !keep) return null;");
-    expect(src("ai/AgentAdvancedScreen.tsx")).toMatch(/coding=\{planOf\(current\?\.provider\)\}\s+keep\s+\/>/);
     // Delegated approvals move from You to Advanced in a personal workspace.
     expect(src("me/MeScreen.tsx")).toMatch(/\{personal \? null : \(\s+<GroupedRow\s+key="approvals"/);
+  });
+
+  test("Advanced always shows the plan's reply switch, even when setup hides it for a solo owner", () => {
+    expect(showPlanReplies({ solo: true, on: false })).toBe(false);
+    expect(showPlanReplies({ solo: true, on: false, advanced: true })).toBe(true);
+    expect(showPlanReplies({ solo: true, on: true })).toBe(true);
+    expect(showPlanReplies({ solo: false, on: false })).toBe(true);
   });
 
   test("with family, an agent's Edit opens who talks to it, for whoever may change it", () => {
@@ -302,7 +309,7 @@ describe("the workspace's page: one short value per row", () => {
         skills: 0,
         computers: { count: 2, online: 1 },
       }),
-    ).toEqual({ members: "5", access: "4", usage: "40%", connectors: "2", computers: "1 de 2" });
+    ).toEqual({ members: "5", access: "4", usage: "40% usado", connectors: "2", computers: "1 de 2 online" });
     // On plans alone the budget says nothing; nothing connected, no computer: no value at all.
     expect(
       areaValues(t, "pt-BR", {
@@ -314,7 +321,7 @@ describe("the workspace's page: one short value per row", () => {
     ).toEqual({ members: "1", access: "0" });
   });
 
-  test("a group whose one row says its name keeps the header's room, never the header saying it twice", () => {
+  test("a group whose one row says its name takes the gap of a group without a header, never its name twice", () => {
     expect(loneGroup("AI and usage", ["AI and usage"], false)).toBe(true);
     // Two rows, another name, rows of the screen's own after it, or no header at all: as it is.
     expect(loneGroup("People", ["Members", "Roles"], false)).toBe(false);
@@ -367,15 +374,17 @@ describe("Skills", () => {
   test("its facts in the list", async () => {
     const t = await translator("pt-BR");
     const s = { source: "url" as const, sourceUrl: "https://github.com/acme/s", version: 3, defaultForNewAgents: true };
-    expect(skillLine(t, s, 2)).toBe("GitHub · Em agentes novos · v3 · 2 agentes usam");
-    expect(skillLine(t, { ...s, source: "manual", defaultForNewAgents: false }, null)).toBe("Criada aqui · v3");
-    expect(skillLine(t, { ...s, autoUpdate: true }, null)).toBe("GitHub · Em agentes novos · Atualiza sozinha · v3");
+    expect(skillLine(t, s, 2)).toBe("GitHub · Em agentes novos · 2 agentes usam");
+    // Made here, its version: its page says them.
+    expect(skillLine(t, { ...s, source: "manual", defaultForNewAgents: false }, 0)).toBe("Nenhum agente usa");
+    expect(skillLine(t, { ...s, source: "manual", defaultForNewAgents: false }, null)).toBe("");
+    expect(skillLine(t, { ...s, autoUpdate: true }, null)).toBe("GitHub · Em agentes novos · Atualiza sozinha");
     const waiting = { scripts: ["run.sh"], at: "2026-11-03T10:00:00Z", dismissed: false };
     expect(skillLine(t, { ...s, autoUpdate: true, pendingUpdate: waiting }, null)).toBe(
-      "GitHub · Em agentes novos · Atualização esperando · v3",
+      "GitHub · Em agentes novos · Atualização esperando",
     );
     expect(skillLine(t, { ...s, pendingUpdate: { ...waiting, edited: true } }, null)).toBe(
-      "GitHub · Em agentes novos · Link e agentes mudaram · v3",
+      "GitHub · Em agentes novos · Link e agentes mudaram",
     );
   });
 
@@ -550,7 +559,7 @@ describe("Computadores", () => {
     const t = await translator("pt-BR");
     expect(reduceTexts(t, { kind: "folder", path: "/Users/dev/Projects/loja/" })).toEqual({
       title: "Remover loja?",
-      text: "Nenhum agente usa mais esta pasta neste computador. Para liberar de novo, só no próprio computador.",
+      text: "Nenhum agente daqui pode mais usar esta pasta. Só o próprio computador pode liberar de novo.",
       action: "Remover",
       done: "loja foi removida.",
       input: { removeFolder: { path: "/Users/dev/Projects/loja/" } },
@@ -603,6 +612,8 @@ describe("Armazenamento", () => {
       "Os arquivos ficam em /var/lib/agentes.",
     );
     expect(platformText(t, { kind: "database", folder: null })).toBe("Os arquivos ficam no banco de dados dele.");
+    // A disk with no path: "Este servidor" already says it.
+    expect(platformText(t, { kind: "disk", folder: null })).toBeNull();
   });
 
   test("the option in use says what its files take, and on this server's disk what is free", async () => {
@@ -622,14 +633,14 @@ describe("Armazenamento", () => {
     // In this server's database or bucket, or on the Cloud: what the workspace keeps there.
     const held = (platformBytes: number) => ({ platformBytes, ownBucketBytes: 0, disk: null });
     expect(line(en, "en", { usage: held(300 * 1024 ** 2) })).toBe("300 MB of files");
-    expect(line(pt, "pt-BR", { usage: held(0) })).toBe("Nenhum arquivo");
+    expect(line(pt, "pt-BR", { usage: held(0) })).toBe("Nenhum arquivo ainda");
     expect(line(en, "en", { usage: { ...held(0), disk: { sizeBytes: 4096 * GB, freeBytes: 1536 * GB } } })).toBe(
-      "No files · 1.5 TB free on disk",
+      "No files yet · 1.5 TB free on disk",
     );
     // The Cloud keeps files on its own disk too, which every workspace there shares: its server sends no disk.
     const cloud = { platform: { kind: "disk" as const, folder: null } };
     expect(line(pt, "pt-BR", { ...cloud, usage: held(3.2 * GB) })).toBe("3,2 GB de arquivos");
-    expect(line(en, "en", { ...cloud, usage: held(0) })).toBe("No files");
+    expect(line(en, "en", { ...cloud, usage: held(0) })).toBe("No files yet");
     // A first short document: bytes, plural in both languages.
     expect(line(en, "en", { usage: held(7) })).toBe("7 bytes of files");
     expect(line(pt, "pt-BR", { usage: held(820) })).toBe("820 bytes de arquivos");
@@ -699,7 +710,10 @@ test("Sobre o agentes.chat in Você: on every self-hosted server, old ones too; 
 
 test("Auditoria's row screen: the call's title in words, and what the tool said only in the technical group", () => {
   const src = readFileSync(join(import.meta.dir, "..", "..", "src", "features", "settings", "AuditScreen.tsx"), "utf8");
-  expect(src).toContain("title={auditHint(t, row) ?? auditPhrase(t, row, i18n.language)}");
+  expect(src).toContain("const hint = auditHint(t, row);");
+  expect(src).toContain("title={hint ?? auditPhrase(t, row, i18n.language)}");
+  // The sentence under the title only where the title is the call's own: otherwise it says the same.
+  expect(src).toContain("{hint ? (");
   const tech = src.slice(src.indexOf('t("audit.panel.tech")'));
   expect(tech).toContain('label={t("audit.panel.techSaid")} sub={said}');
 });
@@ -804,7 +818,7 @@ test("Auditoria says an operator's disclosure of a safety review as the web does
   ]);
   expect(auditDetailEntries(many.details, many.action)).toEqual([]);
   const src = readFileSync(join(import.meta.dir, "..", "..", "src", "features", "settings", "AuditScreen.tsx"), "utf8");
-  expect(src).toContain("{...(sub ? { sub } : {})}");
+  expect(src).toContain("{...(sub ? { sub, subLines: 2 } : {})}");
   expect(src).toMatch(/\{reasonLabel \? `[^`]+` : reason\}/);
   expect(src).toContain("const changeDetails = isCall ? [] : auditDetailEntries(row.details, row.action);");
 });

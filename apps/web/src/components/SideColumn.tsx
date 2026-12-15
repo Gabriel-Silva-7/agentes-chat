@@ -1,7 +1,7 @@
 import type { Artifact } from "@agenteschat/client";
 import { isLiveFileKind, useArtifacts } from "@agenteschat/client";
 import { relativeTime } from "@agenteschat/client/lib/format";
-import { Button, CloseButton, cx, Icon, InfoHint } from "@agenteschat/ui";
+import { Button, CloseButton, cx, Icon } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -12,7 +12,9 @@ import { useOpenLive } from "@/components/live/open";
 import { useOrg } from "@/components/org-context";
 import { PanelGrip, SIDE_COLUMN_DOCK } from "@/components/PanelGrip";
 import { useNow } from "@/hooks/useNow";
+import { queryVisible } from "@/lib/activity-dom";
 import { leaveAnimated } from "@/lib/leave";
+import { recentFilesFilters } from "@/lib/prefetch";
 import { STORAGE_KEYS, storage, storedStrings } from "@/lib/storage";
 import "./side-column.css";
 
@@ -35,19 +37,16 @@ export function SideHead({ onClose }: { onClose?: (() => void) | undefined }) {
 
 /**
  * A section of a conversation's right column (a DM's details, a channel's files), headed as the sidebar's own parts
- * are (layout.css `.sidebar__section--part`): a quiet title, its count and the chevron right after them, an ⓘ after the
- * title; its action ("See all") alone at the row's end, on the margin. The toggle's hit area is the whole row, under
- * the ⓘ and the action; hovering it brightens the words, never a plate. It stays on top while its body scrolls by, a
- * hairline on the margins parts it from the one before (side-column.css). Folded, its body goes (a picture asks for
- * nothing), and the person's choice is kept for every conversation (`sideColumnFolded`). Without children the header
- * is the whole section and folds nothing.
+ * are (layout.css `.sidebar__section--part`). The chevron follows the title and count, with the action ("See all")
+ * at the row's end. The toggle spans the whole row under the action. Hovering it brightens the words.
+ * The header stays on top while the body scrolls. Folding unmounts the body so pictures stop polling.
+ * The person's choice applies across conversations (`sideColumnFolded`). A header without children cannot fold.
  */
 export function SideSection({
   id,
   title,
   count,
   action,
-  hint,
   children,
   className,
 }: {
@@ -57,8 +56,6 @@ export function SideSection({
   /** How many: a number, or a word for more than the list holds ("50+"). */
   count?: number | string;
   action?: ReactNode;
-  /** What the section is for, behind an ⓘ after its title. */
-  hint?: { name: string; text: ReactNode };
   children?: ReactNode;
   className?: string;
 }) {
@@ -88,7 +85,6 @@ export function SideSection({
         ) : (
           <span className="side-sec__toggle side-sec__toggle--still">{words}</span>
         )}
-        {hint && <InfoHint name={hint.name}>{hint.text}</InfoHint>}
         {/* A press on it lands on the toggle's hit area under it. */}
         {folds && <Icon name="chevronDown" size={14} className="side-sec__chev" />}
         {action && <span className="side-sec__action">{action}</span>}
@@ -126,9 +122,11 @@ export interface RecentFilesRead {
  * messages (`inDrive: false`). The column reads them once, waits on that read and hands it to `RecentFiles`: two reads
  * of one list hear its answer in turn, so the column's other sections showed a frame before the files pushed them down.
  */
+export { recentFilesFilters };
+
 export function useRecentFiles(channelId: string): RecentFilesRead {
   const { org } = useOrg();
-  const files = useArtifacts(org.id, { channelId });
+  const files = useArtifacts(org.id, recentFilesFilters(channelId));
   return {
     shown: (files.artifacts ?? []).filter((a) => a.inDrive !== false).slice(0, FILES),
     pending: files.isPending,
@@ -229,7 +227,7 @@ const MOVED_MS = 600;
  * The docked right column as a sheet of its own (side-column.css): beside the conversation's page on the work's sheet
  * (`pages`), which steps back so both stand on the sidebar's paper, 8 apart, as a file's page and its conversation do.
  * Its handle is the gap between them (`PanelGrip`, its width on `pages`). Opened or closed by hand (`moved`, when the
- * toggle was pressed), it glides in and out, the page giving it its room as it comes (`leaveAnimated` plays the exit).
+ * toggle was pressed), it glides in and out at its final width (`leaveAnimated` plays the exit over the chat).
  */
 export function SideSheet({
   pages,
@@ -241,9 +239,9 @@ export function SideSheet({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
-  const head = useRef<{ of: Element; stop: () => void } | null>(null);
+  const head = useRef<{ of: HTMLElement; sheet: HTMLElement; stop: () => void } | null>(null);
   useLayoutEffect(() => {
-    const sheet = pages.querySelector<HTMLElement>(":scope > .members-side:not([data-leaving])");
+    const sheet = queryVisible(SIDE_COLUMN_DOCK.panel, pages);
     // Never pressed (0): a page drawn within its first 600 ms of `performance.now()` would read as just toggled.
     const byHand = () => moved.current > 0 && performance.now() - moved.current < MOVED_MS;
     // Only its own glide ends it: what moves inside it (a row coming in) bubbles up here too.
@@ -257,32 +255,40 @@ export function SideSheet({
     return () => {
       sheet?.removeEventListener("animationend", entered);
       if (!sheet || !byHand()) return;
-      // Its width and its header's height stay with the copy that leaves: the work's sheet loses both as it goes.
+      // The grip drops its width as it leaves. The header height already belongs to the sheet.
       sheet.style.setProperty("--side-col-w", `${sheet.offsetWidth}px`);
-      sheet.style.setProperty("--side-head-h", pages.style.getPropertyValue("--side-head-h"));
       leaveAnimated([sheet]);
     };
   }, [pages, moved]);
   // Its header as tall as the page's (`SideHead`), followed as that one grows or another takes its place.
   useLayoutEffect(() => {
-    const of = pages.querySelector(":scope > .shell__main > .channel__header");
-    if (head.current?.of === of) return;
+    // A message landing changes neither node. Activity disconnects this effect while the page is hidden.
+    if (head.current?.of.isConnected && head.current.sheet.isConnected) return;
     head.current?.stop();
     head.current = null;
-    if (!(of instanceof HTMLElement)) return;
-    const fit = () => pages.style.setProperty("--side-head-h", `${of.offsetHeight}px`);
-    fit();
-    const watch = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
-    watch?.observe(of);
-    head.current = { of, stop: () => watch?.disconnect() };
+    const of = queryVisible(":scope > .shell__main > .channel__header", pages);
+    const sheet = queryVisible(SIDE_COLUMN_DOCK.panel, pages);
+    if (!of || !sheet) return;
+    // Putting the height on pages would invalidate inherited styles in every conversation on each switch.
+    const fit = (height: number) => {
+      const next = `${Math.round(height)}px`;
+      if (sheet.style.getPropertyValue("--side-head-h") !== next) sheet.style.setProperty("--side-head-h", next);
+    };
+    // ResizeObserver delivers the first height before paint, without forcing a layout in the reveal commit.
+    const watch =
+      typeof ResizeObserver === "function"
+        ? new ResizeObserver(([entry]) => fit(entry?.borderBoxSize?.[0]?.blockSize ?? of.offsetHeight))
+        : null;
+    if (watch) watch.observe(of, { box: "border-box" });
+    else fit(of.offsetHeight);
+    head.current = { of, sheet, stop: () => watch?.disconnect() };
   });
   useLayoutEffect(
     () => () => {
       head.current?.stop();
       head.current = null;
-      pages.style.removeProperty("--side-head-h");
     },
-    [pages],
+    [],
   );
   return createPortal(
     <>

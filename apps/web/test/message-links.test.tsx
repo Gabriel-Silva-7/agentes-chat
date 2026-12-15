@@ -108,10 +108,10 @@ describe("a message link in a message is a pill", () => {
     await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: createFakeApi(state) });
     await settle(6);
     const row = document.querySelector(`[data-message-id="${earlier}"]`);
-    expect(row?.classList.contains("ac-msg--focus")).toBe(false);
+    expect(row?.hasAttribute("data-message-focus")).toBe(false);
     await act(async () => fireEvent.click(screen().getByRole("link", { name: "Mensagem de João em #general" })));
     await settle(6);
-    expect(document.querySelector(`[data-message-id="${earlier}"]`)?.classList.contains("ac-msg--focus")).toBe(true);
+    expect(document.querySelector(`[data-message-id="${earlier}"]`)?.hasAttribute("data-message-focus")).toBe(true);
   });
 
   test("a reply's pill says Thread and opens its thread; a DM's names who it's with", async () => {
@@ -144,6 +144,47 @@ describe("a message link in a message is a pill", () => {
     expect(out?.getAttribute("target")).toBe("_blank");
     expect(out?.classList.contains("link-pill--site")).toBe(true);
     expect(document.querySelector(".message-ref")).toBeNull();
+  });
+});
+
+describe("a link to another page of the app", () => {
+  const vault = `/org/${ORG_ID}/settings/vault`;
+  const words = () => `abra [Configurações › Cofre](${at(vault)}) ou [a doc](https://docs.example.com/vault)`;
+
+  test("opens in this tab, through the app; a link out still opens a new tab", async () => {
+    const { router } = await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: createFakeApi(withLinks(words())) });
+    await settle(6);
+    const own = screen().getByRole("link", { name: "Configurações › Cofre" });
+    expect(own.getAttribute("href")).toBe(vault);
+    expect(own.getAttribute("target")).toBeNull();
+    const out = screen().getByRole("link", { name: "a doc" });
+    expect(out.getAttribute("target")).toBe("_blank");
+    const open = spyOn(window, "open");
+    await act(async () => fireEvent.click(own));
+    await settle(6);
+    expect(router.state.location.pathname).toBe(vault);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  test("⌘-click or the middle button leaves it to the browser: a new tab, this one stays", async () => {
+    const { router } = await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: createFakeApi(withLinks(words())) });
+    await settle(6);
+    const own = screen().getByRole("link", { name: "Configurações › Cofre" });
+    const meta = new MouseEvent("click", { bubbles: true, cancelable: true, metaKey: true });
+    await act(async () => void own.dispatchEvent(meta));
+    const middle = new MouseEvent("click", { bubbles: true, cancelable: true, button: 1 });
+    await act(async () => void own.dispatchEvent(middle));
+    expect(meta.defaultPrevented).toBe(false);
+    expect(middle.defaultPrevented).toBe(false);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${GENERAL_ID}`);
+  });
+
+  test("a path of this server the app has no page for stays a link out", async () => {
+    await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, {
+      api: createFakeApi(withLinks(`[o arquivo](${at("/no-such-page/report.pdf")})`)),
+    });
+    await settle(6);
+    expect(screen().getByRole("link", { name: "o arquivo" }).getAttribute("target")).toBe("_blank");
   });
 });
 
@@ -225,7 +266,7 @@ describe("a link to a message far back", () => {
     await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}?m=far-2`, { api: createFakeApi(state) });
     // Opened far back, the list waits for the page around the message before it lands: a loaded machine takes
     // longer than a fixed number of ticks.
-    await waitFor(() => expect(row("far-2")?.classList.contains("ac-msg--focus")).toBe(true), { timeout: 4000 });
+    await waitFor(() => expect(row("far-2")?.hasAttribute("data-message-focus")).toBe(true), { timeout: 4000 });
     await draw();
     expect(state.calls.find((c) => c.method === "chat.messages")?.args[1]).toMatchObject({
       around: "far-2",
@@ -244,7 +285,7 @@ describe("a link to a message far back", () => {
     await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}?m=far-150`, { api: createFakeApi(state) });
     // Opened far back, the list waits for the page around the message before it lands: a loaded machine takes
     // longer than a fixed number of ticks.
-    await waitFor(() => expect(row("far-150")?.classList.contains("ac-msg--focus")).toBe(true), { timeout: 4000 });
+    await waitFor(() => expect(row("far-150")?.hasAttribute("data-message-focus")).toBe(true), { timeout: 4000 });
     await draw();
     expect(row("far-249")).not.toBeNull();
     expect(row("far-250")).toBeNull();
@@ -269,14 +310,14 @@ describe("a link to a message far back", () => {
   test("a page slow to draw keeps its plate: its 2.4 s count from the first frame that draws it", async () => {
     const draw = holdFrames();
     await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}?m=far-150`, { api: createFakeApi(longChannel(400)) });
-    await waitFor(() => expect(row("far-150")?.classList.contains("ac-msg--focus")).toBe(true), { timeout: 4000 });
+    await waitFor(() => expect(row("far-150")?.hasAttribute("data-message-focus")).toBe(true), { timeout: 4000 });
     // More than 2.4 s with no frame drawn: a slow machine still busy with the rows that landed and the rest of the app.
     await act(() => new Promise((r) => setTimeout(r, 2600)));
-    expect(row("far-150")?.classList.contains("ac-msg--focus")).toBe(true);
+    expect(row("far-150")?.hasAttribute("data-message-focus")).toBe(true);
     await draw();
-    expect(row("far-150")?.classList.contains("ac-msg--focus")).toBe(true);
+    expect(row("far-150")?.hasAttribute("data-message-focus")).toBe(true);
     await act(() => new Promise((r) => setTimeout(r, 2600)));
-    expect(row("far-150")?.classList.contains("ac-msg--focus")).toBe(false);
+    expect(row("far-150")?.hasAttribute("data-message-focus")).toBe(false);
   }, 15_000);
 
   test("the round button leaves the page far back for the latest", async () => {
@@ -310,7 +351,7 @@ describe("a link to a message far back", () => {
     await act(async () => around.resolve());
     // Opened far back, the list waits for the page around the message before it lands: a loaded machine takes
     // longer than a fixed number of ticks.
-    await waitFor(() => expect(row("far-230")?.classList.contains("ac-msg--focus")).toBe(true), { timeout: 4000 });
+    await waitFor(() => expect(row("far-230")?.hasAttribute("data-message-focus")).toBe(true), { timeout: 4000 });
     // The server's latest page lands last, starting 50 before the saved copy.
     await act(async () => latest.resolve());
     await settle(10);
@@ -329,7 +370,7 @@ describe("a link to a message far back", () => {
       await act(async () => latest.resolve());
       // Opened far back, the list waits for the page around the message before it lands: a loaded machine takes
       // longer than a fixed number of ticks.
-      await waitFor(() => expect(row("far-230")?.classList.contains("ac-msg--focus")).toBe(true), { timeout: 4000 });
+      await waitFor(() => expect(row("far-230")?.hasAttribute("data-message-focus")).toBe(true), { timeout: 4000 });
       expect(row("far-199")).toBeNull();
       const stood = row("far-230")?.getBoundingClientRect().top;
       // The page around it, asked from the saved copy, lands last: 70 messages above it.
@@ -347,13 +388,13 @@ describe("a link to a message far back", () => {
     // Saved when #general had 250 messages: 150 came since, and the server's latest page is 300..399.
     const { latest, open } = await fromSavedCopy(400, [200, 250]);
     await open("far-230");
-    expect(row("far-230")?.classList.contains("ac-msg--focus")).toBe(true);
+    expect(row("far-230")?.hasAttribute("data-message-focus")).toBe(true);
     await act(async () => latest.resolve());
     // The copy's rows stay, as the page around it, apart from the server's page.
     await waitFor(() => expect(toLatest().closest(".channel__latest")?.hasAttribute("data-shown")).toBe(true), {
       timeout: 4000,
     });
-    expect(row("far-230")?.classList.contains("ac-msg--focus")).toBe(true);
+    expect(row("far-230")?.hasAttribute("data-message-focus")).toBe(true);
     expect(row("far-300")).toBeNull();
     await draw();
   });
@@ -374,7 +415,7 @@ describe("a link to a message far back", () => {
       await settle(10);
       await act(async () => reads[first === "around" ? "latest" : "around"].resolve());
       await waitFor(() => expect([shown()[0], shown().at(-1)]).toEqual([...rows]), { timeout: 4000 });
-      expect(row(m)?.classList.contains("ac-msg--focus")).toBe(true);
+      expect(row(m)?.hasAttribute("data-message-focus")).toBe(true);
       expect(document.body.textContent).not.toContain("Essa mensagem não está disponível.");
       const at = shown().map((id) => Number(id?.slice("far-".length)));
       expect(at).toEqual(at.map((_, i) => (at[0] ?? 0) + i));
@@ -414,7 +455,7 @@ describe("an agent's DM opened at a message", () => {
     await act(async () => checklist.resolve());
     await waitFor(
       () =>
-        expect(document.querySelector(`[data-message-id="${IN_DM}"]`)?.classList.contains("ac-msg--focus")).toBe(true),
+        expect(document.querySelector(`[data-message-id="${IN_DM}"]`)?.hasAttribute("data-message-focus")).toBe(true),
       { timeout: 4000 },
     );
     expect(centered).toContain(IN_DM);
@@ -450,13 +491,13 @@ describe("a message of the conversation asked for inside one of its threads", ()
     await waitFor(() => expect(router.state.location.search).toEqual({ m: OUTSIDE }));
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
     await waitFor(() =>
-      expect(document.querySelector(`[data-message-id="${OUTSIDE}"]`)?.classList.contains("ac-msg--focus")).toBe(true),
+      expect(document.querySelector(`[data-message-id="${OUTSIDE}"]`)?.hasAttribute("data-message-focus")).toBe(true),
     );
     await settle(6);
     // The root the conversation opened at is lit no more: one plate, on the report.
-    expect([...document.querySelectorAll(".ac-msg--focus")].map((e) => e.getAttribute("data-message-id"))).toEqual([
-      OUTSIDE,
-    ]);
+    expect(
+      [...document.querySelectorAll("[data-message-focus]")].map((e) => e.getAttribute("data-message-id")),
+    ).toEqual([OUTSIDE]);
     expect(screen().queryByRole("complementary", { name: "Thread" })).toBeNull();
     expect(document.body.textContent).not.toContain(missing);
   });

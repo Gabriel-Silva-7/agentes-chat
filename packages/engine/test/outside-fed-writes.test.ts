@@ -22,7 +22,7 @@ import {
   updateAgent,
   updateRoutine,
 } from "../src";
-import { REFUSALS } from "../src/tools/run-policy";
+import { OUTSIDE_REFUSAL, outsideFed, outsideText, REFUSALS } from "../src/tools/run-policy";
 import { addMember, type Fixture, SECRET, setup } from "./fixtures";
 import { agentRunRow, routineDeps } from "./routine-fixtures";
 
@@ -142,18 +142,32 @@ async function world(level: ApprovalsLevel, codeAsks = false) {
   return routine.id;
 }
 
-/** The routine's run for one call: `webhook` when the desk's call (a customer's words) fed it. */
-async function routineRun(routineId: string, webhook: boolean): Promise<ToolContext> {
+/**
+ * The routine's run for one call: `webhook` when the desk's call (a customer's words) fed it, `inbound` when an email
+ * its mailbox received did. `line`: the group its calls share ("Group calls by"), the desk's conversation.
+ */
+async function routineRun(routineId: string, webhook: boolean | "inbound", line?: string): Promise<ToolContext> {
+  const routineRunId = crypto.randomUUID();
+  if (line !== undefined) {
+    await f.db.insert(schema.routineRuns).values({
+      id: routineRunId,
+      orgId: f.org.id,
+      routineId,
+      at: new Date(Date.now() + Math.floor(Math.random() * 1e9)),
+      trigger: "event",
+      event: { line },
+    });
+  }
   const brief: RoutineBrief = {
     routineId,
-    routineRunId: crypto.randomUUID(),
+    routineRunId,
     name: "Support desk",
     creatorUserId: f.owner.id,
     deliverTo: { channelId: f.general.id, threadId: null },
     access: "act",
     report: "when_new",
     trigger: webhook ? "event" : "manual",
-    ...(webhook ? { webhook: true as const } : {}),
+    ...(webhook === true ? { webhook: true as const } : webhook === "inbound" ? { inbound: true as const } : {}),
     dueAt: new Date().toISOString(),
   };
   return runOf(
@@ -411,13 +425,13 @@ async function wokenBy(meta: Record<string, unknown>, agentRunId: string | null 
 }
 
 /** What the run read after it started, as the executor records it (`steeredMessageIds`). */
-async function joins(run: ToolContext, messageId: string) {
+async function joins(run: ToolContext, ...messageIds: string[]) {
   await f.db.insert(schema.agentRunSteps).values({
     orgId: f.org.id,
     runId: run.runId,
     seq: 50,
     kind: "context",
-    data: { steeredMessageIds: [messageId] },
+    data: { steeredMessageIds: messageIds },
   });
 }
 
@@ -499,6 +513,45 @@ describe("the job's own work coming back to the desk's run", () => {
   });
 });
 
+describe("a burst of one customer's messages", () => {
+  test("never: one teammate's answer to each call's run, joined into one run, keeps the desk's own actions", async () => {
+    const routineId = await world("never");
+    const tech = await teammate();
+    // Each call of the burst started its own run, and each asked @tech; its one reply comes back to each.
+    const [first, second, third] = await Promise.all(
+      [1, 2, 3].map(() => routineRun(routineId, true, "conversation-a")),
+    );
+    if (!first || !second || !third) throw new Error("no runs");
+    const run = await cameBack(first.runId, tech, "question");
+    await joins(
+      run,
+      (await cameBack(second.runId, tech, "question")).triggerMessageId,
+      (await cameBack(third.runId, tech, "question")).triggerMessageId,
+    );
+    expect(await outcome(run, REPLY)).toBe("ran");
+    expect(await outcome(run, HAND_OVER)).toBe("ran");
+    expect(await outcome(run, SUSPEND)).toBe(REFUSALS.outsideWrite);
+  });
+
+  test("never: an answer to another conversation's run joining it takes the desk's own actions away", async () => {
+    const routineId = await world("never");
+    const tech = await teammate();
+    const run = await cameBack((await routineRun(routineId, true, "conversation-a")).runId, tech, "question");
+    await joins(
+      run,
+      (await cameBack((await routineRun(routineId, true, "conversation-b")).runId, tech, "question")).triggerMessageId,
+    );
+    expect(await outcome(run, REPLY)).toBe(REFUSALS.outsideWrite);
+    // Nor does one from a run of the routine with no group at all.
+    const lone = await cameBack((await routineRun(routineId, true, "conversation-a")).runId, tech, "question");
+    await joins(
+      lone,
+      (await cameBack((await routineRun(routineId, true, "")).runId, tech, "question")).triggerMessageId,
+    );
+    expect(await outcome(lone, REPLY)).toBe(REFUSALS.outsideWrite);
+  });
+});
+
 describe("a teammate writing into a run a customer's words feed", () => {
   test("never: it stays the customer's, so only the desk's own actions run", async () => {
     const routineId = await world("never");
@@ -518,7 +571,22 @@ describe("a teammate writing into a run a customer's words feed", () => {
     expect(await runAuthorityById(f.db, f.org.id, run.runId)).toMatchObject({ kind: "unattended", personId: null });
     expect(await outcome(run, REPLY)).toBe("ran");
     expect(await outcome(run, SUSPEND)).toBe(REFUSALS.outsideWrite);
-    expect(await outcome(run, RUN_CODE)).toBe(REFUSALS.outsideCode);
+    expect(await outcome(run, RUN_CODE)).toBe(REFUSALS.webhookCode);
+  });
+
+  test("an email's run stays outside text: a teammate's words don't put them behind it, and its writes keep a routine's bounds", async () => {
+    const routineId = await world("risky");
+    const tech = await teammate();
+    const run = await cameBack((await routineRun(routineId, "inbound")).runId, tech, "question");
+    await f.db
+      .update(schema.agentRuns)
+      .set({ transcript: { messages: [], steeredBy: f.owner.id } })
+      .where(eq(schema.agentRuns.id, run.runId));
+    const authority = await runAuthorityById(f.db, f.org.id, run.runId);
+    expect(authority).toMatchObject({ kind: "unattended", personId: null });
+    expect([outsideText(authority), outsideFed(authority)]).toEqual([true, false]);
+    // Writes and code are what they were for an email's run: no outside-text refusal.
+    expect(await outcome(await routineRun(routineId, "inbound"), SUSPEND)).toBe("ran");
   });
 
   test("a run no customer feeds is the teammate's from then on, as before", async () => {
@@ -581,6 +649,16 @@ describe("code a customer's words could have written", () => {
   test("risky: it waits for a person, though nothing marks it as asking and the routine lists it", async () => {
     const routineId = await world("risky");
     expect(await outcome(await routineRun(routineId, true), RUN_CODE)).toBe("asked");
+    // The agent is told its card has no "Aprovar sempre", and why: the webhook, and the switch that lifts it.
+    const asked = await f.tools?.invoke(await routineRun(routineId, true), {
+      toolUseId: "tu_offers",
+      name: RUN_CODE.name,
+      input: { id: "1", why: WHY },
+    });
+    const offers = asked?.type === "approval" ? asked.offers : "";
+    expect(offers).toContain('no "Aprovar sempre"');
+    expect(offers).toContain("a call to a routine's webhook");
+    expect(offers).toContain("Vem de um sistema nosso");
     expect(ran).toEqual([]);
     expect(await outcome(await ownerRun(), RUN_CODE, { id: "1" })).toBe("ran");
     expect(await outcome(await routineRun(routineId, false), RUN_CODE, { id: "1" })).toBe("ran");
@@ -602,8 +680,8 @@ describe("code a customer's words could have written", () => {
 
   test("never: refused with words to pass on, before it asks for a reason; the owner's runs", async () => {
     const routineId = await world("never");
-    expect(await outcome(await routineRun(routineId, true), RUN_CODE)).toBe(REFUSALS.outsideCode);
-    expect(await outcome(await routineRun(routineId, true), RUN_CODE, { id: "1" })).toBe(REFUSALS.outsideCode);
+    expect(await outcome(await routineRun(routineId, true), RUN_CODE)).toBe(REFUSALS.webhookCode);
+    expect(await outcome(await routineRun(routineId, true), RUN_CODE, { id: "1" })).toBe(REFUSALS.webhookCode);
     expect(await outcome(await ownerRun(), RUN_CODE, { id: "1" })).toBe("ran");
     expect(ran).toEqual(["run_code"]);
     expect(await f.db.select().from(schema.approvals)).toEqual([]);
@@ -614,7 +692,7 @@ describe("code a customer's words could have written", () => {
     expect(await outcome(await routineRun(routineId, true), DESKTOP)).toBe("asked");
     expect(await outcome(await routineRun(routineId, false), DESKTOP, { id: "1" })).toBe("ran");
     routineId = await world("never");
-    expect(await outcome(await routineRun(routineId, true), DESKTOP, { id: "1" })).toBe(REFUSALS.outsideCode);
+    expect(await outcome(await routineRun(routineId, true), DESKTOP, { id: "1" })).toBe(REFUSALS.webhookCode);
     expect(await outcome(await ownerRun(), DESKTOP, { id: "1" })).toBe("ran");
     expect(ran).toEqual(["desktop_do"]);
   });
@@ -696,10 +774,29 @@ describe("a webhook the workspace's own systems call", () => {
       expect(await outcome(trusted.ctx, DESKTOP, { id: "1" })).toBe("ran");
       const plain = await hookedRun();
       expect(plain.view.trigger).toMatchObject({ type: "webhook", trusted: false });
-      expect(await outcome(plain.ctx, RUN_CODE)).toBe(level === "never" ? REFUSALS.outsideCode : "asked");
+      expect(await outcome(plain.ctx, RUN_CODE)).toBe(level === "never" ? REFUSALS.webhookCode : "asked");
       expect(ran).toEqual(["run_code", "desktop_do"]);
     });
   }
+
+  test("never: what the agent tells a person of a routine's own actions names what a plain webhook still refuses", async () => {
+    await world("never");
+    const plain = await hookedRun();
+    const trusted = await hookedRun(true);
+    const owner = await ownerRun();
+    const tools = await createScheduleToolSource({ pubsub: f.pubsub, context: f.context, hooks: HOOKS }).tools(owner);
+    const update = tools.find((t) => t.name === "update_routine");
+    if (!update) throw new Error("no update_routine");
+    const told = async (id: string) => (await update.execute({ id, own_actions: [] }, owner)).content;
+    const plainText = await told(plain.routine.id);
+    expect(plainText).toContain("refused, not run");
+    expect(plainText).toContain("Vem de um sistema nosso");
+    expect(await told(trusted.routine.id)).toContain("every run does what its instructions say");
+    // Its refusal carries its own word, which the routines list reads as a run that didn't all run.
+    if (!f.tools) throw new Error("no tools");
+    const refused = await f.tools.invoke(plain.ctx, { toolUseId: "tu_word", name: RUN_CODE.name, input: { id: "1" } });
+    expect(refused).toMatchObject({ type: "result", output: { data: { refusal: OUTSIDE_REFUSAL } } });
+  });
 
   test("its own webhook-fed run can't mark it trusted", async () => {
     await world("risky");

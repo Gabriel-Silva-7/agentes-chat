@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { createHash } from "node:crypto";
 import { createMemoryRateLimiter, createPostgresRateLimiter } from "@agenteschat/adapters";
 import { eq, like, schema } from "@agenteschat/db";
 import {
@@ -79,7 +78,7 @@ describe("the code that proves it's you before deleting (ADR 0088 §2)", () => {
     expect([account.email, "orgName" in account]).toEqual([f.owner.email, false]);
   });
 
-  test("kept with a slow salted hash, and a code kept as SHA-256 before that still works once", async () => {
+  test("kept with a slow salted hash", async () => {
     const c = clock();
     const deps = await codes(c);
     await sendDeletionCode(deps, f.owner.id, f.org.id, c.now());
@@ -91,19 +90,6 @@ describe("the code that proves it's you before deleting (ADR 0088 §2)", () => {
     const wrong = code === "000000" ? "111111" : "000000";
     expect(await answer(spendDeletionCode(deps, f.owner.id, f.org.id, wrong, c.now()))).toBe("reauth.code_wrong");
     expect(await answer(spendDeletionCode(deps, f.owner.id, f.org.id, code, c.now()))).toBe("ok");
-
-    c.pass(61_000);
-    await sendDeletionCode(deps, f.owner.id, f.org.id, c.now());
-    const legacy = await lastCode();
-    const sha = createHash("sha256").update(`${id}:${legacy}`).digest("hex");
-    await f.db
-      .update(schema.verifications)
-      .set({ value: JSON.stringify({ hash: sha, tries: 0 }) })
-      .where(eq(schema.verifications.identifier, id));
-    const other = legacy === "000000" ? "111111" : "000000";
-    expect(await answer(spendDeletionCode(deps, f.owner.id, f.org.id, other, c.now()))).toBe("reauth.code_wrong");
-    expect(await answer(spendDeletionCode(deps, f.owner.id, f.org.id, legacy, c.now()))).toBe("ok");
-    expect(await answer(spendDeletionCode(deps, f.owner.id, f.org.id, legacy, c.now()))).toBe("reauth.code_wrong");
   });
 
   test("bound to the person and what it deletes, and spent once", async () => {

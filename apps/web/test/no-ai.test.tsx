@@ -266,8 +266,8 @@ describe("no AI connected: above the composer", () => {
     const first = dialog("Conectar uma IA para o time") as HTMLElement;
     await click(within(first).getByRole("button", { name: /^Claude/ }), 6);
     const panel = within(first).getByRole("region", { name: "Seu plano do Claude" });
-    // Without the computer's name, in a group of its own over a hairline: never read as part of the account.
-    expect(panel.querySelector(".ai-panel__ready")?.textContent).toBe("O computador está pronto.");
+    // Said to a screen reader only: the sign-in coming on says it to the eye.
+    expect(panel.querySelector(".ac-visually-hidden[role=status]")?.textContent).toBe("O computador está pronto.");
     expect((within(first).getByRole("button", { name: "Entrar com Claude" }) as HTMLButtonElement).disabled).toBe(
       false,
     );
@@ -444,7 +444,10 @@ describe("no AI connected: above the composer", () => {
     await settle(4);
     await click(within(box).getByRole("button", { name: "Criar um agente com este plano" }), 8);
     expect(dialog("Conectar uma IA")).toBeNull();
-    const card = screen().getByRole("dialog", { name: "Novo agente" });
+    const card = screen().getByRole("dialog", { name: "Criar agente" });
+    // A starting point of the list, then its AI and apps, then its card.
+    await click(within(card).getAllByRole("option")[1] as HTMLElement, 4);
+    await click(within(card).getByRole("button", { name: /^Continuar/ }), 4);
     await click(within(card).getByRole("button", { name: /^Criar / }), 8);
     const agentId = state.agents[0]?.id;
     expect(calls(state, "sandbox.setTarget").map((c) => c.args)).toEqual([[ORG_ID, agentId, "machine_1"]]);
@@ -473,6 +476,10 @@ describe("no AI connected: above the composer", () => {
     await settle(4);
     const panel = within(box).getByRole("region", { name: "Seu plano do Claude" });
     expect(panel.textContent).toContain("Só Ana conecta um plano no MacBook da Ana.");
+    // Both are the panel's actions: the whole width of the card on a phone, one under the other.
+    for (const name of ["Conectar meu computador", "Usar uma chave de API agora"]) {
+      expect(within(panel).getByRole("button", { name }).closest(".ai-panel__act")).not.toBeNull();
+    }
     // Their own computer connects in place, over the plan's panel.
     await click(within(panel).getByRole("button", { name: "Conectar meu computador" }), 4);
     const pairing = screen().getByRole("dialog", { name: "Conectar um dispositivo" });
@@ -480,6 +487,23 @@ describe("no AI connected: above the composer", () => {
     expect(dialog("Conectar uma IA")).toBe(box);
     await click(within(panel).getByRole("button", { name: "Usar uma chave de API agora" }));
     expect(within(box).getByRole("region", { name: "Chave de API" })).toBeTruthy();
+  });
+
+  test("no agent, only someone else's computer, and no key to add: Conectar meu computador is the panel's only action", async () => {
+    const { box } = await bareDialog(
+      (machines) => {
+        const mac = machines.pair({ name: "MacBook da Ana", pairedBy: { id: "u-ana", name: "Ana Souza" } });
+        return { accounts: [], computers: [{ ...SERVER, machineId: mac.id, name: "MacBook da Ana", canAdd: false }] };
+      },
+      (s) => meWithRole(s, ["create_agents", "pair_computers"]),
+    );
+    await chooseAi(box, "Claude");
+    await settle(4);
+    const panel = within(box).getByRole("region", { name: "Seu plano do Claude" });
+    expect(within(panel).queryByRole("button", { name: "Usar uma chave de API agora" })).toBeNull();
+    const mine = within(panel).getByRole("button", { name: "Conectar meu computador" });
+    // The panel's own action: the whole width of the card on a phone.
+    expect(mine.closest(".ai-panel__act")).not.toBeNull();
   });
 
   test("no agent, only someone else's computer, and no way to connect one: no Conectar meu computador", async () => {
@@ -1543,7 +1567,7 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
     expect(theirs.disabled).toBe(false);
     expect(within(picker).queryByRole("button", { name: /^Claude Pro/ })).toBeNull();
     expect(picker.textContent).toContain("Mais 1 conta de Caio que só Caio pode dar.");
-    expect(picker.textContent).toContain("Escolha uma conta já conectada aqui. A Ada pensa com ela.");
+    expect(picker.textContent).not.toContain("pensa com ela");
     expect(picker.textContent).toContain("Os planos que atendem o workspace todo mostram de quem são.");
     await click(theirs, 8);
     expect(calls(state, "agents.setBrain").map((c) => c.args)).toEqual([

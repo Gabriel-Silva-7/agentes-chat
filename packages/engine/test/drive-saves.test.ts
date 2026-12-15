@@ -155,7 +155,12 @@ async function consultedRun(biaId: string, channelId = f.general.id) {
 }
 
 const save = (ctx: ToolContext, extra: Record<string, unknown> = {}) =>
-  call(ctx, "create_artifact", { title: "Relatório", kind: "table", columns: ["oi"], rows: [["1"]], ...extra });
+  call(ctx, "create_artifact", {
+    title: "Relatório",
+    kind: "diagram",
+    mermaid: "flowchart LR\n  oi --> tchau",
+    ...extra,
+  });
 
 /** What the Drive API lists for this person: the same two calls as its route. */
 async function driveOf(userId: string) {
@@ -440,8 +445,13 @@ describe("a routine's own files", () => {
     expect((await call(next, "list_artifacts", {})).content).toContain(id);
     expect((await call(next, "read_artifact", { artifact_id: id })).content).toContain("oi");
     expect(
-      (await call(next, "update_artifact", { artifact_id: id, note: "semana", columns: ["novo"], rows: [["2"]] }))
-        .isError,
+      (
+        await call(next, "update_artifact", {
+          artifact_id: id,
+          note: "semana",
+          mermaid: "flowchart LR\n  novo --> fim",
+        })
+      ).isError,
     ).toBeFalsy();
     expect((await call(next, "update_artifact", { artifact_id: id, note: "x", shared_drive: true })).content).toContain(
       "the workspace's shared Drive",
@@ -738,7 +748,13 @@ describe("who may widen a file to the whole workspace", () => {
     const { bob } = await world();
     const routine = await channelRoutine(f, { target: { type: "dm" } });
     const first = ctxOf(await agentRunRow(f, (await fire(f, routine.id, new Date())).agentRunId));
-    const id = idOf(await save(first));
+    // An old table of the routine's (only a table is a person's to change as a whole).
+    const { id } = await createArtifact(
+      f.artifactDeps,
+      { type: "agent", agentId: first.agentId, channelId: first.channelId, runId: first.runId },
+      f.org.id,
+      { title: "Relatório", content: { kind: "table", columns: ["oi"], rows: [["1"]] } },
+    );
     await updateArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, id, {
       content: { kind: "table", columns: ["anotação"], rows: [["privada"]] },
       note: "minha",

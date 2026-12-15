@@ -7,6 +7,7 @@ import {
   addChannelMember,
   addReaction,
   addRunStep,
+  anchoredThreadSummary,
   applyReactionFeedback,
   archiveAgent,
   attributeSubject,
@@ -20,6 +21,7 @@ import {
   createContextToolSource,
   createFakeJudge,
   createToolGateway,
+  currentPeriodSummary,
   currentThreadSummary,
   decideApproval,
   decideProposal,
@@ -30,6 +32,7 @@ import {
   ForbiddenError,
   grantScopes,
   holdsSecret,
+  insertContextItem,
   insertMessage,
   isVerified,
   listAgentMemoryRows,
@@ -38,14 +41,17 @@ import {
   listProposals,
   looksLikeSecret,
   type MemoryUpdate,
+  markThreadConfidential,
   NotFoundError,
   normalizeSubject,
+  OLDER_MESSAGES_NOTE,
   postPersonMessage,
   proposeChange,
   recordOutcome,
   reflectThread,
   retrieveForRun,
   revokeConnection,
+  runQueryText,
   SUMMARY_COMING_NOTE,
   similarity,
   type ToolContext,
@@ -260,7 +266,218 @@ describe("summaries", () => {
   });
 });
 
+describe("a long conversation's older part", () => {
+  test("a flat channel past the window: told older messages exist, and the period's summary kept stands in, none written", async () => {
+    f = await setup({ contextTools: true });
+    await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "context:read" }]);
+    for (let i = 0; i < 31; i++) await post(f, `detail ${i}`);
+    await f.db.transaction((tx) =>
+      insertContextItem(tx, {
+        orgId: f.org.id,
+        kind: "period_summary",
+        scopeType: "channel",
+        scopeId: f.general.id,
+        subject: `period ${f.general.id}`,
+        title: "2026-12-01 → 2026-12-08",
+        content: "The team picked the blue launch list.",
+        sourceIds: [],
+        channelIds: [f.general.id],
+        trust: "high",
+      }),
+    );
+    await post(f, "@dev which list was it?");
+    await drainOutbox(f.db, f.handlers);
+    const turns = f.provider.calls.map((c) => systemText(c.request.system)).filter((s) => s.includes("# How you work"));
+    const system = turns.at(-1) ?? "";
+    expect(system).toContain(OLDER_MESSAGES_NOTE);
+    expect(system).toContain("# Earlier in this conversation (summary, 2026-12-01 → 2026-12-08)");
+    expect(system).toContain("The team picked the blue launch list.");
+    // Read, never written on the turn: no summary model call.
+    expect(f.provider.calls.some((c) => systemText(c.request.system).includes("short summaries"))).toBe(false);
+  });
+});
+
+describe("a channel's period summary", () => {
+  const periodSummary = (fx: Fixture) =>
+    fx.db.transaction((tx) =>
+      insertContextItem(tx, {
+        orgId: fx.org.id,
+        kind: "period_summary",
+        scopeType: "channel",
+        scopeId: fx.general.id,
+        subject: `period ${fx.general.id}`,
+        title: "2026-12-01 → 2026-12-08",
+        content: "The week's plans.",
+        sourceIds: [],
+        channelIds: [fx.general.id],
+        trust: "high",
+      }),
+    );
+
+  test("stands in only while active and recent; a thread sealed in its channel archives it", async () => {
+    f = await setup();
+    const item = await periodSummary(f);
+    expect((await currentPeriodSummary(f.db, f.org.id, f.general.id))?.id).toBe(item.id);
+    // A month and more later it describes plans that may have changed: left out.
+    expect(await currentPeriodSummary(f.db, f.org.id, f.general.id, new Date(Date.now() + 31 * 86_400_000))).toBeNull();
+    const root = await post(f, "the incident");
+    await f.db.transaction((tx) =>
+      markThreadConfidential(tx, { orgId: f.org.id, channelId: f.general.id, rootId: root.id }),
+    );
+    const [row] = await f.db.select().from(schema.contextItems).where(eq(schema.contextItems.id, item.id));
+    expect(row?.status).toBe("archived");
+    expect(await currentPeriodSummary(f.db, f.org.id, f.general.id)).toBeNull();
+  });
+});
+
 describe("a long thread's summary beside the turn", () => {
+  test("when the originals fit, a refresh reads them in full instead of repeating a mistaken summary", async () => {
+    f = await setup({ reply: () => ({ chunks: ["Ship on Monday"] }) });
+    const root = await post(f, "Plan delivery");
+    await post(f, `Notes ${"a".repeat(2500)} Ship on Monday`, root.id);
+    await ensureThreadSummary(f.context, f.org.id, root.id, { text: "Ship on Friday" });
+    await post(f, "Confirm the date", root.id);
+    const next = await ensureThreadSummary(f.context, f.org.id, root.id, { force: true });
+    expect(next?.content).toBe("Ship on Monday");
+    const prompt = textOf(f.provider.calls.at(-1)?.request.messages[0]?.content ?? "");
+    expect(prompt).toContain("Ship on Monday");
+    expect(prompt).not.toContain("Ship on Friday");
+  });
+
+  test("a correction survives a refresh past 60k, even when the first reading also spans more than 60k", async () => {
+    const correction = "Exclude cancelled orders per decision 7204";
+    const prompts: string[] = [];
+    f = await setup({
+      reply: (req) => {
+        const prompt = textOf(req.messages[0]?.content ?? "");
+        prompts.push(prompt);
+        return { chunks: [prompt.includes(correction) ? `Still valid. ${correction}` : "No exclusions"] };
+      },
+    });
+    const root = await post(f, "Prepare a list of deliveries");
+    await post(f, correction, root.id);
+    const batch = async (mark: string) => {
+      await f.db.transaction(async (tx) => {
+        for (let i = 0; i < 33; i++)
+          await insertMessage(tx, {
+            orgId: f.org.id,
+            channelId: f.general.id,
+            threadId: root.id,
+            author: { type: "person", userId: f.owner.id },
+            body: (mark + i).padEnd(1900, "x"),
+          });
+      });
+      await post(f, `${mark} done`, root.id);
+      return await ensureThreadSummary(f.context, f.org.id, root.id, { force: true });
+    };
+    const first = await batch("batch one");
+    expect(first?.content).toContain(correction);
+    const next = await batch("batch two");
+    expect(next?.content).toContain(correction);
+    expect(prompts).toHaveLength(2);
+    expect(prompts[1]).toContain(first?.content ?? "missing");
+    expect(prompts[1]).toContain("batch two done");
+    expect(prompts[1]).not.toContain("batch one done");
+    expect(prompts.every((p) => p.length < 60_050)).toBe(true);
+  });
+
+  test.each(["end_turn", "max_tokens"] as const)(
+    "a thread sealed during generation returns neither the new nor the earlier text on %s",
+    async (stopReason) => {
+      const started = Promise.withResolvers<void>();
+      const release = Promise.withResolvers<void>();
+      f = await setup({
+        reply: () => {
+          started.resolve();
+          return { chunks: ["new version"], hold: release.promise, stopReason };
+        },
+      });
+      const root = await post(f, "Check an order");
+      await ensureThreadSummary(f.context, f.org.id, root.id, { text: "old version" });
+      await post(f, "Check another order", root.id);
+      const pending = ensureThreadSummary(f.context, f.org.id, root.id, { force: true });
+      await started.promise;
+      await f.db.transaction((tx) =>
+        markThreadConfidential(tx, { orgId: f.org.id, channelId: f.general.id, rootId: root.id }),
+      );
+      release.resolve();
+      expect(await pending).toBeNull();
+      expect(await currentThreadSummary(f.db, f.org.id, root.id)).toBeNull();
+      expect(await ensureThreadSummary(f.context, f.org.id, root.id, { force: true })).toBeNull();
+      expect(f.provider.calls).toHaveLength(1);
+    },
+  );
+
+  test("an edit invalidates the stored summary and an answer in flight, even with no later message", async () => {
+    const started = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    let n = 0;
+    f = await setup({
+      reply: () => {
+        if (++n === 1) {
+          started.resolve();
+          return { chunks: ["obsolete version"], hold: release.promise };
+        }
+        return { chunks: ["corrected version"] };
+      },
+    });
+    const root = await post(f, "Planning");
+    const edit = await post(f, "Friday", root.id);
+    await ensureThreadSummary(f.context, f.org.id, root.id, { text: "Ship Friday" });
+    await post(f, "Confirm the date", root.id);
+    const pending = ensureThreadSummary(f.context, f.org.id, root.id, { force: true });
+    await started.promise;
+    await f.db
+      .update(schema.messages)
+      .set({ body: "Monday", editedAt: new Date() })
+      .where(eq(schema.messages.id, edit.id));
+    release.resolve();
+    expect(await pending).toBeNull();
+    expect(await currentThreadSummary(f.db, f.org.id, root.id)).toBeNull();
+    const corrected = await ensureThreadSummary(f.context, f.org.id, root.id, { force: true });
+    expect(corrected).toMatchObject({ content: "corrected version", version: 2 });
+    const prompt = textOf(f.provider.calls.at(-1)?.request.messages[0]?.content ?? "");
+    expect(prompt).toContain("Monday");
+    expect(prompt).not.toContain("Friday");
+  });
+
+  test("runs show the same version while it covers what their history leaves out, so the history stays cached (ADR 0050)", async () => {
+    f = await setup({
+      reply: (req) =>
+        systemText(req.system).includes("short summaries") ? { chunks: ["Summary of now"] } : { chunks: ["ok"] },
+    });
+    const root = await post(f, "planning the launch");
+    for (let i = 0; i < 40; i++) await post(f, `detail ${i}`, root.id);
+    await ensureThreadSummary(f.context, f.org.id, root.id, { text: "Summary A" });
+    await post(f, "one more detail", root.id);
+    await ensureThreadSummary(f.context, f.org.id, root.id, { text: "Summary B" });
+    const shown = () => {
+      const asked = f.provider.calls.filter((c) => !systemText(c.request.system).includes("short summaries"));
+      return /# Earlier in this thread \(summary\)\n.*/.exec(systemText(asked.at(-1)?.request.system ?? ""))?.[0];
+    };
+    // Each run writes a newer version beside it; the history still starts among the messages A covers.
+    await post(f, "@dev what did we decide?", root.id);
+    await drainOutbox(f.db, f.handlers);
+    const first = shown();
+    expect(first).toContain("Summary A");
+    await post(f, "@dev and the date?", root.id);
+    await drainOutbox(f.db, f.handlers);
+    expect(shown()).toBe(first);
+    // A message edited since A was written: the current version, which knows it.
+    await f.db
+      .update(schema.messages)
+      .set({ editedAt: new Date(), body: "detail 39, corrected" })
+      .where(and(eq(schema.messages.orgId, f.org.id), eq(schema.messages.body, "detail 39")));
+    await post(f, "@dev anything else?", root.id);
+    await drainOutbox(f.db, f.handlers);
+    expect(shown()).toContain("Summary of now");
+    // No version covers a history that starts after them all, and an archived current one lends no older version.
+    const head = await currentThreadSummary(f.db, f.org.id, root.id);
+    if (!head) throw new Error("no summary");
+    expect(await anchoredThreadSummary(f.db, head, new Date(Date.now() + 60_000))).toBeNull();
+    expect(await anchoredThreadSummary(f.db, { ...head, status: "archived" }, new Date(0))).toBeNull();
+  });
+
   test("the turn starts without waiting for it: the one kept stands in, or the agent is told get_summary reads it", async () => {
     let release = () => {};
     const held = new Promise<void>((resolve) => {
@@ -481,6 +698,51 @@ describe("feedback", () => {
 });
 
 describe("use (retrieval into prompts)", () => {
+  test("a thin message (a short caption, a file) searches memory with the messages before it", async () => {
+    f = await setup();
+    await consolidateItem(f.db, {
+      orgId: f.org.id,
+      kind: "fact",
+      scopeType: "channel",
+      scopeId: f.general.id,
+      channelIds: [f.general.id],
+      content: "The audience list goes up through the rocket ads account",
+    });
+    await drainOutbox(f.db, f.handlers);
+    await post(f, "Time to refresh the audience list on the ads account");
+    await post(f, "@dev and now?");
+    await drainOutbox(f.db, f.handlers);
+    const asked = f.provider.calls.at(-1)?.request;
+    expect(JSON.stringify(asked)).toContain("rocket ads account");
+  });
+
+  test("runQueryText: a thin trigger adds its files' names and the messages before it, never a confidential one", async () => {
+    f = await setup();
+    const root = await post(f, "The launch plan");
+    await post(f, "Upload the audience list to the ads account", root.id);
+    const sealed = await post(f, "the vault code is 1234", root.id);
+    await f.db
+      .update(schema.messages)
+      .set({ meta: { confidential: true } })
+      .where(eq(schema.messages.id, sealed.id));
+    const row = async (id: string) => {
+      const [m] = await f.db.select().from(schema.messages).where(eq(schema.messages.id, id));
+      if (!m) throw new Error("no message");
+      return m;
+    };
+    const shot = await row((await post(f, "@dev this one", root.id)).id);
+    const text = await runQueryText(f.db, { ...shot, meta: { artifacts: [{ id: "a1", title: "ads-dialog.png" }] } });
+    expect(text.split("\n")).toEqual([
+      "@dev this one",
+      "ads-dialog.png",
+      "Upload the audience list to the ads account",
+      "The launch plan",
+    ]);
+    // A message that says enough by itself searches by its own words alone.
+    const full = await row((await post(f, "@dev please refresh the audience list on the ads account now", root.id)).id);
+    expect(await runQueryText(f.db, full)).toBe(full.body);
+  });
+
   test("pinned and relevant items are injected with labels; private context never leaks into another channel", async () => {
     f = await setup();
     const secret = await createChannel(f.db, f.owner.id, f.org.id, { name: "secret", visibility: "private" });
