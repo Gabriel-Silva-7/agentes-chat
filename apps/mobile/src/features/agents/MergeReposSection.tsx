@@ -16,7 +16,7 @@ import { useDirectory, useOrgId } from "../shared/hooks";
 const openMergeRepos = (agentId: string) => router.push(`/agent-merge/${agentId}` as never);
 
 /**
- * "Pode fazer merge sem perguntar", as under GitHub on the web's Ferramentas e acesso: where the agent merges with no
+ * "Pode fazer merge sem perguntar", as under GitHub on the web's Aplicativos: where the agent merges with no
  * approval card. Its owner or an admin chooses on a screen of its own (`MergeReposScreen`). Shown only when there is
  * something chosen, or something to choose. A grouped list with its header and footer, as the profile's Access view.
  */
@@ -98,7 +98,8 @@ export function MergeReposScreen({ agentId }: { agentId: string }) {
   const failed = (merge.isError && !merge.data) || (reach.isError && !reach.data);
   const loading = !merge.data || !reach.data || listing.isPending;
   return (
-    <SettingsPage title={t("repos.merge.dialogTitle", g)}>
+    // The bar's title short enough to stay whole, the agent it is about on the page's line under it.
+    <SettingsPage title={t("repos.merge.label")} subtitle={name}>
       {failed ? (
         // What didn't load is never an empty list: what happened, and the way to ask again.
         <LoadFailed

@@ -22,10 +22,20 @@ import { PLAN_OPENED_JOB } from "./audience";
 import { routinePostRun, runAuthorityById } from "./authority";
 import { AUTONOMY_REPORT_JOB, queueAutonomyEmail } from "./autonomy-report";
 import { closePoll, POLL_CLOSE_JOB } from "./blocks";
-import { PLAN_LENT_JOB } from "./brain-settings";
 import { type BrakeReport, brakeWakes, callableAgents, LATER_JOB, notCallableWhy } from "./brakes";
 import { HANDOFF_REMIND_JOB, remindBrowserHandoff } from "./browser/handoff";
 import { typingLogFor } from "./burst";
+import { sayRunAnswer } from "./calls/bridge";
+import {
+  CALL_RECAP_JOB,
+  CALL_RING_TIMEOUT_JOB,
+  CALL_SAY_JOB,
+  CALL_SWEEP_JOB,
+  endChannelCalls,
+  ringTimedOut,
+  sweepCalls,
+} from "./calls/calls";
+import { failCallRecap, postCallRecap } from "./calls/recap";
 import { CHANNEL_DELETE_JOB, purgeChannel } from "./channel-deletion";
 import { announceJoins, CHANNEL_JOINED_JOB } from "./channel-joins";
 import { tellChannelLead } from "./channel-lead";
@@ -64,7 +74,6 @@ import {
   type EmailArt,
   PLAN_WAITING_JOB,
   queueAccountOpenedEmail,
-  queuePlanLent,
   queuePlanOpenedEmail,
   queuePlanWaiting,
   sendPlanWaitingEmail,
@@ -1081,6 +1090,29 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         String(job.payload.routineRunId),
       );
     },
+    [CALL_RECAP_JOB]: async (job) => {
+      if (!deps.calls) return;
+      const recap = { ...deps.calls, resolveModel: deps.calls.recapModel };
+      const callId = String(job.payload.callId);
+      try {
+        await postCallRecap(recap, callId);
+      } catch (error) {
+        // The card says "writing" until the last try, then that the recap couldn't be written.
+        if (error instanceof PermanentJobError || job.attempts >= job.maxAttempts) await failCallRecap(recap, callId);
+        throw error;
+      }
+    },
+    [CALL_SWEEP_JOB]: async () => {
+      if (deps.calls) await sweepCalls(deps.calls);
+    },
+    [CALL_SAY_JOB]: async (job) => {
+      if (!deps.calls) return;
+      const { callId, agentId, runId } = job.payload;
+      await sayRunAnswer(deps.calls, { callId: String(callId), agentId: String(agentId), runId: String(runId) });
+    },
+    [CALL_RING_TIMEOUT_JOB]: async (job) => {
+      if (deps.calls) await ringTimedOut(deps.calls, String(job.payload.callId), String(job.payload.userId));
+    },
     [VOICE_JOB]: async (job, ctx) => {
       if (!deps.voice) throw new PermanentJobError("no voice engine configured");
       await transcribeVoiceClip(deps.voice, String(job.payload.clipId), { finalAttempt: ctx.finalAttempt });
@@ -1108,6 +1140,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     // A deleted channel's contents (`purgeChannel`): a no-op for one that isn't deleted.
     [CHANNEL_DELETE_JOB]: async (job) => {
+      if (deps.calls) await endChannelCalls(deps.calls, orgOf(job), String(job.payload.channelId));
       await purgeChannel(
         { db: deps.db, pubsub: deps.pubsub, ...(deps.voice ? { blobs: deps.voice.blobs } : {}) },
         orgOf(job),
@@ -1219,16 +1252,6 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       // No address for the email's link: a server without emailArt sends no email anyway.
       if (!deps.emailArt) return;
       await queuePlanOpenedEmail(deps.db, deps.emailArt.home, orgOf(job), job.id, job.payload);
-    },
-    // Someone gave an agent another person's plan: that person's inbox note and email (`setAgentBrain`).
-    [PLAN_LENT_JOB]: async (job) => {
-      await queuePlanLent(
-        { db: deps.db, pubsub: deps.pubsub },
-        deps.emailArt?.home ?? null,
-        orgOf(job),
-        job.id,
-        job.payload,
-      );
     },
     "waitlist.contact": async (job) => {
       if (!deps.email) throw new PermanentJobError("no email sender configured");

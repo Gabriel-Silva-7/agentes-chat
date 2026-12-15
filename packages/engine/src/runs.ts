@@ -153,6 +153,11 @@ export const DISK_FULL = "disk_full" as const;
  * (`platformRecovering`): its words say that it is being brought back and to send the message again then.
  */
 export const COMPUTER_RECOVERING = "computer_recovering" as const;
+/**
+ * A run's error when the AI account its agent thinks with doesn't answer the person behind the run ("Atender todos"),
+ * and no other account of the order that does could take it: another account for the agent fixes it.
+ */
+export const PLAN_NOT_SHARED = "plan_not_shared" as const;
 
 /** A run's error when its server stopped in the middle of a tool call (a deploy, a crash, a reboot). */
 export const INTERRUPTED_BY_RESTART = "Interrupted by a server restart";
@@ -402,6 +407,7 @@ export function runErrorDetail(error: string | null | undefined): {
     STUCK_ERROR,
     DISK_FULL,
     COMPUTER_RECOVERING,
+    PLAN_NOT_SHARED,
     // A Codex turn on a Windows computer where no sandbox holds its commands (the runner's own words say what to do).
     "windows_sandbox",
     // A code session's worktree isn't there for its agent's computer brain (ADR 0215): still being prepared, gone, or

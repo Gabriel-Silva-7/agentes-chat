@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { contrastRatio } from "../src/lib/nav";
-import { appColors, appShadows, cardEdge, sheetColors } from "../src/ui/palette";
+import { appColors, appShadows, cardEdge, disabledButton, sheetColors } from "../src/ui/palette";
 
 const SCHEMES = ["light", "dark"] as const;
 /** A ring: a layer with no blur that only spreads (the hairline edge iOS draws around a raised surface). */
@@ -14,6 +14,25 @@ const over = (rgba: string, behind: string) => {
   const mix = [r, g, b].map((v, i) => Math.round(v * a + (base[i] ?? 0) * (1 - a)));
   return `#${mix.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 };
+
+test("disabled actions and holds stay legible on a page, a card and a sheet, including in dark mode", () => {
+  for (const os of ["ios", "android"] as const) {
+    for (const scheme of SCHEMES) {
+      const c = appColors(scheme, os);
+      const sheet = sheetColors(c, scheme);
+      const off = disabledButton(c, true);
+      expect(disabledButton(c, false)).toBeNull();
+      // A spinner always keeps the active fill under it, even when the form also locked the action.
+      expect(disabledButton(c, true, true)).toBeNull();
+      if (!off) throw new Error("Missing disabled colors");
+      expect(off.text).not.toBe(c.ink);
+      for (const behind of [c.bg, c.grouped, c.raised, sheet.bg, sheet.raised]) {
+        const background = over(off.fill, behind);
+        expect(contrastRatio(off.text, background)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  }
+});
 
 describe("Android's colors (Material 3's roles where iOS's system colors stood)", () => {
   test("secondary words and a row's marks in the muted ink, badges in the theme's danger, light's tonal fill stronger; nothing else moves", () => {

@@ -35,7 +35,8 @@ const tipOf = (root: ParentNode) => {
   return tip?.getAttribute("data-on") === "true" ? tip.textContent : null;
 };
 
-const card = (spec: WidgetSpec | null, over: Partial<Parameters<typeof WidgetCard>[0]> = {}) =>
+/** `width`: the card in a frame that wide, as a board's cell holds it, where the geometry check lays it out. */
+const card = (spec: WidgetSpec | null, over: Partial<Parameters<typeof WidgetCard>[0]> = {}, width?: number) =>
   render(
     <WidgetCard
       title="Vendas hoje"
@@ -50,6 +51,7 @@ const card = (spec: WidgetSpec | null, over: Partial<Parameters<typeof WidgetCar
       words={WORDS}
       {...over}
     />,
+    width ? { wrapper: ({ children }) => <div style={{ width }}>{children}</div> } : {},
   );
 
 const WORDS = { went: (pct: string) => `${pct} seguiram`, fewer: "menos", more: "mais" };
@@ -330,6 +332,30 @@ describe("the newer kinds (ADR 0135 §21)", () => {
     expect(rows[1]?.querySelector(".wk-rank__d .wk-up")?.textContent).toBe("+18%");
   });
 
+  test("rank, worst case: a long name and wide figures on a whole-width card of a 320 phone, the name whole", () => {
+    // 288px: the card on a 320 phone's page. There the bar goes under the name and the move goes (a container query),
+    // or the figures squeeze the name to a few letters a line: the geometry check lays this out.
+    const name = "/um_caminho_sem_nenhuma_quebra_bem_mais_largo_que_o_cartão";
+    const { container } = card(
+      {
+        kind: "rank",
+        rows: [
+          { label: name, value: 98765432, delta: { text: "−1.000%", up: false } },
+          { label: "Loja online, região Nordeste", value: 1234567, delta: { text: "+12%", up: true } },
+        ],
+        unit: "sessões por dia no site inteiro",
+      },
+      {},
+      288,
+    );
+    const rows = [...container.querySelectorAll(".wk-rank li")];
+    expect(rows.map((r) => r.querySelector(".wk-rank__l")?.textContent)).toEqual([
+      name,
+      "Loja online, região Nordeste",
+    ]);
+    expect(rows.map((r) => r.querySelector(".wk-rank__v")?.textContent)).toEqual(["98.765.432", "1.234.567"]);
+  });
+
   test("days: a column per week from Monday, a cell per day, the last one outlined, months and the key in words", () => {
     // Wednesday 2026-12-02 and the 9 days before it: Monday 23 Nov to Wednesday 2 Dec.
     const { container } = card({
@@ -500,7 +526,7 @@ describe("a widget's charts answer the pointer, a tap and the keys, as the chat'
 describe("a widget's states", () => {
   test("being built: the agent's dither wave alone; its balloon says it, with the face it was given (in its aura)", () => {
     const { container, getByRole } = card(null, { status: "building" });
-    expect(container.querySelector(".wk-build__dither")).toBeTruthy();
+    expect(container.querySelector(".wk-build > .wk-build__dither:only-child")).toBeTruthy();
     expect(container.querySelector(".wk-build p")).toBeNull();
     const article = getByRole("article", { name: "Vendas hoje" });
     expect(article.getAttribute("data-state")).toBe("building");

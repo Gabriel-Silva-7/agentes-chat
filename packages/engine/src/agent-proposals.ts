@@ -1083,7 +1083,7 @@ async function makeRoutine(
 /**
  * The new agent's apps at their levels, in one save through the access API's own rule (giving access: an admin). An
  * app the lines don't name starts at "Ler e escrever", as every agent got it when it was connected
- * (`grantToEveryAgent`); a custom server's account starts with none, as on the new-agent page (`presetLevels`).
+ * (`grantInitialAccess`); a custom server's account starts with none, as on the new-agent page (`presetLevels`).
  */
 export async function giveApps(
   db: Database,

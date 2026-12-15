@@ -1,11 +1,18 @@
 import type { TFunction } from "i18next";
 import { APP_CLIENTS, type AppClient } from "./app-clients";
+import { joinSentences } from "./format";
 
 /*
  * Asking the person's own AI for their first agent (ADR 0119, ADR 0264): the assistants to ask, the request pasted into
  * a new conversation with one, and the answer pasted back when it has no connector. Shared by the web's and the
  * phone's onboarding.
  */
+
+/**
+ * The engine's `FIRST_AGENT_LIMITS` (packages/engine/src/first-agents.ts) the pasted answer is cut to; the client can't
+ * import the engine, so apps/server/test/first-agents.test.ts keeps the two equal.
+ */
+export const FIRST_ASK_LIMITS = { name: 30, role: 40, why: 280, tasks: 4, task: 120, today: 3 } as const;
 
 /** Who asks: a team's owner, a member who just joined, or a personal workspace. */
 export type AskVariant = "team" | "member" | "personal";
@@ -41,16 +48,19 @@ export const ASK_CLIENTS: readonly AppClient[] = APP_CLIENTS.filter((c) => c.id 
  * The request the person pastes into a new conversation with their AI: the opening and what to read first in the
  * variant's words, the same interview and job descriptions for all, then how to send it: `propose_first_agents`, or,
  * with no connector (`json`), an opening that says none and a JSON answer to paste here, its example under the line.
- * The JSON answer also gives each routine as a cron: the routines read one with no model, and a workspace still
- * waiting for its plan has none to read the schedule's words (ADR 0264).
+ * The JSON answer also states the limits it is cut to and gives each routine as a cron: the routines read one with no
+ * model, and a workspace still waiting for its plan has none to read the schedule's words (ADR 0264).
  */
 export function askPrompt(t: TFunction, variant: AskVariant, org: string, json = false): string {
   const open = json
     ? t(`onboarding.ask.prompt.json.${variant}`, { org })
     : t(`onboarding.ask.prompt.${variant}.open`, { org });
-  const design = json
-    ? t("common.joinSentences", { a: t("onboarding.ask.prompt.design"), b: t("onboarding.ask.prompt.json.cron") })
-    : t("onboarding.ask.prompt.design");
+  const design = joinSentences(
+    t,
+    t("onboarding.ask.prompt.design"),
+    json && t("onboarding.ask.prompt.json.cron"),
+    json && t("onboarding.ask.prompt.json.limits", FIRST_ASK_LIMITS),
+  );
   const send = json
     ? `${t("onboarding.ask.prompt.json.send")}\n${t("onboarding.ask.prompt.json.example")}`
     : t(`onboarding.ask.prompt.${variant}.send`, { org });

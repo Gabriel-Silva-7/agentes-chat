@@ -27,6 +27,7 @@ import {
 } from "@/ui";
 import { AuthField } from "@/ui/auth/AuthField";
 import { CENTER } from "@/ui/auth/AuthScaffold";
+import { ThemeColorsOverride } from "@/ui/theme";
 import { ConnectorIcon } from "../connectors/ConnectorIcon";
 import { agentLook } from "../shared/logic";
 import { PURPOSES } from "./logic";
@@ -287,31 +288,26 @@ export function AreaView({
   onArea,
   onOther,
   busy,
-  askMarks,
 }: {
   areas: readonly FirstArea[];
   onAsk: () => void;
   onArea: (area: FirstArea) => void;
   onOther: () => void;
   busy: boolean;
-  /** The marks of the AIs it asks, at the end of its row. */
-  askMarks: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
-    <Locked when={busy} style={styles.lists}>
-      <GroupedList>
-        <GroupedRow
-          leading={<AgentAvatar agent={APP_AGENT} size={36} framed live={false} />}
-          label={t("onboarding.areas.ask")}
-          sub={t("onboarding.areas.askLine")}
-          subLines={2}
-          valueLeading={askMarks}
-          chevron
-          onPress={onAsk}
-        />
-      </GroupedList>
-      <View>
+    <Locked when={busy}>
+      <OnPage>
+        <GroupedList>
+          <GroupedRow
+            leading={<AgentAvatar agent={APP_AGENT} size={36} framed live={false} />}
+            label={t("onboarding.areas.ask")}
+            chevron
+            onPress={onAsk}
+          />
+        </GroupedList>
+        {/* The header's own room above it (24) is the gap between the two lists. */}
         <GroupedHeader>{t("mobile.onb.orPick")}</GroupedHeader>
         <GroupedList>
           {areas.map((a) => {
@@ -322,7 +318,7 @@ export function AreaView({
                 leading={<AgentAvatar agent={{ ...agent.look, id: agent.id }} size={36} framed live={false} />}
                 label={t(`onboarding.areas.list.${a}.title`)}
                 sub={t(`onboarding.areas.list.${a}.line`)}
-                subLines={2}
+                subLines={0}
                 chevron
                 onPress={() => onArea(a)}
               />
@@ -332,18 +328,28 @@ export function AreaView({
             icon="plus"
             label={t("onboarding.areas.other")}
             sub={t("onboarding.areas.otherLine")}
-            subLines={2}
+            subLines={0}
             chevron
             onPress={onOther}
           />
         </GroupedList>
-      </View>
+      </OnPage>
     </Locked>
   );
 }
 
 /** The app's own agent, the one that asks the person's AI. */
 const APP_AGENT: AgentLookInput = { color: "sky", eyes: "round", id: "agentes" };
+
+/**
+ * A step's lists on its white page: in light their rows on the sunken gray, as dark's raised rows stand off the dark
+ * page (white rows vanished into the white page, and nothing said they could be pressed).
+ */
+function OnPage({ children }: { children: ReactNode }) {
+  const { colors, scheme } = useTheme();
+  const page = useMemo(() => (scheme === "light" ? { ...colors, raised: colors.sunken } : colors), [colors, scheme]);
+  return <ThemeColorsOverride colors={page}>{children}</ThemeColorsOverride>;
+}
 
 // ── Meeting the first agent ─────────────────────────────────────────────────
 
@@ -497,7 +503,7 @@ export function AgentView({
   const { colors: c } = useTheme();
   const waiting = custom !== null && (custom.name.trim() === "" || custom.does.trim() === "");
   return (
-    <Locked when={busy} style={styles.lists}>
+    <Locked when={busy}>
       {custom ? (
         <View style={styles.form}>
           <AuthField
@@ -522,7 +528,7 @@ export function AgentView({
         </View>
       ) : null}
       {apps.length > 0 ? (
-        <View>
+        <OnPage>
           <GroupedHeader>{custom ? t("onboarding.meet.appsUsed") : label}</GroupedHeader>
           <GroupedList>
             {apps.map((app) => {
@@ -543,14 +549,20 @@ export function AgentView({
                       }
                     : connecting === app.id
                       ? { value: "", valueLeading: <PixelOrbit color={agentColor} size={16} /> }
-                      : waiting
-                        ? {}
-                        : { action: { label: t("onboarding.meet.connect"), onPress: () => onConnect(app) } })}
+                      : {
+                          // "Other" connects once it is named and said: its Connect shows, off until then, and the
+                          // app's row stays whole (faded, it read as an app that can't be had).
+                          action: {
+                            label: t("onboarding.meet.connect"),
+                            onPress: () => onConnect(app),
+                            disabled: waiting,
+                          },
+                        })}
                 />
               );
             })}
           </GroupedList>
-        </View>
+        </OnPage>
       ) : null}
     </Locked>
   );
@@ -650,8 +662,7 @@ const styles = StyleSheet.create({
     maxWidth: "100%",
   },
   crew: { flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: CREW_GAP },
-  lists: { gap: 24 },
-  form: { gap: 8 },
+  form: { gap: 16 },
   wall: {
     position: "absolute",
     top: 0,

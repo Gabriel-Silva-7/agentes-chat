@@ -497,10 +497,6 @@ export const CanvasCover = memo(function CanvasCover({
   );
 });
 
-/** A slide's ground as a color, for what draws around it (its picture's color is the theme's). */
-export const slideGround = (bg: SlideBackground | undefined, themeId: ThemeId | undefined) =>
-  typeof bg === "string" ? bg : themeOf(themeId).colors.bg;
-
 const styles = StyleSheet.create({
   fill: { flex: 1, overflow: "hidden" },
   center: { alignItems: "center", justifyContent: "center" },

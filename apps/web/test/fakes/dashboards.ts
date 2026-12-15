@@ -37,8 +37,9 @@ export interface FakeDashboards {
   client: ApiClient["dashboards"];
   /** Every board, homes included (`kind: "home"`, `ownerUserId` the person). */
   boards: Dashboard[];
-  /** The board Início shows instead of my own home ("Use on Home"); null = my own. */
-  homeDashboardId: string | null;
+  /** A board id, null for My Home, undefined to follow the workspace. */
+  homeDashboardId: string | null | undefined;
+  defaultDashboardId: string | null;
   history: Map<string, WidgetUpdate[]>;
   suggestions: Map<string, WidgetSuggestions>;
   pinnable: PinnableBlock[];
@@ -79,8 +80,6 @@ const titleOf = (prompt: string) => {
   const words = prompt.replace(/\s+/g, " ").trim().split(" ").slice(0, 4).join(" ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
-
-const RUNS: Record<string, number> = { half: 48, hour: 24, day: 1, week: 1 / 7, manual: 0 };
 
 export function createFakeDashboards(
   log: (method: string, ...args: unknown[]) => void,
@@ -219,7 +218,8 @@ export function createFakeDashboards(
 
   const fake: FakeDashboards = {
     boards: [],
-    homeDashboardId: null,
+    homeDashboardId: undefined,
+    defaultDashboardId: null,
     drafts: [],
     holdDrafts: false,
     agentsWithoutAi: new Set(),
@@ -260,16 +260,25 @@ export function createFakeDashboards(
     client: {
       list: async () => {
         const mine = fake.boards.find((x) => x.kind === "home" && x.ownerUserId === me());
+        const followsDefault = fake.homeDashboardId !== null && !fake.boards.some((x) => x.id === fake.homeDashboardId);
         return {
           home: mine ? summary(mine) : null,
           dashboards: fake.boards.filter((x) => x.kind === "board").map(summary),
-          homeDashboardId: fake.boards.some((x) => x.id === fake.homeDashboardId) ? fake.homeDashboardId : null,
+          homeDashboardId: followsDefault ? fake.defaultDashboardId : (fake.homeDashboardId ?? null),
+          defaultDashboardId: fake.defaultDashboardId,
+          followsDefault,
         };
       },
       setHome: async (orgId, dashboardId) => {
         log("dashboards.setHome", orgId, dashboardId);
-        fake.homeDashboardId = dashboardId;
-        return { homeDashboardId: dashboardId };
+        fake.homeDashboardId = dashboardId === "default" ? undefined : dashboardId;
+        return { homeDashboardId: dashboardId === "default" ? fake.defaultDashboardId : dashboardId };
+      },
+      setDefault: async (orgId, dashboardId) => {
+        log("dashboards.setDefault", orgId, dashboardId);
+        if (dashboardId && board(dashboardId).audience !== "workspace") throw notFound("dashboard");
+        fake.defaultDashboardId = dashboardId;
+        return { defaultDashboardId: dashboardId };
       },
       // `home` is My Home's own address on the server (`GET …/dashboards/home`).
       get: async (_orgId, dashboardId) => clone(dashboardId === "home" ? home() : board(dashboardId)),
@@ -297,12 +306,14 @@ export function createFakeDashboards(
         log("dashboards.share", orgId, dashboardId, input);
         const d = board(dashboardId);
         const { audience, roleIds, editPolicy, editRoleIds = [] } = input;
+        if (audience !== "workspace" && fake.defaultDashboardId === dashboardId) fake.defaultDashboardId = null;
         Object.assign(d, { audience, roleIds, editPolicy, editRoleIds, proposal: null });
         return touch(d);
       },
       remove: async (orgId, dashboardId) => {
         log("dashboards.remove", orgId, dashboardId);
         board(dashboardId);
+        if (fake.defaultDashboardId === dashboardId) fake.defaultDashboardId = null;
         fake.boards = fake.boards.filter((x) => x.id !== dashboardId);
       },
       saveLayout: async (orgId, dashboardId, input) => {
@@ -323,26 +334,6 @@ export function createFakeDashboards(
         if (decision === "publish") Object.assign(d, { audience: d.proposal.audience, roleIds: d.proposal.roleIds });
         d.proposal = null;
         return touch(d);
-      },
-      createWidget: async (orgId, dashboardId, input) => {
-        log("dashboards.createWidget", orgId, dashboardId, input);
-        const d = board(dashboardId);
-        const w = newWidget(d, {
-          agentId: input.agentId,
-          title: input.title ?? "",
-          prompt: input.prompt,
-          format: input.format,
-          kind: input.format === "auto" ? null : input.format,
-          schedule: input.schedule,
-          alert: input.alert ?? { enabled: false, condition: "" },
-          layout: {
-            position: d.widgets.length,
-            ...sizeToLayout(input.size ?? defaultSize(input.format === "auto" ? null : input.format)),
-          },
-        });
-        d.widgets.push(w);
-        touch(d);
-        return clone(w);
       },
       testWidget: async (orgId, dashboardId, input) => {
         log("dashboards.testWidget", orgId, dashboardId, input);
@@ -485,20 +476,6 @@ export function createFakeDashboards(
         const { w } = find(widgetId);
         w.status = w.spec ? "updating" : "building";
         return clone(w);
-      },
-      widgetCost: async (_orgId, agentId, schedule) => {
-        const runsPerDay = RUNS[schedule] ?? 0;
-        const perDayUsd = runsPerDay ? fake.perRunUsd * runsPerDay : null;
-        return {
-          agentId,
-          schedule,
-          runsPerDay,
-          perRunUsd: fake.perRunUsd,
-          perDayUsd,
-          perWeekUsd: perDayUsd === null ? null : perDayUsd * 7,
-          basis: "history",
-          billedTo: "api",
-        };
       },
       widgetSuggestions: async (_orgId, agentId) =>
         clone(fake.suggestions.get(agentId) ?? { agentId, sources: [], suggestions: [] }),

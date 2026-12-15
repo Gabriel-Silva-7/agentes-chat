@@ -177,9 +177,7 @@ function MachineRow({
       <span className="ac-mediarow__end">
         <span className="machine-row__agents">
           {m.agents.length > 0 ? (
-            <span
-              className="row"
-              style={{ gap: 4 }}
+            <AvatarStack
               title={t("machines.usedBy", {
                 names: joinNames(
                   m.agents.map((a) => a.name),
@@ -190,7 +188,7 @@ function MachineRow({
               {m.agents.slice(0, 4).map((a) => (
                 <AgentAvatar key={a.id} agentId={a.id} size="sm" name={a.name} />
               ))}
-            </span>
+            </AvatarStack>
           ) : (
             <span className="small muted">{t("machines.noAgents")}</span>
           )}
@@ -602,6 +600,25 @@ function ToolsCard({ machine: m, onReduce }: { machine: Machine; onReduce: (r: R
           // Commands, on, has a line under its name: the name rises to its tile's top and its state stays on the
           // name's line. A name alone centres on the tile, its state with it.
           const warn = tool === "commands" && on;
+          // Its button says the state too ("Turn off" is on): the chip only where there's nothing to press.
+          const action =
+            !on && oneClick?.kind === "allow" ? (
+              <MachineToolButton
+                machine={m}
+                tool={tool}
+                variant="default"
+                label={t("machines.access.enable")}
+                ariaLabel={t("machines.access.enableLabel", { tool: name })}
+              />
+            ) : on && canReduceAccess(m) ? (
+              <Button
+                size="sm"
+                aria-label={t("machines.access.disableLabel", { tool: name })}
+                onClick={() => onReduce({ kind: "tool", tool })}
+              >
+                {t("machines.access.disable")}
+              </Button>
+            ) : null;
           return (
             <div key={tool} className="ac-list__row machine-tool ac-mediarow ac-mediarow--row" data-tool={tool}>
               <span className="ac-mediarow__face">
@@ -623,24 +640,8 @@ function ToolsCard({ machine: m, onReduce }: { machine: Machine; onReduce: (r: R
               </span>
               {warn && <span className="ac-mediarow__body small muted">{t("machines.access.commandsWarn")}</span>}
               <span className="machine-tool__tail ac-mediarow__end ac-mediarow__end--wrap">
-                <Chip icon={on ? "check" : "dash"}>{on ? t("machines.access.on") : t("machines.access.off")}</Chip>
-                {!on && oneClick?.kind === "allow" && (
-                  <MachineToolButton
-                    machine={m}
-                    tool={tool}
-                    variant="default"
-                    label={t("machines.access.enable")}
-                    ariaLabel={t("machines.access.enableLabel", { tool: name })}
-                  />
-                )}
-                {on && canReduceAccess(m) && (
-                  <Button
-                    size="sm"
-                    aria-label={t("machines.access.disableLabel", { tool: name })}
-                    onClick={() => onReduce({ kind: "tool", tool })}
-                  >
-                    {t("machines.access.disable")}
-                  </Button>
+                {action ?? (
+                  <Chip icon={on ? "check" : "dash"}>{on ? t("machines.access.on") : t("machines.access.off")}</Chip>
                 )}
               </span>
             </div>

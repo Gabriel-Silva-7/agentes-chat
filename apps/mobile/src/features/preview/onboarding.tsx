@@ -1,12 +1,13 @@
-import type { WorkspaceMode } from "@agenteschat/client";
+import { type ApiClient, ApiProvider, type WorkspaceMode } from "@agenteschat/client";
 import { areasFor, CUSTOM_LOOK, FIRST_AREAS, nextAreas } from "@agenteschat/client/lib/first-areas";
 import { ASK_CLIENTS, askPrompt } from "@agenteschat/client/lib/first-ask";
 import { MAIL_BRANDS } from "@agenteschat/client/lib/mail";
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AskAiView, AskListView, AskMarks, MoreAisView } from "@/features/onboarding/AskSheet";
-import { appsLine, zoneLabel } from "@/features/onboarding/logic";
+import { AskAiView, AskListView, MoreAisView } from "@/features/onboarding/AskSheet";
+import { appsLine, stepProgress, zoneLabel } from "@/features/onboarding/logic";
 import {
   AgentScreen,
   AreaScreen,
@@ -15,7 +16,6 @@ import {
   PlanScreen,
   PurposeScreen,
   planWords,
-  stepProgress,
 } from "@/features/onboarding/screens";
 import { areaAgent, type StepApp } from "@/features/onboarding/steps";
 import { UsageNote } from "@/features/onboarding/UsageNote";
@@ -24,6 +24,7 @@ import { useSheet } from "@/features/shared/SheetHost";
 import { type HeaderAction, useHeaderActionOptions } from "@/ui/headerActions";
 import { router } from "@/ui/navigation";
 import { usePreviewLocale } from "./locale";
+import { silentApi, usageAskedCache } from "./me-stand-in";
 import { type TourStep, useTour } from "./tour";
 
 /*
@@ -51,10 +52,13 @@ export function PreviewOnboardingStart() {
   const { t } = useTranslation();
   const sheet = useSheet();
   const [purpose, setPurpose] = useState<WorkspaceMode | null>(null);
+  // The analytics question as a server where the law asks first shows it: a cache and an API of the footer's own.
+  const [asked, setAsked] = useState<{ cache: QueryClient; api: ApiClient }>();
   const claude = ASK_CLIENTS.find((c) => c.id === "claude") ?? ASK_CLIENTS[0];
   const steps: TourStep[] = [
     { name: "purpose", ms: 2500 },
     { name: "purpose-team", ms: 2500, run: () => setPurpose("team") },
+    { name: "purpose-usage-asked", ms: 2500, run: () => setAsked({ cache: usageAskedCache(), api: silentApi() }) },
     { name: "name", ms: 3000, run: () => router.push(`${base}/name` as never), moves: true },
     { name: "area", ms: 3000, run: () => router.push(`${base}/area` as never), moves: true },
     {
@@ -103,7 +107,17 @@ export function PreviewOnboardingStart() {
       answered={false}
       pending={false}
       onContinue={() => {}}
-      footer={<UsageNote />}
+      footer={
+        asked ? (
+          <QueryClientProvider client={asked.cache}>
+            <ApiProvider client={asked.api}>
+              <UsageNote />
+            </ApiProvider>
+          </QueryClientProvider>
+        ) : (
+          <UsageNote />
+        )
+      }
     >
       <Stack.Screen options={bar} />
     </PurposeScreen>
@@ -141,7 +155,6 @@ export function PreviewOnboardingName() {
     <NameScreen
       progress={stepProgress(t, STEPS, "name")}
       title={t("onboarding.workspace.title")}
-      subtitle={t("mobile.onb.nameSeen")}
       agent={APP_AGENT}
       agentMode="idle"
       name={name}
@@ -153,7 +166,7 @@ export function PreviewOnboardingName() {
       onLogo={() => {}}
       zone={zoneLabel(ZONE, i18n.language)}
       onZone={() => {}}
-      hint={t("mobile.onb.nameFrom", { domain: DOMAIN })}
+      hint={null}
       pending={false}
       // A picture of the step, not of the keyboard over it.
       autoFocus={false}
@@ -172,7 +185,6 @@ export function PreviewOnboardingArea() {
       onArea={() => {}}
       onOther={() => {}}
       busy={false}
-      askMarks={<AskMarks />}
     />
   );
 }

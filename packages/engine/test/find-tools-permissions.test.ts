@@ -80,7 +80,7 @@ test("find_tools names a tool the agent isn't allowed yet, with the permission t
   expect(notYet).toStartWith(`${NOT_YET}ask a person with request_permission`);
   // The browser tools under it come in the search's order, which ranks by their descriptions' words.
   expect(notYet).toContain(
-    `\n- permission "browser:use" (Use a browser: Browse websites in its own browser on the agent's computer (logins kept per agent). Needs the browser turned on on that computer.), for:\n  - browser_`,
+    `\n- permission "browser:use" (Use a browser: Browse in the agent's own browser or in tabs a person shares through the extension.), for:\n  - browser_`,
   );
   expect(notYet).toContain(`\n  ${OPEN}\n`);
   // Its input never: nothing there is a way to call it.
@@ -88,7 +88,9 @@ test("find_tools names a tool the agent isn't allowed yet, with the permission t
 
   await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
   const given = await findTools(ctx, "open a web page");
-  expect(given).toContain('other tools for "open a web page" (call one with use_tool):');
+  expect(given).toContain(
+    'other tools for "open a web page" (run one with use_tool: {"tool": "<its name>", "arguments": {…}}):',
+  );
   expect(given).toContain("- browser_open: Opens a website");
   const after = given.indexOf(NOT_YET);
   expect(after < 0 ? "" : given.slice(after)).not.toContain("browser_open");
@@ -320,7 +322,7 @@ const SENTRY = "- Sentry: Sentry errors, issues and releases.";
 const here = (text: string) => localizePlaces(text, "pt-BR", { orgId: f.org.id, agentId: f.agent.id });
 const connectSentry = () =>
   here(
-    `${SENTRY} Not connected in this workspace: an admin connects it in [Settings › Connectors › Browse connectors](/settings/connectors), under Sentry.`,
+    `${SENTRY} Not connected in this workspace: an admin connects it in [App store](/settings/connectors?apps=store), under Sentry.`,
   );
 
 test("a search for an app the workspace hasn't connected says it exists and how an admin connects it, after any other match", async () => {
@@ -336,7 +338,7 @@ test("a search for an app the workspace hasn't connected says it exists and how 
     `\n\n${TO_GET}\n- Google Drive: Google Drive files and folders: search, read, create, upload and share. Not available on this installation: whoever runs the installation has to turn it on first.`,
   );
   expect(await findTools(ctx, "set up github")).toContain(
-    `- GitHub: Repositories, pull requests, issues and Actions. Not connected in this workspace: an admin connects it in [Configurações › Conectores › Ver conectores](/org/${f.org.id}/settings/connectors), under GitHub.`,
+    `- GitHub: Repositories, pull requests, issues and Actions. Not connected in this workspace: an admin connects it in [Loja de apps](/org/${f.org.id}/settings/connectors?apps=store), under GitHub.`,
   );
   expect(await findTools(ctx, "create an issue")).not.toContain(TO_GET);
 });
@@ -372,7 +374,7 @@ test("an app connected in the workspace but not given to the agent says an admin
   const text = await findTools(ctx, "sentry");
   expect(text).toEndWith(
     here(
-      `\n\n${TO_GET}\n${SENTRY} Connected in this workspace but not given to you: an admin gives you access on your page, in [Tools and access](/agents/{agentId}?tab=access).`,
+      `\n\n${TO_GET}\n${SENTRY} Connected in this workspace but not given to you: an admin gives you access on your page, in [Apps](/agents/{agentId}?tab=access).`,
     ),
   );
   // The catalog's name only, never the connection's own label or key.
@@ -407,11 +409,11 @@ test("an app this installation can't connect says whoever runs it turns it on; o
   );
   expect(await findTools(ctx, "icloud")).toEndWith(
     here(
-      "\n- iCloud: iCloud email, custom domains included. Not connected in this workspace: an admin connects it in [Settings › Connectors › Browse connectors](/settings/connectors), under iCloud.",
+      "\n- iCloud: iCloud email, custom domains included. Not connected in this workspace: an admin connects it in [App store](/settings/connectors?apps=store), under iCloud.",
     ),
   );
   expect(await findTools(ctx, "send an e-mail")).toContain(
-    `\n- Email: A mailbox: Gmail, Outlook, iCloud or another provider. Not connected in this workspace: an admin connects it in [Configurações › Conectores › Ver conectores](/org/${f.org.id}/settings/connectors), under Email.`,
+    `\n- Email: A mailbox: Gmail, Outlook, iCloud or another provider. Not connected in this workspace: an admin connects it in [Loja de apps](/org/${f.org.id}/settings/connectors?apps=store), under Email.`,
   );
 });
 
@@ -420,7 +422,7 @@ test("an app whose maker hasn't approved agentes.chat says so, and how an admin 
   const ctx = await nothingLoaded();
   expect(await findTools(ctx, "figma")).toEndWith(
     here(
-      `\n\n${TO_GET}\n- Figma: Figma designs, components and variables. Not open to agentes.chat yet: it only lets apps it approved connect in one click. If it gives an API key, an admin connects it with that by its address, in [Settings › Connectors › Connect by address](/settings/connectors).`,
+      `\n\n${TO_GET}\n- Figma: Figma designs, components and variables. Not open to agentes.chat yet: it only lets apps it approved connect in one click. If it gives an API key, an admin connects it with that by its address, in [Settings › Apps › Connect by address](/settings/connectors).`,
     ),
   );
 });
@@ -439,7 +441,7 @@ test("a mailbox that needs reconnecting says an admin reconnects it, never to co
   });
   const ctx = await nothingLoaded();
   const RECONNECT = here(
-    "Connected in this workspace but needs reconnecting: an admin reconnects it on its row in [Settings › Connectors](/settings/connectors).",
+    "Connected in this workspace but needs reconnecting: an admin reconnects it on its row in [Settings › Apps](/settings/connectors).",
   );
   const text = await findTools(ctx, "icloud");
   expect(text).toEndWith(`\n- iCloud: iCloud email, custom domains included. ${RECONNECT}`);

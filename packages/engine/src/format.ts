@@ -76,6 +76,9 @@ export function fromNow(at: Date, now = Date.now()) {
   return hours < 48 ? `in ${hours} h` : `in ${Math.round(hours / 24)} days`;
 }
 
+/** "1 file", "3 files", for the English the agents read. */
+export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
 /** "Ana, Bia and Caio", for the English the agents read. */
 export const andList = (xs: string[]) =>
   xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
@@ -227,14 +230,16 @@ export function formatBytes(n: number) {
 
 /**
  * A moment as a person reads it in their time zone and language: the day ("November 6, 2026", "6 de novembro de
- * 2026") and the time with its zone ("3:42 PM GMT-3", "15:42 BRT").
+ * 2026") and the time with its zone ("3:42 PM GMT-3", "15:42 BRT"), each with no-break spaces, so a line never
+ * splits a date ("21. / Oktober") or a time from its zone.
  */
 export function dayAndTime(at: Date, timeZone: string, locale: AppLocale) {
   const tag = localeInfo(locale).intl;
+  const kept = (s: string) => s.replaceAll(" ", "\u00a0");
   return {
-    day: new Intl.DateTimeFormat(tag, { timeZone, dateStyle: "long" }).format(at),
-    time: new Intl.DateTimeFormat(tag, { timeZone, hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(
-      at,
+    day: kept(new Intl.DateTimeFormat(tag, { timeZone, dateStyle: "long" }).format(at)),
+    time: kept(
+      new Intl.DateTimeFormat(tag, { timeZone, hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(at),
     ),
   };
 }

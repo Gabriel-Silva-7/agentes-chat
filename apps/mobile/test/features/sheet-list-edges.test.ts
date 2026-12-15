@@ -79,7 +79,8 @@ describe("the covers' bars over their pages", () => {
       "src/features/me/MeScreen.tsx",
       "src/features/agents/AgentProfileScreen.tsx",
       "src/features/connectors/ServicePage.tsx",
-      "src/features/connectors/ConnectionScreen.tsx",
+      // A connection's screen and its "Who uses it" share it.
+      "src/features/connectors/ConnectionCover.tsx",
       // Connect an AI's first page and an agent's sign-in and key share it.
       "src/features/ai/CoverStep.tsx",
     ]) {
@@ -95,7 +96,16 @@ describe("the covers' bars over their pages", () => {
     const pushesYou = ALL.filter((path) => read(path).includes('router.push("/me")'));
     expect(pushesYou).toEqual(["src/features/shared/tabHeader.tsx"]);
     expect(read("src/features/shared/tabHeader.tsx")).toContain(
-      "if (inSheet) return { left: undefined, trail: undefined, actions };",
+      "return { left: inSheet ? undefined : button, actions };",
     );
+  });
+});
+
+describe("a screen's own sheets", () => {
+  test("a screen that opens sheets holds their host: a route has none above it, and it threw as it opened", () => {
+    const screens = ALL.filter((path) => /Screen\.tsx$/.test(path) && read(path).includes("useSheet()"));
+    expect(screens).toContain("src/features/channel-sectors/PickSectorScreen.tsx");
+    for (const path of screens)
+      expect({ path, host: read(path).includes("<SheetHostProvider>") }).toEqual({ path, host: true });
   });
 });

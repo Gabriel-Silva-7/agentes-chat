@@ -1,5 +1,11 @@
 import type { NotificationKind } from "@agenteschat/client";
-import { type OpenTarget, ROUTINE_TROUBLE, WIDGET_NOTICES } from "@agenteschat/client/lib/notifications";
+import {
+  INBOX_FILTERS,
+  type InboxFilter,
+  type OpenTarget,
+  ROUTINE_TROUBLE,
+  WIDGET_NOTICES,
+} from "@agenteschat/client/lib/notifications";
 
 /**
  * A click on a browser notification (Web Push, ADR 0071) lands where a click on the same notification in the
@@ -80,25 +86,23 @@ export function pushOpenOf(path: string): { orgId: string; notificationId: strin
   return { orgId: match[1], notificationId: id };
 }
 
-/** The inbox's filters a link may start on (`InboxFilter`, pages/NotificationsPage.tsx). */
-const INBOX_LINK_FILTERS = ["all", "mentions", "waiting", "unread", "reactions", "requests", "done"] as const;
-export type InboxLinkFilter = (typeof INBOX_LINK_FILTERS)[number];
-
 /**
  * The inbox's route search (`validateSearch`): `open`, a notification to open where the inbox would; `filter`, the
- * filter it starts on; `approval`, a request to open in it. Anything else is dropped.
+ * filter it starts on; `approval`, a request to open in it; `agent`, whose improvement an old link points at.
  */
 export function notificationsSearch(search: Record<string, unknown>): {
   open?: string;
-  filter?: InboxLinkFilter;
+  filter?: InboxFilter;
   approval?: string;
+  agent?: string;
 } {
   const value = search[PUSH_OPEN_PARAM];
-  const filter = INBOX_LINK_FILTERS.find((f) => f === search.filter);
+  const filter = INBOX_FILTERS.find((f) => f === search.filter);
   return {
     ...(isId(value) ? { open: value } : {}),
     ...(filter ? { filter } : {}),
-    ...(isId(search.approval) ? { approval: search.approval } : {}),
+    ...(filter === "proposals" && isId(search.agent) ? { agent: search.agent } : {}),
+    ...(filter !== "proposals" && isId(search.approval) ? { approval: search.approval } : {}),
   };
 }
 
@@ -135,6 +139,8 @@ export function pushOpenFrom(
  */
 export function fallbackTarget(data: PushOpenData): OpenTarget | null {
   const kind = data.kind;
+  if (kind === "proposal_waiting" || kind === "proposal_applied")
+    return { to: "/org/$orgId/notifications", search: { filter: "proposals" } };
   if (kind === "approval")
     return { to: "/org/$orgId/approvals", ...(data.approvalId ? { search: { open: data.approvalId } } : {}) };
   // A request is answered in People › Convites (ADR 0184). Someone who joined by an invitation (ADR 0090) opens a

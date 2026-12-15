@@ -9,7 +9,7 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import {
   GROUPED_ROW,
   GroupedFooter,
@@ -156,6 +156,7 @@ function SessionPanes({ session, pane, onPane }: { session: CodeSession; pane: P
       <View style={styles.views}>
         <Segmented
           wide
+          size="page"
           items={[
             { key: "git", label: t("codeSessions.gitTab.label") },
             { key: "files", label: t("codeSessions.files.label") },
@@ -203,7 +204,9 @@ function GitPane({ session, log }: { session: CodeSession; log: ReturnType<typeo
                 key={ch.path}
                 leading={<ChangeTile status={ch.status} />}
                 label={name}
-                {...(dir ? { sub: dir } : {})}
+                // Android says the counts under the name: its folder after them on that line ("+9 −2 · src/auth"),
+                // not a third line.
+                {...(dir ? (Platform.OS === "android" ? { valueNote: dir } : { sub: dir }) : {})}
                 {...(counts ? { value: counts } : {})}
                 chevron
                 onPress={() =>
@@ -307,7 +310,8 @@ export function FilesPane({
               key={f.path}
               icon="drive"
               label={f.name}
-              value={String(f.count)}
+              // What the number counts ("3 files"): alone under the name it said nothing.
+              value={t("artifacts.files", { count: f.count })}
               chevron
               onPress={() => router.push(sessionFolderHref(session.id, f.path) as never)}
             />

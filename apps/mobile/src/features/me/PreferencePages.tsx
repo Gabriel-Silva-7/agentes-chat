@@ -251,7 +251,7 @@ export function ActivityPage() {
       <GroupedList>
         <GroupedRow
           label={t("mobile.me.activityShow")}
-          labelLines={2}
+          labelLines={0}
           hint={{ name: t("common.about", { label: t("mobile.me.activityShow") }), text: t("mobile.me.activityHint") }}
           toggle={on}
           onPress={() => set.mutate(!on, { onError: () => toast({ title: t("mobile.me.activityFailed"), icon: "x" }) })}

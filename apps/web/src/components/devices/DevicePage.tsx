@@ -415,10 +415,10 @@ function ComputerPage({ machineId }: { machineId: string }) {
   // This server's own computer stops being used here (and can be again), it isn't removed.
   const host = d.machineKind === "host";
   const removeWords = host ? t("machines.host.stop") : t("devices.remove");
-  // At a glance when it was last seen while offline; its system, size, toolchains, way out and folder are behind
-  // "Detalhes".
-  const facts =
-    d.status.kind === "offline" && d.lastSeenAt
+  // When it was last seen while offline is its state line's, but for one gone to another workspace, whose line says
+  // that instead; its system, size, toolchains, way out and folder are behind "Detalhes".
+  const seen =
+    status.kind === "offline" && status.elsewhere && d.lastSeenAt
       ? [{ label: t("devices.facts.lastSeen"), value: clockAt(i18n.language, d.lastSeenAt) }]
       : [];
   const processor = processorText(t, d);
@@ -506,7 +506,7 @@ function ComputerPage({ machineId }: { machineId: string }) {
             <CommandBlock command={RUNNER_DOCTOR_COMMAND} />
           </Disclosure>
         )}
-        {facts.length > 0 && <Facts facts={facts} />}
+        {seen.length > 0 && <Facts facts={seen} />}
         {status.kind === "paused" && !pausedFromApps && <span className="small muted">{t("machines.pausedHint")}</span>}
         {/* Its agents wait for its own internet: never a detail. */}
         {machine?.noInternet === "own" && (
@@ -700,13 +700,6 @@ function ComputerPage({ machineId }: { machineId: string }) {
       )}
       {machine && <MachineAccessCards machine={machine} />}
       {machine && <AgentProxyCard machineId={machine.id} canChange={d.mayManage} />}
-      {d.mayManage && (
-        <div>
-          <Button size="sm" variant="danger" icon={host ? "block" : "trash"} onClick={() => setRemoving(target)}>
-            {removeWords}
-          </Button>
-        </div>
-      )}
       <DeviceRenameDialog target={renaming} onClose={() => setRenaming(null)} />
       <DeviceRemoveDialog
         target={removing}
@@ -878,13 +871,6 @@ function PhonePage({ phoneId }: { phoneId: string }) {
           )}
         </SettingRows>
       </Card>
-      {p.mayManage && (
-        <div>
-          <Button size="sm" variant="danger" icon="trash" onClick={() => setRemoving(target)}>
-            {forgetWords}
-          </Button>
-        </div>
-      )}
       <DeviceRenameDialog target={renaming} onClose={() => setRenaming(null)} />
       <DeviceRemoveDialog target={removing} onClose={() => setRemoving(null)} onRemoved={back} />
       <ConnectDialog start={connect} onClose={() => setConnect(null)} />

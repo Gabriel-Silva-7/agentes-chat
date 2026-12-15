@@ -92,7 +92,7 @@ describe("the Drive's type chips", () => {
     expect(screen).toContain("failed: list.isFetchNextPageError,");
     expect(screen).toContain('view === "loading" ? (');
     expect(screen).toContain("<LoadFailed");
-    expect(screen).toContain('label={t("filters.clearAll")} onPress={clear}');
+    expect(screen.replace(/\s+/g, " ")).toContain('label={t("filters.clearAll")} onPress={clear}');
   });
 
   test("Mostrar mais sits in the middle of the screen, inside its margins", () => {

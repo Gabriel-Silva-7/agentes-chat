@@ -16,6 +16,7 @@ import { AgentSticker } from "./AgentSticker";
 import { InfoHint } from "./InfoHint";
 import { SkyGlow } from "./PixelSky";
 import { ProviderLogo } from "./ProviderLogo";
+import { Spinner } from "./Skeleton";
 
 /** Neutral card (`surface-raised` + `line`). State never tints it: use a Chip. */
 export function Card({
@@ -88,18 +89,6 @@ export function CardFooter({ children, icon = "info" }: { children: ReactNode; i
 }
 
 /**
- * A ref for a list whose rows it opens with should show at once, while rows added later rise in: marks the element
- * `data-settled` a frame after it is drawn (the stylesheet's entrance for new rows hangs on it). Not React state: the
- * mark is set once and nothing renders again for it.
- */
-export function settleOnNextFrame(el: HTMLElement | null) {
-  if (!el || "settled" in el.dataset) return;
-  requestAnimationFrame(() => {
-    el.dataset.settled = "";
-  });
-}
-
-/**
  * A bordered list of rows (members, invitations, agents). The rows it opens with show at once (a page that fades its
  * rows in reads as slow); rows added once it is on screen rise in (`ac-list--settled`, a frame after mounting).
  */
@@ -135,6 +124,54 @@ export function ListRow({ lead, title, meta, trailing, className, type = "button
         {meta && <span className="ac-row__meta">{meta}</span>}
       </span>
       {trailing}
+    </button>
+  );
+}
+
+export interface MediaRowButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "name"> {
+  /** A face (an agent's, a person's) or a tile, at the row's face size. */
+  face: ReactNode;
+  name: ReactNode;
+  /** Quiet words on the name's line (a role). */
+  meta?: ReactNode;
+  /** Its action runs: off, with the kit's loader at the end of the name's line. */
+  busy?: boolean;
+}
+
+/**
+ * A list row that is one action (invite this agent): MediaRow's face, then the name and its line, the whole row a
+ * button with the soft plate under the pointer. A name and role on one line centre on the face; once they wrap, the
+ * first line's capitals start level with the face's top. Every row keeps room for the loader at the end of the name's
+ * first line, so a row that turns busy never moves a word; it stays, off, as the rows around it are while its action
+ * runs (`Locked`).
+ */
+export function MediaRowButton({
+  face,
+  name,
+  meta,
+  busy = false,
+  className,
+  disabled,
+  type = "button",
+  ...rest
+}: MediaRowButtonProps) {
+  return (
+    <button
+      type={type}
+      className={cx("ac-mediarow ac-mediarow--button", className)}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
+      {...rest}
+    >
+      <span className="ac-mediarow__face">{face}</span>
+      <span className="ac-mediarow__head">
+        <b>{name}</b>
+        {meta && <span className="ac-mediarow__meta">{meta}</span>}
+        <span className="ac-mediarow__busy" aria-hidden="true">
+          {busy && <Spinner size={14} />}
+        </span>
+      </span>
+      <span className="ac-mediarow__end" aria-hidden="true" />
     </button>
   );
 }
@@ -288,7 +325,10 @@ export function Notice({
   );
 }
 
-/** Usage meter (budget). The bar is ink unless a plan meter sets `--meter-fill` (`.ac-planmeter`). */
+/**
+ * Usage meter (budget). The bar is ink unless a plan meter sets `--meter-fill` (`.ac-planmeter`) or `fill` gives it
+ * colours of its own; past `max` it is red, so spending over a limit never reads as exactly at it.
+ */
 export function Meter({
   value,
   max,
@@ -296,6 +336,8 @@ export function Meter({
   marks,
   part,
   segments,
+  fill,
+  size = "md",
 }: {
   value: number;
   max: number;
@@ -306,6 +348,10 @@ export function Meter({
   part?: number;
   /** `value` split into pieces from the left, each in its own colours (every agent's share); the rest lighter. */
   segments?: readonly MeterSegment[];
+  /** The whole bar in colours of its own (one agent's, beside its face): `deep` on the light theme, `light` on the dark. */
+  fill?: { light: string; deep: string };
+  /** `sm`: as thin as a compact plan meter's, for a row of them (Uso's list by account, under each one's words). */
+  size?: "sm" | "md";
 }) {
   const exact = max > 0 ? Math.min(100, (value / max) * 100) : 0;
   const pct = Math.round(exact);
@@ -314,7 +360,10 @@ export function Meter({
   return (
     // biome-ignore lint/a11y/useSemanticElements: the native <meter> has a native look we never show
     <div
-      className={cx("ac-meter", (partPct !== null || split) && "ac-meter--parts")}
+      className={cx("ac-meter", size === "sm" && "ac-meter--sm", (partPct !== null || split) && "ac-meter--parts")}
+      data-over={max > 0 && value > max ? "" : undefined}
+      data-fill={fill ? "" : undefined}
+      style={fill ? ({ "--meter-deep": fill.deep, "--meter-light": fill.light } as CSSProperties) : undefined}
       role="meter"
       aria-label={label}
       aria-valuemin={0}

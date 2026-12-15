@@ -767,6 +767,48 @@ test("a refusal known only from its words, after a window's stored reset passed:
   expect(bindingReset(full, at)).toBe(Date.parse("2026-11-02T20:00:00Z"));
 });
 
+test("a full month with the 5 hours and the week free holds no run until the plan refuses one", () => {
+  const at = Date.parse("2026-12-11T18:00:00Z");
+  const usage: PlanUsage = {
+    windows: [
+      { kind: "five_hour", usedPercent: 12, resetsAt: "2026-12-11T21:00:00Z" },
+      { kind: "seven_day", usedPercent: 30, resetsAt: "2026-12-15T10:00:00Z" },
+      { kind: "monthly", usedPercent: 100, resetsAt: "2027-01-01T00:00:00Z" },
+    ],
+    source: "turn",
+    at: new Date(at).toISOString(),
+  };
+  expect(storedPlanLimit(usage, at + 60_000)).toBeNull();
+  // A refusal with no reset of its own waits for the 5 hours, never the month.
+  expect(bindingReset(usage, at + 60_000)).toBe(Date.parse("2026-12-11T21:00:00Z"));
+  // The plan refused a turn: the month holds then, until it resets.
+  expect(storedPlanLimit({ ...usage, limited: true }, at + 60_000)).toEqual({
+    until: Date.parse("2027-01-01T00:00:00Z"),
+  });
+  // A full 5 hours still holds as before.
+  const fiveFull: PlanUsage = {
+    ...usage,
+    windows: [{ kind: "five_hour", usedPercent: 100, resetsAt: "2026-12-11T21:00:00Z" }, ...usage.windows.slice(1)],
+  };
+  expect(storedPlanLimit(fiveFull, at + 60_000)).toEqual({ until: Date.parse("2027-01-01T00:00:00Z") });
+});
+
+test("a full window read too long ago holds no run without a new refusal", () => {
+  const at = Date.parse("2026-12-11T08:00:00Z");
+  const usage: PlanUsage = {
+    windows: [
+      { kind: "five_hour", usedPercent: 20, resetsAt: "2026-12-11T12:00:00Z" },
+      { kind: "seven_day", usedPercent: 100, resetsAt: "2026-12-14T10:00:00Z" },
+    ],
+    source: "turn",
+    at: new Date(at).toISOString(),
+  };
+  expect(storedPlanLimit(usage, at + 3600_000)).toEqual({ until: Date.parse("2026-12-14T10:00:00Z") });
+  // Seven hours on, the week may have started again early: a turn asks the plan.
+  expect(storedPlanLimit(usage, at + 7 * 3600_000)).toBeNull();
+  expect(bindingReset(usage, at + 7 * 3600_000)).toBeNull();
+});
+
 /** A scheduled slot of a routine of the agent's, started now. */
 async function routineSlot(fx: Fixture) {
   const deps = { db: fx.db, pubsub: fx.pubsub, context: fx.context };

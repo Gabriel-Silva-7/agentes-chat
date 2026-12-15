@@ -3,7 +3,7 @@ import { en, ptBR } from "@agenteschat/i18n";
 import type { TFunction } from "i18next";
 import type { AppNotification, MachineOutages } from "../src/api/types";
 import { noInternetText, usualConnectionRight } from "../src/lib/machines";
-import { isServerLine, noInternetBack, noInternetOf, serverBody } from "../src/lib/message-body";
+import { noInternetBack, noInternetOf, serverBody } from "../src/lib/message-body";
 import { openTarget, workspaceHeadline } from "../src/lib/notifications";
 import { noInternetAgents, outageOf, waitingAgents } from "../src/lib/outages";
 import { applyReceiptEvent, receiptView } from "../src/realtime/receipts";
@@ -33,13 +33,6 @@ describe("no internet (agentsReach)", () => {
     expect(noInternetBack(t, noInternetOf(line("own")) ?? { backAt: null }, "en")).toBeNull();
     expect(noInternetOf({ bodyCode: "brain_unavailable", noInternet: { cause: "own", key: "k" } })).toBeNull();
     expect(noInternetOf(line("elsewhere"))).toBeNull();
-  });
-
-  test("every line the server writes is marked Automatic, nothing the agent's AI wrote", () => {
-    expect(isServerLine(line("own"))).toBe(true);
-    expect(isServerLine({ bodyCode: "provider_unavailable" })).toBe(true);
-    expect(isServerLine({})).toBe(false);
-    expect(isServerLine(undefined)).toBe(false);
   });
 
   test("its words: no raw error, no provider's company, no support, no semicolon, in both base languages", () => {

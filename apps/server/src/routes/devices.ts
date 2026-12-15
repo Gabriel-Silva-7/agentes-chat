@@ -11,6 +11,7 @@ import {
   IPHONE_REPAIR_LIMIT,
   installHelpClis,
   listDevices,
+  listPersonalBrowsers,
   lookForPhones,
   normalizeUserCode,
   openConnectLink,
@@ -52,6 +53,7 @@ import {
   security,
 } from "./app/context";
 import { MaintenanceView } from "./app/schemas";
+import { BrowserFields } from "./browser-devices";
 
 const tags = ["Devices"];
 
@@ -327,12 +329,13 @@ export function deviceAppRoutes(deps: AppDeps) {
       summary:
         "The workspace's devices: computers (the workspace's own first) with their phones, and computers asking to join",
       description:
-        "Every member sees every device; `requests` only the maker of their link and admins. Changes come as the `devices.changed` org event and the `machine.*` ones: refetch.",
+        "Each member sees only their own browsers, and all computers and phones. `requests` only the maker of their link and admins. Changes come as the `devices.changed` org event and the `machine.*` ones: refetch.",
       request: { params: OrgParams },
       responses: {
         200: json(
           z.object({
             devices: z.array(Computer),
+            ...BrowserFields,
             requests: z.array(JoinRequest),
             devicesHelp: z.boolean().openapi({
               description: "People's computers may help when the workspace's is full or away (an admin's switch).",
@@ -352,7 +355,12 @@ export function deviceAppRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId } = c.req.valid("param");
-      return c.json(await listDevices(db, orgId, c.get("user").id), 200);
+      const userId = c.get("user").id;
+      const [list, personal] = await Promise.all([
+        listDevices(db, orgId, userId),
+        listPersonalBrowsers(db, orgId, userId),
+      ]);
+      return c.json({ ...list, ...personal }, 200);
     },
   );
 

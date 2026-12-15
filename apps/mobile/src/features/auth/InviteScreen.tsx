@@ -20,7 +20,7 @@ import {
   sendsEmail,
   typedCode,
 } from "@agenteschat/client/lib/join-requests";
-import { emailTypoFix, isEmail } from "@agenteschat/client/lib/text";
+import { breaksAfterAt, emailTypoFix, isEmail } from "@agenteschat/client/lib/text";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from "react";
@@ -162,10 +162,8 @@ function Invitation({ token, mail, onAsked }: { token: string; mail?: string; on
     <AuthScaffold title={title} subtitle={t("mobile.invite.joinAs", { role })}>
       <AgentsThere agents={invitation.agents ?? []} more={invitation.moreAgents ?? 0} />
       <View style={[styles.locked, { backgroundColor: c.sunken }]}>
-        <InfoHint name={t("common.about", { label: t("auth.email") })} text={t("invite.emailHelp")}>
-          <Text variant="body" numberOfLines={1}>
-            {invitation.email}
-          </Text>
+        <InfoHint name={t("common.about", { label: t("auth.email") })} text={t("invite.emailHelp")} variant="body">
+          <Text variant="body">{breaksAfterAt(invitation.email)}</Text>
         </InfoHint>
       </View>
       {error ? (

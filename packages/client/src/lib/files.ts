@@ -1,8 +1,9 @@
+import { DRIVE_FILE_BYTES } from "@agenteschat/tokens/files";
 import { SKILL_ASSET_BYTES, SKILL_TEXT_BYTES, SKILL_ZIP_BYTES } from "@agenteschat/tokens/skills";
 import { numberFormat } from "./format";
 
-/** Same limit as the server (`ARTIFACT_LIMITS.fileBytes`): 50 MB per file version. */
-export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+/** Same limit as the server (`ARTIFACT_LIMITS.fileBytes`), per file version. */
+export const MAX_UPLOAD_BYTES = DRIVE_FILE_BYTES;
 export const MAX_UPLOAD_MB = MAX_UPLOAD_BYTES / 1024 / 1024;
 /** The text and scripts, and the images and other files, a skill keeps, in MB. */
 export const SKILL_TEXT_MB = SKILL_TEXT_BYTES / 1024 / 1024;
@@ -265,6 +266,27 @@ export const pictureRatio = (size: { width?: number; height?: number } | null | 
   size?.width && size.height && size.width > 0 && size.height > 0
     ? Math.min(4, Math.max(0.25, size.width / size.height))
     : undefined;
+
+/** A video's cover, a fifth of the way in, never further than this (seconds). */
+const STILL_MAX_S = 2;
+const STILL_SHARE = 0.2;
+
+/**
+ * Where a video's cover is taken (seconds), the phone's stills and the web's Drive cards alike: a moment into it, not
+ * its first frame, which is often black (a fade in, a recording's first instant); 0 when its length isn't known.
+ */
+export function stillAt(duration: number): number {
+  return duration > 0 ? Math.min(STILL_MAX_S, duration * STILL_SHARE) : 0;
+}
+
+/** "0:07", "12:05", "1:02:09": a video's time. */
+export function videoClock(seconds: number): string {
+  const s = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
 
 /**
  * Files with comments in the viewer (ADR 0208), by type: a picture, a video, a PDF, or an HTML file, a page (the
