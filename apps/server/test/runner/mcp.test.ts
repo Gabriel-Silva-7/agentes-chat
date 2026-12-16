@@ -233,7 +233,7 @@ test("a PDF a tool returns is saved in the task's folder for the CLI to Read, no
     async () => reply,
     { cwd, folders: [cwd] },
     list,
-  )) as { result: { content: { type: string; text?: string }[]; isError: boolean } };
+  )) as { result: { content: { type: string; text?: string; data?: string; mimeType?: string }[]; isError: boolean } };
   const [text, image, saved] = answer.result.content;
   expect(text).toEqual({ type: "text", text: "File relatório.pdf." });
   // Pictures stay as they are.
