@@ -166,8 +166,11 @@ function folderReason(part: string, err: unknown) {
     : `the folder "${part}" could not be opened (${code})`;
 }
 
-/** Where a platform keeps open descriptors as paths: Linux's procfs and macOS's devfs. */
-const FD_BASES = ["/proc/self/fd", "/dev/fd"] as const;
+/**
+ * Where a platform keeps open descriptors as paths a child can be opened under: Linux's procfs. macOS's `/dev/fd/<n>`
+ * opens the directory itself but no path below it (ENOENT), so it can't anchor a write.
+ */
+const FD_BASES = ["/proc/self/fd"] as const;
 
 /**
  * The first base of open descriptors this computer has, or null. A path under it reaches the directory a descriptor
@@ -236,8 +239,8 @@ const atIsReal = (at: string, root: string, name: string) => {
 };
 
 /**
- * Anchored: `.agentes` and `files` opened by descriptor (`O_DIRECTORY | O_NOFOLLOW`) under `base` (`/proc/self/fd`,
- * `/dev/fd`), the file made under `files`' own descriptor (`openat` by path), so a folder swapped for a link after the
+ * Anchored: `.agentes` and `files` opened by descriptor (`O_DIRECTORY | O_NOFOLLOW`) under `base` (`/proc/self/fd`),
+ * the file made under `files`' own descriptor (`openat` by path), so a folder swapped for a link after the
  * checks can't take the bytes: the descriptor keeps the directory it opened.
  */
 function anchoredSave(
@@ -319,7 +322,7 @@ function anchoredSave(
  * A PDF from a server tool, written into the task's own folder as `<cwd>/.agentes/files/<name>-<hash>.pdf`, where
  * Claude Code's Read opens it (issue #2346). The hash of its bytes: two reads of different PDFs that share a name keep
  * both files, and one read again finds the same bytes there, already. The write is anchored to directory descriptors
- * (`/proc/self/fd`, else `/dev/fd`); without either it refuses rather than write by a path that was only checked. A
+ * (`/proc/self/fd`); without it it refuses rather than write by a path that was only checked. A
  * refusal says why, for the CLI to read; null only when `dir` isn't a task folder at all (not a CLI turn that runs in
  * one).
  */
