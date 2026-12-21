@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { approvalDetail, approvalPlace, whereOnCard } from "@agenteschat/client/lib/approval-review";
 import { approvalTitle } from "@agenteschat/client/lib/approval-words";
 import type { AskKind } from "../../src/features/chat/ask-store";
-import { askTitleOf, askWaitingLine } from "../../src/features/chat/logic";
+import { askReasonLines, askTitleOf, askWaitingLine } from "../../src/features/chat/logic";
 import { hasOwnMark } from "../../src/features/connectors/logic";
 import { APPROVAL_STATES, PREVIEW_APPROVALS } from "../../src/features/preview/approval-states";
 import { translator } from "./fixtures";
@@ -33,6 +33,15 @@ const between = (source: string, from: string, to: string) => {
 };
 
 describe("the approval card in a conversation", () => {
+  test("the reason stays whole before deciding in the conversation and the dock, even with a details sheet", () => {
+    for (const inRow of [true, false]) {
+      expect(askReasonLines("approval", false, inRow, true)).toBeUndefined();
+      expect(askReasonLines("approval", false, inRow, false)).toBeUndefined();
+      expect(askReasonLines("approval", true, inRow, true)).toBe(inRow ? 3 : 1);
+      expect(askReasonLines("secret", false, inRow, true)).toBe(inRow ? 3 : 1);
+    }
+  });
+
   test("the first line: in a conversation what it asks, nothing before it; away from one the agent's face and its words", () => {
     const cards = src("chat/cards.tsx");
     // The card of one request and the card of several say it away from a conversation ("Asks for your approval"), in
@@ -85,10 +94,11 @@ describe("the approval card in a conversation", () => {
     expect(secret).toContain("heading={{ title: label, where: where || null }}");
   });
 
-  test("“Change when it asks” is behind Details, as on the web's card: never a ⋯ or a link of its own on the card", () => {
+  test("“Change when it asks” is in the card's ⋯, as on the web's card: never a link of its own on the card", () => {
     const cards = src("chat/cards.tsx");
-    for (const gone of ["WhenAsksLink", "when-asks", "useApprovalEntries(", "more={"])
-      expect([gone, cards.includes(gone)]).toEqual([gone, false]);
+    expect(cards.includes("WhenAsksLink")).toBe(false);
+    // The ⋯ on every card, with "Aprovar sempre" (ADR 0273, addendum of 2026-12-16).
+    for (const kept of ["useApprovalEntries(", "more={"]) expect([kept, cards.includes(kept)]).toEqual([kept, true]);
     const entries = src("approvals/ApprovalDecision.tsx");
     expect(entries).toContain("const when = useWhenAsks(a);");
     expect(entries).toContain('label: t("approvalsLevel.change"), value: when.value');
@@ -196,9 +206,16 @@ describe("the approval card in a conversation", () => {
   test("a card of several: each decided request says how it ended and when, the card itself no time", () => {
     const cards = src("chat/cards.tsx");
     const group = fn(cards, "ApprovalGroupAsk");
-    // Decided once none waits: each request stays its own card, how it ended and when in the buttons' place.
-    expect(group).toContain("if (waiting.length === 0)");
-    expect(group).toContain("<ApprovalAsk key={a.id} approval={a} />");
+    // Decided once none waits: each request stays its own card, how it ended and when in the buttons' place; ones
+    // decided together share one card ("6 × Dismiss alert") that lists them.
+    expect(group).toContain("if (waiting.length === 0) {");
+    expect(group).toContain("<ApprovalAsk key={one.id} approval={one} />");
+    expect(group).toContain("<ApprovalRunCard key={one.id} first={one} items={run} />");
+    const run = fn(cards, "ApprovalRunCard");
+    expect(run).toContain("approvalHeadline(t, first, i18n.language)");
+    expect(run).toContain("items.length} × ");
+    expect(run).toContain("answer={answer}");
+    expect(run).toContain("router.push(`/approval/");
     expect(group).not.toContain("answer=");
     for (const gone of ["dated", "timed="]) expect([gone, group.includes(gone)]).toEqual([gone, false]);
     // While others wait, a decided one's line says how it ended, with its time: its decision's, or its deadline.
@@ -270,7 +287,8 @@ describe("the approval card in a conversation", () => {
     const cards = src("chat/cards.tsx");
     expect(cards).not.toContain("ACT_LINE");
     const group = fn(cards, "ApprovalGroupAsk");
-    expect(group).toContain('heading={{ title: t("approval.groupHead", { count: waiting.length');
+    expect(group).toContain('const head = t("approval.groupHead", { count: waiting.length');
+    expect(group).toContain("heading={{ title: head }}");
     // No runs folded into one, and no request's own buttons on the card: its sheet holds them.
     for (const gone of ["approvalRuns", "runKeys", "approval.run."])
       expect([gone, cards.includes(gone)]).toEqual([gone, false]);
@@ -280,9 +298,9 @@ describe("the approval card in a conversation", () => {
     expect(live).not.toContain("<ApprovalDecision");
     expect(live).not.toContain("numberOfLines");
     expect(style(cards, "itemWords")).toContain('alignSelf: "stretch"');
-    // "Approve all" and "Refuse all" over two or more; the one left alone, its own buttons there.
-    expect(group).toContain("<GroupDecision list={items} busy={all.isPending} onDecide={decideMany} />");
-    expect(group).toContain("<LoneDecision approval={lone} />");
+    // "Approve all" and "Refuse all" over two or more, and the card's ⋯; the one left alone, its own buttons there.
+    expect(group).toMatch(/<GroupDecision\s+list=\{items\}\s+name=\{name\}\s+title=\{head\}\s+busy=\{all\.isPending\}/);
+    expect(group).toContain("<LoneDecision approval={lone} name={name} />");
   });
 
   test("a card of several says where each request acts as the card of one does: in words, never its raw values", async () => {
@@ -326,6 +344,15 @@ describe("the approval card in a conversation", () => {
       expect([a.id, line]).toEqual([a.id, whereOnCard(approvalPlace(a), title, github).card]);
       expect([a.id, /: |=/.test(line)]).toEqual([a.id, false]);
     }
+    expect(
+      approvalDetail({ tool: "request_permission", params: { permission: "browser:use" }, detail: "" }, { t: pt }),
+    ).toBe("O acesso fica ativo até ser revogado.");
+    const access = APPROVAL_STATES.find((s) => s.name === "10-connector-access")?.approval;
+    if (!access) throw new Error("Missing connector access preview");
+    expect(approvalTitle(pt, access)).toContain("GitHub");
+    expect(approvalDetail(access, { t: pt })).toBe(
+      "O acesso inclui todas as ferramentas deste conector e vale até ser revogado. As regras de aprovação continuam valendo.",
+    );
     // The Drive permission notice also appears in the conversation. It names the public audience and duration
     // without exposing the identifiers or approval snapshot that the server needs to run the request.
     const permission = approvalDetail(

@@ -1,10 +1,14 @@
 import { posix } from "node:path";
 import {
   ACCESS_PROTOCOL,
+  ASK_AGAIN,
+  approvalMessage,
   badActorCode,
   badActorRefusal,
+  ELEVATION_HELD,
   type ExecRequest,
   type ExecResult,
+  elevationOnly,
   isReservedSecretName,
   KEEP_RUNNING_PROTOCOL,
   MAX_INLINE_FILE_BYTES,
@@ -141,7 +145,7 @@ import { inSessionFolder, sessionFolder, shownPath } from "./session-paths";
 import { agentSkillByName, type SkillDeps, skillFilesOf, skillFilesOver, skillFolderFiles } from "./skills";
 import { maskSecrets } from "./tool-detail";
 import { MAX_RESULT_CHARS } from "./tools/gateway";
-import { WHY_MAX_CHARS } from "./tools/run-policy";
+import { WHY_GUIDANCE, WHY_MAX_CHARS, WHY_MIN_CHARS } from "./tools/run-policy";
 import {
   grantedScopeKeys,
   grantKey,
@@ -168,6 +172,7 @@ import {
   vaultItemName,
   vaultRefusalOutput,
 } from "./vault";
+import { voiceRecording } from "./voice";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
@@ -366,8 +371,7 @@ const whyAsks = (requireApproval: boolean) =>
         why: {
           type: "string",
           maxLength: WHY_MAX_CHARS,
-          description:
-            "Your reason, for a person: shown on the approval card only if the computer holds this command for them (what you found and why it's needed). It never makes the call ask: what the command does decides that.",
+          description: `Required if held for approval (min ${WHY_MIN_CHARS} chars). Never triggers approval. ${WHY_GUIDANCE}`,
         },
       };
 
@@ -464,7 +468,7 @@ const SCRIPT_RUNNERS: Record<string, string> = {
   cjs: "node",
 };
 
-const actorOf = (ctx: ToolContext): ArtifactActor => ({
+const actorOf = (ctx: ToolContext): Extract<ArtifactActor, { type: "agent" }> => ({
   type: "agent",
   agentId: ctx.agentId,
   channelId: ctx.channelId,
@@ -1077,9 +1081,15 @@ export function createSandboxToolSource(
           const names = runKeysOf(input.keys);
           if (typeof names === "string") return { content: names, isError: true };
           // The same obvious harm a brain's own command is refused for (ADR 0053 §3), unless a person approved this call.
+          // sudo or a change to the system alone is held instead: the gateway asks, or runs it, by the approvals level.
           const bad = ctx.approved ? null : badActorCode(str(input.code), lang);
           if (bad) {
-            const refusal = badActorRefusal(bad, str(input.code));
+            const lifted = badActorCode(str(input.code), lang, { elevated: true });
+            if (elevationOnly(bad, lifted)) {
+              const content = `Not run: ${approvalMessage(ELEVATION_HELD, ASK_AGAIN)}`;
+              return { content, isError: true, data: { code: "command.approval_needed" } };
+            }
+            const refusal = badActorRefusal(lifted ?? bad, str(input.code));
             return { content: `Not run: ${refusal.message}`, isError: true, data: { refusal: refusal.code } };
           }
           const file = `.agentes/run-${Date.now()}.${runner.ext}`;
@@ -1698,7 +1708,7 @@ export function createSandboxToolSource(
     {
       name: "import_file",
       description:
-        "Copy a Drive file you can see into your computer's workspace (documents as .md, tables and spreadsheets as .csv (a spreadsheet's first sheet), diffs as .patch, diagrams as .mmd, pages as .html; uploaded files as they are, under their original name).",
+        "Copy a Drive file you can see, or a voice message's recording by its voice clip id, into your computer's workspace (documents as .md, tables and spreadsheets as .csv (a spreadsheet's first sheet), diffs as .patch, diagrams as .mmd, pages as .html; uploaded files as they are, under their original name).",
       scope: SANDBOX_SCOPE,
       needs: { name: "read_artifact", scope: "drive:read" },
       inputSchema: {
@@ -1713,15 +1723,27 @@ export function createSandboxToolSource(
       },
       async execute(input, ctx) {
         try {
-          const a = await getArtifact(deps.artifacts, actorOf(ctx), ctx.orgId, str(input.artifact_id));
+          const id = str(input.artifact_id);
+          // A voice clip's id (ADR 0100): its recording, as an uploaded file.
+          const voice = await voiceRecording(deps.artifacts, actorOf(ctx), ctx.orgId, id);
+          const a = voice ? null : await getArtifact(deps.artifacts, actorOf(ctx), ctx.orgId, id);
           // Loaded only here: the Office writers stay out of the server's start.
           const sheet =
-            a.kind === "spreadsheet"
+            a?.kind === "spreadsheet"
               ? await (await import("./live/office")).exportLive(deps.artifacts, actorOf(ctx), ctx.orgId, a.id, "csv")
               : null;
-          const file = sheet ? { ext: "csv", text: new TextDecoder().decode(sheet.body) } : fileOfArtifact(a);
-          const raw = file ? null : await storedFileOfArtifact(deps.artifacts, actorOf(ctx), ctx.orgId, a.id);
-          const name = raw ? cleanFileName(raw.name) : `${slug(a.title)}.${file?.ext}`;
+          const file = !a
+            ? null
+            : sheet
+              ? { ext: "csv", text: new TextDecoder().decode(sheet.body) }
+              : fileOfArtifact(a);
+          const raw = voice
+            ? { ...voice, version: 1 }
+            : file
+              ? null
+              : await storedFileOfArtifact(deps.artifacts, actorOf(ctx), ctx.orgId, id);
+          const title = a?.title ?? voice?.name ?? id;
+          const name = raw ? cleanFileName(raw.name) : `${slug(title)}.${file?.ext}`;
           const copied = await run(
             ctx,
             async (c) => {
@@ -1740,8 +1762,8 @@ export function createSandboxToolSource(
           );
           return {
             content: raw
-              ? `Copied "${a.title}" (v${raw.version}, ${raw.name}) to ${copied} (${formatBytes(raw.size)}).`
-              : `Copied "${a.title}" (v${a.version}) to ${copied} (${new TextEncoder().encode(file?.text ?? "").byteLength} bytes).`,
+              ? `Copied "${title}" (v${raw.version}, ${raw.name}) to ${copied} (${formatBytes(raw.size)}).`
+              : `Copied "${title}" (v${a?.version}) to ${copied} (${new TextEncoder().encode(file?.text ?? "").byteLength} bytes).`,
           };
         } catch (error) {
           return failed(error, ctx.codeSession?.place?.cwd);

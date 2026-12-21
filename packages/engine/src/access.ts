@@ -110,6 +110,7 @@ export const BUILTIN_TOOLS: Record<string, string[]> = {
     "read_skill_file",
     "update_skill",
     "create_skill",
+    "change_skill_scope",
     "offer_install_skill",
     "update_skill_from_source",
   ],
@@ -312,7 +313,11 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   update_skill: { label: "Fix skill", description: "Fixes a skill it loaded. A person's skill becomes a proposal." },
   create_skill: {
     label: "Create skill",
-    description: "Turns what it did into a skill of its own when a person asks. Shows in Skills, with Undo.",
+    description: "Creates a skill for the person who asked or for the whole team.",
+  },
+  change_skill_scope: {
+    label: "Change skill visibility",
+    description: "Moves a skill between personal and team at its author's request.",
   },
   offer_install_skill: {
     label: "Offer to install a skill",
@@ -833,6 +838,7 @@ export async function setAgentAccess(
     .from(connectorConnections)
     .where(and(eq(connectorConnections.orgId, orgId), isNull(connectorConnections.revokedAt)));
   const active = new Set(live.map((r) => r.id));
+  const current = await freshGrantedKeys(db, orgId, agentId);
   const rows: ScopeGrant[] = [];
   if (input.all) rows.push({ connectionId: null, scope: ALL_TOOLS });
   for (const [connectionId, on] of Object.entries(input.connectors ?? {})) {
@@ -844,7 +850,9 @@ export async function setAgentAccess(
     if (grant.connectionId) {
       const problem = await connectorGrantValidator(db, orgId, grant);
       if (problem) throw new ValidationError(problem);
-    } else if (!isBuiltinScope(grant.scope)) {
+    } else if (!isBuiltinScope(grant.scope) && !current.has(grantKey(null, grant.scope))) {
+      // A row the catalog has since dropped (`captcha:solve`) rides along when a caller saves back what the agent
+      // holds; only giving a new one is refused.
       throw new ValidationError(`Unknown scope ${grant.scope}`);
     }
     rows.push(grant);
@@ -868,7 +876,6 @@ export async function setAgentAccess(
         if (toolAccess(wanted, { name, scope }) === "off")
           rows.push({ connectionId: null, scope: toolDenyScope(name) });
   }
-  const current = await freshGrantedKeys(db, orgId, agentId);
   const unique = new Map(rows.map((r) => [grantKey(r.connectionId, r.scope), r]));
   // Someone else's personal connection: only its person gives it to an agent. What a save says of one (its page shows
   // no tools of it) keeps what the agent holds, unless it turns the connection off (`connectors[id]: false`).

@@ -36,6 +36,7 @@ import {
   setLevel,
   setUse,
   shownToolGroups,
+  storeSearch,
   toastAction,
   toasts,
   toolMenu,
@@ -45,6 +46,7 @@ import {
   whoChosen,
 } from "./catalog";
 import { ADA_ID, ATLAS_ID, CATALOG, createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
+import { acmeDevices, MAC } from "./fixtures/devices";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => {
@@ -56,10 +58,10 @@ const click = (el: Element) => act(async () => fireEvent.click(el));
 const type = (el: Element, value: string) => act(async () => fireEvent.change(el, { target: { value } }));
 /** Settings › Apps, then "Open the app store": the store, a dialog over it (ADR 0016, addendum of 2026-12-13). */
 const open = async (state = seedState({ connections: [] }), api = createFakeApi(state)) => {
-  await renderApp(`/org/${ORG_ID}/settings/connectors`, { api });
+  const { router } = await renderApp(`/org/${ORG_ID}/settings/connectors`, { api });
   await settle(8);
   const store = await openStore();
-  return { state, store };
+  return { state, store, router };
 };
 /** The app store's dialog while it is open (the features, the sections and the lines), else Settings › Apps' list. */
 const storeRoot = () => (document.querySelector(".app-store") ?? document.querySelector(".store")) as HTMLElement;
@@ -88,6 +90,13 @@ const toSettings = async () => {
 /** Whether a category is the one shown. */
 const shown = (el: HTMLElement) => el.getAttribute("aria-current") === "page";
 const pressEsc = (el: Element) => act(async () => fireEvent.keyDown(el, { key: "Escape" }));
+const key = (el: Element, name: string) => act(async () => fireEvent.keyDown(el, { key: name }));
+/** The store's suggestions while something is typed: each row's name and the words at its end. */
+const suggested = () =>
+  [...(screen().queryByRole("listbox", { name: "Sugestões" })?.querySelectorAll('[role="option"]') ?? [])].map((o) => [
+    o.querySelector(".ac-searchsuggest__name")?.textContent,
+    o.querySelector(".ac-searchsuggest__side")?.textContent ?? null,
+  ]);
 /** Whether an icon is drawn as `name` (its shape's first path). */
 const drawnAs = (svg: Element | null | undefined, name: keyof typeof icons) =>
   svg?.querySelector("path")?.getAttribute("d") === icons[name].find(([tag]) => tag === "path")?.[1].d;
@@ -165,6 +174,152 @@ const withElevenLabs = (api: ReturnType<typeof createFakeApi>) => {
   api.connectors.catalog = async () => ({ ...CATALOG, connectors: [...CATALOG.connectors, elevenlabs] });
 };
 
+describe("coding apps in the store", () => {
+  function expectConnector(detail: HTMLElement, method: string, capability: string) {
+    expect(detail.querySelector(".brand-art canvas")).toBeTruthy();
+    expect(detail.querySelector(".connector-icon__mark")).toBeTruthy();
+    expect([...detail.querySelectorAll(".store-strip > div")].map((row) => row.textContent)).toEqual([
+      `Como conecta${method}`,
+      "Quem usaAgentes autorizados",
+    ]);
+    expect([...detail.querySelectorAll(".store-caps li")].map((l) => l.textContent)).toEqual([
+      capability,
+      "Pedir alterações no código e executar testes",
+      "Acompanhar o progresso e enviar instruções",
+    ]);
+    expect(within(detail).getByText("Depois de conectar")).toBeTruthy();
+  }
+
+  test("Development lists both logos and T3 Code starts a team connection that returns to the store", async () => {
+    const { store, state } = await open();
+    await click(tab(store, "Desenvolvimento"));
+    expect(line(store, "T3 Code").querySelector(".connector-icon__mark")).toBeTruthy();
+    expect(line(store, "Orca").querySelector(".connector-icon__mark")).toBeTruthy();
+    await searchStore(store, "t3code");
+    expect(names(store)).toContain("T3 Code");
+    const detail = await openService(store, "T3 Code");
+    expectConnector(detail, "Endereço MCP", "Listar projetos do T3 Code");
+    expect(detail.querySelector(".store-kind__text")?.textContent).toBe("MCP");
+    expect(detail.textContent).not.toContain("Sharing & access");
+    await click(within(detail).getByRole("button", { name: "Conectar T3 Code" }));
+    await settle(4);
+    expect(flow().textContent).toContain("Sharing & access");
+    expect(flow().querySelector(".brand-art canvas")).toBeTruthy();
+    await type(within(flow()).getByLabelText("Endereço do servidor MCP"), "https://t3.example.com/mcp");
+    await advanced();
+    expect(within(flow()).queryByRole("radio", { name: /Para mim/ })).toBeNull();
+    await click(within(flow()).getByRole("button", { name: "Conectar" }));
+    await settle(6);
+    const input = state.calls.find((c) => c.method === "customConnectors.connect")?.args[1];
+    expect(input).toMatchObject({
+      serverUrl: "https://t3.example.com/mcp",
+      label: "T3 Code",
+      returnTo: `/org/${ORG_ID}/settings/connectors?apps=back`,
+    });
+    expect(input).not.toHaveProperty("personal");
+    expect(input).not.toHaveProperty("initialAgentIds");
+  });
+
+  test("Orca explains the required CLI and opens computer pairing", async () => {
+    const { store } = await open();
+    const detail = await openService(store, "Orca");
+    expectConnector(detail, "Computador pareado", "Listar repositórios abertos no Orca");
+    expect(detail.querySelector(".store-kind__text")?.textContent).toBe("Computador");
+    expect(detail.textContent).not.toContain("Orchestration");
+    expect(detail.textContent).not.toContain("MCP");
+    await click(within(detail).getByRole("button", { name: "Conectar Orca" }));
+    await settle(8);
+    expect(within(flow()).getByText("Conectar um computador")).toBeTruthy();
+    expect(flow().textContent).toContain("Orchestration");
+    expect(flow().querySelector("#dv-ch-computers")).toBeTruthy();
+    expect(flow().querySelector("#dv-ch-phones")).toBeNull();
+  });
+
+  test("a renamed T3 Code account opens in place and an expired one has no connected check", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    await api.customConnectors.connect(ORG_ID, {
+      serverUrl: "https://oauth.t3.example.com/mcp",
+      label: "Projetos Acme",
+      returnTo: "/",
+    });
+    const list = api.customConnectors.list;
+    api.customConnectors.list = async (orgId) =>
+      (await list(orgId)).map((s) => ({
+        ...s,
+        status: "needs_reconnect",
+        tools: [
+          {
+            name: "t3_thread_launch",
+            label: "Launch",
+            description: "",
+            access: null,
+            readOnlyHint: false,
+            firstSeenAt: "2026-01-01T12:00:00.000Z",
+          },
+        ],
+      }));
+    const { store } = await open(state, api);
+    const detail = await openService(store, "T3 Code");
+    expect(line(store, "T3 Code").querySelector(".store-state")).toBeNull();
+    expect(detail.textContent).toContain("Precisa reconectar");
+    expect(detail.textContent).not.toContain("Sharing & access");
+    await click(within(detail).getByRole("button", { name: "Gerenciar conexão" }));
+    await settle(4);
+    expect(conn().textContent).toContain("Projetos Acme");
+    expect(state.calls.filter((c) => c.method === "customConnectors.connect")).toHaveLength(1);
+  });
+
+  test("the Orca computer is listed by name in Apps and can be managed from the store", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    const devices = acmeDevices();
+    const mac = devices.devices.find((d) => d.id === MAC);
+    if (!mac) throw new Error("Mac missing from fixture");
+    mac.toolchains.orca = "1.0";
+    mac.commandsAllowed = true;
+    mac.mayUse = true;
+    api.devices.list = async () => devices;
+    const { store, router } = await open(state, api);
+    const detail = await openService(store, "Orca");
+    expect(line(store, "Orca").querySelector(".store-state")?.textContent).toBe("Conectado");
+    expect(detail.textContent).toContain(mac.name);
+    expect(detail.textContent).toContain("Use o Orca");
+    expect(detail.textContent).not.toContain("Orchestration");
+    expect(within(detail).getByRole("button", { name: "Gerenciar computadores" })).toBeTruthy();
+    await backToList();
+    await toSettings();
+    expect(connectionLine("Orca").textContent).toContain(mac.name);
+    expect(connectionLine("Orca").querySelector(".connector-icon__mark")).toBeTruthy();
+    const fromStore = await openService(await openStore(), "Orca");
+    await click(within(fromStore).getByRole("button", { name: "Gerenciar computadores" }));
+    await settle(10);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/devices/${MAC}`);
+  });
+
+  test("a paired computer without the Orca CLI can be managed without pairing again", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    api.devices.list = async () => acmeDevices();
+    const { store, router } = await open(state, api);
+    const detail = await openService(store, "Orca");
+    expect(line(store, "Orca").querySelector(".store-state")).toBeNull();
+    expect(within(detail).getByRole("button", { name: "Conectar Orca" })).toBeTruthy();
+    await click(within(detail).getByRole("button", { name: "Gerenciar computadores" }));
+    await settle(10);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/devices`);
+  });
+
+  test("a member without team connector rights cannot start a T3 Code connection from the store", async () => {
+    const state = seedState({ connections: [] });
+    const org = state.me?.organizations[0];
+    if (org) org.role = "member";
+    const { store } = await open(state);
+    await searchStore(store, "t3code");
+    expect(names(store)).not.toContain("T3 Code");
+  });
+});
+
 describe("the app store: a dialog", () => {
   test("six suggestions as features; a line per service with no tags; tabs by category and search", async () => {
     const { store } = await open();
@@ -195,12 +350,13 @@ describe("the app store: a dialog", () => {
     expect(notion.querySelector(".store-item__chev")).not.toBeNull();
     // The brand icon is a mask of our own file; Notion takes the ink.
     expect(notion.querySelector(".connector-icon__mark")?.getAttribute("style")).toContain("/connectors/notion.svg");
-    // Canva's mark keeps its colors: drawn as it is, not as a mask. No icon (Slack here): a monogram.
+    // Canva's mark keeps its colors: drawn as it is, not as a mask. No icon (Slack here): a plug, never initials.
     await searchStore(store, "canva");
     expect(line(store, "Canva").querySelector("img")?.getAttribute("src")).toBe("/brands/canva.svg");
     await searchStore(store, "slack");
     const slack = line(store, "Slack");
-    expect(slack.querySelector(".connector-icon--mono")?.textContent).toBe("S");
+    const plain = slack.querySelector(".connector-icon--mono");
+    expect([plain?.textContent, Boolean(plain?.querySelector(".ac-icon"))]).toEqual(["", true]);
     // Not configured on this server: "Coming soon" with a lock, and its dialog can't connect.
     expect([slack.hasAttribute("data-soon"), slack.querySelector(".store-state")?.textContent]).toEqual([
       true,
@@ -370,6 +526,103 @@ describe("the app store: a dialog", () => {
     expect(names(store).length).toBeGreaterThan(0);
   });
 
+  test("the search suggests as it is typed, the typed part heavier; Down and Enter open a service", async () => {
+    const { store } = await open();
+    const box = storeSearch(store);
+    // On top of the categories, nothing suggested before a word.
+    expect(box.closest(".ac-dialog__navsearch")).not.toBeNull();
+    expect(screen().queryByRole("listbox")).toBeNull();
+    await type(box, "noti");
+    await settle(2);
+    expect(box.getAttribute("aria-expanded")).toBe("true");
+    expect(suggested()).toEqual([
+      ["Notion", "Docs"],
+      ["Ver 1 resultado", null],
+    ]);
+    const notion = screen().getAllByRole("option")[0] as HTMLElement;
+    expect(notion.querySelector(".ac-searchsuggest__name b")?.textContent).toBe("Noti");
+    // Typing alone leaves the page as it was.
+    expect(shown(tab(store, "Destaques"))).toBe(true);
+    await key(box, "ArrowDown");
+    expect([box.getAttribute("aria-activedescendant"), notion.getAttribute("aria-selected")]).toEqual([
+      notion.id,
+      "true",
+    ]);
+    await key(box, "Enter");
+    await settle(4);
+    expect(service("Notion")).toBeTruthy();
+    expect(screen().queryByRole("listbox")).toBeNull();
+  });
+
+  test("Enter shows every result as the page, best first; a category suggested opens it and leaves the search", async () => {
+    const { store } = await open();
+    const box = storeSearch(store);
+    await type(box, "docs");
+    await settle(2);
+    await key(box, "Enter");
+    await settle(2);
+    expect(screen().queryByRole("listbox")).toBeNull();
+    expect(store.querySelector(".store-sec__head h3")?.textContent).toBe("2 resultados para “docs”");
+    expect(names(store)).toEqual(["Google Drive", "Notion"]);
+    // No category is the page while results are.
+    expect(tabNames(store).some((name) => shown(tab(store, name ?? "")))).toBe(false);
+    // Services and categories both: each under its heading.
+    await type(box, "pag");
+    await settle(2);
+    const list = screen().getByRole("listbox", { name: "Sugestões" });
+    const groups = within(list).getAllByRole("group");
+    expect(groups.map((g) => g.getAttribute("aria-label"))).toEqual(["Apps", "Categorias"]);
+    expect(suggested().map(([name]) => name)).toContain("Pagamentos");
+    await click(within(groups[1] as HTMLElement).getAllByRole("option")[0] as HTMLElement);
+    await settle(2);
+    expect([shown(tab(store, "Pagamentos")), storeSearch(store).value, names(store)]).toEqual([true, "", ["Stripe"]]);
+  });
+
+  test("Esc closes the suggestions, then leaves the search, then the store", async () => {
+    const { store } = await open();
+    const box = storeSearch(store);
+    await type(box, "noti");
+    await settle(2);
+    await pressEsc(box);
+    await settle(2);
+    expect([screen().queryByRole("listbox"), box.value, openDialogs()]).toEqual([null, "noti", ["store"]]);
+    await key(box, "Enter");
+    await settle(2);
+    expect(names(store)).toEqual(["Notion"]);
+    await pressEsc(box);
+    await settle(2);
+    expect([box.value, shown(tab(store, "Destaques")), openDialogs()]).toEqual(["", true, ["store"]]);
+    await pressEsc(box);
+    await settle(4);
+    expect(openDialogs()).toEqual([]);
+  });
+
+  test("an address typed connects by it, nothing found offers that too, and a service coming soon is shown, never taken", async () => {
+    const state = seedState({ connections: [] });
+    const { store } = await open(state, withSoonAsana(state));
+    const box = storeSearch(store);
+    await type(box, "asana");
+    await settle(2);
+    const asana = screen().getAllByRole("option")[0] as HTMLElement;
+    expect([asana.textContent, asana.getAttribute("aria-disabled")]).toEqual(["AsanaEm breve", "true"]);
+    await click(asana);
+    await settle(2);
+    expect(openDialogs()).toEqual(["store"]);
+    await type(box, "zzz");
+    await settle(2);
+    expect(screen().getByRole("listbox", { name: "Sugestões" }).textContent).toContain("Nenhum app com “zzz”");
+    expect(suggested()).toEqual([["Conectar pelo endereço", null]]);
+    const address = "https://mcp.example.com/mcp";
+    await type(box, address);
+    await settle(2);
+    expect(screen().getAllByRole("option")[0]?.textContent).toBe(`Conectar pelo endereço${address}`);
+    await key(box, "ArrowDown");
+    await key(box, "Enter");
+    await settle(4);
+    const dialog = screen().getByRole("dialog", { name: /^Conectar pelo endereço/ });
+    expect((within(dialog).getByLabelText("Endereço do servidor MCP") as HTMLInputElement).value).toBe(address);
+  });
+
   test("a vendor that hasn't approved agentes.chat yet: greyed, a lock and 'Coming soon', last, and its line opens nothing", async () => {
     const state = seedState({ connections: [] });
     const { store } = await open(state, withSoonAsana(state));
@@ -447,6 +700,15 @@ describe("the app store: a dialog", () => {
     ]);
   });
 
+  test("a service with no mark of its own has no art band: its dialog's head starts at the dialog's top", async () => {
+    const { store } = await open();
+    expect((await openService(store, "Notion")).querySelector(".ac-dialog__cover canvas")).not.toBeNull();
+    await backToList();
+    const slack = await openService(storeRoot(), "Slack");
+    expect(slack.querySelector(".ac-dialog__cover")).toBeNull();
+    expect(slack.querySelector(".ac-dialog__title")?.textContent).toContain("Slack");
+  });
+
   test("with nothing to choose (a member, a key-only service), the foot holds Connect alone: the strip says how", async () => {
     const state = seedState({ connections: [] });
     const org = state.me?.organizations[0];
@@ -465,8 +727,7 @@ describe("the app store: a dialog", () => {
     await click(tab(store, "Docs"));
     await openService(store, "Notion");
     await backToList();
-    const box = within(storeRoot()).getByRole("searchbox", { name: "Buscar apps" }) as HTMLInputElement;
-    expect(box.value).toBe("Notion");
+    expect(storeSearch(storeRoot()).value).toBe("Notion");
     expect(names(storeRoot())).toEqual(["Notion"]);
     await searchStore(storeRoot(), "");
     expect(shown(tab(storeRoot(), "Docs"))).toBe(true);
@@ -614,7 +875,8 @@ describe("the app store: a dialog", () => {
       return d ? authKind(d) : null;
     };
     expect([kind("linear"), kind("github"), kind("sentry")]).toEqual(["oneClick", "oauthOrKey", "key"]);
-    expect(searchCatalog(CATALOG.connectors, "ciclos").map((d) => d.id)).toEqual(["linear"]);
+    const t = createI18n("pt-BR").t as TFunction;
+    expect(searchCatalog(t, CATALOG.connectors, "ciclos").map((d) => d.id)).toEqual(["linear"]);
   });
 });
 

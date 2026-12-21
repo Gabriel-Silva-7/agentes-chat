@@ -59,6 +59,7 @@ import {
   tableColumnWidths,
   tableHidden,
   threadFaces,
+  threadMenuSubtitle,
   threadTitleFrom,
   turnPhrase,
   workingEntries,
@@ -809,6 +810,15 @@ describe("composer", () => {
       "Achei a causa: o Google mudou",
     );
   });
+  test("the thread menu shows a public channel name and omits empty or internal names", async () => {
+    const t = await translator("pt-BR");
+    const channel = { channelKind: "channel", channelName: "loja" } as const;
+    expect(threadMenuSubtitle(t, channel, false)).toBe("Thread em #loja");
+    expect(threadMenuSubtitle(t, channel, true)).toBe("Missão em #loja");
+    expect(threadMenuSubtitle(t, { ...channel, channelName: " " }, false)).toBeUndefined();
+    expect(threadMenuSubtitle(t, { channelKind: "dm", channelName: "" }, false)).toBeUndefined();
+    expect(threadMenuSubtitle(t, { channelKind: "dm", channelName: "dm-123" }, true)).toBeUndefined();
+  });
   test("thread faces: distinct, known, at most two", () => {
     expect(
       threadFaces([
@@ -826,6 +836,20 @@ describe("composer", () => {
 });
 
 describe("markdown", () => {
+  test("inline quotes keep the surrounding style and the mentions inside them", () => {
+    expect(parseInline('Falha "Sem resposta" e “Tente de novo”.')).toEqual([
+      { kind: "text", text: "Falha “Sem resposta” e “Tente de novo”." },
+    ]);
+    expect(parseInline('**"Aviso"** e _“atenção”_: "@lia chegou".')).toEqual([
+      { kind: "bold", text: "“Aviso”" },
+      { kind: "text", text: " e " },
+      { kind: "italic", text: "“atenção”" },
+      { kind: "text", text: ": “" },
+      { kind: "mention", text: "@lia" },
+      { kind: "text", text: " chegou”." },
+    ]);
+  });
+
   test("inline marks, links, mentions", () => {
     expect(parseInline("Oi @theo, veja **isto** e `npm i` em [docs](https://x)")).toEqual([
       { kind: "text", text: "Oi " },
@@ -1348,12 +1372,25 @@ describe("automatic lines (notices) and fast replies", () => {
     });
   });
 
+  test("a merge keeps Show beside its summary and opens the pull request link", () => {
+    const url = "https://github.com/acme/app/pull/7";
+    const refs = { event: "merged", item: "pull_request", who: "river", number: "7", repo: "acme/app", url };
+    const notice = { kind: "github_event", text: "", refs };
+    expect(eventLineOf(agentMsg("merged", { notice }), names)).toMatchObject({
+      kind: "summary",
+      icon: "github",
+      key: "chat.notice.github.merged",
+      detail: { content: url },
+      answer: false,
+    });
+  });
+
   test("a GitHub check has a detail to open only when there are words or a link, and never requests an answer", () => {
     const check = (text: string) =>
       eventLineOf(agentMsg("check", { notice: { kind: "github_check", text, refs: { number: "7" } } }), names);
     expect(check("")).toMatchObject({ kind: "notice", icon: "github", detail: null, answer: false });
     expect(check("Tests failed")).toMatchObject({
-      kind: "card",
+      kind: "summary",
       icon: "github",
       detail: { content: "Tests failed" },
       answer: false,

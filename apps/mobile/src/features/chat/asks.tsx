@@ -9,15 +9,17 @@ import {
   type Message,
   type SecretRequest,
   useBrowserHandoff,
+  useCardProposals,
   useChatApproval,
-  type WaitingItem,
 } from "@agenteschat/client";
 import { agentProposalOf, proposalStatus } from "@agenteschat/client/lib/action-cards";
 import { questionWaitsOn } from "@agenteschat/client/lib/agent-questions";
 import { askKindWords } from "@agenteschat/client/lib/approval-words";
+import { useWaitOrigin, useWaitSelection } from "@agenteschat/client/lib/conversation-waits";
 import { can } from "@agenteschat/client/lib/permissions";
+import { changeAskWhat, proposerOf } from "@agenteschat/client/lib/proposals";
 import { secretLabel } from "@agenteschat/client/lib/secret-requests";
-import { waitingBarOf } from "@agenteschat/client/lib/waiting";
+import type { ConversationWait } from "@agenteschat/client/lib/waiting";
 import { LinearGradient } from "expo-linear-gradient";
 import type { TFunction } from "i18next";
 import {
@@ -39,6 +41,7 @@ import {
   Platform,
   Pressable,
   Text as RNText,
+  ScrollView,
   type StyleProp,
   StyleSheet,
   useWindowDimensions,
@@ -66,11 +69,13 @@ import {
   LineIcon,
   MESSAGE_CARD_X,
   motion,
+  PressScale,
   Text,
   TOUCH,
   useReducedMotion,
   useTheme,
 } from "@/ui";
+import { controlRadius } from "@/ui/radius";
 import { CHAT_CARD_EDGES, SPACE } from "@/ui/rhythm";
 import { rippleOf } from "@/ui/ripple";
 import { SparkCheck } from "@/ui/SparkCheck";
@@ -82,13 +87,14 @@ import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { ownsIn } from "../shared/owner";
 import { tapHaptic } from "../shared/parts";
-import { AskDockControls, AskStub, useDockedHere, useDockState, useInDock } from "./ask-dock-parts";
+import { AskDockControls, AskStub, dockFill, useDockedHere, useDockState, useInDock } from "./ask-dock-parts";
 import {
   type AskKind,
   type AskStore,
   type AwayAsk,
   approvalMayWait,
   cardShows,
+  changeCardsOf,
   type Measurable,
   mayAsk,
   type PendingAsk,
@@ -99,6 +105,7 @@ import { LineStop } from "./LiveRows";
 import {
   approvalIdOf,
   askKey,
+  askReasonLines,
   askTitleOf,
   askWaitingLine,
   CHAT_TEXT_MAX_SCALE,
@@ -109,6 +116,7 @@ import {
   markName,
   parseInline,
   questionOf,
+  waitingNotice,
   workingEntries,
 } from "./logic";
 import {
@@ -243,6 +251,9 @@ const AskProbe = memo(function AskProbe({ message: m, order }: { message: Messag
       {proposal && m.author.id ? (
         <ProposalProbe card={proposal} agentId={m.author.id} messageId={m.id} order={order} />
       ) : null}
+      {changeCardsOf(m.meta).map((ids) => (
+        <ChangeProbe key={ids.join(",")} ids={ids} messageId={m.id} order={order} />
+      ))}
     </>
   );
 });
@@ -339,6 +350,32 @@ function ProposalProbe({
       ? { id: messageId, kind: "agent" as const, agentId, what: card.params.draft.name, messageId, order }
       : null;
   return <Report id={messageId} ask={ask} />;
+}
+
+/**
+ * A card of changes that asks the person to make the rows theirs to make (ADR 0092, amendment of 2026-12-08): one
+ * request, by its first such row (the id its question registers), what it changes as what it asks.
+ */
+function ChangeProbe({ ids, messageId, order }: { ids: string[]; messageId: string; order: number }) {
+  const { t, i18n } = useTranslation();
+  const { orgId, org } = useOrg();
+  const dir = useDirectory();
+  const asking = useCardProposals(orgId, ids).filter((p) => p.applicable);
+  const first = asking[0];
+  const agentName = (id: string) => dir.anyAgent(id)?.name || t("channel.unknownAgent");
+  const what = first ? changeAskWhat(t, i18n.language, asking, agentName, org ?? "") : "";
+  // A report per row, so the one that asks is taken back by its own id once it's made.
+  return (
+    <>
+      {ids.map((id) => (
+        <Report
+          key={id}
+          id={id}
+          ask={first?.id === id ? { id, kind: "proposal", agentId: proposerOf(first), what, messageId, order } : null}
+        />
+      ))}
+    </>
+  );
 }
 
 // ── What shows ───────────────────────────────────────────────────────────────
@@ -521,7 +558,7 @@ export interface AskAnswer {
  * an action, a secret's label), else the agent's words when they are what it asks (a question), else what it is
  * ("Change proposal"), with no mark before it, so it, what is under it and the decision share one edge; at its end on
  * the first line "Details" (`see`) as a chevron. Other approvers have their own line. Under the title, muted, where it acts
- * and the agent's why (two lines; the whole of it in its details), or the agent's words in ink for a card that offers a
+ * and the agent's why (in full for a pending approval), or the agent's words in ink for a card that offers a
  * change. Then what to read or fill in (`notice`, `preview`, `well`, `body`), and the decision last, its main action
  * the one strong button (`DecisionRow`, through `AskButtons`' `request`), 8 from the card's edges. Nothing counts
  * down on it (ADR 0273). In Bolhas the card is the agent's bubble itself, its keys white on the gray; elsewhere a white
@@ -555,6 +592,7 @@ export function AskCard({
   preview,
   body,
   see,
+  origin,
   close,
   foot,
   answer,
@@ -600,6 +638,8 @@ export function AskCard({
   body?: ReactNode;
   /** "Details": a screen of its own with the rest, never opened inside the card (a chevron on the title line). */
   see?: { label: string; onPress: () => void } | null;
+  /** Link to the message when answering a request from another conversation. */
+  origin?: ReactNode;
   /** Puts the card away here (a choice card's): an × at the first line's end, as the web's. */
   close?: { label: string; onPress: () => void } | null;
   foot?: ReactNode;
@@ -623,7 +663,8 @@ export function AskCard({
   // and folds to that line.
   const inDock = useInDock();
   const inRow = useContext(RowPartContext) !== null && !inDock;
-  const fill = frame.fill;
+  // In the dock the tray is its surface: what fades out fades into the tray.
+  const fill = inDock ? dockFill(c, scheme) : frame.fill;
   const reduced = useReducedMotion();
   const store = useAskStore();
   const entering = useEntrance(CARD_IN);
@@ -651,7 +692,11 @@ export function AskCard({
   // What its other buttons stand on, and its room: a bubble's or a white card's in a conversation (`CHAT_CARD_EDGES`).
   const keys = useMemo(() => askKey(place, c, scheme, os), [place, c, scheme]);
   // In the dock, on the tray's gray, the other choices are white keys with an outline, so they read beside the ink one.
-  const dockKeys = useMemo(() => ({ fill: c.raised, lift: `0px 0px 0px 1px ${withOpacity(c.ink, 0.18)}` }), [c]);
+  // On the dock's tray (`dockFill`): a step over it in either look, with a ring.
+  const dockKeys = useMemo(
+    () => ({ fill: scheme === "dark" ? c.raised2 : c.raised, lift: `0px 0px 0px 1px ${withOpacity(c.ink, 0.18)}` }),
+    [c, scheme],
+  );
   const edges = inRow ? CHAT_CARD_EDGES[place === "bubbles" ? "bubbles" : "lines"] : null;
   // Edge to edge across the card: its own sides in a conversation.
   const edgeX = edges ? { marginHorizontal: -edges.x, paddingHorizontal: edges.x } : null;
@@ -746,12 +791,12 @@ export function AskCard({
         ) : null}
       </View>
     ) : null;
-  // Keep the why readable here, in full when there is no details sheet.
+  const reasonLines = askReasonLines(kind, ended, inRow, Boolean(see));
   const whereLine =
     inRow && heading?.where ? <WhereLine where={heading.where} mark={heading.mark} text={quietSize} /> : null;
   const why =
     inRow && lead && heading ? (
-      <Text variant="footnote" tone="muted" numberOfLines={see ? 3 : undefined} style={quietSize} {...sized}>
+      <Text variant="footnote" tone="muted" numberOfLines={reasonLines} style={quietSize} {...sized}>
         <Spans inline={parseInline(lead)} />
       </Text>
     ) : null;
@@ -784,29 +829,43 @@ export function AskCard({
   // In the dock the agent's name leads what it asks; alone there, the dock's controls end the line beside its wrap.
   const awayWords = inDock && agentName ? `${agentName} · ${words}` : words;
   const awayTop =
-    inRow || (headless && !inDock) ? null : (
-      <View style={headControls ? styles.dockHead : null}>
-        <View style={[styles.head, headControls ? styles.grow : null]}>
-          <AgentFace agentId={agentId} size={ASK_FACE} live={false} />
-          <Text variant="cardKind" tone="ink2" style={styles.shrink}>
-            {kindNote ? `${awayWords} · ${kindNote}` : awayWords}
-          </Text>
-          {shut ? <View style={styles.awayEnd}>{shut}</View> : null}
-        </View>
+    inRow || (headless && !inDock) ? null : inDock ? (
+      // In the dock one line: the face, the words wrapping beside it (never under it) and the dock's controls at its
+      // end, all centred on it.
+      <View style={styles.dockHead}>
+        <AgentFace agentId={agentId} size={ASK_FACE} live={false} />
+        <Text variant="cardKind" tone="ink2" style={styles.grow}>
+          {kindNote ? `${awayWords} · ${kindNote}` : awayWords}
+        </Text>
+        {shut}
         {headControls && store ? <AskDockControls store={store} /> : null}
+      </View>
+    ) : (
+      <View style={styles.head}>
+        <AgentFace agentId={agentId} size={ASK_FACE} live={false} />
+        <Text variant="cardKind" tone="ink2" style={styles.shrink}>
+          {kindNote ? `${awayWords} · ${kindNote}` : awayWords}
+        </Text>
+        {shut ? <View style={styles.awayEnd}>{shut}</View> : null}
       </View>
     );
   const awayHeading =
     !inRow && heading ? (
       <View style={styles.heading}>
-        <Text variant="cardTitle">{heading.title}</Text>
+        {inDock && see ? (
+          <PressScale fill={false} onPress={see.onPress} accessibilityRole="button" accessibilityHint={see.label}>
+            <Text variant="cardTitle">{heading.title}</Text>
+          </PressScale>
+        ) : (
+          <Text variant="cardTitle">{heading.title}</Text>
+        )}
         {heading.where ? <WhereLine where={heading.where} mark={heading.mark} /> : null}
       </View>
     ) : null;
   const awayLead =
     !inRow && lead ? (
       heading ? (
-        <Text variant="footnote" tone="muted" numberOfLines={1} style={styles.why}>
+        <Text variant="footnote" tone="muted" numberOfLines={reasonLines} style={styles.why}>
           <Spans inline={parseInline(lead)} />
         </Text>
       ) : (
@@ -857,11 +916,62 @@ export function AskCard({
     </Animated.View>
   );
   if (dockedHere && store) return <AskStub store={store} ids={dockIds ?? [id]} />;
+  const scrolled = (
+    <>
+      {top}
+      {offered}
+      {awayHeading}
+      {awayLead}
+      {notice && !ended ? <View style={part}>{notice}</View> : null}
+      {/* With a preview, "See …" opens the whole in its place; without one, under what it asks for. */}
+      {preview && !open ? (
+        <View style={[styles.edge, edgeX, styles.preview, { borderTopColor: c.line }, part]}>
+          {preview}
+          <LinearGradient pointerEvents="none" colors={[withOpacity(fill, 0), fill]} style={styles.fade} />
+        </View>
+      ) : null}
+      {preview ? opened : null}
+      {line ? (
+        more ? (
+          <Pressable
+            onPress={toggle}
+            accessibilityRole="button"
+            accessibilityHint={more.label}
+            accessibilityState={{ expanded: open }}
+            style={({ pressed }) => [styles.object, part, pressed && styles.pressed]}
+          >
+            {line}
+          </Pressable>
+        ) : (
+          <View style={[styles.object, part]}>{line}</View>
+        )
+      ) : null}
+      {preview ? null : opened}
+      {body ? <View style={[styles.body, part]}>{body}</View> : null}
+      {/* A list of names can arrive after the title. It never changes the width the title was given. */}
+      {inRow && waits ? (
+        <Text variant="footnote" tone="muted" style={styles.result8} {...sized}>
+          {waits}
+        </Text>
+      ) : null}
+      {origin ? (
+        <View style={styles.seeAndOrigin}>
+          {awaySee}
+          {origin}
+        </View>
+      ) : (
+        awaySee
+      )}
+    </>
+  );
+  const hasWords = Boolean(
+    top || offered || awayHeading || awayLead || (notice && !ended) || preview || line || opened || body || awaySee,
+  );
   return (
     // A plain view the conversation measures (never flattened away), around the card.
-    <View ref={slot} collapsable={false} style={ownTop}>
+    <View ref={slot} collapsable={false} style={[ownTop, inDock ? styles.dockFit : null]}>
       {inDock ? null : frame.face}
-      <Animated.View entering={entering} style={inDock ? null : [styles.card, frame.style]}>
+      <Animated.View entering={entering} style={inDock ? styles.dockFit : [styles.card, frame.style]}>
         {/* What the card holds when it mounts just shows (a row scrolled back into view, its answer already there);
             what comes later fades in. */}
         <LayoutAnimationConfig skipEntering>
@@ -877,49 +987,25 @@ export function AskCard({
                 ]}
               >
                 {awayTop}
-                {folded ? null : (
+                {folded ? null : inDock ? (
                   <>
-                    {top}
-                    {offered}
-                    {awayHeading}
-                    {awayLead}
-                    {notice && !ended ? <View style={part}>{notice}</View> : null}
-                    {/* With a preview, "See …" opens the whole in its place; without one, under what it asks for. */}
-                    {preview && !open ? (
-                      <View style={[styles.edge, edgeX, styles.preview, { borderTopColor: c.line }, part]}>
-                        {preview}
-                        <LinearGradient
-                          pointerEvents="none"
-                          colors={[withOpacity(fill, 0), fill]}
-                          style={styles.fade}
-                        />
-                      </View>
+                    {/* In the dock its first line and its decision stay, and its words scroll between them (the
+                        web's sticky foot): a long list never hides what it is or how to answer it. */}
+                    {hasWords ? (
+                      <ScrollView
+                        style={styles.dockWords}
+                        contentContainerStyle={[styles.dockContent, { gap: styles.clip.gap }]}
+                        bounces={false}
+                        keyboardShouldPersistTaps="handled"
+                      >
+                        {scrolled}
+                      </ScrollView>
                     ) : null}
-                    {preview ? opened : null}
-                    {line ? (
-                      more ? (
-                        <Pressable
-                          onPress={toggle}
-                          accessibilityRole="button"
-                          accessibilityHint={more.label}
-                          accessibilityState={{ expanded: open }}
-                          style={({ pressed }) => [styles.object, part, pressed && styles.pressed]}
-                        >
-                          {line}
-                        </Pressable>
-                      ) : (
-                        <View style={[styles.object, part]}>{line}</View>
-                      )
-                    ) : null}
-                    {preview ? null : opened}
-                    {body ? <View style={[styles.body, part]}>{body}</View> : null}
-                    {/* A list of names can arrive after the title. It never changes the width the title was given. */}
-                    {inRow && waits ? (
-                      <Text variant="footnote" tone="muted" style={styles.result8} {...sized}>
-                        {waits}
-                      </Text>
-                    ) : null}
-                    {awaySee}
+                    {last}
+                  </>
+                ) : (
+                  <>
+                    {scrolled}
                     {last}
                   </>
                 )}
@@ -1408,41 +1494,77 @@ function BarRow({ onPress, label, children }: { onPress: () => void; label: stri
   );
 }
 
-/**
- * What waits on the person in this conversation with its card not loaded (older messages, or one of its threads):
- * how many, in the bar's own pill, and "Ver" opening the oldest (ADR 0172).
- */
+/** Requests without an actionable card still link to their original message. */
 export function WaitingHereBar({
-  count,
-  item,
-  onSee,
+  items,
+  onOpen,
 }: {
-  count: number;
-  /** The oldest one: who asks it (its face opens the pill) and for what. */
-  item: WaitingItem;
-  onSee: () => void;
+  items: readonly ConversationWait[];
+  onOpen: (item: ConversationWait) => void;
 }) {
+  const count = items.length;
+  const { current: item, next } = useWaitSelection(items);
   const { t } = useTranslation();
   const dir = useDirectory();
-  const { colors: c } = useTheme();
+  const { orgId } = useOrg();
+  const c = useColors();
   const reduced = useReducedMotion();
-  const agentId = item.asker?.type === "agent" ? item.asker.id : null;
-  const agent = agentId ? dir.agentById.get(agentId) : undefined;
-  // Who asks and for what ("Sol is waiting for your approval · Post the Reel", "+1" with more), as for a card out of
-  // view; counted only when nothing says it.
-  const bar = agent ? waitingBarOf(item) : null;
-  const words = bar
-    ? [
-        t(`ask.bar.${bar.kind}`, { name: agent?.name ?? "", interpolation: { escapeValue: false } }).replace(
-          /<\/?b>/g,
-          "",
-        ),
-        bar.what,
-      ]
-        .filter(Boolean)
-        .join(" · ") + (count > 1 ? `  ${t("ask.bar.more", { count: count - 1 })}` : "")
-    : t("ask.bar.here", { count });
-  const label = `${words}. ${t("ask.bar.see")}`;
+  const origin = useWaitOrigin(orgId, item, t("threads.dm"));
+  if (!item) return null;
+  const onSee = () => onOpen(item);
+  const notice = waitingNotice(t, item, count, origin, (id) => dir.agentById.get(id)?.name);
+  const { title, label } = notice;
+  const entering = reduced ? undefined : FadeIn.duration(160);
+  const more = t("ask.bar.more", { count: count - 1 });
+  const nextButton = next && (
+    <PressScale
+      fill={false}
+      onPress={next}
+      accessibilityRole="button"
+      accessibilityLabel={t("ask.dock.next")}
+      contentStyle={styles.waitNext}
+    >
+      <Text variant="caption" tone="ink2" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+        {more}
+      </Text>
+      <Icon name="right" size={14} color={c.muted} />
+    </PressScale>
+  );
+  const withNext = (link: ReactNode) =>
+    nextButton ? (
+      <View style={styles.waitRow}>
+        <View style={styles.words}>{link}</View>
+        {nextButton}
+      </View>
+    ) : (
+      link
+    );
+  if (notice.kind === "link") {
+    return withNext(
+      <PressScale
+        fill={false}
+        onPress={onSee}
+        accessibilityRole="link"
+        accessibilityLabel={label}
+        style={[styles.waitLink, { backgroundColor: c.chip }]}
+      >
+        <Animated.View entering={entering} style={styles.waitContent}>
+          <Icon name={notice.icon} size={16} color={c.muted} />
+          <Text
+            variant="footnote"
+            tone="muted"
+            numberOfLines={1}
+            maxFontSizeMultiplier={CHROME_MAX_SCALE}
+            style={styles.words}
+          >
+            <RNText style={[styles.semibold, { color: c.ink }]}>{title}</RNText>
+            {origin ? ` · ${origin}` : null}
+          </Text>
+          <Icon name="right" size={16} color={c.muted} />
+        </Animated.View>
+      </PressScale>,
+    );
+  }
   const wordsText = (
     <Text
       variant="caption"
@@ -1451,14 +1573,14 @@ export function WaitingHereBar({
       maxFontSizeMultiplier={CHROME_MAX_SCALE}
       style={styles.semibold}
     >
-      {words}
+      {title}
     </Text>
   );
   const pill = (
-    <Animated.View entering={reduced ? undefined : FadeIn.duration(160)} style={styles.pill}>
-      {agent ? (
+    <Animated.View entering={entering} style={styles.pill}>
+      {notice.avatar ? (
         <View style={[styles.tok, { backgroundColor: c.bg }]}>
-          <AgentFace agentId={agent.id} size={18} mode="idle" />
+          <AgentFace agentId={notice.avatar} size={18} mode="idle" />
         </View>
       ) : null}
       {ANDROID ? (
@@ -1477,12 +1599,14 @@ export function WaitingHereBar({
       <SeeWord onSee={onSee} />
     </Animated.View>
   );
-  return ANDROID ? (
-    <BarRow onPress={onSee} label={label}>
-      {pill}
-    </BarRow>
-  ) : (
-    <View style={styles.dock}>{pill}</View>
+  return withNext(
+    ANDROID ? (
+      <BarRow onPress={onSee} label={label}>
+        {pill}
+      </BarRow>
+    ) : (
+      <View style={styles.dock}>{pill}</View>
+    ),
   );
 }
 
@@ -1534,8 +1658,9 @@ const styles = StyleSheet.create({
     rowGap: 4,
     minHeight: ASK_FACE,
   },
-  // The dock's first line: the words, wrapping, then the controls centred on them (a line, or the two it wraps to).
-  dockHead: { flexDirection: "row", alignItems: "center" },
+  // The dock's first line: the face, the words, wrapping beside it, then the controls, centred on the words (a line,
+  // or the two it wraps to).
+  dockHead: { flexDirection: "row", alignItems: "center", gap: MARK_GAP, minHeight: ASK_FACE },
   // Only the fixed controls share the title's width, even when the list of approvers is long.
   titleLine: { flexDirection: "row", alignItems: "flex-start", gap: SPACE[2] },
   // What ends the title line: centred on its first line, never making it taller.
@@ -1555,11 +1680,12 @@ const styles = StyleSheet.create({
   // What it asks for: the action, then where it acts right under it, one block; in a conversation the title line, where
   // it acts and why.
   heading: { gap: 2 },
-  // The why right under what it asks for, one line: closer than the card's gap between parts.
+  // The reason sits closer to the title than the card's gap between parts.
   why: { marginTop: -6 },
   // The service's mark beside where it acts, on the words' first line.
   where: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   // "See the whole request ›": its words and the chevron, as wide as they are.
+  seeAndOrigin: { flexDirection: "row", alignItems: "center", gap: SPACE[4] },
   seeLine: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", minHeight: 18 },
   // Semibold on iOS; Material 3's medium (500) on Android, as the working line's names.
   semibold: { fontWeight: weightOn(os, weights.semibold) },
@@ -1593,7 +1719,12 @@ const styles = StyleSheet.create({
   // No mark: the details and "See …" from the card's edge, as the title.
   untiled: { marginLeft: 0 },
   pressed: { opacity: 0.7 },
-  docked: { borderRadius: 0, borderTopLeftRadius: 0 },
+  docked: { borderRadius: 0, borderTopLeftRadius: 0, flexShrink: 1 },
+  // In the dock, every view from the tray down to its words gives way, so only the words scroll.
+  dockFit: { flexShrink: 1, minHeight: 0 },
+  // Scroll across the tray and inset the contents instead. The choices' rings are drawn outside their boxes.
+  dockWords: { flexGrow: 0, flexShrink: 1, marginHorizontal: -MESSAGE_CARD_X, marginVertical: -SPACE[1] },
+  dockContent: { paddingHorizontal: MESSAGE_CARD_X, paddingVertical: SPACE[1] },
   // Under the dock's bar of steps: the first line follows the bar as one header.
   underBar: { paddingTop: 4 },
   flip: { transform: [{ rotate: "180deg" }] },
@@ -1631,6 +1762,16 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     overflow: "hidden",
   },
+  waitLink: { marginVertical: SPACE[2], borderRadius: controlRadius(TOUCH) },
+  waitContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: TOUCH,
+    paddingHorizontal: SPACE[3],
+    gap: SPACE[2],
+  },
+  waitRow: { flexDirection: "row", alignItems: "center" },
+  waitNext: { flexDirection: "row", alignItems: "center", justifyContent: "center", minWidth: TOUCH, minHeight: TOUCH },
   tok: { padding: 1.5, borderRadius: 7 },
   words: { flex: 1, minWidth: 0 },
   sep: { width: StyleSheet.hairlineWidth * 2, height: 16, marginHorizontal: 2 },

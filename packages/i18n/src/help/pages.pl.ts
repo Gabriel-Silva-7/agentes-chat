@@ -288,7 +288,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
       "Skopiuj blok do `SKILL.md`. Spakuj tylko ten plik jako `create-agent-package.zip`. W sekcji **Umiejętności › Naucz czegoś nowego › Plik .zip** w przeglądarce lub **Umiejętności › Zainstaluj umiejętność › Prześlij .zip** w telefonie wybierz ZIP, zainstaluj umiejętność i wybierz agenta.",
     ask: "Poproś na przykład „Utwórz plik .agentes dla dwóch agentów wideo z tablicą montażu, poradnikiem w wiki i dostępem do Notion tylko dla scenarzysty”.",
     description:
-      "Użyj do tworzenia, sprawdzania i poprawiania pakietów .agentes dla Lodi z agentami, umiejętnościami, wiki, tablicą, procedurami i wnioskami MCP.",
+      "Użyj do tworzenia, sprawdzania i poprawiania pakietów .agentes dla Lodi z agentami, umiejętnościami, wiki, tablicą, procedurami, wnioskami MCP i wtyczkami.",
     plan: "Ustal zadania i oczekiwane wyniki każdego agenta, strefę czasową i odbiorców aplikacji. Używaj tylko plików przeznaczonych dla tego zespołu.",
     optional:
       "Przykład w umiejętności zawiera opcjonalne pola. Pomiń to, o co nie poproszono. Limity to 40 umiejętności, 100 stron, 40 kolumn, 100 zadań i 20 procedur. Pole stage to todo, in_progress, in_review, done lub canceled. Użyj HH:mm i strefy IANA. Pomiń weekdays dla codziennych uruchomień.",
@@ -309,11 +309,17 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
       "W mcps poproś o maksymalnie 10 połączeń. Wpisz identyfikatory w agents, a cel w why. Użyj connector z ID z katalogu albo url z publicznym adresem HTTPS bez parametrów. Pomiń klucze, tokeny, hasła, nagłówki i polecenia.",
     signIn:
       "Po instalacji na karcie Lodi wybierz **Połącz** i zaloguj się. Klucz wpisuj tylko w formularzu połączenia. Nowe konto osobiste daje wybranym agentom odczyt i zapis. Dla istniejącego konta wybierz **Sprawdź dostęp**. Możesz wrócić później.",
+    plugins: "Poproś o wtyczki",
+    pluginRule:
+      "W plugins poproś o maksymalnie 10 wtyczek, każdą dla jednego agenta. Wpisz ID w plugin (heygen, whatsapp, x-api, telegram, app-store-connect lub google-play), identyfikator w agent, a cel w why. Pomiń klucze, konta, numery telefonów i polecenia.",
+    pluginInstall:
+      "Po instalacji na karcie Lodi wybierz **Zainstaluj** przy każdej wtyczce i wykonaj kroki. Instalacja wtyczki włącza agentowi **Uruchamianie kodu**.",
+    video: "Zamiana zatwierdzonych scenariuszy na filmy z awatarem.",
     send: "Spakuj i wyślij do Lodi",
     archive:
       "Spakuj zawartość team z manifest.json w katalogu głównym jako `team.agentes`. Możesz też uruchomić ten kod w Pythonie 3 z folderu zawierającego team.",
     review:
-      "Dołącz jeden plik do wiadomości dla Lodi lub wspomnij @lodi na kanale. Wybierz **Sprawdź zawartość** i przejrzyj instrukcje, skrypty, połączenia i godziny. Tylko nadawca może wybrać **Zainstaluj pakiet**. Procedury stają się aktywne. Jeśli nazwa jest zajęta, nic się nie zainstaluje. Popraw pakiet i wyślij ponownie.",
+      "Dołącz jeden plik do wiadomości dla Lodi lub wspomnij @lodi na kanale. Wybierz **Sprawdź zawartość**, aby zobaczyć każdy element z jego tekstem, odznaczyć to, czego nie chcesz, i edytować agentów. Tylko nadawca może wybrać **Zainstaluj pakiet**. Procedury stają się aktywne. Agent, którego @ jest zajęty, dostaje następny wolny, na przykład @luma-2. Jeśli nazwa umiejętności lub kolumny jest zajęta, nic się nie zainstaluje. Pomiń ten element albo popraw pakiet i wyślij ponownie.",
   }),
   import: {
     title: "Przenieś swoich agentów",
@@ -656,7 +662,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
               "Stronę lub ekran, których używa agent, łącznie ze zrzutami ekranu",
             ],
           },
-          "TypeSafe uruchamia Jeva w Stanach Zjednoczonych i nie trenuje swoich modeli na tym, co wysyłasz. Przechowuje dane tak długo, jak potrzebuje do świadczenia usługi. Zerowa retencja jest dostępna w planach dla firm.",
+          "TypeSafe uruchamia Jeva w Stanach Zjednoczonych i w innych regionach, w których działa, i nie trenuje swoich modeli na tym, co wysyłasz. Przechowuje dane tak długo, jak potrzebuje do świadczenia usługi. Zerowa retencja jest dostępna w planach dla firm.",
           "Polityka prywatności TypeSafe: https://typesafe.ai/legal/privacy-policy. Umowa powierzenia przetwarzania danych: https://typesafe.ai/legal/data-processing.",
           "Z kluczem OpenRouter te same zapytania przechodzą przez OpenRouter w drodze do TypeSafe, na warunkach OpenRouter i według twoich ustawień prywatności w tym serwisie: https://openrouter.ai/privacy.",
         ],
@@ -896,7 +902,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
           {
             code: "docker compose stop agentes\ndocker compose exec -T postgres dropdb -U agentes --force agentes\ndocker compose exec -T postgres createdb -U agentes agentes\ndocker compose exec -T postgres pg_restore -U agentes -d agentes --exit-on-error < agentes.dump\ndocker compose start agentes",
           },
-          "Przywracaj do wersji, która zrobiła zrzut, albo do nowszej.",
+          "Przywracaj do wersji, która zrobiła zrzut, albo do nowszej. Kopie ciągłe, które przywracają bazę do dowolnej chwili (`BACKUP_MODE=pitr`, z WAL-G), opisuje pełny przewodnik poniżej.",
         ],
       },
       {
@@ -1066,6 +1072,23 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "**Utwórz agenta** na pasku bocznym tworzy nowego agenta. Możesz też [przenieść agentów z innej aplikacji](/help/import). Każdy agent ma swoją stronę, otwieraną z jego nazwy: instrukcje, AI, którym myśli, kto może z nim rozmawiać i kto może go edytować, aplikacje, komputer, budżet i pamięć.",
           "Agent korzysta tylko z tego, na co pozwala jego dostęp (**Ustawienia\u00a0›\u00a0Agenci i dostęp**), a na [komputerze](/help/computers) tylko z tego, na co pozwala osoba przy tym komputerze.",
+        ],
+      },
+      {
+        id: "skills",
+        heading: "Umiejętności osobiste i zespołowe",
+        blocks: [
+          "Każdy może poprosić agenta „Zrób z tego umiejętność dla zespołu” albo „Zapisz tę umiejętność tylko dla mnie”. Jeśli w przestrzeni roboczej jest kilka osób i tego nie określisz, przed zapisem agent poprosi Cię o wybór **Tylko ja** lub **Cały zespół**.",
+          "Aby udostępnić umiejętność osobistą, poproś „Udostępnij zespołowi moją umiejętność raport-tygodniowy”. Możesz też zmienić stworzoną przez siebie umiejętność zespołową w osobistą. Link i bieżące pliki zostają. Poprzednie wersje i historia użycia pozostają oddzielne.",
+          "Wszyscy widzą umiejętności zespołu w sekcji **Umiejętności**. Tylko osoby, które mogą edytować agenta, mogą je dla niego włączyć. Agent korzysta z umiejętności osobistej tylko dla właściciela.",
+        ],
+      },
+      {
+        id: "sectors",
+        heading: "Działy",
+        blocks: [
+          "Dział grupuje agentów i kanały według obszaru, klienta lub czegokolwiek innego i nie zmienia żadnych uprawnień. **Zespół\u00a0›\u00a0Działy** pokazuje wszystkie działy z osobą prowadzącą, agentami i kanałami. Wybór **Dział** kanału lub agenta kończy się opcją **Zarządzaj działami**, która otwiera tę listę.",
+          "Kto zarządza agentami, tworzy tam, edytuje, łączy i usuwa działy z menu każdej karty. Dwa działy nigdy nie mają tej samej nazwy. Aby połączyć dwa zdublowane, wybierz **Połącz z innym** w jednym z nich: jego agenci i kanały przechodzą do drugiego, a on zostaje usunięty. Usunięcie działu nie usuwa agentów ani kanałów: trafiają do grupy **Bez działu**.",
         ],
       },
       {

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import "../app-state";
+import { profileFormats } from "../../src/features/agents/logic";
 import { pushedByDefault } from "../main-stack";
 import { translator } from "./fixtures";
 
@@ -81,10 +82,13 @@ describe("an agent's profile", () => {
   });
 
   test("its money and month formatters are built once per language, not per render", () => {
-    const screen = src("agents/AgentProfileScreen.tsx");
-    expect(screen.match(/new Intl\.\w+\(/g)).toHaveLength(2);
-    expect(screen).toMatch(/useMemo\(\s*\(\) => new Intl\.NumberFormat/);
-    expect(screen).toMatch(/useMemo\(\s*\(\) => new Intl\.DateTimeFormat/);
+    const pt = profileFormats("pt-BR");
+    const en = profileFormats("en");
+    expect(profileFormats("pt-BR").money).toBe(pt.money);
+    expect(profileFormats("pt-BR").month).toBe(pt.month);
+    expect(pt.money).not.toBe(en.money);
+    expect(pt.month.format(Date.UTC(2026, 9, 1))).toBe("outubro");
+    expect(en.month.format(Date.UTC(2026, 9, 1))).toBe("October");
   });
 
   test("work nobody asked for: a number from its list in the picker, and forgetting the answers asks first", async () => {
@@ -317,6 +321,10 @@ describe("the agents' pages on the phone's standards", () => {
     // The setor's "…" in Agentes is the app's action list, as every "…".
     expect(sector).toContain("chooseAction(");
     expect(sector).not.toContain("<ActionList");
+    // Juntar com outro, as on the web: the target on the pick screen, the system's alert, then the server's merge.
+    expect(sector).toContain('label={t("agentGroups.merge")}');
+    expect(sector).toContain('router.push("/option-pick")');
+    expect(sector).toContain('{ type: "merge", groupId: group.id, into }');
     // Criar agente's "Quem pensa" is the one AI choice, whose fields open in place.
     expect(src("agents/NewAgentScreen.tsx")).toContain("<AiChoiceFields");
   });

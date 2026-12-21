@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isFeminineName } from "@agenteschat/i18n/format";
+import { clockHour, isFeminineName } from "@agenteschat/i18n/format";
 import { type AppLocale, localeInfo } from "@agenteschat/i18n/locale";
 /**
  * At most `max` UTF-16 units of `text`, never half of a pair (an emoji) at the end: Postgres refuses jsonb that
@@ -51,6 +51,25 @@ export const plainWords = (s: string) =>
     .trim();
 
 /**
+ * `text` without the lines that only say again what a card shows: a line that is one of `shown` (a question, its
+ * choices) as `plainWords` compares them, or that holds the first of them (the question) whole, as whole words (a
+ * question "Ok?" never takes a line saying "look").
+ */
+export function withoutShown(text: string, shown: readonly string[]): string {
+  const said = shown.map(plainWords).filter(Boolean);
+  const question = said[0] ? ` ${said[0]} ` : "";
+  return text
+    .split("\n")
+    .filter((line) => {
+      const words = plainWords(line);
+      return !words || !(said.includes(words) || (question && ` ${words} `.includes(question)));
+    })
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/**
  * A name as its spellings compare, for a first name said or typed another way: `plainWords`, a word's final "h"
  * dropped and doubled letters as one ("Deborah" and "Débora", "Anna" and "Ana" read the same).
  */
@@ -67,6 +86,15 @@ export const genderLine = (name: string) =>
   isFeminineName(name)
     ? `In languages with grammatical gender you are feminine ("a ${name}", "ela", "pronta").`
     : `In languages with grammatical gender you are masculine ("o ${name}", "ele", "pronto").`;
+
+/** "13 min ago", "2 h ago", "3 days ago". */
+export function ago(at: Date, now = Date.now()) {
+  const minutes = Math.max(0, Math.round((now - at.getTime()) / 60_000));
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `${hours} h ago`;
+  return `${Math.round(hours / 24)} days ago`;
+}
 
 /** "in 3 h", "in 2 days": how soon `at` comes, for the English the agents read. */
 export function fromNow(at: Date, now = Date.now()) {
@@ -92,6 +120,42 @@ export const firstOf = (items: string[], max: number) =>
  * Spanish `¿`. Greek's `;` is left out: it is also a semicolon.
  */
 export const hasQuestionMark = (text: string) => /[?？؟¿]/.test(text);
+
+/** Words of four letters or more, lowercased: what two paragraphs that say the same thing share. */
+const longWords = (text: string) => new Set(text.toLowerCase().match(/\p{L}[\p{L}\p{N}'’-]{3,}/gu) ?? []);
+
+/** The label a paragraph opens with ("Current:", "**After:**", "Option B:"), lowercased; none for plain prose. */
+const labelOf = (paragraph: string) =>
+  paragraph
+    .match(/^\s*(?:\*\*|__)?([\p{L}\p{N}][\p{L}\p{N} '’-]{0,30}?)(?:\*\*|__)?\s*:(?:\*\*|__)?\s/u)?.[1]
+    ?.toLowerCase();
+
+/**
+ * A reply that says the same thing twice: a computer brain's turn joins what it wrote before a call with what it wrote
+ * after, and after the call it often restates the first in full. A prose paragraph and the next one, at least as long,
+ * that share nearly all their words both ways are one said twice: the earlier is dropped. Both ways, so parallel
+ * paragraphs (two environments, two options written alike) both stay. A labeled paragraph whose next one doesn't open
+ * with the same label is a pair put side by side on purpose ("Current:" then "Suggested:"), however alike: both stay.
+ * Code is left as it is.
+ */
+export function dropRestated(text: string): string {
+  if (text.includes("```")) return text;
+  const paragraphs = text.split(/\n\s*\n/);
+  if (paragraphs.length < 2) return text;
+  const kept = paragraphs.filter((p, i) => {
+    const next = paragraphs[i + 1];
+    if (!next || next.length < p.length || /^\s*(?:[-*+>|#]|\d+[.)]\s)/.test(p)) return true;
+    const label = labelOf(p);
+    if (label && label !== labelOf(next)) return true;
+    const mine = longWords(p);
+    if (mine.size < 6) return true;
+    const theirs = longWords(next);
+    let shared = 0;
+    for (const w of mine) if (theirs.has(w)) shared++;
+    return shared / mine.size < 0.8 || shared / theirs.size < 0.8;
+  });
+  return kept.length === paragraphs.length ? text : kept.join("\n\n");
+}
 
 /** A person's first name, from their whole name. */
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
@@ -239,7 +303,9 @@ export function dayAndTime(at: Date, timeZone: string, locale: AppLocale) {
   return {
     day: kept(new Intl.DateTimeFormat(tag, { timeZone, dateStyle: "long" }).format(at)),
     time: kept(
-      new Intl.DateTimeFormat(tag, { timeZone, hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(at),
+      new Intl.DateTimeFormat(tag, { timeZone, hour: clockHour(tag), minute: "2-digit", timeZoneName: "short" }).format(
+        at,
+      ),
     ),
   };
 }

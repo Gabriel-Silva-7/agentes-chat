@@ -74,6 +74,11 @@ export const extraIcons = {
     ["circle", { cx: "10", cy: "10", r: "2.75" }],
     ["path", { d: "M12.75 7.25v3.45a2.05 2.05 0 0 0 4.1 0V10a6.85 6.85 0 1 0-2.7 5.45" }],
   ],
+  /** Record a call: a ring round a filled dot, the mark every recorder wears. */
+  recordCall: [
+    ["circle", { cx: "10", cy: "10", r: "6.75" }],
+    ["circle", { cx: "10", cy: "10", r: "3.25", fill: "currentColor" }],
+  ],
   /** The stages of a task, a circle that fills as the work goes (to do, doing, review, done). */
   stageTodo: [["circle", { cx: "10", cy: "10", r: "6.75" }]],
   stageProgress: [
@@ -779,4 +784,23 @@ export const extraIcons = {
   comment: [["path", { d: "M10 3.5a6 6 0 0 1 0 12H4.5V10a6.5 6.5 0 0 1 5.5-6.5z" }]],
   /** Agora: what the agents are doing now, a line of activity. `pathLength` lets it draw itself (agora.css). */
   activity: [["path", { d: "M2.5 10h3.5l2-5 4 10 2-5h3.5", pathLength: "1" }]],
+  /** What you hear in a call: a headset, the band over two ear cups. */
+  headphones: [
+    ["path", { d: "M3.5 13v-2.5a6.5 6.5 0 0 1 13 0V13" }],
+    ["rect", { x: "3", y: "11.5", width: "3.5", height: "5", rx: "1.5" }],
+    ["rect", { x: "13.5", y: "11.5", width: "3.5", height: "5", rx: "1.5" }],
+  ],
+  /** Deafened: the headset struck through, as the microphone off is. */
+  headphonesOff: [
+    ["path", { d: "M3.5 13v-2.5a6.5 6.5 0 0 1 13 0V13" }],
+    ["rect", { x: "3", y: "11.5", width: "3.5", height: "5", rx: "1.5" }],
+    ["rect", { x: "13.5", y: "11.5", width: "3.5", height: "5", rx: "1.5" }],
+    ["path", { d: "M3.5 3.5l13 13" }],
+  ],
+  /** A connection's strength: three bars, the ones it doesn't reach dimmed by the caller (`ac-signal__n`). */
+  signal: [
+    ["path", { className: "ac-signal__1", d: "M4.5 16v-3" }],
+    ["path", { className: "ac-signal__2", d: "M10 16v-6.5" }],
+    ["path", { className: "ac-signal__3", d: "M15.5 16V6" }],
+  ],
 } satisfies Record<string, IconShape[]>;

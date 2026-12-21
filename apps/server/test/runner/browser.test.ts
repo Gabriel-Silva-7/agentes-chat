@@ -361,6 +361,7 @@ test("only the computer's Google Chrome is driven, at its standard path on each 
     "--disable-features=SigninPromoOnAvatarPill,MacAppCodeSignClone",
     "--restore-last-session",
     "--enable-unsafe-swiftshader",
+    "--hide-crash-restore-bubble",
   ]);
 });
 
@@ -2663,7 +2664,12 @@ test.if(posix)(
     expect(t.chromes).toHaveLength(0);
     // The computer says it can browse (so the agent tries, and tells), and that Chrome is missing (the server tells
     // the person once).
-    expect(t.manager.info()).toEqual({ available: true, version: AGENT_BROWSER_VERSION, chromeMissing: true });
+    expect(t.manager.info()).toEqual({
+      available: true,
+      version: AGENT_BROWSER_VERSION,
+      captcha: true,
+      chromeMissing: true,
+    });
     installed = true;
     expect(await open()).toMatchObject({ success: true });
     expect(t.manager.info()).toMatchObject({ available: true, chrome: `Google Chrome ${CHROME_VERSION}` });
@@ -2711,12 +2717,15 @@ test.if(posix)(
     expect(t.manager.info()).toEqual({
       available: true,
       version: AGENT_BROWSER_VERSION,
+      captcha: true,
       chrome: coming,
       chromeForTesting: true,
     });
     expect(await t.act("open", ["https://a.example/"])).toMatchObject({ success: true });
     expect(exes).toEqual([cft.file() as string]);
-    expect(told).toEqual([{ available: true, version: AGENT_BROWSER_VERSION, chrome: coming, chromeForTesting: true }]);
+    expect(told).toEqual([
+      { available: true, version: AGENT_BROWSER_VERSION, captcha: true, chrome: coming, chromeForTesting: true },
+    ]);
     // The person's own Chrome, once installed, comes first.
     expect(chromeName("/opt/google/chrome/chrome")).toBe("Google Chrome");
     expect(chromeName(cft.file() as string)).toBe("Chrome for Testing");
@@ -2827,6 +2836,35 @@ test.if(posix)(
     expect(await open()).toMatchObject({ success: true });
   },
 );
+
+test.if(posix)("a Chrome the runner had to stop starts with no restore bubble, in its person's language", async () => {
+  const t = setup();
+  const folder = await t.folder();
+  const prefs = path.join(folder, ".agentes", "browser", "Default", "Preferences");
+  mkdirSync(path.dirname(prefs), { recursive: true });
+  // Its last Chrome was killed, and an agent's site once set its languages to another one's.
+  writeFileSync(
+    prefs,
+    JSON.stringify({
+      profile: { exit_type: "Crashed", exited_cleanly: false },
+      intl: { accept_languages: "es-ES,es" },
+    }),
+  );
+  const agent = { ...dev, lang: "pt-BR" };
+  expect(
+    await t.manager.act(agent, folder, {
+      op: "browser.act",
+      command: "open",
+      args: ["https://a/"],
+      timeoutSeconds: 30,
+    }),
+  ).toMatchObject({ success: true });
+  const written = JSON.parse(readFileSync(prefs, "utf8"));
+  expect(written.profile).toMatchObject({ exit_type: "Normal", exited_cleanly: true });
+  expect(written.intl.accept_languages).toBe("pt-BR,pt,en-US,en");
+  expect(t.chromes[0]?.args).toContain("--lang=pt-BR");
+  expect(t.chromes[0]?.args).toContain("--hide-crash-restore-bubble");
+});
 
 /** The agent's desktop as the browser sees it, starting in `startMs`. */
 function fakeDesktop(startMs = 0): NonNullable<BrowserManagerOptions["desktops"]> {

@@ -114,6 +114,8 @@ export const STORAGE_KEYS = {
   codeTabs: "agentes.code.tabs",
   /** Prefix (`.<user id>.<org id>`): the width (px) of a conversation's right column, a DM's or a channel's (`PanelGrip`). */
   sideColumnWidth: "agentes.sideColumn.width",
+  /** Prefix (`.<user id>.<org id>`): the width (px) of the column beside a call's tiles, its chat or its people. */
+  callSideWidth: "agentes.call.sideWidth",
   /** Prefix (`.<user id>.<org id>`): the right column's sections that person folded there (JSON array of ids). */
   sideColumnFolded: "agentes.sideColumn.folded",
   /** The server release whose notice this browser already showed (`ServerUpdateNotice`). */
@@ -122,6 +124,8 @@ export const STORAGE_KEYS = {
   outagesDismissed: "agentes.outages.dismissed",
   /** The workspace computer's notice the person closed (`setupNoticeKey`), until its state changes. */
   setupNoticeHidden: "agentes.setup.hidden",
+  /** The call's small window: where it was left and its size (JSON `MiniBox`, calls/CallOverlays.tsx). */
+  callMini: "agentes.call.mini",
   /** The desktop app's right click: "ours" (default) or "system" (lib/context-menu.ts). */
   menuLook: "agentes.desktop.menu",
   /** Prefix (`.<message id>`, in `sessionStore`): the Connect dialog already opened by itself for that message. */

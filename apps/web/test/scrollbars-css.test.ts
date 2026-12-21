@@ -71,11 +71,17 @@ const SIDEWAYS: Record<string, "strip" | "content"> = {
   ".ac-toolbar__filters": "strip",
   ".ac-toolbar[data-stack]>.ac-toolbar__filters": "strip",
   ".ac-carousel__track": "strip",
+  // One large picture at a time (`PictureCarousel`): its chevrons, swipes and drags move it, never a bar.
+  ".ac-pics__track": "strip",
+  // A composer's files on a touch screen too narrow for two cards (`ComposerFiles`): one row that slides.
+  ".ac-composer__files-row": "strip",
   ".dk-orgpick": "strip",
   ".wiki-doc .wiki-editor__bar": "strip",
   ".nac-band__path": "strip",
   ".cnv-dock": "strip",
   ".sheet-tabs__strip": "strip",
+  // The people under live work on a call's stage.
+  ".call-stage__strip": "strip",
   ".sheet-tools": "strip",
   ".sl-tools": "strip",
   ".ac-formatbar__row": "strip",

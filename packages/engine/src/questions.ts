@@ -104,7 +104,7 @@ export function createAskUserToolSource(deps: ResourcefulDeps = {}): ToolSource 
   const tool: ToolDefinition = {
     name: ASK_USER_TOOL,
     description:
-      "Ask the person one short question and wait for the answer, only when you can't go on without it: the request is still ambiguous after you looked with your tools, or a decision is really theirs. Never to approve an action whose own card asks: call it. Never a status note or an offer of optional extra work: those go in your reply, nobody waits on them. A way to do what was asked is never optional: do it, handing the person their step with its own request. Don't ask before what you can just do and undo: issues, memories, routines, a form you fill and save before submitting. Not for a choice you can recommend (a fix, a style, an approach): go on with it and say which you chose. `question` is the question alone, at most 300 characters: anything longer goes in your text before the call, posted above the card. The card shows the question, its choices and your `why`: never write any of them in your text too; after calling, write nothing else and end your turn. Offer 2 to 4 short choices when the answer is one of a few options.",
+      "Ask the person one short question and wait for the answer, only when you can't go on without it: the request is still ambiguous after you looked with your tools, or a decision is really theirs. Never to approve an action whose own card asks: call it. Never a status note or an offer of optional extra work: those go in your reply, nobody waits on them. A way to do what was asked is never optional: do it, handing the person their step with its own request. Don't ask before what you can just do and undo: issues, memories, routines, a form you fill and save before submitting. Not for a choice you can recommend (a fix, a style, an approach): go on with it and say which you chose. `question` is the question alone, at most 300 characters: anything longer goes in your text before the call, posted above the card. Asking to approve a text you wrote (a message, a post, an email): the text goes in `question` itself when it fits (Can I post this in #sales? «…»), else whole in your text before the call; never a card that only says «this text». The card shows the question, its choices and your `why`: never write any of them in your text too; after calling, write nothing else and end your turn. Offer 2 to 4 short choices when the answer is one of a few options.",
     scope: "",
     inputSchema: {
       type: "object",
@@ -223,8 +223,15 @@ export async function impliedAddressee(
 }
 
 /** What the model hears back once the question is closed. */
-export function questionResult(q: AgentQuestionRow | undefined): { content: string; isError?: boolean } {
+export function questionResult(q: AgentQuestionRow | undefined, tool?: string): { content: string; isError?: boolean } {
   if (q?.kind === "location") return locationResult(q);
+  if (tool === "create_skill" || tool === "change_skill_scope") {
+    if (q?.status !== "answered" || !q.answer)
+      return { content: "No audience chosen. Nothing changed. Do not retry or choose for the person." };
+    return {
+      content: `The requester answered: ${q.answer}. Nothing has changed yet. Call ${tool} again with the same name and content and the scope they chose. If unclear, do not guess.`,
+    };
+  }
   if (q?.status === "answered" && q.answer !== null) return { content: `The person answered: ${q.answer}` };
   if (q?.status === "canceled") return { content: "You withdrew this question: nobody will answer it." };
   if (q?.status === "dismissed")
@@ -243,7 +250,7 @@ function locationResult(q: AgentQuestionRow): { content: string; isError?: boole
   if (q.status === "answered" && q.answer !== null) {
     return q.sharedLocation
       ? {
-          content: `The person shared their location, once, for this request: ${q.answer} Use it for what you asked it for; don't save it to memory, and say no more of it than the answer needs. To find places near it, search the web or use your browser.`,
+          content: `The person shared their location, once, for this request: ${q.answer} Use it for what you asked it for; don't save it to memory, and say no more of it than the answer needs. To find places near it, search the web; a maps site in your browser only when its results aren't enough.`,
         }
       : { content: `The person answered in words instead of sharing their location: ${q.answer}` };
   }

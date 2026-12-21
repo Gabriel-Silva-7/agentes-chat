@@ -20,6 +20,7 @@ import { audienceError, canTalkTo, speakerFor } from "./audience";
 import { recordAudit } from "./audit";
 import { runAuthorityById, runPerson, UUID } from "./authority";
 import { requireChannelAccess } from "./channels";
+import { traceHandOff } from "./consultations";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import {
   publishChannelEvent,
@@ -43,7 +44,15 @@ import {
 import { boardColumns, columnForMove, columnOf, topRank } from "./issue-columns";
 import { type IssueProjectRef, projectForTask, projectsById } from "./issue-projects";
 import type { IssueWorkMeta } from "./issue-work";
-import { fileIdsOf, getMessage, insertMessage, type MessageView, messageView, postPersonMessage } from "./messages";
+import {
+  fileIdsOf,
+  getMessage,
+  insertMessage,
+  type Message,
+  type MessageView,
+  messageView,
+  postPersonMessage,
+} from "./messages";
 import { enqueueRunJob } from "./mission-runs";
 import { notifyIssueChanged } from "./notification-producers";
 import { can, getMembership, requireActiveMembership } from "./organizations";
@@ -987,6 +996,8 @@ export async function createIssue(
   const author = actorOf(actor);
   const source: IssueSource =
     input.source ?? (actor.type === "agent" ? { type: "agent", agentId: actor.agentId } : { type: "manual" });
+  // Before the transaction: on PGlite's one connection a query on `db` inside it would wait on it forever.
+  const afterBy = after ? await orderedFor(db, actor, orgId) : null;
   const row = await db.transaction(async (tx) => {
     const [counter] = await tx
       .insert(issueCounters)
@@ -1013,7 +1024,7 @@ export async function createIssue(
         restricted: scope.restricted,
         audienceUserIds: scope.audienceUserIds,
         parentIssueId: input.parentIssueId ?? null,
-        ...(after ? { afterIssueId: after.id, afterBy: await orderedFor(db, actor, orgId) } : {}),
+        ...(after ? { afterIssueId: after.id, afterBy } : {}),
         ...(files.length ? { artifactIds: files.map((f) => f.id) } : {}),
         createdByType: author.type,
         createdById: author.id,
@@ -1890,7 +1901,7 @@ export async function askAgentToImplement(
   await admitTaskAgents(db, orgId, conversation.channelId, { ids: [agentId] });
   const card: IssueWorkMeta = { issueId: issue.id, number: issue.number, title: issue.title, agentId };
   const author: WorkActor = by ? { type: "agent", id: by.agentId } : { type: "person", id: userId };
-  const { start, runId, consultationId } = await db.transaction(async (tx) => {
+  const { start, runId, consultationId, trace } = await db.transaction(async (tx) => {
     const consultationId = Bun.randomUUIDv7();
     // What starts the run, in the conversation: short and human (shown in the person's language).
     const start = await insertMessage(tx, {
@@ -1910,30 +1921,37 @@ export async function askAgentToImplement(
     });
     const { run, steered } = await enqueueRunJob(tx, start, agentId);
     const targetRunId = run?.id ?? steered;
+    let trace: Message | null = null;
     if (by) {
-      await tx.insert(agentConsultations).values({
-        id: consultationId,
-        orgId,
-        kind: "note",
-        askerRunId: by.runId,
-        askerAgentId: by.agentId,
-        targetAgentId: agentId,
-        channelId: conversation.channelId,
-        messageId: start.id,
-        targetRunId,
-        waitId: `async:${Bun.randomUUIDv7()}`,
-        question: `Work on task #${issue.number}: ${issue.title}`.slice(0, 2_000),
-        chain: [by.agentId],
-        expiresAt: new Date(Date.now() + TASK_HAND_OFF_TTL_MS),
-        forUserId: (await runAuthorityById(tx, orgId, by.runId)).personId,
-        askerReadOutside: await runReadOutsideById(tx, orgId, by.runId),
-      });
+      const [row] = await tx
+        .insert(agentConsultations)
+        .values({
+          id: consultationId,
+          orgId,
+          kind: "note",
+          askerRunId: by.runId,
+          askerAgentId: by.agentId,
+          targetAgentId: agentId,
+          channelId: conversation.channelId,
+          messageId: start.id,
+          targetRunId,
+          waitId: `async:${Bun.randomUUIDv7()}`,
+          question: `Work on task #${issue.number}: ${issue.title}`.slice(0, 2_000),
+          chain: [by.agentId],
+          expiresAt: new Date(Date.now() + TASK_HAND_OFF_TTL_MS),
+          forUserId: (await runAuthorityById(tx, orgId, by.runId)).personId,
+          askerReadOutside: await runReadOutsideById(tx, orgId, by.runId),
+        })
+        .returning();
+      // The person's DM with the agent shows the hand-off, as any other agent's request (`traceHandOff`).
+      trace = row ? await traceHandOff(tx, row) : null;
       // The right hand looks at it again a day later, for the person it handed it over for.
       await queueTaskCheck(tx, orgId, consultationId);
     }
-    return { start, runId: run?.id ?? null, consultationId: by ? consultationId : null };
+    return { start, runId: run?.id ?? null, consultationId: by ? consultationId : null, trace };
   });
   await publishMessageCreated(pubsub, messageView(start));
+  if (trace) await publishMessageCreated(pubsub, messageView(trace)).catch(() => {});
   if (runId) {
     await publishChannelEvent(pubsub, {
       type: "agent.thinking",

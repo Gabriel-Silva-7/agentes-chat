@@ -8,30 +8,24 @@ import { channelEvents } from "./events";
 import { groupedMessages } from "./grouped";
 import { requestConversation } from "./request-sequence";
 import { said } from "./said";
+import { nameApprovalThread, realMerge, threadApproval, threadApprovalsInChannel } from "./thread-approval";
 
 const meta = {
   title: "Web/Chat/Channel",
   parameters: {
     covers: {
       route: "/org/$orgId/c/$channelId",
-      files: ["pages/ChannelPage.tsx", "components/artifacts/MessageFileCards.tsx", "components/BackgroundWork.tsx"],
+      files: [
+        "pages/ChannelPage.tsx",
+        "components/artifacts/MessageFileCards.tsx",
+        "components/BackgroundWork.tsx",
+        "components/WaitingLine.tsx",
+        "pages/ApprovalsPage.tsx",
+      ],
     },
   },
 } satisfies Meta;
 export default meta;
-
-/**
- * Ada's merge as a real one comes: the pull request and its repository in the tool's values, and her reason (an
- * approval card's title, where it acts and its why).
- */
-function realMerge(state: FakeState) {
-  const merge = state.approvals.find((a) => a.id === "ap-merge");
-  if (merge) {
-    merge.params = { owner: "agentes-chat", repo: "app", pullNumber: 42, merge_method: "squash" };
-    merge.why = "Fixes the magic link sign-in. All 214 tests passed.";
-  }
-  return state;
-}
 
 /** #eng as Walter sees it: João asks Ada, Ada answers and asks to merge the fix. Also at the tablet widths. */
 export const Messages: StoryObj = {
@@ -43,6 +37,50 @@ export const Messages: StoryObj = {
     },
   }),
   tags: ["mid-width"],
+};
+
+/** Ada's DM shows both the action to review and the link back to the original request in #eng. */
+export const ThreadApproval: StoryObj = {
+  ...screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
+    state: threadApproval,
+    prepare: nameApprovalThread,
+    play: async () => {
+      const link = await within(document.body).findByRole("link", { name: /Fix sign-in after the release/ });
+      await expect(link).toBeVisible();
+    },
+  }),
+  tags: ["mid-width", "long-text", "narrow"],
+};
+
+/** The reader can see the reason and decide the request without leaving the conversation. */
+export const ReviewFromAgentDM: StoryObj = {
+  ...screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
+    state: threadApproval,
+    prepare: nameApprovalThread,
+    play: async () => {
+      const page = within(document.body);
+      const thread = await page.findByRole("link", { name: /Fix sign-in after the release/ });
+      const review = thread.closest(".wait-review")?.querySelector<HTMLAnchorElement>('a[href$="?open=ap-merge"]');
+      if (!review) throw new Error("No approval to review");
+      review.click();
+      const dialog = await page.findByRole("dialog", {}, { timeout: 5000 });
+      await expect(within(dialog).getByText(/All 214 tests passed/)).toBeVisible();
+    },
+  }),
+  tags: ["mid-width", "narrow"],
+};
+
+/** A request for the reader in #eng and a second open card, each in its own thread. */
+export const ThreadApprovalsInChannel: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: threadApprovalsInChannel,
+    prepare: nameApprovalThread,
+    play: async () => {
+      const link = await within(document.body).findByRole("link", { name: /Fix sign-in after the release/ });
+      await expect(link).toBeVisible();
+    },
+  }),
+  tags: ["long-text", "phone-widths"],
 };
 
 /**
@@ -279,13 +317,10 @@ export const GroupedMessages: StoryObj = {
     state: groupedMessages,
     play: async () => {
       const first = await within(document.body).findByText("How did the invitation turn out?");
-      const head = first.closest("article")?.querySelector(".ac-msg__bubble-head");
-      const name = head?.querySelector(".ac-msg__name");
-      const time = head?.querySelector(".ac-msg__time");
-      if (!name || !time) throw new Error("Missing the speaker or the time");
+      const name = first.closest("article")?.querySelector(".ac-msg__bubble-head .ac-msg__name");
+      if (!name) throw new Error("Missing the speaker");
       const box = name.getBoundingClientRect();
       await expect(box.height).toBeLessThanOrEqual(Math.ceil(parseFloat(getComputedStyle(name).lineHeight)));
-      await expect(box.right).toBeLessThan(time.getBoundingClientRect().left);
       // The two facing corners tighten. A change of speaker restores the full curve.
       const bubble = (id: string) => {
         const el = document.querySelector(`[data-message-id="${id}"] .ac-msg__text`);
@@ -314,22 +349,40 @@ export const GroupedMessages: StoryObj = {
         await expect(face.getBoundingClientRect().right).toBeLessThan(edge.left);
         await expect(face.getBoundingClientRect().bottom).toBeCloseTo(edge.bottom, 0);
       }
-      // My receipts wait for the pointer, each left of its own bubble, so the words keep the same room on both sides.
+      // Every bubble's time is its own, at its bottom end after the words, on none of them; my receipt beside it,
+      // always seen, inside the bubble, where the bar never covers it.
       const overlaps = (a: DOMRect, b: DOMRect) =>
         a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const inside = async (inner: DOMRect, outer: DOMRect) => {
+        await expect(inner.left).toBeGreaterThanOrEqual(outer.left);
+        await expect(inner.right).toBeLessThanOrEqual(outer.right);
+        await expect(inner.top).toBeGreaterThanOrEqual(outer.top);
+        await expect(inner.bottom).toBeLessThanOrEqual(outer.bottom);
+      };
+      for (const id of ["invite", "blue", "ready", "share", "date", "details", "done"]) {
+        const box = bubble(id);
+        const stamp = box.querySelector(":scope > .ac-msg__in-time");
+        const time = stamp?.querySelector(".ac-msg__time");
+        if (!stamp || !time) throw new Error(`Missing the time of ${id}`);
+        await expect(time).toBeVisible();
+        const edge = box.getBoundingClientRect();
+        const at = stamp.getBoundingClientRect();
+        await inside(at, edge);
+        await expect(edge.right - at.right).toBeLessThan(edge.width / 2);
+        await expect(edge.bottom - at.bottom).toBeLessThan(at.height);
+        const words = document.createRange();
+        for (const p of box.querySelectorAll("p")) {
+          words.selectNodeContents(p);
+          for (const line of words.getClientRects()) await expect(overlaps(line, at)).toBe(false);
+        }
+      }
       for (const id of ["ready", "share", "done"]) {
         const box = bubble(id);
-        const check = box.querySelector(":scope > .ac-msg__bubble-check .ac-receipt__check");
-        const words = box.querySelector("p");
-        if (!check || !words) throw new Error(`Missing the receipt of ${id}`);
-        await expect(check).not.toBeVisible();
-        const edge = box.getBoundingClientRect();
-        const line = words.getBoundingClientRect();
-        await expect(edge.right - line.right).toBeCloseTo(line.left - edge.left, 0);
+        const check = box.querySelector(":scope > .ac-msg__in-time .ac-receipt__check");
+        if (!check) throw new Error(`Missing the receipt of ${id}`);
+        await expect(check).toBeVisible();
         const mark = check.getBoundingClientRect();
-        await expect(mark.right).toBeLessThanOrEqual(edge.left);
-        await expect(mark.top).toBeGreaterThanOrEqual(edge.top);
-        await expect(mark.bottom).toBeLessThanOrEqual(edge.bottom);
+        await inside(mark, box.getBoundingClientRect());
         const bar = box.closest("article")?.querySelector(".ac-msg__actions")?.getBoundingClientRect();
         if (bar) await expect(overlaps(bar, mark)).toBe(false);
       }
@@ -490,25 +543,35 @@ function checkTurn(ids: string[], count: number) {
     );
 }
 
-/** Standalone notices share the date divider's centre, with an action row inside each outline. */
+/** Standalone notices share the date divider's centre. Only a reply request needs a row of buttons. */
 function checkEvents() {
   checkTurn(["merge"], 2);
   const list = document.querySelector(".channel__messages");
   const events = list?.querySelectorAll<HTMLElement>(":scope > .cn-pill > .cn-github");
-  if (!list || events?.length !== 2) throw new Error("Missing the two GitHub events");
+  if (!list || events?.length !== 3) throw new Error("Missing the GitHub comments or merge");
   const centre = list.getBoundingClientRect().left + list.clientLeft + list.clientWidth / 2;
   let bottom: number | undefined;
   for (const event of events) {
     const frame = event.getBoundingClientRect();
     const main = event.querySelector(".cn-github__main")?.getBoundingClientRect();
-    const actions = event.querySelector(".cn-github__actions")?.getBoundingClientRect();
-    const buttons = event.querySelectorAll(".cn-github__actions button");
-    if (!main || !actions || buttons.length !== 2) throw new Error("Missing the event or its actions");
+    const buttons = event.querySelectorAll("button");
+    if (!main) throw new Error("Missing the event summary");
     if (bottom !== undefined && frame.top - bottom < 8) throw new Error("The GitHub cards are too close");
     bottom = frame.bottom;
     if (Math.abs(frame.left + frame.width / 2 - centre) > 1) throw new Error("Off-centre event");
-    if (actions.top < main.bottom || Math.abs(actions.left + actions.width / 2 - centre) > 1)
-      throw new Error("Off-centre or overlapping actions");
+    if (event.parentElement?.dataset.messageId === "pr-merged") {
+      const show = buttons[0]?.getBoundingClientRect();
+      if (!show || buttons.length !== 1 || show.width >= frame.width / 2)
+        throw new Error("The merge needs one small disclosure");
+      if (show.top < main.top || show.bottom > main.bottom) throw new Error("The disclosure left the merge summary");
+      if (main.height <= show.height + 1 && main.right - show.right > 1)
+        throw new Error("The single-line merge card extends past its disclosure");
+    } else {
+      const actions = event.querySelector(".cn-github__actions")?.getBoundingClientRect();
+      if (!actions || buttons.length !== 2) throw new Error("Missing the comment's actions");
+      if (actions.top < main.bottom || Math.abs(actions.left + actions.width / 2 - centre) > 1)
+        throw new Error("Off-centre or overlapping actions");
+    }
     for (const button of buttons) {
       const box = button.getBoundingClientRect();
       if (box.left < frame.left || box.right > frame.right || box.bottom > frame.bottom)

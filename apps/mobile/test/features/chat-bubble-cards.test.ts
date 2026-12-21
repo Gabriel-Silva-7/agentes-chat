@@ -1,7 +1,15 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { bubbleFaceAt, CHAT_TEXT, CHAT_TEXT_MAX_SCALE, chatTitleOf, workCardTop } from "../../src/features/chat/logic";
+import {
+  bareLineInset,
+  bubbleFaceAt,
+  CHAT_TEXT,
+  CHAT_TEXT_MAX_SCALE,
+  chatTitleOf,
+  HEADING_FACE,
+  workCardTop,
+} from "../../src/features/chat/logic";
 import { variantMetrics } from "../../src/ui/type-scale";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
@@ -18,11 +26,10 @@ test("in bubbles, the cards under a message's words are parts of that message, i
   expect(row).not.toContain("BUBBLE_JOIN");
   expect(row).toContain("const cardGap = rhythm.card;");
   expect(row).toContain("const cardTop = body || media ? cardGap - rhythm.part : 0;");
-  // The thread's link (and a file's comments, and the agents replying) starts its faces where the words over it do,
-  // in the conversation's shape.
+  // The thread, coding session, file comments and agents replying all start where the words above them do.
   const cards = src("features/chat/cards.tsx");
   expect(cards).toMatch(/tlink: \{[^}]*paddingHorizontal: MESSAGE_CARD_X,[^}]*\}/);
-  expect(cards.match(/style=\{\[styles\.tlinkBox, surface, cardCorners\]\}/g)).toHaveLength(3);
+  expect(cards.match(/style=\{\[styles\.tlinkBox, surface, cardCorners\]\}/g)).toHaveLength(4);
   // Every card on the shared surface takes the bubble part's gray there, with no line and no shadow.
   expect(src("features/shared/parts.tsx")).toContain("? { backgroundColor: part.fill, ...part.edge }");
   // The ones outlined elsewhere (its tools, what it changed, a check, a poll, the work it handed) take the one frame
@@ -182,4 +189,15 @@ test("Stop stays on the first line with a full iOS and Android target across all
       }
     }
   }
+});
+
+test("in bubbles, a stopped reply's line with no bubble behind it starts where the name does", () => {
+  const bubbleX = 14;
+  // Alone in its turn, the face on the name's line: past the face and its gap, under the name.
+  expect(bareLineInset(bubbleFaceAt("solo", false), true, bubbleX)).toBe(4 + HEADING_FACE + 8);
+  // In the face's lane: on the bubbles' words' edge, a grouped row's (no name over it) too.
+  expect(bareLineInset(bubbleFaceAt("start", false), true, bubbleX)).toBe(bubbleX);
+  expect(bareLineInset(bubbleFaceAt("end", false), false, bubbleX)).toBe(bubbleX);
+  // No bubbles, or no faces: the words' edge itself.
+  expect(bareLineInset(null, true, bubbleX)).toBe(0);
 });

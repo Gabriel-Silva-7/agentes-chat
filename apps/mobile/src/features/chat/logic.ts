@@ -1,6 +1,7 @@
 import type {
   Agent,
   AgentQuestion,
+  Approval,
   LiveConsult,
   LiveRun,
   Message,
@@ -9,9 +10,11 @@ import type {
   MessagePin,
   ReactionCount,
   RunConsultation,
+  ThreadInfo,
   TypingWho,
   WorkView,
 } from "@agenteschat/client";
+import { codingAcknowledged, codingTaskId, codingUpdateLabel } from "@agenteschat/client";
 import { actionCardOf, agentProposalOf, costlyProposalOf, stretchCardOf } from "@agenteschat/client/lib/action-cards";
 import { type ActivityEntry, barEntries, type barWords, markedPieces, markInk } from "@agenteschat/client/lib/activity";
 import { splitChannelRefs } from "@agenteschat/client/lib/channel-refs";
@@ -47,11 +50,13 @@ import type { TalkNotice } from "@agenteschat/client/lib/talk-line";
 import { usagePauseCardOf } from "@agenteschat/client/lib/usage-pause";
 import { sameByline } from "@agenteschat/client/lib/via";
 import { voiceOf } from "@agenteschat/client/lib/voice";
+import { type ConversationWait, waitingBarOf } from "@agenteschat/client/lib/waiting";
 import { space } from "@agenteschat/tokens";
 import { type AgentColorName, gradientOf, mentionTone, mixHex } from "@agenteschat/ui/agent/engine";
 import { WALLPAPER_LIFT } from "@agenteschat/ui/sky/wallpaper";
 import type { TFunction } from "i18next";
 import type { AppColors, Scheme } from "@/ui/palette";
+import { type AppHref, chatHref } from "../links/logic";
 import { agentLook, previewOf } from "../shared/logic";
 import type { AskKind } from "./ask-store";
 import { continuesReply } from "./media";
@@ -87,11 +92,32 @@ export function bubbleFaceAt(run: RunPosition, hasBubble: boolean) {
   if (!hasBubble && run === "solo") return "heading";
   return run === "solo" || run === "end" ? "base" : "space";
 }
+/** In Bolhas, the face on the name's line of a turn with no bubble (`bubbleFaceAt`'s "heading"). */
+export const HEADING_FACE = 21;
+
+/**
+ * In Bolhas, how far past the words' edge a line with no bubble behind it starts (a stopped reply with no words, first
+ * under its name): where the name does, as the web's (components.css). In the face's lane the bubbles' words' edge
+ * (`bubbleX`), a grouped row's too; with the face on the name's line, past the face and its gap (`lookRows.bubbleHead`).
+ * `placement` null: no bubbles or no faces, the edge itself.
+ */
+export function bareLineInset(
+  placement: ReturnType<typeof bubbleFaceAt> | null,
+  named: boolean,
+  bubbleX: number,
+): number {
+  if (placement === "heading") return named ? space[1] + HEADING_FACE + space[2] : 0;
+  return placement ? bubbleX : 0;
+}
+
+/** A saved launch has its own thread link. Later updates stay ordinary messages. */
+export const codingLaunchOf = (m: Message) =>
+  m.author?.type === "agent" && m.author.id && !m.local ? codingTaskId(m.meta) : null;
 
 /** In display order after the words. All visible changes share one card, even when the agent made several. */
-export function replyCards(m: Message, requests: number, summary = false) {
+export function replyCards(m: Message, requests: number, summary = false, viewer?: string | null) {
   const agent = m.author.type === "agent";
-  const receipts = agent && m.actions?.length ? shownReceipts(m) : [];
+  const receipts = agent && m.actions?.length ? shownReceipts(m, viewer) : [];
   const work = agent && m.longWork;
   const routines = agent && !m.local && m.meta?.routineRuns ? routineRunsOf(m.meta) : [];
   const workIndex = Number(receipts.length > 0);
@@ -245,7 +271,7 @@ export const rowFrame = (block: number, gap: number) => ({
 export const eventRowFrame = (gap: number, kind: EventLineView["kind"] = "notice") => ({
   paddingHorizontal: space[4],
   // Two outlined cards need more separation than joined bubbles or unframed text.
-  marginTop: kind === "card" ? Math.max(space[2], gap) : gap,
+  marginTop: kind === "notice" ? gap : Math.max(space[2], gap),
 });
 
 // ── Timeline ─────────────────────────────────────────────────────────────────
@@ -451,6 +477,8 @@ export type ChatRow =
       works?: readonly WorkView[];
       /** Its run's questions drawn elsewhere here, space-joined: its pair row leaves them out. */
       elsewhere?: string;
+      /** Its tasks (`meta.tasks`) a hand-off card here follows, space-joined: no chip says them again. */
+      linedTasks?: string;
       /** The exchanges right above that its first hand-off card stands for (`ConsultPlaces.earlier`). */
       before?: readonly ConsultPairItem[];
       /** Talk rows right before it folded into its one line ("Theo and Iris ⇄ Atlas"): every one it stands for. */
@@ -478,6 +506,7 @@ export function standsAlone(m: Message, style: ChatStyle = "left") {
       meta.missionSetup ||
       meta.missionStart ||
       meta.missionLink ||
+      (meta.codingUpdate && codingUpdateLabel(m) !== null) ||
       meta.threadStart ||
       meta.issueWork ||
       meta.issueTaken ||
@@ -596,8 +625,8 @@ export function sameItems<T>(prev: readonly T[], next: readonly T[]): readonly T
  * what "Show" opens. A talker reply is never one: it shows as the agent's message (`noticeOf` leaves it out).
  */
 export interface EventLineView extends NoticeView {
-  /** GitHub events with a comment to open or a reply to request keep their buttons inside a card. */
-  kind: "notice" | "card";
+  /** A lone GitHub disclosure sits beside its summary. A reply request has a row of buttons. */
+  kind: "notice" | "summary" | "card";
   icon: "clock" | "agent" | "chat" | "check" | "bell" | "info" | "github";
 }
 
@@ -618,8 +647,8 @@ export function eventLineOf(
   const view = noticeView(m, names);
   if (!view) return null;
   const icon = NOTICE_ICON[noticeOf(m.meta)?.kind ?? ""] ?? "bell";
-  const card = icon === "github" && (view.answer || view.detail);
-  return { ...view, kind: card ? "card" : "notice", icon };
+  const kind = icon !== "github" ? "notice" : view.answer ? "card" : view.detail ? "summary" : "notice";
+  return { ...view, kind, icon };
 }
 
 // ── What a message carries ───────────────────────────────────────────────────
@@ -750,10 +779,23 @@ function cardSaysItAll(meta: Message["meta"]): boolean {
   return card?.kind === "agent_package" || card?.kind === "open_page" || card?.kind === "rule_choice";
 }
 
+/** A card posted while the agent works never keeps the run's tools. It stands alone only without words or media. */
+export function postedCardLayout(
+  cards: Partial<Record<"actionCard" | "approvalId" | "question" | "secret" | "handoff" | "coding", unknown>>,
+  body: string,
+  hasMedia: boolean,
+) {
+  const posted = Boolean(
+    cards.actionCard || cards.approvalId || cards.question || cards.secret || cards.handoff || cards.coding,
+  );
+  return { keepTurn: !posted, cardRow: posted && !body && !hasMedia };
+}
+
 /** A message the person never needs to read as text (the card says it all; a question's card repeats it). */
 export const hidesBody = (m: Message) =>
   Boolean(
     approvalIdOf(m.meta) ||
+      (codingLaunchOf(m) && !codingAcknowledged(m)) ||
       cardSaysItAll(m.meta) ||
       secretRequestOf(m.meta) ||
       agentProposalOf(m.meta) ||
@@ -976,6 +1018,33 @@ export function bubbleFill(
 export const bubbleInk = (tone: ChatTone, colors: Pick<AppColors, "onAction">) =>
   tone === "ink" ? colors.onAction : tone === "strong" ? "#ffffff" : undefined;
 
+/**
+ * An address's pill in a message's words (a known service's, any other site's: `LinkPillText`). Off a bubble, on the
+ * sunken plate. On a bubble no plate, where its gray made a third gray on the bubble's (ADR 0259): its words take a
+ * link's underline in its place, so it still reads as a link. Over a solid bubble of mine (`ink`, the bubble's words'
+ * color) its words and icons take that color, as a mention's and code's do, and its underline that color at half, as
+ * the web's: the page's ink vanished there.
+ */
+export function pillLook(
+  bubbles: boolean,
+  colors: Pick<AppColors, "ink" | "muted" | "faint" | "sunken">,
+  ink?: string,
+) {
+  const line = ink ? `${ink}80` : colors.faint;
+  return {
+    pill: { backgroundColor: bubbles ? "transparent" : colors.sunken, color: ink ?? colors.ink },
+    words: bubbles ? { textDecorationLine: "underline" as const, textDecorationColor: line } : null,
+    icon: ink ?? colors.muted,
+  };
+}
+
+/**
+ * A message's, a file's or an id's pill in a message's words: the page's ink on the sunken plate, and over a solid
+ * bubble of mine (`ink`) the bubble's words' color on a plate of it, as a mention's (the web's `.channel-ref` there).
+ */
+export const refLook = (colors: Pick<AppColors, "ink" | "sunken">, ink?: string) =>
+  ink ? { backgroundColor: `${ink}26`, color: ink } : { backgroundColor: colors.sunken, color: colors.ink };
+
 /** A DM names the person or agent in the header. A second agent helping there needs its own byline. */
 export const showBubbleAuthor = (names: boolean, helping: boolean) => names || helping;
 
@@ -1061,9 +1130,48 @@ export function askTitleOf(card: {
   return card.headless ? null : "kind";
 }
 
+/** Keep the complete reason with an approval's decision, even when its sheet can show more. */
+export function askReasonLines(kind: AskKind, ended: boolean, inRow: boolean, hasDetails: boolean) {
+  if (kind === "approval" && !ended) return undefined;
+  if (!inRow) return 1;
+  return hasDetails ? 3 : undefined;
+}
+
+/** A shared card can offer the decision without saying the agent asked me personally. */
+export function approvalAsksMe(approval: Pick<Approval, "canDecide">, neutral = false) {
+  return approval.canDecide && !neutral;
+}
+
 /** Other approvers belong on their own line. A decision or my own actions already say whose turn it is. */
 export function askWaitingLine(waitsFor: string | null, ended: boolean) {
   return !ended && waitsFor && waitsFor !== "you" ? capitalize(waitsFor) : null;
+}
+
+/**
+ * A request in another conversation is a shortcut below the working line. Its destination is known before its
+ * title loads. Show the origin beside the short title and keep the full question in the accessible name.
+ */
+export function waitingNotice(
+  t: TFunction,
+  item: ConversationWait,
+  count: number,
+  origin: string,
+  nameOf: (id: string) => string | undefined,
+) {
+  const bar = waitingBarOf(item);
+  const agent = bar && nameOf(bar.agentId);
+  const name = agent ?? t("channel.unknownAgent");
+  const elsewhere = Boolean(item.fromThread) || item.fromChannel !== undefined;
+  const title = !bar
+    ? t("ask.bar.here", { count })
+    : elsewhere && bar.kind === "question"
+      ? t("question.group", { agent: name })
+      : t(`ask.bar.${bar.kind}`, { name, interpolation: { escapeValue: false } }).replace(/<\/?b>/g, "");
+  const words = [title, bar?.what].filter(Boolean).join(" · ");
+  const action = item.fromThread ? t("threads.open") : t("ask.bar.see");
+  const label = [words, origin, action].filter(Boolean).join(" · ");
+  if (elsewhere) return { kind: "link", icon: item.fromThread ? "reply" : "chat", title, label } as const;
+  return { kind: "local", avatar: agent ? bar.agentId : null, title: words, label } as const;
 }
 
 /**
@@ -1104,6 +1212,7 @@ export const hangsUnder = (
 ): boolean =>
   Boolean(m.local) ||
   thread ||
+  Boolean(codingLaunchOf(m)) ||
   Boolean(m.meta?.missionStart) ||
   reactionPills(reactions ?? m.reactions, meId).length > 0 ||
   artifactsOf(m.meta).length > 0 ||
@@ -1176,6 +1285,17 @@ export function threadTitleFrom(body: string, words = 6) {
   const text = previewOf(body);
   const cut = text.split(" ").slice(0, words).join(" ");
   return cut.replace(/[.,:;!?]+$/, "");
+}
+
+/** Only a named channel has a public #name to show in the thread menu. */
+export function threadMenuSubtitle(
+  t: TFunction,
+  thread: Pick<ThreadInfo, "channelKind" | "channelName">,
+  mission: boolean,
+) {
+  const channel = thread.channelName.trim();
+  if (thread.channelKind !== "channel" || !channel) return undefined;
+  return t(mission ? "mobile.thread.missionIn" : "mobile.thread.threadIn", { channel });
 }
 
 /** Faces of a thread link: distinct people and agents who wrote, up to `max`. */
@@ -1430,7 +1550,7 @@ const BULLET_RE = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/;
 const QUOTE_RE = /^>\s?(.*)$/;
 
 /**
- * Quotes first (`splitQuoted`: in italics between typographic marks), then internal ids, `#channel` references and
+ * Quotes keep the surrounding emphasis. Read internal ids, `#channel` references and
  * @mentions in the words between them.
  */
 function mentions(text: string, out: Inline[], kind: "text" | "bold" | "italic") {
@@ -1439,13 +1559,9 @@ function mentions(text: string, out: Inline[], kind: "text" | "bold" | "italic")
     return;
   }
   for (const part of splitQuoted(text)) {
-    if (!part.quoted) {
-      refs(part.text, out, kind);
-      continue;
-    }
-    out.push({ kind: "italic", text: OPEN_QUOTE });
-    refs(part.text, out, "italic");
-    out.push({ kind: "italic", text: CLOSE_QUOTE });
+    if (part.quoted) out.push({ kind, text: OPEN_QUOTE });
+    refs(part.text, out, kind);
+    if (part.quoted) out.push({ kind, text: CLOSE_QUOTE });
   }
 }
 
@@ -1626,6 +1742,15 @@ export function blocksOf(body: string): Block[] {
   return blocks;
 }
 
+/**
+ * Whether a message's words end in a line of words (a paragraph or a list item), where a bubble's time can stand on
+ * its last line (`MessageText`'s `stamp`). Code, a table, a quote or a closed block end it otherwise.
+ */
+export const endsInWords = (body: string) => {
+  const last = blocksOf(body).at(-1)?.kind;
+  return last === "paragraph" || last === "bullet";
+};
+
 function plainBlocks(body: string): Block[] {
   const out: Block[] = [];
   if (!body.includes("```")) {
@@ -1795,3 +1920,7 @@ export const lineOwnItem = (id: string) => lineOwn.get(id);
 export function keepLineItems(items: readonly ConsultPairItem[]) {
   for (const x of items) lineOwn.set(x.id, x);
 }
+
+/** Where a talk row's tap goes when it is an agent's @mention in a channel: the mention, where it was written. */
+export const talkMentionHref = (notice: TalkNotice): AppHref | null =>
+  notice.mention ? chatHref(notice.mention.channelId, notice.mention.threadId, notice.mention.messageId) : null;

@@ -88,6 +88,7 @@ export const ICONS = {
   ],
   out: [p("M14 4.5h3.5A1.5 1.5 0 0 1 19 6v12a1.5 1.5 0 0 1-1.5 1.5H14"), p("M10 16l-4-4 4-4M6 12h9")],
   code: [p("m8.5 8-4 4 4 4M15.5 8l4 4-4 4")],
+  terminal: [r(3, 4.5, 18, 15, 3), p("m7 9 3 3-3 3M13 15h4")],
   // The composer's formatting, the web's glyphs on this grid.
   bold: [p("M7.5 5h5.5a3.5 3.5 0 0 1 0 7H7.5zM7.5 12h6.5a3.5 3.5 0 0 1 0 7H7.5z")],
   italic: [p("M10.5 5h7M6.5 19h7M14 5l-4 14")],
@@ -162,6 +163,8 @@ export const ICONS = {
   ],
   photos: [r(3.5, 5, 17, 14, 3), c(9, 10, 1.6), p("m4 17 5-4.5 4 3.5 3-2.5 4 3.5")],
   drive: [p("M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z")],
+  // Recording a call: a ring round a filled dot, bigger than an issue's.
+  record: [c(12, 12, 8.5), c(12, 12, 4.5, true)],
   // The receipts of what an agent did (Desfazer, issue, memory).
   undo: [p("M9 7 4.5 11.5 9 16"), p("M5 11.5h9.5a5 5 0 0 1 0 10H11")],
   issue: [c(12, 12, 8.5), c(12, 12, 2.2, true)],
@@ -296,6 +299,12 @@ export const ICONS = {
   video: [r(3, 6.5, 12.5, 11, 2.5), p("M15.5 10.5 21 7.5v9l-5.5-3")],
   videoOff: [r(3, 6.5, 12.5, 11, 2.5), p("M15.5 10.5 21 7.5v9l-5.5-3"), p("M3 3.5l18 17")],
   captions: [r(3, 5.5, 18, 13, 2.5), p("M10.5 10.2a2.3 2.3 0 1 0 0 3.6M17 10.2a2.3 2.3 0 1 0 0 3.6")],
+  // A raised hand in a call: the web's (kit `hand`) on this grid.
+  hand: [
+    p(
+      "M8.4 12.6V6.3a1.5 1.5 0 0 1 3 0v5.1M11.4 10.8v-6a1.5 1.5 0 0 1 3 0v6M14.4 11.4V6.6a1.5 1.5 0 0 1 3 0v7.2c0 3.84-2.52 6.6-6.24 6.6-2.4 0-3.96-1.08-5.28-3l-1.92-3a1.44 1.44 0 0 1 2.4-1.68L8.4 14.4",
+    ),
+  ],
 } satisfies Record<string, IconShape[]>;
 
 export type IconName = keyof typeof ICONS;

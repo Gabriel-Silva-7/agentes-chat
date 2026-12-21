@@ -31,6 +31,8 @@ import {
   BROWSER_TABS_LISTED,
   BROWSER_VIEW,
   BROWSER_VIEWPORT_SIDE,
+  type BrowserCaptchaApplyRequest,
+  type BrowserCaptchaDescriptor,
   type BrowserHandoffInfo,
   type BrowserInputEvent,
   type BrowserSetup,
@@ -38,6 +40,7 @@ import {
   type BrowserTabs,
   type BrowserViewport,
   browserViewportOf,
+  CAPTCHA_DESCRIPTOR_MAX_BYTES,
   CHROME_FAILURES,
   CHROME_FOR_TESTING_VERSION,
   CHROMIUM_LINUX,
@@ -58,6 +61,7 @@ import type { PageLayoutRequest } from "@agenteschat/adapters/page-layout";
 import type { ControlBrowser, ControlBrowserDoing } from "@agenteschat/adapters/runner-control";
 import { CODE_VALUE, SECRET_NAME } from "@agenteschat/adapters/secret-box";
 import { vaultRuleLabel, vaultRuleMatches } from "@agenteschat/adapters/vault/site";
+import { applyCaptcha, type CaptchaBridge, type CaptchaObservation, detectCaptcha } from "./browser-captcha";
 import { layoutPage, layoutRequestProblem, snapshotPage } from "./browser-layout";
 import { picturePage } from "./browser-picture";
 import type { BrowserPorts } from "./browser-ports";
@@ -648,7 +652,11 @@ export function chromeVersion(exe: string, platform: string = process.platform):
  * `--enable-unsafe-swiftshader` pages get no WebGL there, and sites that draw
  * with it fail (a photo editor's filter previews stay blank, then the site shows
  * its generic error). With a usable GPU Chrome keeps using it, so the flag
- * changes nothing there.
+ * changes nothing there. The runner stops a Chrome that doesn't close in time
+ * itself, which Chrome reads at its next start as a crash and asks to restore
+ * its pages in a bubble people watching the agent's screen see: that bubble
+ * stays off (`--hide-crash-restore-bubble`, and a clean exit written in the
+ * profile before each start, `prepareProfile`).
  */
 export const CHROME_ARGS = [
   "--no-first-run",
@@ -661,6 +669,7 @@ export const CHROME_ARGS = [
   "--disable-features=SigninPromoOnAvatarPill,MacAppCodeSignClone",
   "--restore-last-session",
   "--enable-unsafe-swiftshader",
+  "--hide-crash-restore-bubble",
 ];
 /** `--screen-info`: without it a headless page's `screen` is 800x600, smaller than its own window. */
 const HEADLESS_ARGS = ["--headless=new", "--window-size=1280,800", "--screen-info={1280x800}"];
@@ -694,11 +703,14 @@ export function chromeUserAgent(version: string | null, platform: string = proce
   return `Mozilla/5.0 (${os}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
 }
 
+/** A language tag Chrome takes (`pt-BR`, `en`). */
+const LANG_TAG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
+
 /** The computer's language for Chrome (`pt-BR`), or null. */
 function osLang(): string | null {
   try {
     const locale = Intl.DateTimeFormat().resolvedOptions().locale;
-    return /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(locale) ? locale : null;
+    return LANG_TAG.test(locale) ? locale : null;
   } catch {
     return null;
   }
@@ -817,10 +829,15 @@ const OLD_START_PAGE_ID = "mbgkclemiokgppkieijlfaoehgdjlhbl";
  * - Downloads go to `downloads` (the agent's `downloads` folder) without
  *   asking where: the runner attaches to this Chrome, so agent-browser's own
  *   `--download-path` doesn't reach it, and Chrome's default is the home's.
+ * - Its last exit reads as clean, so a Chrome the runner had to stop never
+ *   starts with Chrome's "Restore pages?" bubble.
+ * - Its languages (`intl.accept_languages`, what sites read to pick theirs)
+ *   are `lang`'s, when the server names one: the agent's person's, the same for
+ *   every agent of theirs on a computer, never what a profile picked up.
  * A Preferences file that isn't JSON is Chrome's to deal with, and neither is
  * worth failing a start for.
  */
-export function prepareProfile(profile: string, downloads?: string) {
+export function prepareProfile(profile: string, downloads?: string, lang?: string) {
   const file = path.join(profile, "Default", "Preferences");
   try {
     const prefs = existsSync(file) ? readJson<unknown>(file) : {};
@@ -837,9 +854,19 @@ export function prepareProfile(profile: string, downloads?: string) {
       NewTabPage: { ...ntp, FooterVisible: false },
       credentials_enable_service: false,
       credentials_enable_autosignin: false,
-      profile: { ...profilePrefs, password_manager_enabled: false, password_manager_leak_detection: false },
+      profile: {
+        ...profilePrefs,
+        password_manager_enabled: false,
+        password_manager_leak_detection: false,
+        exit_type: "Normal",
+        exited_cleanly: true,
+      },
       autofill: { ...autofill, profile_enabled: false, credit_card_enabled: false },
     };
+    if (lang) {
+      const intl = isRecord(prefs.intl) ? prefs.intl : {};
+      next.intl = { ...intl, accept_languages: acceptLanguages(lang) };
+    }
     if (downloads) {
       const download = isRecord(prefs.download) ? prefs.download : {};
       next.download = { ...download, default_directory: downloads, prompt_for_download: false };
@@ -856,6 +883,12 @@ export function prepareProfile(profile: string, downloads?: string) {
   } catch {
     // Chrome starts with the settings it has.
   }
+}
+
+/** Chrome's list of languages for `lang` (`pt-BR`): it, its base language, then English, as Chrome writes it. */
+export function acceptLanguages(lang: string) {
+  const base = lang.split("-")[0] ?? lang;
+  return [...new Set([lang, base, "en-US", "en"])].join(",");
 }
 
 /**
@@ -890,6 +923,8 @@ export interface OwnChrome {
   pid: number;
   /** Its debugging port (`agent-browser --cdp`). */
   port: number;
+  /** Unique to this Chrome process: CAPTCHA bindings never survive a replacement on the same port. */
+  boot?: string;
   /** Its browser endpoint on that port (`/devtools/browser/<id>`), which its traffic is counted on. */
   wsPath?: string;
   /** Asks it to quit, then kills it if it lingers. */
@@ -1101,6 +1136,7 @@ export async function launchChrome(
       return {
         pid: child.pid,
         port,
+        boot: randomUUID(),
         kill,
         exited,
         ...(validPath ? { wsPath } : {}),
@@ -1777,6 +1813,11 @@ export interface BrowserManagerOptions {
   connectStream?: (url: string) => StreamSocket;
   /** Tests: opens a tab's own DevTools socket, where a person's input goes (`PageLink`). */
   connectPage?: (url: string) => StreamSocket;
+  /** Tests: supplies CAPTCHA extraction without a live browser. Production uses the private loopback bridge. */
+  captcha?: {
+    detect: typeof detectCaptcha;
+    apply: typeof applyCaptcha;
+  };
   /** Tests: opens a Chrome's browser endpoint (its traffic and its pages that die). */
   connectDevtools?: (url: string) => StreamSocket;
   /**
@@ -2186,6 +2227,17 @@ export class BrowserManager {
   /** Writes to the pid file, one at a time. */
   private pidWrites: Promise<unknown> = Promise.resolve();
   private sweepTimer: ReturnType<typeof setInterval> | null = null;
+  /** One-use CAPTCHA widget bindings, scoped by this browser session and its Chrome process. */
+  private readonly captchaBindings = new Map<
+    string,
+    {
+      chrome: { boot: string; port: number; wsPath?: string };
+      observation: import("./browser-captcha").CaptchaObservation;
+      descriptor: BrowserCaptchaDescriptor;
+    }
+  >();
+  /** Tombstones distinguish a consumed binding from a widget id this runner never issued. */
+  private readonly captchaUsed = new Map<string, number>();
 
   constructor(private readonly opts: BrowserManagerOptions) {
     this.now = opts.now ?? Date.now;
@@ -2231,7 +2283,7 @@ export class BrowserManager {
         : { chromeMissing: true as const };
     if (recent)
       return { available: false, version: AGENT_BROWSER_VERSION, reason: recent.reason, code: recent.code, ...chrome };
-    return { available: true, version: AGENT_BROWSER_VERSION, ...chrome };
+    return { available: true, version: AGENT_BROWSER_VERSION, captcha: true, ...chrome };
   }
 
   /** The desktop app's sidecar next to the runner, if there is one. */
@@ -2929,6 +2981,147 @@ export class BrowserManager {
     });
   }
 
+  /** `browser.captcha.detect`: no browser is started; the active tab alone supplies a challenge. */
+  async captchaDetect(
+    agent: AgentScope,
+    allowedDomains?: unknown,
+    signal?: AbortSignal,
+    show = false,
+  ): Promise<MachineReplies["browser.captcha.detect"]> {
+    const allowed = allowedDomainsOf(allowedDomains);
+    const agentId = String(agent.id ?? "");
+    const session = this.sessions.get(agentId);
+    if (!session?.chrome?.boot) return { status: "none" };
+    return this.enqueue(session, async () => {
+      const chrome = session.chrome;
+      if (!chrome?.boot || this.driving(session)) return { status: "none" };
+      const targetId = await this.activeTab(session, chrome, signal);
+      if (!targetId) return { status: "none" };
+      const found = await (this.opts.captcha?.detect ?? detectCaptcha)({
+        bridge: this.captchaBridge(chrome),
+        targetId,
+        allowed: (url) => domainAllowed(url, allowed),
+        now: this.now,
+        signal,
+      });
+      if (found.status !== "detected") return found;
+      const widgetId = found.observation.descriptor.widget.id;
+      const descriptor = found.observation.descriptor;
+      if (Buffer.byteLength(JSON.stringify(descriptor)) > CAPTCHA_DESCRIPTOR_MAX_BYTES) {
+        return { status: "unsupported", kind: found.observation.descriptor.kind };
+      }
+      this.captchaBindings.set(`${agentId}:${widgetId}`, {
+        chrome: { boot: chrome.boot, port: chrome.port, ...(chrome.wsPath ? { wsPath: chrome.wsPath } : {}) },
+        observation: { ...found.observation, descriptor, targetId },
+        descriptor,
+      });
+      const { form, shown, corner } = found.observation;
+      if (show && shown) this.captchaShows(session, shown, session.headed ? corner : undefined);
+      return { status: "detected", descriptor, ...(form ? { form } : {}) };
+    });
+  }
+
+  /**
+   * An automatic verification starts on the widget `shown`: whoever watches sees the agent's cursor go to it, outlined
+   * (`solve`), on the page and, with its window's `corner`, on the desktop. Only the apps draw it: the page and the
+   * agent's real pointer are never touched.
+   */
+  private captchaShows(session: Session, { box, view }: NonNullable<CaptchaObservation["shown"]>, corner?: Point) {
+    const { agentId } = session;
+    // On its checkbox, where a person would click: every supported widget draws it at its left.
+    const at = { x: box.x + Math.min(30, box.width / 2), y: box.y + box.height / 2 };
+    this.opts.send({ type: "browser.pointer", agentId, ...at, ...view, act: "solve", box });
+    if (!corner) return;
+    const onScreen = { ...box, x: corner.x + box.x, y: corner.y + box.y };
+    this.opts.send({
+      type: "desktop.pointer",
+      agentId,
+      x: corner.x + at.x,
+      y: corner.y + at.y,
+      ...DESKTOP_SIZE,
+      act: "solve",
+      box: onScreen,
+    });
+  }
+
+  /** `browser.captcha.apply`: one attempt consumes its binding whether it applies, goes stale or is refused. */
+  async captchaApply(
+    agent: AgentScope,
+    request: BrowserCaptchaApplyRequest,
+    signal?: AbortSignal,
+  ): Promise<MachineReplies["browser.captcha.apply"]> {
+    const bad = (reason: NonNullable<MachineReplies["browser.captcha.apply"]["reason"]>) => ({
+      status: "refused" as const,
+      reason,
+    });
+    if (
+      typeof request.attemptId !== "string" ||
+      request.attemptId.length < 1 ||
+      request.attemptId.length > 128 ||
+      typeof request.expectedFingerprint !== "string" ||
+      !/^[a-f0-9]{64}$/.test(request.expectedFingerprint) ||
+      typeof request.widgetId !== "string" ||
+      request.widgetId.length > 64 ||
+      typeof request.token !== "string" ||
+      request.token.length < 1 ||
+      request.token.length > 16_384 ||
+      (request.userAgent !== undefined && (typeof request.userAgent !== "string" || request.userAgent.length > 512)) ||
+      !Number.isSafeInteger(request.expiresAt) ||
+      (request.submit !== undefined &&
+        (!isRecord(request.submit) ||
+          typeof request.submit.formFingerprint !== "string" ||
+          !/^[a-f0-9]{64}$/.test(request.submit.formFingerprint) ||
+          (request.submit.control !== null &&
+            !(Number.isInteger(request.submit.control) && request.submit.control >= 0))))
+    ) {
+      return bad("attempt");
+    }
+    const agentId = String(agent.id ?? "");
+    const session = this.sessions.get(agentId);
+    if (!session) return bad("unavailable");
+    return this.enqueue(session, async () => {
+      for (const [key, at] of this.captchaUsed) if (at <= this.now() - 15 * 60_000) this.captchaUsed.delete(key);
+      for (const [key, kept] of this.captchaBindings) {
+        if (kept.descriptor.widget.expiresAt <= this.now() - 15 * 60_000) this.captchaBindings.delete(key);
+      }
+      const key = `${agentId}:${request.widgetId}`;
+      if (this.captchaUsed.has(key)) return { status: "refused", reason: "duplicate" as const };
+      const binding = this.captchaBindings.get(key);
+      if (!binding) return { status: "refused", reason: "duplicate" as const };
+      this.captchaBindings.delete(key);
+      this.captchaUsed.set(key, this.now());
+      if (binding.descriptor.widget.expiresAt <= this.now() || request.expiresAt <= this.now()) {
+        return { status: "stale", reason: "expired" as const };
+      }
+      if (request.expectedFingerprint !== binding.descriptor.widget.fingerprint) return bad("fingerprint");
+      const chrome = session.chrome;
+      if (!chrome?.boot || chrome.boot !== binding.chrome.boot || chrome.port !== binding.chrome.port) {
+        return { status: "stale", reason: "tab" as const };
+      }
+      if (this.driving(session)) return bad("unavailable");
+      const targetId = await this.activeTab(session, chrome, signal);
+      if (targetId !== binding.observation.targetId) return { status: "stale", reason: "tab" as const };
+      return (this.opts.captcha?.apply ?? applyCaptcha)({
+        bridge: this.captchaBridge(chrome),
+        observation: binding.observation,
+        request,
+        ...(signal ? { signal } : {}),
+        onSent: () => this.opts.send({ type: "browser.captcha.sent", attemptId: request.attemptId }),
+      });
+    });
+  }
+
+  /** Private loopback DevTools only: neither an agent command nor a new browser-wide debugging server. */
+  private captchaBridge(chrome: OwnChrome): CaptchaBridge {
+    return {
+      open: (targetId, signal) => ({
+        wsUrl: `ws://127.0.0.1:${chrome.port}/devtools/page/${targetId}`,
+        connect: this.opts.connectPage ?? ((url) => new WebSocket(url) as unknown as StreamSocket),
+        ...(signal ? { signal } : {}),
+      }),
+    };
+  }
+
   /** The Chrome's browser endpoint: the one it printed when it started, or the one it lists now. */
   private async browserEndpoint(chrome: OwnChrome, signal?: AbortSignal): Promise<string> {
     if (chrome.wsPath) return `ws://127.0.0.1:${chrome.port}${chrome.wsPath}`;
@@ -3464,6 +3657,8 @@ export class BrowserManager {
       await this.stopChrome(existing);
     } else if (existing) {
       existing.lastUsed = this.now();
+      // The language its next Chrome starts in: the server's latest word (a person changed theirs).
+      if (agent.lang) existing.agent = { ...existing.agent, lang: agent.lang };
       return existing;
     }
     let opening = this.opening.get(agentId);
@@ -3601,8 +3796,9 @@ export class BrowserManager {
       await this.clearStaleLock(profile);
       // A Chrome that only restarts or moves to or from the desktop keeps to its one page.
       const reopened = running || profileSession ? null : this.reopenedTabs(profile, allowed);
+      const lang = session.agent.lang && LANG_TAG.test(session.agent.lang) ? session.agent.lang : undefined;
       const launch = async (on: ChromeDisplay | null) => {
-        prepareProfile(profile, path.join(session.folder, "downloads"));
+        prepareProfile(profile, path.join(session.folder, "downloads"), lang);
         const startPage = this.opts.startPageDirectory
           ? path.join(this.opts.startPageDirectory, START_FILE)
           : prepareStartPage(this.startDir(agent, session.folder, exe), agent, this.opts.startPageData?.(agent));
@@ -3611,7 +3807,7 @@ export class BrowserManager {
           version,
           profile,
           process.platform,
-          undefined,
+          lang,
           on !== null,
           reopened ?? page,
           this.opts.fixedPorts?.cdp ?? 0,

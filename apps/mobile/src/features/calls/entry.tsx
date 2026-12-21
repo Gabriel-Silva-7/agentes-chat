@@ -6,14 +6,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useRealtime } from "@/providers/realtime";
-import { Button, FacePile, type HeaderMenuItem, Text, useTheme, useToast } from "@/ui";
+import { Button, FacePile, type HeaderMenuItem, liquidHere, Text, TOOL_H, useTheme, useToast } from "@/ui";
+import { ComposerBackdrop } from "@/ui/Composer";
+import { composerGlass } from "@/ui/field-surface";
 import { router } from "@/ui/navigation";
+import { controlRadius } from "@/ui/radius";
 import { SPACE } from "@/ui/rhythm";
 import { Face } from "../shared/Face";
-import { useMeId, useOrgId } from "../shared/hooks";
-import { liveCallIn, offersCall, ringEventOf } from "./logic";
+import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
+import { inCall, liveCallIn, offersCall, ringEventOf, stripFaces } from "./logic";
 import { callKeys, useCallPresence, useCalls, useCallsAvailable, useLiveCalls } from "./queries";
+import { RecordingDotSaid } from "./RecordingMark";
+import { isCapturing, liveRecordingOf } from "./recording";
 import { callNow, joinCall, useCallSession } from "./session";
+import type { CallView } from "./types";
 
 /** Where a call happens, in words: a channel's name, or who a DM is with. */
 export function useCallPlace(channelId: string | undefined): string {
@@ -43,6 +49,7 @@ export function useInCallText(kind: "person" | "agent", id: string): string | nu
  */
 export function useStartCall() {
   const calls = useCalls();
+  const { connection } = useRealtime();
   const orgId = useOrgId();
   const meId = useMeId();
   const qc = useQueryClient();
@@ -71,6 +78,7 @@ export function useStartCall() {
           meId,
           join: answer.join,
           kind: answer.call.kind,
+          realtime: connection,
         });
       } catch (error) {
         toast({ title: errorText(t, error, i18n.language), icon: "x" });
@@ -78,7 +86,7 @@ export function useStartCall() {
         setPending(false);
       }
     },
-    [calls, orgId, meId, qc, toast, t, i18n.language, pending],
+    [calls, orgId, meId, qc, toast, t, i18n.language, pending, connection],
   );
   return { start, pending };
 }
@@ -86,6 +94,7 @@ export function useStartCall() {
 /** A call that rings or is live and not joined yet: its room's token asked, then joined. */
 export function useJoinCall() {
   const calls = useCalls();
+  const { connection } = useRealtime();
   const orgId = useOrgId();
   const meId = useMeId();
   const toast = useToast();
@@ -97,14 +106,14 @@ export function useJoinCall() {
       setPending(true);
       try {
         const answer = await calls.token(orgId, callId);
-        await joinCall({ calls, orgId, callId, channelId, meId, join: answer });
+        await joinCall({ calls, orgId, callId, channelId, meId, join: answer, realtime: connection });
       } catch (error) {
         toast({ title: errorText(t, error, i18n.language), icon: "x" });
       } finally {
         setPending(false);
       }
     },
-    [calls, orgId, meId, toast, t, i18n.language, pending],
+    [calls, orgId, meId, toast, t, i18n.language, pending, connection],
   );
   return { join, pending };
 }
@@ -134,17 +143,16 @@ export function useCallEntry(o: {
   };
 }
 
-/** Faces the strip over the composer shows before "+N", and their size. */
-const STRIP_FACES = 4;
-const STRIP_FACE = 22;
-
 /**
  * Over the composer, while a call is on in this conversation: who is in it, and Join (or Back to the call when this
  * phone is in it). Null when there is none.
  */
 export function useCallStrip(channelId: string, enabled: boolean) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const theme = useTheme();
+  const { colors } = theme;
+  // On the field's glass where the field is glass, as the reply above it: one piece with the composer, never a white slab.
+  const glass = composerGlass(liquidHere, theme);
   const available = useCallsAvailable();
   const session = useCallSession();
   const live = liveCallIn(useLiveCalls(enabled && available).data, channelId);
@@ -152,18 +160,19 @@ export function useCallStrip(channelId: string, enabled: boolean) {
   return useMemo(() => {
     if (!enabled || !available || !live) return null;
     const mine = session?.callId === live.id && session.status !== "ended";
-    const inCall = live.participants.filter((p) => p.state === "in");
-    const faces = inCall.slice(0, STRIP_FACES);
+    const count = live.participants.filter(inCall).length;
     return (
-      <View style={[styles.strip, { backgroundColor: colors.raised, borderColor: colors.line }]}>
-        <FacePile size={STRIP_FACE} ground={colors.raised} more={inCall.length - faces.length}>
-          {faces.map((p) => (
-            <Face key={`${p.kind}:${p.id}`} who={{ type: p.kind, id: p.id }} size={STRIP_FACE} live={false} />
-          ))}
-        </FacePile>
-        <Text variant="subhead" numberOfLines={2} style={styles.stripWords}>
-          {t("mobile.phoneCall.liveHere", { count: inCall.length })}
-        </Text>
+      <View style={[styles.strip, glass ? null : { backgroundColor: colors.raised, borderColor: colors.line }]}>
+        {glass ? <ComposerBackdrop radius={STRIP_RADIUS} /> : null}
+        <View style={styles.stripWords}>
+          <View style={styles.stripLine}>
+            {isCapturing(liveRecordingOf(live)) ? <RecordingDotSaid /> : null}
+            <Text variant="subhead" numberOfLines={2} style={styles.stripText}>
+              {t("mobile.phoneCall.liveHere", { count })}
+            </Text>
+          </View>
+          <StripFaces call={live} />
+        </View>
         <Button
           variant="primary"
           size="sm"
@@ -173,7 +182,25 @@ export function useCallStrip(channelId: string, enabled: boolean) {
         />
       </View>
     );
-  }, [enabled, available, live, session, colors, t, pending, start, channelId]);
+  }, [enabled, available, live, session, colors, glass, t, pending, start, channelId]);
+}
+
+const FACE = 24;
+
+/** Who is in the call, overlapping as every group of faces does: the twin of the web call bar's faces. */
+function StripFaces({ call }: { call: CallView }) {
+  const { colors } = useTheme();
+  const dir = useDirectory();
+  const { shown, more } = stripFaces(call);
+  return (
+    <View accessible accessibilityLabel={shown.map((p) => dir.nameOf({ type: p.kind, id: p.id })).join(", ")}>
+      <FacePile size={FACE} ground={colors.raised} more={more}>
+        {shown.map((p) => (
+          <Face key={`${p.kind}:${p.id}`} who={{ type: p.kind, id: p.id }} size={FACE} live={false} />
+        ))}
+      </FacePile>
+    </View>
+  );
 }
 
 /**
@@ -202,14 +229,22 @@ export function useCallRings() {
   }, [connection, orgId, qc]);
 }
 
+/** The strip's corner: its button's (a 32 control's) plus the padding between them, concentric with it. */
+const STRIP_RADIUS = controlRadius(TOOL_H) + SPACE[3];
+
 const styles = StyleSheet.create({
+  // A card of its own over the field, the field's width, its corners round as the field's cards are.
   strip: {
     flexDirection: "row",
     alignItems: "center",
     gap: SPACE[3],
-    paddingHorizontal: SPACE[4],
-    paddingVertical: SPACE[2],
-    borderTopWidth: StyleSheet.hairlineWidth,
+    padding: SPACE[3],
+    marginBottom: SPACE[2],
+    borderRadius: STRIP_RADIUS,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "transparent",
   },
-  stripWords: { flex: 1, minWidth: 0 },
+  stripWords: { flex: 1, minWidth: 0, gap: SPACE[2] },
+  stripLine: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
+  stripText: { flex: 1, minWidth: 0 },
 });

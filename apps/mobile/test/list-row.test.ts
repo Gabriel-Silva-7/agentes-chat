@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type LineBox, listRowBand, listRowPlaces, pastTwoLines } from "../src/ui/list-row";
+import { LIST_ROW, type LineBox, listRowBand, listRowPlaces, pastTwoLines, ROOMY_ROW } from "../src/ui/list-row";
 import {
   fullWidthRowText,
   leadBox,
@@ -12,6 +12,18 @@ import {
 } from "../src/ui/type-scale";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../src", path), "utf8");
+
+test("recent conversations leave more room around a slightly larger face, including while loading", () => {
+  expect(ROOMY_ROW.avatar).toBe(44);
+  expect(ROOMY_ROW.inset).toBe(72);
+  expect(ROOMY_ROW.portrait.width).toBe(ROOMY_ROW.avatar);
+  expect(ROOMY_ROW.inset - LIST_ROW.inset).toBe(ROOMY_ROW.avatar - LIST_ROW.avatar);
+  expect(ROOMY_ROW.row.minHeight - ROOMY_ROW.avatar).toBeGreaterThan(LIST_ROW.row.minHeight - LIST_ROW.avatar);
+  for (const os of ["ios", "android"] as const) {
+    const band = listRowBand(os, ROOMY_ROW.avatar, { title: line(os, "title"), twoLine: 44, lines: 2 });
+    expect(listRowPlaces(ROOMY_ROW.avatar, 44, band)).toEqual({ lead: 0, words: 0, end: 22 });
+  }
+});
 
 /** A line of a variant at the text size `k`, as `textLineOf` gives it (`lineHeight`: one set over the variant). */
 function line(os: OS, variant: TextVariant, k = 1, lineHeight?: number): LineBox {
@@ -195,9 +207,11 @@ describe("the app's other rows keep what leads them on the first line of words t
     expect(grouped).toMatch(/\{chevron && !ANDROID \? \(\s*<View style=\{\[onLine\(ROW_MARK\.disclosure\), dim\]\}>/);
   });
 
-  test("a card's row: a subtitle that wraps tops the lead and keeps the meta and the chevron on the title's line", () => {
+  test("a card's row keeps the meta and chevron on the first line when the title or subtitle wraps", () => {
     const row = src("ui/Row.tsx");
-    expect(row).toContain("const tall = subtitleLines > 1 || Boolean(below);");
+    expect(row).toContain("titleLines = 1,");
+    expect(row).toContain("numberOfLines={titleLines}");
+    expect(row).toContain("const tall = titleLines !== 1 || subtitleLines !== 1 || Boolean(below);");
     expect(row).toContain('alignItems: tall ? "flex-start" : "center",');
     expect(row).toContain("<View style={line ? leadBox(line, ROW_MARK.disclosure) : null}>");
   });

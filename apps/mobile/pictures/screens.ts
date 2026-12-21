@@ -1,3 +1,4 @@
+import { views as ALBUM_VIEWS } from "../../web/stories/chat/album";
 import { ADA_ID, ADMIN_ROLE_ID, ATLAS_ID, ENG_ID, GENERAL_ID, ORG_ID } from "../../web/test/fake-api";
 import {
   AUDIT_ID,
@@ -61,6 +62,8 @@ export type Shot = {
   sheet?: true;
   /** The walk starts the app again for it: a screen that reads its link only as it opens, after one of its route. */
   cold?: true;
+  /** Reached only from the shot before it (a first run's step over its first page): pictured in that shot's part. */
+  after?: true;
 };
 
 /** A route file pushed under the tabs (and, on the iPhone, in a section's sheet). */
@@ -211,8 +214,10 @@ const WORK: Shot[] = [
   W("Work", "Who sees", "Wiki page", main("who-sees.tsx"), `/who-sees?slug=${WIKI_SLUG}`),
   W("Work", "Routines", "Loaded", main("routines/index.tsx"), "/routines"),
   W("Work", "Routine", "Weekly", main("routines/[id].tsx"), `/routines/${FIXED.routine}`),
+  W("Work", "Routine", "Runs as a script", main("routines/[id].tsx"), `/routines/${FIXED.scriptRoutine}`),
   W("Work", "New routine", "Blank", main("routines/new.tsx"), "/routines/new"),
   W("Work", "New routine", "Editing", main("routines/new.tsx"), `/routines/new?edit=${FIXED.routine}`),
+  W("Work", "New routine", "Editing a habit", main("routines/new.tsx"), `/routines/new?edit=${FIXED.scriptRoutine}`),
   W("Work", "Routine time zone", "Loaded", main("routines/zone.tsx"), "/routines/zone"),
   W("Work", "Calendar", "This week", main("calendar/index.tsx"), "/calendar"),
   { ...W("Work", "Calendar", "Month", main("calendar/index.tsx"), "/calendar?view=month"), cold: true },
@@ -351,9 +356,12 @@ const WORK: Shot[] = [
   ),
   W("Settings", "Rename connection", "GitHub", main("connectors/rename.tsx"), "/connectors/rename?id=conn-gh"),
   W("Settings", "Service", "Connected", main("connectors/service/[id].tsx"), "/connectors/service/github"),
+  W("Settings", "Service", "T3 Code", main("connectors/service/[id].tsx"), "/connectors/service/coding%3At3"),
+  W("Settings", "Service", "Orca", main("connectors/service/[id].tsx"), "/connectors/service/coding%3Aorca"),
   W("Settings", "Service", "Not connected", main("connectors/service/[id].tsx"), "/connectors/service/linear"),
   W("Settings", "Connect a service", "Sentry's key", main("connectors/connect.tsx"), "/connectors/connect?def=sentry"),
   W("Settings", "Connect by address", "Blank", main("connectors/address.tsx"), "/connectors/address"),
+  W("Settings", "Connect by address", "T3 Code", main("connectors/address.tsx"), "/connectors/address?codingApp=t3"),
   W("Settings", "Plugin", "Telegram", main("connectors/plugin/[id].tsx"), "/connectors/plugin/telegram"),
   W(
     "Settings",
@@ -624,12 +632,20 @@ const WORST: Shot[] = [
   X("Agents", "Task", "Long names", main("task-manager/[runId].tsx"), `/task-manager/${RUNNING_TASK_ID}`),
   X("Agents", "Memory item", "Long names", main("memory/[id].tsx"), "/memory/mem-1"),
   X("Work", "Routine", "Long names", main("routines/[id].tsx"), `/routines/${FIXED.routine}`),
+  X("Work", "New routine", "Editing with long names", main("routines/new.tsx"), `/routines/new?edit=${FIXED.routine}`),
   X("Files", "Board", "Long names", main("board/[id].tsx"), `/board/${BOARD_ID}`),
   X("Files", "Wiki page", "Long names", main("wiki/[slug].tsx"), `/wiki/${WIKI_SLUG}`),
   LX("Files", "Drive", "Long names", main("(tabs)/drive/index.tsx"), "/drive"),
   XD("Agents", "Task", "German, long names", main("task-manager/[runId].tsx"), `/task-manager/${RUNNING_TASK_ID}`),
   XD("Agents", "Memory item", "German, long names", main("memory/[id].tsx"), "/memory/mem-1"),
   XD("Work", "Routine", "German, long names", main("routines/[id].tsx"), `/routines/${FIXED.routine}`),
+  XD(
+    "Work",
+    "New routine",
+    "Editing in German, long names",
+    main("routines/new.tsx"),
+    `/routines/new?edit=${FIXED.routine}`,
+  ),
   XD("Files", "Board", "German, long names", main("board/[id].tsx"), `/board/${BOARD_ID}`),
   XD("Files", "Wiki page", "German, long names", main("wiki/[slug].tsx"), `/wiki/${WIKI_SLUG}`),
   XD(
@@ -659,6 +675,7 @@ const EMPTY: Shot[] = [
   E("Chat", "Archived channels", "Empty", main("archived-channels.tsx"), "/archived-channels"),
   E("AI accounts", "AI accounts", "Empty", main("ai-accounts.tsx"), "/ai-accounts"),
   E("AI accounts", "Usage", "Empty", main("usage.tsx"), "/usage"),
+  E("Files", "Code", "No sessions", main("coding/index.tsx"), "/coding"),
   E("Files", "New code session", "No agent codes", main("coding/new.tsx"), "/coding/new"),
 ];
 
@@ -795,19 +812,23 @@ const SU = inWorld("setting-up");
  * Signed in with no workspace yet: the first run's first page, which the app opens by itself, and its name's step; then
  * a workspace still being set up, where the first run resumes at its first agent's work, the agent's step with no agent
  * made yet (its name and work to type, as "Other"), and an app's key on the first run's own screen.
+ * A cold launch resumes at /onboarding/area, so the next two links need that same running app.
  */
 const FIRST_RUN: Shot[] = [
   N("Onboarding", "First run", "No workspace yet", "onboarding/index.tsx", "/onboarding"),
-  N("Onboarding", "First run", "Workspace name", "onboarding/[step].tsx", "/onboarding/name"),
+  { ...N("Onboarding", "First run", "Workspace name", "onboarding/[step].tsx", "/onboarding/name"), after: true },
   SU("Onboarding", "First run", "First agent's work", "onboarding/[step].tsx", "/onboarding/area"),
-  SU("Onboarding", "First run", "Agent to make", "onboarding/[step].tsx", "/onboarding/agent"),
-  SU(
-    "Onboarding",
-    "First run",
-    "Sentry's key",
-    "onboarding/connect.tsx",
-    `/onboarding/connect?org=${ORG_ID}&def=sentry`,
-  ),
+  { ...SU("Onboarding", "First run", "Agent to make", "onboarding/[step].tsx", "/onboarding/agent"), after: true },
+  {
+    ...SU(
+      "Onboarding",
+      "First run",
+      "Sentry's key",
+      "onboarding/connect.tsx",
+      `/onboarding/connect?org=${ORG_ID}&def=sentry`,
+    ),
+    after: true,
+  },
 ];
 
 /** Signed out: the ways in that open with no step before them. */
@@ -872,6 +893,69 @@ const CALLS: Shot[] = [
   inWorld("grouped")("Chat", "Conversation", "Grouped messages", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
   inWorld("events")("Chat", "Conversation", "Channel events", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
   inWorld("stopped")("Chat", "Conversation", "Stopped replies", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
+  inWorld("coding-question")(
+    "Chat",
+    "Conversation",
+    "T3 Code session waiting for a reply",
+    main("chat/[channelId].tsx"),
+    `/chat/${DM_ADA_ID}`,
+  ),
+  inWorld("coding-question")(
+    "Chat",
+    "Thread",
+    "Ada relays a question from T3 Code",
+    main("chat/[channelId].tsx"),
+    `/chat/${DM_ADA_ID}?thread=coding&end=1`,
+  ),
+  inWorld("coding-threads")(
+    "Chat",
+    "Conversation",
+    "Two independent coding threads",
+    main("chat/[channelId].tsx"),
+    `/chat/${DM_ADA_ID}`,
+  ),
+  inWorld("coding-threads")(
+    "Chat",
+    "Thread",
+    "T3 Code status in a native thread without branch information",
+    main("chat/[channelId].tsx"),
+    `/chat/${DM_ADA_ID}?thread=coding`,
+  ),
+  inWorld("coding-review")(
+    "Chat",
+    "Thread",
+    "Orca result in a native thread",
+    main("chat/[channelId].tsx"),
+    `/chat/${DM_ADA_ID}?thread=coding`,
+  ),
+  inWorld("thread-approval")(
+    "Chat",
+    "Conversation",
+    "An approval in another thread with Ada",
+    main("chat/[channelId].tsx"),
+    `/chat/${DM_ADA_ID}`,
+  ),
+  inWorld("thread-approvals-in-channel")(
+    "Chat",
+    "Conversation",
+    "Two approvals in separate threads",
+    main("chat/[channelId].tsx"),
+    `/chat/${ENG_ID}`,
+  ),
+  inWorld("thread-question")(
+    "Chat",
+    "Conversation",
+    "Working with a question in another thread",
+    main("chat/[channelId].tsx"),
+    `/chat/${ENG_ID}`,
+  ),
+  inWorld("thread-question")(
+    "Chat",
+    "Conversation",
+    "Question with scrolling choices",
+    main("chat/[channelId].tsx"),
+    `/chat/${ENG_ID}?thread=m-1`,
+  ),
   inWorld("bubble-requests")(
     "Chat",
     "Conversation",
@@ -892,6 +976,18 @@ const CALLS: Shot[] = [
     "Photo albums and captions",
     main("chat/[channelId].tsx"),
     `/chat/${ENG_ID}`,
+  ),
+  // The album's own screen, as a tap on any of its seven photos opens it (`albumRoute`): every photo at 16:10.
+  inWorld("bubble-album")(
+    "Files",
+    "Album",
+    "A message's seven photos",
+    main("album.tsx"),
+    `/album?files=${Object.keys(ALBUM_VIEWS)
+      .map((id) => `${id}@1~i`)
+      .join(",")}&r=${Object.keys(ALBUM_VIEWS)
+      .map(() => "1.6")
+      .join(",")}&at=0&c=${ENG_ID}&m=album`,
   ),
   inWorld("bubble-tall-photo")(
     "Chat",
@@ -919,6 +1015,7 @@ const CALLS: Shot[] = [
   C("Chat", "Call", "On, not joined yet", "(app)/call/[callId].tsx", `/call/${CALL_LIVE_ID}`, "sheet"),
   C("Agents", "Agent access", "Voice and calls", main("agent-view/[id].tsx"), `/agent-view/${ADA_ID}?v=access`),
   C("Agents", "Agent voice", "Voices with samples", main("agent-voice/[id].tsx"), `/agent-voice/${ADA_ID}`),
+  C("Agents", "Agent camera", "Rooms with previews", main("agent-camera/[id].tsx"), `/agent-camera/${ADA_ID}`),
   C("Chat", "Channel members", "In a call", main("channel-members.tsx"), `/channel-members?channelId=${ENG_ID}`),
   C("Agents", "Agent profile", "In a call", main("agent/[id].tsx"), `/agent/${ADA_ID}`),
   C("Chat", "Chats", "In a call", main("(tabs)/(chats)/index.tsx"), "/"),
@@ -944,6 +1041,74 @@ const CALLS: Shot[] = [
     "(app)/call/[callId].tsx",
     `/call/${CALL_STAGE_ID}`,
     "sheet",
+  ),
+  inWorld("call-hands")(
+    "Chat",
+    "Call",
+    "Raised hands: the pixel hand on camera, camera off and a person, each with its place in line",
+    "(app)/call/[callId].tsx",
+    `/call/${CALL_STAGE_ID}`,
+    "sheet",
+  ),
+  inWorld("call-office")(
+    "Chat",
+    "Call",
+    "A shared office: Ada at Atlas's desk, her own chair empty",
+    "(app)/call/[callId].tsx",
+    `/call/${CALL_STAGE_ID}`,
+    "sheet",
+  ),
+  inWorld("call-work")(
+    "Chat",
+    "Call",
+    "Live work: Ada's sheet on top, the people under it",
+    "(app)/call/[callId].tsx",
+    `/call/${CALL_STAGE_ID}`,
+    "sheet",
+  ),
+  inWorld("call-stage-recording")(
+    "Chat",
+    "Call",
+    "Recording: the mark beside the clock",
+    "(app)/call/[callId].tsx",
+    `/call/${CALL_STAGE_ID}`,
+    "sheet",
+  ),
+  inWorld("calls-recording-live")(
+    "Chat",
+    "Conversation",
+    "A call recording here, the dot over the composer",
+    main("chat/[channelId].tsx"),
+    `/chat/${DM_ADA_ID}`,
+  ),
+  inWorld("calls-recording-live")(
+    "Chat",
+    "Call",
+    "On and recording, not joined yet",
+    "(app)/call/[callId].tsx",
+    `/call/${CALL_LIVE_ID}`,
+    "sheet",
+  ),
+  inWorld("calls-recording-saving")(
+    "Chat",
+    "Conversation",
+    "A call's recording card, saving",
+    main("chat/[channelId].tsx"),
+    `/chat/${ENG_ID}`,
+  ),
+  inWorld("calls-recording-ready")(
+    "Chat",
+    "Conversation",
+    "A call's recording card, saved",
+    main("chat/[channelId].tsx"),
+    `/chat/${ENG_ID}`,
+  ),
+  inWorld("calls-recording-failed")(
+    "Chat",
+    "Conversation",
+    "A call's recording card, not saved",
+    main("chat/[channelId].tsx"),
+    `/chat/${ENG_ID}`,
   ),
 ];
 
@@ -1135,6 +1300,14 @@ export const SHOTS: Shot[] = [
     path: "/me/notifications",
   },
   {
+    area: "Settings",
+    screen: "Linked accounts",
+    state: "Loaded",
+    world: "team",
+    route: "(app)/(main,sheet)/me/linked-accounts.tsx",
+    path: "/me/linked-accounts",
+  },
+  {
     area: "Agents",
     screen: "New agent",
     state: "First step",
@@ -1190,6 +1363,23 @@ export const SHOTS: Shot[] = [
     world: "team",
     route: "(app)/new-chat.tsx",
     path: "/new-chat",
+    sheet: true,
+  },
+  {
+    area: "Shell",
+    screen: "You",
+    state: "With support chat and feedback",
+    world: "help",
+    route: "(app)/(main,sheet)/me/index.tsx",
+    path: "/me",
+  },
+  {
+    area: "Shell",
+    screen: "Send feedback",
+    state: "Blank",
+    world: "help",
+    route: "(app)/feedback.tsx",
+    path: "/feedback",
     sheet: true,
   },
   {
@@ -1342,6 +1532,22 @@ export const SHOTS: Shot[] = [
   },
   {
     area: "Chat",
+    screen: "Agent package",
+    state: "Plugin request before installation",
+    world: "package-plugin",
+    route: "(app)/(main,sheet)/chat/[channelId].tsx",
+    path: `/chat/${DM_LODI_ID}`,
+  },
+  {
+    area: "Chat",
+    screen: "Agent package",
+    state: "Install a plugin after installation",
+    world: "package-plugin-installed",
+    route: "(app)/(main,sheet)/chat/[channelId].tsx",
+    path: `/chat/${DM_LODI_ID}`,
+  },
+  {
+    area: "Chat",
     screen: "Open page offer",
     state: "With a reason",
     world: "offers",
@@ -1461,6 +1667,8 @@ export const SHOTS: Shot[] = [
   ...CALLS,
   ...STATUS,
   ...DAY_GREETING,
+  inWorld("wiki-git-setup")("Files", "Wiki Git sync", "Setup", main("wiki-git-sync.tsx"), "/wiki-git-sync"),
+  inWorld("wiki-git")("Files", "Wiki Git sync", "Connected", main("wiki-git-sync.tsx"), "/wiki-git-sync"),
   inWorld("gallery")("Chat", "Conversation", "Image mosaic", main("chat/[channelId].tsx"), `/chat/${DM_ADA_ID}`),
   inWorld("gallery")(
     "Files",
@@ -1498,7 +1706,7 @@ export const NOT_PICTURED: Record<string, string> = {
   "connect.tsx": "signs in to the server its link names, over the network",
   "(app)/(main,sheet)/section/[name].tsx": "the iPhone's section sheets: on Android the link lands under the sheets",
   "(app)/(main,sheet)/me/chat-wallpaper-photo.tsx": "a photo the person just picked from the phone",
-  "(app)/(main,sheet)/me/support-chat.tsx": "the support service's own page, where the server has one",
+  "(app)/support-chat.tsx": "the support service's own page, where the server has one",
   "(app)/(main,sheet)/coding/[sessionId]/terminal.tsx":
     "streams over the computer's socket, which the made-up workspace does not serve",
   "(app)/(main,sheet)/slide-text/[id].tsx":

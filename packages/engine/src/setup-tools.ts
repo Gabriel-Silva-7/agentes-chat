@@ -134,11 +134,15 @@ export const APP_PAGES = {
   skills: "Skills",
   storage: "File storage",
   notifications: "Their notifications",
+  linked_accounts:
+    "Their accounts on outside apps linked to agentes.chat (a chat app, a social network): link, unlink, the workspace that answers there, the unread reminder",
   right_hand: "Your own settings (name, AI, budget, who may use you)",
   import: "Importing agents",
   approvals: "Approvals, waiting and decided",
   proposals: "The Agent improvements filter in the inbox (what changed, why and how to undo it)",
   routines: "Routines",
+  sectors:
+    "Team › Departments (setores): every department with its agents and channels; create, rename, merge or delete one",
   drive: "Drive (files)",
   wiki: "Wiki",
   issues: "Issues",
@@ -560,7 +564,7 @@ export function createSetupToolSource(deps: {
       },
     ]);
     return {
-      content: `Made at once, as they asked: ${agentNamed(agent)}.${made.ai === "none" ? " It has no AI to think with yet." : ""} ${inApp ? "Undo is under your reply. Say it is made, in one line." : undoOnSurface()}`,
+      content: `Made at once, as they asked: ${agentNamed(agent)}.${made.ai === "none" ? " It has no AI to think with yet." : ""} ${inApp ? "Its card shows it made. Say it is made, in one line." : undoOnSurface()}`,
       data: { agentProposal: { messageId }, agentId: agent.id },
     };
   };

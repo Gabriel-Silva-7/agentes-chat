@@ -45,7 +45,7 @@ describe("a request card at its worst", () => {
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
     // In Bolhas the request is the agent's bubble itself: its why the muted line under its title (ADR 0273, addendum of
     // 2026-12-14, second round).
-    expect(card.querySelector(".rq__why code.ac-inlinecode")?.textContent).toBe(
+    expect(card.querySelector(".rq__why--whole code.ac-inlinecode")?.textContent).toBe(
       "bun test apps/web/test/request-card.test.tsx",
     );
     expect(card.querySelector(".rq__why strong")?.textContent).toBe("aprovação");
@@ -208,7 +208,7 @@ describe("heads at their worst", () => {
 
   // A request's review is the details dialog now (the inbox decides requests on their own card: ADR 0218): opened here
   // from the audit's row of the call that asked.
-  test("a review's long Onde: each fact whole on its line, the undo trait a chip after the title", async () => {
+  test("a review's long place: where it acts whole on the line under the title, the undo trait a chip after the title", async () => {
     const state = seedState();
     const merge = state.approvals.find((a) => a.id === "ap-merge");
     if (!merge) throw new Error("no approval");
@@ -243,8 +243,12 @@ describe("heads at their worst", () => {
     const title = chip.parentElement as HTMLElement;
     expect(title.lastElementChild).toBe(chip);
     expect(title.textContent).toMatch(/\S+\s*Reversível$/);
+    // Where it acts is the body's first line, no label, the whole place; the rest of the facts fold under Detalhes.
+    const where = review.querySelector(".ap-review__body > .ap-review__where") as HTMLElement;
+    expect(where.textContent).toContain("agentes-chat/integracao-de-pagamentos-recorrentes-com-checkout");
+    expect(where.previousElementSibling).toBeNull();
     const labels = [...review.querySelectorAll(".ac-facts__label")].map((l) => l.textContent);
-    expect(labels).toContain("Onde");
+    expect(labels).not.toContain("Onde");
     expect(labels).not.toContain("Desfazer");
   });
 });

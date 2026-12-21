@@ -1,5 +1,8 @@
 import {
   type AgentScope,
+  ASK_AGAIN,
+  approvalMessage,
+  BROWSER_CAPTCHA_SUBMIT_PROTOCOL,
   BROWSER_DEVICE_SIZES,
   BROWSER_DEVICES,
   BROWSER_FAST_PROTOCOL,
@@ -15,6 +18,8 @@ import {
   browserSetupOf,
   browserTabsOf,
   browserViewportOf,
+  CAPTCHA_SHOWN_PROTOCOL,
+  type CaptchaFormSummary,
   chromeFailureKind,
   type ErrorReporter,
   emulatedOf,
@@ -30,7 +35,7 @@ import {
   vaultRuleLabel,
 } from "@agenteschat/adapters";
 import { PAGE_LAYOUT_LIMITS, type PageLayoutRequest } from "@agenteschat/adapters/page-layout";
-import { and, type Database, desc, eq, isNull, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, isNull, schema, sql } from "@agenteschat/db";
 import { getAgentCached } from "../agents";
 import { ToolOffError, ValidationError } from "../errors";
 import type { Judge } from "../judge";
@@ -42,7 +47,7 @@ import { missionOfRun } from "../mission-context";
 import { notifyComputerNoChrome } from "../notification-producers";
 import type { NotificationDeps } from "../notifications";
 import { isRightHand } from "../right-hand";
-import { machineScope, screenKey } from "../right-hand-seats";
+import { agentLang, machineScope, screenKey } from "../right-hand-seats";
 import { getSandboxSettings, SANDBOX_SCOPE, SandboxUnavailableError, withConnectedMachine } from "../sandbox";
 import {
   actsBeforeOpening,
@@ -69,6 +74,7 @@ import { REQUEST_SECRET_TOOL, SITE_SECRET_TTL_TEXT, siteSecretGone } from "../se
 import { sessionFolder, sessionPathOn, shownPath } from "../session-paths";
 import { toolDetail } from "../tool-detail";
 import type { JsonSchema } from "../tools/json-schema";
+import { WHY_GUIDANCE, WHY_MAX_CHARS, WHY_MIN_CHARS } from "../tools/run-policy";
 import {
   grantedScopeKeys,
   isAllowed,
@@ -95,6 +101,11 @@ import {
   vaultPlaceName,
 } from "../vault";
 import type { BrowserPageReader } from "../web-tools";
+import { createCaptchaAttempt } from "./captcha";
+import { captchaFormOf } from "./captcha-decision";
+import { captchaPhaseOf, enqueueCaptchaAttempt } from "./captcha-jobs";
+import { CAPTCHA_MIN_SCORE } from "./captcha-policy";
+import { captchaDisclosures } from "./captcha-runner";
 import {
   ASK_PERSON_TOOL,
   agentUsesScreen,
@@ -146,7 +157,7 @@ import { outboundRefusal } from "../outbound";
 import { releaseProfileTurns, replyThreadOf } from "../runs";
 import { neutralizeUntrusted } from "../untrusted";
 
-const { agents, agentRuns, secretRequests, users } = schema;
+const { agents, agentRuns, machines, secretRequests, users } = schema;
 
 /**
  * The run's browser becomes this profile, or its own (`null`): the turn it held elsewhere is let go at once, and the
@@ -168,6 +179,21 @@ export function browsersPrompt(profiles: { id: string; name: string }[], default
   return `Browsers: ${[own, ...named].join(", ")}. Switch with \`browser_profile\`; the profiles are the workspace's shared logins, one agent at a time.`;
 }
 
+/**
+ * Where sites place the agent's browser, for "What you can do": the country its computer's last observed way out was
+ * in (`machines.egress`: a proxy's, a lent connection's or its own). Sites that go by address answer in that country's
+ * language, currency and results whatever the person's, so the agent sets the person's own place where it matters.
+ * Empty when no country was seen there.
+ */
+export async function browserPlacePrompt(db: Executor, machineId: string | null) {
+  if (!machineId) return "";
+  const [row] = await db.select({ egress: machines.egress }).from(machines).where(eq(machines.id, machineId));
+  const country = row?.egress?.ip ? row.egress.country : undefined;
+  if (!country || !/^[A-Z]{2}$/.test(country)) return "";
+  const place = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" }).of(country) ?? country;
+  return `Sites see your browser in ${place}, where the internet address it goes out from is: sites that go by address answer in ${place}'s language, currency and results. When where the person is matters (prices, flights, shops, local results), set their own place and currency on the site, and never pass ${place}'s off as theirs.`;
+}
+
 /** Where the agent's browser runs now (`agents.browser_machine_id`): written only when it changes. */
 export async function rememberBrowserMachine(db: Database, orgId: string, agentId: string, machineId: string) {
   await db
@@ -182,12 +208,20 @@ export async function rememberBrowserMachine(db: Database, orgId: string, agentI
     );
 }
 
-/** The agent as its browser requests name it. */
-const scopeOf = (agentId: string, agent: Awaited<ReturnType<typeof getAgentCached>>): AgentScope => ({
-  id: agentId,
-  handle: agent?.handle ?? "agent",
-  ...(agent?.name ? { name: agent.name } : {}),
-});
+/** The agent as its browser requests name it, with the language its Chrome starts in. */
+const scopeOf = async (
+  db: Database,
+  agentId: string,
+  agent: Awaited<ReturnType<typeof getAgentCached>>,
+): Promise<AgentScope> => {
+  const lang = await agentLang(db, agent);
+  return {
+    id: agentId,
+    handle: agent?.handle ?? "agent",
+    ...(agent?.name ? { name: agent.name } : {}),
+    ...(lang ? { lang } : {}),
+  };
+};
 
 /**
  * Starts the agent's Chrome before its next browser command, on the computer that command goes to (protocol 27,
@@ -219,7 +253,7 @@ export async function warmAgentBrowser(
   const desktop = await browserOnDesktop(db, orgId, agentId, status.machineId);
   const reply = await hub.call<"browser.warm">(status.machineId, {
     op: "browser.warm",
-    agent: scopeOf(agentId, agent),
+    agent: await scopeOf(db, agentId, agent),
     ...(desktop ? { desktop: true } : {}),
   });
   return reply.started === true;
@@ -313,6 +347,10 @@ export interface BrowserToolDeps {
   errors?: ErrorReporter;
   /** The Vault (ADR 0144): a `type_secret` with `login` types a saved login. Without it, logins are refused. */
   vault?: VaultDeps;
+  captcha?: {
+    solvers: Record<string, import("@agenteschat/adapters").CaptchaSolver>;
+    providerOrder(kind: import("@agenteschat/adapters").CaptchaKind): string[];
+  };
 }
 
 /** One report per computer and kind of Chrome failure this often, at most: an agent may try again and again. */
@@ -665,7 +703,7 @@ function trailOf(report: PlanReport) {
 
 /** Before the browser: a connected app's own tools, when they can do it. */
 const APP_TOOLS_FIRST =
-  "When a connected app's tools can do the task (its API), use them instead: they take seconds where its site takes minutes.";
+  "When a connected app's tools can do the task (its API), use them instead: they take seconds where its site takes minutes. The browser is for pages that need a real browser (a sign-in, clicks, forms, a web app), and people watch it: never open it to search the web (your web search) or to read a public page (web_fetch), nor to open files on your computer or in the Drive (read_file, run_code, import_file).";
 
 /** A CSS selector rather than words (`#avatar`, `.dropzone input`, `input[type=file]`). */
 const CSS_SELECTOR = /^[\w-]*(?:[#.][\w-]+|\[[^\]]+\])/;
@@ -991,6 +1029,14 @@ export function createBrowserToolSource(
       return reply.success ? { ok: true, data: reply.data } : failed(reply.error, reply.code);
     };
     const link: BrowserLink = {
+      // Only `browser_solve` detects: whoever watches sees the agent's cursor go to the widget it starts on.
+      detectCaptcha: () =>
+        caller.call(status.machineId, {
+          op: "browser.captcha.detect",
+          ...common,
+          ...(status.protocol >= CAPTCHA_SHOWN_PROTOCOL ? { show: true as const } : {}),
+        }),
+      applyCaptcha: (request) => caller.call(status.machineId, { op: "browser.captcha.apply", ...request, ...common }),
       act,
       async batch(commands) {
         if (!fast) {
@@ -1532,10 +1578,146 @@ export function createBrowserToolSource(
     additionalProperties: false,
   });
 
+  async function requestCaptchaRecovery(
+    db: Database,
+    input: {
+      orgId: string;
+      agentId: string;
+      runId: string;
+      machineId: string;
+      descriptor: Extract<MachineReplies["browser.captcha.detect"], { status: "detected" }>["descriptor"];
+      form: CaptchaFormSummary;
+    },
+  ) {
+    const registry = deps.captcha;
+    const [policy] = await db
+      .select()
+      .from(schema.captchaPolicies)
+      .where(eq(schema.captchaPolicies.orgId, input.orgId));
+    return createCaptchaAttempt(
+      {
+        db,
+        solvers: registry?.solvers ?? {},
+        providerOrder: registry?.providerOrder ?? (() => []),
+        decide: async () => ({ outcome: "manual_required", reason: "unavailable" }),
+        apply: async () => ({ status: "refused", error: "worker_only" }),
+        verify: async () => ({ status: "manual_required", error: "worker_only" }),
+      },
+      {
+        orgId: input.orgId,
+        agentId: input.agentId,
+        runId: input.runId,
+        machineId: input.machineId,
+        fingerprint: input.descriptor.widget.fingerprint,
+        widgetId: input.descriptor.widget.id,
+        widgetExpiresAt: new Date(input.descriptor.widget.expiresAt),
+        policyVersion: policy?.version ?? 0,
+        providerConfigId: policy?.providerConfigId ?? "default",
+        disclosures: captchaDisclosures(input.descriptor),
+        kind: input.descriptor.kind,
+        origin: input.descriptor.origin,
+        pageUrl: input.descriptor.pageUrl,
+        sitekey: input.descriptor.sitekey,
+        ...(input.descriptor.action ? { action: input.descriptor.action } : {}),
+        ...(input.descriptor.kind === "recaptcha_v3"
+          ? { minScore: Math.max(CAPTCHA_MIN_SCORE, policy?.minimumScore ?? CAPTCHA_MIN_SCORE) }
+          : {}),
+        form: input.form,
+      },
+    );
+  }
+
   const definitions: ToolDefinition[] = [
+    {
+      name: "browser_solve",
+      description: `${BROWSER_TOOL_INFO.browser_solve.description} Use this when a supported verification challenge blocks the current page, once the form is filled in: you don't need to be told to submit it, finishing the task is yours. The browser supplies the live challenge. It solves the challenge and sends the form once, through the submit button that fits, unless your person (or a routine's brief) said not to send it yet (to wait for them, to let them review it, to only fill it in): then nothing is paid for and the form is left filled in for them. A form that asks for payment card details asks a person's approval first, as your approvals settings say. The send is this tool's, made for you, so never press submit again yourself, and check the site's answer. It makes one attempt: a site that turns the token down (a low score included) gets no second token and no second send. The result says which happened. If automatic recovery is unavailable or uncertain, ask a person with browser_ask_person instead.`,
+      inputSchema: {
+        type: "object",
+        properties: {
+          why: {
+            type: "string",
+            maxLength: WHY_MAX_CHARS,
+            description: `Required if held for approval (a form that pays with a card; min ${WHY_MIN_CHARS} chars). Never triggers approval. ${WHY_GUIDANCE}`,
+          },
+        },
+        additionalProperties: false,
+      },
+      // `browser:use` alone (ADR 0040): the workspace's switch and policy gate the provider when it runs.
+      scope: BROWSER_SCOPE,
+      // A form that pays with a card is held for a person like a command the computer holds (the gateway's card, or a
+      // run again as approved where the agent never asks or someone kept "Aprovar sempre").
+      whyAsks: true,
+      execute: async (_input, ctx) => {
+        if (!hub) return { content: "Automatic verification is not available on this server.", isError: true };
+        const linked = await linkFor(ctx);
+        if (!linked.ok) return { content: linked.text, isError: true };
+        // An older runner sends a form through a control nobody chose: it never gets an artifact.
+        if (linked.status.protocol < BROWSER_CAPTCHA_SUBMIT_PROTOCOL) {
+          return {
+            content:
+              "This computer's browser needs an update for automatic verification. Use browser_ask_person instead.",
+            isError: true,
+          };
+        }
+        if (!linked.link.detectCaptcha) {
+          return {
+            content: "This browser does not support automatic verification. Use browser_ask_person instead.",
+            isError: true,
+          };
+        }
+        const detected = await linked.link.detectCaptcha();
+        if (detected.status !== "detected") {
+          return {
+            content:
+              detected.status === "ambiguous"
+                ? "The page has more than one possible verification challenge. Use browser_ask_person instead."
+                : "No supported active verification challenge was found. Read the page again before deciding what to do.",
+            isError: true,
+          };
+        }
+        // Nothing is paid for when there is no form the solved artifact could be sent with.
+        const form = captchaFormOf(detected.form);
+        if (!form) {
+          return {
+            content:
+              "The verification on this page isn't part of a form the browser can send. Use browser_ask_person instead.",
+            isError: true,
+          };
+        }
+        if (form.cardFields && !ctx.approved) {
+          return {
+            content: approvalMessage(
+              "Nothing was solved or paid for yet: this form asks for payment card details, and sending it pays with a card",
+              ASK_AGAIN,
+            ),
+            isError: true,
+            data: { code: "command.approval_needed" },
+          };
+        }
+        const attempt = await requestCaptchaRecovery(ctx.db, {
+          orgId: ctx.orgId,
+          agentId: ctx.agentId,
+          runId: ctx.runId,
+          machineId: linked.status.machineId,
+          descriptor: detected.descriptor,
+          form,
+        });
+        await enqueueCaptchaAttempt(ctx.db, attempt);
+        await publishChannelEvent(deps.pubsub, {
+          type: "browser.captcha.updated",
+          channelId: ctx.channelId,
+          threadId: replyThreadOf(ctx),
+          captcha: { attemptId: attempt.id, runId: ctx.runId, agentId: ctx.agentId, phase: captchaPhaseOf(attempt) },
+        });
+        return {
+          content: `Automatic verification started on ${attempt.origin}. It solves the challenge and sends the form once itself, unless the request behind this task says not to send it yet: don't press its submit button. It will continue after the target's response is checked.`,
+          data: { pause: { kind: "captcha", id: attempt.id }, captchaAttemptId: attempt.id },
+        };
+      },
+    },
     tool(
       "browser_do",
-      `${BROWSER_TOOL_INFO.browser_do.description} ${APP_TOOLS_FIRST} For search results use web_search, not a search engine here. Cookie and consent banners are accepted for you as pages open; one still in the way is yours to accept without asking ("Accept all"), never a blocker. The fastest way to use the browser: write the whole task as \`steps\` in one call, from the \`open\` to the last click and wait, the way you'd do it by hand. You don't need to have seen a page to plan on it: name each target in words (\`the Email field\`, \`Export\`) and it is found on the page as it is at that step, even pages the plan reaches on its way. Give \`expect\` on steps whose result matters (\`signed in\`, \`the order is confirmed\`): it's checked, and the plan stops at the first step that fails or doesn't show what you expected, telling you why and what's on the page then, so you can go on from there. To report what the page says at the end, finish with a \`read\` step and \`find\` (\`the status message\`). ${changes}`,
+      `${BROWSER_TOOL_INFO.browser_do.description} ${APP_TOOLS_FIRST} Cookie and consent banners are accepted for you as pages open; one still in the way is yours to accept without asking ("Accept all"), never a blocker. The fastest way to use the browser: write the whole task as \`steps\` in one call, from the \`open\` to the last click and wait, the way you'd do it by hand. You don't need to have seen a page to plan on it: name each target in words (\`the Email field\`, \`Export\`) and it is found on the page as it is at that step, even pages the plan reaches on its way. Give \`expect\` on steps whose result matters (\`signed in\`, \`the order is confirmed\`): it's checked, and the plan stops at the first step that fails or doesn't show what you expected, telling you why and what's on the page then, so you can go on from there. To report what the page says at the end, finish with a \`read\` step and \`find\` (\`the status message\`). ${changes}`,
       {
         type: "object",
         properties: { steps: { type: "array", minItems: 1, maxItems: MAX_PLAN_STEPS, items: STEP_SCHEMA } },
@@ -2198,7 +2380,7 @@ export function createBrowserToolSource(
     await hub
       .call<"browser.warm">(machineId, {
         op: "browser.warm",
-        agent: scopeOf(ctx.agentId, agent),
+        agent: await scopeOf(ctx.db, ctx.agentId, agent),
         profile: { id: profileId },
       })
       .catch(() => {});

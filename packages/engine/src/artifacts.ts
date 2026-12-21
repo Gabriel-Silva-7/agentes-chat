@@ -12,6 +12,7 @@ import {
   desc,
   type Executor,
   eq,
+  gt,
   gte,
   inArray,
   isNull,
@@ -63,7 +64,7 @@ import {
   versionDoc,
 } from "./live/preview";
 import { docOf, liveDocMeta, loadStored, toB64 } from "./live/store";
-import { cleanPeaks } from "./voice";
+import { cleanPeaks, voiceRecording } from "./voice";
 
 export { tableToCsv };
 
@@ -803,6 +804,47 @@ export async function withFileFacts<T extends { id: string; version: number }>(
   });
 }
 
+/**
+ * Message cards with one card per uploaded file's bytes, the first: the same file sent twice (sent again after its
+ * answer was lost on the way, a turn sent again, a picture the computer's AI saved and the agent uploaded too) is two
+ * Drive files, and people saw two identical cards side by side. An empty file, and a card of anything else, stay.
+ */
+export async function oncePerContent<T extends { id: string; version: number }>(
+  db: Executor,
+  orgId: string,
+  refs: readonly T[],
+): Promise<T[]> {
+  if (refs.length < 2) return [...refs];
+  const rows = await db
+    .select({
+      artifactId: artifactVersions.artifactId,
+      version: artifactVersions.version,
+      sha: artifactVersions.sha256,
+    })
+    .from(artifactVersions)
+    .innerJoin(artifacts, eq(artifacts.id, artifactVersions.artifactId))
+    .where(
+      and(
+        eq(artifactVersions.orgId, orgId),
+        eq(artifacts.kind, "file"),
+        gt(artifactVersions.size, 0),
+        inArray(
+          artifactVersions.artifactId,
+          refs.map((r) => r.id),
+        ),
+      ),
+    );
+  const shaOf = new Map(rows.map((r) => [`${r.artifactId}:${r.version}`, r.sha]));
+  const shown = new Set<string>();
+  return refs.filter((r) => {
+    const sha = shaOf.get(`${r.id}:${r.version}`);
+    if (!sha) return true;
+    if (shown.has(sha)) return false;
+    shown.add(sha);
+    return true;
+  });
+}
+
 /** Whether a `file` version's bytes are worth reading for `text`. */
 const wantsFileText = (v: Pick<VersionRow, "fileName" | "contentType" | "size">) =>
   v.size <= TEXT_READ_BYTES && isTextFile(v.fileName ?? "", v.contentType);
@@ -1218,19 +1260,42 @@ async function agentReaches(
   db: Database,
   actor: Extract<ArtifactActor, { type: "agent" }>,
   orgId: string,
-  a: Pick<ArtifactRow, "id" | "channelId" | "share" | "createdByType" | "createdById"> &
+  a: Pick<
+    ArtifactRow,
+    "id" | "channelId" | "share" | "createdByType" | "createdById" | "agentViewIds" | "agentEditIds"
+  > &
     Partial<Pick<ArtifactRow, "conversationChannelId">>,
 ) {
   if (a.conversationChannelId && a.conversationChannelId === actor.channelId) return true;
-  if (!a.channelId) return a.share === "everyone" || (a.createdByType === "agent" && a.createdById === actor.agentId);
-  if (!(await agentSearchChannels(db, orgId, actor.agentId, actor.channelId, { files: true })).includes(a.channelId)) {
+  if (!a.channelId) {
+    if (a.share === "everyone" || (a.createdByType === "agent" && a.createdById === actor.agentId)) return true;
+    return namedWhereSeen(db, actor, orgId, a);
+  }
+  if (!(await agentSearchChannels(db, orgId, actor.agentId, actor.channelId)).includes(a.channelId)) {
     const person = await runPerson(db, orgId, actor.runId ?? undefined);
     if (person !== null && (await requesterSharedChannels(db, orgId, actor.agentId, person)).includes(a.channelId))
       return true;
-    return ownRoomFile(db, actor, orgId, a.id);
+    return (await ownRoomFile(db, actor, orgId, a.id)) || namedWhereSeen(db, actor, orgId, a);
   }
   const dm = await agentsDmReads(db, orgId, a.channelId, () => readerOfRun(db, orgId, actor.runId));
   return !dm || madeForSamePerson(db, dm, a.id);
+}
+
+/**
+ * A file whoever shares it gave this agent by name, where everyone who reads the run's answer sees it already: a
+ * routine's run, which nobody is behind, reads it for the people it reports to without showing it to anyone new. Not
+ * where no person reads the answer (a widget's refresh, an agents' DM): there nothing says who would read it later.
+ */
+async function namedWhereSeen(
+  db: Database,
+  actor: Extract<ArtifactActor, { type: "agent" }>,
+  orgId: string,
+  a: Pick<ArtifactRow, "id" | "agentViewIds" | "agentEditIds">,
+) {
+  if (![...a.agentViewIds, ...a.agentEditIds].includes(actor.agentId)) return false;
+  const place = await runPlace(db, actor, orgId);
+  if (!place || (await agentRoom(db, orgId, place))) return false;
+  return (await readersSee(db, [a.id], place)).has(a.id);
 }
 
 /** Whether a run reaches a file through its sharing, by the wiki's rule (`runSharedSql`). */
@@ -1424,7 +1489,7 @@ async function agentRefusal(
   }
   if (!person) {
     return new NotFoundError(
-      `File not found from here: ${id}. Nobody is behind this run (a routine or a scheduled run), so you open only this conversation's files, public channels you are in and what the whole workspace sees. If the id is right, the file is private: say so, and that someone who sees it can share it with the whole workspace (Share, "Compartilhar", in the Drive) for runs like this one to use it.`,
+      `File not found from here: ${id}. Nobody is behind this run (a routine or work scheduled for later), so you open only files everyone who reads your report already sees: those of the conversation you report to and of public channels you are in, the Drive files you made, files that give you access by name, and what the whole workspace sees. If the id is right, the file is private where not everyone who reads your report is. Say so in one short sentence in the language of the conversation (never paste this text), without its name or what it holds, and offer the way out: whoever sees it attaches it in the conversation you report to, or gives you access to it by name (Share, "Compartilhar", the Agents row). Never suggest sharing it with the whole workspace for this.`,
     );
   }
   const a = await loadArtifact(db, orgId, id);
@@ -1518,6 +1583,8 @@ interface Stored {
   contentType: string;
   fileName?: string | null;
 }
+
+type WrittenBlob = Awaited<ReturnType<typeof writeBlob>>;
 
 async function writeBlob(deps: ArtifactDeps, orgId: string, artifactId: string, version: number, stored: Stored) {
   const location = await deps.blobs.forOrg(orgId);
@@ -1620,6 +1687,8 @@ async function insertArtifact(
     author?: ArtifactAuthor;
     /** Its id, chosen before (a live file's pictures are stored under it first). */
     id?: string;
+    /** Bytes already in the store (a call's recording, uploaded straight to the bucket): nothing is written. */
+    written?: WrittenBlob;
     /** More rows of the same file, in the same transaction (a live file's document and pictures, ADR 0196). */
     inTx?: (tx: Executor, row: ArtifactRow) => Promise<void>;
     /**
@@ -1632,7 +1701,7 @@ async function insertArtifact(
   const { db } = deps;
   const id = input.id ?? Bun.randomUUIDv7();
   const sharing = input.sharing ?? (input.channelId ? CONVERSATION_ALONE : SHARED_WITH_EVERYONE);
-  const blob = await writeBlob(deps, orgId, id, 1, input.stored);
+  const blob = input.written ?? (await writeBlob(deps, orgId, id, 1, input.stored));
   const author = input.author ?? authorOf(actor);
   const row = await db.transaction(async (tx) => {
     const [a] = await tx
@@ -1980,6 +2049,31 @@ export async function createFileArtifact(
   return detail(artifact, 1, storedFileContent(file.name, blob, input.bytes));
 }
 
+/**
+ * A `file` artifact (version 1) of bytes already in the workspace's store, in a conversation, with no check of who
+ * may add files there: a call's recording, uploaded by the recorder, lands in its call's conversation. Its size is
+ * counted like any file's, never refused after the fact.
+ */
+export async function createFileArtifactFromBlob(
+  deps: ArtifactDeps,
+  actor: ArtifactActor,
+  input: { id: string; orgId: string; title: string; name: string; channelId: string; blob: WrittenBlob },
+): Promise<ArtifactView> {
+  const name = cleanFileName(input.name);
+  const { artifact } = await insertArtifact(deps, actor, input.orgId, {
+    id: input.id,
+    kind: "file",
+    title: input.title.trim().slice(0, ARTIFACT_LIMITS.titleChars),
+    channelId: input.channelId,
+    threadId: null,
+    untrusted: true,
+    excerpt: name,
+    stored: { body: new Uint8Array(0), contentType: input.blob.contentType, fileName: name },
+    written: input.blob,
+  });
+  return artifact;
+}
+
 /** A new version of a `file` artifact from bytes (who may: like documents and tables). */
 export async function addFileVersion(
   deps: ArtifactDeps,
@@ -2252,9 +2346,13 @@ export async function blockSpecAt(
   return content.kind === "block" ? (content.spec ?? null) : null;
 }
 
+/** A voice message's recording an agent names by its clip id instead of a file's (`voiceRecording`); null otherwise. */
+const recordingFor = (deps: ArtifactDeps, actor: ArtifactActor, orgId: string, id: string) =>
+  actor.type === "agent" ? voiceRecording(deps, actor, orgId, id) : null;
+
 /**
  * Where the bytes of a `file` artifact at `version` (default: latest) are, after
- * the visibility check: for `import_file` and the like.
+ * the visibility check: for `import_file` and the like. A voice clip's id gives its recording.
  */
 export async function storedFileOfArtifact(
   deps: ArtifactDeps,
@@ -2263,6 +2361,11 @@ export async function storedFileOfArtifact(
   artifactId: string,
   version?: number,
 ) {
+  const voice = await recordingFor(deps, actor, orgId, artifactId);
+  if (voice) {
+    const { name, storageConfigId, blobKey, size } = voice;
+    return { version: 1, name, storageConfigId, blobKey, size, sha256: null };
+  }
   const a = await readable(deps, actor, orgId, artifactId);
   if (a.kind !== "file") throw new ValidationError(`this artifact is a ${a.kind}, not an uploaded file`);
   const v = await versionRow(deps.db, a, version);
@@ -2276,9 +2379,14 @@ export async function storedFileOfArtifact(
   };
 }
 
-/** An uploaded file's bytes as the actor reads it, for a connector that posts it elsewhere (ADR 0170). */
+/**
+ * An uploaded file's bytes as the actor reads it, for a connector that posts it elsewhere (ADR 0170). A voice clip's
+ * id gives its recording.
+ */
 export async function fileBytesOf(deps: ArtifactDeps, actor: ArtifactActor, orgId: string, artifactId: string) {
   if (!UUID.test(artifactId)) throw new ValidationError(`${artifactId} isn't a Drive file's id`);
+  const voice = await recordingFor(deps, actor, orgId, artifactId);
+  if (voice) return { name: voice.name, contentType: voice.contentType, bytes: await voice.read() };
   const a = await readable(deps, actor, orgId, artifactId);
   if (a.kind !== "file") throw new ValidationError(`this artifact is a ${a.kind}, not an uploaded file`);
   const v = await versionRow(deps.db, a);
@@ -2289,10 +2397,26 @@ export async function fileBytesOf(deps: ArtifactDeps, actor: ArtifactActor, orgI
 
 /**
  * An uploaded file's stored bytes by its id alone, with no reader: only for a link this server signed for a file an
- * agent could read when it made it (`openConnectorMedia`). Null when it is gone.
+ * agent could read when it made it (`openConnectorMedia`), a voice clip's recording included. Null when it is gone.
  */
-export async function storedFileById(deps: ArtifactDeps, orgId: string, artifactId: string) {
+export async function storedFileById(
+  deps: ArtifactDeps,
+  orgId: string,
+  artifactId: string,
+): Promise<StoredDownload | null> {
   if (!UUID.test(artifactId) || !UUID.test(orgId)) return null;
+  const voice = await voiceRecording(deps, null, orgId, artifactId).catch(() => null);
+  if (voice) {
+    const store = await deps.blobs.forConfig(orgId, voice.storageConfigId);
+    return {
+      store,
+      key: voice.blobKey,
+      size: voice.size,
+      sha256: "",
+      contentType: voice.contentType,
+      filename: voice.name,
+    };
+  }
   const [a] = await deps.db
     .select()
     .from(artifacts)
@@ -2346,12 +2470,26 @@ const AUDIO_MAX_BYTES = 25 * 1024 * 1024;
 async function audioForModel(deps: ArtifactDeps, a: ArtifactRow, v: VersionRow, audio: Uint8Array): Promise<ModelFile> {
   const store = await deps.blobs.forConfig(a.orgId, v.storageConfigId);
   const kept = await store.get(transcriptKey(v.blobKey)).catch(() => null);
-  const heard = (text: string): ModelFile => ({
-    text,
-    note: "It is an audio file: what is said in it, transcribed, follows.",
-  });
-  if (kept) return heard(new TextDecoder().decode(kept.body));
-  const engines = deps.speech?.() ?? [];
+  if (kept) return { text: new TextDecoder().decode(kept.body), note: HEARD };
+  const heard = await hearForModel(deps.speech, audio, v.contentType, a.orgId);
+  if (heard.text !== undefined) {
+    await store
+      .put(transcriptKey(v.blobKey), new TextEncoder().encode(heard.text), { contentType: "text/plain; charset=utf-8" })
+      .catch(() => undefined);
+  }
+  return heard;
+}
+
+const HEARD = "It is an audio file: what is said in it, transcribed, follows.";
+
+/** An audio file's words from the speech service, as the AI that opens it reads them (`text` only when heard). */
+export async function hearForModel(
+  speech: ArtifactDeps["speech"],
+  audio: Uint8Array,
+  type: string,
+  orgId: string,
+): Promise<ModelFile> {
+  const engines = speech?.() ?? [];
   if (engines.length === 0) {
     return {
       note: "It is an audio file, and this server has no speech-to-text set up, so it can't be heard here. Tell the person exactly that: what it says written in a message would go through.",
@@ -2363,17 +2501,13 @@ async function audioForModel(deps: ArtifactDeps, a: ArtifactRow, v: VersionRow, 
     };
   }
   // A recording's type as stored: `.webm` and `.mp4` arrive typed as video though they hold sound here.
-  const contentType = v.contentType.replace(/^video\//, "audio/");
+  const contentType = type.replace(/^video\//, "audio/");
   try {
-    const words = await firstWords(engines, { audio, contentType, language: null, terms: [], orgId: a.orgId }, 30_000);
+    const words = await firstWords(engines, { audio, contentType, language: null, terms: [], orgId }, 30_000);
     if (!words) {
       return { note: "It is an audio file the speech service refused to transcribe. Tell the person exactly that." };
     }
-    const text = words.text || "(no words could be made out)";
-    await store
-      .put(transcriptKey(v.blobKey), new TextEncoder().encode(text), { contentType: "text/plain; charset=utf-8" })
-      .catch(() => undefined);
-    return heard(text);
+    return { text: words.text || "(no words could be made out)", note: HEARD };
   } catch (error) {
     return {
       note: `It is an audio file that couldn't be transcribed just now (${error instanceof Error ? error.message : String(error)}). Tell the person exactly that, and try again in a few minutes.`,
@@ -2646,7 +2780,7 @@ async function artifactScope(db: Database, actor: ArtifactActor, orgId: string, 
       eq(artifacts.conversationChannelId, actor.channelId),
     );
     dm = await agentsDmReads(db, orgId, actor.channelId, () => readerOfRun(db, orgId, actor.runId));
-    visible = await agentSearchChannels(db, orgId, actor.agentId, actor.channelId, { files: true });
+    visible = await agentSearchChannels(db, orgId, actor.agentId, actor.channelId);
     if (await agentRoom(db, orgId, actor.channelId)) ownRoom = madeInRoomSql(actor.channelId);
     if (filters.requesterUserId) {
       const shared = await requesterSharedChannels(db, orgId, actor.agentId, filters.requesterUserId);
@@ -2930,7 +3064,7 @@ export async function nothingListed(
   if (!person) {
     return (await runPerson(db, orgId, actor.runId ?? undefined))
       ? none
-      : `${none} Nobody is behind this run, so you list only this conversation's files, public channels you are in and what the whole workspace sees.`;
+      : `${none} Nobody is behind this run, so you list only the files of the conversation you report to, of public channels you are in, the Drive files you made and what the whole workspace sees.`;
   }
   const theirs = await listArtifacts(db, { type: "person", userId: person }, orgId, { ...filters, limit: 5 }).catch(
     () => [],
@@ -2991,7 +3125,31 @@ export async function shareArtifact(
 ): Promise<{ artifact: ArtifactView; copied: boolean; from: { channelId: string | null; kind: string | null } }> {
   const { db } = deps;
   const a = await loadArtifact(db, orgId, artifactId);
-  if (!a) throw await agentRefusal(db, actor, orgId, artifactId, true);
+  if (!a) {
+    // A voice message's recording becomes a file only here, when asked for one (ADR 0100, addendum 2026-12-15).
+    const voice = await voiceRecording(deps, actor, orgId, artifactId, { requester: input.requesterUserId });
+    if (!voice) throw await agentRefusal(db, actor, orgId, artifactId, true);
+    const file = await createFileArtifact(deps, actor, orgId, {
+      title: voice.name,
+      name: voice.name,
+      bytes: await voice.read(),
+      contentType: voice.contentType,
+    });
+    await recordAudit(db, {
+      orgId,
+      actor: { type: "agent", id: actor.agentId },
+      action: "artifact.shared",
+      target: { type: "voice_clip", id: artifactId },
+      details: {
+        fromChannelId: voice.channelId,
+        toChannelId: actor.channelId,
+        copyId: file.id,
+        requesterUserId: input.requesterUserId,
+        note: input.note?.slice(0, 500) ?? null,
+      },
+    });
+    return { artifact: file, copied: true, from: { channelId: voice.channelId, kind: "voice" } };
+  }
   const [origin] = a.channelId
     ? await db
         .select({ kind: channels.kind, visibility: channels.visibility })

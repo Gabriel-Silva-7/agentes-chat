@@ -289,7 +289,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
       "Copia il blocco in `SKILL.md`. Comprimi solo quel file in `create-agent-package.zip`. In **Skill › Insegna qualcosa di nuovo › File .zip** sul web o **Skill › Installa skill › Carica .zip** sul telefono scegli lo ZIP, installa la skill e seleziona l’agente che la userà.",
     ask: "Prova a chiedere “Crea un file .agentes per due agenti video con bacheca di montaggio, guida nella wiki e accesso a Notion solo per chi scrive il copione”.",
     description:
-      "Usa per creare, verificare o correggere un pacchetto .agentes con agenti, skill, wiki, bacheca, routine e richieste MCP per Lodi.",
+      "Usa per creare, verificare o correggere un pacchetto .agentes con agenti, skill, wiki, bacheca, routine, richieste MCP e plugin per Lodi.",
     plan: "Concorda il ruolo e i risultati di ogni agente, il fuso orario e chi necessita di ogni app. Usa solo i file destinati al team.",
     optional:
       "L’esempio della skill mostra i campi facoltativi. Ometti ciò che non è richiesto. Puoi includere fino a 40 skill, 100 pagine, 40 colonne, 100 attività e 20 routine. Per stage usa todo, in_progress, in_review, done o canceled. Usa HH:mm e un fuso IANA. Ometti weekdays per l’esecuzione giornaliera.",
@@ -310,11 +310,17 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
       "Richiedi fino a 10 connessioni in mcps. Indica gli identificativi in agents e lo scopo in why. Usa connector per l’ID del catalogo oppure url per un indirizzo HTTPS pubblico senza parametri. Escludi chiavi, token, password, intestazioni e comandi.",
     signIn:
       "Dopo l’installazione scegli **Collega** nella scheda di Lodi e accedi al servizio. Se serve una chiave, inseriscila solo nel modulo di connessione. Un nuovo account personale dà lettura e scrittura agli agenti indicati. Per un account esistente scegli **Verifica accesso**. Puoi tornare più tardi.",
+    plugins: "Richiedi plugin",
+    pluginRule:
+      "Richiedi fino a 10 plugin in plugins, ognuno per un solo agente. Indica l’ID in plugin (heygen, whatsapp, x-api, telegram, app-store-connect o google-play), l’identificativo in agent e lo scopo in why. Escludi chiavi, account, numeri di telefono e comandi.",
+    pluginInstall:
+      "Dopo l’installazione scegli **Installa** accanto a ogni plugin nella scheda di Lodi e segui i passaggi. Installare un plugin attiva **Eseguire codice** per il suo agente.",
+    video: "Trasformare i copioni approvati in video con avatar.",
     send: "Comprimi e invia a Lodi",
     archive:
       "Comprimi il contenuto di team con manifest.json alla radice e salva `team.agentes`. Puoi anche eseguire il codice con Python 3 dalla cartella che contiene team.",
     review:
-      "Allega un file per messaggio a Lodi o menziona @lodi in un canale. Scegli **Controlla contenuto** e verifica istruzioni, script, connessioni e orari. Solo chi invia può scegliere **Installa pacchetto**. Le routine diventano attive. Se un nome è già usato, non si installa nulla. Correggi e invia di nuovo.",
+      "Allega un file per messaggio a Lodi o menziona @lodi in un canale. Scegli **Controlla contenuto** per vedere ogni elemento con il suo testo, togliere la spunta a ciò che non vuoi e modificare gli agenti. Solo chi invia può scegliere **Installa pacchetto**. Le routine diventano attive. Un agente con la @ già in uso riceve la prima libera, come @luma-2. Se il nome di una skill o di una colonna è già usato, non si installa nulla. Escludi quell’elemento o correggi il pacchetto e invialo di nuovo.",
   }),
   import: {
     title: "Porta i tuoi agenti",
@@ -663,7 +669,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
               "La pagina o lo schermo che un agente sta usando, screenshot inclusi",
             ],
           },
-          "TypeSafe fa girare Jev negli Stati Uniti e non addestra i suoi modelli su quello che invii. Conserva i dati per il tempo necessario a far funzionare il servizio. La conservazione zero è disponibile nei suoi piani enterprise.",
+          "TypeSafe fa girare Jev negli Stati Uniti e in altre regioni in cui opera, e non addestra i suoi modelli su quello che invii. Conserva i dati per il tempo necessario a far funzionare il servizio. La conservazione zero è disponibile nei suoi piani enterprise.",
           "Informativa sulla privacy di TypeSafe: https://typesafe.ai/legal/privacy-policy. Il suo accordo sul trattamento dei dati: https://typesafe.ai/legal/data-processing.",
           "Con una chiave OpenRouter, le stesse richieste passano da OpenRouter prima di arrivare a TypeSafe, secondo i termini di OpenRouter e le tue impostazioni sulla privacy lì: https://openrouter.ai/privacy.",
         ],
@@ -902,7 +908,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
           {
             code: "docker compose stop agentes\ndocker compose exec -T postgres dropdb -U agentes --force agentes\ndocker compose exec -T postgres createdb -U agentes agentes\ndocker compose exec -T postgres pg_restore -U agentes -d agentes --exit-on-error < agentes.dump\ndocker compose start agentes",
           },
-          "Ripristina nella versione che ha fatto il backup o in una più recente.",
+          "Ripristina nella versione che ha fatto il backup o in una più recente. Per backup continui che ripristinano a qualsiasi momento (`BACKUP_MODE=pitr`, con WAL-G), vedi la guida completa qui sotto.",
         ],
       },
       {
@@ -1073,6 +1079,23 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "**Crea agente**, nella barra laterale, crea un nuovo agente, oppure puoi [portare agenti da un'altra app](/help/import). Ogni agente ha la sua pagina, che si apre dal suo nome: le istruzioni, l'IA con cui pensa, chi può parlargli e chi può modificarlo, le app, il computer, il budget e la memoria.",
           "Un agente usa solo ciò che il suo accesso consente (**Impostazioni\u00a0›\u00a0Agenti e accessi**) e, su [un computer](/help/computers), solo ciò che la persona a quel computer consente.",
+        ],
+      },
+      {
+        id: "skills",
+        heading: "Skill personali e del team",
+        blocks: [
+          "Chiunque può chiedere a un agente «Crea una skill per il team da questo» o «Salva questa skill solo per me». Se siete in più persone e non lo specifichi, prima di salvare l’agente ti chiede di scegliere **Solo io** o **Tutto il team**.",
+          "Per condividere una skill personale, chiedi «Condividi la mia skill report-settimanale con il team». Puoi anche rendere personale una skill del team che hai creato. Restano il link e i file attuali. Le versioni precedenti e la cronologia di utilizzo rimangono separate.",
+          "Tutti vedono le skill del team in **Skill**. Solo chi può modificare un agente può attivarle per quell’agente. Una skill personale viene usata solo per chi la possiede.",
+        ],
+      },
+      {
+        id: "sectors",
+        heading: "Reparti",
+        blocks: [
+          "Un reparto raggruppa agenti e canali per area, cliente o altro, e non cambia nessun permesso. **Team\u00a0›\u00a0Reparti** li elenca con chi guida ciascuno, i suoi agenti e i suoi canali. La scelta **Reparto** di un canale o di un agente finisce con **Gestisci reparti**, che apre questo elenco.",
+          "Chi gestisce gli agenti lì crea, modifica, unisce ed elimina i reparti, dal menu di ogni scheda. Due reparti non hanno mai lo stesso nome. Per unire due doppioni, scegli **Unisci a un altro** su uno dei due: i suoi agenti e canali passano all'altro, e viene eliminato. Eliminare un reparto non elimina agenti né canali: passano a **Nessun reparto**.",
         ],
       },
       {

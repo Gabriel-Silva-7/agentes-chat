@@ -3,12 +3,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   ApiError,
+  type ComputerDevice,
   type Connection,
   type ConnectorDef,
   type CustomServer,
   type GitHubAppInfo,
   type GitHubAppInstallation,
 } from "@agenteschat/client";
+import { brandLook } from "@agenteschat/client/lib/brand-look";
 import { connectedItems, isMcpItem, itemName } from "@agenteschat/client/lib/connected";
 import { isServerUrl } from "@agenteschat/client/lib/custom-tools";
 import { knownErrorText, oauthReturnText } from "@agenteschat/client/lib/errors";
@@ -27,7 +29,6 @@ import {
   serverAppSteps,
   serverAppToSetUp,
 } from "@agenteschat/client/lib/github-app";
-import { connectorDescription } from "@agenteschat/client/lib/scopes";
 import type { TFunction } from "i18next";
 import {
   accountActions,
@@ -35,7 +36,9 @@ import {
   brandOf,
   capabilityLines,
   catalogShelves,
+  codingTiles,
   connectHow,
+  connectionBrand,
   connectionOf,
   doneFinishing,
   galleryTiles,
@@ -44,16 +47,17 @@ import {
   isFinishing,
   isHttpsUrl,
   markFinishing,
-  monogram,
   needsKeyText,
   ownMarkUri,
   packageHandoffLink,
-  searchConnectors,
+  searchStore,
   serviceFacts,
   shelfColumns,
   shownMailboxes,
   stateOf,
+  storeDetails,
   suggestionsOf,
+  tileConnected,
 } from "../../src/features/connectors/logic";
 import { translator } from "./fixtures";
 
@@ -73,6 +77,12 @@ const def = (id: string, over: Partial<ConnectorDef> = {}): ConnectorDef => ({
   tools: [],
   ...over,
 });
+
+/** The store's search rows (a service each), and their ids, best first. */
+const rows = (list: ConnectorDef[]) => list.map((d) => ({ def: d }));
+const ids = (list: { def: ConnectorDef }[]) => list.map((r) => r.def.id);
+/** Whether the language has a key, as `i18n.exists` says on the phone. */
+const existsIn = (t: TFunction) => (key: string) => (t as unknown as (k: string) => string)(key) !== key;
 
 const conn = (connector: string, over: Partial<Connection> = {}): Connection => ({
   id: `c-${connector}`,
@@ -95,6 +105,112 @@ const server = (serverUrl: string): CustomServer => ({
   tools: [],
   reviewedAt: "2026-10-23T12:00:00.000Z",
   createdAt: "2026-10-23T12:00:00.000Z",
+});
+
+describe("coding apps in the store", () => {
+  const base = { team: true, pair: true, servers: [], devices: [] };
+  const computer = (toolchains: Record<string, string>) =>
+    ({ id: "mac-1", name: "Studio", os: "darwin", toolchains, mayUse: true, commandsAllowed: true }) as ComputerDevice;
+  const t3: CustomServer = {
+    ...server("https://mcp.example.com/t3"),
+    label: "Studio projects",
+    tools: [{ name: "t3_thread_launch", description: "", access: null, readOnlyHint: false }],
+  };
+
+  test("both coding apps live in Development and each is searchable by name or command", async () => {
+    const apps = codingTiles(base);
+    expect(catalogShelves(apps).map(({ key, defs }) => [key, defs.map((d) => d.label)])).toEqual([
+      ["dev", ["T3 Code", "Orca"]],
+    ]);
+    expect(apps.some(tileConnected)).toBe(false);
+    const t = await translator("pt-BR");
+    const search = (query: string) =>
+      searchStore(
+        t,
+        existsIn(t),
+        apps.map((def) => ({ def })),
+        query,
+      )[0]?.def.id;
+    expect(search("T3 Code")).toBe("coding:t3");
+    expect(search("t3code")).toBe("coding:t3");
+    expect(search("Orca")).toBe("coding:orca");
+    expect(search("orca-ide")).toBe("coding:orca");
+  });
+
+  test("native service details and account artwork use the same catalog marks and facts", async () => {
+    const t = await translator("pt-BR");
+    const apps = codingTiles(base);
+    for (const app of apps) {
+      expect(brandLook(app.iconUrl, app.brandColor).mark).toBe(`/connectors/${app.provider}.svg`);
+      const facts = storeDetails(t, existsIn(t), app, false, false);
+      expect(facts.how).toBe(t(app.provider === "t3" ? "coding.storeViaMcp" : "coding.storeViaComputer"));
+      expect(facts.who).toBe(t("coding.storeWho"));
+      expect(facts.can.map((c) => c.text)).toEqual([
+        t(app.provider === "t3" ? "coding.storeCanT3" : "coding.storeCanOrca"),
+        t("coding.storeCanCode"),
+        t("coding.storeCanFollow"),
+      ]);
+      expect(facts.after).toBe(t("coding.storeAfter"));
+      expect(facts.host).toBeNull();
+    }
+    const [account] = connectedItems([], [t3], []);
+    if (!account) throw new Error("Missing account");
+    expect(connectionBrand(account)?.iconUrl).toBe(apps.find((app) => app.provider === "t3")?.iconUrl);
+  });
+
+  test("ordinary services retain their own access and address on the shared page", async () => {
+    const t = await translator("en");
+    const item = def("linear", { kind: "remote_mcp", serverUrl: "https://mcp.example.com/tools" });
+    const details = (personal: boolean, connected: boolean) => storeDetails(t, existsIn(t), item, personal, connected);
+    expect(details(false, false)).toMatchObject({
+      how: t("connectors.howShort.oneClick"),
+      who: t("connectors.store.whoAll"),
+      host: "mcp.example.com",
+    });
+    expect(details(true, false).who).toBe(t("connectors.personal.note"));
+    expect(details(false, true).who).toBeNull();
+  });
+
+  test("only a usable connection offers a chat example, an expired account needs reconnecting first", async () => {
+    const t = await translator("pt-BR");
+    const details = (account: CustomServer) => {
+      const [app] = codingTiles({ ...base, pair: false, servers: [account] });
+      if (!app) throw new Error("Missing T3 Code");
+      return storeDetails(t, existsIn(t), app, false, app.connected);
+    };
+    expect(details(t3)).toMatchObject({
+      afterTitle: t("coding.askHint"),
+      after: t("coding.askExample", { app: "T3 Code" }),
+    });
+    expect(details({ ...t3, status: "needs_reconnect" }).after).toBeNull();
+  });
+
+  test("the T3 form belongs only to the team, with existing and reconnecting accounts available for management", () => {
+    const personal = { ...t3, id: "mine", ownerUserId: "me" };
+    const servers = [personal, { ...t3, status: "needs_reconnect" as const }];
+    expect(codingTiles({ ...base, servers, team: false, pair: false })).toEqual([]);
+    const [app] = codingTiles({ ...base, servers, pair: false });
+    expect(app?.targets).toEqual([{ id: t3.id, name: t3.label, reconnect: true }]);
+    expect(app?.connected).toBe(false);
+    expect(
+      codingTiles({ ...base, servers: [personal, t3] })
+        .filter(tileConnected)
+        .map((d) => d.id),
+    ).toEqual(["coding:t3"]);
+  });
+
+  test("pairing without an available Orca CLI doesn't count, existing usable computers stay manageable", () => {
+    const orca = computer({ orca: "1" });
+    const devices = [
+      computer({}),
+      { ...orca, os: "linux" },
+      { ...orca, commandsAllowed: false },
+      { ...orca, mayUse: false },
+    ];
+    expect(codingTiles({ ...base, team: false, devices })[0]?.connected).toBe(false);
+    const existing = codingTiles({ ...base, team: false, pair: false, devices: [...devices, orca] });
+    expect(existing.filter(tileConnected).map((d) => d.targets)).toEqual([[{ id: orca.id, name: orca.name }]]);
+  });
 });
 
 describe("connectors gallery", () => {
@@ -271,12 +387,14 @@ describe("connectors gallery", () => {
     );
   });
 
-  test("search covers the name, id, description and the translated text", () => {
-    const list = [def("github"), def("stripe", { description: "Payments" })];
-    expect(searchConnectors(list, "pay").map((d) => d.id)).toEqual(["stripe"]);
-    const shown = (d: ConnectorDef) => (d.id === "stripe" ? "Cobranças" : "");
-    expect(searchConnectors(list, "cobrança", shown).map((d) => d.id)).toEqual(["stripe"]);
-    expect(searchConnectors(list, "  ")).toHaveLength(2);
+  test("search: the web's ranking over the name, what it does in the phone's language and its words, best first", async () => {
+    const pt = await translator("pt-BR");
+    const list = rows([def("github"), def("stripe", { description: "Payments", category: "payments" })]);
+    // Its description in English, its words in Portuguese (one of many, no accent), its name with a slip of the keys.
+    expect(ids(searchStore(pt, existsIn(pt), list, "pay"))).toEqual(["stripe"]);
+    expect(ids(searchStore(pt, existsIn(pt), list, "assinatura"))).toEqual(["stripe"]);
+    expect(ids(searchStore(pt, existsIn(pt), list, "gihtub"))).toEqual(["github"]);
+    expect(searchStore(pt, existsIn(pt), list, "  ")).toEqual([]);
   });
 
   test("how it connects on the phone", () => {
@@ -296,8 +414,7 @@ describe("connectors gallery", () => {
       auth: ["oauth"],
     });
     const list = [def("github"), elevenlabs];
-    const found = searchConnectors(list, "agentes de voz", (d) => connectorDescription(pt, d));
-    expect(found.map((d) => d.id)).toEqual(["elevenlabs"]);
+    expect(ids(searchStore(pt, existsIn(pt), rows(list), "agentes de voz"))).toEqual(["elevenlabs"]);
     const tr = pt as unknown as (k: string) => string;
     const exists = (k: string) => tr(k) !== k;
     expect(capabilityLines(tr, exists, elevenlabs, () => "").map((l) => l.text)).toEqual([
@@ -339,9 +456,8 @@ describe("connectors gallery", () => {
     const mailchimp = tile("mailchimp", "Mailchimp", "Mailchimp audiences, campaigns and reports.");
     const ramp = tile("ramp", "Ramp", "Ramp spend, cards, receipts, bills and reimbursements, read only.");
     const list = [def("github"), mailchimp, ramp];
-    const shown = (d: ConnectorDef) => connectorDescription(pt, d);
-    expect(searchConnectors(list, "públicos", shown).map((d) => d.id)).toEqual(["mailchimp"]);
-    expect(searchConnectors(list, "reembolsos", shown).map((d) => d.id)).toEqual(["ramp"]);
+    expect(ids(searchStore(pt, existsIn(pt), rows(list), "públicos"))).toEqual(["mailchimp"]);
+    expect(ids(searchStore(pt, existsIn(pt), rows(list), "reembolsos"))).toEqual(["ramp"]);
     const tr = pt as unknown as (k: string) => string;
     const exists = (k: string) => tr(k) !== k;
     expect(capabilityLines(tr, exists, mailchimp, () => "")).toEqual([
@@ -439,7 +555,7 @@ describe("the browser round trip", () => {
   });
 });
 
-test("icons only from our own path; brand colors only as #rrggbb; monograms; https addresses", () => {
+test("icons only from our own path; brand colors only as #rrggbb; https addresses", () => {
   expect(iconUri("https://app.agentes.chat", "/connectors/github.svg")).toBe(
     "https://app.agentes.chat/connectors/github.svg",
   );
@@ -455,8 +571,6 @@ test("icons only from our own path; brand colors only as #rrggbb; monograms; htt
   expect(ownMarkUri("https://app.agentes.chat", "https://evil.example/brands/x.svg")).toBeNull();
   expect(brandOf("#1a2b3c")).toBe("#1a2b3c");
   expect(brandOf("red")).toBeNull();
-  expect(monogram("Google Drive")).toBe("GD");
-  expect(monogram("acme")).toBe("A");
   expect(isHttpsUrl("https://mcp.acme.dev/sse")).toBe(true);
   expect(isHttpsUrl("http://mcp.acme.dev")).toBe(false);
   // A custom server's address may be http:// too: a self-hosted server reaches one on a host its operator listed.

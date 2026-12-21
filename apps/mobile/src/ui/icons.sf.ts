@@ -50,6 +50,7 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   globe: { sf: "globe" },
   out: { sf: "rectangle.portrait.and.arrow.right", fill: "rectangle.portrait.and.arrow.right.fill" },
   code: { sf: "chevron.left.forwardslash.chevron.right" },
+  terminal: { sf: "terminal", fill: "terminal.fill" },
   bold: { sf: "bold" },
   italic: { sf: "italic" },
   strike: { sf: "strikethrough" },
@@ -87,6 +88,7 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   drive: { sf: "folder", fill: "folder.fill" },
   undo: { sf: "arrow.uturn.backward" },
   issue: { sf: "smallcircle.filled.circle", fill: "smallcircle.filled.circle.fill" },
+  record: { sf: "record.circle", fill: "record.circle.fill" },
   gitPull: { sf: "arrow.triangle.pull" },
   brain: { sf: "brain", fill: "brain.fill" },
   bolt: { sf: "bolt", fill: "bolt.fill" },
@@ -150,6 +152,7 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   video: { sf: "video", fill: "video.fill" },
   videoOff: { sf: "video.slash", fill: "video.slash.fill" },
   captions: { sf: "captions.bubble", fill: "captions.bubble.fill" },
+  hand: { sf: "hand.raised", fill: "hand.raised.fill" },
 };
 
 /** The symbol for an icon (its filled form when `filled` and the system has one), or null to draw our own. */

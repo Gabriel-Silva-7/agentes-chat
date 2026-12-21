@@ -59,6 +59,9 @@ test("the cards in a message share one width: the tools, a lone call's line, the
     ".rq-done",
     ".brw-ac.brw-trail.is-open",
     ".brw-ac.brw-trail.brw-mf-end",
+    // The live browser in its frame of the agent's color: its own frame, the cards' width. Without it the page filled
+    // a wide window's column.
+    ".brw-ac.brw-mf",
   ])
     expect([selector, value(selector, "max-width")]).toEqual([selector, "var(--msg-card-w)"]);
 });
@@ -126,7 +129,7 @@ test("a row's sentence and a tool's line wrap, whole; what an agent changed too,
 });
 
 test("a card's rows start under its title: a row's hover never covers it", () => {
-  expect(value(".ac-setrows", "margin")).toBe("calc(-1 * var(--card-pad))");
+  expect(value(".ac-setrows", "margin")).toBe("calc(-1 * var(--card-py,var(--card-pad))) calc(-1 * var(--card-pad))");
   expect(value(".ac-card__head+.ac-setrows", "margin-top")).toBe("0");
 });
 
