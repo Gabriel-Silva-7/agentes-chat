@@ -1376,6 +1376,9 @@ const notRequested = {
   isError: true,
 };
 
+/** A person's message without its Markdown quote lines ("Citar"): those are someone else's words, not theirs. */
+const ownLines = (body: string) => body.replace(/^[ \t]*>.*$/gm, "");
+
 /**
  * In a run that read outside content, what vouches for the text to keep (ADR 0167): `theirs` when the person's own
  * message says it in whole sentences (`saysSentences`), or when the same person's own message that this one quotes
@@ -1395,7 +1398,7 @@ async function vouchedText(
 ): Promise<{ verdict: "theirs" | "agreed" | "message" | "neither"; sourceId?: string }> {
   if (saysSentences(words, text)) return { verdict: "theirs" };
   const answered = await answeredProposal(ctx, person);
-  if (answered.sourceId && saysSentences(answered.body, text))
+  if (answered.sourceId && saysSentences(ownLines(answered.body), text))
     return { verdict: "theirs", sourceId: answered.sourceId };
   // A person's own quote is read like their own message, whole sentences only; never as an agent's proposal.
   if (!answered.sourceId && saysWords(answered.body, text)) return { verdict: "agreed" };
@@ -1484,8 +1487,7 @@ async function saidEarlier(ctx: ToolContext, person: string, text: string) {
     )
     .orderBy(desc(messages.createdAt))
     .limit(EARLIER_OWN_MESSAGES);
-  // Markdown quote lines ("Citar") are someone else's words, not theirs.
-  return rows.some((r) => saysSentences(r.body.replace(/^[ \t]*>.*$/gm, ""), text));
+  return rows.some((r) => saysSentences(ownLines(r.body), text));
 }
 
 /** A person's message as a memory's text (ADR 0167): their words as written, within an item's length. */
