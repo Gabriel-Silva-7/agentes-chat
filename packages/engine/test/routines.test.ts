@@ -5,10 +5,12 @@ import {
   createFakeScheduleReader,
   createIssue,
   createRoutine,
+  createToolGateway,
   drainOutbox,
   executeRoutineRun,
   executeRun,
   fireDueRoutines,
+  grantScopes,
   listRoutineRuns,
   listRoutines,
   nextCronTime,
@@ -22,6 +24,7 @@ import {
   runAuthorityById,
   runRoutineNow,
   setRoutineActive,
+  type ToolContext,
   updateOrgSettings,
 } from "../src";
 import { recordToolCall } from "../src/agent-audit";
@@ -899,6 +902,59 @@ test("a run waiting on a long command is at work until the command's own time is
   await step("tool_result", 9002, { toolUseId: "long" }, minutesAgo(25));
   expect(await reapRoutineRuns(deps)).toBe(1);
   expect(await ledger()).toEqual([["failed", "stalled"]]);
+});
+
+test.each([
+  ["by its name", "run_code", { timeout_seconds: 1800 }],
+  ["through use_tool", "use_tool", { tool: "run_code", arguments: { timeout_seconds: 1800 } }],
+  [
+    "through use_tool, its input a JSON string",
+    "use_tool",
+    { tool: "run_code", arguments: '{"timeout_seconds":1800}' },
+  ],
+])("a long command called %s keeps its routine's run until its own time is up", async (_how, name, input) => {
+  f = await setup();
+  const { deps, id, leave, ledger } = await routineWithRun();
+  const [rr] = await f.db.select().from(schema.routineRuns).where(eq(schema.routineRuns.id, id));
+  const runId = rr?.agentRunId ?? "";
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "sandbox:run" }]);
+  const began = Promise.withResolvers<string>();
+  const ended = Promise.withResolvers<{ content: string }>();
+  const command = {
+    name: "run_code",
+    description: "Runs code.",
+    scope: "sandbox:run",
+    inputSchema: { type: "object", properties: { timeout_seconds: { type: "integer" } } },
+    execute: async () => {
+      began.resolve("began");
+      return ended.promise;
+    },
+  };
+  const gateway = createToolGateway({ sources: [{ name: "fake", tools: async () => [command] }] });
+  const ctx = { db: f.db, orgId: f.org.id, agentId: f.agent.id, runId, channelId: f.general.id, threadId: null };
+  const call = gateway.invoke({ ...ctx, loadedGroups: [] } as unknown as ToolContext, {
+    toolUseId: "long",
+    name,
+    input,
+  });
+  try {
+    // The step is the one the gateway writes, not one made by the test.
+    expect(await Promise.race([began.promise, call])).toBe("began");
+    const quietFor = async (minutes: number) => {
+      const since = new Date(Date.now() - minutes * 60_000);
+      await f.db.update(schema.agentRunSteps).set({ createdAt: since }).where(eq(schema.agentRunSteps.runId, runId));
+      await leave("started", since);
+    };
+    // 40 minutes into a command of 30: the 20 quiet ones count from its end.
+    await quietFor(40);
+    expect(await reapRoutineRuns(deps)).toBe(0);
+    await quietFor(55);
+    expect(await reapRoutineRuns(deps)).toBe(1);
+    expect(await ledger()).toEqual([["failed", "stalled"]]);
+  } finally {
+    ended.resolve({ content: "done" });
+    await call.catch(() => {});
+  }
 });
 
 test("the sweep lets a quiet run go even when no new slot wants its place", async () => {
