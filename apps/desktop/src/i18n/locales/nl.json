@@ -459,6 +459,8 @@
     "operatorRun": "Geef die toestemming één keer, in de terminal:",
     "turnOn": "Aanzetten",
     "copyDetails": "Details kopiëren",
+    "otherApp": "{{folder}} bevat gegevens van een andere app. Gebruik ze in agentes.chat of begin met een nieuwe database.",
+    "keepData": "Deze gegevens gebruiken",
     "foreign": "{{folder}} bevat een database die een andere app heeft gemaakt. agentes.chat laat die zoals hij is.",
     "newDatabase": "Beginnen met een nieuwe database",
     "help": "Hulp nodig? <report>Stuur een rapport</report> of <issues>vraag het op GitHub</issues>.",

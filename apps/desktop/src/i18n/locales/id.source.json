@@ -1112,6 +1112,12 @@
   "here.copyDetails": {
     "value": "Copy details"
   },
+  "here.otherApp": {
+    "value": "{{folder}} has data from another app. Use it in agentes.chat, or start with a new database."
+  },
+  "here.keepData": {
+    "value": "Use this data"
+  },
   "here.foreign": {
     "value": "{{folder}} holds a database another app made. agentes.chat leaves it as it is."
   },

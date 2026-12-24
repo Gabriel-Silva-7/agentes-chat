@@ -1,8 +1,8 @@
 /**
  * Run here's progress (ADR 0311). Progress stays in the list. Decisions stay in the footer, including
  * Tailscale's HTTPS approval and recovery after the local server is already running. A failed step says where help
- * is. Another app's database in the data folder (`foreign`) is a choice: a new database in a folder of the app's own,
- * or Quit, that folder never touched.
+ * is. A database another build migrated in the data folder (`foreign`) is a choice: a new database in a folder of the
+ * app's own, or Quit, that folder never touched. Another app's data (`otherApp`) may also be used here.
  */
 import { Button, Icon, PixelSpinner, useNow } from "@agenteschat/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -36,8 +36,8 @@ export interface Setup {
   way: ReachWay | null;
   /** Set up already: access alone runs again (nothing to cancel). */
   reachOnly?: boolean;
-  /** Failed on another app's database in the data folder (`local_server_install`'s "foreign"). */
-  foreign?: boolean;
+  /** Failed on what the data folder holds, which isn't this app's (`local_server_install`'s "foreign", "otherApp"). */
+  foreign?: "foreign" | "otherApp";
 }
 
 export function HereSetup({
@@ -46,11 +46,12 @@ export function HereSetup({
   activeAt,
   end,
   reachOnly = false,
-  foreign = false,
+  foreign,
   port,
   dir,
   previouslyShared,
   onCancel,
+  onKeepData,
   onNewDatabase,
   onRetry,
   onContinue,
@@ -65,6 +66,8 @@ export function HereSetup({
   /** A failed change can leave the previous public address in place. */
   previouslyShared: boolean;
   onCancel: () => void;
+  /** "Use this data": set up again, on the data another app left. */
+  onKeepData: () => void;
   /** "Start with a new database": a folder of the app's own, set up from the start. */
   onNewDatabase: () => void;
   onRetry: () => void;
@@ -177,7 +180,12 @@ export function HereSetup({
       );
     } else if (end === "failed" && foreign) {
       titleKey = "desktop.here.settingFailed";
-      quiet = <Button onClick={() => void host.quit().catch(() => {})}>{t("desktop.tray.quit")}</Button>;
+      quiet =
+        foreign === "otherApp" ? (
+          <Button onClick={onKeepData}>{t("desktop.here.keepData")}</Button>
+        ) : (
+          <Button onClick={() => void host.quit().catch(() => {})}>{t("desktop.tray.quit")}</Button>
+        );
       action = (
         <Button variant="primary" autoFocus onClick={onNewDatabase}>
           {t("desktop.here.newDatabase")}
@@ -247,7 +255,7 @@ export function HereSetup({
                 {state === "failed" && (
                   <>
                     <span className="dk-honest">
-                      {foreign ? t("desktop.here.foreign", { folder: dir }) : t(FAIL_TEXT[step])}
+                      {foreign ? t(`desktop.here.${foreign}`, { folder: dir }) : t(FAIL_TEXT[step])}
                     </span>
                     <HereHelp />
                   </>

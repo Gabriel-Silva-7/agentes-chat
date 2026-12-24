@@ -459,6 +459,8 @@
     "operatorRun": "Gib diese Erlaubnis einmalig im Terminal:",
     "turnOn": "Einschalten",
     "copyDetails": "Details kopieren",
+    "otherApp": "{{folder}} enthält Daten einer anderen App. Nutze sie in agentes.chat oder beginne mit einer neuen Datenbank.",
+    "keepData": "Diese Daten nutzen",
     "foreign": "{{folder}} enthält eine Datenbank, die eine andere App angelegt hat. agentes.chat lässt sie, wie sie ist.",
     "newDatabase": "Mit einer neuen Datenbank beginnen",
     "help": "Brauchst du Hilfe? <report>Sende einen Bericht</report> oder <issues>frag auf GitHub</issues>.",

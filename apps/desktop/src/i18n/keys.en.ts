@@ -517,6 +517,10 @@ export const desktopEn = {
     operatorRun: "Give that permission once, in the terminal:",
     turnOn: "Turn it on",
     copyDetails: "Copy details",
+    /** Another app (one built on agentes.chat) left its data in the data folder: the person says whether it is used. */
+    otherApp: "{{folder}} has data from another app. Use it in agentes.chat, or start with a new database.",
+    /** The server here opens that data. */
+    keepData: "Use this data",
     /** Another app (one built on agentes.chat) migrated the database in the data folder: nothing of it is changed. */
     foreign: "{{folder}} holds a database another app made. agentes.chat leaves it as it is.",
     /** Moves the server here to a folder of the app's own, empty, and sets it up there. */

@@ -456,6 +456,8 @@
     "operatorRun": "ターミナルで一度だけ許可してください:",
     "turnOn": "オンにする",
     "copyDetails": "詳細をコピー",
+    "otherApp": "{{folder}} には別のアプリのデータがあります。agentes.chat で使うか、新しいデータベースで始めてください。",
+    "keepData": "このデータを使う",
     "foreign": "{{folder}} には別のアプリが作成したデータベースがあります。agentes.chat はそのままにします。",
     "newDatabase": "新しいデータベースで始める",
     "help": "お困りですか？<report>レポートを送信</report>するか、<issues>GitHub で質問</issues>してください。",

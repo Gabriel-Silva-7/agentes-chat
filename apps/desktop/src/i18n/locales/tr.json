@@ -459,6 +459,8 @@
     "operatorRun": "Bu izni terminalde bir kez verin:",
     "turnOn": "Aç",
     "copyDetails": "Ayrıntıları kopyala",
+    "otherApp": "{{folder}} başka bir uygulamanın verilerini içeriyor. Bunları agentes.chat'te kullan veya yeni bir veritabanıyla başla.",
+    "keepData": "Bu verileri kullan",
     "foreign": "{{folder}} başka bir uygulamanın oluşturduğu bir veritabanı içeriyor. agentes.chat ona dokunmaz.",
     "newDatabase": "Yeni bir veritabanıyla başla",
     "help": "Yardım mı lazım? <report>Rapor gönder</report> ya da <issues>GitHub'da sor</issues>.",

@@ -456,6 +456,8 @@
     "operatorRun": "터미널에서 한 번만 권한을 주세요:",
     "turnOn": "켜기",
     "copyDetails": "세부 정보 복사",
+    "otherApp": "{{folder}}에 다른 앱의 데이터가 있습니다. agentes.chat에서 사용하거나 새 데이터베이스로 시작하세요.",
+    "keepData": "이 데이터 사용",
     "foreign": "{{folder}}에 다른 앱이 만든 데이터베이스가 있습니다. agentes.chat은 그대로 둡니다.",
     "newDatabase": "새 데이터베이스로 시작",
     "help": "도움이 필요하신가요? <report>보고서를 보내거나</report> <issues>GitHub에 문의하세요</issues>.",

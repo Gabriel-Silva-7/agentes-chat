@@ -1231,6 +1231,40 @@ describe("Setting everything up", () => {
     );
   });
 
+  test("another app's data in the folder is used only once the person says so", async () => {
+    let kept = 0;
+    await firstRun(
+      "first",
+      async (screen) => {
+        const { el, button, press, foot, choices, host } = screen;
+        await toSetup(screen);
+        await until(() => button("Use this data"));
+        const { dir } = await host.localServer();
+        const failed = el.querySelector('.dk-first__steps > li[data-state="failed"]') as HTMLElement;
+        expect(failed.querySelector(".dk-honest")?.textContent).toBe(
+          `${dir} has data from another app. Use it in agentes.chat, or start with a new database.`,
+        );
+        expect(foot()).toEqual(["Use this data", "Start with a new database"]);
+        expect(kept).toBe(0);
+        await press("Use this data");
+        await until(() => choices.length === 2 && !button("Use this data"));
+        expect(kept).toBe(1);
+        expect(choices[1]).toEqual(choices[0] as LocalChoice);
+        expect((await host.localServer()).dir).toBe(dir);
+      },
+      {
+        here: { fail: "otherApp", pace: 10 },
+        host: (host) => {
+          const keep = host.keepLocalFolder;
+          host.keepLocalFolder = () => {
+            kept++;
+            return keep();
+          };
+        },
+      },
+    );
+  });
+
   test("the click left on Tailscale's page: that page a button away, no time limit, and Continue only on this Mac ends on this Mac", () =>
     firstRun(
       "first",

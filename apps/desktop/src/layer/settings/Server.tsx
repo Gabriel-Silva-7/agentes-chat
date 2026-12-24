@@ -49,9 +49,71 @@ import type { SettingsContext } from "./Settings";
 
 export function ServerHere({ ctx }: { ctx: SettingsContext }) {
   const local = useLocalServer();
+  if (local.run && local.phase === "foreign") return <OthersData local={local} />;
   if (local.run) return <Running local={local} ctx={ctx} />;
   if (local.installed === "app" && local.owner) return <StoppedHere local={local} />;
   return null;
+}
+
+/**
+ * Its folder isn't this app's to open: the choice the main window's cover gives (cover/main.ts), and nothing that works
+ * on that folder (its backups, Start). Linux draws no cover, so there the app opens here (cover.rs).
+ */
+function OthersData({ local }: { local: LocalServerStatus }) {
+  const { t } = useTranslation();
+  const host = useHost();
+  const failed = useFailed();
+  const [busy, run] = usePending<"keep" | "new">();
+  return (
+    <>
+      <PageHead
+        action={
+          <MoreMenu>
+            <CopyDetails as="item" />
+          </MoreMenu>
+        }
+      />
+      <div className="dk-group">
+        <ServerHead
+          screen="offline"
+          title={t("desktop.server.failing")}
+          line={t(local.keepable ? "desktop.here.otherApp" : "desktop.here.foreign", { folder: shortPath(local.dir) })}
+          actions={
+            <>
+              {local.keepable && (
+                <Button
+                  size="sm"
+                  loading={busy === "keep"}
+                  disabled={busy !== null}
+                  onClick={() => void run("keep", () => host.keepLocalFolder().catch(failed))}
+                >
+                  {t("desktop.here.keepData")}
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="primary"
+                loading={busy === "new"}
+                disabled={busy !== null}
+                onClick={() =>
+                  void run("new", async () => {
+                    try {
+                      await host.newLocalFolder();
+                      await host.showLayer({ screen: "firstRun", mode: "owner" });
+                    } catch {
+                      failed();
+                    }
+                  })
+                }
+              >
+                {t("desktop.here.newDatabase")}
+              </Button>
+            </>
+          }
+        />
+      </div>
+    </>
+  );
 }
 
 /**

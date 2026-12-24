@@ -456,6 +456,8 @@
     "operatorRun": "Berikan izin itu sekali, di terminal:",
     "turnOn": "Aktifkan",
     "copyDetails": "Salin detail",
+    "otherApp": "{{folder}} berisi data dari aplikasi lain. Gunakan data itu di agentes.chat, atau mulai dengan database baru.",
+    "keepData": "Gunakan data ini",
     "foreign": "{{folder}} berisi database yang dibuat aplikasi lain. agentes.chat membiarkannya apa adanya.",
     "newDatabase": "Mulai dengan database baru",
     "help": "Butuh bantuan? <report>Kirim laporan</report> atau <issues>tanya di GitHub</issues>.",

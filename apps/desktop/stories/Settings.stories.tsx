@@ -137,6 +137,9 @@ export const ServerReachOn: StoryObj = settings("server", "&reach=1");
 
 export const ServerFailing: StoryObj = settings("server", "&phase=failing");
 
+/** Another app's data in its folder: use it, or start with a new database (Linux opens here, it has no cover). */
+export const ServerOtherApp: StoryObj = settings("server", "&phase=foreign&keepable=1");
+
 export const ServerBackupFailed: StoryObj = settings("server", "&backup=failed");
 
 /** Reach on, but Tailscale isn't connected here: the head says nobody outside reaches it, and the fix beside. */

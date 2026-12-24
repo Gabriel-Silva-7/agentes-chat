@@ -456,6 +456,8 @@
     "operatorRun": "请在终端中授予一次该权限：",
     "turnOn": "开启",
     "copyDetails": "复制详细信息",
+    "otherApp": "{{folder}} 中有其他应用的数据。可以在 agentes.chat 中使用这些数据，也可以使用新数据库开始。",
+    "keepData": "使用这些数据",
     "foreign": "{{folder}} 中有另一个应用创建的数据库。agentes.chat 不会改动它。",
     "newDatabase": "使用新数据库开始",
     "help": "需要帮助？<report>发送报告</report>或<issues>在 GitHub 上提问</issues>。",
