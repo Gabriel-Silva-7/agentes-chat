@@ -527,6 +527,8 @@ fn build(app: &AppHandle, page: Option<Url>, shown: bool) -> Result<(), String> 
             // The blank page of a window with no server yet loads under the first run: no cover for it.
             PageLoadEvent::Started if payload.url().scheme() == "about" => {}
             PageLoadEvent::Started => {
+                // The page that rang is gone and says no end.
+                crate::ring::finish(&on_load, "over");
                 crate::cover::show(&on_load);
             }
             // The page's own sizes follow the zoom (desktop.css), and the bar knows about full screen.
@@ -1187,6 +1189,7 @@ pub fn set_shown(view: &tauri::Webview, shown: bool) {
 /// The window in front, typing in what shows on top (`focus_top`).
 pub fn front(app: &AppHandle) -> Result<(), String> {
     let window = app.get_window(LABEL).ok_or("window not found")?;
+    crate::ring::taken(app);
     crate::background::showing(app);
     let _ = window.unminimize();
     window.show().map_err(|e| e.to_string())?;
@@ -1260,7 +1263,8 @@ pub fn focus_top(app: &AppHandle, only_if_key: bool) {
 /// code with its own session), reconnecting it (`reconnect`), This computer's settings on a section (`settings`, and
 /// `prefs` on a tab from older sites: the app layer, ADR 0265), how many of this computer's essentials need the person
 /// and whether the server runs here (`thisMacHealth`), the menu bar's access requests (`requests`), the Dock's badge
-/// (`badge`), the Go menu's organizations (`orgs`), a notification while the app is in the background (`notify`),
+/// (`badge`), the Go menu's organizations (`orgs`), a notification while the app is in the background (`notify`), a call
+/// that starts or stops ringing in the page (`ring`: ring.rs),
 /// System Settings on a permission it was refused
 /// (`privacy`) and the Local Network permission an Android phone over Wi-Fi needs (`localNetwork`), the first run to
 /// pick another server (`servers`: the sign-in page's way out, the same as Servers › Add a server), the app's own speed numbers
@@ -1494,6 +1498,11 @@ fn checked(request: &Value) -> Result<Value, String> {
         Some("callFloat") => {
             Ok(json!({ "kind": "callFloat", "on": request.get("on").and_then(Value::as_bool).unwrap_or(false) }))
         }
+        // The page's ring (ring.rs): that it started, or how it ended, nothing else.
+        Some("ring") => match text("state") {
+            Some(state) if crate::ring::STATES.contains(&state) => Ok(json!({ "kind": "ring", "state": state })),
+            _ => Err("unknown ring state".into()),
+        },
         Some("localNetwork") => Ok(json!({ "kind": "localNetwork" })),
         // System Settings on one permission's list: the page's way out where the system refused it something.
         Some("privacy") => match text("pane") {
@@ -1630,8 +1639,14 @@ fn notify(app: &AppHandle, request: &Value, site: &Url) {
     }
 }
 
+/// The person wants the app's notifications (Preferences › General).
+pub fn notices_on(app: &AppHandle) -> bool {
+    app.state::<Notices>().0.lock().unwrap_or_else(|e| e.into_inner()).on
+}
+
 /// A call ringing the person while the window is away: the Dock icon bounces (the taskbar button flashes) until they
-/// come, as a call does, where a notification alone is gone in seconds. The ring itself is the page's.
+/// come, as a call does, where a notification alone is gone in seconds. The ring itself is the page's, which brings the
+/// window in front too (ring.rs).
 fn ring(app: &AppHandle) {
     let Some(window) = app.get_window(LABEL) else { return };
     if !window.is_focused().unwrap_or(false) {
@@ -1836,6 +1851,13 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
         Some("callFloat") => {
             crate::call_float::set(&app, request["on"].as_bool().unwrap_or(false))?;
             return Ok(json!({}));
+        }
+        Some("ring") => {
+            let state = request["state"].as_str().unwrap_or_default().to_string();
+            return tauri::async_runtime::spawn_blocking(move || crate::ring::set(&app, state))
+                .await
+                .map_err(|e| e.to_string())?
+                .map(|()| json!({}));
         }
         Some("badge") => {
             let count = |key: &str| u32::try_from(request[key].as_u64().unwrap_or(0)).unwrap_or(u32::MAX);
@@ -2355,6 +2377,12 @@ mod tests {
             Ok(json!({ "kind": "callFloat", "on": true }))
         );
         assert_eq!(checked(&json!({ "kind": "callFloat", "on": "yes" })), Ok(json!({ "kind": "callFloat", "on": false })));
+        assert_eq!(
+            checked(&json!({ "kind": "ring", "state": "on", "x": 1 })),
+            Ok(json!({ "kind": "ring", "state": "on" }))
+        );
+        assert!(checked(&json!({ "kind": "ring", "state": "loud" })).is_err());
+        assert!(checked(&json!({ "kind": "ring" })).is_err());
         assert_eq!(
             checked(&json!({ "kind": "settings", "section": "folders", "focus": "tools" })),
             Ok(json!({ "kind": "settings", "section": "folders", "focus": "tools" }))

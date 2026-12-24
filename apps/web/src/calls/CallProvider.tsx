@@ -94,6 +94,7 @@ import {
   webrtcMissing,
 } from "./media";
 import { useRecordingSignals } from "./recording";
+import { tellRing, useRingWindow } from "./ring-window";
 import { useRings } from "./ringing";
 import "./calls.css";
 
@@ -283,6 +284,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
     orgId,
     useCallback(() => store.get().callId, [store]),
   );
+  useRingWindow(ringing?.callId ?? null);
   const shown = useMemo(createShownCalls, []);
   const markShown = shown.mark;
 
@@ -895,11 +897,13 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       },
       decline: () => {
         if (!ringing) return;
+        tellRing("declined");
         void api.calls.decline(ringing.orgId, ringing.callId).catch(() => {});
         endRing(ringing);
       },
       answer: async (open) => {
         if (!ringing) return;
+        tellRing("answered");
         endRing(ringing);
         const rung = ringing;
         try {

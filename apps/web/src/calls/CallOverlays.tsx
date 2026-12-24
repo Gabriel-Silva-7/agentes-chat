@@ -31,6 +31,7 @@ import { CallSeat, CallTile, tileFitStyle, useCallName } from "./CallTile";
 import { useConversationName, useIsDm, useIsGuest, useOpenCall } from "./conversation";
 import { usePopOut } from "./pop-out";
 import { RecordingBadge } from "./recording";
+import { ringCameToThem } from "./ring-window";
 
 /**
  * The call's faces in a small window: whoever speaks first, then who spoke last, as many as its size holds (`count`
@@ -334,7 +335,8 @@ function MiniCall() {
 /**
  * A call ringing me: the caller's face ringing (on its agent's sky), who and where, then Decline (red, on the left) and
  * Answer (on the right), the two halves of the row at any width and in any language. Esc or a press outside silences
- * it on this device: only Decline declines. In a workspace not on screen, by the names the ring brought.
+ * it on this device, the press only where the person was here already (`ringCameToThem`): only Decline declines. In a
+ * workspace not on screen, by the names the ring brought.
  */
 function RingDialog() {
   const { t } = useTranslation();
@@ -371,7 +373,14 @@ function RingDialog() {
   const agent = ring.from.kind === "agent";
   const [top, bottom] = agentGradient(lookOf(agent ? dir.anyAgent(ring.from.id) : undefined)?.color ?? "sky");
   return (
-    <Dialog open onOpenChange={(o) => !o && calls.silenceRing()} title={title} size="sm" bare>
+    <Dialog
+      open
+      onOpenChange={(o) => !o && calls.silenceRing()}
+      ignoreOutside={ringCameToThem}
+      title={title}
+      size="sm"
+      bare
+    >
       <div className="call-ring">
         <div
           className="call-ring__face ac-ring-out"
