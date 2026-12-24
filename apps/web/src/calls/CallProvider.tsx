@@ -278,13 +278,14 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
   const me = `u:${meId}`;
   const {
     ringing,
+    others: othersRing,
     end: endRing,
     open: openRing,
   } = useRings(
     orgId,
     useCallback(() => store.get().callId, [store]),
   );
-  useRingWindow(ringing?.callId ?? null);
+  useRingWindow(ringing?.since ?? null);
   const shown = useMemo(createShownCalls, []);
   const markShown = shown.mark;
 
@@ -897,7 +898,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       },
       decline: () => {
         if (!ringing) return;
-        tellRing("declined");
+        if (!othersRing) tellRing("declined");
         void api.calls.decline(ringing.orgId, ringing.callId).catch(() => {});
         endRing(ringing);
       },
@@ -935,6 +936,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       markShown,
       me,
       openRing,
+      othersRing,
       rejoin,
       ringing,
       setAudio,

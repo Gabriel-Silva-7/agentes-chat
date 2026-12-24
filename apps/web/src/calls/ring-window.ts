@@ -42,16 +42,22 @@ export function tellRing(state: DesktopRing) {
  */
 export const ringCameToThem = () => elsewhere && inDesktopApp();
 
+/** The last ring that brought the window, by its start. */
+let newest = 0;
+
 /**
- * While a call rings here (`callId`), the desktop app's window is in front, without the keyboard (ADR 0265). Declined
- * and answered here are told by their buttons (`tellRing`), before the end this says. Another call in its place says
- * `on` again, with no end between: the window would go and come back.
+ * While a call rings here (`since`: when it began), the desktop app's window is in front, without the keyboard (ADR
+ * 0265). Answered here, or declined with no other call ringing, is told by its button (`tellRing`), before the end this
+ * says. A newer ring says `on` again, with no end between: the window would go and come back. An older one that rings on
+ * behind it doesn't: someone who put the window away has seen it.
  */
-export function useRingWindow(callId: string | null) {
-  const ringing = callId !== null;
+export function useRingWindow(since: number | null) {
+  const ringing = since !== null;
   useEffect(() => {
-    if (callId) tellRing("on");
-  }, [callId]);
+    if (since === null || since <= newest) return;
+    newest = since;
+    tellRing("on");
+  }, [since]);
   useEffect(() => {
     if (!ringing || !inDesktopApp()) return;
     let stray = false;
@@ -72,6 +78,7 @@ export function useRingWindow(callId: string | null) {
     return () => {
       window.removeEventListener("pointerdown", press, true);
       window.removeEventListener("click", click, true);
+      newest = 0;
       tellRing("over");
     };
   }, [ringing]);

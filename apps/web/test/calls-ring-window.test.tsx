@@ -131,10 +131,11 @@ test("two calls ringing keep the window until both are over: no end between them
   const { says } = await rung();
   await says({ ...ring, callId: "call-other" });
   expect(rings()).toEqual(["on", "on"]);
-  await says({ type: "call.ring_ended", callId: "call-other" });
-  expect(rings()).toEqual(["on", "on", "on"]);
-  await says({ type: "call.ring_ended", callId: "call-eng" });
-  expect(rings()).toEqual(["on", "on", "on", "over"]);
+  // Said again for a new ring alone: the older one's window is the person's to have put away.
+  await press("Recusar");
+  expect(rings()).toEqual(["on", "on"]);
+  await press("Recusar");
+  expect(rings()).toEqual(["on", "on", "declined", "over"]);
 });
 
 test("one word at a time: the end waits for the start's answer", async () => {

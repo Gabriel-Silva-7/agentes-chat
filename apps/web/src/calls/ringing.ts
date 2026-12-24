@@ -240,5 +240,5 @@ export function useRings(orgId: string, inCall: () => string | null) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the start names the ring.
   useEffect(() => (callId ? soundRing() : undefined), [callId, since]);
 
-  return { ringing, end, open };
+  return { ringing, others: on.length > 1, end, open };
 }
