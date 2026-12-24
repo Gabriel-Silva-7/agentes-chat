@@ -35,10 +35,12 @@ import { CODEX_EXEC_NO_ANALYTICS, CODEX_ROUTE_OFF } from "./brain-route";
 import {
   type CodexWindowsSandbox,
   codexLaunch,
+  codexSandboxUnsure,
   codexStdinPrompt,
   codexWindowsConfig,
   WINDOWS_SANDBOX_MESSAGE,
   windowsCodexSandbox,
+  windowsSandboxUnsureMessage,
 } from "./codex-windows";
 import { ConsoleDecoder } from "./console-text";
 import { RunnerError } from "./errors";
@@ -1083,11 +1085,7 @@ export async function runCodexTurn(input: CodexTurnInput, opts: CodexTurnOptions
           : Promise.resolve(null));
     const sandbox = await check(version).catch(() => null);
     if (sandbox === null) {
-      return fail(
-        "codex_failed",
-        "Couldn't check whether Windows can isolate Codex's commands on this computer.",
-        true,
-      );
+      return fail("codex_failed", windowsSandboxUnsureMessage(codexSandboxUnsure(version, opts.bin)), true);
     }
     if (sandbox === "none") return fail("windows_sandbox", WINDOWS_SANDBOX_MESSAGE);
     turnInput = { ...input, windowsSandbox: sandbox };
