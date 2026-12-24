@@ -471,7 +471,11 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
         // other device holds stays with it.
         const started = store.get().callId;
         if (started && !seatElsewhere.current) void api.calls.leave(orgId, started).catch(() => {});
-        store.set({ status: "idle", callId: null, problem: problemOf(error) });
+        const problem = problemOf(error);
+        // The server's no to this person: its reason, never their connection.
+        const refused = problem === "connect" && error instanceof ApiError && error.status === 403;
+        if (refused) toast.show(errorText(t, error), "error");
+        store.set({ status: "idle", callId: null, problem: refused ? null : problem });
       }
     },
     [api, clientId, connectMedia, leave, me, newDial, orgId, qc, store, t, toast, videos],

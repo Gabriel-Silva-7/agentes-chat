@@ -1,4 +1,5 @@
 import { keys, useChannels, useControlTakenOver, useDms } from "@agenteschat/client";
+import { canTalk } from "@agenteschat/client/lib/audience";
 import { inCallWords } from "@agenteschat/client/lib/call-card";
 import { callSeats, seatedIn } from "@agenteschat/client/lib/call-seat";
 import { answerWithin, errorText } from "@agenteschat/client/lib/errors";
@@ -182,7 +183,7 @@ export function useJoinCall() {
 
 /**
  * The conversation's "Call" in its bar's "…" menu (first among what has no room on the bar), or null where it has none:
- * calls off for the workspace, a thread, a channel that isn't a voice one.
+ * calls off for the workspace, a thread, a channel that isn't a voice one, an agent that doesn't answer me.
  */
 export function useCallEntry(o: {
   channelId: string;
@@ -195,7 +196,9 @@ export function useCallEntry(o: {
   const { t } = useTranslation();
   const available = useCallsAvailable();
   const { start } = useStartCall();
-  const shown = offersCall({ available, thread: o.thread, dm: o.dm, voice: o.voice });
+  // An agent that doesn't answer me takes no call of mine either.
+  const answersMe = canTalk(useDirectory().agentById.get(o.agentId ?? ""));
+  const shown = answersMe && offersCall({ available, thread: o.thread, dm: o.dm, voice: o.voice });
   const live = liveCallIn(useLiveCalls(shown).data, o.channelId);
   const cantAnswer = useCallAiBefore(shown && Boolean(o.agentId));
   // Lodi is in an outside meeting from here: its card has the way out, and nobody joins that call.

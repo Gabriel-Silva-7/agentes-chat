@@ -452,9 +452,9 @@ test("Call in an agent's DM says why the agent won't answer, and still calls", a
     const entry = useCallEntry({ channelId: GENERAL_ID, thread: false, dm: true, voice: false, agentId: ADA_ID });
     return <Text>{`Menu: ${entry?.label ?? "none"}, ${entry?.sub ?? "nothing under it"}`}</Text>;
   }
-  const drawn = (state: "ready" | "no_ai", ownAi = true) =>
+  const drawn = (state: "ready" | "no_ai", ownAi = true, seeds = seedState()) =>
     show(<Entry />, {
-      state: { ...seedState(), aiStatus: { any: true, agents: [{ agentId: ADA_ID, state }] } },
+      state: { ...seeds, aiStatus: { any: true, agents: [{ agentId: ADA_ID, state }] } },
       server: (api) =>
         Object.assign(api, {
           calls: {
@@ -473,6 +473,16 @@ test("Call in an agent's DM says why the agent won't answer, and still calls", a
   await until(() => expect(words()).toContain("Menu: Call, "));
   await settle(4);
   expect(words()).toContain("Menu: Call, nothing under it");
+  // One that answers only its owner takes no call from me.
+  const theirs = seedState();
+  Object.assign(theirs.agents.find((a) => a.id === ADA_ID) ?? {}, {
+    audience: { mode: "owner" },
+    ownerUserId: "u-maya",
+  });
+  await drawn("ready", true, theirs);
+  await until(() => expect(words()).toContain("Menu: none"));
+  await settle(4);
+  expect(words()).toContain("Menu: none");
 });
 
 test("a call's recap no agent's AI could write says so, with an AI to connect beside the transcript", async () => {
