@@ -89,6 +89,7 @@ import {
   refreshLearnedModels,
   refreshNativeTokens,
   refreshPlanModels,
+  retryStoppedWidgets,
   runDueWikiGitSyncs,
   type SiteIcons,
   sweepBrowserDevices,
@@ -361,6 +362,8 @@ export const WORKER_INTERVALS_MS = {
   autonomyDigest: 10 * 60_000,
   /** Widget tests nobody confirmed within a day go, with their routines (ADR 0135 §16). */
   widgetDrafts: 3600_000,
+  /** Widgets that stopped after failing in a row get their one more try, a few a turn (`retryStoppedWidgets`). */
+  stoppedWidgets: 10 * 60_000,
   /** Skills that update by themselves: each workspace queued once a day (the date in the job's dedupe key). */
   skillUpdates: 3600_000,
   /** Vault connections last read over 10 minutes ago, queued once per 10-minute window (ADR 0144). */
@@ -832,6 +835,18 @@ export function startWorkers(deps: WorkerDeps) {
     const swept = await sweepWidgetDrafts({ db, pubsub: deps.pubsub });
     if (swept > 0) log.info("unconfirmed widget tests deleted", { swept });
   });
+  every(
+    "stoppedWidgets",
+    WORKER_INTERVALS_MS.stoppedWidgets,
+    async () => {
+      if (!(await sweepsHere(db, deps.role))) return;
+      // A turn is the whole database's, however many processes sweep: what bounds how many start at once.
+      if (!(await claimSweep(db, "stoppedWidgets", WORKER_INTERVALS_MS.stoppedWidgets - 5_000))) return;
+      const tried = await retryStoppedWidgets({ db, pubsub: deps.pubsub });
+      if (tried > 0) log.info("stopped widgets tried once more", { tried });
+    },
+    bootDelay,
+  );
 
   every("autonomyDigest", WORKER_INTERVALS_MS.autonomyDigest, async () => {
     const posted = await postAutonomyDigests({ db, pubsub: deps.pubsub });

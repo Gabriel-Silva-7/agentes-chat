@@ -94,7 +94,7 @@ people than asked.
    never for an agent that always asks, whose rules aren't kept. For SQL it covers only queries proven to read. A tool
    whose name says it changes something (create, delete, send) is never offered: a refresh only reads. A widget that
    failed before this has no refusal kept: Resolve runs it once more, and Allow appears if that is what it lacks.
-   Nothing retries by itself.
+   Such a refusal is a person's to lift, so the widget never retries by itself (§6, addendum of 2026-12-24).
 6. **States, history, alerts.** A widget is `building` (its first run), `ok`, `updating` (a run is redoing it; the last
    data stays on screen) or `failed` (a human reason and "Resolve", which runs it again, takes the routine over when its
    creator can no longer run it, and resumes it when it paused itself: failures, its creator gone or out of the board).
@@ -118,6 +118,20 @@ people than asked.
    unread); never in "Waiting on you", which holds only what the person must decide or answer, and never in the
    chat (amended 2026-12-11: alerts were waiting before). A widget that stops updating tells its creator once per
    failure streak (`widget_failed`, inbox only), resolved by its next good update.
+
+   Addendum (2026-12-24): one more try. A scheduled widget that stopped after five failures in a row stayed stopped once
+   the cause was gone. It now gets one try by itself (`retryStoppedWidgets`), 20 hours after it stopped: longer than
+   most outages and a day's limits, and before a daily widget's next slot. The 30-minute resume of ADR 0177 no longer
+   reaches widgets: it would spend the one try while a longer outage still lasts, and start every widget the outage
+   stopped at the same slot. The routine goes back on with its count left at five: a good update clears it and the
+   schedule goes on, one more failure stops it again past five, and from there only a person's action (Resolve, Allow, a
+   change) starts it. So the try costs one run, never five, and can't loop. No try when a person has to act: the last
+   failed run's error is its key, plan, model or budget (`PERSON_RUN_ERRORS`), or a call in it was refused for want of a
+   permission or an access, found a connection to reconnect, or was `update_widget` with `needs_person`. None either for
+   a widget updated only when asked, one stopped for another reason, one stopped over 30 days ago, or a workspace with
+   "Look after the team" off. At most 10 are looked at every 10 minutes, the longest stopped first, and each starts then
+   rather than at its next slot, so many stopped on one day start over hours. Widgets that stopped before this get their
+   try the same way.
 7. **Schedules, the floor, the cap and the cost.** Every 30 minutes (`half`), every hour, every day at 08:00, every
    Monday at 08:00 (in the time zone of whoever set it up), or only when asked (`manual`): never more often than every
    30 minutes, so the 15-minute floor of routines never binds. A workspace keeps at most 60 widgets updating on a
