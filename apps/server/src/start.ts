@@ -521,7 +521,7 @@ async function boot(
   setAgentMailServer(adapters.agentMail ?? null, agentMail?.onlyOrgs, {
     orgs: agentMail?.ownDomainOrgs ?? [],
     appHost: new URL(config.PUBLIC_URL).hostname,
-    dns: createDomainDns(),
+    dns: createDomainDns(isBlockedAddress),
   });
   enableAccountContacts(config.PUBLIC_URL, adapters.email);
   // Product analytics: queued only with a collector to send it to.

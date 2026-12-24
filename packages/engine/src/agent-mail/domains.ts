@@ -603,14 +603,17 @@ async function look(db: Database, mail: AgentMail, own: OwnDomains, row: DomainR
     }
   }
   const home = await mail.receivingMx();
-  // Null: no answer, which is never read as missing.
-  const mx = await own.dns.mx(row.domain).catch(() => null);
+  const proof = proofRecord(row);
+  // Together, since each may take seconds and a person waits for both. Null: no answer, which is never read as missing.
+  const [mx, proofs] = await Promise.all([
+    own.dns.mx(row.domain).catch(() => null),
+    row.needsProof ? own.dns.txt(proof.name).catch((): string[] => []) : ([] as string[]),
+  ]);
   const best = mx?.filter((r) => r.priority === Math.min(...mx.map((m) => m.priority)));
   // Every one of the most wanted, since senders pick any of a tie.
   const receives = best ? best.length > 0 && best.every((r) => r.host === home.host) : null;
   const other = best?.find((r) => r.host !== home.host);
-  const proof = proofRecord(row);
-  const proofFound = row.needsProof && (await own.dns.txt(proof.name).catch((): string[] => [])).includes(proof.value);
+  const proofFound = proofs.includes(proof.value);
   const before = row.records?.find((r) => r.purpose === "receive");
   const seen =
     receives === null

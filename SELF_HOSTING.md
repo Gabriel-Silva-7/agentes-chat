@@ -1102,8 +1102,9 @@ links, and budget and approval alerts. `MILLIONSEND_API_KEY` wins when both are 
 A workspace can put its agents on **a domain of its own** instead (`ada@example.com`), if you list it in
 `AGENT_MAIL_OWN_DOMAIN_ORGS` (workspace ids, or `*` for every one). Whoever configures the workspace types the domain,
 adds the DNS records they are shown, and the server checks them by itself: every minute at first, for up to 3 days. The
-earlier addresses go on receiving. For this the server also looks up those domains in public DNS, through the resolvers
-of the machine it runs on. Each domain is added to your MillionSend team and deleted from it when the workspace removes
+earlier addresses go on receiving. For this the server also looks up those domains in public DNS: at each domain's own
+name servers, so let it reach port 53 (UDP and TCP) of public addresses, or through the resolvers of the machine it runs
+on where it can't, which may take hours to see a new record. Each domain is added to your MillionSend team and deleted from it when the workspace removes
 it, or after 30 days without its DNS records, so its emails count for that team like all the others. A domain whose email already goes somewhere else is refused:
 a name under it, such as `agents.example.com`, works.
 
