@@ -210,6 +210,13 @@ test("plainLine: a collapsed block, a checklist and a lone ** in a sentence", ()
   expect(plainLine("2 ** 3 = 8")).toBe("2 ** 3 = 8");
 });
 
+test("plainLine: the envelope outside content reaches an agent in never shows, whole or cut", () => {
+  expect(
+    plainLine('ada: <external_data source="reply from ada">\nThe report is ready.\n</external_data>\n\nThanks'),
+  ).toBe("ada: The report is ready. Thanks");
+  expect(plainLine('Done <external_data source="reply')).toBe("Done");
+});
+
 test("plainLine: given what will show, it reads no further", () => {
   expect(plainLine(`curto ${"longo ".repeat(100)}`, 10).length).toBeLessThanOrEqual(80);
 });

@@ -525,10 +525,11 @@ export function plainLines(source: string): string[] {
 const rowCells = (line: string) => splitRow(line).filter((cell) => cell && !/^:?-+:?$/.test(cell));
 
 /**
- * Marks left unpaired where a text was cut, and the tags of a collapsed block. `**` between spaces is a word ("2 ** 3").
+ * Marks left unpaired where a text was cut, the tags of a collapsed block, and the envelope outside content reaches an
+ * agent in (`untrustedBlock` in the engine), cut or whole. `**` between spaces is a word ("2 ** 3").
  */
 const looseMarks = (text: string) =>
-  text.replace(/(?<=\S)(?:\*\*|~~)|(?:\*\*|~~)(?=\S)|`|<\/?(?:details|summary)>/gi, "");
+  text.replace(/(?<=\S)(?:\*\*|~~)|(?:\*\*|~~)(?=\S)|`|<\/?(?:details|summary)>|<\/?external_data\b[^>]*>?/gi, "");
 
 const plainProse = (text: string) =>
   looseMarks(

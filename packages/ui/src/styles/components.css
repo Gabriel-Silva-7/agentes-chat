@@ -6612,6 +6612,14 @@ html:not([data-pointer]) .ac-token__choice .ac-select__trigger:focus-visible {
 .ac-suggest__item {
   align-items: center;
 }
+/* A skill's description is written for the agent and can be a paragraph: two lines say which command it is. */
+.ac-suggest--commands .ac-menu__desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
 .ac-suggest__item[data-active] {
   background: var(--tray, var(--surface-sunken));
 }
