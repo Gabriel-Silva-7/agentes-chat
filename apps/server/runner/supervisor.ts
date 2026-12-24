@@ -508,7 +508,10 @@ interface Worker {
   slots: Map<string, { release?: () => void }>;
   /** `brain.reclaim`s it hasn't answered, by this side's id. */
   reclaims: Map<string, (reply: BrainReclaimed) => void>;
-  /** Turns root hosts for its agent: its network waits for them, and the end of its session fails them. */
+  /**
+   * Turns root hosts for its agent: its network waits for them. Only the worker's own end fails them: the server's link
+   * may drop under one, which its connection holds for the next (`HELD_TURN_PROTOCOL`).
+   */
   hosted: Set<(err: RunnerError) => void>;
   /** Tasks root hosts for it: only the worker's own end fails them, as its session's end leaves any other task running. */
   hostedTasks: Set<(err: RunnerError) => void>;
@@ -1415,7 +1418,7 @@ export class Supervisor {
     for (const [callId, caller] of this.calls) if (caller === w) this.calls.delete(callId);
     const gone = new RunnerError("dropped", message);
     for (const ask of [...w.asks.values()].flat()) ask.fail(gone);
-    for (const dropped of [...w.hosted, ...(workerGone ? w.hostedTasks : [])]) dropped(gone);
+    for (const dropped of workerGone ? [...w.hosted, ...w.hostedTasks] : []) dropped(gone);
   }
 
   /** The worker is gone: the clicks it was answering fail. Not with its session, which follows the server's. */

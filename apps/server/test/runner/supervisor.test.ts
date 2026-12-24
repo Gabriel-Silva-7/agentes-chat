@@ -5202,6 +5202,33 @@ test.if(posix)("a worker that goes away under a hosted turn drops it, so the ser
   expect(s.emitted.some((f) => f.type === "brain.done")).toBe(false);
 });
 
+test.if(posix)(
+  "a hosted turn outlives a dropped connection and its worker's new session, on the same CLI",
+  async () => {
+    const t = setup();
+    const h = hosted(t);
+    t.sup.boot();
+    t.sup.attach();
+    const s = scope();
+    const run = handleRequest(h.ctx, hostedTurn({ prompt: "SLOW wait" }), s.scope);
+    await waitFor(() => t.workers.length === 1);
+    const ana = t.last(ANA.id);
+    ana.hello();
+    const stop = answersAsWorker(ana, "/home/ag-a1b2c3d4/ana-a1b2c3d4");
+    await waitFor(() => existsSync(h.log) && readFileSync(h.log, "utf8").endsWith("\n"));
+    t.sup.detach();
+    expect(ana.of("worker.close")).toHaveLength(1);
+    expect(h.brains.brains.hosts("run-00000001")).toBe(true);
+    t.sup.attach();
+    ana.hello();
+    expect(((await run) as { final: { type: string } }).final.type).toBe("done");
+    stop();
+    expect(readFileSync(h.log, "utf8").trim().split("\n")).toHaveLength(1);
+    expect(ana.of("turn.cancel")).toHaveLength(0);
+    h.brains.brains.close();
+  },
+);
+
 test.if(posix)("a turn dropped on purpose ends now: its CLI isn't taken for crashed and started again", async () => {
   const t = setup();
   const h = hosted(t);
