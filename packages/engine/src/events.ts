@@ -1208,3 +1208,33 @@ export type CallRingEndedEvent = {
   channelId: string;
   reason: "answered" | "declined" | "missed" | "ended" | "removed";
 };
+
+/** One ring of one person, whole: an app draws and answers it with another workspace open, whose people it hasn't loaded. */
+export type CallRing = {
+  /** Its `call_incoming` notification's id: being rung again is another ring, and its push carries the same id. */
+  ringId: string;
+  callId: string;
+  orgId: string;
+  orgName: string;
+  /** Absent for a guest: the call's conversation isn't theirs. */
+  channelId?: string;
+  kind: "dm" | "channel";
+  from: { kind: "person" | "agent"; id: string; name: string; image: string | null };
+  /** When it stops by itself, unanswered. */
+  endsAt: string;
+};
+
+/**
+ * `call.ringing` for every workspace the person has open (`publishPersonEvent`). A name of its own: an app that knows
+ * only `call.ringing` would answer in the workspace on screen.
+ */
+export type CallRingEvent = { type: "call.ring" } & CallRing;
+
+/** That ring stopped, said once and only for a ring that was going. */
+export type CallRingOverEvent = {
+  type: "call.ring_over";
+  ringId: string;
+  callId: string;
+  orgId: string;
+  reason: CallRingEndedEvent["reason"];
+};

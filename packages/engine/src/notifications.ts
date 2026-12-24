@@ -479,6 +479,7 @@ export interface NotificationLatest {
   /**
    * `routine_paused`: why it paused itself; `routine_failed`: its failed run's code; `routine_stalled`: `waiting_ai`
    * when its computer is there and the agent's AI can't run on it (coded reasons the app translates).
+   * `call_incoming`: how its ring ended (`CallRingEndedEvent.reason`), for `callsRinging`.
    */
   reason?: string;
   /**

@@ -8,6 +8,7 @@ import {
   callPresence,
   callsAvailable,
   callsOnOwnAi,
+  callsRinging,
   callToken,
   callTranscript,
   declineCall,
@@ -50,6 +51,7 @@ import {
   CallRecordingStart,
   CallStart,
   CallsAvailable,
+  CallsRinging,
   CallTranscript,
   CallView,
   VoiceWord,
@@ -84,6 +86,8 @@ const ACTIVITY = { limit: 4, windowMs: 60_000 };
 const ACTIONS = { limit: 60, windowMs: 60_000 };
 const MEDIA = { limit: 120, windowMs: 60_000 };
 const READS = { limit: 120, windowMs: 60_000 };
+/** A limit of its own: each device of the person may ask every second while a call rings them. */
+const RINGING = { limit: 300, windowMs: 60_000 };
 const RECORDS = { limit: 6, windowMs: 60_000 };
 const MEDIA_STEPS = { limit: 20, windowMs: 1000 };
 const tooMany = { 429: errorResponse("Too many (`rate_limited`)") };
@@ -96,6 +100,7 @@ const tooMany = { 429: errorResponse("Too many (`rate_limited`)") };
 export function callRoutes(deps: AppDeps) {
   const app = createAppRouter(deps);
   app.use("/organizations/*", requireSession(deps.auth));
+  app.use("/calls/ringing", requireSession(deps.auth));
   const engine = (): CallsEngine => {
     const calls = deps.extras?.calls;
     if (!calls) throw new ConflictError("Calls can't be started in this workspace now", "call.unavailable");
@@ -113,6 +118,31 @@ export function callRoutes(deps: AppDeps) {
     if (!(await getMembership(deps.db, userId, orgId)))
       throw new ForbiddenError("You are not a member of this organization");
   };
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/calls/ringing",
+      tags,
+      security,
+      summary: "The calls ringing the person now, in any workspace of theirs",
+      description:
+        "For an app that opened or came back mid-ring, or that can't hold a socket: the socket says the same as " +
+        "`call.ring` and `call.ring_over`, on every workspace's connection.",
+      request: {
+        query: z.object({
+          ring: z.uuid().optional().openapi({ description: "A ring to ask about: `over` says how it ended." }),
+        }),
+      },
+      responses: { 200: json(CallsRinging), ...errors, ...tooMany },
+    }),
+    async (c) => {
+      const user = c.get("user");
+      if (!(await allowed("ringing", user.id, RINGING))) return slow(c);
+      const calls = deps.extras?.calls ?? { db: deps.db };
+      return c.json(await callsRinging(calls, user.id, c.req.valid("query").ring), 200);
+    },
+  );
 
   app.openapi(
     createRoute({

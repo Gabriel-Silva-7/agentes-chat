@@ -484,6 +484,9 @@ export const CALL_CHANNEL_EVENTS = ["call.started", "call.updated", "call.ended"
 /** User events: a call rings me, or stopped ringing me. */
 export const CALL_RINGING = "call.ringing";
 export const CALL_RING_ENDED = "call.ring_ended";
+/** The same two for every workspace I have open, naming the ring (`CallRing`). A server from before says only those. */
+export const CALL_RING = "call.ring";
+export const CALL_RING_OVER = "call.ring_over";
 /** Channel event: a recap card's message changed (`{ messageId, recap }`). */
 export const CALL_RECAP_UPDATED = "call_recap.updated";
 /** User event to each person in the call: its recording started or stopped. */
@@ -518,4 +521,36 @@ export interface CallRinging {
   /** A DM's call, or a channel's someone was invited to. Absent from a server from before: a DM's. */
   kind?: CallKind;
   from: { kind: CallParticipantKind; id: string };
+}
+
+/** `call.ring`: a call rings me, in whichever workspace (`orgId`), with all it takes to draw and answer it from another. */
+export interface CallRing {
+  /** This ring alone: being rung again is another. Its push has it as `notificationId`. */
+  ringId: string;
+  callId: string;
+  orgId: string;
+  orgName: string;
+  /** Absent as a guest: the conversation isn't mine. */
+  channelId?: string;
+  kind: CallKind;
+  from: { kind: CallParticipantKind; id: string; name: string; image: string | null };
+  /** When it stops by itself (ISO). */
+  endsAt: string;
+}
+
+/** `removed`: someone took me out of the call. `ended`: the caller hung up first. */
+export type CallRingOverReason = "answered" | "declined" | "missed" | "ended" | "removed";
+
+/** `call.ring_over`: that ring stopped, on every device of mine. */
+export interface CallRingOver {
+  ringId: string;
+  callId: string;
+  orgId: string;
+  reason: CallRingOverReason;
+}
+
+/** What `GET /api/app/calls/ringing` answers. `over`: how the ring asked about (`?ring=`) ended, null while it goes on. */
+export interface CallsRinging {
+  rings: CallRing[];
+  over: CallRingOverReason | null;
 }

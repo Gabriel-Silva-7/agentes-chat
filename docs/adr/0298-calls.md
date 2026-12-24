@@ -53,6 +53,16 @@ caller may add to the channel (its creator or an admin), who is added first (els
 who declined or missed it can be rung again, each ring with its own 45 s. The phone's native call screens (the system's
 incoming call UI and call list) are not used yet: they need a VoIP push token per device.
 
+**One ring, one id.** A ring is its `call_incoming` row: written first, then announced, and its push carries the same id.
+It is said to the person, not to the workspace (`call.ring` on their own topic, with the names an app needs to draw it),
+so it rings with another workspace open; `call.ringing`, in the call's workspace alone, stays for apps from before, which
+would answer in the workspace on screen. Every end goes through `stopRinging`, which writes how it ended on the row once
+and says `call.ring_over` only then, so a join that ends no ring says nothing. A call that ends stops its rings before the
+recap and the voice service, which may take seconds; only a recording is stopped first. Someone taken out of the
+workspace mid-ring hears no end, as their rows go with them: that ring stops at `endsAt`. An app that opened mid-ring, or
+holds no socket, asks `GET /api/app/calls/ringing`, and with `?ring=` how that ring ended. A device starts a ring once
+whichever way it hears of it first, and stops it by itself at `endsAt`.
+
 **Being called.** Nobody looks in a call before they can hear it. Someone called and not in yet, a person or an agent,
 rings on every device in it: their tile, their line in the people list, and nowhere counted. `callSeats`
 (`packages/client/src/lib/call-seat.ts`) decides it once for the web and the phone, from the call's participants and who
@@ -525,7 +535,7 @@ their reach. Work asked before they came answers in the conversation, and the ca
 by asking it. Asked by someone who may not, it holds for that call alone.
 
 **Realtime.** A call's roster goes only on its conversation's topic (`call.started`, `call.updated`, `call.ended`),
-where every subscriber passed the access check; rings on the callee's own topic; and the sidebar's lists hear an
+where every subscriber passed the access check; rings on the callee's own topics; and the sidebar's lists hear an
 id-free `calls.changed`.
 
 ## Consequences

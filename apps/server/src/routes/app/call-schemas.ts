@@ -273,6 +273,35 @@ export const CallPresence = z
   })
   .openapi("CallPresence");
 
+const CallRing = z
+  .object({
+    ringId: z.uuid().openapi({
+      description: "One ring of one person: being rung again is another. The ring's push has it as `notificationId`.",
+    }),
+    callId: z.uuid(),
+    orgId: z.uuid(),
+    orgName: z.string(),
+    channelId: z.uuid().optional().openapi({ description: "Absent for a guest: the conversation isn't theirs." }),
+    kind: z.enum(["dm", "channel"]),
+    from: z.object({ kind: Who, id: z.string().max(64), name: z.string(), image: z.string().nullable() }),
+    endsAt: Iso.openapi({ description: "When it stops by itself, unanswered." }),
+  })
+  .openapi("CallRing");
+
+export const CallsRinging = z
+  .object({
+    rings: z.array(CallRing),
+    over: z
+      .enum(["answered", "declined", "missed", "ended", "removed"])
+      .nullable()
+      .openapi({
+        description:
+          "How the ring asked about (`ring`) ended. Null: it goes on, or none was asked about. `ended`: the call was over " +
+          "first, or no such ring is the person's.",
+      }),
+  })
+  .openapi("CallsRinging");
+
 export const CallsAvailable = z
   .object({
     available: z.boolean().openapi({

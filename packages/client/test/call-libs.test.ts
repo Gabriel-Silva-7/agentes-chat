@@ -1,6 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { QueryClient } from "@tanstack/react-query";
-import { applyCallEvent, callKeys, callPointerOf, callRemovedIn, callRingEndedOf, callRingingOf } from "../src/calls";
+import {
+  applyCallEvent,
+  callKeys,
+  callPointerOf,
+  callRemovedIn,
+  callRingEndedOf,
+  callRingingOf,
+  callRingOf,
+  callRingOverOf,
+} from "../src/calls";
 import {
   callIdentity,
   callRecapOf,
@@ -315,6 +324,28 @@ describe("call store and events", () => {
     const out = { type: "call.ring_ended", callId: "c", reason: "removed" };
     expect(callRemovedIn(out, "c")).toBe(true);
     expect(callRemovedIn(out, "d")).toBe(false);
+    const ring = {
+      ringId: "r",
+      callId: "c",
+      orgId: "o2",
+      orgName: "Acme",
+      kind: "channel",
+      channelId: "d",
+      from: { kind: "person", id: "u", name: "Ana", image: null },
+      endsAt: "2026-12-12T15:00:45.000Z",
+    };
+    expect(callRingOf({ type: "call.ring", ...ring } as never)).toEqual(ring as never);
+    expect(callRingOf({ type: "call.ring", ...ring, channelId: undefined } as never)).not.toHaveProperty("channelId");
+    for (const broken of [{ ringId: null }, { orgId: 1 }, { endsAt: "soon" }, { from: null }])
+      expect(callRingOf({ type: "call.ring", ...ring, ...broken } as never)).toBeNull();
+    expect(callRingOf({ type: "call.ringing", ...ring } as never)).toBeNull();
+    const over = { ringId: "r", callId: "c", orgId: "o2" };
+    expect(callRingOverOf({ type: "call.ring_over", ...over, reason: "declined" } as never)).toEqual({
+      ...over,
+      reason: "declined",
+    });
+    expect(callRingOverOf({ type: "call.ring_over", ...over, reason: "later" } as never)?.reason).toBe("ended");
+    expect(callRingOverOf({ type: "call.ring_over", callId: "c" } as never)).toBeNull();
     // Said to who it still rings as the call ends, too.
     expect(callRemovedIn({ ...out, reason: "ended" } as never, "c")).toBe(false);
   });
