@@ -59,6 +59,27 @@ test("a press on the sheet closes the menu inside a bar that stops presses, and 
   expect(pressed).not.toHaveBeenCalled();
 });
 
+test("a finger's press that closes a list keeps the sheet until its click, or until the finger is gone without one", async () => {
+  render(<Select aria-label="Team" value="a" onValueChange={() => {}} options={[{ value: "a", label: "Core" }]} />);
+  for (const [end, wait] of [
+    [(sheet: Element) => fireEvent.click(sheet), 0],
+    [(sheet: Element) => fireEvent.pointerCancel(sheet), 0],
+    [(sheet: Element) => fireEvent.pointerUp(sheet, { pointerType: "touch" }), 400],
+  ] as const) {
+    await press(body().getByRole("combobox", { name: "Team" }), "Enter");
+    const sheet = scrim() as Element;
+    await act(async () => fireEvent.pointerDown(sheet, { button: 0, pointerType: "touch" }));
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+    expect(body().queryByRole("listbox")).toBeNull();
+    expect(scrim()).toBe(sheet);
+    await act(async () => {
+      end(sheet);
+      await new Promise((r) => setTimeout(r, wait));
+    });
+    expect(scrim()).toBeNull();
+  }
+});
+
 test("the body ignores Radix's pointer-events lock, which restyles every element of the page", () => {
   const css = readFileSync(new URL("../src/styles/components.css", import.meta.url), "utf8");
   expect(css).toMatch(/\nbody \{[^}]*pointer-events: auto !important;/);
