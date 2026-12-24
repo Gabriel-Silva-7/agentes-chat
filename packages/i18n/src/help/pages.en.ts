@@ -394,7 +394,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
               "Skills, with the whole SKILL.md",
               "Public channels, with their agents",
               "Scheduled routines (they arrive active on the other side)",
-              "The memory everyone in the workspace can see",
+              "The memory marked verified and not disputed, from the team and public channels, up to 5,000 entries",
             ],
           },
           "Never in it:",
@@ -1088,6 +1088,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
         blocks: [
           "A department groups agents and channels by area, client or anything else, and changes no permission. **Team\u00a0›\u00a0Departments** lists them with who leads each one, its agents and its channels. The **Department** select of a channel or an agent ends with **Manage departments**, which opens that list.",
           "Who manages agents creates, edits, merges and deletes departments there, from each card's menu. Two departments never share a name. To join two duplicates, choose **Merge into another** on one of them: its agents and channels move to the other, and it is deleted. Deleting a department deletes no agent and no channel: they go to **No department**.",
+          "To see agents under a heading per department in the sidebar, open the **⋯** menu on **Direct messages** and, under **Agents in the list**, choose **Apart**. Agents with no department stay under **Agents**. In a personal workspace, **Agents in the list** is in **Settings\u00a0›\u00a0Appearance**. On the phone, a team has it in the **Show chats** menu at the top of **Chats**, as **Sectors**.",
         ],
       },
       {
@@ -1153,6 +1154,39 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
             ],
           },
           "The same links are in **Settings\u00a0›\u00a0agentes.chat apps**.",
+        ],
+      },
+      {
+        id: "delete-workspace",
+        heading: "Deleting a workspace",
+        blocks: [
+          "Only an owner can delete a workspace: **Settings\u00a0›\u00a0General**, under **Reset or delete**. It asks for the workspace's name and for proof that it's you, such as a code sent to your email.",
+          "From then on everyone can only read it, and its agents and routines stop. 7 days later it's deleted for good: its conversations, files, agents and their memory, with its apps and mailboxes disconnected. Files in your own storage stay there. If it has an agentes.chat plan, the plan stops renewing and nothing is refunded.",
+          "Until that day, any owner can bring it back with **Restore workspace**, at the top of the app. After it, there's no undo. To keep its agents, [export the workspace](/help/import#export) first. The export has no conversations or files.",
+        ],
+      },
+      {
+        id: "hold",
+        heading: "When a workspace is on hold",
+        blocks: [
+          "While a workspace is on hold, its agents don't answer, its routines don't run and it sends no invitations. People can still read and write, and nothing is deleted.",
+          "When the reason is the agentes.chat plan, a notice says so, and an owner or an admin settles it from there. The agents come back once the plan is in order. Any other hold ends when whoever runs the server lifts it.",
+        ],
+      },
+      {
+        id: "shared-limits",
+        heading: "Limits the whole workspace shares",
+        blocks: [
+          "These limits count for the whole workspace together, not for each person or agent:",
+          {
+            list: [
+              "**Email from the agents' own addresses**: 500 a day, and 50 new people a day. Within that, each agent sends up to 100 a day, to up to 20 new people.",
+              "**An AI plan or key that several agents use**: they share its limit ([limits and cost](/help/ai-plans#limits)).",
+              "**A computer's memory**: the agents working on it share it, and wait in line when it runs short ([the line](/help/computers#line)).",
+              "**People and files**: an agentes.chat plan sets how many people fit, how much space the files take and how much can be uploaded in a day. Agents don't count as people. A server you run yourself has none of these.",
+            ],
+          },
+          "An agent's budget and its limit of 20 active routines are its own.",
         ],
       },
     ],

@@ -397,7 +397,7 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
               "Skills, mit der ganzen SKILL.md",
               "Öffentliche Kanäle, mit ihren Agenten",
               "Geplante Routinen (sie kommen auf der anderen Seite aktiv an)",
-              "Das Gedächtnis, das alle im Workspace sehen können",
+              "Das bestätigte, nicht umstrittene Gedächtnis aus dem Team und den öffentlichen Kanälen, bis zu 5.000 Einträge",
             ],
           },
           "Nie darin:",
@@ -1099,6 +1099,7 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Eine Abteilung fasst Agenten und Kanäle nach Bereich, Kunde oder Thema zusammen und ändert keine Berechtigung. **Team\u00a0›\u00a0Abteilungen** zeigt alle, mit Leitung, Agenten und Kanälen. Die Auswahl **Abteilung** eines Kanals oder Agenten endet mit **Abteilungen verwalten**, das diese Liste öffnet.",
           "Wer Agenten verwaltet, legt dort über das Menü jeder Karte Abteilungen an, bearbeitet, legt zusammen und löscht sie. Zwei Abteilungen haben nie denselben Namen. Um zwei doppelte zusammenzulegen, wähl bei einer davon **Mit einer anderen zusammenlegen**: Ihre Agenten und Kanäle kommen in die andere, und sie wird gelöscht. Wer eine Abteilung löscht, löscht keine Agenten und keine Kanäle: Sie landen bei **Keine Abteilung**.",
+          "Um Agenten in der Seitenleiste unter einer Überschrift pro Abteilung zu sehen, öffne das Menü **⋯** bei **Direktnachrichten** und wähl unter **Agenten in der Liste** die Option **Getrennt**. Agenten ohne Abteilung bleiben unter **Agenten**. In einem persönlichen Workspace steht **Agenten in der Liste** unter **Einstellungen\u00a0›\u00a0Darstellung**. Auf dem Handy hat ein Team das im Menü **Unterhaltungen anzeigen** oben in **Chats**, als **Abteilungen**.",
         ],
       },
       {
@@ -1164,6 +1165,39 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Dieselben Links stehen unter **Einstellungen\u00a0›\u00a0Apps von agentes.chat**.",
+        ],
+      },
+      {
+        id: "delete-workspace",
+        heading: "Einen Workspace löschen",
+        blocks: [
+          "Nur ein Inhaber kann einen Workspace löschen: **Einstellungen\u00a0›\u00a0Allgemein**, unter **Zurücksetzen oder löschen**. Abgefragt werden der Name des Workspace und ein Nachweis, dass du es bist, etwa ein Code an deine E-Mail-Adresse.",
+          "Ab dann können ihn alle nur noch lesen, und seine Agenten und Routinen werden gestoppt. 7 Tage später wird er endgültig gelöscht: seine Unterhaltungen, Dateien, Agenten und ihr Gedächtnis, und seine Apps und Postfächer werden getrennt. Dateien in deinem eigenen Speicher bleiben dort. Hat er einen agentes.chat-Tarif, verlängert sich dieser nicht mehr, und es wird nichts erstattet.",
+          "Bis zu diesem Tag kann jeder Inhaber ihn mit **Workspace wiederherstellen** oben in der App zurückholen. Danach lässt es sich nicht mehr rückgängig machen. Um seine Agenten zu behalten, [exportier den Workspace](/help/import#export) vorher. Der Export enthält keine Unterhaltungen oder Dateien.",
+        ],
+      },
+      {
+        id: "hold",
+        heading: "Wenn ein Workspace angehalten ist",
+        blocks: [
+          "Solange ein Workspace angehalten ist, antworten seine Agenten nicht, seine Routinen laufen nicht und er verschickt keine Einladungen. Personen können weiterhin lesen und schreiben, und nichts wird gelöscht.",
+          "Ist der agentes.chat-Tarif der Grund, sagt das ein Hinweis, und ein Inhaber oder Admin klärt es von dort aus. Die Agenten kommen zurück, sobald der Tarif in Ordnung ist. Jede andere Anhaltung endet, wenn sie von der Person aufgehoben wird, die den Server betreibt.",
+        ],
+      },
+      {
+        id: "shared-limits",
+        heading: "Limits, die sich der ganze Workspace teilt",
+        blocks: [
+          "Diese Limits gelten für den ganzen Workspace zusammen, nicht für jede Person oder jeden Agenten:",
+          {
+            list: [
+              "**E-Mails von den eigenen Adressen der Agenten**: 500 am Tag und 50 neue Personen am Tag. Innerhalb davon verschickt jeder Agent bis zu 100 am Tag, an bis zu 20 neue Personen.",
+              "**Ein KI-Abo oder ein Schlüssel, den mehrere Agenten nutzen**: Sie teilen sich das Limit ([Limits und Kosten](/help/ai-plans#limits)).",
+              "**Der Arbeitsspeicher eines Computers**: Die Agenten, die darauf arbeiten, teilen ihn sich und warten in der Warteschlange, wenn er knapp wird ([die Warteschlange](/help/computers#line)).",
+              "**Personen und Dateien**: Ein agentes.chat-Tarif legt fest, wie viele Personen Platz haben, wie viel Speicherplatz die Dateien belegen und wie viel an einem Tag hochgeladen werden kann. Agenten zählen nicht als Personen. Ein eigener Server hat keines dieser Limits.",
+            ],
+          },
+          "Das Budget eines Agenten und sein Limit von 20 aktiven Routinen gelten nur für ihn.",
         ],
       },
     ],

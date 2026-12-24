@@ -396,7 +396,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
               "Beceriler, SKILL.md dosyasının tamamıyla",
               "Herkese açık kanallar, ajanlarıyla",
               "Zamanlanmış rutinler (diğer tarafa etkin olarak gelir)",
-              "Çalışma alanındaki herkesin görebildiği bellek",
+              "Ekipten ve herkese açık kanallardan doğrulanmış ve tartışmalı olmayan bellek, en fazla 5.000 kayıt",
             ],
           },
           "Dosyada asla olmayanlar:",
@@ -1098,6 +1098,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Departman, ajanları ve kanalları alana, müşteriye ya da başka bir şeye göre gruplar ve hiçbir izni değiştirmez. **Ekip\u00a0›\u00a0Departmanlar** hepsini her birinin lideri, ajanları ve kanallarıyla listeler. Bir kanalın ya da ajanın **Departman** seçimi, bu listeyi açan **Departmanları yönet** ile biter.",
           "Ajanları yöneten kişi, orada her kartın menüsünden departman oluşturur, düzenler, birleştirir ve siler. İki departman asla aynı adı taşımaz. Yinelenen iki departmanı birleştirmek için birinde **Başka biriyle birleştir** seçin: ajanları ve kanalları diğerine geçer ve kendisi silinir. Bir departmanı silmek ajanları ya da kanalları silmez: hepsi **Departman yok** altına geçer.",
+          "Kenar çubuğunda ajanları her departman için bir başlık altında görmek için **Doğrudan mesajlar** bölümündeki **⋯** menüsünü açın ve **Listedeki ajanlar** altında **Ayrı** seçin. Departmanı olmayan ajanlar **Ajanlar** altında kalır. Kişisel bir çalışma alanında **Listedeki ajanlar**, **Ayarlar\u00a0›\u00a0Görünüm** altındadır. Telefonda ekipler bunu **Sohbetler** ekranının üstündeki **Sohbetleri göster** menüsünde **Departmanlar** olarak bulur.",
         ],
       },
       {
@@ -1163,6 +1164,39 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Aynı bağlantılar **Ayarlar\u00a0›\u00a0agentes.chat uygulamaları** bölümünde de var.",
+        ],
+      },
+      {
+        id: "delete-workspace",
+        heading: "Bir çalışma alanını silmek",
+        blocks: [
+          "Bir çalışma alanını yalnızca bir sahip silebilir: **Ayarlar\u00a0›\u00a0Genel**, **Sıfırla veya sil** altında. Çalışma alanının adı ve siz olduğunuzun kanıtı istenir, örneğin e-postanıza gönderilen bir kod.",
+          "O andan itibaren herkes yalnızca okuyabilir, ajanları ve rutinleri durur. 7 gün sonra kalıcı olarak silinir: konuşmaları, dosyaları, ajanları ve onların belleği. Uygulamaların ve posta kutularının bağlantısı da kesilir. Kendi depolamanızdaki dosyalar orada kalır. agentes.chat planı varsa plan yenilenmez ve para iadesi yapılmaz.",
+          "O güne kadar herhangi bir sahip, uygulamanın üst kısmındaki **Çalışma alanını geri yükle** ile onu geri getirebilir. Sonrasında geri alınamaz. Ajanlarını saklamak için önce [çalışma alanını dışa aktarın](/help/import#export). Dışa aktarılan dosyada konuşmalar veya dosyalar bulunmaz.",
+        ],
+      },
+      {
+        id: "hold",
+        heading: "Bir çalışma alanı beklemedeyken",
+        blocks: [
+          "Çalışma alanı beklemedeyken ajanları yanıt vermez, rutinleri çalışmaz ve davet göndermez. Kişiler yine okuyup yazabilir ve hiçbir şey silinmez.",
+          "Neden agentes.chat planıysa bir bildirim bunu söyler ve bir sahip ya da yönetici oradan çözer. Plan düzene girince ajanlar geri gelir. Diğer beklemeler, sunucuyu yöneten kişi kaldırınca biter.",
+        ],
+      },
+      {
+        id: "shared-limits",
+        heading: "Tüm çalışma alanının paylaştığı limitler",
+        blocks: [
+          "Bu limitler her kişi veya ajan için değil, tüm çalışma alanı için birlikte sayılır:",
+          {
+            list: [
+              "**Ajanların kendi adreslerinden e-postalar**: günde 500 e-posta ve günde 50 yeni kişi. Bunun içinde her ajan günde en fazla 100 e-posta gönderir, en fazla 20 yeni kişiye.",
+              "**Birkaç ajanın kullandığı bir yapay zeka planı ya da anahtarı**: limitini paylaşırlar ([limitler ve maliyet](/help/ai-plans#limits)).",
+              "**Bir bilgisayarın belleği**: üzerinde çalışan ajanlar onu paylaşır ve bellek azalınca sırada bekler ([sıra](/help/computers#line)).",
+              "**Kişiler ve dosyalar**: agentes.chat planı kaç kişinin sığacağını, dosyaların ne kadar yer kaplayacağını ve bir günde ne kadar yüklenebileceğini belirler. Ajanlar kişi sayılmaz. Kendi sunucunuzda bu limitler yoktur.",
+            ],
+          },
+          "Bir ajanın bütçesi ve 20 etkin rutin limiti yalnızca ona aittir.",
         ],
       },
     ],

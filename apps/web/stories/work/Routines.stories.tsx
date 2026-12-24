@@ -33,6 +33,20 @@ export const MemberWithoutExtraRights: StoryObj = screen(path, {
   },
 });
 
+/** The computer is there and the agent's AI can't run on it: the row's chip says that, not that it waits for the computer. */
+export const AiCannotRun: StoryObj = screen(path, {
+  prepare: (api) => {
+    const list = api.routines.list;
+    api.routines.list = async (orgId) =>
+      (await list(orgId)).map((r) => ({
+        ...r,
+        active: true,
+        state: "waiting_computer",
+        waitingFor: { machineId: "mac-1", machineName: "Studio Mac", since: new Date().toISOString(), ai: true },
+      }));
+  },
+});
+
 type Context = { loaded: Record<string, unknown> };
 
 async function openNew(context: Context) {

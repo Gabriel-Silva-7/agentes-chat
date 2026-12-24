@@ -77,7 +77,9 @@ export function useNoticeTitle(n: AppNotification) {
                 person: NAMES,
                 name: (n.source.agentId && dir.nameOf({ type: "agent", id: n.source.agentId })) || n.source.label || "",
               })
-            : null);
+            : n.kind === "routine_stalled" && n.latest.reason === "waiting_ai"
+              ? t("routines.outcome.waitingAi")
+              : null);
   // A widget's alert or failure, an agent asking to publish a dashboard (ADR 0135): the dashboards' own words.
   const template = held
     ? t("standing.notification.agentHold", { name: NAMES })

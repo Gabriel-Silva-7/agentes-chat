@@ -371,7 +371,7 @@ export function Headline({
     case "routine_script":
       return k("routineScript", { name });
     case "routine_stalled":
-      return k("routineStalled", { name });
+      return n.latest.reason === "waiting_ai" ? t("routines.outcome.waitingAi") : k("routineStalled", { name });
     case "agent_unreached":
       return k("agentUnreached", { name });
     case "browser_profile_request":

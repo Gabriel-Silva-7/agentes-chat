@@ -323,7 +323,9 @@ function stateText(r: RoutineView) {
     case "running":
       return "running now";
     case "waiting_computer":
-      return `waiting for the computer ${r.waitingFor?.machineName ?? ""}`.trim();
+      return r.waitingFor?.ai
+        ? `waiting: its agent's AI can't run on the computer ${r.waitingFor.machineName} (signed out, turned off or out of date there)`
+        : `waiting for the computer ${r.waitingFor?.machineName ?? ""}`.trim();
     case "waiting_person":
       return "waiting for a person (an approval or an answer)";
     case "failing":

@@ -27,9 +27,10 @@ export const BUDGET = {
   /**
    * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is what the
    * app's pages share (238: the notifications of agents' own email, and its addresses shown with no unseen character,
-   * ADR 0333; its pages load on their own).
+   * ADR 0333; its pages load on their own; 239: a routine that waits for its agent's AI and not for the computer, a few
+   * lines on code that already filled 238).
    */
-  chunk: 238,
+  chunk: 239,
   /**
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
    * an AI account its provider put on hold, a state of its own, and product analytics' note and switch, ADR 0274; 367:

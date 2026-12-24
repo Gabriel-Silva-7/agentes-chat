@@ -119,6 +119,10 @@ const COMPUTER_AWAY: ReadonlySet<string> = new Set([
   "no_internet",
 ]);
 
+/** A run parked on its computer waits for the computer itself (away, dropped, full), not for its AI to work there. */
+export const waitsForComputer = (code: string | null | undefined) =>
+  !code || code === "busy" || code === "machine_dropped" || COMPUTER_AWAY.has(code);
+
 /** A model its plan refuses for good (`refusalScope`): no reset ends it. */
 const NEVER_RESETS: ReadonlySet<string> = new Set(["region", "off", "inactive"]);
 
@@ -643,6 +647,7 @@ export const SYSTEM_STOP_REASONS = [
   "routine_waiting_plan",
   "routine_waiting_budget",
   "routine_waiting_computer",
+  "routine_waiting_ai",
   "routine_stalled",
   "routine_stale",
   "routine_waiting_plan_late",

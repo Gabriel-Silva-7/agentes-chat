@@ -397,7 +397,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
               "Skills, met de hele SKILL.md",
               "Openbare kanalen, met hun agents",
               "Geplande routines (ze komen actief aan de andere kant aan)",
-              "Het geheugen dat iedereen in de werkruimte kan zien",
+              "Het geverifieerde, niet betwiste geheugen van het team en de openbare kanalen, tot 5.000 items",
             ],
           },
           "Nooit erin:",
@@ -1096,6 +1096,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Een afdeling groepeert agenten en kanalen per gebied, klant of iets anders, en verandert geen rechten. **Team\u00a0›\u00a0Afdelingen** toont ze allemaal, met wie elke afdeling leidt, de agenten en de kanalen. De keuze **Afdeling** van een kanaal of agent eindigt met **Afdelingen beheren**, dat die lijst opent.",
           "Wie agenten beheert, maakt, bewerkt, voegt samen en verwijdert daar afdelingen, via het menu van elke kaart. Twee afdelingen hebben nooit dezelfde naam. Om twee dubbele samen te voegen, kies je **Samenvoegen met een andere** bij een van beide: de agenten en kanalen gaan naar de andere, en deze wordt verwijderd. Een afdeling verwijderen verwijdert geen agenten of kanalen: die gaan naar **Geen afdeling**.",
+          "Om agents in de zijbalk onder een kop per afdeling te zien, open je het menu **⋯** bij **Directe berichten** en kies je onder **Agents in de lijst** voor **Afzonderlijk**. Agents zonder afdeling blijven onder **Agents**. In een persoonlijke werkruimte staat **Agents in de lijst** onder **Instellingen\u00a0›\u00a0Weergave**. Op de telefoon heeft een team dit in het menu **Gesprekken tonen** boven aan **Gesprekken**, als **Afdelingen**.",
         ],
       },
       {
@@ -1161,6 +1162,39 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Dezelfde links staan in **Instellingen\u00a0›\u00a0Apps van agentes.chat**.",
+        ],
+      },
+      {
+        id: "delete-workspace",
+        heading: "Een werkruimte verwijderen",
+        blocks: [
+          "Alleen een eigenaar kan een werkruimte verwijderen: **Instellingen\u00a0›\u00a0Algemeen**, onder **Resetten of verwijderen**. Je geeft de naam van de werkruimte op en bewijst dat jij het bent, bijvoorbeeld met een code die naar je e-mail wordt gestuurd.",
+          "Vanaf dat moment kan iedereen hem alleen nog lezen, en stoppen de agents en routines. 7 dagen later wordt hij definitief verwijderd: de gesprekken, bestanden, agents en hun geheugen, en de apps en mailboxen worden ontkoppeld. Bestanden in je eigen opslag blijven daar. Heeft hij een agentes.chat-abonnement, dan wordt dat niet meer verlengd en wordt er niets terugbetaald.",
+          "Tot die dag kan elke eigenaar hem terughalen met **Werkruimte herstellen**, bovenaan in de app. Daarna is het niet meer ongedaan te maken. Wil je de agents houden, [exporteer de werkruimte](/help/import#export) dan eerst. De export bevat geen gesprekken of bestanden.",
+        ],
+      },
+      {
+        id: "hold",
+        heading: "Als een werkruimte in de wacht staat",
+        blocks: [
+          "Zolang een werkruimte in de wacht staat, antwoorden de agents niet, lopen de routines niet en verstuurt hij geen uitnodigingen. Mensen kunnen nog lezen en schrijven, en er wordt niets verwijderd.",
+          "Is het agentes.chat-abonnement de reden, dan zegt een melding dat, en regelt een eigenaar of beheerder het vanaf daar. De agents komen terug zodra het abonnement in orde is. Elke andere wachtstand eindigt wanneer degene die de server beheert hem opheft.",
+        ],
+      },
+      {
+        id: "shared-limits",
+        heading: "Limieten die de hele werkruimte deelt",
+        blocks: [
+          "Deze limieten gelden voor de hele werkruimte samen, niet per persoon of agent:",
+          {
+            list: [
+              "**E-mail vanaf de eigen adressen van de agents**: 500 per dag, en 50 nieuwe mensen per dag. Daarbinnen verstuurt elke agent er tot 100 per dag, aan maximaal 20 nieuwe mensen.",
+              "**Een AI-abonnement of sleutel die meerdere agents gebruiken**: ze delen de limiet ervan ([limieten en kosten](/help/ai-plans#limits)).",
+              "**Het geheugen van een computer**: de agents die erop werken delen het, en wachten in de rij als het krap wordt ([de rij](/help/computers#line)).",
+              "**Mensen en bestanden**: een agentes.chat-abonnement bepaalt hoeveel mensen erin passen, hoeveel ruimte de bestanden innemen en hoeveel er per dag geüpload kan worden. Agents tellen niet als mensen. Een eigen server heeft geen van deze limieten.",
+            ],
+          },
+          "Het budget van een agent en zijn limiet van 20 actieve routines gelden alleen voor hem.",
         ],
       },
     ],

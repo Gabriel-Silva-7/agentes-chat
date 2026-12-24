@@ -397,7 +397,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
               "Las habilidades, con el SKILL.md completo",
               "Los canales públicos, con sus agentes",
               "Las rutinas programadas (llegan activas al otro lado)",
-              "La memoria que ve todo el espacio de trabajo",
+              "La memoria verificada y sin disputa, del equipo y de los canales públicos, hasta 5.000 elementos",
             ],
           },
           "Nunca incluye:",
@@ -1100,6 +1100,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Un departamento agrupa agentes y canales por área, cliente o lo que tenga sentido, y no cambia ningún permiso. **Equipo\u00a0›\u00a0Departamentos** los muestra con quién dirige cada uno, sus agentes y sus canales. El selector **Departamento** de un canal o de un agente termina con **Gestionar departamentos**, que abre esa lista.",
           "Quien gestiona agentes crea, edita, une y elimina departamentos allí, desde el menú de cada tarjeta. Dos departamentos nunca comparten nombre. Para unir dos duplicados, elige **Unir con otro** en uno de ellos: sus agentes y canales pasan al otro, y se elimina. Eliminar un departamento no elimina agentes ni canales: pasan a **Sin departamento**.",
+          "Para ver los agentes bajo un título por departamento en la barra lateral, abre el menú **⋯** de **Mensajes directos** y, en **Agentes en la lista**, elige **Aparte**. Los agentes sin departamento quedan en **Agentes**. En un espacio de trabajo personal, **Agentes en la lista** está en **Configuración\u00a0›\u00a0Apariencia**. En el teléfono, un equipo lo tiene en el menú **Ver las conversaciones**, arriba en **Chats**, como **Departamentos**.",
         ],
       },
       {
@@ -1165,6 +1166,39 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Los mismos enlaces están en **Configuración\u00a0›\u00a0Apps de agentes.chat**.",
+        ],
+      },
+      {
+        id: "delete-workspace",
+        heading: "Eliminar un espacio de trabajo",
+        blocks: [
+          "Solo un propietario puede eliminar un espacio de trabajo: **Configuración\u00a0›\u00a0General**, en **Reiniciar o eliminar**. Pide el nombre del espacio de trabajo y una prueba de que eres tú, como un código enviado a tu correo.",
+          "Desde ese momento todos solo pueden leerlo, y sus agentes y rutinas se detienen. 7 días después se elimina para siempre: sus conversaciones, archivos, agentes y la memoria de ellos, con sus apps y buzones desconectados. Los archivos en tu propio almacenamiento se quedan ahí. Si tiene un plan de agentes.chat, el plan deja de renovarse y no se reembolsa nada.",
+          "Hasta ese día, cualquier propietario puede recuperarlo con **Restaurar espacio de trabajo**, en la parte de arriba de la app. Después no se puede deshacer. Para conservar sus agentes, [exporta el espacio de trabajo](/help/import#export) antes. La exportación no tiene conversaciones ni archivos.",
+        ],
+      },
+      {
+        id: "hold",
+        heading: "Cuando un espacio de trabajo está en espera",
+        blocks: [
+          "Mientras un espacio de trabajo está en espera, sus agentes no responden, sus rutinas no se ejecutan y no envía invitaciones. Las personas todavía pueden leer y escribir, y no se elimina nada.",
+          "Cuando el motivo es el plan de agentes.chat, un aviso lo dice, y un propietario o administrador lo resuelve desde ahí. Los agentes vuelven cuando el plan está en orden. Cualquier otra espera termina cuando quien administra el servidor la quita.",
+        ],
+      },
+      {
+        id: "shared-limits",
+        heading: "Límites que comparte todo el espacio de trabajo",
+        blocks: [
+          "Estos límites cuentan para todo el espacio de trabajo en conjunto, no para cada persona o agente:",
+          {
+            list: [
+              "**Correos desde las direcciones propias de los agentes**: 500 al día, y 50 personas nuevas al día. Dentro de eso, cada agente envía hasta 100 al día, a hasta 20 personas nuevas.",
+              "**Un plan de IA o una clave que usan varios agentes**: comparten su límite ([límites y costo](/help/ai-plans#limits)).",
+              "**La memoria de una computadora**: los agentes que trabajan en ella la comparten, y esperan en la fila cuando escasea ([la fila](/help/computers#line)).",
+              "**Personas y archivos**: un plan de agentes.chat define cuántas personas caben, cuánto espacio ocupan los archivos y cuánto se puede subir en un día. Los agentes no cuentan como personas. Un servidor tuyo no tiene ninguno de estos límites.",
+            ],
+          },
+          "El presupuesto de un agente y su límite de 20 rutinas activas son solo suyos.",
         ],
       },
     ],

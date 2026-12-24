@@ -215,6 +215,21 @@ describe("Notificações", () => {
     expect(meta?.textContent).toBe("1 coisa esperando você");
   });
 
+  test("a routine whose agent's AI can't run on its computer says so, never that it waits for the computer", async () => {
+    const stalled = (id: string, latest: object) =>
+      notification({
+        id,
+        kind: "routine_stalled",
+        actors: [{ type: "agent", id: ATLAS_ID }],
+        source: { routineId: id, machineId: "mac-1", label: id },
+        latest: { title: id, text: "Studio Mac", ...latest },
+      });
+    await go(seed([stalled("Backup", {}), stalled("Resumo", { reason: "waiting_ai" })]));
+    const line = (id: string) => row(id).querySelector(".ib-row__line")?.textContent;
+    expect(line("Backup")).toBe("Atlas espera o computador para rodar uma rotina");
+    expect(line("Resumo")).toBe("Esperando: a IA do agente não consegue rodar no computador");
+  });
+
   test("a compact header: the title and Marcar tudo como lido on one row, the count and the filter on the next", async () => {
     await go();
     const head = document.querySelector(".ib-head") as HTMLElement;

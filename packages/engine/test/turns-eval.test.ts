@@ -157,10 +157,10 @@ const size = (r: ModelRequest) =>
  * (57,716 on the Cloud); a person's @handle being for what needs them, and their name for the rest (the reply line, and
  * who else can do a thing), adds 618 (58,334 on the Cloud); text written between tool calls never being posted, a text
  * to send going alone in a code block, nobody hearing a command that ends after the turn, a key typed in the chat never
- * being repeated and long skills read page by page add about 360 (about 58,700 on the Cloud); the ceiling leaves a
- * little room above them.
+ * being repeated and long skills read page by page add about 360 (about 58,700 on the Cloud); where the sidebar
+ * lists agents by department (`PRODUCT_TOUR`) adds 93; the ceiling leaves a little room above them.
  */
-const OI_CEILING_CHARS = 58_800;
+const OI_CEILING_CHARS = 58_900;
 
 test("a DM 'oi' stays under the size ceiling", async () => {
   const [request] = await play(TURNS.find((t) => t.id === "greet-dm") as ScriptedTurn);

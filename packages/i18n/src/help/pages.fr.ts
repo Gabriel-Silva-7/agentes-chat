@@ -397,7 +397,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
               "Les compétences, avec tout le SKILL.md",
               "Les canaux publics, avec leurs agents",
               "Les routines planifiées (elles arrivent actives de l’autre côté)",
-              "La mémoire visible par tout l’espace de travail",
+              "La mémoire vérifiée et non contestée, de l’équipe et des canaux publics, jusqu’à 5 000 éléments",
             ],
           },
           "Jamais dedans :",
@@ -1101,6 +1101,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Un service regroupe des agents et des canaux par domaine, client ou autre, et ne change aucune permission. **Équipe\u00a0›\u00a0Services** les liste avec qui dirige chacun, ses agents et ses canaux. Le choix **Service** d'un canal ou d'un agent se termine par **Gérer les services**, qui ouvre cette liste.",
           "Qui gère les agents y crée, modifie, fusionne et supprime les services, depuis le menu de chaque carte. Deux services ne portent jamais le même nom. Pour réunir deux doublons, choisissez **Fusionner avec un autre** sur l'un d'eux : ses agents et canaux passent dans l'autre, puis il est supprimé. Supprimer un service ne supprime ni agent ni canal : ils passent dans **Sans service**.",
+          "Pour voir les agents sous un titre par service dans la barre latérale, ouvrez le menu **⋯** de **Messages directs** et, sous **Agents dans la liste**, choisissez **À part**. Les agents sans service restent sous **Agents**. Dans un espace de travail personnel, **Agents dans la liste** se trouve dans **Paramètres\u00a0›\u00a0Apparence**. Sur le téléphone, une équipe a ce choix dans le menu **Afficher les conversations**, en haut de **Discussions**, sous le nom **Services**.",
         ],
       },
       {
@@ -1166,6 +1167,39 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Les mêmes liens se trouvent dans **Paramètres\u00a0›\u00a0Apps agentes.chat**.",
+        ],
+      },
+      {
+        id: "delete-workspace",
+        heading: "Supprimer un espace de travail",
+        blocks: [
+          "Seul un propriétaire peut supprimer un espace de travail : **Paramètres\u00a0›\u00a0Général**, sous **Réinitialiser ou supprimer**. L'app demande le nom de l'espace de travail et une preuve que c'est bien vous, comme un code envoyé à votre adresse e-mail.",
+          "À partir de là, tout le monde peut seulement le lire, et ses agents et ses routines s'arrêtent. 7 jours plus tard, il est supprimé définitivement : ses conversations, fichiers, agents et leur mémoire, avec ses apps et boîtes mail déconnectées. Les fichiers dans votre propre stockage y restent. S'il a un abonnement agentes.chat, celui-ci n'est plus renouvelé et rien n'est remboursé.",
+          "Jusqu'à ce jour, n'importe quel propriétaire peut le récupérer avec **Restaurer l'espace de travail**, en haut de l'app. Ensuite, c'est irréversible. Pour garder ses agents, [exportez l'espace de travail](/help/import#export) d'abord. L'export ne contient ni conversations ni fichiers.",
+        ],
+      },
+      {
+        id: "hold",
+        heading: "Quand un espace de travail est suspendu temporairement",
+        blocks: [
+          "Pendant ce temps, ses agents ne répondent pas, ses routines ne s'exécutent pas et il n'envoie pas d'invitations. Les personnes peuvent toujours lire et écrire, et rien n'est supprimé.",
+          "Quand la raison est l'abonnement agentes.chat, un avis le dit, et un propriétaire ou un administrateur règle cela à partir de là. Les agents reviennent dès que l'abonnement est en règle. Toute autre suspension temporaire prend fin quand la personne qui gère le serveur la lève.",
+        ],
+      },
+      {
+        id: "shared-limits",
+        heading: "Les limites partagées par tout l'espace de travail",
+        blocks: [
+          "Ces limites comptent pour tout l'espace de travail ensemble, pas pour chaque personne ou agent :",
+          {
+            list: [
+              "**E-mails depuis les adresses propres aux agents** : 500 par jour, et 50 nouvelles personnes par jour. Dans cette limite, chaque agent en envoie jusqu'à 100 par jour, à 20 nouvelles personnes au plus.",
+              "**Un abonnement d'IA ou une clé que plusieurs agents utilisent** : ils partagent sa limite ([limites et coût](/help/ai-plans#limits)).",
+              "**La mémoire d'un ordinateur** : les agents qui y travaillent la partagent, et attendent dans la file quand elle manque ([la file](/help/computers#line)).",
+              "**Personnes et fichiers** : un abonnement agentes.chat fixe le nombre de personnes, l'espace que prennent les fichiers et ce qu'on peut envoyer en un jour. Les agents ne comptent pas comme des personnes. Un serveur à vous n'a aucune de ces limites.",
+            ],
+          },
+          "Le budget d'un agent et sa limite de 20 routines actives n'appartiennent qu'à lui.",
         ],
       },
     ],

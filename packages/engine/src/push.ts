@@ -638,6 +638,8 @@ async function stalledRoutines(db: Database, row: NotificationRow) {
         isNull(notifications.doneAt),
         gte(notifications.createdAt, new Date(row.createdAt.getTime() - ROUTINE_STALLED_GATHER_MS)),
         sql`${notifications.source}->>'machineId' = ${machineId}`,
+        // Away and unable to run an AI are two pushes: each says its own cause.
+        sql`coalesce(${notifications.latest}->>'reason', '') = ${(row.latest as NotificationLatest).reason ?? ""}`,
       ),
     )
     .orderBy(asc(notifications.createdAt), asc(notifications.id));

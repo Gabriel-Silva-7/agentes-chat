@@ -5799,7 +5799,8 @@ async function executeRunInner(
     // Waiting for room is no outage: it ends when a turn there does, and the routine's ledger tells.
     // Away for what we do to it (a restart, a move, its server's maintenance), nobody hears it waits: it runs when back.
     if (run.background && !busy && quietUntil === null) {
-      if (!moving) await routineRunWaitingForComputer({ db, pubsub: deps.pubsub }, run, machineId).catch(() => {});
+      if (!moving)
+        await routineRunWaitingForComputer({ db, pubsub: deps.pubsub }, run, machineId, u.code).catch(() => {});
       await widgetRunWaitChanged({ db, pubsub: deps.pubsub }, run).catch(() => {});
     }
     if (note) {

@@ -394,7 +394,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
               "Skills, com o SKILL.md inteiro",
               "Canais públicos, com os agentes de cada um",
               "Rotinas agendadas (chegam ativas do outro lado)",
-              "A memória que todo mundo no workspace pode ver",
+              "A memória verificada e sem disputa, da equipe e dos canais públicos, até 5.000 itens",
             ],
           },
           "Nunca vai:",
@@ -1090,6 +1090,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         blocks: [
           "Um setor agrupa agentes e canais por área, cliente ou o que fizer sentido, e não muda nenhuma permissão. **Equipe\u00a0›\u00a0Setores** lista todos, com quem lidera cada um, seus agentes e seus canais. O campo **Setor** de um canal ou de um agente termina com **Gerenciar setores**, que abre essa lista.",
           "Quem gerencia agentes cria, edita, junta e exclui setores ali, pelo menu de cada cartão. Dois setores nunca têm o mesmo nome. Para juntar setores duplicados, escolha **Juntar com outro** em um deles: os agentes e canais dele passam para o outro, e ele é excluído. Excluir um setor não exclui agentes nem canais: eles vão para **Sem setor**.",
+          "Para ver os agentes embaixo de um título por setor na barra lateral, abra o menu **⋯** de **Mensagens diretas** e, em **Agentes na lista**, escolha **Separados**. Agentes sem setor ficam em **Agentes**. Em um workspace pessoal, **Agentes na lista** fica em **Configurações\u00a0›\u00a0Aparência**. No celular, uma equipe encontra isso no menu **Ver as conversas**, no topo de **Conversas**, como **Setores**.",
         ],
       },
       {
@@ -1155,6 +1156,39 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
             ],
           },
           "Os mesmos links ficam em **Configurações\u00a0›\u00a0Apps do agentes.chat**.",
+        ],
+      },
+      {
+        id: "delete-workspace",
+        heading: "Apagar um workspace",
+        blocks: [
+          "Só um dono pode apagar um workspace: **Configurações\u00a0›\u00a0Geral**, em **Recomeçar ou apagar**. Ele pede o nome do workspace e uma prova de que é você, como um código enviado para o seu email.",
+          "A partir daí todos só podem ler, e os agentes e as rotinas param. 7 dias depois ele é apagado de vez: as conversas, os arquivos, os agentes e a memória deles, com os apps e as caixas de email desconectados. Arquivos no seu próprio armazenamento ficam lá. Se ele tem um plano do agentes.chat, o plano para de renovar e nada é reembolsado.",
+          "Até esse dia, qualquer dono pode trazê-lo de volta com **Restaurar workspace**, no topo do app. Depois, não dá para desfazer. Para guardar os agentes, [exporte o workspace](/help/import#export) antes. O arquivo não tem conversas nem arquivos.",
+        ],
+      },
+      {
+        id: "hold",
+        heading: "Quando um workspace está em espera",
+        blocks: [
+          "Enquanto um workspace está em espera, os agentes não respondem, as rotinas não rodam e ele não envia convites. As pessoas ainda podem ler e escrever, e nada é apagado.",
+          "Quando o motivo é o plano do agentes.chat, um aviso diz isso, e um dono ou administrador resolve por ali. Os agentes voltam quando o plano estiver em dia. Qualquer outra espera termina quando quem cuida do servidor a retira.",
+        ],
+      },
+      {
+        id: "shared-limits",
+        heading: "Limites do workspace inteiro",
+        blocks: [
+          "Estes limites valem para o workspace inteiro junto, não para cada pessoa ou agente:",
+          {
+            list: [
+              "**Emails dos endereços próprios dos agentes**: 500 por dia, e 50 pessoas novas por dia. Dentro disso, cada agente envia até 100 por dia, para até 20 pessoas novas.",
+              "**Um plano de IA ou uma chave que vários agentes usam**: eles dividem o limite dele ([limites e custo](/help/ai-plans#limits)).",
+              "**A memória de um computador**: os agentes que trabalham nele a dividem, e esperam na fila quando ela falta ([a fila](/help/computers#line)).",
+              "**Pessoas e arquivos**: um plano do agentes.chat define quantas pessoas cabem, quanto espaço os arquivos ocupam e quanto dá para enviar em um dia. Agentes não contam como pessoas. Um servidor seu não tem nenhum destes.",
+            ],
+          },
+          "O orçamento de um agente e o limite de 20 rotinas ativas são só dele.",
         ],
       },
     ],

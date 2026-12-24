@@ -24163,13 +24163,13 @@
     "value": "Group calls by"
   },
   "routines.webhook.groupByHelp": {
-    "value": "A field in each call's data, like conversation.id. Calls with the same value run one at a time, in order. Different values run side by side."
+    "value": "A field in each call's data, like conversation.id. Calls with the same value run one at a time, in order. Up to 3 different values run side by side, fewer when the computer takes fewer at once."
   },
   "routines.webhook.groupByOff": {
     "value": "Every call waits in one line, in order."
   },
   "routines.webhook.groupByOn": {
-    "value": "Calls with the same {{path}} run in order. Others run side by side."
+    "value": "Calls with the same {{path}} run in order. Up to 3 different values run side by side."
   },
   "routines.webhook.groupBySaved": {
     "value": "Grouping saved."
@@ -25483,6 +25483,9 @@
   "routines.outcome.waitingComputer": {
     "value": "Waiting for the computer"
   },
+  "routines.outcome.waitingAi": {
+    "value": "Waiting: the agent's AI can't run on the computer"
+  },
   "routines.outcome.waitingPlan": {
     "value": "Waiting on the plan"
   },
@@ -25518,6 +25521,9 @@
   },
   "routines.code.waiting_computer": {
     "value": "Skipped: waiting for the agent's computer"
+  },
+  "routines.code.waiting_ai": {
+    "value": "Skipped: the agent's AI couldn't run on the computer"
   },
   "routines.code.waiting_plan": {
     "value": "Skipped: waiting on the plan"

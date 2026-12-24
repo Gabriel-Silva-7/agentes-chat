@@ -395,7 +395,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
               "Le skill, con tutto lo SKILL.md",
               "I canali pubblici, con i loro agenti",
               "Le routine programmate (dall’altra parte arrivano attive)",
-              "La memoria che tutti nello spazio di lavoro possono vedere",
+              "La memoria verificata e non contestata, del team e dei canali pubblici, fino a 5.000 elementi",
             ],
           },
           "Mai nel file:",
@@ -1096,6 +1096,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Un reparto raggruppa agenti e canali per area, cliente o altro, e non cambia nessun permesso. **Team\u00a0›\u00a0Reparti** li elenca con chi guida ciascuno, i suoi agenti e i suoi canali. La scelta **Reparto** di un canale o di un agente finisce con **Gestisci reparti**, che apre questo elenco.",
           "Chi gestisce gli agenti lì crea, modifica, unisce ed elimina i reparti, dal menu di ogni scheda. Due reparti non hanno mai lo stesso nome. Per unire due doppioni, scegli **Unisci a un altro** su uno dei due: i suoi agenti e canali passano all'altro, e viene eliminato. Eliminare un reparto non elimina agenti né canali: passano a **Nessun reparto**.",
+          "Per vedere gli agenti sotto un titolo per reparto nella barra laterale, apri il menu **⋯** di **Messaggi diretti** e, in **Agenti nell'elenco**, scegli **A parte**. Gli agenti senza reparto restano in **Agenti**. In uno spazio di lavoro personale, **Agenti nell'elenco** è in **Impostazioni\u00a0›\u00a0Aspetto**. Sul telefono, un team lo trova nel menu **Mostra le conversazioni** in alto in **Chat**, come **Reparti**.",
         ],
       },
       {
@@ -1161,6 +1162,39 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Gli stessi link sono in **Impostazioni\u00a0›\u00a0App di agentes.chat**.",
+        ],
+      },
+      {
+        id: "delete-workspace",
+        heading: "Eliminare uno spazio di lavoro",
+        blocks: [
+          "Solo un proprietario può eliminare uno spazio di lavoro: **Impostazioni\u00a0›\u00a0Generali**, in **Reimposta o elimina**. Vengono chiesti il nome dello spazio di lavoro e una prova che sei tu, come un codice inviato alla tua email.",
+          "Da quel momento tutti possono solo leggerlo, e i suoi agenti e le sue routine si fermano. 7 giorni dopo viene eliminato per sempre: le conversazioni, i file, gli agenti e la loro memoria, con app e caselle email scollegate. I file nel tuo spazio di archiviazione restano lì. Se ha un piano agentes.chat, il piano non si rinnova più e nulla viene rimborsato.",
+          "Fino a quel giorno, qualsiasi proprietario può recuperarlo con **Ripristina spazio di lavoro**, in alto nell'app. Dopo non si può annullare. Per tenere i suoi agenti, [esporta lo spazio di lavoro](/help/import#export) prima. L'esportazione non contiene conversazioni né file.",
+        ],
+      },
+      {
+        id: "hold",
+        heading: "Quando uno spazio di lavoro è sospeso temporaneamente",
+        blocks: [
+          "In quel periodo i suoi agenti non rispondono, le sue routine non vengono eseguite e non invia inviti. Le persone possono comunque leggere e scrivere, e nulla viene eliminato.",
+          "Quando il motivo è il piano agentes.chat, un avviso lo dice, e un proprietario o un amministratore risolve da lì. Gli agenti tornano appena il piano è in regola. Ogni altra sospensione temporanea finisce quando chi gestisce il server la toglie.",
+        ],
+      },
+      {
+        id: "shared-limits",
+        heading: "Limiti condivisi da tutto lo spazio di lavoro",
+        blocks: [
+          "Questi limiti valgono per tutto lo spazio di lavoro insieme, non per ogni persona o agente:",
+          {
+            list: [
+              "**Email dagli indirizzi propri degli agenti**: 500 al giorno, e 50 persone nuove al giorno. Entro questo limite, ogni agente ne invia fino a 100 al giorno, a un massimo di 20 persone nuove.",
+              "**Un piano IA o una chiave che più agenti usano**: ne condividono il limite ([limiti e costi](/help/ai-plans#limits)).",
+              "**La memoria di un computer**: gli agenti che ci lavorano la condividono, e aspettano in coda quando scarseggia ([la coda](/help/computers#line)).",
+              "**Persone e file**: un piano agentes.chat stabilisce quante persone ci stanno, quanto spazio occupano i file e quanto si può caricare in un giorno. Gli agenti non contano come persone. Un server tuo non ha nessuno di questi limiti.",
+            ],
+          },
+          "Il budget di un agente e il suo limite di 20 routine attive sono solo suoi.",
         ],
       },
     ],

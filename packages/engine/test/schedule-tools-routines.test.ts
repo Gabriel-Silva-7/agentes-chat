@@ -162,6 +162,38 @@ describe("schedule tools: routines", () => {
     }
   });
 
+  test("list_routines: a run whose agent's AI can't run on its computer says that, not that it waits for the computer", async () => {
+    f = await setup();
+    const ctx = await runContext(f);
+    const call = await tools(f, ctx);
+    const id = idOf(await call("create_routine", { prompt: "Resumo do dia.", schedule: "todo dia às 9h" }));
+    const [machine] = await f.db.insert(schema.machines).values({ orgId: f.org.id, name: "Studio Mac" }).returning();
+    const parked = await runContext(f);
+    const park = (code: string) =>
+      f.db
+        .update(schema.agentRuns)
+        .set({
+          status: "waiting_input",
+          waitingMachineId: machine?.id,
+          transcript: { messages: [], waitingForBrain: { code, waitId: "w1" } },
+        })
+        .where(eq(schema.agentRuns.id, parked.runId));
+    await f.db.insert(schema.routineRuns).values({
+      orgId: f.org.id,
+      routineId: id,
+      agentRunId: parked.runId,
+      at: new Date(),
+      status: "started",
+      trigger: "schedule",
+    });
+    await park("machine_offline");
+    expect((await call("list_routines", {})).content).toContain("waiting for the computer Studio Mac");
+    await park("not_logged_in");
+    const listed = (await call("list_routines", {})).content;
+    expect(listed).toContain("its agent's AI can't run on the computer Studio Mac");
+    expect(listed).not.toContain("waiting for the computer");
+  });
+
   test("asked for a routine another agent should do, it is that agent's own, not a relay; who can't manage it is told", async () => {
     f = await setup();
     const theo = await createAgent(

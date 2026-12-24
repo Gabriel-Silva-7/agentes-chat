@@ -54,7 +54,16 @@ import { codeSessionWriter, READ_ONLY, whoWrites } from "./code-session-write";
 import { codeSessionOfChannel } from "./code-sessions";
 import { getChannelCached } from "./context";
 import { agentPersonAppsStatus } from "./desktop/person-apps";
-import { autoComputer, deviceRoster, devicesForRequester, rosterFacts, secretsMayGo } from "./device-resolve";
+import {
+  autoComputer,
+  deviceOwner,
+  deviceRoster,
+  devicesForRequester,
+  pickDevice,
+  rosterFacts,
+  secretsMayGo,
+  workspaceDevices,
+} from "./device-resolve";
 import { ToolOffError } from "./errors";
 import { publishChannelEvent } from "./events";
 import { copyToComputer } from "./file-pulls";
@@ -2022,7 +2031,7 @@ export function createSandboxToolSource(
       }),
       async execute(input, ctx) {
         let where = info.name;
-        // A person's computer named with `computer`: its refusals point to that person, not to request_folder_access.
+        // A person's computer named with `computer`: its refusals point to that person.
         let device = null as MachineStatus | null;
         try {
           const prompt = str(input.prompt).trim();
@@ -2172,7 +2181,7 @@ export function createSandboxToolSource(
           }
           if (error instanceof MachineRequestError && error.code === "not_allowed") {
             return {
-              content: `Not started: ${notAllowedMessage(where, error.message, undefined, device ? device.kind === "managed" : info.managed, device ?? undefined)}`,
+              content: `Not started: ${notAllowedMessage(where, error.message, undefined, device ? device.kind === "managed" : info.managed, device ?? undefined, device !== null && (await deviceOwner(ctx, device)) === "requester")}`,
               isError: true,
               data: { code: "machine.not_allowed" },
             };
@@ -2329,40 +2338,75 @@ export function createSandboxToolSource(
    * `request_folder_access` (ADR 0036 §8, protocol 10): asks the person at the
    * computer for a folder outside the agent's own. Never blocks: granted at
    * once when already allowed, else the agent is woken here when they answer.
+   * `computer` names another one, of the person the run works for only.
    */
-  const folderAccessTool = (info: Extract<ComputerInfo, { kind: "machine" }>): ToolDefinition => ({
+  const folderAccessTool = (
+    own: Extract<ComputerInfo, { kind: "machine" }> | null,
+    devices: boolean,
+  ): ToolDefinition => ({
     name: "request_folder_access",
-    description: info.managed
-      ? `Nobody can allow folders on "${info.name}": this only says so.`
-      : `Ask the owner of the connected computer "${info.name}" to let you use a folder outside your own folder (a project, documents). They answer on that computer; only they can allow it. Give its absolute path and a short reason in the people's language. Returns at once: if it is already allowed you can use it now; otherwise you are woken in this conversation when they answer, so tell the people you asked and end your turn (don't retry or wait).`,
+    description: `${
+      !own
+        ? ""
+        : own.managed
+          ? `Nobody can allow folders on "${own.name}": there, this only says so. `
+          : `Ask the owner of the connected computer "${own.name}" to let you use a folder outside your own folder (a project, documents). `
+    }${devices ? "With `computer`, ask for a folder on another computer of the person you work for. " : ""}${
+      own?.managed && !devices
+        ? ""
+        : "They answer on that computer; only they can allow it. Give its absolute path and a short reason in the people's language. Returns at once: if it is already allowed you can use it now; otherwise you are woken in this conversation when they answer, so tell the people you asked and end your turn (don't retry or wait)."
+    }`.trim(),
     scope: SANDBOX_FILES_SCOPE,
     inputSchema: {
       type: "object",
       properties: {
         path: { type: "string", minLength: 1, maxLength: 1024, description: "Absolute path of the folder there" },
         reason: { type: "string", minLength: 1, maxLength: 500, description: "Why you need it, in a sentence" },
+        ...computerProp(devices),
       },
       required: ["path", "reason"],
       additionalProperties: false,
     },
     describe: (input) => ({ title: `Ask for the folder ${str(input.path)}`, detail: str(input.reason).slice(0, 500) }),
     async execute(input, ctx) {
-      if (info.managed) return { content: foldersFixedMessage(info.name) };
       try {
-        const result = await requestFolderAccess(
-          { db: ctx.db, pubsub: deps.pubsub, hub: hubOf() },
-          ctx,
-          info.machineId,
-          { path: str(input.path), reason: str(input.reason) },
-        );
+        let at = own && { id: own.machineId, name: own.name, managed: own.managed };
+        const asked = str(input.computer).trim();
+        if (asked) {
+          const picked = pickDevice((await workspaceDevices(ctx.db, ctx.orgId)).computers, asked, "computer");
+          if (!picked.ok) return { content: picked.message, isError: true };
+          if (picked.item.id !== own?.machineId) {
+            if (await missionOfRun(ctx)) {
+              return {
+                content: "In a mission's thread the work runs on the mission's computer: leave `computer` out.",
+                isError: true,
+              };
+            }
+            // Nobody owns the workspace's own computer: what the agent hears of it is below.
+            const managed = picked.item.kind === "managed";
+            if (!managed && (await deviceOwner(ctx, picked.item)) === "other") {
+              return {
+                content: `${picked.item.name} isn't a computer of the person you work for, so you can't ask for its folders. Only the person at it can allow them: tell the people, or work inside your own folder there.`,
+                isError: true,
+              };
+            }
+            at = { id: picked.item.id, name: picked.item.name, managed };
+          }
+        }
+        if (!at) return { content: NO_COMPUTER_MESSAGE, isError: true };
+        if (at.managed) return { content: foldersFixedMessage(at.name) };
+        const result = await requestFolderAccess({ db: ctx.db, pubsub: deps.pubsub, hub: hubOf() }, ctx, at.id, {
+          path: str(input.path),
+          reason: str(input.reason),
+        });
         if (result.status === "granted") {
           return {
-            content: `${result.path} is already allowed for you on ${info.name}: use it now with its absolute path.`,
+            content: `${result.path} is already allowed for you on ${at.name}: use it now with its absolute path.`,
             data: { requestId: result.requestId, status: "granted" },
           };
         }
         return {
-          content: `Asked the owner of ${info.name} for ${result.path}; they decide on that computer. You will be woken in this conversation when they answer: tell the people you asked (and why) and end your turn.`,
+          content: `Asked the owner of ${at.name} for ${result.path}; they decide on that computer. You will be woken in this conversation when they answer: tell the people you asked (and why) and end your turn.`,
           data: { requestId: result.requestId, status: "pending" },
         };
       } catch (error) {
@@ -2517,8 +2561,8 @@ export function createSandboxToolSource(
     ...(computerInfo.kind === "machine" && tasksOn(computerInfo)
       ? taskTools(requireApproval, computerInfo, devices)
       : []),
-    ...(computerInfo.kind === "machine" && computerInfo.protocol >= ACCESS_PROTOCOL
-      ? [folderAccessTool(computerInfo)]
+    ...(devices || (computerInfo.kind === "machine" && computerInfo.protocol >= ACCESS_PROTOCOL)
+      ? [folderAccessTool(computerInfo.kind === "machine" ? computerInfo : null, devices)]
       : []),
     ...(keepsRunning(computerInfo) ? [keepTool(requireApproval, computerInfo, holds)] : []),
   ];

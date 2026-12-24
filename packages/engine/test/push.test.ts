@@ -844,6 +844,19 @@ describe("push delivery", () => {
     expect(push.sent.slice(1).map((p) => [p.title, p.body])).toEqual([
       ["Uma rotina está esperando o computador", "Ela roda quando Build box voltar."],
     ]);
+    // The computer is there and the agent's AI can't run on it: a push of its own, which never says the computer is away.
+    await notify(deps(), {
+      orgId: f.org.id,
+      userIds: [bia.id],
+      kind: "routine_stalled",
+      groupKey: `routine_stalled:Weekly digest:${machine?.id}:none`,
+      source: { routineId: "Weekly digest", machineId: machine?.id, label: "Weekly digest" },
+      latest: { title: "Weekly digest", text: "Build box", reason: "waiting_ai" },
+    });
+    await later(ROUTINE_STALLED_GATHER_MS + 1_000);
+    expect(push.sent.slice(2).map((p) => [p.title, p.body])).toEqual([
+      ["Esperando: a IA do agente não consegue rodar no computador", "Weekly digest · Build box"],
+    ]);
     // In English, the workspace's own reads as an English reader calls it, in a personal workspace as its person's.
     const given = { kind: "managed", name: managedMachineName("Acme", "pt-BR") };
     expect(machineNameIn(given, "Acme", "en")).toBe("Acme's computer");

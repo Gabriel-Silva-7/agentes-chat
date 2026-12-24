@@ -394,7 +394,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
               "Umiejętności, z całym plikiem SKILL.md",
               "Kanały publiczne, z ich agentami",
               "Zaplanowane rutyny (po drugiej stronie trafiają jako aktywne)",
-              "Pamięć, którą widzą wszyscy w przestrzeni roboczej",
+              "Pamięć zweryfikowana i niesporna, z zespołu i kanałów publicznych, do 5000 wpisów",
             ],
           },
           "Nigdy nie ma w nim:",
@@ -1089,6 +1089,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Dział grupuje agentów i kanały według obszaru, klienta lub czegokolwiek innego i nie zmienia żadnych uprawnień. **Zespół\u00a0›\u00a0Działy** pokazuje wszystkie działy z osobą prowadzącą, agentami i kanałami. Wybór **Dział** kanału lub agenta kończy się opcją **Zarządzaj działami**, która otwiera tę listę.",
           "Kto zarządza agentami, tworzy tam, edytuje, łączy i usuwa działy z menu każdej karty. Dwa działy nigdy nie mają tej samej nazwy. Aby połączyć dwa zdublowane, wybierz **Połącz z innym** w jednym z nich: jego agenci i kanały przechodzą do drugiego, a on zostaje usunięty. Usunięcie działu nie usuwa agentów ani kanałów: trafiają do grupy **Bez działu**.",
+          "Aby widzieć agentów pod nagłówkiem każdego działu na pasku bocznym, otwórz menu **⋯** przy **Wiadomości bezpośrednie** i w **Agenci na liście** wybierz **Osobno**. Agenci bez działu zostają w grupie **Agenci**. W osobistej przestrzeni roboczej **Agenci na liście** są w **Ustawienia\u00a0›\u00a0Wygląd**. Na telefonie zespół ma to w menu **Pokaż rozmowy** u góry ekranu **Czaty**, jako **Działy**.",
         ],
       },
       {
@@ -1154,6 +1155,39 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Te same linki są w **Ustawienia\u00a0›\u00a0Aplikacje agentes.chat**.",
+        ],
+      },
+      {
+        id: "delete-workspace",
+        heading: "Usuwanie przestrzeni roboczej",
+        blocks: [
+          "Przestrzeń roboczą może usunąć tylko właściciel: **Ustawienia\u00a0›\u00a0Ogólne**, w sekcji **Zresetuj lub usuń**. Trzeba podać jej nazwę i potwierdzić, że to Ty, na przykład kodem wysłanym na Twój e-mail.",
+          "Od tej chwili wszyscy mogą ją tylko czytać, a jej agenci i rutyny się zatrzymują. Po 7 dniach zostaje trwale usunięta: rozmowy, pliki, agenci i ich pamięć, a aplikacje i skrzynki pocztowe zostają odłączone. Pliki w Twoim własnym magazynie tam zostają. Jeśli ma plan agentes.chat, plan nie będzie odnawiany i nic nie zostanie zwrócone.",
+          "Do tego dnia każdy właściciel może ją odzyskać przyciskiem **Przywróć przestrzeń roboczą** u góry aplikacji. Potem nie da się tego cofnąć. Aby zachować jej agentów, najpierw [wyeksportuj przestrzeń roboczą](/help/import#export). Eksport nie zawiera rozmów ani plików.",
+        ],
+      },
+      {
+        id: "hold",
+        heading: "Gdy przestrzeń robocza jest wstrzymana",
+        blocks: [
+          "Gdy przestrzeń robocza jest wstrzymana, jej agenci nie odpowiadają, rutyny się nie uruchamiają, a zaproszenia nie są wysyłane. Ludzie nadal mogą czytać i pisać, i nic nie jest usuwane.",
+          "Gdy powodem jest plan agentes.chat, mówi o tym komunikat, a właściciel lub administrator załatwia to stamtąd. Agenci wrócą, gdy plan będzie w porządku. Każde inne wstrzymanie kończy się, gdy zdejmie je osoba prowadząca serwer.",
+        ],
+      },
+      {
+        id: "shared-limits",
+        heading: "Limity wspólne dla całej przestrzeni roboczej",
+        blocks: [
+          "Te limity liczą się dla całej przestrzeni roboczej razem, a nie dla każdej osoby czy agenta:",
+          {
+            list: [
+              "**E-maile z własnych adresów agentów**: 500 dziennie i 50 nowych osób dziennie. W tych granicach każdy agent wysyła do 100 dziennie, do najwyżej 20 nowych osób.",
+              "**Plan AI lub klucz, z którego korzysta kilku agentów**: dzielą jego limit ([limity i koszty](/help/ai-plans#limits)).",
+              "**Pamięć komputera**: pracujący na nim agenci dzielą ją i czekają w kolejce, gdy jej brakuje ([kolejka](/help/computers#line)).",
+              "**Osoby i pliki**: plan agentes.chat określa, ile osób się zmieści, ile miejsca zajmą pliki i ile można przesłać w ciągu dnia. Agenci nie liczą się jako osoby. Twój własny serwer nie ma żadnego z tych limitów.",
+            ],
+          },
+          "Budżet agenta i jego limit 20 aktywnych rutyn należą tylko do niego.",
         ],
       },
     ],
