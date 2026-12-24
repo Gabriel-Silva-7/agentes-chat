@@ -2528,8 +2528,30 @@ describe("a call ringing me", () => {
     await click(
       within(screen().getByRole("dialog", { name: "Atlas está ligando" })).getByRole("button", { name: "Atender" }),
     );
-    expect(state.calls.some((c) => c.method === "calls.start" && c.args[0] === ENG_ID)).toBe(true);
+    // That call, by its id: never a new one to whoever rang.
+    expect(state.calls.some((c) => c.method === "calls.token" && c.args[0] === "call-eng")).toBe(true);
+    expect(state.calls.some((c) => c.method === "calls.start")).toBe(false);
+    expect(screen().queryAllByRole("button", { name: "Sair" }).length).toBeGreaterThan(0);
     expect(screen().queryByRole("dialog", { name: "Atlas está ligando" })).toBeNull();
+  });
+
+  test("answered as whoever rang hung up: it says the call ended, and calls nobody back", async () => {
+    const state = withCall(seedState());
+    if (state.voiceCalls) state.voiceCalls.live = [];
+    const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(6);
+    const ring = { type: "call.ringing", callId: "call-eng", channelId: ENG_ID, from: { kind: "agent", id: ATLAS_ID } };
+    const socket = r.sockets.sockets.find((s) => s.url.includes("/api/ws")) ?? r.sockets.last();
+    await act(async () => socket.open());
+    await act(async () => socket.push({ type: "event", scope: "user", event: ring }));
+    await settle(6);
+    await click(
+      within(screen().getByRole("dialog", { name: "Atlas está ligando" })).getByRole("button", { name: "Atender" }),
+    );
+    await settle(6);
+    expect(state.calls.some((c) => c.method === "calls.start")).toBe(false);
+    expect(document.body.textContent).toContain("A chamada terminou.");
+    expect(state.voiceCalls?.live).toHaveLength(0);
   });
 });
 
@@ -2557,6 +2579,8 @@ describe("a call ringing me from a DM I don't have yet", () => {
 describe("a call ringing me from a channel someone invited me to", () => {
   test("it says a voice call, never a place with no name, and Answer opens the channel, not a DM", async () => {
     const state = withCall(seedState());
+    const [going] = state.voiceCalls?.live ?? [];
+    if (going) state.voiceCalls?.live.push({ ...going, id: "call-new", channelId: "c-just-added", participants: [] });
     const r = await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: createFakeApi(state) });
     await settle(6);
     const ring = {
@@ -2574,7 +2598,7 @@ describe("a call ringing me from a channel someone invited me to", () => {
     expect(dialog.textContent).toContain("Chamada de voz");
     expect(dialog.textContent).not.toContain("Chamada de voz em");
     await click(within(dialog).getByRole("button", { name: "Atender" }));
-    expect(state.calls.some((c) => c.method === "calls.start" && c.args[0] === "c-just-added")).toBe(true);
+    expect(state.calls.some((c) => c.method === "calls.token" && c.args[0] === "call-new")).toBe(true);
     expect(r.router.state.location.pathname).toBe(`/org/${ORG_ID}/call/c-just-added`);
   });
 });

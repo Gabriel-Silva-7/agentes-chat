@@ -203,8 +203,11 @@ export function createFakeCalls(
     },
     token: async (_orgId, callId) => {
       record("calls.token", callId);
-      find(callId);
+      const call = find(callId);
       if (calls().room?.down) throw new ApiError(503, "call.service_down", "Calls aren't answering");
+      // As the server does: whoever asks takes a seat.
+      if (!call.participants.some((p) => p.kind === "person" && p.id === me()))
+        set(call, { participants: [...call.participants, { kind: "person", id: me(), state: "in", voice: null }] });
       return join();
     },
     media: async (_orgId, callId, request) => {
