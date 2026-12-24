@@ -52,11 +52,18 @@ export const systemShared = (id?: string): Required<SharedSpec> =>
 /** Whether a group is one organization's runner's on the server's own computer (`systemShared` with an `id`). */
 export const isOrgSharedGroup = (name: string) => name.startsWith(ORG_SHARED_GROUP);
 
+/** What names an organization's home on the server's own computer, as `host.ts` reads them. */
+const ORG_HOME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * No other organization's runner here has `machineId`'s first 8. An organization's home that can't be read counts as
+ * one that might; a folder that is no organization's (a backup, `lost+found`) says nothing.
+ */
 function onlyOneWithId8(home: string, machineId: string): boolean {
   const orgs = path.dirname(home);
   try {
     return readdirSync(orgs)
-      .filter((name) => name !== path.basename(home))
+      .filter((name) => ORG_HOME.test(name) && name !== path.basename(home))
       .every((name) => agentId8(readStoredConfig(path.join(orgs, name))?.machineId) !== agentId8(machineId));
   } catch {
     return false;

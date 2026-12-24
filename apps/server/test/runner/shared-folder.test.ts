@@ -107,6 +107,9 @@ test("the server's own computer: the old folder stays its runner's only when it 
   expect(shared(OLD.path)).toEqual(OLD);
   expect(shared()).toEqual(own);
   expect(shared(OLD.path, own.path)).toEqual(own);
+  // A folder beside the organizations' that is none of them says nothing about whose the old one is.
+  mkdirSync(path.join(path.dirname(home), "lost+found"));
+  expect(shared(OLD.path)).toEqual(OLD);
   writeFileSync(configPath(other), "{");
   expect(shared(OLD.path)).toEqual(own);
   writeFileSync(configPath(other), "{}");
