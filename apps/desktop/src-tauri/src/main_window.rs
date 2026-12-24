@@ -502,6 +502,8 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
         let app = app.clone();
         let _ = built.with_webview(move |view| {
             use webkit2gtk::{SettingsExt, WebViewExt};
+            // Showing the window leaves it as it is (`set_shown`).
+            gtk::prelude::WidgetExt::set_no_show_all(&view.inner(), true);
             // WebKitGTK keeps getUserMedia and WebRTC off unless asked: a call's microphone, camera and media
             // (allowed per origin by `media_permission`). A system without the WebRTC plugins still has no
             // RTCPeerConnection, and the site offers the browser instead.
@@ -1081,6 +1083,21 @@ fn quarantine(path: &Path) {
 
 #[cfg(not(target_os = "macos"))]
 fn quarantine(_path: &Path) {}
+
+/// Shows or hides one of the window's web views. On Linux showing the window shows everything packed in it (GTK's
+/// `show_all`), so a hidden web view came back beside the one on screen each time the window came to the front: there
+/// a web view opts out of that, which its own `show` goes through too, and changes only here.
+pub fn set_shown(view: &tauri::Webview, shown: bool) {
+    #[cfg(target_os = "linux")]
+    let _ = view.with_webview(move |view| {
+        use gtk::prelude::WidgetExt;
+        let view = view.inner();
+        view.set_no_show_all(true);
+        view.set_visible(shown);
+    });
+    #[cfg(not(target_os = "linux"))]
+    let _ = if shown { view.show() } else { view.hide() };
+}
 
 /// The window in front, typing in what shows on top (`focus_top`).
 pub fn front(app: &AppHandle) -> Result<(), String> {

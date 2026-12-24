@@ -385,9 +385,9 @@ pub fn free_port() -> Option<u16> {
     PORTS.into_iter().find(|p| port_free(*p))
 }
 
-/// The port a new folder takes: a free one that no connection left on this computer names. Another app's server that
-/// ran there would otherwise share its address with this one: its agents' connections, and what its pages kept in the
-/// window.
+/// The port a new folder takes, or a server whose port is taken moves to: a free one that no connection left on this
+/// computer names. Another app's server that ran there would otherwise share its address with this one: its agents'
+/// connections, and what its pages kept in the window.
 fn new_port(app: &AppHandle) -> Option<u16> {
     let left = crate::runners::host_ports(app);
     PORTS.into_iter().find(|p| !left.contains(p) && port_free(*p)).or_else(free_port)
@@ -1890,7 +1890,7 @@ fn upgrade(app: &AppHandle, from: Option<&str>) -> Result<(), String> {
 
 /// Its port `old` is taken by something else: the next free one, and the address with it.
 fn move_port(app: &AppHandle, folder: &Folder, old: u16) -> Result<u16, String> {
-    let port = free_port().ok_or("no free port between 4310 and 4329")?;
+    let port = new_port(app).ok_or("no free port between 4310 and 4329")?;
     let reach = reached(app);
     let mut entries = vec![("PORT", port.to_string())];
     if !reach {
@@ -3094,6 +3094,21 @@ fn addresses(app: &AppHandle) -> Vec<String> {
     all
 }
 
+/// The addresses of a folder the app no longer runs leave the list: nothing answers there, so a setup left halfway
+/// would open the window on a refused page at the next start instead of on the first run. A window that was on one of
+/// them loads the server open now, under whatever screen of the app's is over it.
+fn leave_addresses(app: &AppHandle, addresses: &[String]) {
+    let before = crate::servers::current(app);
+    for origin in addresses {
+        crate::servers::remove(app, origin);
+    }
+    crate::workspaces::trigger(app);
+    let now = crate::servers::current(app);
+    if let (true, Some(url), Some(page)) = (now != before, now, app.get_webview(crate::main_window::LABEL)) {
+        let _ = page.navigate(url);
+    }
+}
+
 /// The server here's addresses leave the list, and the main window goes to the server open now, or hides when none is
 /// left.
 fn leave_list(app: &AppHandle, addresses: &[String]) {
@@ -3405,6 +3420,8 @@ pub async fn local_server_new_folder(app: AppHandle, webview: tauri::Webview) ->
             return Err("setting up".to_string());
         }
         let dir = new_folder(&app).ok_or("no app data folder")?;
+        // Read while its folder is still the server here's: they live in its `.env`.
+        let left = addresses(&app);
         // Nothing of the other folder's server runs here any more: no start, no Tailscale share, no homes.
         stop_by_hand(&app, true);
         server.keep.store(false, SeqCst);
@@ -3421,6 +3438,7 @@ pub async fn local_server_new_folder(app: AppHandle, webview: tauri::Webview) ->
         };
         save_here(&app, &here);
         note(&app, format!("a new data folder: {}", dir.display()));
+        leave_addresses(&app, &left);
         emit_status(&app);
         Ok(dir.to_string_lossy().into_owned())
     })

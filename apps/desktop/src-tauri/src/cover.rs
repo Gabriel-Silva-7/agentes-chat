@@ -170,14 +170,20 @@ pub fn hide(app: &AppHandle) {
             }
             shown.covering = false;
             crate::bench::cover_gone();
-            let Some(cover) = &cover else { return };
             // Under the lock, so a `show` that comes now is queued after these and is never undone by them (both
             // only queue their changes on the event loop).
-            let _ = cover.hide();
-            // Hidden, it still sits over the site, and macOS hands a drag to the view on top, hidden or not: files
-            // dragged into a conversation (from Finder, a screenshot's thumbnail) went to the cover and were lost.
-            // With no size it is under nothing; `show` gives it the window's size again.
-            let _ = cover.set_size(LogicalSize::new(0.0, 0.0));
+            if let Some(cover) = &cover {
+                let _ = cover.hide();
+                // Hidden, it still sits over the site, and macOS hands a drag to the view on top, hidden or not: files
+                // dragged into a conversation (from Finder, a screenshot's thumbnail) went to the cover and were lost.
+                // With no size it is under nothing; `show` gives it the window's size again.
+                let _ = cover.set_size(LogicalSize::new(0.0, 0.0));
+            }
+        }
+        if cover.is_none() {
+            // Linux draws none: the layer hears that the site is there all the same.
+            crate::app_layer::site_changed(&app);
+            return;
         }
         // Hiding a web view lays the window out anew, the buttons back at the title bar's top.
         main_window::keep_lights(&app);
@@ -282,10 +288,15 @@ pub fn site_loaded(app: &AppHandle, page: &tauri::WebviewWindow) {
         fn loading(path: &std::path::Path) -> bool {
             std::fs::read_to_string(path).is_ok_and(|m| m == crate::graphics::GPU_LOADING)
         }
+        there_unseen(app, true);
         let Some(path) = pending_path(app).filter(|p| loading(p)) else { return };
         let _ = page.with_webview(move |view| {
-            use webkit2gtk::{URIResponseExt, WebResourceExt, WebViewExt};
-            let status = view.inner().main_resource().and_then(|r| r.response()).map(|r| r.status_code());
+            use gtk::prelude::WidgetExt;
+            // Under the app layer it can't paint whatever it was drawn with.
+            if !view.inner().is_visible() {
+                return;
+            }
+            let status = status_of(&view.inner());
             let _marker = MARKER.lock();
             if arrived(status) && loading(&path) {
                 let _ = std::fs::write(&path, crate::graphics::GPU_LOADED);
@@ -294,6 +305,36 @@ pub fn site_loaded(app: &AppHandle, page: &tauri::WebviewWindow) {
     }
     #[cfg(not(target_os = "linux"))]
     let _ = (app, page);
+}
+
+#[cfg(target_os = "linux")]
+fn status_of(view: &webkit2gtk::WebView) -> Option<u32> {
+    use webkit2gtk::{URIResponseExt, WebResourceExt, WebViewExt};
+    view.main_resource().and_then(|r| r.response()).map(|r| r.status_code())
+}
+
+/// On Linux the site's web view is hidden while the app layer shows (`app_layer::hides_site`), and a hidden page runs
+/// no animation frames, so it never says it painted (`page_ready`) and the layer would wait for it for good. There, its
+/// page having arrived is what counts. Asked when a page finished loading (`finished`) and when the layer hides the
+/// site; a page that was refused, or is still loading, isn't there yet.
+#[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
+pub fn there_unseen(app: &AppHandle, finished: bool) {
+    #[cfg(target_os = "linux")]
+    {
+        let Some(page) = app.get_webview(main_window::LABEL) else { return };
+        let app = app.clone();
+        let _ = page.with_webview(move |view| {
+            use gtk::prelude::WidgetExt;
+            use webkit2gtk::WebViewExt;
+            let view = view.inner();
+            let blank = view.uri().is_none_or(|u| u.starts_with("about:"));
+            if view.is_visible() || (!finished && view.is_loading()) || blank || !arrived(status_of(&view)) {
+                return;
+            }
+            hide(&app);
+            crate::app_layer::site_painted(&app);
+        });
+    }
 }
 
 /// The page's HTTP status as WebKit received it says the site's page arrived: an error status is a page too (a
