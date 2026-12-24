@@ -306,7 +306,12 @@ describe("what waits on a plan's limit: Não rodar", () => {
         .map((b) => b.getAttribute("aria-label")),
     ).toEqual(["Mais opções"]);
     expect(pill.querySelector(".rq-wait")).not.toBeNull();
-    expect(menuItems(await pillMenu(pill))).toEqual(["Conectar uma IA", "Ver fila", "Não rodar"]);
+    expect(menuItems(await pillMenu(pill))).toEqual([
+      "Conectar uma IA",
+      "Escolher quem pensa",
+      "Ver fila",
+      "Não rodar",
+    ]);
     await click(screen().getByRole("menuitem", { name: "Não rodar" }));
     expect(state.calls.some((c) => c.method === "agents.cancelRun" && c.args[1] === "r-w-open")).toBe(true);
     expect(screen().getByRole("group", { name: /^Atlas volta às \d{2}:\d{2}$/ })).toBeTruthy();
@@ -322,7 +327,12 @@ describe("what waits on a plan's limit: Não rodar", () => {
     state.messages.push(note("w-three", { runIds: ["r-later-1", "r-later-2"] }));
     await open(state);
     const pill = screen().getByRole("group", { name: "Atlas volta quando o plano renovar" });
-    expect(menuItems(await pillMenu(pill))).toEqual(["Conectar uma IA", "Ver fila", "Não rodar estas 3"]);
+    expect(menuItems(await pillMenu(pill))).toEqual([
+      "Conectar uma IA",
+      "Escolher quem pensa",
+      "Ver fila",
+      "Não rodar estas 3",
+    ]);
   });
 
   test("for who may change its AI: Conectar uma IA opens in place, never another page", async () => {
@@ -333,6 +343,16 @@ describe("what waits on a plan's limit: Não rodar", () => {
     await click(screen().getByRole("menuitem", { name: "Conectar uma IA" }));
     await settle(8);
     expect(screen().getByRole("dialog", { name: "Conectar uma IA" })).toBeTruthy();
+  });
+
+  test("Escolher quem pensa opens the agent's own picker in place", async () => {
+    const state = seedState();
+    state.messages.push(note("w-pick", {}));
+    await open(state);
+    await pillMenu(screen().getByRole("group", { name: "Atlas volta quando o plano renovar" }));
+    await click(screen().getByRole("menuitem", { name: "Escolher quem pensa" }));
+    await settle(8);
+    expect((await screen().findByRole("dialog")).textContent).toContain("Quem pensa");
   });
 
   test("Ver fila: one short row each in order, Não rodar only where the viewer may, Não rodar nenhuma for all", async () => {

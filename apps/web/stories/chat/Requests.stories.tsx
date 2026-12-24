@@ -1,8 +1,8 @@
 import type { ChatStyle } from "@agenteschat/client/lib/chat-look";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { type FakeState, seedDm, withChatPrefs } from "../../test/fake-api";
-import { ADA_ID, NOW, ORG_ID, screen } from "../app";
+import { ADA_ID, NOW, ORG_ID, screen, storyI18n } from "../app";
 import { codingConversation } from "./coding-task";
 import { said } from "./said";
 
@@ -195,6 +195,20 @@ const arrived = async () => {
 export const InBubbles: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
   state: asks("bubbles"),
   play: arrived,
+});
+
+/** The secret's request out of time: how it ended, and Ask again for the person it was for. */
+export const SecretExpired: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
+  state: (s) => {
+    const ready = asks("bubbles")(s);
+    const secret = ready.messages.find((m) => m.id === "q-7")?.meta?.secretRequest;
+    Object.assign(secret as object, { status: "expired", publicKey: null });
+    return ready;
+  },
+  play: async (context) => {
+    const { t } = storyI18n(context);
+    await within(document.body).findByRole("button", { name: t("approvals.again") }, { timeout: 5000 });
+  },
 });
 
 /**

@@ -24,7 +24,7 @@ import {
   secretRefusalKey,
   secretValueProblem,
 } from "@agenteschat/client/lib/secret-requests";
-import { secretEndedAt, secretOutcome } from "@agenteschat/client/lib/secret-words";
+import { secretAsksAgain, secretEndedAt, secretOutcome } from "@agenteschat/client/lib/secret-words";
 import { Button, Chip, CodeInput, Icon, Input, overLimit, Textarea } from "@agenteschat/ui";
 import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -46,6 +46,7 @@ import { ChangeInChat } from "./ChangeLine";
 import { useOrg } from "./org-context";
 import { AnswerWords, type RequestAnswer, RequestCard, RequestChoices, showRequest, useExpired } from "./RequestCard";
 import { SecretInput } from "./SecretInput";
+import { AskSecretAgain } from "./SecretItemsCard";
 import { savesToVault, VaultSaveLine, vaultSaveInput } from "./vault/VaultSave";
 import "./proposals.css";
 
@@ -851,6 +852,8 @@ export function SecretCard({
           <Button size="sm" variant="ghost" onClick={() => void showNewer()}>
             {t("secret.seeNewer")}
           </Button>
+        ) : secretAsksAgain(current, mine) ? (
+          <AskSecretAgain request={current} title={label} />
         ) : undefined,
       };
   const host = hostOf(current.site);

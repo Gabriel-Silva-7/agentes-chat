@@ -2176,6 +2176,10 @@
         "title": "Sizi bekliyor",
         "help": "Onaylar, ajanların soruları, tarayıcıda yardım istekleri"
       },
+      "waitingEmail": {
+        "title": "Bekleyen onaylar hakkında e-posta",
+        "help": "Onaylar saatlerdir beklediğinde tek bir e-posta"
+      },
       "replies": {
         "title": "Ajanların yanıtları",
         "help": "Bir ajan sorduğunuzu yanıtladığında"
@@ -2183,6 +2187,10 @@
       "mentions": {
         "title": "Bahsetmeler ve doğrudan mesajlar",
         "help": "Biri sizi çağırdığında veya size mesaj gönderdiğinde"
+      },
+      "agentMentions": {
+        "title": "Ajanların bahsetmeleri ve mesajları",
+        "help": "Bir ajan sizden bahsettiğinde veya size ilk o yazdığında, hatırlatmalar dahil"
       },
       "threads": {
         "title": "Takip ettiğiniz ileti dizileri",
@@ -5395,6 +5403,7 @@
     "endedPersonLeft": "{{person}} yanıtlamadan önce çalışma alanından ayrıldı.",
     "endedClosed": "Bu istek yanıtlanmadan kapandı. Hâlâ gerekiyorsa {{agent}} ajanından yeniden isteyin.",
     "seeNewer": "Daha yeni isteği gör",
+    "againBody": "@{{handle}} “{{title}}” isteğinin süresi ben yanıtlamadan doldu. Benden yeniden iste.",
     "computerAway": "{{agent}} bilgisayarı şu anda yanıt vermiyor. Bu istek {{time}} saatine kadar açık kalır. Birazdan yeniden deneyin.",
     "computerPaused": "{{agent}} bilgisayarı sahibi tarafından duraklatıldı. Bu istek {{time}} saatine kadar açık kalır.",
     "insecureContext": "Bu sayfa https üzerinden açılmadı, bu yüzden tarayıcı anahtarı kilitlemiyor. Sayfayı https:// (veya localhost) adresinden açın.",
@@ -6071,7 +6080,7 @@
       "several_other": "Bu {{count}} isteği ve sonrakileri, her değerle onaylar.",
       "off": {
         "level": "{{name}} için Her zaman sor seçili.",
-        "mail": "E-posta işlemleri her seferinde onayınızı ister.",
+        "mail": "E-posta her seferinde onayınızı ister. Bunu Uygulamalar bölümündeki posta kutusu ayarlarından değiştirin.",
         "outside": "Bir webhook ya da entegre bir uygulamadan geldi: yalnızca bu seferlik.",
         "asked": "{{name}} bu onayı bilerek istedi.",
         "once": "Bu istek yalnızca bu seferlik geçerli.",
@@ -9839,6 +9848,10 @@
     }
   },
   "routines": {
+    "order": {
+      "next": "Sonraki çalıştırma",
+      "used": "Bu hafta en çok kullanılanlar"
+    },
     "resume": "Sürdür",
     "pause": "Duraklat",
     "edit": "Düzenle",
@@ -20618,7 +20631,7 @@
       "usage": "Çalışma alanının yapay zeka hesapları ve her kişinin ve her ajanın ne kadar kullandığı.",
       "audit": "Ajanların konuşma dışında yaptıkları ve kişilerin değiştirdikleri.",
       "import": "Başka bir uygulamadan veya çalışma alanından ajan getirin ya da bunu taşıyın.",
-      "billing": "Plan, kart ve faturalar, uygulama dışındaki sayfamızda.",
+      "billing": "Kartı değiştirin, faturaları alın veya aboneliği faturalandırma sayfamızda iptal edin.",
       "media": "Konuşmada neler gönderilebildiği ve ajanların GIF'leri ile çıkartmaları.",
       "email": "Ajanların kendi e-posta adresleri.",
       "voice": "Konuşmalardaki sesli mesajlar ve sesi metne kimin dönüştürdüğü.",

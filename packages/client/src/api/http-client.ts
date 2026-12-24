@@ -2419,9 +2419,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<{ ids: string[] }>(`${org(orgId)}/notifications/read-all`, { json: filter ? { filter } : {} }),
       doneAll: (orgId, filter) =>
         request<{ ids: string[] }>(`${org(orgId)}/notifications/done-all`, { json: filter ? { filter } : {} }),
-      prefs: (orgId) => request<NoticePrefs>(`${org(orgId)}/notification-prefs`),
+      prefs: (orgId) => request<NoticePrefs>(`${org(orgId)}/notification-prefs?all=1`),
       setPref: (orgId, category, on) =>
-        request<NoticePrefs>(`${org(orgId)}/notification-prefs`, { method: "PUT", json: { category, on } }),
+        request<NoticePrefs>(`${org(orgId)}/notification-prefs?all=1`, { method: "PUT", json: { category, on } }),
       askAdmins: (orgId, ask) => request<{ sent: number }>(`${org(orgId)}/admin-asks`, { json: ask }),
       talkAsks: (orgId, channelId) => request<{ asks: TalkAsk[] }>(`${org(orgId)}/channels/${channelId}/talk-asks`),
       askToTalk: (orgId, input) => request<TalkAsk>(`${org(orgId)}/talk-asks`, { json: input }),

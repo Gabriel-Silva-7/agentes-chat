@@ -49,6 +49,24 @@ export const AiCannotRun: StoryObj = screen(path, {
 
 type Context = { loaded: Record<string, unknown> };
 
+/** The list by what each routine used this week, a failing one's state beside its tokens. */
+export const MostUsed: StoryObj = screen(path, {
+  prepare: (api) => {
+    const list = api.routines.list;
+    api.routines.list = async (orgId) =>
+      (await list(orgId)).map((r, i) => ({
+        ...r,
+        usage: { runs: 7, tokens: [48_000, 2_350_000, 0][i % 3] ?? 0, costNanoUsd: 0, billedTo: "plan" },
+      }));
+  },
+  play: async (context) => {
+    const { t } = storyI18n(context);
+    const name = `${t("drive.sortBy")}, ${t("routines.order.next")}`;
+    await userEvent.click(await page().findByRole("button", { name }, { timeout: 5000 }));
+    await userEvent.click(await page().findByRole("menuitem", { name: t("routines.order.used") }));
+  },
+});
+
 async function openNew(context: Context) {
   const { t } = storyI18n(context);
   // On a phone the button is a plus alone, named by what it makes.

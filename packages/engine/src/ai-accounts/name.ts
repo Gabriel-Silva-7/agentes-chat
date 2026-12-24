@@ -74,3 +74,14 @@ export function accountDisplayName(a: AccountNameRow, viewerId: string | null = 
     : (viewerId !== null && a.ownerId === viewerId && a.email) || labelBase(kind, a.provider);
   return withPlan(name, a.plan);
 }
+
+/**
+ * The account a usage row spent, for everyone in a conversation: its display name, or its maker's when the account is
+ * gone, was the computer's own sign-in (`kind`, the row's provider) or its owner typed an email as its name.
+ */
+export function publicAccountName(a: AccountNameRow | null, kind: string): string {
+  const row = a ?? { kind, label: "", named: false, provider: null, plan: null, email: null, ownerId: null };
+  const known = isAccountKind(row.kind) ? row.kind : "claude_code";
+  const label = !row.label || row.label.includes("@") ? labelBase(known, row.provider) : row.label;
+  return accountDisplayName({ ...row, label });
+}

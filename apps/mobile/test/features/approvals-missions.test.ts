@@ -201,7 +201,12 @@ describe("Aprovar sempre on the phone", () => {
     expect(approveAlwaysGroupEntries(pt, covering, "Ada", title).map((e) => e.label)).toEqual(["Aprovar sempre: g1"]);
     const mail = items.map((a) => ({ ...a, approveAlways: null, approveAlwaysOff: "mail" as const }));
     expect(approveAlwaysGroupEntries(pt, mail, "Ada", title)).toMatchObject([
-      { label: "Aprovar sempre", sub: "Ações de e-mail pedem o ok toda vez.", offered: false, approval: { id: "c1" } },
+      {
+        label: "Aprovar sempre",
+        sub: "E-mail pede o ok toda vez. Mude nas configurações da caixa, em Apps.",
+        offered: false,
+        approval: { id: "c1" },
+      },
     ]);
     expect(approveAlwaysGroupEntries(pt, [{ ...goal, canDecide: false }], "Ada", title)).toEqual([]);
   });

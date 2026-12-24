@@ -689,7 +689,8 @@ describe("Configurações do workspace", () => {
     expect(nav().getByRole("link", { name: "IA e uso" }).getAttribute("aria-current")).toBe("page");
     expect(screen().getByRole("heading", { level: 2, name: "IA e uso" })).toBeTruthy();
     expect(screen().getByRole("heading", { level: 2, name: "Plano e cobrança" })).toBeTruthy();
-    expect(document.body.textContent).toContain("O plano, o cartão e as faturas, numa página nossa fora do app.");
+    // In sight, not behind an ⓘ: where to change the card or cancel.
+    expect(screen().getByText("Troque o cartão, baixe faturas ou cancele na nossa página de cobrança.")).toBeTruthy();
     await click(screen().getByRole("button", { name: "Abrir plano e cobrança" }));
     await settle(4);
     expect(state.calls.find((c) => c.method === "orgs.billingLink")?.args).toEqual([ORG_ID, "settings"]);

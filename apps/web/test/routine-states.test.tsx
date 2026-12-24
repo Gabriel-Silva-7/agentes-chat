@@ -19,6 +19,12 @@ import { openRoutine, renderApp, routineRow, screen, settle } from "./render";
 afterEach(() => cleanup());
 
 const click = (el: Element) => act(async () => fireEvent.click(el));
+/** The list's order menu, opened from the keyboard as Radix menus open in a test. */
+const pickOrder = async (name: string) => {
+  const trigger = screen().getByRole("button", { name: /^Ordenar por/ });
+  await act(async () => fireEvent.keyDown(trigger, { key: "Enter" }));
+  await click(screen().getByRole("menuitem", { name }));
+};
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
 const rule = { freq: "daily" as const, times: ["09:00"], timezone: "America/Sao_Paulo" };
@@ -655,6 +661,20 @@ describe("Rotinas: every code in the person's words", () => {
       "Add the agent to the conversation first.",
     );
   });
+});
+
+test("the list by what used the plan most this week, the count in the next run's place", async () => {
+  const used = (id: string, name: string, tokens: number) =>
+    routine({ id, name, usage: { runs: 1, tokens, costNanoUsd: 0, billedTo: "plan" } });
+  const paused = { ...used("d", "Zeta", 0), active: false, state: "paused" as const };
+  await open([used("a", "Alfa", 0), used("b", "Beta", 1_200), used("c", "Gama", 90_000), paused]);
+  const names = () => [...document.querySelectorAll(".routine-row__name > span")].map((el) => el.textContent);
+  expect(names()).toEqual(["Alfa", "Beta", "Gama", "Zeta"]);
+  await pickOrder("Mais usadas na semana");
+  expect(names()).toEqual(["Gama", "Beta", "Alfa", "Zeta"]);
+  expect(routineRow("Gama").querySelector(".routine-row__next")?.textContent).toContain("tokens");
+  expect(routineRow("Alfa").querySelector(".routine-row__next")?.textContent).toBe("");
+  expect(routineRow("Zeta").querySelector(".routine-row__next")?.textContent).toBe("Pausada");
 });
 
 describe("Rotinas: the form's two plain questions", () => {

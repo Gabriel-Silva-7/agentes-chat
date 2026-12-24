@@ -2177,6 +2177,10 @@
         "title": "Wacht op jou",
         "help": "Goedkeuringen, vragen van agents, hulpvragen in de browser"
       },
+      "waitingEmail": {
+        "title": "E-mail over wachtende goedkeuringen",
+        "help": "Eén e-mail als goedkeuringen al uren wachten"
+      },
       "replies": {
         "title": "Antwoorden van agents",
         "help": "Als een agent antwoordt op wat je vroeg"
@@ -2184,6 +2188,10 @@
       "mentions": {
         "title": "Vermeldingen en directe berichten",
         "help": "Als iemand je roept of je een bericht stuurt"
+      },
+      "agentMentions": {
+        "title": "Vermeldingen en berichten van agents",
+        "help": "Als een agent je noemt of je als eerste schrijft, ook herinneringen"
       },
       "threads": {
         "title": "Threads die je volgt",
@@ -5419,6 +5427,7 @@
     "endedPersonLeft": "{{person}} heeft de workspace verlaten voor het antwoord.",
     "endedClosed": "Dit verzoek is gesloten voordat iemand antwoordde. Vraag het {{agent}} opnieuw als je het nog nodig hebt.",
     "seeNewer": "Nieuwer verzoek bekijken",
+    "againBody": "@{{handle}} “{{title}}” is verlopen voordat ik antwoordde. Vraag het me opnieuw.",
     "computerAway": "De computer van {{agent}} antwoordt nu niet. Dit verzoek blijft open tot {{time}}. Probeer het zo opnieuw.",
     "computerPaused": "De computer van {{agent}} is door de eigenaar gepauzeerd. Dit verzoek blijft open tot {{time}}.",
     "insecureContext": "Deze pagina is niet via https geopend, dus de browser vergrendelt de sleutel niet. Open hem via https:// (of localhost).",
@@ -6096,7 +6105,7 @@
       "several_other": "Keurt deze {{count}} en de volgende goed, met elke waarde.",
       "off": {
         "level": "{{name}} staat op Altijd vragen.",
-        "mail": "E-mailacties vragen elke keer om je akkoord.",
+        "mail": "E-mail vraagt elke keer om je akkoord. Wijzig dat in de instellingen van de mailbox, bij Apps.",
         "outside": "Kwam via een webhook of een gekoppelde app: alleen deze keer.",
         "asked": "{{name}} vroeg hier bewust om je akkoord.",
         "once": "Dit verzoek geldt alleen deze keer.",
@@ -9933,6 +9942,10 @@
     }
   },
   "routines": {
+    "order": {
+      "next": "Volgende uitvoering",
+      "used": "Meest gebruikt deze week"
+    },
     "resume": "Hervatten",
     "pause": "Pauzeren",
     "edit": "Bewerken",
@@ -20756,7 +20769,7 @@
       "usage": "De AI-accounts van de werkruimte, en hoeveel elke persoon en elke agent gebruikt.",
       "audit": "Wat agents buiten het gesprek deden en wat mensen veranderden.",
       "import": "Haal agents uit een andere app of werkruimte, of neem deze mee.",
-      "billing": "Het abonnement, de kaart en de facturen, op een pagina van ons buiten de app.",
+      "billing": "Wijzig de kaart, haal facturen op of zeg op via onze factureringspagina.",
       "media": "Wat je in een gesprek kunt sturen, en de gifs en stickers van de agents.",
       "email": "De eigen e-mailadressen van de agents.",
       "voice": "Spraakberichten in gesprekken, en wie spraak omzet in tekst.",

@@ -2329,8 +2329,16 @@ export const ptBR = {
         title: "Esperando você",
         help: "Aprovações, perguntas dos agentes, pedidos de ajuda no navegador",
       },
+      waitingEmail: {
+        title: "E-mail sobre aprovações esperando",
+        help: "Um e-mail quando aprovações esperam há horas",
+      },
       replies: { title: "Respostas dos agentes", help: "Quando um agente responde o que você pediu" },
       mentions: { title: "Menções e mensagens diretas", help: "Quando chamam você ou mandam mensagem" },
+      agentMentions: {
+        title: "Menções e mensagens de agentes",
+        help: "Quando um agente menciona você ou escreve primeiro, lembretes também",
+      },
       threads: { title: "Threads que você segue", help: "Respostas nas threads em que você escreveu ou que segue" },
       tasks: { title: "Tarefas", help: "Tarefa para você, comentários e quando muda de etapa" },
       routines: {
@@ -5901,6 +5909,7 @@ export const ptBR = {
     endedPersonLeft: "{{person}} saiu do workspace antes de responder.",
     endedClosed: "Este pedido fechou antes da resposta. Peça de novo a {{agent}} se ainda precisar.",
     seeNewer: "Ver o pedido novo",
+    againBody: "@{{handle}} “{{title}}” expirou antes de eu responder. Peça de novo para mim.",
     computerAway:
       "O computador de {{agent}} não está respondendo agora. O pedido continua aberto até {{time}}. Tente de novo em instantes.",
     computerPaused: "O dono pausou o computador de {{agent}}. O pedido continua aberto até {{time}}.",
@@ -6642,7 +6651,7 @@ export const ptBR = {
       several_other: "Aprova os {{count}} e os próximos, com qualquer valor.",
       off: {
         level: "{{name}} está em Sempre perguntar.",
-        mail: "Ações de e-mail pedem o ok toda vez.",
+        mail: "E-mail pede o ok toda vez. Mude nas configurações da caixa, em Apps.",
         outside: "Veio de um webhook ou de um app integrado: vale só desta vez.",
         asked: "{{name}} pediu este ok de propósito.",
         once: "Este pedido vale só desta vez.",
@@ -10690,6 +10699,7 @@ export const ptBR = {
     },
   },
   routines: {
+    order: { next: "Próxima execução", used: "Mais usadas na semana" },
     resume: "Retomar",
     pause: "Pausar",
     edit: "Editar",
@@ -21687,7 +21697,7 @@ export const ptBR = {
       usage: "As contas de IA do workspace, e quanto cada pessoa e agente usa.",
       audit: "O que os agentes fizeram fora da conversa e o que as pessoas mudaram.",
       import: "Traga agentes de outro app ou workspace, e leve este para onde quiser.",
-      billing: "O plano, o cartão e as faturas, numa página nossa fora do app.",
+      billing: "Troque o cartão, baixe faturas ou cancele na nossa página de cobrança.",
       media: "O que dá para mandar na conversa, e os GIFs e figurinhas dos agentes.",
       email: "Os endereços de email dos agentes.",
       voice: "Mensagens de voz nas conversas, e quem transforma a voz em texto.",

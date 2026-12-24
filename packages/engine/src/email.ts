@@ -49,6 +49,7 @@ import type { FirstAgentOption } from "./first-agents";
 import { dayAndTime } from "./format";
 import { adminIds } from "./gateway";
 import { publicHostAddress, type ResolveHost, resolveHostDns } from "./net-guard";
+import { noticeCategoryOn, noticePrefsOf } from "./notice-prefs";
 import type { MemberRole } from "./organizations";
 import { enqueue, type OutboxJob, PermanentJobError } from "./outbox";
 import { billingHold } from "./standing";
@@ -2028,7 +2029,7 @@ export async function queueAccountOpenedEmail(
 /**
  * Worker: approvals pending longer than `afterHours` get one digest email per
  * person told about them (`notifiedIds`: the agent's owner, else the admins), and are marked so nobody is
- * emailed twice about the same request.
+ * emailed twice about the same request. Who turned that email off in this workspace (`waitingEmail`) gets none.
  */
 export async function queueApprovalDigests(db: Database, publicUrl: string, afterHours: number, now = new Date()) {
   const due = await db
@@ -2060,8 +2061,17 @@ export async function queueApprovalDigests(db: Database, publicUrl: string, afte
     const people = new Map(
       (byUser.size
         ? await db
-            .select({ id: users.id, email: users.email, locale: users.locale })
+            .select({
+              id: users.id,
+              email: users.email,
+              locale: users.locale,
+              prefs: schema.organizationMembers.noticePrefs,
+            })
             .from(users)
+            .innerJoin(
+              schema.organizationMembers,
+              and(eq(schema.organizationMembers.orgId, orgId), eq(schema.organizationMembers.userId, users.id)),
+            )
             .where(inArray(users.id, [...byUser.keys()]))
         : []
       ).map((u) => [u.id, u]),
@@ -2069,7 +2079,7 @@ export async function queueApprovalDigests(db: Database, publicUrl: string, afte
     await db.transaction(async (tx) => {
       for (const [userId, items] of byUser) {
         const person = people.get(userId);
-        if (!person) continue;
+        if (!person || !noticeCategoryOn(noticePrefsOf(person.prefs), "waitingEmail")) continue;
         await queueEmail(tx, {
           orgId,
           key: `approval-digest:${userId}:${items

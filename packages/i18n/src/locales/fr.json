@@ -2247,6 +2247,10 @@
         "title": "Vous attend",
         "help": "Approbations, questions des agents, demandes d'aide dans le navigateur"
       },
+      "waitingEmail": {
+        "title": "E-mail sur les approbations en attente",
+        "help": "Un e-mail quand des approbations attendent depuis des heures"
+      },
       "replies": {
         "title": "Réponses des agents",
         "help": "Quand un agent répond à ce que vous avez demandé"
@@ -2254,6 +2258,10 @@
       "mentions": {
         "title": "Mentions et messages directs",
         "help": "Quand quelqu'un vous appelle ou vous envoie un message"
+      },
+      "agentMentions": {
+        "title": "Mentions et messages des agents",
+        "help": "Quand un agent vous mentionne ou vous écrit en premier, rappels compris"
       },
       "threads": {
         "title": "Fils que vous suivez",
@@ -5585,6 +5593,7 @@
     "endedPersonLeft": "{{person}} a quitté l'espace de travail avant de répondre.",
     "endedClosed": "Cette demande a été fermée avant toute réponse. Redemandez à {{agent}} si vous en avez encore besoin.",
     "seeNewer": "Voir la demande plus récente",
+    "againBody": "@{{handle}} « {{title}} » a expiré avant ma réponse. Redemande-le-moi.",
     "computerAway": "L'ordinateur de {{agent}} ne répond pas pour le moment. Cette demande reste ouverte jusqu'à {{time}}. Réessayez dans un instant.",
     "computerPaused": "L'ordinateur de {{agent}} est mis en pause par son propriétaire. Cette demande reste ouverte jusqu'à {{time}}.",
     "insecureContext": "Cette page n'est pas ouverte en https, le navigateur ne verrouille donc pas la clé. Ouvrez-la en https:// (ou localhost).",
@@ -6280,7 +6289,7 @@
       "several_other": "Approuve ces {{count}} demandes et les suivantes, avec n'importe quelles valeurs.",
       "off": {
         "level": "{{name}} est en mode Toujours demander.",
-        "mail": "Les actions d'e-mail demandent votre accord à chaque fois.",
+        "mail": "L'e-mail demande votre accord à chaque fois. Changez-le dans les réglages de la boîte mail, dans Applications.",
         "outside": "Vient d'un webhook ou d'une app intégrée : cette fois seulement.",
         "asked": "{{name}} a demandé cet accord exprès.",
         "once": "Cette demande vaut pour cette fois seulement.",
@@ -10222,6 +10231,10 @@
     }
   },
   "routines": {
+    "order": {
+      "next": "Prochaine exécution",
+      "used": "Les plus utilisées cette semaine"
+    },
     "resume": "Reprendre",
     "pause": "Mettre en pause",
     "edit": "Modifier",
@@ -21325,7 +21338,7 @@
       "usage": "Les comptes IA de l'espace de travail, et ce que chaque personne et chaque agent utilisent.",
       "audit": "Ce que les agents ont fait hors de la conversation et ce que les gens ont changé.",
       "import": "Importez des agents d'une autre app ou d'un autre espace, ou emportez celui-ci.",
-      "billing": "Le forfait, la carte et les factures, sur une page à nous hors de l'app.",
+      "billing": "Changez de carte, récupérez vos factures ou résiliez sur notre page de facturation.",
       "media": "Ce qu'on peut envoyer dans une conversation, et les GIF et stickers des agents.",
       "email": "Les adresses e-mail propres aux agents.",
       "voice": "Les messages vocaux dans les conversations, et qui transforme la voix en texte.",

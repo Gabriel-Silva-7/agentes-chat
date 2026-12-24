@@ -23,6 +23,7 @@ import { CHANNEL_REF, channelRefNames } from "@agenteschat/ui/channel-refs";
 import { plainLine } from "@agenteschat/ui/markdown";
 import { type AgentActionView, actionsFor } from "./agent-actions";
 import { currentHandles } from "./agents";
+import { accountNameColumns, publicAccountName } from "./ai-accounts/name";
 import { askedByAppOf } from "./app-asker";
 import { type ArtifactDeps, fileFacts, withDeletedArtifacts } from "./artifacts";
 import { audienceSql, notifyBlocked } from "./audience";
@@ -240,6 +241,16 @@ export interface MessageUsage {
   model: string;
   inputTokens: number;
   outputTokens: number;
+  paidBy?: MessagePayer;
+}
+
+/**
+ * Whose plan the run spent, by the name anyone may read (never an email); a null `plan`: the workspace's own API key.
+ * `MessageUsage` leaves it out when neither is known (the server's own key, a key since deleted).
+ */
+export interface MessagePayer {
+  plan: string | null;
+  owner: string | null;
 }
 
 /** A message as the people who read its conversation see it: a sealed one with its words (`unsealed`, ADR 0190). */
@@ -2727,18 +2738,22 @@ async function withReplies(db: Database, orgId: string, roots: MessageView[]): P
   });
 }
 
-/** Tokens of the runs that wrote these agent messages. */
+/** Tokens of the runs that wrote these agent messages, and who paid for each one's last call. */
 async function usageFor(db: Database, orgId: string, list: Message[]) {
   const runIds = [...new Set(list.flatMap((m) => (m.authorType === "agent" && m.agentRunId ? [m.agentRunId] : [])))];
   const out = new Map<string, MessageUsage>();
   if (runIds.length === 0) return out;
   const u = schema.usageRecords;
-  const rows = await db
+  const { machineAccounts, machines, users } = schema;
+  const runs = db
     .select({
       runId: u.runId,
-      model: sql<string>`max(${u.model})`,
-      input: sql<number>`coalesce(sum(${u.inputTokens} + ${u.cacheReadTokens} + ${u.cacheWriteTokens}), 0)::int`,
-      output: sql<number>`coalesce(sum(${u.outputTokens}), 0)::int`,
+      model: sql<string>`max(${u.model})`.as("top_model"),
+      input: sql<number>`coalesce(sum(${u.inputTokens} + ${u.cacheReadTokens} + ${u.cacheWriteTokens}), 0)::int`.as(
+        "input",
+      ),
+      output: sql<number>`coalesce(sum(${u.outputTokens}), 0)::int`.as("output"),
+      lastId: sql<string>`(array_agg(${u.id} order by ${u.createdAt} desc))[1]`.as("last_id"),
     })
     .from(u)
     .where(
@@ -2749,13 +2764,34 @@ async function usageFor(db: Database, orgId: string, list: Message[]) {
         sql`${u.provider} <> ${WEB_USAGE_PROVIDER}`,
       ),
     )
-    .groupBy(u.runId);
+    .groupBy(u.runId)
+    .as("runs");
+  const rows = await db
+    .select({
+      runId: runs.runId,
+      model: runs.model,
+      input: runs.input,
+      output: runs.output,
+      billedTo: u.billedTo,
+      provider: u.provider,
+      credentialId: u.credentialId,
+      account: accountNameColumns,
+      owner: users.name,
+    })
+    .from(runs)
+    .innerJoin(u, eq(u.id, runs.lastId))
+    .leftJoin(machineAccounts, and(eq(machineAccounts.orgId, u.orgId), eq(machineAccounts.id, u.brainAccountId)))
+    // With no account it was the computer's own sign-in: its person's.
+    .leftJoin(machines, and(eq(machines.id, u.machineId), isNull(u.brainAccountId)))
+    .leftJoin(users, eq(users.id, sql`coalesce(${machineAccounts.createdBy}, ${machines.pairedByUserId})`));
   for (const r of rows) {
     if (!r.runId) continue;
+    const plan = r.billedTo === "plan" ? publicAccountName(r.account, r.provider) : null;
     out.set(r.runId, {
       model: r.model,
       inputTokens: Number(r.input),
       outputTokens: Number(r.output),
+      ...(plan !== null || r.credentialId ? { paidBy: { plan, owner: plan === null ? null : r.owner } } : {}),
     });
   }
   return out;

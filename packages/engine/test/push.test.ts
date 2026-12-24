@@ -31,6 +31,7 @@ import {
   markNotificationRead,
   notePhoneJoinsCalls,
   noticeCategoryOf,
+  noticeOn,
   noticePrefsOf,
   noticePrefsView,
   notify,
@@ -509,8 +510,10 @@ describe("push delivery", () => {
     expect(before.phones).toBe(1);
     expect(before.categories.filter((c) => c.on).map((c) => c.id)).toEqual([
       "waiting",
+      "waitingEmail",
       "replies",
       "mentions",
+      "agentMentions",
       "routines",
       "computers",
     ]);
@@ -526,6 +529,59 @@ describe("push delivery", () => {
     // The inbox keeps both either way.
     const rows = await f.db.select().from(schema.notifications).where(eq(schema.notifications.userId, bia.id));
     expect(rows.map((r) => r.kind).sort()).toEqual(["mention", "thread_reply"]);
+  });
+
+  test("agents' mentions and DMs have a choice of their own, and never change with people's", async () => {
+    f = await setup();
+    const { bia, push, drain } = await withPhone();
+    const mention = (actor: { type: "agent" | "user"; id: string }, waiting = false) =>
+      notify(deps(), {
+        orgId: f.org.id,
+        userIds: [bia.id],
+        kind: "mention",
+        groupKey: `mention:${crypto.randomUUID()}`,
+        waiting,
+        actor,
+        source: { channelId: f.general.id },
+        latest: { text: actor.type },
+      });
+    const agent = { type: "agent", id: f.agent.id } as const;
+    const person = { type: "user", id: f.owner.id } as const;
+    await setNoticePref(f.db, f.org.id, bia.id, "agentMentions", false);
+    await mention(agent);
+    await mention(person);
+    await mention(agent, true);
+    await drain();
+    expect(push.sent).toHaveLength(2);
+
+    await setNoticePref(f.db, f.org.id, bia.id, "agentMentions", true);
+    await setNoticePref(f.db, f.org.id, bia.id, "mentions", false);
+    await mention(person);
+    await mention(agent);
+    await drain();
+    expect(push.sent).toHaveLength(3);
+    expect(noticeCategoryOf("dm", false, [agent, person])).toBe("agentMentions");
+    expect(noticeCategoryOf("dm", false, [person])).toBe("mentions");
+    // Sent for a person through their agent: it is that person's message.
+    expect(noticeCategoryOf("dm", false, [agent], { onBehalfOf: "Ana" })).toBe("mentions");
+    expect(
+      noticeOn(
+        { agentMentions: false },
+        { kind: "dm", waiting: false, actors: [agent], latest: { onBehalfOf: "Ana" } },
+      ),
+    ).toBe(true);
+    // Mentions turned off while they held the agents' too: neither notifies.
+    expect(noticeOn({ mentions: false }, { kind: "mention", waiting: false, actors: [agent] })).toBe(false);
+  });
+
+  test("turning people's mentions off leaves the agents' on", async () => {
+    f = await setup();
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const after = await setNoticePref(f.db, f.org.id, bia.id, "mentions", false);
+    expect(after.categories.filter((c) => /mentions/i.test(c.id))).toEqual([
+      { id: "mentions", on: false },
+      { id: "agentMentions", on: true },
+    ]);
   });
 
   test("categories: anything waiting is `waiting`; unknown kinds and stored junk notify nothing", () => {

@@ -2246,6 +2246,10 @@
         "title": "Te esperan",
         "help": "Aprobaciones, preguntas de agentes, pedidos de ayuda en el navegador"
       },
+      "waitingEmail": {
+        "title": "Correo sobre aprobaciones en espera",
+        "help": "Un correo cuando hay aprobaciones que llevan horas esperando"
+      },
       "replies": {
         "title": "Respuestas de agentes",
         "help": "Cuando un agente responde lo que preguntaste"
@@ -2253,6 +2257,10 @@
       "mentions": {
         "title": "Menciones y mensajes directos",
         "help": "Cuando alguien te llama o te envía un mensaje"
+      },
+      "agentMentions": {
+        "title": "Menciones y mensajes de agentes",
+        "help": "Cuando un agente te menciona o te escribe primero, también los recordatorios"
       },
       "threads": {
         "title": "Hilos que sigues",
@@ -5580,6 +5588,7 @@
     "endedPersonLeft": "{{person}} salió del workspace antes de responder.",
     "endedClosed": "Esta solicitud se cerró antes de que alguien respondiera. Vuelve a pedírselo a {{agent}} si aún lo necesitas.",
     "seeNewer": "Ver la solicitud más reciente",
+    "againBody": "@{{handle}} “{{title}}” venció antes de que respondiera. Vuelve a pedírmelo.",
     "computerAway": "La computadora de {{agent}} no responde ahora. Esta solicitud sigue abierta hasta las {{time}}. Inténtalo de nuevo en un momento.",
     "computerPaused": "Su dueño pausó la computadora de {{agent}}. Esta solicitud sigue abierta hasta las {{time}}.",
     "insecureContext": "Esta página no está abierta por https, así que el navegador no cifra la clave. Ábrela en https:// (o localhost).",
@@ -6274,7 +6283,7 @@
       "several_other": "Aprueba estas {{count}} y las próximas, con cualquier valor.",
       "off": {
         "level": "{{name}} está en Preguntar siempre.",
-        "mail": "Las acciones de correo piden tu OK cada vez.",
+        "mail": "El correo pide tu OK cada vez. Cámbialo en los ajustes del buzón, en Aplicaciones.",
         "outside": "Llegó de un webhook o de una app integrada: vale solo esta vez.",
         "asked": "{{name}} pidió este OK a propósito.",
         "once": "Esta solicitud vale solo esta vez.",
@@ -10174,6 +10183,10 @@
     }
   },
   "routines": {
+    "order": {
+      "next": "Próxima ejecución",
+      "used": "Más usadas esta semana"
+    },
     "resume": "Reanudar",
     "pause": "Pausar",
     "edit": "Editar",
@@ -21251,7 +21264,7 @@
       "usage": "Las cuentas de IA del espacio de trabajo, y cuánto usa cada persona y cada agente.",
       "audit": "Lo que los agentes hicieron fuera de la conversación y lo que cambió la gente.",
       "import": "Trae agentes de otra app o espacio de trabajo, o llévate este.",
-      "billing": "El plan, la tarjeta y las facturas, en una página nuestra fuera de la app.",
+      "billing": "Cambia la tarjeta, descarga facturas o cancela en nuestra página de facturación.",
       "media": "Lo que se puede enviar en la conversación, y los GIF y stickers de los agentes.",
       "email": "Las direcciones de correo propias de los agentes.",
       "voice": "Mensajes de voz en las conversaciones, y quién convierte la voz en texto.",

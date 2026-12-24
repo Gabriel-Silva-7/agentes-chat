@@ -2246,6 +2246,10 @@
         "title": "Ti aspetta",
         "help": "Approvazioni, domande degli agenti, richieste di aiuto nel browser"
       },
+      "waitingEmail": {
+        "title": "E-mail sulle approvazioni in attesa",
+        "help": "Un'e-mail quando le approvazioni aspettano da ore"
+      },
       "replies": {
         "title": "Risposte degli agenti",
         "help": "Quando un agente risponde a ciò che hai chiesto"
@@ -2253,6 +2257,10 @@
       "mentions": {
         "title": "Menzioni e messaggi diretti",
         "help": "Quando qualcuno ti chiama o ti manda un messaggio"
+      },
+      "agentMentions": {
+        "title": "Menzioni e messaggi degli agenti",
+        "help": "Quando un agente ti menziona o ti scrive per primo, promemoria compresi"
       },
       "threads": {
         "title": "Thread che segui",
@@ -5593,6 +5601,7 @@
     "endedPersonLeft": "{{person}} ha lasciato il workspace prima di rispondere.",
     "endedClosed": "Questa richiesta si è chiusa prima di una risposta. Chiedi di nuovo a {{agent}} se ti serve ancora.",
     "seeNewer": "Vedi la richiesta più recente",
+    "againBody": "@{{handle}} “{{title}}” è scaduta prima che rispondessi. Chiedimela di nuovo.",
     "computerAway": "Il computer di {{agent}} non risponde in questo momento. Questa richiesta resta aperta fino alle {{time}}. Riprova tra un attimo.",
     "computerPaused": "Il computer di {{agent}} è in pausa per scelta del proprietario. Questa richiesta resta aperta fino alle {{time}}.",
     "insecureContext": "Questa pagina non è aperta in https, quindi il browser non blocca la chiave. Aprila su https:// (o localhost).",
@@ -6287,7 +6296,7 @@
       "several_other": "Approva queste {{count}} e le prossime, con qualsiasi valore.",
       "off": {
         "level": "{{name}} ha l'impostazione Chiedere sempre.",
-        "mail": "Le azioni sulle email chiedono il tuo OK ogni volta.",
+        "mail": "Le e-mail chiedono il tuo OK ogni volta. Puoi cambiarlo nelle impostazioni della casella, in App.",
         "outside": "Arriva da un webhook o da un'app integrata: vale solo questa volta.",
         "asked": "{{name}} ha chiesto questo OK di proposito.",
         "once": "Questa richiesta vale solo questa volta.",
@@ -10240,6 +10249,10 @@
     }
   },
   "routines": {
+    "order": {
+      "next": "Prossima esecuzione",
+      "used": "Più usate questa settimana"
+    },
     "resume": "Riprendi",
     "pause": "Metti in pausa",
     "edit": "Modifica",
@@ -21348,7 +21361,7 @@
       "usage": "Gli account IA dello spazio di lavoro, e quanto usa ogni persona e ogni agente.",
       "audit": "Cosa hanno fatto gli agenti fuori dalla conversazione e cosa ha cambiato la gente.",
       "import": "Porta agenti da un'altra app o spazio di lavoro, o porta questo altrove.",
-      "billing": "Il piano, la carta e le fatture, su una nostra pagina fuori dall'app.",
+      "billing": "Cambia la carta, scarica le fatture o disdici nella nostra pagina di fatturazione.",
       "media": "Cosa si può inviare in conversazione, e le GIF e gli sticker degli agenti.",
       "email": "Gli indirizzi email propri degli agenti.",
       "voice": "Messaggi vocali nelle conversazioni, e chi trasforma la voce in testo.",

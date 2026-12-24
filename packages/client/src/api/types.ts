@@ -9400,8 +9400,12 @@ export interface WaitingList {
  */
 export type NoticeCategory =
   | "waiting"
+  /** The email about approvals still waiting; left out where the server sends no email. */
+  | "waitingEmail"
   | "replies"
+  /** What people wrote; an agent's mentions and DMs are `agentMentions`. */
   | "mentions"
+  | "agentMentions"
   | "threads"
   | "tasks"
   | "routines"
@@ -9409,7 +9413,7 @@ export type NoticeCategory =
   | "reactions";
 
 export interface NoticePrefs {
-  /** Every category, in the order the settings show them. */
+  /** The categories to show, in the order the settings show them. */
   categories: { id: NoticeCategory; on: boolean }[];
   /** My phones that get pushes (the phone app). */
   phones: number;

@@ -2316,6 +2316,10 @@
         "title": "Czeka na ciebie",
         "help": "Zatwierdzenia, pytania agentów, prośby o pomoc w przeglądarce"
       },
+      "waitingEmail": {
+        "title": "E-mail o czekających zatwierdzeniach",
+        "help": "Jeden e-mail, gdy zatwierdzenia czekają od wielu godzin"
+      },
       "replies": {
         "title": "Odpowiedzi agentów",
         "help": "Gdy agent odpowie na twoje pytanie"
@@ -2323,6 +2327,10 @@
       "mentions": {
         "title": "Wzmianki i wiadomości bezpośrednie",
         "help": "Gdy ktoś cię zawoła lub wyśle ci wiadomość"
+      },
+      "agentMentions": {
+        "title": "Wzmianki i wiadomości od agentów",
+        "help": "Gdy agent o tobie wspomni lub napisze do ciebie pierwszy, także przypomnienia"
       },
       "threads": {
         "title": "Obserwowane wątki",
@@ -5759,6 +5767,7 @@
     "endedPersonLeft": "{{person}}: opuszczono workspace przed odpowiedzią.",
     "endedClosed": "To żądanie zamknięto przed odpowiedzią. Poproś ponownie: {{agent}}, jeśli nadal tego potrzebujesz.",
     "seeNewer": "Zobacz nowsze żądanie",
+    "againBody": "@{{handle}} „{{title}}” wygasło przed moją odpowiedzią. Poproś mnie o to ponownie.",
     "computerAway": "Komputer nie odpowiada teraz ({{agent}}). To żądanie pozostaje otwarte do {{time}}. Spróbuj ponownie za chwilę.",
     "computerPaused": "Właściciel wstrzymał komputer ({{agent}}). To żądanie pozostaje otwarte do {{time}}.",
     "insecureContext": "Ta strona nie jest otwarta przez https, więc przeglądarka nie zablokuje klucza. Otwórz ją pod adresem https:// (lub localhost).",
@@ -6510,7 +6519,7 @@
       "several_other": "Zatwierdza te {{count}} prośby i kolejne, z dowolnymi wartościami.",
       "off": {
         "level": "Agent {{name}} ma ustawione Zawsze pytaj.",
-        "mail": "Działania e-mail za każdym razem wymagają twojej zgody.",
+        "mail": "E-mail za każdym razem wymaga twojej zgody. Zmienisz to w ustawieniach skrzynki, w sekcji Aplikacje.",
         "outside": "Przyszło z webhooka lub zintegrowanej aplikacji: tylko tym razem.",
         "asked": "Agent {{name}} celowo poprosił o tę zgodę.",
         "once": "Ta prośba dotyczy tylko tego razu.",
@@ -10555,6 +10564,10 @@
     }
   },
   "routines": {
+    "order": {
+      "next": "Następne uruchomienie",
+      "used": "Najczęściej używane w tym tygodniu"
+    },
     "resume": "Wznów",
     "pause": "Wstrzymaj",
     "edit": "Edytuj",
@@ -21996,7 +22009,7 @@
       "usage": "Konta AI przestrzeni roboczej oraz ile zużywa każda osoba i każdy agent.",
       "audit": "Co agenci zrobili poza rozmową i co zmienili ludzie.",
       "import": "Przenieś agentów z innej aplikacji lub przestrzeni albo zabierz tę.",
-      "billing": "Plan, karta i faktury, na naszej stronie poza aplikacją.",
+      "billing": "Zmień kartę, pobierz faktury lub zrezygnuj na naszej stronie płatności.",
       "media": "Co można wysłać w rozmowie, oraz GIF-y i naklejki agentów.",
       "email": "Własne adresy e-mail agentów.",
       "voice": "Wiadomości głosowe w rozmowach i to, kto zamienia głos na tekst.",

@@ -2432,8 +2432,16 @@ export const en = {
         title: "Waiting for you",
         help: "Approvals, agents' questions, requests for help in the browser",
       },
+      waitingEmail: {
+        title: "Email about waiting approvals",
+        help: "One email when approvals have waited for hours",
+      },
       replies: { title: "Agents' replies", help: "When an agent answers what you asked" },
       mentions: { title: "Mentions and direct messages", help: "When someone calls you or sends you a message" },
+      agentMentions: {
+        title: "Agents' mentions and messages",
+        help: "When an agent mentions you or writes to you first, reminders included",
+      },
       threads: { title: "Threads you follow", help: "Replies in threads you wrote in or follow" },
       tasks: { title: "Tasks", help: "Tasks for you, comments and when one changes stage" },
       routines: {
@@ -6214,6 +6222,8 @@ export const en = {
     endedPersonLeft: "{{person}} left the workspace before answering.",
     endedClosed: "This request closed before anyone answered. Ask {{agent}} again if you still need it.",
     seeNewer: "See the newer request",
+    /** What Ask again on a request that ran out of time posts, in the person's name. */
+    againBody: "@{{handle}} “{{title}}” expired before I answered. Ask me for it again.",
     /** Sending failed, but the request is still open: only its computer can't take it now. */
     computerAway:
       "{{agent}}'s computer isn't answering right now. This request stays open until {{time}}. Try again in a moment.",
@@ -6975,7 +6985,7 @@ export const en = {
       /** Why "Always approve" is faint on a request, in one line beside it. `name`: the agent. */
       off: {
         level: "{{name}} is set to Always ask.",
-        mail: "Email actions ask every time.",
+        mail: "Email asks every time. Change it in the mailbox's settings in Apps.",
         outside: "This came from a webhook or an integrated app: this time only.",
         asked: "{{name}} asked for this on purpose.",
         once: "This request is for this time only.",
@@ -11021,6 +11031,8 @@ export const en = {
     },
   },
   routines: {
+    /** The list's order. */
+    order: { next: "Next run", used: "Most used this week" },
     resume: "Resume",
     pause: "Pause",
     edit: "Edit",
@@ -22338,7 +22350,7 @@ export const en = {
       usage: "The workspace's AI accounts, and how much each person and agent uses.",
       audit: "What agents did outside the conversation and what people changed.",
       import: "Bring agents from another app or workspace, or take this one along.",
-      billing: "The plan, card and invoices, on a page of ours outside the app.",
+      billing: "Change the card, get invoices or cancel on our billing page.",
       media: "What can be sent in a conversation, and the agents' GIFs and stickers.",
       email: "The agents' own email addresses.",
       voice: "Voice messages in conversations, and who turns voice into text.",

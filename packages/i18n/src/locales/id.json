@@ -2108,6 +2108,10 @@
         "title": "Menunggumu",
         "help": "Persetujuan, pertanyaan agen, permintaan bantuan di browser"
       },
+      "waitingEmail": {
+        "title": "Email tentang persetujuan yang menunggu",
+        "help": "Satu email saat persetujuan sudah menunggu berjam-jam"
+      },
       "replies": {
         "title": "Balasan agen",
         "help": "Saat agen menjawab pertanyaanmu"
@@ -2115,6 +2119,10 @@
       "mentions": {
         "title": "Sebutan dan pesan langsung",
         "help": "Saat seseorang memanggilmu atau mengirimimu pesan"
+      },
+      "agentMentions": {
+        "title": "Sebutan dan pesan dari agen",
+        "help": "Saat agen menyebutmu atau menulis lebih dulu, termasuk pengingat"
       },
       "threads": {
         "title": "Utas yang kamu ikuti",
@@ -5242,6 +5250,7 @@
     "endedPersonLeft": "{{person}} keluar dari workspace sebelum menjawab.",
     "endedClosed": "Permintaan ini ditutup sebelum ada yang menjawab. Minta lagi ke {{agent}} jika masih perlu.",
     "seeNewer": "Lihat permintaan yang lebih baru",
+    "againBody": "@{{handle}} “{{title}}” kedaluwarsa sebelum aku menjawab. Minta lagi kepadaku.",
     "computerAway": "Komputer {{agent}} tidak merespons saat ini. Permintaan ini tetap terbuka sampai {{time}}. Coba lagi sebentar lagi.",
     "computerPaused": "Komputer {{agent}} dijeda oleh pemiliknya. Permintaan ini tetap terbuka sampai {{time}}.",
     "insecureContext": "Halaman ini tidak dibuka lewat https, jadi browser tidak mengunci kuncinya. Buka di https:// (atau localhost).",
@@ -5882,7 +5891,7 @@
       "several_other": "Menyetujui {{count}} permintaan ini dan yang berikutnya, dengan nilai apa pun.",
       "off": {
         "level": "{{name}} diatur ke Selalu tanya.",
-        "mail": "Tindakan email selalu meminta persetujuanmu.",
+        "mail": "Email selalu meminta persetujuanmu. Ubah di setelan kotak surat, di Aplikasi.",
         "outside": "Datang dari webhook atau aplikasi terintegrasi: hanya kali ini.",
         "asked": "{{name}} sengaja meminta persetujuan ini.",
         "once": "Permintaan ini hanya berlaku kali ini.",
@@ -9568,6 +9577,10 @@
     }
   },
   "routines": {
+    "order": {
+      "next": "Jadwal berikutnya",
+      "used": "Paling banyak dipakai minggu ini"
+    },
     "resume": "Lanjutkan",
     "pause": "Jeda",
     "edit": "Ubah",
@@ -20054,7 +20067,7 @@
       "usage": "Akun AI ruang kerja, dan berapa banyak yang dipakai tiap orang dan tiap agen.",
       "audit": "Apa yang dilakukan agen di luar percakapan dan apa yang diubah orang.",
       "import": "Bawa agen dari aplikasi atau ruang kerja lain, atau bawa yang ini.",
-      "billing": "Paket, kartu, dan tagihan, di halaman kami di luar aplikasi.",
+      "billing": "Ganti kartu, ambil tagihan, atau batalkan di halaman penagihan kami.",
       "media": "Apa yang bisa dikirim di percakapan, serta GIF dan stiker agen.",
       "email": "Alamat email milik agen sendiri.",
       "voice": "Pesan suara di percakapan, dan siapa yang mengubah suara menjadi teks.",

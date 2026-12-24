@@ -26,6 +26,7 @@ import {
   RIGHT_HAND_DEFAULTS,
   renderEmail,
   sendQueuedEmail,
+  setNoticePref,
 } from "../src";
 import { BREAK } from "../src/email/inert";
 import { ASSISTANT_LOOK } from "../src/email/layout";
@@ -1092,6 +1093,12 @@ describe("outbox delivery", () => {
         template: { url: `https://x/org/${f.org.id}/approvals?open=${approval?.id}` },
       });
     }
+    // Turned off in this workspace: none, and turning it on again brings nothing back for that request.
+    await f.db.update(schema.approvals).set({ remindedAt: null });
+    await setNoticePref(f.db, f.org.id, f.owner.id, "waitingEmail", false);
+    expect(await queueApprovalDigests(f.db, "https://x", 4, later)).toBe(0);
+    await setNoticePref(f.db, f.org.id, f.owner.id, "waitingEmail", true);
+    expect(await queueApprovalDigests(f.db, "https://x", 4, later)).toBe(0);
   });
 
   test("invitation: what it gives, named, a list cut at five places; an owner's stays an owner's (ADR 0184)", () => {

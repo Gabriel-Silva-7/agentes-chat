@@ -5337,6 +5337,12 @@
   "noticePrefs.category.waiting.help": {
     "value": "Approvals, agents' questions, requests for help in the browser"
   },
+  "noticePrefs.category.waitingEmail.title": {
+    "value": "Email about waiting approvals"
+  },
+  "noticePrefs.category.waitingEmail.help": {
+    "value": "One email when approvals have waited for hours"
+  },
   "noticePrefs.category.replies.title": {
     "value": "Agents' replies"
   },
@@ -5348,6 +5354,12 @@
   },
   "noticePrefs.category.mentions.help": {
     "value": "When someone calls you or sends you a message"
+  },
+  "noticePrefs.category.agentMentions.title": {
+    "value": "Agents' mentions and messages"
+  },
+  "noticePrefs.category.agentMentions.help": {
+    "value": "When an agent mentions you or writes to you first, reminders included"
   },
   "noticePrefs.category.threads.title": {
     "value": "Threads you follow"
@@ -13271,6 +13283,9 @@
   "secret.seeNewer": {
     "value": "See the newer request"
   },
+  "secret.againBody": {
+    "value": "@{{handle}} “{{title}}” expired before I answered. Ask me for it again."
+  },
   "secret.computerAway": {
     "value": "{{agent}}'s computer isn't answering right now. This request stays open until {{time}}. Try again in a moment."
   },
@@ -14922,7 +14937,7 @@
     "value": "{{name}} is set to Always ask."
   },
   "approval.always.off.mail": {
-    "value": "Email actions ask every time."
+    "value": "Email asks every time. Change it in the mailbox's settings in Apps."
   },
   "approval.always.off.outside": {
     "value": "This came from a webhook or an integrated app: this time only."
@@ -23981,6 +23996,12 @@
   },
   "issues.event.agent_asked": {
     "value": "asked {{name}} to do it"
+  },
+  "routines.order.next": {
+    "value": "Next run"
+  },
+  "routines.order.used": {
+    "value": "Most used this week"
   },
   "routines.resume": {
     "value": "Resume"
@@ -50493,7 +50514,7 @@
     "value": "Bring agents from another app or workspace, or take this one along."
   },
   "settings.sectionText.billing": {
-    "value": "The plan, card and invoices, on a page of ours outside the app."
+    "value": "Change the card, get invoices or cancel on our billing page."
   },
   "settings.sectionText.media": {
     "value": "What can be sent in a conversation, and the agents' GIFs and stickers."

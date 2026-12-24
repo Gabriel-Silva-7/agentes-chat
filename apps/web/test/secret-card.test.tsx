@@ -370,6 +370,23 @@ describe("secret requests (ADR 0027)", () => {
     expect(within(done).getByRole("button", { name: "Ver o pedido novo" })).not.toBeNull();
   });
 
+  test("one that ran out of time: the person asked has the agent ask again, in a message where it asked", async () => {
+    const pair = await generateSecretKeyPair();
+    const { state } = await withRequest("u-walter", pair.publicKey, { kind: "env" }, "NPM_TOKEN", undefined, {
+      status: "expired",
+      publicKey: null,
+    });
+    const done = () => screen().getByRole("group", { name: "Pedido de segredo de Ada" });
+    await click(within(done()).getByRole("button", { name: "Pedir de novo" }));
+    await settle(4);
+    const sent = state.messages.at(-1);
+    expect(sent?.channelId).toBe(ENG_ID);
+    expect(sent?.body).toBe(`@ada “${KEY_LABEL}” expirou antes de eu responder. Peça de novo para mim.`);
+    cleanup();
+    await withRequest("u-joao", pair.publicKey, { kind: "env" }, "NPM_TOKEN", undefined, { status: "expired" });
+    expect(within(done()).queryByRole("button", { name: "Pedir de novo" })).toBeNull();
+  });
+
   test("sending what already ended: a 409 turns the card into how it ended, and the typed value goes", async () => {
     const pair = await generateSecretKeyPair();
     const { state, secretRequest } = await withRequest("u-walter", pair.publicKey);

@@ -462,6 +462,13 @@ export function healthWords(h: Routine["health"]): Words[] | null {
 export const whereItRuns = (brain: Routine["brain"], namesComputer: boolean): string | null =>
   namesComputer ? brain.machineName : null;
 
+/** The orders of Rotinas' list. */
+export const ROUTINE_ORDERS = ["next", "used"] as const;
+export type RoutineOrder = (typeof ROUTINE_ORDERS)[number];
+
+/** Most tokens this week first (the plan's and the API's alike); equal use keeps the order they came in. */
+export const byWeekUse = (a: Pick<Routine, "usage">, b: Pick<Routine, "usage">) => b.usage.tokens - a.usage.tokens;
+
 /**
  * Its usage this week, in plain words ("14 execuções · 120 mil tokens do plano · US$ 0,42 na API"): the
  * runs, then tokens for a plan (Claude Code, Codex) and the cost for the API, both when mixed. People who

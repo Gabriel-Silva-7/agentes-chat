@@ -907,7 +907,15 @@ export const Channel = z
   .openapi("Channel");
 
 const MessageUsage = z
-  .object({ model: z.string(), inputTokens: z.number(), outputTokens: z.number() })
+  .object({
+    model: z.string(),
+    inputTokens: z.number(),
+    outputTokens: z.number(),
+    paidBy: z.object({ plan: z.string().nullable(), owner: z.string().nullable() }).optional().openapi({
+      description:
+        "Whose plan the run spent: its name (never an email) and its owner's; `plan` null: the workspace's own API key. Absent when unknown.",
+    }),
+  })
   .openapi("MessageUsage", { description: "Agent messages: model and tokens of the run that wrote it (no money)." });
 
 export const AgentAction = z
