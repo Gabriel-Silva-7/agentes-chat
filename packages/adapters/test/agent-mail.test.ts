@@ -213,6 +213,7 @@ describe("receiving", () => {
       verdict: "clean",
       trust: "external",
       heldReason: null,
+      reasons: [],
       authentication: { spf: "pass", dkim: "pass", dmarc: "pass" },
       from: { address: "bia@example.com", name: "Bia Araújo" },
       soleFrom: true,
@@ -292,7 +293,7 @@ describe("receiving", () => {
     const { ms, mail, inboxId } = await setup();
     const leo = "leo@acme.agents.example.com";
     const other = await mail.createInbox({ address: leo, fromNames: ["Leo"] });
-    const both = { to: [ADA, leo], from: "bia@example.com", heldReason: "phishing" };
+    const both = { to: [ADA, leo], from: "bia@example.com", heldReason: "phishing", reasons: ["credential_lure"] };
     const { emailId } = ms.deliver({
       ...both,
       trusts: { [ADA]: "known_thread", [leo]: "unauthenticated" },
@@ -303,6 +304,7 @@ describe("receiving", () => {
       verdict: "quarantined",
       trust: "unauthenticated",
       heldReason: "phishing",
+      reasons: ["credential_lure"],
     });
     const reply = ms.deliver({ ...both, trusts: { [ADA]: "unauthenticated", [leo]: "known_thread" } });
     expect((await mail.received(reply.emailId, other.inboxId))?.trust).toBe("known_thread");

@@ -66,6 +66,8 @@ export interface ReceivedMail {
   trust: AgentMailTrust;
   /** Why this inbox holds or held it (`phishing`, `injection`, `virus`…). */
   heldReason: string | null;
+  /** What the screening saw in it for this inbox, as codes (`override`, `credential_lure`…); empty when it judged nothing. */
+  reasons: string[];
   authentication: { spf: string; dkim: string; dmarc: string };
   from: MailAddress;
   /** The From header names that one mailbox and no other. */
@@ -451,6 +453,7 @@ export function createAgentMail(options: {
       verdict,
       trust: (str(screening.sender_trust) ?? "unauthenticated") as AgentMailTrust,
       heldReason: str(screening.quarantine_reason) ?? null,
+      reasons: arr(screening.reasons).flatMap((r) => str(r) ?? []),
       authentication: {
         spf: str(authentication.spf) ?? "unknown",
         dkim: str(authentication.dkim) ?? "unknown",

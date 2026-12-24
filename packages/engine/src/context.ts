@@ -20,8 +20,8 @@ import { type AppLocale, isAppLocale, localeInfo } from "@agenteschat/i18n/local
 import type { ModelMessage, SystemBlock } from "@agenteschat/providers";
 import { codingApps, isCodingApp } from "@agenteschat/providers/coding";
 import { UNDO_WINDOW_MS } from "./agent-actions";
-import { currentAddress } from "./agent-mail/addresses";
-import { type MailMessage, mailNote, mailOf, mailPlace, mailText, ownAddress } from "./agent-mail/prompt";
+import { type MailMessage, mailNote, mailOf, mailPlace, mailText } from "./agent-mail/prompt";
+import { ownAddress } from "./agent-mail/self";
 import { agentStyleLine, isAgentStyle } from "./agent-style";
 import type { Agent } from "./agents";
 import { readerOf, readerOfMessage } from "./agents-dm-reads";
@@ -1086,7 +1086,7 @@ async function strangerContext(
       .limit(options.maxMessages),
     zoneOf(db, run.orgId, null),
     messageRoot(db, run.orgId, trigger.id),
-    currentAddress(db, agent.id),
+    ownAddress(db, agent),
     run.background ? null : heldHere(db, run),
     // The language alone: who they are stays out of this prompt.
     strangerCardReader(db, run.orgId, agent).then((reader) => personLocale(db, reader ?? null)),
@@ -1115,7 +1115,7 @@ async function strangerContext(
     [agentText(agent, personal), agent.role?.trim() || agent.instructions.trim() ? "" : NO_ROLE]
       .filter(Boolean)
       .join("\n\n"),
-    ...(own ? [ownAddress(own.address)] : []),
+    ...(own ? [own] : []),
   ];
   const system: ContextBlock[] = [
     ...settled.map((text, i) => ({ text, ...(i > 0 ? { cache: true } : {}) })),

@@ -15,6 +15,7 @@ export * from "./agent-mail/ingest";
 export * from "./agent-mail/jobs";
 export * from "./agent-mail/limits";
 export * from "./agent-mail/names";
+export * from "./agent-mail/self";
 export * from "./agent-mail/status";
 export * from "./agent-mail/sweep";
 export * from "./agent-mail/tools";

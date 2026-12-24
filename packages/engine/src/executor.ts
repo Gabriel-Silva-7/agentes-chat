@@ -60,6 +60,7 @@ import { extraUsageLeft, PLAN_NOTICE, PLAN_PAUSE, planFull } from "@agenteschat/
 import { pendingConnectors } from "./access";
 import { linkRunActions, publishMessageActions } from "./agent-actions";
 import { FOR_YOU_ALONE } from "./agent-mail/prompt";
+import { ownMailBlock, ownMailNowAgain } from "./agent-mail/self";
 import { withTimeout } from "./agent-media";
 import { announceAgentStatus, askRunStatus, soleStatusPick, startRunStatus, statusCandidates } from "./agent-status";
 import { TECHNICAL_STYLE_LINE } from "./agent-style";
@@ -3384,10 +3385,13 @@ async function executeRunInner(
 
   // What the bridge kept stays on the row until taken (`takeBridgeResult`); this copy never carries it.
   if (transcript) delete (transcript as unknown as Record<string, unknown>).bridgeEffects;
+  // Granted: on demand it is one `use_tool` away. A mission's thread has the address and none of its tools.
+  const readsOwnMail = granted.some((t) => t.name === "mail_own_search");
   // Resumed (its computer back, a decision, an answer): its teammates as they are after the wait.
   if (transcript) {
     const ai = { db, gateway: deps.gateway, machines: deps.machines };
     transcript.system = await teammatesNowAgain(ai, run.orgId, transcript.system);
+    transcript.system = await ownMailNowAgain(db, agent, transcript.system, readsOwnMail);
   }
   if (!transcript) {
     const contextDeps = deps.context;
@@ -3698,13 +3702,15 @@ async function executeRunInner(
       ...system.map((b) => b.text),
       ...context.messages.map((m) => (typeof m.content === "string" ? m.content : "")),
     ];
-    const [archived, renamed] = await Promise.all([
+    const [archived, renamed, ownMail] = await Promise.all([
       archivedAgentsPrompt(db, run.orgId, read),
       renamedAgentsPrompt(db, run.orgId, read),
+      appRun || routineBriefOf(trigger?.meta)?.widget ? [] : ownMailBlock(db, agent, readsOwnMail),
     ]);
     // Per turn, like memory: a live computer session reads "# This turn", never a later system prompt.
     if (archived) system.push({ turn: true, found: true, text: archived });
     if (renamed) system.push({ turn: true, found: true, text: renamed });
+    system.push(...ownMail);
     const places = placesNote(system.map((b) => b.text).join("\n"), context.appLocale, {
       orgId: run.orgId,
       agentId: run.agentId,

@@ -35,6 +35,7 @@ interface FakeReceived {
   subject: string;
   text: string;
   heldReason: string | null;
+  reasons: string[];
   authentication: { spf: string; dkim: string; dmarc: string };
   headers: Record<string, string>;
   attachments: { id: string; name: string; contentType: string; data: Uint8Array }[];
@@ -94,6 +95,8 @@ export interface FakeDelivery {
   trusts?: Record<string, AgentMailTrust>;
   /** Told where the verdict is quarantined or released. */
   heldReason?: string;
+  /** What the screening saw in it. */
+  reasons?: string[];
   authentication?: Partial<FakeReceived["authentication"]>;
   /** Lower-case names. */
   headers?: Record<string, string>;
@@ -232,7 +235,7 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
     verdict: i?.verdict ?? "clean",
     sender_trust: i?.trust ?? "external",
     quarantine_reason: i?.verdict === "quarantined" || i?.verdict === "released" ? e.heldReason : null,
-    reasons: [],
+    reasons: e.reasons,
   });
   const wireListed = (e: FakeReceived) => ({
     id: e.id,
@@ -736,6 +739,7 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
         subject: email.subject ?? "Hello",
         text: email.text ?? "Hello there.",
         heldReason: email.heldReason ?? null,
+        reasons: email.reasons ?? [],
         authentication: { spf: "pass", dkim: "pass", dmarc: "pass", ...email.authentication },
         headers: email.headers ?? {},
         attachments: (email.attachments ?? []).map((a) => ({

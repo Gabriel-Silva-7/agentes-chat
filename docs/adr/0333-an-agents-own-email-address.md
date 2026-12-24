@@ -92,6 +92,22 @@ address is on for every agent.
     inbox first and writes from it only then. Conversations go on from the address they began at. The switch and who may
     write hold for all of them. An email that reaches several of them is one email, and starts one run.
 
+17. **An agent is told of its own email by the server, in the server's words.** Its address stands in the part of a prompt
+    that each run reads anew and in the answer of `mail_own_search`, never in a tool's description or the text a session
+    starts with: a Claude Code or Codex kept open goes on with those after the address has changed. An address whose
+    domain broke is not to be given, nor one in a run that can't read its email, such as a mission's. What the checks of an
+    email found (whether its sender is proven, and what the provider's screening saw in it) stands above the block that
+    holds the email, since inside it an email could say the same of itself. The screening's codes become our words, and one
+    we don't know says nothing. Its scores are not told: at 50 of 100 an email is set aside, and under that a number
+    would not change what the agent should do. "Proven" is said of the address alone, as a sender's name may be written
+    as another address, and an email that doesn't name the agent as a recipient says so: a signed one can be sent on
+    unchanged, a code or a link for someone else's account in it. A stranger's run is told to keep all of it to itself.
+18. **An agent knows that email was set aside.** A search or a read says when, from which address and why, so the agent can
+    tell the person who waits for a code. Never the sender's name, the subject or the text, nor whether they match what was
+    searched. An address may match, and comes first, so others sent after it can't push it out of the list. A run somebody
+    outside feeds (a stranger's email, a webhook, a connector's event) is told nothing of it: a webhook's or an event's
+    learns, in the same words whether there is any or not, that it can't say nothing came.
+
 ## Consequences
 
 - Migration 0526 adds `mail_names`, `agent_addresses`, `agent_mail_threads` and `agent_mail_items`, and
@@ -115,6 +131,7 @@ address is on for every agent.
   Who configures the workspace is told when it breaks and when it is let go.
 - Migration 0533 adds to `agent_mail_items` who an email answers, whose account it is of, whether it is the workspace's
   own and where its sender wants answers.
+- Migration 0536 adds `flags` to `agent_mail_items`: what the screening saw in an email. Emails from before it have none.
 
 ## Alternatives considered
 
