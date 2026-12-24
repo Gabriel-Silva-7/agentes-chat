@@ -1153,10 +1153,11 @@ jobs:
         name: Find the built fonts
         id: fonts
         run: |
-          made_from=$({
-            git ls-files -s scripts/fonts
-            awk '/^(#|$)/ { next } /^FROM / { on = / AS fonts(-build)?$/ } on' Dockerfile
-          } | sha256sum)
+          # Each part on its own line, so one that fails stops here; an empty one would name a tag that never changes.
+          files=$(git ls-files -s scripts/fonts)
+          stages=$(awk '/^(#|$)/ { next } /^FROM / { on = / AS fonts(-build)?$/ } on' Dockerfile)
+          if [ -z "$files" ] || [ -z "$stages" ]; then echo '::error::Nothing to name the fonts image from'; exit 1; fi
+          made_from=$(printf '%s\n' "$files" "$stages" | sha256sum)
           image=$APP_IMAGE:fonts-$(dpkg --print-architecture)-${made_from:0:16}
           context=
           if timeout 60 docker buildx imagetools inspect "$image"; then context=fonts=docker-image://$image; fi
