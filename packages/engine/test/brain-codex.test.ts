@@ -25,7 +25,7 @@ import {
 } from "../src/brains/codex";
 import { computerPrompt } from "../src/brains/prompt";
 import type { BrainEvent, BrainTurn } from "../src/brains/types";
-import { MachineRequestError } from "../src/machine-hub";
+import { MachineRequestError, TurnLeftError } from "../src/machine-hub";
 import { MachineDroppedError } from "../src/machines";
 
 const SESSION = "0193aaaa-0000-7000-8000-00000000c0de";
@@ -558,6 +558,18 @@ test("Codex and the rest: a turn another worker started is taken over at the fir
   held = false;
   expect(await take().catch((e: unknown) => (e as Error).name)).toBe("TurnGoneError");
   expect(calls.map((r) => (r as { reattach?: unknown }).reattach)).toEqual([true, true]);
+});
+
+test("Codex and the rest: this server stopping leaves the turn running; one to take over is asked of a computer dialing back", async () => {
+  const stopping = link({ online: false, protocol: HELD_TURN_PROTOCOL, fail: new TurnLeftError() });
+  const brain = new CodexBrain({ link: stopping, mcp: async () => ({ token: "t" }) });
+  expect(await collect(brain.run(turn({ reattach: true }), io()))).toEqual([
+    expect.objectContaining({ type: "error", code: "turn_left", retryable: true }),
+  ]);
+  expect(stopping.sent).toHaveLength(1);
+  // One to start there is refused at once, as before.
+  expect(await collect(brain.run(turn(), io()))).toMatchObject([{ type: "error", code: "machine_offline" }]);
+  expect(stopping.sent).toHaveLength(1);
 });
 
 test("Codex, Antigravity and the rest: a turn the link cut mid-way is taken over on the computer, not failed", async () => {

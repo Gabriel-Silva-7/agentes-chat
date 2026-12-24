@@ -1,4 +1,4 @@
-import { type AgentScope, DESKTOP_PROTOCOL, type PubSub } from "@agenteschat/adapters";
+import { type AgentScope, DESKTOP_PROTOCOL, machineRpcTopic, type PubSub } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, gte, inArray, schema, sql } from "@agenteschat/db";
 import { announceAgentStatus } from "./agent-status";
 import { publishApproval } from "./approvals";
@@ -38,7 +38,8 @@ import { cancelSecretRequests, publishSecret, type SecretRequestRow, syncSecretM
 import { standingErrorDetail } from "./standing";
 import { endWork } from "./works";
 
-const { agentRuns, agents, approvals, agentQuestions, outbox, messages, channels, machines, users } = schema;
+const { agentRuns, agents, approvals, agentQuestions, outbox, messages, channels, machineRpc, machines, users } =
+  schema;
 
 /** Cross-instance: the worker running the run aborts it (LISTEN/NOTIFY with the Postgres pub/sub). */
 export const RUN_CANCEL_TOPIC = "system:run-cancel";
@@ -65,6 +66,27 @@ export function abortLocalRun(runId: string) {
   if (!controller) return false;
   controller.abort(new Error("run canceled"));
   return true;
+}
+
+/**
+ * Ends the run's turn on its computer through the process holding the socket, which still waits for it: with its worker
+ * gone (a restart) and no other on it yet, nobody would hear `RUN_CANCEL_TOPIC`, and the turn would work on.
+ */
+async function cancelTurnThere(deps: { db: Database; pubsub: PubSub }, orgId: string, runId: string) {
+  const asked = await deps.db
+    .select({ rpcId: machineRpc.id, replica: machines.connectedReplica })
+    .from(machineRpc)
+    .innerJoin(machines, eq(machines.id, machineRpc.machineId))
+    .where(
+      and(
+        eq(machineRpc.orgId, orgId),
+        eq(machineRpc.status, "running"),
+        sql`${machineRpc.request}->>'op' = 'brain.turn'`,
+        sql`${machineRpc.request}->>'runId' = ${runId}`,
+      ),
+    );
+  for (const { rpcId, replica } of asked)
+    if (replica) await deps.pubsub.publish(machineRpcTopic(replica), { type: "machine.rpc.cancel", rpcId });
 }
 
 /** Abort reason when the server shuts down: the run is checkpointed and resumed elsewhere, not canceled. */
@@ -484,6 +506,8 @@ export async function stopRun(
   // The worker running it (here or on another instance) aborts and posts what was written (`stopCanceled`).
   abortLocalRun(run.id);
   if (deps.pubsub) await deps.pubsub.publish(RUN_CANCEL_TOPIC, { type: "run.cancel", runId: run.id }).catch(() => {});
+  if (deps.pubsub && previous === "running")
+    await cancelTurnThere({ db, pubsub: deps.pubsub }, orgId, run.id).catch(() => {});
   // Waiting on its plan or budget: its note or card says it won't run when the limit is back.
   const wait = (run.transcript as { waitingForBrain?: { code?: string; waitKey?: string } } | null)?.waitingForBrain;
   let joined: string[] = [];

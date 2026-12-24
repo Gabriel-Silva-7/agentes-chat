@@ -5,6 +5,7 @@ import {
   FILE_PULL_PROTOCOL,
   generateSecretKeyPair,
   MAX_INLINE_FILE_BYTES,
+  type MachineReplies,
   madePasswordAad,
   openSecret,
   PASSWORD_CLASSES,
@@ -193,6 +194,23 @@ export async function requestMadePassword(
   }
 }
 
+/** A computer's answer to `exec` as a command's result, with what it waits for its owner to allow. */
+export async function execResultOf(
+  hub: Pick<MachineCaller, "status">,
+  id: string,
+  r: MachineReplies["exec"],
+): Promise<ExecResult> {
+  const wait = r.permission ? permissionWaitText((await hub.status(id))?.name ?? "the computer", r.permission) : "";
+  return {
+    exitCode: r.exitCode,
+    stdout: r.stdout,
+    stderr: wait ? `${r.stderr.trimEnd()}\n${wait}` : r.stderr,
+    timedOut: r.timedOut,
+    ...(r.canceled ? { canceled: r.canceled } : {}),
+    ...(r.merge ? { merge: r.merge } : {}),
+  };
+}
+
 /**
  * Connected machines as a `SandboxProvider` (ADR 0025): the channel over the hub. A machine is on while its
  * runner is connected; people pair it, and we never create, start or stop it. Files travel base64 up to 5 MB;
@@ -238,17 +256,9 @@ export function createMachineSandboxProvider(
           ...(request.label ? { label: request.label } : {}),
           ...(request.maxOutputBytes ? { maxOutputBytes: request.maxOutputBytes } : {}),
         },
-        { signal: request.signal, onOutput },
+        { signal: request.signal, onOutput, ...(request.answers ? { answers: request.answers } : {}) },
       );
-      const wait = r.permission ? permissionWaitText((await hub.status(id))?.name ?? "the computer", r.permission) : "";
-      return {
-        exitCode: r.exitCode,
-        stdout: r.stdout,
-        stderr: wait ? `${r.stderr.trimEnd()}\n${wait}` : r.stderr,
-        timedOut: r.timedOut,
-        ...(r.canceled ? { canceled: r.canceled } : {}),
-        ...(r.merge ? { merge: r.merge } : {}),
-      };
+      return execResultOf(hub, id, r);
     });
   return {
     id: MACHINE_PROVIDER_ID,

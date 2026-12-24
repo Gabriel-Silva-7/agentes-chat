@@ -19,6 +19,7 @@ import { publishApproval } from "./approvals";
 import { executesHere, RUN_STALE_MS } from "./cancel";
 import { answersAnotherAgent, onConsultedRunFinished } from "./consultations";
 import { reportRunFailure } from "./continuation";
+import { outcomeUnknown, type Step, unansweredCalls } from "./cut-turn";
 import { ValidationError } from "./errors";
 import { publishChannelEvent, publishMessageCreated } from "./events";
 import type { Transcript } from "./executor";
@@ -86,10 +87,12 @@ type RecoveryDeps = { db: Database; pubsub?: PubSub; judge?: Judge | null };
  * Finds runs whose worker died (a deploy or a crash: no heartbeat for
  * `RUN_STALE_MS`) and recovers them. Called on boot and every minute.
  * - Running a computer brain's turn that may live on there (`liveTurn`): a dead
- *   worker doesn't end it, and the web process answers its calls. A new job
- *   takes the same turn over, whatever call it has open and however long
+ *   worker doesn't end it, and a command it left running still answers its
+ *   call (`leftCommand` in machine-hub.ts). A new job takes the same turn
+ *   over, whatever call it has open and however long
  *   (`takeOverTurn`); only the computer saying it no longer has it brings the
- *   run to the rules below.
+ *   run to the rules below. A turn its worker handed back as it stopped (`turnLeft`) and the computer no longer has
+ *   is always sent again as cut off, naming the calls whose outcome nobody recorded: a restart never ends it.
  * - Running, between steps (no tool call cut in half): resumed in a new job
  *   from the saved transcript, or from the start when none was saved yet. A computer brain's turn is sent again as cut
  *   off, with what it was asked, the tools it already ran and the calls whose
@@ -156,11 +159,12 @@ export async function recoverStaleRuns(
       const left = unansweredCalls(steps, thinksOnComputer(run));
       const beat = run.heartbeatAt ?? run.startedAt ?? run.updatedAt;
       const recent = now.getTime() - beat.getTime() < RESUME_MAX_AGE_MS;
+      const handedBack = goneAfterHandBack(steps);
       // With no transcript saved it starts over: it had begun nothing yet.
       const begun = run.transcript || !steps.some((s) => s.kind === "tool_call");
-      const resumable = recent && recovered < MAX_RECOVERIES && begun;
+      const resumable = recent && (handedBack || recovered < MAX_RECOVERIES) && begun;
       if (resumable && left.some((c) => c.at > cutoff)) continue;
-      if (resumable && left.every((c) => c.passed)) {
+      if (resumable && (handedBack || left.every((c) => c.passed))) {
         const unknown = [...new Set(left.map((c) => c.name))];
         if (await resume(db, run, at, ranSinceLastCall(steps), unknown)) out.resumed.push(run.id);
       } else if (await failInterrupted(deps, run, at)) {
@@ -271,6 +275,15 @@ async function liveTurn(db: Database, run: AgentRun, steps: Step[], now: Date) {
   return machine.lastSeenAt && now.getTime() - machine.lastSeenAt.getTime() < HELD_AWAY_MS ? ("away" as const) : null;
 }
 
+/** Whether the run's unfinished turn (its steps, newest first) was handed back by a stopping worker and is gone. */
+function goneAfterHandBack(steps: Step[]) {
+  for (const s of steps) {
+    if (s.kind === "model_call" || (s.kind === "error" && s.data.reason === "recovered")) return false;
+    if (s.kind === "context" && s.data.turnGone) return s.data.handedBack === true;
+  }
+  return false;
+}
+
 /**
  * The tools that ran since the run's last finished turn (its steps, newest first): what a cut computer turn did, and
  * before it the turns that paused for a person (`paused`), whose work the pause left half done.
@@ -283,41 +296,6 @@ function ranSinceLastCall(steps: { kind: string; data: Record<string, unknown> }
       names.unshift(s.data.name);
   }
   return [...new Set(names)];
-}
-
-type Step = { kind: string; data: Record<string, unknown>; at: Date };
-
-/** The errors a computer turn cut short leaves, sent again after: the run is past what it had open. */
-const TURN_CUT = new Set<unknown>(["brain_dropped", "usage_wait"]);
-
-/**
- * The run's calls with no result (its steps, newest first). `passed`: its unfinished turn went past the call, which may
- * or may not have taken effect. The others are what it was in the middle of.
- *
- * A finished turn is past all its calls. Within a computer brain's turn, parallel calls look alike in the steps: one
- * left open with another's result after it may still be running. The agent is past a call only once it made another
- * call after reading the result of one it began later. A model's own turn runs in the worker, so there only its end
- * counts. A script's reads (`byScript`) are made inside a call that is still open: they prove nothing.
- */
-function unansweredCalls(steps: Step[], onComputer: boolean) {
-  type Call = { name: string; at: Date; n: number; laterAnswered: boolean; passed: boolean };
-  const began = new Map<string, number>();
-  const calls = new Map<string, Call>();
-  for (const [n, s] of [...steps].reverse().entries()) {
-    const id = String(s.data.toolUseId);
-    // The turn finished, or an earlier sweep sent it again and told it of these calls.
-    if (s.kind === "model_call" || (s.kind === "error" && s.data.reason === "recovered")) calls.clear();
-    else if (s.kind === "error" && TURN_CUT.has(s.data.reason)) for (const c of calls.values()) c.passed = true;
-    else if (s.kind === "tool_call") {
-      if (onComputer && !s.data.byScript) for (const c of calls.values()) c.passed ||= c.laterAnswered;
-      began.set(id, n);
-      calls.set(id, { name: String(s.data.name), at: s.at, n, laterAnswered: false, passed: false });
-    } else if (s.kind === "tool_result") {
-      calls.delete(id);
-      if (!s.data.byScript) for (const c of calls.values()) c.laterAnswered ||= (began.get(id) ?? 0) > c.n;
-    }
-  }
-  return [...calls.values()];
 }
 
 /**
@@ -338,9 +316,6 @@ async function claimStale(tx: Executor, runId: string, at: SweepTime) {
     .returning({ id: agentRuns.id });
   return Boolean(claimed);
 }
-
-const outcomeUnknown = (names: string[]) =>
-  `Called in the turn that was cut, with no result recorded: ${names.join(", ")}. Each may or may not have taken effect: check before you call it again.`;
 
 /**
  * Hands the run to a new job: the executor continues from the transcript. False when the run was taken first

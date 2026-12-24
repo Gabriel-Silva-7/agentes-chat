@@ -168,6 +168,7 @@ import {
   isShutdown,
   REROUTED,
   RUN_HEARTBEAT_MS,
+  RUN_STALE_MS,
   RunInterruptedError,
   registerRunAbort,
   registerTurnAbort,
@@ -313,6 +314,7 @@ import {
 } from "./continuation";
 import { modelInfoFor } from "./credentials";
 import { sha256 } from "./crypto";
+import { outcomeUnknown, unansweredCalls } from "./cut-turn";
 import { tryWidgetRead } from "./dashboards/recipe-run";
 import { widgetRunWaitChanged } from "./dashboards/refresh-fire";
 import { WIDGET_FAILURES } from "./dashboards/types";
@@ -1157,8 +1159,9 @@ export interface Transcript {
   /**
    * The computer turn under way outlived its worker (`takeOverTurn`): this claim's first turn takes it over on that
    * computer instead of starting one. `beat`: the dead worker's last beat, put back if the turn isn't there any more.
+   * `handedBack`: its worker stopped politely and left the turn itself (`turnLeft`).
    */
-  reattach?: { machineId: string; beat: string };
+  reattach?: { machineId: string; beat: string; handedBack?: true };
   /**
    * The folder its computer session worked in wasn't on the computer anymore (`missingTurnFolder`): the run went
    * on in a fresh session in the agent's own folder, whose first turn is told so (`sessionLostNote`).
@@ -4616,13 +4619,71 @@ async function executeRunInner(
   const turnGone = async () => {
     await deferred;
     const t = transcript as Transcript;
-    const beat = t.reattach?.beat;
+    const { beat, handedBack } = t.reattach ?? {};
     delete t.reattach;
-    await addRunStep(db, run, "context", { turnGone: true });
+    await addRunStep(db, run, "context", { turnGone: true, ...(handedBack ? { handedBack } : {}) });
     await db
       .update(agentRuns)
       .set({ transcript: storedTranscript(t), ...(beat ? { heartbeatAt: new Date(beat) } : {}), updatedAt: new Date() })
       .where(and(eq(agentRuns.id, run.id), eq(agentRuns.status, "running")));
+  };
+  /**
+   * This server stops while the turn runs on the computer, which goes on with it (`TurnLeftError`): the run goes back
+   * to the queue as one whose turn the next worker takes over, its tokens untouched. Not when the run waits on a
+   * person or was canceled meanwhile. Its beat is one the sweep takes at once, should the turn be gone by then.
+   */
+  const turnLeft = async (machineId: string) => {
+    const t = transcript as Transcript;
+    const beat = new Date(Date.now() - RUN_STALE_MS - 1_000).toISOString();
+    t.reattach = { machineId, beat, handedBack: true };
+    await db
+      .update(agentRuns)
+      .set({ transcript: storedTranscript(t), updatedAt: new Date() })
+      .where(and(eq(agentRuns.id, run.id), eq(agentRuns.status, "running")));
+  };
+  /**
+   * This server stops and its cancel ended the turn on the computer (one that can't hand a turn over): sent again as a
+   * turn cut by a restart, told what ran in it and which calls nobody recorded an end of. The request itself again
+   * would be done twice. A turn that hadn't said or done anything goes again as it was.
+   */
+  const turnCutHere = async (cut: {
+    prompt: string;
+    fromSeq: number;
+    reported: Parameters<typeof executedSince>[3];
+    open: string[];
+    said: string;
+  }) => {
+    const executed = (await executedSince(db, run.id, cut.fromSeq, cut.reported)).map((c) => c.label);
+    const steps = await db
+      .select({
+        kind: schema.agentRunSteps.kind,
+        data: schema.agentRunSteps.data,
+        at: schema.agentRunSteps.createdAt,
+      })
+      .from(schema.agentRunSteps)
+      .where(and(eq(schema.agentRunSteps.runId, run.id), sql`${schema.agentRunSteps.seq} > ${cut.fromSeq}`))
+      .orderBy(desc(schema.agentRunSteps.seq))
+      .limit(500);
+    const open = [...new Set([...unansweredCalls(steps, true).map((c) => c.name), ...cut.open])];
+    if (executed.length === 0 && open.length === 0 && !cut.said) return;
+    const t = transcript as Transcript;
+    const prev = t.interruptedTurn;
+    const prompt = prev?.prompt ?? cut.prompt;
+    t.interruptedTurn = {
+      prompt: open.length > 0 ? `${prompt}\n\n${outcomeUnknown(open)}` : prompt,
+      executed: [...new Set([...(prev?.executed ?? []), ...executed])],
+      drops: prev?.drops ?? 0,
+      ...(prev?.early ? { early: prev.early } : {}),
+      cause: "restart",
+    };
+    delete t.reattach;
+    const kept = await db
+      .update(agentRuns)
+      .set({ transcript: storedTranscript(t), updatedAt: new Date() })
+      .where(and(eq(agentRuns.id, run.id), eq(agentRuns.status, "running")))
+      .returning({ id: agentRuns.id });
+    if (kept.length > 0)
+      await addRunStep(db, run, "error", { reason: "brain_dropped", code: "canceled", executed, serverStop: true });
   };
   /**
    * This claim's first turn already runs on the computer (`Transcript.reattach`): it is taken over, so nothing that
@@ -7050,6 +7111,8 @@ async function executeRunInner(
       const sharing: Promise<void>[] = [];
       /** Its own calls whose step line went out as they started (`tool_started`), and when: not again as they end. */
       const stepTold = new Map<string, number>();
+      /** Its own calls started and not ended (`tool_started`), by id: what a cut turn was in the middle of. */
+      const ownOpen = new Map<string, string>();
       /** Its subagents and workflows still at work (`tool_progress` not ended), by the call that started them. */
       const working = new Set<string>();
       /** How much of each command's output went out live (`tool_output`), by its call: capped, and said once. */
@@ -7270,6 +7333,7 @@ async function executeRunInner(
             ...(deps.planLimitGraceMs !== undefined ? { limitGraceMs: deps.planLimitGraceMs } : {}),
             onStarted: (call) => {
               stepTold.set(call.id, Date.now());
+              if (!turnTools.some((t) => t.name === call.name)) ownOpen.set(call.id, call.name);
               ownStep(call);
             },
             // Only a command of its own streams this, never one of ours through the bridge.
@@ -7291,6 +7355,7 @@ async function executeRunInner(
             onExecuted: (call) => {
               // Its line on the way (`say_now`) is talk, not work: a turn that fails after it did nothing to keep.
               if (!isSayNow(call.name)) executedNow.push(call);
+              ownOpen.delete(call.id);
               keepPlan(call);
               const startedAt = stepTold.get(call.id);
               // Ours through the bridge are timed by their steps (`bridgeToolSpans`): never twice.
@@ -7447,6 +7512,16 @@ async function executeRunInner(
         traceEnd = error instanceof BrainFailure ? error.code : "thrown";
         await deltas.flush();
         await deferred;
+        if (error instanceof BrainFailure && error.code === "turn_left" && shuttingDown() && turnPlan.session)
+          await turnLeft(turnPlan.session.machineId);
+        else if (shuttingDown() && turnPlan.kind !== "model")
+          await turnCutHere({
+            prompt,
+            fromSeq: turnStepSeq,
+            reported: executedNow,
+            open: [...ownOpen.values()],
+            said: deltas.text(),
+          });
         // Canceled mid-stream: the gateway recorded the usage so far; keep the text so far.
         if (await isCanceled()) return stopCanceled(deltas.text(), deltas.answer());
         // Keep the sequence moving: a retried turn must not reuse numbers the app already saw (it drops them).
@@ -9494,7 +9569,7 @@ async function thinkOnce(
         // After a `limit`, whatever ended the turn was the plan's refusal. Without one, only before anything ran: the
         // words of a later failure can be a command's own.
         const untouched = executedCount === 0 && toolCalls.length === 0;
-        if (limit) throw limitFailure(event.message, event.worked);
+        if (limit && event.code !== "turn_left") throw limitFailure(event.message, event.worked);
         if (event.code === "claude_failed" && untouched && hooks.refusedByPlan?.(event.message))
           throw limitFailure(event.message, false);
         throw new BrainFailure(

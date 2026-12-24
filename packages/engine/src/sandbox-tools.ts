@@ -6,6 +6,7 @@ import {
   badActorCode,
   badActorRefusal,
   ELEVATION_HELD,
+  type ExecAnswers,
   type ExecRequest,
   type ExecResult,
   elevationOnly,
@@ -86,6 +87,7 @@ import {
 } from "./machine-holds";
 import { callWhenBack, MachineRequestError, type MachineStatus } from "./machine-hub";
 import {
+  execResultOf,
   foldersFixedMessage,
   notAllowedMessage,
   requestMadePassword,
@@ -173,7 +175,7 @@ import {
   VAULT_SAVE_TOOL,
   VAULT_WRITE_SCOPE,
 } from "./tools/scopes";
-import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
+import type { LeftCommand, ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import { untrustedBlock } from "./untrusted";
 import { uploadedFile, uploadFromComputer } from "./uploads";
 import {
@@ -978,18 +980,26 @@ export function createSandboxToolSource(
         }),
       })),
     );
+    const uses = [...new Map(released.map((k) => [k.itemId, k.approvedBy])).entries()].map(([itemId, approvedBy]) => ({
+      itemId,
+      ...(approvedBy ? { approvedBy } : {}),
+    }));
     return {
       vault: { keyId: key.keyId, keys },
+      uses,
       /** Each key's use, recorded once the computer took the command with them. */
-      used: () =>
-        Promise.all(
-          [...new Map(released.map((k) => [k.itemId, k.approvedBy])).entries()].map(([itemId, approvedBy]) =>
-            recordVaultUse(vault, run, itemId, { action: "key", ...(approvedBy ? { approvedBy } : {}) }).catch(
-              () => undefined,
-            ),
-          ),
-        ),
+      used: () => keysUsed(ctx, uses),
     };
+  };
+  const keysUsed = async (ctx: ToolContext, uses: { itemId: string; approvedBy?: string }[]) => {
+    const { vault } = deps;
+    if (!vault) return;
+    const run = { orgId: ctx.orgId, agentId: ctx.agentId, runId: ctx.runId };
+    await Promise.all(
+      uses.map(({ itemId, ...by }) =>
+        recordVaultUse(vault, run, itemId, { action: "key", ...by }).catch(() => undefined),
+      ),
+    );
   };
 
   /**
@@ -1056,10 +1066,27 @@ export function createSandboxToolSource(
     },
   });
 
+  const auditedCommand = (command: string) => maskSecrets(cutText(command, 200));
+  /** The bridge call a command is the whole answer of (`ExecAnswers`): for another process, should this one go away. */
+  const answersOf = (ctx: ToolContext, given: Omit<ExecAnswers, "callId">): Pick<ExecRequest, "answers"> =>
+    ctx.bridge && ctx.runId && ctx.toolUseId
+      ? { answers: { callId: ctx.toolUseId, ...given, command: auditedCommand(given.command) } }
+      : {};
+  /** `finishLeft` of the tools that answer with one command. */
+  const finishLeft = async ({ machineId, answers, reply, seconds, timeoutSeconds }: LeftCommand, ctx: ToolContext) => {
+    const hub = deps.machines?.hub;
+    if (!hub) throw new Error("Connected computers are not available on this server.");
+    const r = await execResultOf(hub, machineId, reply);
+    if (answers.keys) await keysUsed(ctx, answers.keys.uses);
+    await auditMachineExec(ctx, { machineId }, answers.command, r, answers.keys?.names);
+    const output = execOutput(answers.label, r, seconds, timeoutSeconds);
+    return answers.note ? { ...output, content: `${output.content}\n${answers.note}` } : output;
+  };
+
   /** `machine.exec` in the audit log: what ran on a connected machine (command head and exit code). */
   const auditMachineExec = async (
     ctx: ToolContext,
-    computer: ComputerHandle,
+    computer: Pick<ComputerHandle, "machineId">,
     command: string,
     r: ExecResult,
     vaultKeys: string[] = [],
@@ -1070,7 +1097,7 @@ export function createSandboxToolSource(
       action: "machine.exec",
       target: { type: "machine", id: computer.machineId },
       details: {
-        command: maskSecrets(cutText(command, 200)),
+        command: auditedCommand(command),
         exitCode: r.exitCode,
         timedOut: r.timedOut,
         runId: ctx.runId ?? null,
@@ -1183,6 +1210,11 @@ export function createSandboxToolSource(
                   timeoutSeconds: timeout,
                   ...(ctx.approved ? { approved: true } : {}),
                   ...(keys ? { vault: keys.vault } : {}),
+                  ...answersOf(ctx, {
+                    label: `run_code ${lang}`,
+                    command: `${lang}: ${str(input.code)}`,
+                    ...(keys ? { keys: { names, uses: keys.uses } } : {}),
+                  }),
                 });
               } catch (error) {
                 // The command may have run with the keys though no answer came back (the link dropped, no answer in
@@ -1208,6 +1240,7 @@ export function createSandboxToolSource(
           );
         }
       },
+      finishLeft,
     },
     ...(deps.vault ? [makeKeyTool(deps.vault)] : []),
     requestSecretTool({
@@ -1914,6 +1947,7 @@ export function createSandboxToolSource(
             // files, which stay in the agent's folder (ADR 0215 §3).
             const at = sessionFolder(ctx, computer);
             const script = `${base}/${target.path}`;
+            const ran = `${skill.name}/${target.path}`;
             let r: ExecResult;
             try {
               r = await execLive(ctx, computer, {
@@ -1921,12 +1955,17 @@ export function createSandboxToolSource(
                 ...(at ? { cwd: at } : {}),
                 timeoutSeconds: timeout,
                 ...(ctx.approved ? { approved: true } : {}),
+                ...answersOf(ctx, {
+                  label: `run_skill_script ${ran}`,
+                  command: `${ran} ${args}`.trim(),
+                  ...(left ? { note: left } : {}),
+                }),
               });
             } catch (error) {
               if (worktreeGone(error, at)) throw new Error(WORKTREE_GONE, { cause: error });
               throw error;
             }
-            await auditMachineExec(ctx, computer, `${skill.name}/${target.path} ${args}`.trim(), r);
+            await auditMachineExec(ctx, computer, `${ran} ${args}`.trim(), r);
             return r;
           });
           const seconds = Math.round((Date.now() - started) / 1000);
@@ -1937,6 +1976,7 @@ export function createSandboxToolSource(
           return heldForApproval(error, "Not run") ?? failed(error, ctx.codeSession?.place?.cwd);
         }
       },
+      finishLeft,
     },
   ];
 

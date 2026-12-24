@@ -45,7 +45,7 @@ import { artifactToolDetail, promptAnswer, promptPoll, toolCode, toolCommand, to
 import { directoryRole, HARNESS_PREFIX, ON_DEMAND_USE, resolveDirectoryTool } from "./tools/directory";
 import { type Approval, type InvokeResult, isSensitive, TASK_CANT_ASK, type ToolGateway } from "./tools/gateway";
 import { WIDGET_UP_FRONT_MAX, widgetUpFront, withWhy } from "./tools/run-policy";
-import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
+import type { LeftCommand, ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
 import { WEB_READ_TOOLS } from "./web-tools";
 import { withWikiLinks } from "./wiki-links";
 import { lockWorkPlace } from "./work-thread";
@@ -996,6 +996,35 @@ export async function invokeToolForRun(
     return { result: { content: "This call can't wait for a person here.", isError: true }, code: "tool.not_allowed" };
   }
   return suspend(outcome, run);
+}
+
+/**
+ * The end of a call (`invokeToolForRun`) whose process is gone, from the command it left running, now over: its result
+ * and effects on the run, and its line in the chat ended. Null: the run has no such call open.
+ */
+export async function finishToolForRun(
+  deps: RunToolsDeps,
+  id: BridgeIdentity,
+  call: { id: string; name: string; input: unknown },
+  left: LeftCommand,
+  read?: RunRow,
+): Promise<BridgeCallResult | null> {
+  const { ctx, run } = await locate(deps.db, id, read);
+  const outcome = run ? await deps.tools?.finishLeft(ctx, call.id, left) : null;
+  if (!run || outcome?.type !== "result") return null;
+  const { output } = outcome;
+  await publishChannelEvent(deps.pubsub, {
+    type: "agent.tool",
+    ...runWhere(run),
+    tool: null,
+    toolUseId: call.id,
+    ...endFields({ failed: output.isError === true }),
+  });
+  await recordBridgeEffects(deps, run, runWhere(run), call, outcome);
+  return {
+    result: { content: output.content, ...(output.isError ? { isError: true } : {}) },
+    ...(output.isError ? { code: codeOf(output.content, output.data) } : {}),
+  };
 }
 
 /**

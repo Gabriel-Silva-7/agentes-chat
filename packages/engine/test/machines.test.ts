@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import {
   CO_AUTHOR_CASE_PROTOCOL,
   createFakeErrorReporter,
+  HELD_TURN_PROTOCOL,
   listenResumedTopic,
   MACHINE_PROTOCOL_VERSION,
   orgTopic,
@@ -61,6 +62,7 @@ import {
   SERVER_STOP_TASK_GRACE_MS,
   type SecretRequestView,
   SHARED_SEAT,
+  SHUTDOWN_REASON,
   seatOf,
   secretSite,
   setAgentCoAuthor,
@@ -74,6 +76,7 @@ import {
   shownReconnecting,
   TASK_OFFLINE_GRACE_MS,
   type ToolContext,
+  TurnLeftError,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { type FakeRunnerOptions, fakeRunner, pairMachine, RUNNER } from "./machine-fixtures";
@@ -225,6 +228,44 @@ describe("a runner that dies mid-request (brain turns never stay working)", () =
     await lastSeen(10 * 60_000);
     expect(await within(turn, 300)).toBeInstanceOf(MachineDroppedError);
     expect(runner.sent.some((s) => s.type === "cancel")).toBe(false);
+  });
+
+  test("this server stopping leaves a computer's turn running for the next one; a person's stop still ends it", async () => {
+    for (const from of ["here", "another replica"]) {
+      f = await setup({ machines: true });
+      const hubA = f.machineHub as MachineHub;
+      const hubB = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-b", rpcPollMs: 10 });
+      hubs.push(hubB);
+      const asker = from === "here" ? hubA : hubB;
+      const paired = await pair();
+      const ask = async (protocol: number, reason: unknown) => {
+        const runner = fakeRunner(hubA);
+        await runner.hello(paired.token, { protocol });
+        const stop = new AbortController();
+        const turn = asker.call(paired.machineId, brainTurn(), { signal: stop.signal });
+        turn.catch(() => undefined);
+        await until(() => runner.sent.some((s) => s.type === "request" && s.op === "brain.turn"));
+        stop.abort(reason);
+        const ended = await within(turn, 1_000);
+        // The cancel of a turn asked from elsewhere crosses the pub/sub.
+        await Bun.sleep(50);
+        return { ended, canceled: runner.sent.some((s) => s.type === "cancel") };
+      };
+      const left = await ask(HELD_TURN_PROTOCOL, SHUTDOWN_REASON);
+      expect(left.ended).toBeInstanceOf(TurnLeftError);
+      expect(left.canceled).toBe(false);
+      const stopped = await ask(HELD_TURN_PROTOCOL, new Error("run canceled"));
+      expect(stopped.ended).not.toBeInstanceOf(TurnLeftError);
+      expect(stopped.canceled).toBe(true);
+      // A runner that can't hand a turn over: nobody could take it, so it ends as before.
+      const older = await ask(HELD_TURN_PROTOCOL - 1, SHUTDOWN_REASON);
+      expect(older.ended).not.toBeInstanceOf(TurnLeftError);
+      expect(older.canceled).toBe(true);
+      for (const hub of hubs.splice(0)) await hub.stop();
+      await hubA.stop();
+      await f.close();
+    }
+    f = await setup({ machines: true });
   });
 
   test("no pong: the socket's requests fail and the machine goes offline even if its close never comes", async () => {

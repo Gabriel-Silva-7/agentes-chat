@@ -37,6 +37,7 @@ import {
   recordPlanUsage,
   restatesReaction,
   SHUTDOWN_REASON,
+  TurnLeftError,
 } from "../src";
 import { noteModelRefusal } from "../src/brains/failure-causes";
 import { type Fixture, setup } from "./fixtures";
@@ -572,7 +573,7 @@ describe("a turn whose computer dropped mid-way (HELD_TURN_PROTOCOL)", () => {
       finalGraceMs: 20,
       heldTurnWaitMs: 2_000,
     });
-    return { brain, calls, prepared: () => prepared };
+    return { brain, calls, hub, prepared: () => prepared };
   }
 
   test("a turn another worker started (`reattach`): the first ask takes it over, with nothing prepared", async () => {
@@ -590,6 +591,29 @@ describe("a turn whose computer dropped mid-way (HELD_TURN_PROTOCOL)", () => {
     const events = await collect(brain.run({ ...turn(), reattach: true }, io()));
     expect(events).toEqual([expect.objectContaining({ type: "error", code: "turn_gone", retryable: false })]);
     expect(calls).toHaveLength(1);
+  });
+
+  test("a turn that ended before it could be taken over: its saved answer ends it, never `turn_gone`", async () => {
+    const final = { type: "done", text: "Done.", session: { id: SESSION } } as const;
+    // Known before the computer is asked, or only once it says it has no such turn (the answer landed meanwhile).
+    for (const landed of [true, false]) {
+      const pubsub = createMemoryPubSub();
+      const { brain, calls, hub } = takingHub(pubsub, false);
+      const asks: number[] = [];
+      Object.assign(hub, {
+        savedTurn: async (_machineId: string, runId: string, waitMs: number) => {
+          asks.push(waitMs);
+          return landed || asks.length > 1 ? { runId, final } : null;
+        },
+      });
+      const events = await collect(brain.run({ ...turn(), reattach: true }, io()));
+      expect(events).toEqual([expect.objectContaining({ type: "done", text: "Done." })]);
+      expect(calls).toHaveLength(landed ? 0 : 1);
+      // A turn this process starts has no answer saved: nobody asks for one.
+      asks.length = 0;
+      await collect(brain.run(turn(), io()));
+      expect(asks).toEqual([]);
+    }
   });
 
   test("the runner no longer has it, an older runner, or a computer not back in time: the drop stands", async () => {
@@ -631,10 +655,72 @@ describe("a turn whose computer dropped mid-way (HELD_TURN_PROTOCOL)", () => {
     const { brain, calls } = droppingHub(pubsub, { held: true, awayMs: 400 });
     const stop = new AbortController();
     setTimeout(() => stop.abort(SHUTDOWN_REASON), 100);
-    await collect(brain.run(turn(), io(stop.signal)));
+    const events = await collect(brain.run(turn(), io(stop.signal)));
+    expect(events.at(-1)).toEqual(expect.objectContaining({ type: "error", code: "turn_left", retryable: true }));
     await Bun.sleep(1_500);
     expect(calls).toHaveLength(1);
   });
+
+  test("our own restart mid-turn, first asked or taken over: the turn is left running there (`turn_left`)", async () => {
+    for (const reattach of [undefined, true] as const) {
+      const pubsub = createMemoryPubSub();
+      const stop = new AbortController();
+      const brain = createClaudeCodeBrain({
+        hub: {
+          status: async () => status({ protocol: HELD_TURN_PROTOCOL }),
+          call: async (_machineId, _request, options) => {
+            const aborted = new Promise((resolve) => options?.signal?.addEventListener("abort", resolve));
+            setTimeout(() => stop.abort(SHUTDOWN_REASON), 20);
+            await aborted;
+            throw new TurnLeftError();
+          },
+        },
+        pubsub,
+        agentScope: async (t) => ({ id: t.agentId, handle: "dev" }),
+        finalGraceMs: 20,
+      });
+      const events = await collect(brain.run({ ...turn(), ...(reattach ? { reattach } : {}) }, io(stop.signal)));
+      expect(events).toEqual([expect.objectContaining({ type: "error", code: "turn_left", retryable: true })]);
+    }
+  });
+
+  test("a turn to take over on a computer still dialing back after the restart is waited for; not back, it is gone", async () => {
+    for (const awayMs of [300, 60_000]) {
+      const pubsub = createMemoryPubSub();
+      const backAt = Date.now() + awayMs;
+      const calls: MachineRequest[] = [];
+      const brain = createClaudeCodeBrain({
+        hub: {
+          status: async () =>
+            status({
+              protocol: HELD_TURN_PROTOCOL,
+              online: Date.now() >= backAt,
+              lastSeenAt: new Date().toISOString(),
+            }),
+          call: async (_machineId: string, request: MachineRequest) => {
+            calls.push(request);
+            if (Date.now() < backAt) throw new MachineOfflineError("mac", null);
+            const runId = (request as { runId: string }).runId;
+            const final = { type: "done", text: "Done.", session: { id: SESSION } } as const;
+            await pubsub.publish(brainTopic(runId), { type: "brain.event", machineId: MACHINE, event: final });
+            await pubsub.publish(brainTopic(runId), { type: "brain.done", machineId: MACHINE });
+            return { runId, final } as never;
+          },
+        },
+        pubsub,
+        agentScope: async (t) => ({ id: t.agentId, handle: "dev" }),
+        finalGraceMs: 20,
+        heldTurnWaitMs: 2_000,
+      });
+      const events = await collect(brain.run({ ...turn(), reattach: true }, io()));
+      expect(events.at(-1)).toEqual(
+        expect.objectContaining(
+          awayMs < 2_000 ? { type: "done", text: "Done." } : { type: "error", code: "turn_gone" },
+        ),
+      );
+      expect(calls.every((r) => (r as { reattach?: unknown }).reattach === true)).toBe(true);
+    }
+  }, 15_000);
 });
 
 test("session ids: stable per agent and conversation, UUID-shaped", () => {

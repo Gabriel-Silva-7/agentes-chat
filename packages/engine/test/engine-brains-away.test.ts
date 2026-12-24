@@ -3,6 +3,7 @@ import {
   ACCOUNTS_PROTOCOL,
   channelTopic,
   HELD_TURN_PROTOCOL,
+  machineRpcTopic,
   SHARED_LOGIN_OFF,
   SHARED_LOGIN_STARTING,
 } from "@agenteschat/adapters";
@@ -64,6 +65,7 @@ import {
   timeline,
 } from "./engine-brains-fixtures";
 import { type Fixture, setup } from "./fixtures";
+import { until } from "./stream-fixtures";
 import { ALL_GITHUB_SCOPES, fakeGithub } from "./tool-fixtures";
 
 /**
@@ -888,6 +890,143 @@ test("a turn its computer no longer runs goes by the rules of a cut one on the n
     await f.close();
   }
   f = await setup();
+});
+
+/**
+ * A computer brain's turn with a tool open when its server stops politely (a release): the brain leaves it running
+ * there (`turn_left`). `then`: what the next worker's ask for it gets. Returns after that stop, the job handed back.
+ */
+async function leftByAStoppingServer(fx: Fixture, then: BrainEvent[], after: BrainEvent[] = []) {
+  const machineId = await computerAgent(fx);
+  await fx.db
+    .update(schema.machines)
+    .set({ online: true, lastSeenAt: new Date(), protocol: HELD_TURN_PROTOCOL, connectedReplica: "web" })
+    .where(eq(schema.machines.id, machineId));
+  let token = "";
+  const { brain, seen } = scriptedComputerBrain(async function* (n, turn) {
+    if (n > 0) return yield* n === 1 ? then : after;
+    token = await issueRunToolToken(fx.db, {
+      orgId: turn.orgId,
+      agentId: turn.agentId,
+      machineId,
+      runId: turn.runId,
+    });
+    yield { type: "tool_call", id: "c-1", name: "run_code", input: { code: "make" } };
+    void drainLocalRuns(0, { graceMs: 0 });
+    yield { type: "error", code: "turn_left", message: "The turn goes on on the computer.", retryable: true };
+  });
+  const handlers = createJobHandlers({
+    ...fx.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+  });
+  await post(fx, "@dev roda o build");
+  await drainOutbox(fx.db, handlers, { maxBatches: 1 });
+  const [run] = await fx.db.select().from(schema.agentRuns);
+  if (!run) throw new Error("no run");
+  // As the bridge records a call its turn still waits on.
+  await addRunStep(fx.db, run, "tool_call", { toolUseId: "c-1", name: "run_code", input: { code: "make" } });
+  await fx.db
+    .update(schema.agentRunSteps)
+    .set({ createdAt: new Date(Date.now() - 5 * 60_000) })
+    .where(and(eq(schema.agentRunSteps.runId, run.id), eq(schema.agentRunSteps.kind, "tool_call")));
+  return { run, machineId, token, seen, handlers };
+}
+
+test("a server stopping politely hands its computer turn back to be taken over: one turn, its tokens kept", async () => {
+  f = await setup();
+  const { run, machineId, token, seen, handlers } = await leftByAStoppingServer(f, [
+    { type: "done", text: "Build pronto." },
+  ]);
+  expect(run.status).toBe("running");
+  expect(run.transcript).toMatchObject({ reattach: { machineId, handedBack: true } });
+  expect((await verifyRunToolToken(f.db, machineId, token)).ok).toBe(true);
+  const jobs = (await f.db.select().from(schema.outbox)).filter((j) => j.kind === "agent_run.execute");
+  expect(jobs).toMatchObject([{ status: "pending" }]);
+
+  // The next worker's first claim, with no sweep in between.
+  await drainOutbox(f.db, handlers);
+  expect(seen.map((t) => t.reattach)).toEqual([undefined, true]);
+  const [row] = await f.db.select().from(schema.agentRuns);
+  expect(row?.status).toBe("done");
+  expect(row?.transcript).not.toHaveProperty("reattach");
+  expect((await timeline(f)).at(-1)?.body).toBe("Build pronto.");
+});
+
+test("a turn handed back by a stopping server and gone from its computer is sent again, told of the call left open", async () => {
+  f = await setup();
+  const { run, machineId, token, seen, handlers } = await leftByAStoppingServer(
+    f,
+    [{ type: "error", code: "turn_gone", message: "The turn stopped on the computer.", retryable: false }],
+    [{ type: "done", text: "Refeito." }],
+  );
+  await drainOutbox(f.db, handlers);
+  expect(seen.map((t) => t.reattach)).toEqual([undefined, true]);
+  // The very next sweep, not one a stale beat later.
+  expect(await recoverStaleRuns({ db: f.db, pubsub: f.pubsub })).toMatchObject({ resumed: [run.id], failed: [] });
+  expect((await verifyRunToolToken(f.db, machineId, token)).ok).toBe(false);
+  await drainOutbox(f.db, handlers);
+  expect(seen).toHaveLength(3);
+  expect(seen[2]?.reattach).toBeUndefined();
+  expect(seen[2]?.trigger).toContain("cut off because the server restarted");
+  expect(seen[2]?.trigger).toMatch(/with no result recorded: [^\n]*run_code/);
+  expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("done");
+});
+
+test("a turn a stopping server did end on its computer goes again as a cut one: what ran, and each call left open", async () => {
+  f = await setup();
+  await computerAgent(f);
+  const { brain, seen } = scriptedComputerBrain(async function* (n, turn) {
+    if (n === 2) return yield { type: "done", text: "Pronto." };
+    if (n === 1) {
+      void drainLocalRuns(0, { graceMs: 0 });
+      return yield { type: "error", code: "canceled", message: "The turn was canceled." };
+    }
+    const run = { id: turn.runId, orgId: turn.orgId };
+    await addRunStep(f.db, run, "tool_call", { toolUseId: "c-1", name: "check_env", input: {} });
+    const ok = { toolUseId: "c-1", name: "check_env", isError: false, content: "go 1.23" };
+    await addRunStep(f.db, run, "tool_result", ok);
+    await addRunStep(f.db, run, "tool_call", { toolUseId: "c-2", name: "run_code", input: { code: "make" } });
+    yield { type: "tool_started", id: "b-1", name: "Bash", input: { command: "sleep 600" } };
+    // A runner that can't hand a turn over: the stop's cancel ended it there.
+    void drainLocalRuns(0, { graceMs: 0 });
+    yield { type: "error", code: "canceled", message: "The turn was canceled." };
+  });
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+  });
+  await post(f, "@dev roda o build");
+  for (let i = 0; i < 3; i++) await drainOutbox(f.db, handlers, { maxBatches: 1 });
+  expect(seen).toHaveLength(3);
+  const again = seen[1]?.trigger ?? "";
+  expect(again).toContain("cut off because the server restarted");
+  expect(again).toContain("do not repeat: check_env.");
+  expect(again).toContain("roda o build");
+  expect(again).toContain("with no result recorded: run_code, Bash.");
+  // Cut again before it did anything: told the same, once.
+  expect(seen[2]?.trigger).toBe(again);
+  expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("done");
+});
+
+test("stopped by a person between the two workers, the turn left on the computer is canceled there", async () => {
+  f = await setup();
+  const { run, machineId } = await leftByAStoppingServer(f, []);
+  const [rpc] = await f.db
+    .insert(schema.machineRpc)
+    .values({
+      orgId: run.orgId,
+      machineId,
+      request: { op: "brain.turn", runId: run.id },
+      status: "running",
+    })
+    .returning();
+  const told: unknown[] = [];
+  f.pubsub.subscribe(machineRpcTopic("web"), (e) => told.push(e));
+  await cancelRun({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, run.id);
+  await until(() => told.length > 0);
+  expect(told).toEqual([{ type: "machine.rpc.cancel", rpcId: rpc?.id }]);
 });
 
 test("a computer just gone keeps its turn from the sweep while it may still hold it; one long gone doesn't", async () => {

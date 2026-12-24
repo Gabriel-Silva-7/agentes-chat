@@ -26,7 +26,7 @@ import { antigravityTakesEffort } from "@agenteschat/providers/plans";
 import { defaultBrainModel } from "../brain-settings";
 import { fetchesCli } from "../cli-fetch";
 import type { CodeSetup } from "../git/machine";
-import type { MachineCaller } from "../machine-hub";
+import { type MachineCaller, TurnLeftError } from "../machine-hub";
 import { MachineDroppedError, MachineOfflineError, MachinePausedError, pausedMessage } from "../machines";
 import { runnerUpdateWay } from "../runner-update";
 import {
@@ -349,7 +349,8 @@ export class CodexBrain implements Brain {
       return;
     }
     const status = await this.deps.link.status(session.machineId);
-    if (!status?.online) {
+    // Dialing again after the server's own restart, a computer is waited for by the ask that takes its turn over.
+    if (!status || (!status.online && !turn.reattach)) {
       yield { type: "error", code: "machine_offline", message: "The computer is offline.", retryable: true };
       return;
     }
@@ -553,7 +554,9 @@ export class CodexBrain implements Brain {
     }
     await sent;
     if (ended) return;
-    if (io.signal.aborted) {
+    if (state.failure instanceof TurnLeftError) {
+      yield { type: "error", code: "turn_left", message: state.failure.message, retryable: true };
+    } else if (io.signal.aborted) {
       yield { type: "error", code: "canceled", message: "The turn was canceled." };
     } else if (state.failure instanceof TurnGoneError) {
       yield { type: "error", code: "turn_gone", message: state.failure.message, retryable: false };
@@ -630,7 +633,7 @@ export class AntigravityBrain extends CodexBrain {
  * so the turn ends even if a published event is lost.
  */
 export function hubBrainLink(deps: {
-  hub: Pick<MachineCaller, "call" | "status" | "wake">;
+  hub: Pick<MachineCaller, "call" | "status" | "wake" | "savedTurn">;
   pubsub: PubSub;
   timeoutMs?: number;
   /** Tests: `HELD_TURN_WAIT_MS`. */
