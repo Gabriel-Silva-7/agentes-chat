@@ -6,6 +6,7 @@ import { PLAN_ANSWER_TOOL } from "./ai-accounts/reply";
 import { openApprovalCard, publishApproval, replacedApprovals, supersedeApprovals } from "./approvals";
 import { authorityOfRun } from "./authority";
 import type { BrainTool, ToolResult } from "./brains/types";
+import { withCallSignal } from "./cancel";
 import { readableChannelIds } from "./channels";
 import { codeSessionContext } from "./code-sessions";
 import { type CodeSuggestion, codeSuggestionOf } from "./code-suggestions";
@@ -966,7 +967,9 @@ export async function invokeToolForRun(
   const where = run ? runWhere(run) : null;
   const use = { id: call.id, name: call.name, input };
   const outcome = where
-    ? await invokeWithChip({ deps, tools, ctx, where, turnTools: null }, use)
+    ? await withCallSignal(where.runId, (signal) =>
+        invokeWithChip({ deps, tools, ctx: { ...ctx, signal }, where, turnTools: null }, use),
+      )
     : await tools.invoke(ctx, { toolUseId: call.id, name: call.name, input });
   if (run && where) await recordBridgeEffects(deps, run, where, use, outcome);
   const wait = outcome.type === "result" && !outcome.output.isError ? waitOf(outcome.output.data) : null;

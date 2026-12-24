@@ -60,8 +60,28 @@ export function unregisterRunAbort(runId: string, controller: AbortController) {
   missedInterrupts.delete(runId);
 }
 
-/** Aborts the run if it executes here. */
+/** Tool calls served here for a run's computer brain (Claude Code, Codex), by run: canceling the run stops them too. */
+const calls = new Map<string, Set<AbortController>>();
+
+/**
+ * One such call, with the signal it stops by when a person cancels its run, wherever that run executes. A shutdown never
+ * aborts it: the command it waits for goes on, and the next process reads its end (`leftCommand` in machine-hub.ts).
+ */
+export async function withCallSignal<T>(runId: string, call: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  const mine = calls.get(runId) ?? new Set();
+  calls.set(runId, mine.add(controller));
+  try {
+    return await call(controller.signal);
+  } finally {
+    mine.delete(controller);
+    if (mine.size === 0 && calls.get(runId) === mine) calls.delete(runId);
+  }
+}
+
+/** Aborts the run if it executes here, and its computer brain's tool calls served here. */
 export function abortLocalRun(runId: string) {
+  for (const call of calls.get(runId) ?? []) call.abort(new Error("run canceled"));
   const controller = active.get(runId);
   if (!controller) return false;
   controller.abort(new Error("run canceled"));

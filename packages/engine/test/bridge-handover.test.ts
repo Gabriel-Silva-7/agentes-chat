@@ -9,12 +9,14 @@ import {
 } from "@agenteschat/adapters";
 import { and, type Database, eq, schema, sql } from "@agenteschat/db";
 import {
+  cancelRun,
   createEgressFetch,
   createEgressRelay,
   createMachineHub,
   createMissionHooks,
   createSandboxToolSource,
   createToolGateway,
+  drainLocalRuns,
   grantScopes,
   issueRunToolToken,
   LIVE_OUTPUT_CHARS,
@@ -626,7 +628,7 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
       for (const since = Date.now(); (await answered()).length > 0; await Bun.sleep(10))
         if (Date.now() - since > 5_000) throw new Error("no process cleaned old rows up");
     };
-    return { life, worker, runner, execs, run_code, steps, end, age };
+    return { runId, life, worker, runner, execs, run_code, steps, end, age };
   }
 
   test.each(["killed", "stopped"])(
@@ -709,6 +711,22 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
       }
     },
   );
+
+  test("a person stops the run: its command is stopped on the computer; a server shutting down leaves it running", async () => {
+    const { runId, runner, execs, steps } = await leftRunning();
+    const stops = () => runner.sent.filter((s) => s.type === "cancel" && s.id === execs()[0]?.id);
+    await drainLocalRuns(0, { graceMs: 0 });
+    await Bun.sleep(200);
+    expect(stops()).toEqual([]);
+    await cancelRun({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, runId);
+    await until(() => stops().length === 1, "the command told to stop");
+    const data = { exitCode: 137, stdout: "", stderr: "", timedOut: false, canceled: { killed: true } };
+    await runner.frame({ type: "result", id: execs()[0]?.id, ok: true, data });
+    await until(async () => (await steps("tool_result")).length === 1, "the call's end");
+    expect((await steps("tool_result"))[0]?.data).toMatchObject({
+      content: expect.stringContaining("canceled by a person"),
+    });
+  });
 
   test("the process asking is alive: it answers its command's call itself, once", async () => {
     const { runner, execs, steps, end } = await leftRunning();
