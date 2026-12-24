@@ -215,9 +215,12 @@ function fitText(el: HTMLTextAreaElement, grows = false) {
   const room = grows ? null : el.parentElement;
   const was = room?.style.minHeight ?? "";
   if (room) room.style.minHeight = getComputedStyle(room).height;
+  const old = el.style.height;
   if (!grows) el.style.height = "auto";
-  const height = `${el.scrollHeight + border}px`;
-  if (el.style.height !== height) el.style.height = height;
+  const height = el.scrollHeight + border;
+  // The browser rounds these to whole pixels, so a zoomed page can read 1 or 2px more or less for the same lines.
+  const next = Math.abs(height - Number.parseFloat(old)) < 4 ? old : `${height}px`;
+  if (el.style.height !== next) el.style.height = next;
   if (room) room.style.minHeight = was;
 }
 
