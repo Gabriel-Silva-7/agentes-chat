@@ -3,18 +3,19 @@ import { repliesUnder, runsInChannel, useChannelThreads, usePrefetchConversation
 import {
   returnClock,
   type ThreadWorkState,
+  threadWorkState,
   threadWorkTone,
   threadWorkWord,
   WORK_TICK_MS,
   workTime,
 } from "@agenteschat/client/lib/agent-work";
 import { formatTime, joinNames, relativeTime } from "@agenteschat/client/lib/format";
-import { threadMessageCount, threadTitle } from "@agenteschat/client/lib/threads";
+import { threadMessageCount, threadStatus, threadTitle } from "@agenteschat/client/lib/threads";
 import { AvatarStack, Button, CountBadge, Icon } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActorAvatar, WorkingFace } from "@/components/AgentAvatar";
+import { ActorAvatar, AuthorFace, WorkingFace } from "@/components/AgentAvatar";
 import { actorKey, useActors } from "@/components/actors";
 import { useChannelActions } from "@/components/channel-actions";
 import { HeaderList } from "@/components/HeaderList";
@@ -27,6 +28,7 @@ import { useStorePart, type ValueStore } from "@/lib/value-store";
 import { useStreams } from "@/realtime/context";
 import { ThreadStatusChip, useThreadWork } from "./ThreadBits";
 import "./threads.css";
+import { ErrorState, LoadingList } from "@/components/Loading";
 
 /**
  * What a channel shows of its threads:
@@ -443,7 +445,9 @@ export function ChannelThreadsButton({
         </button>
       }
     >
-      {threads.length === 0 && <p className="thread-pop__empty">{t("threads.popover.empty")}</p>}
+      {list.isLoading && <LoadingList count={3} />}
+      {list.isError && !list.data && <ErrorState error={list.error} onRetry={() => void list.refetch()} />}
+      {list.isSuccess && threads.length === 0 && <p className="thread-pop__empty">{t("threads.popover.empty")}</p>}
       <div className="thread-pop__list">
         {threads.map((thread) => (
           <button
@@ -453,16 +457,16 @@ export function ChannelThreadsButton({
             onClick={() => go(thread.id)}
           >
             <span className="ac-mediarow__face">
-              <span className="thread-kind" aria-hidden="true">
-                <Icon name="thread" size={14} />
-              </span>
+              <AuthorFace author={thread.rootAuthor} name={dir.authorName(thread.rootAuthor)} size="md" />
             </span>
             <span className="ac-mediarow__head thread-pop__name ac-captop">
               <b>{threadTitle(thread, dir.mentionName)}</b>
             </span>
-            <span className="ac-mediarow__end ac-captop">
-              <ThreadStatusChip thread={thread} face />
-            </span>
+            {(threadStatus(thread) !== "open" || threadWorkState(thread)) && (
+              <span className="ac-mediarow__end ac-captop">
+                <ThreadStatusChip thread={thread} face />
+              </span>
+            )}
             <small className="ac-mediarow__body thread-pop__sub">
               {t("threads.messages", { count: threadMessageCount(thread) })} ·{" "}
               {relativeTime(t, i18n.language, thread.lastActivityAt)}

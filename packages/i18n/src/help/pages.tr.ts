@@ -536,7 +536,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Birinin kendi posta kutusundaki bir işlem yalnızca o kişiyi bekler. Bir ajan için yeni erişim, ajanları yönetenleri bekler.",
-          "Sağ kolunuz Lodi de diğer ajanların önerdiği yeni ajanları ve bir ajanın modeli, bütçesi ve kanallarındaki değişiklikleri, yalnızca siz istediyseniz, sizin yerinize onaylayabilir. Kimin sizin yerinize baktığını ve Lodi’nin neyi onaylayacağını **Ayarlar\u00a0›\u00a0Hesabınız\u00a0›\u00a0Onaylar** bölümünden seçersiniz.",
+          "Sağ kolunuz Lodi de diğer ajanların önerdiği yeni ajanları ve bir ajanın modeli, bütçesi ve kanallarındaki değişiklikleri, yalnızca siz istediyseniz, sizin yerinize onaylayabilir. Kimin sizin yerinize baktığını ve Lodi’nin neyi onaylayacağını **Ayarlar\u00a0›\u00a0Hesabınız\u00a0›\u00a0Benim yerime kim onaylar** bölümünden seçersiniz.",
         ],
       },
       {
@@ -715,7 +715,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Claude Code:** `claude mcp add --transport http --scope user agentes <address>` komutunu çalıştırın, ardından `/mcp` yazın, agentes'i seçin ve **Authenticate**'e tıklayın. Yalnızca geçerli klasör için `--scope user` kısmını çıkarın.",
               "**Cursor:** **Ayarlar › Yapay zeka uygulamaları** içindeki **Cursor'a ekle** ya da adresi `~/.cursor/mcp.json` dosyasına ekleyin. Cursor ilk kullanımda giriş yapmanızı ister.",
               '**VS Code:** **VS Code\'a ekle** ya da adresi `"type": "http"` ile `.vscode/mcp.json` dosyasına ekleyin.',
-              "**Diğer uygulamalar:** ChatGPT, Gemini, Grok, Perplexity, Codex, Zed, JetBrains ve daha fazlasının adımları, adresiniz önceden doldurulmuş olarak **Uygulama bağla** içinde.",
+              "**Diğer uygulamalar:** ChatGPT, Gemini, Grok, Perplexity, Codex, Zed, JetBrains ve daha fazlasının adımları, adresiniz önceden doldurulmuş olarak **Yapay zeka uygulaması bağla** içinde.",
             ],
           },
           "Giriş yaptığınızda agentes.chat, erişimi hangi uygulamanın istediğini ve nereye döneceğini gösterir. Yalnızca bağlantıyı az önce siz başlattıysanız devam edin.",
@@ -960,7 +960,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "**Ayarlar › Uygulamalar › Entegrasyonlar** bölümünde **Uygulama bağla**'ya tıklayın, bir ad verin ve kanallarını seçin.",
+              "**Ayarlar › Uygulamalar › Entegrasyonlar** bölümünde **Entegrasyon bağla**'ya tıklayın, bir ad verin ve kanallarını seçin.",
               "İsterseniz bir webhook adresi ekleyin: kanallarındaki her ajan yanıtı [Standard Webhooks](https://www.standardwebhooks.com) ile imzalanarak oraya gönderilir.",
               "Tokeni ve webhook sırrını kopyalayın. Yalnızca bir kez gösterilirler.",
               "Dışarıdaki her konuşmanın ilk mesajını `thread_id` olmadan, gerisini onun `id` değerini `thread_id` yaparak paylaşın. O ileti dizisindeki yanıtları kişiye geri gönderin.",
@@ -1129,7 +1129,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Ayarlar\u00a0›\u00a0Ses**: Konuşmalardaki sesli mesajlar ve sesi metne kimin dönüştürdüğü.",
               "**Ayarlar\u00a0›\u00a0Entegrasyonlar**: Destek botu gibi kanallarda kendisi olarak paylaşan uygulamalar.",
               "**Ayarlar\u00a0›\u00a0Yapay zeka uygulamaları**: Claude, Cursor ve diğer uygulamalardan ajanlara görev verin.",
-              "**Ayarlar\u00a0›\u00a0Onaylar**: Bir ajan onayınızı istediğinde sizin yerinize kimin karar verdiği.",
+              "**Ayarlar\u00a0›\u00a0Benim yerime kim onaylar**: Bir ajan onayınızı istediğinde sizin yerinize kimin karar verdiği.",
               "**Ayarlar\u00a0›\u00a0agentes.chat hakkında**: Kimin yaptığı, lisansı ve kaynak kodunun yeri.",
             ],
           },

@@ -498,9 +498,7 @@ function ComputerPage({ machineId }: { machineId: string }) {
         />
         <StatusLine
           status={status}
-          text={
-            pausedFromApps ?? (status.kind === "busy" && !d.maintenance ? taskLimitLine(t, d, tasksEditable) : null)
-          }
+          text={pausedFromApps ?? (status.kind === "busy" && !d.maintenance ? taskLimitLine(t, d) : null)}
           maintenance={d.maintenance}
           cli={terminalInstall(machine)}
         />
@@ -593,7 +591,15 @@ function ComputerPage({ machineId }: { machineId: string }) {
           )}
           {/* Only once the computer says its limit: a guess here would be a setting that changes nothing. */}
           {!d.taskRoom && d.maxTasks !== null && (
-            <SettingRow id="dv-pc-tasks" title={t("devices.maxTasks")} hint={t("devices.maxTasksHint")}>
+            <SettingRow
+              id="dv-pc-tasks"
+              title={t("devices.maxTasks")}
+              hint={
+                tasksEditable
+                  ? t("devices.maxTasksHint")
+                  : t("common.joinSentences", { a: t("devices.maxTasksHint"), b: t("devices.line.tasksOwner") })
+              }
+            >
               <Select
                 size="sm"
                 align="end"
@@ -631,7 +637,7 @@ function ComputerPage({ machineId }: { machineId: string }) {
           {!owner && d.mayManage && d.machineKind === "connected" && !d.systemMode && (
             <SettingRow
               id="dv-pc-spill"
-              title={t("devices.spillOwn")}
+              title={t("devices.helpUse")}
               hint={t(d.belongsToWorkspace ? "devices.spillTeamHint" : "devices.spillOwnHint")}
               status={helpOff ? t("devices.spillWorkspaceOff") : undefined}
             >

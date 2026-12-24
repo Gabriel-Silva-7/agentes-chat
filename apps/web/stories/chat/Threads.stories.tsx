@@ -204,6 +204,23 @@ export const MissionThread: StoryObj = {
   parameters: threadLink,
 };
 
+/** The ended missions couldn't be read: the active one stays, what happened and Try again under it. */
+export const MissionsEndedFailed: StoryObj = screen(`/org/${ORG_ID}/threads?tab=missions`, {
+  prepare: async (api) => {
+    await api.missions.create(ORG_ID, {
+      agentId: ADA_ID,
+      title: "Fix the login refresh",
+      goal: "Find why login answers 401 after the deploy and fix the token refresh.",
+      channelId: ENG_ID,
+    });
+    const list = api.missions.list;
+    api.missions.list = async (orgId, query) => {
+      if (query?.status === "closed") throw new Error("offline");
+      return list(orgId, query);
+    };
+  },
+});
+
 /** A link to a thread that is gone, or not this person's to read. */
 export const ThreadGone: StoryObj = {
   ...screen(`/org/${ORG_ID}/threads/thread-gone`, {

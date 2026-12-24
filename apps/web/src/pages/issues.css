@@ -1646,32 +1646,6 @@ html:not([data-pointer]) .issues-dest:focus-visible {
   align-items: center;
   gap: 8px;
 }
-/* A compact control of the ruler (32px, its radius), beside the small button it follows. */
-.issue-ask__other {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--control-h-sm);
-  padding: 0 10px 0 6px;
-  border: 0;
-  border-radius: var(--control-r-sm);
-  background: var(--raised);
-  box-shadow: var(--e1), var(--top);
-  color: var(--ink2);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: normal;
-  cursor: pointer;
-}
-.issue-ask__other:hover {
-  box-shadow: var(--e2), var(--top);
-}
-html:not([data-pointer]) .issue-ask__other:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
 /* Activity events. */
 /* Events sit on the comments' avatar column: the icon centered under a 36px avatar, the words beside it; the icon
    stays on the first line when the words wrap (`.ac-iconline`). */
@@ -2283,6 +2257,9 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+.issue-page__bar > .issue-page__back {
+  align-self: center;
 }
 .issue-page__tools {
   display: flex;

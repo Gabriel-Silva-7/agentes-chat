@@ -511,7 +511,7 @@ export const RemoveDialog: StoryObj = fromRowMenu("Sam's MacBook Pro", "Remove",
 /** Forget a phone, after one confirmation. */
 export const ForgetPhoneDialog: StoryObj = fromRowMenu("Pixel 8", "Forget", "Forget Pixel 8?");
 
-/** A computer that ran a connect link asks to join: its facts and its name, then Let it join or Deny. */
+/** A computer that ran a connect link asks to join: its facts and its name, then Let it join or Refuse. */
 export const JoinRequestDialog: StoryObj = withDevices(devices, async () => {
   await press("Let it join");
   await dialogOpen("ci-runner wants to join Acme");

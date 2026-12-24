@@ -181,34 +181,33 @@ describe("tasks at once", () => {
     const busy = computer({ status: { kind: "busy", running: 3, max: null }, maxTasks: 5, taskRoom: room });
     expect(statusPill(t, busy.status)).toBe("Busy · 3 running");
     expect(tasksAutoText(t, busy)).toBe("Automatic · 3 running · room for about 8 more");
-    expect(taskLimitLine(t, busy, true)).toBeNull();
+    expect(taskLimitLine(t, busy)).toBeNull();
     const full = { ...busy, taskRoom: { ...room, more: 0, freeGb: 1.4 } };
     expect(tasksAutoText(t, full)).toBe("Automatic · 3 running · full for now");
-    expect(taskLimitLine(t, full, true)).toBe(
+    expect(taskLimitLine(t, full)).toBe(
       "No room for another task right now: 1.4 GB of memory free. Another can start once a running task ends or is canceled.",
     );
     // A busy processor holds no task: only a note while there is room; memory says why none fits.
-    expect(taskLimitLine(t, { ...busy, taskRoom: { ...room, cpuBusy: true } }, true)).toBe(
+    expect(taskLimitLine(t, { ...busy, taskRoom: { ...room, cpuBusy: true } })).toBe(
       "The processor is busy right now, so tasks may run slower.",
     );
-    expect(taskLimitLine(t, { ...full, taskRoom: { ...full.taskRoom, cpuBusy: true } }, true)).toContain(
+    expect(taskLimitLine(t, { ...full, taskRoom: { ...full.taskRoom, cpuBusy: true } })).toContain(
       "1.4 GB of memory free",
     );
-    expect(taskLimitLine(t, { ...full, taskRoom: { ...full.taskRoom, freeGb: 0.6, pushHarder: true } }, false)).toBe(
+    expect(taskLimitLine(t, { ...full, taskRoom: { ...full.taskRoom, freeGb: 0.6, pushHarder: true } })).toBe(
       "Pushing harder: 0.6 GB of memory free. Your own apps may slow down.",
     );
     expect(tasksAutoText(t, computer({ taskRoom: room }))).toBe("Automatic · 0 running · room for about 8 more");
     expect(tasksAutoText(t, computer({}))).toBeNull();
   });
 
-  test("a busy computer says its limit and where it changes; its owner changes it, an admin only on nobody's", () => {
+  test("a busy computer's limit is its own row's, but for an old app's; its owner changes it, an admin only on nobody's", () => {
     const busy = computer({ status: { kind: "busy", running: 5, max: 5 }, maxTasks: 5 });
-    expect(taskLimitLine(t, busy, true)).toBe("Tasks at once here: 5. Change it below.");
-    expect(taskLimitLine(t, busy, false)).toBe("Tasks at once here: 5. The person who connected it can change that.");
-    expect(taskLimitLine(t, { ...busy, maxTasks: null, status: { kind: "busy", running: 3, max: 3 } }, true)).toBe(
+    expect(taskLimitLine(t, busy)).toBeNull();
+    expect(taskLimitLine(t, { ...busy, maxTasks: null, status: { kind: "busy", running: 3, max: 3 } })).toBe(
       "Tasks at once here: 3. Update its app to change that from here.",
     );
-    expect(taskLimitLine(t, computer({}), true)).toBeNull();
+    expect(taskLimitLine(t, computer({}))).toBeNull();
     expect(mayChangeTasks(busy, "u-sam", false)).toBe(true);
     expect(mayChangeTasks(busy, "u-ana", true)).toBe(false);
     expect(mayChangeTasks({ ...busy, ownerUserId: null }, "u-ana", true)).toBe(true);
@@ -765,14 +764,12 @@ describe("in the chat and the inbox", () => {
       state: "waiting",
     });
     if (!w) throw new Error("parsed");
-    expect(waitText(t, "en-US", w, { now: NOW })).toBe(
-      "Sam's MacBook Pro is offline (last seen 2:02 PM), so I can't reach Pixel 8 on it. I'll start when it's back.",
-    );
+    expect(waitText(t, "en-US", w, { now: NOW })).toBe("Sam's MacBook Pro · Offline since 2:02 PM");
     expect(waitText(t, "en-US", { ...w, reason: "asked" }, { owner: "Sam Rivera" })).toBe(
       "I've asked Sam to let me use Pixel 8.",
     );
     expect(waitText(t, "en-US", { ...w, reason: "needs_you", detail: "developer_mode_off" })).toBe(
-      "Pixel 8 can't take work yet. Developer Mode is off. I'll start when it can.",
+      "Developer Mode is off",
     );
     expect(waitEndedText(t, { ...w, state: "back" })).toBe("Pixel 8 is back");
     expect(waitEndedText(t, { ...w, state: "denied" }, "Sam Rivera")).toBe("Sam said no to Pixel 8");

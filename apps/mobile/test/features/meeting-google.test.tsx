@@ -187,7 +187,7 @@ test("Linked accounts holds Google Meet in its three states, a long address whol
   for (const [google, says, does] of [
     [NONE, "Lodi will know you in every Google Meet.", "Connect"],
     [{ ...NONE, signsIn: true, offer: false }, "Lodi knows you by the account you sign in with.", "Connect another"],
-    [{ ...LINKED, email: LONG }, `Lodi knows you as ${LONG}.`, "Unlink"],
+    [{ ...LINKED, email: LONG }, `Lodi knows you as ${LONG}.`, "Disconnect"],
   ] as const) {
     await show(<LinkedAccountsPage />, { state: withGoogle(google), width: 320 });
     expect(words()).toContain("Google Meet");
@@ -215,9 +215,9 @@ test("a button so long that the row's name would break inside a word goes under 
   expect(under()).toBe(true);
 });
 
-test("Unlink there says what is true now; a refusal says why and leaves it", async () => {
+test("Disconnect there says what is true now; a refusal says why and leaves it", async () => {
   const { state } = await show(<LinkedAccountsPage />, { state: withGoogle(LINKED) });
-  await pressAction("Google Meet", "Unlink");
+  await pressAction("Google Meet", "Disconnect");
   await settle();
   expect(calls(state, "meetingGoogle.unlink")).toHaveLength(1);
   expect(words()).toContain("Lodi will know you in every Google Meet.");
@@ -229,10 +229,10 @@ test("Unlink there says what is true now; a refusal says why and leaves it", asy
       };
     },
   });
-  await pressAction("Google Meet", "Unlink");
+  await pressAction("Google Meet", "Disconnect");
   await settle();
   expect(words()).toContain("Lodi knows you as ana@example.com.");
-  expect(actionsOf("Google Meet")).toEqual(["Unlink"]);
+  expect(actionsOf("Google Meet")).toEqual(["Disconnect"]);
 });
 
 test("the app closed meanwhile: its link lands on Linked accounts, connected or a colleague's", async () => {

@@ -4,7 +4,7 @@ import { approval, notification } from "./fixtures";
 
 const { ActivityScreen } = await import("../../src/features/activity/ActivityScreen");
 
-const FILTERS = ["All", "Waiting on you", "Mentions", "Unread", "Decided requests", "Agent improvements", "Done"];
+const FILTERS = ["All", "Waiting for you", "Mentions", "Unread", "Decided requests", "Agent improvements", "Done"];
 
 /** One unread mention, a request that waits and two decided ones, the older first. */
 function inbox() {

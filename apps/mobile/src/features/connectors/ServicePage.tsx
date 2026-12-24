@@ -246,7 +246,7 @@ function CatalogActions({ def, g, existing }: { def: ConnectorDef; g: Gallery; e
   if (!galleryTiles([def], tabs.items)[0]?.opens) {
     return (
       <Text variant="small" tone="muted" style={styles.center}>
-        {t("mobile.connectors.soon")}
+        {t("common.soon")}
       </Text>
     );
   }

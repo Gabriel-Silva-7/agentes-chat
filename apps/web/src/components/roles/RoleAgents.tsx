@@ -236,9 +236,7 @@ function AgentRow({
     write(audienceWithRole(agent, role.id, next));
   };
   const chip =
-    a.mode === "everyone" ? (
-      <WhoChip everyone />
-    ) : a.mode === "owner" ? (
+    a.mode === "everyone" ? null : a.mode === "owner" ? (
       <WhoChip
         roles={ownerRole ? [ownerRole] : undefined}
         people={owner ? [{ userId: owner.userId, name: owner.name, image: owner.avatarUrl ?? owner.image }] : []}

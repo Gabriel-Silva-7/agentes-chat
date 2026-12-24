@@ -46,6 +46,8 @@ import {
   DialogBody,
   DialogFooter,
   Icon,
+  MenuItem,
+  MoreMenu,
   PixelSpinner,
   QrCode,
   Select,
@@ -60,7 +62,7 @@ import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { Step } from "@/components/devices/Step";
-import { LoadingLine } from "@/components/Loading";
+import { ErrorState, LoadingLine } from "@/components/Loading";
 import { MeetingGoogleRow } from "@/components/MeetingGoogle";
 import { useOrg } from "@/components/org-context";
 import { useImageLoads } from "@/hooks/useImageLoads";
@@ -133,7 +135,7 @@ export function LinkedAccountsSection() {
         <LoadingLine width={320} />
       ) : (
         <>
-          {links.isLoadingError && <p className="muted">{errorText(t, links.error)}</p>}
+          {links.isLoadingError && <ErrorState error={links.error} onRetry={() => void links.refetch()} />}
           <SettingRows>
             {surfacesOf(links.data).map((entry) => (
               <SurfacePrefRow key={entry.id} entry={entry} />
@@ -218,9 +220,11 @@ function SurfacePrefRow({ entry }: { entry: SurfaceEntry }) {
         onOpen={row.kind === "pending" ? () => setOpen(1) : undefined}
       >
         {row.kind === "active" ? (
-          <Button size="sm" icon="block" onClick={() => setUnlinking(row.link)}>
-            {t("surface.row.unlink")}
-          </Button>
+          <MoreMenu label={t("members.moreOf", { name: surface })}>
+            <MenuItem icon="block" danger onSelect={() => setUnlinking(row.link)}>
+              {t("surface.row.unlink")}
+            </MenuItem>
+          </MoreMenu>
         ) : (
           <Button size="sm" icon="link" onClick={() => setOpen(1)}>
             {t("surface.row.link")}
@@ -635,9 +639,7 @@ export function SurfaceLinkDialog({
                 />
                 <p className="small muted surface-link__text">{t("surface.link.digitsHint", { surface })}</p>
               </>
-            ) : (
-              steps
-            )}
+            ) : null}
             {assistant !== undefined && (
               <p className="small muted surface-link__text">
                 {rightHandSays(t, chat ? "surface.link.consent" : "surface.app.consent", assistant, { surface })}

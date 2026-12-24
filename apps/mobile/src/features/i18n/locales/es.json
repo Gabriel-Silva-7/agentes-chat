@@ -2258,7 +2258,6 @@
     "search": "Busca o pega una dirección",
     "connected": "Conectados",
     "seeAll": "Ver todos",
-    "soon": "Pronto",
     "adminsOnly": "Solo un admin de {{org}} conecta apps. Pídeselo a alguno.",
     "adminsOnlyPersonal": "Solo quien gestiona este espacio de trabajo conecta apps. Pídeselo.",
     "asks": "{{text}} · pide tu aprobación",

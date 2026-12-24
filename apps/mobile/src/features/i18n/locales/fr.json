@@ -2258,7 +2258,6 @@
     "search": "Rechercher ou coller une adresse",
     "connected": "Connectés",
     "seeAll": "Tout voir",
-    "soon": "Bientôt",
     "adminsOnly": "Seul un admin de {{org}} connecte des apps. Demandez à l'un d'eux.",
     "adminsOnlyPersonal": "Seule la personne qui gère cet espace de travail connecte des applications. Demandez-lui.",
     "asks": "{{text}} · demande votre approbation",

@@ -934,7 +934,7 @@ export async function unlinkExternal(
             locale: emailLocale(user.locale),
             surface: surface.name,
             display: shownAs(link),
-            url: deps.publicUrl,
+            url: link.orgId ? `${deps.publicUrl.replace(/\/$/, "")}/org/${link.orgId}/settings/links` : deps.publicUrl,
           },
         });
       }

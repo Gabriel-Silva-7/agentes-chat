@@ -614,9 +614,11 @@ describe("Settings › Devices", () => {
     }
   });
 
-  test("a busy computer's page says its tasks at once and where that changes, for its owner or anyone else", async () => {
+  test("a busy computer's page says its tasks at once: its owner changes it, anyone else reads who can", async () => {
     await open(`/org/${ORG_ID}/settings/devices/${BUILD_PC}`);
-    expect(screen().getByText("Tasks at once here: 1. The person who connected it can change that.")).toBeTruthy();
+    const tasks = () => screen().getByRole("combobox", { name: "Tasks at once" });
+    expect(tasks().hasAttribute("disabled")).toBe(true);
+    expect(tasks().closest(".ac-setrow")?.textContent).toContain("The person who connected it can change that.");
     cleanup();
     await open(`/org/${ORG_ID}/settings/devices/${MAC}`, (devices) => {
       const list = acmeDevices();
@@ -627,8 +629,9 @@ describe("Settings › Devices", () => {
         ),
       });
     });
-    expect(screen().getByText("Tasks at once here: 1. Change it below.")).toBeTruthy();
-    expect(screen().getByRole("combobox", { name: "Tasks at once" })).toBeTruthy();
+    expect(tasks().textContent).toBe("1");
+    expect(tasks().hasAttribute("disabled")).toBe(false);
+    expect(document.body.textContent).not.toContain("The person who connected it can change that.");
   });
 
   test("a computer whose tasks start on room: Automatic with what fits, why it's full, and its owner's Push harder", async () => {
@@ -1821,7 +1824,7 @@ describe("A device's page", () => {
 
   test("help on someone's computer: one switch an admin may turn off, never on, and the workspace's switch wins", async () => {
     const { state } = await open(`/org/${ORG_ID}/settings/devices/${IMAC}`);
-    const help = screen().getByRole("switch", { name: "Help when the team's computer is full or away" });
+    const help = screen().getByRole("switch", { name: "Help your agents" });
     expect(help.getAttribute("aria-checked")).toBe("true");
     expect(screen().queryByRole("switch", { name: "Other people's agents can think here" })).toBeNull();
     await click(help);
@@ -1831,8 +1834,8 @@ describe("A device's page", () => {
 
   test("its owner makes one choice for its help: never, only as backup, or first for their own agents' work", async () => {
     const { state } = await open(`/org/${ORG_ID}/settings/devices/${MAC}`);
-    expect(screen().queryByRole("switch", { name: "Help when the team's computer is full or away" })).toBeNull();
-    const use = screen().getByRole("combobox", { name: "How it helps your agents" });
+    expect(screen().queryByRole("switch", { name: "Help your agents" })).toBeNull();
+    const use = screen().getByRole("combobox", { name: "Help your agents" });
     expect(use.textContent).toBe("Only as backup");
     use.focus();
     await act(async () => fireEvent.keyDown(use, { key: "Enter" }));
@@ -1851,7 +1854,7 @@ describe("A device's page", () => {
 
   test("someone else's computer: no choice to use it for the viewer's agents' work", async () => {
     await open(`/org/${ORG_ID}/settings/devices/${IMAC}`);
-    expect(screen().queryByRole("combobox", { name: "How it helps your agents" })).toBeNull();
+    expect(screen().queryByRole("combobox", { name: "Help your agents" })).toBeNull();
   });
 
   test("agents use this computer's internet: on, says which computer they use now, picks this one, turns off", async () => {
@@ -2051,7 +2054,7 @@ describe("In the chat and the inbox", () => {
     await act(async () => sockets.last().open());
     const card = document.querySelector(".rq-open") as HTMLElement;
     expect(card.textContent).toContain("Waiting for Ana's iPhone 15");
-    expect(card.textContent).toContain("Ana's iMac is offline");
+    expect(card.textContent).toMatch(/Ana's iMac · Offline since/);
     // The sentence and its ⋯: Try now, another device and Stop waiting behind it.
     const menu = async () => {
       const more = within(card).getByRole("button", { name: "More options" });

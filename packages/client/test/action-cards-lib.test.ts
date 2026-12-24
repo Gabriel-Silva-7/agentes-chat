@@ -15,7 +15,6 @@ import {
   agentProposalOf,
   cardInstallAgent,
   cardInstallOf,
-  cardKeepsWords,
   connectAppDone,
   connectAppItem,
   connectAppToRenew,
@@ -804,30 +803,6 @@ describe("the right hand's rule card", () => {
   });
 });
 
-describe("cards whose message words carry their meaning", () => {
-  test("only the week's card keeps its message's words: an Open card says it all, with a line of its own or not", () => {
-    const open = (why: string) =>
-      actionCardOf({ actionCard: { kind: "open_page", forUserId: null, params: { page: "roles", why } } });
-    expect(cardKeepsWords(open(""))).toBe(false);
-    expect(cardKeepsWords(open("Os cargos."))).toBe(false);
-    const rule = (key: string) =>
-      actionCardOf({
-        actionCard: {
-          kind: "rule_choice",
-          forUserId: null,
-          proposalIds: ["p1"],
-          choices: [
-            { key, accept: ["p1"], agentIds: [] },
-            { key: key === "line" ? "line" : "just", accept: [], agentIds: ["a"] },
-          ],
-        },
-      });
-    expect(cardKeepsWords(rule("all"))).toBe(false);
-    expect(cardKeepsWords(rule("line"))).toBe(false);
-    expect(cardKeepsWords(null)).toBe(false);
-  });
-});
-
 describe("an Open card's words (`offer_open_page`)", () => {
   const i18n = i18next.createInstance();
   void i18n.init({ lng: "pt-BR", fallbackLng: "en", resources, initAsync: false });
@@ -901,10 +876,10 @@ describe("an agent package's review", () => {
   const en = i18n.getFixedT("en") as unknown as TFunction;
   test("each routine says when it runs on its own: its days, its time on the zone's clock, and the zone", () => {
     expect(routineWhen(en, "en", { time: "09:00", timezone: "UTC", weekdays: ["MO", "FR"] })).toBe(
-      "Mon, Fri\u00a009:00 (UTC)",
+      "Mon, Fri\u00a09:00\u00a0AM · UTC",
     );
     expect(routineWhen(en, "en", { time: "18:30", timezone: "America/Sao_Paulo", weekdays: [] })).toBe(
-      "Every day\u00a018:30 (America/Sao_Paulo)",
+      "Every day\u00a06:30\u00a0PM · Brasília time",
     );
   });
   test("a skill's whole text is its body, then its files with their sizes", () => {

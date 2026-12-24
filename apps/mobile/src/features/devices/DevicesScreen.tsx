@@ -59,7 +59,7 @@ export const openThisPhone = (machineId?: string) =>
 /**
  * Configurações › Dispositivos, as the web's: computers with the phones plugged into them nested under each (status
  * chip and words), the workspace's own computer first; the computers asking to join on top for whoever made their
- * link, with Let it join / Deny; Connect a device and this phone's own guide; which computer each agent uses.
+ * link, with Let it join / Refuse; Connect a device and this phone's own guide; which computer each agent uses.
  */
 export function DevicesScreen() {
   const { t, i18n } = useTranslation();

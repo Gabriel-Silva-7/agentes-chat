@@ -8,7 +8,7 @@ import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { AgentAvatar } from "@/components/AgentAvatar";
-import { AuthShell } from "@/components/AuthLayout";
+import { AuthShell, OpenAgentesButton } from "@/components/AuthLayout";
 
 /**
  * “This wasn't me” (ADR 0088 §2, addendum 2026-11-13): where the notice to an account's old address lands, in the
@@ -66,12 +66,14 @@ export function EmailUndoPage({ token }: { token?: string }) {
           </div>
         </header>
         <div className="auth__step">
-          {ended ? (
+          {back ? (
             <Button asChild variant="primary" size="lg" block>
-              <Link to="/login" search={back ? { email: back } : {}}>
+              <Link to="/login" search={{ email: back }}>
                 {t("auth.signIn")}
               </Link>
             </Button>
+          ) : ended ? (
+            <OpenAgentesButton />
           ) : (
             <Locked when={undo.isPending}>
               {undo.isError && (
@@ -131,9 +133,7 @@ export function SurfaceUndoPage({ token }: { token?: string }) {
         </header>
         <div className="auth__step">
           {ended ? (
-            <Button asChild variant="primary" size="lg" block>
-              <Link to="/login">{t("auth.signIn")}</Link>
-            </Button>
+            <OpenAgentesButton />
           ) : (
             <Locked when={undo.isPending}>
               {undo.isError && (
@@ -196,10 +196,12 @@ export function LinkUndoPage({ kind, token }: { kind: "github" | "google"; token
           </div>
         </header>
         <div className="auth__step">
-          {ended ? (
+          {done?.unlinked ? (
             <Button asChild variant="primary" size="lg" block>
               <Link to="/login">{t("auth.signIn")}</Link>
             </Button>
+          ) : ended ? (
+            <OpenAgentesButton />
           ) : (
             <Locked when={undo.isPending}>
               {undo.isError && (

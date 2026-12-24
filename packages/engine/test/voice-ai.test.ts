@@ -617,7 +617,7 @@ test("a signed-out account: the next one answers the same line, else it says so"
   expect(await w.ask()).toMatchObject({
     code: "call.ai",
     ai: "no_ai",
-    say: "I can't answer yet: my AI is disconnected.",
+    say: "I can't answer yet: my AI is signed out.",
   });
   expect(await w.seat()).toMatchObject({ code: "no_ai", reason: "not_signed_in" });
 });

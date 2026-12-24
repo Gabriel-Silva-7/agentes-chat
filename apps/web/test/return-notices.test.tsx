@@ -72,7 +72,7 @@ describe("back from a provider's sign-in that didn't connect", () => {
           const query = new URLSearchParams({ tab: "apps", [param]: code });
           expect(open(`${CONNECTORS}?${query}#mail`, lng)).toEqual({
             // A cancel at the provider is news, not an error: nothing changed.
-            shown: [[text, code === "cancelled" ? "info" : "error"]],
+            shown: [[text, code === "cancelled" ? "neutral" : "error"]],
             left: `${CONNECTORS}?tab=apps#mail`,
           });
         }
@@ -83,7 +83,7 @@ describe("back from a provider's sign-in that didn't connect", () => {
   test("a sign-in way cancelled at the provider while linking it says so as news, in the cancel's words", () => {
     const back = `/org/${ORG_ID}/settings/account?signin_link_error=social&error=access_denied`;
     expect(open(back)).toEqual({
-      shown: [["A conexão foi cancelada. Nada mudou.", "info"]],
+      shown: [["A conexão foi cancelada. Nada mudou.", "neutral"]],
       left: `/org/${ORG_ID}/settings/account`,
     });
     // Better Auth's other codes stay errors.
@@ -194,7 +194,7 @@ describe("back from a provider's sign-in that didn't connect", () => {
     await settle(8);
     expect(document.querySelector(".ac-toast")?.textContent).toContain("A conexão foi cancelada. Nada mudou.");
     // The person's own cancel: news, never the error's red.
-    expect(document.querySelector(".ac-toast")?.classList.contains("ac-toast--info")).toBe(true);
+    expect(document.querySelector(".ac-toast")?.classList.contains("ac-toast--neutral")).toBe(true);
     cleanup();
     const api = createFakeApi(seedState());
     api.connectors.completeOAuth = async () => {

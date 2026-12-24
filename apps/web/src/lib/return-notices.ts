@@ -53,7 +53,10 @@ export function showNoticesIn(t: TFunction, show: ToastStore["show"], url: URL) 
     const code =
       (param === "signin_link_error" ? url.searchParams.get("error") : url.searchParams.get(param)) ?? "failed";
     const said = returnCode(param, code, url.searchParams.get("connector"));
-    show(oauthReturnText(t, said.code, said.params), code === "requested" || cancelledReturn(code) ? "info" : "error");
+    show(
+      oauthReturnText(t, said.code, said.params),
+      cancelledReturn(code) ? "neutral" : code === "requested" ? "info" : "error",
+    );
     url.searchParams.delete(param);
     if (param === "connector_error") url.searchParams.delete("connector");
     if (param === "signin_link_error") url.searchParams.delete("error");

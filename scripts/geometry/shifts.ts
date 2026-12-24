@@ -1176,12 +1176,12 @@ async function screens(
   );
   tab.at("connect-ai");
   await press(".ac-dialog .ac-close");
-  // Settings › AI and usage, then Add AI: the dialog opens with its choices whole, never one and then the others.
+  // Settings › AI and usage, then Connect an AI: the dialog opens with its choices whole, never one and then the others.
   await tab.navigate(`${app}/org/${ids.orgId}/settings/usage?tab=accounts`);
   await tab.settle();
-  await measure("connect-ai", () => press("button", "Adicionar IA"), shots);
+  await measure("connect-ai", () => press("button", "Conectar uma IA"), shots);
   if (!(await tab.run<boolean>("Boolean(document.querySelector('.ac-dialog'))")))
-    throw new Error("connect-ai: Add AI opened no dialog");
+    throw new Error("connect-ai: Connect an AI opened no dialog");
   tab.at("voice-page");
   await press(".ac-dialog .ac-close");
   // What turns voice into text, for the server's owner (the seed's person, its first): Settings › Voice opened cold,

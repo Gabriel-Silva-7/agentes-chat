@@ -540,7 +540,7 @@ function ComputerFlow({
 /**
  * A connect link, which works once for 10 minutes: one line to paste in a computer's terminal, or (`viaApp`, this
  * computer from a browser) the desktop app here opening it, which asks the person first. Either way the computer only
- * asks to join: it shows up here, live, with its name and address, for Let it join or Deny, then as connected. The app
+ * asks to join: it shows up here, live, with its name and address, for Let it join or Refuse, then as connected. The app
  * may also connect this computer on its own (opened by hand and signed in), which ends the wait just the same.
  */
 function LinkFlow({

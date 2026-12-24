@@ -13,6 +13,7 @@ import type { TFunction } from "i18next";
 import { createI18n } from "@/i18n";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, type FakeState, fakeMachinesOf, ORG_ID, seedState } from "./fake-api";
 import { routineRun } from "./fakes/planning";
+import { pick } from "./new-agent-flow";
 import { openRoutine, renderApp, routineRow, screen, settle } from "./render";
 
 afterEach(() => cleanup());
@@ -676,9 +677,8 @@ describe("Rotinas: the form's two plain questions", () => {
     await settle(4);
     const dialog = screen().getByRole("dialog", { name: "Nova rotina" });
     // The default: only when there's news. Every routine does what its agent can: nothing to choose there.
-    expect(within(dialog).getByRole("radio", { name: "Só quando tiver novidade" }).getAttribute("aria-checked")).toBe(
-      "true",
-    );
+    const when = within(dialog).getByRole("combobox", { name: "Quando posta" });
+    expect(when.textContent).toBe("Só quando tiver novidade");
     expect(within(dialog).queryByRole("radio", { name: "Só olhar e contar" })).toBeNull();
     expect(within(dialog).queryByRole("radio", { name: "Pode agir" })).toBeNull();
     // What each answer means is one ⓘ beside the question; no line under it.
@@ -686,7 +686,7 @@ describe("Rotinas: the form's two plain questions", () => {
     expect(document.getElementById(posts.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
       "Posta depois de toda execução, mesmo quando nada mudou, ou só quando encontra algo novo.",
     );
-    await click(within(dialog).getByRole("radio", { name: "Toda vez" }));
+    await pick(when, /^Toda vez/);
     expect(posts.closest(".ac-field")?.querySelectorAll(".ac-field__example")).toHaveLength(0);
     await act(async () =>
       fireEvent.change(within(dialog).getByLabelText("O que fazer"), { target: { value: "Revise os PRs abertos." } }),

@@ -1529,7 +1529,10 @@ export const oauthReturnText = (t: TFunction, code: string, params?: Record<stri
   return t("oauthReturn.failed");
 };
 
-/** A key the provider refused on its test call, as a dialog says it: why, its words, and the page that fixes it. */
+/**
+ * A key the provider refused on its test call, as a dialog says it: why, the provider's words where ours don't name the
+ * cause, and the page that fixes it.
+ */
 export function keyRefusal(t: TFunction, error: unknown): { text: string; href: string; site: string } | null {
   if (!(error instanceof ApiError) || !KEY_REFUSALS.has(error.code ?? "")) return null;
   const { provider = "", said = "" } = (error.params ?? {}) as { provider?: string; said?: string };
@@ -1537,7 +1540,10 @@ export function keyRefusal(t: TFunction, error: unknown): { text: string; href: 
   const site = (error.code === "provider_key_no_credit" ? maker?.credit : undefined) ?? maker?.site;
   const why = errorText(t, error);
   return {
-    text: said ? `${endSentence(why)} ${t("settings.keySaid", { provider, said })}` : why,
+    text:
+      said && error.code !== "provider_key_no_credit"
+        ? `${endSentence(why)} ${t("settings.keySaid", { provider, said })}`
+        : why,
     href: site ? `https://${site}` : "",
     site: site?.split("/")[0] ?? "",
   };

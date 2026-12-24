@@ -110,7 +110,7 @@ export const Today: StoryObj = screen(path, {
   play: async () => {
     const summary = await page().findByRole("button", { name: /Today.s summary/ }, { timeout: 5000 });
     if (!summary.hasAttribute("aria-current")) await userEvent.click(summary);
-    await expect(await page().findByRole("button", { name: "Review 3 pending items" })).toBeVisible();
+    await expect(await page().findByRole("button", { name: "Review" })).toBeVisible();
   },
 });
 

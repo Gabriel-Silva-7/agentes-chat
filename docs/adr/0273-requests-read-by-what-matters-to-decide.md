@@ -384,3 +384,18 @@ existing approval rules. The hint for a one-time action does not apply.
 In a conversation the compact line pointing to the request above the composer keeps the action and its link
 together when they fit. When a live approval arrives before its message, the message takes over the same request.
 A slot belongs to that particular registration so a late detach cannot clear its replacement.
+
+## Addendum 2026-12-23: one width and one row of actions for every card in a conversation
+
+1. **One width.** A card in a message is at most `--msgcard-w` (tokens.css) wide, whatever it holds: requests,
+   proposals, packages, GitHub events, background work, missions. The dock over the composer keeps that width. Content
+   an agent made (a file, a chart, a table) keeps its own, `--msg-card-w`.
+2. **One row of actions.** `RequestFoot` holds the main action, one other, the rest behind the card's ⋯ and, last and
+   quiet, what puts the card away. The main one ends the row. The phone's cards say the same actions in the same order.
+3. **Two words for no.** "Refuse" answers a request for permission, "Not now" puts an offer away. "Skip" stays for a
+   question.
+4. **The name's line** reads the name, the time and then the tags, so the time keeps its place whatever tags a message
+   has.
+
+Code: `packages/ui` `styles/tokens.css`, `styles/components.css` (`.ac-msgcard`), `components/Message.tsx`; web
+`components/RequestCard.tsx` (`RequestFoot`), `request-card.css`, `request-dock.css`; phone `features/chat/asks.tsx`.

@@ -467,7 +467,7 @@ export const AgentCameraMenu: StoryObj = screen(ENG, {
 });
 
 /** Settings › Camera on the agent's page: every room by kind, the one in use checked and moving. */
-export const AgentCameraSettings: StoryObj = screen(`/org/${ORG_ID}/agents/${ADA_ID}?tab=settings`, {
+export const AgentCameraSettings: StoryObj = screen(`/org/${ORG_ID}/agents/${ADA_ID}?tab=settings&sec=calls`, {
   state: (s) => {
     s.voiceCalls = fakeVoiceCalls();
     return rooms(s);
@@ -1115,7 +1115,7 @@ export const RecapTranscript: StoryObj = screen(ENG, {
 });
 
 /** Ada's settings: Voice and calls, with a sample of each voice and how much the face reacts. */
-export const AgentVoice: StoryObj = screen(`/org/${ORG_ID}/agents/${ADA_ID}?tab=settings`, {
+export const AgentVoice: StoryObj = screen(`/org/${ORG_ID}/agents/${ADA_ID}?tab=settings&sec=calls`, {
   state: (s) => {
     s.voiceCalls = fakeVoiceCalls();
     const ada = s.agents.find((a) => a.id === ADA_ID);

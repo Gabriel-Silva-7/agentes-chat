@@ -56,7 +56,7 @@ import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { holdersOf } from "@agenteschat/client/lib/roles";
 import { connectorName } from "@agenteschat/client/lib/scopes";
 import { SKILL_UPDATE_TOAST } from "@agenteschat/client/lib/skills";
-import { BrainLogo, Button, EventPillAction, Icon } from "@agenteschat/ui";
+import { BrainLogo, Button, EventPillAction, Icon, MenuItem, MoreMenu } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -579,12 +579,12 @@ function InviteCardView({ card, morphKey }: { card: InviteCard; morphKey: string
  * "Ada propõe um novo agente". While it is open, a request card like every other: the agent's reason, the draft in the
  * well (its face, name and role), and under "O que Ada recebe" the AI it would think with and what it gets, a line
  * each. Create makes it as it is, in one click, with each line the person may give; Review opens the new agent's
- * dialog filled in with it, the proposal beside the card; Decline says no; all three for who may create agents.
+ * dialog filled in with it, the proposal beside the card; "Not now" says no; all three for who may create agents.
  * Then one line says what was decided, what it got still under "O que Ada recebe"; created, it links to the agent
  * there.
  *
  * The right hand's (ADR 0137) reads Criar e testar when it comes with a first task (created, the task goes from the
- * clicker in their DM with it, which opens), Editar antes and Descartar; a newer one for the same agent greys it out;
+ * clicker in their DM with it, which opens) and Editar antes; a newer one for the same agent greys it out;
  * and a person who can't create agents sends it to whoever may (Pedir a um admin), then reads whom it went to. In
  * their inbox it is the same card (`ChangeRequestCard`).
  */
@@ -743,7 +743,6 @@ export function AgentProposalCardView({
               variant="primary"
               loading={create.isPending}
               disabled={deny.isPending}
-              icon={test ? "bolt" : undefined}
               onClick={() =>
                 create.mutate(
                   { messageId, test },
@@ -787,15 +786,11 @@ export function AgentProposalCardView({
                 {t(rightHand ? "rightHand.card.editFirst" : "actionCard.agentProposal.review")}
               </Button>
             )}
-            <Button
-              size="sm"
-              variant={rightHand ? "ghost" : undefined}
-              loading={deny.isPending}
-              disabled={create.isPending}
-              onClick={() => deny.mutate(messageId, { onError: failed })}
-            >
-              {t(rightHand ? "rightHand.card.dismiss" : "approval.refuse")}
-            </Button>
+            <MoreMenu loading={deny.isPending} disabled={create.isPending}>
+              <MenuItem onSelect={() => deny.mutate(messageId, { onError: failed })}>
+                {t("rightHand.card.dismiss")}
+              </MenuItem>
+            </MoreMenu>
           </>
         ) : sent ? (
           <span className="rq__sent ac-iconline">
@@ -806,7 +801,6 @@ export function AgentProposalCardView({
           <Button
             size="sm"
             variant="primary"
-            icon="arrowUp"
             loading={ask.isPending}
             onClick={() => ask.mutate(messageId, { onError: failed })}
           >

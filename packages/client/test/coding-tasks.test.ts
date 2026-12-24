@@ -71,17 +71,17 @@ const task: CodingTask = {
   updatedAt: new Date().toISOString(),
 };
 
-test("the compact link names one next step and never requests an answer from a reader", () => {
+test("the compact link says how the work stands and never requests an answer from a reader", () => {
   const question = { ...task, state: "waiting", text: "Guest checkout?" } as const;
   expect(codingThreadLink(question, false)).toBe("threads.view.composer");
-  expect(codingThreadLink(question, true)).toBe("coding.openThread");
-  expect(codingThreadLink({ ...question, canControl: false }, false)).toBe("coding.openThread");
+  expect(codingThreadLink(question, true)).toBe("coding.waiting");
+  expect(codingThreadLink({ ...question, canControl: false }, false)).toBe("coding.waiting");
   expect(codingThreadLink({ ...question, text: null, waitingFor: "approval" }, false)).toBe(
     "work.line.waitingApproval",
   );
-  expect(codingThreadLink({ ...question, text: null, waitingFor: "app" }, false)).toBe("coding.openThread");
-  expect(codingThreadLink(task, false)).toBe("coding.followThread");
-  expect(codingThreadLink({ ...task, state: "completed" }, false)).toBe("coding.viewResult");
+  expect(codingThreadLink({ ...question, text: null, waitingFor: "app" }, false)).toBe("coding.inApp");
+  expect(codingThreadLink(task, false)).toBe("agentPage.activity.running");
+  expect(codingThreadLink({ ...task, state: "completed" }, false)).toBe("agentPage.activity.done");
   expect(codingThreadLink({ ...task, state: "completed", ci: "failed" }, false)).toBe("coding.ci.failed");
   expect(codingThreadLink(undefined, false)).toBe("coding.openThread");
 });

@@ -86,7 +86,7 @@ describe("Atividade", () => {
     const old = notification({ id: "legacy", kind: "proposal_waiting", waiting: true });
     const { waiting, days } = activitySections([...items, old], "all", NOW);
     const brief = inboxBrief(waiting, days, 3, false);
-    expect(briefCounts(t, brief)).toBe("2 pendências · 1 atualização");
+    expect(briefCounts(t, brief)).toBe("2 coisas esperando você · 1 atualização");
     expect(brief.updates.map((n) => n.id)).toEqual(["today"]);
     expect(brief.first?.id).toBe("question");
     const question = notification({

@@ -537,7 +537,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Une action dans la boîte mail de quelqu’un attend cette personne seule. Un nouvel accès pour un agent attend ceux qui gèrent les agents.",
-          "Lodi, votre bras droit, peut aussi approuver pour vous les nouveaux agents que d’autres agents proposent et les changements de modèle, de budget et de canaux d’un agent, seulement quand c’est vous qui l’avez demandé. Qui vous couvre et ce que Lodi approuve se choisissent dans **Paramètres\u00a0›\u00a0Votre compte\u00a0›\u00a0Approbations**.",
+          "Lodi, votre bras droit, peut aussi approuver pour vous les nouveaux agents que d’autres agents proposent et les changements de modèle, de budget et de canaux d’un agent, seulement quand c’est vous qui l’avez demandé. Qui vous couvre et ce que Lodi approuve se choisissent dans **Paramètres\u00a0›\u00a0Votre compte\u00a0›\u00a0Qui approuve pour moi**.",
         ],
       },
       {
@@ -718,7 +718,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Claude Code :** exécutez `claude mcp add --transport http --scope user agentes <adresse>`, puis tapez `/mcp`, choisissez agentes et **Authenticate**. Pour le dossier courant uniquement, retirez `--scope user`.",
               "**Cursor :** **Ajouter à Cursor** dans **Paramètres › Applications d'IA**, ou l’adresse dans `~/.cursor/mcp.json`. Cursor vous demande de vous connecter à la première utilisation.",
               '**VS Code :** **Ajouter à VS Code**, ou l’adresse dans `.vscode/mcp.json` avec `"type": "http"`.',
-              "**Autres apps :** ChatGPT, Gemini, Grok, Perplexity, Codex, Zed, JetBrains et d’autres ont chacune leurs étapes dans **Connecter une app**, avec votre adresse déjà remplie.",
+              "**Autres apps :** ChatGPT, Gemini, Grok, Perplexity, Codex, Zed, JetBrains et d’autres ont chacune leurs étapes dans **Connecter une app d'IA**, avec votre adresse déjà remplie.",
             ],
           },
           "Lors de la connexion, agentes.chat indique quelle app a demandé l’accès et où elle renvoie. Ne continuez que si vous venez de lancer la connexion.",
@@ -963,7 +963,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "Dans **Paramètres › Applications › Intégrations**, cliquez sur **Connecter une app**, nommez-la et choisissez ses canaux.",
+              "Dans **Paramètres › Applications › Intégrations**, cliquez sur **Connecter une intégration**, nommez-la et choisissez ses canaux.",
               "Ajoutez si vous voulez une adresse de webhook : chaque réponse d'agent dans ses canaux y est envoyée, signée avec [Standard Webhooks](https://www.standardwebhooks.com).",
               "Copiez le token et le secret du webhook. Ils ne sont affichés qu'une fois.",
               "Publiez le premier message de chaque conversation extérieure sans `thread_id`, et la suite avec son `id` comme `thread_id`. Renvoyez les réponses de ce fil à la personne.",
@@ -1132,7 +1132,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Paramètres\u00a0›\u00a0Voix** : Les messages vocaux dans les conversations, et qui transforme la voix en texte.",
               "**Paramètres\u00a0›\u00a0Intégrations** : Des apps qui publient dans les canaux en leur propre nom, comme un bot de support.",
               "**Paramètres\u00a0›\u00a0Applications d'IA** : Confiez des tâches aux agents depuis Claude, Cursor et d'autres apps.",
-              "**Paramètres\u00a0›\u00a0Approbations** : Qui décide pour vous quand un agent demande votre approbation.",
+              "**Paramètres\u00a0›\u00a0Qui approuve pour moi** : Qui décide pour vous quand un agent demande votre approbation.",
               "**Paramètres\u00a0›\u00a0À propos d’agentes.chat** : Qui le fait, sa licence et où trouver son code source.",
             ],
           },

@@ -408,7 +408,7 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
     locale: "en",
     surface: "Example Chat",
     display: "+1 202 555 0123",
-    url: APP,
+    url: `${ORG_URL}/settings/links`,
   },
   surface_request: {
     kind: "surface_request",

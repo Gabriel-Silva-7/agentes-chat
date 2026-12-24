@@ -111,7 +111,6 @@ export { AgentSticker, type AgentStickerProps } from "./components/AgentSticker"
 export { AppMark } from "./components/AppMark";
 export { ApprovalCard, type ApprovalCardProps, type ApprovalStatus } from "./components/ApprovalCard";
 export { AgentAura } from "./components/Aura";
-export { type AutonomyKind, AutonomyPixels, drawAutonomy } from "./components/AutonomyPixels";
 export {
   type AgentState,
   Avatar,
@@ -129,7 +128,7 @@ export {
   type BrainPortraitState,
 } from "./components/Brain";
 export { BulkBar, type BulkBarProps, useSelection } from "./components/BulkBar";
-export { Button, type ButtonProps, ButtonTint, type ButtonVariant, SwapLabel } from "./components/Button";
+export { BusyRow, Button, type ButtonProps, ButtonTint, type ButtonVariant, SwapLabel } from "./components/Button";
 export {
   CallControls,
   type CallControlsProps,

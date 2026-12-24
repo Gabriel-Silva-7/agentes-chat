@@ -185,8 +185,8 @@ export function VaultNewDialog({
                 value={scope}
                 onValueChange={pickScope}
                 options={[
-                  { value: "personal", label: t("vault.scope.personal") },
                   { value: "team", label: t(modeKey(org, "vault.scope.team")), disabled: !canManageTeam },
+                  { value: "personal", label: t("vault.scope.personal") },
                 ]}
               />
               {!canManageTeam && <SettingNote icon="lock">{t(modeKey(org, "vault.new.teamLocked"))}</SettingNote>}

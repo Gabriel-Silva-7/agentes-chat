@@ -533,7 +533,7 @@ export const helpKo: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "누군가의 메일함에서 하는 작업은 그 사람만 기다려요. 에이전트의 새 접근 권한은 에이전트를 관리하는 사람을 기다려요.",
-          "당신의 오른팔 Lodi도 다른 에이전트가 제안한 새 에이전트와 에이전트의 모델, 예산, 채널 변경을 당신이 요청했을 때만 대신 승인할 수 있어요. 누가 당신을 대신할지, Lodi가 무엇을 승인할지는 **설정\u00a0›\u00a0내 계정\u00a0›\u00a0승인**에서 골라요.",
+          "당신의 오른팔 Lodi도 다른 에이전트가 제안한 새 에이전트와 에이전트의 모델, 예산, 채널 변경을 당신이 요청했을 때만 대신 승인할 수 있어요. 누가 당신을 대신할지, Lodi가 무엇을 승인할지는 **설정\u00a0›\u00a0내 계정\u00a0›\u00a0나 대신 승인할 사람**에서 골라요.",
         ],
       },
       {
@@ -710,7 +710,7 @@ export const helpKo: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Claude Code:** `claude mcp add --transport http --scope user agentes <주소>`를 실행한 다음 `/mcp`를 입력하고 agentes를 골라 **Authenticate**를 선택하세요. 현재 폴더에서만 쓰려면 `--scope user`를 빼세요.",
               "**Cursor:** **설정 › AI 앱**에서 **Cursor에 추가**를 누르거나, `~/.cursor/mcp.json`에 주소를 넣으세요. 처음 쓸 때 Cursor가 로그인을 요청해요.",
               '**VS Code:** **VS Code에 추가**를 누르거나, `.vscode/mcp.json`에 `"type": "http"`와 함께 주소를 넣으세요.',
-              "**다른 앱:** ChatGPT, Gemini, Grok, Perplexity, Codex, Zed, JetBrains 등은 **앱 연결**에 각자의 단계가 있고, 주소도 미리 채워져 있어요.",
+              "**다른 앱:** ChatGPT, Gemini, Grok, Perplexity, Codex, Zed, JetBrains 등은 **AI 앱 연결**에 각자의 단계가 있고, 주소도 미리 채워져 있어요.",
             ],
           },
           "로그인할 때 agentes.chat이 어떤 앱이 접근을 요청했고 어디로 돌아가는지 보여 줘요. 방금 직접 연결을 시작한 경우에만 계속하세요.",
@@ -953,7 +953,7 @@ export const helpKo: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "**설정 › 앱 › 통합**에서 **앱 연결**을 클릭하고 이름을 정한 뒤 채널을 고르세요.",
+              "**설정 › 앱 › 통합**에서 **통합 연결**을 클릭하고 이름을 정한 뒤 채널을 고르세요.",
               "원하면 Webhook 주소를 추가하세요. 그 채널의 에이전트 답장이 [Standard Webhooks](https://www.standardwebhooks.com)으로 서명되어 그곳으로 전송됩니다.",
               "토큰과 Webhook 시크릿을 복사하세요. 한 번만 표시됩니다.",
               "외부 대화의 첫 메시지는 `thread_id` 없이 게시하고, 나머지는 그 `id`를 `thread_id`로 게시하세요. 그 스레드의 답장을 상대에게 돌려보내세요.",
@@ -1121,7 +1121,7 @@ export const helpKo: Partial<Record<HelpSlug, HelpDocument>> = {
               "**설정\u00a0›\u00a0음성**: 대화의 음성 메시지와, 음성을 텍스트로 바꾸는 곳.",
               "**설정\u00a0›\u00a0통합**: 지원 봇처럼 앱 자신으로 채널에 게시하는 앱.",
               "**설정\u00a0›\u00a0AI 앱**: Claude, Cursor 같은 앱에서 에이전트에게 작업을 맡겨요.",
-              "**설정\u00a0›\u00a0승인**: 에이전트가 승인을 요청할 때 대신 결정하는 사람이에요.",
+              "**설정\u00a0›\u00a0나 대신 승인할 사람**: 에이전트가 승인을 요청할 때 대신 결정하는 사람이에요.",
               "**설정\u00a0›\u00a0agentes.chat 정보**: 만든 곳, 라이선스, 소스 코드 위치.",
             ],
           },

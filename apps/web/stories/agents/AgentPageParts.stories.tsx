@@ -132,6 +132,17 @@ export const UnsavedChanges: StoryObj = screen(page("?tab=instructions"), {
   },
 });
 
+/** An edit waiting in a section that isn't on the screen: the list marks it and the bar names it. */
+export const UnsavedInAnotherSection: StoryObj = screen(page("?tab=settings&sec=budget"), {
+  play: async () => {
+    const limit = await body().findByRole("textbox", { name: /^Monthly budget/ }, { timeout: 5000 });
+    await userEvent.clear(limit);
+    await userEvent.type(limit, "55");
+    await click("Channels");
+    await body().findByRole("region", { name: "Unsaved changes" }, { timeout: 5000 });
+  },
+});
+
 /** The bar's See: what changed since the last save, each with its Undo. */
 export const UnsavedChangesList: StoryObj = screen(page("?tab=instructions"), {
   play: async () => {
@@ -184,7 +195,7 @@ const switched: Run = {
 };
 
 /** Taking a secret off the agent's computer asks first. */
-export const RemoveSecret: StoryObj = screen(page("?tab=settings"), {
+export const RemoveSecret: StoryObj = screen(page("?tab=settings&sec=computer"), {
   state: (s) => {
     s.agentSecrets = {
       [ADA_ID]: [

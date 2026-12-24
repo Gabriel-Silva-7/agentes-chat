@@ -1,7 +1,7 @@
 import type { Agent, Memory, MemoryKind } from "@agenteschat/client";
 import { useMemory, useMemoryAction } from "@agenteschat/client";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
-import { daysBetween, relativeTime } from "@agenteschat/client/lib/format";
+import { daysBetween, formatShortDate, relativeTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { memoryLine } from "@agenteschat/client/lib/proposals";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
@@ -60,9 +60,7 @@ export function memorySource(t: TFunction, language: string, m: Memory) {
     : o.channel
       ? tt("memory.origin.inChannel", { channel: o.channel, defaultValue: ` in #${o.channel}` })
       : "";
-  const date = new Date(o.at)
-    .toLocaleDateString(language, { day: "numeric", month: "short", timeZone: "UTC" })
-    .replace(".", "");
+  const date = formatShortDate(language, o.at, false, "UTC");
   return `${how}${where} · ${date}`;
 }
 

@@ -2152,7 +2152,6 @@
     "search": "Suchen oder Adresse einfügen",
     "connected": "Verbunden",
     "seeAll": "Alle anzeigen",
-    "soon": "Bald",
     "adminsOnly": "Nur ein Admin von {{org}} verbindet Apps. Frag einen von ihnen.",
     "adminsOnlyPersonal": "Nur wer diesen Workspace betreut, verbindet Apps. Frag diese Person.",
     "asks": "{{text}} · bittet um deine Freigabe",

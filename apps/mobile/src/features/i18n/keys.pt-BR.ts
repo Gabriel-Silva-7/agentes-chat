@@ -2251,7 +2251,6 @@ export const featureKeysPtBR = {
     search: "Buscar ou colar um endereço",
     connected: "Conectados",
     seeAll: "Ver todos",
-    soon: "Em breve",
     adminsOnly: "Só um admin da {{org}} conecta apps. Peça para um deles.",
     adminsOnlyPersonal: "Só quem cuida deste workspace conecta apps. Peça para essa pessoa.",
     asks: "{{text}} · pede sua aprovação",

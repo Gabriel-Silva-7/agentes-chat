@@ -74,7 +74,7 @@ describe("an agent seen from outside its audience", () => {
     await settle(6);
     const row = screen()
       .getAllByRole("row")
-      .find((r) => r.querySelector(".team-who__text b")?.textContent === "Ada") as HTMLElement;
+      .find((r) => r.querySelector(".ac-mediarow__head b")?.textContent === "Ada") as HTMLElement;
     expect(row.querySelector(".team-private")?.textContent).toBe("Privado");
     expect(within(row).queryByRole("button", { name: /^Mais/ })).toBeNull();
     cleanup();

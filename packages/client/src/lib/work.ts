@@ -30,7 +30,7 @@ export const showsActivity = (org: Pick<OrgSummary, "showActivity"> | null | und
 export const toolLabel = (name: string) => name.replace(/[_-]+/g, " ").trim();
 
 /** A tool in "Usou a ferramenta …": the catalog's words, else its own name in words, without the app it starts with. */
-function toolWords(t: TFunction, tool: string, locale?: string) {
+export function toolWords(t: TFunction, tool: string, locale?: string) {
   const worded = catalogLabel(t, tool);
   return worded ? lowerFirst(worded, locale) : toolLabel(toolKey(tool).key || tool);
 }

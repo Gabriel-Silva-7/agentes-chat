@@ -359,45 +359,32 @@ function WaitFix({ agentId, wait }: { agentId: string; wait: WidgetWait }) {
 }
 
 /**
- * A board's actions in a page header (ADR 0135), Início's or a board's: "Organize" (pressed while organizing, then
- * "Done") and "+ Widget", the header's small buttons, as Share.
+ * A board's one action in a page header (ADR 0135), Início's or a board's: "+ Widget", or "Done" while organizing
+ * (Organize itself is in the header's ⋯).
  */
 export function BoardActions({
   arranging,
-  onArrange,
+  onDone,
   onAdd,
 }: {
   arranging: boolean;
-  /** Absent: no Organize (an empty board has nothing to move). */
-  onArrange?: () => void;
+  /** Ends Organize. */
+  onDone: () => void;
   /** Absent: no "+" (Home showing a board the person only sees). */
   onAdd?: () => void;
 }) {
   const { t } = useTranslation();
+  if (arranging)
+    return (
+      <Button size="sm" variant="primary" icon="check" onClick={onDone}>
+        {t("widgets.organize.done")}
+      </Button>
+    );
   return (
-    <>
-      {onArrange && (
-        <Button
-          size="sm"
-          variant={arranging ? "primary" : "default"}
-          icon={arranging ? "check" : "grid"}
-          aria-pressed={arranging}
-          onClick={onArrange}
-        >
-          {arranging ? t("widgets.organize.done") : t("widgets.organize.start")}
-        </Button>
-      )}
-      {onAdd && (
-        <Button
-          size="sm"
-          icon="plus"
-          aria-label={t("widgets.add.label")}
-          title={t("widgets.add.label")}
-          onClick={onAdd}
-        >
-          {t("widgets.add.short")}
-        </Button>
-      )}
-    </>
+    onAdd && (
+      <Button size="sm" icon="plus" aria-label={t("widgets.add.label")} title={t("widgets.add.label")} onClick={onAdd}>
+        {t("widgets.add.short")}
+      </Button>
+    )
   );
 }

@@ -274,7 +274,10 @@ export {
   applyDashboardEvent,
   type BarsWidgetSpec,
   type BoardItem,
+  type BoardShare,
+  boardAudienceOf,
   boardItems,
+  boardShareOf,
   busyWidgets,
   type ConfirmWidgetInput,
   type CreateDashboardInput,
@@ -326,6 +329,7 @@ export {
   type RankWidgetSpec,
   resizeItem,
   roleSeesBoard,
+  roleShareLevel,
   type ShareDashboardInput,
   type ShareWidgetSpec,
   type StatsWidgetSpec,
@@ -411,6 +415,7 @@ export {
   widgetWaitOf,
   widgetWaitText,
   withEditRoles,
+  withRoleShare,
 } from "./dashboards";
 export {
   askControlWords,

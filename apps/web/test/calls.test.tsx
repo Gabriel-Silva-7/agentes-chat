@@ -836,7 +836,7 @@ describe("calls in a conversation", () => {
     state.voiceCalls = fakeVoiceCalls();
     const ada = state.agents.find((a) => a.id === ADA_ID);
     if (ada) ada.cameraScene = "lighthouse";
-    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=settings`, { api: createFakeApi(state) });
+    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=settings&sec=calls`, { api: createFakeApi(state) });
     await settle(8);
     const card = screen().getByRole("group", { name: "Câmera" }).closest(".camera-pick") as HTMLElement;
     // Never every room at once: the one shown and its neighbours draw, the rest hold their place empty.
@@ -1566,6 +1566,37 @@ describe("calls in a conversation", () => {
     expect(state.calls.some((c) => c.method === "calls.inviteAgent" && c.args[1] === ATLAS_ID)).toBe(true);
   });
 
+  test("Invite with the channel's members unread says so with Try again, never that everyone is here", async () => {
+    const state = voiceChannel(seedState());
+    state.voiceCalls = fakeVoiceCalls();
+    const api = createFakeApi(state);
+    api.chat.members = async () => {
+      throw new Error("offline");
+    };
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(6);
+    await click(screen().getAllByRole("button", { name: "Iniciar chamada" })[0] as HTMLElement);
+    await click(within(stage()).getByRole("button", { name: "Convidar" }));
+    const dialog = within(screen().getByRole("dialog", { name: "Convidar para a chamada" }));
+    expect(dialog.getByRole("button", { name: "Tentar de novo" })).toBeTruthy();
+  });
+
+  test("Invite with the agents unread still offers the people, with Try again under them", async () => {
+    const state = voiceChannel(seedState());
+    state.voiceCalls = fakeVoiceCalls();
+    const api = createFakeApi(state);
+    api.agents.list = async () => {
+      throw new Error("offline");
+    };
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(6);
+    await click(screen().getAllByRole("button", { name: "Iniciar chamada" })[0] as HTMLElement);
+    await click(within(stage()).getByRole("button", { name: "Convidar" }));
+    const dialog = within(screen().getByRole("dialog", { name: "Convidar para a chamada" }));
+    expect(dialog.getByRole("button", { name: /João/ })).toBeTruthy();
+    expect(dialog.getByRole("button", { name: "Tentar de novo" })).toBeTruthy();
+  });
+
   test("Invite has the channel's people too: one rings, shows ringing on the stage, and is no longer offered", async () => {
     const state = voiceChannel(seedState());
     state.voiceCalls = fakeVoiceCalls();
@@ -2106,6 +2137,23 @@ describe("the call's recap", () => {
     await click(within(card).getByRole("button", { name: "Ler a transcrição" }));
     await settle(8);
     expect(screen().getByRole("dialog", { name: "Standup" }).textContent).toContain("O login foi corrigido.");
+  });
+
+  test("a transcript that couldn't be read says so with Try again, never that there is none", async () => {
+    const state = seedState();
+    state.voiceCalls = fakeVoiceCalls();
+    state.messages.push(recapMessage(recap({ state: "failed", actionItems: [], decisions: [] })));
+    const api = createFakeApi(state);
+    api.calls.transcript = async () => {
+      throw new Error("offline");
+    };
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(6);
+    await click(screen().getByRole("button", { name: "Ler a transcrição" }));
+    await settle(8);
+    const dialog = within(screen().getByRole("dialog", { name: "Standup" }));
+    expect(dialog.queryByText("Esta chamada não tem transcrição.")).toBeNull();
+    expect(dialog.getByRole("button", { name: "Tentar de novo" })).toBeTruthy();
   });
 
   test("a recap no agent's AI could write says so, with an AI to connect, and keeps the transcript", async () => {

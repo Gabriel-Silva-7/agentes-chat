@@ -38,7 +38,7 @@ import {
 } from "@agenteschat/ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LoadingLine } from "@/components/Loading";
+import { ErrorState, LoadingLine } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { navigateAway } from "@/lib/navigate";
 import { ChangedTag, useAgentEdit, WasLine } from "./context";
@@ -267,7 +267,9 @@ function MergeRepoDialog({ chosen, onClose }: { chosen: string[]; onClose: () =>
           <LoadingLine width={220} />
         </div>
       ) : listing.isError ? (
-        <p className="ac-dialog__empty">{t("repos.unavailable")}</p>
+        <div className="ac-dialog__body">
+          <ErrorState message={t("repos.unavailable")} onRetry={() => void listing.refetch()} />
+        </div>
       ) : (
         <Locked when={save.isPending}>
           <DialogSearchList
@@ -440,7 +442,9 @@ export function RepoDialog({
           <LoadingLine width={220} />
         </div>
       ) : listing.isError ? (
-        <p className="ac-dialog__empty">{t("repos.unavailable")}</p>
+        <div className="ac-dialog__body">
+          <ErrorState message={t("repos.unavailable")} onRetry={() => void listing.refetch()} />
+        </div>
       ) : (
         <DialogSearchList
           query={q}

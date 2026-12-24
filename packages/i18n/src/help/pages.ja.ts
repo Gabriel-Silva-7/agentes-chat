@@ -535,7 +535,7 @@ export const helpJa: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "誰かのメールボックスでの操作は、その本人だけを待ちます。エージェントへの新しいアクセスは、エージェントを管理する人を待ちます。",
-          "あなたの右腕の Lodi も、ほかのエージェントが提案する新しいエージェントや、エージェントのモデル、予算、チャンネルの変更を、あなたが頼んだときに限り、代わりに承認できます。誰があなたの代わりを務めるか、Lodi が何を承認するかは **設定\u00a0›\u00a0アカウント\u00a0›\u00a0承認** で選べます。",
+          "あなたの右腕の Lodi も、ほかのエージェントが提案する新しいエージェントや、エージェントのモデル、予算、チャンネルの変更を、あなたが頼んだときに限り、代わりに承認できます。誰があなたの代わりを務めるか、Lodi が何を承認するかは **設定\u00a0›\u00a0アカウント\u00a0›\u00a0代わりに承認する人** で選べます。",
         ],
       },
       {
@@ -714,7 +714,7 @@ export const helpJa: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Claude Code:** `claude mcp add --transport http --scope user agentes <address>` を実行し、`/mcp` と入力して agentes を選び、**Authenticate** を選びます。今のフォルダだけで使う場合は `--scope user` を外してください。",
               "**Cursor:** **設定 › AIアプリ** の **Cursorに追加** を使うか、`~/.cursor/mcp.json` にアドレスを書きます。初めて使うときに Cursor がログインを求めます。",
               '**VS Code:** **VS Codeに追加** を使うか、`.vscode/mcp.json` に `"type": "http"` と一緒にアドレスを書きます。',
-              "**ほかのアプリ:** ChatGPT, Gemini, Grok, Perplexity, Codex, Zed, JetBrainsなどは、**アプリを接続** にそれぞれの手順があり、アドレスも入力済みです。",
+              "**ほかのアプリ:** ChatGPT, Gemini, Grok, Perplexity, Codex, Zed, JetBrainsなどは、**AIアプリを接続** にそれぞれの手順があり、アドレスも入力済みです。",
             ],
           },
           "ログインするとき、agentes.chat はどのアプリがアクセスを求めているか、どこに戻るかを表示します。自分で接続を始めたばかりの場合だけ続けてください。",
@@ -958,7 +958,7 @@ export const helpJa: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "**設定 › アプリ › 連携** で **アプリを接続** をクリックし、名前を付けてチャンネルを選びます。",
+              "**設定 › アプリ › 連携** で **連携を接続** をクリックし、名前を付けてチャンネルを選びます。",
               "必要なら Webhook のアドレスを追加します。そのチャンネルでのエージェントの返信は、[Standard Webhooks](https://www.standardwebhooks.com) で署名されてそこに送られます。",
               "トークンと Webhook シークレットをコピーします。表示されるのは一度だけです。",
               "外部の会話の最初のメッセージは `thread_id` なしで投稿し、残りはその `id` を `thread_id` にして投稿します。そのスレッドの返信を相手に送り返します。",
@@ -1127,7 +1127,7 @@ export const helpJa: Partial<Record<HelpSlug, HelpDocument>> = {
               "**設定\u00a0›\u00a0音声**：会話でのボイスメッセージと、音声をテキストにするサービス。",
               "**設定\u00a0›\u00a0連携**：サポートボットのように、アプリ自身としてチャンネルに投稿するアプリ。",
               "**設定\u00a0›\u00a0AIアプリ**：Claude、Cursor などのアプリからエージェントにタスクを頼めます。",
-              "**設定\u00a0›\u00a0承認**：エージェントがあなたの承認を求めたとき、代わりに決める人。",
+              "**設定\u00a0›\u00a0代わりに承認する人**：エージェントがあなたの承認を求めたとき、代わりに決める人。",
               "**設定\u00a0›\u00a0agentes.chat について**：開発元、ライセンス、ソースコードの場所。",
             ],
           },

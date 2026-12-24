@@ -569,13 +569,13 @@ function checkTurn(ids: string[], count: number) {
     );
 }
 
-/** Standalone notices share the date divider's centre. Only a reply request needs a row of buttons. */
+/** What came from GitHub stands on the messages' edge, as wide as their cards. Only a reply request has a row of buttons. */
 function checkEvents() {
   checkTurn(["merge"], 2);
   const list = document.querySelector(".channel__messages");
   const events = list?.querySelectorAll<HTMLElement>(":scope > .cn-pill > .cn-github");
   if (!list || events?.length !== 3) throw new Error("Missing the GitHub comments or merge");
-  const centre = list.getBoundingClientRect().left + list.clientLeft + list.clientWidth / 2;
+  const edge = list.querySelector(".ac-msg__body")?.getBoundingClientRect().left ?? Number.NaN;
   let bottom: number | undefined;
   for (const event of events) {
     const frame = event.getBoundingClientRect();
@@ -584,7 +584,7 @@ function checkEvents() {
     if (!main) throw new Error("Missing the event summary");
     if (bottom !== undefined && frame.top - bottom < 8) throw new Error("The GitHub cards are too close");
     bottom = frame.bottom;
-    if (Math.abs(frame.left + frame.width / 2 - centre) > 1) throw new Error("Off-centre event");
+    if (!(Math.abs(frame.left - edge) <= 1)) throw new Error(`An event at ${frame.left}, the messages at ${edge}`);
     if (event.parentElement?.dataset.messageId === "pr-merged") {
       const show = buttons[0]?.getBoundingClientRect();
       if (!show || buttons.length !== 1 || show.width >= frame.width / 2)
@@ -595,8 +595,8 @@ function checkEvents() {
     } else {
       const actions = event.querySelector(".cn-github__actions")?.getBoundingClientRect();
       if (!actions || buttons.length !== 2) throw new Error("Missing the comment's actions");
-      if (actions.top < main.bottom || Math.abs(actions.left + actions.width / 2 - centre) > 1)
-        throw new Error("Off-centre or overlapping actions");
+      if (actions.top < main.bottom || Math.abs(actions.left - main.left) > 1)
+        throw new Error("The actions overlap the summary or leave its edge");
     }
     for (const button of buttons) {
       const box = button.getBoundingClientRect();

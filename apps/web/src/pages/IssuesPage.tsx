@@ -102,6 +102,7 @@ import {
   isStalled,
   rankAt,
   STATUS_ICON,
+  stoppedAgentId,
   type CardState as TaskState,
   taskAgentId,
   useAssigneeColor,
@@ -928,9 +929,18 @@ const STATE_ICON: Record<TaskState["kind"], IconName> = {
   blocked: "waiting",
 };
 
-/** The one state a task's card and row say beside who has it ("Pergunta algo", "Parado há 2 dias"). */
-function StateWords({ state }: { state: TaskState }) {
+/** A task's state in words; stopped work names its agent when the task is someone else's. */
+function useStateText() {
   const { t } = useTranslation();
+  const actors = useActors();
+  return (i: Issue, state: TaskState) => {
+    const stopped = stoppedAgentId(i);
+    return cardStateText(t, state, undefined, stopped ? actors.name({ type: "agent", id: stopped }) : undefined);
+  };
+}
+
+/** The one state a task's card and row say beside who has it ("Pergunta algo", "Parado há 2 dias"). */
+function StateWords({ state, words }: { state: TaskState; words: string }) {
   const failed = state.kind === "blocked" && state.blocked.reason === "failed";
   return (
     <span
@@ -938,7 +948,7 @@ function StateWords({ state }: { state: TaskState }) {
       data-tone={state.kind === "running" ? "agent" : state.kind === "stalled" ? "rest" : "warn"}
     >
       <Icon name={failed ? "alert" : STATE_ICON[state.kind]} size={14} inline />
-      {cardStateText(t, state)}
+      {words}
     </span>
   );
 }
@@ -952,6 +962,7 @@ function StateWords({ state }: { state: TaskState }) {
  */
 function CardWho({ issue: i, state, assignee }: { issue: Issue; state: TaskState | null; assignee: boolean }) {
   const actors = useActors();
+  const stateText = useStateText();
   const all = assignee ? i.assignees : [];
   const [who] = all;
   if (!who && !state) return null;
@@ -975,7 +986,7 @@ function CardWho({ issue: i, state, assignee }: { issue: Issue; state: TaskState
       {state && (
         <>
           {who && " "}
-          <StateWords state={state} />
+          <StateWords state={state} words={stateText(i, state)} />
         </>
       )}
     </span>
@@ -1271,6 +1282,7 @@ function ListHead({
 function useTaskCard(i: Issue) {
   const { t } = useTranslation();
   const actors = useActors();
+  const stateText = useStateText();
   const whoId = useId();
   const state = cardState(i, useTaskLive(i));
   const name = t("issues.open", { number: i.number, title: i.title });
@@ -1281,7 +1293,7 @@ function useTaskCard(i: Issue) {
   );
   return {
     state,
-    label: state ? `${name}, ${cardStateText(t, state)}` : name,
+    label: state ? `${name}, ${stateText(i, state)}` : name,
     who,
     describedBy: (help: string) => (who ? `${whoId} ${help}` : help),
   };

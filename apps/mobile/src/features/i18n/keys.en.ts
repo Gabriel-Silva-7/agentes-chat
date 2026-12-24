@@ -2215,9 +2215,9 @@ export const featureKeysEn = {
       header: "Asking to join",
       title: "{{name}} wants to join {{org}}",
       allow: "Let it join",
-      deny: "Deny",
+      deny: "Refuse",
       joined: "{{name}} joined",
-      denied: "{{name}} was denied",
+      denied: "{{name}} was refused",
     },
     connect: {
       title: "Connect a device",
@@ -2407,7 +2407,6 @@ export const featureKeysEn = {
     connected: "Connected",
     /** A category's shelf: its whole list, on a screen of its own. */
     seeAll: "See all",
-    soon: "Soon",
     adminsOnly: "Only an admin of {{org}} connects apps. Ask one of them.",
     /** In a personal workspace (ADR 0159): its owner and whoever helps run it, never "an admin of Personal". */
     adminsOnlyPersonal: "Only whoever runs this workspace connects apps. Ask them.",

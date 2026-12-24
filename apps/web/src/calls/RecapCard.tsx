@@ -38,7 +38,7 @@ import { ActorAvatar, ActorWho } from "@/components/AgentAvatar";
 import { fileSaver } from "@/components/artifacts/fileSaver";
 import { useMaybeArtifactViewer } from "@/components/artifacts/viewer-context";
 import { useConnectAi } from "@/components/connect-ai-context";
-import { LoadingList } from "@/components/Loading";
+import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
@@ -224,6 +224,8 @@ function RecapDialog({
         <TabPanel value="transcript">
           {transcript.isPending ? (
             <LoadingList />
+          ) : transcript.isError && !transcript.data ? (
+            <ErrorState error={transcript.error} onRetry={() => void transcript.refetch()} />
           ) : turns.length === 0 ? (
             <Notice>{t("callRecap.noTranscript")}</Notice>
           ) : (

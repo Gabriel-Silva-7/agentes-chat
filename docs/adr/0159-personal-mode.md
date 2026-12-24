@@ -62,6 +62,9 @@ same shape.
   and delete, and its built-in areas, databases and rules. Skills is a tab of its own since Skills became a page of its
   own (ADR 0020, amendment of 2026-11-25): what an agent knows is something one person looks for, not a setting to dig
   for. Every tab and section keeps its address: one that points into Advanced opens it there.
+  Amended on 2026-12-23: since Settings shows one section at a time and the bar shows every tab that fits, the page has a
+  team's tabs, names and sections, with no Advanced tab. Only Apps differs: its built-in areas, databases and rules are
+  under one fold. An address into Advanced opens Settings.
 - **On the phone:** the same, from the same shared numbers and helpers: the first question's two cards side by side
   with the same drawings (`@agenteschat/client/lib/purpose-scene`); an agent's brakes, who it reports to, its rules
   for good, its repositories and deleting it on an Advanced screen of its own, a row away from its edit screen and its

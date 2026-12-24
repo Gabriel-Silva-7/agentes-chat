@@ -291,7 +291,7 @@ function MachinePage({ machineId }: { machineId: string }) {
       : s?.kind === "offline" && s.cause && s.lastSeenAt
         ? offlineCauseText(t, s.cause, clockAt(i18n.language, s.lastSeenAt), "line", terminalInstall(m))
         : device
-          ? taskLimitLine(t, device, mayChangeTasks(device, meId ?? "", can(org, "configure")))
+          ? taskLimitLine(t, device)
           : null;
   const notes = [
     causeLine,

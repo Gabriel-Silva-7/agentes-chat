@@ -194,11 +194,11 @@ describe("secret requests (ADR 0027)", () => {
     expect(card.hasAttribute("data-ask-mine")).toBe(false);
   });
 
-  test("Recusar closes it", async () => {
+  test("Agora não closes it", async () => {
     const pair = await generateSecretKeyPair();
     const { state } = await withRequest("u-walter", pair.publicKey);
     const card = screen().getByRole("group", { name: "Pedido de segredo de Ada" });
-    await click(within(card).getByRole("button", { name: "Recusar" }));
+    await click(within(card).getByRole("button", { name: "Agora não" }));
     await settle(4);
     expect(state.calls.some((c) => c.method === "secrets.decline")).toBe(true);
     const done = screen().getByRole("group", { name: "Pedido de segredo de Ada" });
@@ -352,7 +352,7 @@ describe("secret requests (ADR 0027)", () => {
     expect(done.textContent).toContain("A tarefa de Ada parou antes da resposta.");
     for (const gone of ["esperando você", "Vale até"]) expect(done.textContent).not.toContain(gone);
     expect(within(done).queryByRole("button", { name: "Enviar" })).toBeNull();
-    expect(within(done).queryByRole("button", { name: "Recusar" })).toBeNull();
+    expect(within(done).queryByRole("button", { name: "Agora não" })).toBeNull();
     expect(within(done).queryByLabelText(KEY_LABEL)).toBeNull();
   });
 

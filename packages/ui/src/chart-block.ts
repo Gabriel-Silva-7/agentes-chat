@@ -245,9 +245,9 @@ export function chartShares(spec: ChartSpec): number[] {
 export function chartTable(
   spec: ChartSpec,
   locale: string,
-  words: { item: string; share: string },
+  words: { share: string },
 ): { header: string[]; rows: string[][] } {
-  const header = [words.item, ...spec.series.map((s) => s.name || words.item)];
+  const header = ["", ...spec.series.map((s) => s.name || "")];
   const shares = spec.type === "pie" ? chartShares(spec) : null;
   if (shares) header.push(words.share);
   const rows = spec.labels.map((label, i) => {

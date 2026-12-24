@@ -7,7 +7,7 @@ import {
   useSidebarItems,
   useWikiTree,
 } from "@agenteschat/client";
-import { AGENT_SECTIONS, AGENT_TABS, PERSONAL_AGENT_TABS } from "@agenteschat/client/lib/agent-edit";
+import { AGENT_SECTIONS, AGENT_TABS, agentSectionKey } from "@agenteschat/client/lib/agent-edit";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import {
   canTalk,
@@ -25,11 +25,12 @@ import { settingsSectionNameKey } from "@agenteschat/client/lib/personal-view";
 import { recentFace, recentName, recentTarget, recentWhere } from "@agenteschat/client/lib/recents";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { offersCode } from "@agenteschat/client/lib/sidebar-items";
-import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
+import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { Avatar, CommandPalette, Icon, type PaletteItem } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useCalls } from "@/calls/CallProvider";
 import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
 import { useAppStore } from "@/components/app-store-context";
 import { useHelpItems } from "@/components/Help";
@@ -92,6 +93,7 @@ function CommandMenuOpen({
 }) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
+  const calls = useCalls()?.available;
   const dir = useDirectory(org.id);
   const channels = useChannels(org.id);
   const server = useAuthConfig().data;
@@ -178,7 +180,7 @@ function CommandMenuOpen({
       { key: "team", to: "/org/$orgId/team", icon: "agent", label: t("shell.team") },
       // Skills is a page of its own (ADR 0020, amendment of 2026-11-25), no longer a settings section to find here.
       { key: "skills", to: "/org/$orgId/skills", icon: "bolt", label: t("shell.skills") },
-      { key: "members", to: "/org/$orgId/members", icon: "members", label: t("shell.members") },
+      { key: "members", to: "/org/$orgId/members", icon: "members", label: t("settings.section.membersPersonal") },
       { key: "search", to: "/org/$orgId/search", icon: "search", label: t("shell.searchWorkspace") },
     ] as const;
     for (const p of pages) {
@@ -260,17 +262,15 @@ function CommandMenuOpen({
     }
     // Each agent's own options, only for a typed query ("ada model", "instructions").
     const agentsGroup = t("palette.agents");
-    // A personal workspace's bar has fewer tabs (ADR 0159); "advanced" is where its sections land, not a place to name.
-    const tabs = AGENT_TABS.filter(
-      (tab) => tab !== "advanced" && (!isPersonal(org) || (PERSONAL_AGENT_TABS as readonly string[]).includes(tab)),
-    );
+    // "advanced" is an older address, not a place to name.
+    const tabs = AGENT_TABS.filter((tab) => tab !== "advanced");
     // The roles I hold: an agent one of them answers for is mine too (ADR 0085, addendum of 2026-11-21).
     const myRoleIds = dir.members.find((m) => m.userId === me.user.id)?.roleIds ?? [];
     for (const a of dir.agents) {
       if (!listsAgent(org, a)) continue;
       const mark = <AgentAvatar agentId={a.id} size="sm" name={a.name} />;
       const keywords = [a.handle, t("palette.agentKeywords")].join(" ");
-      // The agent's name alone finds its page; a word past it finds the rest, never a dozen "Ada ·" rows for "ada".
+      // The agent's name alone finds its conversation; a word past it finds the rest, never a dozen "Ada ·" rows.
       const subject = `${a.name} ${a.handle}`;
       const params = { orgId, agentId: a.id };
       // Who manages the agent changes everything; its owner who thinks, its look, audience and computer (the server's
@@ -301,7 +301,8 @@ function CommandMenuOpen({
           keywords,
           mark,
           searchOnly: true,
-          subject: tab === "overview" ? undefined : subject,
+          // Someone it can't be written to has no conversation row: the page is then what its name finds.
+          subject: tab === "overview" && !startsDm(org, a) ? undefined : subject,
           onSelect: () =>
             void navigate({
               to: "/org/$orgId/agents/$agentId",
@@ -313,12 +314,18 @@ function CommandMenuOpen({
       if (!edits) continue;
       for (const sec of AGENT_SECTIONS) {
         // "Quem pensa" is the model item above; archiving is for who manages the agent; the right hand's page has no
-        // "Quem pode editar": who manages agents edits it (ADR 0137).
-        if (sec === "brain" || (sec === "danger" && !manages) || (sec === "editors" && isRightHand(a))) continue;
+        // "Quem pode editar": who manages agents edits it (ADR 0137). Its voice and camera, where calls are on.
+        if (
+          (sec === "calls" && !calls) ||
+          sec === "brain" ||
+          (sec === "danger" && !manages) ||
+          (sec === "editors" && isRightHand(a))
+        )
+          continue;
         list.push({
           key: `as:${a.id}:${sec}`,
           group: agentsGroup,
-          label: t("palette.agentOption", { name: a.name, what: t(`agentPage.settings.${sec}`) }),
+          label: t("palette.agentOption", { name: a.name, what: t(agentSectionKey(sec)) }),
           keywords,
           mark,
           searchOnly: true,
@@ -400,6 +407,7 @@ function CommandMenuOpen({
     return list;
   }, [
     help,
+    calls,
     channels.data,
     recents.data,
     dir.authorName,
@@ -428,19 +436,20 @@ function CommandMenuOpen({
     (q: string): PaletteItem[] => {
       const text = q.trim();
       if (!text) return [];
-      // "theo, resume a semana" → just Theo; otherwise the first three.
+      // "theo, resume a semana" → just Theo, whose name alone is its conversation's row; otherwise the first three.
       const named = askable.filter((a) => text.toLowerCase().startsWith(a.name.toLowerCase()));
       const targets = (named.length > 0 ? named : askable).slice(0, 3);
-      return targets.map((a) => {
+      return targets.flatMap((a) => {
         const body = named.length > 0 ? text.slice(a.name.length).replace(/^[\s,:]+/, "") : text;
+        if (!body) return [];
         return {
           key: `ask:${a.id}`,
           group: t("palette.ask"),
-          label: t("palette.askLabel", { name: a.name, text: body || text }),
+          label: t("palette.askLabel", { name: a.name, text: body }),
           sub: t("palette.newConversation"),
           mark: <AgentAvatar agentId={a.id} size="sm" name={a.name} />,
           onSelect: () => {
-            setDraftFor(`agent:${a.id}`, body || text);
+            setDraftFor(`agent:${a.id}`, body);
             void navigate({ to: "/org/$orgId/dm/agent/$agentId", params: { orgId: org.id, agentId: a.id } });
           },
         };

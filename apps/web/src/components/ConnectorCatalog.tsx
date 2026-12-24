@@ -137,7 +137,8 @@ export interface CatalogEntry {
   look: BrandLook;
   /** How it connects; a plugin says it in its own words (`plugins.<id>.how`). */
   how: string | null;
-  who: string;
+  /** Who gets it once connected; null for one connected already, whose own page says who uses it. */
+  who: string | null;
   /** What agents could do there; `asks` = it always asks a person first. */
   can: { text: string; asks: boolean }[];
   /**
@@ -401,7 +402,7 @@ export function useCatalogEntries({
               : !connected.has(d.id)
                 ? null
                 : t(d.kind === "remote_mcp" ? "connectors.detail.accountsText" : "connectors.detail.replaceText"),
-          who: t(!connected.has(d.id) && !d.needsApp ? "connectors.store.whoAll" : "connectors.store.whoChoose"),
+          who: connected.has(d.id) ? null : t(d.needsApp ? "connectors.store.whoChoose" : "connectors.store.whoAll"),
           again: d.kind === "remote_mcp" ? "add" : "reconnect",
           pick: () => onPick?.(d),
           secondary:
@@ -572,35 +573,6 @@ export function StoreFeatured({
   );
 }
 
-/**
- * Settings › Connectors' way to the store: a few services' marks (the suggestions first), how many this server
- * connects and "Browse connectors", on one line between hairlines. The marks say which: no line of their names.
- */
-export function StoreBand({ entries, onOpen }: { entries: CatalogEntry[]; onOpen: () => void }) {
-  const { t } = useTranslation();
-  const ready = entries.filter((e) => e.available && !e.connected);
-  if (ready.length === 0) return null;
-  const shown = [
-    ...SUGGESTED.map((k) => ready.find((e) => e.key === k)).filter((e): e is CatalogEntry => !!e),
-    ...ready.filter((e) => !SUGGESTED.includes(e.key)),
-  ].slice(0, 5);
-  return (
-    <div className="store-band">
-      <span className="store-band__marks" aria-hidden="true">
-        {shown.map((e) => (
-          <span key={e.key}>{e.icon("md")}</span>
-        ))}
-      </span>
-      <span className="store-band__text">
-        <b>{t("connectors.store.bandTitle", { count: ready.length })}</b>
-      </span>
-      <Button variant="primary" size="sm" onClick={onOpen}>
-        {t("connectors.store.browse")}
-      </Button>
-    </div>
-  );
-}
-
 /** A connection's line while the list loads: the mark, its name and what's under it, who uses it. */
 function SkeletonLine({ seed }: { seed: number }) {
   return (
@@ -615,27 +587,11 @@ function SkeletonLine({ seed }: { seed: number }) {
   );
 }
 
-/** Settings › Connectors loading: the band's line (who may add), the list's heading and three lines, sized as they come. */
-export function ConnectedSkeleton({ band }: { band: boolean }) {
+/** Settings › Connectors loading: the list's heading and three lines, sized as they come. */
+export function ConnectedSkeleton() {
   const { t } = useTranslation();
   return (
     <SkeletonGroup label={t("common.loadingList")} className="store-skeleton">
-      {band && (
-        <div className="store-band">
-          <span className="store-band__marks">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <span key={i}>
-                <Skeleton shape="block" width={34} height={34} className="store-skeleton__mark" />
-              </span>
-            ))}
-          </span>
-          <span className="store-band__text">
-            <Skeleton width={180} height={14} />
-            <Skeleton width={260} height={10} />
-          </span>
-          <Skeleton shape="block" width={116} height={32} />
-        </div>
-      )}
       <Skeleton width={120} height={20} />
       <ul className="store-list">
         {[0, 1, 2].map((i) => (
@@ -710,7 +666,7 @@ export function StoreRows({ entries, onOpen }: { entries: CatalogEntry[]; onOpen
             !e.available && (
               <span className="store-state" data-s="soon">
                 <Icon name="lock" size={14} />
-                {t("connectors.soon")}
+                {t("common.soon")}
               </span>
             )
           )}
@@ -832,10 +788,12 @@ export function ServiceDialog({
                 <dt>{t("connectors.store.howLabel")}</dt>
                 <dd>{entry.how}</dd>
               </div>
-              <div>
-                <dt>{t("connectors.who")}</dt>
-                <dd>{entry.who}</dd>
-              </div>
+              {entry.who && (
+                <div>
+                  <dt>{t("connectors.who")}</dt>
+                  <dd>{entry.who}</dd>
+                </div>
+              )}
             </dl>
             <EntryCan entry={entry} title={t("connectors.detail.can")} />
             {entry.after && (
@@ -880,7 +838,7 @@ export function ServiceDialog({
               </Button>
             ) : (
               <Button variant="primary" disabled>
-                {t("connectors.soon")}
+                {t("common.soon")}
               </Button>
             )}
           </DialogFooter>
@@ -976,20 +934,6 @@ function PluginDialog({
     >
       <DialogBody className="store-dialog__body">
         <PluginNotice recipe={plugin.recipe} onOther={other && onOpenKey ? () => onOpenKey(other) : undefined} />
-        <dl className="store-strip">
-          <div>
-            <dt>{t("connectors.store.howLabel")}</dt>
-            <dd>{t(`plugins.${words}.how`)}</dd>
-          </div>
-          <div>
-            <dt>{t("connectors.who")}</dt>
-            <dd>{t("plugins.whoOne")}</dd>
-          </div>
-          <div>
-            <dt>{t("connectors.store.asksLabel")}</dt>
-            <dd>{t(`plugins.${words}.asks`)}</dd>
-          </div>
-        </dl>
         <EntryCan entry={entry} title={g ? t("plugins.canTitle", g) : t("connectors.detail.can")} />
         <section>
           <h4>{t("plugins.needsTitle")}</h4>

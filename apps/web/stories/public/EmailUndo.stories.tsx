@@ -34,7 +34,7 @@ export const EmailChangeUndone: StoryObj = screen("/email-undo?token=tok-1", {
   state: mailed(),
   play: async () => {
     await press("Bring it back");
-    await heading("Your email is back");
+    await heading("Your email is back.");
   },
 });
 
@@ -45,7 +45,7 @@ export const EmailTakenMeanwhile: StoryObj = screen("/email-undo?token=tok-1", {
   }),
   play: async () => {
     await press("Bring it back");
-    await heading("Another account has this email");
+    await heading("Another account has this email.");
   },
 });
 
@@ -61,7 +61,7 @@ export const ChatAppUnlinked: StoryObj = screen("/email-undo?kind=surface&token=
   state: mailed({}, chatApp({ undo: { unlinked: true, display: "15555550123" } })),
   play: async () => {
     await press("Unlink");
-    await heading("Example Chat unlinked");
+    await heading("Example Chat unlinked.");
   },
 });
 
@@ -69,7 +69,7 @@ export const ChatAppAlreadyUnlinked: StoryObj = screen("/email-undo?kind=surface
   state: mailed({}, chatApp({ undo: { unlinked: false, display: null } })),
   play: async () => {
     await press("Unlink");
-    await heading("Already unlinked");
+    await heading("Already unlinked.");
   },
 });
 
@@ -80,7 +80,7 @@ export const GitHubUnlinked: StoryObj = screen("/email-undo?kind=github&token=to
   state: mailed(),
   play: async () => {
     await press("Unlink it");
-    await heading("@ana-gh unlinked");
+    await heading("@ana-gh unlinked.");
   },
 });
 

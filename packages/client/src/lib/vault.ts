@@ -3,7 +3,7 @@ import { MAX_SECRET_BYTES } from "./secret-box";
 
 /*
  * The Vault's rules the web and the phone share (ADR 0144 §11): a key's name, who may move an item, and a .env file
- * (or a JSON object of names and values) read in the app for "Import .env". Pure: a file's text comes in, names and
+ * (or a JSON object of names and values) read in the app for "Import keys". Pure: a file's text comes in, names and
  * values come out, and nothing here keeps, logs or sends anything. The values leave the app only in the save request.
  */
 

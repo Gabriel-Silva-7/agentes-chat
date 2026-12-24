@@ -535,7 +535,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Een actie in iemands eigen mailbox wacht alleen op die persoon. Nieuwe toegang voor een agent wacht op wie agents beheert.",
-          "Lodi, je rechterhand, kan ook voor jou nieuwe agents goedkeuren die andere agents voorstellen, en wijzigingen in het model, budget en de kanalen van een agent, alleen als jij erom vroeg. Wie jou vervangt en wat Lodi goedkeurt, kies je in **Instellingen\u00a0›\u00a0Je account\u00a0›\u00a0Goedkeuringen**.",
+          "Lodi, je rechterhand, kan ook voor jou nieuwe agents goedkeuren die andere agents voorstellen, en wijzigingen in het model, budget en de kanalen van een agent, alleen als jij erom vroeg. Wie jou vervangt en wat Lodi goedkeurt, kies je in **Instellingen\u00a0›\u00a0Je account\u00a0›\u00a0Wie keurt voor mij goed**.",
         ],
       },
       {
@@ -714,7 +714,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Claude Code:** voer `claude mcp add --transport http --scope user agentes <address>` uit, typ dan `/mcp`, kies agentes en **Authenticate**. Alleen voor de huidige map laat je `--scope user` weg.",
               "**Cursor:** **Toevoegen aan Cursor** in **Instellingen › AI-apps**, of het adres in `~/.cursor/mcp.json`. Cursor vraagt je in te loggen als je hem voor het eerst gebruikt.",
               '**VS Code:** **Toevoegen aan VS Code**, of het adres in `.vscode/mcp.json` met `"type": "http"`.',
-              "**Andere apps:** ChatGPT, Gemini, Grok, Perplexity, Codex, Zed, JetBrains en meer hebben elk hun eigen stappen in **App koppelen**, met je adres al ingevuld.",
+              "**Andere apps:** ChatGPT, Gemini, Grok, Perplexity, Codex, Zed, JetBrains en meer hebben elk hun eigen stappen in **AI-app koppelen**, met je adres al ingevuld.",
             ],
           },
           "Bij het inloggen laat agentes.chat zien welke app om toegang vroeg en waar hij naar terugkeert. Ga alleen verder als je de koppeling net zelf bent gestart.",
@@ -958,7 +958,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "Klik in **Instellingen › Apps › Integraties** op **App verbinden**, geef hem een naam en kies zijn kanalen.",
+              "Klik in **Instellingen › Apps › Integraties** op **Integratie verbinden**, geef hem een naam en kies zijn kanalen.",
               "Voeg desgewenst een webhookadres toe: elk antwoord van een agent in zijn kanalen gaat daarheen, ondertekend met [Standard Webhooks](https://www.standardwebhooks.com).",
               "Kopieer het token en het webhookgeheim. Ze worden één keer getoond.",
               "Post het eerste bericht van elk gesprek van buiten zonder `thread_id`, en de rest met zijn `id` als `thread_id`. Stuur de antwoorden in die thread terug naar de persoon.",
@@ -1127,7 +1127,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Instellingen\u00a0›\u00a0Spraak**: Spraakberichten in gesprekken, en wie spraak omzet in tekst.",
               "**Instellingen\u00a0›\u00a0Integraties**: Apps die als zichzelf in kanalen posten, zoals een supportbot.",
               "**Instellingen\u00a0›\u00a0AI-apps**: Geef de agents taken vanuit Claude, Cursor en andere apps.",
-              "**Instellingen\u00a0›\u00a0Goedkeuringen**: Wie voor je beslist als een agent om je goedkeuring vraagt.",
+              "**Instellingen\u00a0›\u00a0Wie keurt voor mij goed**: Wie voor je beslist als een agent om je goedkeuring vraagt.",
               "**Instellingen\u00a0›\u00a0Over agentes.chat**: Wie het maakt, de licentie en waar de broncode staat.",
             ],
           },

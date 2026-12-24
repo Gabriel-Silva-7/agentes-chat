@@ -79,7 +79,7 @@ describe("Requests in the inbox (ADR 0218)", () => {
 
   test("waiting rows, one open beside them; refusing sends the reason and moves it to the decided requests", async () => {
     const { state } = await go("notifications", waiting());
-    const list = screen().getByRole("region", { name: "Precisa da sua atenção" });
+    const list = screen().getByRole("region", { name: "Esperando você" });
     expect(list.contains(row("ap-merge"))).toBe(true);
     expect(list.contains(row("ap-deploy"))).toBe(true);
     expect(row("ap-merge").textContent).toContain("Ada");
@@ -439,7 +439,7 @@ describe("Membros", () => {
     expect(within(joao).queryByRole("button", { name: "Cargos de João" })).toBeNull();
     expect(within(joao).getByRole("button", { name: "Mais de João" })).toBeTruthy();
     const agents = screen().getByRole("region", { name: "Agentes" });
-    expect(agents.textContent).toContain("Ada · Dev");
+    expect(agents.textContent).toContain("AdaDev");
     expect(agents.textContent).toContain("Responsável: João");
     expect(agents.textContent).toMatch(/31% do orçamento de \S+/);
     expect(agents.textContent).not.toContain("US$");
@@ -515,7 +515,7 @@ describe("Membros", () => {
     expect(rafa.getAttribute("data-off")).toBe("true");
     // An expired link opens nothing: no Copy; Renovar sends it again, with the same link.
     expect(within(rafa).queryByRole("button", { name: "Copiar link" })).toBeNull();
-    expect(within(rafa).getByRole("button", { name: "Tirar" })).toBeTruthy();
+    expect(within(rafa).getByRole("button", { name: "Mais ações para rafa@acme.com.br" })).toBeTruthy();
     await click(within(rafa).getByRole("button", { name: "Renovar" }));
     await settle(4);
     expect(state.calls.find((c) => c.method === "orgs.resendInvitation")?.args).toEqual([ORG_ID, "inv-old"]);
@@ -590,7 +590,7 @@ describe("Equipe (ADR 0148)", () => {
   };
   const rows = () =>
     [...document.querySelectorAll(".team-table tbody tr.team-table__row")].map(
-      (r) => r.querySelector(".team-who b")?.textContent,
+      (r) => r.querySelector(".ac-mediarow__head b")?.textContent,
     );
 
   test("Lista: each agent with its role, who looks after it, where it is and what it does now", async () => {
@@ -613,8 +613,13 @@ describe("Equipe (ADR 0148)", () => {
     const head = document.querySelector(".ac-pagehead") as HTMLElement;
     // It opens the new agent's dialog over the page (ADR 0164).
     expect(within(head).getByRole("button", { name: "Criar agente" })).toBeTruthy();
-    // So does importing, never Settings.
-    await act(async () => fireEvent.click(within(head).getByRole("button", { name: "Trazer agentes de outro app" })));
+    // So does importing, behind the head's "…", never Settings.
+    const more = head.querySelector('[aria-haspopup="menu"]') as Element;
+    await act(async () => {
+      fireEvent.keyDown(more, { key: "Enter" });
+      fireEvent.keyUp(more, { key: "Enter" });
+    });
+    await act(async () => fireEvent.click(screen().getByRole("menuitem", { name: "Trazer agentes de outro app" })));
     await settle(6);
     const importing = screen().getByRole("dialog", { name: "Trazer agentes de outro app" });
     await act(async () => fireEvent.click(within(importing).getAllByRole("button", { name: "Fechar" })[0] as Element));

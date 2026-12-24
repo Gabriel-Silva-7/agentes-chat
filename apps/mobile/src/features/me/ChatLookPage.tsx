@@ -121,7 +121,7 @@ function PreviewRow({ line, first, dm, color }: { line: Line; first: boolean; dm
   const stamp = bubbled ? (
     <View style={[styles.lift, { height: lift, marginTop: -lift }]}>
       <View style={styles.stamp}>
-        <Text variant="caption" tone="muted" style={solid ? [styles.stampInk, { color: solid }] : undefined}>
+        <Text variant="caption" tone="muted" style={solid ? { color: solid } : undefined}>
           {line.time}
         </Text>
       </View>
@@ -729,7 +729,6 @@ const styles = StyleSheet.create({
   // A bubble's time, as the conversation's (`MessageRow`'s `stamp`, `ClippedMessage`'s `lift`).
   lift: { justifyContent: "flex-end" },
   stamp: { flexDirection: "row", alignItems: "flex-end", alignSelf: "flex-end", gap: 4, marginLeft: 8 },
-  stampInk: { opacity: 0.75 },
   // Above the first group, as every page of Você's.
   gap: { height: 14 },
   switchGap: { height: 20 },

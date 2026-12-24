@@ -421,14 +421,12 @@ describe("a link in the text", () => {
 });
 
 describe("read-only", () => {
-  test("no toolbar, the text can't be typed in, the title is only a heading", async () => {
+  test("no toolbar, and the text can't be typed in", async () => {
     await setup({ readOnly: true });
     expect(screen().queryByRole("toolbar", { name: "Ferramentas do documento" })).toBeNull();
     const body = document.querySelector(".lf-doc__body");
     expect(body?.getAttribute("contenteditable")).toBe("false");
     expect(body?.getAttribute("aria-readonly")).toBe("true");
-    expect(screen().queryByRole("textbox", { name: "Título do documento" })).toBeNull();
-    expect(screen().getByRole("heading", { level: 1 }).textContent).toBe("Campanha de verão");
   });
 });
 

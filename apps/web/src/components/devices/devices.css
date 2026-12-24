@@ -21,7 +21,7 @@
 }
 .dv-status[data-status="offline"],
 .dv-status[data-status="paused"] {
-  color: var(--ink-muted);
+  color: var(--ink2);
 }
 /* On a computer's page a phone's pill carries its detail in a tip (`StatusTip`): a button when it opens the fix, else a
    stop for the keys. Only the pill shows, its ring round the pill. */

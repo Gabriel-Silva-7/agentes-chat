@@ -69,19 +69,26 @@ import { CardHead, useAgentEdit } from "./context";
 
 /**
  * A change to this agent's instructions (or a skill) the agent's review is weighing (ADR 0219): why and the diff, and
- * "Reviewing…" in its head. Nobody decides it: it is applied or left out in a moment, and then it leaves this list.
+ * who is reviewing it in its head. Nobody decides it: it is applied or left out in a moment, and then it leaves this list.
  */
 function ProposalCard({ proposal }: { proposal: Proposal }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const { agent } = useAgentEdit();
+  const { agent, g } = useAgentEdit();
   return (
     <Card as="article" className="agp-card agp-prop" aria-labelledby={`prop-${proposal.id}`}>
       <CardHeader
         id={`prop-${proposal.id}`}
         icon="document"
         title={proposalTitle(t, proposal, org, () => agent.name)}
-        action={<State icon="waiting">{t("proposals.reviewing")}</State>}
+        action={
+          <span className="ac-hintline">
+            <State icon="waiting">{t("proposals.reviewingBy", g)}</State>
+            <InfoHint name={t("common.about", { label: t("proposals.reviewingBy", g) })}>
+              {t("proposals.reviewingHint")}
+            </InfoHint>
+          </span>
+        }
       />
       <p className="agp-why">
         <b>{t("proposals.why")}:</b> {proposalWhy(t, proposal)}

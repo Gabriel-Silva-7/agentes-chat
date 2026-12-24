@@ -43,7 +43,7 @@ import { SocketFactoryContext, useDesktopPointer } from "@/realtime/context";
 import { withAgentFace } from "../AgentAvatar";
 import { AgentCursor } from "../browser/AgentCursor";
 import { Cover } from "../browser/Cover";
-import { AskActions, HandBackFoot, TakeOnPicture, useAskControl } from "../computer/control";
+import { AskActions, HandBackFoot, useAskControl } from "../computer/control";
 import { CantShowCover, ScreenNotice } from "../computer/covers";
 import { Egress } from "../computer/Egress";
 import { DialogFoot, DialogHead, FullButton, useDialogHead, useSayFailed } from "../computer/head";
@@ -537,10 +537,9 @@ export function DesktopView({
     mode,
     session: screenMode,
   });
-  // Idle: Take control is on the picture, and a click there takes it.
+  // Idle: a click on the picture takes it at once; at work it asks first.
   const take = () => (s?.canControl ? takeover() : onTakeBrowser?.());
-  const onPicture = offer && mayTake && !working;
-  const ask = useAskControl(offer, onPicture && take);
+  const ask = useAskControl(offer, offer && mayTake && !working && take);
   const settled = SETTLED.includes(shown);
   // A cover only a person's own step changes (`SETTLED`): the window's foot keeps no line under it.
   const final = settled && !live;
@@ -624,7 +623,6 @@ export function DesktopView({
     else pointed.current.last = setTimeout(send, wait);
   };
 
-  const handBackLabel = handoff?.kind === "ask" ? t("browser.inCard.done") : t("browser.inCard.handBack");
   // Over a cover the head says nothing the cover says (opening, the pause, why not): only who holds the screen.
   const sub = inControl
     ? asked
@@ -705,7 +703,7 @@ export function DesktopView({
 
   const watchActs = (
     <>
-      {live && !s?.controllerUserId && canTakeOver && (s?.canControl || onTakeBrowser) && !onPicture && (
+      {live && !s?.controllerUserId && canTakeOver && (s?.canControl || onTakeBrowser) && (
         <Button
           size="sm"
           icon="person"
@@ -822,11 +820,7 @@ export function DesktopView({
               />
             }
           />
-        ) : (
-          onPicture && (
-            <TakeOnPicture label={takeLabel} title={whyBrowser} pending={actions.takeover.isPending} onTake={take} />
-          )
-        )}
+        ) : null}
       </div>
       {inControl && (!tile || touch || notes) && (
         <div className="dsk-line">
@@ -872,8 +866,7 @@ export function DesktopView({
       {inControl && !tile && (
         <DialogFoot>
           <HandBackFoot
-            title={t("browser.inCard.backTitle", g)}
-            label={handBackLabel}
+            label={t("browser.inCard.handBack")}
             grammar={g}
             note={backNote}
             onNote={setBackNote}

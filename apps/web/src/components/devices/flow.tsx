@@ -11,7 +11,7 @@ export interface FlowProps {
   setTitle: (title: ReactNode) => void;
 }
 
-/** The flow's own Back (to the chooser) and Cancel, with an optional note on the left. */
+/** The flow's own Back (to the chooser) beside Cancel, so its note keeps the footer's start whole. */
 export function FlowFooter({
   onClose,
   onBack,

@@ -2,7 +2,6 @@ import { useApi, useMe } from "@agenteschat/client";
 import { membershipIn, settingUp } from "@agenteschat/client/lib/guards";
 import { can } from "@agenteschat/client/lib/permissions";
 import { useToolLabelSource } from "@agenteschat/client/lib/tool-labels";
-import { MorphRoom } from "@agenteschat/ui";
 import { createFileRoute, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -35,6 +34,7 @@ import { LodiCursor } from "@/components/lodi-cursor/LodiCursor";
 import { OutageNotices } from "@/components/MachineOutages";
 import { NavDrawerProvider, NavScrim, ShellBar } from "@/components/NavDrawer";
 import { NoticeIsland } from "@/components/NoticeIsland";
+import { NoticeStack } from "@/components/NoticeStack";
 import { PushOpens } from "@/components/NotificationOpen";
 import { NotMember } from "@/components/NotMember";
 import { NewAgentProvider } from "@/components/new-agent/new-agent-context";
@@ -216,14 +216,14 @@ function OrgLayout() {
                                   {membership.deletion && <DeletingBanner />}
                                   {/* Coming or going, the page glides under them: nothing pushes it in one frame. */}
                                   {!focused && !membership.deletion && (
-                                    <MorphRoom pace="panel" className="shell__notices">
-                                      <ConfirmEmailBanner />
-                                      <InvitedBanner />
+                                    <NoticeStack>
                                       {/* Lodi's cursor shows a new team land first, then the page glides under the banner. */}
                                       {!bannerWaits && <HoldBanner />}
-                                      <ComputerSetupNotice />
                                       <OutageNotices />
-                                    </MorphRoom>
+                                      <ComputerSetupNotice />
+                                      <ConfirmEmailBanner />
+                                      <InvitedBanner />
+                                    </NoticeStack>
                                   )}
                                   <div ref={watchSheets} className="shell__pages">
                                     <ComputerDialogProvider>

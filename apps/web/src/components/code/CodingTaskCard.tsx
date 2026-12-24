@@ -56,8 +56,7 @@ export function CodingTaskCard({
     const title = thread?.title?.trim() || current?.title || fallback;
     const replies = thread?.replyCount ? t("threads.line.replies", { count: thread.replyCount }) : null;
     const words = t(link);
-    const action =
-      acknowledged && link !== status?.key ? words : t(canReply ? "threads.view.composer" : "coding.openThread");
+    const action = t(canReply ? "threads.view.composer" : "coding.openThread");
     const details = [via, title, replies, status && t(status.key)].filter(Boolean).join(" · ");
     const label = [details, action].join(" · ");
     return (

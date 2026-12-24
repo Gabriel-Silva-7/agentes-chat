@@ -520,7 +520,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "某人自己邮箱里的操作只等那个人本人。给智能体的新权限要等管理智能体的人。",
-          "你的得力助手 Lodi 也可以替你批准其他智能体提议的新智能体，以及对某个智能体的模型、预算和频道的更改，但仅限你自己提出的请求。谁替你审批、Lodi 批准什么，都在 **设置\u00a0›\u00a0你的账号\u00a0›\u00a0审批** 中选择。",
+          "你的得力助手 Lodi 也可以替你批准其他智能体提议的新智能体，以及对某个智能体的模型、预算和频道的更改，但仅限你自己提出的请求。谁替你审批、Lodi 批准什么，都在 **设置\u00a0›\u00a0你的账号\u00a0›\u00a0谁替我审批** 中选择。",
         ],
       },
       {
@@ -695,7 +695,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Claude Code：** 运行 `claude mcp add --transport http --scope user agentes <address>`，然后输入 `/mcp`，选择 agentes 并点 **Authenticate**。只用于当前文件夹时，去掉 `--scope user`。",
               "**Cursor：** 在 **设置 › AI 应用** 中点 **添加到 Cursor**，或把地址写进 `~/.cursor/mcp.json`。第一次使用时，Cursor 会请你登录。",
               '**VS Code：** 点 **添加到 VS Code**，或把地址写进 `.vscode/mcp.json`，并加上 `"type": "http"`。',
-              "**其他应用：** ChatGPT, Gemini, Grok, Perplexity, Codex, Zed, JetBrains 等在 **连接应用** 里都有各自的步骤，地址已经填好。",
+              "**其他应用：** ChatGPT, Gemini, Grok, Perplexity, Codex, Zed, JetBrains 等在 **连接 AI 应用** 里都有各自的步骤，地址已经填好。",
             ],
           },
           "登录时，agentes.chat 会显示是哪个应用请求访问、之后会返回到哪里。只有在你刚刚发起连接时才继续。",
@@ -938,7 +938,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "在 **设置 › 应用 › 集成** 中点击 **连接应用**，为它命名并选择频道。",
+              "在 **设置 › 应用 › 集成** 中点击 **连接集成**，为它命名并选择频道。",
               "如果需要，添加一个 Webhook 地址：它频道里智能体的每条回复都会发送到那里，并以 [Standard Webhooks](https://www.standardwebhooks.com) 签名。",
               "复制令牌和 Webhook 密钥。它们只显示一次。",
               "发送每段外部对话的第一条消息时不带 `thread_id`，其余消息以它的 `id` 作为 `thread_id`。把该话题里的回复发回给对方。",
@@ -1106,7 +1106,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
               "**设置\u00a0›\u00a0语音**：对话中的语音消息，以及由谁把语音转成文字。",
               "**设置\u00a0›\u00a0集成**：像客服机器人一样，以自己的身份在频道里发帖的应用。",
               "**设置\u00a0›\u00a0AI 应用**：从 Claude、Cursor 等应用给智能体分配任务。",
-              "**设置\u00a0›\u00a0审批**：当智能体请求你的批准时，替你做决定的人。",
+              "**设置\u00a0›\u00a0谁替我审批**：当智能体请求你的批准时，替你做决定的人。",
               "**设置\u00a0›\u00a0关于 agentes.chat**：开发者、许可证以及源代码的位置。",
             ],
           },

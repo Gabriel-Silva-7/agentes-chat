@@ -854,8 +854,6 @@ function AudienceEdit({ agent }: { agent: Agent }) {
         <span className="mcard-audience__title">{t("audience.title", g)}</span>
         <Locked when={update.isPending}>
           <AudienceChoice
-            compact
-            layout="rows"
             value={draft}
             onChange={setDraft}
             ownerUserId={agent.ownerUserId}

@@ -11,7 +11,7 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { makesAgents } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
-import { Button, Card, EmptyState, Icon, PageHeader, Tabs } from "@agenteschat/ui";
+import { Button, Card, EmptyState, Icon, MenuItem, MoreMenu, PageHeader, Tabs } from "@agenteschat/ui";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
@@ -86,15 +86,6 @@ export function TeamPage({ view: asked }: { view?: string } = {}) {
   // Its words match its button: one who may not make agents now (a workspace being deleted) reads a viewer's.
   const maker = makesAgents(org);
   const newAgent = useNewAgent();
-  // The empty state takes over the head's buttons: one way in, in the middle of the page.
-  const makes = maker && (
-    <>
-      <Button icon="archiveBox" onClick={() => newAgent?.importAgents()}>
-        {t("shell.importAgents")}
-      </Button>
-      <CreateAgentButton />
-    </>
-  );
   return (
     <div className="page team ac-bulkbar-room">
       <PageHeader
@@ -107,7 +98,20 @@ export function TeamPage({ view: asked }: { view?: string } = {}) {
             t("team.sectorsCount", { count: groups.length }),
           ].join(" · ")
         }
-        actions={!noAgents && makes}
+        // The empty state takes over the head's buttons: one way in, in the middle of the page.
+        actions={
+          !noAgents &&
+          maker && (
+            <>
+              <CreateAgentButton />
+              <MoreMenu plain>
+                <MenuItem icon="archiveBox" onSelect={() => newAgent?.importAgents()}>
+                  {t("shell.importAgents")}
+                </MenuItem>
+              </MoreMenu>
+            </>
+          )
+        }
       >
         <Tabs
           value={view}
@@ -133,7 +137,16 @@ export function TeamPage({ view: asked }: { view?: string } = {}) {
           size="page"
           agent={look}
           title={t(maker ? "team.emptyTitle" : "team.emptyViewerTitle")}
-          actions={makes}
+          actions={
+            maker && (
+              <>
+                <Button icon="archiveBox" onClick={() => newAgent?.importAgents()}>
+                  {t("shell.importAgents")}
+                </Button>
+                <CreateAgentButton />
+              </>
+            )
+          }
         >
           {t(maker ? "team.empty" : "team.emptyViewer")}
         </EmptyState>
@@ -158,25 +171,15 @@ export function TeamPage({ view: asked }: { view?: string } = {}) {
                 <b>{a.name}</b>
                 {a.role && <span className="ac-mediarow__meta">{a.role}</span>}
               </span>
-              <span className="ac-mediarow__end ac-mediarow__end--wrap ac-acts">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon="undo"
-                  aria-label={t("team.restoreAction", agentGrammar(a.name))}
-                  onClick={() => restoreAgent(a)}
-                >
-                  {t("team.restore")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon="trash"
-                  aria-label={t("agentPage.delete.action", agentGrammar(a.name))}
-                  onClick={() => setDeleting(a)}
-                >
-                  {t("agentPage.delete.button")}
-                </Button>
+              <span className="ac-mediarow__end">
+                <MoreMenu label={t("agentGroups.options", { name: a.name })}>
+                  <MenuItem icon="undo" onSelect={() => restoreAgent(a)}>
+                    {t("team.restore")}
+                  </MenuItem>
+                  <MenuItem icon="trash" danger onSelect={() => setDeleting(a)}>
+                    {t("agentPage.delete.button")}
+                  </MenuItem>
+                </MoreMenu>
               </span>
             </div>
           ))}

@@ -24,7 +24,6 @@ import { usd } from "@/components/AgentFields";
 import { rowName, useAiChoicePick } from "@/components/ai/AiChoice";
 import { useConnectAi } from "@/components/connect-ai-context";
 import { useOrg } from "@/components/org-context";
-import { useComputerEdition } from "@/components/WorkspaceComputer";
 import { ownsOrManages } from "@/lib/agent-edit";
 import { planMeterText, usageShown } from "@/lib/plan-usage";
 import { useToast } from "@/lib/toast";
@@ -33,41 +32,27 @@ import { ComputerNow } from "./ComputerNow";
 import { CardHead, useAgentEdit } from "./context";
 import { EditDialog } from "./EditDialog";
 import { BudgetEditor } from "./SettingsTab";
-import { useBrainLine, useWhere, WorkNotes } from "./Work";
+import { useBrainLine, WorkNotes } from "./Work";
 
 /**
  * Overview › How it works: when it asks before acting, who thinks (the model and its effort changed right there, the
- * rest of the choice in "Quem pensa"), its computer, where it works and the browser, then its usage. A choice made in
+ * rest of the choice in "Quem pensa"), its computer and the browser, then its usage. A choice made in
  * a row saves at once, outside the page's save bar; the approvals level says so in a toast with "Desfazer". Who may
  * not change a row reads its value.
  */
 export function HowItWorks() {
   const { t } = useTranslation();
-  const { org } = useOrg();
-  const { g, viewer, can, openWork } = useAgentEdit();
-  const edition = useComputerEdition(org.id);
+  const { g, viewer, openWork } = useAgentEdit();
   const work = useWork();
-  const where = useWhere();
   const member = !ownsOrManages(viewer);
   return (
     <>
       <Card as="section" className="agp-card" aria-labelledby="ov-works">
-        <CardHead id="ov-works" icon="settings" title={t("agentPage.work.cell.label", g)} />
+        <CardHead id="ov-works" icon="settings" title={t("agent.howWorks", g)} />
         <SettingRows>
           <AsksRow />
           <BrainRows />
           <ComputerNow />
-          {/* The Cloud's agents all work on the workspace's own computer, whose state the row above says: nothing to
-              pick, so no row. "Trabalha no" with no computer too: it says so. */}
-          {!member && edition === "selfhost" && (
-            <SettingRow
-              id="agent-works-on"
-              title={t("agentPage.work.cell.computer")}
-              value={where.name}
-              status={where.waiting ? t(where.waiting.chipKey) : undefined}
-              onOpen={can("machine") ? () => openWork("computer") : undefined}
-            />
-          )}
           {!member && (
             <SettingRow
               id="agent-browser"
@@ -157,8 +142,9 @@ function BrainRows() {
       <SettingRow
         id="agent-brain"
         title={t("agentPage.work.cell.brain")}
-        status={t("connectAi.title.any")}
-        value={t("noAi.chip")}
+        // Its account signed out or on hold: named, as the line over the page that brings it back does.
+        status={line.stopped ? undefined : t("connectAi.title.any")}
+        value={line.stopped ?? t("noAi.chip")}
         onOpen={connect ? () => connect.open({ agentId: agent.id }) : undefined}
       />
     );

@@ -382,7 +382,7 @@ describe("the wiki", () => {
     const bar = document.querySelector(".wiki-top") as HTMLElement;
     expect(within(bar).getByRole("button", { name: /^Editar/ })).toBeTruthy();
     expect(within(bar).getByRole("button", { name: "Mais ações" })).toBeTruthy();
-    expect(screen().getByRole("button", { name: "Quem vê: Todo o workspace" })).toBeTruthy();
+    expect(screen().getByRole("button", { name: "Quem vê: Todos do workspace" })).toBeTruthy();
     expect(screen().getByRole("region", { name: "Sobre a página" })).toBeTruthy();
   });
 
@@ -416,7 +416,7 @@ describe("the wiki", () => {
     const boxes = screen().getAllByRole("checkbox");
     await click(boxes[0] as HTMLElement);
     await click(boxes[1] as HTMLElement);
-    await click(screen().getByRole("button", { name: "Apagar" }));
+    await click(screen().getByRole("button", { name: "Mover para a lixeira" }));
     const dialog = screen().getByRole("dialog", { name: "Apagar 2 páginas?" });
     await click(within(dialog).getByRole("button", { name: "Mover 2 páginas para a Lixeira" }));
     await settle(6);
@@ -559,10 +559,9 @@ describe("the wiki", () => {
     expect(diff.querySelector(".ac-diff__line--add")?.textContent).toContain("Só de segunda a quarta.");
   });
 
-  test("empty wiki: a friendly start with the suggested structure", async () => {
+  test("empty wiki: one start, with the suggested structure", async () => {
     const { state, router } = await go("wiki", seedState(), false);
     expect(document.body.textContent).toContain("Guarde o que o time precisa saber");
-    expect(screen().getByRole("list", { name: "Estrutura sugerida" }).textContent).toContain("Glossário");
     await click(screen().getByRole("button", { name: "Usar a estrutura sugerida" }));
     await settle(10);
     expect(
@@ -996,13 +995,8 @@ describe("Obsidian vaults", () => {
 
   test("import: pick .md files → review → import sends the notes; done opens the home note", async () => {
     const { state, router } = await go("wiki");
-    // "Import" is in the header; the side column keeps it in the "…" beside "New page", no button at its foot.
-    expect(document.querySelector(".wiki-nav .wiki-import-btn")).toBeNull();
-    expect(
-      within(document.querySelector(".wiki-nav__head") as HTMLElement).getByRole("button", {
-        name: "Mais ações: Wiki",
-      }),
-    ).toBeTruthy();
+    // The home's header has "Import" and "New page": the side column has them only where that header is not.
+    expect(within(document.querySelector(".wiki-nav__head") as HTMLElement).queryByRole("button")).toBeNull();
     const more = within(document.querySelector(".ac-pagehead") as HTMLElement).getByRole("button", {
       name: "Mais opções",
     });

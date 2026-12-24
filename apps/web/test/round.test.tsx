@@ -168,8 +168,8 @@ describe("Criar canal", () => {
     await type(name, "Vendas Sul");
     expect((name as HTMLInputElement).value).toBe("vendas-sul");
     await type(within(dialog).getByLabelText("Descrição"), "Leads e propostas");
-    // "Quem pode entrar" is a dropdown.
-    const access = within(dialog).getByRole("combobox", { name: "Quem pode entrar" });
+    // "Quem vê" is a dropdown.
+    const access = within(dialog).getByRole("combobox", { name: "Quem vê" });
     access.focus();
     await act(async () => fireEvent.keyDown(access, { key: "Enter" }));
     await click(screen().getByRole("option", { name: /^Só quem for adicionado/ }));

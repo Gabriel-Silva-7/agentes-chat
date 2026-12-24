@@ -842,7 +842,7 @@ function RowBody({
       <Text
         variant="caption"
         tone="muted"
-        style={ink ? [styles.stampInk, { color: ink }] : undefined}
+        style={ink ? { color: ink } : undefined}
         {...(spoken
           ? {}
           : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })}
@@ -2202,7 +2202,6 @@ const styles = StyleSheet.create({
   stamp: { flexDirection: "row", alignItems: "flex-end", alignSelf: "flex-end", gap: 4, marginLeft: 8 },
   // Under a picture or a file with no bubble to hold it, where they start, nearer to it than to the turn's next row.
   stampAlone: { alignSelf: "flex-start", marginLeft: 0, marginVertical: SPACE[1] },
-  stampInk: { opacity: 0.75 },
   meTime: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 4, minHeight: 16 },
   mePressed: { opacity: 0.7 },
   meEnd: { alignSelf: "flex-end" },

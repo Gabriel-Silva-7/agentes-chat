@@ -192,15 +192,13 @@
     "move": "移动{{name}}",
     "moveHint": "拖动，或使用空格键和方向键。",
     "reach": {
-      "permissions_other": "+{{count}} 项权限",
-      "channels_other": "+{{count}} 个频道",
-      "agents_other": "+{{count}} 个智能体",
       "basePermissions_other": "{{count}} 项权限",
       "baseChannels_other": "{{count}} 个频道",
       "baseAgents_other": "{{count}} 个智能体",
       "owner": "随时可以做任何事",
       "admin": "可以做任何事",
       "none": "只有所有人能做的",
+      "beyond": "比所有人多 {{what}}",
       "hidden_other": "{{count}} 个你看不到的"
     },
     "switchTo": "前往其他角色",
@@ -286,7 +284,9 @@
       "removed": "{{person}}不再拥有{{name}}",
       "undo": "撤销",
       "selfTitle": "要把自己从{{name}}移除吗？",
-      "selfText": "你将失去只有{{name}}给你的权限。只有比你高的人才能还给你。"
+      "selfText": "你将失去只有{{name}}给你的权限。只有比你高的人才能还给你。",
+      "title": "要把 {{person}} 从{{name}}移除吗？",
+      "text": "此人将失去只有{{name}}给予的权限。"
     },
     "mail": {
       "title": "{{agent}}将失去{{owner}}的邮箱",
@@ -493,7 +493,6 @@
       "server": "由你维护服务器和 Postgres",
       "care": "更新和备份由你负责",
       "off": "服务器关机时智能体也会停止",
-      "license": "AGPL 许可",
       "continue": "继续使用我的服务器",
       "address": "服务器地址",
       "connect": "连接",
@@ -644,7 +643,7 @@
       "browserLead": "用 {{provider}} 登录后，我们会回到这里。",
       "codeHint": "你的浏览器会显示这个代码。继续前请确认两者一致。",
       "reopen": "再次打开浏览器",
-      "timedOut": "登录已超时",
+      "timedOut": "登录已超时。",
       "timedOutLead": "10 分钟内浏览器没有返回任何内容。准备好后请重新开始。",
       "startAgain": "重新开始",
       "otherWay": "用其他方式登录",
@@ -664,7 +663,7 @@
       "handover": "正在用另一台设备上的账号登录…",
       "handoverFailed": "这个代码已失效。",
       "handoverFailedLead": "请在这里登录，或在另一台设备上显示新代码。",
-      "notFinished": "{{service}}没有完成",
+      "notFinished": "{{service}}没有完成。",
       "signInService": "登录",
       "noAnswerIn": "3 分钟内没有任何返回。",
       "noAnswer": "服务器没有响应。",
@@ -796,21 +795,21 @@
       "as": "你将以 {{email}} 的身份申请。",
       "notYou": "不是你？退出登录",
       "haveAccount": "已经有账号？",
-      "sentTitle": "请求已发送",
-      "sentEmail": "管理员回复后，我们会发邮件到 {{email}} 通知你。",
+      "sentTitle": "请求已发送。",
+      "sentEmail": "管理员回复后，我会发邮件到 {{email}} 通知你。",
       "sentNoEmail": "管理员批准后，会发给你一个链接来完成加入。",
       "sentAccount": "管理员一批准，你就能进入。",
-      "inTitle": "你已加入 {{org}}",
-      "memberTitle": "你已经在 {{org}} 中了",
+      "inTitle": "你已加入 {{org}}。",
+      "memberTitle": "你已经在 {{org}} 中了。",
       "open": "打开 {{org}}",
-      "approvedTitle": "已批准",
-      "approvedEmail": "要完成加入，请打开我们发到 {{email}} 的邀请。",
+      "approvedTitle": "已批准。",
+      "approvedEmail": "要完成加入，请打开我发到 {{email}} 的邀请。",
       "approvedNoEmail": "管理员会发给你一个链接来完成加入。",
-      "deniedTitle": "你的申请没有获批",
+      "deniedTitle": "你的申请没有获批。",
       "deniedText": "如果你认为这是个误会，请让 {{org}} 的人邀请你。",
       "reason": "对方的备注：“{{reason}}”",
       "reasonSaid": "<b>对方的备注：</b>“{{reason}}”",
-      "closedTitle": "这个链接已失效",
+      "closedTitle": "这个链接已失效。",
       "closedText": "请向发送者索要新链接。",
       "fullTitle": "这个链接接纳的人数已满。",
       "fullLead": "请向 {{name}} 要一个新链接。",
@@ -843,8 +842,8 @@
       "helloPersonal": "你好，这是一个个人工作区的邀请。",
       "waitTitlePersonal": "好了，你的请求已发送。",
       "waitCardPersonal": "等待回复",
-      "inTitlePersonal": "你已加入",
-      "memberTitlePersonal": "你已经加入了",
+      "inTitlePersonal": "你已加入。",
+      "memberTitlePersonal": "你已经加入了。",
       "openPersonal": "打开",
       "approvedInPersonal": "已批准，你已加入。",
       "deniedTextPersonal": "如果你认为这是个误会，请让发链接给你的人邀请你。"
@@ -1034,8 +1033,8 @@
         "title": "从 {{app}} 导入团队",
         "otherTitle": "从其他应用导入",
         "workspaceTitle": "从另一个工作区导入",
-        "fileTitle": "从文件或链接导入",
-        "fileLead": "支持的任何应用的文件都可以，会自动识别。",
+        "fileTitle": "从文件或链接导入智能体",
+        "fileLead": "我们会识别格式。",
         "paths": {
           "lead": "选择导入方式。创建之前，你会先检查所有内容。",
           "best": "最完整",
@@ -1460,8 +1459,7 @@
       "lead": "agentes.chat 搭配 Jev 效果最好。Jev 是 TypeSafe 的快速模型，负责团队的小决定。",
       "without": "没有它，智能体照常工作，你用 @ 叫每一个。",
       "viaOpenRouter": "改用 OpenRouter",
-      "viaTypesafe": "改用 TypeSafe",
-      "later": "以后再说"
+      "viaTypesafe": "改用 TypeSafe"
     },
     "budget": {
       "title": "每个智能体的支出上限",
@@ -1746,6 +1744,7 @@
       "customTitle": "创建你的智能体",
       "name": "名称",
       "does": "它做什么？",
+      "doesPlaceholder": "例如：回复客户并整理他们的需求",
       "appsUsed": "它用的应用",
       "search": "搜索应用"
     },
@@ -1803,8 +1802,7 @@
       "noPermission": "请管理员允许你创建智能体。",
       "enter": "打开工作区",
       "later": "暂不，打开 {{org}}",
-      "laterPersonal": "暂不，打开工作区",
-      "laterShort": "暂时不用"
+      "laterPersonal": "暂不，打开工作区"
     }
   },
   "desktopNotice": {
@@ -2043,8 +2041,8 @@
   },
   "approvalCover": {
     "title": "谁替我审批",
-    "subtitle": "以你的名义决定发给你的请求，绝不决定此人自己提出的请求。",
-    "person": "成员",
+    "subtitle": "可以批准发给你的请求，但不包括此人自己的请求。",
+    "person": "替我审批",
     "nobody": "无",
     "when": "何时",
     "whenHelp": "外出：你的状态显示外出时。",
@@ -2100,14 +2098,9 @@
     "whereTitle": "通知去向",
     "whatTitle": "哪些事通知你",
     "browser": "此浏览器",
-    "phone": "手机",
     "phoneOn": "在手机应用中，锁屏时也会收到",
-    "phoneOff": "请在手机应用中开启",
-    "phoneOpen": "打开",
     "mac": "Mac 应用",
     "macHelp": "应用打开时，即使在后台也会收到",
-    "macGet": "下载",
-    "on": "开启",
     "failed": "无法保存。请重试。",
     "loadFailed": "暂时无法加载你的选择。",
     "category": {
@@ -2189,6 +2182,7 @@
     "sidebarSetup": {
       "always": "始终显示",
       "more": "放在“更多”中",
+      "inCalendar": "放在“日历”中",
       "auto": "有新内容时",
       "autoHint": "有事等你处理时显示",
       "reset": "恢复默认",
@@ -2216,7 +2210,6 @@
       "signInInstead": "重新登录后，不用验证码也能更改。登录后会回到这里。",
       "useCode": "使用验证码"
     },
-    "openOnPhone": "在手机上打开",
     "addPassword": "设置密码",
     "addPasswordHint": "用于在其他浏览器和设备上登录",
     "addPasswordLabel": "新密码",
@@ -2286,6 +2279,8 @@
     "agents": "智能体",
     "directMessages": "私信",
     "createAgent": "创建智能体",
+    "moreNotices": "还有 {{count}} 条",
+    "fewerNotices": "收起",
     "importAgents": "从其他应用导入智能体",
     "account": "账号",
     "theme": "主题",
@@ -2388,8 +2383,7 @@
     },
     "invite": "邀请成员",
     "invited": "已发送邀请",
-    "agentTag": "AI",
-    "noMessages": "还没有消息"
+    "agentTag": "AI"
   },
   "sidebarColumn": {
     "label": "工具",
@@ -2470,17 +2464,17 @@
       "closes": "可用至{{when}}",
       "opening": "正在打开页面",
       "gone": {
-        "title": "此链接已过期",
+        "title": "此链接已过期。",
         "lead": "请在聊天中索取新链接。"
       },
       "done": {
-        "title": "这里已经完成了"
+        "title": "这里已经完成了。"
       },
       "closed": {
-        "title": "此页面已关闭"
+        "title": "此页面已关闭。"
       },
       "failed": {
-        "title": "此页面未能加载"
+        "title": "此页面未能加载。"
       },
       "board": {
         "empty": "这里还没有任务。"
@@ -2492,7 +2486,7 @@
         "lead": "在我们的账单页面付款后会回到这里。",
         "choose": "选择套餐",
         "paid": {
-          "title": "已收到付款",
+          "title": "已收到付款。",
           "waiting": "正在启动 {{org}}",
           "ready": "{{org}} 已准备就绪。我会在 {{surface}} 中回复你。"
         },
@@ -2512,8 +2506,8 @@
         "send": "发送",
         "notNow": "暂不",
         "done": {
-          "saved": "已保存到 Vault",
-          "sent": "已发送给 {{agent}}",
+          "saved": "已保存到 Vault。",
+          "sent": "已发送给 {{agent}}。",
           "notSaved": "没有保存到 Vault。"
         },
         "back": "返回 {{surface}}"
@@ -2568,11 +2562,11 @@
       "link": "关联",
       "none": "{{assistant}}可以在那里给你发消息",
       "pending": "有发送者在等你确认",
-      "unlink": "取消关联",
-      "unlinkTitle": "要取消关联{{surface}}吗？",
+      "unlink": "断开连接",
+      "unlinkTitle": "要断开{{surface}}吗？",
       "unlinkText": "{{assistant}}将不再在那里回复你。你随时可以重新关联。",
       "unlinkTextShared": "{{assistant}}将不再在那里为这个账号回复你。关联到同一发送者的另一个账号仍保持关联。",
-      "unlinked": "已取消关联{{surface}}"
+      "unlinked": "已断开{{surface}}"
     },
     "app": {
       "consent": "当你在{{surface}}的帖子中提到我们的账号时，agentes.chat 的{{assistant}}会在这里收到它，并在你的工作区中处理。回复会留在 agentes.chat。在{{surface}}上，我们的账号只会用一句简短的话回复你的帖子，表示已收到，绝不会包含你工作区里的任何内容。",
@@ -2613,11 +2607,11 @@
       "title": "要取消关联聊天应用吗？",
       "lead": "你的账号刚刚关联了一个聊天应用。如果不是你，请在这里取消关联。",
       "button": "取消关联",
-      "done": "已取消关联{{surface}}",
+      "done": "已取消关联{{surface}}。",
       "doneLead": "{{display}}再也无法联系到你的账号。",
-      "ended": "已经取消关联",
+      "ended": "已经取消关联。",
       "endedLead": "{{surface}}上的{{display}}再也无法联系到你的账号。",
-      "gone": "这个撤销链接已失效",
+      "gone": "这个撤销链接已失效。",
       "sender": "该发送者"
     },
     "via": "通过 {{surface}}",
@@ -2757,6 +2751,9 @@
       "backupOf": "{{name}} 的替补",
       "supervisor": "主管",
       "supervisorOf": "{{name}} 的主管",
+      "setLead": "设置负责人",
+      "setBackup": "设置替补",
+      "setSupervisor": "设置主管",
       "unsupervised_other": "{{count}} 个智能体没有主管",
       "apply": "应用",
       "supervisorDone_other": "{{sector}} 的 {{count}} 个智能体现在向 {{name}} 汇报",
@@ -2770,8 +2767,7 @@
       "covers": "替补 {{name}}",
       "placeHint": "把智能体拖到某个部门即可放入该部门。",
       "gap": {
-        "noLead": "还没有负责人。请选择负责这个部门的人。",
-        "noBackup": "没有替补。负责人不在时，没人接手。"
+        "noLead": "还没有负责人。请选择负责这个部门的人。"
       },
       "emptyTitle": "按领域整理团队",
       "empty": "每个部门都有负责人，大家都能看到谁负责什么。",
@@ -2931,7 +2927,8 @@
     "notMemberText": "加入后即可阅读消息，并与这里的成员和智能体交流。",
     "adminReading": "你不在这个频道中。管理员可以阅读。",
     "join": "加入 #{{channel}}",
-    "notFound": "这个频道不存在或已不可用。",
+    "notFound": "它已被删除，或者你不再有权访问。",
+    "notFoundTitle": "找不到频道",
     "loadOlder": "加载更早的消息",
     "unknownPerson": "成员",
     "unknownAgent": "智能体",
@@ -2978,7 +2975,7 @@
     "leaveLastConfirm": "退出并归档",
     "delete": "删除频道",
     "deleteTitle": "要永久删除 #{{channel}} 吗？",
-    "deleteGoes": "立即删除：消息、话题、文件和置顶，智能体从这个频道记住的内容，以及在这里发帖的例行任务。",
+    "deleteGoes": "这会永久删除其中的消息、话题、文件和置顶，以及智能体从中记住的内容和在这里发帖的例行任务。",
     "deleteIssues": "它的任务也会一并删除，因为只有频道成员和管理员能看到它们。",
     "deleteTypeName": "输入 {{channel}} 以确认",
     "deleteDone": "#{{channel}} 已删除。",
@@ -3064,7 +3061,7 @@
       "canceled": "已取消",
       "handled": "已回答",
       "failed": "失败",
-      "referenced": "仅被提及",
+      "referenced": "被提及时回复",
       "passed": "未回答",
       "reacted": "已回应"
     },
@@ -3123,7 +3120,6 @@
     },
     "label": "你的得力助手",
     "labelCapitalized": "你的得力助手",
-    "dmLine": "{{label}} · 以你的权限做事，只记得你的聊天",
     "unusable": {
       "title": "现在无法替{{name}}思考",
       "computerOnly": "仅在{{computer}}上登录。{{name}}使用以账号登录的套餐思考。",
@@ -3198,7 +3194,7 @@
       "planOwner": "{{owner}}的账号",
       "planName": "{{name}} 套餐",
       "mine": "你的 AI",
-      "mineTitle": "与你对话时 {{name}} 的思考方式",
+      "mineTitle": "{{name}} 在此聊天中使用的 AI",
       "mineHelp": "你与{{name}}的对话使用你的套餐或共享给你的套餐思考，且仅限你的对话。",
       "mineYours": "你的套餐",
       "mineOf": "{{owner}}的套餐",
@@ -3225,7 +3221,7 @@
     "sharedName": "{{name}}(共享)",
     "sharedPlace": "用于频道和自动运行的工作。整个工作区共用这个空间。请不要在这里存放任何私密内容。",
     "computerNoHome": "还没有电脑。等这个工作区有了自己的电脑后，它就会有一台。",
-    "computerNoHomeServer": "还没有浏览器。将<guide>此服务器设为智能体的电脑</guide>即可获得一个。",
+    "computerNoHomeServer": "还没有电脑。将<guide>此服务器设为智能体的电脑</guide>即可获得一个。",
     "addComputer": "添加电脑",
     "computerOneUser": "你在工作区电脑上的专属文件夹和浏览器。这台电脑让所有智能体以同一个用户运行：那里其他智能体的命令也能读取它们，只有连接这台电脑的人可以接管控制。用 --system 安装的 Linux 服务器会把每个空间分开。",
     "place": {
@@ -3258,7 +3254,7 @@
       "settings": "{{name}} · 设置",
       "apply": "应用",
       "delete": "删除",
-      "dismiss": "放弃",
+      "dismiss": "暂不",
       "decline": "拒绝",
       "askAdmin": "请管理员处理",
       "sentTo": "已发送给 {{names}} · {{when}}",
@@ -3358,7 +3354,7 @@
     },
     "open": {
       "open": "打开",
-      "notAllowed": "你无权访问此页面",
+      "notAllowed": "请让管理员打开“{{screen}}”。",
       "screen": "打开“{{screen}}”",
       "screenWeb": "在网站上打开“{{screen}}”",
       "agent": "打开 {{name}} 的页面",
@@ -3639,7 +3635,7 @@
     "applied": "已应用",
     "undo": "撤销",
     "gone": "已不适用",
-    "applyAll_other": "全部应用 {{count}} 条",
+    "applyAll_other": "应用 {{count}} 条建议",
     "notNow": "以后再说",
     "dismissed": "目前没有变化。关于这一周的问题都可以在这里问。",
     "change": "更改",
@@ -3766,7 +3762,7 @@
       "gemini": "连接你的 Gemini 套餐",
       "devin": "连接你的 Devin 套餐",
       "zen": "连接 OpenCode",
-      "api_key": "添加 API 密钥"
+      "api_key": "连接 API 密钥"
     },
     "cliFetch": {
       "preparing": "正在 {{computer}} 上准备 {{program}}…",
@@ -3829,12 +3825,10 @@
       "choose": "选择",
       "perAgent": "每个智能体单独登录",
       "pickTitle": "用于哪些智能体",
-      "marked": "已勾选 {{n}}/{{total}}。",
       "useThese_other": "用于这 {{count}} 个",
       "progress": "{{n}} / {{total}}",
-      "turn": "为 {{name}} 登录 {{plan}}",
+      "turn": "为 {{name}} 使用 {{plan}} 登录",
       "turnHelp": "是同一个账号。{{plan}} 只是要求每个智能体再登录一次。",
-      "signIn": "登录 {{plan}}",
       "failed": "{{name}} 的登录没有完成",
       "skip": "跳过 {{name}}",
       "state": {
@@ -3853,9 +3847,9 @@
       "again": "为 {{name}} 连接",
       "againMany": "为这 {{n}} 个连接",
       "audience": {
-        "offAll": "用你的订阅，他们只回复你。",
+        "offAll": "用你的套餐，他们只回复你。",
         "onAll": "他们会回复所有能与之对话的人。",
-        "off": "用你的订阅，{{name}} 只回复你。",
+        "off": "用你的套餐，{{name}} 只回复你。",
         "on": "{{name}} 会回复所有能与之对话的人。",
         "share": "向团队开放",
         "unshare": "仅我自己"
@@ -3863,17 +3857,9 @@
     },
     "billing": "套餐登录在工作区的电脑上，而这台电脑需要有效的 agentes.chat 套餐才会提供。",
     "billingWeb": "请在网页上的 agentes.chat 选择一个。",
-    "pay": {
-      "label": "你怎么付费？",
-      "plan": "用套餐",
-      "key": "用 API 密钥"
-    },
     "offSystem": "暂不支持 {{system}}",
-    "offSystemGroup": "暂不支持 {{system}}",
     "offSystemSome_other": "{{names}} 暂不支持 {{system}}",
     "pick": {
-      "plan": "套餐",
-      "placeholder": "选择套餐",
       "search": "搜索服务商",
       "searchPlaceholder": "服务商名称",
       "list": "服务商"
@@ -3998,7 +3984,7 @@
     },
     "reuse": {
       "active": "你在这里已经有 {{label}}。重新登录它，或使用其他账号。",
-      "signedOut": "{{label}} 在这里已断开连接。重新登录后，它的智能体会继续使用它。"
+      "signedOut": "{{label}} 在这里已退出登录。重新登录后，它的智能体会继续使用它。"
     },
     "doneAll": "{{names}} 现在用 {{label}} 思考。",
     "otherAccount": {
@@ -4023,6 +4009,7 @@
   "keyGuard": {
     "title": "这看起来像一个 API 密钥",
     "titleSecret": "这看起来像一个密钥或密码",
+    "line": "还没有发送。发送后，这个对话里的所有人都能看到。",
     "vault": "保存到 Vault",
     "useAsAi": "用作 AI 密钥",
     "remove": "删掉它",
@@ -4031,9 +4018,9 @@
   },
   "costlyCard": {
     "go": "可以做",
-    "always": "总是",
+    "always": "总是继续",
     "notNow": "现在不要",
-    "never": "永不",
+    "never": "永不执行",
     "waiting": "等待负责人",
     "you": "你",
     "decided": {
@@ -4057,10 +4044,11 @@
     },
     "never": {
       "title": "从不询问",
-      "text": "从不询问，包括合并、部署和付款。例外：由例程的 Webhook 或集成应用启动的运行中，除非该 Webhook 来自我们自己的系统，否则不会在电脑上运行命令，也不会更改已连接的应用（例程自身的操作除外）。",
+      "text": "从不询问，包括合并、部署和付款。例外：由例程的 Webhook 或集成启动的运行中，除非该 Webhook 来自我们自己的系统，否则不会在电脑上运行命令，也不会更改已连接的应用（例程自身的操作除外）。",
       "when": "从不",
       "short": "从不询问，包括合并、部署和付款。",
-      "exception": "例外：由例程的 Webhook 或集成应用启动的运行中，除非该 Webhook 来自我们自己的系统，否则不会在电脑上运行命令，也不会更改已连接的应用（例程自身的操作除外）。"
+      "exceptionLine": "“从不询问”有一个例外",
+      "exception": "例外：由例程的 Webhook 或集成启动的运行中，除非该 Webhook 来自我们自己的系统，否则不会在电脑上运行命令，也不会更改已连接的应用（例程自身的操作除外）。"
     },
     "change": "更改何时询问",
     "whenAsks": "行动前询问",
@@ -4363,7 +4351,7 @@
     "changeModel": "更换模型",
     "changeAccount": "选择其他账号",
     "chooseTools": "选择工具",
-    "addAccount": "添加 AI",
+    "addAccount": "连接 AI",
     "chooseBrain": "选择由谁思考",
     "raiseBudget": "提高预算",
     "lineUnknown": "套餐一重置就会继续。快速回复不受影响。",
@@ -4890,7 +4878,7 @@
     "nameTakenPersonal": "已经有名为“{{name}}”的群组对话。",
     "topic": "描述",
     "topicPlaceholder": "这里聊些什么",
-    "visibility": "谁可以加入",
+    "visibility": "谁能看到",
     "public": "公开",
     "publicPersonal": "这里的所有人都可以加入",
     "publicDesc": "工作区中的任何人都能看到并加入。",
@@ -5222,7 +5210,7 @@
     "accountShort": "账号 {{username}}",
     "private": "加密后直接发送到电脑。不会出现在聊天中，智能体也看不到。",
     "send": "发送",
-    "decline": "拒绝",
+    "decline": "暂不",
     "until": "有效期至 {{time}}",
     "waitingFor": "只有 {{person}} 可以回答。",
     "outcomeBy": "由 {{person}} 提供",
@@ -5517,7 +5505,7 @@
       "close": "完成"
     },
     "env": {
-      "open": "导入 .env",
+      "open": "导入密钥",
       "title": "导入密钥",
       "text": "每行一个“名称=值”的 .env 文件，或由名称和值组成的 JSON。",
       "paste": "或将内容粘贴到这里",
@@ -5694,7 +5682,7 @@
     "location": {
       "group": "来自 {{agent}} 的位置请求",
       "share": "共享",
-      "decline": "拒绝",
+      "decline": "暂不",
       "blocked": "请在浏览器中允许此网站使用位置，然后重试。",
       "unavailable": "无法获取你的位置，请重试。",
       "failed": "无法共享你的位置，请重试。",
@@ -5832,7 +5820,7 @@
     "askPlain": "需要你同意才能继续：",
     "askPlainOther": "需要有人同意才能继续：",
     "permissionLasts": "智能体将一直拥有此访问权限，直到有人将其撤销。",
-    "connectorPermission": "在访问权限被撤销之前，智能体可以使用此连接器的所有工具。审批规则仍然适用。",
+    "connectorPermission": "在你关闭之前，智能体可以使用此应用中的所有功能。审批规则仍然适用。",
     "seeDetails": "查看详情",
     "hideDetails": "隐藏详情",
     "trigger": {
@@ -6074,8 +6062,7 @@
       "send": "发送"
     },
     "waiting": {
-      "title": "等你处理",
-      "hint": "审批请求、问题和提及会显示在这里。"
+      "title": "等你处理"
     },
     "working": {
       "title": "正在工作",
@@ -6156,9 +6143,8 @@
       "access": "访问",
       "check": "审核",
       "workspace": "工作区访问权限",
-      "pending_other": "{{count}} 项待办",
       "updates_other": "{{count}} 条更新",
-      "review_other": "查看 {{count}} 项待办"
+      "review": "查看"
     },
     "readAll": "全部标为已读",
     "doneAll": "全部完成",
@@ -6332,7 +6318,7 @@
     "stoppedAt": "停在第 {{step}} 步，共 {{total}} 步",
     "hide": "隐藏",
     "failedCause": {
-      "not_logged_in": "{{plan}} 账号已断开",
+      "not_logged_in": "{{plan}} 账号已退出登录",
       "plan_limit": "{{plan}} 套餐已达上限",
       "machine_offline": "电脑已离线",
       "machine_paused": "电脑已暂停",
@@ -6604,8 +6590,6 @@
     "budgetHelp_female": "达到上限时，{{name}} 会停止并在频道中说明。{{ownerNote}}",
     "budgetDefaultChoice": "工作区默认值（{{amount}}）",
     "budgetOther": "其他金额",
-    "budgetDefaultHelp": "留空：使用工作区默认值。",
-    "budgetDefaultHelpAmount": "留空：使用工作区默认值（{{amount}}）。",
     "budgetInvalid": "请输入大于零的值。",
     "notFound": "该智能体不存在或已归档。",
     "notFoundTeam": "查看团队"
@@ -6754,25 +6738,21 @@
     },
     "work": {
       "cell": {
-        "label": "他的工作方式",
-        "label_female": "她的工作方式",
-        "computer": "工作位置",
         "brain": "思考方式",
         "brainWith": "用 {{plan}} 思考",
         "browser": "浏览器",
         "effort": "{{level}}投入"
       },
       "browser": {
-        "off": "不浏览网站",
-        "waiting": "即将可以浏览网站",
-        "any": "浏览网站",
-        "only": "浏览部分网站"
+        "off": "已关闭",
+        "waiting": "正在等待电脑",
+        "any": "任何网站",
+        "only": "部分网站"
       },
       "offline": "{{computer}} 已离线。恢复后 {{name}} 会再次回复。",
       "offline_female": "{{computer}} 已离线。恢复后 {{name}} 会再次回复。",
       "open": {
-        "computer": "更换他的工作位置",
-        "computer_female": "更换她的工作位置"
+        "computer": "更换电脑"
       },
       "saved": {
         "brain": "{{name}} 现在使用 {{brain}} 思考。",
@@ -6810,7 +6790,7 @@
         "planModel": "模型",
         "account": "账号",
         "accountWho": "只有 {{name}} 的负责人 {{owner}} 的账号：套餐只为其所有者的智能体思考。",
-        "accountSignedOut": "已断开，请重新登录",
+        "accountSignedOut": "已退出登录，请重新登录",
         "accountUnknown": "登录未确认，稍后会再次检查",
         "thisComputer": "{{computer}} 的账号",
         "accountMove": "{{agents}} 正在使用 · 移到这里",
@@ -6943,13 +6923,13 @@
             "opencode": "添加 OpenCode 密钥"
           },
           "stepOne": {
-            "claude_code": "有你套餐的那个账号",
-            "codex": "有你套餐的那个账号",
-            "cursor": "有你套餐的那个账号",
-            "grok": "有你套餐的那个账号",
-            "devin": "有你套餐的那个账号",
-            "antigravity": "有你套餐的 Google 账号",
-            "antigravityEnterprise": "你的 Gemini Enterprise 账号"
+            "claude_code": "用有你套餐的账号登录",
+            "codex": "用有你套餐的账号登录",
+            "cursor": "用有你套餐的账号登录",
+            "grok": "用有你套餐的账号登录",
+            "devin": "用有你套餐的账号登录",
+            "antigravity": "用有你套餐的 Google 账号登录",
+            "antigravityEnterprise": "用你的 Gemini Enterprise 账号登录"
           },
           "stepOneHint": "账号不对？在那边退出登录后重试。账号只保存在 {{computer}} 上。密码是在 {{brand}} 的页面上输入的。",
           "open": {
@@ -7106,16 +7086,13 @@
       "activity": "动态",
       "settings": "设置",
       "more": "更多",
-      "accessPersonal": "可以使用",
-      "settingsPersonal": "设置",
       "advanced": "高级"
     },
     "advanced": {
-      "elsewhere": "活动、文件和用量",
       "tools": "工具和规则"
     },
     "ficha": {
-      "with": "与谁合作",
+      "with": "{{name}} 与谁合作",
       "computer": "电脑"
     },
     "undo": "撤销",
@@ -7230,8 +7207,6 @@
       "addFromWorkspace": "此工作区中",
       "opensStore": "打开应用商店",
       "noAppsTitle": "{{name}} 还没有使用任何应用",
-      "noAppsText": "给他一个应用，他就会在里面替你工作。",
-      "noAppsText_female": "给她一个应用，她就会在里面替你工作。",
       "builtinCount_zero": "全部 {{total}} 项已关闭",
       "builtinCount_other": "{{total}} 项中 {{count}} 项已开启",
       "builtinChange": "更改",
@@ -7701,6 +7676,8 @@
     "accessOn": "开启：{{app}}",
     "accessOff": "关闭：{{app}}",
     "reviewing": "评估中…",
+    "reviewingBy": "{{name}} 正在评估",
+    "reviewingHint": "稍后会自动应用或放弃。你不需要做任何决定。",
     "appliedByAgent": "由 {{name}} 应用",
     "appliedByAgent_female": "由 {{name}} 应用",
     "appliedAuto": "已自动应用",
@@ -7842,8 +7819,6 @@
       "doneOwner": "我只和{{name}}交流",
       "donePeople": "我和你选的人交流",
       "people": "人员和角色",
-      "add": "选择人员",
-      "addMore": "再添加一个人",
       "you": "你",
       "youCap": "你",
       "ownerHelp": "接收它的批准请求和提醒。",
@@ -8578,8 +8553,7 @@
       "title": "{{name}} 的新密码链接",
       "lead": "只能用一次，1 小时内有效。通过你们平时聊天的地方发送。",
       "label": "链接",
-      "making": "正在生成链接…",
-      "copy": "复制链接"
+      "making": "正在生成链接…"
     },
     "everyoneNotePersonal": "没有角色时，对方使用智能体。有了{{role}}，对方会帮你一起管理。",
     "noRolesToGive": "没有比你低的角色可以授予。",
@@ -8804,6 +8778,7 @@
     "byEmail": "邮件",
     "byLink": "链接",
     "to": "收件人",
+    "more": "频道、智能体等",
     "role": "角色",
     "rolePersonal": "可以",
     "rolesFoot": "角色的频道和智能体已勾选。",
@@ -8886,7 +8861,7 @@
     "viaLinkOf": "{{when}}通过 {{name}} 的链接申请",
     "withLink": "链接内容：{{gives}}。",
     "roleLeftOut_other": "{{roles}} 角色高于你的角色，不会包含在内。",
-    "linkLabel": "链接 {{name}}",
+    "linkTitle": "{{name}}链接",
     "linkMore": "链接 {{name}} 的更多操作",
     "usesOf_other": "{{uses}}/{{count}} 人",
     "joined_zero": "还没有人加入",
@@ -9388,7 +9363,7 @@
       "stalledText_female": "任务仍由 {{name}} 负责，但目前没有运行。",
       "started": "开始于 {{when}}",
       "starting": "正在开始…",
-      "stalled": "{{when}} 停滞",
+      "stalled": "{{when}}停止",
       "lastStep": "最后一步：{{step}}",
       "waitingApproval": "请求审批",
       "waitingInput": "有问题要问",
@@ -9523,6 +9498,7 @@
     "details": "任务详情",
     "due": "截止日期",
     "noDue": "无截止日期",
+    "addField": "添加",
     "seeCalendar": "在日历中查看",
     "removeDue": "移除截止日期",
     "links": "关联内容",
@@ -9815,7 +9791,6 @@
       "firstRun": "第一次在{{when}}。",
       "eventEvery": "每次事件到来时运行。",
       "state": {
-        "live": "运行中",
         "paused": "已暂停",
         "done": "已完成",
         "running": "运行中"
@@ -10123,12 +10098,10 @@
       "timezone": "时区",
       "event": "事件",
       "eventHelp": "通过 {{org}} 的应用传入。智能体会把事件作为上下文。",
-      "cancel": "取消",
       "create": "创建例行工作",
       "created": "例行工作已创建。",
       "required": "请说明智能体要做什么。",
       "noAgents": "请先创建智能体，再创建例行工作。",
-      "report": "何时发布",
       "parseError": {
         "schedule_unreadable": "无法识别这个周期。试试“每 2 周的周一上午 9 点”。",
         "schedule_never": "这个时间安排永远不会发生。",
@@ -10417,7 +10390,7 @@
       "start": "计划已开始",
       "pause": "专项任务已暂停：在你恢复之前，不会开始新的工作。",
       "resume": "专项任务已恢复",
-      "stopped_other": "已停止：取消了 {{count}} 个任务。专项任务已暂停。",
+      "stopped_other": "已停止：取消了 {{count}} 个会话。专项任务已暂停。",
       "computer": "专项任务现在在 {{name}} 上运行。"
     },
     "commands": {
@@ -10426,7 +10399,7 @@
       "plan": "当前计划（只有你能看到）",
       "pause": "暂停专项任务：不会开始新的工作",
       "resume": "恢复专项任务",
-      "stop": "停止正在运行的任务并暂停",
+      "stop": "停止正在运行的会话并暂停",
       "noMission": "这个对话没有专项任务。"
     },
     "reply": {
@@ -10517,14 +10490,10 @@
       "superseded": "这次交付已被更新的交付取代。"
     },
     "pinned": {
-      "label": "专项任务 {{title}}",
       "lab": "专项任务",
       "files": "文件",
       "more": "更多专项任务操作",
-      "people_other": "专项任务中有 {{count}} 人",
       "running_other": "{{count}} 个运行中",
-      "idle": "没有运行中的内容",
-      "interrupted_other": "{{count}} 个已中断",
       "waiting_other": "{{count}} 项等你处理",
       "since": "{{span}}前",
       "pickComputer": "专项任务没有电脑：请选择一台你的电脑以继续。",
@@ -10568,7 +10537,6 @@
       "setupTitle": "准备项目",
       "readOnly": "只读",
       "readOnlyText": "只读取了项目，没有做任何改动。",
-      "eyebrow": "专项任务 · {{title}}",
       "filterLabel": "显示会话",
       "filter": {
         "all": "全部",
@@ -10680,7 +10648,7 @@
     "suggestion": {
       "pending": "专项任务建议",
       "accept": "接受",
-      "decline": "拒绝",
+      "decline": "暂不",
       "waits": "由决策者接受或拒绝",
       "accepted": "建议已接受",
       "declined": "建议已拒绝",
@@ -10704,7 +10672,6 @@
     },
     "files": {
       "title": "专项任务文件",
-      "folder": "文件夹",
       "tabs": "文件",
       "missionSub": "计划和规则 · 由 agentes.chat 更新",
       "decisionsSub": "已批准的决定",
@@ -10754,7 +10721,7 @@
       "dmWith": "与 {{name}} 的私信",
       "started": "{{date}}开始",
       "waiting": "等你处理：{{what}}",
-      "running_other": "{{count}} 个任务正在运行",
+      "running_other": "{{count}} 个会话正在运行",
       "pausedSince": "{{when}}暂停",
       "openThread": "打开话题"
     },
@@ -10796,13 +10763,9 @@
     },
     "commandApproval": {
       "label": "自主程度",
-      "always": "每次都问",
-      "low_risk_auto": "只问有风险的",
-      "never": "不问",
       "alwaysText": "每件事之前都会请你批准。",
       "low_risk_autoText": "简单的事自己做，其余的会问你。",
       "neverText": "什么都自己做，发布除外。",
-      "recommended": "推荐",
       "changed": "自主程度：{{value}}"
     },
     "menu": {
@@ -10810,14 +10773,12 @@
       "pause": "暂停",
       "resume": "继续",
       "stop": "立即停止",
-      "stopHint": "中断正在运行的任务并暂停专项任务。",
+      "stopHint": "中断正在运行的会话并暂停专项任务。",
       "share": "分享",
       "close": "结束专项任务",
       "settings": "专项任务设置"
     },
     "settings": {
-      "eyebrow": "专项任务",
-      "title": "设置",
       "done": "完成",
       "footer": "更改会立即应用到此专项任务",
       "savedNow": "刚刚已保存",
@@ -10899,8 +10860,8 @@
       "canceledText": "到此为止。已完成的工作会保留在分支和话题中。",
       "wiki": "把决定和经验保存到 Wiki",
       "wikiText": "{{name}} 会在 Wiki 中写一篇“{{title}}”，记录决定、有效的做法和无效的做法。",
-      "running_other": "结束后，{{computer}} 上正在运行的 {{count}} 个任务会停止。分支会保留。",
-      "runningNoComputer_other": "结束后，正在运行的 {{count}} 个任务会停止。分支会保留。",
+      "running_other": "结束后，{{computer}} 上正在运行的 {{count}} 个会话会停止。分支会保留。",
+      "runningNoComputer_other": "结束后，正在运行的 {{count}} 个会话会停止。分支会保留。",
       "confirmDone": "标记为已完成",
       "confirmCanceled": "取消专项任务",
       "branch": "如何处理专项任务的分支",
@@ -10938,9 +10899,10 @@
       "seeing": "可以决定：做决定、批准审核、安排工作、暂停和停止。可以评论：评论并对决定发表意见。",
       "done": "完成",
       "handTitle": "把专项任务移交给 {{name}}？",
-      "handText": "电脑不会随之移交。如果你把电脑借出，{{executor}} 会继续在上面工作。否则 {{name}} 需要选择自己的电脑。",
+      "handText": "从现在起由 {{name}} 决定一切。",
       "lend": "继续使用 {{computer}}",
-      "lendText": "从现在起由 {{name}} 决定一切。工作在智能体的电脑上继续。",
+      "lendText": "工作继续在 {{computer}} 上进行，电脑仍归你所有。",
+      "lendOffText": "专项任务会暂停，直到 {{name}} 选择自己的电脑。",
       "handConfirm": "移交给 {{name}}",
       "handed": "专项任务现在归 {{name}} 所有。",
       "handedNeedsComputer": "专项任务现在归 {{name}} 所有，并会暂停，直到对方选择一台电脑。"
@@ -10949,7 +10911,6 @@
   },
   "threads": {
     "title": "话题",
-    "subtitle": "从频道和私信中分出来的主题。",
     "tabsLabel": "话题筛选",
     "tabs": {
       "all": "全部",
@@ -11018,7 +10979,7 @@
     "empty": {
       "missionsTitle": "还没有专项任务",
       "missions": "专项任务是一个带有计划、决定以及智能体在其电脑上所做工作的话题。",
-      "allTitle": "每个主题都有自己的对话",
+      "allTitle": "还没有话题",
       "workingTitle": "目前没有智能体在工作",
       "closedTitle": "这里没有已关闭的内容",
       "archivedTitle": "没有已归档的话题",
@@ -11045,6 +11006,7 @@
     },
     "work": {
       "titleMany_other": "{{count}} 个话题有正在进行的工作",
+      "title": "这里还有工作在进行",
       "stop": {
         "close": "停止并关闭",
         "archive": "停止并归档"
@@ -11138,7 +11100,6 @@
     "clear": "清除 {{name}}",
     "search": "搜索",
     "searchPlaceholder": "搜索…",
-    "noResults": "没有这个名称的结果。",
     "channels_other": "{{count}} 个频道",
     "people_other": "{{count}} 个成员或智能体",
     "kinds_other": "{{count}} 种类型",
@@ -11422,7 +11383,6 @@
       "addLocation": "添加地点或链接",
       "addDescription": "添加描述",
       "participantsSearch": "搜索成员和智能体",
-      "participantsEmpty": "没有这个名字的人。",
       "callIn": "在频道中通话",
       "noCall": "移除通话",
       "location": "地点或链接",
@@ -11630,10 +11590,6 @@
       "teachNew": "教新本领",
       "fromLink": "从 GitHub 链接导入",
       "fromZip": "上传 .zip",
-      "haveOne": "已有现成的技能？",
-      "fromLinkLower": "从 GitHub 链接导入",
-      "or": "或",
-      "fromZipLower": "上传 .zip",
       "filters": "筛选技能",
       "all": "全部",
       "learned": "智能体学会的",
@@ -11657,7 +11613,6 @@
       "askMine": "你的智能体需要会做什么？",
       "help": "像给团队新人讲解那样说明。{{name}} 会把它写成技能。",
       "help_female": "像给团队新人讲解那样说明。{{name}} 会把它写成技能。",
-      "writer": "你的得力助手",
       "placeholder": "例如：每周一从客服邮箱取出退款申请，核对是否在 7 天内，并逐一回复客户。",
       "who": "谁来学",
       "nobody": "还没有智能体",
@@ -11691,14 +11646,9 @@
       "download": "下载 .zip",
       "who": "谁会",
       "nobody": "还没有智能体",
-      "change": "更改",
       "week": "本周",
       "times_other": "{{count}} 次",
       "notUsed": "还没用过",
-      "lastChange": "最近更改",
-      "byLink": "通过链接，{{when}}",
-      "someone": "某人",
-      "never": "还没有",
       "from": "来源",
       "learnedBy": "{{name}} 学会的，{{when}}",
       "learnedBy_female": "{{name}} 学会的，{{when}}",
@@ -11848,12 +11798,12 @@
       }
     },
     "remove": {
-      "title": "删除 Jev 密钥？",
+      "title": "断开 Jev？",
       "text": "没有它，智能体也会继续工作。"
     }
   },
   "aiFlow": {
-    "title": "添加 AI",
+    "title": "连接 AI",
     "who": "谁使用 {{name}}？",
     "selectAll": "全选",
     "of": "{{count}} / {{total}}",
@@ -11866,9 +11816,9 @@
     "spare": "留作后备",
     "spareSaved": "{{name}} 已留作后备。",
     "connected": "{{name}} 已连接。",
-    "choose": "连接 AI",
+    "choose": "选择 AI",
     "use": "使用",
-    "useIt": "使用 {{name}}",
+    "addAgents": "添加智能体",
     "more": "用于更多智能体",
     "agents_other": "{{count}} 个智能体",
     "tabs": {
@@ -11882,6 +11832,7 @@
     },
     "pass_other": "把 {{count}} 个智能体换到 {{name}}",
     "noAgents": "还没有智能体。",
+    "move_other": "转移 {{count}} 个智能体",
     "eachOwner": "使用此 AI 时，每个智能体只回复自己的所有者。",
     "changeOf": "更换 {{name}} 的 AI，目前为 {{ai}}"
   },
@@ -11911,8 +11862,9 @@
       "title": "使用顺序",
       "sub": "达到上限时，智能体会换到下一个账号。",
       "group": "{{maker}} · {{computer}}",
-      "signedOut": "已断开 · 跳过",
-      "skipped": "跳过",
+      "signedOut": "已退出登录 · 跳过",
+      "held": "已暂停 · 跳过",
+      "oneAgents": "仅一个智能体使用 · 跳过",
       "fallback": "所有套餐都达到上限时继续使用 API 密钥",
       "fallbackHint": "关闭：智能体等待第一个套餐恢复。开启：它们继续使用工作区按用量付费的 API 密钥。任务从不继续。"
     },
@@ -11942,7 +11894,7 @@
       "manageHint": "谁可以重命名此账号、重新登录、移除它并更改这些权限。",
       "use": "谁可以添加智能体",
       "useHint": "谁的智能体可以用此账号思考。",
-      "reply": "智能体回复谁",
+      "reply": "他们回复谁",
       "replyHint": "此账号上的智能体除了自己的所有者之外还回复谁。",
       "claudeTerms": "根据 Claude 的条款，个人套餐归一个人所有。共享属于灰色地带。",
       "pickRoles": "拥有这些角色的人。",
@@ -11966,7 +11918,7 @@
   "aiAccounts": {
     "addFlow": {
       "done": "{{label}} 已连接",
-      "another": "再添加一个 {{brand}} 账号"
+      "another": "再连接一个 {{brand}} 账号"
     },
     "held": {
       "state": "已暂停",
@@ -11976,7 +11928,7 @@
       "retried": "下一条消息会再试这个账号。"
     },
     "useReason": {
-      "signed_out": "已断开",
+      "signed_out": "已退出登录",
       "held": "已暂停",
       "owner_left": "{{owner}} 已离开工作区",
       "owner_only": "只有 {{owner}} 使用",
@@ -12082,8 +12034,8 @@
       "usedBy_other": "{{agents}} 用它思考",
       "noAgent": "还没有智能体",
       "ownOn": "已在 {{computer}} 上登录 · 那台电脑上的智能体用它思考",
-      "signedOut": "已断开连接。请重新登录，让你的智能体可以使用它。",
-      "signedOutWhy": "{{when}}已断开连接：{{reason}}。请重新登录，让你的智能体可以使用它。",
+      "signedOut": "已退出登录。请重新登录，让你的智能体可以使用它。",
+      "signedOutWhy": "{{when}}已退出登录：{{reason}}。请重新登录，让你的智能体可以使用它。",
       "refusedReason": "登录被拒绝",
       "refusedReasonHttp": "登录被拒绝（HTTP {{status}}）",
       "signedOutFor_other": "{{agents}} 已退出登录。",
@@ -12096,17 +12048,17 @@
       "copies_other": "这个账号还有 {{count}} 个登录，没有任何智能体使用。",
       "removeCopies": "移除",
       "copiesRemoved_other": "已移除 {{count}} 个未使用的登录。",
-      "removeAllGrok": "移除所有 Grok 登录",
-      "removeAllTitle": "要移除全部 {{n}} 个 Grok 登录吗？",
-      "removeAllText": "它们在 {{computers}} 上的智能体将不再使用 Grok。其他人的登录会保留。",
-      "removeAllDone": "已移除 {{n}} 个 Grok 登录。",
+      "removeAllGrok": "断开所有 Grok 登录",
+      "removeAllTitle": "要断开全部 {{n}} 个 Grok 登录吗？",
+      "removeAllText": "你在 {{computers}} 上的智能体将不再使用 Grok。其他人的登录会保留。",
+      "removeAllDone": "已断开 {{n}} 个 Grok 登录。",
       "disconnect": "断开连接",
       "renameTitle": "重命名 {{label}}",
       "nameLabel": "名称",
       "disconnectTitle": "断开 {{label}}？",
-      "disconnectAgents_other": "{{agents}} 将不再用它思考。{{computer}} 会退出该账号并删除保存的登录。",
-      "disconnectNone": "{{computer}} 会退出该账号并删除保存的登录。",
-      "disconnectMoves_other": "{{agents}} 将改用 {{next}}。{{computer}} 会退出该账号并删除保存的登录。",
+      "disconnectAgents_other": "{{agents}} 将不再用它思考。{{computer}} 会退出该账号。",
+      "disconnectNone": "{{computer}} 会退出该账号。",
+      "disconnectMoves_other": "{{agents}} 将改用 {{next}}。{{computer}} 会退出该账号。",
       "disconnected": "{{label}} 已断开。",
       "useFor": "也用于 {{name}}",
       "useFor_female": "也用于 {{name}}",
@@ -12190,8 +12142,8 @@
       "peoplePersonal": "仅部分成员"
     },
     "modeText": {
-      "everyone": "工作区中的任何人都可以呼叫 {{name}}。",
-      "everyone_female": "工作区中的任何人都可以呼叫 {{name}}。",
+      "everyone": "工作区中的任何人都可以和 {{name}} 对话。",
+      "everyone_female": "工作区中的任何人都可以和 {{name}} 对话。",
       "people": "选择可以和 {{name}} 对话的成员和角色。",
       "people_female": "选择可以和 {{name}} 对话的成员和角色。",
       "owner": "只有 {{owner}} 可以和 {{name}} 对话。{{name}} 发给别人的内容会以私信送达，并带有 {{owner}} 的名字。",
@@ -12199,8 +12151,8 @@
       "noOwner": "设置所有者后才能使用此选项。",
       "ownerRole": "只有拥有 {{role}} 角色的人能和 {{name}} 对话。{{name}} 发给别人的内容会以私信送达，并带有 {{role}} 的名字。",
       "ownerRole_female": "只有拥有 {{role}} 角色的人能和 {{name}} 对话。{{name}} 发给别人的内容会以私信送达，并带有 {{role}} 的名字。",
-      "everyonePersonal": "这里的任何人都可以呼叫 {{name}}。",
-      "everyonePersonal_female": "这里的任何人都可以呼叫 {{name}}。",
+      "everyonePersonal": "这里的任何人都可以和 {{name}} 对话。",
+      "everyonePersonal_female": "这里的任何人都可以和 {{name}} 对话。",
       "peoplePersonal": "选择可以和 {{name}} 对话的成员。",
       "peoplePersonal_female": "选择可以和 {{name}} 对话的成员。"
     },
@@ -12449,6 +12401,12 @@
   },
   "voiceSetup": {
     "title": "把语音转成文字的服务",
+    "remove": {
+      "key": "删除已保存的密钥？",
+      "address": "删除此服务器的地址？",
+      "model": "删除语音模型？",
+      "text": "如果这里没有开启其他选项，智能体就听不到语音消息。"
+    },
     "switch": {
       "title": "语音消息",
       "on": "这里的人可以发送语音，智能体会以文字读取。",
@@ -12601,7 +12559,7 @@
     "person": "私信",
     "page": "页面",
     "newConversation": "新对话",
-    "askLabel": "{{name}}，{{text}}",
+    "askLabel": "让 {{name}} 做：{{text}}",
     "agents": "智能体",
     "settingsGroup": "设置",
     "agentOption": "{{name}} · {{what}}",
@@ -12652,8 +12610,6 @@
     "section": "编程",
     "copyBranch": "复制分支名称",
     "openThread": "打开话题",
-    "followThread": "查看进度",
-    "viewResult": "查看结果",
     "openThreads": "进行中的话题",
     "noOpenThreads": "没有进行中的话题。",
     "acknowledge": "我先看看，有进展会在话题里告诉你。",
@@ -12680,7 +12636,7 @@
     "maestriSetup": "在应用商店中，使用已配对且允许运行命令的电脑连接 Maestri。",
     "maestriCode": "配对码",
     "maestriPair": "在 Maestri 中打开 Settings → Wire。启用 Wire，输入 Pairing 中显示的六位数字。选择 Full control，不要授予屏幕访问权限。",
-    "maestriAccess": "电脑共享设置和代码执行权限决定了谁能使用此连接。",
+    "maestriAccess": "只有获准在这台电脑上运行代码的人和智能体才能使用它。",
     "maestriHost": "Tailscale IPv4 地址（可选）",
     "maestriKey": "安全密钥",
     "maestriKeyHint": "如果要使用另一台电脑，请输入那台电脑的 Tailscale IP 地址，然后从 Maestri 的 Settings → Wire → Manual 中复制安全密钥。",
@@ -12728,7 +12684,7 @@
     "disconnected": "应用已断开连接",
     "openForDecision": "打开 {{app}} 查看请求。",
     "launch": {
-      "worktree": "{{app}} 无法创建工作树。基准引用缺失或无效。",
+      "worktree": "{{app}} 无法开始。找不到作为起点的分支。",
       "chooseModel": "T3 Code 尚未为 {{project}} 设置默认模型。本次会话要使用哪个模型？你可以输入“提供商/模型”。",
       "missingModel": "未设置默认模型，{{app}} 无法启动会话。请在项目设置中选择默认模型，然后重试。",
       "parameters": "{{app}} 拒绝了会话参数。请检查集成设置后再试。",
@@ -12780,8 +12736,6 @@
       "empty": "你发起或加入的会话会显示在这里。"
     },
     "home": {
-      "mode": "Coding mode",
-      "was": "Chat mode",
       "beta": "Beta",
       "noAgents": "还没有能在电脑上编程的智能体。在智能体的设置里给它一台电脑和一个编程应用，或者允许它在那里运行代码。",
       "placeholder": "描述要做的改动、bug 或问题",
@@ -12808,7 +12762,7 @@
       "closeDirty_other": "{{count}} 个打开的文件有未保存的更改。关闭后这些更改会丢失。",
       "failed": "无法准备工作树。",
       "retry": "重试",
-      "githubAccess": "此工作区无权访问该仓库。请在设置 › 应用中连接它。"
+      "githubAccess": "此工作区无权访问该仓库。请在应用商店中连接 GitHub。"
     },
     "leave": {
       "title": "不保存就离开？",
@@ -13268,7 +13222,6 @@
   "look": {
     "previous": "上一个",
     "next": "下一个",
-    "onHead": "头部",
     "change": "更换形象",
     "parts": "形象部件",
     "use": "使用这个形象",
@@ -13328,6 +13281,7 @@
       "connection": "Git 账号",
       "chooseConnection": "选择团队账号",
       "repository": "仓库",
+      "choose": "选择仓库",
       "repositoryExample": "输入仓库路径，例如 acme/handbook。",
       "enterManually": "手动输入仓库路径",
       "chooseFromList": "从仓库列表中选择",
@@ -13409,10 +13363,9 @@
     "tags": "标签",
     "recent": "最近编辑",
     "emptyTitle": "留下团队需要知道的内容",
-    "emptyText": "从一个页面开始。一个通常好用的结构：",
+    "emptyText": "从一个页面开始，或者从一个通常好用的结构开始：概览、我们的工作方式和术语表。",
     "emptyViewer": "能编辑 Wiki 的成员创建页面后，页面会显示在这里。",
     "useStarter": "使用推荐的结构",
-    "starter": "推荐的结构",
     "starterPages": {
       "overview": "概览",
       "overviewBody": "公司做什么、谁负责什么，以及从哪里开始。",
@@ -13499,7 +13452,7 @@
     "topReadsEmpty": "当智能体使用 Wiki 回答问题时，它们最常阅读的页面会显示在这里。",
     "last7Days": "最近 7 天",
     "openGraph": "查看关系图",
-    "graphText": "每个点是一个页面，每条线是一个 [[链接]]。点击即可打开。",
+    "graphText": "每个点是一个页面，每条线是一个链接。点击即可打开。",
     "graphAgents": "由智能体撰写",
     "legend": {
       "people": "成员",
@@ -13586,7 +13539,6 @@
       "title": "回收站",
       "text": "删除的页面会在这里保留 30 天，之后消失。",
       "none": "回收站是空的。",
-      "restore": "恢复",
       "restoreMany_other": "恢复 {{count}} 个",
       "empty": "清空回收站",
       "emptyTitle_other": "永久删除 {{count}} 页？",
@@ -13632,7 +13584,7 @@
     "editedWhen": "{{when}}编辑",
     "access": {
       "label": "谁能看到：{{who}}",
-      "everyone": "整个工作区",
+      "everyone": "工作区中的所有人",
       "everyoneHint": "任何成员和任何能访问Wiki的智能体都能读这页。",
       "peopleAnd": "所有人和{{agents}}",
       "peopleOnly": "所有人，不含智能体",
@@ -14132,7 +14084,7 @@
     "levelOf": "在 {{name}} 中的级别",
     "levelNow": "{{agent}} 在 {{resource}}：{{level}}",
     "asksList": "需要审批：{{tools}}",
-    "asksMore_other": "等另外 {{count}} 项",
+    "asksOf": "{{name}} 中需要审批的操作",
     "asksLegend": "需要审批",
     "customText": "已逐个工具授权。选择一个级别即可简化。",
     "lockedShell": "关闭：它在自己的电脑上思考，但只通过 agentes.chat 的工具行动，不使用终端或文件。",
@@ -14489,7 +14441,6 @@
     "purgeBody": "此操作无法撤销。引用它的消息将继续显示“文件已移除”。",
     "purged": "“{{title}}”已永久删除",
     "trashBy": "{{name}} · 删除于 {{when}}",
-    "daysLeft_other": "{{count}} 天",
     "goneIn_other": "{{count}} 天后清除",
     "fileBadge": "文件",
     "folders": "文件夹",
@@ -14502,11 +14453,9 @@
     "openFolder": "打开",
     "folderMore": "{{name}} 的更多操作",
     "path": "文件夹路径",
-    "up": "返回上一级",
     "folderEmptyTitle": "此文件夹为空",
     "folderEmptyText": "将文件拖放到这里，或上传文件。",
     "folderEmptyViewer": "放入此文件夹的文件会显示在这里。",
-    "move": "移动",
     "moveToMenu": "移动到",
     "moveTitle_other": "移动 {{count}} 项",
     "moveTo": "文件夹",
@@ -14830,11 +14779,11 @@
       "title": "解除 GitHub 账号的关联？",
       "lead": "刚刚有一个 GitHub 账号关联到了你的账号。如果不是你本人操作，请解除关联。所有会话也会退出登录。",
       "button": "解除关联",
-      "done": "已解除 @{{login}} 的关联",
+      "done": "已解除 @{{login}} 的关联。",
       "doneLead": "它再也不能在 GitHub 上以你的身份行动。所有会话都已退出登录。",
-      "ended": "已经解除过关联",
+      "ended": "已经解除过关联。",
       "endedLead": "@{{login}} 不能在 GitHub 上以你的身份行动。所有会话都已退出登录。",
-      "gone": "这个链接已失效",
+      "gone": "这个链接已失效。",
       "goneLead": "它已被使用或已过期。请在你账号的登录方式中解除 GitHub 的关联。"
     },
     "manifestPage": {
@@ -14971,7 +14920,6 @@
       "howLabel": "连接方式",
       "whoAll": "所有智能体",
       "whoChoose": "之后再选",
-      "asksLabel": "审批",
       "afterTitle": "连接之后",
       "agents_other": "{{count}} 个智能体",
       "whoEvery_other": "全部 {{count}} 个智能体都在使用。",
@@ -15004,7 +14952,7 @@
       "note": "只有你能打开这些连接。你的智能体只在你要求时使用它们。",
       "noteOne": "只有你能打开这个连接，你的智能体只在你要求时使用它。",
       "emptyTitle": "连接你自己的账号",
-      "emptyText": "只有你能打开你的连接，你的智能体只在你要求时使用它们。邮箱遵循自己的规则。",
+      "emptyText": "只有你能打开你的连接，你的智能体只在你要求时使用它们。",
       "mailTitle": "你的邮箱",
       "mailNote": "你允许的智能体会按你的设置使用你的邮箱，也会为直接和它们对话的人使用。当别人请求需要审批的操作时，由你来审批。",
       "others": "其他人的个人连接",
@@ -15048,7 +14996,6 @@
       "appStores": "应用发布"
     },
     "emptyCategory": "这个分类下还没有应用",
-    "soon": "即将推出",
     "connectName": "连接 {{name}}",
     "reconnectName": "重新连接 {{name}}",
     "addAccountName": "添加另一个 {{name}} 账号",
@@ -16794,12 +16741,6 @@
     "addAccountOf": "添加另一个{{name}}账号"
   },
   "connectFlow": {
-    "steps": "步骤",
-    "step": {
-      "0": "连接",
-      "1": "能做什么",
-      "2": "谁可以使用"
-    },
     "connectTitle": "连接 {{name}}",
     "toolsTitle": "{{name}} 能做什么",
     "whoTitle": "谁可以使用 {{name}}",
@@ -16866,8 +16807,7 @@
       "retryAction": "通过电脑连接",
       "tab": {
         "done": "已连接。你可以关闭此标签页。",
-        "back": "回到 agentes.chat 再试一次。",
-        "home": "返回 agentes.chat"
+        "back": "回到 agentes.chat 再试一次。"
       },
       "phone": {
         "text": "{{name}} 只能通过电脑上的应用连接。请在你的电脑上打开 agentes.chat 来连接。",
@@ -16907,6 +16847,10 @@
       "scopesHelp": "每次登录请求的范围，用空格分隔。留空则使用服务器列出的范围。",
       "save": "保存并继续",
       "remove": "移除",
+      "removeAsk": {
+        "title": "移除你的 OAuth 应用？",
+        "text": "它的客户端 ID 和密钥会被删除。"
+      },
       "removed": "你的应用已移除。"
     },
     "headers": {
@@ -17117,7 +17061,6 @@
     },
     "readOnly": "智能体只读取，不会更改数据库中的任何内容。",
     "whoLead": "每个智能体的规则（数据表、隐藏列、限制）也显示在该智能体的页面上。",
-    "rulesStep": "规则",
     "rulesTitle": "{{name}} 中的规则",
     "rulesLead": "可选。选择每个智能体可以在 {{name}} 中读取什么。没有规则时，它会读取所有数据表，隐藏列除外。",
     "readOnlyChip": "只读",
@@ -17215,7 +17158,7 @@
       "3": "复制密码并粘贴到这里。"
     },
     "openPage": "打开 {{name}} 页面",
-    "advanced": "高级",
+    "advanced": "高级设置",
     "username": "用户名",
     "usernameHelp": "仅当服务商要求填写邮箱以外的内容时才需要。",
     "imapHost": "收件服务器（IMAP）",
@@ -17238,7 +17181,6 @@
       "unknown": "暂时无法连接。请稍后再试。"
     },
     "actionsError": "无法保存。请重试。",
-    "rulesStep": "规则",
     "rulesTitle": "{{name}} 中的规则",
     "rulesLead": "可选。选择每个智能体在 {{name}} 中能读取哪些内容、能发给谁。没有规则时，它能看到所有文件夹，每次发送都需要审批。",
     "rulesAgent": "智能体",
@@ -17409,9 +17351,8 @@
   },
   "searchPage": {
     "title": "搜索工作区",
-    "subtitle": "你所在频道中的消息、上下文和团队操作。",
     "label": "搜索",
-    "placeholder": "消息、决定、摘要…",
+    "placeholder": "搜索消息、决定、操作",
     "filter": "类型",
     "all": "全部",
     "kinds": {
@@ -18139,7 +18080,7 @@
       "computer": "每个人在得力助手页面的“电脑”中，自己选择它在哪里工作。",
       "name": "得力助手的名字和 @ 保持不变，这样每个人在应用和已关联的聊天中都能用同样的方式找到它。",
       "updateApp": "此应用版本太旧，无法应用这张卡片。请更新应用，或在设置中进行更改。",
-      "nobodyNew": "这张卡片上的人都已加入或已收到邀请。请放弃这张卡片，或在“成员和邀请”中重新发送邀请。"
+      "nobodyNew": "这张卡片上的人都已加入或已收到邀请。请放弃这张卡片，或在“邀请”页面重新发送邀请。"
     },
     "agent": {
       "ownerOrAdmin": "只有智能体负责人或管理员可以执行此操作。",
@@ -18228,6 +18169,10 @@
     "save": "保存",
     "test": "测试",
     "remove": "移除",
+    "removeAsk": {
+      "title": "移除代理？",
+      "text": "代理的地址和登录信息会被删除，智能体不再通过它上网。"
+    },
     "exit": "智能体的出口地址是 {{ip}}",
     "exitIn": "智能体的出口地址是 {{ip}}（{{country}}）",
     "failed": {
@@ -18407,6 +18352,7 @@
       "grantHere": "就是这台 {{device}}：在这台 {{device}} 的设置中的“文件夹和工具”里允许文件夹。",
       "openFolders": "打开文件夹和工具",
       "openServers": "打开这台 {{device}} 上的服务器",
+      "openApp": "打开应用设置",
       "openTools": "打开工具设置",
       "reconnect": "重新连接",
       "reconnecting": "正在重新连接这台{{device}}…",
@@ -18566,6 +18512,7 @@
         "title": "连接此浏览器",
         "install": "将扩展程序添加到此浏览器",
         "installText": "安装后请回到此标签页，会自动继续。",
+        "paste": "请粘贴到扩展程序中",
         "chrome": "请在 Chrome 中打开此页面",
         "chromeText": "扩展程序也可在 Edge、Brave 和其他 Chromium 浏览器中使用。",
         "copy": "复制链接",
@@ -18703,11 +18650,10 @@
     "pushHarderHint": "同时运行更多任务：只留 0.5 GB 空闲内存，处理器忙碌时也不再暂停。你自己的应用可能会变慢。",
     "belongs": "归工作区所有",
     "belongsHint": "连接它的人离开后它仍会保留，没有所有者时所有人都可以使用。",
-    "spillOwn": "团队的电脑满载或不在线时帮忙",
     "spillOwnHint": "当团队的电脑满载或不在线时，你的智能体的回复、请求和例行任务可以在这里思考，使用这台电脑上登录的 AI 账号。",
     "spillTeamHint": "当某个智能体的电脑满载或不在线时，它的回复、请求和例行任务可以在这里思考，使用其所有者在这台电脑上登录的 AI 账号。",
     "spillWorkspaceOff": "管理员已为整个工作区关闭此功能。",
-    "helpUse": "如何帮助你的智能体",
+    "helpUse": "帮助你的智能体",
     "helpUses": {
       "off": "不帮忙",
       "help": "只作后备",
@@ -18797,8 +18743,7 @@
     "line": {
       "ready": "智能体现在就可以使用它。",
       "busy_other": "{{max}} 个任务中有 {{count}} 个正在运行",
-      "tasksChange": "这里同时运行的任务数：{{max}}。在下方更改。",
-      "tasksOwner": "这里同时运行的任务数：{{max}}。连接它的人可以更改。",
+      "tasksOwner": "连接它的人可以更改。",
       "tasksUpdate": "这里同时运行的任务数：{{max}}。更新它的应用后即可在这里更改。",
       "tasksNoMemory": "现在没有余量再开一个任务：可用内存 {{gb, number}} GB。等一个进行中的任务结束或被取消后，就能再开一个。",
       "tasksNoCpu": "处理器现在很忙，任务可能会变慢。",
@@ -19234,9 +19179,7 @@
       "useInstead": "@{{handle}} 改用 {{name}}",
       "useInsteadPlain": "改用 {{name}}",
       "hostOffline": "{{host}} 已离线，所以我连不上它上面的 {{deviceName}}。它回来后我就开始。",
-      "hostOfflineSeen": "{{host}} 已离线（上次在线 {{time}}），所以我连不上它上面的 {{deviceName}}。它回来后我就开始。",
       "offline": "{{deviceName}} 已离线。它回来后我就开始。",
-      "offlineSeen": "{{deviceName}} 已离线（上次在线 {{time}}）。它回来后我就开始。",
       "busy": "{{deviceName}} 正忙。它空闲后我就开始。",
       "needs": "{{deviceName}} 还不能接手工作。{{reason}}。等它可以了我就开始。",
       "asked": "我已请 {{owner}} 允许我使用 {{deviceName}}。",
@@ -19375,38 +19318,36 @@
     "movesAway": "这台电脑已连接到另一个工作区。在这里连接会让它离开那里。",
     "near": "位于 {{place}} 附近",
     "org": "工作区",
-    "noOrgsTitle": "你无法连接电脑",
+    "noOrgsTitle": "你无法连接电脑。",
     "noOrgsAsk": "请工作区管理员连接它，或给你权限。",
     "confirm": "连接",
-    "deny": "不是我",
     "loading": "正在查找电脑…",
-    "expiredTitle": "代码已过期",
-    "expired": "此代码已过期，请在电脑上重新开始。",
-    "missingTitle": "缺少代码",
+    "expiredTitle": "代码已过期。",
+    "expired": "请在电脑上重新开始。",
+    "missingTitle": "缺少代码。",
     "missingText": "请打开电脑上显示的链接。",
-    "doneTitle": "电脑已连接",
+    "doneTitle": "电脑已连接。",
     "doneLine": "{{name}} 已加入 {{org}}。要使用它，请在智能体的页面中选择它。",
     "openComputer": "查看电脑",
     "reconnectTitle": "重新连接 {{name}}？",
     "reconnectLead": "它会以同样的名称和权限回到 {{org}}，之前的智能体会继续使用它。",
     "reconnectConfirm": "重新连接",
-    "reconnectDoneTitle": "电脑已重新连接",
+    "reconnectDoneTitle": "电脑已重新连接。",
     "reconnectDoneText": "{{name}} 已回到 {{org}}。",
-    "deniedTitle": "未连接",
-    "denied": "如果不是你打开的，也没有人获得访问权限。",
-    "home": "前往 agentes"
+    "deniedTitle": "未连接。",
+    "denied": "如果不是你打开的，也没有人获得访问权限。"
   },
   "integrations": {
-    "badge": "应用",
-    "unknownApp": "某个应用",
-    "appTip": "{{name}} 是连接到此工作区的应用。它以自己的身份发帖，从不以某个人的身份。",
+    "badge": "集成",
+    "unknownApp": "某个集成",
+    "appTip": "{{name}} 是连接到此工作区的集成。它以自己的身份发帖，从不以某个人的身份。",
     "sender": "来自 {{sender}}",
     "senderTip": "由 {{sender}} 在 agentes.chat 之外撰写，{{name}} 转发了它。",
-    "connect": "连接应用",
-    "emptyTitle": "还没有应用",
+    "connect": "连接集成",
+    "emptyTitle": "还没有集成",
     "empty": "客服机器人、表单或监控工具以自己的身份在这里发帖，使用自己的令牌。",
-    "api": "应用调用的地址",
-    "apiHelp": "API 和 MCP 地址，以应用的令牌作为 Bearer。",
+    "api": "集成调用的地址",
+    "apiHelp": "API 地址，以集成的令牌作为 Bearer。",
     "apiCopied": "地址已复制",
     "help": "如何连接客服机器人",
     "name": "名称",
@@ -19421,7 +19362,7 @@
       "post": "读取并发帖"
     },
     "webhook": "Webhook 地址",
-    "webhookHelp": "这里智能体的回复会签名后发送到此地址。留空：应用通过 API 读取。",
+    "webhookHelp": "这里智能体的回复会签名后发送到此地址。留空：集成通过 API 读取。",
     "save": "保存",
     "create": "连接",
     "edit": "编辑",
@@ -19434,13 +19375,13 @@
     "secretTitle": "{{name}} 的 Webhook 密钥",
     "secretUse": "用它校验每次投递的 webhook-signature 请求头（Standard Webhooks）。",
     "secretCopied": "密钥已复制",
-    "tokenUse": "应用在每次调用时以 Authorization: Bearer 发送它。",
+    "tokenUse": "集成在每次调用时以 Authorization: Bearer 发送它。",
     "revokeTitle": "撤销 {{name}} 的令牌？",
     "revokeText": "它会立即停止发帖和读取，直到你创建新令牌。",
     "newTokenTitle": "为 {{name}} 创建新令牌？",
     "newTokenText": "当前令牌会立即失效。",
     "newSecretTitle": "为 {{name}} 创建新的 Webhook 密钥？",
-    "newSecretText": "投递会立即改用新密钥签名。请在应用中填入新密钥，否则其签名校验会失败。",
+    "newSecretText": "投递会立即改用新密钥签名。请在集成中填入新密钥，否则其签名校验会失败。",
     "removeTitle": "移除 {{name}}？",
     "removeText": "它的消息会保留。它将无法再发帖或读取。",
     "removed": "已移除 {{name}}",
@@ -19453,7 +19394,7 @@
     }
   },
   "apps": {
-    "connect": "连接应用",
+    "connect": "连接 AI 应用",
     "server": "服务器地址",
     "serverHelp": "把它粘贴到你要连接的应用中。",
     "serverCopied": "地址已复制",
@@ -19654,43 +19595,39 @@
       "manageHelp": "也会为你更改智能体、例行工作、频道和设置，但仅限你的权限允许的范围。",
       "read": "只读",
       "readHelp": "查看智能体、频道、Wiki 页面和回复，不发送任何内容。",
-      "neverApprove": "决定你自己无法决定的审批。",
-      "neverSettings": "更改你的权限不允许更改的内容。",
-      "neverHidden": "查看你看不到的内容。",
-      "neverLine": "绝不会超出你自己能做的范围。",
+      "neverLine": "绝不会超出你自己能做的范围：不会决定你无法决定的审批，不会更改你的权限不允许更改的内容，也不会看到你看不到的内容。",
       "startedNow": "只有当你刚刚发起这个连接时，才继续。",
       "startedIn": "只有当你刚刚在 {{app}} 中发起这个连接时，才继续。",
       "returnsTo": "将返回 {{place}}",
       "allow": "允许",
       "cancel": "取消",
       "loading": "正在加载请求",
-      "doneTitle": "完成",
+      "doneTitle": "完成。",
       "done": "你可以返回 {{app}} 了。",
       "doneNameless": "你可以返回该程序了。",
-      "cancelledTitle": "已取消连接",
+      "cancelledTitle": "已取消连接。",
       "cancelled": "没有分享任何内容。",
-      "goHome": "前往 agentes.chat",
       "language": "语言",
       "error": {
-        "app_desconhecido": "无法识别这个应用",
+        "app_desconhecido": "无法识别这个应用。",
         "app_desconhecidoText": "该应用保存的注册信息已失效。请清除它保存的连接后重新连接。",
         "app_desconhecidoHow": "在 Claude Code 中，输入 /mcp，选择 agentes，然后选择 Clear authentication。在 Cursor 中，前往 设置 › MCP 退出 agentes 服务器的登录。",
-        "endereco_de_retorno": "返回地址未注册",
+        "endereco_de_retorno": "返回地址未注册。",
         "endereco_de_retornoText": "该应用请求返回到一个未注册的地址。为了安全，我们在这里停止了。",
-        "pedido_invalido": "无法使用这个请求",
+        "pedido_invalido": "无法使用这个请求。",
         "pedido_invalidoText": "该应用发送的连接请求不完整。请返回应用重新连接。如果再次出现，请告知应用开发者。",
-        "expirado": "这个请求已过期",
+        "expirado": "这个请求已过期。",
         "expiradoText": "请返回应用重新连接。",
-        "indisponivel": "暂时无法继续",
+        "indisponivel": "暂时无法继续。",
         "indisponivelText": "请稍后再试。",
-        "muitas_tentativas": "尝试次数过多",
+        "muitas_tentativas": "尝试次数过多。",
         "muitas_tentativasText": "请等一分钟后再试。",
         "workspace_paused": "这个工作区已暂停。请选择其他工作区。",
         "not_member": "你已不在这个工作区中。请选择其他工作区。",
         "onlyPaused": "这个工作区已暂停。重新启用后才能连接应用。",
         "allPaused": "你的所有工作区都已暂停。重新启用一个后才能连接应用。",
         "openWorkspace": "打开工作区",
-        "noWorkspace": "你还没有加入任何工作区",
+        "noWorkspace": "你还没有加入任何工作区。",
         "noWorkspaceText": "先创建一个工作区，然后返回应用进行连接。",
         "createWorkspace": "创建工作区"
       }
@@ -19728,7 +19665,10 @@
     "call": {
       "used": "使用了 {{app}}",
       "consulted": "查看了 {{app}}",
-      "computer": "使用了电脑"
+      "computer": "使用了电脑",
+      "tried": "尝试使用 {{app}}",
+      "triedComputer": "尝试使用电脑",
+      "triedTool": "尝试使用 {{tool}} 工具"
     },
     "behind": {
       "person": "由 {{name}} 请求",
@@ -19941,6 +19881,7 @@
     "nav": "设置分区",
     "sounds": {
       "title": "声音",
+      "which": "哪些声音",
       "style": "风格",
       "volume": "音量",
       "volumeQuiet": "小",
@@ -19996,7 +19937,7 @@
       "voice": "语音",
       "integrations": "集成",
       "apps": "AI 应用",
-      "approvals": "审批",
+      "approvals": "谁替我审批",
       "about": "关于 agentes.chat",
       "generalPersonal": "关于你",
       "membersPersonal": "成员"
@@ -20226,7 +20167,7 @@
       "label": "向 agentes.chat 发送匿名使用统计",
       "help": "成员数、智能体数、机器规格、使用的 AI token 数、智能体浏览器收发的数据量，以及应用打开和运行的速度等计数。绝不包括消息、文件、名称或网站。",
       "envOff": "已在此服务器的设置中关闭（TELEMETRY=off）。",
-      "envOffDesktop": "已在这台服务器所在电脑的 agentes.chat 应用中关闭（设置 › 这台 {{device}} 上的服务器）。",
+      "envOffDesktop": "已在这台服务器所在电脑的 agentes.chat 应用中关闭（设置 › 应用设置）。",
       "envOffHere": "已在这台电脑的 agentes.chat 应用中关闭。",
       "see": "查看发送的内容",
       "dialogTitle": "发送的内容",
@@ -20321,7 +20262,7 @@
       "stickers": "智能体贴纸",
       "stickersHelp": "根据每个智能体的形象生成，无需上传。",
       "agentsTitle": "智能体",
-      "level": "智能体主动发送",
+      "level": "智能体主动发送 GIF 和贴纸",
       "levelHelp": "只在轻松的对话中。如果有人要求，即使设为“从不”也会发送。",
       "levelUnavailable": "这里暂不可用。",
       "levels": {
@@ -20448,7 +20389,7 @@
       "date": "{{date}}"
     },
     "daysHours": "{{days}}{{hours}}",
-    "connect": "添加 AI",
+    "connect": "连接 AI",
     "chart": {
       "label": "{{name}}目前的用量和按今天速度的预计",
       "apiLabel": "本月 API 花费：目前和按今天速度的预计",
@@ -20746,7 +20687,7 @@
     }
   },
   "usageViews": {
-    "signedOut": "已断开",
+    "signedOut": "已退出登录",
     "whose": "{{name}} 的",
     "order": {
       "title": "{{plan}} · 使用顺序",
@@ -21273,7 +21214,7 @@
         "lineFix": "未加载：{{name}}（{{why}}）。{{fix}}",
         "every": "电脑所有者的 MCP 服务器",
         "why": {
-          "app": "这次运行由集成应用的消息发起",
+          "app": "这次运行由集成的消息发起",
           "webhook": "这次运行由 Webhook 调用发起",
           "notLent": "例行工作没有借出 {{keys}}",
           "computer": "电脑无法接收它的 Vault 密钥",
@@ -21719,7 +21660,7 @@
       "work_end_canceledBy": "{{minutes}} 分钟后由 {{name}} 停止。",
       "no_ai": "我暂时无法回答：我还没有连接 AI。",
       "person_limit": "提出请求的人已达到本月的使用额度。",
-      "no_ai_signed_out": "我暂时无法回答：我的 AI 已断开连接。",
+      "no_ai_signed_out": "我暂时无法回答：我的 AI 已退出登录。",
       "no_ai_not_signed_in": "我暂时无法回答：{{brain}} 还没有在我的电脑上登录。",
       "no_ai_computer_away": "我现在无法回答：我的套餐所在的电脑不可用。",
       "no_ai_computer_failed": "我现在无法回答：我的套餐所在的电脑出了问题。",
@@ -22531,7 +22472,7 @@
       "touchHint": "单指拖动，双指滚动",
       "targetMarked": "标记的字段",
       "typePlaceholder": "输入到标记的字段",
-      "typePlaceholderTouch": "轻点页面上的字段，然后在这里输入",
+      "typePlaceholderTouch": "轻点一个字段",
       "typePlaceholderSecret": "标记字段的密码",
       "keysLabel": "按键",
       "secureOn": "显示文本",
@@ -22799,11 +22740,11 @@
     "moreAbout": "还有哪些变化",
     "more": "收到这个链接的地址会重新成为你账号的邮箱。AI 应用会断开连接，更改之后添加的登录方式将无法再使用。",
     "button": "找回",
-    "done": "你的邮箱已找回",
+    "done": "你的邮箱已找回。",
     "doneLead": "{{email}} 已重新成为你账号的邮箱。登录时请点“忘记密码”设置新密码。",
-    "gone": "这个链接已失效",
+    "gone": "这个链接已失效。",
     "goneLead": "它已经用过了，或者 7 天已过。",
-    "taken": "另一个账号在用这个邮箱",
+    "taken": "另一个账号在用这个邮箱。",
     "takenLead": "{{email}} 现在是另一个账号的邮箱，所以无法改回。什么都没有改变。"
   },
   "proof": {
@@ -23553,7 +23494,7 @@
       "computers": "电脑"
     },
     "capacity": {
-      "label": "是什么卡住了任务",
+      "label": "等待中",
       "today_other": "今天：已完成 {{count}} 项 · {{waiting}} 项等待中",
       "usage": "查看用量",
       "computers": "查看电脑"
@@ -23798,7 +23739,6 @@
       "send": "发送",
       "sent": "{{name}} 正在重做小组件。",
       "updated": "已更新",
-      "rename": "重命名",
       "edit": "编辑小组件",
       "editShort": "编辑",
       "preview": "预览",
@@ -23853,7 +23793,6 @@
       "label": "固定到仪表盘",
       "done": "已固定到 {{where}}",
       "doneUpdating": "已固定到 {{where}} · {{name}} {{schedule}}重做",
-      "subtitle": "它会保留图表的数据。它的智能体也可以让它保持最新。",
       "open": "打开"
     },
     "home": "我的首页",
@@ -23902,9 +23841,7 @@
     "audience": {
       "label": "谁能看到",
       "workspace": "整个工作区",
-      "workspaceHint_other": "全部 {{count}} 位成员都能看到，并可在“仪表盘”中找到",
       "roles": "角色",
-      "rolesHint": "仅限拥有所选角色之一的人",
       "private": "仅你自己",
       "privateHint": "在你分享之前，其他人都看不到",
       "noRoles": "工作区还没有角色。",
@@ -23929,15 +23866,13 @@
     },
     "share": {
       "action": "分享",
-      "title": "分享“{{title}}”",
       "access": "谁有访问权限",
       "you": "{{name}}（你）",
       "owner": "工作区所有者",
       "edits": "可编辑",
       "sees": "可查看",
       "none": "不可查看",
-      "copyLink": "复制链接",
-      "copied": "链接已复制",
+      "addRole": "添加角色",
       "save": "保存",
       "nowWorkspace": "“{{title}}”现在属于工作区",
       "nowPrivate": "现在只有你能看到“{{title}}”",
@@ -23955,7 +23890,7 @@
     },
     "empty": {
       "title": "随时掌握你的数据",
-      "text": "请智能体做一个小组件，或固定聊天里的区块，它会在这里保持更新。",
+      "text": "请智能体做一个小组件，或固定聊天里的图表，它会在这里保持更新。",
       "viewer": "能编辑此仪表盘的成员添加小组件后，它们会显示在这里。"
     },
     "first": {
@@ -23965,9 +23900,8 @@
     },
     "create": {
       "title": "新建仪表盘",
-      "subtitle": "把小组件放在同一页上，给你自己或给团队。",
       "name": "名称",
-      "namePlaceholder": "例如：销售、黑色星期五、季度目标",
+      "namePlaceholder": "例如：销售、黑色星期五",
       "askHint": "你也可以在聊天中请智能体帮你搭建一个。",
       "submit": "创建仪表盘",
       "created": "已创建“{{title}}”"
@@ -23984,7 +23918,7 @@
       "destination": "添加到",
       "create": "创建小组件",
       "pin": "固定",
-      "fromChat": "智能体在聊天中发送的区块",
+      "fromChat": "智能体在聊天中发送的图表",
       "keepUpdated": "保持更新",
       "onlyPin": "不用，只固定",
       "noBlocks": "你的对话中还没有图表。",
@@ -24004,8 +23938,7 @@
         "noRoutine": "没有例行工作：在你要求时更新",
         "alert": "如果{{condition}}，在“等你处理”中提醒",
         "redoes": "{{name}} {{schedule}}重做",
-        "redoesHint": "通过例行工作，不在聊天中发消息",
-        "noRedoHint": "你可以在菜单中要求更新"
+        "redoesHint": "通过例行工作，不在聊天中发消息"
       },
       "created": "小组件已添加到 {{where}}",
       "test": "测试",
@@ -24015,13 +23948,13 @@
       "testFailed": "没有成功：{{reason}}",
       "tryAgain": "重试",
       "titleField": "标题",
-      "titlePlaceholder": "标题 · {{name}} 会在测试时建议一个",
+      "titlePlaceholder": "标题（可选）",
       "cardSubtitle": "在卡片上写下你想看的内容。",
-      "pinTitle": "固定聊天中的区块",
+      "pinTitle": "固定聊天中的图表",
       "pinSubtitle": "卡片来自聊天。由你选择标题，以及是否重新制作。",
-      "pickFromChat": "选择一个智能体已发送的区块：",
-      "orPin": "或固定一个已在聊天中出现的区块",
-      "repick": "选择其他区块",
+      "pickFromChat": "选择一个智能体已发送的图表：",
+      "orPin": "或固定聊天中的图表",
+      "repick": "选择其他图表",
       "formatAuto": "自动形式",
       "enterTests": "按 Enter 重新测试",
       "quoted": "“{{ask}}”",
@@ -24225,7 +24158,7 @@
   },
   "agentPackage": {
     "how": "创建 .agentes 文件",
-    "apps": "MCP 连接",
+    "apps": "应用",
     "grant": "你的个人账号会授予 {{agents}} 读写权限。除非智能体设为从不询问，否则敏感操作需要批准。",
     "access": "检查权限",
     "progress": "{{ready}} / {{total}}",
@@ -24239,7 +24172,8 @@
     "install": "安装此包",
     "review": "查看内容",
     "reviewHint": "取消勾选不需要的内容，并在安装前编辑智能体。",
-    "decline": "忽略",
+    "decline": "暂不",
+    "damaged": "此文件已损坏或不完整。请让发送者重新发一份。",
     "installed": "已安装 {{name}}",
     "declined": "已忽略此包，未安装任何内容。",
     "onlySender": "只有发送者可以决定。",
@@ -24267,7 +24201,8 @@
     "skillsOf": "技能：{{names}}",
     "withBoard": "随看板一起添加",
     "nobody": "无负责人",
-    "onlyWith": "仅随 {{name}} 一起添加"
+    "onlyWith": "仅随 {{name}} 一起添加",
+    "lastAgent": "一个包至少需要一个智能体"
   },
   "publicLink": {
     "title": "公开链接",
@@ -24289,7 +24224,7 @@
     "day": "24 小时",
     "file": "任何拥有链接的人都可以免登录查看和下载此版本。",
     "loading": "正在检查链接",
-    "failed": "无法检查此链接。请重试。",
+    "failed": "无法检查此链接。",
     "review": "文件或其链接已更改。请先核对，再创建新链接。",
     "unavailable": "此链接不可用",
     "unavailableText": "链接可能已过期或已撤销。请索取新链接。",
@@ -24315,10 +24250,10 @@
     "agent": "智能体",
     "role": "角色",
     "remove": "移除 {{name}}",
-    "copyLink": "复制链接",
+    "copyLink": "复制内部链接",
     "copied": "链接已复制。",
     "onlyHere": "不在这个对话里的人打不开这个链接。",
-    "readOnly": "只有对话里的人能更改谁能看到。",
+    "readOnly": "只有此对话中的人可以更改谁能看到。",
     "onlyYouLink": "只有你能打开这个链接。",
     "onlyMakerLink": "只有 {{name}} 能打开这个链接。",
     "readOnlyDrive": "只有文件的创建者和管理员能更改谁可以查看。",
@@ -24767,7 +24702,7 @@
       "ready": {
         "title": "一切就绪，可以开始了",
         "word": "BETA",
-        "left_other": "还剩 {{count}} 件事。",
+        "left_other": "还剩 {{count}} 件事",
         "noAi": "{{name}} 还没有可以用来思考的 AI。连接一个，第一项成果就会开始。",
         "feedback": "通过左下角帮助菜单（?）中的{{where}}告诉我们还缺什么。",
         "delivery": {
@@ -24801,9 +24736,8 @@
       }
     },
     "connect": {
-      "title": "连接一个 AI，让你的团队开始思考",
       "others": "其他套餐",
-      "free": "免费开始",
+      "free": "使用 OpenCode 免费开始",
       "later": "暂时不用"
     }
   },
@@ -24846,7 +24780,7 @@
     "another": "再发一条",
     "offer": {
       "group": "关于应用的报告",
-      "ready": "<b>报告已备好</b>：{{summary}}",
+      "ready": "报告已备好：{{summary}}",
       "goesCloud": "会以你的名义发给 agentes.chat 团队",
       "goesServer": "会以你的名义发给管理这台服务器的人",
       "see": "查看报告",
@@ -25234,7 +25168,6 @@
     },
     "doc": {
       "body": "文档正文",
-      "title": "文档标题",
       "placeholder": "开始写作，或在对话中请智能体帮忙",
       "toolbar": "文档工具",
       "undo": "撤销",
@@ -26408,7 +26341,6 @@
       "plugin": "插件",
       "mcp": "MCP"
     },
-    "whoOne": "仅限你选择的智能体",
     "canTitle": "{{name}} 将能做什么",
     "needsTitle": "你需要准备",
     "on": "安装到",
@@ -26418,8 +26350,6 @@
     "whatsapp": {
       "name": "WhatsApp",
       "text": "智能体可以阅读、搜索和回复你的 WhatsApp 聊天，只有经你同意才会发送。",
-      "how": "扫一个码，一分钟搞定",
-      "asks": "发送前会先问你",
       "can": {
         "1": "阅读和搜索你的聊天和群组",
         "2": "下载收到的照片、语音和文件",
@@ -26437,8 +26367,6 @@
     "xApi": {
       "name": "X API",
       "text": "X 的一切都交给一个智能体：帖子、私信、列表、书签和数据指标。",
-      "how": "使用你们团队自己的 X 应用",
-      "asks": "发帖前会先问你",
       "can": {
         "1": "阅读帖子、提及、列表和书签",
         "2": "搜索帖子和个人资料",
@@ -26456,8 +26384,6 @@
     "telegram": {
       "name": "Telegram",
       "text": "你自己的 Telegram 机器人：谁给它发消息，就是在和智能体对话。",
-      "how": "使用你自己的机器人",
-      "asks": "回复前会先问你",
       "can": {
         "1": "阅读发给机器人的消息，包括个人消息和它所在群组的消息",
         "2": "查看别人发来的照片、语音和文件",
@@ -26469,8 +26395,6 @@
     "appStoreConnect": {
       "name": "App Store Connect",
       "text": "智能体帮你照看 Apple 应用：构建版本、TestFlight、评论和提交审核。",
-      "how": "使用 Apple API 密钥",
-      "asks": "提交和发布前会先问你",
       "can": {
         "1": "查看应用、构建版本、TestFlight 和审核进度",
         "2": "阅读评分、评论和测试人员的反馈",
@@ -26482,8 +26406,6 @@
     "googlePlay": {
       "name": "Google Play Console",
       "text": "智能体帮你照看 Android 应用：版本、测试、评论和分阶段发布。",
-      "how": "使用服务账号",
-      "asks": "每次发布都会先问你",
       "can": {
         "1": "查看版本、测试轨道、评论、崩溃和 ANR",
         "2": "阅读和搜索评论",
@@ -26495,8 +26417,6 @@
     "heygen": {
       "name": "HeyGen",
       "text": "智能体根据脚本或简短的想法，在你的 HeyGen 账号中制作 AI 数字人视频。",
-      "how": "输入一个代码，一分钟搞定",
-      "asks": "每个视频都会先问你",
       "can": {
         "1": "根据脚本或简短的想法制作数字人视频",
         "2": "使用你的数字人、声音、风格和模板",

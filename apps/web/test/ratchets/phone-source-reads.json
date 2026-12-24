@@ -62,7 +62,6 @@
   "apps/mobile/test/features/people-card.test.ts": 1,
   "apps/mobile/test/features/personal-agent.test.ts": 2,
   "apps/mobile/test/features/personal-connections.test.ts": 1,
-  "apps/mobile/test/features/plans-for-everyone.test.ts": 1,
   "apps/mobile/test/features/right-hand.test.ts": 5,
   "apps/mobile/test/features/roles.test.ts": 3,
   "apps/mobile/test/features/routine-head.test.ts": 1,

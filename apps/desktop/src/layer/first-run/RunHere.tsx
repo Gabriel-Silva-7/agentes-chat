@@ -28,6 +28,7 @@ import {
 } from "../../control/local-server";
 import type { FirstStart } from "../../dev/first-run-start";
 import { CommandCopy } from "../../ui/bits";
+import { useFailed } from "../../ui/Toast";
 import { shortPath } from "../../ui/time";
 import { Access } from "./Access";
 import { ProblemLine } from "./discovery";
@@ -63,6 +64,7 @@ export function RunHere({
 }) {
   const { t } = useTranslation();
   const host = useHost();
+  const failed = useFailed();
   const [status, setStatus] = useState<LocalServerStatus | null>(null);
   // A server (a Docker install) answering on this computer when the app doesn't run one: checked once.
   const [answering, setAnswering] = useState<string | null>(null);
@@ -235,7 +237,10 @@ export function RunHere({
     // After a failure the app has put everything back already.
     if (setup?.end === "failed") return backToSteps();
     setSetup((s) => s && { ...s, end: "stopping" });
-    void host.cancelLocalSetup().catch(() => {});
+    void host.cancelLocalSetup().catch(() => {
+      setSetup((s) => (s?.end === "stopping" ? { ...s, end: "running" } : s));
+      failed();
+    });
   };
 
   // Development only (`?first=setup`): the setup starts at once.
@@ -292,7 +297,7 @@ export function RunHere({
         onContinue={finish}
         onSkipReach={() => {
           skipped.current = true;
-          void host.stopLocalReach().catch(() => {});
+          void host.stopLocalReach().catch(failed);
         }}
         onRetryReach={() => {
           if (setup.way) void reachAgain(setup.way);

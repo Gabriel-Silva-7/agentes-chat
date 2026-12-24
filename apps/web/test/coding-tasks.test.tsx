@@ -186,7 +186,7 @@ test("the T3 shortcut opens the workspace MCP flow, preserving the route back an
   const connect = within(screen().getByRole("dialog"));
   expect(connect.getByText(/Sharing & access/)).toBeTruthy();
   await typeIn(connect.getByLabelText("MCP server address"), "https://t3.example.com/mcp");
-  await click(connect.getByRole("button", { name: "Advanced settings" }));
+  await click(connect.getByText("Advanced settings"));
   expect(connect.queryByRole("radio", { name: /For me/ })).toBeNull();
   await click(connect.getByRole("button", { name: "Connect" }));
   await settle(6);

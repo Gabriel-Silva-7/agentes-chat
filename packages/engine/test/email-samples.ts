@@ -417,14 +417,14 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     locale: "en",
     surface: "Example Chat",
     display: "12025550123",
-    url: APP,
+    url: `${APP}/org/${ORG}/settings/links`,
   },
   "surface_unlinked.pt-BR": {
     kind: "surface_unlinked",
     locale: "pt-BR",
     surface: "Example Chat",
     display: "5511900000001",
-    url: APP,
+    url: `${APP}/org/${ORG}/settings/links`,
   },
   /** A sender asked, from the surface, to link the account: the button opens the app's settings on the confirm step. */
   "surface_request.en": {

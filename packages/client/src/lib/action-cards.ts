@@ -553,14 +553,9 @@ function routineLine(
 }
 
 /**
- * Whether a card's message words carry what it means, so they show with it: Lodi's week in words. Every other card
- * says it all itself (an Open card with no line of its own leads with those words, `openPageWords`), its message's
- * text only the fallback for pushes and the conversation list.
+ * A message's action card. The card says it all itself (an Open card with no line of its own and Lodi's week lead with
+ * the message's words): the message's text is the fallback for pushes and the conversation list.
  */
-export function cardKeepsWords(card: ActionCard | null): boolean {
-  return card?.kind === "team_week";
-}
-
 export function actionCardOf(meta: Record<string, unknown> | null | undefined): ActionCard | null {
   const proposal =
     agentProposalOf(meta) ??
@@ -1114,8 +1109,12 @@ export function packageFan(total: number, active: number) {
   };
 }
 
+/** The problems of a file whoever received it can't mend. */
+const PACKAGE_DAMAGED: ReadonlySet<string> = new Set(["manifest", "archive", "files", "reference"]);
+
 /** The same counts and outcome on both screens. */
 export function packageWords(t: TFunction, card: PackageCard) {
+  const problem = card.state === "invalid" ? (card.problem ?? "archive") : null;
   const { skills, pages, columns, tasks, routines, scripts } = card.totals;
   const counts = [
     { label: t("skills.title"), total: skills },
@@ -1129,9 +1128,11 @@ export function packageWords(t: TFunction, card: PackageCard) {
       ? t("agentPackage.installed", { name: card.name })
       : card.state === "declined"
         ? t("agentPackage.declined")
-        : card.state === "invalid"
-          ? t(`agentPackage.${card.problem ?? "archive"}`)
+        : problem
+          ? t(PACKAGE_DAMAGED.has(problem) ? "agentPackage.damaged" : `agentPackage.${problem}`)
           : null;
   const notes = scripts ? [t("agentPackage.scripts", { total: scripts })] : [];
-  return { counts, notes, end };
+  /** What is wrong inside a damaged file, for whoever makes packages. */
+  const detail = problem && PACKAGE_DAMAGED.has(problem) ? t(`agentPackage.${problem}`) : null;
+  return { counts, notes, end, detail };
 }

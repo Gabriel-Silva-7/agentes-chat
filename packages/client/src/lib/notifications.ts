@@ -391,7 +391,7 @@ const PLAN_CAUSES = new Set(["not_logged_in", "plan_limit"]);
 
 /**
  * A `run_failed` row standing for several agents (failures of one cause close together, ADR 0097): the runs, how many
- * agents and the cause in words when it has some ("the Claude account was disconnected"). Null for a lone failure,
+ * agents and the cause in words when it has some ("the Claude account was signed out"). Null for a lone failure,
  * which reads as it always did.
  */
 export function runFailedGroupOf(n: Pick<AppNotification, "kind" | "latest">) {

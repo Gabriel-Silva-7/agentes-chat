@@ -83,13 +83,13 @@ describe("an agent's Connect card", () => {
       card("c-key", { what: "api_key", provider: "openai", agentIds: [], why: "Sua chave da OpenAI." }),
     );
     await open(state);
-    const row = cardRow("Adicionar uma chave de API");
+    const row = cardRow("Conectar uma chave de API");
     expect(row.textContent).not.toContain("Conectado");
     await click(within(row).getByRole("button", { name: "Conectar" }));
     // The workspace's key, as in Settings: Add account's own key step, never Connect's dialog.
     expect(dialog("Conectar uma IA")).toBeNull();
     const add = screen().getByRole("dialog") as HTMLElement;
-    expect(within(add).getByRole("heading", { name: "Adicionar uma chave de API" })).toBeTruthy();
+    expect(within(add).getByRole("heading", { name: "Conectar uma chave de API" })).toBeTruthy();
     expect(within(add).getByRole("combobox", { name: "Provedor" }).textContent).toBe("OpenAI");
   });
 
@@ -158,7 +158,7 @@ describe("an agent's card to connect an app or an MCP server, and to invite peop
       "https://oauth.acme.example.com/mcp",
     );
     // Its name is one of the advanced settings.
-    await click(within(flow).getByRole("button", { name: "Configurações avançadas" }), 2);
+    await click(within(flow).getByText("Configurações avançadas"), 2);
     await type(within(flow).getByLabelText("Nome"), "Acme");
     await click(within(flow).getByRole("button", { name: "Conectar" }), 8);
     // Done: the server by the name it was connected under, and who uses it (the dialog's own sentence).
@@ -306,7 +306,7 @@ describe("what waits on a plan's limit: Não rodar", () => {
         .map((b) => b.getAttribute("aria-label")),
     ).toEqual(["Mais opções"]);
     expect(pill.querySelector(".rq-wait")).not.toBeNull();
-    expect(menuItems(await pillMenu(pill))).toEqual(["Adicionar IA", "Ver fila", "Não rodar"]);
+    expect(menuItems(await pillMenu(pill))).toEqual(["Conectar uma IA", "Ver fila", "Não rodar"]);
     await click(screen().getByRole("menuitem", { name: "Não rodar" }));
     expect(state.calls.some((c) => c.method === "agents.cancelRun" && c.args[1] === "r-w-open")).toBe(true);
     expect(screen().getByRole("group", { name: /^Atlas volta às \d{2}:\d{2}$/ })).toBeTruthy();
@@ -322,17 +322,17 @@ describe("what waits on a plan's limit: Não rodar", () => {
     state.messages.push(note("w-three", { runIds: ["r-later-1", "r-later-2"] }));
     await open(state);
     const pill = screen().getByRole("group", { name: "Atlas volta quando o plano renovar" });
-    expect(menuItems(await pillMenu(pill))).toEqual(["Adicionar IA", "Ver fila", "Não rodar estas 3"]);
+    expect(menuItems(await pillMenu(pill))).toEqual(["Conectar uma IA", "Ver fila", "Não rodar estas 3"]);
   });
 
-  test("for who may change its AI: Adicionar IA opens in place, never another page", async () => {
+  test("for who may change its AI: Conectar uma IA opens in place, never another page", async () => {
     const state = seedState();
     state.messages.push(note("w-add", {}));
     await open(state);
     await pillMenu(screen().getByRole("group", { name: "Atlas volta quando o plano renovar" }));
-    await click(screen().getByRole("menuitem", { name: "Adicionar IA" }));
+    await click(screen().getByRole("menuitem", { name: "Conectar uma IA" }));
     await settle(8);
-    expect(screen().getByRole("dialog", { name: "Adicionar IA" })).toBeTruthy();
+    expect(screen().getByRole("dialog", { name: "Conectar uma IA" })).toBeTruthy();
   });
 
   test("Ver fila: one short row each in order, Não rodar only where the viewer may, Não rodar nenhuma for all", async () => {

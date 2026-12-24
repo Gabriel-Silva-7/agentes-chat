@@ -219,22 +219,23 @@ export function ChartView({ spec, big = false }: { spec: ChartSpec; big?: boolea
 function ChartTable({ spec }: { spec: ChartSpec }) {
   const { t, i18n } = useTranslation();
   const { header, rows } = chartTable(spec, i18n.language, {
-    item: t("common.chartItem"),
     share: t("common.chartShare"),
   });
   return (
     <TableBox className="chart-table">
       <table>
-        <thead>
-          <tr>
-            {header.map((h, j) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: static table
-              <th key={j} style={{ textAlign: j ? "right" : "left" }}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
+        {header.some(Boolean) && (
+          <thead>
+            <tr>
+              {header.map((h, j) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: static table
+                <th key={j} style={{ textAlign: j ? "right" : "left" }}>
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+        )}
         <tbody>
           {rows.map((r, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: static table

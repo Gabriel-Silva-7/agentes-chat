@@ -230,7 +230,6 @@ function ChartTable({ spec }: { spec: ChartSpec }) {
   const c = useColors();
   const { t, i18n } = useTranslation();
   const { header, rows } = chartTable(spec, i18n.language, {
-    item: t("mobile.chart.item"),
     share: t("mobile.chart.share"),
   });
   const cell = (text: string): Inline[] => [{ kind: "text", text }];

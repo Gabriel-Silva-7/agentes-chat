@@ -70,7 +70,7 @@ test("drawn as an agent's question: Pergunta, the question at a message's size, 
   await renderPage(<ChoicesCard id="card-1" />, { api, org: true });
   await settle(6);
   // The question card's frame and parts (RequestCard), not a card of its own.
-  expect(document.querySelector(".rq.rq--ask")).toBeTruthy();
+  expect(document.querySelector(".rq")).toBeTruthy();
   expect(document.querySelector(".rq__kind")?.textContent).toBe("Pergunta");
   expect(document.querySelector(".rq__lead")?.textContent).toBe("Qual cor?");
   expect(text(".rq__choice[data-choice] .rq__key")).toEqual(["1", "2"]);

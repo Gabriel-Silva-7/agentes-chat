@@ -116,6 +116,11 @@ async function startApp(path: string, options: ScreenOptions, globals: StoryCont
   await options.prepare?.(api);
   const i18n = await loadI18n(locale);
   openInDesktopApp(options.desktop, i18n, state);
+  // Whether it is agentes.chat Cloud is asked in more than one read: a story's answers agree.
+  state.authConfig = {
+    cloud: state.instance?.cloud ?? state.edition !== "selfhost",
+    ...state.authConfig,
+  };
   const toasts = createToastStore();
   const queryClient = createQueryClient({
     onUnauthorized: () => {},

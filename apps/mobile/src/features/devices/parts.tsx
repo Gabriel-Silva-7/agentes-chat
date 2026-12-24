@@ -109,7 +109,7 @@ export function useAudienceText() {
 
 /**
  * A computer that ran a connect link, waiting for the link's maker: "build-box wants to join Acme", its facts (system,
- * address, rough place) and Let it join / Deny. Answered here, it leaves the list by itself.
+ * address, rough place) and Let it join / Refuse. Answered here, it leaves the list by itself.
  */
 export function JoinRequestCard({ request: r }: { request: DeviceJoin }) {
   const { t } = useTranslation();
@@ -142,7 +142,7 @@ export function JoinInternetLine({ os }: { os: string }) {
   ) : null;
 }
 
-/** Let it join / Deny for a computer asking to join, on its card or on its notice in Atividade. */
+/** Let it join / Refuse for a computer asking to join, on its card or on its notice in Atividade. */
 export function JoinButtons({ request: r, onDone }: { request: DeviceJoin; onDone?: (joined: boolean) => void }) {
   const { t } = useTranslation();
   const toast = useToast();

@@ -158,7 +158,7 @@ function workspaceScreen(rest: string[], q: Record<string, string>): Record<stri
         if (q.tab === "usage") return "/usage";
         if (q.tab === "agents" || q.tab === "people") return `/usage?view=${q.tab}`;
       }
-      // A join request's Approve/Deny in its email: that request, on top of the requests (Convites on the web now).
+      // A join request's Approve/Refuse in its email: that request, on top of the requests (Convites on the web now).
       if ((id === "members" || id === "invites") && isSafeId(q.request)) return `/join-requests?request=${q.request}`;
       // A surface's link sheet, open: the chat app's (`asked`: from a link request's email, which says when it ran out,
       // and its old address on Notificações too), or the one a surface's sign-in page sent the person back to.

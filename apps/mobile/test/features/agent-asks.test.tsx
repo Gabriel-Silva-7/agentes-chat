@@ -144,7 +144,7 @@ describe("a secret an agent asks for", () => {
     await answering({});
     expect(words()).not.toContain("·");
     // Nothing else to choose: who may use it is the agent that asked.
-    expect(controls()).toEqual(["Save to the Vault for Ada", "Send", "Decline"]);
+    expect(controls()).toEqual(["Save to the Vault for Ada", "Send", "Not now"]);
   });
 
   test("a username is asked only for a site's login the agent named no account for, and goes with it", async () => {
@@ -179,21 +179,21 @@ describe("a secret an agent asks for", () => {
     const kept = [{ id: "v1", title: "Acme", username: "ada@example.com" }];
     const { state } = await answering(onSite, kept);
     expect(words()).toContain("Already in the Vault. Share it with Ada:");
-    expect(controls()).toEqual(["ada@example.com. Acme", "Type another one", "Decline"]);
+    expect(controls()).toEqual(["ada@example.com. Acme", "Type another one", "Not now"]);
     expect(on().queryByLabelText("Pages")).toBeNull();
     expect(on().queryAllByRole("textbox")).toHaveLength(0);
     await press("Type another one");
     expect(pressable("Type another one")).toBeNull();
     expect(field("Pages").type).toBe("password");
-    expect(controls().slice(-2)).toEqual(["Send", "Decline"]);
+    expect(controls().slice(-2)).toEqual(["Send", "Not now"]);
     await press("ada@example.com. Acme");
     expect(asked(state, "secrets.share")).toEqual([[ORG_ID, "s1", "v1"]]);
   });
 
-  test("Decline tells the agent no, and sends nothing typed", async () => {
+  test("Not now tells the agent no, and sends nothing typed", async () => {
     const { state } = await answering({});
     await type("Pages", "correct horse");
-    await press("Decline");
+    await press("Not now");
     expect(asked(state, "secrets.decline")).toEqual([[ORG_ID, "s1"]]);
     expect(asked(state, "secrets.deliver")).toEqual([]);
     expect(words()).toContain("Declined. Ada goes on without it.");
@@ -255,7 +255,7 @@ describe("a return an agent set", () => {
     await show(<SheetHostProvider>{sheet}</SheetHostProvider>, { state });
     await press(/^Cancel/);
     expect(asked(state, "chat.cancelFollowUp")).toEqual([]);
-    await press(/^Cancel/);
+    await press("Cancel follow-up");
     expect(asked(state, "chat.cancelFollowUp")).toHaveLength(1);
   });
 });

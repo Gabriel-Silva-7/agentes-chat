@@ -83,9 +83,9 @@ function MiniBar() {
           <span className="call-mini__time">
             {status === "connected" ? (
               <CallTime channelId={channelId ?? ""} since={startedAt} />
-            ) : status === "reconnecting" || status === "lost" ? (
+            ) : status === "reconnecting" ? (
               <CallDrop inline />
-            ) : (
+            ) : status === "lost" ? null : (
               <span className="call-clock">{t("call.connecting")}</span>
             )}
             {/* Its dot alone: the word and its time would wrap to a third line the bar has no room for. */}
@@ -97,14 +97,18 @@ function MiniBar() {
   );
 }
 
-/** Nobody hears my microphone: the words alone, with Back to the call for the microphones to pick from. */
-function MiniMicTrouble() {
+/**
+ * What went wrong, on a plate over the foot of the faces. The call didn't come back: the words with Try again. Nobody
+ * hears my microphone: the words alone, with Back to the call for the microphones to pick from.
+ */
+function MiniTrouble() {
   const { t } = useTranslation();
+  const lost = useCallState((x) => x.status === "lost");
   const trouble = useCallState((x) => (x.status === "connected" ? x.micTrouble : null));
-  if (!trouble) return null;
+  if (!lost && !trouble) return null;
   return (
     <div className="call-mini__trouble">
-      <p role="alert">{t(`call.micTrouble.${trouble}`)}</p>
+      {trouble ? <p role="alert">{t(`call.micTrouble.${trouble}`)}</p> : <CallDrop inline />}
     </div>
   );
 }
@@ -252,7 +256,7 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
     >
       <MiniTiles size={shown} count={fitted.shown} plain />
       <MiniCorner onPopOut={onPopOut} back={back} />
-      <MiniMicTrouble />
+      <MiniTrouble />
       <MiniBar />
       <span
         className="call-mini__grip"
@@ -289,7 +293,7 @@ function PoppedOut({ win }: { win: Window }) {
     <div className="call-mini call-mini--window">
       <MiniTiles size={size} plain />
       <MiniCorner back={back} />
-      <MiniMicTrouble />
+      <MiniTrouble />
       <MiniBar />
     </div>,
     win.document.body,
@@ -317,7 +321,7 @@ function MiniCall() {
       <div className="call-mini call-mini--window call-mini--float">
         <MiniTiles size={size} plain />
         <MiniCorner back={{ label: t("call.backToApp"), run: pop.close }} />
-        <MiniMicTrouble />
+        <MiniTrouble />
         <MiniBar />
       </div>
     );

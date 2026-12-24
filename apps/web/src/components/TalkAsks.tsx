@@ -12,12 +12,13 @@ import { audienceWith, unavailableNotice } from "@agenteschat/client/lib/audienc
 import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import { lockedMentions, type TalkLine, talkLinesOf, talkRefusal } from "@agenteschat/client/lib/talk-asks";
-import { Button, Icon } from "@agenteschat/ui";
+import { Button, Icon, MenuItem, MoreMenu } from "@agenteschat/ui";
 import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { PlanOwnerOnlyRow, usePlanShare } from "@/components/PlanOwnerOnly";
 import { useWidenAsk } from "@/components/ReachLines";
+import { RequestNote } from "@/components/RequestCard";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 import { useLive } from "@/realtime/context";
@@ -80,10 +81,9 @@ function TalkRow({ line, message }: { line: TalkLine; message: Message }) {
         </span>
         {line.kind === "locked" && (
           <span className="ac-acts">
-            <button
-              type="button"
-              className="ag-rc__btn"
-              disabled={ask.isPending}
+            <Button
+              size="sm"
+              loading={ask.isPending}
               onClick={() =>
                 ask.mutate(
                   { messageId: message.id, agentId: line.agentId },
@@ -92,7 +92,7 @@ function TalkRow({ line, message }: { line: TalkLine; message: Message }) {
               }
             >
               {t("talkAsk.ask")}
-            </button>
+            </Button>
           </span>
         )}
       </span>
@@ -133,36 +133,30 @@ function DecideRow({ line, agent }: { line: TalkLine & { kind: "decide" }; agent
   const { run, always, busy, dialog } = useTalkDecision(agent, line.ask);
   const person = dir.memberById.get(line.ask.requesterUserId)?.name ?? t("channel.unknownPerson");
   return (
-    <div className="ag-rc ac-msgcard">
-      <span className="ag-rc__ic" aria-hidden="true">
-        <Icon name="lock" size={16} />
-      </span>
-      <span className="ac-actline">
-        <span className="ag-rc__tx">
-          <span className="ag-rc__sentence">
-            <b>{t("talkAsk.requestTitle", { person, name: agent.name })}</b>
-          </span>
-          <span className="ag-rc__by">
-            {t("common.joinSentences", {
-              a: t("talkAsk.requestSub"),
-              b: t("talkAsk.onlyYou", { name: agent.name }),
-            })}
-          </span>
-        </span>
-        <span className="ac-acts">
-          <button type="button" className="ag-rc__btn" disabled={busy} onClick={() => run("once")}>
-            {t("talkAsk.once")}
-          </button>
-          <button type="button" className="ag-rc__btn" disabled={busy} onClick={always}>
-            {t("talkAsk.always")}
-          </button>
-          <button type="button" className="ag-rc__btn ag-rc__btn--quiet" disabled={busy} onClick={() => run("denied")}>
-            {t("talkAsk.notNow")}
-          </button>
-        </span>
-      </span>
+    <>
+      <RequestNote
+        title={t("talkAsk.requestTitle", { person, name: agent.name })}
+        actions={
+          <>
+            <Button size="sm" variant="primary" disabled={busy} onClick={() => run("once")}>
+              {t("talkAsk.once")}
+            </Button>
+            <Button size="sm" disabled={busy} onClick={always}>
+              {t("talkAsk.always")}
+            </Button>
+            <MoreMenu disabled={busy}>
+              <MenuItem onSelect={() => run("denied")}>{t("talkAsk.notNow")}</MenuItem>
+            </MoreMenu>
+          </>
+        }
+      >
+        {t("common.joinSentences", {
+          a: t("talkAsk.requestSub"),
+          b: t("talkAsk.onlyYou", { name: agent.name }),
+        })}
+      </RequestNote>
       {dialog}
-    </div>
+    </>
   );
 }
 

@@ -12,6 +12,7 @@ import {
   useRef,
 } from "react";
 import { cx } from "../cx";
+import { BusyRow } from "./Button";
 import { InfoHint } from "./InfoHint";
 import { SearchField } from "./Toolbar";
 
@@ -161,7 +162,7 @@ export function FormActions({
   return (
     <div className={cx("ac-form__actions", className)}>
       {note !== undefined && <span className="ac-dialog__foot-note">{note}</span>}
-      {children}
+      <BusyRow>{children}</BusyRow>
     </div>
   );
 }

@@ -205,11 +205,13 @@ describe("opening a screen", () => {
       });
       state.meetingGoogle = { available, signsIn: false, email: null, offer: available };
       const { router } = await go(state);
-      const button = within(offerIn("m-card")).getByRole("button", { name: /Contas vinculadas/ });
-      expect((button as HTMLButtonElement).disabled).toBe(!available);
+      const button = within(offerIn("m-card")).queryByRole("button", { name: /Contas vinculadas/ });
       if (available) {
-        await click(button);
+        await click(button as HTMLElement);
         expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/links`);
+      } else {
+        expect(button).toBeNull();
+        expect(offerIn("m-card").textContent).toContain("Peça a um admin para abrir “Contas vinculadas”.");
       }
       cleanup();
     }
@@ -294,7 +296,7 @@ describe("opening a screen", () => {
     expect(button.classList.contains("ac-btn--wrap")).toBe(true);
   });
 
-  test("who can't use the screen reads it beside its button, which stays off", async () => {
+  test("who can't use the screen reads who can open it, with no button", async () => {
     const state = withLodiCard(seedState(), {
       kind: "open_page",
       forUserId: "u-walter",
@@ -303,8 +305,8 @@ describe("opening a screen", () => {
     meWithRole(state, []);
     await go(state);
     const offer = offerIn("m-card");
-    expect(offer.textContent).toContain("Você não tem acesso a esta tela");
-    expect(within(offer).getByRole("button", { name: "Abrir “Cargos”" }).hasAttribute("disabled")).toBe(true);
+    expect(offer.textContent).toContain("Peça a um admin para abrir “Cargos”.");
+    expect(within(offer).queryByRole("button", { name: "Abrir “Cargos”" })).toBeNull();
   });
 });
 
@@ -505,7 +507,7 @@ describe("a change in the workspace that names all it does", () => {
     const c = cardGroup();
     expect(c.querySelector(".rq__wt b")?.textContent).toBe("Mudar as aprovações do workspace para Nunca perguntar");
     expect(c.querySelector(".rq__wt small")?.textContent).toBe(
-      "Não pergunta nada, nem em merge, deploy e pagamentos. Exceção: numa execução iniciada pelo webhook de uma rotina ou por um app integrado, não roda comandos no computador nem muda apps conectados além das ações da rotina, a menos que o webhook venha de um sistema nosso.",
+      "Não pergunta nada, nem em merge, deploy e pagamentos. Exceção: numa execução iniciada pelo webhook de uma rotina ou por uma integração, não roda comandos no computador nem muda apps conectados além das ações da rotina, a menos que o webhook venha de um sistema nosso.",
     );
     await click(within(c).getByRole("button", { name: "Aplicar" }));
     expect(state.calls.find((x) => x.method === "actionCards.decide")?.args.slice(2)).toEqual([

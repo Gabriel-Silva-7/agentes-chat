@@ -979,7 +979,7 @@ test("a rejected worktree launch explains the problem in chat and to the agent w
   await tick();
   const transcript = await history();
   expect(transcript).toContain(serverText("pt-BR", "coding.launch.worktree", { app: "T3 Code" }));
-  expect(prompt()).toContain("worktree");
+  expect(prompt()).toContain(serverText("en", "coding.launch.worktree", { app: "T3 Code" }));
   expect(prompt() + transcript).not.toContain("/private/checkout");
   expect(calls.filter((c) => c.name === T3_ACTIONS.start)).toHaveLength(1);
 });

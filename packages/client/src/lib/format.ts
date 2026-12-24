@@ -110,15 +110,14 @@ export const clockAt = (locale: string, iso: string, now = new Date()) =>
 
 /**
  * "12 out", "Oct 12", "10月12日", with the year when asked ("12 out 2025", "Oct 12, 2025"): each language's own order,
- * the short month without its period and without the "de" Portuguese and Spanish put around it.
+ * the short month without its period and without the "de" Portuguese and Spanish put around it. Read from the whole
+ * date: Hermes on iOS cuts `formatToParts` at every space, which left "31 de dez." there.
  */
 export const formatShortDate = (locale: string, iso: string, year = false, timeZone?: string) =>
   dateFormat(locale, { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), ...inZone(timeZone) })
-    .formatToParts(new Date(iso))
-    .map((p) =>
-      p.type === "month" ? p.value.replace(/\.$/, "") : p.type === "literal" ? p.value.replace(/^ de $/, " ") : p.value,
-    )
-    .join("");
+    .format(new Date(iso))
+    .replace(/([^\d\s]{2})\./, "$1")
+    .replace(/ de /g, " ");
 
 /**
  * When a conversation last moved, as a list of conversations says it (the phone's home and the web's sidebar): the

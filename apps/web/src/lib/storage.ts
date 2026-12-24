@@ -149,6 +149,8 @@ export const STORAGE_KEYS = {
    * connecting GitHub on its site, and a link that only names an agent turns nothing on (`cardInstallAgent`).
    */
   skillInstallFor: "agentes.skills.installFor",
+  /** Prefix (`.<which notice>`, in `sessionStore`): a notice on top of the work area the person closed in this tab. */
+  noticeClosed: "agentes.noticeClosed",
   /** In `sessionStore`: the address this tab signed up with, when the server emailed it a confirmation link. */
   confirmationSent: "agentes.confirmation.sent",
   /** In `sessionStore`: Criar agente's steps as filled in, while a sign-in elsewhere reloads the app (lib/flow-return.ts). */

@@ -238,9 +238,8 @@ function SecretForm({
             {draft ? t("surface.view.secret.save") : t("surface.view.secret.send")}
           </Button>
           <Button
-            type="button"
-            size="lg"
-            block
+            variant="link"
+            className="auth__quiet"
             loading={decline.isPending}
             disabled={send.isPending}
             onClick={() => decline.mutate()}

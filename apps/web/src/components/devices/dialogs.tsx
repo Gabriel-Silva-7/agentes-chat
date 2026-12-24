@@ -141,7 +141,7 @@ export function RemoveDeviceDialog({
 
 /**
  * A computer that ran a connect link, asking to join: its name, system, address and rough place, then its name, and
- * Let it join or Deny. Who can use it comes after it joined (`ShareSwitch`), starting from the link's kind.
+ * Let it join or Refuse. Who can use it comes after it joined (`ShareSwitch`), starting from the link's kind.
  */
 export function JoinRequestForm({
   request,

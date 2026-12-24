@@ -261,7 +261,7 @@ function Setup({ orgId, busy, submit, back }: Controls & { orgId: string }) {
                   value={form.repoPath || undefined}
                   onValueChange={form.setRepoPath}
                   options={form.repositories.map((path) => ({ value: path, label: path }))}
-                  placeholder={t("repos.search")}
+                  placeholder={t("wiki.gitSync.choose")}
                   labels={{
                     search: t("repos.search"),
                     searchPlaceholder: t("repos.search"),
