@@ -36,3 +36,24 @@ export function onUnseen(el: Element, cb: (unseen: boolean) => void): () => void
     clearTimeout(timer);
   };
 }
+
+/**
+ * Calls `cb` now when the page is in view, and each time it comes back into view. The page's own visibility isn't
+ * enough: the desktop app's window on Windows says visible while minimized, in the tray or never shown (`sight`).
+ * Returns the unsubscribe.
+ */
+export function onInView(cb: () => void): () => void {
+  let inView = false;
+  const read = () => {
+    const was = inView;
+    inView = document.visibilityState === "visible" && !outOfSight();
+    if (inView && !was) cb();
+  };
+  const off = onSight(read);
+  document.addEventListener("visibilitychange", read);
+  read();
+  return () => {
+    off();
+    document.removeEventListener("visibilitychange", read);
+  };
+}

@@ -763,6 +763,24 @@ fn started_at_login(mut args: impl Iterator<Item = String>, reopened: bool) -> b
     !reopened && args.any(|a| a == AUTOSTART_ARG)
 }
 
+/// What the app opens with.
+#[derive(Debug, PartialEq, Eq)]
+enum Launch {
+    /// No server chosen yet.
+    FirstRun,
+    /// The main window on the server open now, hidden when started at login: its page runs as it does closed to the
+    /// tray (conversations live, notifications, the badge), and opening the app shows it already loaded.
+    Window { shown: bool },
+}
+
+fn launch(chosen: bool, at_login: bool) -> Launch {
+    if chosen {
+        Launch::Window { shown: !at_login }
+    } else {
+        Launch::FirstRun
+    }
+}
+
 /// Preferences' Reopen now: a setting that only takes effect when the app starts (Compatibility mode).
 #[tauri::command]
 fn app_reopen(app: AppHandle) {
@@ -981,16 +999,22 @@ pub fn run() {
                 });
             }
             deep_link::setup(&handle);
-            // Started at login: in the background (the popover, the tray). Opened by hand: the main window opens
-            // immediately BEFORE sidecar runners and background loops start so the site begins loading on frame 0.
+            // The main window is made BEFORE sidecar runners and background loops start so the site begins loading on
+            // frame 0: shown when opened by hand, hidden when started at login (the popover, the tray).
             let at_login = started_at_login(std::env::args(), reopened);
             let resume = prepare::resume(&handle, at_login);
-            if servers::current(&handle).is_none() {
-                let _ = app_layer::show(&handle, app_layer::Route::first_run(None));
-            } else if !at_login {
-                vitals::window_at_launch();
-                let page = bench::url().or_else(|| resume.as_ref().and_then(|r| r.page.clone()));
-                let _ = main_window::open(&handle, page);
+            match launch(servers::current(&handle).is_some(), at_login) {
+                Launch::FirstRun => {
+                    let _ = app_layer::show(&handle, app_layer::Route::first_run(None));
+                }
+                Launch::Window { shown: true } => {
+                    vitals::window_at_launch();
+                    let page = bench::url().or_else(|| resume.as_ref().and_then(|r| r.page.clone()));
+                    let _ = main_window::open(&handle, page);
+                }
+                Launch::Window { shown: false } => {
+                    let _ = main_window::load_hidden(&handle);
+                }
             }
             if let Some(resume) = resume {
                 let _ = app_layer::show(&handle, resume.route);
@@ -1166,6 +1190,14 @@ mod tests {
         assert!(!started_at_login(args(&["agentes-chat", AUTOSTART_ARG]), true));
         assert!(!started_at_login(args(&["agentes-chat"]), false));
         assert!(!started_at_login(args(&["agentes-chat"]), true));
+    }
+
+    #[test]
+    fn a_start_at_login_loads_the_page_in_a_hidden_window() {
+        assert_eq!(launch(true, false), Launch::Window { shown: true });
+        assert_eq!(launch(true, true), Launch::Window { shown: false });
+        assert_eq!(launch(false, false), Launch::FirstRun);
+        assert_eq!(launch(false, true), Launch::FirstRun);
     }
 
     #[test]

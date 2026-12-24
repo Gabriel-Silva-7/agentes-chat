@@ -42,13 +42,14 @@ export function desktopRenderer(): "gpu" | "cpu" | null {
 /**
  * Whether the app's window can be seen, where its page isn't told (Windows' WebView2 stays visible minimized, covered
  * or in the tray, ADR 0228): the app says it through `window.__agentesSeen` (`seen` in `window.__agentesDesktop`,
- * seen.rs). Windows apps from before don't: there a window without the focus counts as out of sight.
+ * seen.rs). Until it does, and in Windows apps from before, which never do, a window without the focus counts as out of
+ * sight: a start at login loads the page in a window nobody has opened.
  */
 export function followWindowSeen() {
   if (desktopPlatform() !== "windows") return;
   const app = window as { __agentesDesktop?: { seen?: unknown }; __agentesSeen?: (seen: boolean) => void };
   if (app.__agentesDesktop?.seen === true) app.__agentesSeen = setWindowSeen;
-  else setWindowSeen(false);
+  setWindowSeen(false);
 }
 
 /** The desktop app's own version ("1.4.0"), or null outside it. */

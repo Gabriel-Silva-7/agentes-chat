@@ -150,6 +150,8 @@ function syncActivity() {
     return;
   }
   if (stop) return;
+  // The wait is the person's: a window made hidden at login, opened hours later, isn't hours late.
+  shownAt = performance.now();
   // The site's loading sky (bootSky), deep down to the stack's last line and light only under it: its white words read
   // at 4.5:1 or more however far the sky has filled, the pointer's light over them included.
   const stopSky =

@@ -567,6 +567,7 @@ import { usePageTitle } from "@/lib/page-title";
 import { reportPainted } from "@/lib/perf";
 import { hydrateSavedChat } from "@/lib/snapshot-store";
 import { useToast } from "@/lib/toast";
+import { onInView } from "@/lib/unseen";
 import { useValueStore, type ValueStore } from "@/lib/value-store";
 import {
   useChannelRealtime,
@@ -1597,12 +1598,7 @@ function ChannelView({
   // biome-ignore lint/correctness/useExhaustiveDependencies: a thread's reply marks the channel read again
   useEffect(() => {
     if (away || !isMember || !lastId) return;
-    const mark = () => {
-      if (document.visibilityState === "visible") markChannelRead(channel.id);
-    };
-    mark();
-    document.addEventListener("visibilitychange", mark);
-    return () => document.removeEventListener("visibilitychange", mark);
+    return onInView(() => markChannelRead(channel.id));
   }, [markChannelRead, channel.id, isMember, lastId, threadReplies, away]);
   // A thread open in view: its replies are read (its unread and the Threads mark clear, on every device).
   const markThreadRead = useMarkThreadRead(org.id).mutate;
@@ -1610,12 +1606,7 @@ function ChannelView({
   const lastReplyId = threadId && !threadMessages.isPlaceholderData ? lastPostedId(threadMessages.data) : undefined;
   useEffect(() => {
     if (away || !threadId || !isMember || !lastReplyId) return;
-    const mark = () => {
-      if (document.visibilityState === "visible") markThreadRead(threadId);
-    };
-    mark();
-    document.addEventListener("visibilitychange", mark);
-    return () => document.removeEventListener("visibilitychange", mark);
+    return onInView(() => markThreadRead(threadId));
   }, [markThreadRead, threadId, isMember, lastReplyId, away]);
 
   // Person messages loaded over HTTP start their receipts.
