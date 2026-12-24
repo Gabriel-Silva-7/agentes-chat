@@ -11,7 +11,7 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { makesAgents } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
-import { Button, Card, EmptyState, Icon, MenuItem, MoreMenu, PageHeader, Tabs } from "@agenteschat/ui";
+import { Button, Card, Disclosure, EmptyState, Icon, MenuItem, MoreMenu, PageHeader, Tabs } from "@agenteschat/ui";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
@@ -158,31 +158,39 @@ export function TeamPage({ view: asked }: { view?: string } = {}) {
       {view === "usage" && <TeamUsage />}
       {view === "list" && archived.length > 0 && (
         <Card className="team-archived">
-          <div className="team-archived__head">
-            <Icon name="archiveBox" size={16} />
-            <h2>{t("team.archived")}</h2>
-          </div>
-          {archived.map((a) => (
-            <div key={a.id} className="team-archived__row ac-mediarow ac-mediarow--row">
-              <span className="ac-mediarow__face">
-                <AgentAvatar agentId={a.id} size="sm" name={a.name} />
+          <Disclosure
+            summary={
+              <span className="team-archived__head">
+                <Icon name="archiveBox" size={16} />
+                <h2>{t("team.archived")}</h2>
+                <span className="muted">{archived.length}</span>
               </span>
-              <span className="ac-mediarow__head">
-                <b>{a.name}</b>
-                {a.role && <span className="ac-mediarow__meta">{a.role}</span>}
-              </span>
-              <span className="ac-mediarow__end">
-                <MoreMenu label={t("agentGroups.options", { name: a.name })}>
-                  <MenuItem icon="undo" onSelect={() => restoreAgent(a)}>
-                    {t("team.restore")}
-                  </MenuItem>
-                  <MenuItem icon="trash" danger onSelect={() => setDeleting(a)}>
-                    {t("agentPage.delete.button")}
-                  </MenuItem>
-                </MoreMenu>
-              </span>
+            }
+          >
+            <div>
+              {archived.map((a) => (
+                <div key={a.id} className="team-archived__row ac-mediarow ac-mediarow--row">
+                  <span className="ac-mediarow__face">
+                    <AgentAvatar agentId={a.id} size="sm" name={a.name} />
+                  </span>
+                  <span className="ac-mediarow__head">
+                    <b>{a.name}</b>
+                    {a.role && <span className="ac-mediarow__meta">{a.role}</span>}
+                  </span>
+                  <span className="ac-mediarow__end">
+                    <MoreMenu label={t("agentGroups.options", { name: a.name })}>
+                      <MenuItem icon="undo" onSelect={() => restoreAgent(a)}>
+                        {t("team.restore")}
+                      </MenuItem>
+                      <MenuItem icon="trash" danger onSelect={() => setDeleting(a)}>
+                        {t("agentPage.delete.button")}
+                      </MenuItem>
+                    </MoreMenu>
+                  </span>
+                </div>
+              ))}
             </div>
-          ))}
+          </Disclosure>
         </Card>
       )}
       <DeleteAgentDialog agent={deleting} onClose={() => setDeleting(null)} />

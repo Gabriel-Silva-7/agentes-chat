@@ -1,13 +1,17 @@
 import type { Agent, Memory, MemoryKind } from "@agenteschat/client";
-import { useMemory, useMemoryAction } from "@agenteschat/client";
+import { useArchiveMemories, useMemory, useMemoryAction } from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { daysBetween, formatShortDate, relativeTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { memoryLine } from "@agenteschat/client/lib/proposals";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
+import { excerpt } from "@agenteschat/client/lib/text";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
+  BulkBar,
   Button,
+  Checkbox,
   Chip,
   Dialog,
   DialogBody,
@@ -23,10 +27,11 @@ import {
   SearchField,
   Tabs,
   Toolbar,
+  useSelection,
 } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AskAgentButton } from "@/components/AskAgentButton";
 import { HelpLink } from "@/components/HelpLink";
@@ -38,6 +43,8 @@ import { useTextLimit } from "@/hooks/useTextLimit";
 import { useLandOn } from "@/lib/land-on";
 import { lookOf } from "@/lib/look";
 import { usePageTitle } from "@/lib/page-title";
+import { useToast } from "@/lib/toast";
+import { workArea } from "@/lib/work-area";
 import { AgentNotFound } from "./agent/pieces";
 import "./memory.css";
 
@@ -199,11 +206,37 @@ function MemoryView({ agent, item }: { agent: Agent; item?: string }) {
   const page = useRef<HTMLDivElement>(null);
   useLandOn(page, item, Boolean(linked));
   const items = filterMemories(all, tab, q);
+  const toast = useToast();
+  const many = useArchiveMemories(org.id, agent.id);
+  const picks = useSelection(useMemo(() => items.map((m) => m.id), [items]));
+  const archiveMany = (ids: readonly string[], archived: boolean, undo = true) =>
+    many.mutate(
+      { ids, archived },
+      {
+        onSuccess: ({ done, failed, error }) => {
+          // The ones left stay picked, to try again.
+          picks.set(failed);
+          if (done.length > 0)
+            toast.show(
+              t(archived ? "memory.archivedMany" : "memory.restoredMany", { count: done.length }),
+              "success",
+              undo ? { label: t("agentGroups.undo"), run: () => archiveMany(done, !archived, false) } : undefined,
+            );
+          if (failed.length > 0)
+            toast.show(
+              t("memory.manyFailed", { count: failed.length }),
+              "error",
+              undefined,
+              errorText(t, error, i18n.language),
+            );
+        },
+      },
+    );
   // A tab with nothing in it says no number.
   const count = (x: MemoryTab) => all.filter((m) => inMemoryTab(m, x)).length || undefined;
 
   return (
-    <div className="page page--full" ref={page}>
+    <div className="page page--full ac-bulkbar-room" ref={page}>
       <Link to="/org/$orgId/agents/$agentId" params={{ orgId: org.id, agentId: agent.id }} className="ac-back">
         <Icon name="chevronLeft" />
         {t("memory.back", g)}
@@ -250,6 +283,14 @@ function MemoryView({ agent, item }: { agent: Agent; item?: string }) {
           >
             {/* One pill, its kind; the states quiet marks beside it; the ⋯ last. How it is used is its foot's. */}
             <div className="memory-item__top">
+              <span className="memory-item__pick">
+                <Checkbox
+                  checked={picks.has(m.id)}
+                  disabled={many.isPending}
+                  aria-label={t("drive.select", { title: excerpt(memoryLine(t, m), 80) })}
+                  onCheckedChange={(on) => picks.toggle(m.id, on)}
+                />
+              </span>
               <div className="row memory-item__marks">
                 <Chip icon={KIND_ICON[m.kind]}>{t(`memory.kinds.${m.kind}`)}</Chip>
                 <MemoryTrust m={m} />
@@ -294,6 +335,30 @@ function MemoryView({ agent, item }: { agent: Agent; item?: string }) {
       <p className="page__note">
         <HelpLink slug="memory">{t("memory.how")}</HelpLink>
       </p>
+
+      {picks.count > 0 && (
+        <BulkBar
+          label={t("drive.selection")}
+          count={t("drive.selected", { count: picks.count })}
+          selectAll={{
+            label: t("drive.selectAll", { count: items.length }),
+            checked: picks.all,
+            onToggle: picks.toggleAll,
+          }}
+          clear={{ label: t("drive.clearSelection"), onClear: picks.clear }}
+          container={workArea()}
+        >
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={tab === "archived" ? "unarchive" : "archiveBox"}
+            loading={many.isPending}
+            onClick={() => archiveMany([...picks.picked], tab !== "archived")}
+          >
+            {tab === "archived" ? t("memory.restore") : t("memory.archive")}
+          </Button>
+        </BulkBar>
+      )}
 
       <EditMemoryDialog
         memory={editing}

@@ -2970,6 +2970,7 @@
     "archivedCount_other": "{{count}} kanal diarsipkan",
     "archivedNone": "Tidak ada kanal diarsipkan untuk dipulihkan",
     "archivedOn": "Diarsipkan {{date}}",
+    "deleteName": "Hapus #{{channel}}",
     "restore": "Pulihkan",
     "restoreName": "Pulihkan #{{channel}}",
     "restored": "#{{channel}} kembali.",
@@ -7612,6 +7613,9 @@
     "unpin": "Lepas sematan",
     "archive": "Arsipkan",
     "restore": "Pulihkan",
+    "archivedMany_other": "{{count}} memori diarsipkan.",
+    "restoredMany_other": "{{count}} memori dipulihkan.",
+    "manyFailed_other": "{{count}} memori tidak berubah.",
     "actions": {
       "decision": "Tindakan untuk keputusan ini",
       "fact": "Tindakan untuk fakta ini",
@@ -12242,6 +12246,7 @@
     "pcText": "jalankan di PC {{name}}",
     "pcText_female": "jalankan di PC {{name}}",
     "pcInsert": "jalankan ini di PC-mu: ",
+    "skillInsert": "pakai skill “{{name}}” untuk ",
     "add": {
       "button": "Tambah",
       "tipAttach": "lampirkan",
@@ -14989,6 +14994,8 @@
     "loading": "Memuat repositori…",
     "unavailable": "Repositori tidak bisa ditampilkan sekarang. Coba lagi sebentar lagi.",
     "truncated": "Beberapa akun punya terlalu banyak repositori untuk ditampilkan di sini: cari berdasarkan nama.",
+    "appOnly": "Dari GitHub, di sini hanya muncul repositori tempat aplikasi agentes.chat terpasang. Untuk repositori lain yang kamu kerjakan, hubungkan akun GitHub.",
+    "appOnlyAsk": "Dari GitHub, di sini hanya muncul repositori tempat aplikasi agentes.chat terpasang. Untuk repositori lain yang kamu kerjakan, minta pengelola aplikasi menghubungkan akun GitHub.",
     "realTitle": "Daftar repositori ini benar-benar diberlakukan.",
     "realText": "Di luar daftar ini, {{name}} tidak mengunduh atau mengirim kode, juga tidak membuka PR. Dia akan bilang di chat dan menunjukkan siapa yang bisa mengizinkannya.",
     "realText_female": "Di luar daftar ini, {{name}} tidak mengunduh atau mengirim kode, juga tidak membuka PR. Dia akan bilang di chat dan menunjukkan siapa yang bisa mengizinkannya.",
@@ -15114,8 +15121,7 @@
       "can": "Apa yang bisa dilakukan agen",
       "addAccount": "Tambah akun lain",
       "accountsText": "Tiap akun punya agen dan levelnya sendiri.",
-      "reconnect": "Hubungkan ulang",
-      "replaceText": "Menggantikan sesi masuk saat ini. Siapa yang memakainya tetap sama."
+      "reconnect": "Hubungkan ulang"
     },
     "can": {
       "github": {
@@ -16963,6 +16969,7 @@
       "refused": "Server tidak menerima header ini. Periksa nilainya, atau hubungkan dengan kunci API."
     },
     "replace": "Menggantikan sesi masuk saat ini. Siapa yang memakainya tetap sama.",
+    "replaceAccount": "Menggantikan sesi masuk {{account}}. Siapa yang memakainya tetap sama.",
     "replaceUnchecked": "Masuk ke akun yang sama seperti sebelumnya. Kami tidak bisa memeriksa akun yang mana, dan siapa yang memakainya tetap sama.",
     "newAccountUnchecked": "Masuk ke akun yang belum terhubung, kami tidak bisa memeriksanya.",
     "addTitle": "Akun {{name}} lain",
@@ -17550,6 +17557,9 @@
     "uploadVersion": "Unggah versi baru",
     "uploadingVersion": "Mengunggah…",
     "tooLarge": "“{{name}}” melebihi {{max}}, batas per file.",
+    "folderFull": "Folder ini berisi lebih banyak file daripada yang muat di sini. Jadikan .zip lalu tambahkan .zip itu.",
+    "folderEmpty": "Tidak ada file untuk ditambahkan di folder ini.",
+    "folderUnread": "Tidak semua isi folder ini bisa dibaca, jadi tidak ada yang ditambahkan. Pastikan file di dalamnya bisa dibuka di komputermu.",
     "dropHint": "Jatuhkan untuk mengunggah ke Drive",
     "previewLoading": "Memuat pratinjau…",
     "previewFailed": "Pratinjau tidak bisa ditampilkan. Unduh file untuk membukanya.",

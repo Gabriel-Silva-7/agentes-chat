@@ -11,13 +11,14 @@ import {
   previewKind,
   previewKindOfName,
 } from "@agenteschat/client/lib/files";
-import { ComposerFile } from "@agenteschat/ui";
+import { ComposerFile, type DroppedFolder } from "@agenteschat/ui";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { PdfCover } from "@/components/artifacts/PdfCover";
 import { useUploadFailed } from "@/components/Limits";
 import { useOrg } from "@/components/org-context";
+import { useFolderRefused } from "@/hooks/useFileDrop";
 import { boxes, freeLooks, type PendingFile, sending, withoutLooks } from "@/lib/composer-files";
 import { holdPage } from "@/lib/leave-guard";
 import { objectUrls } from "@/lib/object-urls";
@@ -52,6 +53,7 @@ export function useComposerFiles(channelId: string | null, focus?: () => void, d
   const api = useApi();
   const toast = useToast();
   const failed = useUploadFailed();
+  const folderRefused = useFolderRefused();
   const maxBytes = useMaxFileBytes();
   const [own] = useState(() => createDraftFiles<PendingFile>());
   const store = draftKey ? boxes : own;
@@ -99,8 +101,9 @@ export function useComposerFiles(channelId: string | null, focus?: () => void, d
     setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, status: "uploading", progress: undefined } : f)));
     send(key, file);
   };
-  const add = (list: File[]) => {
+  const add = (list: File[], folder?: DroppedFolder) => {
     const room = MAX_ATTACHMENTS - store.get(box).length;
+    if (folderRefused(folder, list.length, room)) return;
     if (list.length > room) toast.show(t("channel.tooManyFiles", { max: MAX_ATTACHMENTS }), "error");
     for (const file of list.slice(0, Math.max(0, room))) {
       if (!fitsUpload(file, maxBytes)) {

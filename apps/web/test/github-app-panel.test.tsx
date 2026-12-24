@@ -326,6 +326,13 @@ describe("Conectar GitHub: the agentes.chat app first", () => {
     expect(toasts()).toEqual(["Abrindo a página do GitHub…"]);
   });
 
+  test("through the app alone, connecting again replaces no sign-in", async () => {
+    const { dialog } = await service(
+      seedState({ connections: [appOnly("acme")], githubApp: { installable: true, installations: [ACME] } }),
+    );
+    expect(dialog.textContent).not.toContain("Substitui o login");
+  });
+
   test("its advanced settings: the app is the recommended way, installed on GitHub's page; an account is the other, with its key", async () => {
     const left: string[] = [];
     setNavigateAway((url) => left.push(url));

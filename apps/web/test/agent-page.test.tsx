@@ -112,6 +112,16 @@ describe("agent page: tabs and the URL", () => {
     expect(screen().getByRole("article", { name: "Atualizar as instruções da Ada" })).toBeTruthy();
   });
 
+  test("Activity ends on what the agent did in the audit log, for who may read it", async () => {
+    const link = () => screen().queryByRole("link", { name: "Ver o que a Ada fez" });
+    await go("?tab=activity");
+    expect(link()?.getAttribute("href")).toBe(`/org/${ORG_ID}/settings/audit?agent=${ADA_ID}`);
+    cleanup();
+    await go("?tab=activity", asOwner());
+    expect(screen().getByRole("searchbox", { name: "Buscar execuções" })).toBeTruthy();
+    expect(link()).toBeNull();
+  });
+
   test("the cover with its actions; the face on its edge with the name and @ beside it; Como trabalha in the overview", async () => {
     await go();
     const hero = document.querySelector(".agp-hero") as HTMLElement;

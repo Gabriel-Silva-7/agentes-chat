@@ -232,6 +232,7 @@ const ROW = 4;
 export function useCatalogEntries({
   connectors,
   connected,
+  replaces,
   onPick,
   onAdvanced,
   hasChoices,
@@ -243,6 +244,8 @@ export function useCatalogEntries({
   connectors: ConnectorDef[];
   /** Catalog ids already connected. */
   connected: Set<string>;
+  /** What connecting a catalog connector again replaces, in words; null where it adds an account. */
+  replaces?: (id: string) => string | null;
   /** Starts a service's connect flow; none where the list only shows the store's services (Settings' band). */
   onPick?: (def: ConnectorDef) => void;
   /** Its connect form instead, where `hasChoices` says there is something to choose. */
@@ -401,7 +404,9 @@ export function useCatalogEntries({
               ? t("connectors.needsApp", { name: connectorName(t, d) })
               : !connected.has(d.id)
                 ? null
-                : t(d.kind === "remote_mcp" ? "connectors.detail.accountsText" : "connectors.detail.replaceText"),
+                : d.kind === "remote_mcp"
+                  ? t("connectors.detail.accountsText")
+                  : (replaces?.(d.id) ?? null),
           who: connected.has(d.id) ? null : t(d.needsApp ? "connectors.store.whoChoose" : "connectors.store.whoAll"),
           again: d.kind === "remote_mcp" ? "add" : "reconnect",
           pick: () => onPick?.(d),

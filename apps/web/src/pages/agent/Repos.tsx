@@ -38,6 +38,7 @@ import {
 } from "@agenteschat/ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AppOnlyRepos } from "@/components/AppOnlyRepos";
 import { ErrorState, LoadingLine } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { navigateAway } from "@/lib/navigate";
@@ -279,7 +280,12 @@ function MergeRepoDialog({ chosen, onClose }: { chosen: string[]; onClose: () =>
             searchPlaceholder={t("repos.search")}
             listLabel={t("repos.merge.label")}
             isEmpty={shown.length === 0}
-            emptyText={query ? t("common.noMatch", { q }) : t("repos.none")}
+            emptyText={
+              <span className="agp-repodialog__empty">
+                {query ? t("common.noMatch", { q }) : t("repos.none")}
+                <AppOnlyRepos />
+              </span>
+            }
           >
             {shown.map((name) => (
               <label key={name} htmlFor={id(name)} className="scope-row">
@@ -294,6 +300,7 @@ function MergeRepoDialog({ chosen, onClose }: { chosen: string[]; onClose: () =>
                 </span>
               </label>
             ))}
+            <AppOnlyRepos />
           </DialogSearchList>
         </Locked>
       )}
@@ -471,6 +478,7 @@ export function RepoDialog({
                   {t("repos.installOther")}
                 </Button>
               )}
+              <AppOnlyRepos />
             </span>
           }
         >
@@ -485,6 +493,7 @@ export function RepoDialog({
             />
           ))}
           {listing.data?.truncated && <p className="small muted">{t("repos.truncated")}</p>}
+          <AppOnlyRepos />
         </DialogSearchList>
       )}
       <DialogFooter bar note={note}>

@@ -6304,6 +6304,37 @@ export function useMemoryAction(orgId: string, agentId: string) {
   });
 }
 
+/**
+ * Archives (or restores) many of an agent's memories, a few at a time: the ones that changed, the ones that didn't and
+ * the first reason.
+ */
+export function useArchiveMemories(orgId: string, agentId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ ids, archived }: { ids: readonly string[]; archived: boolean }) => {
+      const done: string[] = [];
+      const failed: string[] = [];
+      let error: unknown;
+      for (let i = 0; i < ids.length; i += 10) {
+        const batch = ids.slice(i, i + 10);
+        const results = await Promise.allSettled(batch.map((id) => api.memory.setArchived(orgId, id, archived)));
+        for (const [k, r] of results.entries()) {
+          (r.status === "fulfilled" ? done : failed).push(batch[k] as string);
+          if (r.status === "rejected") error ??= r.reason;
+        }
+      }
+      return { done, failed, error };
+    },
+    onSettled: () =>
+      Promise.all(
+        [keys.memory(orgId, agentId), keys.orgMemories(orgId), keys.teamMemories(orgId)].map((queryKey) =>
+          qc.invalidateQueries({ queryKey }),
+        ),
+      ),
+  });
+}
+
 /** "Forget all" on the right hand's Memory tab: its lists read again once the server forgot. */
 export function useForgetRightHandLearned(orgId: string, agentId: string) {
   const api = useApi();

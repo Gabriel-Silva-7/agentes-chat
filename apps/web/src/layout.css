@@ -10461,6 +10461,11 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
 .agp-repodialog__first {
   flex: none;
 }
+/* Why some repositories are missing, under a list of them. */
+.repos-app-only {
+  display: block;
+  padding-block: var(--space-2);
+}
 .agp-repodialog__empty {
   display: flex;
   flex-direction: column;

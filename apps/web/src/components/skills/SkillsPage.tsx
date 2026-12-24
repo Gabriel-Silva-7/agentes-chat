@@ -441,7 +441,11 @@ export function SkillsPage({
           }
         }}
         onInstalled={(id) =>
-          void navigate({ to: "/org/$orgId/skills/$skillId", params: { orgId: org.id, skillId: id } })
+          void navigate({
+            to: "/org/$orgId/skills/$skillId",
+            params: { orgId: org.id, skillId: id },
+            search: { teach: 1 },
+          })
         }
         initialUrl={returned}
         connected={returned !== undefined && returnedConnected}

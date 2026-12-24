@@ -12,12 +12,14 @@ import {
   formatTokensShort,
   formatUsd,
 } from "@agenteschat/client/lib/format";
+import { can as orgCan } from "@agenteschat/client/lib/permissions";
 import { covers } from "@agenteschat/client/lib/repos";
 import { excerpt } from "@agenteschat/client/lib/text";
 import {
   type AgentColor,
   Button,
   Card,
+  CardFooter,
   Chip,
   Disclosure,
   EmptyState,
@@ -32,6 +34,7 @@ import {
   Segmented,
   Toolbar,
 } from "@agenteschat/ui";
+import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { type CSSProperties, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -199,12 +202,20 @@ export function ActivityTab() {
     [routines.data, agent.id],
   );
   const month = formatMonth(locale, new Date());
+  // What it did outside the conversation, for who may read the audit log, its runs' reader or not.
+  const audit = orgCan(org, "view_audit") && (
+    <Link to="/org/$orgId/settings/$section" params={{ orgId: org.id, section: "audit" }} search={{ agent: agent.id }}>
+      {t("rightHand.settings.audit", g)}
+    </Link>
+  );
   // Who sees its runs, as one quiet line, the other read-only notes' look: not a tall card holding one sentence.
   if (!allowed) {
     return (
       <p className="agp-readonly ac-iconline">
         <Icon name="lock" size={16} />
-        <span>{t("agentPage.activity.hidden", { owner: ownerLabel ?? t("roles.adminLower") })}</span>
+        <span>
+          {t("agentPage.activity.hidden", { owner: ownerLabel ?? t("roles.adminLower") })} {audit}
+        </span>
       </p>
     );
   }
@@ -401,6 +412,7 @@ export function ActivityTab() {
             </Button>
           )}
         </div>
+        {audit && <CardFooter icon="list">{audit}</CardFooter>}
       </Card>
       <Disclosure
         summary={

@@ -301,6 +301,22 @@ export const skillScopes = ownerSplit;
 export const skillsToGive = <T extends Pick<Skill, "ownerUserId">>(skills: readonly T[], userId: string) =>
   skills.filter((s) => !s.ownerUserId || s.ownerUserId === userId);
 
+/**
+ * Of an agent's skills, those it has on when `userId` speaks to it: the team's and the person's own, whose own wins
+ * over a team one of the same name (mirror of `usableInRun` in the engine).
+ */
+export function skillsInRun<T extends Pick<Skill, "name" | "ownerUserId"> & { enabled: boolean }>(
+  skills: readonly T[],
+  userId: string,
+) {
+  const usable = skillsToGive(
+    skills.filter((s) => s.enabled),
+    userId,
+  );
+  const own = new Set(usable.filter((s) => s.ownerUserId).map((s) => s.name));
+  return usable.filter((s) => s.ownerUserId || !own.has(s.name));
+}
+
 /** Whether Skills shows "Equipe | Pessoal": a workspace of one person keeps one library, unless personal ones exist. */
 export const skillsSplit = ownerTabsShown;
 

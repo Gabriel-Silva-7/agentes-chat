@@ -125,6 +125,9 @@ describe("deleting an agent (ADR 0082)", () => {
     await go("team", state);
     const card = screen().getByRole("heading", { name: "Arquivados" }).closest(".team-archived") as HTMLElement;
     expect(card.textContent).toContain("New agent");
+    // Closed at first, its count on its heading: who archived one sees it gone.
+    expect(card.querySelector("details")?.open).toBe(false);
+    expect(card.querySelector("summary")?.textContent).toBe("Arquivados1");
     await archivedAction(card, "Apagar");
     const dialog = screen().getByRole("dialog", { name: "Apagar o New agent de vez?" });
     await type(within(dialog).getByRole("textbox", { name: "Digite New agent para confirmar" }), "new agent");

@@ -3198,6 +3198,7 @@
     "archivedCount_other": "{{count}} canales archivados",
     "archivedNone": "No hay canales archivados para restaurar",
     "archivedOn": "Archivado el {{date}}",
+    "deleteName": "Eliminar #{{channel}}",
     "restore": "Restaurar",
     "restoreName": "Restaurar #{{channel}}",
     "restored": "#{{channel}} volvió.",
@@ -8138,6 +8139,15 @@
     "unpin": "Dejar de fijar",
     "archive": "Archivar",
     "restore": "Restaurar",
+    "archivedMany_one": "{{count}} recuerdo archivado.",
+    "archivedMany_many": "{{count}} recuerdos archivados.",
+    "archivedMany_other": "{{count}} recuerdos archivados.",
+    "restoredMany_one": "{{count}} recuerdo restaurado.",
+    "restoredMany_many": "{{count}} recuerdos restaurados.",
+    "restoredMany_other": "{{count}} recuerdos restaurados.",
+    "manyFailed_one": "{{count}} recuerdo no cambió.",
+    "manyFailed_many": "{{count}} recuerdos no cambiaron.",
+    "manyFailed_other": "{{count}} recuerdos no cambiaron.",
     "actions": {
       "decision": "Acciones de esta decisión",
       "fact": "Acciones de este hecho",
@@ -13088,6 +13098,7 @@
     "pcText": "ejecutar en la PC de {{name}}",
     "pcText_female": "ejecutar en la PC de {{name}}",
     "pcInsert": "ejecuta esto en tu PC: ",
+    "skillInsert": "usa la habilidad “{{name}}” para ",
     "add": {
       "button": "Añadir",
       "tipAttach": "adjuntar",
@@ -16030,6 +16041,8 @@
     "loading": "Cargando repositorios…",
     "unavailable": "No se pudieron listar los repositorios ahora. Inténtalo de nuevo en un momento.",
     "truncated": "Algunas cuentas tienen demasiados repositorios para listarlos aquí: busca por nombre.",
+    "appOnly": "De GitHub, aquí solo aparecen los repositorios donde está instalada la app agentes.chat. Para otros en los que trabajas, conecta una cuenta de GitHub.",
+    "appOnlyAsk": "De GitHub, aquí solo aparecen los repositorios donde está instalada la app agentes.chat. Para otros en los que trabajas, pide a quien administra las apps que conecte una cuenta de GitHub.",
     "realTitle": "Los repositorios se respetan de verdad.",
     "realText": "Fuera de la lista, {{name}} no baja ni envía código ni abre PRs. Lo dice en el chat y muestra quién puede permitirlo.",
     "realText_female": "Fuera de la lista, {{name}} no baja ni envía código ni abre PRs. Lo dice en el chat y muestra quién puede permitirlo.",
@@ -16167,8 +16180,7 @@
       "can": "Lo que podrán hacer los agentes",
       "addAccount": "Agregar otra cuenta",
       "accountsText": "Cada cuenta tiene sus propios agentes y niveles.",
-      "reconnect": "Volver a conectar",
-      "replaceText": "Reemplaza el inicio de sesión actual. Quién lo usa sigue igual."
+      "reconnect": "Volver a conectar"
     },
     "can": {
       "github": {
@@ -18058,6 +18070,7 @@
       "refused": "El servidor no aceptó estos encabezados. Revisa sus valores, o conéctalo con una clave de API."
     },
     "replace": "Reemplaza el inicio de sesión actual. Quién lo usa sigue igual.",
+    "replaceAccount": "Reemplaza el inicio de sesión de {{account}}. Quién lo usa sigue igual.",
     "replaceUnchecked": "Inicia sesión en la misma cuenta que antes. No podemos comprobar cuál es, y quién la usa sigue igual.",
     "newAccountUnchecked": "Inicia sesión en una cuenta que todavía no esté conectada, no podemos comprobarlo.",
     "addTitle": "Otra cuenta de {{name}}",
@@ -18679,6 +18692,9 @@
     "uploadVersion": "Subir nueva versión",
     "uploadingVersion": "Subiendo…",
     "tooLarge": "“{{name}}” supera los {{max}}, el límite por archivo.",
+    "folderFull": "Esta carpeta tiene más archivos de los que caben aquí. Comprímela en un .zip y añade el .zip.",
+    "folderEmpty": "No hay archivos para añadir en esta carpeta.",
+    "folderUnread": "No se pudo leer todo en esta carpeta, así que no se añadió nada. Comprueba que sus archivos se abran en tu computadora.",
     "dropHint": "Suelta para subir al Drive",
     "previewLoading": "Cargando la vista previa…",
     "previewFailed": "No se pudo mostrar la vista previa. Descarga el archivo para abrirlo.",

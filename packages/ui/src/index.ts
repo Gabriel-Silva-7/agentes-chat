@@ -669,7 +669,8 @@ export {
   zoneOptions,
 } from "./timezones";
 export { installTitleTips, TITLE_TIP_GRACE_MS, TITLE_TIP_ID, TITLE_TIP_OPEN_MS } from "./title-tips";
-export { dragsFiles, pastedFiles, transferFiles } from "./transfer";
+export type { DroppedFolder } from "./transfer";
+export { dragsFiles, folderFiles, MAX_FOLDER_FILES, pastedFiles, takeDrop, transferFiles } from "./transfer";
 export {
   ChartTip,
   type ChartTipAt,

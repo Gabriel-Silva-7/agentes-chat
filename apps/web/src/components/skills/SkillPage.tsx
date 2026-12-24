@@ -45,7 +45,7 @@ import {
   Segmented,
 } from "@agenteschat/ui";
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { ErrorState, LoadingLine } from "@/components/Loading";
@@ -111,9 +111,10 @@ function SkillAbout({ s, title }: { s: SkillDetail; title: string }) {
  * where it was used, and what changed (each change opened in place, Undo on the newest). "Como fazer" reads as the
  * agents see it or is edited beside its preview, saved as a new version with Undo; a change asked of Lodi comes back
  * as a diff that changes nothing until it is applied. The rest (rename, update from its link, remove) is in "…". When
- * its link and the agents both changed it, the choice is one line with the two changes side by side.
+ * its link and the agents both changed it, the choice is one line with the two changes side by side. `teach`: it was
+ * just installed, so a team one no agent knows asks which do.
  */
-export function SkillPage({ id }: { id: string }) {
+export function SkillPage({ id, teach = false }: { id: string; teach?: boolean }) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const navigate = useNavigate();
@@ -143,6 +144,18 @@ export function SkillPage({ id }: { id: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const s = skill.data;
   usePageTitle([s?.name, t("skills.title")]);
+  const nobodyKnows = s && !s.ownerUserId && !s.agentIds?.length && can(org, "manage_agents") && dir.agents.length > 0;
+  useEffect(() => {
+    if (!teach || !s || dir.loading) return;
+    if (nobodyKnows) setTeaching(true);
+    // Asked once: a reload or Back doesn't ask again.
+    void navigate({
+      to: "/org/$orgId/skills/$skillId",
+      params: { orgId: org.id, skillId: id },
+      search: {},
+      replace: true,
+    });
+  }, [teach, s, dir.loading, nobodyKnows, navigate, org.id, id]);
   const dirty = Boolean(s && draft && (draft.description !== s.description || draft.body !== s.body));
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;

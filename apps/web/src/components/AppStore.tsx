@@ -12,7 +12,13 @@ import {
   usePlugins,
 } from "@agenteschat/client";
 import { codingTiles } from "@agenteschat/client/lib/coding-store";
-import { connectedIds, connectedItems, personalAllowed } from "@agenteschat/client/lib/connected";
+import {
+  connectedIds,
+  connectedItems,
+  connectionReplaced,
+  personalAllowed,
+  replacesText,
+} from "@agenteschat/client/lib/connected";
 import { connectChoices } from "@agenteschat/client/lib/connector-use";
 import { isServerUrl } from "@agenteschat/client/lib/custom-tools";
 import { useMaestri } from "@agenteschat/client/lib/maestri";
@@ -194,6 +200,10 @@ export function AppStore({ request, onClose }: { request: AppStoreRequest; onClo
     // GitHub connects for the team only.
     connectors: personal ? defs.filter((d) => personalAllowed(d.id)) : defs,
     connected: connectedIds(items),
+    replaces: (id) => {
+      const current = connectionReplaced(connections.data, id, personal ? me.user.id : null);
+      return current && replacesText(t, current.accountLabel);
+    },
     coding: Object.fromEntries(
       coding.map((tile) => {
         const { query, manage, connect } = codingSetup[tile.provider];

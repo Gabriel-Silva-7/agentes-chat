@@ -182,23 +182,23 @@
   }
 }
 .team-archived {
-  gap: 0;
-  padding: 8px;
+  padding-block: var(--space-2);
   container-type: inline-size;
 }
 .team-archived__head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px 10px;
+  gap: var(--space-2);
 }
 .team-archived__head h2 {
   margin: 0;
   font-size: var(--text-md);
   font-weight: 650;
 }
+/* Its hover reaches past the heading's edge, so the faces stand on it. */
 .team-archived__row {
-  padding: var(--row-py) 8px;
+  margin-inline: calc(0px - var(--space-2));
+  padding: var(--row-py) var(--space-2);
   border-radius: var(--radius-sm);
 }
 .team-archived__row:hover {

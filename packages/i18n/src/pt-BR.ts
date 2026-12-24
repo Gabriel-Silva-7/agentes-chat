@@ -3264,6 +3264,7 @@ export const ptBR = {
     archivedCount_other: "{{count}} canais arquivados",
     archivedNone: "Nenhum canal arquivado para restaurar",
     archivedOn: "Arquivado em {{date}}",
+    deleteName: "Apagar #{{channel}}",
     restore: "Restaurar",
     restoreName: "Restaurar #{{channel}}",
     restored: "#{{channel}} voltou.",
@@ -8630,6 +8631,12 @@ export const ptBR = {
     unpin: "Desafixar",
     archive: "Arquivar",
     restore: "Restaurar",
+    archivedMany_one: "{{count}} memória arquivada.",
+    archivedMany_other: "{{count}} memórias arquivadas.",
+    restoredMany_one: "{{count}} memória restaurada.",
+    restoredMany_other: "{{count}} memórias restauradas.",
+    manyFailed_one: "{{count}} memória não mudou.",
+    manyFailed_other: "{{count}} memórias não mudaram.",
     actions: {
       decision: "Ações desta decisão",
       fact: "Ações deste fato",
@@ -13583,6 +13590,7 @@ export const ptBR = {
     pcText: "rodar no PC do {{name}}",
     pcText_female: "rodar no PC da {{name}}",
     pcInsert: "rode no seu PC: ",
+    skillInsert: "use a skill “{{name}}” para ",
     /** The round "+" at the start of the message box and its menu (each item's name comes from elsewhere). */
     add: {
       button: "Adicionar",
@@ -16662,6 +16670,10 @@ export const ptBR = {
     loading: "Carregando repositórios…",
     unavailable: "Não deu para listar os repositórios agora. Tente de novo em instantes.",
     truncated: "Algumas contas têm repositórios demais para listar aqui: busque pelo nome.",
+    appOnly:
+      "Do GitHub, só aparecem aqui os repositórios onde o app agentes.chat está instalado. Para outros em que você trabalha, conecte uma conta do GitHub.",
+    appOnlyAsk:
+      "Do GitHub, só aparecem aqui os repositórios onde o app agentes.chat está instalado. Para outros em que você trabalha, peça a quem gerencia os apps para conectar uma conta do GitHub.",
     realTitle: "Os repositórios valem de verdade.",
     realText:
       "Fora da lista, o {{name}} não baixa nem envia código e não abre PR. Avisa no chat e mostra quem pode liberar.",
@@ -16805,7 +16817,6 @@ export const ptBR = {
       addAccount: "Adicionar outra conta",
       accountsText: "Cada conta tem quem usa e níveis próprios.",
       reconnect: "Reconectar",
-      replaceText: "Substitui o login atual. Quem usa continua igual.",
     },
     can: {
       github: {
@@ -18418,6 +18429,7 @@ export const ptBR = {
       refused: "O servidor não aceitou esses cabeçalhos. Confira os valores, ou conecte com uma chave de API.",
     },
     replace: "Substitui o login atual. Quem usa continua igual.",
+    replaceAccount: "Substitui o login de {{account}}. Quem usa continua igual.",
     replaceUnchecked: "Entre na mesma conta de antes. A gente não consegue conferir qual é, e quem usa continua igual.",
     newAccountUnchecked: "Entre numa conta que ainda não está conectada, a gente não consegue conferir.",
     addTitle: "Outra conta do {{name}}",
@@ -18978,6 +18990,10 @@ export const ptBR = {
     uploadVersion: "Enviar nova versão",
     uploadingVersion: "Enviando…",
     tooLarge: "“{{name}}” passa de {{max}}, o limite por arquivo.",
+    folderFull: "Esta pasta tem mais arquivos do que cabem aqui. Compacte em um .zip e adicione o .zip.",
+    folderEmpty: "Não há arquivos para adicionar nesta pasta.",
+    folderUnread:
+      "Não deu para ler tudo nesta pasta, então nada foi adicionado. Confira se os arquivos dela abrem no seu computador.",
     dropHint: "Solte para enviar ao Drive",
     previewLoading: "Carregando a prévia…",
     previewFailed: "Não deu para mostrar a prévia. Baixe o arquivo para abrir.",

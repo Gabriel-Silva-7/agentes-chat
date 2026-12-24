@@ -3084,6 +3084,7 @@
     "archivedCount_other": "{{count}} gearchiveerde kanalen",
     "archivedNone": "Geen gearchiveerde kanalen om terug te zetten",
     "archivedOn": "Gearchiveerd op {{date}}",
+    "deleteName": "#{{channel}} verwijderen",
     "restore": "Terugzetten",
     "restoreName": "#{{channel}} terugzetten",
     "restored": "#{{channel}} is terug.",
@@ -7940,6 +7941,12 @@
     "unpin": "Losmaken",
     "archive": "Archiveren",
     "restore": "Terugzetten",
+    "archivedMany_one": "{{count}} herinnering gearchiveerd.",
+    "archivedMany_other": "{{count}} herinneringen gearchiveerd.",
+    "restoredMany_one": "{{count}} herinnering teruggezet.",
+    "restoredMany_other": "{{count}} herinneringen teruggezet.",
+    "manyFailed_one": "{{count}} herinnering is niet veranderd.",
+    "manyFailed_other": "{{count}} herinneringen zijn niet veranderd.",
     "actions": {
       "decision": "Acties voor dit besluit",
       "fact": "Acties voor dit feit",
@@ -12757,6 +12764,7 @@
     "pcText": "uitvoeren op de pc van {{name}}",
     "pcText_female": "uitvoeren op de pc van {{name}}",
     "pcInsert": "voer dit uit op je pc:",
+    "skillInsert": "gebruik de skill “{{name}}” om ",
     "add": {
       "button": "Toevoegen",
       "tipAttach": "bijvoegen",
@@ -15613,6 +15621,8 @@
     "loading": "Repositories laden…",
     "unavailable": "Kon de repositories nu niet ophalen. Probeer het zo opnieuw.",
     "truncated": "Sommige accounts hebben te veel repositories om hier te tonen: zoek op naam.",
+    "appOnly": "Van GitHub staan hier alleen repositories waarin de agentes.chat-app is geïnstalleerd. Koppel een GitHub-account voor andere waaraan je meewerkt.",
+    "appOnlyAsk": "Van GitHub staan hier alleen repositories waarin de agentes.chat-app is geïnstalleerd. Vraag de beheerder van de apps om een GitHub-account te koppelen voor andere waaraan je meewerkt.",
     "realTitle": "De repositories worden afgedwongen.",
     "realText": "Buiten de lijst downloadt of verstuurt {{name}} geen code en opent hij geen PR's. Hij zegt dat in de chat en laat zien wie het kan toestaan.",
     "realText_female": "Buiten de lijst downloadt of verstuurt {{name}} geen code en opent zij geen PR's. Zij zegt dat in de chat en laat zien wie het kan toestaan.",
@@ -15743,8 +15753,7 @@
       "can": "Wat agents kunnen doen",
       "addAccount": "Nog een account toevoegen",
       "accountsText": "Elk account heeft eigen agents en niveaus.",
-      "reconnect": "Opnieuw koppelen",
-      "replaceText": "Vervangt de huidige login. Wie het gebruikt, blijft hetzelfde."
+      "reconnect": "Opnieuw koppelen"
     },
     "can": {
       "github": {
@@ -17614,6 +17623,7 @@
       "refused": "De server accepteerde deze headers niet. Controleer de waarden, of koppel met een API-sleutel."
     },
     "replace": "Vervangt de huidige login. Wie het gebruikt, blijft hetzelfde.",
+    "replaceAccount": "Vervangt de login van {{account}}. Wie het gebruikt, blijft hetzelfde.",
     "replaceUnchecked": "Log in met hetzelfde account als eerst. We kunnen niet controleren welk het is, en wie het gebruikt, blijft hetzelfde.",
     "newAccountUnchecked": "Log in met een account dat nog niet gekoppeld is, wij kunnen dat niet controleren.",
     "addTitle": "Nog een {{name}}-account",
@@ -18218,6 +18228,9 @@
     "uploadVersion": "Nieuwe versie uploaden",
     "uploadingVersion": "Uploaden…",
     "tooLarge": "“{{name}}” is groter dan {{max}}, de limiet per bestand.",
+    "folderFull": "Deze map heeft meer bestanden dan hier passen. Maak er een .zip van en voeg de .zip toe.",
+    "folderEmpty": "Er zijn geen bestanden om toe te voegen in deze map.",
+    "folderUnread": "Niet alles in deze map kon worden gelezen, dus er is niets toegevoegd. Controleer of de bestanden op je computer openen.",
     "dropHint": "Loslaten om te uploaden naar de Drive",
     "previewLoading": "Het voorbeeld laden…",
     "previewFailed": "Kon het voorbeeld niet tonen. Download het bestand om het te openen.",

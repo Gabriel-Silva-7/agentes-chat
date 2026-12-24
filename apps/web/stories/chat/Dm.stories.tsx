@@ -47,6 +47,24 @@ export const WithAgentNoAi: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ATLAS_I
   },
 });
 
+/** "/" typed: the commands, then the skills the agent has on. */
+export const Commands: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
+  prepare: async (api) => {
+    const skills = await api.skills.list(ORG_ID);
+    await api.skills.setForAgent(
+      ORG_ID,
+      ADA_ID,
+      skills.map((s) => ({ skillId: s.id, enabled: true })),
+    );
+  },
+  play: async () => {
+    await userEvent.type(await onPage("textarea"), "/");
+    await waitFor(() => expect(document.querySelectorAll(".ac-suggest__item").length).toBeGreaterThan(5), {
+      timeout: 5000,
+    });
+  },
+});
+
 /**
  * The agent waits for its plan: under its name in Details, its own line leads with the pause mark, in its role's place.
  * A phone opens Details over the conversation.

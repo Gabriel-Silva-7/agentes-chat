@@ -3083,6 +3083,7 @@
     "archivedCount_other": "{{count}} arşivlenen kanal",
     "archivedNone": "Geri getirilecek arşivlenmiş kanal yok",
     "archivedOn": "{{date}} tarihinde arşivlendi",
+    "deleteName": "#{{channel}} kanalını sil",
     "restore": "Geri getir",
     "restoreName": "#{{channel}} kanalını geri getir",
     "restored": "#{{channel}} geri geldi.",
@@ -7863,6 +7864,12 @@
     "unpin": "Sabitlemeyi kaldır",
     "archive": "Arşivle",
     "restore": "Geri yükle",
+    "archivedMany_one": "{{count}} bellek kaydı arşivlendi.",
+    "archivedMany_other": "{{count}} bellek kaydı arşivlendi.",
+    "restoredMany_one": "{{count}} bellek kaydı geri yüklendi.",
+    "restoredMany_other": "{{count}} bellek kaydı geri yüklendi.",
+    "manyFailed_one": "{{count}} bellek kaydı değişmedi.",
+    "manyFailed_other": "{{count}} bellek kaydı değişmedi.",
     "actions": {
       "decision": "Bu karar için işlemler",
       "fact": "Bu bilgi için işlemler",
@@ -12623,6 +12630,7 @@
     "pc": "/pc",
     "pcText": "{{name}} bilgisayarında çalıştır",
     "pcInsert": "bunu bilgisayarında çalıştır: ",
+    "skillInsert": "“{{name}}” becerisini kullanarak ",
     "add": {
       "button": "Ekle",
       "tipAttach": "dosya ekle",
@@ -15475,6 +15483,8 @@
     "loading": "Depolar yükleniyor…",
     "unavailable": "Depolar şu anda listelenemedi. Biraz sonra yeniden deneyin.",
     "truncated": "Bazı hesaplarda burada listelenemeyecek kadar çok depo var: adıyla arayın.",
+    "appOnly": "GitHub'dan burada yalnızca agentes.chat uygulamasının yüklü olduğu depolar görünür. Üzerinde çalıştığınız diğer depolar için bir GitHub hesabı bağlayın.",
+    "appOnlyAsk": "GitHub'dan burada yalnızca agentes.chat uygulamasının yüklü olduğu depolar görünür. Üzerinde çalıştığınız diğer depolar için uygulamaları yöneten kişiden bir GitHub hesabı bağlamasını isteyin.",
     "realTitle": "Depo sınırları gerçekten uygulanır.",
     "realText": "{{name}} listenin dışında kod indirmez, göndermez ve PR açmaz. Bunu sohbette söyler ve kimin izin verebileceğini gösterir.",
     "realText_female": "{{name}} listenin dışında kod indirmez, göndermez ve PR açmaz. Bunu sohbette söyler ve kimin izin verebileceğini gösterir.",
@@ -15605,8 +15615,7 @@
       "can": "Ajanların yapabilecekleri",
       "addAccount": "Başka bir hesap ekle",
       "accountsText": "Her hesabın kendi ajanları ve seviyeleri vardır.",
-      "reconnect": "Yeniden bağla",
-      "replaceText": "Mevcut girişin yerini alır. Kimin kullandığı aynı kalır."
+      "reconnect": "Yeniden bağla"
     },
     "can": {
       "github": {
@@ -17476,6 +17485,7 @@
       "refused": "Sunucu bu başlıkları kabul etmedi. Değerlerini kontrol edin ya da API anahtarıyla bağlayın."
     },
     "replace": "Mevcut girişin yerini alır. Kimin kullandığı aynı kalır.",
+    "replaceAccount": "{{account}} girişinin yerini alır. Kimin kullandığı aynı kalır.",
     "replaceUnchecked": "Öncekiyle aynı hesaba giriş yapın. Hangisi olduğunu kontrol edemiyoruz ve kimin kullandığı aynı kalır.",
     "newAccountUnchecked": "Henüz bağlı olmayan bir hesaba giriş yapın, bunu kontrol edemiyoruz.",
     "addTitle": "Başka bir {{name}} hesabı",
@@ -18080,6 +18090,9 @@
     "uploadVersion": "Yeni sürüm yükle",
     "uploadingVersion": "Yükleniyor…",
     "tooLarge": "“{{name}}”, dosya başına sınır olan {{max}} değerini aşıyor.",
+    "folderFull": "Bu klasörde buraya sığandan fazla dosya var. Klasörü .zip yapıp .zip dosyasını ekleyin.",
+    "folderEmpty": "Bu klasörde eklenecek dosya yok.",
+    "folderUnread": "Bu klasördeki her şey okunamadı, bu yüzden hiçbir şey eklenmedi. İçindeki dosyaların bilgisayarınızda açıldığından emin olun.",
     "dropHint": "Drive'a yüklemek için bırakın",
     "previewLoading": "Önizleme yükleniyor…",
     "previewFailed": "Önizleme gösterilemedi. Açmak için dosyayı indirin.",

@@ -23,11 +23,13 @@ import {
   Button,
   Checkbox,
   cx,
+  type DroppedFolder,
   EmptyState,
   GroupHeading,
   HintLine,
   Icon,
   Kbd,
+  MAX_FOLDER_FILES,
   MenuItem,
   MoreMenu,
   PageHeader,
@@ -63,7 +65,7 @@ import { NewFileMenu } from "@/components/live/NewFile";
 import { cachedKind, openLivePage } from "@/components/live/open";
 import { COMPACT_QUERY } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
-import { useFileDrop } from "@/hooks/useFileDrop";
+import { useFileDrop, useFolderRefused } from "@/hooks/useFileDrop";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
 import { copyText, type MenuEntry } from "@/lib/context-menu";
 import { entityMenu } from "@/lib/entity-menu";
@@ -176,7 +178,9 @@ export function DrivePage({
       run: () => viewer.open(saved.id),
     }),
   );
-  const upload = (files: File[]) => {
+  const folderRefused = useFolderRefused();
+  const upload = (files: File[], folderDropped?: DroppedFolder) => {
+    if (folderRefused(folderDropped, files.length, MAX_FOLDER_FILES)) return;
     setUploadsHidden(false);
     void uploader.upload(files, { folderId: folder });
   };

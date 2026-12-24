@@ -30,12 +30,14 @@ import {
   connectedItems,
   connectedSummary,
   connectionActs,
+  connectionReplaced,
   fromConnection,
   fromServer,
   itemName,
   orgAccessChange,
   outcomeText,
   personalAllowed,
+  replacesText,
 } from "@agenteschat/client/lib/connected";
 import { MCP_ICON, MCP_MARK, signInUnreachable, whoCanUseText } from "@agenteschat/client/lib/connector-use";
 import {
@@ -480,12 +482,8 @@ function ConnectStep({
     (servers.data ?? []).filter((s) => sameServer(s.serverUrl, serverUrl) && sameOwner(s.ownerUserId)),
     sent,
   );
-  const again = useHeldWhile(
-    byAddress
-      ? accounts.length > 0
-      : (connections.data ?? []).some((c) => c.connector === def?.id && !c.revokedAt && sameOwner(c.ownerUserId)),
-    sent,
-  );
+  const current = useHeldWhile(connectionReplaced(connections.data, def?.id, personal ? me.user.id : null), sent);
+  const again = byAddress ? accounts.length > 0 : current !== null;
   const replacing = mode === "reconnect" || (!byAddress && again);
   const connectionId = mode === "reconnect" && item?.custom ? item.id : undefined;
   const unchecked = byAddress && accountUnchecked(accounts);
@@ -872,7 +870,9 @@ function ConnectStep({
           ? `${connectorDescription(t, def)}${canOAuth && !appOffered ? ` ${t("connectFlow.oauthHelp", { name: connectorBrand(def) })}` : ""}`
           : fixed;
   const replaceNote = replacing
-    ? t(unchecked ? "connectFlow.replaceUnchecked" : "connectFlow.replace")
+    ? unchecked
+      ? t("connectFlow.replaceUnchecked")
+      : replacesText(t, (item?.server ?? current)?.accountLabel)
     : again && unchecked
       ? t("connectFlow.newAccountUnchecked")
       : null;

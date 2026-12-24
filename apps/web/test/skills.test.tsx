@@ -822,10 +822,10 @@ describe("installing from GitHub: private repositories", () => {
     truncated: false,
   };
   const openInstall = async (state = seedState()) => {
-    await page("", state);
+    const { router } = await page("", state);
     await fromMenu(skillsPage(), "Trazer de um link do GitHub");
     await settle(4);
-    return { state, dialog: () => screen().getByRole("dialog", { name: "Trazer de um link do GitHub" }) };
+    return { state, router, dialog: () => screen().getByRole("dialog", { name: "Trazer de um link do GitHub" }) };
   };
   const install = async (dialog: HTMLElement, url: string) => {
     await type(within(dialog).getByRole("textbox", { name: "Link do GitHub" }), url);
@@ -924,7 +924,7 @@ describe("installing from GitHub: private repositories", () => {
   test("Escolher do GitHub conectado: a search over its repositories, the skills of the one picked, then Install", async () => {
     const state = seedState();
     state.githubRepos = repos;
-    const { dialog } = await openInstall(state);
+    const { dialog, router } = await openInstall(state);
     await click(within(dialog()).getByRole("button", { name: "Escolher do GitHub conectado" }));
     await settle(4);
     await type(within(dialog()).getByRole("searchbox", { name: "Buscar repositório" }), "sk");
@@ -941,8 +941,12 @@ describe("installing from GitHub: private repositories", () => {
     await click(within(dialog()).getByRole("button", { name: "Instalar" }));
     await settle(8);
     expect(calls(state, "skills.importPicked")).toEqual([[CONTOSO, ["skills/deploy"]]]);
-    // Its page opens.
+    // Its page opens, asking which agents know it: no agent has it yet. Once, not again on a reload.
     expect(one().querySelector("h1")?.textContent).toBe("deploy");
+    expect(router.state.location.search).toEqual({});
+    await click(
+      within(screen().getByRole("dialog", { name: "Agentes com deploy" })).getByRole("button", { name: "Cancelar" }),
+    );
 
     // A token GitHub no longer takes: updating says it as installing does, once.
     state.refusedGithub = "conn-gh";

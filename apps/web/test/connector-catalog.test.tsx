@@ -985,7 +985,8 @@ describe("the app store: a dialog", () => {
     };
     const after = "Depois de conectar";
     expect(await detail("Notion")).not.toContain(after);
-    expect(await detail("GitHub")).toContain("Substitui o login atual. Quem usa continua igual.");
+    // By the account it replaces, as the provider names it.
+    expect(await detail("GitHub")).toContain("Substitui o login de \u2068acme\u2069. Quem usa continua igual.");
     expect(await detail("Zapier")).toContain("Cada conta tem quem usa e níveis próprios.");
     const database = await detail("Banco de dados");
     expect(database).toContain("Você escolhe depois");
@@ -1667,7 +1668,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     await settle(4);
     await howIn("Chave de API");
     await type(within(flow()).getByLabelText("Chave de API"), "ghp_abcdef123456");
-    const replacing = "Substitui o login atual";
+    const replacing = "Substitui o login";
     expect(flow().textContent).not.toContain(replacing);
     await click(within(flow()).getByRole("button", { name: "Conectar" }));
     // The list is read again while the key is still being answered.
@@ -1941,7 +1942,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     await settle(6);
     expect(screen().getByRole("dialog", { name: "Reconectar GitHub" })).toBe(flow());
     expect(within(flow()).getByLabelText("Chave de API")).toBeTruthy();
-    expect(flow().textContent).toContain("Substitui o login atual. Quem usa continua igual.");
+    expect(flow().textContent).toContain("Substitui o login de \u2068acme\u2069. Quem usa continua igual.");
     expect(keyed.calls.some((c) => c.method === "connectors.startOAuth")).toBe(false);
   });
 

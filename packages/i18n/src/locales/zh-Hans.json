@@ -2970,6 +2970,7 @@
     "archivedCount_other": "{{count}} 个已归档的频道",
     "archivedNone": "没有可恢复的已归档频道",
     "archivedOn": "{{date}} 归档",
+    "deleteName": "删除 #{{channel}}",
     "restore": "恢复",
     "restoreName": "恢复 #{{channel}}",
     "restored": "#{{channel}} 已恢复。",
@@ -7630,6 +7631,9 @@
     "unpin": "取消置顶",
     "archive": "归档",
     "restore": "恢复",
+    "archivedMany_other": "已归档 {{count}} 条记忆。",
+    "restoredMany_other": "已恢复 {{count}} 条记忆。",
+    "manyFailed_other": "{{count}} 条记忆没有变化。",
     "actions": {
       "decision": "此决定的操作",
       "fact": "此事实的操作",
@@ -12259,6 +12263,7 @@
     "pcText": "在 {{name}} 的电脑上运行",
     "pcText_female": "在 {{name}} 的电脑上运行",
     "pcInsert": "在你的电脑上运行：",
+    "skillInsert": "使用“{{name}}”技能来",
     "add": {
       "button": "添加",
       "tipAttach": "附件",
@@ -15002,6 +15007,8 @@
     "loading": "正在加载仓库…",
     "unavailable": "暂时无法列出仓库，请稍后重试。",
     "truncated": "有些账号的仓库太多，无法在这里全部列出：请按名称搜索。",
+    "appOnly": "GitHub 仓库中，这里只显示安装了 agentes.chat 应用的仓库。要使用你参与的其他仓库，请连接 GitHub 账号。",
+    "appOnlyAsk": "GitHub 仓库中，这里只显示安装了 agentes.chat 应用的仓库。要使用你参与的其他仓库，请联系应用管理员连接 GitHub 账号。",
     "realTitle": "仓库限制会被严格执行。",
     "realText": "在列表之外，{{name}} 不会下载或推送代码，也不会创建 PR。他会在聊天中说明，并告诉你谁可以允许。",
     "realText_female": "在列表之外，{{name}} 不会下载或推送代码，也不会创建 PR。她会在聊天中说明，并告诉你谁可以允许。",
@@ -15126,8 +15133,7 @@
       "can": "智能体将能做什么",
       "addAccount": "添加另一个账号",
       "accountsText": "每个账号都有自己的智能体和权限级别。",
-      "reconnect": "重新连接",
-      "replaceText": "替换当前的登录，使用者保持不变。"
+      "reconnect": "重新连接"
     },
     "can": {
       "github": {
@@ -16975,6 +16981,7 @@
       "refused": "服务器没有接受这些标头。请检查它们的值，或用 API 密钥连接。"
     },
     "replace": "替换当前的登录，使用者保持不变。",
+    "replaceAccount": "替换 {{account}} 的登录，使用者保持不变。",
     "replaceUnchecked": "请登录与之前相同的账号。我们无法核实是哪个账号，使用者保持不变。",
     "newAccountUnchecked": "请登录一个尚未连接的账号，我们无法核实。",
     "addTitle": "另一个 {{name}} 账号",
@@ -17562,6 +17569,9 @@
     "uploadVersion": "上传新版本",
     "uploadingVersion": "正在上传…",
     "tooLarge": "“{{name}}”超过 {{max}}，这是单个文件的上限。",
+    "folderFull": "这个文件夹里的文件太多，这里放不下。请压缩成 .zip 后再添加。",
+    "folderEmpty": "这个文件夹里没有可添加的文件。",
+    "folderUnread": "这个文件夹里有内容无法读取，因此没有添加任何文件。请检查其中的文件能否在你的电脑上打开。",
     "dropHint": "松开即可上传到 Drive",
     "previewLoading": "正在加载预览…",
     "previewFailed": "无法显示预览，请下载文件后打开。",

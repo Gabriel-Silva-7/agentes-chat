@@ -101,6 +101,20 @@ describe("the list", () => {
   });
 });
 
+test("⌘K finds the Wiki, Threads and Unreads pages", async () => {
+  await go("home");
+  await act(async () => fireEvent.keyDown(window, { key: "k", metaKey: true }));
+  const palette = screen().getByRole("combobox", { name: "Ir para, ou pedir a um agente" });
+  for (const page of ["Wiki", "Threads", "Não lidas"]) {
+    await act(async () => fireEvent.change(palette, { target: { value: page } }));
+    const found = within(screen().getByRole("listbox", { name: "Resultados" })).getAllByRole("option");
+    expect({ page, found: found.some((o) => o.textContent?.startsWith(`${page}página`)) }).toEqual({
+      page,
+      found: true,
+    });
+  }
+});
+
 describe("every old address opens its new home", () => {
   const homes: [section: string, entry: string, tab: string | undefined][] = [
     ["account", "Sua conta", "Perfil"],

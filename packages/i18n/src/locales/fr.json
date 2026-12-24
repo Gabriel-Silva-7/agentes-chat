@@ -3200,6 +3200,7 @@
     "archivedCount_other": "{{count}} canaux archivés",
     "archivedNone": "Aucun canal archivé à restaurer",
     "archivedOn": "Archivé le {{date}}",
+    "deleteName": "Supprimer #{{channel}}",
     "restore": "Restaurer",
     "restoreName": "Restaurer #{{channel}}",
     "restored": "#{{channel}} est de retour.",
@@ -8187,6 +8188,15 @@
     "unpin": "Désépingler",
     "archive": "Archiver",
     "restore": "Restaurer",
+    "archivedMany_one": "{{count}} souvenir archivé.",
+    "archivedMany_many": "{{count}} souvenirs archivés.",
+    "archivedMany_other": "{{count}} souvenirs archivés.",
+    "restoredMany_one": "{{count}} souvenir restauré.",
+    "restoredMany_many": "{{count}} souvenirs restaurés.",
+    "restoredMany_other": "{{count}} souvenirs restaurés.",
+    "manyFailed_one": "{{count}} souvenir n'a pas changé.",
+    "manyFailed_many": "{{count}} souvenirs n'ont pas changé.",
+    "manyFailed_other": "{{count}} souvenirs n'ont pas changé.",
     "actions": {
       "decision": "Actions pour cette décision",
       "fact": "Actions pour ce fait",
@@ -13160,6 +13170,7 @@
     "pcText": "exécuter sur le PC de {{name}}",
     "pcText_female": "exécuter sur le PC de {{name}}",
     "pcInsert": "exécutez ceci sur votre PC : ",
+    "skillInsert": "utilisez la compétence « {{name}} » pour ",
     "add": {
       "button": "Ajouter",
       "tipAttach": "joindre",
@@ -16104,6 +16115,8 @@
     "loading": "Chargement des dépôts…",
     "unavailable": "Impossible de lister les dépôts pour l'instant. Réessayez dans un instant.",
     "truncated": "Certains comptes ont trop de dépôts pour les lister ici : cherchez par nom.",
+    "appOnly": "Pour GitHub, seuls les dépôts où l'application agentes.chat est installée apparaissent ici. Pour les autres auxquels vous participez, connectez un compte GitHub.",
+    "appOnlyAsk": "Pour GitHub, seuls les dépôts où l'application agentes.chat est installée apparaissent ici. Pour les autres auxquels vous participez, demandez à la personne qui gère les applications de connecter un compte GitHub.",
     "realTitle": "Les dépôts sont appliqués.",
     "realText": "Hors de la liste, {{name}} ne télécharge ni n'envoie de code et n'ouvre pas de PR. Il le dit dans le chat et montre qui peut l'autoriser.",
     "realText_female": "Hors de la liste, {{name}} ne télécharge ni n'envoie de code et n'ouvre pas de PR. Elle le dit dans le chat et montre qui peut l'autoriser.",
@@ -16241,8 +16254,7 @@
       "can": "Ce que les agents pourront faire",
       "addAccount": "Ajouter un autre compte",
       "accountsText": "Chaque compte a ses propres agents et niveaux.",
-      "reconnect": "Reconnecter",
-      "replaceText": "Remplace la connexion actuelle. Ceux qui l'utilisent restent les mêmes."
+      "reconnect": "Reconnecter"
     },
     "can": {
       "github": {
@@ -18132,6 +18144,7 @@
       "refused": "Le serveur n'a pas accepté ces en-têtes. Vérifiez leurs valeurs, ou connectez-le avec une clé API."
     },
     "replace": "Remplace la connexion actuelle. Ceux qui l'utilisent restent les mêmes.",
+    "replaceAccount": "Remplace la connexion de {{account}}. Ceux qui l'utilisent restent les mêmes.",
     "replaceUnchecked": "Connectez-vous au même compte qu'avant. Nous ne pouvons pas vérifier lequel c'est, et ceux qui l'utilisent restent les mêmes.",
     "newAccountUnchecked": "Connectez-vous à un compte qui n'est pas encore connecté, nous ne pouvons pas le vérifier.",
     "addTitle": "Un autre compte {{name}}",
@@ -18753,6 +18766,9 @@
     "uploadVersion": "Importer une nouvelle version",
     "uploadingVersion": "Importation…",
     "tooLarge": "« {{name}} » dépasse {{max}}, la limite par fichier.",
+    "folderFull": "Ce dossier contient plus de fichiers qu'il n'y a de place ici. Compressez-le en .zip et ajoutez le .zip.",
+    "folderEmpty": "Il n'y a aucun fichier à ajouter dans ce dossier.",
+    "folderUnread": "Impossible de tout lire dans ce dossier, donc rien n'a été ajouté. Vérifiez que ses fichiers s'ouvrent sur votre ordinateur.",
     "dropHint": "Déposez pour importer dans le Drive",
     "previewLoading": "Chargement de l'aperçu…",
     "previewFailed": "Impossible d'afficher l'aperçu. Téléchargez le fichier pour l'ouvrir.",

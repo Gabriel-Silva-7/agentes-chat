@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { Proposal } from "@agenteschat/client";
+import { ApiError, type Proposal } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedRoles, seedState } from "./fake-api";
 import { notification } from "./fakes/notifications";
@@ -295,6 +295,33 @@ describe("Memória e propostas (fase 5)", () => {
     const unverified = screen().getByRole("article", { name: /tokens de 15 minutos/ });
     expect(unverified.querySelector(".agp-mem__state")).toBeNull();
     expect([...unverified.querySelectorAll(".ac-chip")].map((c) => c.textContent)).toEqual(["Fato"]);
+  });
+
+  test("many at once: the picked ones archive, the ones refused stay picked, Undo brings the others back", async () => {
+    const state = seedState();
+    const api = createFakeApi(state);
+    const setArchived = api.memory.setArchived;
+    api.memory.setArchived = async (org, id, archived) => {
+      if (id === "mem-5") throw new ApiError(409, "conflict", "Changed meanwhile");
+      return setArchived(org, id, archived);
+    };
+    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}/memory`, { api });
+    await settle(8);
+    const rows = () => screen().getAllByRole("article");
+    const before = rows().length;
+    await click(within(rows()[0] as HTMLElement).getByRole("checkbox"));
+    const bar = () => screen().getByRole("toolbar", { name: "Seleção" });
+    await click(within(bar()).getByRole("checkbox", { name: `Selecionar os ${before}` }));
+    await click(within(bar()).getByRole("button", { name: "Arquivar" }));
+    await settle(6);
+    expect(rows().map((r) => r.getAttribute("data-item-id"))).toEqual(["mem-5"]);
+    expect(document.body.textContent).toContain("1 memória não mudou.");
+    expect(document.body.textContent).toContain(
+      before === 2 ? "1 memória arquivada." : `${before - 1} memórias arquivadas.`,
+    );
+    await click(screen().getByRole("button", { name: "Desfazer" }));
+    await settle(6);
+    expect(rows()).toHaveLength(before);
   });
 
   test("pin calls PATCH /memories/{id}", async () => {
