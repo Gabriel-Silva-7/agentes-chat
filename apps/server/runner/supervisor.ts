@@ -34,7 +34,7 @@ import { redactCommon, saysDiskFull } from "@agenteschat/adapters/redact";
 import type { AccountGrant } from "./accounts";
 import { type AgentUser, keepContainers, readAgentUsers, rootlessContainers, systemLauncher } from "./agent-users";
 import type { IdleCli } from "./brain-route";
-import { type BindPolicyOptions, ensureBrowserBindPolicy } from "./browser-bind-policy";
+import { type BindPolicyOptions, ensureBrowserBindPolicy, PREPARE_DEADLINE_MS } from "./browser-bind-policy";
 import type { BrowserViews } from "./browser-views";
 import { backoffDelay } from "./connection";
 import type { DelegatedBridge } from "./delegated-tools";
@@ -93,6 +93,9 @@ const CRASH_WORDS_WAIT_MS = 200;
 const WORKER_STABLE_MS = 60_000;
 /** This many processes in a row that end before their hello: the agent's worker can't start. */
 const SILENT_EXITS = 2;
+/** An agent whose worker can't start is checked again after this long, then after twice as long each time, up to the cap. */
+const RECHECK_MS = 60_000;
+const RECHECK_CAP_MS = 15 * 60_000;
 /** Pings keep each worker's session alive; well inside its watchdog (two heartbeats). */
 const WORKER_PING_MS = 10_000;
 /** A worker that leaves this much of what was sent to it unread is stopped. */
@@ -396,6 +399,13 @@ export interface SupervisorOptions {
     signal: AbortSignal,
     onFailed: (agentId: string, err: unknown) => void,
   ) => ((agentId: string) => Promise<void>) | undefined;
+  /**
+   * System mode: one agent's check again, without holding root's event loop, before its worker is tried again
+   * (`recheck`). Absent: the start checks it.
+   */
+  prepareAgain?: (user: AgentUser, signal: AbortSignal) => Promise<void>;
+  /** Tests: how long until the agents whose worker can't start are first checked again. */
+  recheckMs?: number;
   /** A brain turn's account folder becomes its agent's user's before the turn reaches the worker (`AccountManager.lendTo`). */
   lend?: (kind: AccountKind, accountId: string, uid: number) => Promise<unknown>;
   /**
@@ -560,6 +570,10 @@ export class Supervisor {
   private traffic = { up: 0, down: 0 };
   /** The agents whose worker can't start here, until it does: the computer's page says so (ADR 0096). */
   private readonly failing = new Map<string, WorkerFailure>();
+  /** The next look at them (`recheck`), and how many looks in a row left one failing (the backoff). */
+  private recheckTimer: ReturnType<typeof setTimeout> | null = null;
+  private rechecks = 0;
+  private rechecking = false;
 
   /** The connection's MCP side: answers go back to the worker that asked. */
   readonly mcp = {
@@ -1019,33 +1033,41 @@ export class Supervisor {
         continue;
       }
       pending.push(w.user.uid);
-      if (
-        w.networkRetiring ||
-        w.inflight.size ||
-        w.installs.size ||
-        w.shows.size ||
-        w.waiters.size ||
-        w.hosted.size ||
-        this.handoffs.has(w.user.id) ||
-        this.opts.networkBusy?.(w.user.id) ||
-        this.onDesktopInUse(w.user.id) ||
-        w.browserStreaming ||
-        (this.opts.desktopViewers?.(w.user.id) ?? 0) > 0 ||
-        [...this.owners.values()].some((o) => o.agentId === w.user.id) ||
-        [...this.calls.values()].includes(w)
-      )
-        continue;
-      const proc = w.proc;
-      w.networkRetiring = true;
-      w.ready = false;
-      this.opts.log(`[${w.user.user}] applying network settings after its work finished`);
-      proc.stdin.end();
-      w.networkStopTimer = setTimeout(() => {
-        if (w.proc === proc && w.networkRetiring) proc.kill();
-      }, 5000);
-      w.networkStopTimer.unref?.();
+      if (this.busy(w)) continue;
+      this.retireIdle(w, w.proc, "applying network settings after its work finished");
     }
     return [...new Set(pending)].sort((a, b) => a - b);
+  }
+
+  /** Whether something runs in the worker, waits for it or needs it there. */
+  private busy(w: Worker): boolean {
+    return (
+      w.networkRetiring ||
+      w.inflight.size > 0 ||
+      w.installs.size > 0 ||
+      w.shows.size > 0 ||
+      w.waiters.size > 0 ||
+      w.hosted.size > 0 ||
+      this.handoffs.has(w.user.id) ||
+      this.opts.networkBusy?.(w.user.id) === true ||
+      this.onDesktopInUse(w.user.id) ||
+      w.browserStreaming ||
+      (this.opts.desktopViewers?.(w.user.id) ?? 0) > 0 ||
+      [...this.owners.values()].some((o) => o.agentId === w.user.id) ||
+      [...this.calls.values()].includes(w)
+    );
+  }
+
+  /** Ends a worker that isn't `busy`; work that comes meanwhile waits for its next start. */
+  private retireIdle(w: Worker, proc: WorkerProcess, why: string) {
+    w.networkRetiring = true;
+    w.ready = false;
+    this.opts.log(`[${w.user.user}] ${why}`);
+    proc.stdin.end();
+    w.networkStopTimer = setTimeout(() => {
+      if (w.proc === proc && w.networkRetiring) proc.kill();
+    }, 5000);
+    w.networkStopTimer.unref?.();
   }
 
   /** A root-configured drain deadline elapsed: end only this runner-owned worker and tell its callers why. */
@@ -1124,6 +1146,8 @@ export class Supervisor {
     this.closed = true;
     this.preparing.abort();
     if (this.pinger) clearInterval(this.pinger);
+    if (this.recheckTimer) clearTimeout(this.recheckTimer);
+    this.recheckTimer = null;
     this.opts.guard?.stop();
     const exits: Promise<unknown>[] = [];
     for (const w of this.workers.values()) {
@@ -1393,9 +1417,87 @@ export class Supervisor {
     if (this.closed) return;
     const error = redactCommon(why).slice(0, WORKER_ERROR_CHARS);
     const before = this.failing.get(agentId);
+    this.recheckLater();
     if (before?.error === error) return;
     this.failing.set(agentId, { agentId, since: before?.since ?? new Date().toISOString(), error });
     this.sayFailing();
+  }
+
+  /** The agent's worker can start here again (or the agent is gone). */
+  private canStart(agentId: string) {
+    if (!this.failing.delete(agentId)) return;
+    this.sayFailing();
+    if (this.failing.size > 0) return;
+    this.rechecks = 0;
+    if (this.recheckTimer) clearTimeout(this.recheckTimer);
+    this.recheckTimer = null;
+  }
+
+  private recheckLater() {
+    if (this.closed || this.recheckTimer || this.rechecking) return;
+    const wait = Math.min(RECHECK_CAP_MS, (this.opts.recheckMs ?? RECHECK_MS) * 2 ** Math.min(this.rechecks, 10));
+    this.recheckTimer = setTimeout(() => {
+      this.recheckTimer = null;
+      void this.recheck();
+    }, wait);
+    this.recheckTimer.unref?.();
+  }
+
+  /**
+   * Tries the agents in `failing` again, one after the other: what stopped them may be fixed on the computer (its
+   * IPv6 loopback back on) while nobody asks anything of them, and their word would stay until someone did or the
+   * runner restarted. A worker started only for this ends once it said hello.
+   */
+  private async recheck() {
+    this.rechecking = true;
+    try {
+      const users = readAgentUsers(this.opts.home);
+      for (const agentId of [...this.failing.keys()]) {
+        if (this.closed) return;
+        const user = users.find((u) => u.id === agentId);
+        if (user) await this.tryAgain(user);
+        else this.canStart(agentId);
+      }
+    } catch (err) {
+      this.opts.log(`couldn't check the agents that can't start again: ${err instanceof Error ? err.message : err}`);
+    } finally {
+      this.rechecking = false;
+    }
+    if (this.failing.size === 0) return;
+    this.rechecks++;
+    this.recheckLater();
+  }
+
+  private async tryAgain(user: AgentUser) {
+    const signal = this.preparing.signal;
+    await this.prepared?.(user.id);
+    if (this.opts.prepareAgain) {
+      const deadline = AbortSignal.any([signal, AbortSignal.timeout(PREPARE_DEADLINE_MS)]);
+      const gaveUp = new Promise<void>((r) => deadline.addEventListener("abort", () => r(), { once: true }));
+      try {
+        await Promise.race([this.opts.prepareAgain(user, deadline), gaveUp]);
+      } catch (err) {
+        // A check that didn't end in time, or a network changing over, said nothing about the agent.
+        if (!deadline.aborted && !(err instanceof NetworkChangingError))
+          this.cantStart(user.id, err instanceof Error ? err.message : String(err));
+        return;
+      }
+      if (deadline.aborted) return;
+    }
+    // Work that came meanwhile may have started it already.
+    if (this.closed || !this.failing.has(user.id)) return;
+    const w = this.entry(user, false);
+    const idle = !w.proc && !w.timer && w.waiters.size === 0;
+    try {
+      await this.ready(w, signal);
+    } catch {
+      // `launch` and `stopped` said why.
+      return;
+    }
+    if (!idle) return;
+    // What else waited for that hello goes to the worker first.
+    await new Promise((r) => setImmediate(r));
+    if (!this.closed && w.proc && w.ready && !this.busy(w)) this.retireIdle(w, w.proc, "can start again");
   }
 
   /** Offline, the next `hello` says it. */
@@ -1589,7 +1691,7 @@ export class Supervisor {
     w.ready = true;
     w.greeted = true;
     w.silent = 0;
-    if (this.failing.delete(w.user.id)) this.sayFailing();
+    this.canStart(w.user.id);
     // A new session's stream starts unpaced: its view, if any, says otherwise with its first frame.
     w.browserPaced = false;
     w.state = "";

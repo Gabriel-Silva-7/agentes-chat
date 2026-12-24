@@ -1932,6 +1932,7 @@ export class RunnerDaemon implements RequestObserver {
                 onFailed: (agentId: string, err: unknown) => void,
               ) => prepareAgentsInBackground(existing, prepareInBackground, policy, log, { signal, onFailed }),
             }),
+        ...(this.opts.workers && !check ? {} : { prepareAgain: prepareInBackground }),
         stopAccountScopes: (uid) => this.accountUsers?.stopScopes(uid),
         ...(this.opts.workers || !rootlessContainers()
           ? {}
