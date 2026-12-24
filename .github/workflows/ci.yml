@@ -190,6 +190,7 @@ jobs:
             docker:
               - "Dockerfile"
               - ".dockerignore"
+              - "scripts/fonts/**"
               - "docker-compose*.yml"
               - "deploy/backup/**"
               - "deploy/speech/**"
@@ -1143,13 +1144,32 @@ jobs:
       - *compiled-web
       # The build's context, there also when nothing was kept.
       - run: mkdir -p /tmp/react-compiler
+      # The fonts live files use, already built: the image build below publishes the Dockerfile's `fonts` stage under a
+      # tag that names what it is made from, one for each processor. GitHub answers 429 to a runner that downloads all
+      # of them too often (2026-12-24), and the layer cache alone is dropped when the repository is over its 10 GB. The
+      # package is public, so a pull request from a fork reads it too. No such tag yet, or no answer: `context` is empty
+      # and the build makes the fonts itself, from the pinned commits.
+      - &fonts-image
+        name: Find the built fonts
+        id: fonts
+        run: |
+          made_from=$({
+            git ls-files -s scripts/fonts
+            awk '/^(#|$)/ { next } /^FROM / { on = / AS fonts(-build)?$/ } on' Dockerfile
+          } | sha256sum)
+          image=$APP_IMAGE:fonts-$(dpkg --print-architecture)-${made_from:0:16}
+          context=
+          if timeout 60 docker buildx imagetools inspect "$image"; then context=fonts=docker-image://$image; fi
+          printf '%s\n' "image=$image" "context=$context" | tee -a "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           # Uncompressed: compressing the layers took 53 s (2026-12-21), for an image that goes nowhere.
           outputs: type=image,compression=uncompressed
           tags: ${{ env.AGENTES_IMAGE }}
-          build-contexts: compiled=/tmp/react-compiler
+          build-contexts: |
+            compiled=/tmp/react-compiler
+            ${{ steps.fonts.outputs.context }}
           build-args: REACT_COMPILER_CACHE=/compiled
           cache-from: type=gha,scope=app-amd64
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -1341,6 +1361,19 @@ jobs:
         id: meta
         with:
           images: ${{ env.APP_IMAGE }}
+      - *fonts-image
+      # New fonts, or the first build that keeps them: made from the pinned commits, each file checked against its
+      # SHA-256 (scripts/fonts/build.py), and published for the builds below and every later one.
+      - name: Publish the fonts
+        if: steps.fonts.outputs.context == ''
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: fonts
+          platforms: ${{ matrix.platform }}
+          tags: ${{ steps.fonts.outputs.image }}
+          push: true
+          cache-from: type=gha,scope=app-${{ matrix.slug }}
       # Kept for the next builds: the layers before the repository's files. The one after them holds the whole app
       # (740 MB for each processor), changes with every commit, and pushed the other jobs' caches out of the 10 GB GitHub
       # keeps for a repository.
@@ -1349,6 +1382,7 @@ jobs:
           context: .
           target: base
           platforms: ${{ matrix.platform }}
+          build-contexts: fonts=docker-image://${{ steps.fonts.outputs.image }}
           cache-from: type=gha,scope=app-${{ matrix.slug }}
           cache-to: type=gha,scope=app-${{ matrix.slug }},mode=max
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -1356,12 +1390,13 @@ jobs:
         with:
           context: .
           platforms: ${{ matrix.platform }}
+          build-contexts: fonts=docker-image://${{ steps.fonts.outputs.image }}
           labels: ${{ steps.meta.outputs.labels }}
           provenance: mode=max
           sbom: true
           outputs: type=image,name=${{ env.APP_IMAGE }},push-by-digest=true,name-canonical=true,push=true
           # The build above only names the layers it found in the cache, it brings none here: without reading the cache
-          # itself, this one downloaded every font again and failed when GitHub answered 429 (2026-12-24).
+          # itself, this one made every one of them again (2026-12-24).
           cache-from: type=gha,scope=app-${{ matrix.slug }}
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         id: backup
