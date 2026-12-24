@@ -428,21 +428,23 @@ export function ActivityTab() {
         }
       >
         <div className="agp-col">
-          <MonthStrip
-            color={colorOf(agent)}
-            month={month}
-            runs={detail.data?.runsThisMonth ?? 0}
-            failures={detail.data?.failuresThisMonth ?? 0}
-            perDay={detail.data?.runsByDay ?? []}
-            tokens={formatTokensShort(t, locale, detail.data?.tokensThisMonth ?? 0)}
-            money={
-              !usageShown(agent.brain, used).budget
-                ? null
-                : viewer === "admin" && spent !== undefined && limit !== undefined
-                  ? { spent, limit }
-                  : { percent: used }
-            }
-          />
+          {detail.data && (
+            <MonthStrip
+              color={colorOf(agent)}
+              month={month}
+              runs={detail.data.runsThisMonth}
+              failures={detail.data.failuresThisMonth}
+              perDay={detail.data.runsByDay}
+              tokens={formatTokensShort(t, locale, detail.data.tokensThisMonth)}
+              money={
+                !usageShown(agent.brain, used).budget
+                  ? null
+                  : viewer === "admin" && spent !== undefined && limit !== undefined
+                    ? { spent, limit }
+                    : { percent: used }
+              }
+            />
+          )}
           <PerformanceCard />
         </div>
       </Disclosure>

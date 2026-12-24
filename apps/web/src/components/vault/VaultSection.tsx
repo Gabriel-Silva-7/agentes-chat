@@ -100,7 +100,7 @@ function VaultRow({ item, onOpen, picked }: { item: VaultItem; onOpen: () => voi
   const body = (
     <>
       <VaultTile kind={item.kind} website={item.website} />
-      <span className="vlt-row__text" data-long={longWords(item) || undefined}>
+      <span className="vlt-row__text" data-long={longWords(item)}>
         <span className={longWords(item) ? "vlt-row__name ac-captop" : "vlt-row__name"}>
           <span className="vlt-row__title">{item.title}</span>
           <ItemChips item={item} />

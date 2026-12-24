@@ -229,7 +229,7 @@ describe("Aplicativos: Equipe | Pessoal", () => {
     const store = await openStore();
     await pick(store, "iCloud");
     expect(within(flow()).queryByRole("radiogroup", { name: "Para quem" })).toBeNull();
-    expect(flow().textContent).toContain("Uma caixa de email é sempre de quem a conecta.");
+    expect(flow().textContent).toContain("Uma caixa de e-mail é sempre de quem a conecta.");
   });
 });
 
@@ -291,7 +291,7 @@ describe("Aplicativos: the split covers the band and the list", () => {
       },
     ];
     await openConnectors(api);
-    const box = screen().getByRole("region", { name: "Suas caixas de email" });
+    const box = screen().getByRole("region", { name: "Suas caixas de e-mail" });
     expect(box.textContent).toContain("Quando outra pessoa pede algo que precisa de aprovação, quem aprova é você.");
     expect(box.textContent).toContain("walter@example.com");
     // Not in the connections' list: nothing but a mailbox, so there's none.

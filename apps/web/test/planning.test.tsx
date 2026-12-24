@@ -1023,9 +1023,9 @@ describe("Rotinas", () => {
     );
     expect(within(dialog).getByRole("combobox", { name: "Evento" }).textContent).toContain("Tarefa criada no agentes");
     // A mailbox is the email trigger's own: the workspace has none, so its note and its link say what to do.
-    await pick(within(dialog).getByRole("combobox", { name: "Começar de um modelo" }), /Preparar respostas de email/);
-    expect(within(dialog).getByRole("combobox", { name: "Quando" }).textContent).toContain("Quando chegar um email");
-    expect(dialog.textContent).toContain("Conecte uma caixa de email primeiro.");
+    await pick(within(dialog).getByRole("combobox", { name: "Começar de um modelo" }), /Preparar respostas de e-mail/);
+    expect(within(dialog).getByRole("combobox", { name: "Quando" }).textContent).toContain("Quando chegar um e-mail");
+    expect(dialog.textContent).toContain("Conecte uma caixa de e-mail primeiro.");
     expect(within(dialog).getByRole("button", { name: "Criar rotina" }).hasAttribute("disabled")).toBe(true);
   });
 

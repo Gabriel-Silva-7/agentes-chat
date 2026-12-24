@@ -104,7 +104,13 @@ export function DeviceWaitCard({ wait, message }: { wait: DeviceWait; message: P
             </MenuItem>
             <MenuSub label={t("devices.wait.useAnother")}>
               {others.length === 0 ? (
-                <MenuNote>{t("devices.wait.noOther")}</MenuNote>
+                <MenuNote>
+                  {devices.data
+                    ? t("devices.wait.noOther")
+                    : devices.isError
+                      ? errorText(t, devices.error)
+                      : t("common.loading")}
+                </MenuNote>
               ) : (
                 others.map((d) => (
                   <MenuItem

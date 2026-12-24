@@ -91,7 +91,10 @@ export function TeamPage({ view: asked }: { view?: string } = {}) {
       <PageHeader
         title={t("team.title")}
         count={
+          // The viewer is one of the people: none means the list isn't in.
           !!data &&
+          dir.members.length > 0 &&
+          !!sectors.data &&
           [
             t("team.people", { count: dir.members.length }),
             t("team.agents", { count: agents.length }),

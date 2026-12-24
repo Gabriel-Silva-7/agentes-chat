@@ -1829,7 +1829,7 @@ describe("Criar agente with Criar agentes alone: an agent of my own, without app
     expect(title()).toBe("Aplicativos");
     expect(document.querySelector(".onb__lead")?.textContent).toBe("A Iris começa sem acesso aos apps do workspace.");
     expect(hintOf("Aplicativos").text).toBe(
-      "Só admins dão acesso a apps e caixas de email. Depois de criar, peça a um admin.",
+      "Só admins dão acesso a apps e caixas de e-mail. Depois de criar, peça a um admin.",
     );
     const apps = screen().getByRole("list", { name: "Apps e níveis" });
     expect(within(apps).queryByRole("radiogroup")).toBeNull();

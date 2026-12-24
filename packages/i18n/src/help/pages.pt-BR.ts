@@ -1162,8 +1162,8 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         id: "delete-workspace",
         heading: "Apagar um workspace",
         blocks: [
-          "Só um dono pode apagar um workspace: **Configurações\u00a0›\u00a0Geral**, em **Recomeçar ou apagar**. Ele pede o nome do workspace e uma prova de que é você, como um código enviado para o seu email.",
-          "A partir daí todos só podem ler, e os agentes e as rotinas param. 7 dias depois ele é apagado de vez: as conversas, os arquivos, os agentes e a memória deles, com os apps e as caixas de email desconectados. Arquivos no seu próprio armazenamento ficam lá. Se ele tem um plano do agentes.chat, o plano para de renovar e nada é reembolsado.",
+          "Só um dono pode apagar um workspace: **Configurações\u00a0›\u00a0Geral**, em **Recomeçar ou apagar**. Ele pede o nome do workspace e uma prova de que é você, como um código enviado para o seu e-mail.",
+          "A partir daí todos só podem ler, e os agentes e as rotinas param. 7 dias depois ele é apagado de vez: as conversas, os arquivos, os agentes e a memória deles, com os apps e as caixas de e-mail desconectados. Arquivos no seu próprio armazenamento ficam lá. Se ele tem um plano do agentes.chat, o plano para de renovar e nada é reembolsado.",
           "Até esse dia, qualquer dono pode trazê-lo de volta com **Restaurar workspace**, no topo do app. Depois, não dá para desfazer. Para guardar os agentes, [exporte o workspace](/help/import#export) antes. O arquivo não tem conversas nem arquivos.",
         ],
       },
@@ -1182,7 +1182,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
           "Estes limites valem para o workspace inteiro junto, não para cada pessoa ou agente:",
           {
             list: [
-              "**Emails dos endereços próprios dos agentes**: 500 por dia, e 50 pessoas novas por dia. Dentro disso, cada agente envia até 100 por dia, para até 20 pessoas novas.",
+              "**E-mails dos endereços próprios dos agentes**: 500 por dia, e 50 pessoas novas por dia. Dentro disso, cada agente envia até 100 por dia, para até 20 pessoas novas.",
               "**Um plano de IA ou uma chave que vários agentes usam**: eles dividem o limite dele ([limites e custo](/help/ai-plans#limits)).",
               "**A memória de um computador**: os agentes que trabalham nele a dividem, e esperam na fila quando ela falta ([a fila](/help/computers#line)).",
               "**Pessoas e arquivos**: um plano do agentes.chat define quantas pessoas cabem, quanto espaço os arquivos ocupam e quanto dá para enviar em um dia. Agentes não contam como pessoas. Um servidor seu não tem nenhum destes.",

@@ -565,8 +565,8 @@ describe("the agent's AI", () => {
     ).toEqual({
       title: "Usar os planos de João e Bia?",
       description: [
-        "As conversas com Ada e Atlas vão usar o plano do Claude de João e os limites dele. João vai receber um email avisando.",
-        "As conversas com Lia vão usar o plano do Claude de Bia e os limites dele. Bia vai receber um email avisando.",
+        "As conversas com Ada e Atlas vão usar o plano do Claude de João e os limites dele. João vai receber um e-mail avisando.",
+        "As conversas com Lia vão usar o plano do Claude de Bia e os limites dele. Bia vai receber um e-mail avisando.",
       ].join("\n"),
     });
     // Asked before anything saves: Cancelar returns before the one call.

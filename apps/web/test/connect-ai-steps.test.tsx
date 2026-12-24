@@ -688,7 +688,7 @@ describe("Conectar uma IA: which AI, then its own steps", () => {
     expect(within(dialog).getByRole("button", { name: "Entrar com Claude" })).toBeTruthy();
     expect(panel.querySelector("input")).toBeNull();
     expect(within(panel).queryByRole("textbox")).toBeNull();
-    expect(shownText(panel)).not.toMatch(/Qual conta|Email da conta|opcional/);
+    expect(shownText(panel)).not.toMatch(/Qual conta|E-mail da conta|opcional/);
     await withPopup(() => click(within(dialog).getByRole("button", { name: "Entrar com Claude" })));
     await settle(6);
     expect(calls(state, "machines.beginAccountLogin").map((c) => c.args)).toEqual([

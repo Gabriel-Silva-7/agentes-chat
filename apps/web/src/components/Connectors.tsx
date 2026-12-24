@@ -116,7 +116,7 @@ interface Linked {
   sub: string[];
   /** What it needs from a person, and the button that settles it (`name`: the button's name for screen readers). */
   need: { text: string; label?: string; name?: string; run?: () => void } | null;
-  /** Who uses it; null where agents don't use it (this server's GitHub app). */
+  /** Who uses it; null where agents don't use it (this server's GitHub app), and until it is known. */
   using: Agent[] | null;
   /** The viewer may change it (its own, or the team's for who manages connectors). */
   mayChange: boolean;
@@ -263,6 +263,12 @@ export function ConnectorsSection({
     ownerScopeOf(item, me.user.id) === "others"
       ? agentList.filter((a) => item.agentIds.includes(a.id))
       : agentList.filter((a) => levelIn(access.byAgent.get(a.id), `connector:${item.id}`) !== "none");
+  /** `using` once it is known: null while it loads, and for "nobody" when an agent's access couldn't be read. */
+  const knownUsing = (item: ConnectedItem) => {
+    const list = using(item);
+    if (!agents.data || access.loading) return null;
+    return list.length > 0 || access.byAgent.size === agentList.length ? list : null;
+  };
 
   // Back from OAuth: as connecting ends (the routine, one notice with Ajustar).
   useConnectorReturn({ connected, outcome, review, onFlow: setFlow, onPersonal: () => setPicked("personal") });
@@ -286,7 +292,7 @@ export function ConnectorsSection({
   const whoLine = (list: Agent[], name: string, run: () => void) => ({
     id: "who",
     title: t("connectors.who"),
-    text: whoText(list),
+    text: agents.data ? whoText(list) : "",
     end: faces(list),
     action: act(t("connectors.store.change"), t("connectors.whoName", { name }), run),
   });
@@ -312,7 +318,7 @@ export function ConnectorsSection({
           : item.toolsError
             ? { text: t("connectors.noToolsNow") }
             : null,
-      using: using(item),
+      using: knownUsing(item),
       mayChange: acts.change && !item.viaGithubApp,
       lines: [],
       more: [],
@@ -338,7 +344,7 @@ export function ConnectorsSection({
           : box.status === "pending"
             ? { text: t("mail.status.pending") }
             : null,
-      using: list,
+      using: agents.data ? list : null,
       mayChange: connectionActs(box, me.user.id, admin).change,
       lines: [
         whoLine(list, name, () => setMailFlow({ step: 2, account: box })),
@@ -394,7 +400,7 @@ export function ConnectorsSection({
               run: signIn,
             }
           : null,
-      using: list,
+      using: agents.data ? list : null,
       mayChange: admin,
       lines: [
         whoLine(list, name, () => setDbFlow({ step: 2, connection: db })),

@@ -33,6 +33,7 @@ import {
   AvatarStack,
   arriveAfter,
   Button,
+  codeAndBold,
   cx,
   Dialog,
   DialogBody,
@@ -236,7 +237,7 @@ export function TeamPlanBody({
               <li key={`${agent?.handle ?? "weekly"}-${routine.name}`} className="ac-iconline">
                 <Icon name="routines" size={14} />
                 <span>
-                  <b>{proposedRoutineWhen(t, i18n.language, routine)}</b> ·{" "}
+                  <b>{codeAndBold(proposedRoutineWhen(t, i18n.language, routine))}</b> ·{" "}
                   {agent
                     ? `${channelOf(agent) ? `${agent.name}, #${agent.channel}` : agent.name}: ${routine.name}`
                     : `${reviewer}: ${t(personal ? "teamPlan.card.weeklyPersonal" : "teamPlan.card.weekly")}`}
@@ -779,7 +780,7 @@ export function TeamMapDialog({ plan, open, onClose }: { plan: TeamPlan; open: b
                   {a.routines.map((r) => (
                     <span key={r.name} className="small muted ac-iconline">
                       <Icon name="routines" size={14} />
-                      <span>{proposedRoutineWhen(t, i18n.language, r)}</span>
+                      <span>{codeAndBold(proposedRoutineWhen(t, i18n.language, r))}</span>
                     </span>
                   ))}
                 </div>
@@ -795,7 +796,7 @@ export function TeamMapDialog({ plan, open, onClose }: { plan: TeamPlan; open: b
             </span>
             <span className="small ac-iconline">
               <Icon name="routines" size={14} />
-              <span>{proposedRoutineWhen(t, i18n.language, plan.weekly)}</span>
+              <span>{codeAndBold(proposedRoutineWhen(t, i18n.language, plan.weekly))}</span>
             </span>
           </div>
         )}

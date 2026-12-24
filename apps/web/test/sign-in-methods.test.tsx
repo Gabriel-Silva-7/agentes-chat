@@ -72,7 +72,7 @@ test("back from linking: the toast says why it didn't, and the address loses wha
   const url = new URL(`https://chat.example.com${ACCOUNT}?signin_link_error=social&error=email_does_not_match`);
   showNoticesIn(createI18n("pt-BR").t, (text: string) => said.push(text), url);
   expect(url.search).toBe("");
-  expect(said).toEqual(["Essa conta usa outro email. Vincule uma com o endereço desta conta."]);
+  expect(said).toEqual(["Essa conta usa outro e-mail. Vincule uma com o endereço desta conta."]);
 });
 
 test("“This wasn't me” from the GitHub email: only its button unlinks, signed out, then the way on is to sign in", async () => {

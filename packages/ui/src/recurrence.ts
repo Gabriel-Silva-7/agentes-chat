@@ -17,8 +17,10 @@ export interface RecurrenceRule {
   interval: number;
   /** Weekly: which days; daily: only these days (business days); monthly: with `bySetPos`. */
   byWeekday?: Weekday[];
-  /** Monthly: day numbers (`-1` = the last day). */
+  /** Monthly, or yearly with `byMonth`: day numbers (`-1` = the last day). */
   byMonthDay?: number[];
+  /** Yearly: its months (1 to 12), where it has more than its start's one day. */
+  byMonth?: number[];
   /** Monthly with `byWeekday`: the 2nd (2) or the last (-1) of those days in the month. */
   bySetPos?: number;
   /** "HH:MM", local to `timezone`; hourly uses the first as the start. */
@@ -111,12 +113,17 @@ function matches(rule: RecurrenceRule, d: Date, start: Date): boolean {
       const last = lastDayOfMonth(d);
       return days.some((n) => (n < 0 ? last + 1 + n : n) === d.getUTCDate());
     }
-    case "yearly":
+    case "yearly": {
+      const last = lastDayOfMonth(d);
+      const named = rule.byMonth?.length ? rule : undefined;
+      const months = named?.byMonth ?? [start.getUTCMonth() + 1];
+      const days = named?.byMonthDay ?? [Math.min(start.getUTCDate(), last)];
       return (
         (d.getUTCFullYear() - start.getUTCFullYear()) % every === 0 &&
-        d.getUTCMonth() === start.getUTCMonth() &&
-        d.getUTCDate() === Math.min(start.getUTCDate(), lastDayOfMonth(d))
+        months.includes(d.getUTCMonth() + 1) &&
+        days.some((n) => (n < 0 ? last + 1 + n : n) === d.getUTCDate())
       );
+    }
   }
 }
 

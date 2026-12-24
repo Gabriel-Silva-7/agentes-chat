@@ -41,6 +41,7 @@ import { useOrg } from "@/providers/org";
 import {
   AgentAvatar,
   Button,
+  CodeWords,
   FADE_OUT,
   Icon,
   LineIcon,
@@ -296,7 +297,7 @@ export function TeamRows({
               <LineIcon name="clock" size={15} color={c.muted} variant="small" />
               <Text variant="small" style={styles.fill}>
                 <Text variant="small" style={styles.bold}>
-                  {proposedRoutineWhen(t, i18n.language, routine)}
+                  <CodeWords text={proposedRoutineWhen(t, i18n.language, routine)} />
                 </Text>{" "}
                 ·{" "}
                 {agent
@@ -720,7 +721,7 @@ export function TeamMapSheet({ plan, open, onClose }: { plan: TeamPlan; open: bo
                   <View key={r.name} style={styles.line}>
                     <LineIcon name="clock" size={14} color={c.muted} variant="footnote" />
                     <Text variant="footnote" tone="muted" style={styles.fill}>
-                      {proposedRoutineWhen(t, i18n.language, r)}
+                      <CodeWords text={proposedRoutineWhen(t, i18n.language, r)} />
                     </Text>
                   </View>
                 ))}

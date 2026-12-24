@@ -27,7 +27,7 @@ import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { hasFired } from "@agenteschat/client/lib/routine-view";
 import { siteHost } from "@agenteschat/client/lib/secret-requests";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
-import { Button, ComputerPortrait, type ComputerShape, cx, Meter, Switch } from "@agenteschat/ui";
+import { Button, ComputerPortrait, type ComputerShape, codeAndBold, cx, Meter, Switch } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -502,7 +502,7 @@ function RoutineLine({ routine: r }: { routine: Routine }) {
     <li className="side-row">
       <span className="side-row__text">
         <span className="side-row__title">{title}</span>
-        <span className="side-row__sub">{when(r)}</span>
+        <span className="side-row__sub">{codeAndBold(when(r))}</span>
       </span>
       {!hasFired(r) && (
         <span className="ac-captail">

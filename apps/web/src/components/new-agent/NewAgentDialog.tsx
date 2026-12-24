@@ -35,6 +35,7 @@ import {
   agentTones,
   Button,
   ChipButton,
+  codeAndBold,
   cx,
   Dialog,
   DialogBody,
@@ -1324,7 +1325,7 @@ export function NewAgentDialog({
         {draft.routine ? (
           <ChipButton className="nac__app" icon="routines" onClick={() => setRoutineOpen(true)}>
             {proposed.routine.name}
-            <span className="nac__level">{proposedRoutineWhen(t, i18n.language, proposed.routine)}</span>
+            <span className="nac__level">{codeAndBold(proposedRoutineWhen(t, i18n.language, proposed.routine))}</span>
           </ChipButton>
         ) : (
           <button type="button" className="ac-chip nac__add" onClick={() => update({ routine: true })}>

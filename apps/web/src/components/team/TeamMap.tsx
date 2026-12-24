@@ -12,7 +12,7 @@ import {
   supervisors,
 } from "@agenteschat/client/lib/team-views";
 import { excerpt } from "@agenteschat/client/lib/text";
-import { Button, EmptyState, Icon, InfoHint, RoleMark } from "@agenteschat/ui";
+import { Button, codeAndBold, EmptyState, Icon, InfoHint, RoleMark } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type DragEvent, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -511,7 +511,7 @@ function MapCard({
               <Icon name="routines" size={14} />
               {/* Its name, then when it runs, as a department's card says them. */}
               <span>
-                {r.name} · {when(r)}
+                {r.name} · {codeAndBold(when(r))}
               </span>
             </li>
           ))}

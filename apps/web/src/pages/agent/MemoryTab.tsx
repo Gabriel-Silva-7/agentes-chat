@@ -535,7 +535,14 @@ function LearnedList({ list }: { list: Memory[] }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const { agent, g } = useAgentEdit();
-  const skills = useLearnedSkills(org.id, agent.id).data ?? [];
+  const made = useLearnedSkills(org.id, agent.id);
+  const skills = made.data ?? [];
+  if (list.length === 0 && !made.data)
+    return made.isError ? (
+      <ErrorState error={made.error} onRetry={() => void made.refetch()} />
+    ) : (
+      <LoadingLine width={260} />
+    );
   if (list.length === 0 && skills.length === 0)
     return (
       <EmptyState
@@ -635,31 +642,33 @@ export function MemoryTab({ item }: { item?: string }) {
   const known = filterMemories(list, "known", "");
   return (
     <>
-      <section className="agp-memstats" aria-label={t("agentPage.memory.counts")}>
-        {[
-          {
-            label: t("memory.tabs.known"),
-            value: known.length,
-            sub: t("agentPage.memory.verified", { count: known.filter((m) => m.verified).length }),
-          },
-          {
-            label: t("agentPage.memory.lessons"),
-            value: count("lessons"),
-            sub: t(isRightHand(agent) ? "agentPage.memory.fromTeamRightHand" : "agentPage.memory.fromTeam"),
-          },
-          {
-            label: t("agentPage.memory.improvements"),
-            value: applied.length,
-            sub: t("agentPage.memory.improvementsApplied"),
-          },
-        ].map((stat) => (
-          <p key={stat.label} className="agp-memstat">
-            <b className="ac-num">{stat.value}</b>
-            <span>{stat.label}</span>
-            <small>{stat.sub}</small>
-          </p>
-        ))}
-      </section>
+      {memory.data && proposals.data && (
+        <section className="agp-memstats" aria-label={t("agentPage.memory.counts")}>
+          {[
+            {
+              label: t("memory.tabs.known"),
+              value: known.length,
+              sub: t("agentPage.memory.verified", { count: known.filter((m) => m.verified).length }),
+            },
+            {
+              label: t("agentPage.memory.lessons"),
+              value: count("lessons"),
+              sub: t(isRightHand(agent) ? "agentPage.memory.fromTeamRightHand" : "agentPage.memory.fromTeam"),
+            },
+            {
+              label: t("agentPage.memory.improvements"),
+              value: applied.length,
+              sub: t("agentPage.memory.improvementsApplied"),
+            },
+          ].map((stat) => (
+            <p key={stat.label} className="agp-memstat">
+              <b className="ac-num">{stat.value}</b>
+              <span>{stat.label}</span>
+              <small>{stat.sub}</small>
+            </p>
+          ))}
+        </section>
+      )}
       <div className="agp-cols agp-cols--one" ref={cols}>
         <div className="agp-col">
           {pending.map((p) => (

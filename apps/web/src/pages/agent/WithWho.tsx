@@ -8,6 +8,7 @@ import {
   Avatar,
   Button,
   Card,
+  codeAndBold,
   Dialog,
   DialogBody,
   DialogFooter,
@@ -110,7 +111,9 @@ export function WithWho() {
         <SettingRow
           id="agent-channels"
           title={t("newAgent.channels")}
-          value={channels.length ? channels.map((c) => `#${c.name}`).join(", ") : t("agentPage.none")}
+          value={
+            channels.length ? channels.map((c) => `#${c.name}`).join(", ") : detail.data ? t("agentPage.none") : ""
+          }
           onOpen={() => setOpen("channels")}
         />
         {mine.length > 0 && (
@@ -206,7 +209,7 @@ function RoutineLine({ routine: r, onGo }: { routine: Routine; onGo: () => void 
               })
             : // On and waiting for its event (a PR, an email): what starts it, never "paused".
               r.active
-              ? when(r)
+              ? codeAndBold(when(r))
               : t("agentPage.overview.paused")}
         </span>
       </span>

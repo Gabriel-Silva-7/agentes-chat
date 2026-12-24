@@ -67,6 +67,7 @@ import {
 } from "@agenteschat/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ErrorState, LoadingLine } from "@/components/Loading";
 import { CommandBlock } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
 import { useIsThisMac } from "@/components/ThisMac";
@@ -588,7 +589,13 @@ export function AndroidFlow({
   return (
     <>
       <DialogBody className="dv-android">
-        {hosts.length === 0 && way === "cable" ? (
+        {!devices.data ? (
+          devices.isError ? (
+            <ErrorState error={devices.error} onRetry={() => void devices.refetch()} />
+          ) : (
+            <LoadingLine width={240} />
+          )
+        ) : hosts.length === 0 && way === "cable" ? (
           <NeedsComputer text={t("devices.android.noComputer")} onConnect={onConnectComputer} />
         ) : (
           // The computer and the way span the body on every tab, so switching ways never moves them; a QR sits
@@ -1189,7 +1196,13 @@ export function IphoneFlow({
     <>
       <DialogBody>
         <p className="small muted">{t("devices.iphone.lead")}</p>
-        {macs.length === 0 ? (
+        {!devices.data ? (
+          devices.isError ? (
+            <ErrorState error={devices.error} onRetry={() => void devices.refetch()} />
+          ) : (
+            <LoadingLine width={240} />
+          )
+        ) : macs.length === 0 ? (
           <NeedsComputer text={t("devices.iphone.noMac")} onConnect={onConnectComputer} />
         ) : (
           <>

@@ -496,48 +496,50 @@ export function BudgetEditor() {
   const month = formatMonth(locale, new Date());
   return (
     <>
-      <div className="agp-spent">
-        <div className="agp-spent__top">
-          {admin && spent !== undefined && limit !== undefined ? (
-            <>
-              <b>{formatUsd(locale, spent)}</b>
-              <span className="small muted">
-                {saved.budget === null
-                  ? t("agentPage.settings.spentOfDefault", { month, amount: usd(t, locale, limit) })
-                  : t("agentPage.settings.spentOf", { month, amount: usd(t, locale, limit) })}
-              </span>
-            </>
-          ) : (
-            <>
-              <b>{formatPercent(locale, used)}</b>
-              <span className="small muted">
-                {detail.data?.monthlyBudgetUsd === null
-                  ? t("agentPage.settings.usedDefault", { month })
-                  : t("agentPage.settings.used", { month })}
-              </span>
-            </>
+      {detail.data && (
+        <div className="agp-spent">
+          <div className="agp-spent__top">
+            {admin && spent !== undefined && limit !== undefined ? (
+              <>
+                <b>{formatUsd(locale, spent)}</b>
+                <span className="small muted">
+                  {saved.budget === null
+                    ? t("agentPage.settings.spentOfDefault", { month, amount: usd(t, locale, limit) })
+                    : t("agentPage.settings.spentOf", { month, amount: usd(t, locale, limit) })}
+                </span>
+              </>
+            ) : (
+              <>
+                <b>{formatPercent(locale, used)}</b>
+                <span className="small muted">
+                  {detail.data.monthlyBudgetUsd === null
+                    ? t("agentPage.settings.usedDefault", { month })
+                    : t("agentPage.settings.used", { month })}
+                </span>
+              </>
+            )}
+          </div>
+          <Meter value={Math.min(100, used)} max={100} label={t("agent.budgetUsed")} marks={[80]} />
+          {modelUnpriced(models.data?.models, agent.model) && (
+            <SettingNote icon="info">{t("endpoint.budgetUnpriced")}</SettingNote>
           )}
+          {/* Each icon on its words' capitals (`.ac-iconline`), however the line wraps. */}
+          <ul className="agp-spent__stats">
+            <li className="ac-iconline">
+              <Icon name="bolt" size={14} />
+              {t("agent.runsCount", { count: detail.data.runsThisMonth })}
+            </li>
+            <li className="ac-iconline">
+              <Icon name="coin" size={14} />
+              {t("agent.tokensCount", { tokens: formatTokensShort(t, locale, detail.data.tokensThisMonth) })}
+            </li>
+            <li className="ac-iconline">
+              <Icon name="bell" size={14} />
+              {t("agentPage.settings.budgetAlert", { who: ownerLabel ?? t("agentPage.settings.theAdmins") })}
+            </li>
+          </ul>
         </div>
-        <Meter value={Math.min(100, used)} max={100} label={t("agent.budgetUsed")} marks={[80]} />
-        {modelUnpriced(models.data?.models, agent.model) && (
-          <SettingNote icon="info">{t("endpoint.budgetUnpriced")}</SettingNote>
-        )}
-        {/* Each icon on its words' capitals (`.ac-iconline`), however the line wraps. */}
-        <ul className="agp-spent__stats">
-          <li className="ac-iconline">
-            <Icon name="bolt" size={14} />
-            {t("agent.runsCount", { count: detail.data?.runsThisMonth ?? 0 })}
-          </li>
-          <li className="ac-iconline">
-            <Icon name="coin" size={14} />
-            {t("agent.tokensCount", { tokens: formatTokensShort(t, locale, detail.data?.tokensThisMonth ?? 0) })}
-          </li>
-          <li className="ac-iconline">
-            <Icon name="bell" size={14} />
-            {t("agentPage.settings.budgetAlert", { who: ownerLabel ?? t("agentPage.settings.theAdmins") })}
-          </li>
-        </ul>
-      </div>
+      )}
       {can("budget") && draft.budget !== undefined && saved.budget !== undefined ? (
         <div className="agp-field">
           <span className="newag__label">{t("agentPage.settings.limit")}</span>

@@ -32,6 +32,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ErrorState, LoadingLine } from "@/components/Loading";
 import { NewChannelDialog } from "@/components/NewChannelDialog";
 import { useOrg } from "@/components/org-context";
 import { useToast } from "@/lib/toast";
@@ -56,7 +57,8 @@ export function RoleChannels({ role, data, people }: { role: OrgRole; data: OrgR
   const api = useApi();
   const qc = useQueryClient();
   const toast = useToast();
-  const channels = useChannels(org.id).data ?? [];
+  const all = useChannels(org.id);
+  const channels = all.data ?? [];
   const sectors = useAgentGroups(org.id).data ?? [];
   const [query, setQuery] = useState("");
   const [saved, setSaved] = useState(false);
@@ -215,7 +217,13 @@ export function RoleChannels({ role, data, people }: { role: OrgRole; data: OrgR
         }
         actions={<SavedNote shown={saved} label={t("common.saved")} />}
       />
-      {channels.length <= 1 ? (
+      {!all.data ? (
+        all.isError ? (
+          <ErrorState error={all.error} onRetry={() => void all.refetch()} />
+        ) : (
+          <LoadingLine width={240} />
+        )
+      ) : channels.length <= 1 ? (
         <p className="roles-empty ac-actline">
           <span>{t("rolesPage.channels.onlyGeneral")}</span>
           {!lock && (

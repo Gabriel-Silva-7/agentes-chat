@@ -297,7 +297,7 @@ describe("in the browser, for the app", () => {
     expect(heading()).toBe("O login não terminou.");
     // Its why ends in its own way on: no second one after it.
     expect(document.querySelector(".auth__lead")?.textContent).toBe(
-      "Essa conta não informou um email confirmado. Tente outro jeito de entrar.",
+      "Essa conta não informou um e-mail confirmado. Tente outro jeito de entrar.",
     );
   });
 

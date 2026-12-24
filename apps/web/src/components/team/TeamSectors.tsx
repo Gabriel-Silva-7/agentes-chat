@@ -5,7 +5,7 @@ import { setDraftFor } from "@agenteschat/client/lib/drafts";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import { sectorLineChanges, sectorReach, sectorSupervisor } from "@agenteschat/client/lib/team-views";
-import { AvatarStack, Button, Card, Icon, Select, Tip } from "@agenteschat/ui";
+import { AvatarStack, Button, Card, codeAndBold, Icon, Select, Tip } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -354,7 +354,7 @@ function SectorCard({
                 {routines.slice(0, CARD_ROUTINES).map((r) => (
                   <li key={r.id} className="ac-iconline">
                     <Icon name="routines" size={14} />
-                    <Tip look="ac-msg__tip" tip={when(r)} tabIndex={0}>
+                    <Tip look="ac-msg__tip" tip={codeAndBold(when(r))} tabIndex={0}>
                       {r.name}
                     </Tip>
                   </li>

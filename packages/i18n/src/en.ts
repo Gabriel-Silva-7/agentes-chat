@@ -12828,6 +12828,8 @@ export const en = {
       minutely_other: "Every {{count}} minutes",
       hourly_one: "Every hour",
       hourly_other: "Every {{count}} hours",
+      /** After "Every hour": the minutes of the hour it runs at, a list ("15 and 45"). */
+      minutes: "at minutes {{minutes}}",
       daily_one: "Every day",
       daily_other: "Every {{count}} days",
       businessDays: "Monday to Friday",
@@ -12836,6 +12838,7 @@ export const en = {
       monthly_one: "Every month",
       monthly_other: "Every {{count}} months",
       monthDay: "{{every}} on day {{day}}",
+      monthDays: "{{every}} on days {{days}}",
       lastDay: "{{every}} on the last day",
       nth: "{{every}} on the {{nth}} {{weekday}}",
       lastBusiness: "{{every}} on the last weekday",

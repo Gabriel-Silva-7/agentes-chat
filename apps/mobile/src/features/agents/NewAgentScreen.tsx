@@ -33,6 +33,7 @@ import {
 import { type ConnectedItem, connectedItems, itemName } from "@agenteschat/client/lib/connected";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { defaultPolicy, toMailLevel } from "@agenteschat/client/lib/mail";
+import { plainInline } from "@agenteschat/client/lib/markdown";
 import {
   type CardLevel,
   cardLevelFor,
@@ -1118,7 +1119,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
       <GroupedHeader>{t("newAgent.routine")}</GroupedHeader>
       <GroupedList>
         <GroupedRow
-          label={`${proposed.routine.name} · ${proposedRoutineWhen(t, i18n.language, proposed.routine)}`}
+          label={`${proposed.routine.name} · ${plainInline(proposedRoutineWhen(t, i18n.language, proposed.routine))}`}
           labelLines={2}
           toggle={withRoutine}
           onPress={() => changeCard((now) => ({ withRoutine: !now.withRoutine }))}

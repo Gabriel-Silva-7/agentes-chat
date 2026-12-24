@@ -1,4 +1,5 @@
 import { PERMISSION_TOOL, type PubSub } from "@agenteschat/adapters";
+import { cutAtWord } from "@agenteschat/adapters/redact";
 import {
   and,
   asc,
@@ -1840,7 +1841,7 @@ export async function issueFromMessage(
     });
   const firstLine = plainLines(message.body)[0] ?? plainLine(message.body);
   return createIssue(deps, actor, orgId, {
-    title: input.title?.trim() || firstLine.slice(0, 120) || "New issue",
+    title: input.title?.trim() || cutAtWord(firstLine, 120) || "New issue",
     description: message.body,
     source: { type: "message", channelId: message.channelId, messageId: message.id },
     channelId: made.tiedTo,

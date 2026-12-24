@@ -311,8 +311,21 @@ describe("Rotinas: each routine's state, with its one-tap fix", () => {
           description: "Every 30 minutes",
         },
       }),
+      routine({
+        id: "rt-cron",
+        name: "Backup",
+        trigger: {
+          type: "schedule",
+          cron: "*/10 */3 * * *",
+          timezone: "America/Sao_Paulo",
+          description: "cron */10 */3 * * * (Brasília time)",
+        },
+      }),
     ]);
     expect(routineRow("Avaliações").textContent).toContain("A cada 30 minutos");
+    // One no words fit stays as typed, as code.
+    expect(routineRow("Backup").querySelector("code")?.textContent).toBe("*/10 */3 * * *");
+    expect(routineRow("Backup").textContent).not.toContain("Brasília time");
     expect(routineRow("Avaliações").textContent).not.toContain("Every");
     // The last run's line is in the details, out of the list's rows.
     const panel = await openRoutine("Issues da Ada");

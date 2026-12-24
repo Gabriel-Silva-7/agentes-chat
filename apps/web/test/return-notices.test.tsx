@@ -179,7 +179,7 @@ describe("back from a provider's sign-in that didn't connect", () => {
 
   test("Gmail's or Outlook's that found no workspace says so on the start; Conectores reads its own", () => {
     expect(open("/?mail=failed&account=a1&x=1")).toEqual({
-      shown: [["Não deu para conectar o email. Tente de novo.", "error"]],
+      shown: [["Não deu para conectar o e-mail. Tente de novo.", "error"]],
       left: "/?x=1",
     });
     expect(open(`${CONNECTORS}?mail=failed&account=a1`)).toEqual({

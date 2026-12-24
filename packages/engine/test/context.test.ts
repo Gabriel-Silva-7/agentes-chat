@@ -473,7 +473,7 @@ test("the hand-offs block: where each colleague is, an answer's start until it w
     now,
   );
   expect(closed?.split("\n").slice(2, -1)).toEqual([
-    `- @infra, since 16:40: done at 16:52: "${long.replace(/\s+/g, " ").trim().slice(0, 140)}…"`,
+    `- @infra, since 16:40: done at 16:52: "O staging sobe da branch main pelo deploy.sh, ${"com cada passo descrito ".repeat(3)}com cada passo…"`,
     "- @rita, since 16:58: done at 16:59",
     "- @rita, since 16:58: couldn't finish at 16:59: stopped by a person",
     "- @rita, since 16:58: no answer by 16:59",

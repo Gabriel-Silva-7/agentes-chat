@@ -279,6 +279,30 @@ describe("Settings › Vault (ADR 0144)", () => {
     expect(within(card).getByRole("button", { name: t("vault.connections.syncNow") })).toBeTruthy();
   });
 
+  /** Its rows are what the layout check measures: a name of 45 characters, a line of 70, one of 300, both at once. */
+  test("long names and lines are listed whole", async () => {
+    const long = (n: number) =>
+      "Used by the billing agents when an invoice is late and needs a second look. ".repeat(4).slice(0, n);
+    const at = { access: access({ agentIds: [ADA_ID] }), lastUsedAt: NOW };
+    const name = "Staging payments gateway for the Lisbon branch";
+    const items = [
+      LOGIN,
+      vaultItem({ ...at, id: "vi-a", kind: "key", title: name, keyName: "PAY_KEY" }),
+      vaultItem({ ...at, id: "vi-b", kind: "key", title: "Payments", keyName: "ACME_API_KEY", description: long(60) }),
+      vaultItem({ ...at, id: "vi-c", kind: "contact", title: "Accounting", description: long(300) }),
+      vaultItem({
+        ...at,
+        id: "vi-d",
+        kind: "contact",
+        title: `${name}, `.repeat(3).slice(0, 118),
+        description: long(200),
+      }),
+    ];
+    await openVault(seedState(), overviewOf({ items }));
+    for (const i of items) expect(rows().some((r) => r.textContent?.includes(`${i.title}`))).toBe(true);
+    expect(document.querySelector(".vlt-list")?.textContent).toContain(long(300));
+  });
+
   test("a contact's fields come with its details, and its form starts from them", async () => {
     const { state, t } = await openVault();
     const views = screen().getByRole("tablist", { name: t("vault.tab.label") });

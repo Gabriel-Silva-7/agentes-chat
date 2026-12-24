@@ -909,8 +909,8 @@ describe("Acesso antecipado (o link do convite)", () => {
     expect(screen().getByText("O login foi cancelado.").closest('[role="status"]')).toBeTruthy();
     // Better Auth's own codes, by what the person can do; any other one too.
     for (const [code, says] of [
-      ["unable_to_link_account", "Este email já tem uma conta aqui. Entre do jeito que você entrou antes."],
-      ["email_not_found", "Essa conta não informou um email confirmado. Tente outro jeito de entrar."],
+      ["unable_to_link_account", "Este e-mail já tem uma conta aqui. Entre do jeito que você entrou antes."],
+      ["email_not_found", "Essa conta não informou um e-mail confirmado. Tente outro jeito de entrar."],
       ["state_mismatch", "Esse login demorou demais ou já foi usado. Tente de novo."],
       ["server_error", "Algo deu errado do nosso lado. Tente de novo em instantes."],
       ["something_new", "Não deu para entrar. Tente de novo."],

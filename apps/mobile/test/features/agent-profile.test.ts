@@ -539,13 +539,13 @@ describe("an agent that doesn't answer me", () => {
       ownerUserId: ownerName ? `u-${ownerName}` : null,
       ownerName,
     });
-    expect(t("reach.mailLossTitle")).toBe("Tirar o acesso à caixa de email?");
+    expect(t("reach.mailLossTitle")).toBe("Tirar o acesso à caixa de e-mail?");
     expect(mailLossText(t, kept, [box("joao", "João"), box("vendas", "João"), box("bia", "Bia")])).toStartWith(
-      "Ada tem acesso à caixa de email de João e Bia. Com mais pessoas falando com ela,",
+      "Ada tem acesso à caixa de e-mail de João e Bia. Com mais pessoas falando com ela,",
     );
     // Its connector left the workspace: the address names it.
     expect(mailLossText(t, { name: "Theo" }, [box("x", null, "suporte@acme.com")])).toStartWith(
-      "Theo tem acesso à caixa de email de suporte@acme.com. Com mais pessoas falando com ele,",
+      "Theo tem acesso à caixa de e-mail de suporte@acme.com. Com mais pessoas falando com ele,",
     );
   });
 
@@ -556,10 +556,10 @@ describe("an agent that doesn't answer me", () => {
     expect(widenQuestion(t, onPlan, "João", [])).toEqual({
       title: "Usar o plano de João?",
       description:
-        "As conversas com Ada vão usar o plano do ChatGPT de João e os limites dele. João vai receber um email avisando.",
+        "As conversas com Ada vão usar o plano do ChatGPT de João e os limites dele. João vai receber um e-mail avisando.",
     });
     expect(widenQuestion(t, onPlan, "João", [box])?.description).toContain(
-      "João vai receber um email avisando. Ada tem acesso à caixa de email de João.",
+      "João vai receber um e-mail avisando. Ada tem acesso à caixa de e-mail de João.",
     );
     const screen = await Bun.file(new URL("../../src/features/chat/ReachLines.tsx", import.meta.url).pathname).text();
     expect(screen.match(/ask\(audience\)/g)).toHaveLength(2);

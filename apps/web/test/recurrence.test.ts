@@ -2,7 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { nextOccurrences, type RecurrenceRule } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
 import { createI18n } from "@/i18n";
-import { fromApiRule, recurrenceLabels, ruleSentence, toApiRule, upcomingLabels } from "@/lib/recurrence";
+import {
+  fromApiRule,
+  recurrenceLabels,
+  ruleSentence,
+  scheduleSentence,
+  toApiRule,
+  upcomingLabels,
+} from "@/lib/recurrence";
 
 const i18n = createI18n("pt-BR");
 const t = i18n.t.bind(i18n) as TFunction;
@@ -21,6 +28,51 @@ const local = (rule: RecurrenceRule, from = "2026-10-12T00:00:00-03:00", n = 3) 
       hourCycle: "h23",
     }).format(d),
   );
+
+describe("a schedule kept as a cron, in the reader's words", () => {
+  const said = (cron: string) => scheduleSentence(t, "pt-BR", { cron, timezone: SP }, new Date(), false);
+  test.each([
+    ["* * * * *", "A cada minuto"],
+    ["*/30 * * * *", "A cada 30 minutos"],
+    ["15,45 * * * *", "A cada hora, nos minutos 15 e 45"],
+    ["0 9-18 * * *", "A cada hora, 09:00 às 18:00"],
+    ["0 8-19/2 * * *", "A cada 2 horas, 08:00 às 18:00"],
+    ["*/15 9-18 * * 1,3", "A cada 15 minutos, seg e qua, 09:00 às 18:45"],
+    // As an import writes a cadence that started at 03:07.
+    ["7/15 * * * *", "A cada 15 minutos"],
+    ["7 3/2 * * *", "A cada 2 horas, a partir das 03:07"],
+    ["0 * * * 1,3", "A cada hora, seg e qua, a partir das 00:00"],
+    ["30 9 * * *", "Todos os dias, às 09:30"],
+    ["30 9 * * 1,3", "Toda semana, seg e qua, às 09:30"],
+    // No words fit these: as typed, as code.
+    ["*/10 */3 * * *", "`*/10 */3 * * *`"],
+    ["15,45 9 * * *", "`15,45 9 * * *`"],
+    ["15,45 9-18 1 * *", "`15,45 9-18 1 * *`"],
+    ["0-30 * * * *", "`0-30 * * * *`"],
+    // Nor these: a step that doesn't divide the hour or the day, or that runs once in it, isn't "every N".
+    ...[
+      "*/45 9-17 * * *",
+      "50/15 * * * *",
+      "*/90 * * * *",
+      "0,30 */5 * * *",
+      "0 5/5 * * *",
+      "0 23/2 * * *",
+      "0 9-10/5 * * *",
+    ].map((cron) => [cron, `\`${cron}\``]),
+    // Its own days, never today's.
+    ["0 10 30 12 *", "Todo ano em 30 de dezembro, às 10:00"],
+    ["0 9 1 1,7 *", "Todo ano em 1 de janeiro e 1 de julho, às 09:00"],
+    ["0 9 1,15 * *", "Todo mês nos dias 1 e 15, às 09:00"],
+  ])("%s", (cron = "", words = "") => {
+    expect(said(cron)).toBe(words);
+  });
+
+  test("with its zone's name in that language", () => {
+    expect(scheduleSentence(t, "pt-BR", { cron: "15,45 * * * *", timezone: SP })).toBe(
+      "A cada hora, nos minutos 15 e 45 (horário de Brasília)",
+    );
+  });
+});
 
 describe("next occurrences", () => {
   test("annual event previews include the year and all-day ones omit the midnight clock", () => {
@@ -165,6 +217,23 @@ describe("rule ⇄ sentence ⇄ API", () => {
       byMonth: [3],
       byMonthDay: [15],
     });
+  });
+
+  test("a yearly rule with no start keeps its days through the form", () => {
+    const yearly = (byMonth: number[], byMonthDay: number[]) =>
+      fromApiRule({ freq: "yearly", byMonth, byMonthDay, times: ["10:00"], timezone: SP }, "2026-12-24");
+    const one = yearly([12], [30]);
+    expect(one.start).toBe("2026-12-30");
+    expect(toApiRule({ ...one, times: ["11:00"] })).toMatchObject({ byMonth: [12], byMonthDay: [30] });
+    expect(yearly([1], [5]).start).toBe("2027-01-05");
+    expect(yearly([2], [29]).start).toBe("2028-02-29");
+    const two = yearly([1, 7], [1]);
+    expect(toApiRule({ ...two, times: ["11:00"] })).toMatchObject({ byMonth: [1, 7], byMonthDay: [1] });
+    expect(local(two, "2026-12-24T00:00:00-03:00")).toEqual([
+      "2027-01-01 10:00",
+      "2027-07-01 10:00",
+      "2028-01-01 10:00",
+    ]);
   });
 
   test("next occurrences are formatted in the rule's zone", () => {

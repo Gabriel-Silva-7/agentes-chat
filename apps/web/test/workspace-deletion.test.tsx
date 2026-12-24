@@ -127,7 +127,7 @@ describe("deleting a workspace (Configurações › Geral)", () => {
     await settle(4);
     const dialog = screen().getByRole("dialog", { name: "Apagar Ac\u200bme?" });
     expect(dialog.textContent).toContain("Qualquer dono pode restaurar até");
-    expect(dialog.textContent).toContain("Todos passam a só ler e recebem um email");
+    expect(dialog.textContent).toContain("Todos passam a só ler e recebem um e-mail");
     expect(dialog.textContent).toContain(`Vamos mandar um código para ${email} para confirmar que é você.`);
     const send = within(dialog).getByRole("button", { name: "Enviar código" });
     expect(send.hasAttribute("disabled")).toBe(true);
@@ -147,7 +147,7 @@ describe("deleting a workspace (Configurações › Geral)", () => {
     const submit = within(dialog).getByRole("button", { name: "Apagar workspace" });
     expect(submit.hasAttribute("disabled")).toBe(true);
     // Pasted with its space: the digits are what count.
-    await type(within(dialog).getByLabelText("Código do email"), "482 913");
+    await type(within(dialog).getByLabelText("Código do e-mail"), "482 913");
     expect(submit.hasAttribute("disabled")).toBe(false);
     await click(submit);
     await settle(6);
@@ -169,11 +169,11 @@ describe("deleting a workspace (Configurações › Geral)", () => {
     await type(within(dialog).getByLabelText("Digite Acme para confirmar"), "Acme");
     await click(within(dialog).getByRole("button", { name: "Enviar código" }));
     await settle(4);
-    await type(within(dialog).getByLabelText("Código do email"), "111111");
+    await type(within(dialog).getByLabelText("Código do e-mail"), "111111");
     await click(within(dialog).getByRole("button", { name: "Apagar workspace" }));
     await settle(6);
     expect(dialog.textContent).toContain("Código errado. Tente de novo.");
-    expect((within(dialog).getByLabelText("Código do email") as HTMLInputElement).value).toBe("");
+    expect((within(dialog).getByLabelText("Código do e-mail") as HTMLInputElement).value).toBe("");
     expect(within(dialog).queryByRole("alert", { name: /Código errado/ })).toBeNull();
   });
 
@@ -201,7 +201,7 @@ describe("deleting a workspace (Configurações › Geral)", () => {
     await open(`/org/${ORG_ID}/settings/general?delete=1`, { state: none });
     dialog = screen().getByRole("dialog", { name: "Apagar Acme?" });
     expect(dialog.textContent).toContain(
-      "Este servidor não manda email. Adicione uma senha para confirmar que é você.",
+      "Este servidor não manda e-mail. Adicione uma senha para confirmar que é você.",
     );
     expect(within(dialog).queryByRole("button", { name: "Apagar workspace" })).toBeNull();
     await click(within(dialog).getByRole("button", { name: "Adicionar uma senha" }));
@@ -839,7 +839,7 @@ describe("deleting your account (Configurações › Sua conta)", () => {
     expect(state.calls.some((c) => c.method === "orgs.deletionCode")).toBe(false);
     const submit = within(dialog).getByRole("button", { name: "Recomeçar workspace" });
     expect(submit.hasAttribute("disabled")).toBe(true);
-    await type(within(dialog).getByLabelText("Código do email"), "482913");
+    await type(within(dialog).getByLabelText("Código do e-mail"), "482913");
     expect(submit.hasAttribute("disabled")).toBe(false);
     await click(submit);
     await settle(6);
@@ -956,7 +956,7 @@ describe("deleting your account (Configurações › Sua conta)", () => {
     expect(state.calls.filter((c) => c.method === "account.deletionCode")).toHaveLength(1);
     const submit = within(dialog).getByRole("button", { name: "Apagar conta" });
     expect(submit.hasAttribute("disabled")).toBe(true);
-    await type(within(dialog).getByLabelText("Código do email"), "482913");
+    await type(within(dialog).getByLabelText("Código do e-mail"), "482913");
     await click(submit);
     await settle(8);
     expect(state.calls.find((c) => c.method === "account.delete")?.args).toEqual([{ code: "482913" }]);

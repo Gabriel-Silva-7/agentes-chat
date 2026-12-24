@@ -976,7 +976,7 @@ export const desktopPtBR = {
       org: "Workspace",
       thisMac: "Conta deste {{device}}",
       thisMacHint: "A que está no {{tool}}",
-      noEmail: "Conta sem email",
+      noEmail: "Conta sem e-mail",
       help: "Cada agente escolhe a conta na página dele. As contas ficam só neste {{device}}.",
       helpOrg: "Cada agente de {{org}} escolhe a conta na página dele. As contas ficam só neste {{device}}.",
       add: "Adicionar conta",

@@ -1141,7 +1141,7 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
           ) : null}
         </>
       ) : null}
-      {ready ? (
+      {ready && (uses.length > 0 || handoffs.every((h) => h !== undefined)) ? (
         <>
           <GroupedHeader>{t("browser.machine.inUse")}</GroupedHeader>
           {uses.length === 0 ? (
@@ -1170,7 +1170,7 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
           )}
         </>
       ) : null}
-      {m.canManage ? (
+      {m.canManage && (allowed.length > 0 || scopes.every((q) => q.data)) ? (
         <>
           <GroupedHeader
             hint={{ name: t("common.about", { label: t("browser.machine.who") }), text: t("browser.machine.whoHelp") }}

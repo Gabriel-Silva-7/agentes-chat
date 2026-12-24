@@ -56,7 +56,7 @@ import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { holdersOf } from "@agenteschat/client/lib/roles";
 import { connectorName } from "@agenteschat/client/lib/scopes";
 import { SKILL_UPDATE_TOAST } from "@agenteschat/client/lib/skills";
-import { BrainLogo, Button, EventPillAction, Icon, MenuItem, MoreMenu } from "@agenteschat/ui";
+import { BrainLogo, Button, codeAndBold, EventPillAction, Icon, MenuItem, MoreMenu } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -920,7 +920,7 @@ function ProposalLines({ lines, draft }: { lines: ProposalLine[]; draft: AgentDr
           <li key={l.key} className="ac-iconline" data-given={l.given ?? undefined}>
             {l.given ? <Icon name="check" size={14} /> : icon}
             <span>
-              {text}
+              {codeAndBold(text)}
               {who && <span className="waitcard__needs"> · {who}</span>}
               {l.kind === "routine" && l.given === false && (
                 <span className="waitcard__needs"> · {t("actionCard.agentProposal.routineNotMade")}</span>

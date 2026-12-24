@@ -1,4 +1,5 @@
 import { grantedTo, SHARED_COMPUTER_PROTOCOL, sharedFolderOf } from "@agenteschat/adapters";
+import { cutAtWord } from "@agenteschat/adapters/redact";
 import {
   and,
   asc,
@@ -2165,10 +2166,7 @@ async function rightHandBlock(
 }
 
 /** A quote of another agent's words or the agent's own note, short and with no @mention to copy into a reply. */
-function handOffQuote(text: string) {
-  const plain = text.replace(/@/g, "").replace(/\s+/g, " ").trim();
-  return plain.length > 140 ? `${plain.slice(0, 140)}…` : plain;
-}
+const handOffQuote = (text: string) => cutAtWord(text.replace(/@/g, "").replace(/\s+/g, " ").trim(), 140);
 
 /** Where the colleague of a hand-off still out is, from its run. */
 function handOffState(h: HandOff) {
