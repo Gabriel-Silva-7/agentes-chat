@@ -5,14 +5,14 @@ import { mailFed, mailWriterLeft, type RunAuthority, runAuthorityById, strangerM
 import { sha256 } from "../crypto";
 import { saveMailAttachment } from "../mail/attachment";
 import { mailDetail, withoutReplyPrefix } from "../mail/preview";
-import { cutBody, isEmailAddress, oneLine } from "../mail/text";
+import { isEmailAddress, oneLine } from "../mail/text";
 import { runReadOutsideById } from "../outside";
 import { approvalsLevelOf } from "../tools/run-policy";
 import type { CallCheck, ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
 import { type AgentAddress, agentMailFor } from "./addresses";
 import { isGoneThread } from "./domains";
-import { type AgentMailItem, distinctAddresses, forWriterOf, mailLines, teammatesAt } from "./ingest";
+import { type AgentMailItem, distinctAddresses, forWriterOf, mailLines, mailPart, teammatesAt } from "./ingest";
 import { answersTooFast, emailHealth, OUTGOING, recipientsSql, sendLimitReached } from "./limits";
 import {
   answeredSince,
@@ -95,12 +95,13 @@ async function isGone(db: Executor, { threadId }: AgentMailItem): Promise<boolea
   return !!thread && isGoneThread(thread);
 }
 
-/** An email for the model: an outsider's words as data, the agent's own as they are. */
-function shown(item: AgentMailItem, max: number): string {
-  if (item.direction === "in") return untrustedBlock("email", mailLines(item), max);
+/** An email for the model, its words from `start`: an outsider's as data, the agent's own as they are. */
+function shown(item: AgentMailItem, max: number, start = 0): string {
+  // Cut already, its end saying how to read on: the block's own cut would take that away.
+  if (item.direction === "in") return untrustedBlock("email", mailLines(item, max, start), max * 2 + 1000);
   const to = [...item.toAddresses, ...item.ccAddresses].join(", ");
   const state = item.state === "failed" ? "not sent" : item.state;
-  return `You wrote to ${to} (${state}, ${item.at.toISOString()})\nSubject: ${oneLine(item.subject ?? "", 500)}\n\n${cutBody(item.text ?? "", max)}`;
+  return `You wrote to ${to} (${state}, ${item.at.toISOString()})\nSubject: ${oneLine(item.subject ?? "", 500)}\n\n${mailPart(item, max, start)}`;
 }
 
 /** Whether every one of `recipients` is a colleague, or got an email of this agent that a person approved. */
@@ -225,13 +226,27 @@ function ownMailTools(o: {
 
   const read = make(
     "read",
-    "Read one email thread of your own address, oldest first.",
-    { thread_id: ID },
+    "Read one email thread of your own address, oldest first. To read on in one long email of it, give email_id and start.",
+    {
+      thread_id: ID,
+      email_id: ID,
+      start: { type: "integer", minimum: 0, description: "Where to go on in that email's text, as its cut says." },
+    },
     ["thread_id"],
     {
       readsOutside: true,
       execute: async (input, { db }) => {
         const threadId = str(input.thread_id);
+        const emailId = str(input.email_id);
+        const start = typeof input.start === "number" ? input.start : 0;
+        if (start > 0 && !emailId) return { content: "Give email_id with start.", isError: true };
+        if (emailId) {
+          const item = await emailOf(reader, emailId);
+          if (item?.threadId !== threadId) return { content: NO_EMAIL, isError: true };
+          if (start > 0 && start >= (item.text ?? "").length)
+            return { content: "This email's text ends before that.", isError: true };
+          return { content: shown(item, EMAIL_CHARS, start) };
+        }
         const newest = !UUID.test(threadId)
           ? []
           : await db

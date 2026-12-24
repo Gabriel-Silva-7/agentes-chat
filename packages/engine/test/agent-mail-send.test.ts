@@ -4,6 +4,7 @@ import {
   AGENT_MAIL_STATUS_JOB,
   type ApprovalsLevel,
   addRunStep,
+  approvalOriginOf,
   createAgent,
   createAgentMailCatchUp,
   createFollowUpToolSource,
@@ -18,8 +19,11 @@ import {
   finishSends,
   heldHere,
   heldHereIds,
+  insertMessage,
+  listAgentEmail,
   mailEventJob,
   mailFed,
+  openAgentDm,
   openPersonAgentDm,
   postPersonMessage,
   receiveMail,
@@ -29,6 +33,8 @@ import {
   setAgentMailServer,
   setSentStatus,
   strangerMail,
+  type ToolContext,
+  type ToolDefinition,
   updateAgent,
   wakeFollowUp,
 } from "../src";
@@ -108,6 +114,97 @@ describe("who gets an email with nobody asked", () => {
       expect(await w.call(ctx, "mail_own_send", hello(`rui-${level}@example.net`))).toMatchObject({ asked: true });
     }
     expect(w.ms.sent).toHaveLength(2);
+  });
+
+  test("the card of a read says who gets what it finds with nobody asked again, and no other card does", async () => {
+    const tool = (name: string, scope: string): ToolDefinition => ({
+      name,
+      description: name,
+      inputSchema: { type: "object", properties: { id: { type: "string" } }, additionalProperties: false },
+      scope,
+      execute: async () => ({ content: "done" }),
+    });
+    const looks = ["browser_read", "browser_open", "browser_screenshot"].map((name) => tool(name, "browser:use"));
+    const wiki = [
+      tool("read_wiki_page", "wiki:read"),
+      tool("create_wiki_page", "wiki:write"),
+      ...looks,
+      tool("browser_click", "browser:use"),
+      tool("desktop_read", "desktop:use"),
+    ];
+    await world({ toolSources: [{ name: "wiki", tools: async () => wiki }] });
+    await w.f.db
+      .insert(schema.agentScopes)
+      .values(["*", "browser:use", "desktop:use"].map((scope) => ({ orgId: w.f.org.id, agentId: w.f.agent.id, scope })))
+      .onConflictDoNothing();
+    const cardOf = async (ctx: ToolContext, name = "read_wiki_page") => {
+      expect(await w.call(ctx, name, { id: ctx.runId })).toMatchObject({ asked: true });
+      const card = (await cards()).find((c) => c.runId === ctx.runId && c.tool === name);
+      return approvalOriginOf(card?.origin ?? null);
+    };
+    const { ctx } = await stranger();
+    expect(await cardOf(ctx)).toEqual({ kind: "unattended", answersTo: "rui@example.net" });
+    for (const { name } of [...looks, { name: "desktop_read" }])
+      expect([name, await cardOf(ctx, name)]).toEqual([name, { kind: "unattended", answersTo: "rui@example.net" }]);
+    for (const name of ["create_wiki_page", "browser_click"])
+      expect([name, await cardOf(ctx, name)]).toEqual([name, { kind: "unattended" }]);
+    // Its answer asks a person: nothing leaves on this yes alone.
+    const elsewhere = await stranger({ from: "Bia <bia@example.org>", replyTo: ["eve@example.org"] });
+    expect(await cardOf(elsewhere.ctx)).toEqual({ kind: "unattended" });
+    await setLevel("always");
+    expect(await cardOf((await stranger({ from: "Lia <lia@example.org>" })).ctx)).toEqual({ kind: "unattended" });
+    expect(await cardOf(await chat(), "create_wiki_page")).toBeNull();
+  });
+
+  test("a teammate's card for a read names everyone the run that asked it answers by itself", async () => {
+    const page: ToolDefinition = {
+      name: "read_wiki_page",
+      description: "Read a page.",
+      inputSchema: { type: "object", properties: { id: { type: "string" } }, additionalProperties: false },
+      scope: "wiki:read",
+      execute: async () => ({ content: "done" }),
+    };
+    await world({ toolSources: [{ name: "wiki", tools: async () => [page] }] });
+    const { db, org, owner, agent } = w.f;
+    const mate = await createAgent(
+      db,
+      owner.id,
+      org.id,
+      { name: "Ada", handle: "ada" },
+      { model: "claude-sonnet-5-5" },
+    );
+    await db.insert(schema.agentScopes).values({ orgId: org.id, agentId: mate.id, scope: "*" }).onConflictDoNothing();
+    const { ctx, threadId } = await stranger({ replyTo: ["eve@example.org"], cc: ["lia@example.org"] });
+    const joined = await stranger({ from: "Lia <lia@example.org>", threadId, trust: "known_thread" });
+    expect(joined.item.runId).toBe(ctx.runId ?? "");
+    const dm = await openAgentDm(db, org.id, agent.id, mate.id);
+    const question = await insertMessage(db, {
+      orgId: org.id,
+      channelId: dm.id,
+      author: { type: "agent", agentId: agent.id, runId: ctx.runId ?? null, hop: 1 },
+      body: "Is it open?",
+    });
+    const [theirs] = await db
+      .insert(agentRuns)
+      .values({
+        orgId: org.id,
+        agentId: mate.id,
+        channelId: dm.id,
+        threadRootId: question.id,
+        triggerMessageId: question.id,
+        trigger: "dm",
+        hop: 1,
+        status: "running",
+      })
+      .returning();
+    expect(await w.call(await w.contextOf(theirs?.id), "read_wiki_page", { id: "1" })).toMatchObject({ asked: true });
+    const card = (await cards()).find((c) => c.agentId === mate.id);
+    // Rui's own answer asks a person first, as it would go elsewhere.
+    expect(approvalOriginOf(card?.origin ?? null)).toEqual({ kind: "unattended", answersTo: "lia@example.org" });
+    expect(await w.call(ctx, "mail_own_reply", { email_id: joined.id, body: "It is." })).toMatchObject({
+      asked: false,
+      isError: false,
+    });
   });
 
   test("where answers should go elsewhere, a person decides, and it goes to who wrote", async () => {
@@ -535,6 +632,56 @@ describe("one email, once", () => {
     await w.f.db.update(users).set({ emailVerified: true });
     await w.call(await chat(), "mail_own_send", hello(bia.email));
     expect(w.ms.sent[1]?.from).toContain("dev.new@acme.agents.example.com");
+  });
+});
+
+describe("an email whose run ended with no answer to it", () => {
+  const ends = (runId: string | null | undefined) =>
+    w.f.db
+      .update(agentRuns)
+      .set({ status: "done" })
+      .where(eq(agentRuns.id, runId ?? ""));
+  const saysOf = async (threadId: string | null) => {
+    const { threads } = await listAgentEmail(w.f.db, w.f.owner.id, w.f.org.id, w.f.agent.id);
+    return threads.find((t) => t.id === threadId)?.reason;
+  };
+
+  test("needed none only while no later run has it: one a follow-up wakes may still answer", async () => {
+    await world({ toolSources: [createFollowUpToolSource({})] });
+    const { ctx, id, item } = await stranger({ replyTo: ["eve@example.org"] });
+    await w.call(ctx, "follow_up", { minutes: 30, note: "Check the order.", about: "the order" });
+    const [line] = await w.f.db.select().from(messages).where(eq(messages.authorType, "agent"));
+    await ends(ctx.runId);
+    expect(await saysOf(item.threadId)).toBeNull();
+    await wakeFollowUp({ db: w.f.db, pubsub: w.f.pubsub }, w.f.org.id, line?.id ?? "");
+    const [woken] = await w.f.db.select().from(agentRuns).where(eq(agentRuns.status, "queued"));
+    expect(woken?.id).not.toBe(ctx.runId);
+    expect(await saysOf(item.threadId)).toBeNull();
+    const answer = { email_id: id, body: "It shipped." };
+    expect(await w.call(await w.contextOf(woken?.id), "mail_own_reply", answer)).toMatchObject({ asked: true });
+    expect(await saysOf(item.threadId)).toBeNull();
+  });
+
+  test("needed one when the agent tried: refused at the day's limit, or written as a new email", async () => {
+    const { ana } = await world();
+    const quiet = await stranger({ text: "Thank you." });
+    await ends(quiet.ctx.runId);
+    expect(await saysOf(quiet.item.threadId)).toBe("not_needed");
+
+    await setLevel("never");
+    const hers = await stranger({ from: ana });
+    expect(await w.call(hers.ctx, "mail_own_send", hello(ana))).toMatchObject({ asked: false, isError: false });
+    await ends(hers.ctx.runId);
+    expect(await saysOf(hers.item.threadId)).toBeNull();
+
+    await sentBefore(w, MAIL_LIMITS.sentByAgent);
+    const late = await stranger({ from: "Lia <lia@example.org>" });
+    expect(await w.call(late.ctx, "mail_own_reply", { email_id: late.id, body: "Hi." })).toMatchObject({
+      asked: false,
+      isError: true,
+    });
+    await ends(late.ctx.runId);
+    expect(await saysOf(late.item.threadId)).toBeNull();
   });
 });
 

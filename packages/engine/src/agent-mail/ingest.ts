@@ -17,11 +17,13 @@ import {
   sql,
 } from "@agenteschat/db";
 import { eligibleChannelAgents, startOrJoinRun } from "../dispatch";
+import { cutText } from "../format";
 import { cutBody, formatAddress, matchesAddressRules, normalizeAddress, oneLine } from "../mail/text";
 import { insertMessageWithRuns } from "../messages";
 import { mailRoomKey } from "../routine-brief";
 import { openHiddenRoom } from "../routine-room";
 import { accountInUse, standingRefusal } from "../standing";
+import { UNTRUSTED_MAX_CHARS } from "../untrusted";
 import { type AgentAddress, agentMailFor, heldAddresses } from "./addresses";
 import { isAutomatic } from "./automatic";
 import {
@@ -56,8 +58,10 @@ export type NotAnswered =
   | "limit";
 
 const TEXT_KEPT = 100_000;
-/** What an email's message holds of the last one the agent sent: the new one comes after, and a prompt cuts its end. */
+/** What an email's message holds of the last one the agent sent: the new one comes after, in what is left of a prompt's. */
 const EARLIER_CHARS = 2000;
+/** The least said of an email's own words, however long what stands before them is. */
+const LEAST_CHARS = 1000;
 
 export const distinctAddresses = (list: readonly string[]) => [...new Set(list.map(normalizeAddress))].filter(Boolean);
 
@@ -421,10 +425,24 @@ export const senderOf = (item: Pick<AgentMailItem, "fromAddress" | "fromName">) 
   ...(item.fromName ? { name: item.fromName } : {}),
 });
 
-/** An email as text: who, when and what is in it, then its words. */
-export function mailLines(item: AgentMailItem): string {
+/**
+ * `max` characters of an email's words from `start`, a position in its text as it is kept. Where more is left, how much
+ * and the call that goes on from there: nothing else opens an email.
+ */
+export function mailPart({ id, threadId, text }: AgentMailItem, max: number, start = 0): string {
+  const rest = (text ?? "").slice(start);
+  const part = cutText(rest, max);
+  if (part.length === rest.length) return part;
+  const next = `thread_id ${threadId}, email_id ${id} and start ${start + part.length}`;
+  return `${part}\n[… ${rest.length - part.length} more characters: to read on, call mail_own_read with ${next}]`;
+}
+
+/**
+ * An email as text, about `max` characters of it: who, when and what is in it, then its words from `start` (`mailPart`).
+ */
+export function mailLines(item: AgentMailItem, max = Number.POSITIVE_INFINITY, start = 0): string {
   const files = item.attachments.map((a) => `${oneLine(a.name)} (attachment id ${a.id}, ${a.size} bytes)`);
-  return [
+  const head = [
     `Email id: ${item.id}`,
     `From: ${formatAddress(senderOf(item))}`,
     `To: ${item.toAddresses.join(", ")}`,
@@ -432,9 +450,9 @@ export function mailLines(item: AgentMailItem): string {
     `Date: ${item.at.toISOString()}`,
     `Subject: ${oneLine(item.subject ?? "", 500)}`,
     ...(files.length > 0 ? [`Attachments: ${files.join("; ")}`] : []),
-    "",
-    item.text ?? "",
+    "\n",
   ].join("\n");
+  return head + mailPart(item, Math.max(LEAST_CHARS, max - head.length), start);
 }
 
 /**
@@ -465,5 +483,6 @@ async function roomMessage(tx: Executor, thread: AgentMailThread, item: AgentMai
   const earlier = ours
     ? `What you sent them before this${ours.state === "sending" ? " (still on its way)" : ""}:\nSubject: ${oneLine(ours.subject ?? "", 500)}\n\n${cutBody(ours.text ?? "", EARLIER_CHARS)}\n\n--- Their email ---\n`
     : "";
-  return `${earlier}Thread id: ${thread.id}\n${mailLines({ ...item, text: cutBody(item.text ?? "") })}`;
+  const before = `${earlier}Thread id: ${thread.id}\n`;
+  return before + mailLines(item, UNTRUSTED_MAX_CHARS - before.length);
 }

@@ -125,6 +125,7 @@ describe("what the codes say", async () => {
       unansweredLine(t, { state: "not_answered", reason }, { reason: lastIn }, names);
     expect(said("run_failed")).toBe("Something went wrong while Ada was answering.");
     expect(said("expired")).toBe("Not answered. Nobody approved the answer in time.");
+    expect(said("not_needed")).toBe("Not answered. No answer needed.");
     expect(said("something_new")).toBeNull();
     expect(said("expired", "limit")).toBeNull();
     expect(unansweredLine(t, { state: "waiting", reason: null }, undefined, names)).toBeNull();

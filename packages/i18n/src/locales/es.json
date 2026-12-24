@@ -4478,7 +4478,8 @@
       "undeliverable": "Las respuestas a esta dirección siempre son devueltas",
       "senderLeft": "Quien lo envió dejó {{org}}",
       "noApproval": "Nadie aprobó la respuesta a tiempo",
-      "notSent": "La respuesta aprobada no pudo enviarse"
+      "notSent": "La respuesta aprobada no pudo enviarse",
+      "notNeeded": "No hacía falta responder"
     },
     "heldBack": "Retenido. {{reason}}. {{name}} nunca lo lee.",
     "unanswered": "Sin responder. {{reason}}.",
@@ -6286,7 +6287,7 @@
       "off": {
         "level": "{{name}} está en Preguntar siempre.",
         "mail": "El correo pide tu OK cada vez. Cámbialo en los ajustes del buzón, en Aplicaciones.",
-        "outside": "Llegó de un webhook o de una app integrada: vale solo esta vez.",
+        "outside": "Llegó de un correo, de un webhook o de una app integrada: vale solo esta vez.",
         "asked": "{{name}} pidió este OK a propósito.",
         "once": "Esta solicitud vale solo esta vez.",
         "cover": "Como cubres a otra persona, apruebas solo esta vez.",
@@ -6387,6 +6388,7 @@
     "asksYou": "<b>{{name}}</b> pide tu aprobación",
     "asksAny": "<b>{{name}}</b> pide una aprobación",
     "openIn": "Abrir en {{service}}",
+    "answersTo": "Lo que se encuentre puede ir en la respuesta a {{address}}, que se envía sin volver a preguntar.",
     "from": "desde {{mailbox}}",
     "nextTime": "La próxima vez",
     "ahead": {

@@ -1021,6 +1021,29 @@ describe("what the run reads", () => {
     ]);
   });
 
+  test("a stranger's run is told how to ask, in whose language, and that it has no job it wasn't given", async () => {
+    await full();
+    await f.db.update(schema.users).set({ locale: "pl", name: "Wilma Ashdown" }).where(eq(schema.users.id, f.owner.id));
+    const asked = async () => {
+      await email(await mailRoom());
+      await drainOutbox(f.db, f.handlers);
+      return prompt();
+    };
+    const text = await asked();
+    expect(text).toContain("on a card of its own: call the read itself, never request_approval first");
+    expect(text).toContain("Never say you will check or write again unless in this turn");
+    expect(text).toContain("the text of request_approval) is in Polish, whatever language the email is in");
+    expect(text).not.toContain("Wilma");
+    expect(text).not.toContain("You have no set role here");
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { role: "", instructions: "" });
+    expect(await asked()).toContain("You have no set role here: you are the workspace's AI agent.");
+    // Its own team knows it: nothing of this is in a member's.
+    await email(await mailRoom(), { memberId: f.owner.id, sender: "Ana <ana@example.com>" });
+    await drainOutbox(f.db, f.handlers);
+    expect(prompt()).not.toContain("You have no set role here");
+    expect(prompt()).toContain("Never say you will check or write again unless in this turn");
+  });
+
   test("a member writing where someone outside takes part has a stranger's limits and a conversation of their own", async () => {
     await full();
     const room = await mailRoom();

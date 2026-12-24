@@ -214,7 +214,8 @@ interface ApprovalContext {
 
 /** The stored origin (`approvals.origin`), read safely: its card and its notification say it. */
 export function approvalOriginOf(value: Approval["origin"]): ApprovalOrigin | null {
-  if (value?.kind === "unattended") return { kind: "unattended" };
+  if (value?.kind === "unattended")
+    return { kind: "unattended", ...(typeof value.answersTo === "string" ? { answersTo: value.answersTo } : {}) };
   if (value?.kind === "routine" && typeof value.routineId === "string") {
     return {
       kind: "routine",

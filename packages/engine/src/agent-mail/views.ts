@@ -46,8 +46,18 @@ import { type EmailHealth, emailHealth } from "./limits";
  * there, so whoever may only talk to the agent sees its address and nothing else.
  */
 
-const { agentAddresses, agentMailDomains, agentMailItems, agentMailThreads, agents, approvals, organizationSettings } =
-  schema;
+const {
+  agentAddresses,
+  agentConsultations,
+  agentMailDomains,
+  agentMailItems,
+  agentMailThreads,
+  agentRunSteps,
+  agents,
+  approvals,
+  messages,
+  organizationSettings,
+} = schema;
 
 export const AGENT_EMAIL_WRITERS = ["anyone", "team", "list"] as const;
 export type AgentEmailWriters = (typeof AGENT_EMAIL_WRITERS)[number];
@@ -215,8 +225,12 @@ type ThreadRow = {
   last_reason: string | null;
   last_text: string | null;
   in_reason: string | null;
-  /** `expired`: its answer waited for a yes that never came. `not_sent`: approved, and it could not go out any more. */
-  in_failed: "run_failed" | "sender_left" | "expired" | "not_sent" | null;
+  /**
+   * `expired`: its answer waited for a yes that never came. `not_sent`: approved, and it could not go out any more.
+   * `not_needed`: the agent read it and ended without trying to answer, not stopped for going in circles, nothing it
+   * asked refused, nothing it still waits for and no later run in its room, whose work the answer then is.
+   */
+  in_unanswered: "run_failed" | "sender_left" | "expired" | "not_sent" | "not_needed" | null;
   held_reason: string | null;
 };
 
@@ -228,7 +242,7 @@ function threadState(r: ThreadRow): Pick<AgentEmailThread, "state" | "reason"> {
       ? { state: "failed", reason: r.last_reason ?? r.last_state }
       : { state: null, reason: null };
   if (r.in_reason) return { state: "not_answered", reason: r.in_reason };
-  return r.in_failed ? { state: "not_answered", reason: r.in_failed } : { state: null, reason: null };
+  return r.in_unanswered ? { state: "not_answered", reason: r.in_unanswered } : { state: null, reason: null };
 }
 
 /** Of these conversations, the ones with something this person may decide. */
@@ -273,7 +287,7 @@ async function emailThreads(
         exists (select 1 from waiting where waiting.id = ${t.id}) as waiting,
         exists (select 1 from held where held.id = ${t.id}) as held,
         last.direction as last_direction, last.state as last_state, last.reason as last_reason,
-        left(last.text, 1000) as last_text, newest_in.reason as in_reason, newest_in.failed as in_failed,
+        left(last.text, 1000) as last_text, newest_in.reason as in_reason, newest_in.unanswered as in_unanswered,
         (select h.reason from ${i} h where h.thread_id = ${t.id} and h.direction = 'in' and h.state = 'held'
           order by h.at desc, h.id desc limit 1) as held_reason
       from ${t}
@@ -281,13 +295,25 @@ async function emailThreads(
         order by l.at desc, l.id desc limit 1) last on true
       left join lateral (select n.reason, (select case r.status
           when 'failed' then case r.error when 'sender_left' then r.error else 'run_failed' end
-          when 'done' then (select case a.status when 'expired' then 'expired' else 'not_sent' end from ${approvals} a
+          when 'done' then coalesce((select case a.status when 'expired' then 'expired' else 'not_sent' end from ${approvals} a
             where a.org_id = r.org_id and a.agent_id = r.agent_id and a.run_id = r.id
               and a.tool in ('mail_own_reply', 'mail_own_send')
               and (a.status = 'expired' or (a.status = 'approved' and a.result->>'isError' = 'true'))
               and not exists (select 1 from ${i} o where o.thread_id = n.thread_id and o.answers_id = n.id)
-            order by a.created_at desc limit 1) end
-          from agent_runs r where r.id = n.run_id) as failed
+            order by a.created_at desc limit 1),
+            case when not exists (select 1 from ${i} o where o.thread_id = n.thread_id and o.answers_id = n.id)
+              and not exists (select 1 from ${approvals} a where a.org_id = r.org_id and a.agent_id = r.agent_id
+                and a.run_id = r.id and (a.status in ('pending', 'expired', 'refused') or a.result->>'isError' = 'true'))
+              and not exists (select 1 from ${agentRunSteps} s where s.run_id = r.id and (s.kind = 'tool_call'
+                and s.data->>'name' in ('mail_own_reply', 'mail_own_send')
+                or s.kind = 'context' and s.data->'stuckCheck'->>'action' = 'end'))
+              and not exists (select 1 from agent_runs l where l.channel_id = r.channel_id and l.created_at > r.created_at)
+              and not exists (select 1 from ${agentConsultations} c where c.asker_run_id = r.id and c.status = 'open')
+              and not exists (select 1 from ${messages} m where m.org_id = r.org_id and m.channel_id = r.channel_id
+                and m.created_at >= r.created_at and m.deleted_at is null
+                and m.meta->'notice'->'refs'->>'runId' = r.id::text and m.meta->'notice'->'refs'->>'state' = 'pending')
+              then 'not_needed' end) end
+          from agent_runs r where r.id = n.run_id) as unanswered
         from ${i} n where n.thread_id = ${t.id} and n.direction = 'in' order by n.at desc, n.id desc limit 1) newest_in on true
       where ${t.orgId} = ${agent.orgId} and ${t.agentId} = ${agent.id} ${where}
       order by ${t.lastAt} desc, ${t.id} desc limit ${limit + 1}`);

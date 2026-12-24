@@ -3,6 +3,7 @@ import { ACCOUNTS_PROTOCOL, createFakeMillionSend } from "@agenteschat/adapters"
 import { and, countQueries, eq, gt, schema, sql } from "@agenteschat/db";
 import {
   type Agent,
+  addRunStep,
   addressForNewAgent,
   archiveAgent,
   createAgent,
@@ -12,6 +13,7 @@ import {
   EMAIL_THREADS_PAGE,
   getAgentEmail,
   getWorkspaceEmail,
+  insertMessage,
   listAgentEmail,
   listMemberships,
   operatorOrg,
@@ -24,6 +26,8 @@ import {
   updateAgentEmail,
   updateWorkspaceEmail,
 } from "../src";
+import { mailRoomKey } from "../src/routine-brief";
+import { openHiddenRoom } from "../src/routine-room";
 import { addMember, addUser, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
 
@@ -83,12 +87,15 @@ async function thread(agent: Pick<Agent, "id">, subject: string, items: Item[], 
 }
 
 async function run(agentId: string, status: "waiting_approval" | "failed" | "done", error: string | null = null) {
+  // Each conversation has a room of its own.
+  const dmKey = mailRoomKey(agentId, crypto.randomUUID());
+  const room = await openHiddenRoom(f.db, { orgId: f.org.id, agentId, dmKey, name: "mail" });
   const [row] = await f.db
     .insert(agentRuns)
     .values({
       orgId: f.org.id,
       agentId,
-      channelId: f.general.id,
+      channelId: room.id,
       threadRootId: crypto.randomUUID(),
       triggerMessageId: crypto.randomUUID(),
       trigger: "mention",
@@ -220,6 +227,81 @@ describe("an agent's email", () => {
       Refused: [null, null],
       "Something else": [null, null],
       "Written again": [null, null],
+    });
+  });
+
+  test("one the agent read and left without an answer says it needed none, unless something of it is still open", async () => {
+    await world();
+    const read = async (
+      subject: string,
+      more: (r: Awaited<ReturnType<typeof run>>) => Promise<unknown>,
+      out = false,
+    ) => {
+      const done = await run(f.agent.id, "done");
+      await more(done);
+      const id = crypto.randomUUID();
+      const sent = out ? [{ direction: "out" as const, answersId: id, state: "failed" as const }] : [];
+      // Before it: an answer that failed is the conversation's to say only while nothing came after.
+      const later = out ? [{ id, direction: "in" as const, runId: done.id, at: new Date() }] : [];
+      await thread(f.agent, subject, out ? [...sent, ...later] : [{ id, direction: "in", runId: done.id }]);
+    };
+    const card = (more: Partial<typeof approvals.$inferInsert>) => async (r: Awaited<ReturnType<typeof run>>) => {
+      const { id } = await asking(r, "approved");
+      await f.db.update(approvals).set(more).where(eq(approvals.id, id));
+    };
+    const nothing = async () => {};
+    await read("Thanks", nothing);
+    await read("Looked up", card({ result: { content: "Found it." } }));
+    await read("Asked again", card({ status: "canceled" }));
+    await read("Refused", card({ status: "refused" }));
+    await read("Ran out", card({ status: "expired" }));
+    await read("Broke", card({ result: { content: "No.", isError: true } }));
+    await read("Tried", nothing, true);
+    const checked = (action: string) => (r: Awaited<ReturnType<typeof run>>) =>
+      addRunStep(f.db, r, "context", { stuckCheck: { action } });
+    await read("Went in circles", checked("end"));
+    await read("Was told to move on", checked("note"));
+    const comesBack = async (state: string) => async (r: Awaited<ReturnType<typeof run>>) => {
+      await insertMessage(f.db, {
+        orgId: r.orgId,
+        channelId: r.channelId,
+        author: { type: "agent", agentId: r.agentId, runId: null, hop: 0, stretchId: null },
+        body: "Look at the parcel.",
+        meta: { notice: { kind: "follow_up", text: "Look at the parcel.", refs: { runId: r.id, state } } },
+      });
+    };
+    await read("Comes back", await comesBack("pending"));
+    await read("Came back", await comesBack("done"));
+    await read("Asks a colleague", async (r) => {
+      const other = await make("Ada");
+      await f.db.insert(schema.agentConsultations).values({
+        orgId: r.orgId,
+        askerRunId: r.id,
+        askerAgentId: r.agentId,
+        targetAgentId: other.id,
+        channelId: r.channelId,
+        messageId: crypto.randomUUID(),
+        waitId: crypto.randomUUID(),
+        question: "Did it ship?",
+        chain: [],
+        expiresAt: new Date(Date.now() + 3_600_000),
+      });
+    });
+    await thread(f.agent, "At work", [{ direction: "in", runId: (await run(f.agent.id, "waiting_approval")).id }]);
+    expect(states(await listAgentEmail(f.db, f.owner.id, f.org.id, f.agent.id))).toEqual({
+      Thanks: ["not_answered", "not_needed"],
+      "Looked up": ["not_answered", "not_needed"],
+      "Asked again": ["not_answered", "not_needed"],
+      "Came back": ["not_answered", "not_needed"],
+      Refused: [null, null],
+      "Ran out": [null, null],
+      Broke: [null, null],
+      Tried: [null, null],
+      "Went in circles": [null, null],
+      "Was told to move on": ["not_answered", "not_needed"],
+      "Comes back": [null, null],
+      "Asks a colleague": [null, null],
+      "At work": [null, null],
     });
   });
 

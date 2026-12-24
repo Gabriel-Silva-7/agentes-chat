@@ -34,6 +34,7 @@ import {
 } from "@agenteschat/client/lib/approval-review";
 import {
   aheadEndLine,
+  approvalAnswersTo,
   approvalAskLine,
   approvalGroupWaitsFor,
   approvalLetter,
@@ -841,6 +842,7 @@ function GroupItem({
   const marked = via.kind === "connector" && hasOwnMark(via.def, via.image) && Boolean(detail);
   const pending = approval.status === "pending";
   const why = approvalWords(approval);
+  const answers = approvalAnswersTo(t, approval);
   if (!pending) {
     // Replaced by the agent's newer request for the same action, on the card under it: quiet, nothing to do about it.
     const replaced = approval.status === "canceled" && Boolean(approval.supersededById);
@@ -898,6 +900,8 @@ function GroupItem({
             </small>
           )}
           {why && <span className="rq__why rq__why--whole">{inlineWords(why, "it-w")}</span>}
+          {/* Said before "Approve all" too, with the item closed: open, its details say it. */}
+          {!open && answers && <small>{softBreaks(answers, "@.")}</small>}
         </span>
       </div>
       <RequestMore open={open} onClick={() => setOpen(!open)}>

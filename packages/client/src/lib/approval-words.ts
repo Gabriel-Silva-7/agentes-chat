@@ -15,7 +15,7 @@ import {
 import { humanize } from "./custom-tools";
 import { formatShortDate, formatTime, isUuid, lowerFirst, relativeDay } from "./format";
 import { agentGrammar } from "./grammar";
-import { sentLine, sentText } from "./text";
+import { sentLine, sentText, visibleText } from "./text";
 import { catalogLabel, labelIsName, toolKey } from "./tool-labels";
 import { firstVerb, nameWords, partsOf, toolName } from "./tool-review";
 
@@ -698,6 +698,15 @@ export function approveAlwaysOffWhy(
   const label = approval.approvers?.label;
   if (off === "named") return label ? t("approval.always.off.named", { label }) : t("approval.always.off.once");
   return t(`approval.always.off.${off}`, { name: agentName });
+}
+
+/**
+ * On a read an outsider's email asked for, while it waits: that a yes lets what it finds into the answer to them. Null on
+ * any other request.
+ */
+export function approvalAnswersTo(t: TFunction, a: Pick<Approval, "origin" | "status">): string | null {
+  const to = a.status === "pending" && a.origin?.kind === "unattended" ? a.origin.answersTo : undefined;
+  return to ? t("approval.answersTo", { address: visibleText(to) }) : null;
 }
 
 /** Where a rule applies, for its list: the connection's name, or the agent's computer for a command. */

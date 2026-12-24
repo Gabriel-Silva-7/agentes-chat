@@ -113,6 +113,53 @@ describe("who is a member", () => {
   });
 });
 
+test("a long email is read to its end, each part naming the call that opens the next", async () => {
+  await world();
+  // Words that hide a character are cleaned in a prompt, and must not take the end of what it shows with them.
+  const text = Array.from({ length: 9000 }, (_, n) => `w${n}\u200b`).join(" ");
+  const { item } = await w.arrives({ text });
+  const ctx = await w.contextOf(item.runId);
+  await w.drain();
+  let said = JSON.stringify(w.f.provider.calls.at(-1)?.request.messages);
+  const read: string[] = [];
+  for (let start = 0; ; ) {
+    const next = said.match(/\[… (\d+) more characters: to read on, call (\S+) with (.+?) and start (\d+)\]/);
+    if (!next) break;
+    const [, left, name, where, at] = next as unknown as [string, string, string, string, string];
+    expect(where).toBe(`thread_id ${item.threadId}, email_id ${item.id}`);
+    expect(Number(at)).toBeGreaterThan(start);
+    expect(Number(at) + Number(left)).toBe(text.length);
+    start = Number(at);
+    const part = await w.call(ctx, name, { thread_id: item.threadId, email_id: item.id, start });
+    expect(part).toMatchObject({ asked: false, isError: false });
+    said = part.text;
+    read.push(said);
+  }
+  expect(read.length).toBeGreaterThan(1);
+  expect(said).toContain("w8999");
+  const whole = await w.call(ctx, "mail_own_read", { thread_id: item.threadId });
+  expect(whole.text).toContain(`email_id ${item.id} and start `);
+});
+
+test("reading on opens no email of another conversation, and nothing past the end", async () => {
+  await world();
+  const lia = await w.arrives({ from: "Lia <lia@example.org>", text: "The quince order is forty." });
+  const { item } = await w.arrives({ text: "Hello." });
+  const ctx = await w.contextOf(item.runId);
+  const read = (input: Record<string, unknown>) => w.call(ctx, "mail_own_read", { thread_id: item.threadId, ...input });
+  for (const input of [
+    { email_id: lia.item.id },
+    { email_id: lia.item.id, thread_id: lia.item.threadId },
+    { email_id: item.id, start: 6 },
+    { start: 2 },
+  ]) {
+    const said = await read(input);
+    expect(said.isError).toBe(true);
+    expect(said.text).not.toContain("quince");
+  }
+  expect((await read({ email_id: item.id, start: 2 })).text).toContain("\n\nllo.\n");
+});
+
 describe("whose conversation it is", () => {
   test("an email handed on by a run that waits belongs to the run that has it now", async () => {
     await world();

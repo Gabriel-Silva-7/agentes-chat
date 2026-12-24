@@ -32,6 +32,7 @@ import {
 import { aheadPhase, approvalEndedAt, type PlanAsk, planAskOf } from "@agenteschat/client/lib/approval-kind";
 import { approvalWords } from "@agenteschat/client/lib/approval-origin";
 import {
+  approvalAnswersTo,
   approvalGroupWaitsFor,
   approvalWaitsFor,
   asksAnotherAsker,
@@ -522,6 +523,7 @@ function ApprovalGroupItem({ approval: a, place }: { approval: Approval; place: 
   const where = useApprovalWhere(a, title);
   const answer = useApprovalAnswer(a);
   const why = approvalWords(a);
+  const answers = approvalAnswersTo(t, a);
   if (answer) {
     // Replaced by the agent's newer request for the same action (on the card under it), its title quiet too.
     const replaced = a.status === "canceled" && Boolean(a.supersededById);
@@ -570,6 +572,11 @@ function ApprovalGroupItem({ approval: a, place }: { approval: Approval; place: 
       {why ? (
         <Text variant="footnote" tone="muted">
           <Spans inline={parseInline(why)} />
+        </Text>
+      ) : null}
+      {answers ? (
+        <Text variant="footnote" tone="ink">
+          {answers}
         </Text>
       ) : null}
       {where.card && where.terms ? (
@@ -641,7 +648,11 @@ export function ApprovalAsk({
       }}
       // The agent's why only (its marks kept: code drawn as code), never a generic line under the head.
       lead={approvalWords(a) ?? ""}
-      body={!answer && aheadPhase(a) === "asking" && a.runAt ? <ApprovalAheadLine approval={a} /> : undefined}
+      body={
+        !answer && (approvalAnswersTo(t, a) || (aheadPhase(a) === "asking" && a.runAt)) ? (
+          <ApprovalAheadLine approval={a} />
+        ) : undefined
+      }
       see={{ label: t("approval.seeDetails"), onPress: details }}
       menu={a.canDecide && !plan ? decisionMenu(t, title, more, { details, disabled: busy }) : null}
       answer={answer}

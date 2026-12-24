@@ -4492,7 +4492,8 @@
       "undeliverable": "Le risposte a questo indirizzo tornano sempre indietro",
       "senderLeft": "Chi l'ha inviata ha lasciato {{org}}",
       "noApproval": "Nessuno ha approvato la risposta in tempo",
-      "notSent": "La risposta approvata non è potuta partire"
+      "notSent": "La risposta approvata non è potuta partire",
+      "notNeeded": "Non serviva una risposta"
     },
     "heldBack": "Trattenuta. {{reason}}. {{name}} non la legge mai.",
     "unanswered": "Senza risposta. {{reason}}.",
@@ -6299,7 +6300,7 @@
       "off": {
         "level": "{{name}} ha l'impostazione Chiedere sempre.",
         "mail": "Le e-mail chiedono il tuo OK ogni volta. Puoi cambiarlo nelle impostazioni della casella, in App.",
-        "outside": "Arriva da un webhook o da un'app integrata: vale solo questa volta.",
+        "outside": "Arriva da un'email, da un webhook o da un'app integrata: vale solo questa volta.",
         "asked": "{{name}} ha chiesto questo OK di proposito.",
         "once": "Questa richiesta vale solo questa volta.",
         "cover": "Sostituendo qualcuno, approvi solo questa volta.",
@@ -6400,6 +6401,7 @@
     "asksYou": "<b>{{name}}</b> chiede la tua approvazione",
     "asksAny": "<b>{{name}}</b> chiede un'approvazione",
     "openIn": "Apri in {{service}}",
+    "answersTo": "Quello che viene trovato può finire nella risposta a {{address}}, inviata senza chiedere di nuovo.",
     "from": "da {{mailbox}}",
     "nextTime": "La prossima volta",
     "ahead": {

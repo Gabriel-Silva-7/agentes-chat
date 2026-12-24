@@ -25,6 +25,7 @@ import { planOnlyOwnerNameSql } from "./ai-accounts/reply";
 import { type AiStatusDeps, agentAiState } from "./ai-status";
 import { decidesAgentApprovals } from "./approval-rules";
 import {
+  type AgentOwnerFields,
   agentOwnerIds,
   canTalkTo,
   isPrivateAgent,
@@ -3452,6 +3453,19 @@ const keptFromPeople = async (db: Executor, c: Pick<AgentConsultationRow, "orgId
   !!c.targetRunId && (await answersAgentsOnly(db, c.orgId, c.targetRunId));
 
 /**
+ * Whom the cards of a run a stranger's email started go to: the agent's owner, else an administrator. In a fixed order:
+ * every card of a run goes to the same person.
+ */
+export async function strangerCardReader(
+  db: Executor,
+  orgId: string,
+  agent: AgentOwnerFields,
+): Promise<string | undefined> {
+  const [owner] = (await agentOwnerIds(db, orgId, agent)).sort();
+  return owner ?? (await adminIds(db as Database, orgId)).sort()[0];
+}
+
+/**
  * Where a run's card for a person is placed: `consultationOrigin`, except out of an email's room, which no person
  * opens. From there (the run's own room, or that of the run that asked it) it goes to the main timeline of the DM
  * between the run's own agent and who decides for it: the member who wrote, when they do, else its owner, else an
@@ -3475,11 +3489,10 @@ export async function cardOrigin(
   if (!run) return origin;
   const authority = await runAuthorityById(db, orgId, runId);
   const writer = mailFed(authority) ? authority.memberId : undefined;
-  // In a fixed order: every card of a run goes to the same person.
-  const [person] =
+  const person =
     writer && (await decidesAgentApprovals(db, orgId, writer, run.agent))
-      ? [writer]
-      : [...(await agentOwnerIds(db, orgId, run.agent)).sort(), ...(await adminIds(db as Database, orgId)).sort()];
+      ? writer
+      : await strangerCardReader(db, orgId, run.agent);
   if (!person) return origin;
   const dm = await openPersonAgentDm(db, orgId, person, run.agent.id);
   return { channelId: dm.id, threadRootId: run.threadRootId, threadId: null, apart: true };

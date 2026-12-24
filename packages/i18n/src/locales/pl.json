@@ -4645,7 +4645,8 @@
       "undeliverable": "Odpowiedzi na ten adres ciągle wracają",
       "senderLeft": "Nadawca nie należy już do {{org}}",
       "noApproval": "Nikt nie zatwierdził odpowiedzi na czas",
-      "notSent": "Zatwierdzonej odpowiedzi nie udało się wysłać"
+      "notSent": "Zatwierdzonej odpowiedzi nie udało się wysłać",
+      "notNeeded": "Odpowiedź nie była potrzebna"
     },
     "heldBack": "Zatrzymano. {{reason}}. {{name}} nigdy go nie czyta.",
     "unanswered": "Bez odpowiedzi. {{reason}}.",
@@ -6522,7 +6523,7 @@
       "off": {
         "level": "Agent {{name}} ma ustawione Zawsze pytaj.",
         "mail": "E-mail za każdym razem wymaga twojej zgody. Zmienisz to w ustawieniach skrzynki, w sekcji Aplikacje.",
-        "outside": "Przyszło z webhooka lub zintegrowanej aplikacji: tylko tym razem.",
+        "outside": "Przyszło z e-maila, webhooka lub zintegrowanej aplikacji: tylko tym razem.",
         "asked": "Agent {{name}} celowo poprosił o tę zgodę.",
         "once": "Ta prośba dotyczy tylko tego razu.",
         "cover": "Zastępując kogoś, zatwierdzasz tylko tym razem.",
@@ -6625,6 +6626,7 @@
     "asksYou": "<b>{{name}}</b> prosi o twoje zatwierdzenie",
     "asksAny": "<b>{{name}}</b> prosi o zatwierdzenie",
     "openIn": "Otwórz w {{service}}",
+    "answersTo": "To, co zostanie znalezione, może trafić do odpowiedzi dla {{address}}, wysyłanej bez ponownego pytania.",
     "from": "z {{mailbox}}",
     "nextTime": "Następnym razem",
     "ahead": {

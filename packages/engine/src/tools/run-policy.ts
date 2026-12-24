@@ -704,6 +704,20 @@ const WIDGET_COMMANDS = new Set(["run_code", "run_skill_script"]);
  * computer or put a card in front of a person: a refresh changes nothing and never posts.
  */
 const WIDGET_SCREEN_READS = new Set(["desktop_read", "desktop_screenshot", "apps_list", "apps_read"]);
+/** The browser's tools that only look and answer with what its page shows, by name. */
+const PAGE_READS = new Set([
+  "browser_open",
+  "browser_back",
+  "browser_tabs",
+  "browser_read",
+  "browser_scroll",
+  "browser_wait",
+  "browser_screenshot",
+]);
+/** Whether a call only finds something out: a read, or a look at a page or a screen, which count as `internal`. */
+export const onlyLooks = (tool: PolicyTool): boolean =>
+  toolKind(tool).kind === "read" ||
+  (!tool.connectionId && (PAGE_READS.has(tool.name) || WIDGET_SCREEN_READS.has(tool.name)));
 const widgetCommand = (tool: PolicyTool) => runsCode(tool) && WIDGET_COMMANDS.has(tool.name);
 
 /**
@@ -752,8 +766,13 @@ export function widgetUpFront(tool: PolicyTool): boolean {
   return tool.name === "web_search" || tool.name === "web_fetch" || (tool.name === "run_code" && runsCode(tool));
 }
 
-/** Where an approval asked while nobody watched comes from (`approvals.origin`): the card and notification say so. */
-export type ApprovalOrigin = { kind: "routine"; routineId: string; routineName: string } | { kind: "unattended" };
+/**
+ * Where an approval asked while nobody watched comes from (`approvals.origin`): the card and notification say so.
+ * `answersTo`: on a read a stranger's email asked for, who gets the run's answer, which leaves with nobody asked again.
+ */
+export type ApprovalOrigin =
+  | { kind: "routine"; routineId: string; routineName: string }
+  | { kind: "unattended"; answersTo?: string };
 
 /** Approvals asked while nobody watched say so (`approvals.origin`); null when a person was behind the run. */
 export function approvalOrigin(authority: RunAuthority): ApprovalOrigin | null {

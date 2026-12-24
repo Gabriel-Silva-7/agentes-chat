@@ -10548,6 +10548,9 @@
   "agentEmail.reason.notSent": {
     "value": "The approved answer couldn't be sent"
   },
+  "agentEmail.reason.notNeeded": {
+    "value": "No answer needed"
+  },
   "agentEmail.heldBack": {
     "value": "Held back. {{reason}}. {{name}} never reads it."
   },
@@ -14946,7 +14949,7 @@
     "value": "Email asks every time. Change it in the mailbox's settings in Apps."
   },
   "approval.always.off.outside": {
-    "value": "This came from a webhook or an integrated app: this time only."
+    "value": "This came from an email, a webhook or an integrated app: this time only."
   },
   "approval.always.off.asked": {
     "value": "{{name}} asked for this on purpose."
@@ -15211,6 +15214,9 @@
   },
   "approval.openIn": {
     "value": "Open in {{service}}"
+  },
+  "approval.answersTo": {
+    "value": "What this finds can go into the answer to {{address}}, which is sent without asking again."
   },
   "approval.from": {
     "value": "from {{mailbox}}"

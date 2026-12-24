@@ -4168,7 +4168,8 @@
       "undeliverable": "Balasan ke alamat ini selalu kembali",
       "senderLeft": "Pengirimnya sudah keluar dari {{org}}",
       "noApproval": "Tidak ada yang menyetujui balasannya tepat waktu",
-      "notSent": "Balasan yang disetujui tidak bisa dikirim"
+      "notSent": "Balasan yang disetujui tidak bisa dikirim",
+      "notNeeded": "Tidak perlu dijawab"
     },
     "heldBack": "Ditahan. {{reason}}. {{name}} tidak pernah membacanya.",
     "unanswered": "Belum dijawab. {{reason}}.",
@@ -5894,7 +5895,7 @@
       "off": {
         "level": "{{name}} diatur ke Selalu tanya.",
         "mail": "Email selalu meminta persetujuanmu. Ubah di setelan kotak surat, di Aplikasi.",
-        "outside": "Datang dari webhook atau aplikasi terintegrasi: hanya kali ini.",
+        "outside": "Datang dari email, webhook, atau aplikasi terintegrasi: hanya kali ini.",
         "asked": "{{name}} sengaja meminta persetujuan ini.",
         "once": "Permintaan ini hanya berlaku kali ini.",
         "cover": "Karena menggantikan seseorang, kamu hanya menyetujui kali ini.",
@@ -5994,6 +5995,7 @@
     "asksYou": "<b>{{name}}</b> meminta persetujuanmu",
     "asksAny": "<b>{{name}}</b> meminta persetujuan",
     "openIn": "Buka di {{service}}",
+    "answersTo": "Yang ditemukan bisa masuk ke balasan untuk {{address}}, yang dikirim tanpa bertanya lagi.",
     "from": "dari {{mailbox}}",
     "nextTime": "Lain kali",
     "ahead": {

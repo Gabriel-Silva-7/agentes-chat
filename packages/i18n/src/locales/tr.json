@@ -4310,7 +4310,8 @@
       "undeliverable": "Bu adrese verilen yanıtlar hep geri dönüyor",
       "senderLeft": "Gönderen {{org}} alanından ayrıldı",
       "noApproval": "Yanıtı zamanında kimse onaylamadı",
-      "notSent": "Onaylanan yanıt gönderilemedi"
+      "notSent": "Onaylanan yanıt gönderilemedi",
+      "notNeeded": "Yanıt gerekmiyordu"
     },
     "heldBack": "Alıkondu. {{reason}}. {{name}} bunu hiç okumaz.",
     "unanswered": "Yanıtlanmadı. {{reason}}.",
@@ -6083,7 +6084,7 @@
       "off": {
         "level": "{{name}} için Her zaman sor seçili.",
         "mail": "E-posta her seferinde onayınızı ister. Bunu Uygulamalar bölümündeki posta kutusu ayarlarından değiştirin.",
-        "outside": "Bir webhook ya da entegre bir uygulamadan geldi: yalnızca bu seferlik.",
+        "outside": "Bir e-postadan, webhooktan ya da entegre bir uygulamadan geldi: yalnızca bu seferlik.",
         "asked": "{{name}} bu onayı bilerek istedi.",
         "once": "Bu istek yalnızca bu seferlik geçerli.",
         "cover": "Birinin yerine baktığınız için yalnızca bu seferlik onaylarsınız.",
@@ -6184,6 +6185,7 @@
     "asksYou": "<b>{{name}}</b> onayınızı istiyor",
     "asksAny": "<b>{{name}}</b> onay istiyor",
     "openIn": "{{service}} içinde aç",
+    "answersTo": "Bulunanlar {{address}} adresine verilen yanıtta yer alabilir. Bu yanıt yeniden sorulmadan gönderilir.",
     "from": "gönderen: {{mailbox}}",
     "nextTime": "Bir dahaki sefere",
     "ahead": {

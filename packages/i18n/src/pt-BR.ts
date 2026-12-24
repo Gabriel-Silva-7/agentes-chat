@@ -4726,6 +4726,7 @@ export const ptBR = {
       senderLeft: "Quem enviou saiu de {{org}}",
       noApproval: "Ninguém aprovou a resposta a tempo",
       notSent: "A resposta aprovada não pôde ser enviada",
+      notNeeded: "Não precisava de resposta",
     },
     /** On the email itself, {{reason}} from `reason`. */
     heldBack: "Retido. {{reason}}. {{name}} nunca lê.",
@@ -6654,7 +6655,7 @@ export const ptBR = {
       off: {
         level: "{{name}} está em Sempre perguntar.",
         mail: "E-mail pede o ok toda vez. Mude nas configurações da caixa, em Apps.",
-        outside: "Veio de um webhook ou de um app integrado: vale só desta vez.",
+        outside: "Veio de um e-mail, de um webhook ou de um app integrado: vale só desta vez.",
         asked: "{{name}} pediu este ok de propósito.",
         once: "Este pedido vale só desta vez.",
         cover: "Cobrindo alguém, você aprova só desta vez.",
@@ -6763,6 +6764,7 @@ export const ptBR = {
     asksYou: "<b>{{name}}</b> pede sua aprovação",
     asksAny: "<b>{{name}}</b> pede uma aprovação",
     openIn: "Abrir no {{service}}",
+    answersTo: "O que for encontrado pode entrar na resposta para {{address}}, enviada sem perguntar de novo.",
     /** Where an email goes out from, under its title. */
     from: "de {{mailbox}}",
     nextTime: "Da próxima vez",

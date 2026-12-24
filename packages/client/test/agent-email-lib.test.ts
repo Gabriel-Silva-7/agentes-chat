@@ -52,11 +52,13 @@ describe("why an email was held back or got no answer", () => {
       "sender_left",
       "expired",
       "not_sent",
+      "not_needed",
     ];
     const said = unanswered.map((r) => unansweredReason(t, r, who));
     expect(said).not.toContain(null);
     expect(new Set(said).size).toBe(unanswered.length);
     expect(unansweredReason(t, "sender_left", who)).toBe("The sender left Acme");
+    expect(unansweredReason(t, "not_needed", who)).toBe("No answer needed");
   });
 
   test("who may write decides the words of one that wasn't allowed", () => {

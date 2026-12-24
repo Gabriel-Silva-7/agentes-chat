@@ -4153,7 +4153,8 @@
       "undeliverable": "发往此地址的回复一直被退回",
       "senderLeft": "发件人已离开 {{org}}",
       "noApproval": "没有人及时批准回复",
-      "notSent": "已批准的回复未能发出"
+      "notSent": "已批准的回复未能发出",
+      "notNeeded": "无需回复"
     },
     "heldBack": "已拦下。{{reason}}。{{name}} 不会读到。",
     "unanswered": "未回复。{{reason}}。",
@@ -5876,7 +5877,7 @@
       "off": {
         "level": "{{name}} 设为“始终询问”。",
         "mail": "邮件每次都需要你同意。可在“应用”中的邮箱设置里更改。",
-        "outside": "来自 Webhook 或集成应用：仅限这一次。",
+        "outside": "来自邮件、Webhook 或集成应用：仅限这一次。",
         "asked": "{{name}} 特意请求了这次同意。",
         "once": "此请求仅限这一次。",
         "cover": "你在代人审批，仅限这一次。",
@@ -5976,6 +5977,7 @@
     "asksYou": "<b>{{name}}</b> 请求你的审批",
     "asksAny": "<b>{{name}}</b> 请求审批",
     "openIn": "在 {{service}} 中打开",
+    "answersTo": "查到的内容可能会写进给 {{address}} 的回复，回复会直接发送，不再询问。",
     "from": "来自 {{mailbox}}",
     "nextTime": "下次",
     "ahead": {

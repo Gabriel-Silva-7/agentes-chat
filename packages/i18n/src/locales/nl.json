@@ -4332,7 +4332,8 @@
       "undeliverable": "Antwoorden aan dit adres komen steeds terug",
       "senderLeft": "De afzender heeft {{org}} verlaten",
       "noApproval": "Niemand keurde het antwoord op tijd goed",
-      "notSent": "Het goedgekeurde antwoord kon niet worden verstuurd"
+      "notSent": "Het goedgekeurde antwoord kon niet worden verstuurd",
+      "notNeeded": "Geen antwoord nodig"
     },
     "heldBack": "Tegengehouden. {{reason}}. {{name}} leest dit nooit.",
     "unanswered": "Niet beantwoord. {{reason}}.",
@@ -6108,7 +6109,7 @@
       "off": {
         "level": "{{name}} staat op Altijd vragen.",
         "mail": "E-mail vraagt elke keer om je akkoord. Wijzig dat in de instellingen van de mailbox, bij Apps.",
-        "outside": "Kwam via een webhook of een gekoppelde app: alleen deze keer.",
+        "outside": "Kwam via een e-mail, een webhook of een gekoppelde app: alleen deze keer.",
         "asked": "{{name}} vroeg hier bewust om je akkoord.",
         "once": "Dit verzoek geldt alleen deze keer.",
         "cover": "Als vervanger keur je alleen deze keer goed.",
@@ -6209,6 +6210,7 @@
     "asksYou": "<b>{{name}}</b> vraagt om je goedkeuring",
     "asksAny": "<b>{{name}}</b> vraagt om goedkeuring",
     "openIn": "Openen in {{service}}",
+    "answersTo": "Wat dit oplevert, kan in het antwoord aan {{address}} komen, dat zonder opnieuw te vragen wordt verstuurd.",
     "from": "vanaf {{mailbox}}",
     "nextTime": "Volgende keer",
     "ahead": {

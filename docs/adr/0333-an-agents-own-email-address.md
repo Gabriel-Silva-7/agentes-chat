@@ -54,10 +54,12 @@ address is on for every agent.
 7. **An outsider's run asks for everything but its own conversation**, whatever the approvals level. It reads the
    conversation and its files, searches the web, and answers whoever wrote. Opening a web page asks as well in a run
    that reads what somebody here wrote, since an address can carry it out. Any other read, any other recipient and
-   any other action posts a card. At "never" too: "never ask" is what a person decided about their own requests, and a
+   any other action posts a card. A yes to a read lets what it finds into an answer nobody is asked about again, so the
+   card of a read names who gets that answer. At "never" too: "never ask" is what a person decided about their own requests, and a
    stranger's are not theirs. A webhook's or an integration app's run at "never" stays refused, as in ADR 0173.
 8. **Its prompt is built from a short list**: the rules, the workspace's name and description, the agent's role and
-   instructions, where it is, and the conversation. ADR 0252 keeps the team's memory in an integration app's prompt.
+   instructions, where it is, the language of whoever gets its cards (never who they are), and the conversation. An
+   agent with no role and no instructions is told so, or it takes its colleagues' jobs as its own. ADR 0252 keeps the team's memory in an integration app's prompt.
    Here the answer leaves with no card and anyone can ask, so whatever the prompt holds can be asked out of it. The
    agent's email settings tell people that its instructions and the workspace's description can show in an answer.
 9. **A member's run reads freely.** What it sends or changes asks at "risky" and "always", and not at "never". The rest

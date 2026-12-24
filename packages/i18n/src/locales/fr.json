@@ -4483,7 +4483,8 @@
       "undeliverable": "Les réponses à cette adresse reviennent toujours",
       "senderLeft": "L'expéditeur a quitté {{org}}",
       "noApproval": "Personne n'a approuvé la réponse à temps",
-      "notSent": "La réponse approuvée n'a pas pu partir"
+      "notSent": "La réponse approuvée n'a pas pu partir",
+      "notNeeded": "Aucune réponse nécessaire"
     },
     "heldBack": "Retenu. {{reason}}. {{name}} ne le lit jamais.",
     "unanswered": "Sans réponse. {{reason}}.",
@@ -6292,7 +6293,7 @@
       "off": {
         "level": "{{name}} est en mode Toujours demander.",
         "mail": "L'e-mail demande votre accord à chaque fois. Changez-le dans les réglages de la boîte mail, dans Applications.",
-        "outside": "Vient d'un webhook ou d'une app intégrée : cette fois seulement.",
+        "outside": "Vient d'un e-mail, d'un webhook ou d'une app intégrée : cette fois seulement.",
         "asked": "{{name}} a demandé cet accord exprès.",
         "once": "Cette demande vaut pour cette fois seulement.",
         "cover": "En remplaçant quelqu'un, vous approuvez cette fois seulement.",
@@ -6393,6 +6394,7 @@
     "asksYou": "<b>{{name}}</b> demande votre approbation",
     "asksAny": "<b>{{name}}</b> demande une approbation",
     "openIn": "Ouvrir dans {{service}}",
+    "answersTo": "Ce qui sera trouvé peut figurer dans la réponse à {{address}}, envoyée sans redemander.",
     "from": "depuis {{mailbox}}",
     "nextTime": "La prochaine fois",
     "ahead": {

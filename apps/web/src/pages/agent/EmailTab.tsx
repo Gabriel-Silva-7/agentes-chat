@@ -467,7 +467,9 @@ function EmailThread({
               ))}
             </ol>
           )}
-          {unanswered && <FactLine icon="alert">{unanswered}</FactLine>}
+          {unanswered && (
+            <FactLine icon={thread.data?.reason === "not_needed" ? "info" : "alert"}>{unanswered}</FactLine>
+          )}
         </Card>
       )}
     </>

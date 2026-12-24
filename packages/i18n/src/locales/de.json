@@ -4334,7 +4334,8 @@
       "undeliverable": "Antworten an diese Adresse kommen immer zurück",
       "senderLeft": "Der Absender hat {{org}} verlassen",
       "noApproval": "Niemand hat die Antwort rechtzeitig freigegeben",
-      "notSent": "Die freigegebene Antwort konnte nicht gesendet werden"
+      "notSent": "Die freigegebene Antwort konnte nicht gesendet werden",
+      "notNeeded": "Keine Antwort nötig"
     },
     "heldBack": "Zurückgehalten. {{reason}}. {{name}} liest sie nie.",
     "unanswered": "Nicht beantwortet. {{reason}}.",
@@ -6112,7 +6113,7 @@
       "off": {
         "level": "{{name}} steht auf Immer fragen.",
         "mail": "E-Mail fragt jedes Mal. Ändern kannst du das in den Einstellungen des Postfachs unter Apps.",
-        "outside": "Kam über einen Webhook oder eine verbundene App: nur dieses Mal.",
+        "outside": "Kam über eine E-Mail, einen Webhook oder eine verbundene App: nur dieses Mal.",
         "asked": "{{name}} hat bewusst um dieses OK gebeten.",
         "once": "Diese Anfrage gilt nur dieses Mal.",
         "cover": "Als Vertretung gibst du nur dieses Mal frei.",
@@ -6213,6 +6214,7 @@
     "asksYou": "<b>{{name}}</b> bittet um deine Freigabe",
     "asksAny": "<b>{{name}}</b> bittet um eine Freigabe",
     "openIn": "In {{service}} öffnen",
+    "answersTo": "Was dabei gefunden wird, kann in die Antwort an {{address}} einfließen, die ohne erneute Nachfrage gesendet wird.",
     "from": "von {{mailbox}}",
     "nextTime": "Nächstes Mal",
     "ahead": {
