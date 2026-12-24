@@ -40,7 +40,7 @@ import { isQuietNotice } from "./notices";
 import { can, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { rightHandId } from "./right-hand";
-import { isHiddenRoomKey, isRoutineRoomKey } from "./routine-brief";
+import { isHiddenRoomKey, isRoutineRoomKey, routineBriefOf } from "./routine-brief";
 import { openOrg } from "./standing";
 import { adminChannelSql, fileSeenSql, fileSharedSql, taskSeenSql } from "./task-access";
 import { visibleWikiPageIds } from "./wiki-links";
@@ -73,7 +73,8 @@ registerDocumentBuilder("message", async (db, orgId, id) => {
   const { m } = row;
   // A notice only its agent reads, or one written for the agent that is never news, is nobody's to find. Nor is a
   // message of a confidential thread (ADR 0190): the job that asks for it deletes what was indexed before the mark.
-  if (m.deletedAt || isQuietNotice(m.meta) || isConfidential(m.meta)) return null;
+  // Nor a routine's brief: every firing writes the same instructions again, and the copies would bury what was said.
+  if (m.deletedAt || isQuietNotice(m.meta) || isConfidential(m.meta) || routineBriefOf(m.meta)) return null;
   return { orgId, kind: "message", sourceId: m.id, channelIds: [m.channelId], body: m.body, createdAt: m.createdAt };
 });
 

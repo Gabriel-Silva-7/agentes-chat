@@ -13,7 +13,6 @@ import {
   DialogBody,
   DialogFooter,
   EmptyState,
-  Field,
   Icon,
   type IconName,
   List,
@@ -23,7 +22,6 @@ import {
   PageHeader,
   SearchField,
   Tabs,
-  Textarea,
   Toolbar,
 } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
@@ -33,6 +31,7 @@ import { useTranslation } from "react-i18next";
 import { AskAgentButton } from "@/components/AskAgentButton";
 import { HelpLink } from "@/components/HelpLink";
 import { ErrorState, LoadingPage } from "@/components/Loading";
+import { type MemoryDraft, MemoryFields, memoryDraft } from "@/components/MemoryFields";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useTextLimit } from "@/hooks/useTextLimit";
@@ -299,8 +298,8 @@ function MemoryView({ agent, item }: { agent: Agent; item?: string }) {
       <EditMemoryDialog
         memory={editing}
         onClose={() => setEditing(null)}
-        onSave={(text) => {
-          if (editing) action.mutate({ type: "edit", id: editing.id, text }, { onSuccess: () => setEditing(null) });
+        onSave={(to) => {
+          if (editing) action.mutate({ type: "edit", id: editing.id, ...to }, { onSuccess: () => setEditing(null) });
         }}
       />
     </div>
@@ -314,35 +313,41 @@ function EditMemoryDialog({
 }: {
   memory: Memory | null;
   onClose: () => void;
-  onSave: (text: string) => void;
+  onSave: (to: MemoryDraft) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const [text, setText] = useState("");
+  const [draft, setDraft] = useState<MemoryDraft>({ title: "", text: "" });
   const limit = useTextLimit(FIELD_LIMITS.memory);
-  useEffect(() => setText(memory?.text ?? ""), [memory]);
+  useEffect(() => {
+    if (memory) setDraft(memoryDraft(memory));
+  }, [memory]);
   return (
     <Dialog
       open={memory !== null}
       onOpenChange={(open) => !open && onClose()}
       title={t("memory.editTitle", { kind: memory ? t(`memory.kindsLower.${memory.kind}`) : "" })}
       closeLabel={t("common.close")}
-      unsaved={memory !== null && text !== memory.text}
+      unsaved={memory !== null && (draft.text !== memory.text || draft.title !== (memory.summary ?? ""))}
     >
       <DialogBody>
-        <Field
-          label={t("memory.text")}
+        <MemoryFields
           id="edit-text"
+          draft={draft}
+          onChange={setDraft}
+          limit={limit}
           hint={{
             name: t("common.about", { label: t("memory.text") }),
             text: t("memory.editHelp", { source: memory ? `${memorySource(t, i18n.language, memory)}.` : "" }),
           }}
-        >
-          <Textarea rows={3} limit={limit} value={text} onChange={(e) => setText(e.target.value)} />
-        </Field>
+        />
       </DialogBody>
       <DialogFooter>
         <Button onClick={onClose}>{t("common.cancel")}</Button>
-        <Button variant="primary" disabled={!text.trim() || overLimit(text, limit)} onClick={() => onSave(text.trim())}>
+        <Button
+          variant="primary"
+          disabled={!draft.text.trim() || overLimit(draft.text, limit)}
+          onClick={() => onSave({ title: draft.title.trim(), text: draft.text.trim() })}
+        >
           {t("common.save")}
         </Button>
       </DialogFooter>

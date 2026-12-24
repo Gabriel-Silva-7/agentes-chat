@@ -43,7 +43,7 @@ import {
   isOurAgyTool,
   parseAgyError,
 } from "../../runner/brain-antigravity";
-import type { CodexBrainEvent } from "../../runner/brain-codex";
+import { type CodexBrainEvent, CodexThreads } from "../../runner/brain-codex";
 import { detectExecutors, inHomeDirs, parseAgyModels } from "../../runner/executors";
 import { addUsualDirs } from "../../runner/login-path";
 import { CODEX_MCP_SERVER } from "../../runner/mcp";
@@ -595,6 +595,50 @@ test.skipIf(!posix)(
     expect(again?.args).not.toContain("--conversation");
     expect(again?.args[1]).toBe("You are Dev, the team's developer.\n\nrun the tests");
     expect(JSON.parse(readFileSync(antigravityChatsFile(home), "utf8"))).toEqual({ [`${ACCOUNT}:${SESSION}`]: FIRST });
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "a conversation the CLI refused for quota is never resumed: a new one reads the whole conversation",
+  async () => {
+    const root = tempDir("brain-agy-");
+    dirs.push(root);
+    const { ctx: bare, home, accountDir } = turnContext(root);
+    const chats = new CodexThreads(antigravityChatsFile(home));
+    const ctx = { ...bare, chats };
+    signIn(accountDir);
+    const log = path.join(root, "agy.log");
+    process.env.FAKE_AGY_LOG = log;
+    const resumed = (n: string, prompt: string) =>
+      run(
+        ctx,
+        turn({
+          runId: RUN.replace(/1$/, n),
+          session: { id: SESSION, resume: true },
+          prompt,
+          promptFresh: `So far: hi. ${prompt}`,
+        }),
+      );
+    const refusal = await run(ctx, turn({ prompt: "LIMIT" }));
+    expect(refusal.at(-1)).toMatchObject({ type: "error", code: "plan_limit" });
+    expect((await resumed("2", "one")).at(-1)).toMatchObject({ type: "done" });
+    expect(logOf(log)).toHaveLength(2);
+    expect(logOf(log).at(-1)?.args).not.toContain("--conversation");
+
+    // One refused before: its first turn goes again on a new conversation, told once.
+    chats.set(`${ACCOUNT}:${SESSION}`, FIRST);
+    const again = await resumed("3", "two");
+    expect(again.at(-1)).toMatchObject({ type: "done" });
+    expect(again.some((e) => e.type === "limit" || e.type === "error")).toBe(false);
+    expect(again.filter((e) => e.type === "session_fresh")).toHaveLength(1);
+    const [old, fresh] = logOf(log).slice(2);
+    expect(old?.args).toContain(FIRST);
+    expect(fresh?.args[1]).toEndWith("So far: hi. two");
+
+    // Out of quota for real: asked twice at most, then the plan's limit.
+    expect((await resumed("4", "LIMIT")).at(-1)).toMatchObject({ code: "plan_limit" });
+    expect(logOf(log)).toHaveLength(6);
   },
   20_000,
 );

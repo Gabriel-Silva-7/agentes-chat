@@ -346,8 +346,8 @@ export async function runAntigravityTurn(input: AntigravityTurnInput, opts: Anti
   let initMs: number | undefined;
   let firstEventMs: number | undefined;
 
-  // One retry, as a new chat, when the CLI doesn't have the conversation it was to resume; one without `--effort` when
-  // the CLI refuses it for a model `antigravityTakesEffort` doesn't know takes none.
+  // One retry, as a new chat, when the CLI doesn't have the conversation it was to resume, or answers it with a quota
+  // refusal; one without `--effort` when the CLI refuses it for a model `antigravityTakesEffort` doesn't know takes none.
   let effort = input.effort;
   let toldFresh = false;
   for (let attempt = 0; ; attempt++) {
@@ -556,13 +556,20 @@ export async function runAntigravityTurn(input: AntigravityTurnInput, opts: Anti
           : exit.code === 0
             ? "The Antigravity CLI ended without finishing the turn"
             : `The Antigravity CLI exited with code ${exit.code ?? "?"}${stderr.trim() ? `: ${stderr.trim().slice(-500)}` : ""}`);
-    for (const event of antigravityProblem(clean(why), {
+    const events = antigravityProblem(clean(why), {
       worked: worked || streamed,
       limit: agyError?.limit ?? false,
       auth: agyError?.auth ?? false,
       ...(opts.now ? { now: opts.now() } : {}),
-    }))
-      opts.emit(event);
+    });
+    if (events.some((e) => e.type === "limit")) {
+      // The CLI keeps a quota refusal in the conversation and answers every later turn of it with the same one, on any
+      // model and after the reset: the next turn starts another. A resumed one may only repeat an old refusal, so this
+      // turn, when it did nothing yet, asks again there.
+      opts.chats.delete(chatKey);
+      if (chat && attempt === 0 && !worked && !streamed) continue;
+    }
+    for (const event of events) opts.emit(event);
     return;
   }
 }

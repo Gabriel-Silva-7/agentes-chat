@@ -514,3 +514,15 @@ test.each(SHEETS)(
     expect(field(name).value).toBe("Someone's newer text");
   },
 );
+
+test("a memory's title is edited beside its text, and saving sends both", async () => {
+  const state = seedState();
+  const memory = { ...memoryOf("Old text"), summary: "Old title" };
+  state.memories = [memory];
+  const props = { agentId: ADA_ID, agentName: "Ada", g: "", source: "", onSee: undefined };
+  await show(<MemoryFix {...props} memory={memory} onDone={() => {}} />, { state });
+  expect(field("Title").value).toBe("Old title");
+  await type("Title", "New title");
+  await press("Save");
+  expect(asked(state, "memory.patch").at(-1)?.[2]).toEqual({ text: "Old text", title: "New title" });
+});

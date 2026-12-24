@@ -1206,6 +1206,7 @@ function Chat({
                   placeholder={placeholder}
                   sendFromField={sendFromField}
                   working={working}
+                  attachFromPanel={attachFromPanel}
                   plusFromField={plusFromField}
                   plusAnchor={plusAnchor}
                   composerMedia={composerMedia}

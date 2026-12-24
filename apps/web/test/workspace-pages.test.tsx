@@ -303,6 +303,25 @@ describe("Memória e propostas (fase 5)", () => {
     expect(state.calls.find((c) => c.method === "memory.patch")?.args).toEqual([ORG_ID, "mem-5", { pinned: true }]);
   });
 
+  test("the editor holds a memory's title beside its text, and saving sends both", async () => {
+    const state = seedState();
+    const saved = state.memories.find((m) => m.id === "mem-5");
+    if (!saved) throw new Error("a memory expected");
+    saved.summary = "Login";
+    await go(`agents/${ADA_ID}/memory`, state);
+    await memoryAction(screen().getByRole("article", { name: /tokens de 15 minutos/ }), "Editar");
+    const dialog = screen().getByRole("dialog", { name: "Editar fato" });
+    const title = within(dialog).getByLabelText("Título") as HTMLInputElement;
+    expect(title.value).toBe("Login");
+    await type(title, "Como o login funciona");
+    await click(within(dialog).getByRole("button", { name: "Salvar" }));
+    expect(state.calls.find((c) => c.method === "memory.patch")?.args).toEqual([
+      ORG_ID,
+      "mem-5",
+      { text: saved.text, title: "Como o login funciona" },
+    ]);
+  });
+
   test("Undo puts back a change its review applied; one that changed since says so", async () => {
     const state = seedState();
     const [first] = state.proposals;

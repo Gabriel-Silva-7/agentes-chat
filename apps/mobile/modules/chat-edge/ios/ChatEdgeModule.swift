@@ -10,6 +10,12 @@ public class ChatEdgeModule: Module {
       return false
     }
 
+    Constant("takesPastedImages") { true }
+
+    View(ChatPasteAnchor.self) {
+      Events("onPasteImage")
+    }
+
     View(ChatEdgeView.self) {
       Prop("dark") { (view, dark: Bool) in
         view.overrideUserInterfaceStyle = dark ? .dark : .light

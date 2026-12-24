@@ -104,6 +104,7 @@ export function ChatDock({
   placeholder,
   sendFromField,
   working,
+  attachFromPanel,
   plusFromField,
   plusAnchor,
   composerMedia,
@@ -170,6 +171,7 @@ export function ChatDock({
   Pick<
     ChatSend,
     | "sendFromField"
+    | "attachFromPanel"
     | "plusFromField"
     | "plusAnchor"
     | "composerMedia"
@@ -373,6 +375,7 @@ export function ChatDock({
                 working={working}
                 // GIFs and stickers in the "+", with the photos, and beside the mic in the empty field.
                 onPlus={plusFromField}
+                onPasteImages={attachFromPanel}
                 plusAnchor={plusAnchor}
                 accent={sendTone}
                 media={composerMedia}

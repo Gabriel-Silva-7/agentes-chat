@@ -91,6 +91,7 @@ import {
   ProviderLogo,
   RoleMark,
   SCREEN_X,
+  SHEET_GAP,
   SkeletonOver,
   Sky,
   SwipeRow,
@@ -1563,7 +1564,7 @@ export function MemoryFix({
   source,
   onSee,
   onDone,
-  title,
+  title: named,
 }: {
   memory: Memory;
   agentId: string;
@@ -1581,16 +1582,24 @@ export function MemoryFix({
   const toast = useToast();
   const action = useMemoryAction(orgId, agentId);
   const { text, write, kept, forget: drop } = useKeptText(`memory:${m.id}`, m.text);
-  const heading = title ?? t(`mobile.intentAgents.fix.title${g}`, { name: agentName });
-  const changed = text.trim() !== "" && text.trim() !== m.text.trim() && !overLimit(text, MEMORY_LIMIT);
+  const title = useKeptText(`memory-title:${m.id}`, m.summary ?? "");
+  const dropAll = () => {
+    drop();
+    title.forget();
+  };
+  const heading = named ?? t(`mobile.intentAgents.fix.title${g}`, { name: agentName });
+  const changed =
+    text.trim() !== "" &&
+    (text.trim() !== m.text.trim() || title.text.trim() !== (m.summary ?? "")) &&
+    !overLimit(text, MEMORY_LIMIT);
   const failed = useErrorToast();
   const save = () =>
     action.mutate(
-      { type: "edit", id: m.id, text: text.trim() },
+      { type: "edit", id: m.id, text: text.trim(), title: title.text.trim() },
       {
         onSuccess: () => {
           toast({ title: t("mobile.intentAgents.fix.saved"), agentId });
-          drop();
+          dropAll();
           onDone();
         },
         onError: failed,
@@ -1623,7 +1632,16 @@ export function MemoryFix({
   return (
     <>
       <SheetTitle title={heading} />
-      <Locked when={action.isPending}>
+      <Locked when={action.isPending} style={styles.fixFields}>
+        <TextArea
+          value={title.text}
+          onChangeText={title.write}
+          placeholder={t("wiki.form.title")}
+          accessibilityLabel={t("wiki.form.title")}
+          minHeight={44}
+          maxLength={300}
+          submitBehavior="blurAndSubmit"
+        />
         <TextArea value={text} onChangeText={write} accessibilityLabel={heading} autoFocus limit={MEMORY_LIMIT} />
       </Locked>
       <View style={styles.src}>
@@ -1652,14 +1670,14 @@ export function MemoryFix({
         disabled={!changed || action.isPending}
         onPress={save}
       />
-      {kept ? (
+      {kept || title.kept ? (
         <Button
           variant="ghost"
           wide
           label={t("mobile.agentEdit.discard")}
           disabled={action.isPending}
           onPress={() => {
-            drop();
+            dropAll();
             onDone();
           }}
         />
@@ -1803,6 +1821,7 @@ const styles = StyleSheet.create({
   beforeAct: { marginBottom: 8 },
   apart: { marginTop: 24 },
   src: { flexDirection: "row", alignItems: "center", gap: 6 },
+  fixFields: { gap: SHEET_GAP },
   shrink: { flexShrink: 1 },
   // A grouped header's room (20 above its 18 line, 8 under), the bar in the line's middle.
   boneHead: { height: 46, paddingTop: 24, paddingHorizontal: GROUPED_ROW.padX },
