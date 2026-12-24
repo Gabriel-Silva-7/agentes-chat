@@ -2624,11 +2624,13 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 .ac-eventpill--waiting .ac-eventpill__text {
   color: var(--ink);
 }
-/* Let a request wrap beside a single action, whether it's a button or a text link, while its longest word (an address)
-   fits there whole. If the action needs its own line, keep it at the trailing edge. */
+/* Let a request wrap beside a single action, whether it's a button or a text link, while 22 characters of it fit there.
+   If the action needs its own line, keep it at the trailing edge. Never wider than its words: a short one would ask for
+   more than the pill is, and push its action down alone. */
 .ac-msg[data-look="bubbles"] .ac-eventpill--waiting:has(.ac-eventpill__actions > :only-child) .ac-eventpill__main {
-  flex: 1 1 min-content;
-  min-width: min(22ch, 100%);
+  flex: 1 1 22ch;
+  min-width: 0;
+  max-width: max-content;
 }
 /* "anywhere" would count a word cut at any letter as fitting. */
 .ac-msg[data-look="bubbles"] .ac-eventpill--waiting:has(.ac-eventpill__actions > :only-child) .ac-eventpill__text {

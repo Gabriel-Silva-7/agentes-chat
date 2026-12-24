@@ -1114,6 +1114,13 @@ function InboxRead({
     );
   } else {
     const say = n.waiting ? waitingWords(t, n, dir) : words.text;
+    const said = (say || words.lead) && (
+      <p className="ib-read__say">
+        {words.lead && <b>{t("notifications.lead", { text: words.lead })} </b>}
+        {speaker && <b>{t("notifications.speaker", { name: speaker })} </b>}
+        {say && <Snippet text={say} mine={mine} />}
+      </p>
+    );
     body = (
       <div className="ib-item">
         <p className="ib-read__who">
@@ -1124,13 +1131,7 @@ function InboxRead({
         </h2>
         {n.kind === "reaction"
           ? l.quote && <p className="ib-read__say">{t("notifications.quote", { text: l.quote })}</p>
-          : (say || words.lead) && (
-              <p className="ib-read__say">
-                {words.lead && <b>{t("notifications.lead", { text: words.lead })} </b>}
-                {speaker && <b>{t("notifications.speaker", { name: speaker })} </b>}
-                {say && <Snippet text={say} mine={mine} />}
-              </p>
-            )}
+          : n.kind !== "change_request" && said}
         {/* A finished run says nothing extra: only a stopped one shows where it stopped. */}
         {steps && failed && (
           <div className="nt-steprow">
@@ -1142,7 +1143,7 @@ function InboxRead({
             <span className="ib-read__warn">{stepWords}</span>
           </div>
         )}
-        {n.kind === "change_request" && <ChangeRequestCard n={n} />}
+        {n.kind === "change_request" && <ChangeRequestCard n={n} say={said} />}
         {n.kind === "usage_limit" && <UsageLimitActions n={n} />}
         <DeviceNoticeActions n={n} />
         <NoInternetNoticeActions n={n} />

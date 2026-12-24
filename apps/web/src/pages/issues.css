@@ -1656,8 +1656,9 @@ html:not([data-pointer]) .issues-dest:focus-visible {
 .issue-event__who {
   color: var(--ink);
 }
+/* Its margins keep it from making the sentence's line taller, which would leave the row's icon above the words. */
 .issue-event__auto {
-  margin-left: 6px;
+  margin: -4px 0 -4px 6px;
   height: 18px;
   font-size: 10.5px;
 }

@@ -573,6 +573,8 @@ describe("a change in the workspace that names all it does", () => {
     await click(document.querySelector('.ib-list [data-n="n-invite"]') as HTMLElement);
     const row = () => document.querySelector(".ib-read") as HTMLElement;
     expect(row().querySelector(".rq__wt small")?.textContent).toBe("Com o cargo Vendas.");
+    // The card leads with the reason, so the item doesn't say it a second time over it.
+    expect(row().querySelector(".ib-read__say")).toBeNull();
     await click(within(row()).getByRole("button", { name: "Aplicar" }));
     // Refused, and the card is read again from the server: it names the role it would now give.
     expect(row().querySelector(".rq__wt small")?.textContent).toBe("Com o cargo Diretoria.");
