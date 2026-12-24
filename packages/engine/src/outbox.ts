@@ -127,6 +127,11 @@ export interface ClaimOptions {
    * one has jobs due or running in that lane (`workspaceCapOf`). Undefined: no cap (batches, tests).
    */
   workspaceCaps?: Record<Lane, number>;
+  /**
+   * Of the long room, the slots a workspace past its cap leaves free, so the others' runs that come in start at once; it
+   * may take the rest. Undefined: it takes none.
+   */
+  keepForShare?: number;
   /** Measurements: `queue_wait_ms` for each claimed job (from when it was due to when a worker took it). */
   onTiming?(name: string, ms: number, attrs: Record<string, unknown>): void;
 }
@@ -270,7 +275,8 @@ export async function claimJobs(db: Database, options: ProcessOptions): Promise<
   const caps = options.workspaceCaps;
   const quick = quickRoom > 0 ? await claimWhere(db, options, now, lanes.quick, quickRoom, caps?.quick) : [];
   const longRoom = Math.min(batch - quick.length, options.maxLong ?? batch);
-  const long = longRoom > 0 ? await claimWhere(db, options, now, lanes.long, longRoom, caps?.long) : [];
+  const spare = options.keepForShare === undefined ? 0 : Math.max(0, longRoom - options.keepForShare);
+  const long = longRoom > 0 ? await claimWhere(db, options, now, lanes.long, longRoom, caps?.long, spare) : [];
   const room = Math.min(longRoom - long.length - (options.keepLong ?? 0), options.maxBackground ?? batch);
   const background = room > 0 ? await claimWhere(db, options, now, lanes.background, room, caps?.background) : [];
   const claimed: ClaimedJob[] = [
@@ -318,12 +324,22 @@ const turnKey = sql`coalesce(${outbox.orgId}::text, ${outbox.kind}) collate "C"`
  * `FOR UPDATE`), then locked and checked again: only the first turns, twice the claim and some, so the lock looks each
  * one up by its id, with room for the ones another worker is taking. With `cap`, a workspace holds at most that many
  * of the lane's jobs while another one has jobs due or running in it: one workspace's burst of slow jobs can't take
- * every slot and every database connection before the others' jobs come in. Alone in the lane, it takes them all.
+ * every slot and every database connection before the others' jobs come in. Alone in the lane, it takes them all. Past
+ * its cap it may still take what the claim leaves of `spare`, after every job under a cap: a slot nobody wants makes
+ * nobody wait.
  * The rows are locked in a CTE of their own, which runs once: a planner that expects a job or two in the table joins by
  * running a plain subquery again for each row of it, and each time `skip locked` passes the ones just claimed and
  * `limit` lets the next ones through.
  */
-function claimWhere(db: Database, options: ClaimOptions, now: Date, filter: SQL, limit: number, cap?: number) {
+function claimWhere(
+  db: Database,
+  options: ClaimOptions,
+  now: Date,
+  filter: SQL,
+  limit: number,
+  cap?: number,
+  spare = 0,
+) {
   const leaseUntil = new Date(now.getTime() + (options.leaseMs ?? DEFAULT_LEASE_MS));
   const at = sql`${now.toISOString()}::timestamptz`;
   const mine = sql`not (${outbox.status} = 'processing' and ${orphanedRunJobSql})
@@ -372,10 +388,13 @@ function claimWhere(db: Database, options: ClaimOptions, now: Date, filter: SQL,
             from ${dueJobs} where ${mine}
           ) c where c.nth <= ${room}
         ), turns as materialized (
-          select c.id, c.due_at, coalesce(b.n, 0) + c.nth as turn
-          from cands c left join busy b on b.key = c.key
-          where ${capped}
-          order by turn, c.due_at
+          select id, due_at, turn from (
+            select c.id, c.due_at, coalesce(b.n, 0) + c.nth as turn, ${capped} as fair,
+              row_number() over (order by coalesce(b.n, 0) + c.nth, c.due_at) as place
+            from cands c left join busy b on b.key = c.key
+          ) t
+          where fair or place <= ${spare}
+          order by turn, due_at
           limit ${room}
         ), taken as materialized (
           select ${outbox.id} as id from ${outbox} join turns t on t.id = ${outbox.id}
@@ -908,6 +927,8 @@ export function createOutboxPump(
         maxBackground: Math.max(0, backgroundSlotsOf(slots.long) - backgroundRunning),
         keepLong: personSlotsOf(slots.long),
         workspaceCaps: capsOf(slots),
+        // A cap the operator set is a hard one.
+        keepForShare: options.maxPerWorkspace === undefined ? workspaceCapOf(slots.long) : undefined,
       });
       for (const job of jobs) {
         if (job.long) {
