@@ -21,7 +21,7 @@ import { createDraftFiles } from "@agenteschat/client/lib/draft-files";
 import { errorText, sendFailureOf, sendNeedsEdit, sendWaits } from "@agenteschat/client/lib/errors";
 import { offersEveryone } from "@agenteschat/client/lib/everyone";
 import { formatBytes, MAX_UPLOAD_MB } from "@agenteschat/client/lib/files";
-import { isMediaAlone, mediaTabsOf } from "@agenteschat/client/lib/media";
+import { isMediaAlone, mediaTabsOf, textOrMedia } from "@agenteschat/client/lib/media";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   type DraftQuote,
@@ -52,13 +52,13 @@ import { openConnectAi } from "../../ai/NoAiCard";
 import { LOCAL_FILES, type LocalFile, localFilesOf, uploadMessageFiles, withSentFiles } from "../../files/local-files";
 import { canCancelUpload, cancelUpload, uploadEnded, uploadStarts } from "../../files/upload-progress";
 import { chatHref } from "../../links/logic";
-import { LiveQuoteBar } from "../../live-files/talk/AboutLine";
+import { LiveQuote } from "../../live-files/talk/AboutLine";
 import { dropTalkAbout, useTalkAbout } from "../../live-files/talk/store";
 import { RemindSheet } from "../../reminders/RemindSheet";
 import { takeShareHandoff, useShareHandoff } from "../../share/handoff";
 import { suggestAgent } from "../../share/suggestions";
 import type { useDirectory } from "../../shared/hooks";
-import { agentLook } from "../../shared/logic";
+import { agentLook, previewOf } from "../../shared/logic";
 import type { useSheet } from "../../shared/SheetHost";
 import { vaultHref } from "../../vault/logic";
 import { discardVoice, retryVoice } from "../../voice/outbox";
@@ -73,7 +73,7 @@ import { parseSlash, runInConversation } from "../logic";
 import { MediaPickerSheet } from "../MediaPickerSheet";
 import { MentionPicker } from "../MentionPicker";
 import { newMissionHref } from "../new-mission";
-import { QuoteBar } from "../QuoteLine";
+import { ReplyQuote } from "../QuoteLine";
 import { uploadLocalFile } from "../send-files";
 import { datedBehind } from "../send-order";
 import { MissionSummaryView, PlusActions, type PlusPick } from "../sheets";
@@ -924,6 +924,7 @@ export function useChatSend({
   const removeFromStrip = useLatest(removePending);
   const cancelQuote = useCallback(() => setQuote(null), []);
   const quoteName = quote ? dir.nameOf(quote.author) : null;
+  const quoteWords = quote ? previewOf(textOrMedia(t, quote.body, quote.meta)) : "";
   const canAttach = pending.length < MAX_PENDING;
   const dropAbout = useCallback(() => dropTalkAbout(channelId), [channelId]);
   // Whom it answers, over the field; in a live file's conversation, else what the person had selected in the file.
@@ -940,18 +941,18 @@ export function useChatSend({
     [dir.agents, talks],
   );
   const composerBanner = useMemo(
+    () => (locked.length > 0 ? <TalkComposerHint agents={locked} /> : undefined),
+    [locked],
+  );
+  // What the next message answers, the field's own first row.
+  const composerQuote = useMemo(
     () =>
-      quoteName !== null || about || locked.length > 0 ? (
-        <>
-          {quoteName !== null ? (
-            <QuoteBar name={quoteName} onCancel={cancelQuote} />
-          ) : about ? (
-            <LiveQuoteBar liveRef={about} onDrop={dropAbout} />
-          ) : null}
-          <TalkComposerHint agents={locked} />
-        </>
+      quoteName !== null ? (
+        <ReplyQuote name={quoteName} words={quoteWords} onCancel={cancelQuote} />
+      ) : about ? (
+        <LiveQuote liveRef={about} onDrop={dropAbout} />
       ) : undefined,
-    [quoteName, cancelQuote, about, dropAbout, locked],
+    [quoteName, quoteWords, cancelQuote, about, dropAbout],
   );
   // Photos and files waiting to go, inside the field over their caption.
   const composerAttachments = useMemo(
@@ -991,6 +992,7 @@ export function useChatSend({
     channelAgents,
     composerAttachments,
     composerBanner,
+    composerQuote,
     composerMedia,
     helloAgent,
     longFromField,

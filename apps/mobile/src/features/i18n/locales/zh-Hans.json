@@ -99,9 +99,12 @@
     "search": "搜索",
     "withCount": "{{label}}，{{count}}"
   },
-  "dock": {
-    "goTo": "前往",
-    "goToWaiting": "{{label}}，{{waiting}}"
+  "menu": {
+    "title": "菜单",
+    "close": "关闭菜单",
+    "more": "更多",
+    "allWorkspaces": "查看全部",
+    "unreadElsewhere": "其他工作区有未读消息"
   },
   "home": {
     "greeting": {
@@ -191,6 +194,7 @@
       "kept": "正在显示应用中已有的内容。"
     },
     "favorites": "收藏",
+    "firstWidget": "添加你的第一个小组件",
     "recent": "最近",
     "view": {
       "title": "显示对话",
@@ -201,6 +205,7 @@
     },
     "seeAll": "查看所有聊天",
     "splitEmpty": "你的聊天会在这里打开。",
+    "draft": "草稿：",
     "wait": {
       "verb": {
         "approval": "需要你确认",
@@ -242,7 +247,20 @@
     "waitIn": "在 {{where}}",
     "swipe": {
       "mute": "静音",
-      "unmute": "取消静音"
+      "unmute": "取消静音",
+      "favorite": "收藏",
+      "read": "已读",
+      "unread": "未读",
+      "restore": "恢复"
+    },
+    "mutedMark": "已静音",
+    "filter": {
+      "label": "显示哪些聊天",
+      "all": "全部",
+      "unread": "未读",
+      "waiting": "待处理",
+      "noUnread": "全部已读",
+      "noWaiting": "没有待你处理的事"
     },
     "first": {
       "title": "从你的第一个智能体开始",
@@ -350,9 +368,6 @@
     "headerAgent": "{{who}}。打开资料",
     "headerChannel": "{{who}}。选项",
     "headerMembers": "{{who}}。查看成员",
-    "inPortrait": "群头像中的成员",
-    "otherParticipants": "其他成员（{{count}} 人）",
-    "seeParticipants": "查看所有成员（{{count}} 人）",
     "switchHint": "长按以切换对话",
     "switchTitle": "切换对话",
     "switchSearch": "搜索对话",
@@ -1024,6 +1039,7 @@
     "top": "顶部",
     "field": "{{name}} 的输入栏",
     "fieldHint": "在标题下方直接和 {{name}} 对话",
+    "favoritesHint": "显示为一排头像，而不是排在列表顶部",
     "parts": "显示的内容",
     "reset": "恢复默认",
     "move": "移动 {{name}}",
@@ -1498,6 +1514,16 @@
       "approval": "等你处理",
       "question": "等你回答",
       "mission": "等你审阅"
+    },
+    "waitLead": {
+      "approval": "等你同意：",
+      "question": "提问：",
+      "mission": "等你审阅："
+    },
+    "waitLeadBy": {
+      "approval": "{{name}}等你同意：",
+      "question": "{{name}}提问：",
+      "mission": "{{name}}等你审阅："
     },
     "doingLabel": "工作中：{{what}}",
     "first": {

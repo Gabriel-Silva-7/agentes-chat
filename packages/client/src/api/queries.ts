@@ -368,15 +368,20 @@ const BOOT_PART_NAMES = Object.keys(BOOT_SEEDS) as WorkspaceBootPart[];
 /** How long a landed first-screen read keeps its lists fresh: theirs (30 s), so a quick return reads nothing. */
 const BOOT_FRESH_MS = 30_000;
 
-/** The longest a list with nothing kept waits for the first-screen read before it asks for itself. */
+/** How long after the first-screen read left a list with nothing kept still waits for it. */
 const BOOT_WAIT_MS = 3_000;
 
 /** First-screen reads on their way, per workspace (whatever the query client: one per app). */
 const booting = new Map<string, number>();
-/** A first-screen read on its way: its answer (null when it failed, or is another session's), its landing, and the parts lists wait for in it. */
+/** A first-screen read on its way. */
 interface BootRead {
+  /** When it left. */
+  since: number;
+  /** Null when it failed, or is another session's. */
   answer: Promise<WorkspaceBoot | null>;
+  /** Its lists are in the cache. */
   landed: Promise<boolean>;
+  /** The parts lists wait for in it. */
   awaited: Set<WorkspaceBootPart>;
 }
 /** Each query client's first-screen read on its way, per workspace. */
@@ -400,19 +405,18 @@ function bootPart(boot: WorkspaceBoot, name: WorkspaceBootPart): unknown {
 
 /**
  * The read of a list the first-screen read brings: with nothing kept and that read on its way, the list is its part of
- * it, and it asks for itself only when that part, or the whole read, failed or is slow (`BOOT_WAIT_MS`). A list already kept that is read again
- * (something changed) asks at once: what is on its way may be older than the change.
+ * it, and it asks for itself only when that part, or the whole read, failed or is slow (`BOOT_WAIT_MS`). Once it is slow
+ * a list asks at once ("Tentar agora" on a server that doesn't answer), and so does a list already kept that is read
+ * again (something changed): what is on its way may be older than the change.
  */
 const bootFirst =
   <T>(name: WorkspaceBootPart, orgId: string, own: () => Promise<T>) =>
   async ({ client }: { client: QueryClient }): Promise<T> => {
     const going = bootReads.get(client)?.get(orgId);
-    if (!going || client.getQueryData(BOOT_SEEDS[name].key(orgId)) !== undefined) return own();
+    const wait = going ? going.since + BOOT_WAIT_MS - Date.now() : 0;
+    if (!going || wait <= 0 || client.getQueryData(BOOT_SEEDS[name].key(orgId)) !== undefined) return own();
     going.awaited.add(name);
-    const boot = await Promise.race([
-      going.answer,
-      new Promise<null>((resolve) => setTimeout(resolve, BOOT_WAIT_MS, null)),
-    ]);
+    const boot = await Promise.race([going.answer, new Promise<null>((resolve) => setTimeout(resolve, wait, null))]);
     const part = boot ? bootPart(boot, name) : undefined;
     return part === undefined ? own() : (part as T);
   };
@@ -491,7 +495,7 @@ export function readBoot(qc: QueryClient, api: ApiClient, orgId: string, { force
       else booting.delete(orgId);
       reads.delete(orgId);
     });
-  reads.set(orgId, { answer, landed, awaited });
+  reads.set(orgId, { since, answer, landed, awaited });
   return landed;
 }
 
@@ -2453,7 +2457,7 @@ export function usePrefetchMessages(orgId: string) {
 /**
  * A conversation's first screen, loaded ahead of its opening: its latest messages (a thread's, for a thread) and what
  * its rows wait for before they show (the threads' links under their roots, the questions agents asked there). Each
- * only when what is kept isn't fresh, so asking twice costs nothing.
+ * only when what is kept isn't fresh, so asking twice costs nothing. Never fails: what didn't come reads as it opens.
  */
 export function prefetchConversation(
   qc: QueryClient,
@@ -2461,13 +2465,16 @@ export function prefetchConversation(
   orgId: string,
   channelId: string,
   threadId?: string | null,
-) {
-  if (threadId) void qc.prefetchQuery(threadMessagesQuery(api, orgId, channelId, threadId));
-  else {
-    void qc.prefetchQuery(messagesQuery(api, orgId, channelId));
-    void qc.prefetchQuery(channelThreadsQuery(api, orgId, channelId, "all"));
-  }
-  void qc.prefetchQuery(consultationsQuery(api, orgId, channelId));
+): Promise<unknown> {
+  return Promise.all([
+    ...(threadId
+      ? [qc.prefetchQuery(threadMessagesQuery(api, orgId, channelId, threadId))]
+      : [
+          qc.prefetchQuery(messagesQuery(api, orgId, channelId)),
+          qc.prefetchQuery(channelThreadsQuery(api, orgId, channelId, "all")),
+        ]),
+    qc.prefetchQuery(consultationsQuery(api, orgId, channelId)),
+  ]);
 }
 
 /** `prefetchConversation` for a list's rows: one function that keeps its identity. */
@@ -2475,12 +2482,12 @@ export function usePrefetchConversation(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useCallback(
-    (channelId: string, threadId?: string | null) => prefetchConversation(qc, api, orgId, channelId, threadId),
+    (channelId: string, threadId?: string | null) => void prefetchConversation(qc, api, orgId, channelId, threadId),
     [api, qc, orgId],
   );
 }
 
-/** Conversations loaded when the workspace opens (no hover on a phone, nor before the first click). */
+/** Conversations loaded when the workspace opens (none was hovered yet). */
 export const RECENT_PREFETCH = 5;
 
 /**
@@ -2506,11 +2513,57 @@ export function conversationKept(
 }
 
 /**
- * Once the lists arrive, loads the unread and most recent conversations while
- * the app is idle, once per organization: opening them is then instant. `whole`: each with what its rows wait for
- * too (`prefetchConversation`), for a screen that holds the conversation until they are in (the phone's).
+ * What came in a conversation no screen has open, read before it is opened: only what is new after the page kept here,
+ * added to it, for a fraction of the whole page's bytes. The page stays marked out of date (an edit or a reaction on a
+ * message it already had isn't among what is new), so its opening shows it at once and reads it whole behind. With
+ * nothing kept, or more news than a page holds, it is read whole, with what its rows wait for.
  */
-export function usePrefetchRecent(orgId: string, count = RECENT_PREFETCH, { whole = false }: { whole?: boolean } = {}) {
+export async function readNews(qc: QueryClient, api: ApiClient, orgId: string, channelId: string): Promise<void> {
+  const queryKey = keys.messages(orgId, channelId);
+  const start = qc.getQueryData<Message[]>(queryKey);
+  const newest = newestKept(start);
+  if (start && newest && conversationKept(qc, orgId, channelId, null, true)) {
+    const after = new Date(Date.parse(newest.createdAt) - NEWER_READ_MARGIN_MS).toISOString();
+    const newer = await api.chat.messages(orgId, channelId, {
+      after,
+      limit: MESSAGES_PAGE,
+      onCards: cardsInto(qc, orgId),
+    });
+    // Opened or read meanwhile: what is here now is newer than this answer.
+    if (qc.getQueryData(queryKey) !== start) return;
+    if (newer.length < MESSAGES_PAGE) {
+      patchList<Message[]>(qc, queryKey, () => withLocalCopies(withNewer(start, newer), start, outbox.has, start));
+      await qc.invalidateQueries({ queryKey, exact: true, refetchType: "none" });
+      return;
+    }
+  }
+  await prefetchConversation(qc, api, orgId, channelId);
+  // Whole, but no screen's live events keep it current from here on.
+  if (!openConversationIds(qc, orgId).includes(channelId)) await leaveUnattended(qc, orgId, channelId);
+}
+
+/**
+ * A conversation's message lists and thread lines once nothing keeps them current: marked stale, not read, so the next
+ * showing has them at once and reads them again whatever their `staleTime`, within which it would show the
+ * conversation as it was. Only these: its members, consultations, follow-ups, pins and archived threads have their own
+ * staleTime and events, and reading them all at each return would be six requests more.
+ */
+function leaveUnattended(qc: QueryClient, orgId: string, channelId: string): Promise<unknown> {
+  return Promise.all([
+    qc.invalidateQueries({
+      queryKey: ["org", orgId, "channel", channelId],
+      predicate: (q) => isMessageList(q.queryKey),
+      refetchType: "none",
+    }),
+    qc.invalidateQueries({ queryKey: keys.channelThreads(orgId, channelId, "all"), refetchType: "none" }),
+  ]);
+}
+
+/**
+ * Once the lists arrive, loads the unread and most recent conversations while
+ * the app is idle, once per organization: opening them is then instant.
+ */
+export function usePrefetchRecent(orgId: string, count = RECENT_PREFETCH) {
   const api = useApi();
   const qc = useQueryClient();
   const channels = useChannels(orgId);
@@ -2521,17 +2574,11 @@ export function usePrefetchRecent(orgId: string, count = RECENT_PREFETCH, { whol
   // biome-ignore lint/correctness/useExhaustiveDependencies: once the lists are in; later updates don't run it again
   useEffect(() => {
     if (!ready) return;
-    const ids = recentConversations(channels.data ?? [], dms.data ?? [], count);
-    // The newest message each one's row names: a conversation already kept up to it opens at once without a read here.
-    const lastIds = new Map<string, string | null>();
-    for (const c of channels.data ?? []) lastIds.set(c.id, c.lastMessage?.id ?? null);
-    for (const d of dms.data ?? []) lastIds.set(d.channelId, d.lastMessage?.id ?? null);
+    const recent = recentConversations(channels.data ?? [], dms.data ?? [], count);
+    // A conversation already kept up to the message its row names opens at once without a read here.
     const run = () => {
-      for (const id of ids) {
-        if (conversationKept(qc, orgId, id, lastIds.get(id) ?? null, whole)) continue;
-        if (whole) prefetchConversation(qc, api, orgId, id);
-        else void qc.prefetchQuery(messagesQuery(api, orgId, id));
-      }
+      for (const { id, lastId } of recent)
+        if (!conversationKept(qc, orgId, id, lastId)) void qc.prefetchQuery(messagesQuery(api, orgId, id));
     };
     const idle = globalThis as {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
@@ -2543,7 +2590,7 @@ export function usePrefetchRecent(orgId: string, count = RECENT_PREFETCH, { whol
     }
     const timer = setTimeout(run, 300);
     return () => clearTimeout(timer);
-  }, [ready, orgId, count, whole, api, qc]);
+  }, [ready, orgId, count, api, qc]);
 }
 
 /** A `#channel` link's card, when it opens (or when the link names a channel the list doesn't have). */
@@ -2920,9 +2967,7 @@ export function keptLive(qc: QueryClient, orgId: string, channelId: string): boo
 
 /**
  * A screen opened that applies a conversation's live events to its caches; call what this returns when it closes.
- * Once its last one closes, nothing keeps those caches current: they are marked stale, not read, so the next showing
- * reads them whatever their `staleTime`, within which it would show the conversation (and its thread lines) as it
- * was when it closed.
+ * Once its last one closes, nothing keeps those caches current (`leaveUnattended`).
  */
 export function openConversation(qc: QueryClient, orgId: string, channelId: string): () => void {
   const counts = openScreens.get(qc) ?? new Map<string, number>();
@@ -2941,18 +2986,12 @@ export function openConversation(qc: QueryClient, orgId: string, channelId: stri
     counts.delete(key);
     sessions.delete(key);
     wholeReads(qc).delete(key);
-    const conversation = ["org", orgId, "channel", channelId];
     // A read still on its way would be joined by the next showing, which would take an answer older than itself.
-    void qc.cancelQueries({ queryKey: conversation, predicate: (q) => q.getObserversCount() === 0 });
-    // Only invalidate message lists and active thread lines on close; members, consultations, follow-ups, pins,
-    // and archived threads have their own staleTime and realtime invalidations, so revisiting a conversation
-    // stays fast without firing a 6-endpoint metadata storm.
-    void qc.invalidateQueries({
-      queryKey: conversation,
-      predicate: (q) => isMessageList(q.queryKey),
-      refetchType: "none",
+    void qc.cancelQueries({
+      queryKey: ["org", orgId, "channel", channelId],
+      predicate: (q) => q.getObserversCount() === 0,
     });
-    void qc.invalidateQueries({ queryKey: keys.channelThreads(orgId, channelId, "all"), refetchType: "none" });
+    void leaveUnattended(qc, orgId, channelId);
   };
 }
 
@@ -5730,6 +5769,10 @@ export const dmsQuery = (api: ApiClient, orgId: string) =>
   });
 
 export const useDms = (orgId: string) => useQuery(dmsQuery(useApi(), orgId));
+
+/** What a part of the screen reads of the direct messages (`pick`), as `useChannelsPick` does of the channels. */
+export const useDmsPick = <T>(orgId: string, pick: (list: DirectMessage[]) => T) =>
+  useQuery({ ...dmsQuery(useApi(), orgId), select: pick }).data;
 
 /** "Visto" in a DM between people: where the others stopped reading (live: `channel.read`). */
 export function useDmReads(orgId: string, channelId: string, enabled: boolean) {

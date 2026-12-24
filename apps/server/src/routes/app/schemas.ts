@@ -1168,6 +1168,10 @@ const MessageBase = z.object({
     description: "On a run's last message here: the works it handed over to other agents, each with its line.",
   }),
   createdAt: z.string(),
+  editedAt: z.string().nullable().openapi({
+    description:
+      "When its words last changed: a routine's post of the day that was added to (`meta.routineAdds` says where each addition starts). Null: as it was posted.",
+  }),
 });
 
 export const Message = MessageBase.extend({

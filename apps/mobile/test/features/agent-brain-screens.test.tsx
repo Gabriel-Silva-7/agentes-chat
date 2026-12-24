@@ -20,7 +20,7 @@ import {
 
 const { AgentAiScreen, AgentModelScreen } = await import("../../src/features/ai/AgentAiScreen");
 const { AgentAdvancedScreen } = await import("../../src/features/ai/AgentAdvancedScreen");
-const { default: AgentSetupRoute } = await import("../../app/(app)/(main,sheet)/agent-setup/[id]");
+const { default: AgentSetupRoute } = await import("../../app/(app)/(main)/agent-setup/[id]");
 const { AiChoiceFields } = await import("../../src/features/ai/AiChoice");
 const { EffortRow } = await import("../../src/features/ai/EffortRow");
 

@@ -25,13 +25,14 @@ import {
 import { Canvas, Circle, DashPathEffect, Group, Path, Skia } from "@shopify/react-native-skia";
 import { Fragment, memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type LayoutChangeEvent, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
+import { type LayoutChangeEvent, ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, useDerivedValue, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ChartAxis,
   EmptyState,
   motion,
+  Pressable,
   SheetBar,
   Text,
   useReducedMotion,

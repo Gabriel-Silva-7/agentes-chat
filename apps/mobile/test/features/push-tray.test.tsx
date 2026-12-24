@@ -14,11 +14,15 @@ mock.module("expo-notifications", () => ({
   },
 }));
 const { PushProvider } = await import("../../src/providers/push");
+const { markShown } = await import("../../src/features/launch/launched");
 const { noteLaunched } = await import("../../src/lib/after-launch");
 const { useUserEvents } = await import("../../src/features/shared/userEvents");
 const { forgetAccount, markSignedIn, markSignedOut, placeKey, rememberAccount, serverUrl } = await import(
   "../../src/lib/server"
 );
+
+// The app is open, its screens drawn.
+markShown();
 
 function News() {
   useUserEvents();

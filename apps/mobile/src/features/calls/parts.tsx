@@ -6,7 +6,7 @@ import type { OfficeView } from "@agenteschat/ui/camera/office";
 import type { TFunction } from "i18next";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
@@ -17,7 +17,17 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { RippleSky } from "@/sky/Sky";
-import { Icon, type IconName, InkOrbit, InlineIcon, PressScale, Text, useReducedMotion, useTheme } from "@/ui";
+import {
+  Icon,
+  type IconName,
+  InkOrbit,
+  InlineIcon,
+  Pressable,
+  PressScale,
+  Text,
+  useReducedMotion,
+  useTheme,
+} from "@/ui";
 import { withAlpha } from "@/ui/palette";
 import { SPACE } from "@/ui/rhythm";
 import { AgentFace, Face } from "../shared/Face";

@@ -4933,6 +4933,7 @@
       "live.card.shapes",
       "aiHub.orderGroup",
       "aiHub.choice.api",
+      "menu.title",
       "calendar.line",
       "chart.item"
     ],
@@ -5074,6 +5075,7 @@
       "settings.machine.agents",
       "settings.machine.version",
       "files.album.photos",
+      "menu.title",
       "calendar.line"
     ],
     "de": [
@@ -5223,6 +5225,7 @@
       "voice.nowPlayingFile",
       "taskManager.routine",
       "files.album.videos",
+      "menu.title",
       "calendar.line"
     ],
     "nl": [
@@ -5327,6 +5330,7 @@
       "voice.nowPlayingFile",
       "settings.machine.agents",
       "files.album.videos",
+      "menu.title",
       "calendar.line"
     ],
     "ja": [
@@ -5417,6 +5421,7 @@
       "aiHub.choice.api",
       "aiHub.missionAi",
       "voice.nowPlayingFile",
+      "menu.title",
       "calendar.line",
       "chart.item"
     ],
@@ -5476,6 +5481,7 @@
       "aiHub.choice.api",
       "aiHub.missionAi",
       "voice.nowPlayingFile",
+      "menu.title",
       "calendar.line"
     ],
     "ru": [

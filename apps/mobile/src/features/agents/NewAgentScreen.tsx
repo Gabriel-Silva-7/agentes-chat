@@ -296,7 +296,7 @@ function changeCard(change: Partial<NewAgentDraft> | ((now: NewAgentDraft) => Pa
 function useLeaveFlow() {
   const navigation = useNavigation();
   return () => {
-    const depth = flowDepth(navigation.getState()?.routes.map((r) => r.name) ?? []);
+    const depth = flowDepth(navigation.getState());
     if (depth > 0) router.dismiss(depth);
   };
 }

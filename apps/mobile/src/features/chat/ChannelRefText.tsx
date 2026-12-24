@@ -19,6 +19,7 @@ import { chatHref } from "../links/logic";
 import { useColors, useOrgId } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
 import { useSheetIfAny } from "../shared/SheetHost";
+import { LinkWords } from "./LinkWords";
 import { useRowEnv } from "./row-env";
 
 const NO_CHANNELS: Channel[] = [];
@@ -69,7 +70,7 @@ export function ChannelRefText({
       }
     : {};
   const link = archived ? (
-    <RNText
+    <LinkWords
       accessibilityRole="button"
       accessibilityLabel={t("mobile.channelRef.archivedA11y", { name: shown })}
       onPress={() => toast({ title: t("mobile.channelRef.archived", { name: shown }), icon: "archive" })}
@@ -77,17 +78,16 @@ export function ChannelRefText({
       style={[styles.ref, styles.archived, { color: ink ?? c.muted }]}
     >
       #{shown}
-    </RNText>
+    </LinkWords>
   ) : (
-    <RNText
-      accessibilityRole="link"
+    <LinkWords
       accessibilityLabel={t("mobile.channelRef.a11y", { name: shown })}
       onPress={() => router.push(chatHref(id))}
       {...card}
       style={[styles.ref, { color: ink ?? c.ink }]}
     >
       #{shown}
-    </RNText>
+    </LinkWords>
   );
   return rest ? (
     <RNText>

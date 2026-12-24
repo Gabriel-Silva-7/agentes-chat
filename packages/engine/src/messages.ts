@@ -171,6 +171,8 @@ export interface MessageView {
   /** Only as just written: the parts of an agent's text too long for one message, posted ahead of this, its last. */
   before?: MessageView[];
   createdAt: string;
+  /** When its words last changed: a routine's post of the day that was added to (`hand_off`). Null: as it was posted. */
+  editedAt: string | null;
 }
 
 export interface ReactionCount {
@@ -258,6 +260,7 @@ export const messageView = (stored: PostedMessage): MessageView => {
     clientId: typeof m.meta.clientId === "string" ? m.meta.clientId : null,
     ...(liveRef ? { liveRef } : {}),
     createdAt: m.createdAt.toISOString(),
+    editedAt: m.editedAt?.toISOString() ?? null,
   };
 };
 

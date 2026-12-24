@@ -105,9 +105,12 @@
     "search": "Ara",
     "withCount": "{{label}}, {{count}}"
   },
-  "dock": {
-    "goTo": "Git",
-    "goToWaiting": "{{label}}, {{waiting}}"
+  "menu": {
+    "title": "Menü",
+    "close": "Menüyü kapat",
+    "more": "Daha fazla",
+    "allWorkspaces": "Tümünü gör",
+    "unreadElsewhere": "Diğer çalışma alanlarında okunmamış mesaj var"
   },
   "home": {
     "greeting": {
@@ -197,6 +200,7 @@
       "kept": "Uygulamada zaten olanlar gösteriliyor."
     },
     "favorites": "Favoriler",
+    "firstWidget": "İlk widget'ınızı ekleyin",
     "recent": "Son sohbetler",
     "view": {
       "title": "Sohbetleri göster",
@@ -207,6 +211,7 @@
     },
     "seeAll": "Tüm sohbetleri gör",
     "splitEmpty": "Sohbetlerin burada açılır.",
+    "draft": "Taslak:",
     "wait": {
       "verb": {
         "approval": "onayınızı bekliyor",
@@ -250,7 +255,20 @@
     "waitIn": "yer: {{where}}",
     "swipe": {
       "mute": "Sessize al",
-      "unmute": "Sesi aç"
+      "unmute": "Sesi aç",
+      "favorite": "Favori",
+      "read": "Okundu",
+      "unread": "Okunmadı",
+      "restore": "Geri al"
+    },
+    "mutedMark": "sessize alındı",
+    "filter": {
+      "label": "Gösterilecek sohbetler",
+      "all": "Tümü",
+      "unread": "Okunmamış",
+      "waiting": "Bekleyen",
+      "noUnread": "Hepsini okudunuz",
+      "noWaiting": "Sizi bekleyen bir şey yok"
     },
     "first": {
       "title": "İlk ajanınızla başlayın",
@@ -364,9 +382,6 @@
     "headerAgent": "{{who}}. Profili aç",
     "headerChannel": "{{who}}. Seçenekler",
     "headerMembers": "{{who}}. Kimlerin burada olduğunu gör",
-    "inPortrait": "Grup resmindekiler",
-    "otherParticipants": "Diğer katılımcılar ({{count}})",
-    "seeParticipants": "Tüm katılımcıları gör ({{count}})",
     "switchHint": "Sohbet değiştirmek için basılı tutun",
     "switchTitle": "Sohbet değiştir",
     "switchSearch": "Sohbetlerde ara",
@@ -1107,6 +1122,7 @@
     "top": "En üstte",
     "field": "{{name}} alanı",
     "fieldHint": "Başlığın altından {{name}} ile konuşmak için",
+    "favoritesHint": "Listenin başında değil, bir yüz şeridinde",
     "parts": "Görünenler",
     "reset": "Varsayılana dön",
     "move": "{{name}} öğesini taşı",
@@ -1598,6 +1614,16 @@
       "approval": "sizi bekliyor",
       "question": "yanıtınızı bekliyor",
       "mission": "incelemenizi bekliyor"
+    },
+    "waitLead": {
+      "approval": "Onayınızı bekliyor:",
+      "question": "Soruyor:",
+      "mission": "İncelemenizi bekliyor:"
+    },
+    "waitLeadBy": {
+      "approval": "{{name}} onayınızı bekliyor:",
+      "question": "{{name}} soruyor:",
+      "mission": "{{name}} incelemenizi bekliyor:"
     },
     "doingLabel": "çalışıyor: {{what}}",
     "first": {

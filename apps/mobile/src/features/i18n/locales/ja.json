@@ -99,9 +99,12 @@
     "search": "検索",
     "withCount": "{{label}}、{{count}}"
   },
-  "dock": {
-    "goTo": "移動",
-    "goToWaiting": "{{label}}、{{waiting}}"
+  "menu": {
+    "title": "メニュー",
+    "close": "メニューを閉じる",
+    "more": "その他",
+    "allWorkspaces": "すべて表示",
+    "unreadElsewhere": "他のワークスペースに未読があります"
   },
   "home": {
     "greeting": {
@@ -191,6 +194,7 @@
       "kept": "アプリにすでにあった内容を表示しています。"
     },
     "favorites": "お気に入り",
+    "firstWidget": "最初のウィジェットを追加しましょう",
     "recent": "最近",
     "view": {
       "title": "会話の表示",
@@ -201,6 +205,7 @@
     },
     "seeAll": "すべてのチャットを表示",
     "splitEmpty": "チャットはここに表示されます。",
+    "draft": "下書き：",
     "wait": {
       "verb": {
         "approval": "があなたのOKを待っています",
@@ -242,7 +247,20 @@
     "waitIn": "{{where}}で",
     "swipe": {
       "mute": "ミュート",
-      "unmute": "ミュート解除"
+      "unmute": "ミュート解除",
+      "favorite": "お気に入り",
+      "read": "既読",
+      "unread": "未読",
+      "restore": "戻す"
+    },
+    "mutedMark": "ミュート中",
+    "filter": {
+      "label": "表示するチャット",
+      "all": "すべて",
+      "unread": "未読",
+      "waiting": "対応待ち",
+      "noUnread": "すべて既読です",
+      "noWaiting": "対応待ちはありません"
     },
     "first": {
       "title": "最初のエージェントから始めましょう",
@@ -350,9 +368,6 @@
     "headerAgent": "{{who}}。プロフィールを開く",
     "headerChannel": "{{who}}。オプション",
     "headerMembers": "{{who}}。参加者を見る",
-    "inPortrait": "グループ画像のメンバー",
-    "otherParticipants": "その他のメンバー（{{count}}人）",
-    "seeParticipants": "メンバー全員を表示（{{count}}人）",
     "switchHint": "長押しで会話を切り替え",
     "switchTitle": "会話を切り替え",
     "switchSearch": "会話を検索",
@@ -1024,6 +1039,7 @@
     "top": "上部",
     "field": "{{name}}の入力欄",
     "fieldHint": "タイトルのすぐ下で{{name}}と話せます",
+    "favoritesHint": "リストの先頭ではなく、顔の並びで表示します",
     "parts": "表示する項目",
     "reset": "デフォルトに戻す",
     "move": "{{name}}を移動",
@@ -1498,6 +1514,16 @@
       "approval": "あなたの対応待ち",
       "question": "があなたの回答を待っています",
       "mission": "があなたのレビューを待っています"
+    },
+    "waitLead": {
+      "approval": "承認待ち：",
+      "question": "質問：",
+      "mission": "レビュー待ち："
+    },
+    "waitLeadBy": {
+      "approval": "{{name}}が承認待ち：",
+      "question": "{{name}}からの質問：",
+      "mission": "{{name}}がレビュー待ち："
     },
     "doingLabel": "作業中: {{what}}",
     "first": {

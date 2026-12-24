@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ATLAS_ID, asked, controls, ENG_ID, phone, press, seedState, show, words } from "../render";
+import { ATLAS_ID, asked, controls, ENG_ID, on, phone, press, pull, seedState, show, words } from "../render";
 import { approval, notification } from "./fixtures";
 
 const { ActivityScreen } = await import("../../src/features/activity/ActivityScreen");
@@ -55,6 +55,19 @@ test("the decided requests are their own list: how each ended, the newest first,
   expect(words()).not.toContain("João");
   await press(/In line/);
   expect(phone.opened).toEqual(["/approval/new"]);
+});
+
+test("of what waits, one settled elsewhere goes, and the last one left is the very row it was", async () => {
+  const waits = (id: string, text: string) =>
+    notification({ id, waiting: true, source: { channelId: ENG_ID }, latest: { text } });
+  const state = seedState();
+  state.notifications = [waits("n1", "Which photo?"), waits("n2", "Which price?")];
+  await show(<ActivityScreen />, { state });
+  const [stays] = on().getAllByText(/Which price/);
+  state.notifications = state.notifications.filter((n) => n.id === "n2");
+  await pull();
+  expect(words()).not.toContain("Which photo?");
+  expect(stays?.isConnected).toBe(true);
 });
 
 test("a routine whose agent's AI can't run on its computer says so, never that it waits for the computer", async () => {

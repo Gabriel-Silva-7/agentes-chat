@@ -360,3 +360,14 @@ people than asked.
   wait days for its owner to look, and nothing needs to wait for it (§11).
 - **Posting the refreshed chart in a channel.** What people do today, and what this replaces: the latest number gets
   buried, and the conversation fills with reports nobody asked to read.
+
+## Addendum (2026-12-22): the phone's strip has no title
+
+§15's strip was headed by its board's name, with a chevron to fold it and another to switch boards. Every card already
+says what it is, so the strip stands alone and is named only to a screen reader. What there is to do with it is at its
+end: add a widget, switch boards when there is more than one, see them all. A board with no widget yet is one row in
+the list's own shape, "Acompanhe seus números", and nothing at all for someone who can't add one and has no other board
+to switch to. While it loads the strip holds its cards' place, so the list under it never moves.
+
+Its cards are 176 points tall and grow with the person's text size, up to 1.3 times, as the words in them do
+(`stripCardHeight`). At one height, larger words pushed the chart at a card's foot out of it.

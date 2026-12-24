@@ -111,9 +111,12 @@
     "search": "Recherche",
     "withCount": "{{label}}, {{count}}"
   },
-  "dock": {
-    "goTo": "Aller à",
-    "goToWaiting": "{{label}}, {{waiting}}"
+  "menu": {
+    "title": "Menu",
+    "close": "Fermer le menu",
+    "more": "Plus",
+    "allWorkspaces": "Tout voir",
+    "unreadElsewhere": "Non lus dans d'autres espaces de travail"
   },
   "home": {
     "greeting": {
@@ -203,6 +206,7 @@
       "kept": "Affichage de ce qui était déjà dans l'app."
     },
     "favorites": "Favoris",
+    "firstWidget": "Ajoutez votre premier widget",
     "recent": "Récents",
     "view": {
       "title": "Afficher les conversations",
@@ -213,6 +217,7 @@
     },
     "seeAll": "Voir toutes les discussions",
     "splitEmpty": "Vos discussions s'ouvrent ici.",
+    "draft": "Brouillon :",
     "wait": {
       "verb": {
         "approval": "a besoin de votre accord",
@@ -258,7 +263,20 @@
     "waitIn": "dans {{where}}",
     "swipe": {
       "mute": "Sourdine",
-      "unmute": "Réactiver"
+      "unmute": "Réactiver",
+      "favorite": "Favori",
+      "read": "Lu",
+      "unread": "Non lu",
+      "restore": "Restaurer"
+    },
+    "mutedMark": "en sourdine",
+    "filter": {
+      "label": "Discussions à afficher",
+      "all": "Toutes",
+      "unread": "Non lues",
+      "waiting": "En attente",
+      "noUnread": "Vous avez tout lu",
+      "noWaiting": "Rien ne vous attend"
     },
     "first": {
       "title": "Commencez par votre premier agent",
@@ -378,9 +396,6 @@
     "headerAgent": "{{who}}. Ouvrir le profil",
     "headerChannel": "{{who}}. Options",
     "headerMembers": "{{who}}. Voir qui est là",
-    "inPortrait": "Sur l’image du groupe",
-    "otherParticipants": "Autres participants ({{count}})",
-    "seeParticipants": "Voir tous les participants ({{count}})",
     "switchHint": "Maintenez pour changer de conversation",
     "switchTitle": "Changer de conversation",
     "switchSearch": "Rechercher des conversations",
@@ -1190,6 +1205,7 @@
     "top": "En haut",
     "field": "Champ de {{name}}",
     "fieldHint": "Pour parler à {{name}} sous le titre",
+    "favoritesHint": "Sur une bande de visages, et non en haut de la liste",
     "parts": "Ce qui s’affiche",
     "reset": "Rétablir par défaut",
     "move": "Déplacer {{name}}",
@@ -1694,6 +1710,16 @@
       "approval": "vous attend",
       "question": "attend votre réponse",
       "mission": "attend votre avis"
+    },
+    "waitLead": {
+      "approval": "Attend votre accord :",
+      "question": "Demande :",
+      "mission": "Attend votre relecture :"
+    },
+    "waitLeadBy": {
+      "approval": "{{name}} attend votre accord :",
+      "question": "{{name}} demande :",
+      "mission": "{{name}} attend votre relecture :"
     },
     "doingLabel": "en cours : {{what}}",
     "first": {

@@ -77,6 +77,19 @@ export function approvalTitle(t: TFunction, approval: TitledApproval): string {
   return sentLine(namesAction(t, title) ? title : (carriedTitle(t, approval, true) ?? title));
 }
 
+/**
+ * The same title as it goes on from a lead ("Needs your OK: merge PR #42"): our own words start in lower case. The
+ * agent's and the server's stay as they were written, where the first word may be a name.
+ */
+export function approvalAsked(t: TFunction, approval: TitledApproval, locale: string): string {
+  const title = approvalTitle(t, approval);
+  const ours = asksInItsWords(approval) ? null : wordedTitle(t, approval);
+  return ours !== null && sentLine(ours) === title ? lowerFirst(title, locale) : title;
+}
+
+/** An agent's own request (ADR 0126) names no target: its title is the summary the agent wrote. */
+const asksInItsWords = ({ tool, params }: TitledApproval) => tool === "request_approval" && !say(params?.target).trim();
+
 /** The longest title a request's own words make (its details, its why): a card's two lines at most. */
 const CARRIED_MAX = 80;
 
@@ -247,8 +260,8 @@ function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
       const action = ASKED_ACTIONS.has(say(p.action)) ? say(p.action) : "other";
       return t(`approval.titles.request_approval.${action}`, { target, defaultValue: approval.title });
     }
-    // The agent's own request (ADR 0126) names no target: its summary, written for the approvers in their language,
-    // says what is asked ("Approve {{target}}" with no target read only "Approve").
+    // The agent's own request (`asksInItsWords`): its summary, written for the approvers in their language, says what
+    // is asked ("Approve {{target}}" with no target read only "Approve").
     return oneLine(say(p.summary)) || null;
   }
   const own = ownToolName(approval);

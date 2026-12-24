@@ -8,6 +8,7 @@ import {
 } from "@agenteschat/client/lib/secret-items";
 import { secretClosedBy, secretLabel, secretValueProblem, siteHost } from "@agenteschat/client/lib/secret-requests";
 import { secretEndedAt } from "@agenteschat/client/lib/secret-words";
+import { useQueryClient } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,6 +18,7 @@ import { useColors, useOrgId, useWhen } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
 import { type AskAnswer, AskButtons, AskCard, AskFoot, useAskStore, useExpired } from "./asks";
 import { AskChoices } from "./cards";
+import { cacheSecret } from "./live";
 import { useRowDirectory, useRowMeId } from "./row-data";
 
 /**
@@ -33,6 +35,7 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
   const dir = useRowDirectory();
   const when = useWhen();
   const c = useColors();
+  const qc = useQueryClient();
   const asks = useAskStore();
   const [answered, setAnswered] = useState<SecretRequest | null>(null);
   const r = answered ?? request;
@@ -68,6 +71,7 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
   const done = (res: SecretRequest) => {
     if (res.status !== "pending") asks?.settle(r.id);
     setAnswered(res);
+    cacheSecret(qc, orgId, r.channelId, res);
   };
   const failed = async (err: unknown) => {
     if ((err as { status?: number }).status !== 409) return setError(errorText(t, err, i18n.language));

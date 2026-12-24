@@ -272,8 +272,12 @@ function cacheReactions(
   });
 }
 
-/** A question was asked or answered: its card (`meta.question`) in every loaded list of the channel. */
-function cacheQuestion(qc: QueryClient, orgId: string, channelId: string, question: AgentQuestion) {
+/**
+ * A question was asked or answered: its card (`meta.question`) in every loaded list of the channel. Answered here, its
+ * own answer goes in at once: over the field the card that took it leaves, and the one in the conversation asked again
+ * until the event came.
+ */
+export function cacheQuestion(qc: QueryClient, orgId: string, channelId: string, question: AgentQuestion) {
   if (!question.messageId) return;
   qc.setQueriesData({ queryKey: ["org", orgId, "channel", channelId] }, (data: unknown) => {
     if (!Array.isArray(data)) return data;
@@ -288,7 +292,7 @@ function cacheQuestion(qc: QueryClient, orgId: string, channelId: string, questi
  * (`meta.secretRequest`) in every loaded list of the channel, threads included, so the card and the line above the
  * composer follow an answer given elsewhere.
  */
-function cacheSecret(qc: QueryClient, orgId: string, channelId: string, secretRequest: SecretRequest) {
+export function cacheSecret(qc: QueryClient, orgId: string, channelId: string, secretRequest: SecretRequest) {
   if (!secretRequest.messageId) return;
   cacheMessageMeta(qc, orgId, channelId, secretRequest.messageId, () => ({ secretRequest }));
 }

@@ -9,6 +9,7 @@ import {
   mineOnRight,
   openAtOf,
   opensAtLastRead,
+  phoneLookOf,
   textSizeOf,
   unreadThreadRootId,
 } from "../src/lib/chat-look";
@@ -51,6 +52,17 @@ test("channels and DMs keep their own style and color choices across devices", (
   expect(chatLookOf(prefs, true)).toEqual({ style: "comfortable", tone: "light" });
   expect(chatLookOf({ channelStyle: "left" }, false)).toEqual({ style: "left", tone: "light" });
   expect(chatLookOf({ dmTone: "strong", channelTone: "light" }, false)).toEqual({ style: "bubbles", tone: "light" });
+});
+
+test("the phone opens on the page look, in a channel and in a DM, and a look the person chose wins there too", () => {
+  for (const dm of [false, true]) {
+    expect(phoneLookOf(undefined, dm)).toEqual({ style: "comfortable", tone: "light" });
+    expect(phoneLookOf({ textSize: "lg" }, dm)).toEqual({ style: "comfortable", tone: "light" });
+  }
+  const prefs = { channelStyle: "bubbles", channelTone: "strong", dmTone: "strong" } as const;
+  expect(phoneLookOf(prefs, false)).toEqual({ style: "bubbles", tone: "strong" });
+  expect(phoneLookOf(prefs, true)).toEqual({ style: "comfortable", tone: "strong" });
+  expect(phoneLookOf({ dmStyle: "left" }, true)).toEqual({ style: "left", tone: "light" });
 });
 
 test("my rows stand apart only in the styles that keep the right side", () => {

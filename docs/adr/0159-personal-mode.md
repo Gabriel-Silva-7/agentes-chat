@@ -221,9 +221,30 @@ column, four fill a two-by-two grid. Further participants count towards a badge 
 The web uses the same layout for personal groups. Team channels on the web keep their `#`.
 
 On the phone, tapping the count in the list shows the participants outside the picture without opening the
-conversation. From there the full member list is one tap away. In the iPhone header, the name overlaps the bottom
-of the picture slightly, so its count moves to the upper right. The picture opens the other participants when there
-are any. The name always opens the full list.
+conversation. From there the full member list is one tap away. In the conversation's header the picture stands
+beside the name with no count on it (ADR 0035, addendum of 2026-12-22), and a tap on either opens the full list.
+
+## Amendment (2026-12-22): on the phone, a group's picture is its members' blocks
+
+The picture put four small agents, each with its own sky, hat and body, into a tile the size of one face, and a dark
+round "+5" over them. In a row an agent's body was under 20 points and its eyes under 2, and the count hid the two faces
+under it.
+Tapping the count opened a sheet that named the four "in the mosaic" and listed the "other participants", a split that
+means nothing to who reads the list, and it stood where a tap is meant to open the conversation.
+
+- **A block each** (`groupBlocks`, `drawBlock`): up to four members, each filling its part of one rounded square, a 24th
+  of its side of air between them, whole device pixels. Two stand side by side, three are a tall one and two squares,
+  four a grid. The square keeps a face's corners (30% of its side), the ones where blocks meet are small (9%). An agent
+  is its block: its body's own tones, lit from the top, with its eyes on them, no sky, outline or accessory. A person's
+  photo fills theirs, or their letter.
+- **No count.** The picture says who, the members' screen how many. A tap on it opens the conversation as the rest of
+  the row does. "Membros" in the row's long press opens the list, as a tap on the name in the conversation's bar does.
+- **At work**, an agent's aura runs right outside its own block, in the air (`blockAura`, ADR 0084 §26), all of them on
+  one canvas.
+- **Cheap in a list**: a block is drawn once for each look and shape and kept as a native image (`AgentBlock`,
+  `keepStill`). A row's picture went from six native views a member to three.
+
+Web: a personal workspace's groups keep the earlier picture in the sidebar, which has no row this large.
 
 ## Amendment (2026-12-22): a team's channel is named in any script
 

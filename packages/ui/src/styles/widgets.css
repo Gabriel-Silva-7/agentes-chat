@@ -745,15 +745,21 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
+  box-sizing: border-box;
   min-width: 0;
   height: 100%;
+  /* Its number's line and the 3 under it: kept over every bar, so the tallest has room for its own. */
+  --wk-bar-v: 25px;
+  padding-top: var(--wk-bar-v);
   transition: opacity 0.12s;
 }
-/* Only the number, whole: never cut, even when it is wider than its bar. */
+/* Only the number, whole: never cut, even when it is wider than its bar. It takes nothing of the bar's height (its
+   margin gives its line back): a bar is as tall as its value, so 33 beside 41 never stands as tall as 41. */
 .wk-bar__v {
-  margin-bottom: 3px;
+  margin: calc(-1 * var(--wk-bar-v)) 0 3px;
   font-size: var(--text-sm);
   font-weight: 700;
+  line-height: 22px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

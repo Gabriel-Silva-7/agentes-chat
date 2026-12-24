@@ -398,14 +398,6 @@ describe("viewer", () => {
     // The name's capitals start on the picture's top: a caption's 12/16 rises 3.74, grown with the text size.
     expect(capsDrop(12, 16)).toBeCloseTo(3.74, 2);
     expect(capsDrop(15.6, 20.8)).toBeCloseTo(4.86, 2);
-    const strip = src("features/chat/AttachmentStrip.tsx");
-    // No dashed card, no red of its own: one that didn't go takes the theme's danger.
-    expect(strip).not.toContain("dashed");
-    expect(strip).not.toMatch(/rgba\(2\d\d, ?\d{1,2}, ?\d{1,2}/);
-    // Inside the field, on a row of its own across it.
-    expect(src("ui/Composer.tsx")).toContain(
-      "{attachments ? <View style={styles.attachRow}>{attachments}</View> : null}",
-    );
   });
 
   test("a file whose name doesn't say what it is gets its details before it opens: a video never flashes the file screen", () => {

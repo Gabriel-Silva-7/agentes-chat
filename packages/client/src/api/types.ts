@@ -2085,6 +2085,8 @@ export interface Message {
   /** Client only, on a `failed` one the server refused: why (`sendFailureText`). */
   sendFailure?: { status: number; code: string; message: string; params?: Record<string, unknown> };
   createdAt: string;
+  /** When its words last changed (a routine's post of the day that was added to), null as posted. Absent: not said. */
+  editedAt?: string | null;
 }
 
 /** How an agent's question to another agent (`ask_agent`), or the work it handed it (`tell_agent`), ended. */

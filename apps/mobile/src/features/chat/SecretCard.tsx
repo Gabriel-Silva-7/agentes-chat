@@ -18,11 +18,24 @@ import {
   siteHost,
 } from "@agenteschat/client/lib/secret-requests";
 import { secretEndedAt, secretOutcome } from "@agenteschat/client/lib/secret-words";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 import { sealSecret } from "@/lib/secret-box";
-import { Button, CodeInput, fieldText, haptics, Icon, LineIcon, Locked, SecretInput, Text, useToast } from "@/ui";
+import {
+  Button,
+  CodeInput,
+  fieldText,
+  haptics,
+  Icon,
+  LineIcon,
+  Locked,
+  Pressable,
+  SecretInput,
+  Text,
+  useToast,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { chatHref } from "../links/logic";
 import { useColors, useOrgId, useWhen } from "../shared/hooks";
@@ -30,6 +43,7 @@ import { successHaptic } from "../shared/parts";
 import { codeLength, secretToVaultInput, vaultSaveOffered } from "../vault/logic";
 import { type AskAnswer, AskButtons, AskCard, AskFoot, useAskStore, useExpired } from "./asks";
 import { AskChoices } from "./cards";
+import { cacheSecret } from "./live";
 import { useRowDirectory, useRowMeId } from "./row-data";
 
 /** How long a failed save keeps the typed value for "Try again" (ADR 0144), at most. */
@@ -60,15 +74,17 @@ export function SecretCard({ request }: { request: SecretRequest }) {
   const when = useWhen();
   const c = useColors();
   const toast = useToast();
+  const qc = useQueryClient();
   const asks = useAskStore();
   const saveToVault = useSaveSecretToVault(orgId);
-  // What this phone did to it (the message's copy changes only when the server says so).
+  // What this phone did to it.
   const [answered, setAnswered] = useState<SecretRequest | null>(null);
   const [value, setValue] = useState("");
   const [username, setUsername] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"send" | "share" | "decline" | null>(null);
-  const r = answered ?? request;
+  // The conversation's word of it once it ended: the card stays the same one through that, saving it to the Vault.
+  const r = request.status === "pending" ? (answered ?? request) : request;
   const code = codeLength(r);
   const offered = vaultSaveOffered(r);
   const [save, setSave] = useState(true);
@@ -107,6 +123,7 @@ export function SecretCard({ request }: { request: SecretRequest }) {
   const done = (res: SecretRequest) => {
     asks?.settle(r.id);
     setAnswered(res);
+    cacheSecret(qc, orgId, r.channelId, res);
   };
   // Refused: the computer can't take it now and the card goes on, or the request ended and the card says how.
   const failed = async (err: unknown) => {

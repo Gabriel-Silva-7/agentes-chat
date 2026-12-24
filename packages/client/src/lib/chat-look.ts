@@ -63,9 +63,15 @@ export interface ChatPrefs {
   wikiView?: WikiView;
 }
 
-/** Grouped bubbles on every device, unless the person chose a different look. */
+/** Grouped bubbles on the web and the desktop, unless the person chose a different look. */
 export const DEFAULT_CHANNEL_STYLE: ChatStyle = "bubbles";
 export const DEFAULT_DM_STYLE: ChatStyle = "bubbles";
+/**
+ * The phone's own default (ADR 0259, addendum of 2026-12-22): what others say stands on the page itself and mine in
+ * one quiet bubble. On a phone's width a bubble around every answer cost a fifth of each line to its sides and its
+ * padding, and a long answer read as a block; a page has the room to breathe. A look the person chose still wins.
+ */
+export const DEFAULT_PHONE_STYLE: ChatStyle = "comfortable";
 /**
  * Owner's decision (ADR 0259, addendum of 2026-12-17): my bubbles in a light shade of the conversation's color, the
  * agent's in a DM and the workspace's sky elsewhere. The ink one read as a heavy black block. A saved tone still wins.
@@ -112,6 +118,12 @@ export function chatLookOf(prefs: ChatPrefs | undefined, dm: boolean): { style: 
         style: prefs?.channelStyle ?? DEFAULT_CHANNEL_STYLE,
         tone: prefs?.channelTone ?? DEFAULT_CHAT_TONE,
       };
+}
+
+/** `chatLookOf` on the phone, whose default is its own (`DEFAULT_PHONE_STYLE`). */
+export function phoneLookOf(prefs: ChatPrefs | undefined, dm: boolean): { style: ChatStyle; tone: ChatTone } {
+  const chosen = dm ? prefs?.dmStyle : prefs?.channelStyle;
+  return { ...chatLookOf(prefs, dm), style: chosen ?? DEFAULT_PHONE_STYLE };
 }
 
 /** Whether my own rows stand apart on the right. In the others, a row of mine is a row like anyone's. */

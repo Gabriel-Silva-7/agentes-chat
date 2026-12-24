@@ -19,6 +19,7 @@ import { motionHeld, onMotionHeld } from "../sky/engine";
 import { PAINT_ATTRS } from "../theme";
 import {
   ACCESSORY_REACH,
+  type AgentColorName,
   bodyTones,
   type CallGesture,
   callPose,
@@ -40,7 +41,7 @@ export interface LiveAgent {
   box: HTMLElement;
   /** Read each frame: what to draw. */
   look: () => {
-    color?: DrawAgentOptions["color"];
+    color?: AgentColorName;
     eyes?: DrawAgentOptions["eyes"];
     accessory?: string;
     state: "idle" | "thinking" | "writing" | "waiting" | "sleeping";

@@ -3,7 +3,7 @@ import type { Message } from "@agenteschat/client";
 import { QueryClient, useQueryClient } from "@tanstack/react-query";
 import { createElement, type ReactNode, useImperativeHandle } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
-import { ADA_ID, controls, ENG_ID, ORG_ID, phone, press, seedState, settle, show, words } from "../render";
+import { ADA_ID, controls, ENG_ID, ORG_ID, on, phone, press, seedState, settle, show, words } from "../render";
 
 const { FlatList } = await import("react-native");
 mock.module("@legendapp/list/keyboard", () => ({
@@ -78,7 +78,7 @@ test("a picture's message shows no thread, and Reply opens the picture's comment
   expect(controls().filter((name) => name === "1 reply")).toHaveLength(1);
   const [onPicture, onWords] = document.querySelectorAll<HTMLElement>("[aria-label='Swipe to reply']");
   await press(onWords as HTMLElement);
-  expect(words()).toContain("Replying to João");
+  expect(on().getByLabelText(/^Replying to João/)).toBeTruthy();
   expect(phone.opened).toEqual([]);
   await press(onPicture as HTMLElement);
   await settle(20);

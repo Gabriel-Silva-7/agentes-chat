@@ -11,13 +11,14 @@ import { type CodeToken, codeLangOfPath, highlightCode } from "@agenteschat/clie
 import { errorText } from "@agenteschat/client/lib/errors";
 import { memo, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Pressable, Text as RNText, StyleSheet, View } from "react-native";
+import { FlatList, Text as RNText, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Disclosure,
   EmptyState,
   Icon,
   InkOrbit,
+  Pressable,
   RADIUS,
   RowPressable,
   SCREEN_X,

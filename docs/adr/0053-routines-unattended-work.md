@@ -326,6 +326,7 @@ A routine that reports several times a day (tests every few hours, a watch that 
 2. **Nothing new to count.** The post grown in place notifies nobody and starts nothing. Its event (`message.created` with the same id) redraws it where it is, but the conversation lists hear no `channel.activity` for it, so it is never unread and never moves to the top.
 3. **When it is a new message.** A text that mentions someone (it is meant to reach them), one with a GIF, one where the post is sealed (a confidential thread, ADR 0190), the first post of the day, or one that would grow the post past `ROUTINE_POST_MAX` (four `hand_off` messages, 32,000 characters): that one is a new message, and the next repeats add to it.
 4. **Unchanged.** `wake_me` (the `routine_handoff` notice and the run it wakes), the routine run's own record, and what the routine's tag on the message shows.
+5. **Each addition keeps its time** (2026-12-22). `meta.routineAdds` lists them, oldest first: when it was said (`at`) and where it starts in the body (`from`, right after the blank line). One post holding five reports read as one long text whose newest words were at its foot; with these an app shows the newest open and the earlier ones a line each (`routineAddsOf` in `packages/client/src/lib/routines.ts`, the phone's `reportPartsOf`, ADR 0259). A reader trusts them only while they still point at a blank line's end: a post whose words changed since shows whole.
 
 
 ## Addendum (2026-12-03): GitHub pull request routines without a public webhook

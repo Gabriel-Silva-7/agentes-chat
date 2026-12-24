@@ -212,7 +212,7 @@ export function WikiTrashScreen() {
           })}
           {writes ? (
             <View style={styles.empty}>
-              <Button variant="secondary" size="sm" label={t("wiki.trash.empty")} onPress={() => purge()} />
+              <Button variant="secondary" size="sm" centered label={t("wiki.trash.empty")} onPress={() => purge()} />
             </View>
           ) : null}
         </Locked>
