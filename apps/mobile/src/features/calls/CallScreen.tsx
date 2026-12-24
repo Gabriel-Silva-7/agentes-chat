@@ -7,7 +7,7 @@ import { rejoinIsOver } from "@agenteschat/client/lib/call-reconnect";
 import { type CallSeatState, callSeats, seatedIn, whoDidNotPickUp } from "@agenteschat/client/lib/call-seat";
 import { RING_EVERY_MS } from "@agenteschat/client/lib/call-sounds";
 import { captionsFollow } from "@agenteschat/client/lib/call-store";
-import { errorText } from "@agenteschat/client/lib/errors";
+import { answerWithin, errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { ConversationSeat, useSeatFor } from "@agenteschat/client/lib/seat-context";
@@ -55,6 +55,7 @@ import {
   callDropOf,
   clockStart,
   identityOf,
+  JOIN_LIMIT_MS,
   officeViewsOf,
   roomIdentities,
   stageScreens,
@@ -90,6 +91,7 @@ import {
   setSpeaker,
   silence,
   useCallSession,
+  useInCall,
 } from "./session";
 import type { CallView } from "./types";
 
@@ -260,8 +262,9 @@ function Ring({
   }, [done]);
   const busy = acting || answering || finding || over;
   // Away, the call's end can't reach this screen, and Android goes on with the vibration by itself: the repeated push
-  // rings meanwhile.
-  const rings = useAppActive(INACTIVE_GRACE_MS) && !busy && focused;
+  // rings meanwhile. In a call, a ring whose screen was under it makes no sound over people talking.
+  const inCall = useInCall();
+  const rings = useAppActive(INACTIVE_GRACE_MS) && !busy && focused && !inCall;
   useEffect(() => {
     if (!rings) return;
     playSound("ring");
@@ -277,7 +280,7 @@ function Ring({
     setAnswering(false);
     setDeclining(true);
     try {
-      await calls.decline(ring.orgId, callId);
+      await answerWithin(calls.decline(ring.orgId, callId), JOIN_LIMIT_MS);
       endRing(ring);
     } catch (error) {
       declined.current = false;

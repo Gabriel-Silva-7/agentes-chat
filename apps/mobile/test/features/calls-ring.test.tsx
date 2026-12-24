@@ -516,6 +516,26 @@ test("its notification answered in a workspace that can't be found, the ring giv
   expect(asked).toEqual([["decline", NORTH, CALL]]);
 });
 
+test("two rings up, one answered: the other's screen under the call makes no sound", async () => {
+  await open();
+  await says(ring({ orgId: ORG_ID, channelId: "dm-1", callId: "0192f1a0-7c3e-7a11-9b2c-3d4e5f600003" }));
+  await says(ring({ orgId: ORG_ID, channelId: "dm-1" }));
+  await press("Answer");
+  await pass();
+  expect(callNow()?.callId).toBe(CALL);
+  sounds = [];
+  await act(async () => router.back());
+  await pass(620);
+  expect(sounds).not.toContain("ring");
+});
+
+test("the end of an older ring, heard after the call's next one began, leaves that one ringing", async () => {
+  await open();
+  await says(ring());
+  await saysOver(ring(), "missed");
+  expect(pressable("Answer")).not.toBeNull();
+});
+
 test("back with two rings up, each is asked about: neither rings on after its end", async () => {
   await open();
   const under = ring();

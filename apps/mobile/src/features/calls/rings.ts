@@ -127,9 +127,10 @@ const subscribe = (l: () => void) => {
   return () => void listeners.delete(l);
 };
 
-/** The last ring of this call this phone heard of, over or not. */
+/** The ring of this call that goes on, else the last one this phone heard of: an older one's end may come after it. */
 export function useRing(callId: string): Ring | undefined {
-  const read = () => rings.findLast((r) => r.callId === callId);
+  const read = () =>
+    rings.findLast((r) => r.callId === callId && !r.over) ?? rings.findLast((r) => r.callId === callId);
   return useSyncExternalStore(subscribe, read, read);
 }
 
