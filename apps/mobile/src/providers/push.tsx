@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { AppState } from "react-native";
 import { answerHref } from "@/features/calls/logic";
 import { registerCallActions, runCallAction } from "@/features/calls/push";
+import { takeRingAlong } from "@/features/calls/rings";
 import { registerDeviceActions, runDeviceAction } from "@/features/devices/push";
 import { useAfterLaunch } from "@/features/launch/after-launch";
 import { isRevealed, markCame, markComing, useShown } from "@/features/launch/launched";
@@ -236,7 +237,10 @@ export function PushProvider({ children }: { children: ReactNode }) {
           // isn't saved there was asked about (`leaveHeldScreens`).
           const show = () => {
             if (orgId) setOrgRef.current?.(orgId);
-            if (switching) closeToHome();
+            if (switching) {
+              if (data.callId) takeRingAlong(data.callId);
+              closeToHome();
+            }
             if (web) openWebPath(web);
             // Under the opening it is there in place: sliding in, it would come over a home the sky was folding into.
             else router.push(isRevealed() || !anchor ? to : (stillHref(to) as typeof to), anchor);

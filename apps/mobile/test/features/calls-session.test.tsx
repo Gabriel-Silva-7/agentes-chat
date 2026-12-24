@@ -92,6 +92,7 @@ const { callLeft, callNow, forgetCall, joinCall, leaveCall, setCamera, setMic } 
   "../../src/features/calls/session"
 );
 const { CallScreen } = await import("../../src/features/calls/CallScreen");
+const { forgetRings } = await import("../../src/features/calls/rings");
 const { VoiceSection } = await import("../../src/features/calls/VoiceSection");
 const { CallerRing, ControlTakenOver, OngoingCallNotice } = await import("../../src/features/calls/entry");
 const { CallLine, useCallOn } = await import("../../src/features/calls/CallLine");
@@ -132,6 +133,7 @@ afterEach(async () => {
   void leaveCall();
   forgetCall();
   forgetCallSeats();
+  forgetRings();
 });
 
 test("leaving while it connects stops the join, and leaves my other device in the call", async () => {
@@ -786,7 +788,7 @@ test("a guest's call says Direct call, has nothing to invite, record or take out
   expect(pressable("Remove from the call") === null).toBe(true);
 });
 
-test("a ring for a guest stops once the call is no longer theirs to see", async () => {
+test("a ring for a guest stops, and its screen closes, once the call is no longer theirs to see", async () => {
   let gone = false;
   screenCalls = {
     available: async () => ({ available: true }),
@@ -822,7 +824,7 @@ test("a ring for a guest stops once the call is no longer theirs to see", async 
   await qc?.invalidateQueries({ queryKey: callKeys.call(ORG_ID, "call") });
   await settle(4);
   expect(controls()).not.toContain("Answer");
-  expect(words()).toContain("Call ended");
+  expect(phone.back).toBe(1);
 });
 
 test("a guest is marked in the people list, and anyone of the conversation takes them out", async () => {

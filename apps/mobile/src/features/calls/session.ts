@@ -206,6 +206,10 @@ export const callNow = () => current;
 /** The call this phone is in, or null. */
 export const useCallSession = () => useSyncExternalStore(subscribe, callNow, callNow);
 
+const inCallNow = () => current !== null && current.status !== "ended";
+/** Whether this phone is in a call: its reader isn't drawn again with each change of the call. */
+export const useInCall = () => useSyncExternalStore(subscribe, inCallNow, inCallNow);
+
 /** This person spoke or tapped: the quiet clock starts again, and the server hears it at most every 30 s. */
 export function markActive() {
   if (!current) return;
