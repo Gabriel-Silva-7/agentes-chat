@@ -585,6 +585,8 @@ export interface OutboxPump {
   pump(): Promise<number>;
   /** Jobs running now. */
   inFlight(): number;
+  /** The agent runs whose job runs now. */
+  runs(): string[];
   /** Resolves when every running job has finished. */
   idle(): Promise<void>;
   /**
@@ -879,7 +881,7 @@ export function createOutboxPump(
     long: capOf(s.long),
     background: capOf(backgroundSlotsOf(s.long)),
   });
-  const running = new Set<Promise<void>>();
+  const running = new Map<Promise<void>, OutboxJob>();
   let backgroundRunning = 0;
   const noWaits = (): Record<Lane, number[]> => ({ quick: [], long: [], background: [] });
   let waits = noWaits();
@@ -918,15 +920,19 @@ export function createOutboxPump(
           if (job.background) backgroundRunning--;
           options.onSlotFree?.();
         });
-        running.add(p);
+        running.set(p, job);
       }
       peak.quick = Math.max(peak.quick, running.size - longRunning);
       peak.long = Math.max(peak.long, longRunning);
       return jobs.length;
     },
     inFlight: () => running.size,
+    runs: () =>
+      [...running.values()].flatMap(({ kind, payload }) =>
+        kind === RUN_JOB && typeof payload.runId === "string" ? [payload.runId] : [],
+      ),
     async idle() {
-      while (running.size > 0) await Promise.all(running);
+      while (running.size > 0) await Promise.all(running.keys());
     },
     async tune({ now = new Date(), lateBeats = 0, rssBytes = process.memoryUsage().rss } = {}) {
       const [due, dbMs] = [

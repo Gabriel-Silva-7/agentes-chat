@@ -23,8 +23,10 @@ import {
   createAgent,
   createJobHandlers,
   createMissionEngine,
+  createOutboxPump,
   createRoutine,
   decideApproval,
+  drainJobs,
   drainLocalRuns,
   drainOutbox,
   enqueue,
@@ -971,6 +973,40 @@ test("a turn handed back by a stopping server and gone from its computer is sent
   expect(seen[2]?.trigger).toContain("cut off because the server restarted");
   expect(seen[2]?.trigger).toMatch(/with no result recorded: [^\n]*run_code/);
   expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("done");
+});
+
+test("a stopping worker ends only once the turns it left on their computers are back in the queue", async () => {
+  f = await setup();
+  await computerAgent(f);
+  const { brain, seen } = scriptedComputerBrain(async function* (_n, _turn, io) {
+    yield { type: "tool_started", id: "b-1", name: "Bash", input: { command: "sleep 600" } };
+    await new Promise<void>((r) => io.signal.addEventListener("abort", () => r(), { once: true }));
+    yield { type: "error", code: "turn_left", message: "The turn goes on on the computer.", retryable: true };
+  });
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+  });
+  const pump = createOutboxPump(f.db, handlers, { workerId: "old" });
+  await post(f, "@dev roda o build");
+  await until(async () => {
+    await pump.pump();
+    return seen.length === 1;
+  });
+  // The database answers over a network: a run lets go here well before its job is written back.
+  const { $client: client } = f.db as unknown as { $client: { query(...args: unknown[]): Promise<unknown> } };
+  const query = client.query.bind(client);
+  client.query = async (...args) => {
+    await Bun.sleep(15);
+    return query(...args);
+  };
+  await drainJobs(f.db, pump, "old", drainLocalRuns(0));
+  client.query = query;
+  const jobs = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"));
+  expect(jobs.map((job) => job.status)).toEqual(["pending"]);
+  expect(pump.runs()).toEqual([]);
+  await pump.idle();
 });
 
 test("a turn a stopping server did end on its computer goes again as a cut one: what ran, and each call left open", async () => {

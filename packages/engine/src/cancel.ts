@@ -16,7 +16,7 @@ import { cancelOrgTasks, type TaskCall } from "./machine-tasks";
 import { insertMessage, type Message, messageView } from "./messages";
 import { resolveQuestionNotifications } from "./notification-producers";
 import { can, type Membership, requireActiveMembership } from "./organizations";
-import { enqueue, jobsOfRun } from "./outbox";
+import { enqueue, jobsOfRun, type OutboxPump, releaseJobs } from "./outbox";
 import { type AgentQuestionRow, publishQuestion, syncQuestionMessage } from "./questions";
 import { lineLocale } from "./requester";
 import { isRightHandId } from "./right-hand";
@@ -121,6 +121,24 @@ export async function drainLocalRuns(ms: number, options: { graceMs?: number } =
   const grace = Date.now() + (options.graceMs ?? 5_000);
   while (active.size > 0 && Date.now() < grace) await Bun.sleep(50);
   return interrupted;
+}
+
+/** How long a stopping worker waits, after its runs let go, for their jobs to be written back to the queue. */
+export const HAND_BACK_MS = 2_000;
+
+/**
+ * A stopping worker's jobs: waits for them to finish, until `until` settles, then hands the rest back to the queue, due
+ * at once for the next instance (`releaseJobs`). Returns how many went back.
+ *
+ * A run stops executing here (`drainLocalRuns`) a few statements before its job is back in the queue. The database
+ * closes after this, so those jobs get up to `HAND_BACK_MS` more: one cut there stays claimed, and its run waits for
+ * the stale-run sweep. A run still executing isn't waited for: the sweep decides on it.
+ */
+export async function drainJobs(db: Database, pump: OutboxPump, workerId: string, until: Promise<unknown>) {
+  await Promise.race([pump.idle(), until]);
+  const deadline = Date.now() + HAND_BACK_MS;
+  while (pump.runs().some((runId) => !executesHere(runId)) && Date.now() < deadline) await Bun.sleep(10);
+  return releaseJobs(db, workerId);
 }
 
 /** Cross-instance: "stop and send" (`steer: "now"`) cuts the run's current model call short; the run goes on. */
