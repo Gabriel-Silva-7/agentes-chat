@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { useArrival } from "@/features/arrival/useArrival";
 import { usePlanTurnedOn } from "@/features/billing/PaidMoment";
-import { CallerRing, ControlTakenOver, useCallRings } from "@/features/calls/entry";
+import { CallerRing, ControlTakenOver, OngoingCallNotice, useCallRings } from "@/features/calls/entry";
 import { useCallRecordingSignals } from "@/features/calls/RecordingMark";
 import { HoldBehind, HoldMenu } from "@/features/chat/hold/HoldMenu";
 import { readyLocalFiles } from "@/features/chat/send-files";
@@ -81,6 +81,7 @@ export default function AppLayout() {
       <AppWork />
       <ArrivalWork />
       <CallerRing />
+      <OngoingCallNotice />
       <ControlTakenOver />
       {/* A message held still, lifted over the conversation with its reactions and its actions (ADR 0310). */}
       <HoldMenu />

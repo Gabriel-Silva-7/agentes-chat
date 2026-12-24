@@ -5,7 +5,7 @@ import { parseFaceEvent } from "@agenteschat/client/lib/call-faces";
 import { capTiles, raisedHands } from "@agenteschat/client/lib/call-grid";
 import { agentKeepsCallAwake } from "@agenteschat/client/lib/call-idle";
 import { activityOf, type CallMarks, isAtWork, marksOf, NO_MARKS } from "@agenteschat/client/lib/call-room";
-import { type CallSeatState, callSeats, seatedIn } from "@agenteschat/client/lib/call-seat";
+import { type CallSeatState, type CallSeats, callSeats, seatedIn } from "@agenteschat/client/lib/call-seat";
 import { workAuraColors } from "@agenteschat/ui/agent/aura";
 import { type AgentColorName, gradientOf } from "@agenteschat/ui/agent/engine";
 import { isCameraReaction } from "@agenteschat/ui/camera/catalog";
@@ -102,6 +102,10 @@ export type TileChip = "ai" | "thinking" | "working" | "ringing" | "connecting" 
 
 /** Being called, or on their way in: on screen, and not in the call yet. */
 export const tileWaits = (tile: Pick<Tile, "chip">) => tile.chip === "ringing" || tile.chip === "connecting";
+
+/** Where the call's clock counts from (ms since the epoch): its pick-up, or this phone's own join. */
+export const clockStart = (line: Pick<CallSeats, "since">, joinedAt: number): number =>
+  line.since ? Date.parse(line.since) : joinedAt;
 
 /** Who the room has, for `callSeats`; null until it says. */
 export const roomIdentities = (room: readonly RoomMember[]): ReadonlySet<string> | null =>

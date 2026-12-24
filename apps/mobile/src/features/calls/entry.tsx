@@ -19,6 +19,7 @@ import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { useSurface } from "../shared/parts";
 import { useCallAiBefore } from "./CallAi";
 import {
+  clockStart,
   homeCalls,
   inElsewhere,
   JOIN_LIMIT_MS,
@@ -31,7 +32,7 @@ import {
 import { callKeys, useCall, useCallPresence, useCalls, useCallsAvailable, useLiveCalls } from "./queries";
 import { RecordingDotSaid } from "./RecordingMark";
 import { isCapturing, liveRecordingOf } from "./recording";
-import { callLeft, callNow, joinCall, ringBackWhile, useCallSession } from "./session";
+import { callLeft, callNow, joinCall, noteOngoing, ringBackWhile, useCallSession } from "./session";
 import type { CallView } from "./types";
 
 /**
@@ -79,6 +80,20 @@ export function useCallPlace(channelId: string | undefined, guest = false): stri
   if (dm) return dm.with.name;
   const channel = channels.data?.find((c) => c.id === channelId);
   return channel ? `#${channel.name}` : guest ? t("call.guestName") : "";
+}
+
+/** Tells the ongoing notification of this phone's call its name, once the lists that hold it are here, and its clock. */
+export function OngoingCallNotice() {
+  const session = useCallSession();
+  const meId = useMeId() ?? "";
+  const place = useCallPlace(session?.channelId, session?.guest);
+  const call = useCall(session && session.status !== "ended" ? session.callId : null).data;
+  const joined = session?.startedAt ?? 0;
+  const line = callSeats(call, roomIdentities(session?.members ?? []), meId);
+  const since = line.ringing ? 0 : clockStart(line, joined);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the next join is told again, of this same call too.
+  useEffect(() => noteOngoing(place, since), [joined, place, since]);
+  return null;
 }
 
 /** "In a call" (or "In a call in #standup" where that channel is mine to see) for a profile; null when not in one. */

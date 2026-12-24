@@ -7,6 +7,7 @@ import { type SoundName, setSoundPlayer } from "@agenteschat/client/lib/sounds";
 import { environmentManager, type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { fakeBrowserOf, LODI_ID, withRightHand } from "../../../web/test/fake-api";
+import type { OngoingCall } from "../../src/features/calls/call-service";
 import type { RoomMember } from "../../src/features/calls/logic";
 import type { RoomHandlers } from "../../src/features/calls/room-sfu";
 import type { CallsApi } from "../../src/features/calls/routes";
@@ -58,14 +59,27 @@ mock.module("../../src/features/computer/ScreenWatch", () => ({
 mock.module("@livekit/react-native-webrtc", () => ({
   RTCView: (o: { streamURL: string }) => <p>video {o.streamURL}</p>,
 }));
+/** Android's ongoing notification: each time it was posted, and its Hang up. */
+const posted: OngoingCall[] = [];
+let hangUp: (callId: string) => void = () => undefined;
 mock.module("../../src/features/calls/call-service", () => ({
-  startCallService: () => void order.push("service"),
-  stopCallService: () => undefined,
+  startCallService: (call: OngoingCall) => {
+    order.push("service");
+    posted.push(call);
+  },
+  stopCallService: () => void order.push("service gone"),
+  onCallHangUp: (hear: typeof hangUp) => {
+    hangUp = hear;
+  },
 }));
 mock.module("expo-audio", () => ({
   setAudioModeAsync: async () => undefined,
   requestRecordingPermissionsAsync: async () => ({ granted: true }),
   createAudioPlayer: () => ({ volume: 1, play: () => undefined, seekTo: async () => undefined }),
+}));
+mock.module("expo-camera", () => ({
+  Camera: { requestCameraPermissionsAsync: async () => ({ granted: true }) },
+  CameraView: () => null,
 }));
 mock.module("expo-network", () => ({ addNetworkStateListener: () => ({ remove: () => undefined }) }));
 mock.module("../../src/features/calls/api", () => ({ callsApiOf: () => screenCalls }));
@@ -74,10 +88,12 @@ mock.module("../../src/features/calls/hand", () => ({
   HandFace: ({ children }: { children: ReactNode }) => children,
   HandChip: () => null,
 }));
-const { callLeft, callNow, forgetCall, joinCall, leaveCall, setMic } = await import("../../src/features/calls/session");
+const { callLeft, callNow, forgetCall, joinCall, leaveCall, setCamera, setMic } = await import(
+  "../../src/features/calls/session"
+);
 const { CallScreen } = await import("../../src/features/calls/CallScreen");
 const { VoiceSection } = await import("../../src/features/calls/VoiceSection");
-const { CallerRing, ControlTakenOver } = await import("../../src/features/calls/entry");
+const { CallerRing, ControlTakenOver, OngoingCallNotice } = await import("../../src/features/calls/entry");
 const { CallLine, useCallOn } = await import("../../src/features/calls/CallLine");
 const { callKeys } = await import("../../src/features/calls/queries");
 /** The person signed in. */
@@ -178,6 +194,66 @@ test("Android's call service starts before the media connects, while the app is 
   void leaveCall("left");
   await Bun.sleep(5);
   s.answer();
+});
+
+test("Hang up on Android's ongoing notification leaves the call it names, once", async () => {
+  order.length = 0;
+  connects = async () => ({ disconnect: async () => void order.push("disconnect") });
+  const s = server("in");
+  await join(s.calls);
+  room?.onStatus("connected");
+  hangUp("another call");
+  expect(callNow()?.status).toBe("connected");
+  hangUp("call");
+  hangUp("call");
+  await Bun.sleep(5);
+  expect(callNow()).toMatchObject({ status: "ended", end: "left" });
+  expect(order).toEqual(["service", "connect", "disconnect", "service gone"]);
+  expect(s.asked).toEqual(["leave"]);
+  s.answer();
+});
+
+test("Android's ongoing notification names the call and keeps its clock, and a camera answered after the call ended doesn't bring it back", async () => {
+  posted.length = 0;
+  let cameraOn: () => void = () => undefined;
+  connects = async () => ({
+    disconnect: async () => undefined,
+    setCamera: () =>
+      new Promise<void>((r) => {
+        cameraOn = r;
+      }),
+  });
+  const s = server("in");
+  await join(s.calls, "dm", true);
+  expect(posted.at(-1)).toMatchObject({ place: "In a call", since: 0 });
+  await show(<OngoingCallNotice />);
+  const since = callNow()?.startedAt;
+  expect(posted.at(-1)).toEqual({
+    callId: "call",
+    text: "In a call",
+    place: "Direct call",
+    since: since ?? 0,
+    mic: true,
+    camera: false,
+  });
+  const times = posted.length;
+  const turned = setCamera(true);
+  await Bun.sleep(5);
+  cameraOn();
+  await turned;
+  expect(posted.at(-1)).toMatchObject({ since, camera: true });
+  expect(posted.length).toBe(times + 1);
+  const again = setCamera(true);
+  await Bun.sleep(5);
+  void leaveCall("left");
+  cameraOn();
+  await again;
+  expect(posted.length).toBe(times + 1);
+  s.answer();
+  await callLeft();
+  // Joined again from the ended call's screen: named again.
+  await act(async () => join(s.calls, "dm", true));
+  expect(posted.at(-1)?.place).toBe("Direct call");
 });
 
 test("Try again on a call I started starts it again: leaving it alone ended it", async () => {
@@ -846,6 +922,7 @@ async function placed(
     <>
       <CallScreen callId="call" />
       <CallerRing />
+      <OngoingCallNotice />
       <aside>
         <Screens />
       </aside>
@@ -902,6 +979,21 @@ test("a direct call I placed rings, on the call's screen and the line over the t
   expect(line()).toMatch(/^0:\d\d$/);
   await ringTime();
   expect(rang()).toBe(1);
+});
+
+test("Android's ongoing notification has no clock while the call rings, then counts from the pick-up as the app does", async () => {
+  posted.length = 0;
+  const { says } = await placed("dm", [ada("joining", null)]);
+  expect(posted.length).toBeGreaterThan(0);
+  expect(posted.at(-1)?.since).toBe(0);
+  const pickedUp = new Date(Date.now() - 20_000).toISOString();
+  await says([ada("in", pickedUp)], [there(`a:${ADA_ID}`)]);
+  expect(line()).toMatch(/^0:2\d$/);
+  expect(posted.at(-1)?.since).toBe(Date.parse(pickedUp));
+  // It reconnects: nothing is posted again.
+  const times = posted.length;
+  await says([ada("joining", pickedUp)], []);
+  expect(posted.length).toBe(times);
 });
 
 test("an agent added to a channel's call rings on its tile alone: the clock runs, it isn't counted, no tone", async () => {

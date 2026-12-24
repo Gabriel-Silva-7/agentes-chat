@@ -38,6 +38,7 @@ import {
   callClock,
   callDropOf,
   callerOf,
+  clockStart,
   identityOf,
   officeViewsOf,
   ringsHere,
@@ -251,7 +252,7 @@ function Ended({ session, call }: { session: CallSession | null; call: CallView 
   const dir = useDirectory();
   const meId = useMeId() ?? "";
   const { since } = callSeats(call, null, meId);
-  const length = session ? callClock(Date.now() - (since ? Date.parse(since) : session.startedAt)) : null;
+  const length = session ? callClock(Date.now() - clockStart({ since }, session.startedAt)) : null;
   /** Who a direct call rang and never got. */
   const rang = whoDidNotPickUp(call, meId);
   // Call again is what the line is for: a guest nobody can ring any more isn't named.
@@ -699,7 +700,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
                       ? t("call.drop.lost")
                       : line.ringing
                         ? t("call.ringing")
-                        : `${callClock(Date.now() - (line.since ? Date.parse(line.since) : session.startedAt))} · ${t("call.people", { count: seated.length })}`}
+                        : `${callClock(Date.now() - clockStart(line, session.startedAt))} · ${t("call.people", { count: seated.length })}`}
               </Text>
               {isCapturing(recording) ? <RecordingMark startedAt={recording.startedAt} /> : null}
             </View>
