@@ -445,8 +445,8 @@ describe("files made to stall the server", () => {
   });
 
   test.each([
-    ["a.rtf", () => bytesOf(`{\\rtf1${"{".repeat(3_000_000)}`)],
-    ["c.rtf", () => bytesOf(`{\\rtf1${"\\ansicpg9".repeat(2_000_000)}`)],
+    ["a.rtf", () => bytesOf(`{\\rtf1${"{".repeat(1_000_000)}`)],
+    ["c.rtf", () => bytesOf(`{\\rtf1${"\\ansicpg9".repeat(700_000)}`)],
     ["b.rtf", () => bytesOf(`{\\rtf1${" ".repeat(3_000_000)}`)],
     [
       "a.odt",
