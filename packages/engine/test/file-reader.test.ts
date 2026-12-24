@@ -21,6 +21,9 @@ import { DOC_PICTURE } from "./office-fixtures";
 const bytesOf = (s: string) => new TextEncoder().encode(s);
 const read = (name: string, bytes: Uint8Array, contentType = "application/octet-stream") =>
   readForModel({ name, contentType, bytes });
+const opened = (name: string, bytes: Uint8Array) =>
+  openForModel({ name, contentType: "application/octet-stream", bytes });
+
 describe("openForModel", () => {
   const open = (name: string, bytes: Uint8Array) => openForModel({ name, contentType: "application/pdf", bytes });
 
@@ -121,22 +124,22 @@ describe("readForModel", () => {
     expect(pdfPages(packed)).toBe(140);
   });
 
-  test("Word, PowerPoint and Excel come as their text; a zip as its listing and its text files", () => {
-    const docx = read("contrato.docx", markdownToDocx("# Contrato\n\nOlá & bem-vindo, <Ana>."));
+  test("Word, PowerPoint and Excel come as their text; a zip as its listing and its text files", async () => {
+    const docx = await opened("contrato.docx", markdownToDocx("# Contrato\n\nOlá & bem-vindo, <Ana>."));
     expect(docx.note).toBe("Its text, read out of the Word document, follows.");
     expect(docx.text).toContain("Contrato");
     expect(docx.text).toContain("Olá & bem-vindo, <Ana>.");
 
-    const pptx = read("deck.pptx", pptxFixture());
+    const pptx = await opened("deck.pptx", pptxFixture());
     expect(pptx.text).toBe("## Slide 2\nMetas & prazos\nQ4\n\n## Slide 10\nDez");
 
-    const xlsx = read("precos.xlsx", xlsxFixture());
+    const xlsx = await opened("precos.xlsx", xlsxFixture());
     expect(xlsx.note).toBe("Its sheets follow, each as CSV.");
     expect(xlsx.text).toBe(
       '## Sheet: Preços & prazos\nItem,,Preço,\r\n"Café, moído",sim,12.5,TRUE\n\n## Sheet: Vazia\n(empty)',
     );
 
-    const archive = read(
+    const archive = await opened(
       "fotos.zip",
       zip([
         ["a.txt", "oi"],
@@ -145,13 +148,13 @@ describe("readForModel", () => {
       ]),
     );
     expect(archive.text).toBe(
-      "a.txt (2 bytes)\npasta/b.png (10 bytes, not shown: not plain text)\npasta/precos.csv (21 bytes)\n\n## a.txt\noi\n\n## pasta/precos.csv\nitem,preço\ncafé,12\n",
+      "a.txt (2 bytes)\npasta/b.png (10 bytes, not shown: a picture)\npasta/precos.csv (21 bytes)\n\n## a.txt\noi\n\n## pasta/precos.csv\nitem,preço\ncafé,12\n",
     );
     expect(archive.note).toContain("It is a zip archive (");
     expect(archive.note).toContain("import_file copies it there to unpack it");
   });
 
-  test("a zip's encrypted, damaged and lying entries are left out with the cause, and the rest still reads", () => {
+  test("a zip's encrypted, damaged and lying entries are left out with the cause, and the rest still reads", async () => {
     const names = ["senha.txt", "quebrado.txt", "bomba.txt", "atalho.txt", "manual.pdf", "bom.txt"];
     const bytes = zip(names.map((n) => [n, n === "manual.pdf" ? "%PDF-1.4\n1 0 obj" : `texto de ${n} `.repeat(200)]));
     const view = new DataView(bytes.buffer);
@@ -164,31 +167,33 @@ describe("readForModel", () => {
     view.setUint32(central("quebrado.txt") + 42, 5, true);
     view.setUint32(central("bomba.txt") + 24, 10, true);
     view.setUint32(central("atalho.txt") + 38, 0o120777 * 0x10000, true);
-    const text = read("misto.zip", bytes).text ?? "";
+    const text = (await opened("misto.zip", bytes)).text ?? "";
     expect(text).toContain("senha.txt (4 KB, not shown: password-protected)");
     expect(text).toMatch(/quebrado\.txt \(.*not shown: damaged/);
     expect(text).toContain("bomba.txt (10 bytes, not shown: damaged");
     expect(text).toMatch(/atalho\.txt \(.*not shown: a link to another file\)/);
-    expect(text).toMatch(/manual\.pdf \(.*not shown: not plain text\)/);
+    expect(text).toMatch(/manual\.pdf \(.*not shown: a PDF\)/);
     expect(text.match(/^## .*/gm)).toEqual(["## bom.txt"]);
     expect(text).toContain("texto de bom.txt");
   });
 
-  test("a zip's text stops at the limit per file and in all, whatever it says it holds", () => {
+  test("a zip's text stops at the limit per file and in all, whatever it says it holds", async () => {
     const four = "x".repeat(4_000_000);
     const text =
-      read(
-        "grande.zip",
-        zip([
-          ["enorme.log", "x".repeat(6_000_000)],
-          ["1.log", four],
-          ["2.log", four],
-          ["3.log", four],
-          ["fim.txt", "ainda cabe"],
-        ]),
+      (
+        await opened(
+          "grande.zip",
+          zip([
+            ["enorme.log", "x".repeat(6_000_000)],
+            ["1.log", four],
+            ["2.log", four],
+            ["3.log", four],
+            ["fim.txt", "ainda cabe"],
+          ]),
+        )
       ).text ?? "";
     expect(text).toContain("enorme.log (5.7 MB, not shown: past the 4.8 MB read of one file)");
-    expect(text).toContain("3.log (3.8 MB, not shown: past the 9.5 MB read of one zip)");
+    expect(text).toContain("3.log (3.8 MB, not shown: past the 9.5 MB or the time read of one archive)");
     expect(text.match(/^## .*/gm)).toEqual(["## 1.log", "## 2.log", "## fim.txt"]);
     expect(text).toEndWith("ainda cabe");
   });
@@ -198,7 +203,7 @@ describe("readForModel", () => {
     ["text that lies about its size", "x", 100],
     ["a binary that lies about its size", "\0", 100],
     ["a binary within the limit", "\0", 2_000_000],
-  ])("a zip of many highly compressed files isn't inflated to be left out: %s", (_, fill, declared) => {
+  ])("a zip of many highly compressed files isn't inflated to be left out: %s", async (_, fill, declared) => {
     const packed = new Uint8Array(zlib.deflateRawSync(fill.repeat(Math.max(declared, 2_000_000))));
     const files = Array.from({ length: 299 }, (_, i): [string, Uint8Array] => [`${i}.log`, packed]);
     const bytes = zip([...files, ["fim.txt", "ainda cabe"]], { store: (path) => path !== "fim.txt" });
@@ -211,7 +216,7 @@ describe("readForModel", () => {
     }
     const inflate = spyOn(zlib, "inflateRawSync");
     try {
-      expect(read("bomba.zip", bytes).text?.match(/^## .*/gm)).toEqual(["## fim.txt"]);
+      expect((await opened("bomba.zip", bytes)).text?.match(/^## .*/gm)).toEqual(["## fim.txt"]);
       const inflated = inflate.mock.results.map((r, i) =>
         r.type === "return"
           ? r.value.length
@@ -223,21 +228,24 @@ describe("readForModel", () => {
     }
   });
 
-  test("a chat export's photos don't use up what its text may take", () => {
+  test("a chat export's photos don't use up what its text may take", async () => {
     const photo = new Uint8Array(1_000_000);
     photo.set(PNG);
     const photos = Array.from({ length: 12 }, (_, i): [string, Uint8Array] => [`IMG-${i}.png`, photo]);
-    expect(read("conversa.zip", zip([...photos, ["_chat.txt", "Ana: chego às três"]])).text).toEndWith(
+    expect((await opened("conversa.zip", zip([...photos, ["_chat.txt", "Ana: chego às três"]]))).text).toEndWith(
       "## _chat.txt\nAna: chego às três",
     );
   });
 
-  test("a zip of more files than are listed says how many it left out", () => {
-    const text =
-      read("muitos.zip", zip(Array.from({ length: 302 }, (_, i): [string, string] => [`${i}.txt`, `n${i}`]))).text ??
-      "";
-    expect(text).toContain("299.txt (4 bytes)\n…and 2 more files, not listed or shown\n\n## 0.txt\nn0\n");
-    expect(text).toEndWith("## 299.txt\nn299");
+  test("past the first 300 files names go on without their text, then the folders the rest are in", async () => {
+    const many = (n: number) =>
+      opened("muitos.zip", zip(Array.from({ length: n }, (_, i): [string, string] => [`notas/${i}.txt`, `n${i}`])));
+    const text = (await many(302)).text ?? "";
+    expect(text).toContain(
+      "notas/299.txt (4 bytes)\nnotas/300.txt (4 bytes, not shown: past the first 300 files)\nnotas/301.txt (4 bytes, not shown: past the first 300 files)\n\n## notas/0.txt\nn0\n",
+    );
+    expect(text).toEndWith("## notas/299.txt\nn299");
+    expect((await many(2_003)).text).toContain("…and 3 more files, not listed. All of its folders: notas/ (2003)");
   });
 
   test("code reads as text whatever type the browser gave (.ts arrives as video/mp2t)", () => {
@@ -249,8 +257,10 @@ describe("readForModel", () => {
     expect(read("grande.csv", big, "text/csv; charset=utf-8").text?.length).toBe(big.length);
   });
 
-  test("audio is the caller's to transcribe; video, old Office, other pictures and binaries name the cause", () => {
-    expect(read("voz.mp3", new Uint8Array([0x49, 0x44, 0x33, 0x03, 0x00, 0x00]), "audio/mpeg").audio).toBe(true);
+  test("audio is the caller's to transcribe; video, old Office, other pictures and binaries name the cause", async () => {
+    expect(read("voz.mp3", new Uint8Array([0x49, 0x44, 0x33, 0x03, 0x00, 0x00]), "audio/mpeg").audio?.name).toBe(
+      "voz.mp3",
+    );
     expect(read("clip.mp4", new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70]), "video/mp4").note).toContain(
       "It is a video (8 bytes), not shown to you as it is: review_media watches it",
     );
@@ -262,10 +272,10 @@ describe("readForModel", () => {
     );
     const bin = read("dados.bin", new Uint8Array([0, 1, 2, 3]));
     expect(bin.note).toBe(
-      "It is a binary file (.bin, application/octet-stream, 4 bytes) that can't be shown to you as it is. Tell the person exactly that. With a computer, import_file copies it there to open with your own tools.",
+      "It is a binary file (.bin, application/octet-stream, 4 bytes) that can't be shown to you as it is. Tell the person exactly that: what is in it as a PDF, a picture or text would go through. With a computer, import_file copies it there to open with your own tools.",
     );
-    expect(read("quebrado.zip", new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0xff])).note).toContain(
-      "couldn't be opened: Not a zip file",
+    expect((await opened("quebrado.zip", new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0xff]))).note).toContain(
+      "couldn't be read: it is damaged",
     );
   });
 

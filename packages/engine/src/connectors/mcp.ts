@@ -201,7 +201,7 @@ export async function openMcpFiles(
   const read: string[] = [];
   for (const file of result.files) {
     let opened = await openForModel(file);
-    if (opened.audio) opened = await hearForModel(speech, file.bytes, file.contentType, orgId);
+    if (opened.audio) opened = await hearForModel(speech, opened.audio.bytes, opened.audio.contentType, orgId);
     images.push(...(opened.images ?? []));
     read.push(
       [

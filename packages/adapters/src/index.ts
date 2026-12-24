@@ -43,6 +43,7 @@ export * from "./google-token";
 export { cleanOutside, decodeEntities, hasInvisible, htmlToText, replaceDisguised } from "./html-text";
 export * from "./human-check";
 export * from "./imap";
+export { readEmailFile } from "./imap-parse";
 export * from "./keys";
 export * from "./machine-protocol";
 export * from "./mail";

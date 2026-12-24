@@ -2557,6 +2557,7 @@ export async function fileForModel(
   orgId: string,
   artifactId: string,
   version?: number,
+  inside?: string,
 ): Promise<ModelFile> {
   const a = await readable(deps, actor, orgId, artifactId);
   if (a.kind !== "file") throw new ValidationError(`this artifact is a ${a.kind}, not an uploaded file`);
@@ -2564,9 +2565,17 @@ export async function fileForModel(
   const name = v.fileName ?? "file";
   if (v.size > MODEL_FILE_READ_BYTES) return { note: tooBigToReadNote(name, v.contentType, v.size) };
   const { body } = await readVersion(deps, a, v);
-  const read = await openForModel({ name, contentType: v.contentType, bytes: body });
-  return read.audio ? audioForModel(deps, a, v, body) : read;
+  const read = await openForModel({ name, contentType: v.contentType, bytes: body }, inside);
+  if (read.audio) {
+    // The transcript kept beside the file is of the file itself, never of a recording inside it.
+    if (read.audio.bytes === body) return audioForModel(deps, a, v, body);
+    return hearForModel(deps.speech, read.audio.bytes, read.audio.contentType, a.orgId);
+  }
+  return read.holdsFiles ? { ...read, note: `${read.note} ${OPEN_INSIDE}` } : read;
 }
+
+const OPEN_INSIDE =
+  "To open one of the files in it, call read_artifact with this file's id and `inside`: its path as listed (`inside` for a file in an archive in it: `backup.zip/notes/plan.docx`). A PDF or a picture is shown to you, a recording comes as its words, an archive as its own list, and a folder's path lists that folder.";
 
 /** The most audio an agent hears at once: what a voice note may be. */
 const AUDIO_MAX_BYTES = 25 * 1024 * 1024;
