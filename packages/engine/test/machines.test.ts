@@ -1059,6 +1059,45 @@ describe("a runner that dies mid-request (brain turns never stay working)", () =
     expect(await alive).toMatchObject({ final: { type: "done" } });
   });
 
+  test("a turn waiting on a command of ours is alive until it answers; quiet after that, it fails", async () => {
+    f = await setup({ machines: true });
+    const answers = new Map<string, () => void>();
+    const hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-i", brainIdleMs: 200 });
+    hubs.push(hub);
+    hub.setMissionHooks({
+      mcp: (_machineId, frame) =>
+        new Promise((resolve) => {
+          answers.set(frame.callId, () => resolve({ ok: true, text: "built" }));
+        }),
+    });
+    const paired = await pair();
+    const runner = fakeRunner(hub);
+    await runner.hello(paired.token);
+    const runId = crypto.randomUUID();
+    let ended: unknown;
+    const turn = hub.call(paired.machineId, brainTurn(runId)).catch((error) => {
+      ended = error;
+    });
+    await Bun.sleep(5);
+    const req = [...runner.sent].reverse().find((s) => s.type === "request" && s.op === "brain.turn") as Request;
+    await runner.frame({
+      type: "mcp.call",
+      callId: "long",
+      taskId: runId,
+      tool: "run_code",
+      args: { timeout_seconds: 700 },
+      token: req.op === "brain.turn" ? req.mcp.token : "",
+    });
+    // Not a word from the computer for three times the idle window.
+    await Bun.sleep(600);
+    expect(ended).toBeUndefined();
+    expect(runner.sent.some((s) => s.type === "cancel")).toBe(false);
+    answers.get("long")?.();
+    await turn;
+    expect(runner.sent).toContainEqual(expect.objectContaining({ type: "mcp.result", callId: "long", ok: true }));
+    expect((ended as MachineRequestError).code).toBe("timeout");
+  });
+
   test("a turn taken over goes on with the token it began with: its long tool keeps the new ask alive", async () => {
     f = await setup({ machines: true });
     const hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-i", brainIdleMs: 200 });

@@ -49,6 +49,7 @@ import {
   TASKS_PROTOCOL,
   type Unsubscribe,
 } from "@agenteschat/adapters";
+import { toolCallTimeoutMs } from "@agenteschat/adapters/call-time";
 import { and, type Database, desc, eq, gt, inArray, isNotNull, lt, or, schema, sql } from "@agenteschat/db";
 import type { ToolImage } from "@agenteschat/providers";
 import type { CliPins } from "@agenteschat/providers/cli-pins";
@@ -496,9 +497,10 @@ export interface MachineHubDeps {
  * CLI behind a live socket): it fails instead of keeping the run "working".
  * Every `brain.event`, and every bridge call with the turn's token (a
  * permission prompt polls every few seconds while it waits for a person),
- * restarts it; a long legit turn keeps talking. A dropped socket is caught much
- * sooner: its pending requests fail when it closes, is replaced or stops
- * answering pings.
+ * restarts it; a long legit turn keeps talking, and one waiting on a tool of
+ * ours is alive for as long as that call may take (`toolCallTimeoutMs`). A
+ * dropped socket is caught much sooner: its pending requests fail when it
+ * closes, is replaced or stops answering pings.
  */
 export const BRAIN_IDLE_TIMEOUT_MS = 15 * 60_000;
 
@@ -643,9 +645,9 @@ const SCREEN_PICTURE_OPS: ReadonlySet<MachineOp> = new Set(["browser.picture", "
 
 /**
  * An `mcp.call`'s answer is kept this long by its `callId` (`machine_mcp_calls`), from when it was given: the runner
- * sends a call cut by a reconnect again within its own timeout (6 minutes), and the copy gets the first answer. A call
- * not answered yet keeps its row for as long as its turn's tools work (`RUN_TOOL_TOKEN_TTL_MS`): its command may run
- * for an hour, and without the row a copy would run it again.
+ * sends a call cut by a reconnect again within its own timeout (`toolCallTimeoutMs`), and the copy gets the first
+ * answer. A call not answered yet keeps its row for as long as its turn's tools work (`RUN_TOOL_TOKEN_TTL_MS`): its
+ * command may run for an hour, and without the row a copy would run it again.
  */
 export const MCP_CALL_KEEP_MS = 10 * 60_000;
 
@@ -1476,7 +1478,22 @@ export function createMachineHub(deps: MachineHubDeps) {
       (to
         ? once(mcpElsewhere, id, () => callElsewhere(orgId, machineId, to, frame))
         : once(mcpCalls, id, () => answerOnce(orgId, machineId, frame)));
-    void answer.catch(bridgeFailed).then((out) => send(conn, mcpResultFrame(frame.callId, out, conn.protocol)));
+    const waited = keepAwaited(conn, frame);
+    void answer.catch(bridgeFailed).then((out) => {
+      waited();
+      send(conn, mcpResultFrame(frame.callId, out, conn.protocol));
+    });
+  }
+
+  /** A turn waiting on a tool of ours says nothing until it answers: no silence of its own, for as long as it may take. */
+  function keepAwaited(conn: MachineConnection, frame: McpCall) {
+    const until = Date.now() + toolCallTimeoutMs(frame.tool, frame.args);
+    const timer = setInterval(() => {
+      if (conn.closed || Date.now() > until) return clearInterval(timer);
+      touchBrain(conn, (b) => ofTurn(b, frame));
+    }, brainIdleMs / 3);
+    timer.unref?.();
+    return () => clearInterval(timer);
   }
 
   /** A copy of a call this process is answering waits on the same answer. */

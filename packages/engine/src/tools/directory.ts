@@ -1,3 +1,4 @@
+import { useToolInput } from "@agenteschat/adapters/call-time";
 import type { MissingConnector } from "../connectors/listing";
 import { cutText } from "../format";
 import { oneLine } from "../mail/text";
@@ -179,37 +180,6 @@ function unknownTool(
   if (near.length === 1) return `${head}${end} The exact name is ${near[0]}${via(near[0] as string)}.`;
   if (near.length > 1) return `${head}${end} Exact names close to it: ${near.join(", ")}.`;
   return within ? `${head} Find the exact name with ${find}.` : head;
-}
-
-/** The keys a `use_tool` call names its tool by: ours first, then how models spell it when they guess. */
-const TOOL_KEYS = ["tool", "ToolName", "toolName", "tool_name", "name"] as const;
-/** The keys a `use_tool` call gives the tool's input by, the same way. */
-const ARGUMENT_KEYS = ["arguments", "Arguments", "args", "input", "parameters"] as const;
-
-const objectOf = (value: unknown): Record<string, unknown> | null => {
-  if (typeof value === "string" && value.trim().startsWith("{")) {
-    try {
-      return objectOf(JSON.parse(value));
-    } catch {
-      return null;
-    }
-  }
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-};
-
-/**
- * The tool a `use_tool` call names and its input. Models don't all spell the schema's keys (`{"ToolName": …,
- * "Arguments": {…}}`), nor give the input as an object (a JSON string of one): read as the call meant it, never as a
- * tool named "".
- */
-export function useToolInput(input: Record<string, unknown>): { named: string; args: Record<string, unknown> } {
-  const key = TOOL_KEYS.find((k) => typeof input[k] === "string" && (input[k] as string).trim());
-  const named = key ? (input[key] as string).trim() : "";
-  for (const k of ARGUMENT_KEYS) {
-    const args = objectOf(input[k]);
-    if (args) return { named, args };
-  }
-  return { named, args: {} };
 }
 
 /**

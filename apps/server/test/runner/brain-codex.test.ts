@@ -291,7 +291,7 @@ test("MCP bridge overrides: stdio by run with the token through env_vars, or HTT
     `${key}.env_vars=["AGENTES_MCP_TOKEN","AGENTES_MCP_SOCKET","AGENTES_RUNNER_HOME"]`,
     `${key}.default_tools_approval_mode="approve"`,
     `${key}.startup_timeout_sec=60`,
-    `${key}.tool_timeout_sec=300`,
+    `${key}.tool_timeout_sec=4020`,
     `${key}.required=true`,
   ]);
   const http = codexBridgeOverrides({ runId: RUN, url: "https://agentes.chat/mcp/run" });

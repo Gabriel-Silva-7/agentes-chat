@@ -1,4 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
+import { COMMAND_MAX_SECONDS } from "@agenteschat/adapters/call-time";
 import { and, type Database, desc, eq, inArray, isNull, lt, ne, schema, sql } from "@agenteschat/db";
 import { asksPlanOwner } from "./ai-accounts/plan-ask";
 import { stopRun } from "./cancel";
@@ -28,12 +29,19 @@ const ACTIVE_RUN: AgentRunRow["status"][] = ["queued", "running", "waiting_appro
  * A routine run that has shown nothing for this long is let go (§6.3): its work stopped in a call that
  * never came back, or it handed off and the turn left over it (its own record) never ended. It must stay above
  * the hub's `BRAIN_IDLE_TIMEOUT_MS` (15 minutes): a computer's turn can be silent that long, and its events
- * don't always write a step, so a live turn is never let go before the hub itself would fail it.
+ * don't always write a step, so a live turn is never let go before the hub itself would fail it. A command that runs
+ * longer than that is at work until its own time is up (`lastWork`).
  */
 export const ROUTINE_STALL_MS = 20 * 60_000;
 
-/** A working run's last sign of work: its row's change, or its newest step (a tool call, a turn's save). */
-const lastWork = sql`greatest(${agentRuns.updatedAt}, coalesce((select max(${agentRunSteps.createdAt}) from ${agentRunSteps} where ${agentRunSteps.runId} = ${agentRuns.id}), ${agentRuns.updatedAt}))`;
+/** A call's own time (`timeout_seconds`), in seconds: a command may run that long with nothing to show. */
+const ownSeconds = sql`case when jsonb_typeof(${agentRunSteps.data}->'input'->'timeout_seconds') = 'number' then least((${agentRunSteps.data}->'input'->>'timeout_seconds')::numeric, ${COMMAND_MAX_SECONDS}) else 0 end`;
+
+/**
+ * A working run's last sign of work: its row's change, or its newest step (a tool call, a turn's save). A call with no
+ * result yet is at work until its own time is up.
+ */
+const lastWork = sql`greatest(${agentRuns.updatedAt}, (select max(${agentRunSteps.createdAt}) from ${agentRunSteps} where ${agentRunSteps.runId} = ${agentRuns.id}), (select max(${agentRunSteps.createdAt} + ${ownSeconds} * interval '1 second') from ${agentRunSteps} where ${agentRunSteps.runId} = ${agentRuns.id} and ${agentRunSteps.kind} = 'tool_call' and not exists (select 1 from ${agentRunSteps} answered where answered.run_id = ${agentRuns.id} and answered.kind = 'tool_result' and answered.data->>'toolUseId' = ${agentRunSteps.data}->>'toolUseId')))`;
 
 /** Whether nothing moved in a run since `now` minus `ROUTINE_STALL_MS` (a timestamp, read as the driver gives it). */
 const goneQuiet = (work: unknown, now: Date) => {

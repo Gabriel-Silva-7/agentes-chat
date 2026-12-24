@@ -32,7 +32,7 @@ import { ConsoleDecoder } from "./console-text";
 import { RunnerError } from "./errors";
 import { killTree } from "./exec";
 import { cliSpawn, GROK_BIN } from "./executors";
-import { CODEX_MCP_ENV, CODEX_MCP_SERVER, redactDeep } from "./mcp";
+import { CLI_TOOL_TIMEOUT_MS, CODEX_MCP_ENV, CODEX_MCP_SERVER, redactDeep } from "./mcp";
 import { resolveForAgent } from "./paths";
 import type { Spawn } from "./scope-gate";
 import { agentSecrets } from "./secrets";
@@ -133,7 +133,7 @@ export const GROK_CHAT_DENIED = [
 export function grokConfig(input: { command?: string[]; url?: string }): string {
   const q = JSON.stringify;
   const key = `mcp_servers.${CODEX_MCP_SERVER}`;
-  const timeouts = ["startup_timeout_sec = 60", "tool_timeout_sec = 360"];
+  const timeouts = ["startup_timeout_sec = 60", `tool_timeout_sec = ${CLI_TOOL_TIMEOUT_MS / 1000}`];
   if (input.url) {
     return [`[${key}]`, `url = ${q(input.url)}`, `bearer_token_env_var = ${q(CODEX_MCP_ENV[0])}`, ...timeouts, ""].join(
       "\n",
