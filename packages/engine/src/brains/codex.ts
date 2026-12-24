@@ -20,6 +20,8 @@ import {
   type PubSub,
   parseBrainEvent,
   STEER_PROTOCOL,
+  splitInstructions,
+  withRestOfInstructions,
 } from "@agenteschat/adapters";
 import { listedEffort } from "@agenteschat/providers/catalog";
 import { antigravityTakesEffort } from "@agenteschat/providers/plans";
@@ -323,6 +325,22 @@ const DEVIN_CLI: CliBrainSpec = {
           retryable: true,
         },
 };
+
+/** The CLI never started: Linux refused its command line for an argument of 128 KiB or more. */
+const argumentTooLong = (event: BrainEvent) => event.type === "error" && /\bE2BIG\b/.test(event.message);
+
+/** The turn's texts with the instructions cut to one argument, and their end ahead of the prompt a new thread reads. */
+function fittingArgument(
+  system: string,
+  prompts: Pick<BrainTurnRequest, "prompt" | "promptFresh">,
+): Pick<BrainTurnRequest, "system" | "prompt" | "promptFresh"> {
+  const { head, rest } = splitInstructions(system);
+  const { prompt, promptFresh } = prompts;
+  return promptFresh === undefined
+    ? { system: head, prompt: withRestOfInstructions(rest, prompt) }
+    : { system: head, prompt, promptFresh: withRestOfInstructions(rest, promptFresh) };
+}
+
 export class CodexBrain implements Brain {
   readonly kind: "codex" | "cursor" | "opencode" | "grok" | "antigravity" | "devin";
 
@@ -333,15 +351,40 @@ export class CodexBrain implements Brain {
     this.kind = cli.kind;
   }
 
-  /** A model the sign-in refused lately is left out (the CLI's default instead), and a new refusal remembered. */
+  /**
+   * A model the sign-in refused lately is left out (the CLI's default instead), and a new refusal remembered.
+   *
+   * A Codex that couldn't start because its instructions were longer than Linux takes in one argument starts once more
+   * with the end of them in the prompt (`splitInstructions`): a runner that puts them all on `codex exec`'s command line
+   * would fail every message of that agent.
+   */
   async *run(turn: BrainTurn, io: BrainIO): AsyncIterable<BrainEvent> {
-    for await (const event of this.attempt(skipRefusedModel(this.kind, turn), io)) {
+    const asked = skipRefusedModel(this.kind, turn);
+    let began = false;
+    let fresh = false;
+    let refused = false;
+    for await (const event of this.attempt(asked, io)) {
+      // Read to its end, so the computer is done with this turn before the next.
+      if (this.kind === "codex" && !began && argumentTooLong(event)) refused = true;
+      else {
+        if (event.type === "session_fresh") fresh = true;
+        else began = true;
+        noteModelRefusal(this.kind, turn, event);
+        yield event;
+      }
+    }
+    if (!refused) return;
+    // A new turn, also when the one that failed was taken over from another server.
+    const { reattach: _, ...again } = asked;
+    for await (const event of this.attempt(again, io, true)) {
+      if (event.type === "session_fresh" && fresh) continue;
       noteModelRefusal(this.kind, turn, event);
       yield event;
     }
   }
 
-  private async *attempt(turn: BrainTurn, io: BrainIO): AsyncIterable<BrainEvent> {
+  /** `split`: what doesn't fit in one argument of the instructions leads the prompt a new thread reads. */
+  private async *attempt(turn: BrainTurn, io: BrainIO, split = false): AsyncIterable<BrainEvent> {
     const session = turn.session;
     const { name } = this.cli;
     if (!session) {
@@ -484,14 +527,15 @@ export class CodexBrain implements Brain {
         : this.kind === "antigravity" && !antigravityTakesEffort(turn.model)
           ? undefined
           : turn.effort;
+    const system = systemWithConversation(turn, code?.prompt);
+    const prompts = promptFields(status.protocol, turn, code?.start);
     const request: BrainTurnRequest & { agent?: AgentScope } = {
       runId: turn.runId,
       kind: this.kind,
       session: { id: session.id, resume: session.resume },
       cwd: code?.cwd || session.cwd,
       ...(turn.model ? { model: turn.model } : {}),
-      system: systemWithConversation(turn, code?.prompt),
-      ...promptFields(status.protocol, turn, code?.start),
+      ...(split ? fittingArgument(system, prompts) : { system, ...prompts }),
       mcp: { ...mcp, tools: toolNames.join(" ") },
       ...(agent ? { agent } : {}),
       ...accountFields(status.protocol, { ...turn, effort }),

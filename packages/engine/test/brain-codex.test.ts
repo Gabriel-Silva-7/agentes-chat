@@ -674,3 +674,58 @@ test.each(COMPUTER_CLIS)("%s: the end of the turn our restart stopped doesn't en
     { type: "error", code: "canceled", message: "The turn was canceled." },
   ]);
 });
+
+test("instructions longer than Linux takes in one argument: Codex starts again with their end in the prompt, once", async () => {
+  // 200 KB with accents and quotes, which take more bytes than characters; every line its own, to tell a lost one.
+  const line = (i: number) => `${i}. Responda à "cliente" com atenção, sem suposições.`;
+  const lines = Array.from({ length: 4_000 }, (_, i) => line(i));
+  const system = lines.join("\n");
+  expect(Buffer.byteLength(system)).toBeGreaterThan(200_000);
+  const tooLong: BrainEvent = {
+    type: "error",
+    code: "codex_failed",
+    message: "E2BIG: argument list too long, posix_spawn 'sh'",
+  };
+  const answers = (first: BrainEvent[], then: BrainEvent[]) => {
+    const l = link({ protocol: FRESH_PROMPT_PROTOCOL });
+    l.turn = async (_machine, request, { onEvent }) => {
+      l.sent.push(request);
+      for (const e of l.sent.length === 1 ? first : then) onEvent(e);
+    };
+    return l;
+  };
+  const run = (l: ComputerBrainLink, over: Partial<BrainTurn> = {}) =>
+    collect(new CodexBrain({ link: l, mcp: async () => ({ token: "t" }) }).run(turn({ system, ...over }), io()));
+  const done: BrainEvent = { type: "done", text: "ok" };
+
+  const l = answers([tooLong], [done]);
+  expect(await run(l)).toEqual([{ type: "done", text: "ok", session: { id: SESSION } }]);
+  expect(l.sent).toHaveLength(2);
+  // As always first: a Codex that takes them another way (its app-server) gets them whole.
+  expect(l.sent[0]?.system).toBe(system);
+  const [whole, again] = l.sent as [BrainTurnRequest, BrainTurnRequest];
+  expect(Buffer.byteLength(`developer_instructions=${JSON.stringify(again.system)}`)).toBeLessThan(131_072);
+  const kept = [...again.system.split("\n"), ...again.prompt.split("\n")].filter((s) => /^\d+\. /.test(s));
+  expect(kept).toEqual(lines);
+  expect(again.prompt.endsWith(whole.prompt)).toBe(true);
+
+  // A resumed session whose thread the computer lost: the new thread's prompt has them, and the fresh start shows once.
+  const resumed = answers([{ type: "session_fresh" }, tooLong], [{ type: "session_fresh" }, done]);
+  const session = { id: SESSION, resume: true, machineId: "m1", cwd: "app" };
+  expect((await run(resumed, { session, reattach: true })).map((e) => e.type)).toEqual(["session_fresh", "done"]);
+  expect(resumed.sent[1]?.prompt).toBe(resumed.sent[0]?.prompt as string);
+  expect(resumed.sent[1]?.promptFresh).toContain(lines.at(-1) as string);
+
+  // Refused again: that failure is the turn's, with no third try.
+  const never = answers([tooLong], [tooLong]);
+  expect(await run(never)).toEqual([tooLong]);
+  expect(never.sent).toHaveLength(2);
+
+  // Another failure, one after it began, or another CLI's: as it came.
+  const other = answers([{ type: "error", code: "codex_failed", message: "boom" }], [done]);
+  await run(other);
+  expect(other.sent).toHaveLength(1);
+  const late = answers([{ type: "text_delta", text: "Let me see" }, tooLong], [done]);
+  await run(late);
+  expect(late.sent).toHaveLength(1);
+});

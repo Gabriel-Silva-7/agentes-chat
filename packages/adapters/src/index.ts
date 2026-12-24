@@ -20,6 +20,7 @@ import type { WebPushSender } from "./web-push";
 
 export * from "./agent-mail";
 export * from "./agent-mail-fake";
+export * from "./argument-limit";
 export * from "./blob";
 export * from "./blob-disk";
 export * from "./blob-postgres";
