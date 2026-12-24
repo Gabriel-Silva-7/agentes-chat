@@ -5164,6 +5164,8 @@ export const ptBR = {
     denied: "{{name}} não vai responder esta mensagem.",
     /** Over the composer, while the draft names an agent that doesn't answer me. */
     composer: "{{name}} ainda não responde a você. Depois de enviar, você pode pedir para falar.",
+    /** Em cima do campo, na primeira vez que escrevo num canal cujos agentes não me respondem. */
+    nobodyHere: "Nenhum agente daqui responde a você ainda. Mencione um para ver por quê.",
     /** Under the person's message, for whoever looks after the agent. */
     requestTitle: "{{person}} quer falar com {{name}}",
     requestSub: "Ainda não está em Quem pode falar.",

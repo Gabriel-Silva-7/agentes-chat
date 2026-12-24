@@ -4887,6 +4887,7 @@
     "sentTeam": "Demande envoyée à qui s’occupe de {{name}}. {{name}} répondra ici si c’est autorisé.",
     "denied": "{{name}} ne répondra pas à ce message.",
     "composer": "{{name}} ne vous répond pas encore. Après l’envoi, vous pourrez demander à parler.",
+    "nobodyHere": "Aucun agent ici ne vous répond encore. Mentionnez-en un pour voir pourquoi.",
     "requestTitle": "{{person}} veut parler à {{name}}",
     "requestSub": "Pas encore dans « Qui peut parler ».",
     "once": "Répondre cette fois",

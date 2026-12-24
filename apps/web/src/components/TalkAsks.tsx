@@ -8,9 +8,10 @@ import {
   useTalkAsks,
   useWidenAudience,
 } from "@agenteschat/client";
-import { audienceWith, unavailableNotice } from "@agenteschat/client/lib/audience";
+import { audienceWith, canTalk, planKeepsOut, unavailableNotice } from "@agenteschat/client/lib/audience";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
+import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { lockedMentions, type TalkLine, talkLinesOf, talkRefusal } from "@agenteschat/client/lib/talk-asks";
 import { Button, Icon, MenuItem, MoreMenu } from "@agenteschat/ui";
 import type { MouseEvent } from "react";
@@ -234,6 +235,26 @@ export function TalkComposerHint({ agents }: { agents: readonly Agent[] }) {
         <ComposerHintLine key={a.id} agent={a} />
       ))}
     </>
+  );
+}
+
+/**
+ * Whether a message that names nobody would get silence here: the channel has agents of its own (`here`), and none
+ * answers me. The right hand counts for neither: the router never leaves it a message as the only one left.
+ */
+export const nobodyAnswers = (here: readonly Agent[]) => {
+  const own = here.filter((a) => !isRightHand(a));
+  return own.length > 0 && !own.some((a) => canTalk(a) && !planKeepsOut(a));
+};
+
+/** Over the composer, the first time I write in such a channel: silence would leave me waiting. */
+export function NobodyAnswersHint() {
+  const { t } = useTranslation();
+  return (
+    <div className="composer-hint ac-iconline" role="status">
+      <Icon name="lock" size={16} />
+      <span>{t("talkAsk.nobodyHere")}</span>
+    </div>
   );
 }
 

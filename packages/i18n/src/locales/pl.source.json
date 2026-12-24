@@ -11511,6 +11511,9 @@
   "talkAsk.composer": {
     "value": "{{name}} doesn't answer you yet. You can ask to talk after sending."
   },
+  "talkAsk.nobodyHere": {
+    "value": "No agent here answers you yet. Mention one to see why."
+  },
   "talkAsk.requestTitle": {
     "value": "{{person}} wants to talk to {{name}}"
   },

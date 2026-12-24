@@ -5056,6 +5056,7 @@
     "sentTeam": "Wysłano prośbę do osób, które opiekują się: {{name}}. {{name}} odpowie tutaj, jeśli dostanie zgodę.",
     "denied": "{{name}} nie odpowie na tę wiadomość.",
     "composer": "{{name}} jeszcze ci nie odpowiada. Po wysłaniu możesz poprosić o rozmowę.",
+    "nobodyHere": "Żaden agent tutaj jeszcze ci nie odpowiada. Wspomnij jednego, aby zobaczyć dlaczego.",
     "requestTitle": "{{person}} chce porozmawiać z: {{name}}",
     "requestSub": "Jeszcze nie ma w „Kto może rozmawiać”.",
     "once": "Odpowiedz tym razem",

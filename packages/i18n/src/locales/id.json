@@ -4555,6 +4555,7 @@
     "sentTeam": "Permintaan dikirim ke yang mengurus {{name}}. {{name}} membalas di sini jika diizinkan.",
     "denied": "{{name}} tidak akan membalas pesan ini.",
     "composer": "{{name}} belum membalas kamu. Setelah mengirim, kamu bisa minta bicara.",
+    "nobodyHere": "Belum ada agen di sini yang membalas kamu. Sebut salah satu untuk tahu alasannya.",
     "requestTitle": "{{person}} ingin bicara dengan {{name}}",
     "requestSub": "Belum ada di “Siapa yang bisa bicara”.",
     "once": "Balas kali ini",

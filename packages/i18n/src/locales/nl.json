@@ -4726,6 +4726,7 @@
     "sentTeam": "Verzoek gestuurd naar wie voor {{name}} zorgt. {{name}} antwoordt hier als het mag.",
     "denied": "{{name}} antwoordt niet op dit bericht.",
     "composer": "{{name}} antwoordt je nog niet. Na het versturen kun je vragen om te praten.",
+    "nobodyHere": "Geen agent hier antwoordt je nog. Noem er een om te zien waarom.",
     "requestTitle": "{{person}} wil met {{name}} praten",
     "requestSub": "Nog niet bij ‘Wie mag praten’.",
     "once": "Deze keer antwoorden",

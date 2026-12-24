@@ -307,3 +307,16 @@ export const TalkRequestAndReport: StoryObj = screen(ENG, {
     await expect(await page().findByRole("group", { name: /João/ }, { timeout: 5000 })).toBeVisible();
   },
 });
+
+/** A channel whose agents don't answer me: the message field says so the first time I write there. */
+export const NobodyAnswers: StoryObj = screen(ENG, {
+  state: (s) => {
+    for (const a of s.agents) a.audience = { mode: "owner", userIds: [] };
+    return s;
+  },
+  play: async () => {
+    const box = await page().findByRole("combobox", { name: /Message/ }, { timeout: 5000 });
+    await userEvent.type(box, "Has anyone seen the report?");
+    await expect(await page().findByText(/No agent here answers you yet/)).toBeVisible();
+  },
+});

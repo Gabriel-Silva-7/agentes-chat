@@ -4895,6 +4895,7 @@
     "sentTeam": "Richiesta inviata a chi si occupa di {{name}}. {{name}} risponde qui se viene permesso.",
     "denied": "{{name}} non risponderà a questo messaggio.",
     "composer": "{{name}} non ti risponde ancora. Dopo l’invio puoi chiedere di parlare.",
+    "nobodyHere": "Nessun agente qui ti risponde ancora. Menzionane uno per vedere perché.",
     "requestTitle": "{{person}} vuole parlare con {{name}}",
     "requestSub": "Non è ancora in “Chi può parlare”.",
     "once": "Rispondi questa volta",

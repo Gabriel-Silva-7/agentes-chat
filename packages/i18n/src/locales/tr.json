@@ -4703,6 +4703,7 @@
     "sentTeam": "İstek {{name}} ile ilgilenenlere gönderildi. İzin verilirse {{name}} burada yanıtlar.",
     "denied": "{{name}} bu mesaja yanıt vermeyecek.",
     "composer": "{{name}} henüz size yanıt vermiyor. Gönderdikten sonra konuşmak için isteyebilirsiniz.",
+    "nobodyHere": "Buradaki hiçbir ajan henüz size yanıt vermiyor. Nedenini görmek için birinden bahsedin.",
     "requestTitle": "{{person}}, {{name}} ile konuşmak istiyor",
     "requestSub": "Henüz “Kimler konuşabilir” listesinde değil.",
     "once": "Bu sefer yanıtla",
