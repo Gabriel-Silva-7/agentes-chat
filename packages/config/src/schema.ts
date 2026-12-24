@@ -772,6 +772,24 @@ export const envVars = {
       "How long a search waits for its query's vector before it goes on with words alone, in milliseconds. An agent's run searches its memory before it starts, so a run may start this much later. A model on a small CPU may need more.",
     section: "Search",
   },
+  EMBEDDINGS_FALLBACK_URL: {
+    schema: z.url().optional(),
+    description:
+      "With `EMBEDDINGS_PROVIDER=openai`, a second server of the same model, optional: a search's query goes to it when the first server fails or hasn't answered within half a second. Documents always get their vectors from the first. Cloudflare Workers AI: `https://api.cloudflare.com/client/v4/accounts/<account id>/ai/v1`. Check with `scripts/embeddings-compare.ts` that both give the same vectors before setting it.",
+    section: "Search",
+  },
+  EMBEDDINGS_FALLBACK_API_KEY: {
+    schema: z.string().optional(),
+    description: "The key the server at `EMBEDDINGS_FALLBACK_URL` asks for, sent as `Authorization: Bearer`.",
+    section: "Search",
+    secret: true,
+  },
+  EMBEDDINGS_FALLBACK_MODEL: {
+    schema: z.string().optional(),
+    description:
+      "What the server at `EMBEDDINGS_FALLBACK_URL` calls `EMBEDDING_MODEL`, when its name differs: `@cf/qwen/qwen3-embedding-0.6b` on Cloudflare Workers AI. Another model is refused at start, and search goes on with the first server alone.",
+    section: "Search",
+  },
   BRAVE_SEARCH_API_KEY: {
     schema: z.string().optional(),
     description:

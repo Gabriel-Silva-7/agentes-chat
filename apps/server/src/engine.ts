@@ -210,7 +210,13 @@ import {
   withComposio,
   withJudgeFallback,
 } from "@agenteschat/engine";
-import { createOpenAIEmbeddings, createVoyageEmbeddings, type ModelProvider } from "@agenteschat/providers";
+import {
+  createOpenAIEmbeddings,
+  createVoyageEmbeddings,
+  DEFAULT_OPENAI_EMBEDDING_MODEL,
+  embeddingFallbackRefusal,
+  type ModelProvider,
+} from "@agenteschat/providers";
 import { type AppleTokenRevoker, appleTokenRevoker } from "./auth";
 import { hookConfig } from "./routes/app/context";
 import { releaseOf, version } from "./version";
@@ -280,6 +286,30 @@ export const cliReleaseSettingsOf = (config: Config): CliReleaseSettings => ({
   channel: config.CLI_CHANNEL,
 });
 
+/** The embeddings servers the settings name; undefined when they name none, and search goes on words alone. */
+export function embeddingsOf(config: Config): GatewayEmbeddings | undefined {
+  const model = config.EMBEDDING_MODEL;
+  const tuning = { kinds: config.EMBEDDINGS_KINDS, queryTimeoutMs: config.EMBEDDINGS_QUERY_TIMEOUT_MS };
+  if (config.EMBEDDINGS_PROVIDER === "voyage" && config.VOYAGE_API_KEY)
+    return { provider: createVoyageEmbeddings({ model }), apiKey: config.VOYAGE_API_KEY, ...tuning };
+  if (config.EMBEDDINGS_PROVIDER !== "openai" || !config.EMBEDDINGS_URL) return undefined;
+  const url = config.EMBEDDINGS_FALLBACK_URL;
+  const servedAs = config.EMBEDDINGS_FALLBACK_MODEL ?? model ?? DEFAULT_OPENAI_EMBEDDING_MODEL;
+  return {
+    provider: createOpenAIEmbeddings({ url: config.EMBEDDINGS_URL, model }),
+    apiKey: config.EMBEDDINGS_API_KEY ?? "",
+    ...(url && !embeddingFallbackRefusal(model, servedAs)
+      ? {
+          fallback: {
+            provider: createOpenAIEmbeddings({ url, model, servedAs }),
+            apiKey: config.EMBEDDINGS_FALLBACK_API_KEY ?? "",
+          },
+        }
+      : {}),
+    ...tuning,
+  };
+}
+
 /**
  * Wires the engine the same way for the server and the tests: Model Gateway
  * (budgets, embeddings), Tool Gateway (connectors + context tools + extra
@@ -288,22 +318,7 @@ export const cliReleaseSettingsOf = (config: Config): CliReleaseSettings => ({
 export function buildEngine(o: EngineOptions) {
   const { db, config, adapters } = o;
   const keyWrappers = [adapters.keyWrapper];
-  const tuning = { kinds: config.EMBEDDINGS_KINDS, queryTimeoutMs: config.EMBEDDINGS_QUERY_TIMEOUT_MS };
-  const embeddings: GatewayEmbeddings | undefined =
-    o.embeddings ??
-    (config.EMBEDDINGS_PROVIDER === "voyage" && config.VOYAGE_API_KEY
-      ? {
-          provider: createVoyageEmbeddings({ model: config.EMBEDDING_MODEL }),
-          apiKey: config.VOYAGE_API_KEY,
-          ...tuning,
-        }
-      : config.EMBEDDINGS_PROVIDER === "openai" && config.EMBEDDINGS_URL
-        ? {
-            provider: createOpenAIEmbeddings({ url: config.EMBEDDINGS_URL, model: config.EMBEDDING_MODEL }),
-            apiKey: config.EMBEDDINGS_API_KEY ?? "",
-            ...tuning,
-          }
-        : undefined);
+  const embeddings = o.embeddings ?? embeddingsOf(config);
   const gateway = createModelGateway({
     db,
     keyWrappers,
