@@ -163,6 +163,7 @@ import {
 } from "./egress-relay";
 import { EgressShare } from "./egress-share";
 import { NetworkChangingError, RUNNER_VERSION, RunnerError } from "./errors";
+import { agentsGoLast, spawnBehind } from "./exec";
 import { cachedExecutors, EXECUTORS_TTL_MS, type ExecutorRun, inHomeDirs, setCodexForAgents } from "./executors";
 import { systemGitCache } from "./git";
 import { closeIdleUnderPressure, type HandlerContext, type RequestObserver, type RequestOutcome } from "./handlers";
@@ -1651,6 +1652,7 @@ export class RunnerDaemon implements RequestObserver {
   private async startSession(config: RunnerConfig) {
     const home = this.opts.home;
     const log = this.opts.log;
+    agentsGoLast(config.mode !== "system");
     const workspaceReal = prepareWorkspace(config.workspace);
     const network = networkConfig(config);
     this.uidNetworks.set(network);
@@ -1709,6 +1711,7 @@ export class RunnerDaemon implements RequestObserver {
       idleMs: (config.brainIdleMinutes ?? DEFAULT_LIMITS.brainIdleMinutes) * 60_000,
       maxProcesses: config.brainMaxProcesses ?? DEFAULT_LIMITS.brainMaxProcesses,
       accounts: this.accounts,
+      spawn: spawnBehind,
       claudeVersion: () => this.executors().claude?.version ?? null,
       onLocalTools: (tools) => {
         if (this.localTools.note(tools)) this.executorsChanged();
@@ -1724,6 +1727,7 @@ export class RunnerDaemon implements RequestObserver {
     const codexApp = new CodexAppServers({
       runs: codexRuns,
       ...codexLimits(config),
+      spawn: spawnBehind,
       onRateLimits: (account, rateLimits) =>
         this.accounts.noteCodexRateLimits(account ?? OWN_USAGE_ID.codex, rateLimits),
       log,

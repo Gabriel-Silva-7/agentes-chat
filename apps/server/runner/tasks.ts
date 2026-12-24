@@ -62,7 +62,7 @@ import { gb } from "./computer-now";
 import { consoleText } from "./console-text";
 import { MIN_FREE_BYTES } from "./desktop-session";
 import { RunnerError } from "./errors";
-import { shellCommand, windowsTaskkill } from "./exec";
+import { behindPerson, shellCommand, windowsTaskkill } from "./exec";
 import { envValue, findOnWindowsPath, NO_CWD_LOOKUP, pickedCodex, winQuote } from "./executors";
 import { readJson, writeJson } from "./json-file";
 import {
@@ -1147,6 +1147,7 @@ export class TaskManager {
       detached: true,
       windowsHide: true,
     });
+    behindPerson(child);
     if (token) handToken(child, token);
     return child;
   }

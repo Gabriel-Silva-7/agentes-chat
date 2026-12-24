@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import {
@@ -812,6 +813,23 @@ test("jobs and the activity log: each request is a job while it runs and a line 
   await waitFor(() => s.sent.some((f) => f.id === "x1"));
   expect(s.sent.find((f) => f.id === "x1")).toMatchObject({ ok: false, error: { code: "exec_disabled" } });
   await waitFor(() => c.events("activity").some((e) => e.kind === "activity" && e.entry.result === "refused"));
+});
+
+test.skipIf(process.platform === "win32")("agents' work goes behind the person's own programs", async () => {
+  const { home } = pairedHome({
+    exec: true,
+    access: { folders: [], tools: { claude: false, codex: false, commands: true } },
+  });
+  const c = control(home);
+  const s = await c.connect();
+  // A process the command starts, once it runs.
+  const command = "sleep 0.2; ps -o nice= -p $$; sh -c 'ps -o nice= -p $$'";
+  s.frame({ type: "request", id: "x1", op: "exec", command, timeoutSeconds: 10, stream: false, agent: AGENT });
+  await waitFor(() => s.sent.some((f) => f.id === "x1"));
+  const { data } = s.sent.find((f) => f.id === "x1") as { data: { stdout: string } };
+  expect(data.stdout.split("\n").filter(Boolean).map(Number)).toEqual([10, 10]);
+  // The runner itself, which keeps the link to the server, stays where it was.
+  expect(os.getPriority()).toBeLessThan(10);
 });
 
 test("run_code's own script stays out of the activity, and its command reads as its language and first line", async () => {

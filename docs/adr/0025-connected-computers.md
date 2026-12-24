@@ -189,3 +189,20 @@ and only the terminal said it had moved, in English, after the fact.
    earlier follow it on each move, so every workspace it left can still bring it back. A come-back's
    confirm that is never collected keeps the row, as any reconnect.
 4. **Still one connection.** Several workspaces on one computer remain the app's (one home each) or a second runner home.
+
+## Addendum (2026-12-24): agents' work goes behind the person's own programs
+
+Several agents building, testing and browsing on somebody's laptop left its owner nothing to work with. Where agents
+work as the person who brought the computer (every runner outside system mode), the runner now starts their processes
+below normal priority (`behindPerson`, `runner/exec.ts`), so the person's programs come first when the processor is
+short. Nothing queues and nothing is capped: with the processor free, agents run as fast as before.
+
+- **What goes behind**: the AI programs, the agents' commands, background tasks, terminals, MCP servers with Vault keys,
+  git clones and the agents' Chrome. Whatever they start is as low: macOS and Linux hand the value down, Windows its
+  below-normal class.
+- **What stays at normal**: the runner itself (its link to the server), an answer spoken in a live call, the agents'
+  screens and phones, sign-ins and installs.
+- **Never worse than before**: a priority is only ever lowered, which needs no administrator, and one that can't be set
+  is left as it is.
+- **System mode is out**: a server's agents already share the processor by slice (`agentLimits`), and nobody sits at it.
+- **No setting**: on for every such computer.

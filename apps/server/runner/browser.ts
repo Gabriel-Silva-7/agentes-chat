@@ -65,7 +65,7 @@ import { BROWSER_WM_CLASS } from "./desktop-look";
 import type { DesktopSessions } from "./desktop-session";
 import { egressProxyChromeArgs } from "./egress-relay";
 import { RunnerError } from "./errors";
-import { processStartedAt } from "./exec";
+import { behindPerson, processStartedAt } from "./exec";
 import {
   type Box,
   HUMAN,
@@ -1027,6 +1027,7 @@ export async function launchChrome(
   }
   await rm(portFile, { force: true });
   const child = start(exe, args, { stdio: ["ignore", "ignore", "pipe"], windowsHide: true, ...(env ? { env } : {}) });
+  behindPerson(child);
   let output = "";
   let started = false;
   // Read for as long as Chrome runs, since a full pipe would stall it; only what it says while starting is kept.
