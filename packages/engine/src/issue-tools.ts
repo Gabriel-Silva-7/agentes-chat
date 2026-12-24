@@ -21,6 +21,7 @@ import {
   type IssuePriority,
   type IssueStatus,
   type IssueView,
+  listIssues,
   nameableIn,
   openTaskConversation,
   pageOfIssues,
@@ -572,6 +573,15 @@ function whoSees(i: IssueView, nameable: boolean) {
   return nameable ? told : `${told} Others read this conversation: don't repeat what the task says here.`;
 }
 
+/** The open task with this title that the agent may see and name here, if any. */
+async function openTwin(deps: IssueDeps, ctx: ToolContext, reader: string | null, title: string) {
+  const same = await listIssues(deps.db, reader ? { type: "person", userId: reader } : actorOf(ctx), ctx.orgId, {
+    openTitle: title,
+  });
+  for (const task of same) if (await nameableIn(deps.db, ctx.channelId, task)) return task;
+  return null;
+}
+
 /**
  * Issue tools through the Tool Gateway: `list_issues` (`issues:read`),
  * `create_issue`, `update_issue`, `comment_issue` (`issues:write`). Agents
@@ -701,6 +711,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
               "The task this one comes after (#130): its agents start on it by themselves when that one is done or its PR merges. Set it when you split work into steps that go in order.",
           },
           visible_to: visibleToField,
+          duplicate: { type: "boolean", description: "Create it even if an open task has the same title." },
           files: filesField(
             "File ids to attach; in text, name files, never ids. Left out: the files on the message you answer go too; [] for none.",
           ),
@@ -717,6 +728,14 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
           if (reader) {
             const refused = await rightHandTaskRefusal(deps, ctx, reader, assignees ?? [], input.visible_to);
             if (refused) return { content: refused, isError: true };
+          }
+          if (input.duplicate !== true) {
+            const twin = await openTwin(deps, ctx, reader, str(input.title));
+            if (twin)
+              return {
+                content: `Not created: an open task already has this title.\n${await lineOf(deps, ctx, twin)}\nUpdate it with update_issue or comment_issue; if this is separate work, create it with duplicate: true.`,
+                isError: true,
+              };
           }
           const audience = await chosenAudience(ctx, input.visible_to);
           const columnId = await chosenColumn(deps, ctx, input);

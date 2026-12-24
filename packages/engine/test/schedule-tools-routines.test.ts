@@ -518,6 +518,65 @@ describe("schedule tools: routines", () => {
     expect((await call("delete_routine", { id: crypto.randomUUID() })).isError).toBe(true);
   });
 
+  test("update_routine moves a routine to another time zone at the same clock times, with Undo", async () => {
+    f = await setup();
+    const ctx = await runContext(f);
+    const call = await tools(f, ctx);
+    const make = async (schedule: string) => {
+      const created = await call("create_routine", { prompt: `Veja os PRs abertos ${crypto.randomUUID()}.`, schedule });
+      return (created.data?.routine as { id: string } | undefined)?.id ?? "";
+    };
+    const clock = (at: Date | null, timeZone: string) =>
+      at?.toLocaleTimeString("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" });
+    for (const schedule of ["todo dia às 9h", "0 9 1-7 * 1"]) {
+      const id = await make(schedule);
+      const before = await routineOf(id);
+      const moved = await call("update_routine", { id, timezone: "Asia/Tokyo" });
+      expect(moved.isError).toBeFalsy();
+      const after = await routineOf(id);
+      expect(after).toMatchObject({ timezone: "Asia/Tokyo", cron: before.cron });
+      expect(clock(after.nextRunAt, "Asia/Tokyo")).toBe("09:00");
+      const receipt = (await receipts(ctx.runId)).find((r) => r.kind === "routine.updated" && r.targetId === id);
+      await undoAgentAction({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, receipt?.id ?? "");
+      expect(await routineOf(id)).toMatchObject({ timezone: before.timezone, nextRunAt: before.nextRunAt });
+    }
+
+    const once = await make("todo dia às 9h");
+    await f.db
+      .update(schema.routines)
+      .set({
+        triggerType: "once",
+        cron: null,
+        rule: null,
+        timezone: "UTC",
+        nextRunAt: new Date("2100-01-05T15:30:00Z"),
+      })
+      .where(eq(schema.routines.id, once));
+    await call("update_routine", { id: once, timezone: "Asia/Tokyo" });
+    expect(await routineOf(once)).toMatchObject({
+      timezone: "Asia/Tokyo",
+      nextRunAt: new Date("2100-01-05T06:30:00Z"),
+    });
+    // Undone, it fires at the moment it had; so does one the agent paused or deleted.
+    const undo = async (kind: string, fields?: string[]) => {
+      const receipt = (await receipts(ctx.runId)).find(
+        (r) => r.kind === kind && r.targetId === once && (!fields || Bun.deepEquals(r.params.fields, fields)),
+      );
+      await undoAgentAction({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, receipt?.id ?? "");
+    };
+    await undo("routine.updated", ["schedule"]);
+    const asBefore = { timezone: "UTC", active: true, nextRunAt: new Date("2100-01-05T15:30:00Z") };
+    expect(await routineOf(once)).toMatchObject(asBefore);
+    await call("update_routine", { id: once, active: false });
+    expect((await routineOf(once)).nextRunAt).toBeNull();
+    await undo("routine.updated", ["active"]);
+    expect(await routineOf(once)).toMatchObject(asBefore);
+    await call("delete_routine", { id: once });
+    await undo("routine.deleted");
+    expect(await routineOf(once)).toMatchObject(asBefore);
+    expect((await call("update_routine", { id: once, timezone: "Lisbon" })).content).toContain("Unknown time zone");
+  });
+
   test("a routine paused with a reason the app never writes (set in the database by hand) resumes and deletes", async () => {
     f = await setup();
     const ctx = await runContext(f);

@@ -20,7 +20,7 @@ import { readsOfRun } from "./agents-dm-reads";
 import { scalarParams } from "./approvals";
 import { runAuthorityById, strangerMail } from "./authority";
 import { callAskBehind } from "./calls/asked";
-import { mayJoin, type RunTrigger, startOrJoinRun } from "./dispatch";
+import { mayJoin, type RunTrigger, startOrJoinRun, writerFor } from "./dispatch";
 import { isAgentOnlyDm } from "./dms";
 import { publishChannelEvent } from "./events";
 import { cutText } from "./format";
@@ -412,15 +412,20 @@ async function takeToHandOn(db: Database, run: Pick<AgentRun, "id" | "orgId">, o
 
 /**
  * The run just paused on something a message can't move (`holdsMessages`): what it hadn't read yet gets
- * a run of its own instead of waiting behind the decision. A no-op for any other pause. What was passed on to its
- * background work stays: the work reads it once the decision comes, or its end takes it (`endWork`).
+ * a run of its own instead of waiting behind the decision. On a question for one person, only what others wrote does.
+ * A no-op for any other pause. What was passed on to its background work stays: the work reads it once the decision
+ * comes, or its end takes it (`endWork`).
  */
 export async function releaseHeldInbox(db: Database, pubsub: PubSub | undefined, runId: string) {
   const [row] = await db.select().from(agentRuns).where(eq(agentRuns.id, runId));
   // What waits for after its task waits no longer behind the decision either (`releaseInbox` takes it).
   if (!row || row.pendingMessageIds.length + row.afterMessageIds.length === 0) return null;
-  if (!(await holdsMessages(db, row))) return releaseWaitingAsks(db, pubsub, row);
   const kept = row.workId ? await passedOnTo(db, row.orgId, row.workId, row.pendingMessageIds) : [];
+  if (!(await holdsMessages(db, row))) {
+    const others = (await notForItsQuestion(db, row)).filter((id) => !kept.includes(id));
+    const handed = await handOnMessages(db, pubsub, row, others);
+    return (await releaseWaitingAsks(db, pubsub, row)) ?? handed;
+  }
   if (kept.length === 0) return releaseInbox(db, pubsub, row, { reason: "held" });
   return handOnMessages(
     db,
@@ -428,6 +433,27 @@ export async function releaseHeldInbox(db: Database, pubsub: PubSub | undefined,
     row,
     row.pendingMessageIds.filter((id) => !kept.includes(id)),
   );
+}
+
+/**
+ * What a run waiting on a question for one person hasn't read from anyone else, as a message sent now would be judged
+ * (`startOrJoinRun`). A notice stays: it is this run's to read.
+ */
+async function notForItsQuestion(db: Database, run: AgentRun) {
+  if (run.status !== "waiting_input") return [];
+  const unread = await db
+    .select()
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, run.orgId),
+        inArray(messages.id, [...run.pendingMessageIds, ...run.afterMessageIds]),
+        sql`${messages.meta}->'notice' is null`,
+      ),
+    );
+  const others: string[] = [];
+  for (const m of unread) if (await holdsMessages(db, run, await writerFor(db, m, run.agentId))) others.push(m.id);
+  return others;
 }
 
 /**

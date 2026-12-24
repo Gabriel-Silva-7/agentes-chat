@@ -36,6 +36,7 @@ import {
   ARTIFACT_LIMITS,
   type ArtifactActor,
   type ArtifactDeps,
+  type ArtifactKind,
   addFileVersion,
   choicesText,
   cleanFileName,
@@ -43,6 +44,7 @@ import {
   createFileArtifact,
   diffToPatch,
   getArtifact,
+  sameFileHere,
   storedFileOfArtifact,
   tableToCsv,
 } from "./artifacts";
@@ -852,6 +854,21 @@ export function createSandboxToolSource(
     return table.kind === "table"
       ? saveTable(deps.artifacts, actor, ctx.orgId, { title, columns: table.columns, rows: table.rows })
       : createArtifact(deps.artifacts, actor, ctx.orgId, { title, content });
+  };
+  /** Why a file is not saved as a new one: the agent has it here under this name. Null when it isn't, or it is filed. */
+  const alreadyHere = async (
+    ctx: ToolContext,
+    path: string,
+    input: Record<string, unknown>,
+    kinds: Parameters<typeof sameFileHere>[2]["kinds"],
+  ): Promise<ToolOutput | null> => {
+    if (str(input.artifact_id) || input.shared_drive === true || str(input.folder).trim()) return null;
+    const same = await sameFileHere(ctx.db, ctx, { path, title: str(input.title) || str(input.name), kinds });
+    if (!same) return null;
+    return {
+      content: `Nothing saved: "${same.title}" is already here, artifact ${same.id}, version ${same.version}. ${same.kind === "document" ? "Change it with edit_document" : "Call again with that artifact_id to save its new version"}, or save it with another title if it is a separate file.`,
+      isError: true,
+    };
   };
   /** A .txt as an uploaded file, byte for byte: a new one, or a new version of `artifactId`. */
   const savePlainText = (
@@ -1706,10 +1723,15 @@ export function createSandboxToolSource(
             };
           }
           const artifactId = str(input.artifact_id) || null;
+          const plain = /\.txt$/i.test(path);
+          const content = plain ? null : contentFromFile(path, text);
+          const kind = content ? (content as { kind: ArtifactKind }).kind : "file";
+          const here = await alreadyHere(ctx, path, input, kind === "table" ? [kind, "spreadsheet"] : [kind]);
+          if (here) return here;
           // As a document its lines would join into paragraphs and its indentation go.
-          const a = /\.txt$/i.test(path)
+          const a = plain
             ? await savePlainText(ctx, path, data, input, artifactId)
-            : await saveNative(ctx, path, contentFromFile(path, text), input, artifactId);
+            : await saveNative(ctx, path, content, input, artifactId);
           return {
             content: `Saved ${path} as "${a.title}" (${a.kind}), artifact ${a.id}, version ${a.version}. ${await fileLanded(deps.artifacts, ctx, a.id, input.shared_drive, input.folder)}`,
             data: { artifact: { id: a.id, version: a.version, title: a.title } },
@@ -1767,6 +1789,8 @@ export function createSandboxToolSource(
               isError: true,
             };
           }
+          const here = await alreadyHere(ctx, path, input, page ? ["file", "html"] : ["file"]);
+          if (here) return here;
           // An .html file is a page people open here (ADR 0025 §4), unless it is a new version of an uploaded file.
           if (page && target?.kind !== "file") {
             const html = await pageText(ctx, path, input);

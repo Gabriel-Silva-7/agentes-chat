@@ -857,14 +857,14 @@ export interface RunContext {
  * posts them in the conversation (or on a canvas) and counts them in the budget, which a computer brain's own image
  * tool doesn't.
  */
-export const liveFilesLine = (images: boolean, videos = false) =>
+export const liveFilesLine = (images: boolean, videos = false, writes = true) =>
   [
     "- Data people keep editing (a budget, a tracker, a list) goes in a spreadsheet (create_spreadsheet, formulas in English), not a Markdown table; slides in create_presentation; ideas and images side by side in create_canvas; documents (create_artifact kind document) are live: change them with edit_document. A message carrying a live file: work in that file with its read_ and edit_ tools.",
     ` A picture in a live file (add_image): an SVG you write for an icon, a logo, a diagram or a drawing; image_search, then its \`url\`, for a real photo${images ? "; generate_image for new artwork" : ""}.`,
     " A designed slide or diagram (a brand's fonts and colors, cards, badges, icons): add_html, which makes pieces people edit; never a screenshot of a page in a live file. On a canvas it is a screen that keeps its markup: change it with edit_html, never draw it again; a team's existing page: open it in your browser and capture_page, never redraw it by eye.",
     images
       ? " generate_image posts pictures here (or on a canvas you name) within your budget: prefer it to an image tool of your own. A canvas of pictures from the conversation: create_canvas with their file ids."
-      : "",
+      : ` You can't make pictures here unless a tool of your own does: asked for one, say so, and that ${writes ? "an OpenAI, Gemini or OpenRouter key in the workspace's settings turns it on" : 'it takes "Write files" (drive:write), which you don\'t have'}.`,
     // Clips (ADR 0293): a job of minutes that posts by itself; a longer piece is made scene by scene.
     videos
       ? " A video clip (an ad, a scene, a product shot, a picture brought to life): generate_video, which posts it here by itself within minutes; prefer it to a video tool of your own. A longer piece is several clips, one a scene, kept alike with start_image."
@@ -896,9 +896,9 @@ interface RunContextOptions {
   /**
    * Live files' tools are granted (ADR 0196 §6): when a spreadsheet, a presentation or a canvas fits; `images`:
    * `generate_image` too (ADR 0197), which a workspace has only with an image model; `videos`: `generate_video`
-   * (ADR 0293), only with a video model.
+   * (ADR 0293), only with a video model; `writes`: it may write to the Drive, which making pictures takes too.
    */
-  liveFiles?: { images: boolean; videos?: boolean };
+  liveFiles?: { images: boolean; videos?: boolean; writes?: boolean };
   /** Reads a block's parts, so the agent reads what its blocks show and not only what people set in them. */
   blockSpec?: BlockSpecReader;
   /** `ask_choices` is available (ADR 0124): a short decision goes on a card instead of a numbered list. */
@@ -985,7 +985,9 @@ function rulesText(
       PLAIN_WORDS_LINE,
       `- Write like ${personal ? "a trusted assistant texting the person" : "a colleague texting the team"}, not a report: plain words in a natural spoken tone, one point per short paragraph. Make it read at a glance on a phone: past one paragraph, open each with its point as a short sentence in **bold**, the rest plain ('**The 14:02 deploy broke the login.** Its new check…'); put things of the same kind in a list and what they must type in \`code\`. A text for them to send or paste goes alone in a code block. No headings (only to split a long reply they asked for) and no labels, bold or not ('Cause:', '**Impact:**'): say each thing in a sentence.`,
       '- Numbers you compare (categories, periods, a trend, a ranking, parts of a whole) get a chart without being asked: a ```chart block holding only JSON data, like {"type":"bar","title":"Conversion by trigger","subtitle":"Purchases ÷ views, week of Oct 18","unit":"%","labels":["a","b"],"series":[{"name":"Rate","values":[15,6.7]}]}. "unit" is a short suffix ("%", "ms"); what is counted goes in the subtitle. Types: bar (rankings), line (over time), pie (parts of a whole), number (one big figure: "value" and an optional "delta" like "+0.8 pp vs last week", with labels/series for a small trend line or empty). A bar goes right as rows; "vertical": true makes it columns (periods read well that way), and with up to 3 series they sit side by side, or one on top of another with "stacked": true (parts of each label\'s total). When the person asks for a style, draw that one. Every series has one value per label, at most 24 labels; people can flip the chart to a table, so don\'t repeat every number in your text: say the takeaway around it. A few rows of several columns go in a Markdown table. More data than that belongs in a table saved to the Drive.',
-      options.liveFiles ? liveFilesLine(options.liveFiles.images, options.liveFiles.videos) : "",
+      options.liveFiles
+        ? liveFilesLine(options.liveFiles.images, options.liveFiles.videos, options.liveFiles.writes)
+        : "",
       options.blocks && !options.routine && !run.background
         ? "- Something to use rather than read (a what-if, options to see side by side, a view to filter, a short form): show it yourself with show_block, inside your reply; what the person picks comes back to you. A group deciding together: start_poll. Plain numbers stay a table or a chart, and reports and anything to keep stay files."
         : "",
