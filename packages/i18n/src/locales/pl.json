@@ -16619,6 +16619,7 @@
   },
   "meetingGoogle": {
     "offer": "Połącz Google raz, a Lodi rozpozna cię na każdym Meet.",
+    "after": "Lodi nie wie, kto pytał. Jeśli to ty, połącz Google.",
     "connect": "Połącz Google",
     "connected": "Połączono. Lodi rozpoznaje cię w Google Meet.",
     "known": "Lodi rozpoznaje cię jako {{email}}.",
@@ -29201,6 +29202,7 @@
       "cantTell": "Nie wiem, kto o to prosi, więc nie mogę tego tutaj otworzyć.",
       "cantTellYet": "Nie wiem, kto o to prosi, więc nie mogę tu otworzyć niczego z obszaru roboczego. Jeśli jesteś w zespole, połącz Google w aplikacji, a cię rozpoznam.",
       "whoSpoke": "Nie wiem, kto to powiedział. Możesz powtórzyć?",
+      "cantTellTeams": "W Teams nie wiem, kto jest kim, więc nie mogę tego tutaj otworzyć. Poproś mnie w aplikacji.",
       "needsYes": "To wymaga twojej zgody w aplikacji.",
       "failed": "Nie udało się. Powód jest w aplikacji.",
       "inApp": "Odpowiedź jest w aplikacji.",
@@ -29251,6 +29253,7 @@
     "waiting": "Lodi prosi o wpuszczenie. Gospodarz musi wpuścić Lodi.",
     "admitMeet": "W Meet otwórz listę osób. Lodi AI jest w grupie możliwych zagrożeń: naciśnij ⋮ obok i zezwól na wejście.",
     "admitTeams": "W Teams wpuść Lodi AI z poczekalni. Sprawdź też listę podejrzanych uczestników.",
+    "teamsUnknown": "W Teams Lodi nie wie, kto jest kim. Lepiej zapytaj tutaj.",
     "in": "Lodi jest na spotkaniu",
     "sees": "Spotkanie widzi: <b>{{what}}</b>",
     "screenOf": "Ekran: {{name}}",

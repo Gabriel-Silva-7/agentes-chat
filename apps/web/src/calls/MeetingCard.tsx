@@ -100,6 +100,9 @@ export function MeetingCard({
           {t(card.platform === "meet" ? "callMeeting.admitMeet" : "callMeeting.admitTeams")}
         </p>
       )}
+      {card.platform === "teams" && card.state !== "ended" && (
+        <p className="call-meeting__how">{t("callMeeting.teamsUnknown")}</p>
+      )}
       <MeetingGoogleOffer card={card} />
       {card.state === "in" && card.shown && <Shown key={card.shown.id} shown={card.shown} />}
       <Ways org={org} me={me.user.id} message={message} card={card} />

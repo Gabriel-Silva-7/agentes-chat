@@ -231,6 +231,27 @@ describe("an outside meeting's card", () => {
     expect(document.querySelector(".call-recap")?.textContent).toContain("Reunião de fora");
   });
 
+  test("on Teams, until it ends, it says nobody can be told apart there and to ask here; on Meet it never does", async () => {
+    const line = "No Teams, o Lodi não consegue saber quem é quem. Melhor pedir aqui.";
+    const says = () => screen().queryAllByText(line).length;
+    for (const [c, times] of [
+      [card({ platform: "teams" }), 1],
+      [card({ platform: "teams", state: "waiting" }), 1],
+      [inside({ platform: "teams" }), 1],
+      [ended("meeting_ended", { platform: "teams" }), 0],
+      [card(), 0],
+      [inside(), 0],
+    ] as const) {
+      await open([c], (state) => {
+        state.meetingGoogle = { available: true, signsIn: false, email: null, offer: true };
+        if (state.me) state.me.user.id = "u-joao";
+      });
+      expect(says()).toBe(times);
+      if (c.platform === "teams") expect(screen().queryByRole("button", { name: "Conectar o Google" })).toBeNull();
+      cleanup();
+    }
+  });
+
   test("at its worst: a file's whole name and an agent's screen, each said in full", async () => {
     const title = `Planejamento ${"consolidado".repeat(9)} final revisado para a reunião de quinta.xlsx`;
     await open(

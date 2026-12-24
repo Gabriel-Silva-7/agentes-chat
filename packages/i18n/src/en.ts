@@ -16953,6 +16953,8 @@ export const en = {
   meetingGoogle: {
     /** On the card of a Google Meet Lodi was sent to, for who sent the link, beside `connect`. */
     offer: "Connect Google once and Lodi knows you in every Meet.",
+    /** On the card a Google Meet left, beside `connect`: somebody there was refused something for not being recognised. */
+    after: "Lodi couldn't tell who asked. If it was you, connect Google.",
     connect: "Connect Google",
     connected: "Connected. Lodi knows you in Google Meet.",
     /** Under "Google Meet" in Linked accounts, one of the three. {{email}}: the account they connected. */
@@ -30085,6 +30087,8 @@ export const en = {
       cantTellYet:
         "I can't tell who's asking, so I can't open anything from a workspace here. If you're on the team, connect Google in the app and I'll know you.",
       whoSpoke: "I couldn't tell who said that. Can you say it again?",
+      /** In place of the three above in Teams, where nobody can be recognised. */
+      cantTellTeams: "On Teams I can't tell who's who, so I can't open that here. Ask me in the app.",
       /** What they asked for waits for their approval. */
       needsYes: "That needs your yes in the app.",
       failed: "That didn't work. The reason is in the app.",
@@ -30155,6 +30159,8 @@ export const en = {
     admitMeet: "In Meet, open People. Under “With potential risks”, press ⋮ beside Lodi AI, then Admit entry.",
     /** The same in Teams: people wait in its lobby, in one of two lists. */
     admitTeams: "In Teams, admit Lodi AI from the lobby. Look under “Suspected threats” too.",
+    /** Under the state of a Teams meeting's card until it ends, for the people of the workspace. */
+    teamsUnknown: "On Teams, Lodi can't tell who's who. Ask here instead.",
     in: "Lodi is in the meeting",
     /** What people in the meeting are shown now: `screenOf`, a file's title, or `aFile`. */
     sees: "The meeting sees <b>{{what}}</b>",

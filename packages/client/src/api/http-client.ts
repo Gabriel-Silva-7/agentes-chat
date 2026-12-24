@@ -895,7 +895,12 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       start: (orgId, returnTo) =>
         request<{ authorizeUrl: string }>("/api/app/me/meeting-google", { json: { orgId, returnTo } }),
       unlink: () => request<void>("/api/app/me/meeting-google", { method: "DELETE" }),
-      skip: () => request<void>("/api/app/me/meeting-google/skip", { method: "POST" }),
+      offer: (orgId, callId) =>
+        request<{ on: "meeting" | "recap" | null }>(
+          `/api/app/me/meeting-google/offer?${new URLSearchParams({ orgId, callId })}`,
+        ),
+      skip: (orgId, callId) =>
+        request<void>(`/api/app/me/meeting-google/skip?${new URLSearchParams({ orgId, callId })}`, { method: "POST" }),
     },
     surfaces: {
       list: () => request<SurfaceLinks>("/api/app/me/surface-links"),

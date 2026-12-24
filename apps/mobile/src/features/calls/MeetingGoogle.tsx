@@ -1,5 +1,6 @@
 import {
   type CallMeetingCard,
+  type CallRecapCard,
   useMeetingGoogle,
   useMeetingGoogleOffer,
   useUnlinkMeetingGoogle,
@@ -14,7 +15,7 @@ import { BUTTON_SIZES } from "@/ui/Button";
 import { SPACE } from "@/ui/rhythm";
 import { ConnectorIcon } from "../connectors/ConnectorIcon";
 import { useConnectActions } from "../connectors/connect";
-import { useMeId } from "../shared/hooks";
+import { useMeId, useOrgId } from "../shared/hooks";
 
 /** Google's page, where they choose the account Lodi knows them by in meetings (ADR 0298), over this screen. */
 function useConnectMeetingGoogle() {
@@ -39,13 +40,13 @@ function useConnectMeetingGoogle() {
   };
 }
 
-/** Under a Google Meet's state on its card, for who sent the link: Lodi can't know them there yet (`useMeetingGoogleOffer`). */
-export function MeetingGoogleOffer({ card }: { card: CallMeetingCard }) {
-  const { offered, close } = useMeetingGoogleOffer(card, useMeId());
-  return offered ? <Offer onClose={close} /> : null;
+/** On a Google Meet's card, or on its recap: Lodi can't know them there yet (`useMeetingGoogleOffer`). */
+export function MeetingGoogleOffer({ card }: { card: CallMeetingCard | CallRecapCard }) {
+  const { offered, close } = useMeetingGoogleOffer(card, useOrgId(), useMeId());
+  return offered ? <Offer says={offered} onClose={close} /> : null;
 }
 
-function Offer({ onClose }: { onClose: () => void }) {
+function Offer({ says, onClose }: { says: "meetingGoogle.offer" | "meetingGoogle.after"; onClose: () => void }) {
   const { t } = useTranslation();
   const { busy, connect } = useConnectMeetingGoogle();
   return (
@@ -56,7 +57,7 @@ function Offer({ onClose }: { onClose: () => void }) {
     >
       <View style={styles.line}>
         <Text variant="small" tone="ink2" style={styles.words}>
-          {t("meetingGoogle.offer")}
+          {t(says)}
         </Text>
         <View style={styles.close}>
           <IconButton icon="x" small label={t("island.dismiss")} disabled={busy} onPress={onClose} />

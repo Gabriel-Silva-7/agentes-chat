@@ -15540,6 +15540,7 @@
   },
   "meetingGoogle": {
     "offer": "Koppel Google één keer en Lodi herkent je in elke Meet.",
+    "after": "Lodi kon niet zien wie iets vroeg. Was jij het? Koppel dan Google.",
     "connect": "Google koppelen",
     "connected": "Gekoppeld. Lodi herkent je in Google Meet.",
     "known": "Lodi herkent je als {{email}}.",
@@ -27763,6 +27764,7 @@
       "cantTell": "Ik kan niet zien wie dit vraagt, dus ik kan dat hier niet openen.",
       "cantTellYet": "Ik kan niet zien wie dit vraagt, dus ik kan hier niets uit een workspace openen. Hoor je bij het team? Koppel Google in de app, dan herken ik je.",
       "whoSpoke": "Ik kon niet zien wie dat zei. Kun je het herhalen?",
+      "cantTellTeams": "In Teams kan ik niet zien wie wie is, dus ik kan dat hier niet openen. Vraag het me in de app.",
       "needsYes": "Daarvoor heb ik je akkoord in de app nodig.",
       "failed": "Dat is niet gelukt. De reden staat in de app.",
       "inApp": "Ik heb het antwoord in de app gezet.",
@@ -27813,6 +27815,7 @@
     "waiting": "Lodi vraagt om binnen te komen. De host moet Lodi toelaten.",
     "admitMeet": "Open in Meet de lijst met mensen. Lodi AI staat bij de mogelijke risico's: druk op ⋮ ernaast en laat Lodi AI toe.",
     "admitTeams": "Laat Lodi AI in Teams toe vanuit de wachtruimte. Kijk ook bij de verdachte deelnemers.",
+    "teamsUnknown": "In Teams kan Lodi niet zien wie wie is. Vraag het liever hier.",
     "in": "Lodi zit in de vergadering",
     "sees": "De vergadering ziet <b>{{what}}</b>",
     "screenOf": "Scherm van {{name}}",

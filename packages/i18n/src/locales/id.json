@@ -14914,6 +14914,7 @@
   },
   "meetingGoogle": {
     "offer": "Hubungkan Google sekali saja, dan Lodi akan mengenalimu di setiap Meet.",
+    "after": "Lodi tidak bisa memastikan siapa yang meminta. Kalau itu kamu, hubungkan Google.",
     "connect": "Hubungkan Google",
     "connected": "Terhubung. Lodi mengenalimu di Google Meet.",
     "known": "Lodi mengenalimu sebagai {{email}}.",
@@ -26877,6 +26878,7 @@
       "cantTell": "Saya tidak bisa memastikan siapa yang meminta, jadi saya tidak bisa membukanya di sini.",
       "cantTellYet": "Saya tidak bisa memastikan siapa yang meminta, jadi saya tidak bisa membuka apa pun dari workspace di sini. Kalau kamu anggota tim, hubungkan Google di aplikasi, nanti saya mengenalimu.",
       "whoSpoke": "Saya tidak tahu siapa yang bicara tadi. Bisa diulangi?",
+      "cantTellTeams": "Di Teams saya tidak bisa mengenali siapa pun, jadi saya tidak bisa membukanya di sini. Tanyakan ke saya di aplikasi.",
       "needsYes": "Itu perlu persetujuanmu di aplikasi.",
       "failed": "Itu tidak berhasil. Alasannya ada di aplikasi.",
       "inApp": "Jawabannya saya taruh di aplikasi.",
@@ -26927,6 +26929,7 @@
     "waiting": "Lodi meminta masuk. Penyelenggara harus mengizinkan Lodi masuk.",
     "admitMeet": "Di Meet, buka daftar orang. Lodi AI ada di kelompok yang mungkin berisiko: tekan ⋮ di sebelahnya, lalu izinkan masuk.",
     "admitTeams": "Di Teams, izinkan Lodi AI masuk dari ruang tunggu. Lihat juga daftar yang mencurigakan.",
+    "teamsUnknown": "Di Teams, Lodi tidak bisa mengenali siapa pun. Minta di sini saja.",
     "in": "Lodi ada di rapat",
     "sees": "Rapat melihat <b>{{what}}</b>",
     "screenOf": "Layar {{name}}",

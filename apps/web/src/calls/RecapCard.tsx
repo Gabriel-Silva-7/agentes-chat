@@ -39,6 +39,7 @@ import { fileSaver } from "@/components/artifacts/fileSaver";
 import { useMaybeArtifactViewer } from "@/components/artifacts/viewer-context";
 import { useConnectAi } from "@/components/connect-ai-context";
 import { ErrorState, LoadingList } from "@/components/Loading";
+import { MeetingGoogleOffer } from "@/components/MeetingGoogle";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
@@ -307,6 +308,7 @@ export function RecapCard({
         <RecapBody card={card} />
       )}
       <RecapRecordings card={card} />
+      <MeetingGoogleOffer card={card} />
       <div className="ac-acts">
         {card.actionItems.length > 0 && (
           <Button

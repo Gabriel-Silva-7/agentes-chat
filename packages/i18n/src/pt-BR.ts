@@ -16577,6 +16577,7 @@ export const ptBR = {
   meetingGoogle: {
     /** On the card of a Google Meet Lodi was sent to, for who sent the link, beside `connect`. */
     offer: "Conecte o Google uma vez e o Lodi reconhece você em todo Meet.",
+    after: "O Lodi não conseguiu saber quem pediu. Se foi você, conecte o Google.",
     connect: "Conectar o Google",
     connected: "Conectado. O Lodi reconhece você no Google Meet.",
     /** Under "Google Meet" in Linked accounts, one of the three. {{email}}: the account they connected. */
@@ -29100,6 +29101,7 @@ export const ptBR = {
       cantTellYet:
         "Não consigo saber quem está pedindo, então não posso abrir nada de um workspace aqui. Se você é da equipe, conecte o Google no app e eu vou reconhecer você.",
       whoSpoke: "Não consegui ver quem falou. Pode repetir?",
+      cantTellTeams: "No Teams não consigo saber quem é quem, então não posso abrir isso aqui. Me peça no app.",
       needsYes: "Isso precisa do seu sim no app.",
       failed: "Não deu certo. O motivo está no app.",
       inApp: "Deixei a resposta no app.",
@@ -29153,6 +29155,7 @@ export const ptBR = {
     admitMeet:
       "No Meet, abra a lista de pessoas. Lodi AI está no grupo de possíveis riscos: toque em ⋮ ao lado dele e permita a entrada.",
     admitTeams: "No Teams, deixe Lodi AI entrar pela sala de espera. Olhe também na lista de suspeitos.",
+    teamsUnknown: "No Teams, o Lodi não consegue saber quem é quem. Melhor pedir aqui.",
     in: "O Lodi está na reunião",
     sees: "A reunião está vendo <b>{{what}}</b>",
     screenOf: "Tela de {{name}}",

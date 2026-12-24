@@ -1,5 +1,6 @@
 import {
   type CallMeetingCard,
+  type CallRecapCard,
   type MeetingGoogle,
   useMeetingGoogleOffer,
   useStartMeetingGoogle,
@@ -38,11 +39,11 @@ function useConnectMeetingGoogle() {
   };
 }
 
-/** Under a Google Meet's state on its card, for who sent the link: Lodi can't know them there yet (`useMeetingGoogleOffer`). */
-export function MeetingGoogleOffer({ card }: { card: CallMeetingCard }) {
+/** On a Google Meet's card, or on its recap: Lodi can't know them there yet (`useMeetingGoogleOffer`). */
+export function MeetingGoogleOffer({ card }: { card: CallMeetingCard | CallRecapCard }) {
   const { t } = useTranslation();
-  const { me } = useOrg();
-  const { offered, close } = useMeetingGoogleOffer(card, me.user.id);
+  const { org, me } = useOrg();
+  const { offered, close } = useMeetingGoogleOffer(card, org.id, me.user.id);
   const { pending, connect } = useConnectMeetingGoogle();
   if (!offered) return null;
   return (
@@ -54,7 +55,7 @@ export function MeetingGoogleOffer({ card }: { card: CallMeetingCard }) {
       }
       close={<CloseButton label={t("island.dismiss")} disabled={pending} onClick={close} />}
     >
-      {t("meetingGoogle.offer")}
+      {t(offered)}
     </Notice>
   );
 }

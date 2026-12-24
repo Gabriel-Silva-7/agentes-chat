@@ -1,8 +1,8 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "../api/context";
 import { keys } from "../api/keys";
 import { useMeetingGoogle } from "../api/queries";
-import type { CallMeetingCard } from "./types";
+import type { CallMeetingCard, CallRecapCard } from "./types";
 
 /** Google's page for connecting the account Lodi knows me by in meetings; its answer changes nothing yet. */
 export function useStartMeetingGoogle() {
@@ -13,30 +13,62 @@ export function useStartMeetingGoogle() {
   });
 }
 
-function useMeetingGoogleChange(change: "unlink" | "skip") {
+export function useUnlinkMeetingGoogle() {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.meetingGoogle[change](),
+    mutationFn: () => api.meetingGoogle.unlink(),
     onSettled: () => qc.invalidateQueries({ queryKey: keys.meetingGoogle }),
-    // Put off, it is gone from the card already: a refusal changes nothing they see.
-    meta: { silent: change === "skip" },
   });
 }
-export const useUnlinkMeetingGoogle = () => useMeetingGoogleChange("unlink");
 
-/** The meetings whose offer was closed here: the server only counts, and ends it for good with the second. */
+/** The calls of the meetings whose offer was closed here, gone before the server answers. */
 const closedOffers = new Set<string>();
+/** How long the card a meeting left may offer it. The server decides; an older card asks it nothing. */
+const AFTER_MS = 7 * 24 * 3600_000;
 
-/** Connecting Google, offered on a meeting's card to who sent its link while Lodi is on it and can't know them there. */
-export function useMeetingGoogleOffer(card: CallMeetingCard, me: string | null | undefined) {
-  const may = card.platform === "meet" && card.state !== "ended" && Boolean(me) && card.byUserId === me;
-  const google = useMeetingGoogle(may);
-  const skip = useMeetingGoogleChange("skip");
+/**
+ * Connecting Google, offered on a Google Meet's cards: to who sent its link while Lodi is on it and can't know them
+ * there, and for a week on the one it leaves. The server says to whom, and on which. `offered`: the line that offers it.
+ */
+export function useMeetingGoogleOffer(
+  card: CallMeetingCard | CallRecapCard,
+  orgId: string,
+  me: string | null | undefined,
+) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const { callId, endedAt } = card;
+  const meeting = "meetingId" in card ? card : null;
+  const live = meeting !== null && meeting.state !== "ended";
+  const may =
+    (meeting ? meeting.platform === "meet" : "outside" in card && card.outside === true) &&
+    (live ? Boolean(me) && meeting.byUserId === me : Date.now() - Date.parse(endedAt ?? "") < AFTER_MS);
+  const known = useMeetingGoogle(may).data;
+  const open = may && known?.offer === true && !closedOffers.has(callId);
+  const on = useQuery({
+    queryKey: [...keys.meetingGoogle, orgId, callId, live],
+    queryFn: () => api.meetingGoogle.offer(orgId, callId),
+    enabled: open,
+    // The recap that comes moves the offer to itself.
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+  }).data?.on;
+  const skip = useMutation({
+    mutationFn: () => api.meetingGoogle.skip(orgId, callId),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.meetingGoogle }),
+    // It is gone from the card already: a refusal changes nothing they see.
+    meta: { silent: true },
+  });
   return {
-    offered: may && google.data?.offer === true && !closedOffers.has(card.meetingId),
+    offered:
+      open && on === (meeting ? "meeting" : "recap")
+        ? live
+          ? ("meetingGoogle.offer" as const)
+          : ("meetingGoogle.after" as const)
+        : null,
     close: () => {
-      closedOffers.add(card.meetingId);
+      closedOffers.add(callId);
       skip.mutate();
     },
   };

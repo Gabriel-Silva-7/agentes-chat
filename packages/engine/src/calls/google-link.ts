@@ -3,19 +3,26 @@ import { and, type Database, eq, inArray, ne, or, schema, sql } from "@agentesch
 import { claimOAuthState, OAUTH_STATE_TTL_MS, oauthRedirectUri } from "../connectors/connections";
 import { oauthReturnTo } from "../connectors/oauth-return";
 import { randomToken, sha256 } from "../crypto";
-import { ConflictError, ForbiddenError, ValidationError } from "../errors";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { queueLinkedEmail } from "../git/github-link";
 import { getMembership } from "../organizations";
 import type { CallsEngine } from "./bridge";
+import { callFor } from "./calls";
 import { watchForPerson } from "./meeting-google";
+import { mayAsk } from "./meeting-people";
 import { unproveInMeetings } from "./meeting-proof";
 
-const { accounts, oauthStates, organizationMembers, users } = schema;
+const { accounts, agents, callMeetings, oauthStates, organizationMembers, users } = schema;
 
 /** `oauth_states.connector` of a Google account being connected for meetings: no connector is made of it. */
 export const MEETING_GOOGLE_STATE = "meeting-google";
 /** Put off this many times, connecting one is offered only in the settings. */
 const SKIPS = 2;
+/** How long the card a Google Meet left may offer it. */
+const AFTER_MS = 7 * 24 * 3600_000;
+
+/** An outside meeting, by its call. */
+type MeetingAt = { orgId: string; callId: string };
 
 /** Connecting a Google account for meetings (ADR 0298): only with the server's Google sign-in and Google Meet's answers. */
 export interface MeetingGoogleDeps {
@@ -46,7 +53,58 @@ export async function meetingGoogle(db: Database, userId: string) {
   return { email, signsIn, offer: !signsIn && email === null && skips < SKIPS };
 }
 
-export async function skipMeetingGoogle(db: Database, userId: string): Promise<void> {
+/**
+ * Which card of a Google Meet offers it to this person, who reads its conversation. While Lodi is on it: its own, to who
+ * sent the link. For a week after: the one it left (its recap, else its own), when somebody nobody recognised was
+ * refused something there, which may have been them, as they may ask the agent. Why not is never told apart.
+ */
+export async function meetingGoogleOffer(
+  deps: Pick<CallsEngine, "db" | "now">,
+  userId: string,
+  { orgId, callId }: MeetingAt,
+): Promise<"meeting" | "recap" | null> {
+  const { db } = deps;
+  const [row] = await db
+    .select({ meeting: callMeetings, agent: agents })
+    .from(callMeetings)
+    .innerJoin(agents, eq(agents.id, callMeetings.agentId))
+    .where(and(eq(callMeetings.orgId, orgId), eq(callMeetings.callId, callId), eq(callMeetings.platform, "meet")));
+  if (!row) return null;
+  const { people, state, byUserId, endedAt } = row.meeting;
+  if (people?.closed?.includes(userId)) return null;
+  const reads = await callFor(deps, userId, orgId, callId).catch((error) => {
+    if (error instanceof NotFoundError) return null;
+    throw error;
+  });
+  if (!reads || !(await meetingGoogle(db, userId)).offer) return null;
+  if (state !== "ended") return byUserId === userId ? "meeting" : null;
+  // Somebody refused and recognised since was the one who asked.
+  const refused = people?.asked || people?.items.some((p) => p.told === "asked" && !p.userId);
+  const recent = Number(endedAt) > (deps.now?.() ?? new Date()).getTime() - AFTER_MS;
+  // The call ends a little after its meeting, and only then has its recap.
+  if (!refused || !recent || reads.call.state !== "ended" || !(await mayAsk(db, orgId, row.agent, userId))) return null;
+  return reads.call.recapMessageId ? "recap" : "meeting";
+}
+
+/** Not now. `at`: the meeting whose offer it was, closed for them on every device and counted once. */
+export async function skipMeetingGoogle(db: Database, userId: string, at?: MeetingAt): Promise<void> {
+  if (at) {
+    await callFor({ db }, userId, at.orgId, at.callId);
+    const theirs = and(eq(callMeetings.orgId, at.orgId), eq(callMeetings.callId, at.callId));
+    const counted = await db.transaction(async (tx) => {
+      const [row] = await tx.select({ people: callMeetings.people }).from(callMeetings).where(theirs).for("update");
+      if (!row) return false;
+      // Closed before the meeting's page said who is there, too.
+      const { closed = [], ...people } = row.people ?? { items: [] };
+      if (closed.includes(userId)) return true;
+      await tx
+        .update(callMeetings)
+        .set({ people: { ...people, closed: [...closed, userId] } })
+        .where(theirs);
+      return false;
+    });
+    if (counted) return;
+  }
   await db
     .update(users)
     .set({ meetingGoogleSkips: sql`least(${users.meetingGoogleSkips} + 1, ${SKIPS})` })

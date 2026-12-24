@@ -14930,6 +14930,7 @@
   },
   "meetingGoogle": {
     "offer": "连接一次 Google，Lodi 就能在每场 Meet 中认出你。",
+    "after": "Lodi 无法确认是谁提出的请求。如果是你，请连接 Google。",
     "connect": "连接 Google",
     "connected": "已连接。Lodi 能在 Google Meet 中认出你。",
     "known": "Lodi 通过 {{email}} 认出你。",
@@ -26958,6 +26959,7 @@
       "cantTell": "我无法确认是谁在提出请求，所以不能在这里打开它。",
       "cantTellYet": "我无法确认是谁在提出请求，所以不能在这里打开工作区里的任何内容。如果你是团队成员，请在应用中连接 Google，我就能认出你。",
       "whoSpoke": "我没听出是谁说的。可以再说一遍吗？",
+      "cantTellTeams": "在 Teams 中我无法分辨谁是谁，所以不能在这里打开它。请在应用中问我。",
       "needsYes": "这需要你在应用里同意。",
       "failed": "没有成功。原因在应用里。",
       "inApp": "我把答案留在应用里了。",
@@ -27008,6 +27010,7 @@
     "waiting": "Lodi 正在请求加入。主持人需要让 Lodi 进来。",
     "admitMeet": "在 Meet 中打开人员列表。Lodi AI 在可能有风险的分组里：点按旁边的 ⋮，然后允许加入。",
     "admitTeams": "在 Teams 中，从大厅让 Lodi AI 进来。也看看可疑参与者的列表。",
+    "teamsUnknown": "在 Teams 中，Lodi 无法分辨谁是谁。请改在这里提出。",
     "in": "Lodi 在会议中",
     "sees": "会议中显示的是 <b>{{what}}</b>",
     "screenOf": "{{name}} 的屏幕",

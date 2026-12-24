@@ -16027,6 +16027,7 @@
   },
   "meetingGoogle": {
     "offer": "Connectez Google une fois et Lodi vous reconnaîtra dans chaque Meet.",
+    "after": "Lodi n'a pas pu savoir qui demandait. Si c'était vous, connectez Google.",
     "connect": "Connecter Google",
     "connected": "Connecté. Lodi vous reconnaît dans Google Meet.",
     "known": "Lodi vous reconnaît comme {{email}}.",
@@ -28442,6 +28443,7 @@
       "cantTell": "Je ne peux pas savoir qui demande, donc je ne peux pas ouvrir ça ici.",
       "cantTellYet": "Je ne peux pas savoir qui demande, donc je ne peux rien ouvrir d’un espace de travail ici. Si vous faites partie de l’équipe, connectez Google dans l'app et je vous reconnaîtrai.",
       "whoSpoke": "Je n'ai pas pu voir qui parlait. Pouvez-vous répéter ?",
+      "cantTellTeams": "Sur Teams, je ne peux pas savoir qui est qui, donc je ne peux pas ouvrir ça ici. Demandez-le-moi dans l'app.",
       "needsYes": "Il me faut votre accord dans l'app.",
       "failed": "Ça n'a pas marché. La raison est dans l'app.",
       "inApp": "J'ai laissé la réponse dans l'app.",
@@ -28492,6 +28494,7 @@
     "waiting": "Lodi demande à entrer. L'organisateur doit laisser entrer Lodi.",
     "admitMeet": "Dans Meet, ouvrez la liste des personnes. Lodi AI y est classé parmi les risques potentiels : appuyez sur ⋮ à côté, puis autorisez son entrée.",
     "admitTeams": "Dans Teams, laissez entrer Lodi AI depuis la salle d'attente. Regardez aussi parmi les participants suspects.",
+    "teamsUnknown": "Sur Teams, Lodi ne peut pas savoir qui est qui. Demandez plutôt ici.",
     "in": "Lodi est dans la réunion",
     "sees": "La réunion voit <b>{{what}}</b>",
     "screenOf": "Écran de {{name}}",

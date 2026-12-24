@@ -176,6 +176,11 @@ export function MeetingCard({
             {t(`mobile.phoneCall.meeting.admit.${card.platform}`)}
           </Text>
         )}
+        {card.platform === "teams" && !over ? (
+          <Text variant="footnote" tone="muted">
+            {t("callMeeting.teamsUnknown")}
+          </Text>
+        ) : null}
         {card.shown && card.state === "in" ? <Shown shown={card.shown} /> : null}
       </View>
       <MeetingGoogleOffer card={card} />

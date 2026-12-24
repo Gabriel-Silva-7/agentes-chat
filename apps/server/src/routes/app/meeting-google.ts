@@ -3,6 +3,7 @@ import {
   dropMeetingGoogle,
   type MeetingGoogleDeps,
   meetingGoogle,
+  meetingGoogleOffer,
   NotFoundError,
   skipMeetingGoogle,
   startMeetingGoogle,
@@ -40,6 +41,8 @@ const MeetingGoogle = z
     }),
   })
   .openapi("MeetingGoogle");
+
+const MeetingCall = z.object({ orgId: z.uuid(), callId: z.uuid() });
 
 /** The Google account people are known by in an outside Google Meet (ADR 0298): theirs, for all their workspaces. */
 export function meetingGoogleRoutes(deps: AppDeps) {
@@ -107,15 +110,38 @@ export function meetingGoogleRoutes(deps: AppDeps) {
 
   app.openapi(
     createRoute({
+      method: "get",
+      path: `${PATH}/offer`,
+      tags,
+      security,
+      summary: "Which card of a Google Meet offers me one",
+      description:
+        "While Lodi is on it, the meeting's, for who sent the link. For a week after, the one it left, for who may have " +
+        "been somebody Lodi didn't recognise there. Null says nothing of why.",
+      request: { query: MeetingCall },
+      responses: { 200: json(z.object({ on: z.enum(["meeting", "recap"]).nullable() })), ...errors },
+    }),
+    async (c) => {
+      const calls = meetingGoogleDeps(deps)?.calls;
+      const on = calls ? await meetingGoogleOffer(calls, c.get("user").id, c.req.valid("query")) : null;
+      return c.json({ on }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
       method: "post",
       path: `${PATH}/skip`,
       tags,
       security,
       summary: "Not now: the second time, it is offered no more beside a meeting",
+      description: "With the call of the meeting it was offered beside, that one's offer is closed on all my devices.",
+      request: { query: MeetingCall.partial() },
       responses: { 204: noContent[204], ...errors },
     }),
     async (c) => {
-      await skipMeetingGoogle(db, c.get("user").id);
+      const { orgId, callId } = c.req.valid("query");
+      await skipMeetingGoogle(db, c.get("user").id, orgId && callId ? { orgId, callId } : undefined);
       return c.body(null, 204);
     },
   );

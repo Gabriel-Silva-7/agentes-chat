@@ -247,3 +247,63 @@ test("put off twice, it is offered no more; without the key, or signed out, noth
   expect(await errorOf(await ana(PATH, { json: { orgId } }))).toEqual([404, "meeting_google.off"]);
   expect((await browser(t)(PATH)).status).toBe(401);
 });
+
+test("after a Google Meet that refused somebody unknown: which card, and nothing else, until they connect or put it off", async () => {
+  const { ana, orgId } = await start();
+  const bia = await joinByInvitation(t, ana, orgId, "bia@example.com");
+  const [channelId, agentId] = [crypto.randomUUID(), crypto.randomUUID()];
+  const byUserId = (await row("ana@example.com"))?.id ?? "";
+  await t.db.insert(schema.channels).values({ id: channelId, orgId, kind: "channel", name: "sales" });
+  for (const email of ["ana@example.com", "bia@example.com"])
+    await t.db.insert(schema.channelMembers).values({ orgId, channelId, userId: (await row(email))?.id ?? "" });
+  await t.db
+    .insert(schema.agents)
+    .values({ id: agentId, orgId, name: "Lodi", handle: "lodi-there", role: "", model: "", instructions: "" });
+  const ended = new Date();
+  const left = async () => {
+    const callId = crypto.randomUUID();
+    await t.db.insert(schema.calls).values({ id: callId, orgId, channelId, state: "ended", endedAt: ended });
+    await t.db.insert(schema.callMeetings).values({
+      orgId,
+      callId,
+      agentId,
+      byUserId,
+      platform: "meet",
+      state: "ended",
+      reason: "meeting_ended",
+      endedAt: ended,
+      people: { total: 1, fresh: true, asked: true, items: [] },
+    });
+    return callId;
+  };
+  const [first, second, third] = [await left(), await left(), await left()];
+  const after = async (who: Browser, callId: string) => {
+    const res = await who(`${PATH}/offer?orgId=${orgId}&callId=${callId}`);
+    return [res.status, await res.json()];
+  };
+  const [yes, no] = [
+    [200, { on: "meeting" }],
+    [200, { on: null }],
+  ];
+  expect(await after(ana, first)).toEqual(yes);
+  expect(await after(bia, first)).toEqual(yes);
+  expect(await after(ana, crypto.randomUUID())).toEqual(no);
+  // Of another workspace, or signed out.
+  const eve = browser(t);
+  await signUp(eve, "eve@example.com");
+  expect(await after(eve, first)).toEqual(no);
+  expect((await browser(t)(`${PATH}/offer?orgId=${orgId}&callId=${first}`)).status).toBe(401);
+  // × on this one's, on two devices, then on another's.
+  const skip = (callId: string) => ana(`${PATH}/skip?orgId=${orgId}&callId=${callId}`, { json: {} });
+  for (const _ of [1, 2]) expect((await skip(first)).status).toBe(204);
+  expect([await after(ana, first), await after(ana, second)]).toEqual([no, yes]);
+  expect((await skip(second)).status).toBe(204);
+  expect(await after(ana, third)).toEqual(no);
+  expect(await connect(bia, orgId, WORK)).toBe(DONE);
+  expect(await after(bia, third)).toEqual(no);
+  await bia(PATH, { method: "DELETE" });
+  expect(await after(bia, third)).toEqual(yes);
+  // This server has no longer what connecting needs.
+  delete t.engine.calls?.meetings?.google;
+  expect(await after(bia, third)).toEqual(no);
+});

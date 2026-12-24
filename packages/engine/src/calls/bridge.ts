@@ -17,6 +17,7 @@ import {
   sql,
 } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
+import { appLocale } from "@agenteschat/i18n/locale";
 import { isLiveKind } from "@agenteschat/live";
 import type { ContentBlock, ModelMessage } from "@agenteschat/providers";
 import { modelInfo, modelProvider } from "@agenteschat/providers";
@@ -90,6 +91,8 @@ import {
   provenTiles,
   readsCallFrom,
   refuseOutsider,
+  refusesInChat,
+  rememberAsk,
   speakerNote,
   tileName,
 } from "./meeting-people";
@@ -809,13 +812,28 @@ export async function voiceReply(
     ? [
         ours && input.memberNotes,
         ours && (await readsCallFrom(deps.db, call, ours)) && chatNote(chat, input.agentId, zone),
-        said && speakerNote(said, Boolean(deps.meetings?.google), again),
+        said &&
+          speakerNote(said, {
+            google: Boolean(deps.meetings?.google),
+            teams: outside.platform === "teams",
+            again,
+            chat: input.speaker ? undefined : (appLocale([input.lang]) ?? "en"),
+          }),
       ]
     : [chatNote(chat, input.agentId, zone), guested && guestNote(guests), stage, control, screenOff, waits];
   const notes = [input.notes, ...inside, now].filter(Boolean).join("\n\n");
   const part = ours && (await memberPart(deps, call, agent, ours, await chatBefore(deps.db, call, agent.id, ours)));
   const system = [input.system, part].filter(Boolean).join("\n\n");
-  const say = (text: string) => onDelta(text, off === null && !outside);
+  // A line of the meeting's chat never comes as an ask: its answer alone tells that it was refused.
+  let written = said?.as === "unknown" && !input.speaker && deps.meetings?.google ? "" : null;
+  const say = (text: string) => {
+    if (written !== null) written += text;
+    if (written && refusesInChat(written)) {
+      written = null;
+      void rememberAsk(deps.db, call).catch(() => {});
+    }
+    onDelta(text, off === null && !outside);
+  };
   const talk = (lines: boolean) => {
     const spoken = spokenMessages(input.messages, lines);
     if (notes) spoken.at(-1)?.content.push({ type: "text", text: notes });
@@ -1307,7 +1325,7 @@ async function reachWork(
 async function whoAsks(
   deps: BridgeDeps,
   call: CallRow,
-  input: { agentId: string; speaker: string; by?: string | undefined },
+  input: { agentId: string; speaker: string; by?: string | undefined; action?: VoiceControlAction },
 ) {
   const meeting = await outsideMeetingOf(deps.db, call);
   if (!meeting) return { who: identityOf(input.speaker), member: null, meeting };
@@ -1325,7 +1343,9 @@ async function whoAsks(
       by: input.by,
       lang,
       google,
+      teams: meeting.platform === "teams",
       again: asksAgain(call.id, input.agentId),
+      ofWorkspace: !input.action || input.action === "show",
     });
   }
   return { who: { kind: "person" as const, id: speaker.userId }, member: speaker, meeting };

@@ -628,6 +628,8 @@ export interface FakeState {
   };
   /** How Lodi knows the person in a Google Meet (`meetingGoogle.get`); unset: this server can't connect one. */
   meetingGoogle?: MeetingGoogle;
+  /** Which card of a meeting offers it, by its call (`meetingGoogle.offer`); unset: the meeting's own. */
+  meetingGoogleOn?: Record<string, "meeting" | "recap" | null>;
   /**
    * The outside chat surface (`surfaces.*`, ADR 0187); unset: the server bridges none. Set, `authConfig.surface` is
    * true. `undo` is what `surfaces.undo` answers, or the error it throws.
@@ -2571,7 +2573,12 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("meetingGoogle.unlink");
         if (state.meetingGoogle) state.meetingGoogle = { ...state.meetingGoogle, email: null };
       },
-      skip: async () => log("meetingGoogle.skip"),
+      offer: async (orgId, callId) => {
+        log("meetingGoogle.offer", orgId, callId);
+        const on = state.meetingGoogleOn?.[callId];
+        return { on: on === undefined ? "meeting" : on };
+      },
+      skip: async (orgId, callId) => log("meetingGoogle.skip", orgId, callId),
     },
     surfaces: {
       list: async () => {

@@ -15402,6 +15402,7 @@
   },
   "meetingGoogle": {
     "offer": "Google'ı bir kez bağlayın, Lodi sizi her Meet'te tanısın.",
+    "after": "Lodi kimin istediğini anlayamadı. Sizseniz Google'ı bağlayın.",
     "connect": "Google'ı bağla",
     "connected": "Bağlandı. Lodi sizi Google Meet'te tanıyor.",
     "known": "Lodi sizi {{email}} olarak tanıyor.",
@@ -27502,6 +27503,7 @@
       "cantTell": "Kimin sorduğunu anlayamıyorum, bu yüzden bunu burada açamam.",
       "cantTellYet": "Kimin sorduğunu anlayamıyorum, bu yüzden burada bir çalışma alanından hiçbir şey açamam. Ekiptenseniz uygulamada Google'ı bağlayın, sizi tanırım.",
       "whoSpoke": "Bunu kimin söylediğini anlayamadım. Tekrar eder misiniz?",
+      "cantTellTeams": "Teams'de kimin kim olduğunu anlayamıyorum, bu yüzden bunu burada açamam. Bana uygulamada sorun.",
       "needsYes": "Bunun için uygulamada onayınız gerekiyor.",
       "failed": "Bu olmadı. Nedeni uygulamada.",
       "inApp": "Yanıtı uygulamada bıraktım.",
@@ -27552,6 +27554,7 @@
     "waiting": "Lodi katılmak istiyor. Toplantı sahibinin Lodi'yi içeri alması gerekiyor.",
     "admitMeet": "Meet'te kişi listesini açın. Lodi AI olası riskler grubunda: yanındaki ⋮ düğmesine basın ve girişe izin verin.",
     "admitTeams": "Teams'de Lodi AI'ı bekleme odasından içeri alın. Şüpheli katılımcılar listesine de bakın.",
+    "teamsUnknown": "Teams'de Lodi kimin kim olduğunu anlayamaz. Bunun yerine burada sorun.",
     "in": "Lodi toplantıda",
     "sees": "Toplantıda görünen: <b>{{what}}</b>",
     "screenOf": "{{name}} ekranı",

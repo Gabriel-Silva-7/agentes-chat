@@ -1281,6 +1281,24 @@ export const RecapRecorded: StoryObj = screen(ENG, {
   play: recapShown,
 });
 
+/** The recap of a Google Meet where somebody Lodi didn't recognise was refused: connect Google, for who it may have been. */
+export const RecapConnectGoogle: StoryObj = {
+  ...screen(ENG, {
+    state: (s) => {
+      withRecap("posted")(s);
+      const card = s.messages.find((m) => m.id === "m-recap")?.meta?.callRecap as CallRecapCard | undefined;
+      if (card) {
+        Object.assign(card, { outside: true, endedAt: new Date().toISOString() });
+        s.meetingGoogleOn = { [card.callId]: "recap" };
+      }
+      s.meetingGoogle = { available: true, signsIn: false, email: null, offer: true };
+      return s;
+    },
+    play: recapShown,
+  }),
+  tags: ["phone-widths"],
+};
+
 /**
  * The voice panel at the sidebar's foot, out of a call: the person, then the microphone (muted here, in red) and the
  * sound, each with its chevron, then Settings. On a phone, with the drawer open.

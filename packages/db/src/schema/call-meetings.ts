@@ -20,8 +20,11 @@ export type MeetingPerson = {
   here: boolean;
   /** Google Meet's own number of the device behind it: with it, Google can say whose it is. */
   session?: number;
-  /** Heard already that connecting a Google account makes Lodi know them. */
-  told?: true;
+  /**
+   * Refused before, so heard already that connecting a Google account makes Lodi know them. `asked`: something of the
+   * workspace, and nothing more of it.
+   */
+  told?: true | "asked";
 };
 /**
  * A file, or the screen of the agent `id`, that people in a meeting were shown; `by`: whose rights it is shown with; `at`:
@@ -86,9 +89,11 @@ export const callMeetings = pgTable(
     mayShow: jsonb().$type<MeetingShowable[]>().notNull().default([]),
     /**
      * Who the meeting's page shows, those who left too; `total`: how many it says are in. `fresh`: its voice service
-     * tells its tiles apart well enough to prove who one is. Null until the page says.
+     * tells its tiles apart well enough to prove who one is. `asked`: somebody no tile is known for was refused something
+     * of the workspace, and nothing more of it. `closed`: the members who closed the offer to connect Google on its cards.
+     * Null, or without `total`, until the page says.
      */
-    people: jsonb().$type<{ total: number; fresh?: true; items: MeetingPerson[] }>(),
+    people: jsonb().$type<{ total?: number; fresh?: true; asked?: true; closed?: string[]; items: MeetingPerson[] }>(),
     /** No longer written. */
     asks: jsonb().$type<unknown[]>().notNull().default([]),
     /** No longer written. */

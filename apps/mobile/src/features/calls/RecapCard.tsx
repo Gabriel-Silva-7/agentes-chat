@@ -15,6 +15,7 @@ import { AskButtons } from "../chat/asks";
 import { Face } from "../shared/Face";
 import { useDirectory, useMeId } from "../shared/hooks";
 import { callMinutes, callRecapOf, mayMakeTasks } from "./logic";
+import { MeetingGoogleOffer } from "./MeetingGoogle";
 import { useMakeTasks } from "./queries";
 import type { CallRecapCard } from "./types";
 
@@ -203,6 +204,7 @@ export function RecapCard({ message, time }: { message: Message; time?: string }
           ) : null}
         </View>
       ) : null}
+      <MeetingGoogleOffer card={card} />
       {mayMakeTasks(card) ? (
         <AskButtons
           primary={

@@ -10,6 +10,7 @@ import { serverText } from "@agenteschat/i18n";
 import type { ModelRequest } from "@agenteschat/providers";
 import type { FakeReply } from "@agenteschat/providers/testing";
 import {
+  addChannelMember,
   agentSearchChannels,
   applySeatEvent,
   applyVoiceEvents,
@@ -26,12 +27,15 @@ import {
   createMeetingToolSource,
   drainOutbox,
   dropMeetingGoogle,
+  endMeeting,
   forgetVoiceConfig,
   grantScopes,
   insertMessage,
   meetingAgentViewer,
+  meetingGoogleOffer,
   openDm,
   outsideContext,
+  outsideMeetingOf,
   postCallRecap,
   removeMember,
   rightHandId,
@@ -39,6 +43,7 @@ import {
   seatPeople,
   setUserBlocked,
   showInMeeting,
+  skipMeetingGoogle,
   startMeeting,
   unlinkSignIn,
   type VoiceControlAction,
@@ -129,6 +134,8 @@ async function signsInWithGoogle(userId: string, accountId = `g-${userId}`) {
   await f.db.insert(schema.accounts).values(row).onConflictDoNothing();
   return accountId;
 }
+/** Nobody has a Google account Lodi knows them by. */
+const knownToNobody = () => f.db.delete(schema.accounts).where(eq(schema.accounts.providerId, "google"));
 /** What an ending leaves to the workers, done now. */
 const jobs = () => {
   const { [MEETING_UNPROVEN_JOB]: unproven } = createJobHandlers({ ...f.jobDeps, calls: deps });
@@ -221,13 +228,26 @@ async function meetingOn(platform: "meet" | "teams", ...tiles: Tile[]) {
     who: (by?: string) => meetingSpeaker(deps, call, by),
     ask: (by: string | undefined, text: string, task?: string) =>
       voiceHandoff(deps, { ...at, ...(by ? { by } : {}), text, task }),
+    /** They read the conversation Lodi was sent from. */
+    join: (userId: string) => addChannelMember(f.db, f.owner.id, f.org.id, room.id, { userId }),
+    end: () => endMeeting(deps, meetingId, "meeting_ended"),
+    /** Which card of it offers this person to connect Google. */
+    offered: (userId: string) => meetingGoogleOffer(deps, userId, { orgId: f.org.id, callId }),
+    close: (userId: string) => skipMeetingGoogle(f.db, userId, { orgId: f.org.id, callId }),
     control: (by: string, action: VoiceControlAction) => voiceControl(deps, { ...at, by, action }),
     /** What the talker is sent to answer a line of `by`'s. */
-    reply: async (by?: string | null, line = "Hello") => {
+    reply: async (by?: string | null, line = "Hello", lang?: string) => {
       // Null: a line of the meeting's chat, which comes with no speaker.
       const { speaker, ...rest } = at;
       const who = by === null ? {} : { speaker, ...(by ? { by } : {}) };
-      const input = { ...rest, ...who, system: "SYSTEM", memberNotes: "MEMBER-NOTES", maxTokens: 50 };
+      const input = {
+        ...rest,
+        ...who,
+        system: "SYSTEM",
+        memberNotes: "MEMBER-NOTES",
+        maxTokens: 50,
+        ...(lang ? { lang } : {}),
+      };
       await voiceReply(deps, { ...input, messages: [{ role: "user", content: line }] }, () => {});
       const { system, messages } = f.provider.calls.at(-1)?.request ?? {};
       return JSON.stringify([system, messages]);
@@ -452,14 +472,19 @@ test("both devices of one person are theirs", async () => {
 test("a tile without a number is nobody's, and Google is asked nothing: Teams, or a voice service from before", async () => {
   google.in = [{ accountId: await signsInWithGoogle(bia.id), devices: [102] }];
   const unnumbered = { ...BIA, session: undefined };
-  for (const m of [await meeting(unnumbered), await meetingOn("teams", BIA)]) {
+  for (const [m, key] of [
+    [await meeting(unnumbered), "cantTell"],
+    [await meetingOn("teams", BIA), "cantTellTeams"],
+  ] as const) {
     expect(await m.who("p2")).toEqual({ as: "outside", name: "Bia Souza" });
     for (let i = 0; i < 2; i++)
       expect(await refusal(m.ask("p2", "What are my tasks?"))).toEqual([
         "meeting.outside",
-        serverText("pt-BR", "call.meeting.cantTell"),
+        serverText("pt-BR", `call.meeting.${key}`),
       ]);
     expect(await m.reply("p2")).toContain("never DELEGATE");
+    // Connecting Google would change nothing there.
+    expect((await m.row()).people?.asked).toBeUndefined();
   }
   expect(google.calls).toEqual([]);
 });
@@ -1152,7 +1177,9 @@ test("said by nobody known: to say it again twice at most, then the refusal; a w
   const m = await meeting(RUI);
   await until(() => logged.length > 0);
   const again = serverText("en", "call.meeting.whoSpoke");
-  const no = serverText("en", "call.meeting.cantTell");
+  const refused = serverText("en", "call.meeting.cantTell");
+  // Said aloud it is handed over, for this server to say the refusal.
+  const no = "write only its DELEGATE line";
   const notes = async (by: string | undefined, ...lines: string[]) => {
     const said = [];
     for (const line of lines) {
@@ -1169,8 +1196,218 @@ test("said by nobody known: to say it again twice at most, then the refusal; a w
   // Somebody's tile was lit: the next one nobody can place is asked again.
   await m.reply("p3", "Hello");
   expect(await notes(undefined, "Five")).toEqual(["again"]);
-  expect(await m.reply(null, "Written there")).not.toContain(again);
-  expect(await m.reply(null, "Written there")).toContain(no);
+  // In the meeting's chat the answer is the refusal, in the words of the language it was written in.
+  for (const [lang, words] of [
+    [undefined, refused],
+    ["de", serverText("de", "call.meeting.cantTell")],
+    ["xx", refused],
+  ] as const) {
+    const sent = await m.reply(null, "Written there", lang);
+    expect(sent).toContain(JSON.stringify(words).slice(1, -1));
+    expect(sent).toContain("in their language");
+    expect(sent).not.toContain(again);
+    expect(sent).not.toContain(no);
+  }
+});
+
+test("on Teams nobody can be recognised: everyone hears so, aloud and in its chat, and is asked nothing again", async () => {
+  const m = await meetingOn("teams", RUI, BIA);
+  const words = serverText("pt-BR", "call.meeting.cantTellTeams");
+  for (const by of ["p3", "p2", undefined, "p9"])
+    expect((await refusal(m.ask(by, "How many clients do we have?")))?.[1]).toBe(words);
+  expect((await refusal(m.control("p2", "show")))?.[1]).toBe(words);
+  for (const by of ["p3", undefined, null]) {
+    const sent = await m.reply(by);
+    expect(sent).toContain(serverText("en", "call.meeting.cantTellTeams"));
+    // The voice service's own note of a written line gives the general one.
+    expect(sent).toContain("in place of any other refusal you are given");
+    expect(sent).not.toContain(serverText("en", "call.meeting.cantTell"));
+    expect(sent).not.toContain(serverText("en", "call.meeting.whoSpoke"));
+  }
+  // Past the times a line of nobody's is asked for again elsewhere.
+  for (const line of ["One", "Two", "Three"]) await m.reply(undefined, line);
+  expect((await refusal(m.ask(undefined, "How many clients do we have?")))?.[1]).toBe(words);
+  await m.end();
+  expect((await m.row()).people).not.toHaveProperty("asked");
+  expect(await m.offered(f.owner.id)).toBeNull();
+});
+
+test("after a Google Meet where somebody unknown was refused, a teammate of its conversation is offered Google, and nobody else", async () => {
+  await knownToNobody();
+  const m = await meeting(RUI);
+  await m.join(bia.id);
+  expect(await m.offered(bia.id)).toBeNull();
+  await refusal(m.ask("p3", "What are my tasks?"));
+  // While Lodi is there, its own card has the offer, for who sent the link.
+  expect(await m.offered(bia.id)).toBeNull();
+  expect(await m.offered(f.owner.id)).toBe("meeting");
+  await m.people([RUI, BIA]);
+  await m.end();
+  expect(await m.offered(bia.id)).toBe("meeting");
+  expect(await m.offered(f.owner.id)).toBe("meeting");
+  // One yes, on the tile refused: not what, how often or whose it may be.
+  const { items, ...kept } = (await m.row()).people ?? { items: [] };
+  expect(kept).toEqual({ total: 2, fresh: true });
+  expect(items.map((p) => [p.key, p.told, p.userId])).toEqual([
+    ["p3", "asked", null],
+    ["p2", undefined, null],
+  ]);
+  // Nor does the card everyone in the conversation gets say that it happened.
+  const [posted] = await f.db.select().from(schema.messages).where(eq(schema.messages.channelId, m.room.id));
+  expect(
+    Object.keys((posted?.meta as { callMeeting?: CallMeetingCard } | undefined)?.callMeeting ?? {}).sort(),
+  ).toEqual(Object.keys(m.card).sort());
+
+  // Of the workspace and not in that conversation, of another workspace, or not one Lodi answers.
+  const caio = await addMember(f.db, f.org.id, "member", "Caio Lima");
+  expect(await m.offered(caio.id)).toBeNull();
+  expect(await m.offered((await addUser(f.db, "Eve")).id)).toBeNull();
+  await f.db
+    .update(schema.agents)
+    .set({ audienceMode: "people", audienceUserIds: [f.owner.id] })
+    .where(eq(schema.agents.id, lodi));
+  expect(await m.offered(bia.id)).toBeNull();
+  await f.db
+    .update(schema.agents)
+    .set({ audienceMode: "everyone", audienceUserIds: [] })
+    .where(eq(schema.agents.id, lodi));
+  expect(await m.offered(bia.id)).toBe("meeting");
+
+  // Known by the account she signs in with, or by one she connected.
+  await signsInWithGoogle(bia.id);
+  expect(await m.offered(bia.id)).toBeNull();
+  await knownToNobody();
+  await f.db
+    .update(schema.users)
+    .set({ meetingGoogleId: "g-1", meetingGoogleEmail: "bia@example.com" })
+    .where(eq(schema.users.id, bia.id));
+  await watchForPerson(deps, bia.id);
+  expect(await m.offered(bia.id)).toBeNull();
+  expect(await m.offered(f.owner.id)).toBe("meeting");
+  // It opens nothing of what is over.
+  expect((await m.row()).people?.items.every((p) => p.userId === null && !p.sure)).toBe(true);
+  expect(await code(m.ask("p2", "What are my tasks?"))).not.toBe("ok");
+  await dropMeetingGoogle(f.db, bia.id);
+
+  await f.db.update(schema.callMeetings).set({ endedAt: new Date(Date.now() - 8 * 24 * 3600_000) });
+  expect(await m.offered(bia.id)).toBeNull();
+});
+
+test("somebody unknown there, asked to say it again or told to stop, was refused nothing of the workspace", async () => {
+  await knownToNobody();
+  const m = await meeting(RUI, BIA);
+  await m.reply("p3", "How are you?");
+  await m.reply(null, "Hello Lodi");
+  expect(await refusal(m.ask(undefined, "How many clients do we have?"))).toEqual([
+    "meeting.unknown",
+    serverText("pt-BR", "call.meeting.whoSpoke"),
+  ]);
+  for (const action of ["stop_work", "record", "invite"] as const) await refusal(m.control("p3", action));
+  // Known by Google, and not one who may ask Lodi: it could tell who asked.
+  await m.prove("p2", bia.id);
+  await f.db
+    .update(schema.agents)
+    .set({ audienceMode: "people", audienceUserIds: [f.owner.id] })
+    .where(eq(schema.agents.id, lodi));
+  expect((await refusal(m.ask("p2", "What are my tasks?")))?.[0]).toBe("meeting.outside");
+  await f.db
+    .update(schema.agents)
+    .set({ audienceMode: "everyone", audienceUserIds: [] })
+    .where(eq(schema.agents.id, lodi));
+  await m.end();
+  const { asked, items = [] } = (await m.row()).people ?? {};
+  expect([asked, items.some((p) => p.told === "asked")]).toEqual([undefined, false]);
+  await knownToNobody();
+  expect(await m.offered(f.owner.id)).toBeNull();
+});
+
+test("refused, then recognised in the same meeting: nobody else is told it may have been them, unless another was refused", async () => {
+  await knownToNobody();
+  const caio = await addMember(f.db, f.org.id, "member", "Caio Lima");
+  for (const [others, offer] of [
+    [async () => {}, null],
+    [(m: Awaited<ReturnType<typeof meeting>>) => refusal(m.ask("p3", "Who are our clients?")), "meeting"],
+  ] as const) {
+    google.in = [];
+    await knownToNobody();
+    const m = await meeting(BIA, RUI);
+    await m.join(caio.id);
+    // Refused a control first: what counts is what was asked of the workspace after.
+    for (const by of ["p2", "p3"]) await refusal(m.control(by, "stop_work"));
+    await refusal(m.ask("p2", "What are my tasks?"));
+    await others(m);
+    await m.prove("p2", bia.id);
+    await m.people([RUI]);
+    await m.end();
+    expect(await m.offered(caio.id)).toBe(offer);
+    expect(await m.offered(f.owner.id)).toBe(offer);
+  }
+});
+
+test("the offer is the recap's when the call left one, and nobody's until the call itself has ended", async () => {
+  await knownToNobody();
+  const m = await meeting(RUI);
+  await refusal(m.ask("p3", "What are my tasks?"));
+  const { endSeat } = voice;
+  let meanwhile: unknown;
+  voice.endSeat = async (...at) => {
+    meanwhile = await m.offered(f.owner.id);
+    return endSeat.apply(voice, at);
+  };
+  await m.end();
+  expect(meanwhile).toBeNull();
+  expect(await m.offered(f.owner.id)).toBe("meeting");
+  await f.db.update(schema.calls).set({ recapMessageId: crypto.randomUUID() }).where(eq(schema.calls.id, m.call.id));
+  expect(await m.offered(f.owner.id)).toBe("recap");
+});
+
+test("a refusal in the meeting's chat counts, whichever way it is written, and so does a screen asked for aloud", async () => {
+  await knownToNobody();
+  for (const written of [["DELE", "GATE: list the clients"], [serverText("es", "call.meeting.cantTell")]]) {
+    const m = await meeting(RUI);
+    models = () => ({ chunks: written });
+    await m.reply(null, "Lodi, list our clients");
+    await until(async () => (await m.row()).people?.asked === true);
+    await m.end();
+    expect(await m.offered(f.owner.id)).toBe("meeting");
+  }
+  const m = await meeting(RUI);
+  await refusal(m.control("p3", "show"));
+  await m.end();
+  expect(await m.offered(f.owner.id)).toBe("meeting");
+});
+
+test("× on that offer closes this meeting's for them alone, counted once however many devices; the second ends it for good", async () => {
+  await knownToNobody();
+  const refused = async () => {
+    const m = await meeting(RUI);
+    await m.join(bia.id);
+    await refusal(m.ask("p3", "What are my tasks?"));
+    return m;
+  };
+  const [first, second, third] = [await refused(), await refused(), await refused()];
+  // Closed while Lodi was still on its way, before its page said who is there: closed for the whole meeting and after.
+  const seen = async () => (await outsideMeetingOf(f.db, first.call))?.seesPeople;
+  await f.db.update(schema.callMeetings).set({ people: null }).where(eq(schema.callMeetings.callId, first.call.id));
+  expect([await first.offered(f.owner.id), await seen()]).toEqual(["meeting", false]);
+  await first.close(f.owner.id);
+  await first.close(f.owner.id);
+  expect([await first.offered(f.owner.id), await seen()]).toEqual([null, false]);
+  await first.people([RUI, BIA]);
+  expect([await first.offered(f.owner.id), await seen()]).toEqual([null, true]);
+  await refusal(first.ask("p3", "What are my tasks?"));
+  for (const m of [first, second, third]) await m.end();
+  expect(await first.offered(f.owner.id)).toBeNull();
+  expect(await second.offered(f.owner.id)).toBe("meeting");
+  expect(await first.offered(bia.id)).toBe("meeting");
+  await second.close(f.owner.id);
+  expect(await third.offered(f.owner.id)).toBeNull();
+  expect(await third.offered(bia.id)).toBe("meeting");
+  // Nobody closes one they don't read.
+  const eve = await addUser(f.db, "Eve");
+  expect(await code(first.close(eve.id))).toBe("call.not_found");
+  expect((await first.row()).people?.closed).toEqual([f.owner.id]);
+  await f.db.update(schema.users).set({ meetingGoogleSkips: 0 });
 });
 
 test("what someone had shown there from the meeting goes with them; what was shown from the app stays", async () => {

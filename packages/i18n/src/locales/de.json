@@ -15473,6 +15473,7 @@
   },
   "meetingGoogle": {
     "offer": "Verbinde Google einmal, und Lodi erkennt dich in jedem Meet.",
+    "after": "Lodi konnte nicht erkennen, wer gefragt hat. Wenn du es warst, verbinde Google.",
     "connect": "Google verbinden",
     "connected": "Verbunden. Lodi erkennt dich in Google Meet.",
     "known": "Lodi erkennt dich als {{email}}.",
@@ -27585,6 +27586,7 @@
       "cantTell": "Ich kann nicht erkennen, wer fragt, deshalb kann ich das hier nicht öffnen.",
       "cantTellYet": "Ich kann nicht erkennen, wer fragt, deshalb kann ich hier nichts aus einem Workspace öffnen. Wenn du zum Team gehörst, verbinde Google in der App, dann erkenne ich dich.",
       "whoSpoke": "Ich konnte nicht erkennen, wer das gesagt hat. Kannst du es wiederholen?",
+      "cantTellTeams": "In Teams kann ich nicht erkennen, wer wer ist, deshalb kann ich das hier nicht öffnen. Frag mich in der App.",
       "needsYes": "Dafür brauche ich dein Ja in der App.",
       "failed": "Das hat nicht geklappt. Der Grund steht in der App.",
       "inApp": "Die Antwort steht in der App.",
@@ -27635,6 +27637,7 @@
     "waiting": "Lodi bittet um Einlass. Der Host muss Lodi hereinlassen.",
     "admitMeet": "Öffne in Meet die Liste der Personen. Lodi AI steht dort bei den möglichen Risiken: Drück auf ⋮ daneben und lass den Beitritt zu.",
     "admitTeams": "Lass Lodi AI in Teams aus dem Wartebereich herein. Sieh auch bei den verdächtigen Personen nach.",
+    "teamsUnknown": "In Teams kann Lodi nicht erkennen, wer wer ist. Frag lieber hier.",
     "in": "Lodi ist im Meeting",
     "sees": "Das Meeting sieht: <b>{{what}}</b>",
     "screenOf": "Bildschirm von {{name}}",
