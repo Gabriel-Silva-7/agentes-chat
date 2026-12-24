@@ -192,6 +192,7 @@ jobs:
               - ".dockerignore"
               - "docker-compose*.yml"
               - "deploy/backup/**"
+              - "deploy/speech/**"
             # What isolation-root runs: the runner's bundle, which takes in parts of these three packages (and names,
             # colors and languages of others, which isolate nothing), and the test.
             isolation:
