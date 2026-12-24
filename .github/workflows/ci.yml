@@ -1345,6 +1345,9 @@ jobs:
           provenance: mode=max
           sbom: true
           outputs: type=image,name=${{ env.APP_IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          # The build above only names the layers it found in the cache, it brings none here: without reading the cache
+          # itself, this one downloaded every font again and failed when GitHub answered 429 (2026-12-24).
+          cache-from: type=gha,scope=app-${{ matrix.slug }}
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         id: backup
         with:
