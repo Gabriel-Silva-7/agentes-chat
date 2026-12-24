@@ -19,6 +19,7 @@ import {
   chatHeadingOf,
   type Inline,
   isPage,
+  LIST_DEPTH_INDENT,
   parseInline,
   reportRestOf,
   stampRoom,
@@ -153,11 +154,12 @@ export const MessageText = memo(function MessageText({
                 {spans(b.inline, chipHead)}
               </Text>
             );
-          case "bullet":
+          case "bullet": {
+            const indent = b.depth ? { marginStart: b.depth * LIST_DEPTH_INDENT } : undefined;
             return (
               // biome-ignore lint/suspicious/noArrayIndexKey: the blocks of one text, in order
-              <View key={i} style={[styles.bullet, above]}>
-                {b.ordinal ? (
+              <View key={i} style={[styles.bullet, above, indent]}>
+                {b.ordinal !== null ? (
                   <Text
                     variant={variant}
                     tone={page ? "muted" : "faint"}
@@ -178,6 +180,7 @@ export const MessageText = memo(function MessageText({
                 </Text>
               </View>
             );
+          }
           case "details":
             return (
               // biome-ignore lint/suspicious/noArrayIndexKey: the blocks of one text, in order

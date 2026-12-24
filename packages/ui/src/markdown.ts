@@ -26,7 +26,7 @@ export type MdBlock =
   | { type: "details"; summary: string; body: string };
 
 /** Where a list item sits in a nested list (`nest` on a list block). */
-export type ListNest = { level: number; ordered: boolean };
+export type ListNest = { level: number; ordered: boolean; start?: number };
 
 /** A line's indent in columns, a tab as four. */
 export const indentOf = (line: string) => (/^[ \t]*/.exec(line)?.[0] ?? "").replace(/\t/g, "    ").length;
@@ -252,7 +252,10 @@ export function parseMarkdown(source: string, options: ParseOptions & { ranges?:
         const l = lines[i] as string;
         const m = l.match(LIST);
         if (m && (nests(l) || /\d/.test(m[1] as string) === ordered)) {
-          nest.push({ level: nestLevel(indentOf(l), open), ordered: /\d/.test(m[1] as string) });
+          const level = nestLevel(indentOf(l), open);
+          const numbered = /\d/.test(m[1] as string);
+          const start = numbered && level > (nest.at(-1)?.level ?? 0) ? Number.parseInt(m[1] as string, 10) : 1;
+          nest.push({ level, ordered: numbered, ...(start !== 1 && { start }) });
           itemLines.push(i);
           items.push(m[2] ?? "");
           i++;

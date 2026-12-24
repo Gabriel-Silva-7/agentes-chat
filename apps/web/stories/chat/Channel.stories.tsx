@@ -42,6 +42,24 @@ export const Messages: StoryObj = {
   tags: ["mid-width"],
 };
 
+export const NestedLists: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+  state: (s) => {
+    const answer = s.messages.find((message) => message.id === "m-2");
+    if (answer) {
+      answer.body = [
+        "- Prepare the release",
+        "  - [x] Review the notes",
+        "    - [ ] Confirm details with the team",
+        "  8. Check the instructions for installing updates on a constrained network",
+        "  9. Sign off",
+        "- Share the release summary",
+        "  11. Send the link to the team",
+      ].join("\n");
+    }
+    return s;
+  },
+});
+
 /** Ada's DM shows both the action to review and the link back to the original request in #eng. */
 export const ThreadApproval: StoryObj = {
   ...screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {

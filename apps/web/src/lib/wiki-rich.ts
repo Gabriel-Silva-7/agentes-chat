@@ -99,7 +99,11 @@ function itemsHtml(b: Extract<MdRangedBlock, { type: "list" }>, from: number, to
     let end = j + 1;
     while (end < to && level(end) > depth) end++;
     const list = b.nest?.[j + 1]?.ordered ? "ol" : "ul";
-    const kids = end > j + 1 ? `<${list}>${itemsHtml(b, j + 1, end, depth + 1)}</${list}>` : "";
+    const start = b.nest?.[j + 1]?.start;
+    const kids =
+      end > j + 1
+        ? `<${list}${start !== undefined ? ` start="${start}"` : ""}>${itemsHtml(b, j + 1, end, depth + 1)}</${list}>`
+        : "";
     out += itemHtml(b.items[j] ?? "", kids);
     j = end;
   }

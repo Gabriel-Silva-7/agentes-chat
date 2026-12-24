@@ -28,7 +28,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { loneIdRef, splitIdRefs } from "@agenteschat/client/lib/id-refs";
 import { issueWorkOf } from "@agenteschat/client/lib/issues";
 import { replyToWorkHere, type WorkLineView } from "@agenteschat/client/lib/long-work";
-import { detailsAt, MENTION, type TableAlign, tableAt } from "@agenteschat/client/lib/markdown";
+import { detailsAt, indentOf, MENTION, nestLevel, type TableAlign, tableAt } from "@agenteschat/client/lib/markdown";
 import { messageMediaOf } from "@agenteschat/client/lib/media";
 import {
   answeredNotices,
@@ -1511,7 +1511,7 @@ export type Inline =
 export type Block =
   | { kind: "paragraph"; inline: Inline[] }
   | { kind: "heading"; inline: Inline[] }
-  | { kind: "bullet"; inline: Inline[]; ordinal: string | null }
+  | { kind: "bullet"; inline: Inline[]; ordinal: string | null; depth?: number }
   | { kind: "quote"; inline: Inline[] }
   | { kind: "code"; lang: string; text: string }
   | { kind: "table"; header: Inline[][]; rows: Inline[][][]; align: TableAlign[] }
@@ -1523,6 +1523,8 @@ export type Block =
  * items 6 apart and 8 under the sentence that opens them, a heading 20 under what it ends and 4 over what it opens.
  */
 export const TEXT_RHYTHM = { block: 12, item: 6, intoList: 8, heading: 20, underHeading: 4 } as const;
+/** The indent of each nested list level, in the conversation and the text selection sheet. */
+export const LIST_DEPTH_INDENT = space[3];
 
 /** `TEXT_RHYTHM` on a page, whose lines stand further apart: the same steps, each a little wider. */
 export const PAGE_TEXT_RHYTHM = { block: 14, item: 8, intoList: 10, heading: 24, underHeading: 6 } as const;
@@ -1737,7 +1739,7 @@ const FENCE_SPLIT_RE = /```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g;
 const OPEN_FENCE_RE = /```([a-zA-Z0-9_+-]*)\n([\s\S]*)$/;
 const OPENING_FENCE_RE = /```[a-zA-Z0-9_+-]*$/;
 const HEADING_RE = /^#{1,6}\s+(.*)$/;
-const BULLET_RE = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/;
+const BULLET_RE = /^\s*(?:[-*+•]|(\d+)[.)])\s+(.*)$/;
 const QUOTE_RE = /^>\s?(.*)$/;
 
 /**
@@ -1994,13 +1996,17 @@ function textBlocks(chunk: string, out: Block[]) {
       para = [];
     }
   };
+  const open: number[] = [];
   const hasPipe = chunk.includes("|");
   const lines = chunk.split("\n");
   for (let n = 0; n < lines.length; n++) {
     const rawLine = lines[n] ?? "";
+    const bullet = BULLET_RE.exec(rawLine.trimEnd());
+    if (!bullet && rawLine.trim()) open.length = 0;
     if (hasPipe && rawLine.includes("|")) {
       const table = tableAt(lines, n);
       if (table) {
+        open.length = 0;
         flush();
         const cells = (row: string[]) => row.map((c) => parseInline(c));
         out.push({
@@ -2030,10 +2036,15 @@ function textBlocks(chunk: string, out: Block[]) {
       flush();
       out.push({ kind: "heading", inline: parseInline(heading[1] ?? "") });
     } else {
-      const bullet = BULLET_RE.exec(line);
       if (bullet) {
         flush();
-        out.push({ kind: "bullet", inline: parseInline(bullet[2] ?? ""), ordinal: bullet[1] ?? null });
+        const depth = Math.min(nestLevel(indentOf(line), open), 6);
+        out.push({
+          kind: "bullet",
+          inline: parseInline(bullet[2] ?? ""),
+          ordinal: bullet[1] ?? null,
+          ...(depth > 0 && { depth }),
+        });
       } else para.push(line);
     }
   }
