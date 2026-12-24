@@ -30339,17 +30339,17 @@
   },
   "aiAccounts.page.disconnectAgents": {
     "value": {
-      "one": "{{agents}} stops thinking with it. {{computer}} signs out of it.",
-      "other": "{{agents}} stop thinking with it. {{computer}} signs out of it."
+      "one": "{{agents}} stops thinking with it. {{computer}} signs out of it and deletes its sign-in.",
+      "other": "{{agents}} stop thinking with it. {{computer}} signs out of it and deletes its sign-in."
     }
   },
   "aiAccounts.page.disconnectNone": {
-    "value": "{{computer}} signs out of it."
+    "value": "{{computer}} signs out of it and deletes its sign-in."
   },
   "aiAccounts.page.disconnectMoves": {
     "value": {
-      "one": "{{agents}} moves to {{next}}. {{computer}} signs out of it.",
-      "other": "{{agents}} move to {{next}}. {{computer}} signs out of it."
+      "one": "{{agents}} moves to {{next}}. {{computer}} signs out of it and deletes its sign-in.",
+      "other": "{{agents}} move to {{next}}. {{computer}} signs out of it and deletes its sign-in."
     }
   },
   "aiAccounts.page.disconnected": {
@@ -36619,6 +36619,9 @@
       "one": "gone in {{count}} day",
       "other": "gone in {{count}} days"
     }
+  },
+  "drive.goneOn": {
+    "value": "gone on {{date}}"
   },
   "drive.fileBadge": {
     "value": "FILE"
@@ -49565,6 +49568,9 @@
   "apps.consent.readHelp": {
     "value": "Sees agents, channels, wiki pages and replies, without sending anything."
   },
+  "apps.consent.never": {
+    "value": "It can never do more than you can."
+  },
   "apps.consent.neverLine": {
     "value": "Never more than you can do yourself: it can't decide an approval you couldn't, change what your permissions don't allow, or see what you can't see."
   },
@@ -59608,6 +59614,9 @@
   },
   "dashboards.share.addRole": {
     "value": "Add a role"
+  },
+  "dashboards.share.admins": {
+    "value": "Admins see and edit it too."
   },
   "dashboards.share.save": {
     "value": "Save"

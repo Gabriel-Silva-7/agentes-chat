@@ -1,7 +1,7 @@
 import { useArtifactTrash } from "@agenteschat/client";
 import { daysLeft } from "@agenteschat/client/lib/drive";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { relativeTime } from "@agenteschat/client/lib/format";
+import { formatShortDate, relativeTime } from "@agenteschat/client/lib/format";
 import { Button, Dialog, DialogFooter, EmptyState } from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,7 +16,10 @@ import { TrashList } from "@/components/TrashList";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
 import { useToast } from "@/lib/toast";
 
-/** The Drive's trash: files deleted in the last 30 days, who made each and when it was deleted, in the one trash list. */
+/**
+ * The Drive's trash: files deleted in the last 30 days, who made each, when it was deleted and the day it goes for good,
+ * in the one trash list.
+ */
 export function DriveTrash() {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
@@ -70,10 +73,13 @@ export function DriveTrash() {
             <>
               <ActorAvatar size="xs" actor={a.createdBy} name={authorName(a.createdBy)} />
               <span>
-                {t("drive.trashBy", {
-                  name: authorName(a.createdBy),
-                  when: relativeTime(t, i18n.language, a.deletedAt),
-                })}
+                {[
+                  t("drive.trashBy", {
+                    name: authorName(a.createdBy),
+                    when: relativeTime(t, i18n.language, a.deletedAt),
+                  }),
+                  t("drive.goneOn", { date: formatShortDate(i18n.language, a.purgeAt) }),
+                ].join(" · ")}
               </span>
             </>
           ),

@@ -169,8 +169,8 @@ export const words: EmailWords = {
       last: "Die Festplatte eines Computers ist fast voll",
     },
     preheader: "Bitte einen Agenten, zu löschen, was niemand mehr nutzt.",
-    used: (used, size, computer) =>
-      `${used} von ${size} belegt auf ${computer}. Ist sie voll, können Agenten nichts mehr speichern.`,
+    used: (used, size, computer, org) =>
+      `${used} von ${size} belegt auf ${computer} (${org}). Ist sie voll, können Agenten nichts mehr speichern.`,
     fills: "Bitte einen Agenten, Caches und Dateien zu löschen, die niemand mehr nutzt.",
     bigger: (gb) => `Ein anderer Plan hat ${gb} Speicher.`,
     button: "Ansehen, was Platz braucht",

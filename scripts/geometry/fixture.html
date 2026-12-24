@@ -655,6 +655,9 @@
 <div role="dialog" aria-modal="true" class="good-dialogshell ac-dialog" style="position: static; transform: none; width: 120px; height: 40px">Janela</div>
 <!-- A phone's sheet flush with the screen's corner is no dialog. -->
 <div role="dialog" aria-modal="true" class="good-dialogshell--sheet" style="position: fixed; right: 0; bottom: 0; width: 120px; height: 40px">Membros</div>
+<!-- One over the whole screen is, but for the search's. -->
+<div role="dialog" aria-modal="true" class="bad-dialogshell--full" style="position: fixed; inset: 0; z-index: -1">Janela</div>
+<div role="dialog" aria-modal="true" class="good-dialogshell--search search-sheet" style="position: fixed; inset: 0; z-index: -1">Buscar</div>
 <!-- A layout piece holds its children: a row with no room runs past its box, a wrapping one does not. -->
 <div class="bad-pieceout ac-lay-row ac-lay--gap-2" style="width: 200px"><span style="flex: none; width: 150px">Ada</span><span style="flex: none; width: 150px">Atlas</span></div>
 <div class="good-pieceout ac-lay-row ac-lay--gap-2 ac-lay--wrap" style="width: 200px"><span style="flex: none; width: 150px">Ada</span><span style="flex: none; width: 150px">Atlas</span></div>

@@ -41,9 +41,10 @@ type Outcome = { kind: "allowed"; app: string | null; to: string } | { kind: "de
 /**
  * `/autorizar?req=` (ADR 0119): an AI app asks to act as this person. The page says who asks (a site by its address,
  * never by what it says of itself unless verified; a program on this computer by its name, with where it runs), the
- * workspace and the access, each option with its one line and "never more than you" behind the ⓘ, and Permitir or Cancelar. Either way the browser goes back to the app once:
- * an app's own scheme (`cursor://`) leaves this page open on its last state. `?erro=` is the server's refusal before
- * there was a request to show. The language switch here is for this page only.
+ * workspace and the access, each option with its one line, "never more than you" under them (what that covers behind
+ * the ⓘ), and Permitir or Cancelar. Either way the browser goes back to the app once: an app's own scheme (`cursor://`)
+ * leaves this page open on its last state. `?erro=` is the server's refusal before there was a request to show. The
+ * language switch here is for this page only.
  */
 export function AuthorizePage({ requestId, error }: { requestId: string; error: PageError | null }) {
   const { i18n } = useTranslation();
@@ -339,7 +340,13 @@ function ConsentForm({
             </Button>
           ) : (
             <>
-              <Field label={t("apps.tokens.access")} id="consent-access" group hint={never}>
+              <Field
+                label={t("apps.tokens.access")}
+                id="consent-access"
+                group
+                hint={never}
+                example={t("apps.consent.never")}
+              >
                 {/* One access asked for is no choice: its title and line, not a lone selected card. */}
                 {accessOptions.length === 1 ? (
                   <div className="consent__only">

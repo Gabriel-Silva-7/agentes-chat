@@ -4014,13 +4014,15 @@
     },
     /**
      * Every modal is the kit's dialog (`Dialog`, `DetailsDialog`): one scrim, one inset, one close, one way out. A
-     * phone's sheet (`useModalSheet`), flush with the screen's right and bottom edges, is no dialog.
+     * phone's sheet (`useModalSheet`) is no dialog: flush with the screen's right and bottom edges and short of its
+     * left one, or the search's, over the whole screen. Any other modal as wide as the screen is a dialog made by hand.
      */
     dialogshell(out) {
       for (const d of document.querySelectorAll("[role=dialog][aria-modal=true],[role=alertdialog]")) {
         if (!seen(d) || d.matches(".ac-dialog,.ac-details")) continue;
         const r = d.getBoundingClientRect();
-        if (style(d).position === "fixed" && innerWidth - r.right < 1 && innerHeight - r.bottom < 1) continue;
+        const side = r.left >= 1 || d.matches(".search-sheet");
+        if (side && style(d).position === "fixed" && innerWidth - r.right < 1 && innerHeight - r.bottom < 1) continue;
         out.push({ rule: "dialogshell", node: d, el: sig(d) });
       }
     },

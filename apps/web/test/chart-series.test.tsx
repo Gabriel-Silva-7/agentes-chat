@@ -4,7 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { parseChart } from "@agenteschat/client/lib/chart";
-import { cleanup, render as draw, fireEvent, waitFor } from "@testing-library/react";
+import { cleanup, render as draw, fireEvent, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
 import { ChartOrCode, ChartView } from "@/components/ChartBlock";
@@ -126,6 +126,27 @@ describe("bar charts of several series", () => {
     expect(container.querySelector(".chart-bars")).not.toBeNull();
     expect(container.querySelector(".chart-series")).toBeNull();
   });
+});
+
+test("the chart's table names every column to a screen reader, the ones with no name of their own out of sight", () => {
+  const heads = (series: { name?: string; values: number[] }[]) => {
+    const { container, unmount } = render(<ChartOrCode text={JSON.stringify({ ...chart({}), series })} />);
+    fireEvent.click(within(container).getByRole("button", { name: /tabela/i }));
+    const said = [...container.querySelectorAll("th")].map((th) => [
+      th.textContent,
+      th.closest("thead.ac-visually-hidden") !== null || th.querySelector(".ac-visually-hidden") !== null,
+    ]);
+    unmount();
+    return said;
+  };
+  expect(heads([{ name: "Online", values: [6, 3, 0] }])).toEqual([
+    ["Item", true],
+    ["Online", false],
+  ]);
+  expect(heads([{ values: [6, 3, 0] }])).toEqual([
+    ["Item", true],
+    ["Valor", true],
+  ]);
 });
 
 test("a block that can't be drawn shows its data as a table, never its JSON", () => {

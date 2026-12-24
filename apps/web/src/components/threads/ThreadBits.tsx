@@ -196,6 +196,7 @@ export function useThreadControls() {
       closeLabel={t("common.close")}
     >
       <DialogFooter>
+        <Button onClick={() => setAsking(null)}>{t("common.cancel")}</Button>
         <Button
           icon="stop"
           onClick={() => {

@@ -165,8 +165,8 @@ export const words: EmailWords = {
   diskFull: {
     subject: { warning: "De schijf van een computer is voor 85% vol", last: "De schijf van een computer is bijna vol" },
     preheader: "Vraag een agent op te ruimen wat niemand meer gebruikt.",
-    used: (used, size, computer) =>
-      `${used} van ${size} in gebruik op ${computer}. Is hij vol, dan kunnen agents niets meer opslaan.`,
+    used: (used, size, computer, org) =>
+      `${used} van ${size} in gebruik op ${computer} (${org}). Is hij vol, dan kunnen agents niets meer opslaan.`,
     fills: "Vraag een agent caches en bestanden te verwijderen die niemand gebruikt.",
     bigger: (gb) => `Een ander abonnement heeft ${gb} opslag.`,
     button: "Bekijk wat ruimte inneemt",

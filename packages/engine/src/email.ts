@@ -879,7 +879,7 @@ function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): Email
         c.preheader,
         c.subject[t.level],
         [
-          { p: c.used(gb(t.usedGb), gb(t.sizeGb), inertText(t.computerName)) },
+          { p: c.used(gb(t.usedGb), gb(t.sizeGb), inertText(t.computerName), inertText(t.orgName)) },
           { p: c.fills },
           ...(t.level === "last" && t.biggerGb ? [{ p: c.bigger(gb(t.biggerGb)) }] : []),
           { button: c.button, url: t.url },

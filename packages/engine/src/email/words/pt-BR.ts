@@ -144,8 +144,8 @@ export const ptBR: Words = {
   diskFull: {
     subject: { warning: "O disco de um computador está 85% cheio", last: "O disco de um computador está quase cheio" },
     preheader: "Peça a um agente para apagar o que ninguém usa mais.",
-    used: (used, size, computer) =>
-      `${used} de ${size} em uso em ${computer}. Quando enche, os agentes não conseguem salvar mais nada.`,
+    used: (used, size, computer, org) =>
+      `${used} de ${size} em uso em ${computer} (${org}). Quando enche, os agentes não conseguem salvar mais nada.`,
     fills: "Peça a um agente para apagar caches e arquivos que ninguém usa.",
     bigger: (gb) => `Outro plano vem com ${gb} de armazenamento.`,
     button: "Ver o que ocupa o espaço",

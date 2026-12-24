@@ -67,6 +67,17 @@ export const MissionThread: StoryObj = screen(thread, {
   prepare: (api) => startMission(api),
 });
 
+/** The project couldn't be prepared: the line says so, and its ⓘ, open here, why. */
+export const SetupFailed: StoryObj = screen(thread, {
+  state: missionMessages,
+  prepare: (api) =>
+    startMission(api, { worktreeState: "failed", worktreeError: "bun install\nerror: lockfile had changes" }),
+  play: async () => {
+    await click("button", "About Mobile app");
+    expect(await page().findByRole("tooltip")).toBeVisible();
+  },
+});
+
 export const HeaderMenu: StoryObj = screen(thread, {
   state: missionMessages,
   prepare: (api) => startMission(api),

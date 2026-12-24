@@ -157,8 +157,8 @@ export const words: EmailWords = {
   diskFull: {
     subject: { warning: "Il disco di un computer è pieno all’85%", last: "Il disco di un computer è quasi pieno" },
     preheader: "Chiedi a un agente di cancellare ciò che nessuno usa più.",
-    used: (used, size, computer) =>
-      `${used} su ${size} in uso su ${computer}. Quando è pieno, gli agenti non possono salvare più nulla.`,
+    used: (used, size, computer, org) =>
+      `${used} su ${size} in uso su ${computer} (${org}). Quando è pieno, gli agenti non possono salvare più nulla.`,
     fills: "Chiedi a un agente di cancellare le cache e i file che nessuno usa.",
     bigger: (gb) => `Un altro piano include ${gb} di archiviazione.`,
     button: "Vedi cosa occupa spazio",

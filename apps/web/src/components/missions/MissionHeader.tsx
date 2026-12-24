@@ -9,10 +9,10 @@ import {
 } from "@agenteschat/client";
 import { autonomyName } from "@agenteschat/client/lib/agent-setup";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { executorOnText, isOpenMission, missionSince, missionTasks } from "@agenteschat/client/lib/missions";
+import { executorOnText, isOpenMission, lastLines, missionSince, missionTasks } from "@agenteschat/client/lib/missions";
 import { can } from "@agenteschat/client/lib/permissions";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
-import { Button, Icon, Menu, MenuItem, MenuSeparator, MoreMenu } from "@agenteschat/ui";
+import { Button, Icon, InfoHint, Menu, MenuItem, MenuSeparator, MoreMenu } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -34,8 +34,9 @@ import { MissionSettingsDialog } from "./MissionSettings";
 /**
  * A mission's thread: the thread header IS the mission header (ADR 0029 §13), one title and one line under it: where it
  * stands (what is wrong, what waits, what runs, else its state: one of them), how much of the plan is done and where it
- * came from. Its tip has who programs, the branch and how long. At the end what waits for the reader, Arquivos and ⋯,
- * with everything else. It is the column's header, above the messages: it never covers them.
+ * came from. Its tip has who programs, the branch and how long; when the project couldn't be prepared, an ⓘ says why. At
+ * the end what waits for the reader, Arquivos and ⋯, with everything else. It is the column's header, above the
+ * messages: it never covers them.
  */
 export function MissionThreadHeader({ thread, mission: m }: { thread: ThreadInfo; mission: Mission }) {
   const { t } = useTranslation();
@@ -89,12 +90,13 @@ export function MissionThreadHeader({ thread, mission: m }: { thread: ThreadInfo
           : running > 0
             ? t("missions.pinned.running", { count: running })
             : t(`missions.status.${missionStatusKey(m)}`);
-  const about = [
-    setupFailed && m.worktreeError,
+  const facts = [
     m.machine && executorOnText(t, m.executor, agentName, names ? m.machine.name : null),
     m.branch && [m.branch, m.baseBranch && t("missions.header.base", { base: m.baseBranch })].filter(Boolean).join(" "),
     open && missionSince(t, (Date.now() - Date.parse(m.startedAt ?? m.createdAt)) / 1000),
   ];
+  const about = facts.filter(Boolean).join(" · ");
+  const why = setupFailed && lastLines(m.worktreeError);
   const back = () =>
     void navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: org.id, channelId: thread.channelId } });
   return (
@@ -118,10 +120,20 @@ export function MissionThreadHeader({ thread, mission: m }: { thread: ThreadInfo
         <div className="mh__main ac-actline">
           <div className="mh__text">
             <h1 className="channel__title mh__title">{m.title}</h1>
-            <span className="channel__topic mh__meta" title={about.filter(Boolean).join(" · ") || undefined}>
-              <b data-need={setupFailed || (waiting > 0 && m.canAct) || undefined}>{state}</b>
-              {m.plan.total > 0 && ` · ${t("missions.items", { done: m.plan.done, count: m.plan.total })}`}
-              {` · ${where}`}
+            <span className="channel__topic mh__meta" title={why ? undefined : about || undefined}>
+              <span className="ac-hintline">
+                <span>
+                  <b data-need={setupFailed || (waiting > 0 && m.canAct) || undefined}>{state}</b>
+                  {m.plan.total > 0 && ` · ${t("missions.items", { done: m.plan.done, count: m.plan.total })}`}
+                  {` · ${where}`}
+                </span>
+                {why && (
+                  <InfoHint name={t("common.about", { label: m.title })}>
+                    <span className="ac-hint__para">{why}</span>
+                    {about && <span className="ac-hint__para">{about}</span>}
+                  </InfoHint>
+                )}
+              </span>
             </span>
           </div>
           <div className="ac-acts">

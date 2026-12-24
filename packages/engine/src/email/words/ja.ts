@@ -158,8 +158,8 @@ export const words: EmailWords = {
       last: "コンピューターのディスクがほぼいっぱいです",
     },
     preheader: "誰も使っていないものを消すよう、エージェントに頼んでください。",
-    used: (used, size, computer) =>
-      `${computer}で${size}のうち${used}を使用中です。いっぱいになると、エージェントは何も保存できません。`,
+    used: (used, size, computer, org) =>
+      `${computer}（${org}）で${size}のうち${used}を使用中です。いっぱいになると、エージェントは何も保存できません。`,
     fills: "キャッシュや誰も使っていないファイルを消すよう、エージェントに頼んでください。",
     bigger: (gb) => `別のプランには${gb}のストレージが付いています。`,
     button: "容量を使っているものを見る",

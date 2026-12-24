@@ -11,7 +11,7 @@ export interface TrashItem {
   id: string;
   title: string;
   icon: IconName;
-  /** Where it was, who deleted it and when. */
+  /** Where it was, who deleted it and when, and the day it goes for good. */
   meta: ReactNode;
   /** Whole days until it goes for good: said only when few are left (the page's line says how long things stay). */
   daysLeft?: number;
@@ -59,7 +59,7 @@ export function TrashList({
               <span className="ac-mediarow__head">
                 <b className="trash-list__title">{item.title}</b>
               </span>
-              <small className="ac-mediarow__body trash-list__meta">{item.meta}</small>
+              <small className="ac-mediarow__body trash-list__meta ac-iconline">{item.meta}</small>
               <span className="ac-mediarow__end ac-mediarow__end--wrap">
                 {item.daysLeft !== undefined && item.daysLeft <= SOON_DAYS && (
                   <Chip icon="clock" tone="waiting">

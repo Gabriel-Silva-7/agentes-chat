@@ -34,7 +34,7 @@
 }
 .trash-list__meta {
   flex-direction: row;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
   font-size: var(--text-sm);
   color: var(--muted);

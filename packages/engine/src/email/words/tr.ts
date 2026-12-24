@@ -166,8 +166,8 @@ export const words: EmailWords = {
   diskFull: {
     subject: { warning: "Bir bilgisayarın diski %85 dolu", last: "Bir bilgisayarın diski neredeyse dolu" },
     preheader: "Kimsenin artık kullanmadığı şeyleri silmesini bir ajandan isteyin.",
-    used: (used, size, computer) =>
-      `${computer} üzerinde ${size} alanın ${used} kadarı kullanımda. Dolduğunda ajanlar hiçbir şey kaydedemez.`,
+    used: (used, size, computer, org) =>
+      `${computer} (${org}) üzerinde ${size} alanın ${used} kadarı kullanımda. Dolduğunda ajanlar hiçbir şey kaydedemez.`,
     fills: "Bir ajandan önbellekleri ve kimsenin kullanmadığı dosyaları silmesini isteyin.",
     bigger: (gb) => `Başka bir plan ${gb} depolama ile gelir.`,
     button: "Yer kaplayanları görün",

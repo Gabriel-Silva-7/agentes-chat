@@ -4,6 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { ApiError, type WikiGraph } from "@agenteschat/client";
+import { formatShortDate } from "@agenteschat/client/lib/format";
 import {
   labelWidth,
   outlineOf,
@@ -36,6 +37,7 @@ import {
   vaultInputs,
 } from "@/lib/obsidian";
 import { ADA_ID, ADMIN_ROLE_ID, createFakeApi, ENG_ID, ORG_ID, seedState, withChatPrefs } from "./fake-api";
+import { hintOf } from "./hint";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
@@ -386,6 +388,17 @@ describe("the wiki", () => {
     expect(screen().getByRole("region", { name: "Sobre a página" })).toBeTruthy();
   });
 
+  test("who only reads a page opens why they see it from its ⓘ, not from a tooltip", async () => {
+    const state = seedState();
+    const org = state.me?.organizations[0];
+    if (org) Object.assign(org, { role: "member", permissions: [] });
+    await go("wiki/deploy", state);
+    expect(screen().queryByRole("button", { name: /^Quem vê/ })).toBeNull();
+    expect(hintOf("Todos do workspace").text).toBe(
+      "Qualquer membro e qualquer agente com acesso à wiki leem esta página.",
+    );
+  });
+
   test("moving a page to the trash says where it goes and for how long; the Lixeira brings it back", async () => {
     await go("wiki/deploy");
     const more = screen().getByRole("button", { name: "Mais ações" });
@@ -404,6 +417,8 @@ describe("the wiki", () => {
     await settle(6);
     expect(document.body.textContent).toContain("Páginas apagadas ficam aqui por 30 dias e depois somem.");
     const row = screen().getByText("Deploy").closest("li") as HTMLElement;
+    const gone = new Date(Date.now() + 30 * 86_400_000).toISOString();
+    expect(row.textContent).toContain(` · some em ${formatShortDate("pt-BR", gone)}`);
     await click(within(row).getByRole("button", { name: "Restaurar" }));
     await settle(6);
     expect(document.body.textContent).toContain("1 página restaurada.");

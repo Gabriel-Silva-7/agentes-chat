@@ -122,7 +122,13 @@ describe("Share (ADR 0135 §8, §12)", () => {
     expect(level(EVERYONE).textContent).toBe("Sem acesso");
     // What whoever sees it sees, said where the audience is chosen (ADR 0135 §12).
     expect(shownText(dialog)).toContain("Quem vê o painel vê estes dados.");
+    // Admins edit whatever board they see: said once it isn't its owner's alone, unless everyone edits.
+    const admins = "A administração também vê e edita.";
+    expect(dialog.textContent).not.toContain(admins);
+    await pick(level(EVERYONE), "Editar");
+    expect(dialog.textContent).not.toContain(admins);
     await pick(level(EVERYONE), "Ver");
+    expect(dialog.textContent).toContain(admins);
     expect(await save()).toEqual([
       ORG_ID,
       "dash-m",

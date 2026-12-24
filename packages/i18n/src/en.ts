@@ -13676,12 +13676,12 @@ export const en = {
       renameTitle: "Rename {{label}}",
       nameLabel: "Name",
       disconnectTitle: "Disconnect {{label}}?",
-      disconnectAgents_one: "{{agents}} stops thinking with it. {{computer}} signs out of it.",
-      disconnectAgents_other: "{{agents}} stop thinking with it. {{computer}} signs out of it.",
-      disconnectNone: "{{computer}} signs out of it.",
+      disconnectAgents_one: "{{agents}} stops thinking with it. {{computer}} signs out of it and deletes its sign-in.",
+      disconnectAgents_other: "{{agents}} stop thinking with it. {{computer}} signs out of it and deletes its sign-in.",
+      disconnectNone: "{{computer}} signs out of it and deletes its sign-in.",
       /** Another account of its owner's of the same kind there takes its agents (`next`: that account's name). */
-      disconnectMoves_one: "{{agents}} moves to {{next}}. {{computer}} signs out of it.",
-      disconnectMoves_other: "{{agents}} move to {{next}}. {{computer}} signs out of it.",
+      disconnectMoves_one: "{{agents}} moves to {{next}}. {{computer}} signs out of it and deletes its sign-in.",
+      disconnectMoves_other: "{{agents}} move to {{next}}. {{computer}} signs out of it and deletes its sign-in.",
       disconnected: "{{label}} disconnected.",
       useFor: "Use for {{name}} too",
       /** "Usar em todos os agentes" on a coding plan key's row: one model of the key for every agent that may take it. */
@@ -16474,6 +16474,7 @@ export const en = {
     trashBy: "{{name}} · deleted {{when}}",
     goneIn_one: "gone in {{count}} day",
     goneIn_other: "gone in {{count}} days",
+    goneOn: "gone on {{date}}",
     fileBadge: "FILE",
     /** Folders (the shared Drive's own structure: everyone sees them, a file in one keeps who sees it). */
     folders: "Folders",
@@ -21918,6 +21919,8 @@ export const en = {
         "Also changes agents, routines, channels and settings for you, only where your own permissions allow.",
       read: "Read only",
       readHelp: "Sees agents, channels, wiki pages and replies, without sending anything.",
+      /** Under the access options, always in sight. */
+      never: "It can never do more than you can.",
       /** Behind the access options' ⓘ. */
       neverLine:
         "Never more than you can do yourself: it can't decide an approval you couldn't, change what your permissions don't allow, or see what you can't see.",
@@ -26713,6 +26716,8 @@ export const en = {
     share: {
       action: "Share",
       addRole: "Add a role",
+      /** Under the list of who has access, once anyone else is on it. */
+      admins: "Admins see and edit it too.",
       save: "Save",
       nowWorkspace: "“{{title}}” is the workspace's now",
       nowPrivate: "Only you see “{{title}}”",

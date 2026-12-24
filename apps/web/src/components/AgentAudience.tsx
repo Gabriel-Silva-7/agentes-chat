@@ -138,6 +138,7 @@ export function AudienceChoice({
           ),
           title: modeTitle(mode),
           description: modeText(mode),
+          disabled: mode === "owner" && !ownerUserId && !ownerRoleId,
         }))}
       />
       {value.mode === "people" && (

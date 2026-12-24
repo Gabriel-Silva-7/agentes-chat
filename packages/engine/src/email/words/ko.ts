@@ -156,8 +156,8 @@ export const words: EmailWords = {
   diskFull: {
     subject: { warning: "컴퓨터 디스크가 85% 찼어요", last: "컴퓨터 디스크가 거의 다 찼어요" },
     preheader: "아무도 쓰지 않는 것을 지워 달라고 에이전트에게 부탁하세요.",
-    used: (used, size, computer) =>
-      `${computer}에서 ${size} 중 ${used}를 쓰고 있어요. 다 차면 에이전트가 아무것도 저장할 수 없어요.`,
+    used: (used, size, computer, org) =>
+      `${computer}(${org})에서 ${size} 중 ${used}를 쓰고 있어요. 다 차면 에이전트가 아무것도 저장할 수 없어요.`,
     fills: "캐시와 아무도 쓰지 않는 파일을 지워 달라고 에이전트에게 부탁하세요.",
     bigger: (gb) => `다른 요금제에는 ${gb} 저장 공간이 있어요.`,
     button: "공간을 차지하는 것 보기",

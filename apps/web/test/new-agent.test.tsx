@@ -1562,6 +1562,9 @@ describe("Criar agente: what gets created", () => {
     await open();
     await startAs("QA");
     await proceed(3);
+    const audience = screen().getByRole("radiogroup", { name: "Quem pode falar com a Iris" });
+    const only = within(audience).getByRole("radio", { name: /^Só o responsável/ });
+    await click(only);
     // Every option of the picker is one size: "Admins" (no owner) says what it means behind its ⓘ, not on a second line.
     const owner = screen().getByRole("combobox", { name: "Responsável" });
     owner.focus();
@@ -1570,11 +1573,11 @@ describe("Criar agente: what gets created", () => {
     expect(none.querySelector(".ac-menu__desc")).toBeNull();
     expect(none.querySelector(".ac-menu__hint")?.textContent).toBe("Recebem os avisos e aprovam");
     await pick(owner, /Administradores/);
-    const audience = screen().getByRole("radiogroup", { name: "Quem pode falar com a Iris" });
-    await click(within(audience).getByRole("radio", { name: /^Só o responsável/ }));
     await click(continueButton());
     expect(title()).toBe("Onde trabalha e com quem");
-    expect(screen().getAllByText("Defina um responsável para usar esta opção.").length).toBeGreaterThan(0);
+    // With nobody responsible the choice is off, and its line says why.
+    expect(only.hasAttribute("disabled")).toBe(true);
+    expect(only.textContent).toContain("Defina um responsável para usar esta opção.");
     await click(within(audience).getByRole("radio", { name: /^Todos do workspace/ }));
     await proceed();
     expect(title()).toBe("Modelo e orçamento");

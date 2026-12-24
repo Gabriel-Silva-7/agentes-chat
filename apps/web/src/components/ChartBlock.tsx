@@ -224,18 +224,19 @@ function ChartTable({ spec }: { spec: ChartSpec }) {
   return (
     <TableBox className="chart-table">
       <table>
-        {header.some(Boolean) && (
-          <thead>
-            <tr>
-              {header.map((h, j) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: static table
-                <th key={j} style={{ textAlign: j ? "right" : "left" }}>
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-        )}
+        {/* A column with no name of its own still says what it holds to a screen reader. */}
+        <thead className={header.some(Boolean) ? undefined : "ac-visually-hidden"}>
+          <tr>
+            {header.map((h, j) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: static table
+              <th key={j} style={{ textAlign: j ? "right" : "left" }}>
+                {h || (
+                  <span className="ac-visually-hidden">{t(j ? "live.slides.chart.value" : "common.chartItem")}</span>
+                )}
+              </th>
+            ))}
+          </tr>
+        </thead>
         <tbody>
           {rows.map((r, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: static table

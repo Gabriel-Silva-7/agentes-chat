@@ -289,8 +289,18 @@ html:not([data-pointer]) button.wg__title:focus-visible {
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-/* After a failure, the way out beside the balloon (Resolve, Connect) on its words' baseline and in their type, never
-   wrapping: the balloon gives way first. */
+/* After a failure, the ⓘ with its why, beside the balloon on its first line: as far down as the balloon's own padding. */
+.wg__saybub > .ac-hint {
+  position: relative;
+  align-self: flex-start;
+  margin-inline: 0;
+}
+/* After a failure, the way out beside the balloon (Resolve, Connect) on its words' baseline and in their type, its own
+   words never wrapping: with no room for both on one line, it goes under the balloon. */
+.wg__say:has(> .wg__sayact) {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
 .wg__sayact {
   flex: none;
   margin-left: var(--space-2);
@@ -1669,6 +1679,9 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   border-radius: var(--radius-xs) var(--radius-lg) var(--radius-lg);
   background: color-mix(in srgb, var(--ink) 5%, var(--wg-bg));
 }
+.wg[data-anchored] .wg__saybub > .ac-hint {
+  top: var(--space-1);
+}
 /* A number without controls can give its agent a second line. Reserve that line for all neighbours
    with a note and balance it at the foot so their figures stay level when a sentence wraps. */
 .wg[data-anchored]:is([data-board-reading], [data-kind="goal"]) > .wg__say:has(+ .wg__body:last-child) .wg__saybub {
@@ -1708,6 +1721,9 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   border-radius: var(--radius-section) var(--radius-section) var(--radius-section) var(--radius-xs);
   background: color-mix(in srgb, var(--ink) 11%, var(--wg-bg));
   color: var(--ink);
+}
+.wg:is([data-lit]:not([data-anchored]), [data-panel]) .wg__saybub > .ac-hint {
+  top: var(--space-2);
 }
 /* Alone or in its panel a widget has the room: the whole note. */
 .wg:is([data-lit]:not([data-anchored], [data-capped]), [data-panel]) .wg__line {

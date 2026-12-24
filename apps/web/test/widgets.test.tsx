@@ -19,6 +19,7 @@ import {
 } from "./fake-api";
 import type { FakeDashboards } from "./fakes/dashboards";
 import { notification } from "./fakes/notifications";
+import { shownText } from "./hint";
 import { pick } from "./new-agent-flow";
 import { renderApp, screen, settle } from "./render";
 
@@ -108,11 +109,11 @@ const last = (state: FakeState, method: string) => calls(state, method).at(-1)?.
 const live = () => mural().querySelector("p.ac-visually-hidden[aria-live]")?.textContent ?? "";
 /**
  * What a failed widget's agent says in its balloon (ADR 0135 §22): one short line (`line`), never the reason's
- * paragraph, which is its hover text (`why`).
+ * paragraph, which is behind its ⓘ (`why`).
  */
 const said = (card: HTMLElement) => ({
   line: card.querySelector(".wg__say .wg__line")?.textContent ?? "",
-  why: card.querySelector(".wg__say .wg__saybub")?.getAttribute("title") ?? "",
+  why: card.querySelector(".wg__say [hidden]")?.textContent ?? "",
 });
 const COULDNT = "Não consegui atualizar";
 const NEEDS_AI = "Preciso de uma IA para atualizar";
@@ -182,12 +183,12 @@ describe("My Home as a mural (ADR 0135)", () => {
     expect(card.querySelector(".wg__head")?.nextElementSibling?.classList.contains("wg__say")).toBe(true);
     expect(card.querySelector(".wg__foot")).toBeNull();
     expect(card.getAttribute("data-w")).toBe("2");
-    // The bars, and the failed one: its agent says it couldn't update (why on hover), with Resolve beside it.
+    // The bars, and the failed one: its agent says it couldn't update (why behind its ⓘ), with Resolve beside it.
     expect(widget("Pedidos por status").querySelectorAll(".wk-bar")).toHaveLength(3);
     const failed = widget("Tempo de build");
     expect(failed.getAttribute("data-state")).toBe("failed");
     expect(said(failed)).toEqual({ line: COULDNT, why: "A última atualização terminou sem dados." });
-    expect(failed.textContent).not.toContain("terminou sem dados");
+    expect(shownText(failed)).not.toContain("terminou sem dados");
     expect(within(failed).getByRole("button", { name: "Resolver" }).closest(".wg__sayact")).toBeTruthy();
     expect(failed.querySelector(".wg__foot")).toBeNull();
     // A widget is added from Início's page header (+ Widget, then a ⋯ with Organize and the boards' list):
@@ -391,7 +392,7 @@ describe("My Home as a mural (ADR 0135)", () => {
     await open(`/org/${ORG_ID}/home`, member.s);
     const locked = widget("Visitas");
     expect(said(locked).line).toBe(NEEDS_AI);
-    expect(said(locked).why).toContain("O plano de Ada foi desconectado.");
+    expect(said(locked).why).toContain("A sessão do plano de Ada acabou.");
     expect(said(locked).why).toContain(
       "Quem conecta a IA de Ada: um admin, com uma chave de API, ou João, com o próprio plano.",
     );
@@ -433,7 +434,7 @@ describe("My Home as a mural (ADR 0135)", () => {
     Object.assign(visits, { status: "failed", failure: { code: "missing_credential", detail: "not_signed_in" } });
     await act(() => services.queryClient.invalidateQueries({ queryKey: ["org", ORG_ID, "dashboards"] }));
     await settle(8);
-    expect(said(widget("Visitas")).why).toContain("O plano de Ada foi desconectado.");
+    expect(said(widget("Visitas")).why).toContain("A sessão do plano de Ada acabou.");
     expect(calls(state, "dashboards.refreshWidget")).toEqual([]);
     // Signed in again: the status read after that builds it, once.
     state.aiStatus = status("ready");

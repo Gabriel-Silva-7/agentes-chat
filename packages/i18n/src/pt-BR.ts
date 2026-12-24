@@ -13339,11 +13339,12 @@ export const ptBR = {
       renameTitle: "Renomear {{label}}",
       nameLabel: "Nome",
       disconnectTitle: "Desconectar {{label}}?",
-      disconnectAgents_one: "{{agents}} deixa de pensar com ela. O {{computer}} sai da conta.",
-      disconnectAgents_other: "{{agents}} deixam de pensar com ela. O {{computer}} sai da conta.",
-      disconnectNone: "O {{computer}} sai da conta.",
-      disconnectMoves_one: "{{agents}} passa a pensar com {{next}}. O {{computer}} sai da conta.",
-      disconnectMoves_other: "{{agents}} passam a pensar com {{next}}. O {{computer}} sai da conta.",
+      disconnectAgents_one: "{{agents}} deixa de pensar com ela. O {{computer}} sai da conta e apaga o login salvo.",
+      disconnectAgents_other: "{{agents}} deixam de pensar com ela. O {{computer}} sai da conta e apaga o login salvo.",
+      disconnectNone: "O {{computer}} sai da conta e apaga o login salvo.",
+      disconnectMoves_one: "{{agents}} passa a pensar com {{next}}. O {{computer}} sai da conta e apaga o login salvo.",
+      disconnectMoves_other:
+        "{{agents}} passam a pensar com {{next}}. O {{computer}} sai da conta e apaga o login salvo.",
       disconnected: "{{label}} desconectada.",
       useFor: "Usar também para o {{name}}",
       useFor_female: "Usar também para a {{name}}",
@@ -16116,6 +16117,7 @@ export const ptBR = {
     trashBy: "{{name}} · apagado {{when}}",
     goneIn_one: "some em {{count}} dia",
     goneIn_other: "some em {{count}} dias",
+    goneOn: "some em {{date}}",
     fileBadge: "ARQ",
     /** Folders (the shared Drive's own structure: everyone sees them, a file in one keeps who sees it). */
     folders: "Pastas",
@@ -21296,6 +21298,7 @@ export const ptBR = {
       manageHelp: "Também muda agentes, rotinas, canais e configurações por você, só onde as suas permissões deixam.",
       read: "Só ler",
       readHelp: "Vê agentes, canais, páginas da wiki e respostas, sem mandar nada.",
+      never: "Ele nunca pode fazer mais do que você.",
       neverLine:
         "Nunca mais do que você mesmo pode fazer: não decide uma aprovação que você não poderia decidir, não muda o que as suas permissões não deixam e não vê o que você não vê.",
       startedNow: "Continue só se você começou esta conexão agora.",
@@ -25805,7 +25808,7 @@ export const ptBR = {
     needsAi: {
       body: "{{name}} monta o widget assim que uma IA for conectada.",
       short: "Precisa de uma IA",
-      not_signed_in: "O plano de {{name}} foi desconectado.",
+      not_signed_in: "A sessão do plano de {{name}} acabou.",
       no_computer: "A IA de {{name}} precisa de um computador e não há nenhum.",
       cli_missing: "O programa da IA de {{name}} não está instalado no computador.",
       plan_not_shared: "O plano de {{name}} só atende o próprio dono, então não atualiza widgets.",
@@ -25994,6 +25997,7 @@ export const ptBR = {
     share: {
       action: "Compartilhar",
       addRole: "Adicionar um cargo",
+      admins: "A administração também vê e edita.",
       save: "Salvar",
       nowWorkspace: "“{{title}}” agora é do workspace",
       nowPrivate: "Só você vê “{{title}}”",

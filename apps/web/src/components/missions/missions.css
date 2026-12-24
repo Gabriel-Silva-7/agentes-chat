@@ -479,6 +479,10 @@ a.mi-ref:hover code {
 .mh__meta {
   contain: inline-size;
 }
+/* What went wrong is worth its words: with less room than this, the controls go under it. */
+.mh__meta:has(.ac-hint) {
+  contain-intrinsic-inline-size: 180px;
+}
 .mh__meta b {
   font-weight: 600;
 }

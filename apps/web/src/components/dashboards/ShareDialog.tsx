@@ -156,6 +156,12 @@ function ShareBody({ board, onClose }: { board: DashboardSummary; onClose: () =>
           {t("share.copyLink")}
         </Button>
       }
+      afterList={
+        // The rows say it all but this: admins edit whatever board they see, every one that isn't its owner's alone.
+        draft.everyone !== "edit" && boardAudienceOf(draft).audience !== "private" ? (
+          <p className="ac-access__note">{t("dashboards.share.admins")}</p>
+        ) : undefined
+      }
       saving={share.isPending}
       onSave={save}
       onClose={onClose}

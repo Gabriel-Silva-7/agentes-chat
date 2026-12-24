@@ -337,14 +337,16 @@ describe("IA e uso: the viewer's own accounts", () => {
     await page([{ ...WORK, shared: true }, pessoal]);
     await click(await action(await opened(rows()[0]), "Desconectar"));
     const confirm = screen().getAllByRole("dialog", { name: "Desconectar Trabalho?" }).at(-1) as HTMLElement;
-    expect(confirm.textContent).toContain("Ada passa a pensar com Pessoal. O MacBook sai da conta.");
+    expect(confirm.textContent).toContain(
+      "Ada passa a pensar com Pessoal. O MacBook sai da conta e apaga o login salvo.",
+    );
   });
 
   test("disconnecting names the agent that thinks with it; renaming saves the new name", async () => {
     const { state } = await page([WORK, MINIMAX]);
     await click(await action(await opened(rows()[0]), "Desconectar"));
     const confirm = screen().getAllByRole("dialog", { name: "Desconectar Trabalho?" }).at(-1) as HTMLElement;
-    expect(confirm.textContent).toContain("Ada deixa de pensar com ela. O MacBook sai da conta.");
+    expect(confirm.textContent).toContain("Ada deixa de pensar com ela. O MacBook sai da conta e apaga o login salvo.");
     await click(within(confirm).getByRole("button", { name: "Desconectar" }));
     await settle(4);
     expect(state.calls.find((c) => c.method === "machines.removeAccount")?.args).toEqual([
@@ -500,7 +502,9 @@ describe("IA e uso: a plan with a login per agent", () => {
     const { state } = await page(LOGINS);
     await click(await action(await opened(rows()[0]), "Desconectar"));
     const confirm = screen().getAllByRole("dialog", { name: "Desconectar GLM Coding?" }).at(-1) as HTMLElement;
-    expect(confirm.textContent).toContain("Ada, Theo e Lia deixam de pensar com ela. O MacBook sai da conta.");
+    expect(confirm.textContent).toContain(
+      "Ada, Theo e Lia deixam de pensar com ela. O MacBook sai da conta e apaga o login salvo.",
+    );
     await click(within(confirm).getByRole("button", { name: "Desconectar" }));
     await settle(4);
     expect(state.calls.filter((c) => c.method === "machines.removeAccount").map((c) => c.args[2])).toEqual([

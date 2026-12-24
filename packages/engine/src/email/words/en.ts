@@ -188,8 +188,8 @@ export const en = {
   diskFull: {
     subject: { warning: "A computer's disk is 85% full", last: "A computer's disk is almost full" },
     preheader: "Ask an agent to clear what nobody uses anymore.",
-    used: (used: string, size: string, computer: string) =>
-      `${used} of ${size} in use on ${computer}. Once it fills, agents can't save anything.`,
+    used: (used: string, size: string, computer: string, org: string) =>
+      `${used} of ${size} in use on ${computer} in ${org}. Once it fills, agents can't save anything.`,
     fills: "Ask an agent to clear caches and files nobody uses.",
     bigger: (gb: string) => `Another plan comes with ${gb} of storage.`,
     button: "See what takes the space",

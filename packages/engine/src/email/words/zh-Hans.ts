@@ -150,7 +150,8 @@ export const words: EmailWords = {
   diskFull: {
     subject: { warning: "一台电脑的磁盘已用掉 85%", last: "一台电脑的磁盘快满了" },
     preheader: "请智能体删掉没人再用的东西。",
-    used: (used, size, computer) => `${computer}已用 ${used}，共 ${size}。磁盘满了以后，智能体就什么也存不了。`,
+    used: (used, size, computer, org) =>
+      `${computer}（${org}）已用 ${used}，共 ${size}。磁盘满了以后，智能体就什么也存不了。`,
     fills: "请智能体清理缓存和没人用的文件。",
     bigger: (gb) => `另一个套餐带 ${gb} 存储空间。`,
     button: "查看占用空间的内容",

@@ -7,6 +7,7 @@ import type { MachineTask, Mission } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { openMenu } from "./catalog";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
+import { hintOf, shownText } from "./hint";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => {
@@ -119,6 +120,14 @@ describe("a mission's thread: the header is the mission's", () => {
     expect(header.querySelector(".mh__lead .ac-avatar--running")).toBeTruthy();
     expect(within(header).getByRole("button", { name: "Arquivos" })).toBeTruthy();
     expect(document.querySelector(".mi-pinned")).toBeNull();
+  });
+
+  test("the project couldn't be prepared: the line says so, why is behind its ⓘ, never only in a tooltip", async () => {
+    await missionThread({ worktreeState: "failed", worktreeError: "bun install\nerror: lockfile had changes\n" });
+    const line = theHeader().querySelector(".mh__meta") as HTMLElement;
+    expect(shownText(line)).toContain("Não deu para preparar o projeto");
+    expect(hintOf("App mobile", line).text).toContain("error: lockfile had changes");
+    expect(theHeader().querySelector(".mh__meta[title], .mh__meta [title]")).toBeNull();
   });
 
   test("a long title wraps whole: its line under it, the header's buttons after them as one group", async () => {
