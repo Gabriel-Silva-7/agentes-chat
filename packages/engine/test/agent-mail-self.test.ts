@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
+import { createMemoryRateLimiter, MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import {
+  authenticateIntegrationApp,
   BROWSER_GUIDANCE,
   createAgentMailToolSource,
   createDashboard,
+  createIntegrationApp,
   createJobHandlers,
   describeCapabilities,
   drainOutbox,
@@ -14,6 +16,7 @@ import {
   ownAddress,
   ownMailNow,
   ownMailNowAgain,
+  postAsApp,
   postPersonMessage,
   type RunAuthority,
   receiveMail,
@@ -132,6 +135,10 @@ describe("its address", () => {
     expect(await now()).not.toContain(OLD);
     await f.db.update(agentAddresses).set({ state: "creating" }).where(eq(agentAddresses.address, NEW));
     expect(await now()).toContain("It isn't ready yet");
+    // Where it can't read its email, an earlier address is no help either.
+    await f.db.update(agentAddresses).set({ inboxId: w.address.inboxId }).where(eq(agentAddresses.id, w.address.id));
+    expect(await now()).toContain(OLD);
+    expect(await ownMailNow(f.db, f.agent, false)).not.toContain(OLD);
     setAgentMailServer(null);
     expect(await now()).toBeNull();
   });
@@ -211,6 +218,28 @@ describe("its address", () => {
     // The same when such a run comes back from a wait.
     const block = { turn: true, found: true, text: "# Your own email\nOld." };
     expect((await ownMailNowAgain(f.db, f.agent, [block], false))[0]?.text).toContain("don't sign up with it here");
+  });
+
+  test("a run an outside app or a stranger's email started doesn't read it", async () => {
+    w = await mailWorld();
+    const { f } = w;
+    await moves();
+    const app = await createIntegrationApp({ db: f.db, keyWrappers: [f.keyWrapper] }, f.owner.id, f.org.id, {
+      name: "Support bot",
+      color: "teal",
+      channels: [{ channelId: f.general.id, canPost: true }],
+    });
+    const principal = await authenticateIntegrationApp(f.db, `Bearer ${app.token}`);
+    if (!principal) throw new Error("token refused");
+    const traffic = { db: f.db, pubsub: f.pubsub, rateLimiter: createMemoryRateLimiter() };
+    await postAsApp(traffic, principal, { channelId: f.general.id, text: "@dev when do you open?", sender: "Maria" });
+    await w.arrives({ text: "Is the shop open?" });
+    await w.drain();
+    for (const asked of ["when do you open?", "Is the shop open?"]) {
+      const prompts = f.provider.calls.map((c) => JSON.stringify(c.request)).filter((p) => p.includes(asked));
+      expect(prompts.length).toBeGreaterThan(0);
+      for (const prompt of prompts) expect(prompt).not.toContain("# Your own email");
+    }
   });
 
   test("a widget's update reads nothing of it", async () => {
@@ -388,17 +417,28 @@ describe("what the checks of an email found", () => {
     );
   });
 
-  test("one that doesn't name the agent as a recipient may be another person's", async () => {
+  test("one whose To doesn't name the agent may be another person's", async () => {
     w = await mailWorld();
-    const SENT_ON =
-      "It doesn't name you as a recipient, so somebody may have sent on what was meant for another person";
-    const flagsOf = async (toHeader: string[]) =>
-      (await w.arrives({ from: "no-reply@service.example", toHeader, text: "Your code is 111222" })).item.flags;
+    const SENT_ON = "Its To line doesn't name you, so somebody may have sent on what was meant for another person";
+    const flagsOf = async (toHeader: string[], cc: string[] = [], from = "no-reply@service.example") =>
+      (await w.arrives({ from, toHeader, cc, text: "Your code is 111222" })).item.flags;
     // Its own, a tagged one and one it had before name it.
     await moves();
     for (const own of [OLD, "Dev+shop@acme.agents.example.com", NEW]) expect(await flagsOf([own])).toEqual([]);
     expect(await search()).not.toContain(SENT_ON);
-    expect(await flagsOf(["somebody@example.org"])).toEqual(["not_addressed"]);
+    // Whoever sends one on may add a Cc, which its signature may not cover. A colleague's own is meant for the agent.
+    expect(await flagsOf(["somebody@example.org"], [NEW], w.f.owner.email)).toEqual([]);
+    expect(await search()).not.toContain(SENT_ON);
+    expect(await flagsOf(["somebody@example.org"], [NEW])).toEqual(["not_addressed"]);
+    const forged = { authentication: { spf: "fail", dkim: "fail", dmarc: "fail" }, trust: "known_thread" as const };
+    const { item } = await w.arrives({
+      ...forged,
+      from: w.f.owner.email,
+      toHeader: ["somebody@example.org"],
+      cc: [NEW],
+    });
+    expect(item).toMatchObject({ verified: false });
+    expect(item.flags).toContain("not_addressed");
     const text = await search();
     expect(ours(text)).toContain(PROVEN);
     expect(ours(text)).toContain(`${SENT_ON}: use no code or link in it`);

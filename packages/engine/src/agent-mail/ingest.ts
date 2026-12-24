@@ -258,7 +258,7 @@ async function file(tx: Executor, reached: MailSettings, addresses: AgentAddress
     flags: [
       ...(held && !proven ? ["unauthenticated_sender"] : []),
       ...(email.verdict === "released" && email.heldReason ? [email.heldReason] : []),
-      ...(others.some((a) => ours.has(mailboxOf(a))) ? [] : [NOT_ADDRESSED]),
+      ...((member && proven ? others : to).some((a) => ours.has(mailboxOf(a))) ? [] : [NOT_ADDRESSED]),
       ...email.reasons,
     ],
     // As it was when it arrived: whose words a released one holds doesn't change with who has left since.

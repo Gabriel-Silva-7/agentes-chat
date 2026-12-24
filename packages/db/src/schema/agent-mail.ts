@@ -250,7 +250,7 @@ export const agentMailItems = pgTable(
     verified: boolean().notNull().default(false),
     /**
      * In: what the provider's screening said of it, as its codes (`override`, `credential_lure`…): of one it let through
-     * after setting it aside, also why it had. `not_addressed` is ours: neither To nor Cc names the agent. Shown as words
+     * after setting it aside, also why it had. `not_addressed` is ours: its To does not name the agent. Shown as words
      * of ours, so a code nobody here knows says nothing.
      */
     flags: text().array().notNull().default(sql`'{}'::text[]`),

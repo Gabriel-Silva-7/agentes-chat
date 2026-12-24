@@ -100,8 +100,8 @@ address is on for every agent.
     holds the email, since inside it an email could say the same of itself. The screening's codes become our words, and one
     we don't know says nothing. Its scores are not told: at 50 of 100 an email is set aside, and under that a number
     would not change what the agent should do. "Proven" is said of the address alone, as a sender's name may be written
-    as another address, and an email that doesn't name the agent as a recipient says so: a signed one can be sent on
-    unchanged, a code or a link for someone else's account in it. A stranger's run is told to keep all of it to itself.
+    as another address, and an email whose To doesn't name the agent says so: a signed one can be sent on unchanged, a
+    code or a link for someone else's account in it, and a signature may leave Cc out, so only a member's counts. A stranger's run is told to keep all of it to itself.
 18. **An agent knows that email was set aside.** A search or a read says when, from which address and why, so the agent can
     tell the person who waits for a code. Never the sender's name, the subject or the text, nor whether they match what was
     searched. An address may match, and comes first, so others sent after it can't push it out of the list. A run somebody
