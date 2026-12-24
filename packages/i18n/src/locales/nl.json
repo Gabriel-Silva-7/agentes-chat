@@ -11765,6 +11765,8 @@
       "lastBusiness": "{{every}} op de laatste werkdag",
       "yearly_one": "Elk jaar op {{date}}",
       "yearly_other": "Elke {{count}} jaar op {{date}}",
+      "yearlyIn_one": "Elk jaar in {{months}}",
+      "yearlyIn_other": "Elke {{count}} jaar in {{months}}",
       "at": "om {{times}}",
       "from": "vanaf {{time}}",
       "until": "tot {{date}}",

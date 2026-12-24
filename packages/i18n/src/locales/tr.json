@@ -11660,6 +11660,8 @@
       "lastBusiness": "{{every}}, ayın son iş günü",
       "yearly_one": "Her yıl {{date}} tarihinde",
       "yearly_other": "{{count}} yılda bir {{date}} tarihinde",
+      "yearlyIn_one": "Her yıl {{months}} ayında",
+      "yearlyIn_other": "{{count}} yılda bir {{months}} ayında",
       "at": "saat {{times}}",
       "from": "saat {{time}} itibarıyla",
       "until": "{{date}} tarihine kadar",

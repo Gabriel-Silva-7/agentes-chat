@@ -12498,6 +12498,8 @@ export const ptBR = {
       lastBusiness: "{{every}} no último dia útil",
       yearly_one: "Todo ano em {{date}}",
       yearly_other: "A cada {{count}} anos em {{date}}",
+      yearlyIn_one: "Todo ano em {{months}}",
+      yearlyIn_other: "A cada {{count}} anos em {{months}}",
       at: "às {{times}}",
       from: "a partir das {{time}}",
       until: "até {{date}}",

@@ -11296,6 +11296,7 @@
       "nth": "{{every}}的{{nth}}{{weekday}}",
       "lastBusiness": "{{every}}的最后一个工作日",
       "yearly_other": "每 {{count}} 年的 {{date}}",
+      "yearlyIn_other": "每 {{count}} 年，{{months}}",
       "at": "{{times}}",
       "from": "从 {{time}} 开始",
       "until": "直到 {{date}}",

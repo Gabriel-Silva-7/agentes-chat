@@ -5522,7 +5522,8 @@ export interface ApiRule {
   byWeekday?: string[];
   byMonthDay?: number[];
   byMonth?: number[];
-  bySetPos?: number | null;
+  /** Which of the days it names: the server keeps a list, also of one (`[-1]`). */
+  bySetPos?: number | number[] | null;
   times?: string[];
   timezone: string;
   start?: string | null;

@@ -1,6 +1,6 @@
 import type { ProposedRoutine } from "@agenteschat/client";
 import { clockHour, numberFormat, ordinalText } from "@agenteschat/client/lib/format";
-import { scheduleSentence, yearlyDates } from "@agenteschat/client/lib/recurrence";
+import { scheduleSentence, yearlyNote } from "@agenteschat/client/lib/recurrence";
 import type { RecurrenceLabels } from "@agenteschat/ui";
 import { nextOccurrences, type RecurrenceRule, WEEKDAYS, weekdayOfYmd } from "@agenteschat/ui/recurrence";
 import type { TFunction } from "i18next";
@@ -53,7 +53,7 @@ export function recurrenceLabels(t: TFunction, locale: string, rule: RecurrenceR
     onThe: t("recurrence.onThe"),
     nth: (n) => (n === -1 ? t("recurrence.last") : ordinalText(t, locale, "recurrence.nth", n)),
     lastBusinessDay: t("recurrence.lastBusinessDay"),
-    yearlyOn: t("recurrence.yearlyOn", { date: yearlyDates(t, locale, rule) }),
+    yearlyOn: yearlyNote(t, locale, rule),
     times: t("recurrence.times"),
     addTime: t("recurrence.addTime"),
     removeTime: t("recurrence.removeTime"),

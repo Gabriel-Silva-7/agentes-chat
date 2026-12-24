@@ -28426,6 +28426,12 @@
       "other": "Every {{count}} years on {{date}}"
     }
   },
+  "recurrence.s.yearlyIn": {
+    "value": {
+      "one": "Every year in {{months}}",
+      "other": "Every {{count}} years in {{months}}"
+    }
+  },
   "recurrence.s.at": {
     "value": "at {{times}}"
   },

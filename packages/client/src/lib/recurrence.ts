@@ -9,12 +9,14 @@ const POSITIONED = /^([+-]?\d+)?(MO|TU|WE|TH|FR|SA|SU)$/;
 
 /**
  * The days of the year a yearly rule names. One day is the rule's start (the next one from there), which the form shows
- * and changes. Several, or one whose years count from another year's start, stay named.
+ * and changes. Several, or one whose years count from another year's start, stay named, and so do the months of a rule
+ * on a day of the week (the second Tuesday of May).
  */
 function yearDays(r: ApiRule, start: string): Pick<RecurrenceRule, "start" | "byMonth" | "byMonthDay"> {
-  if (r.freq !== "yearly" || !(r.byMonth?.length || r.byMonthDay?.length)) return { start };
+  if (r.freq !== "yearly" || !(r.byMonth?.length || r.byMonthDay?.length || r.byWeekday?.length)) return { start };
   const [y = 0, m = 1, d = 1] = start.split("-").map(Number);
   const byMonth = r.byMonth?.length ? r.byMonth : [m];
+  if (r.byWeekday?.length) return { start, byMonth, ...(r.byMonthDay?.length ? { byMonthDay: r.byMonthDay } : {}) };
   const byMonthDay = r.byMonthDay?.length ? r.byMonthDay : [d];
   const [month = 1, ...months] = byMonth;
   const [day = 1, ...days] = byMonthDay;
@@ -30,7 +32,8 @@ function yearDays(r: ApiRule, start: string): Pick<RecurrenceRule, "start" | "by
 
 /** The rule the API sends (positions like "2TU" in `byWeekday`) as the form's. */
 export function fromApiRule(r: ApiRule, fallbackStart: string): RecurrenceRule {
-  let bySetPos = r.bySetPos ?? undefined;
+  const [only, ...more] = [r.bySetPos ?? []].flat();
+  let bySetPos = more.length ? (r.bySetPos ?? undefined) : only;
   const byWeekday = (r.byWeekday ?? []).flatMap((w) => {
     const m = POSITIONED.exec(w);
     if (!m) return [];
@@ -62,18 +65,21 @@ export function toApiRule(rule: RecurrenceRule): ApiRule {
     until: rule.until ?? null,
     count: rule.count ?? null,
   };
-  if (rule.freq === "monthly" && rule.bySetPos && rule.byWeekday?.length === 1)
-    return { ...base, byWeekday: [`${rule.bySetPos}${rule.byWeekday[0]}`] };
-  if (rule.freq === "yearly") {
-    if (rule.byMonth?.length) return { ...base, byMonth: rule.byMonth, byMonthDay: rule.byMonthDay };
+  if (rule.freq === "yearly" && !rule.byMonth?.length) {
     const [, m, d] = rule.start.split("-").map(Number);
     return { ...base, byMonth: [m ?? 1], byMonthDay: [d ?? 1] };
   }
+  const { byWeekday, bySetPos } = rule;
+  const inMonth = rule.freq === "monthly" || rule.freq === "yearly";
+  const days: Pick<ApiRule, "byWeekday" | "bySetPos"> =
+    inMonth && typeof bySetPos === "number" && bySetPos && byWeekday?.length === 1
+      ? { byWeekday: [`${bySetPos}${byWeekday[0]}`] }
+      : { ...(byWeekday?.length ? { byWeekday } : {}), ...(bySetPos ? { bySetPos } : {}) };
   return {
     ...base,
-    ...(rule.byWeekday?.length ? { byWeekday: rule.byWeekday } : {}),
+    ...days,
     ...(rule.byMonthDay?.length ? { byMonthDay: rule.byMonthDay } : {}),
-    ...(rule.bySetPos ? { bySetPos: rule.bySetPos } : {}),
+    ...(rule.freq === "yearly" ? { byMonth: rule.byMonth } : {}),
   };
 }
 
@@ -107,19 +113,6 @@ export const dayMonth = (locale: string, ymd: string) => {
   return dateFormat(locale, { day: "numeric", month: "long" }).format(new Date(y ?? 2000, (m ?? 1) - 1, d ?? 1));
 };
 
-/** The days a yearly rule runs on: "15 de outubro", "1 de janeiro e 1 de julho". */
-export function yearlyDates(t: TFunction, locale: string, rule: RecurrenceRule): string {
-  if (!rule.byMonth?.length) return dayMonth(locale, rule.start);
-  const dates = rule.byMonth.flatMap((m) => {
-    const last = new Date(2024, m, 0).getDate();
-    return (rule.byMonthDay ?? []).map((d) => (d < 0 ? last + 1 + d : d)).flatMap((d) => (d <= last ? [[m, d]] : []));
-  });
-  return joinNames(
-    dates.map(([m, d]) => dayMonth(locale, `2024-${m}-${d}`)),
-    t,
-  );
-}
-
 /** "31/12" (with the year when it isn't this one). */
 const shortDate = (locale: string, ymd: string, now = new Date()) => {
   const [y, m, d] = ymd.split("-").map(Number);
@@ -142,6 +135,61 @@ const dayNames = (t: TFunction, list: Weekday[]) =>
     list.map((d) => t(`recurrence.wd.${d}.abbr`)),
     t,
   );
+
+/** The days of the month a rule runs on, after `every`: "Todo mês nos dias 1 e 15", "Todo ano em maio na 2ª terça-feira". */
+function monthWords(t: TFunction, locale: string, rule: RecurrenceRule, every: string): string {
+  const { byWeekday } = rule;
+  if (byWeekday?.length) {
+    const positions = [rule.bySetPos ?? []].flat();
+    if (!positions.length) {
+      // With days of the month too, both hold: a Friday the 13th.
+      const on = rule.byMonthDay?.length ? monthWords(t, locale, { ...rule, byWeekday: undefined }, every) : every;
+      return `${on}, ${dayNames(t, byWeekday)}`;
+    }
+    if (isBusiness(byWeekday) && positions.length === 1 && positions[0] === -1)
+      return t("recurrence.s.lastBusiness", { every });
+    const nth = positions.map((p) => (p === -1 ? t("recurrence.last") : ordinalText(t, locale, "recurrence.nth", p)));
+    return t("recurrence.s.nth", {
+      every,
+      nth: joinNames(nth, t),
+      weekday: t(`recurrence.wd.${byWeekday[0] as Weekday}.long`),
+    });
+  }
+  const list = rule.byMonthDay?.length ? rule.byMonthDay : [Number(rule.start.slice(8, 10))];
+  if (list.length > 1) {
+    const names = list.map((d) => (d === -1 ? t("recurrence.last") : String(d)));
+    return t("recurrence.s.monthDays", { every, days: joinNames(names, t) });
+  }
+  return list[0] === -1 ? t("recurrence.s.lastDay", { every }) : t("recurrence.s.monthDay", { every, day: list[0] });
+}
+
+/** The dates a yearly rule names: "15 de outubro", "1 de janeiro e 1 de julho". */
+function yearlyDates(t: TFunction, locale: string, rule: RecurrenceRule): string {
+  if (!rule.byMonth?.length) return dayMonth(locale, rule.start);
+  const dates = rule.byMonth.flatMap((m) => {
+    const last = new Date(2024, m, 0).getDate();
+    return (rule.byMonthDay ?? []).map((d) => (d < 0 ? last + 1 + d : d)).flatMap((d) => (d <= last ? [[m, d]] : []));
+  });
+  return joinNames(
+    dates.map(([m, d]) => dayMonth(locale, `2024-${m}-${d}`)),
+    t,
+  );
+}
+
+/** A yearly rule's days: "Todo ano em 15 de outubro", "Todo ano em maio na 2ª terça-feira". */
+function yearlyWords(t: TFunction, locale: string, rule: RecurrenceRule, onDates: (date: string) => string): string {
+  if (!rule.byMonth?.length || !rule.byWeekday?.length) return onDates(yearlyDates(t, locale, rule));
+  const month = dateFormat(locale, { month: "long" });
+  const months = joinNames(
+    rule.byMonth.map((m) => month.format(new Date(2024, m - 1, 1))),
+    t,
+  );
+  return monthWords(t, locale, rule, t("recurrence.s.yearlyIn", { count: Math.max(1, rule.interval || 1), months }));
+}
+
+/** The picker's note of the days a yearly rule runs on. */
+export const yearlyNote = (t: TFunction, locale: string, rule: RecurrenceRule) =>
+  yearlyWords(t, locale, rule, (date) => t("recurrence.yearlyOn", { date }));
 
 function cadence(t: TFunction, locale: string, rule: RecurrenceRule, now: Date): string {
   const clock = (hhmm: string) => clockOf(locale, hhmm);
@@ -172,32 +220,11 @@ function cadence(t: TFunction, locale: string, rule: RecurrenceRule, now: Date):
       head = `${t("recurrence.s.weekly", { count: n })}, ${days(on)}`;
       break;
     }
-    case "monthly": {
-      const every = t("recurrence.s.monthly", { count: n });
-      if (rule.bySetPos && rule.byWeekday?.length) {
-        head =
-          isBusiness(rule.byWeekday) && rule.bySetPos === -1
-            ? t("recurrence.s.lastBusiness", { every })
-            : t("recurrence.s.nth", {
-                every,
-                nth:
-                  rule.bySetPos === -1 ? t("recurrence.last") : ordinalText(t, locale, "recurrence.nth", rule.bySetPos),
-                weekday: t(`recurrence.wd.${rule.byWeekday[0] as Weekday}.long`),
-              });
-      } else {
-        const list = rule.byMonthDay?.length ? rule.byMonthDay : [Number(rule.start.slice(8, 10))];
-        const names = list.map((d) => (d === -1 ? t("recurrence.last") : String(d)));
-        head =
-          list.length > 1
-            ? t("recurrence.s.monthDays", { every, days: joinNames(names, t) })
-            : list[0] === -1
-              ? t("recurrence.s.lastDay", { every })
-              : t("recurrence.s.monthDay", { every, day: list[0] });
-      }
+    case "monthly":
+      head = monthWords(t, locale, rule, t("recurrence.s.monthly", { count: n }));
       break;
-    }
     case "yearly":
-      head = t("recurrence.s.yearly", { count: n, date: yearlyDates(t, locale, rule) });
+      head = yearlyWords(t, locale, rule, (date) => t("recurrence.s.yearly", { count: n, date }));
       break;
   }
   const times = [...rule.times].sort();

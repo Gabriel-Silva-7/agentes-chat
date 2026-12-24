@@ -11249,6 +11249,7 @@
       "nth": "{{every}} {{nth}} {{weekday}}",
       "lastBusiness": "{{every}} 마지막 평일",
       "yearly_other": "{{count}}년마다 {{date}}",
+      "yearlyIn_other": "{{count}}년마다 {{months}}",
       "at": "{{times}}에",
       "from": "{{time}}부터",
       "until": "{{date}}까지",

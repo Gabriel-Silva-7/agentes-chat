@@ -11306,6 +11306,7 @@
       "nth": "{{every}} pada {{weekday}} {{nth}}",
       "lastBusiness": "{{every}} pada hari kerja terakhir",
       "yearly_other": "Setiap {{count}} tahun pada {{date}}",
+      "yearlyIn_other": "Setiap {{count}} tahun pada bulan {{months}}",
       "at": "pukul {{times}}",
       "from": "mulai {{time}}",
       "until": "sampai {{date}}",

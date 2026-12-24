@@ -506,4 +506,8 @@ test("a simple cron reads as the rule the server would keep, to say it in words;
   expect(cronRule("0 10 30 12 *", "UTC")).toMatchObject({ freq: "yearly", byMonth: [12], byMonthDay: [30] });
   expect(cronRule("*/15 * * * *", "UTC")).toBeNull();
   expect(cronRule("0 9 1 * 1", "UTC")).toBeNull();
+  // February 30 never comes; the 29th does, and so does a list's one real day.
+  expect(cronRule("0 9 30 2 *", "UTC")).toBeNull();
+  expect(cronRule("0 9 29 2 *", "UTC")).toMatchObject({ freq: "yearly", byMonth: [2], byMonthDay: [29] });
+  expect(cronRule("0 9 31 4,5 *", "UTC")).toMatchObject({ freq: "yearly", byMonth: [4, 5], byMonthDay: [31] });
 });

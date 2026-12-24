@@ -11255,6 +11255,7 @@
       "nth": "{{every}}、{{nth}}{{weekday}}",
       "lastBusiness": "{{every}}、最終平日",
       "yearly_other": "{{count}}年ごと、{{date}}",
+      "yearlyIn_other": "{{count}}年ごと、{{months}}",
       "at": "{{times}}に",
       "from": "{{time}}から",
       "until": "{{date}}まで",

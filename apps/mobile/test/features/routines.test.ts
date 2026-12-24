@@ -569,6 +569,11 @@ describe("the rule in words (the web's sentence, on the phone)", () => {
     const nth = fromApiRule({ freq: "monthly", byWeekday: ["2TU"], times: ["09:00"], timezone: SP }, "2026-10-01");
     expect(nth).toMatchObject({ byWeekday: ["TU"], bySetPos: 2, start: "2026-10-01" });
     expect(toApiRule(nth).byWeekday).toEqual(["2TU"]);
+    const yearly = fromApiRule(
+      { freq: "yearly", byMonth: [5], byWeekday: ["2TU"], times: ["09:00"], timezone: SP },
+      "2026-10-01",
+    );
+    expect(toApiRule(yearly)).toMatchObject({ byMonth: [5], byWeekday: ["2TU"] });
     expect(toApiRule({ ...base, freq: "yearly", start: "2026-03-15" })).toMatchObject({
       byMonth: [3],
       byMonthDay: [15],
