@@ -1,10 +1,12 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, setSystemTime, test } from "bun:test";
 import {
   brainTopic,
   createFakeVoiceService,
   type FakeVoiceService,
+  MACHINE_PROTOCOL_VERSION,
   type MachineRequest,
   VOICE_BRAIN_PROTOCOL,
+  VOICE_YIELDS_PROTOCOL,
   type VoiceServiceConfig,
   type WireBrainEvent,
 } from "@agenteschat/adapters";
@@ -41,13 +43,14 @@ import {
   setPersonLimits,
   setPlanKeyFallback,
   setSurface,
+  shareCallAgents,
   startOrJoinCall,
   type VoiceAiDeps,
   voiceHandoff,
   voiceReply,
   voiceWarm,
   voiceWho,
-  WHO_SYSTEM,
+  WHO_LIST_SYSTEM,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
@@ -56,6 +59,7 @@ import { pairMachine } from "./machine-fixtures";
 
 let f: Fixture | undefined;
 afterEach(async () => {
+  setSystemTime();
   clearPlanLimits();
   forgetVoiceConfig();
   await f?.close();
@@ -100,7 +104,7 @@ async function world(
   f = fx;
   const { machineId } = await pairMachine({ db: fx.db, pubsub: fx.pubsub }, fx.owner.id, fx.org.id, {
     name: "MacBook",
-    protocol: VOICE_BRAIN_PROTOCOL,
+    protocol: MACHINE_PROTOCOL_VERSION,
   });
   const bia = await addMember(fx.db, fx.org.id, "member", "Bia");
   const account = (id: string, createdBy: string, more: Partial<typeof schema.machineAccounts.$inferInsert> = {}) =>
@@ -135,7 +139,7 @@ async function world(
     online: true,
     execAllowed: true,
     os: "darwin",
-    protocol: VOICE_BRAIN_PROTOCOL,
+    protocol: MACHINE_PROTOCOL_VERSION,
     executors: { claude: { version: "2.1.318", loggedIn: true }, detectedAt: new Date().toISOString() },
   };
   const turns: Turn[] = [];
@@ -255,6 +259,18 @@ async function world(
     calls,
     call,
     agentId,
+    /** What the service asks: who answers this line. */
+    who: async (turn: string, more: Partial<Parameters<typeof voiceWho>[1]> = {}) =>
+      voiceWho(calls, {
+        callId: call.id,
+        agentId,
+        speaker: fx.owner.name,
+        turn,
+        recent: [],
+        agents: [{ agentId, name: "Dev", role: "Engineer" }],
+        people: [fx.owner.name, bia.name],
+        ...more,
+      }),
     machineId,
     bia,
     account,
@@ -963,29 +979,514 @@ test("brought back into the call, nothing old shows on it", async () => {
 });
 
 test("who answers leaves out an agent that can't answer the speaker, unless the line names it", async () => {
-  const w = await world({
-    reply: (request) => ({ chunks: [request.system === WHO_SYSTEM ? '{"answer": ["a1"]}' : "Yes."] }),
-  });
+  const w = await world();
+  w.run(async () => done('["a1"]'));
   await w.join(w.bia.id);
-  const [me] = await w.fx.db.select().from(schema.agents).where(eq(schema.agents.id, w.agentId));
-  const name = me?.name as string;
-  const who = async (speaker: string, turn: string) =>
-    (
-      await voiceWho(w.calls, {
-        callId: w.call.id,
-        agentId: w.agentId,
-        speaker,
-        turn,
-        recent: [],
-        agents: [{ agentId: w.agentId, name, role: "Engineer" }],
-        people: [w.fx.owner.name, w.bia.name],
-      })
-    ).answer;
+  const who = async (speaker: string, turn: string) => (await w.who(turn, { speaker })).answer;
   expect(await who(w.bia.name, "is the site up")).toEqual([]);
-  expect(await who(w.bia.name, `${name.toLowerCase()} is the site up`)).toEqual([w.agentId]);
+  expect(await who(w.bia.name, "dev is the site up")).toEqual([w.agentId]);
   expect(await who(w.fx.owner.name, "is the site up")).toEqual([w.agentId]);
   // Nobody here by that name: nothing says it can't.
   expect(await who("Someone else", "is the site up")).toEqual([w.agentId]);
+});
+
+// ── Who answers next ─────────────────────────────────────────────────────────
+
+const decides = (t: Turn | Warm | undefined) => t?.voice?.system === WHO_LIST_SYSTEM;
+/** Its answers as ever, and `list` to the question of who answers. */
+const listing =
+  (list: string): Script =>
+  (turn, io, n) =>
+    decides(turn) ? Promise.resolve(done(list)) : answers(turn, io, n);
+const forAll = (w: Awaited<ReturnType<typeof world>>) =>
+  w.fx.db.update(schema.machineAccounts).set({ replyMode: "everyone" });
+
+/** Another agent brought into the call, as the first one but for `values`. */
+async function bring(
+  w: Awaited<ReturnType<typeof world>>,
+  name: string,
+  values: Partial<typeof schema.agents.$inferInsert> = {},
+) {
+  const [first] = await w.fx.db.select().from(schema.agents).where(eq(schema.agents.id, w.agentId));
+  const { id: _, ...copy } = first as typeof schema.agents.$inferSelect;
+  const [row] = await w.fx.db
+    .insert(schema.agents)
+    .values({ ...copy, handle: name.toLowerCase(), name, ...values })
+    .returning();
+  const agentId = row?.id as string;
+  await w.fx.db.insert(schema.channelMembers).values({ orgId: w.fx.org.id, channelId: w.room.id, agentId });
+  await inviteAgent(w.calls, w.fx.owner.id, w.fx.org.id, w.call.id, agentId);
+  // Joined in this order, as the voice service says once each is there.
+  for (const [i, id] of [w.agentId, agentId].entries())
+    await w.fx.db
+      .update(schema.callParticipants)
+      .set({ state: "in", joinedAt: new Date(Date.now() - 60_000 + i * 1000) })
+      .where(eq(schema.callParticipants.agentId, id));
+  return agentId;
+}
+
+test("who answers is decided on an agent's plan: a process apart, its everyday model, the same for every speaker", async () => {
+  const w = await world();
+  await w.agentSet({ brainModel: "opus" });
+  await forAll(w);
+  await w.join(w.bia.id);
+  w.run(async (turn, io, n) => {
+    if (!decides(turn)) return answers(turn, io, n);
+    await io.event({ type: "usage", input: 400, output: 5, source: "plan" });
+    return done('["a1"]');
+  });
+  await w.ask();
+  expect(await w.who("is it out")).toEqual({ answer: [w.agentId], reason: "plan 1" });
+  expect((await w.who("and the site", { speaker: w.bia.name })).answer).toEqual([w.agentId]);
+  const [spoken, mine, hers] = w.turns;
+  expect(spoken).toMatchObject({ model: "opus" });
+  expect(mine).toMatchObject({ model: "sonnet", account: OWNS, effort: "low", permissions: { mode: "chat" } });
+  expect(mine?.session.id).not.toBe(spoken?.session.id as string);
+  expect(hers?.session.id).toBe(mine?.session.id as string);
+  // The call goes with the line: whoever comes or goes starts no other process.
+  expect(mine?.voice?.messages).toEqual([]);
+  expect(mine?.voice?.notes).toContain("- id: a1 | name: Dev | role: Engineer");
+  expect(mine?.voice?.notes).toContain(`New line from ${w.fx.owner.name}: "is it out"`);
+  w.run(listing('["aside"]'));
+  expect(await w.who("let us sort this out")).toEqual({ answer: [], aside: true, reason: "plan aside" });
+  // On the month of who brought it, whoever speaks.
+  await w.until(async () => (await w.usage()).length > 2);
+  const rows = (await w.usage()).filter((u) => u.outputTokens === 5);
+  expect(rows.map((u) => u.personId)).toEqual([w.fx.owner.id, w.fx.owner.id]);
+  expect(w.fx.provider.calls).toHaveLength(0);
+});
+
+test("a decision never waits behind an answer being said", async () => {
+  const w = await world();
+  let said!: () => void;
+  const saying = new Promise<void>((resolve) => {
+    said = resolve;
+  });
+  w.run(async (turn, io, n) => {
+    if (decides(turn)) return done("[]");
+    await io.say("Well");
+    await Promise.race([saying, canceled(io.signal)]);
+    return answers(turn, io, n);
+  });
+  w.calls.voiceDeadlines = { ...w.calls.voiceDeadlines, gap: 3000 };
+  const answer = w.ask();
+  await w.until(() => w.turns.length === 1);
+  expect((await w.who("so anyway")).reason).toBe("plan 0");
+  expect(w.ended).toHaveLength(1);
+  // A process gives one answer at a time.
+  expect(w.turns[1]?.session.id).not.toBe(w.turns[0]?.session.id as string);
+  said();
+  expect((await answer).said).toBe("WellOn it.");
+});
+
+test("the first agent of the call that can decide does: one signed out, or whose plan isn't for who brought it, is passed over", async () => {
+  const w = await world();
+  await w.account(SECOND, w.fx.owner.id);
+  await bring(w, "Max", { brainAccountId: SECOND, brainModel: "haiku" });
+  w.run(listing('["a1"]'));
+  await w.who("is it out");
+  expect(w.turns.at(-1)).toMatchObject({ account: OWNS, agent: { id: w.agentId } });
+  await w.fx.db.update(schema.machineAccounts).set({ status: "signed_out" }).where(eq(schema.machineAccounts.id, OWNS));
+  await w.look();
+  await w.who("is it out");
+  expect(w.turns.at(-1)).toMatchObject({ account: SECOND, model: "sonnet" });
+  await f?.close();
+
+  const hers = await world();
+  await hers.join(hers.bia.id);
+  await hers.fx.db
+    .update(schema.callParticipants)
+    .set({ invitedByUserId: hers.bia.id })
+    .where(eq(schema.callParticipants.agentId, hers.agentId));
+  expect(await hers.who("is it out")).toEqual({ answer: [hers.agentId], reason: "rule" });
+  expect(hers.turns).toHaveLength(0);
+});
+
+test("a refused decision: the rule at once, nothing on the seat, and another agent decides the next line", async () => {
+  const w = await world();
+  await w.account(SECOND, w.fx.owner.id);
+  const max = await bring(w, "Max", { brainAccountId: SECOND });
+  const both = {
+    agents: [
+      { agentId: w.agentId, name: "Dev", role: "" },
+      { agentId: max, name: "Max", role: "" },
+    ],
+    recent: [{ from: "Max", text: "It is out." }],
+  };
+  for (const code of ["not_logged_in", "no_slot", "plan_limit"]) {
+    clearPlanLimits();
+    w.turns.length = 0;
+    w.run(async (turn, io, n) => (turn.account === OWNS ? failed(code) : listing('["a1"]')(turn, io, n)));
+    expect(await w.who("and the site", both)).toEqual({ answer: [max], reason: "rule" });
+    expect(await w.who("and the site", both)).toEqual({ answer: [w.agentId], reason: "plan 1" });
+    expect(w.turns.map((t) => t.account)).toEqual([OWNS, SECOND]);
+    expect(await w.seat()).toBeNull();
+    // Leaves and comes back: asked again.
+    await voiceWarm(w.calls, { callId: w.call.id, agentId: w.agentId, system: "", end: true });
+    await voiceWarm(w.calls, { callId: w.call.id, agentId: w.agentId, system: "" });
+    await Bun.sleep(50);
+  }
+  expect(w.fx.provider.calls).toHaveLength(0);
+});
+
+test("too slow is a conflict in its time and nothing on the seat; twice in a row, another agent decides", async () => {
+  const w = await world();
+  await w.account(SECOND, w.fx.owner.id);
+  await bring(w, "Max", { brainAccountId: SECOND });
+  w.calls.voiceDeadlines = { ...w.calls.voiceDeadlines, who: 150 };
+  w.run(async (turn, io, n) => (turn.account === OWNS ? canceled(io.signal) : listing('["a1"]')(turn, io, n)));
+  for (let i = 0; i < 2; i++) {
+    const at = Date.now();
+    await expect(w.who("is it out")).rejects.toMatchObject({ code: "call.who_failed" });
+    expect(Date.now() - at).toBeLessThan(1000);
+    await w.until(() => w.ended.length === i + 1);
+  }
+  expect((await w.who("is it out")).reason).toBe("plan 1");
+  expect(await w.seat()).toBeNull();
+});
+
+test("two lines late at once are one slow moment: its agent goes on deciding", async () => {
+  const w = await world();
+  w.calls.voiceDeadlines = { ...w.calls.voiceDeadlines, who: 150 };
+  w.run((_, io) => canceled(io.signal));
+  const late = await Promise.allSettled([w.who("is it out"), w.who("and the site")]);
+  expect(late.map((l) => l.status)).toEqual(["rejected", "rejected"]);
+  await w.until(() => w.ended.length === 2);
+  w.calls.voiceDeadlines = { ...w.calls.voiceDeadlines, who: 2000 };
+  w.run(listing('["a1"]'));
+  expect((await w.who("is it out")).reason).toBe("plan 1");
+});
+
+test("the service hanging up stops the decision, and counts nothing against its agent", async () => {
+  const w = await world();
+  await w.account(SECOND, w.fx.owner.id);
+  await bring(w, "Max", { brainAccountId: SECOND });
+  w.run((_, io) => canceled(io.signal));
+  for (let i = 0; i < 3; i++) {
+    const hangUp = new AbortController();
+    const gone = w.who("is it", { signal: hangUp.signal });
+    await w.until(() => w.turns.length === i + 1);
+    hangUp.abort();
+    await expect(gone).rejects.toMatchObject({ code: "call.who_failed" });
+    await w.until(() => w.ended.length === i + 1);
+  }
+  expect(w.ended).toEqual(w.turns.map((t) => t.runId));
+  expect(w.turns.map((t) => t.account)).toEqual([OWNS, OWNS, OWNS]);
+});
+
+test("only agents whose AI starts anew each time, or whose computer is getting ready: the rule, and nothing waits or is asked", async () => {
+  const w = await world({ platform: { resolve: async () => ({ apiKey: "server-key-not-real" }) } });
+  await w.agentSet({ brain: "codex", brainAccountId: null, brainModel: null });
+  w.status.executors = { ...w.status.executors, codex: { version: "1.0.0", loggedIn: true } } as never;
+  expect(await w.who("is it out")).toEqual({ answer: [w.agentId], reason: "rule" });
+  await w.agentSet({ brain: "claude_code", brainAccountId: OWNS });
+  w.status.online = false;
+  w.status.standby = true;
+  await w.look();
+  w.calls.voiceDeadlines = { ...w.calls.voiceDeadlines, back: 60_000 };
+  expect(await w.who("is it out")).toEqual({ answer: [w.agentId], reason: "rule" });
+  expect(w.turns).toHaveLength(0);
+  expect(w.fx.provider.calls).toHaveLength(0);
+});
+
+test("on the workspace's key: its small model, for who brought the agent, whatever the agent speaks with", async () => {
+  const w = await world({ reply: () => ({ chunks: ['["a1"]'] }) });
+  await w.onKey();
+  await w.join(w.bia.id);
+  expect(await w.who("is it out", { speaker: w.bia.name })).toEqual({ answer: [w.agentId], reason: "key 1" });
+  const [asked] = w.fx.provider.calls;
+  expect(asked?.request).toMatchObject({ model: "claude-haiku-5-5", system: WHO_LIST_SYSTEM, maxTokens: 150 });
+  const [row] = await w.usage();
+  expect(row).toMatchObject({ personId: w.fx.owner.id, agentId: w.agentId });
+  expect(row?.credentialId).not.toBeNull();
+  // It fails: the rule, never another key.
+  await w.fx.db.update(schema.providerCredentials).set({ revokedAt: new Date() });
+  await w.look();
+  expect((await w.who("is it out")).reason).toBe("rule");
+  expect(w.fx.provider.calls).toHaveLength(1);
+});
+
+test("the process that decides is open before the first doubt, closes as its agent leaves, and the next agent's opens", async () => {
+  const w = await world();
+  const opened = () => w.warms.filter((r) => decides(r) && !r.voice?.end);
+  await w.look();
+  await Bun.sleep(50);
+  // A person alone with an agent: nothing is ever asked.
+  expect(opened()).toHaveLength(0);
+  await w.account(SECOND, w.fx.owner.id);
+  const max = await bring(w, "Max", { brainAccountId: SECOND });
+  await w.look();
+  await w.until(() => opened().length === 1);
+  w.run(listing('["a1"]'));
+  await w.who("is it out");
+  expect(opened()[0]).toMatchObject({ session: w.turns[0]?.session, model: "sonnet", account: OWNS });
+  await w.join(w.bia.id);
+  await voiceWarm(w.calls, { callId: w.call.id, agentId: w.agentId, system: "", end: true });
+  await w.until(() => opened().length === 2);
+  expect(w.warms.filter((r) => r.voice?.end).map((r) => r.session?.id)).toContain(w.turns[0]?.session.id as string);
+  expect(opened()[1]).toMatchObject({ agent: { id: max }, account: SECOND });
+});
+
+test("an agent told to leave decides nothing more, though its seat still says it is here", async () => {
+  const w = await world();
+  await w.account(SECOND, w.fx.owner.id);
+  const max = await bring(w, "Max", { brainAccountId: SECOND });
+  await w.join(w.bia.id);
+  const leaves = (agentId: string) => voiceWarm(w.calls, { callId: w.call.id, agentId, system: "", end: true });
+  await w.look();
+  await w.until(() => w.warms.some(decides));
+  // Together: neither one's process opens again for the other.
+  await leaves(w.agentId);
+  await w.until(() => w.warms.filter(decides).length === 2);
+  await leaves(max);
+  await Bun.sleep(100);
+  const open = new Set<string | undefined>();
+  for (const { session, voice } of w.warms) voice?.end ? open.delete(session?.id) : open.add(session?.id);
+  expect(w.warms.filter(decides).map((r) => r.agent?.id)).toEqual([w.agentId, max]);
+  expect([...open]).toEqual([]);
+  expect((await w.who("is it out")).reason).toBe("rule");
+  expect(w.turns).toHaveLength(0);
+});
+
+/** The module as another process of the server has it: its own memory, the same database, pub/sub and computers. */
+const otherProcess = async () => {
+  const path = `../src/calls/voice-ai?${crypto.randomUUID()}`;
+  return (await import(path)) as typeof import("../src/calls/voice-ai");
+};
+const openOn = (warms: Warm[]) => {
+  const open = new Set<string | undefined>();
+  for (const { session, voice } of warms) voice?.end ? open.delete(session?.id) : open.add(session?.id);
+  return [...open];
+};
+
+test("the process that decides closes with its agent, whichever process of the server opened it", async () => {
+  const w = await world();
+  await w.join(w.bia.id);
+  const other = await otherProcess();
+  const offs = [shareCallAgents(w.fx.pubsub), other.shareCallAgents(w.fx.pubsub)];
+  const at = { callId: w.call.id, agentId: w.agentId, system: "You talk in a call." };
+  await voiceWarm(w.calls, at);
+  await other.lookAtCallAis(w.calls, w.call.id);
+  await w.until(() => w.warms.length === 2);
+  expect(openOn(w.warms)).toHaveLength(2);
+  await voiceWarm(w.calls, { ...at, end: true });
+  await w.until(() => openOn(w.warms).length === 0);
+  expect(openOn(w.warms)).toEqual([]);
+
+  // Its seat still says it is here: the other process opens nothing for it, nor asks it.
+  const asked = w.warms.length;
+  await other.lookAtCallAis(w.calls, w.call.id);
+  await Bun.sleep(100);
+  expect(w.warms.slice(asked).filter((r) => !r.voice?.end)).toEqual([]);
+  // Back in the call, it decides again there too.
+  await voiceWarm(w.calls, at);
+  await other.lookAtCallAis(w.calls, w.call.id);
+  await w.until(() => w.warms.slice(asked).some(decides));
+  expect(w.warms.slice(asked).some(decides)).toBe(true);
+  for (const off of offs) off();
+});
+
+test("word that an agent left, heard after it came back: what speaks for it stays open, and it goes on deciding", async () => {
+  const w = await world();
+  await w.join(w.bia.id);
+  const other = await otherProcess();
+  const heard: (() => void)[] = [];
+  let held = true;
+  const slow: typeof w.fx.pubsub.subscribe = (topic, hear) =>
+    w.fx.pubsub.subscribe(topic, (e) => void (held && e.left ? heard.push(() => hear(e)) : hear(e)));
+  const offs = [shareCallAgents(w.fx.pubsub), other.shareCallAgents({ subscribe: slow })];
+  const at = { callId: w.call.id, agentId: w.agentId, system: "You talk in a call." };
+  const [call] = await w.fx.db.select().from(schema.calls).where(eq(schema.calls.id, w.call.id));
+  if (!call) throw new Error("no call");
+  const opened = () => openOn(w.warms).length;
+  await voiceWarm(w.calls, at);
+  await w.until(() => opened() === 1);
+  await voiceWarm(w.calls, { ...at, end: true });
+  await w.until(() => opened() === 0 && heard.length === 1);
+  await other.ownVoiceWarm(w.calls, { ...at, call, meeting: null, seat: { ai: null, invitedByUserId: w.fx.owner.id } });
+  await other.lookAtCallAis(w.calls, w.call.id);
+  await w.until(() => opened() === 2);
+  held = false;
+  for (const hear of heard) hear();
+  await Bun.sleep(50);
+  expect(opened()).toBe(2);
+  // It leaves for good: heard, wherever it is told so.
+  await voiceWarm(w.calls, { ...at, end: true });
+  await w.until(() => opened() === 0);
+  expect(opened()).toBe(0);
+  for (const off of offs) off();
+});
+
+test("the process that decides closes with its agent, though whoever opened it is gone", async () => {
+  const w = await world();
+  await w.join(w.bia.id);
+  // A server that restarted since: nobody hears for it.
+  const before = await otherProcess();
+  await before.lookAtCallAis(w.calls, w.call.id);
+  await w.until(() => w.warms.length === 1);
+  const at = { callId: w.call.id, agentId: w.agentId, system: "You talk in a call." };
+  // What speaks is known here, and closes too.
+  await voiceWarm(w.calls, at);
+  await w.until(() => w.warms.length === 2);
+  await voiceWarm(w.calls, { ...at, end: true });
+  await w.until(() => openOn(w.warms).length === 0);
+  expect(openOn(w.warms)).toEqual([]);
+});
+
+test("a decision under way as its agent leaves opens nothing that nobody closes", async () => {
+  const w = await world();
+  await w.join(w.bia.id);
+  w.run(listing('["a1"]'));
+  const { hub } = w.calls;
+  const status = hub?.status;
+  let left: Promise<void> | undefined;
+  // It leaves while the decision still looks for whose AI decides.
+  if (hub)
+    hub.status = async (id) => {
+      left ??= voiceWarm(w.calls, { callId: w.call.id, agentId: w.agentId, system: "", end: true });
+      await left;
+      return (await status?.(id)) ?? null;
+    };
+  expect((await w.who("is it out")).reason).toBe("rule");
+  expect(w.turns).toHaveLength(0);
+});
+
+test("the process that decides asks its computer to take no other one's place: only it knows what every process of the server opened", async () => {
+  const w = await world();
+  await w.join(w.bia.id);
+  await w.look();
+  await w.until(() => w.warms.length === 1);
+  w.run(listing('["a1"]'));
+  await w.who("is it out");
+  await w.ask();
+  expect(w.warms[0]?.voice).toMatchObject({ yields: true });
+  expect(w.turns.map((t) => t.voice?.yields)).toEqual([true, undefined]);
+  // No room there: the rule, at once.
+  w.run(async () => failed("no_slot"));
+  expect((await w.who("is it out")).reason).toBe("rule");
+});
+
+test("a computer's program too old to spare the processes that speak never decides: the rule, and it still answers", async () => {
+  const w = await world();
+  await w.join(w.bia.id);
+  w.status.protocol = VOICE_YIELDS_PROTOCOL - 1;
+  await w.look();
+  expect(await w.who("is it out")).toEqual({ answer: [w.agentId], reason: "rule" });
+  expect(w.warms).toHaveLength(0);
+  expect(w.turns).toHaveLength(0);
+  expect((await w.ask()).said).toBe("On it.");
+  // Updated: it decides.
+  w.status.protocol = VOICE_YIELDS_PROTOCOL;
+  await w.look();
+  w.run(listing('["a1"]'));
+  expect((await w.who("is it out")).reason).toBe("plan 1");
+});
+
+test("a guest coming in during a decision: what opened after them stays, whatever the decision read before", async () => {
+  const w = await world();
+  await w.account(SECOND, w.fx.owner.id);
+  const max = await bring(w, "Max", { brainAccountId: SECOND });
+  let refuse!: () => void;
+  const refused = new Promise<void>((resolve) => {
+    refuse = resolve;
+  });
+  w.run(async (turn, io, n) => {
+    if (!decides(turn)) return answers(turn, io, n);
+    await refused;
+    return failed("not_logged_in");
+  });
+  const deciding = w.who("is it out");
+  await w.until(() => w.turns.length === 1);
+  await w.fx.db.update(schema.calls).set({ freshAt: new Date() }).where(eq(schema.calls.id, w.call.id));
+  await w.ask(w.fx.owner.id, { agentId: max });
+  const spoke = w.turns.at(-1)?.session.id as string;
+  refuse();
+  expect((await deciding).reason).toBe("rule");
+  await w.until(() => w.warms.some((r) => decides(r) && r.agent?.id === max));
+  expect(w.warms.filter((r) => r.voice?.end).map((r) => r.session?.id)).not.toContain(spoke);
+});
+
+test("calls that ended with nobody told: what their computer closed by itself takes no room from later ones", async () => {
+  const w = await world();
+  w.run(listing('["a1"]'));
+  let callId = w.call.id;
+  const reasons: string[] = [];
+  for (const minutes of [0, 1, 11, 11]) {
+    setSystemTime(Date.now() + minutes * 60_000);
+    if (minutes) {
+      // No `end` of the call before ever came.
+      await endCall(w.calls, callId, "empty");
+      callId = (await startOrJoinCall(w.calls, w.fx.owner.id, w.fx.org.id, w.room.id)).call.id;
+      await inviteAgent(w.calls, w.fx.owner.id, w.fx.org.id, callId, w.agentId);
+    }
+    await w.ask(w.fx.owner.id, { callId });
+    reasons.push((await w.who("is it out", { callId })).reason);
+  }
+  // A minute later they may all still be open there.
+  expect(reasons).toEqual(["plan 1", "rule", "plan 1", "plan 1"]);
+});
+
+test("in an outside meeting it is decided for who sent the agent, beside everyone's process and one member's", async () => {
+  const w = await world({ lodi: true });
+  await w.agentSet({ brain: "claude_code", brainAccountId: OWNS }, w.agentId);
+  await sentOut(w, w.fx.owner.id);
+  await w.look();
+  await w.until(() => w.warms.some(decides));
+  w.run(listing('["a1"]'));
+  expect((await w.who("lodi is it out", { speaker: "Rui Dias" })).reason).toBe("plan 1");
+  expect(w.turns[0]).toMatchObject({ account: OWNS, session: w.warms.find(decides)?.session });
+
+  // The room's process, the newest member's and this one: another member's closes the member's before, never this one.
+  const [row] = await w.fx.db.select().from(schema.callMeetings);
+  const items = [w.fx.owner, w.bia].map(({ id, name }, n) => ({
+    key: `p${n}`,
+    name,
+    userId: id,
+    sure: "google" as const,
+    here: true,
+  }));
+  await w.fx.db.update(schema.callMeetings).set({ people: { total: 2, fresh: true, items } });
+  for (const by of [undefined, "p0", "p1"]) await w.ask(null, { speaker: `u:meet_${row?.id}`, ...(by ? { by } : {}) });
+  const closed = () => w.warms.filter((r) => r.voice?.end).map((r) => r.session?.id);
+  await w.until(() => closed().length > 0);
+  expect(new Set(w.turns.map((t) => t.session.id)).size).toBe(4);
+  expect(closed()).toEqual([w.turns[2]?.session.id as string]);
+});
+
+test("a computer keeps three processes for an agent's calls: the one that decides makes room, and waits for some", async () => {
+  const w = await world({ lodi: true });
+  await w.agentSet({ brain: "claude_code", brainAccountId: OWNS }, w.agentId);
+  const cris = await addMember(w.fx.db, w.fx.org.id, "member", "Cris");
+  await w.fx.db.insert(schema.channelMembers).values({ orgId: w.fx.org.id, channelId: w.room.id, userId: cris.id });
+  for (const [id, person] of [
+    [SECOND, cris],
+    [BIAS, w.bia],
+  ] as const) {
+    await w.account(id, person.id);
+    await w.fx.db
+      .insert(schema.rightHandBrains)
+      .values({ orgId: w.fx.org.id, userId: person.id, brain: "claude_code", brainAccountId: id });
+    await w.join(person.id);
+  }
+  w.run(listing('["a1"]'));
+  await w.ask(w.fx.owner.id);
+  await w.ask(w.bia.id);
+  expect((await w.who("is it out")).reason).toBe("plan 1");
+  const deciding = w.turns.at(-1)?.session.id;
+  const closed = () => w.warms.filter((r) => r.voice?.end).map((r) => r.session?.id as string);
+  expect(closed()).toEqual([]);
+  await w.ask(cris.id);
+  await w.until(() => closed().length > 0);
+  expect(closed()).toEqual([deciding as string]);
+  expect((await w.who("is it out")).reason).toBe("rule");
+  expect(w.turns.filter(decides)).toHaveLength(1);
+  // Two of the three speak on, and the computer closed the other's by itself.
+  setSystemTime(Date.now() + 6 * 60_000);
+  await w.ask(w.fx.owner.id);
+  await w.ask(w.bia.id);
+  expect((await w.who("is it out")).reason).toBe("rule");
+  setSystemTime(Date.now() + 6 * 60_000);
+  expect((await w.who("is it out")).reason).toBe("plan 1");
 });
 
 // ── Before it speaks, and after ──────────────────────────────────────────────
@@ -1223,19 +1724,8 @@ test("the recap on the workspace's key: with the card's schema, more room the se
 });
 
 /** Another agent of the call, on the workspace's key. */
-async function onKeyToo(w: Awaited<ReturnType<typeof world>>) {
-  const [first] = await w.fx.db.select().from(schema.agents).where(eq(schema.agents.id, w.agentId));
-  const { id: _, ...copy } = first as typeof schema.agents.$inferSelect;
-  const [second] = await w.fx.db
-    .insert(schema.agents)
-    .values({ ...copy, handle: "writer", name: "Writer", brain: "model", brainAccountId: null, machineId: null })
-    .returning();
-  await w.fx.db
-    .insert(schema.channelMembers)
-    .values({ orgId: w.fx.org.id, channelId: w.room.id, agentId: second?.id as string });
-  await inviteAgent(w.calls, w.fx.owner.id, w.fx.org.id, w.call.id, second?.id as string);
-  return second?.id as string;
-}
+const onKeyToo = (w: Awaited<ReturnType<typeof world>>) =>
+  bring(w, "Writer", { brain: "model", brainAccountId: null, machineId: null });
 
 test("the next agent of the call writes it when the first one's AI can't", async () => {
   const w = await world({ reply: () => ({ chunks: [JSON.stringify(RECAP)] }) });
@@ -1627,6 +2117,8 @@ test("with the switch on, nothing an agent answers or writes in a call reaches a
       await broken(w);
       await w.ask();
       await w.ask();
+      w.calls.voiceDeadlines = { ...w.calls.voiceDeadlines, who: 200 };
+      for (const line of ["is it out", "dev is it out"]) await w.who(line).catch(() => {});
       if (!outside) await worked(w);
       const recap = await after(w);
       await recap.run();

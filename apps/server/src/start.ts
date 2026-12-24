@@ -120,6 +120,7 @@ import {
   setWakeAtRunStart,
   setWorkspaceComputers,
   shareCacheInvalidations,
+  shareCallAgents,
   surfaceRoomFiles,
   surfacesFromConfig,
   vapidKeys,
@@ -504,6 +505,7 @@ async function boot(
   setServerStartedAt();
   // A write in any process (the app, a worker) clears what every process cached of it.
   shareCacheInvalidations(adapters.pubsub);
+  shareCallAgents(adapters.pubsub);
   // OpenRouter's public model list (ADR 0087): read only while a workspace has an OpenRouter key.
   enableOpenRouterModels(fetch);
   // Public model price lists (`MODEL_FEEDS`): a new model runs on the platform key once its prices agree.

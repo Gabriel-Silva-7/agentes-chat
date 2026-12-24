@@ -62,7 +62,8 @@ every other workspace's routines wait behind it.
    stopped mid-way runs again once its lease ends), and the turns count every process's jobs. A worker reaches
    computers through the process that holds their socket (`machine_rpc`), and leaves pushes to the app
    (`APP_JOB_KINDS`): a push waits while its person has the app open, which in core only the process holding their
-   socket knows (`Presence` is in memory). PostgreSQL only.
+   socket knows (`Presence` is in memory). So is a look at the agents' AI in a call (`call.ai`), as what their answers
+   opened and found is in the app's memory (ADR 0298). PostgreSQL only.
    - Migrations: processes booting together take turns on an advisory lock (`MIGRATIONS_LOCK`, on a connection of
      its own): drizzle's migrator takes none, and two of them would both apply, and both record, a migration with no
      DDL, which every later boot then refuses. A process that finds the lock taken asks again every half second

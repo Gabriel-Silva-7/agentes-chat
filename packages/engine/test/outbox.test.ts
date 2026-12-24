@@ -891,19 +891,20 @@ test("workspaces take turns however long one workspace's backlog is", async () =
   expect(claimed.map((j) => j.orgId).sort()).toEqual([orgId, otherOrg].sort());
 }, 30_000);
 
-test("a worker process leaves a push to the app, the one process that knows who has the app open", async () => {
+test("a worker process leaves the app what only it knows: who has it open, and what it holds open for a call", async () => {
   await enqueue(db, job("push.send", { runAt: at(-60_000) }));
+  await enqueue(db, job("call.ai", { runAt: at(-60_000) }));
   await enqueue(db, job("message.posted"));
   const worker = createOutboxPump(
     db,
-    { "message.posted": async () => {} },
+    { "message.posted": async () => {}, "push.send": async () => {}, "call.ai": async () => {} },
     { workerId: "worker", skipKinds: APP_JOB_KINDS },
   );
   expect(await worker.pump()).toBe(1);
   await worker.idle();
-  // Its quick lane doesn't count the push it leaves, due a minute ago, as waiting.
+  // Its quick lane doesn't count what it leaves, due a minute ago, as waiting.
   expect((await worker.tune()).waits.quick).toBeLessThan(30_000);
-  expect((await claimJobs(db, { workerId: "app" })).map((j) => j.kind)).toEqual(["push.send"]);
+  expect((await claimJobs(db, { workerId: "app" })).map((j) => j.kind).sort()).toEqual(["call.ai", "push.send"]);
 });
 
 // Locks between connections: a real server only (`TEST_DATABASE_URL`); PGlite is one connection.

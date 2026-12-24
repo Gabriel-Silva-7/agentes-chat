@@ -260,8 +260,9 @@ export function createVoiceBridgeApp(calls: CallsEngine, token: string, version:
       tags,
       summary: "Which agents answer a person's turn, in order",
       description:
-        "The model `VOICE_WHO_MODEL` names reads the turn, what was said before it and who is in the call. Recorded " +
-        "as router usage. Answers 409 (`call.who_failed`) when it can't answer in time: nobody answers that turn.",
+        "An agent's own AI reads the turn, what was said before it and who is in the call, or a rule picks where none " +
+        "can. Where the switch leaves the workspace out, the model `VOICE_WHO_MODEL` names does, recorded as router " +
+        "usage. Answers 409 (`call.who_failed`) when it can't answer in time: nobody answers that turn.",
       request: { body: body(VoiceWho) },
       responses: { 200: json(VoiceWhoAnswer), ...errors },
     }),

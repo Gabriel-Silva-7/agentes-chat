@@ -190,9 +190,10 @@ const longJobSql = inArray(outbox.kind, LONG_JOB_KINDS);
 
 /**
  * Kinds only a process serving the app runs (`SERVER_ROLE=all`), never a worker: a push waits while its person has the
- * app open, and in core only the process holding their socket knows that (`Presence`, in memory).
+ * app open, and in core only the process holding their socket knows that (`Presence`, in memory); a look at the agents'
+ * AI in a call reads what their answers found, and opens what those use (`calls/voice-ai.ts`, in memory too).
  */
-export const APP_JOB_KINDS = ["push.send"];
+export const APP_JOB_KINDS = ["push.send", "call.ai"];
 
 /** The id under `key` in a job's payload (null for a malformed payload). */
 const payloadId = (key: "runId" | "routineRunId") => {

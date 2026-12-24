@@ -82,7 +82,8 @@ them. When several of its voices sound the same there, it lists the first and na
 pickers (web and phone) show an agent with one of those under the listed voice.
 
 **Who answers.** For each person's turn while agents are in the call, the service asks the server who answers it
-(`POST /api/voice/v1/who`): the turn, the last lines said, the agents (name, role) and the people. `VOICE_WHO_MODEL`
+(`POST /api/voice/v1/who`): the turn, the last lines said, the agents (name, role) and the people.
+The agents' own AI decides (below). Where the switch leaves the workspace out, `VOICE_WHO_MODEL`
 picks the model: `reply` (the default), the calls' reply model (the server's own, else the workspace's small model)
 asked for a short JSON list of agents, with no structured output and the least thinking the model allows (a model that
 can't turn thinking off gets room to think before the JSON), the instructions and the call's agents and people first
@@ -204,16 +205,31 @@ plan never leaves its computer.
   to 6 hours, looked at every tenth of the wait so far (`BusyJobError`), whatever another agent's AI did meanwhile. When
   nobody's AI can, the card is `failed` with `ai`, and the apps say why and offer to connect one while there is none.
   Usage is kind `voice`.
-- **Never the server's key.** With the switch on, no answer an agent says in a call, nor its recap, uses `VOICE_REPLY_*`,
+- **Who answers next** is decided the same way (`decideOnOwnAi`), on the first agent to have joined whose AI answers at
+  once: the workspace's key, on its small model, or a plan whose CLI's process stays open, on its everyday model, in a
+  process apart from those that speak and only where the plan serves who brought that agent. When none can now, as when
+  the processes that speak take all the room there is, or the one asked refuses, a rule picks: the agent the line names,
+  else the one whose words came last, else the only one there, else nobody. The agent's seat shows nothing of it. Usage
+  is kind `voice`. Any process of the server may be asked, and each remembers only what it opened itself. So the one told
+  that an agent left tells the others (`shareCallAgents`), and closes the session that decides by its id too, in case
+  whoever opened it stopped since. That id is found from the AI the agent has as it leaves: where that changed since, as
+  when its account was signed out, the computer's 10 idle minutes close it. And the computer, which alone knows of all of
+  them, never closes a process that speaks for one that decides (`yields`): it refuses that one, and the rule picks. When
+  one that speaks needs a place, the one that decides goes first, in the middle of a decision too. A computer whose
+  program is from before that (`VOICE_YIELDS_PROTOCOL`) is never asked to decide. Workers leave the `call.ai` job to the
+  app.
+- **Never the server's key.** With the switch on, no answer an agent says in a call, nor its recap, nor who answers next,
+  uses `VOICE_REPLY_*`,
   `VOICE_TALK_MODEL` or a platform credential, after an error either. An agent with no AI says so. The same holds for the
   run that work asked for out loud starts (`call_ask`), whose answer is spoken: its model calls get `ownKeysOnly`, for
   the brain's choice, its fallback and the answer, while any other run of the agent keeps the chat's rules.
 - **The switch.** Where the voice service's configuration has `ownAiOrgs` and it leaves a workspace out, or has no such
-  list, its agents answer on the calls' own model or the workspace's small one, as below, never against their budget. One
+  list, its agents answer, and who answers is decided, on the calls' own model or the workspace's small one,
+  as below, never against their budget. One
   that couldn't be read since the server started puts everyone on their own AI. A recap waits for it to be read instead,
   up to the same 6 hours: what it finds then is for good.
 
-**The calls' own model.** For who answers each turn, and for the recap and the spoken answers of a workspace the switch
+**The calls' own model.** For who answers each turn, the recap and the spoken answers of a workspace the switch
 leaves out. A workspace signed in with a plan instead of an API key has no small model to answer
 with. `VOICE_REPLY_URL`, `VOICE_REPLY_API_KEY`, `VOICE_REPLY_MODEL` and `VOICE_REPLY_PRICES` (all four or none)
 name an OpenAI-compatible endpoint of the server's own that spoken answers and the recap use ahead of the
