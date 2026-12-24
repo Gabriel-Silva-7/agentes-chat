@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { createFakeVoiceService, type FakeVoiceService, VoiceServiceError } from "@agenteschat/adapters";
 import { schema } from "@agenteschat/db";
-import { forgetVoiceConfig, listPushDevices } from "@agenteschat/engine";
+import { forgetVoiceConfig, listPushDevices, PHONE_CALLS_SINCE } from "@agenteschat/engine";
 import { CAMERA_SCENES } from "@agenteschat/ui/camera/catalog";
 import {
   type Browser,
@@ -270,7 +270,7 @@ test("a phone app from before the forwarding unit's call client hears of no call
   await owner(available, {});
   expect(await registered()).toEqual(["0.1.29"]);
   await owner(available, phone("0.1.31"));
-  expect(await registered()).toEqual(["0.1.31"]);
+  expect(await registered()).toEqual([PHONE_CALLS_SINCE]);
 });
 
 test("CSRF: a write from another site is refused", async () => {

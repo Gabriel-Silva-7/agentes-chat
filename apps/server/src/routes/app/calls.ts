@@ -59,7 +59,6 @@ import {
 import {
   APP_CLIENT_HEADER,
   type AppDeps,
-  appVersionOf,
   body,
   createAppRouter,
   errors,
@@ -162,8 +161,7 @@ export function callRoutes(deps: AppDeps) {
       const none = { available: false, recording: false, guests: false, ownAi: false };
       if (!calls || !joinsCalls(c.req.raw.headers)) return c.json(none, 200);
       // Each app asks this when it opens: a phone updated since it last registered its push rings from now on.
-      const version = c.req.header(APP_CLIENT_HEADER) === MOBILE_CLIENT ? appVersionOf(c.req.raw.headers) : null;
-      if (version) await notePhoneJoinsCalls(deps.db, user.id, version);
+      if (c.req.header(APP_CLIENT_HEADER) === MOBILE_CLIENT) await notePhoneJoinsCalls(deps.db, user.id);
       if (!(await getMembership(deps.db, user.id, orgId))) return c.json(none, 200);
       const available = await callsAvailable(calls, orgId);
       return c.json(

@@ -56,7 +56,11 @@ const PushContext = createContext<PushApi>({
 
 configureForegroundPush();
 
-/** Notifications already opened (the launch one must not reopen when the provider remounts). */
+/**
+ * What was already opened (the launch one must not reopen when the provider remounts): the notification, by the push it
+ * shows and what was pressed on it. A missed call comes under its ring's identifier, and a ring pushed again after a tap
+ * may still be answered.
+ */
 const opened = new Set<string>();
 
 /** A tapped push from another server: opened once the app is on that server (ADR 0154). */
@@ -173,7 +177,8 @@ export function PushProvider({ children }: { children: ReactNode }) {
     if (!ready) return;
     const open = (response: Notifications.NotificationResponse | null): boolean => {
       if (!response) return false;
-      const id = response.notification.request.identifier;
+      const data = readPushData(response.notification.request.content.data);
+      const id = [response.notification.request.identifier, data.notificationId, response.actionIdentifier].join(" ");
       if (opened.has(id)) return false;
       opened.add(id);
       // The system keeps the last tapped notification and hands it over again on every later launch: it is cleared
@@ -183,7 +188,6 @@ export function PushProvider({ children }: { children: ReactNode }) {
       } catch {
         // Nothing kept to clear.
       }
-      const data = readPushData(response.notification.request.content.data);
       // From another server this phone is signed in to: the app moves there first, then opens it (ADR 0154). One
       // from a server it left opens nothing.
       // And as the account it is for, where this phone has several on that server (ADR 0183).

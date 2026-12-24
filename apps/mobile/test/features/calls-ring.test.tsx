@@ -177,9 +177,9 @@ async function open({ joined = true } = {}) {
 }
 let presses = 0;
 /** The ring's own notification pressed: its body, or a button on it. */
-async function pressNotice(r: CallRing, actionIdentifier = "open") {
-  const data = { kind: "call_incoming", orgId: r.orgId, callId: r.callId, notificationId: r.ringId };
-  const request = { identifier: `ring-${presses++}`, content: { data } };
+async function pressNotice(r: CallRing, actionIdentifier = "open", more: Record<string, string> = {}) {
+  const data = { kind: "call_incoming", orgId: r.orgId, callId: r.callId, notificationId: r.ringId, ...more };
+  const request = { identifier: more.line ?? `ring-${presses++}`, content: { data } };
   await act(async () => tell("notification tapped", { actionIdentifier, notification: { request } }));
   await pass();
 }
@@ -406,6 +406,22 @@ test("the ring's own notification pressed with its screen up: a tap keeps it rin
   expect(asked).toContainEqual(["token", NORTH, CALL]);
   expect(callNow()).toMatchObject({ orgId: NORTH, callId: CALL });
   expect(words()).not.toBe("Home");
+});
+
+test("under one identifier, the ring, Answer on it pushed again and its missed call each open, once", async () => {
+  await open();
+  const r = ring({ orgId: ORG_ID, channelId: "dm-1" });
+  const line = r.ringId;
+  const missed = { line, kind: "call_missed", notificationId: "n-missed", channelId: "dm-1" };
+  await pressNotice(r, "open", { line });
+  await pressNotice(r, "open", { line });
+  expect(opened()).toHaveLength(1);
+  await pressNotice(r, "answer", { line });
+  expect(opened()).toHaveLength(2);
+  phone.opened = [];
+  await pressNotice(r, "open", missed);
+  expect(phone.opened).toHaveLength(1);
+  expect(opened()).toEqual([]);
 });
 
 test("put away here, the ring is still answered by the button on its notification", async () => {
