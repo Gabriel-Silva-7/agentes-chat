@@ -18,10 +18,12 @@ import {
   useIssuesView,
   useSetIssuesView,
   useTaskUnread,
+  useUnreadTasks,
 } from "@agenteschat/client";
 import { dueLabel, dueTone, joinNames, stoppedLine } from "@agenteschat/client/lib/format";
 import { githubLinkLabel } from "@agenteschat/client/lib/github-link";
 import { NO_PROJECT, projectOfFilter } from "@agenteschat/client/lib/issue-projects";
+import { unreadElsewhere } from "@agenteschat/client/lib/issues";
 import {
   ISSUE_COLUMN_WIDTHS,
   ISSUES_VIEW_DEFAULT,
@@ -51,6 +53,7 @@ import {
   MenuItem,
   MenuSeparator,
   MoreMenu,
+  Notice,
   PageHeader,
   Refreshing,
   ResizeHandle,
@@ -148,6 +151,9 @@ function useProjectParam(): [string | undefined, (value: string | undefined) => 
   return [value, set];
 }
 
+/** How many of the unread tasks the board leaves out are named at once; reading one brings the next. */
+const UNREAD_NAMED = 3;
+
 /**
  * Tarefas (issues in the code): agents working now, then the tasks as a board or a list, grouped by stage (the org's
  * custom columns in fixed stages), by assignee or by priority, with a details dialog. How the person looks at them
@@ -202,13 +208,24 @@ export function IssuesPage() {
   const adds = posts && !project?.archived;
   const open = all.filter(isOpen);
   const listed = all.find((i) => i.number === openNumber) ?? null;
-  // On a project's board a task that isn't in it still opens (a link, or its project changed in its own dialog).
-  const outside = useIssue(
-    org.id,
-    openNumber ?? 0,
-    Boolean(projectParam) && openNumber !== null && issues.isSuccess && !listed,
-  );
-  const opened = listed ?? (projectParam && outside.data?.number === openNumber ? outside.data : null);
+  // A task that isn't among the ones loaded still opens: a link on a project's board, or one past the list's cap.
+  const outside = useIssue(org.id, openNumber ?? 0, openNumber !== null && issues.isSuccess && !listed);
+  const opened = listed ?? (outside.data?.number === openNumber ? outside.data : null);
+  // What the sidebar's count stands for and this board doesn't show, once it is all here (a search hides on purpose).
+  const unreadTasks = useUnreadTasks(org.id).data;
+  const settled = issues.isSuccess && !issues.isPlaceholderData && !viewQuery.isLoading && !q.trim() && !search;
+  const elsewhere = settled
+    ? unreadElsewhere(
+        unreadTasks,
+        filtered.map((i) => i.id),
+      )
+    : [];
+  // The task opened from there, whose dialog starts on its conversation.
+  const [talkOf, setTalkOf] = useState<number | null>(null);
+  const openTalk = (n: number) => {
+    setTalkOf(n);
+    setOpenParam(n);
+  };
   const toggle = (n: number) => setOpenParam(openNumber === n ? null : n);
   // The open task names the tab as its own page does, "#131 Corrigir o login · Tarefas · Acme": its dialog covers the
   // board. Otherwise a project's board names the project first, "Site novo · Tarefas · Acme".
@@ -363,6 +380,24 @@ export function IssuesPage() {
             ) : (
               <LoadingList count={5} avatar={false} trailing />
             ))}
+          {elsewhere.length > 0 && (
+            <Notice
+              icon="message"
+              iconTone="ink"
+              className="issues-unread"
+              action={
+                <span className="ac-acts">
+                  {elsewhere.slice(0, UNREAD_NAMED).map((u) => (
+                    <Button key={u.issueId} size="sm" wrap onClick={() => openTalk(u.number)}>
+                      #{u.number} {u.title}
+                    </Button>
+                  ))}
+                </span>
+              }
+            >
+              {t("issues.unreadElsewhere", { count: elsewhere.length })}
+            </Notice>
+          )}
           {issues.isError && !issues.data && <ErrorState error={issues.error} onRetry={() => void issues.refetch()} />}
           <Refreshing busy={issues.isPlaceholderData} label={t("common.loading")}>
             {noIssues && (
@@ -435,7 +470,15 @@ export function IssuesPage() {
           </Refreshing>
         </div>
         {opened && (
-          <IssueDialog issue={opened} focusMessageId={focusParam ?? undefined} onClose={() => setOpenParam(null)} />
+          <IssueDialog
+            issue={opened}
+            focusMessageId={focusParam ?? undefined}
+            startsTalking={talkOf === opened.number}
+            onClose={() => {
+              setTalkOf(null);
+              setOpenParam(null);
+            }}
+          />
         )}
         <NewIssueDialog
           open={creating !== false}

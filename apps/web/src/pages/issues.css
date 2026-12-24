@@ -2230,6 +2230,22 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
 .task-talk__summary > span:only-of-type {
   flex: 1;
 }
+/* A reply I haven't read in it: the whole line in ink, its first words already are. */
+.task-talk__summary[data-unread] {
+  color: var(--ink);
+}
+/* On a phone the arrow alone says the line opens: the room goes to how many are unread and when it last moved, whole. */
+@media (max-width: 640px) {
+  .task-talk__open {
+    display: none;
+  }
+  .task-talk__chev {
+    margin-left: auto;
+  }
+  .task-talk__summary .thread-line__when {
+    flex: none;
+  }
+}
 .task-talk__toggle .ac-countchip {
   margin-left: 2px;
 }

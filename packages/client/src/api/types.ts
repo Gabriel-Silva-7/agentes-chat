@@ -7652,6 +7652,9 @@ export interface ThreadContext {
 /** A task's conversation with something I haven't read (`GET …/unread-tasks`, ADR 0145). */
 export interface UnreadTask {
   issueId: string;
+  /** What names and opens it where the task isn't loaded; a server from before it sends neither. */
+  number?: number;
+  title?: string;
   /** Replies I haven't read: every one where I follow the conversation, else only those that mention me. */
   unread: number;
   mentions: number;

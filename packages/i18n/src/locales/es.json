@@ -10103,6 +10103,9 @@
     "activity": "Actividad",
     "noActivity": "Nada todavía.",
     "discussion": "Conversación",
+    "unreadElsewhere_one": "{{count}} tarea con mensajes sin leer no aparece aquí.",
+    "unreadElsewhere_many": "{{count}} tareas con mensajes sin leer no aparecen aquí.",
+    "unreadElsewhere_other": "{{count}} tareas con mensajes sin leer no aparecen aquí.",
     "conversation": {
       "button": "Conversación",
       "toggle_one": "Conversación, {{count}} mensaje",

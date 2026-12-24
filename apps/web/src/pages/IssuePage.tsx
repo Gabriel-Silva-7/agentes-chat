@@ -214,16 +214,19 @@ export function IssueDialog({
   issue: i,
   onClose,
   focusMessageId,
+  startsTalking = false,
 }: {
   issue: Issue;
   onClose: () => void;
   /** A message of its conversation to open at (the board's `?m=`). */
   focusMessageId?: string;
+  /** Opened for what is unread in its conversation: that is on screen from the start. */
+  startsTalking?: boolean;
 }) {
   const { t } = useTranslation();
   // "Conversa 5" (variant B): the conversation as the dialog's right column.
   const focus = focusMessageId;
-  const [talk, setTalk] = useState(Boolean(focus));
+  const [talk, setTalk] = useState(Boolean(focus) || startsTalking);
   return (
     <IssueDeleteProvider onDeleted={onClose}>
       <DetailsDialog

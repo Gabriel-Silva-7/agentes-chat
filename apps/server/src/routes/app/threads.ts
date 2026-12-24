@@ -365,7 +365,13 @@ export function threadRoutes(deps: AppDeps) {
   );
 
   const UnreadTask = z
-    .object({ issueId: z.uuid(), unread: z.number().int(), mentions: z.number().int() })
+    .object({
+      issueId: z.uuid(),
+      number: z.number().int(),
+      title: z.string(),
+      unread: z.number().int(),
+      mentions: z.number().int(),
+    })
     .openapi("UnreadTask");
   app.openapi(
     createRoute({

@@ -1255,6 +1255,7 @@
       "todo": "할 일",
       "doneToday": "오늘 완료"
     },
+    "unreadElsewhere": "읽지 않음, 아래에 없는 작업",
     "filters": "작업 필터",
     "section": {
       "todo": "할 일",

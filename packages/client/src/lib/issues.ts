@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { Issue, IssueActivity, IssuePriority, IssueStatus } from "../api/types";
+import type { Issue, IssueActivity, IssuePriority, IssueStatus, UnreadTask } from "../api/types";
 import { joinNames, namesText, timeAgo } from "./format";
 import { agentGrammar } from "./grammar";
 import { blockedText } from "./long-work";
@@ -253,6 +253,19 @@ export function chippedTasksOf(
 ): HandedTask[] {
   const tasks = handedTasksOf(meta);
   return lined.size === 0 ? tasks : tasks.filter((task) => !lined.has(task.issueId));
+}
+
+/**
+ * The tasks the Tarefas count stands for that the screen doesn't show (`shown`: the ids on it): one its filters or its
+ * project leave out, a canceled or an old finished one, one past the list's cap. The screen names them, so the count
+ * always leads somewhere. A server from before the unread list said a task's number names none.
+ */
+export function unreadElsewhere(unread: readonly UnreadTask[] | undefined, shown: Iterable<string>) {
+  const here = new Set(shown);
+  return (unread ?? []).filter(
+    (u): u is UnreadTask & { number: number; title: string } =>
+      u.unread > 0 && u.number !== undefined && u.title !== undefined && !here.has(u.issueId),
+  );
 }
 
 /**

@@ -9457,6 +9457,7 @@
     "activity": "アクティビティ",
     "noActivity": "まだ何もありません。",
     "discussion": "ディスカッション",
+    "unreadElsewhere_other": "未読メッセージのあるタスク{{count}}件は、ここに表示されていません。",
     "conversation": {
       "button": "会話",
       "toggle_other": "会話、{{count}} 件のメッセージ",

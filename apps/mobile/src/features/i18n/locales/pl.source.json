@@ -3305,6 +3305,9 @@
   "issues.list.doneToday": {
     "value": "Done today"
   },
+  "issues.unreadElsewhere": {
+    "value": "Unread, not shown below"
+  },
   "issues.filters": {
     "value": "Filter tasks"
   },

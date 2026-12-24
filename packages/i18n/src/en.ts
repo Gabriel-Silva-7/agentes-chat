@@ -10962,6 +10962,9 @@ export const en = {
     activity: "Activity",
     noActivity: "Nothing yet.",
     discussion: "Discussion",
+    /** Over the board: tasks the sidebar's count stands for that the board doesn't show; a button for each follows. */
+    unreadElsewhere_one: "{{count}} task with unread messages isn't shown here.",
+    unreadElsewhere_other: "{{count}} tasks with unread messages aren't shown here.",
     /** A task's conversation (ADR 0145): a chat thread of its own, beside the task's details. */
     conversation: {
       /** The dialog's top bar button and the section's title. */

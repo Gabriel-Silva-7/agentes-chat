@@ -1255,6 +1255,7 @@
       "todo": "待办",
       "doneToday": "今天完成"
     },
+    "unreadElsewhere": "未读，未在下方显示",
     "filters": "筛选任务",
     "section": {
       "todo": "待办",

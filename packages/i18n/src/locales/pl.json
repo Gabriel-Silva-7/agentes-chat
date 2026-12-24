@@ -10484,6 +10484,10 @@
     "activity": "Aktywność",
     "noActivity": "Jeszcze nic.",
     "discussion": "Dyskusja",
+    "unreadElsewhere_one": "{{count}} zadania z nieprzeczytanymi wiadomościami tu nie widać.",
+    "unreadElsewhere_few": "{{count}} zadań z nieprzeczytanymi wiadomościami tu nie widać.",
+    "unreadElsewhere_many": "{{count}} zadań z nieprzeczytanymi wiadomościami tu nie widać.",
+    "unreadElsewhere_other": "{{count}} zadania z nieprzeczytanymi wiadomościami tu nie widać.",
     "conversation": {
       "button": "Rozmowa",
       "toggle_one": "Rozmowa, {{count}} wiadomość",

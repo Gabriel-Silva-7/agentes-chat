@@ -10169,6 +10169,9 @@
     "activity": "Attività recenti",
     "noActivity": "Ancora niente.",
     "discussion": "Discussione",
+    "unreadElsewhere_one": "{{count}} attività con messaggi non letti non compare qui.",
+    "unreadElsewhere_many": "{{count}} attività con messaggi non letti non compaiono qui.",
+    "unreadElsewhere_other": "{{count}} attività con messaggi non letti non compaiono qui.",
     "conversation": {
       "button": "Conversazione",
       "toggle_one": "Conversazione, {{count}} messaggio",

@@ -9454,6 +9454,7 @@
     "activity": "활동",
     "noActivity": "아직 아무것도 없어요.",
     "discussion": "토론",
+    "unreadElsewhere_other": "읽지 않은 메시지가 있는 작업 {{count}}개가 여기에 보이지 않아요.",
     "conversation": {
       "button": "대화",
       "toggle_other": "대화, 메시지 {{count}}개",

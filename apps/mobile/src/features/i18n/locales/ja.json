@@ -1255,6 +1255,7 @@
       "todo": "未着手",
       "doneToday": "今日完了"
     },
+    "unreadElsewhere": "未読（下に表示されていないもの）",
     "filters": "タスクを絞り込む",
     "section": {
       "todo": "未着手",

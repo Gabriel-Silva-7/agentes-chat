@@ -10151,6 +10151,9 @@
     "activity": "Activité",
     "noActivity": "Rien pour l'instant.",
     "discussion": "Échanges",
+    "unreadElsewhere_one": "{{count}} tâche avec des messages non lus n'apparaît pas ici.",
+    "unreadElsewhere_many": "{{count}} tâches avec des messages non lus n'apparaissent pas ici.",
+    "unreadElsewhere_other": "{{count}} tâches avec des messages non lus n'apparaissent pas ici.",
     "conversation": {
       "button": "Conversation",
       "toggle_one": "Conversation, {{count}} message",

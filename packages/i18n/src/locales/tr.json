@@ -9768,6 +9768,8 @@
     "activity": "Etkinlik",
     "noActivity": "Henüz bir şey yok.",
     "discussion": "Tartışma",
+    "unreadElsewhere_one": "Okunmamış mesajı olan {{count}} görev burada görünmüyor.",
+    "unreadElsewhere_other": "Okunmamış mesajı olan {{count}} görev burada görünmüyor.",
     "conversation": {
       "button": "Sohbet",
       "toggle_one": "Sohbet, {{count}} mesaj",

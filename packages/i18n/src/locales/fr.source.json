@@ -23799,6 +23799,12 @@
   "issues.discussion": {
     "value": "Discussion"
   },
+  "issues.unreadElsewhere": {
+    "value": {
+      "one": "{{count}} task with unread messages isn't shown here.",
+      "other": "{{count}} tasks with unread messages aren't shown here."
+    }
+  },
   "issues.conversation.button": {
     "value": "Conversation"
   },
