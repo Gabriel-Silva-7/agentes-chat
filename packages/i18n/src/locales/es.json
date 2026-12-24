@@ -4492,6 +4492,7 @@
     "sentItself": "Enviado por su cuenta",
     "sent": {
       "sending": "Enviando",
+      "onItsWay": "Todavía en camino.",
       "bounced": "Devuelto. La dirección no acepta correos.",
       "cameBack": "Devuelto. La dirección no pudo recibirlo esta vez.",
       "spam": "Quien lo recibió lo marcó como spam.",

@@ -4346,6 +4346,7 @@
     "sentItself": "Zelfstandig verstuurd",
     "sent": {
       "sending": "Wordt verstuurd",
+      "onItsWay": "Nog onderweg.",
       "bounced": "Teruggekomen. Het adres accepteert geen e-mail.",
       "cameBack": "Teruggekomen. Het adres kon de e-mail deze keer niet ontvangen.",
       "spam": "Door de ontvanger als spam gemarkeerd.",

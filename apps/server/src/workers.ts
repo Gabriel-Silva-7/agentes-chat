@@ -600,10 +600,11 @@ export function startWorkers(deps: WorkerDeps) {
       async () => {
         if (!(await sweepsHere(db, deps.role))) return;
         if (!(await claimSweep(db, "agentMailCatchUp", WORKER_INTERVALS_MS.agentMailCatchUp - 5_000))) return;
-        const { queued, webhook } = await catchUp();
+        const { queued, webhook, waiting } = await catchUp();
         if (queued > 0) log.info("agents' email found without its webhook", { queued });
         if (webhook === "reenabled") log.warn("agents' email webhook was off at the provider: turned on again");
         if (webhook === "missing") log.error("agents' email webhook isn't registered at the provider");
+        if (waiting) log.error("agents' email has been waiting at the provider", waiting);
       },
       bootDelay,
     );

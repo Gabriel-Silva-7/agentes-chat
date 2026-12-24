@@ -371,7 +371,7 @@ export const EmailCreating: StoryObj = screen(page("?tab=email"), {
 export const EmailThread: StoryObj = screen(page("?tab=email&mail=quote"), { prepare: mail() });
 /** It waits for the person's answer: said once, with the way to it. */
 export const EmailThreadWaiting: StoryObj = screen(page("?tab=email&mail=demo"), { prepare: mail() });
-/** Emails that bounced, were held back or went unanswered, markup shown as the text it is. */
+/** Emails that bounced, are still on their way, were held back or went unanswered, markup shown as the text it is. */
 export const EmailThreadTroubles: StoryObj = screen(page("?tab=email&mail=long"), { prepare: mail() });
 /** Who may write to it, as a list. */
 export const EmailSettings: StoryObj = {

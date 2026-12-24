@@ -4324,6 +4324,7 @@
     "sentItself": "Kendi başına gönderdi",
     "sent": {
       "sending": "Gönderiliyor",
+      "onItsWay": "Hâlâ yolda.",
       "bounced": "Geri döndü. Adres e-posta kabul etmiyor.",
       "cameBack": "Geri döndü. Adres bu kez alamadı.",
       "spam": "Alan kişi spam olarak işaretledi.",

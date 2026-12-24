@@ -4497,6 +4497,7 @@
     "sentItself": "Envoyé sans approbation",
     "sent": {
       "sending": "Envoi en cours",
+      "onItsWay": "Toujours en route.",
       "bounced": "Revenu. L'adresse n'accepte pas les e-mails.",
       "cameBack": "Revenu. L'adresse n'a pas pu le recevoir cette fois.",
       "spam": "Marqué comme spam par la personne qui l'a reçu.",

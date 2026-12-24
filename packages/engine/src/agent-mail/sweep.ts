@@ -3,6 +3,7 @@ import {
   and,
   asc,
   type Database,
+  desc,
   eq,
   gt,
   inArray,
@@ -148,6 +149,8 @@ const DAY_MS = 24 * HOUR_MS;
 const SEND_AGAIN_MS = 2 * 60_000;
 /** A webhook may still be on its way before this. */
 const MISSED_AFTER_MS = 10 * 60_000;
+/** The provider hands an email over within seconds: one it still has after this waits for something there. */
+const WAITING_AT_PROVIDER_MS = 15 * 60_000;
 const LOOK_BACK_MS = 2 * HOUR_MS;
 /** At the start and once a day: the provider's webhooks may have been off for as long. */
 const LOOK_FAR_BACK_MS = 3 * DAY_MS;
@@ -191,13 +194,15 @@ export async function finishSends(db: Database, now = new Date()): Promise<numbe
 interface CaughtUp {
   queued: number;
   webhook?: "on" | "reenabled" | "missing";
+  /** Emails waiting at the provider, of the `PER_PASS` a pass looks at. Said once an hour. */
+  waiting?: { emailsSeen: number; oldestSeenMinutes: number };
 }
 
 /**
  * Finds what no webhook told: the provider keeps none of those it couldn't deliver. Emails that arrived, held ones an
  * operator has released since (their time of arrival stays old, so only looking at each says it), and what became of
  * those sent. `webhookUrl`: this server's, turned on again there when it was turned off. Returns how many emails it
- * queued, and whether the provider knows the webhook.
+ * queued, whether the provider knows the webhook, and the emails that wait there.
  */
 export function createAgentMailCatchUp(db: Database, webhookUrl: string) {
   /** When this process last finished looking for missed ones: what arrived in an outage is older than the usual look. */
@@ -212,9 +217,12 @@ export function createAgentMailCatchUp(db: Database, webhookUrl: string) {
     const queued = (await queueMissed(db, mail, since, false, now)) + (await queueMissed(db, mail, since, true, now));
     looked = now.getTime();
     await queueHeld(db, now);
-    await readStatuses(db, mail, now);
-    if (!(await claimSweep(db, "agentMail:webhook", HOUR_MS, now))) return { queued };
-    return { queued, webhook: await mail.keepWebhookOn(webhookUrl) };
+    const waiting = await readStatuses(db, mail, now);
+    const found: CaughtUp = { queued };
+    if (await claimSweep(db, "agentMail:webhook", HOUR_MS, now)) found.webhook = await mail.keepWebhookOn(webhookUrl);
+    // Last: a claim taken before a call that fails would keep it unsaid for the hour.
+    if (waiting && (await claimSweep(db, "agentMail:waiting", HOUR_MS, now))) found.waiting = waiting;
+    return found;
   }
 
   return (now = new Date()) =>
@@ -279,7 +287,12 @@ async function queueMissed(db: Database, mail: AgentMail, since: Date, held: boo
 /** The outgoing or held emails looked at longest ago, their look recorded. */
 async function nextToCheck(db: Database, where: SQL | undefined, now: Date) {
   const rows = await db
-    .select({ id: agentMailItems.id, emailId: agentMailItems.providerEmailId, addressId: agentMailItems.addressId })
+    .select({
+      id: agentMailItems.id,
+      emailId: agentMailItems.providerEmailId,
+      addressId: agentMailItems.addressId,
+      at: agentMailItems.at,
+    })
     .from(agentMailItems)
     .where(where)
     .orderBy(asc(agentMailItems.checkedAt))
@@ -323,19 +336,32 @@ async function queueHeld(db: Database, now: Date) {
   );
 }
 
-async function readStatuses(db: Database, mail: AgentMail, now: Date) {
+/** The provider's words for an email that left it. */
+const LEFT = new Set(["sent", "delivery_delayed", "delivered", "opened", "clicked", "bounced", "complained"]);
+
+/** What became of the emails no webhook told of. Returns those waiting there, none after them known to have left. */
+async function readStatuses(db: Database, mail: AgentMail, now: Date): Promise<CaughtUp["waiting"]> {
   const quiet = await nextToCheck(
     db,
     and(
       eq(agentMailItems.state, "sent"),
-      lt(agentMailItems.at, new Date(now.getTime() - HOUR_MS)),
+      lt(agentMailItems.at, new Date(now.getTime() - WAITING_AT_PROVIDER_MS)),
       gt(agentMailItems.at, new Date(now.getTime() - 3 * DAY_MS)),
     ),
     now,
   );
-  for (const { id, emailId } of quiet) {
-    const kind = await mail.emailStatus(emailId);
-    // Whether a bounce is for good, only its webhook says: one read here isn't held against the workspace.
+  const queued: number[] = [];
+  let lastLeft = 0;
+  for (const { id, emailId, at } of quiet) {
+    const status = await mail.emailStatus(emailId);
+    const last = status?.last;
+    if (status && last === "queued") queued.push(Date.parse(status.takenAt));
+    if (status && last && LEFT.has(last)) lastLeft = Math.max(lastLeft, Date.parse(status.takenAt));
+    // Its webhook may still come, and only that says whether a bounce is for good.
+    if (last === "bounced" && now.getTime() - at.getTime() < HOUR_MS) continue;
+    // Whoever opened it has it.
+    const kind = last === "opened" || last === "clicked" ? "delivered" : last;
+    // One read here isn't held against the workspace.
     if (kind === "delivered" || kind === "bounced" || kind === "complained")
       await setSentStatus(db, { emailId, kind }, now);
     // It took the email and gave up on it later, which no webhook tells.
@@ -345,4 +371,30 @@ async function readStatuses(db: Database, mail: AgentMail, now: Date) {
         .set({ state: "failed", reason: kind })
         .where(and(eq(agentMailItems.id, id), eq(agentMailItems.state, "sent")));
   }
+  return waitingThere(db, queued, lastLeft, now);
+}
+
+/**
+ * `queued`: when the provider took each email it still holds. One a slow server hasn't answered for has left, so it is
+ * never among them. One held for a reason of its own is told apart only by a later one that left (`lastLeft`, or one
+ * whose news is written here), so an email with none after it counts: a provider that sends nothing looks the same.
+ */
+async function waitingThere(db: Database, queued: number[], lastLeft: number, now: Date): Promise<CaughtUp["waiting"]> {
+  const long = queued.filter((at) => at > lastLeft && now.getTime() - at >= WAITING_AT_PROVIDER_MS);
+  if (long.length === 0) return;
+  const [last] = await db
+    .select({ at: agentMailItems.at })
+    .from(agentMailItems)
+    .where(
+      and(
+        eq(agentMailItems.direction, "out"),
+        inArray(agentMailItems.state, ["delivered", "bounced", "complained"]),
+        gt(agentMailItems.at, new Date(Math.min(...long))),
+      ),
+    )
+    .orderBy(desc(agentMailItems.at))
+    .limit(1);
+  const held = long.filter((at) => at > (last?.at.getTime() ?? 0));
+  if (held.length === 0) return;
+  return { emailsSeen: held.length, oldestSeenMinutes: Math.floor((now.getTime() - Math.min(...held)) / 60_000) };
 }

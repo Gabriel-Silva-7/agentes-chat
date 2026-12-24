@@ -71,12 +71,26 @@ const NOT_SENT = {
   held_by_provider: "service",
 } as const;
 
+/** Nearly every email arrives in seconds: one on its way for less than this says nothing of it. */
+const ON_ITS_WAY_AFTER_MS = 5 * 60_000;
+/** The server asks what became of an email for 3 days (`readStatuses` in the engine): after that nobody knows. */
+const ON_ITS_WAY_UNTIL_MS = 3 * 86_400_000;
+
 /**
- * What became of an email the agent sent, when that is something to know; null once it is simply sent. The mail
- * service's word may say more after a colon (`loop_guard:auto_reply`); one this build doesn't know only says it wasn't sent.
+ * What became of an email the agent sent, when that is something to know; null for one that arrived or has just left.
+ * The mail service's word may say more after a colon (`loop_guard:auto_reply`); one this build doesn't know only says
+ * it wasn't sent. `readAt`: when the item was read from the server, in ms.
  */
-export function sentLine(t: TFunction, item: Pick<AgentEmailItem, "state" | "reason">): string | null {
+export function sentLine(
+  t: TFunction,
+  item: Pick<AgentEmailItem, "state" | "reason" | "at">,
+  readAt: number,
+): string | null {
   if (item.state === "sending") return t("agentEmail.sent.sending");
+  if (item.state === "sent") {
+    const age = readAt - Date.parse(item.at);
+    return age >= ON_ITS_WAY_AFTER_MS && age < ON_ITS_WAY_UNTIL_MS ? t("agentEmail.sent.onItsWay") : null;
+  }
   if (item.state === "bounced") return t(`agentEmail.sent.${item.reason === "soft_bounce" ? "cameBack" : "bounced"}`);
   if (item.state === "complained") return t("agentEmail.sent.spam");
   if (item.state !== "failed") return null;

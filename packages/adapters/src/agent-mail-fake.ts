@@ -54,7 +54,9 @@ export interface FakeSentEmail {
   text: string;
   /** Sent as a draft, so past MillionSend's own rules. */
   approved: boolean;
+  /** `queued` while MillionSend itself still holds it. */
   lastEvent: string;
+  at: Date;
 }
 
 interface FakeDraft {
@@ -257,13 +259,14 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
   /** A suspicious one is delivered, marked so. */
   const isDelivered = (verdict: AgentMailVerdict) => verdict !== "pending" && verdict !== "quarantined";
 
-  function leave(inbox: FakeInbox, email: Omit<FakeSentEmail, "id" | "inboxId" | "from" | "lastEvent">) {
+  function leave(inbox: FakeInbox, email: Omit<FakeSentEmail, "id" | "inboxId" | "from" | "lastEvent" | "at">) {
     const out: FakeSentEmail = {
       ...email,
       id: randomUUID(),
       inboxId: inbox.id,
       from: inbox.fromName ? `${inbox.fromName} <${inbox.address}>` : inbox.address,
       lastEvent: "sent",
+      at: new Date(),
     };
     threads.set(out.threadId, inbox.id);
     sent.push(out);
@@ -621,7 +624,9 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
       return answer(200, { object: "webhook", id: webhook.id });
     }
     const email = sent.find((e) => path === `/emails/${e.id}`);
-    return email ? answer(200, { object: "email", id: email.id, last_event: email.lastEvent }) : missing("Email");
+    if (!email) return missing("Email");
+    const { id, lastEvent, at } = email;
+    return answer(200, { object: "email", id, created_at: at.toISOString(), last_event: lastEvent });
   }
 
   const http = (async (input: string | URL | Request, init?: RequestInit) => {

@@ -4659,6 +4659,7 @@
     "sentItself": "Wysłano samodzielnie",
     "sent": {
       "sending": "Wysyłanie",
+      "onItsWay": "Nadal w drodze.",
       "bounced": "Wrócił. Ten adres nie przyjmuje e-maili.",
       "cameBack": "Wrócił. Tym razem adres nie mógł go odebrać.",
       "spam": "Odbiorca oznaczył go jako spam.",

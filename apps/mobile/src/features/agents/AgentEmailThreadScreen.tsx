@@ -154,6 +154,8 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
               <GroupedList>
                 <EmailCard
                   item={item}
+                  // Every read moves it, also one that finds the same: what is said of an email's age moves with it.
+                  readAt={thread.dataUpdatedAt}
                   agent={agent}
                   names={names}
                   answers={conversation.more || items.slice(0, i).some((before) => before.direction === "in")}
@@ -200,12 +202,14 @@ function Addresses({ all, say = (people) => people }: { all: string[]; say?: (pe
  */
 function EmailCard({
   item,
+  readAt,
   agent,
   names,
   answers,
   unanswered,
 }: {
   item: AgentEmailItem;
+  readAt: number;
   agent: Agent;
   names: EmailNames;
   answers: boolean;
@@ -218,7 +222,12 @@ function EmailCard({
   const ours = item.direction === "out";
   const from = senderOf(item.fromName, item.fromAddress);
   const who = ours ? agent.name : from.who;
-  const marks = itemMarks(t, item, { answers, nameOf: (userId) => dir.memberById.get(userId)?.name ?? null }, names);
+  const marks = itemMarks(
+    t,
+    item,
+    { answers, readAt, nameOf: (userId) => dir.memberById.get(userId)?.name ?? null },
+    names,
+  );
   if (unanswered) marks.push({ icon: "info", text: unanswered, tone: "neutral" });
   return (
     <View style={styles.email}>

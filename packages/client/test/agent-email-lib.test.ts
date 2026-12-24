@@ -68,15 +68,30 @@ describe("why an email was held back or got no answer", () => {
     for (const reason of ["run_failed", "toString", null]) expect(unansweredReason(t, reason, who)).toBeNull();
   });
 
+  const at = "2026-01-05T10:31:00.000Z";
+  const line = (state: string, reason: string | null = null, minutes = 60) =>
+    sentLine(t, { state, reason, at }, Date.parse(at) + minutes * 60_000);
+
   test("what became of a sent one is said only when it is something to know", () => {
-    expect(sentLine(t, { state: "delivered", reason: null })).toBeNull();
-    expect(sentLine(t, { state: "bounced", reason: "soft_bounce" })).toContain("this time");
-    expect(sentLine(t, { state: "bounced", reason: null })).toContain("doesn't accept");
-    expect(sentLine(t, { state: "complained", reason: null })).toContain("spam");
+    expect(line("delivered")).toBeNull();
+    expect(line("bounced", "soft_bounce")).toContain("this time");
+    expect(line("bounced")).toContain("doesn't accept");
+    expect(line("complained")).toContain("spam");
+  });
+
+  test("one the mail service took and that hasn't arrived says so once five minutes have passed", () => {
+    expect(line("sent", null, 4)).toBeNull();
+    expect(line("sent", null, 6)).toBe("Still on its way.");
+    expect(line("delivered", null, 6)).toBeNull();
+    expect(line("bounced", null, 6)).toBe(line("bounced", null, 0));
+    expect(line("sending", null, 6)).toBe("Sending");
+    // Nobody asks what became of it any more.
+    expect(line("sent", null, 3 * 24 * 60 - 1)).toBe("Still on its way.");
+    expect(line("sent", null, 3 * 24 * 60)).toBeNull();
   });
 
   test("one that never left says what kept it, whatever the word for it brings after a colon", () => {
-    const failed = (reason: string | null) => sentLine(t, { state: "failed", reason });
+    const failed = (reason: string | null) => line("failed", reason);
     for (const reason of [
       "address_gone",
       "off",

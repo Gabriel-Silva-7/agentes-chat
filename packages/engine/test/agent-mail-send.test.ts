@@ -907,22 +907,95 @@ describe("bounces and complaints", () => {
       ["three@example.org", "failed"],
       ["four@example.org", "suppressed"],
       ["five@example.org", "canceled"],
+      ["six@example.org", "opened"],
+      ["seven@example.org", "clicked"],
     ] as const) {
       const { ctx, id } = await stranger({ from });
       await w.call(ctx, "mail_own_reply", { email_id: id, body: "Hi." });
       Object.assign(w.ms.sent.at(-1) ?? {}, { lastEvent });
     }
     const turn = createAgentMailCatchUp(w.f.db, "https://app.example.com/hook");
-    await turn(later(30 * MINUTE));
-    expect((await outgoing()).map((i) => i.state)).toEqual(Array(5).fill("sent"));
-    await turn(later(2 * 60 * MINUTE));
-    expect((await outgoing()).map((i) => [i.state, i.reason])).toEqual([
+    const became = (bounce: [string, string | null]) => [
       ["delivered", null],
-      ["bounced", "soft_bounce"],
+      bounce,
       ["failed", "failed"],
       ["failed", "suppressed"],
       ["failed", "canceled"],
-    ]);
+      ["delivered", null],
+      ["delivered", null],
+    ];
+    const said = async () => (await outgoing()).map((i) => [i.state, i.reason]);
+    await turn(later(16 * MINUTE));
+    // The webhook of a bounce may still say that it is for good.
+    expect(await said()).toEqual(became(["sent", null]));
+    await turn(later(2 * 60 * MINUTE));
+    expect(await said()).toEqual(became(["bounced", "soft_bounce"]));
+  });
+});
+
+describe("email that waits at the provider", () => {
+  const url = "https://app.example.com/hook";
+  /** Emails the agent sent now, each with what the provider says of it. */
+  const sends = async (...events: string[]) => {
+    for (const lastEvent of events) {
+      const { ctx, id } = await stranger({ from: `${crypto.randomUUID()}@example.org` });
+      await w.call(ctx, "mail_own_reply", { email_id: id, body: "Hi." });
+      Object.assign(w.ms.sent.at(-1) ?? {}, { lastEvent });
+      await Bun.sleep(5);
+    }
+  };
+  const said = async (minutes: number) => (await createAgentMailCatchUp(w.f.db, url)(later(minutes * MINUTE))).waiting;
+
+  test("is told of once an hour, with how many wait and for how long, until it sends again", async () => {
+    await world();
+    await sends("queued", "queued");
+    expect(await said(14)).toBeUndefined();
+    expect(await said(20)).toEqual({ emailsSeen: 2, oldestSeenMinutes: 20 });
+    expect(await said(25)).toBeUndefined();
+    expect(await said(75)).toBeUndefined();
+    expect(await said(85)).toEqual({ emailsSeen: 2, oldestSeenMinutes: 85 });
+    expect((await outgoing()).map((i) => i.state)).toEqual(["sent", "sent"]);
+    for (const email of w.ms.sent) email.lastEvent = "delivered";
+    expect(await said(150)).toBeUndefined();
+  });
+
+  test("isn't one slow receiving server: that email was handed over", async () => {
+    await world();
+    await sends("sent", "delivery_delayed");
+    expect(await said(20)).toBeUndefined();
+    expect(await said(26 * 60)).toBeUndefined();
+  });
+
+  test("isn't one email it holds for itself while later ones get out, and counts only those after the last that did", async () => {
+    await world();
+    await sends("queued", "sent");
+    await setSentStatus(w.f.db, { emailId: w.ms.sent[1]?.id ?? "", kind: "delivered" });
+    expect(await said(20)).toBeUndefined();
+    await sends("queued");
+    expect(await said(20)).toMatchObject({ emailsSeen: 1 });
+  });
+
+  for (const lastEvent of ["sent", "delivery_delayed", "delivered", "opened", "bounced"])
+    test(`isn't one email it holds for itself while it says a later one left: ${lastEvent}`, async () => {
+      await world();
+      await sends("queued", lastEvent);
+      expect(await said(20)).toBeUndefined();
+      await sends("queued");
+      expect(await said(20)).toMatchObject({ emailsSeen: 1 });
+    });
+
+  test("is told of though it gave up on a later one: that one never left", async () => {
+    await world();
+    await sends("queued", "failed", "suppressed");
+    expect(await said(20)).toEqual({ emailsSeen: 1, oldestSeenMinutes: 20 });
+  });
+
+  test("isn't an email it was only just given, however long ago the agent wrote it", async () => {
+    await world();
+    await sends("queued");
+    Object.assign(w.ms.sent[0] ?? {}, { at: later(18 * MINUTE) });
+    expect(await said(20)).toBeUndefined();
+    expect(await said(33)).toEqual({ emailsSeen: 1, oldestSeenMinutes: 15 });
   });
 });
 

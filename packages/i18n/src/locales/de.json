@@ -4348,6 +4348,7 @@
     "sentItself": "Selbstständig gesendet",
     "sent": {
       "sending": "Wird gesendet",
+      "onItsWay": "Noch unterwegs.",
       "bounced": "Zurückgekommen. Die Adresse nimmt keine E-Mails an.",
       "cameBack": "Zurückgekommen. Die Adresse konnte sie diesmal nicht annehmen.",
       "spam": "Vom Empfänger als Spam markiert.",

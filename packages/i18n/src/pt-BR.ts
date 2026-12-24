@@ -4744,6 +4744,7 @@ export const ptBR = {
     /** Under an email the agent sent: what became of it. */
     sent: {
       sending: "Enviando",
+      onItsWay: "Ainda a caminho.",
       bounced: "Voltou. O endereço não aceita e-mail.",
       cameBack: "Voltou. O endereço não pôde receber desta vez.",
       spam: "Marcado como spam por quem recebeu.",

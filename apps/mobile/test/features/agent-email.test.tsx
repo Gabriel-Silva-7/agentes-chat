@@ -72,6 +72,7 @@ const thread = (over: Partial<AgentEmailThread> = {}): AgentEmailThread => ({
   mine: false,
   ...over,
 });
+const AT = "2026-01-05T10:31:00.000Z";
 const item = (over: Partial<AgentEmailItem> = {}): AgentEmailItem => ({
   id: "it-1",
   direction: "in",
@@ -96,17 +97,18 @@ describe("what the codes say", async () => {
     const said = (
       state: string,
       sentBy: AgentEmailItem["sentBy"],
-      { answers = true, reason = null as string | null } = {},
+      { answers = true, reason = null as string | null, minutes = 0 } = {},
     ) =>
       itemMarks(
         t,
-        { direction: "out", state, reason, sentBy },
-        { answers, nameOf: (id) => (id === "u1" ? "Walter" : null) },
+        { direction: "out", state, reason, sentBy, at: AT },
+        { answers, readAt: Date.parse(AT) + minutes * 60_000, nameOf: (id) => (id === "u1" ? "Walter" : null) },
         names,
       ).map((mark) => mark.text);
     expect(said("sent", "itself")).toEqual(["Answered by itself"]);
     expect(said("sent", "itself", { answers: false })).toEqual(["Sent by itself"]);
-    expect(said("delivered", { userId: "u1" })).toEqual(["Approved by Walter"]);
+    expect(said("sent", "itself", { minutes: 6 })).toEqual(["Answered by itself", "Still on its way."]);
+    expect(said("delivered", { userId: "u1" }, { minutes: 6 })).toEqual(["Approved by Walter"]);
     expect(said("sending", { userId: "u9" })).toEqual(["Approved by someone who left", "Sending"]);
     expect(said("bounced", null)).toEqual(["Bounced. The address doesn't accept email."]);
     expect(said("bounced", null, { reason: "soft_bounce" })).toEqual([
@@ -412,6 +414,24 @@ describe("a conversation", () => {
     expect(words()).toContain("Answered by itself");
     await press("Ask Ada about this");
     expect(phone.opened).toHaveLength(1);
+  });
+
+  test("one of the agent's own that hasn't arrived says so after five minutes, one that has says nothing", async () => {
+    const own = (state: string, minutes: number) =>
+      item({
+        direction: "out",
+        fromAddress: ADDRESS,
+        sentBy: "itself",
+        state,
+        at: new Date(Date.now() - minutes * 60_000).toISOString(),
+      });
+    await open([own("sent", 6)]);
+    expect(words()).toContain("Still on its way.");
+    await open([own("sent", 4)]);
+    expect(words()).not.toContain("Still on its way.");
+    await open([own("delivered", 6)]);
+    expect(words()).toContain("Sent by itself");
+    expect(words()).not.toContain("Still on its way.");
   });
 
   test("the message to the agent starts with who it is about and when, none of the stranger's words", async () => {

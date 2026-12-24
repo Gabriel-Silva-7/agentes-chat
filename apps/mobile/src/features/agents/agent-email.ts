@@ -73,12 +73,13 @@ export function unansweredLine(
 
 /**
  * The lines under one email: why it was held or got no answer, or who let the agent's own out and what became of it.
- * `answers`: something came in before it. `nameOf`: a member's name, null for one who left.
+ * `answers`: something came in before it. `readAt`: when it was read from the server, in ms. `nameOf`: a member's
+ * name, null for one who left.
  */
 export function itemMarks(
   t: TFunction,
-  item: Pick<AgentEmailItem, "direction" | "state" | "reason" | "sentBy">,
-  { answers, nameOf }: { answers: boolean; nameOf: (userId: string) => string | null },
+  item: Pick<AgentEmailItem, "direction" | "state" | "reason" | "sentBy" | "at">,
+  { answers, readAt, nameOf }: { answers: boolean; readAt: number; nameOf: (userId: string) => string | null },
   names: EmailNames,
 ): EmailMark[] {
   if (item.state === "held") {
@@ -106,10 +107,10 @@ export function itemMarks(
       tone: "neutral",
     });
   }
-  const sent = sentLine(t, item);
+  const sent = sentLine(t, item, readAt);
   if (sent)
     marks.push(
-      item.state === "sending"
+      item.state === "sending" || item.state === "sent"
         ? { icon: "clock", text: sent, tone: "neutral" }
         : { icon: item.state === "complained" ? "info" : "x", text: sent, tone: "danger" },
     );

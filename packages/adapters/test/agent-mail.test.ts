@@ -650,13 +650,15 @@ describe("refusals", () => {
   });
 });
 
-test("an email's status is the last thing that happened to it", async () => {
+test("an email's status is the last thing that happened to it, and since when MillionSend has it", async () => {
   const { ms, mail, answer } = await setup();
   const sent = await mail.reply({ ...answer, text: "Hi", key: "k" });
   if (sent.state !== "sent") throw new Error("expected it sent");
-  expect(await mail.emailStatus(sent.emailId)).toBe("sent");
-  Object.assign(ms.sent[0] ?? {}, { lastEvent: "bounced" });
-  expect(await mail.emailStatus(sent.emailId)).toBe("bounced");
+  const takenAt = ms.sent[0]?.at.toISOString() ?? "";
+  for (const last of ["sent", "queued", "bounced"]) {
+    Object.assign(ms.sent[0] ?? {}, { lastEvent: last });
+    expect(await mail.emailStatus(sent.emailId)).toEqual({ last, takenAt });
+  }
   expect(await mail.emailStatus(NONE)).toBeNull();
 });
 

@@ -4182,6 +4182,7 @@
     "sentItself": "Dikirim sendiri",
     "sent": {
       "sending": "Sedang dikirim",
+      "onItsWay": "Masih dalam perjalanan.",
       "bounced": "Kembali. Alamat ini tidak menerima email.",
       "cameBack": "Kembali. Alamat ini tidak bisa menerimanya kali ini.",
       "spam": "Ditandai sebagai spam oleh penerimanya.",

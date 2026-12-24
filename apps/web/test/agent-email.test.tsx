@@ -1,8 +1,9 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
+import { keys } from "@agenteschat/client";
 import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { englishAnswers, inEnglish } from "../stories/english";
 import {
@@ -164,6 +165,38 @@ test("what became of an answer is said in its conversation, and what kept an ema
   await click(button("All email"));
   await click(button(/Aleksandra/));
   expect(shown()).toContain("Not sent. It had a password or a sign-in code in it.");
+});
+
+test("an answer that hasn't arrived says it is on its way after five minutes, until it is read as delivered", async () => {
+  const start = Date.now();
+  const { fake, services } = await open(`${TAB}&mail=quote`, {
+    change: (mail) => {
+      const answer = mail.conversations.get("quote")?.items.at(-1);
+      Object.assign(answer ?? {}, { state: "sent", at: new Date(start - 4 * 60_000).toISOString() });
+    },
+  });
+  const answered = () => [...document.querySelectorAll(".agp-mail__thread > li")].at(-1)?.textContent ?? "";
+  const readAgain = async () => {
+    await act(async () =>
+      services.queryClient.invalidateQueries({ queryKey: keys.agentEmailThread(ORG_ID, ADA_ID, "quote") }),
+    );
+    await settle(6);
+  };
+  expect(answered()).toContain("Answered by itself");
+  expect(answered()).not.toContain("Still on its way.");
+  setSystemTime(start + 2 * 60_000);
+  try {
+    // The same answer as before from the server, only later.
+    await readAgain();
+    expect(answered()).toContain("Answered by itself");
+    expect(answered()).toContain("Still on its way.");
+    const answer = fake.conversations.get("quote")?.items.at(-1);
+    Object.assign(answer ?? {}, { state: "delivered" });
+    await readAgain();
+    expect(answered()).not.toContain("Still on its way.");
+  } finally {
+    setSystemTime();
+  }
 });
 
 test("a conversation opens in place, and closed it gives the keyboard back to its row", async () => {

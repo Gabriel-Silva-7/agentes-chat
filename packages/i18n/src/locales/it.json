@@ -4506,6 +4506,7 @@
     "sentItself": "Inviata in autonomia",
     "sent": {
       "sending": "Invio in corso",
+      "onItsWay": "Ancora in viaggio.",
       "bounced": "Tornata indietro. L'indirizzo non accetta email.",
       "cameBack": "Tornata indietro. L'indirizzo non ha potuto riceverla questa volta.",
       "spam": "Segnata come spam da chi l'ha ricevuta.",

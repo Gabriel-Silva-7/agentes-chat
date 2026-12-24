@@ -458,6 +458,8 @@ function EmailThread({
                 <EmailItem
                   key={item.id}
                   item={item}
+                  // Every read moves it, also one that finds the same: what is said of an email's age moves with it.
+                  readAt={thread.dataUpdatedAt}
                   agent={agent}
                   writers={writers}
                   answers={thread.data?.more || items.slice(0, i).some((before) => before.direction === "in")}
@@ -482,11 +484,13 @@ const FactLine = ({ icon, children }: { icon: IconName; children: ReactNode }) =
 /** One email. `answers`: something came in before it, so one the agent sent answers it. */
 function EmailItem({
   item,
+  readAt,
   agent,
   writers,
   answers,
 }: {
   item: AgentEmailItem;
+  readAt: number;
   agent: Agent;
   writers: AgentEmailWriters | undefined;
   answers: boolean;
@@ -507,7 +511,7 @@ function EmailItem({
   const toOne = item.to.length < 2 && !cc;
   const beside = ours ? toOne && to : name && from;
   const people = [toOne ? null : to, cc].filter(Boolean);
-  const sent = ours ? sentLine(t, item) : null;
+  const sent = ours ? sentLine(t, item, readAt) : null;
   const unanswered =
     !ours && !held ? unansweredReason(t, item.reason, { agent: agent.name, org: org.name, writers }) : null;
   const approver = item.sentBy && item.sentBy !== "itself" ? item.sentBy.userId : null;
@@ -555,7 +559,9 @@ function EmailItem({
               : t(answers ? "agentEmail.answeredItself" : "agentEmail.sentItself")}
           </FactLine>
         )}
-        {sent && <FactLine icon={item.state === "sending" ? "clock" : "alert"}>{sent}</FactLine>}
+        {sent && (
+          <FactLine icon={item.state === "sending" || item.state === "sent" ? "clock" : "alert"}>{sent}</FactLine>
+        )}
         {unanswered && <FactLine icon="info">{t("agentEmail.unanswered", { reason: unanswered })}</FactLine>}
       </div>
     </li>

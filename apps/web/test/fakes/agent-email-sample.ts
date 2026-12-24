@@ -151,6 +151,7 @@ export function sampleAgentEmail(fake: FakeAgentEmail, agentId: string, now = Da
           attachments: Array.from({ length: 5 }, (_, i) => ({ name: `Q3-report-final-version-${i}.xlsx`, size: 1 })),
         }),
         sent("l5", { text: "Sending now", state: "sending", at: ago(1) }),
+        sent("l7", { text: "Still travelling", state: "sent", at: ago(30) }),
         sent("l6", { text: "One more", state: "complained", at: ago(1) }),
       ],
     },

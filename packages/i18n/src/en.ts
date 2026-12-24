@@ -5013,6 +5013,8 @@ export const en = {
     /** Under an email the agent sent: what became of it. */
     sent: {
       sending: "Sending",
+      /** Accepted by the mail service a while ago, and not in the other mailbox yet. */
+      onItsWay: "Still on its way.",
       bounced: "Bounced. The address doesn't accept email.",
       cameBack: "Bounced. The address couldn't take it this time.",
       spam: "Marked as spam by the person who got it.",
