@@ -1,4 +1,5 @@
 import type { Message, ThreadInfo } from "../api/types";
+import { isMissedCall } from "./notices";
 import { landedAfter } from "./timeline";
 import type { Wallpaper } from "./wallpaper";
 import type { WikiView } from "./wiki-scene";
@@ -152,6 +153,7 @@ export function firstUnreadId(
   const first = messages.find(
     (m) =>
       landedAfter(m, after) &&
+      !isMissedCall(m.meta) &&
       !(m.author.type === "person" && m.author.id === meId) &&
       !(meId && m.meta?.answersAppOf === meId),
   );

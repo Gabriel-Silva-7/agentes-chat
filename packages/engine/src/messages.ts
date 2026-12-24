@@ -70,7 +70,7 @@ import { type MessageMemory, memoriesFor } from "./message-memories";
 import { ownTyped } from "./message-origin";
 import { readableBody, voiceOf } from "./message-preview";
 import { fold } from "./names-in";
-import { agentOnlyNoticeSql, quietNoticeSql, repliesCountSql } from "./notices";
+import { agentOnlyNoticeSql, missedCallSql, missedCallText, quietNoticeSql, repliesCountSql } from "./notices";
 import { can } from "./organizations";
 import { maySql } from "./permissions";
 import { welcomeReplied } from "./product-events";
@@ -1151,7 +1151,8 @@ export async function insertMessageWithRuns(
       : sql``;
   const threadOk = sql`(${threadId}::uuid is null or exists (
           select 1 from ${messages} r where r.id = ${threadId}::uuid and r.org_id = ${input.orgId}::uuid
-            and r.channel_id = ${input.channelId}::uuid and r.thread_id is null))`;
+            and r.channel_id = ${input.channelId}::uuid and r.thread_id is null
+            and not ${missedCallSql(sql`r.meta`)}))`;
   // A confidential thread (ADR 0190). What a run writes there holds no address an app would turn into a link: a
   // click on one could carry the words out.
   const org = sql`${input.orgId}::uuid`;
@@ -2340,13 +2341,14 @@ async function quotedRows(db: Executor, orgId: string, source: string[] | { work
 type QuotedRow = Awaited<ReturnType<typeof quotedRows>>[number];
 
 /**
- * A message one here may quote: live, of this channel and, from a thread, of that thread. The main timeline stays open
- * to the channel: it shows the agents' replies, which live in their threads.
+ * A message one here may quote: live, somebody's words (not a missed call's line), of this channel and, from a thread,
+ * of that thread. The main timeline stays open to the channel: it shows the agents' replies, which live in their threads.
  */
 const quotableHere = (row: QuotedRow | undefined, channelId: string, threadId?: string | null): row is QuotedRow =>
   Boolean(row) &&
   !row?.deletedAt &&
   row?.channelId === channelId &&
+  !missedCallText(row.meta) &&
   !(threadId && row?.id !== threadId && row?.threadId !== threadId);
 
 const quotedAuthor = (row: QuotedRow) => ({

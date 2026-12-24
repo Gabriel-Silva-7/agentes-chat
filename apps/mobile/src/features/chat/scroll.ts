@@ -1,6 +1,7 @@
 import type { Message } from "@agenteschat/client";
 import { mentionsReader } from "@agenteschat/client/lib/everyone";
 import { isMediaAfterReply } from "@agenteschat/client/lib/media";
+import { isMissedCall } from "@agenteschat/client/lib/notices";
 import type { Row } from "./screen/rows";
 
 /**
@@ -238,7 +239,7 @@ export function scrollRowReader(meId: string | null, myHandle: string | null) {
       kind: "message",
       id: m.id,
       mine: m.author.type === "person" && m.author.id === meId,
-      silent: isMediaAfterReply(m.meta),
+      silent: isMediaAfterReply(m.meta) || isMissedCall(m.meta),
       mentionsMe: m.author.id !== meId && mentionsReader(m, myHandle),
       who: m.author.id ? `${m.author.type}:${m.author.id}` : undefined,
       at: m.createdAt,

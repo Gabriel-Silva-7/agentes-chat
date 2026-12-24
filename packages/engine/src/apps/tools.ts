@@ -36,7 +36,7 @@ import type { Judge } from "../judge";
 import type { MachineCaller } from "../machine-hub";
 import { appWordsMeta } from "../message-origin";
 import { getMessage, listMessages, type MessageView, postPersonMessage } from "../messages";
-import { isAgentOnlyNotice } from "../notices";
+import { isAgentOnlyNotice, missedCallText } from "../notices";
 import { quietForPeople } from "../notification-producers";
 import { getMembership } from "../organizations";
 import type { RoutineHookDeps } from "../routine-hooks";
@@ -1039,7 +1039,7 @@ export function buildAppsMcpServer(deps: AppsToolDeps, p: AppPrincipal, version:
       let budget = CONVERSATION_BUDGET;
       const out = [...list].reverse().map((m, i) => {
         const cap = i === 0 ? Math.min(REPLY_CHARS * 6, budget) : Math.min(OLDER_MESSAGE_CHARS, budget);
-        const { text, truncated } = cleanUntrusted(m.body, Math.max(cap, 0));
+        const { text, truncated } = cleanUntrusted(missedCallText(m.meta) ?? m.body, Math.max(cap, 0));
         budget -= text.length;
         const via = m.meta?.via as { name?: unknown } | undefined;
         return {

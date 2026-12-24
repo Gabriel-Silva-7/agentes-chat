@@ -12,7 +12,9 @@ import {
 } from "../src/calls";
 import {
   callIdentity,
+  callMissedOf,
   callRecapOf,
+  missedCallWords,
   parseCallIdentity,
   RECAP_WRITING_MAX_MS,
   recapCanMakeTasks,
@@ -607,4 +609,20 @@ describe("the captions' box follows the newest line", () => {
   test("a line that grows while the box is on its way down doesn't stop it halfway", () => {
     expect(captionsFollow(atEnd, box(290, 460)).follows).toBe(true);
   });
+});
+
+test("a missed call's line: who missed it and who called read each their side of it; a broken one is none", () => {
+  const callMissed = {
+    v: 1,
+    callId: "c1",
+    from: { kind: "person", id: "ana", name: "Ana" },
+  };
+  const line = callMissedOf({ callMissed });
+  if (!line) throw new Error("no line");
+  const missed = { said: "chat.body.call_missed", call: "call.missed.callBack" } as const;
+  expect(missedCallWords(line, "bento")).toEqual(missed);
+  expect(missedCallWords(line, "ana")).toEqual({ said: "call.missed.noAnswer", call: "call.ended.again" });
+  // An agent that called is never the person reading.
+  expect(missedCallWords({ ...line, from: { kind: "agent", id: "ana" } }, "ana")).toEqual(missed);
+  for (const broken of [{}, { callMissed: { ...callMissed, from: null } }]) expect(callMissedOf(broken)).toBeNull();
 });

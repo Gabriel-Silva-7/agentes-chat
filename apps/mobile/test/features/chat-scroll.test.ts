@@ -70,6 +70,7 @@ describe("reading arrivals", () => {
     const read = scrollRowReader("u3", "luna");
     expect(read(row)).toMatchObject({ mine: false, mentionsMe: false });
     expect(read({ ...row, message: { ...m, meta: { mediaAfter: "reply" } } }).silent).toBe(true);
+    expect(read({ ...row, message: { ...m, meta: { bodyCode: "call_missed" } } }).silent).toBe(true);
     expect(read({ ...row, message: { ...m, meta: { mentionsEveryone: true } } }).mentionsMe).toBe(true);
     expect(read({ key: "divider", kind: "unseen" })).toEqual({ key: "divider", kind: "other" });
   });

@@ -37,7 +37,7 @@ import { cutExpandable, cutMarked, cutText } from "../format";
 import { type DescribedMessage, describeMessages, messageIdOf } from "../message-links";
 import { announceMessageMemories } from "../message-memories";
 import { ownTyped, ownTypedSql } from "../message-origin";
-import { quietNoticeSql } from "../notices";
+import { readByAgentsSql } from "../notices";
 import { can, getMembership } from "../organizations";
 import { carriesOutside, personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
 import {
@@ -714,7 +714,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           eq(messages.orgId, ctx.orgId),
           eq(messages.channelId, place.channelId),
           isNull(messages.deletedAt),
-          sql`not ${quietNoticeSql(sql`${messages.meta}`)}`,
+          readByAgentsSql(sql`${messages.meta}`),
           place.threadId
             ? or(eq(messages.id, place.threadId), eq(messages.threadId, place.threadId))
             : isNull(messages.threadId),

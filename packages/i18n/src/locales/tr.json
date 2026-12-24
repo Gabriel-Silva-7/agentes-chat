@@ -22269,6 +22269,7 @@
       "call_meeting": "{{name}}: dış toplantı",
       "meeting_invite": "{{name}}: toplantı daveti",
       "call_voice_capped": "Bu ayın ses süresi doldu. Bu aramadaki ajanlar dinlemeye, not almaya ve burada sohbette yanıt vermeye devam ediyor. Ses {{date}} tarihinde geri gelir.",
+      "call_missed": "Cevapsız arama",
       "routine_declined": "Tamam, bu sefer çalıştırmıyorum. Bir sonraki çalışma {{when}}.",
       "routine_declinedNoNext": "Tamam, bu sefer çalıştırmıyorum.",
       "lodi_slowed": "Günlük özetlerin sana yardımcı olmadığını fark ettim, bu yüzden daha seyrek yazacağım. Sana ihtiyaç duyan bir şey olursa yine aynı gün söylerim.",
@@ -27454,6 +27455,10 @@
       "removed": "Aramadan çıkarıldınız.",
       "again": "Tekrar ara",
       "joinHere": "Buradan katıl"
+    },
+    "missed": {
+      "noAnswer": "Yanıt yok",
+      "callBack": "Geri ara"
     },
     "problem": {
       "micBlocked": "Mikrofonunuz bu site için engelli. Tarayıcının site ayarlarından izin verin ve tekrar deneyin.",

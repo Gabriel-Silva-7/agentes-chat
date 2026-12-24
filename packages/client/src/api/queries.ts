@@ -58,6 +58,7 @@ import { MAX_UPLOAD_BYTES } from "../lib/files";
 import { ISSUES_VIEW_DEFAULT, type IssuesViewChange, withIssuesView } from "../lib/issues-view";
 import { CLI_INSTALL_POLL_MS, LoginReadError, loginReadPasses } from "../lib/machines";
 import { GIF_PAGE, isMediaAfterReply, messageMediaOf, postedMedia } from "../lib/media";
+import { isMissedCall } from "../lib/notices";
 import {
   allItems,
   matchesFilter,
@@ -2699,6 +2700,10 @@ export function cacheMessage(qc: ReturnType<typeof useQueryClient>, orgId: strin
   // While that read is on its way, the root stands in as `useThreadMessages` shows it.
   const root = message.threadId ? cachedTopLevel(qc, orgId, message.threadId, message.channelId) : undefined;
   qc.setQueryData<Message[]>(key, (list) => {
+    // A missed call stands where it was missed, which can be above a full page: as its first row, the page above would
+    // be read from there and what came in between never show. The page above brings it.
+    const top = list && list.length >= MESSAGES_PAGE ? list[0] : undefined;
+    if (top && isMissedCall(message.meta) && message.createdAt < top.createdAt) return list;
     const next = upsertMessage(withoutLocal(list) ?? (root && [root]), message);
     // The lines move under the run's newest message: one place each.
     return handed && next

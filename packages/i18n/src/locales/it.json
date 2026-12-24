@@ -23049,6 +23049,7 @@
       "call_meeting": "{{name}}: riunione esterna",
       "meeting_invite": "{{name}}: invito a una riunione",
       "call_voice_capped": "Il tempo voce di questo mese è finito. Gli agenti in questa chiamata continuano ad ascoltare, prendere appunti e rispondere qui in chat. La voce torna il {{date}}.",
+      "call_missed": "Chiamata persa",
       "routine_declined": "Ok, questa volta non la eseguo. Ripartirà {{when}}.",
       "routine_declinedNoNext": "Ok, questa volta non la eseguo.",
       "lodi_slowed": "Ho notato che i riepiloghi giornalieri non ti stanno aiutando, quindi scriverò meno spesso. Quando qualcosa ha bisogno di te, te lo dico comunque lo stesso giorno.",
@@ -28414,6 +28415,10 @@
       "removed": "Qualcuno ti ha tolto dalla chiamata.",
       "again": "Richiama",
       "joinHere": "Partecipa da qui"
+    },
+    "missed": {
+      "noAnswer": "Nessuna risposta",
+      "callBack": "Richiama"
     },
     "problem": {
       "micBlocked": "Il microfono è bloccato per questo sito. Consentilo nelle impostazioni del sito del browser, poi riprova.",

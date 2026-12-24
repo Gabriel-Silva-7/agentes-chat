@@ -139,6 +139,17 @@ export type CallRecapCard = {
   outsiders?: { name: string }[];
 };
 
+/**
+ * `meta.callMissed` on the line a direct call leaves in its conversation for someone it rang who never came in
+ * (`missed-line.ts`). `from` may be an agent. Mirrors `CallMissedLine` in packages/client/src/calls/types.ts.
+ */
+export type CallMissedLine = {
+  v: 1;
+  callId: string;
+  from: CallOwner & { name: string };
+  to: CallOwner & { name: string };
+};
+
 export type CallRecordingState = "starting" | "recording" | "processing" | "ready" | "failed";
 
 export type CallRecordingView = {

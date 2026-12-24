@@ -296,6 +296,11 @@ export interface CallRecapCard {
   outsiders?: { name: string }[];
 }
 
+/** `meta.callMissed`: the line a direct call leaves, where it was missed, for someone it rang who never came in. */
+export interface CallMissedLine {
+  from: { kind: CallParticipantKind; id: string };
+}
+
 export type CallRecapState = "writing" | "posted" | "tasks_made" | "failed";
 
 export type MeetingPlatform = "meet" | "teams";

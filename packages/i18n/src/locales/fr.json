@@ -23032,6 +23032,7 @@
       "call_meeting": "{{name}} : réunion externe",
       "meeting_invite": "{{name}} : invitation à une réunion",
       "call_voice_capped": "Le temps de voix de ce mois est épuisé. Les agents de cet appel continuent d'écouter, de prendre des notes et de répondre ici dans le chat. La voix revient le {{date}}.",
+      "call_missed": "Appel manqué",
       "routine_declined": "D’accord, je ne la lance pas cette fois. Elle repart {{when}}.",
       "routine_declinedNoNext": "D’accord, je ne la lance pas cette fois.",
       "lodi_slowed": "J’ai remarqué que les résumés quotidiens ne vous aident pas, alors j’écrirai moins souvent. Quand quelque chose a besoin de vous, je vous le dis quand même le jour même.",
@@ -28395,6 +28396,10 @@
       "removed": "Vous ne faites plus partie de l'appel.",
       "again": "Rappeler",
       "joinHere": "Rejoindre ici"
+    },
+    "missed": {
+      "noAnswer": "Pas de réponse",
+      "callBack": "Rappeler"
     },
     "problem": {
       "micBlocked": "Votre micro est bloqué pour ce site. Autorisez-le dans les paramètres du site de votre navigateur, puis réessayez.",

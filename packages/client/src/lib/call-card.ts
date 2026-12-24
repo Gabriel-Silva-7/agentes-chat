@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import {
   type CallAiCode,
   type CallMeetingCard,
+  type CallMissedLine,
   type CallParticipantKind,
   type CallRecapCard,
   type CallRecapItem,
@@ -123,6 +124,19 @@ export function callRecapOf(meta: unknown): CallRecapCard | null {
     }),
   };
 }
+
+/** A missed call's line from its message's `meta.callMissed`, checked like the recap (null when broken). */
+export function callMissedOf(meta: unknown): CallMissedLine | null {
+  const line = isObj(meta) && isObj(meta.callMissed) ? meta.callMissed : null;
+  const from = ownerOf(line?.from);
+  return from ? { from } : null;
+}
+
+/** What a missed call's line says to this person, and the way to call: the caller reads its other side. */
+export const missedCallWords = (line: CallMissedLine, me: string | null) =>
+  line.from.kind === "person" && line.from.id === me
+    ? ({ said: "call.missed.noAnswer", call: "call.ended.again" } as const)
+    : ({ said: "chat.body.call_missed", call: "call.missed.callBack" } as const);
 
 /** Everyone a recap names: the workspace's own, then the people its meeting showed that nobody recognised. */
 export const recapPeople = (

@@ -85,6 +85,17 @@ notification is closed by the service worker, which asks for the ring every 2 s:
 browser, as a push that shows nothing ends Safari's subscription. Safari also gives that work 10 s at most, so there it
 asks for 8 s and the notification otherwise stays until a click, a page of the app, or the missed call's notice.
 
+**A missed call's line.** A direct call that ends with the person it rang never having come in leaves one line in the
+conversation (`missed-line.ts`): "Missed call" and Call back for who missed it, "No answer" and Call again for who
+called, two readings of one message. It is written in the transaction that ends the call, not at the miss: between two
+people the miss ends the call, and where an agent or a guest keeps it going, someone who answers later in it never has a
+line to take back. It still stands where the ring was missed (its `createdAt`), before what was written since. None for
+a declined ring, a channel's call or a guest, whose conversation it isn't. It is stored as the caller's but is nobody's
+words: a quiet notice (`call_missed`), so no unread, preview, search, notification or push comes of it (Activity's own
+`call_missed` says it), nobody quotes, answers or reacts to it, and agents read the bare fact (`missedCallText`), except
+one speaking in a call there, whose chat notes hold only what people typed. That notice has no `text`, so an app from
+before it shows the message's body, in the language of who missed the call. `meta.callMissed.from` may be an agent.
+
 **Being called.** Nobody looks in a call before they can hear it. Someone called and not in yet, a person or an agent,
 rings on every device in it: their tile, their line in the people list, and nowhere counted. `callSeats`
 (`packages/client/src/lib/call-seat.ts`) decides it once for the web and the phone, from the call's participants and who

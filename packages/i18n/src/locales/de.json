@@ -22350,6 +22350,7 @@
       "call_meeting": "{{name}}: externes Meeting",
       "meeting_invite": "{{name}}: Einladung zu einem Meeting",
       "call_voice_capped": "Die Sprachzeit für diesen Monat ist aufgebraucht. Die Agenten in diesem Anruf hören weiter zu, machen Notizen und antworten hier im Chat. Die Stimme ist am {{date}} wieder da.",
+      "call_missed": "Verpasster Anruf",
       "routine_declined": "Ok, diesmal führe ich sie nicht aus. Sie läuft wieder {{when}}.",
       "routine_declinedNoNext": "Ok, diesmal führe ich sie nicht aus.",
       "lodi_slowed": "Mir ist aufgefallen, dass die täglichen Zusammenfassungen dir nicht helfen, also schreibe ich seltener. Wenn etwas dich braucht, sage ich es dir trotzdem noch am selben Tag.",
@@ -27537,6 +27538,10 @@
       "removed": "Du wurdest aus dem Anruf genommen.",
       "again": "Erneut anrufen",
       "joinHere": "Hier beitreten"
+    },
+    "missed": {
+      "noAnswer": "Keine Antwort",
+      "callBack": "Zurückrufen"
     },
     "problem": {
       "micBlocked": "Dein Mikrofon ist für diese Seite blockiert. Erlaube es in den Website-Einstellungen des Browsers und versuche es dann erneut.",

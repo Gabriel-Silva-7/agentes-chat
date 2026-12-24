@@ -1,4 +1,5 @@
 import { type SQL, schema, sql } from "@agenteschat/db";
+import type { CallMissedLine } from "./calls/types";
 import { neutralizeUntrusted, quotedUntrusted, untrustedBlock } from "./untrusted";
 
 /**
@@ -20,8 +21,9 @@ import { neutralizeUntrusted, quotedUntrusted, untrustedBlock } from "./untruste
  * `channel-joins.ts`), the one welcome an agent there may give a newcomer (`member_joined`) and the first delivery a
  * person waits for from the agent they set up on the onboarding (`first_delivery`, `first-delivery.ts`), and a clip it
  * started that ended (`video_result`, `videos.ts`: why it failed, or the video posted when it said what it would do with
- * it), and a coding session it wrote to for the person it belongs to ending its turn or asking something
- * (`coding_session`, `coding/bridge.ts`). Stored on the notice
+ * it), a coding session it wrote to for the person it belongs to ending its turn or asking something
+ * (`coding_session`, `coding/bridge.ts`), and a call nobody picked up in a direct conversation (`call_missed`, which
+ * has no text here: `calls/missed-line.ts`). Stored on the notice
  * message as `meta.notice`; the agent's context reads it as an event, never
  * as a person's words.
  *
@@ -54,7 +56,8 @@ export type NoticeKind =
   | "first_delivery"
   | "video_result"
   | "coding_session"
-  | "call_ask";
+  | "call_ask"
+  | "call_missed";
 
 /**
  * Notices only for the agent they are for: another agent's note, the late result of a wait it stopped waiting on, what
@@ -97,10 +100,11 @@ export const agentOnlyNoticeSql = (meta: SQL): SQL =>
  * follow-up's line and the notice that wakes it are followed by the agent's own reply, as a check that failed on a
  * code session's branch is (ADR 0215), and an @mention that couldn't wake an agent is said under the message that
  * named it (`meta.reach`), another agent's request is a record in the DM of the one it went to (its own
- * message about it is the news), who joined or left a channel is said in one line there, and a code session's
+ * message about it is the news), who joined or left a channel is said in one line there, a code session's
  * milestone in the conversation it was opened from is drawn there as the session's live card, waking nobody (ADR 0215
- * §8). Their text is written for the agent, in English. Conversation previews, unread counts, a
- * thread's activity, notifications and search skip them, like the agent-only ones.
+ * §8), and a missed call has its own notification and push (ADR 0298). Their text is written for the agent, in
+ * English. Conversation previews, unread counts, a thread's activity, notifications and search skip them, like the
+ * agent-only ones.
  */
 export const QUIET_NOTICES: readonly NoticeKind[] = [
   "run_stopped",
@@ -111,6 +115,7 @@ export const QUIET_NOTICES: readonly NoticeKind[] = [
   "hand_off",
   "joined",
   "left",
+  "call_missed",
 ];
 
 /** Agent-only or quiet (`QUIET_NOTICES`): never news, never found. */
@@ -158,6 +163,22 @@ export const quietNoticeSql = (meta: SQL): SQL =>
     QUIET_NOTICES.map((k) => sql`${k}`),
     sql`, `,
   )}))`;
+
+/** A missed call's line, in SQL, on a message's `meta`: nobody's words, so nobody can answer it. */
+export const missedCallSql = (meta: SQL): SQL => sql`coalesce(${meta}->'notice'->>'kind', '') = 'call_missed'`;
+
+/** What an agent reading a conversation is given: no quiet notice, but a missed call, a plain fact of that place. */
+export const readByAgentsSql = (meta: SQL): SQL => sql`(not ${quietNoticeSql(meta)} or ${missedCallSql(meta)})`;
+
+/**
+ * A missed call's line (`calls/missed-line.ts`) as whoever isn't a person reads it, the fact alone; null for any other
+ * message.
+ */
+export function missedCallText(meta: Record<string, unknown> | null | undefined): string | null {
+  const line = meta?.callMissed as Partial<CallMissedLine> | undefined;
+  if (!line?.from || !line.to) return null;
+  return neutralizeUntrusted(`[Missed call: ${line.from.name} called ${line.to.name}, who didn't answer]`);
+}
 
 /**
  * Another agent's answer posted under the asking agent's name (`consult_reply`): a conversation list's line would
@@ -534,7 +555,7 @@ export function noticeForOthers(
   owner: string,
 ): string | null | undefined {
   const n = noticeOf(meta);
-  if (!n) return undefined;
+  if (!n) return missedCallText(meta) ?? undefined;
   // Who joined or left is everyone's news in the channel.
   if (n.kind === "joined" || n.kind === "left") return `[${n.text}]`;
   if (n.kind !== "routine_handoff") return null;

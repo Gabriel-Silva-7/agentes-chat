@@ -1127,6 +1127,37 @@ export const VoiceTimeLine: StoryObj = screen(ENG, {
   play: async () => void (await onPage('[data-message-id="m-capped"]')),
 });
 
+/** João's direct conversation, where a call `from` one of the two rang out. */
+const missedCall = (from: string): StoryObj =>
+  screen(`/org/${ORG_ID}/dm/person/u-joao`, {
+    state: (s) => {
+      s.voiceCalls = fakeVoiceCalls();
+      s.messages.push({
+        id: "m-missed",
+        channelId: seedDm(s, { type: "person", id: "u-joao" }),
+        threadId: null,
+        author: { type: "person", id: from },
+        body: "Missed call",
+        mentionedAgentIds: [],
+        agentRunId: null,
+        meta: {
+          bodyCode: "call_missed",
+          callMissed: { v: 1, callId: "call-missed", from: { kind: "person", id: from, name: "João" } },
+          notice: { kind: "call_missed" },
+        },
+        createdAt: at(-2),
+      } as Message);
+      return s;
+    },
+    play: async () => void (await onPage('[data-message-id="m-missed"]')),
+  });
+
+/** A call I missed: one line of the conversation's own, with Call back. */
+export const MissedCallLine: StoryObj = missedCall("u-joao");
+
+/** The same line as who called reads it: No answer, with Call again. */
+export const NoAnswerLine: StoryObj = missedCall("u-walter");
+
 /** The recap opened whole, on its Transcript tab. */
 export const RecapTranscript: StoryObj = screen(ENG, {
   state: withRecap("posted"),
