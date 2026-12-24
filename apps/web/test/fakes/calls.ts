@@ -10,6 +10,8 @@ import type {
   CallMeetingCard,
   CallRecapCard,
   CallRecordingView,
+  CallRing,
+  CallRingOverReason,
   CallsApi,
   CallTranscriptItem,
   CallView,
@@ -89,6 +91,9 @@ export interface FakeVoiceCalls {
   available: boolean;
   room?: FakeRoom;
   live: CallView[];
+  /** What rings me now, in any workspace (`GET /calls/ringing`), and how a ring asked about ended (`ended` unless said). */
+  rings?: CallRing[];
+  ringsOver?: Record<string, CallRingOverReason>;
   voices: CallVoiceOption[];
   transcripts: Record<string, CallTranscriptItem[]>;
   /** Recaps by call id: Make tasks numbers their items. */
@@ -163,6 +168,11 @@ export function createFakeCalls(
       ...(calls().guests === undefined ? {} : { guests: calls().guests }),
       ...(calls().ownAi && { ownAi: true }),
     }),
+    ringing: async (ringId) => {
+      const rings = calls().rings ?? [];
+      const on = rings.some((r) => r.ringId === ringId);
+      return { rings, over: ringId && !on ? (calls().ringsOver?.[ringId] ?? "ended") : null };
+    },
     live: async () => calls().live.filter((c) => c.state === "live"),
     presence: async () =>
       calls()

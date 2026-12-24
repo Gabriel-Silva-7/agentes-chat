@@ -28390,7 +28390,8 @@
       "place": "Chiamata vocale in {{place}}",
       "dm": "Chiamata vocale",
       "decline": "Rifiuta",
-      "answer": "Accetta"
+      "answer": "Accetta",
+      "over": "Questa chiamata non squilla più."
     },
     "stillHere": {
       "title": "Ci sei ancora?",

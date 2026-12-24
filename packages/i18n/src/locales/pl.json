@@ -29130,7 +29130,8 @@
       "place": "Rozmowa głosowa w: {{place}}",
       "dm": "Połączenie głosowe",
       "decline": "Odrzuć",
-      "answer": "Odbierz"
+      "answer": "Odbierz",
+      "over": "To połączenie już nie dzwoni."
     },
     "stillHere": {
       "title": "Jesteś tam?",

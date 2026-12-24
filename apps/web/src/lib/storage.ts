@@ -175,6 +175,8 @@ export const STORAGE_KEYS = {
   soundsOff: "agentes.sounds.off",
   /** In `sessionStore`, this tab's id; in `storage`, the tab the person used last (it plays sounds while hidden). */
   soundTab: "agentes.sounds.tab",
+  /** The call rings that ended in this browser a moment ago (JSON, `EndedRing`): in no tab do they start again. */
+  ringsOver: "agentes.call.ringsOver",
   /** The speed voice messages play at in this browser: "1" (default), "1.5" or "2" (lib/voice-speed.ts). */
   voiceSpeed: "agentes.voice.speed",
   /** How many times our notifications ask showed by itself in this browser (`usePushAsk`, ADR 0071). */

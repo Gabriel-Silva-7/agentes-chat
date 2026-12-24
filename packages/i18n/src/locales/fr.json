@@ -28371,7 +28371,8 @@
       "place": "Appel vocal dans {{place}}",
       "dm": "Appel vocal",
       "decline": "Refuser",
-      "answer": "Décrocher"
+      "answer": "Décrocher",
+      "over": "Cet appel ne sonne plus."
     },
     "stillHere": {
       "title": "Toujours là ?",

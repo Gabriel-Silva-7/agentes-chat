@@ -26806,7 +26806,8 @@
       "place": "Panggilan suara di {{place}}",
       "dm": "Panggilan suara",
       "decline": "Tolak",
-      "answer": "Angkat"
+      "answer": "Angkat",
+      "over": "Panggilan ini sudah berhenti berdering."
     },
     "stillHere": {
       "title": "Masih di sana?",

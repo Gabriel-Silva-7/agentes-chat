@@ -28221,7 +28221,8 @@
       "place": "Llamada de voz en {{place}}",
       "dm": "Llamada de voz",
       "decline": "Rechazar",
-      "answer": "Contestar"
+      "answer": "Contestar",
+      "over": "Esta llamada dejó de sonar."
     },
     "stillHere": {
       "title": "¿Sigues ahí?",

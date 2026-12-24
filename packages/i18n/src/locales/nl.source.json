@@ -66840,6 +66840,9 @@
   "call.ring.answer": {
     "value": "Answer"
   },
+  "call.ring.over": {
+    "value": "This call stopped ringing."
+  },
   "call.stillHere.title": {
     "value": "Still here?"
   },

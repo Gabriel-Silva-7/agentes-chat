@@ -26704,7 +26704,8 @@
       "place": "{{place}}の音声通話",
       "dm": "音声通話",
       "decline": "拒否",
-      "answer": "応答"
+      "answer": "応答",
+      "over": "この通話の呼び出しは終了しました。"
     },
     "stillHere": {
       "title": "まだいますか？",

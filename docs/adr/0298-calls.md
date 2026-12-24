@@ -63,6 +63,13 @@ workspace mid-ring hears no end, as their rows go with them: that ring stops at 
 holds no socket, asks `GET /api/app/calls/ringing`, and with `?ring=` how that ring ended. A device starts a ring once
 whichever way it hears of it first, and stops it by itself at `endsAt`.
 
+**On the web and in the desktop app** a browser is one device: a ring answered, declined or silenced in one tab ends in
+all of them and never starts again there, a reload included (`call-rings.ts` in `packages/client`, `ringsOver` in
+localStorage), and one tab sounds it (a Web Lock). Esc and a press outside only silence it; only Decline declines. Its
+notification is closed by the service worker, which asks for the ring every 2 s: the server never pushes an end to a
+browser, as a push that shows nothing ends Safari's subscription. Safari also gives that work 10 s at most, so there it
+asks for 8 s and the notification otherwise stays until a click, a page of the app, or the missed call's notice.
+
 **Being called.** Nobody looks in a call before they can hear it. Someone called and not in yet, a person or an agent,
 rings on every device in it: their tile, their line in the people list, and nowhere counted. `callSeats`
 (`packages/client/src/lib/call-seat.ts`) decides it once for the web and the phone, from the call's participants and who

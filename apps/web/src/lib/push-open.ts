@@ -29,6 +29,8 @@ export interface PushOpenData {
   /** A board's notice (ADR 0135), when the push names its board and widget. */
   dashboardId?: string;
   widgetId?: string;
+  /** A call's ring (`call_incoming`): the notification's own id is the ring's. */
+  callId?: string;
   /** Whose notification it is: a browser signed in with several accounts opens it as theirs (ADR 0183). */
   user?: string;
 }
@@ -43,6 +45,7 @@ const PLACE_KEYS = [
   "messageId",
   "dashboardId",
   "widgetId",
+  "callId",
 ] as const;
 
 /** An id that can go in a path as it is: what the server makes (UUIDs), never a slash, a dot or a query. */

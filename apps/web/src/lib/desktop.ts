@@ -7,6 +7,7 @@ import { openTarget, targetPath } from "@agenteschat/client/lib/notifications";
 import { setWindowSeen } from "@agenteschat/ui";
 import type { i18n as I18n, TFunction } from "i18next";
 import { useEffect } from "react";
+import { titleUnderRing } from "./ring-title";
 import type { DesktopServerWorkspaces } from "./workspaces";
 
 /**
@@ -637,7 +638,7 @@ let restoreQueued = false;
 export function useDocumentTitle(title: string | undefined) {
   useEffect(() => {
     if (!title) return;
-    if (fallbackTitle === null) fallbackTitle = document.title;
+    if (fallbackTitle === null) fallbackTitle = titleUnderRing();
     const owner = ++activeTitleOwner;
     if (document.title !== title) document.title = title;
     return () => {

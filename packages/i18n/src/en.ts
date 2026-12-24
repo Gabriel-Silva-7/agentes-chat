@@ -29988,6 +29988,8 @@ export const en = {
       dm: "Voice call",
       decline: "Decline",
       answer: "Answer",
+      /** A click on the notification of a call that stopped ringing: missed, or declined on another device. */
+      over: "This call stopped ringing.",
     },
     stillHere: {
       title: "Still here?",

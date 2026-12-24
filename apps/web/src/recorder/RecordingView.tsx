@@ -221,6 +221,8 @@ function RecorderCalls({
       retryMic: () => {},
       clearEnded: () => {},
       ringing: null,
+      openRing: async () => false,
+      silenceRing: () => {},
       decline: () => {},
       answer: async () => {},
       attachVideo: videos.attach,

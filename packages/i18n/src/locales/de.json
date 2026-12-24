@@ -27514,7 +27514,8 @@
       "place": "Sprachanruf in {{place}}",
       "dm": "Sprachanruf",
       "decline": "Ablehnen",
-      "answer": "Annehmen"
+      "answer": "Annehmen",
+      "over": "Dieser Anruf klingelt nicht mehr."
     },
     "stillHere": {
       "title": "Noch da?",

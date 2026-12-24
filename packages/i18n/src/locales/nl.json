@@ -27692,7 +27692,8 @@
       "place": "Spraakgesprek in {{place}}",
       "dm": "Spraakoproep",
       "decline": "Weigeren",
-      "answer": "Opnemen"
+      "answer": "Opnemen",
+      "over": "Deze oproep gaat niet meer over."
     },
     "stillHere": {
       "title": "Ben je er nog?",

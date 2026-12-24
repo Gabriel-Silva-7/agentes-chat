@@ -26887,7 +26887,8 @@
       "place": "{{place}} 中的语音通话",
       "dm": "语音通话",
       "decline": "拒绝",
-      "answer": "接听"
+      "answer": "接听",
+      "over": "此通话已停止响铃。"
     },
     "stillHere": {
       "title": "还在吗？",

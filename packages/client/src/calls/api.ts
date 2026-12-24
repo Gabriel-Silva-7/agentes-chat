@@ -11,6 +11,7 @@ import type {
   CallRecordingView,
   CallStarted,
   CallsAvailability,
+  CallsRinging,
   CallTranscriptItem,
   CallView,
   CallVoiceOption,
@@ -25,6 +26,8 @@ import type {
 export interface CallsApi {
   /** Whether calls show at all in this workspace (the voice service is set up and on for it, and it is paying). */
   available(orgId: string): Promise<CallsAvailability>;
+  /** What rings me now, in any workspace of mine; `ringId`: how that ring ended too (`over`). */
+  ringing(ringId?: string): Promise<CallsRinging>;
   /** Live calls in conversations I can read: the sidebar's rosters. */
   live(orgId: string): Promise<CallView[]>;
   /** Who is in a live call now; the call's channel only where I may see it (never a DM). */
@@ -97,6 +100,7 @@ export function createCallsApi(request: Requester, options: { base?: string } = 
   const meeting = (orgId: string, meetingId: string) => `${org(orgId)}/meetings/${enc(meetingId)}`;
   return {
     available: (orgId) => request<CallsAvailability>(`${org(orgId)}/calls/available`),
+    ringing: (ringId) => request<CallsRinging>(`/api/app/calls/ringing${ringId ? `?ring=${enc(ringId)}` : ""}`),
     live: (orgId) => request<CallView[]>(`${org(orgId)}/calls/live`),
     presence: (orgId) => request<CallPresence[]>(`${org(orgId)}/calls/presence`),
     get: (orgId, callId) => request<CallView>(call(orgId, callId)),

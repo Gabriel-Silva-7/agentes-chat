@@ -27431,7 +27431,8 @@
       "place": "{{place}} içinde sesli arama",
       "dm": "Sesli arama",
       "decline": "Reddet",
-      "answer": "Cevapla"
+      "answer": "Cevapla",
+      "over": "Bu arama artık çalmıyor."
     },
     "stillHere": {
       "title": "Hâlâ orada mısınız?",

@@ -26696,7 +26696,8 @@
       "place": "{{place}} 음성 통화",
       "dm": "음성 통화",
       "decline": "거절",
-      "answer": "받기"
+      "answer": "받기",
+      "over": "이 전화는 더 이상 울리지 않아요."
     },
     "stillHere": {
       "title": "아직 계세요?",
