@@ -478,6 +478,7 @@ export interface DaemonOptions {
   /** How this runner starts itself (default: this process; compiled or runtime + script). */
   self?: { command: string[]; compiled: boolean };
   /** Tests. */
+  appCommand?: string[];
   dial?: Dial;
   fetch?: FetchFn;
   /** Tests: an address observation without network or a real agent process. */
@@ -1774,10 +1775,12 @@ export class RunnerDaemon implements RequestObserver {
     // §3). System mode: each agent's worker serves it as the agent's own user.
     // The person's apps (ADR 0258): only where agents work as the person's own user.
     const apps = new AppControl({
+      ...(this.opts.appCommand ? { command: this.opts.appCommand, platform: this.opts.platform } : {}),
       home,
       log,
       systemMode: config.mode === "system",
-      ...(config.managedBy === "desktop"
+      // The desktop also runs local server homes marked "host". Only app mode has a dialog.
+      ...(this.opts.mode === "app"
         ? { needs: (p, trigger, agentId) => void this.permissionNeeds.add(p, trigger, agentId) }
         : {}),
       onChange: () => this.queueStatus(),

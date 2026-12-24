@@ -840,6 +840,21 @@ test("run_code's own script stays out of the activity, and its command reads as 
   expect(c.events("job.started").map((e) => e.kind === "job.started" && e.job.id)).toEqual(["x1"]);
 });
 
+test("the desktop also shows Accessibility waits for its local server's host runner", async () => {
+  const { home } = pairedHome({ managedBy: "host" });
+  const fail = 'console.log(JSON.stringify({ok:false,error:{code:"PERM_DENIED",message:"denied"}}))';
+  const c = control(home, { platform: "darwin", appCommand: [process.execPath, "-e", fail, "--"] });
+  const s = await c.connect();
+  s.frame({ type: "request", id: "a1", op: "apps.run", agent: AGENT, command: "snapshot", args: ["--app", "Finder"] });
+  await waitFor(() => s.sent.some((f) => f.id === "a1"));
+  expect(s.sent.find((f) => f.id === "a1")).toMatchObject({ data: { ok: false, error: { code: "PERM_DENIED" } } });
+  const wait = { permission: "accessibility", agentId: AGENT.id, trigger: "agent-desktop snapshot" };
+  expect(await c.data({ type: "status" })).toMatchObject({ permissions: [wait] });
+  expect(s.of("permissions.changed")).toMatchObject([{ permissions: [wait] }]);
+  expect(await c.data({ type: "permission.clear", permission: "accessibility" })).toEqual({ cleared: true });
+  expect(s.of("permissions.changed").at(-1)).toMatchObject({ permissions: [], allowed: ["accessibility"] });
+});
+
 test("a command macOS refused: the reply names the permission, the app and the server hear the wait until it's allowed", async () => {
   const { home } = pairedHome({
     exec: true,
