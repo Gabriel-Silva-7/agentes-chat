@@ -64,6 +64,7 @@ export function createDomainDns(
       over.throwIfAborted();
       const zone = labels.slice(n).join(".");
       const hosts = (await orNone(machine.resolveNs(zone))).slice(0, MAX_SERVERS);
+      over.throwIfAborted();
       if (!hosts.length) continue;
       // An alias is no zone: those are the name servers of what it points to.
       if (n < under && (await orNone(machine.resolveCname(zone))).length) continue;

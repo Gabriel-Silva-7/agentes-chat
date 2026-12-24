@@ -197,6 +197,13 @@ describe("name servers", () => {
     expect(await dns.mx("example.org")).toHaveLength(1);
     expect(sentTo().size).toBe(1 + 4);
   });
+
+  test("have four of their names looked up at most, however many a domain lists", async () => {
+    const hosts = Array.from({ length: 30 }, (_, n) => `ns${n}.example.net`);
+    const { dns, asked } = world({ "NS example.org": hosts, "MX example.org": mx("mx.example.net") });
+    expect(await dns.mx("example.org")).toHaveLength(1);
+    expect(asked.filter((line) => / A ns/.test(line))).toHaveLength(4);
+  });
 });
 
 describe("the machine's resolver", () => {

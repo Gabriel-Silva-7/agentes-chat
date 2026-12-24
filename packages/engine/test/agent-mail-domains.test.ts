@@ -385,6 +385,16 @@ describe("a domain with other email", () => {
     expect((await add(globex)).state).toBe("pending");
   });
 
+  test("a record the resolver here says isn't there is, once the provider sees it, and gone when neither does", async () => {
+    publish(await add(acme));
+    setAgentMailServer(ms.mail, null, { ...own(), dns: { ...ms.resolver, mx: async () => [] } });
+    expect(await look(acme)).toBe("ready");
+    ms.dns.mx.delete(NAME);
+    await look(acme);
+    const { records } = (await getOwnDomain(f.db, acme.owner, acme.org)) ?? {};
+    expect(records?.find((r) => r.purpose === "receive")?.found).toBe(false);
+  });
+
   test("a tie with another host is never ready, nor is one that comes after another", async () => {
     publish(await add(acme), "receive");
     const other = { host: "mx.mail.example.edu", priority: 10 };
