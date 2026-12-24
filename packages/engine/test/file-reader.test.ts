@@ -1,5 +1,5 @@
-import { describe, expect, test } from "bun:test";
-import { deflateSync } from "node:zlib";
+import { describe, expect, spyOn, test } from "bun:test";
+import * as zlib from "node:zlib";
 import { PDF_MEDIA_TYPE } from "@agenteschat/providers";
 import {
   docxText,
@@ -110,7 +110,9 @@ describe("readForModel", () => {
     const many = bytesOf(`%PDF-1.7\n${"<< /Type /Page >>\n".repeat(120)}<< /Type /Pages >>`);
     expect(read("livro.pdf", many).note).toContain("and 120 pages, past the 4.8 MB and 100 pages");
     // PDF 1.5+: the page objects and the page tree sit in compressed object streams.
-    const objects = deflateSync(bytesOf(`${"<< /Type /Page >> ".repeat(3)}<< /Type /Pages /Kids [] /Count 140 >>`));
+    const objects = zlib.deflateSync(
+      bytesOf(`${"<< /Type /Page >> ".repeat(3)}<< /Type /Pages /Kids [] /Count 140 >>`),
+    );
     const packed = Buffer.concat([
       bytesOf(`%PDF-1.7\n1 0 obj\n<< /Type /ObjStm /N 4 /Filter /FlateDecode /Length ${objects.length} >>\nstream\n`),
       objects,
@@ -119,7 +121,7 @@ describe("readForModel", () => {
     expect(pdfPages(packed)).toBe(140);
   });
 
-  test("Word, PowerPoint and Excel come as their text; a zip as its listing", () => {
+  test("Word, PowerPoint and Excel come as their text; a zip as its listing and its text files", () => {
     const docx = read("contrato.docx", markdownToDocx("# Contrato\n\nOlá & bem-vindo, <Ana>."));
     expect(docx.note).toBe("Its text, read out of the Word document, follows.");
     expect(docx.text).toContain("Contrato");
@@ -139,11 +141,103 @@ describe("readForModel", () => {
       zip([
         ["a.txt", "oi"],
         ["pasta/b.png", PNG],
+        ["pasta/precos.csv", "item,preço\ncafé,12\n"],
       ]),
     );
-    expect(archive.text).toBe("a.txt (2 bytes)\npasta/b.png (10 bytes)");
+    expect(archive.text).toBe(
+      "a.txt (2 bytes)\npasta/b.png (10 bytes, not shown: not plain text)\npasta/precos.csv (21 bytes)\n\n## a.txt\noi\n\n## pasta/precos.csv\nitem,preço\ncafé,12\n",
+    );
     expect(archive.note).toContain("It is a zip archive (");
     expect(archive.note).toContain("import_file copies it there to unpack it");
+  });
+
+  test("a zip's encrypted, damaged and lying entries are left out with the cause, and the rest still reads", () => {
+    const names = ["senha.txt", "quebrado.txt", "bomba.txt", "atalho.txt", "manual.pdf", "bom.txt"];
+    const bytes = zip(names.map((n) => [n, n === "manual.pdf" ? "%PDF-1.4\n1 0 obj" : `texto de ${n} `.repeat(200)]));
+    const view = new DataView(bytes.buffer);
+    const central = (name: string) => {
+      const at = Buffer.from(bytes).lastIndexOf(name) - 46;
+      expect(view.getUint32(at, true)).toBe(0x02014b50);
+      return at;
+    };
+    view.setUint16(central("senha.txt") + 8, 0x0801, true);
+    view.setUint32(central("quebrado.txt") + 42, 5, true);
+    view.setUint32(central("bomba.txt") + 24, 10, true);
+    view.setUint32(central("atalho.txt") + 38, 0o120777 * 0x10000, true);
+    const text = read("misto.zip", bytes).text ?? "";
+    expect(text).toContain("senha.txt (4 KB, not shown: password-protected)");
+    expect(text).toMatch(/quebrado\.txt \(.*not shown: damaged/);
+    expect(text).toContain("bomba.txt (10 bytes, not shown: damaged");
+    expect(text).toMatch(/atalho\.txt \(.*not shown: a link to another file\)/);
+    expect(text).toMatch(/manual\.pdf \(.*not shown: not plain text\)/);
+    expect(text.match(/^## .*/gm)).toEqual(["## bom.txt"]);
+    expect(text).toContain("texto de bom.txt");
+  });
+
+  test("a zip's text stops at the limit per file and in all, whatever it says it holds", () => {
+    const four = "x".repeat(4_000_000);
+    const text =
+      read(
+        "grande.zip",
+        zip([
+          ["enorme.log", "x".repeat(6_000_000)],
+          ["1.log", four],
+          ["2.log", four],
+          ["3.log", four],
+          ["fim.txt", "ainda cabe"],
+        ]),
+      ).text ?? "";
+    expect(text).toContain("enorme.log (5.7 MB, not shown: past the 4.8 MB read of one file)");
+    expect(text).toContain("3.log (3.8 MB, not shown: past the 9.5 MB read of one zip)");
+    expect(text.match(/^## .*/gm)).toEqual(["## 1.log", "## 2.log", "## fim.txt"]);
+    expect(text).toEndWith("ainda cabe");
+  });
+
+  test.each([
+    ["past the limit", "x", 20_000_000],
+    ["text that lies about its size", "x", 100],
+    ["a binary that lies about its size", "\0", 100],
+    ["a binary within the limit", "\0", 2_000_000],
+  ])("a zip of many highly compressed files isn't inflated to be left out: %s", (_, fill, declared) => {
+    const packed = new Uint8Array(zlib.deflateRawSync(fill.repeat(Math.max(declared, 2_000_000))));
+    const files = Array.from({ length: 299 }, (_, i): [string, Uint8Array] => [`${i}.log`, packed]);
+    const bytes = zip([...files, ["fim.txt", "ainda cabe"]], { store: (path) => path !== "fim.txt" });
+    const view = new DataView(bytes.buffer);
+    let at = view.getUint32(bytes.length - 6, true);
+    for (const _file of files) {
+      view.setUint16(at + 10, 8, true);
+      view.setUint32(at + 24, declared, true);
+      at += 46 + view.getUint16(at + 28, true);
+    }
+    const inflate = spyOn(zlib, "inflateRawSync");
+    try {
+      expect(read("bomba.zip", bytes).text?.match(/^## .*/gm)).toEqual(["## fim.txt"]);
+      const inflated = inflate.mock.results.map((r, i) =>
+        r.type === "return"
+          ? r.value.length
+          : (inflate.mock.calls[i]?.[1]?.maxOutputLength ?? Number.POSITIVE_INFINITY),
+      );
+      expect(inflated.reduce((n, size) => n + size, 0)).toBeLessThan(100_000_000);
+    } finally {
+      inflate.mockRestore();
+    }
+  });
+
+  test("a chat export's photos don't use up what its text may take", () => {
+    const photo = new Uint8Array(1_000_000);
+    photo.set(PNG);
+    const photos = Array.from({ length: 12 }, (_, i): [string, Uint8Array] => [`IMG-${i}.png`, photo]);
+    expect(read("conversa.zip", zip([...photos, ["_chat.txt", "Ana: chego às três"]])).text).toEndWith(
+      "## _chat.txt\nAna: chego às três",
+    );
+  });
+
+  test("a zip of more files than are listed says how many it left out", () => {
+    const text =
+      read("muitos.zip", zip(Array.from({ length: 302 }, (_, i): [string, string] => [`${i}.txt`, `n${i}`]))).text ??
+      "";
+    expect(text).toContain("299.txt (4 bytes)\n…and 2 more files, not listed or shown\n\n## 0.txt\nn0\n");
+    expect(text).toEndWith("## 299.txt\nn299");
   });
 
   test("code reads as text whatever type the browser gave (.ts arrives as video/mp2t)", () => {
