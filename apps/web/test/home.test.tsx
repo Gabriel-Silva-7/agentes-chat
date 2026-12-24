@@ -188,15 +188,6 @@ function busy() {
       updatedAt: ago(20),
     }),
     notification({
-      id: "n-read",
-      kind: "mention",
-      actors: [{ type: "user", id: "u-joao" }],
-      source: { channelId: ENG_ID },
-      latest: { text: "Já li essa" },
-      readAt: ago(1),
-      updatedAt: ago(30),
-    }),
-    notification({
       id: "n-finished",
       kind: "mission_finished",
       actors: [{ type: "agent", id: ADA_ID }],
@@ -240,16 +231,16 @@ describe("Início", () => {
       const tile = within(section(name));
       await click(tile.getByRole("button", { name, expanded: true }));
       expect(tile.queryByRole("list")).toBeNull();
-      expect(tile.getByRole("heading").textContent).toContain(name === waiting ? "4" : "1");
+      expect(tile.getByRole("heading").textContent).toContain(name === waiting ? "3" : "1");
       expect(tile.getByRole("button", { name, expanded: false })).toBeTruthy();
     }
     expect(within(section(working)).getByRole("link", { name: "Abrir no gerenciador" })).toBeTruthy();
     await headPick("Organizar");
-    expect(rows(waiting)).toHaveLength(4);
+    expect(rows(waiting)).toHaveLength(3);
     expect(rows(working)).toHaveLength(1);
     await click(screen().getByRole("button", { name: "Pronto" }));
     await click(within(section(waiting)).getByRole("button", { name: waiting, expanded: false }));
-    expect(rows(waiting)).toHaveLength(4);
+    expect(rows(waiting)).toHaveLength(3);
     expect(within(section(working)).queryByRole("list")).toBeNull();
     expect(state.calls.some((c) => c.method === "dashboards.saveLayout")).toBe(false);
   });
@@ -284,7 +275,7 @@ describe("Início", () => {
     await settle(4);
     expect(screen().getByRole("heading", { level: 1 }).textContent).toMatch(/^(Bom dia|Boa tarde|Boa noite), Walter$/);
     expect(document.querySelector(".ac-pagehead__meta")?.textContent).toBe(
-      "4 coisas esperando você · 1 agente trabalhando",
+      "3 coisas esperando você · 1 agente trabalhando",
     );
     expect(
       within(screen().getByRole("navigation", { name: "Navegação do workspace" })).getByRole("link", {
@@ -292,9 +283,10 @@ describe("Início", () => {
       }),
     ).toBeTruthy();
 
-    // Each waiting thing: who and what, the exact request, and its one button. The read mention isn't here.
+    // Each waiting thing: who and what, the exact request, and its one button. A mention is news, not a request: it is
+    // in the inbox.
     const waiting = rows("Esperando você").map((r) => r.textContent ?? "");
-    expect(waiting).toHaveLength(4);
+    expect(waiting).toHaveLength(3);
     expect(waiting[0]).toContain("Atlas fez uma pergunta");
     expect(waiting[0]).toContain("Qual tom uso no e-mail?");
     expect(waiting[0]).toEndWith("Responder");
@@ -306,9 +298,7 @@ describe("Início", () => {
     expect(waiting[2]).toContain("Ada espera você numa missão");
     expect(waiting[2]).toContain("Landing nova");
     expect(waiting[2]).toContain("2 decisões");
-    expect(waiting[3]).toContain("João mencionou você");
-    expect(waiting[3]).toContain("@walter olha o deploy");
-    expect(screen().queryByText("Já li essa")).toBeNull();
+    expect(screen().queryByText(/@walter olha o deploy/)).toBeNull();
 
     // Ada works, with her own line, where and since when; Atlas waits on me, so he isn't working.
     const working = rows("Trabalhando agora");

@@ -14,14 +14,7 @@ import {
 import { canTalk, listsAgent, writesDm } from "@agenteschat/client/lib/audience";
 import { firstName, relativeTime, upcomingAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import {
-  HOME_ROWS,
-  homeDone,
-  homeMentions,
-  homeWaiting,
-  homeWidgetFailures,
-  upcomingRoutines,
-} from "@agenteschat/client/lib/home";
+import { HOME_ROWS, homeDone, homeWaiting, homeWidgetFailures, upcomingRoutines } from "@agenteschat/client/lib/home";
 import { latestText, previewBody } from "@agenteschat/client/lib/message-body";
 import { waitingParts, waitingText } from "@agenteschat/client/lib/missions";
 import { allItems, waitingCardOf, widgetNoticeOf } from "@agenteschat/client/lib/notifications";
@@ -103,7 +96,6 @@ export function HomePage() {
   // My widgets that stopped updating wait on me too (ADR 0135), with Resolve.
   const failures = homeWidgetFailures(allItems(inbox.data), now);
   const missions = mine.filter((m) => waitingParts(m).length > 0);
-  const mentions = homeMentions(allItems(inbox.data), now);
   const done = homeDone(allItems(inbox.data), now);
   // A run stopped on my ok or my answer waits on me: it is in "Esperando você", not working.
   const working = workByAgent(
@@ -111,7 +103,7 @@ export function HomePage() {
   );
   // Being deleted, its routines' slots pass: none is ahead (the server says so too, once the list is read again).
   const upcoming = org.deletion ? [] : upcomingRoutines(routines.data ?? [], now);
-  const waitingCount = waiting.length + failures.length + missions.length + mentions.length;
+  const waitingCount = waiting.length + failures.length + missions.length;
 
   // Who I may ask in our DM, the one I talked to last first.
   const lastTalk = new Map((dms.data ?? []).map((d) => [d.with.id, d.lastMessage?.createdAt ?? ""]));
@@ -188,7 +180,12 @@ export function HomePage() {
             count: waitingCount,
             action:
               waitingCount > HOME_ROWS ? (
-                <Link className="home-sec__more" to="/org/$orgId/notifications" params={{ orgId: org.id }}>
+                <Link
+                  className="home-sec__more"
+                  to="/org/$orgId/notifications"
+                  params={{ orgId: org.id }}
+                  search={{ filter: "waiting" }}
+                >
                   {t("home.seeAll")}
                 </Link>
               ) : null,
@@ -205,7 +202,6 @@ export function HomePage() {
                     ),
                     ...failures.map((n) => <WidgetNoticeRow key={n.id} n={n} dir={dir} now={now} />),
                     ...missions.map((m) => <MissionRow key={m.id} m={m} dir={dir} />),
-                    ...mentions.map((n) => <InboxRow key={n.id} n={n} dir={dir} now={now} />),
                   ].slice(0, HOME_ROWS)}
                 </ul>
               ) : waitingError ? (
