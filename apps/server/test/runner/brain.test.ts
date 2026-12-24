@@ -79,7 +79,15 @@ import { agentWorkspace } from "../../runner/paths";
 import { withRateLimit } from "../../runner/plan-usage";
 import { claudeSessionFile } from "../../runner/tasks";
 import { runnerVault } from "../../runner/vault";
-import { errorCode, removeDirs, tempDir, waitFor } from "./helpers";
+import {
+  errorCode,
+  LINUX_ARGUMENT_BYTES,
+  LONG_INSTRUCTIONS,
+  longestArgument,
+  removeDirs,
+  tempDir,
+  waitFor,
+} from "./helpers";
 
 const dirs: string[] = [];
 const managers: BrainManager[] = [];
@@ -4416,3 +4424,12 @@ test.if(posix)(
     }
   },
 );
+
+test.if(posix)("200 KB of instructions reach Claude Code whole, in its file, never in an argument", async () => {
+  const { spawns, turn } = setup();
+  const { final } = await turn(1, "first", { system: LONG_INSTRUCTIONS });
+  expect(final).toMatchObject({ type: "done", text: "echo 1: first" });
+  const [started] = spawns();
+  expect(longestArgument(started?.args)).toBeLessThan(LINUX_ARGUMENT_BYTES);
+  expect(started?.system).toContain(LONG_INSTRUCTIONS);
+});

@@ -28,7 +28,7 @@ import {
   forgetAnswer,
   type SpokenAnswer,
 } from "./brain-codex";
-import { cursorPrompt, promptMaxOn } from "./brain-cursor";
+import { cursorPrompt } from "./brain-cursor";
 import { ConsoleDecoder } from "./console-text";
 import { RunnerError } from "./errors";
 import { killTree } from "./exec";
@@ -358,7 +358,7 @@ export async function runAntigravityTurn(input: AntigravityTurnInput, opts: Anti
       opts.emit({ type: "session_fresh" });
     }
     const args = antigravityTurnArgs({
-      prompt: cursorPrompt(input.system, fresh ?? input.prompt, !chat, promptMaxOn(platform)),
+      prompt: cursorPrompt(input.system, fresh ?? input.prompt, !chat, platform),
       ...(chat ? { chat } : {}),
       ...(input.model ? { model: input.model } : {}),
       ...(effort ? { effort } : {}),

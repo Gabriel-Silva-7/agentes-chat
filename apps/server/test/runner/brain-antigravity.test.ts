@@ -49,7 +49,7 @@ import { addUsualDirs } from "../../runner/login-path";
 import { CODEX_MCP_SERVER } from "../../runner/mcp";
 import { antigravityUsage, resetFromWords } from "../../runner/plan-usage";
 import type { Spawn } from "../../runner/scope-gate";
-import { removeDirs, tempDir, waitFor } from "./helpers";
+import { LINUX_ARGUMENT_BYTES, LONG_INSTRUCTIONS, longestArgument, removeDirs, tempDir, waitFor } from "./helpers";
 
 const dirs: string[] = [];
 const managers: AccountManager[] = [];
@@ -1148,4 +1148,23 @@ test.skipIf(!posix)(
     expect((await m.list()).find((a) => a.id === offline.id)).toMatchObject({ loggedIn: true, shared: true });
   },
   45_000,
+);
+
+test.skipIf(!posix)(
+  "200 KB of instructions: Antigravity starts, with their beginning and their end",
+  async () => {
+    const root = tempDir("brain-agy-");
+    dirs.push(root);
+    const { ctx, accountDir } = turnContext(root);
+    signIn(accountDir);
+    const log = path.join(root, "agy.log");
+    process.env.FAKE_AGY_LOG = log;
+    const events = await run(ctx, turn({ system: LONG_INSTRUCTIONS }));
+    expect(events.at(-1)).toMatchObject({ type: "done" });
+    const args = logOf(log)[0]?.args ?? [];
+    expect(longestArgument(args)).toBeLessThan(LINUX_ARGUMENT_BYTES);
+    expect(args[1]?.startsWith("Rule 0:")).toBe(true);
+    expect(args[1]?.endsWith(`${LONG_INSTRUCTIONS.slice(-200)}\n\nrun the tests`)).toBe(true);
+  },
+  20_000,
 );
