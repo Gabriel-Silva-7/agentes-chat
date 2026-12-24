@@ -1002,6 +1002,8 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
         );
       }
       if (event.type === "choices.updated") qc.setQueryData(keys.choices(orgId, event.choices.id), event.choices);
+      if (event.type === "coding.session")
+        void qc.invalidateQueries({ queryKey: keys.codingTask(orgId, event.sessionId) });
       if (event.type === "thread.updated") applyThreadEvent(qc, orgId, event);
       // An agent's browser request changed (ADR 0040): its card, the live view, the agent's open request.
       if (event.type === "browser.handoff.updated")

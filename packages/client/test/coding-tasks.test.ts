@@ -10,7 +10,6 @@ import {
   codingTargets,
   codingTaskId,
   codingTaskView,
-  codingThreadLink,
   codingUpdateLabel,
   defaultCodingConnection,
   readyCodingApps,
@@ -70,21 +69,6 @@ const task: CodingTask = {
   ci: null,
   updatedAt: new Date().toISOString(),
 };
-
-test("the compact link says how the work stands and never requests an answer from a reader", () => {
-  const question = { ...task, state: "waiting", text: "Guest checkout?" } as const;
-  expect(codingThreadLink(question, false)).toBe("threads.view.composer");
-  expect(codingThreadLink(question, true)).toBe("coding.waiting");
-  expect(codingThreadLink({ ...question, canControl: false }, false)).toBe("coding.waiting");
-  expect(codingThreadLink({ ...question, text: null, waitingFor: "approval" }, false)).toBe(
-    "work.line.waitingApproval",
-  );
-  expect(codingThreadLink({ ...question, text: null, waitingFor: "app" }, false)).toBe("coding.inApp");
-  expect(codingThreadLink(task, false)).toBe("agentPage.activity.running");
-  expect(codingThreadLink({ ...task, state: "completed" }, false)).toBe("agentPage.activity.done");
-  expect(codingThreadLink({ ...task, state: "completed", ci: "failed" }, false)).toBe("coding.ci.failed");
-  expect(codingThreadLink(undefined, false)).toBe("coding.openThread");
-});
 
 test("the message carries a reference only, and only a link for this app can open it", () => {
   expect(codingTaskId({ codingTask: { id: task.id, canControl: true } })).toBe(task.id);

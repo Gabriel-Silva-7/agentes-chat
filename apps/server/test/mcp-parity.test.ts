@@ -469,6 +469,7 @@ const APP_ONLY: Record<string, string> = {
   "PUT /agents/:agentId/coding": CODING,
   "POST /agents/:agentId/coding/projects": CODING,
   "POST /coding-tasks/:id": CODING,
+  "POST /coding-tasks/:id/merge": CODING,
   // AT_THE_DEVICE
   // The computer's owner enters the Wire code and controls disconnection in the app (ADR 0323).
   "POST /maestri": AT_THE_DEVICE,

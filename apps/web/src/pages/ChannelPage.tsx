@@ -32,6 +32,8 @@ import {
   codeSessionNoticeOf,
   codeSuggestionOf,
   codingAcknowledged,
+  codingMentionIn,
+  codingMentionsOf,
   codingRoot,
   codingTaskId,
   codingUpdateLabel,
@@ -397,9 +399,14 @@ import { CorrectionAsk } from "@/components/CorrectionAsk";
 import { type ChannelActions, ChannelActionsContext, useChannelActions } from "@/components/channel-actions";
 import { CodeSessionLinkCard } from "@/components/code/CodeSessionLinkCard";
 import { CodeSuggestionCard } from "@/components/code/CodeSuggestionCard";
-import { CodingDetailsButton } from "@/components/code/CodingSideSection";
+import { CodingRef } from "@/components/code/CodingRef";
 import { CodingTaskCard } from "@/components/code/CodingTaskCard";
-import { CodingNextAction, CodingOrigin, CodingSessionIdentity } from "@/components/code/CodingThread";
+import {
+  CodingDetailsButton,
+  CodingNextAction,
+  CodingOrigin,
+  CodingSessionIdentity,
+} from "@/components/code/CodingThread";
 import {
   isPhoneCapture,
   PhoneMediaLine,
@@ -529,6 +536,7 @@ import { useMentionSearch } from "@/hooks/useMentionSearch";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useAgentLines } from "@/hooks/usePresence";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
+import { useSessionSearch } from "@/hooks/useSessionSearch";
 import { useSearchCarry } from "@/hooks/useWorkspaceSearch";
 import { TYPED_VALUES } from "@/i18n";
 import { Trans } from "@/i18n/Trans";
@@ -750,6 +758,7 @@ function DraftComposer({
   longNotice,
   onTyped,
   header,
+  channels,
   ...props
 }: Omit<ComposerProps, "value" | "onChange" | "sendBlocked" | "notice"> & {
   draft: DraftStore;
@@ -764,9 +773,11 @@ function DraftComposer({
   const finishing = handed !== undefined && /:\s*$/.test(handed) && text === handed;
   const tooLong = tooLongToSend(text);
   const locked = useLockedMentions(text);
+  const sessions = useSessionSearch(text);
   return (
     <Composer
       {...props}
+      channels={channels && { ...channels, search: (q) => [...channels.search(q), ...sessions(q)] }}
       header={
         header || (finishing ? finishingHint : locked.length > 0 ? <TalkComposerHint agents={locked} /> : undefined)
       }
@@ -5673,6 +5684,19 @@ export const TimelineMessage = memo(function TimelineMessage({
       </ProfileTrigger>
     );
   };
+  // A session of someone's coding app, by the name it had when the message was written.
+  const sessionsHere = codingMentionsOf(m.meta);
+  const renderRef = (name: string, text: string, key: string) => {
+    const session = codingMentionIn(sessionsHere, name, channelRefsOf(m.meta));
+    return (
+      session && (
+        <Fragment key={key}>
+          <CodingRef mention={session.mention} readOnly={readOnly} />
+          {text.slice(1 + session.name.length)}
+        </Fragment>
+      )
+    );
+  };
   const meta = m.meta ?? {};
   const standIn = modelStandInText(t, meta);
   const spilled = m.author.type === "agent" ? spilledText(t, meta, org) : null;
@@ -5744,16 +5768,10 @@ export const TimelineMessage = memo(function TimelineMessage({
   const acknowledgement = codingAcknowledged(m);
   const codingCard = coding && !acknowledgement;
   const codingEntry = coding && (
-    <CodingTaskCard
-      agent={name}
-      key={coding}
-      id={coding}
-      message={m}
-      fallback={body}
-      readOnly={readOnly}
-      thread={ownThread}
-    />
+    <CodingTaskCard key={coding} id={coding} message={m} fallback={body} readOnly={readOnly} />
   );
+  // Never between an agent's "I'll look into it" and the session it opened.
+  const pushOffer = pushAsk?.messageId === m.id && !readOnly && <PushAskInline agent={agent} onClose={pushAsk.close} />;
   const codeSuggestion = m.author.type === "agent" && !m.local ? codeSuggestionOf(meta) : null;
   // Preparing the mission's copy of the project failed (ADR 0044): the card with "Tentar de novo".
   const missionSetup = missionSetupOf(meta);
@@ -6193,6 +6211,7 @@ export const TimelineMessage = memo(function TimelineMessage({
                           resolveMention={dir.mentionName}
                           mentionTone={dir.mentionTone}
                           renderMention={renderMention}
+                          renderRef={renderRef}
                           wikiLink={renderWikiLink}
                           channelRefs={channelRefsOf(m.meta)}
                           accent={colorOf(agent)}
@@ -6330,7 +6349,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               {actionCard && <ActionCard message={m} />}
               {filesFix && m.author.id && <FailedRunFix code={filesFix} agentId={m.author.id} />}
               {m.author.type === "agent" && !m.local && m.meta?.replyChips ? <ReplyChips message={m} /> : null}
-              {pushAsk?.messageId === m.id && !readOnly && <PushAskInline agent={agent} onClose={pushAsk.close} />}
+              {!(acknowledgement && inChannel) && pushOffer}
               {usageWait?.closed ? (
                 <UsageWaitClosed message={m} wait={{ ...usageWait, closed: usageWait.closed }} />
               ) : (
@@ -6371,7 +6390,12 @@ export const TimelineMessage = memo(function TimelineMessage({
               {/* Everyone's reactions (👍/👎 on an agent's reply are its feedback, in the same pills). */}
               {!m.local && !readOnly && <MessageReactions reactions={reactions} />}
               {/* A "Responder" thread went on from here: its line (opens the panel). */}
-              {acknowledgement && inChannel && codingEntry}
+              {acknowledgement && inChannel && (
+                <>
+                  {codingEntry}
+                  {pushOffer}
+                </>
+              )}
               {threadLine && !talkFile && !coding && (!inWorkThread(m.longWork) || workOver) && (
                 <ThreadReplyLine thread={threadLine.thread} count={threadLine.count} />
               )}

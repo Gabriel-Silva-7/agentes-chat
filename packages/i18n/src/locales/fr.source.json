@@ -31863,6 +31863,270 @@
   "coding.openForDecision": {
     "value": "Open {{app}} to review the request."
   },
+  "coding.session.now.read": {
+    "value": "Reading {{what}}"
+  },
+  "coding.session.now.search": {
+    "value": "Searching {{what}}"
+  },
+  "coding.session.now.run": {
+    "value": "Running {{what}}"
+  },
+  "coding.session.now.edit": {
+    "value": "Editing {{what}}"
+  },
+  "coding.session.now.create": {
+    "value": "Creating {{what}}"
+  },
+  "coding.session.now.delete": {
+    "value": "Deleting {{what}}"
+  },
+  "coding.session.now.move": {
+    "value": "Moving {{what}}"
+  },
+  "coding.session.now.web": {
+    "value": "Looking up {{what}}"
+  },
+  "coding.session.now.tool": {
+    "value": "Using {{what}}"
+  },
+  "coding.session.now.agent": {
+    "value": "Helper: {{what}}"
+  },
+  "coding.session.now.ship": {
+    "value": "Opening the pull request"
+  },
+  "coding.session.did.read": {
+    "value": "Read {{what}}"
+  },
+  "coding.session.did.search": {
+    "value": "Searched {{what}}"
+  },
+  "coding.session.did.run": {
+    "value": "Ran {{what}}"
+  },
+  "coding.session.did.edit": {
+    "value": "Edited {{what}}"
+  },
+  "coding.session.did.create": {
+    "value": "Created {{what}}"
+  },
+  "coding.session.did.delete": {
+    "value": "Deleted {{what}}"
+  },
+  "coding.session.did.move": {
+    "value": "Moved {{what}}"
+  },
+  "coding.session.did.web": {
+    "value": "Looked up {{what}}"
+  },
+  "coding.session.did.tool": {
+    "value": "Used {{what}}"
+  },
+  "coding.session.did.agent": {
+    "value": "Helper: {{what}}"
+  },
+  "coding.session.did.ship": {
+    "value": "Opened the pull request"
+  },
+  "coding.session.failed": {
+    "value": "Failed: {{what}}"
+  },
+  "coding.session.blank.read": {
+    "value": "a file"
+  },
+  "coding.session.blank.search": {
+    "value": "the project"
+  },
+  "coding.session.blank.run": {
+    "value": "a command"
+  },
+  "coding.session.blank.edit": {
+    "value": "a file"
+  },
+  "coding.session.blank.web": {
+    "value": "the web"
+  },
+  "coding.session.blank.tool": {
+    "value": "a tool"
+  },
+  "coding.session.blank.agent": {
+    "value": "part of the work"
+  },
+  "coding.session.blank.ship": {
+    "value": "pull request"
+  },
+  "coding.session.gist.reads": {
+    "value": {
+      "one": "{{count}} read",
+      "other": "{{count}} reads"
+    }
+  },
+  "coding.session.gist.commands": {
+    "value": {
+      "one": "{{count}} command",
+      "other": "{{count}} commands"
+    }
+  },
+  "coding.session.gist.edits": {
+    "value": {
+      "one": "{{count}} edit",
+      "other": "{{count}} edits"
+    }
+  },
+  "coding.session.gist.tools": {
+    "value": {
+      "one": "{{count}} tool",
+      "other": "{{count}} tools"
+    }
+  },
+  "coding.session.opening": {
+    "value": "Opening the session in {{app}}"
+  },
+  "coding.session.reading": {
+    "value": "Reading what you wrote"
+  },
+  "coding.session.permission": {
+    "value": "{{app}} asked for permission to go on."
+  },
+  "coding.session.decide": {
+    "value": "Decide in {{app}}"
+  },
+  "coding.session.theirQuestion": {
+    "value": "Waiting for the person who asked"
+  },
+  "coding.session.review": {
+    "value": "Review changes"
+  },
+  "coding.session.askFix": {
+    "value": "Ask for a fix"
+  },
+  "coding.session.fixPrompt": {
+    "value": "The checks failed. Fix them and update the pull request."
+  },
+  "coding.session.checks.pending": {
+    "value": "Checks running"
+  },
+  "coding.session.checks.passed": {
+    "value": "Checks passed"
+  },
+  "coding.session.checks.failed": {
+    "value": "Checks failed"
+  },
+  "coding.session.checks.none": {
+    "value": "No check results"
+  },
+  "coding.session.merge": {
+    "value": "Merge"
+  },
+  "coding.session.merged": {
+    "value": "Merged"
+  },
+  "coding.session.queued": {
+    "value": "In the merge queue"
+  },
+  "coding.session.stopped": {
+    "value": "Stopped after {{time}}"
+  },
+  "coding.session.broke": {
+    "value": "The session ended with an error in {{app}}."
+  },
+  "coding.session.offline": {
+    "value": "{{app}} is offline. The session goes on here when it's back."
+  },
+  "coding.session.files": {
+    "value": {
+      "one": "{{count}} file",
+      "other": "{{count}} files"
+    }
+  },
+  "coding.session.changed": {
+    "value": {
+      "one": "{{count}} file changed",
+      "other": "{{count}} files changed"
+    }
+  },
+  "coding.session.openAll": {
+    "value": "Open all"
+  },
+  "coding.session.closeAll": {
+    "value": "Close all"
+  },
+  "coding.session.moreFiles": {
+    "value": {
+      "one": "Show {{count}} more file",
+      "other": "Show {{count}} more files"
+    }
+  },
+  "coding.session.fewerFiles": {
+    "value": "Show only the biggest"
+  },
+  "coding.session.created": {
+    "value": "new"
+  },
+  "coding.session.deleted": {
+    "value": "deleted"
+  },
+  "coding.session.earlier": {
+    "value": {
+      "one": "Show {{count}} earlier",
+      "other": "Show {{count}} earlier"
+    }
+  },
+  "coding.session.moreLines": {
+    "value": {
+      "one": "Show {{count}} more line",
+      "other": "Show {{count}} more lines"
+    }
+  },
+  "coding.session.atLine": {
+    "value": "Line {{line}}"
+  },
+  "coding.session.noCode": {
+    "value": "No code to show in this file."
+  },
+  "coding.session.partial": {
+    "value": "This change is too long to show in full."
+  },
+  "coding.session.open": {
+    "value": "Open session"
+  },
+  "coding.session.thread": {
+    "value": "Open the thread"
+  },
+  "coding.session.say": {
+    "value": "Message to {{app}}"
+  },
+  "coding.session.steer": {
+    "value": "Guide it while it works"
+  },
+  "coding.session.another": {
+    "value": "Ask for another change"
+  },
+  "coding.session.orAnswer": {
+    "value": "Or answer in your own words"
+  },
+  "coding.session.comment": {
+    "value": "Comment on line {{line}}"
+  },
+  "coding.session.commentHint": {
+    "value": "What should change here?"
+  },
+  "coding.session.askChange": {
+    "value": "Ask for the change"
+  },
+  "coding.session.comments": {
+    "value": {
+      "one": "{{count}} comment",
+      "other": "{{count}} comments"
+    }
+  },
+  "coding.session.nextFile": {
+    "value": "Next file"
+  },
+  "coding.session.mine": {
+    "value": "Your {{app}} sessions"
+  },
   "coding.launch.worktree": {
     "value": "{{app}} couldn't start. It didn't find the branch to work from."
   },
@@ -31907,6 +32171,9 @@
   },
   "coding.audit.stopped": {
     "value": "Stopped a coding task"
+  },
+  "coding.audit.merged": {
+    "value": "Merged a coding session's pull request"
   },
   "codeSessions.beta.title": {
     "value": "Coding mode is in beta"
@@ -41522,6 +41789,12 @@
   },
   "toolNames.label.send_coding_message": {
     "value": "Send instructions for a coding task"
+  },
+  "toolNames.label.read_coding_session": {
+    "value": "Read a coding session"
+  },
+  "toolNames.label.write_to_coding_session": {
+    "value": "Write to a coding session"
   },
   "toolNames.label.stop_coding_task": {
     "value": "Stop a coding task"

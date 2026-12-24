@@ -7,7 +7,7 @@ import {
   wifiPairLive,
   XCODE_FIX_POLL_MS,
   xcodeFixLive,
-} from "../lib/devices";
+} from "../lib/device-polls";
 import { useApi } from "./context";
 import { keys } from "./keys";
 import type { WifiPairing } from "./types";

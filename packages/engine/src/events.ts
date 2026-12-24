@@ -717,6 +717,8 @@ export type ChannelEvent =
   | { type: "block.state"; channelId: string; block: BlockStateView }
   /** A choice card was answered (ADR 0124). */
   | { type: "choices.updated"; channelId: string; choices: ChoicesView }
+  /** A coding session named here started, stopped or asks something (ADR 0320): whoever shows it reads it again. */
+  | { type: "coding.session"; channelId: string; sessionId: string }
   /** A suggested code session was opened, kept in the chat, or is waiting again (ADR 0215 §11): the reply's card. */
   | {
       type: "code.suggestion";

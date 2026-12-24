@@ -36,7 +36,7 @@ export function ChannelRefText({
 }: {
   name: string;
   text: string;
-  refs?: Record<string, string>;
+  refs?: Record<string, string> | undefined;
   /** Over a solid bubble of mine: the bubble's words' color, in place of the page's ink that vanished there. */
   ink?: string | undefined;
 }) {

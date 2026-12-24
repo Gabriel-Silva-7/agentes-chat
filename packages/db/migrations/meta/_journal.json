@@ -3452,6 +3452,13 @@
       "when": 1798108438489,
       "tag": "0533_agent_mail_answers",
       "breakpoints": true
+    },
+    {
+      "idx": 534,
+      "version": "7",
+      "when": 1798114036509,
+      "tag": "0534_coding_sessions",
+      "breakpoints": true
     }
   ]
 }

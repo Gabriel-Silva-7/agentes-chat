@@ -1386,6 +1386,11 @@ standIn("@legendapp/list/react-native", () => ({ useSyncLayout: () => noop }));
  * `firstEnd`: the room it kept under its last message as it was first drawn.
  */
 export const chatList = { gap: 0, ready: true, moves: [] as Props[], props: {} as Props, firstEnd: 0 };
+const sizeHeard = new Set<(size: number) => void>();
+/** The list's rows are now this tall in all. */
+export const resizeChatList = (size: number) => {
+  for (const hear of [...sizeHeard]) hear(size);
+};
 function LegendList({ ref, refScrollView: _s, ...props }: Props) {
   chatList.props = props;
   useState(() => {
@@ -1410,7 +1415,11 @@ function LegendList({ ref, refScrollView: _s, ...props }: Props) {
           indexByKey,
           positionByKey: () => 0,
           sizeAtIndex: () => 72,
-          listen: () => noop,
+          listen: (what: string, hear: (size: number) => void) => {
+            if (what !== "totalSize") return noop;
+            sizeHeard.add(hear);
+            return () => void sizeHeard.delete(hear);
+          },
         }),
       scrollToEnd: move("end"),
       scrollToIndex: move("index"),

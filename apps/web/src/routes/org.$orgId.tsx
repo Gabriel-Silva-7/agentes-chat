@@ -19,6 +19,7 @@ import { ArtifactViewerProvider } from "@/components/artifacts/viewer-context";
 import { CommandMenu } from "@/components/CommandMenu";
 import { ConfirmEmailBanner } from "@/components/ConfirmEmail";
 import { ConversationOutlet, conversationChunks } from "@/components/ConversationPool";
+import { CodingPanelProvider } from "@/components/code/session-context";
 import { ComputerDialogProvider } from "@/components/computer/provider";
 import { ConnectAiProvider } from "@/components/connect-ai-context";
 import { DeleteAgentProvider } from "@/components/DeleteAgentDialog";
@@ -227,20 +228,22 @@ function OrgLayout() {
                                   )}
                                   <div ref={watchSheets} className="shell__pages">
                                     <ComputerDialogProvider>
-                                      <DetailsHost>
-                                        {/* An agent's "Who thinks", and its page beside, over any page. */}
-                                        <WhoThinksHost>
-                                          <PushOpens />
-                                          {/* What reaches me while I'm here, at the top of the work area (ADR 0071 §9). */}
-                                          {!focused && <NoticeIsland />}
-                                          <Arrival />
-                                          <WereAt />
-                                          <FeedbackHost />
-                                          <SupportChatHost />
-                                          <ServerUpdateNotice />
-                                          <ConversationOutlet orgId={membership.id} />
-                                        </WhoThinksHost>
-                                      </DetailsHost>
+                                      <CodingPanelProvider>
+                                        <DetailsHost>
+                                          {/* An agent's "Who thinks", and its page beside, over any page. */}
+                                          <WhoThinksHost>
+                                            <PushOpens />
+                                            {/* What reaches me while I'm here, at the top of the work area (ADR 0071 §9). */}
+                                            {!focused && <NoticeIsland />}
+                                            <Arrival />
+                                            <WereAt />
+                                            <FeedbackHost />
+                                            <SupportChatHost />
+                                            <ServerUpdateNotice />
+                                            <ConversationOutlet orgId={membership.id} />
+                                          </WhoThinksHost>
+                                        </DetailsHost>
+                                      </CodingPanelProvider>
                                     </ComputerDialogProvider>
                                   </div>
                                 </div>

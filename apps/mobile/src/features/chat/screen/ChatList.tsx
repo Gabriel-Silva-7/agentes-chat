@@ -31,12 +31,13 @@ import { StickerStageContext } from "@/agent/StickerCanvas";
 import { chatOpenShown } from "@/lib/perf";
 import { chatShown, markChatOpening, noteChatOpening, noteChatOpeningValue, PERF_BENCH } from "@/lib/perf-bench";
 import { useScreenReaderOn } from "@/lib/screen-reader";
-import { ProviderLogo, Text } from "@/ui";
+import { Text } from "@/ui";
 import { chatScrollAnchor } from "@/ui/EdgeBlur";
 import { SPACE } from "@/ui/rhythm";
 import { AgentSetupIntro } from "../../agents/setup/SetupCard";
 import { BrowserCard, BrowserRunCard } from "../../browser/BrowserCard";
 import { CodeOrigin } from "../../coding/Origin";
+import { SessionLogo } from "../../coding/session/SessionLogo";
 import { ImageMaking } from "../../files/ImageMaking";
 import { FileOrigin } from "../../live-files/talk/AboutLine";
 import { QueueWaitRow } from "../../queue/parts";
@@ -123,6 +124,10 @@ const ROWS_WAIT_MS = 200;
  * read of the list's state builds its whole report, and a scroll sends an event every frame.
  */
 const FAR_CHECK_MS = 100;
+/** A row growing this much in one go (points) is a card opening or loading, not a reply's next line. */
+const GREW_AT_ONCE = 48;
+/** The list's own glide to its end is over by then (ms). */
+const GLIDE_OVER_MS = 350;
 
 /**
  * The conversation's list, drawn again only when what it is handed changes: the screen redraws for someone typing, a
@@ -444,6 +449,33 @@ export function useListPlacement({
       });
     });
   }, [showList, reader, listRef, touched, aimed, listPlaced, movement]);
+  // A row that grew much at once at the end (a coding session's card loading, or asking) leaves that same follow short,
+  // its answers under the dock: once the glide is over the end comes back, unless the person or the screen moved the
+  // list meanwhile.
+  const heldNow = useRef(readHold);
+  heldNow.current = readHold;
+  useEffect(() => {
+    if (!showList || reader) return;
+    const state = listRef.current?.getState();
+    if (!state) return;
+    let size: number | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = state.listen("totalSize", (now) => {
+      const grew = size === null ? 0 : now - size;
+      size = now;
+      if (grew < GREW_AT_ONCE || !listPlaced.get() || !atEndRef.current) return;
+      const target = aimed.current;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (target !== aimed.current || heldNow.current || dragging.current) return;
+        if ((listRef.current?.getState().distanceFromEnd ?? 0) >= 1) void listRef.current?.scrollToEnd(movement);
+      }, GLIDE_OVER_MS);
+    });
+    return () => {
+      stop();
+      clearTimeout(timer);
+    };
+  }, [showList, reader, listRef, listPlaced, atEndRef, aimed, dragging, movement]);
   // The line at the top of the room under the bar, with no glide, what came since right under it (sent to the top as
   // is, it landed under the bar, the line and the first new message hidden). The list stops following its end there,
   // as when reading a long message from its top. The line is a row this same render puts in: the list has it a frame
@@ -952,7 +984,7 @@ export function ChatList({
         case "codingProgress":
           return (
             <View style={[cardRow, styles.codingProgress]} accessibilityLiveRegion="polite">
-              <ProviderLogo id={item.provider} size="xs" />
+              <SessionLogo app={item.app} />
               <Text variant="footnote" tone="muted" style={{ flexShrink: 1 }}>
                 {item.text}
               </Text>

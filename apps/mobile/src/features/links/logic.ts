@@ -33,6 +33,7 @@ export type AppHref =
   | `/file/${string}`
   | `/file/${string}?m=${string}`
   | `/coding/${string}`
+  | `/session/${string}`
   | `/routines/${string}`
   | `/settings/computers/${string}`
   | `/settings/devices/${string}`

@@ -59,6 +59,7 @@ import { CHANNEL_DELETE_JOB, purgeChannel } from "./channel-deletion";
 import { announceJoins, CHANNEL_JOINED_JOB } from "./channel-joins";
 import { tellChannelLead } from "./channel-lead";
 import { CLI_RELEASES_JOB, type CliReleaseDeps, checkCliReleases } from "./cli-releases";
+import { CODING_REPORT, reportCodingTurn } from "./coding/bridge";
 import { CODING_POLL, pollCodingTask } from "./coding/tasks";
 import { COMPUTER_DOWN_JOB, noticeComputerDown } from "./computer-down";
 import { crowdedAgents, publishQueueChanged } from "./computer-queue";
@@ -1473,6 +1474,19 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         orgOf(job),
         String(job.payload.id),
         Number(job.payload.revision),
+      );
+    },
+    [CODING_REPORT]: async (job) => {
+      if (!deps.connectors) throw new Error("Missing coding connector services");
+      await reportCodingTurn(
+        { db: deps.db, pubsub: deps.pubsub, connectors: deps.connectors, hub: missions.hub, github: deps.githubApp },
+        orgOf(job),
+        {
+          id: String(job.payload.id),
+          runId: String(job.payload.runId),
+          since: Number(job.payload.since),
+          n: Number(job.payload.n),
+        },
       );
     },
     // A task start cut by a drop (or taken from the queue before a restart), once it can't still be underway: the

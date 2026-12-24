@@ -37,6 +37,7 @@ import { codeSessionDevicesBrief } from "./code-session-devices";
 import { codeSessionsBlock, sessionsReadByAll } from "./code-session-readers";
 import { codeSessionTurnBlock } from "./code-session-write";
 import { agentFolderOf, codeSessionBrief, codeSessionOf } from "./code-sessions";
+import { codingRefsLine } from "./coding/refs";
 import {
   CONFIDENTIAL_NOT_SHOWN,
   confidentialThreadSql,
@@ -2981,14 +2982,14 @@ function fileList(meta: Message["meta"] | undefined): string {
  * Files attached to someone else's message (a person's or another agent's): titles and ids, so the agent can open or
  * send them with its file tools instead of searching the Drive for a file by name. Then a voice message's recording by
  * its clip id, which the file tools resolve on demand (ADR 0100), and what the message points at in a live file
- * (`meta.liveRef`, ADR 0199).
+ * (`meta.liveRef`, ADR 0199), and the coding sessions it mentions (ADR 0320).
  */
 export function attachedLine(m: Pick<Message, "meta">): string {
   const list = fileList(m.meta);
   const files = list
     ? `\n(attached files: ${list}; open each with read_artifact before you answer about it; if one is unreadable to you, give the reason and way out the tool gave)`
     : "";
-  return `${files}${recordingLine(m.meta)}${liveRefLine(m.meta)}`;
+  return `${files}${recordingLine(m.meta)}${liveRefLine(m.meta)}${codingRefsLine(m.meta)}`;
 }
 
 /** A voice message's recording, for when the voice itself is needed (`voiceRecording`); its words are the body. */

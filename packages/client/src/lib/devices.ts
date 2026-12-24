@@ -28,6 +28,8 @@ import { type ComputerShape, computerKind, computerShape, osName, type Platform 
 import { norm as fold } from "./tool-review";
 import { isPersonal } from "./workspace-mode";
 
+export { WIFI_IPHONES_POLL_MS, wifiPairLive, xcodeFixLive } from "./device-polls";
+
 /**
  * Bring your own devices: the words, pictures and order the web and phone apps give the devices list
  * (`GET /devices`), the connect flows and the device notices. Platform-neutral.
@@ -801,9 +803,6 @@ export function androidSteps(
   return { states, now, open: asked ?? now, byHand };
 }
 
-/** How often an open phone guide asks its computer to look for a phone with no driver (it looks for a minute after). */
-export const PHONE_LOOK_MS = 20_000;
-
 /** How long the guide looks for a plugged phone before it says why one may not show up. */
 export const ANDROID_SLOW_MS = 30_000;
 
@@ -828,15 +827,6 @@ export const androidNotShowing = (os: string | null | undefined) => [
 
 /** Our phone app is in neither store yet, so a QR meant to open steps in it would only open a web page: hidden. */
 export const PHONE_APP_IN_STORE = { android: false, ios: false } as const;
-
-/** How often a Wi-Fi pairing is asked where it stands while it runs. */
-export const WIFI_PAIR_POLL_MS = 1500;
-/** How often a Mac's iPhones on its Wi-Fi are asked while its page or the iPhone guide is open. */
-export const WIFI_IPHONES_POLL_MS = 5000;
-
-/** The computer still looks for the phone, pairs or connects it. */
-export const wifiPairLive = (p: Pick<WifiPairing, "state"> | undefined) =>
-  p?.state === "waiting" || p?.state === "pairing" || p?.state === "connecting";
 
 /** Computers a person may pair a phone with over Wi-Fi: ones they may manage that run as a person (not a server). */
 export const wifiHosts = (hosts: readonly ComputerDevice[]) =>
@@ -975,13 +965,6 @@ export const doctorShown = (
   s: DeviceStatus | null | undefined,
   m: { kind?: string; app?: boolean } | null | undefined,
 ) => s?.kind === "offline" && !s.withHost && !s.elsewhere && Boolean(s.cause) && terminalInstall(m);
-
-/** How often the iPhone guide asks where a fix of the Mac's Xcode stands while it runs. */
-export const XCODE_FIX_POLL_MS = 1500;
-
-/** A fix of the Mac's Xcode still under way: the password window open, or its commands running. */
-export const xcodeFixLive = (fix: { state: string } | null | undefined) =>
-  fix?.state === "asking" || fix?.state === "running";
 
 export type XcodeFixStage = "offer" | "asking" | "running" | "done" | "missed" | "failed" | "still" | "terminal";
 

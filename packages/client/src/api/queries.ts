@@ -20,6 +20,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { codingPicks, codingPicksOf } from "../code/picks";
 import { type AccessBefore, type Level, saveLevelsUndoable, undoLevels } from "../lib/access-levels";
 import { moveInGroups } from "../lib/agent-groups";
 import {
@@ -3124,6 +3125,11 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
   const about = liveRefOf(meta);
   // "Citar" (several passages): each with its source's id; the server checks them and writes `meta.quotes`.
   const quotes = postedQuotes(meta);
+  const codingRefs = codingPicksOf(meta).map(({ handle, connectionId, sessionId }) => ({
+    handle,
+    connectionId,
+    sessionId,
+  }));
   return {
     body,
     clientId,
@@ -3134,6 +3140,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
     ...(steer ? { steer } : {}),
     ...(media ? { media: postedMedia(media) } : {}),
     ...(quotes.length > 0 ? { quotes } : {}),
+    ...(codingRefs.length > 0 ? { codingRefs } : {}),
     ...(about
       ? { liveRef: { artifactId: about.artifactId, ...(about.selection ? { selection: about.selection } : {}) } }
       : {}),
@@ -3238,6 +3245,11 @@ export function postMessageMutation(
   options: PostMessageOptions,
 ) {
   const key = keys.messages(orgId, channelId);
+  // The coding sessions it names go on the message's own copy: the outbox sends it from there.
+  const naming = (input: PostInput): PostInput => {
+    const picks = codingPicks(orgId, input.body);
+    return picks.length ? { ...input, meta: { ...input.meta, codingPicks: picks } } : input;
+  };
   return mutationOptions({
     meta: { silent: true },
     // Always tried: paused while the browser says offline, it would stay "enviando…" (and out of the outbox) until an
@@ -3245,8 +3257,9 @@ export function postMessageMutation(
     networkMode: "always",
     // Unanswered, it waits in the outbox and goes again with the same `clientId` (written once), unless its copy comes
     // over the socket first. Its copy stays "enviando…" through the tries `postMine` makes by itself.
-    mutationFn: (input: PostInput) => postMine(api, orgId, channelId, input, options.wait),
-    onMutate: ({ body, clientId, threadId, meta }) => {
+    mutationFn: (input: PostInput) => postMine(api, orgId, channelId, naming(input), options.wait),
+    onMutate: (input) => {
+      const { body, clientId, threadId, meta } = naming(input);
       const local: Message = {
         id: `local-${clientId}`,
         channelId,

@@ -384,6 +384,9 @@ function applyToCache(qc: QueryClient, orgId: string, channelId: string, event: 
     case "choices.updated":
       qc.setQueryData(keys.choices(orgId, event.choices.id), event.choices);
       break;
+    case "coding.session":
+      void qc.invalidateQueries({ queryKey: keys.codingTask(orgId, event.sessionId) });
+      break;
     case "message.actions":
       // An agent's receipts changed (undone, redone, a new one): replace the list.
       cacheMessageActions(qc, orgId, channelId, event.messageId, event.actions);

@@ -79,6 +79,8 @@ export interface McpTool {
   readOnlyHint?: boolean | null;
   /** The server's `destructiveHint` annotation, when it sends one. */
   destructiveHint?: boolean | null;
+  /** The tool's own `_meta`, when it sends one: what it says of itself to a client that knows the key. */
+  meta?: Record<string, unknown> | undefined;
 }
 
 export interface McpCallResult {
@@ -269,6 +271,7 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
             inputSchema: t.inputSchema as Record<string, unknown>,
             readOnlyHint: (t.annotations as { readOnlyHint?: boolean } | undefined)?.readOnlyHint ?? null,
             destructiveHint: (t.annotations as { destructiveHint?: boolean } | undefined)?.destructiveHint ?? null,
+            ...(t._meta ? { meta: t._meta as Record<string, unknown> } : {}),
           });
         }
         cursor = res.nextCursor;

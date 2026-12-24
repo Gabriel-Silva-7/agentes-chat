@@ -196,6 +196,7 @@ const LODI_APP_ONLY: Record<string, string> = {
   "PUT /agents/:agentId/coding": AT_THE_SCREEN,
   "POST /agents/:agentId/coding/projects": AT_THE_SCREEN,
   "POST /coding-tasks/:id": AT_THE_SCREEN,
+  "POST /coding-tasks/:id/merge": AT_THE_SCREEN,
   // The computer's owner enters the Wire code and controls disconnection in the app (ADR 0323).
   "POST /maestri": AT_THE_SCREEN,
   "DELETE /maestri/:id": AT_THE_SCREEN,

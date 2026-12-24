@@ -2,9 +2,9 @@ import {
   type BrowserHandoff,
   browserCardAt,
   browserShownAt,
-  type CodingProvider,
   type LiveRun,
   type Message,
+  type SessionApp,
   type TalkKind,
 } from "@agenteschat/client";
 import { firstUnreadId } from "@agenteschat/client/lib/chat-look";
@@ -28,7 +28,7 @@ export type Row =
   | { kind: "codeOrigin"; key: string; sessionId: string }
   /** The original request, read-only because the person sent it in the parent conversation. */
   | { kind: "codingRequest"; key: string; message: Message }
-  | { kind: "codingProgress"; key: string; provider: CodingProvider; text: string }
+  | { kind: "codingProgress"; key: string; app: SessionApp; text: string }
   /** A run in line for its computer (`conversationWaits`): no live row of its own, this one for all its messages. */
   | { kind: "wait"; key: string; wait: ConversationWait }
   /** An agent's browser card: its live run in the browser, or (no run row) a take over or a verification held here. */

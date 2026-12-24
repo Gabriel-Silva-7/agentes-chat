@@ -61,8 +61,7 @@ import type { MenuSymbol } from "@/ui/SystemMenu";
 import { sectorHref } from "../channel-sectors/logic";
 import { useMovesChannel } from "../channel-sectors/menus";
 import { askThreadWork } from "../chats/thread-work";
-import { CodingDetails } from "../coding/CodingDetails";
-import type { CodingRoot } from "../coding/logic";
+import { type CodingRoot, codingSessionHref } from "../coding/logic";
 import { setPinDraft } from "../dashboards/logic";
 import { chatHref } from "../links/logic";
 import { messageTalkFile } from "../live-files/talk/hooks";
@@ -559,15 +558,10 @@ export function useThreadOptionRows(of: ThreadOptionsOf | null): [OptionRow[], O
               icon: "code" as const,
               sf: "terminal" as const,
               label: t("coding.details"),
-              onPress: () =>
-                sheet.push(
-                  <CodingDetails
-                    id={coding.id}
-                    threadId={coding.threadId}
-                    agent={dir.agentById.get(coding.agentId)?.name}
-                    readOnly={!!of.readOnly || thread.state === "archived"}
-                  />,
-                ),
+              onPress: () => {
+                sheet.close();
+                router.push(codingSessionHref(coding.id, { readOnly: !!of.readOnly || thread.state === "archived" }));
+              },
             },
           ]
         : []),

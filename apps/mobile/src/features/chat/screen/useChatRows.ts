@@ -7,6 +7,7 @@ import {
   type Message,
   type ReceiptsState,
   type RunConsultation,
+  sessionApp,
   useApi,
   useConsultations,
   useSteerState,
@@ -258,11 +259,11 @@ export function useChatRows({
       ...captchas.map((c) => ({ kind: "browser" as const, key: `browser-${c.agentId}`, run: null, captcha: c })),
       ...making.map((run) => ({ kind: "image" as const, key: `image-${run.runId}`, run })),
       ...waits.map((wait) => ({ kind: "wait" as const, key: `wait-${wait.runId ?? wait.agentId}`, wait })),
-      ...(progress && task?.provider
-        ? [{ kind: "codingProgress" as const, key: "coding-progress", provider: task.provider, text: progress }]
+      ...(progress && task
+        ? [{ kind: "codingProgress" as const, key: "coding-progress", app: sessionApp(task), text: progress }]
         : []),
     ],
-    [browsing, held, captchas, making, waits, progress, task?.provider],
+    [browsing, held, captchas, making, waits, progress, task],
   );
   // The exchanges a hand-off card stands for, the same lists while they are the same: the rows aren't drawn again.
   const earlierNow = relaysNow.earlier;

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { type ApiClient, ApiError, useLeaveChannel } from "@agenteschat/client";
 import { useState } from "react";
-import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
+import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { meWithRole, withChatPrefs } from "../../../web/test/fake-api";
 import {
   above,
@@ -17,7 +17,7 @@ import {
   sockets,
   toMe,
 } from "../chat";
-import { animate, chatList, given, keyboard, keys, now, scroll, styleOf, tell } from "../native";
+import { animate, chatList, given, keyboard, keys, now, resizeChatList, scroll, styleOf, tell } from "../native";
 import {
   asked,
   controls,
@@ -548,6 +548,27 @@ test("a drag right after a send takes the conversation back from its glide, the 
   expect(chatList.props.freeze.get()).toBe(true);
   await act(async () => chatList.props.onScrollBeginDrag());
   expect(chatList.props.freeze.get()).toBe(false);
+});
+
+test("at the end, a card that opens tall is followed to its last line, unless a drag took the list meanwhile", async () => {
+  const grown = async (meanwhile: () => void) => {
+    await openChat();
+    // Past its opening: a finger was on it.
+    fireEvent.touchStart(on().getAllByText(/Achei a causa/)[0] as Element);
+    await act(async () => resizeChatList(900));
+    holdTimers();
+    chatList.moves.splice(0);
+    // The list's own follow stopped short of it.
+    chatList.gap = 130;
+    await act(async () => resizeChatList(1100));
+    await act(async () => meanwhile());
+    await goBy(400);
+    globalThis.setTimeout = real;
+    chatList.gap = 0;
+    return chatList.moves.map((move) => move.to);
+  };
+  expect(await grown(() => {})).toContain("end");
+  expect(await grown(() => chatList.props.onScrollBeginDrag())).toEqual([]);
 });
 
 describe("under a sheet the conversation ignores the keyboard", () => {

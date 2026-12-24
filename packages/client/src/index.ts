@@ -270,6 +270,7 @@ export {
   useSaveCodeFile,
 } from "./code";
 export * from "./code/coding";
+export * from "./code/session";
 export {
   applyDashboardEvent,
   type BarsWidgetSpec,
