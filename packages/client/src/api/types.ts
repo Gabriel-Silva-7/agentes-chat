@@ -3021,6 +3021,18 @@ export interface ApprovalEmail {
   body: string;
   /** The message it answers or forwards (its sender may be unknown). */
   original: { subject: string; from: string | null } | null;
+  /** The files that leave with it; absent from an older server. */
+  files?: ApprovalEmailFile[];
+}
+
+export interface ApprovalEmailFile {
+  /** The Drive's, which whoever reads the card may not see; null: one the forwarded message came with. */
+  id: string | null;
+  /** The version that leaves; null for a file people edit live, which opens as it is now. */
+  version: number | null;
+  /** As it is attached, its extension included. */
+  name: string;
+  size: number;
 }
 
 /** Who asked when nobody was watching (`approvals.origin`). */
@@ -11293,7 +11305,8 @@ export interface AgentEmailItem {
   releasable?: boolean;
   /** It came in and I haven't opened its conversation since. */
   unread?: boolean;
-  attachments: { name: string; size: number }[];
+  /** `id` and `version` (null: open it as it is now): the Drive's, on what the agent attached. */
+  attachments: { id?: string; version?: number | null; name: string; size: number }[];
   /** The person who approved it, or `itself`; null for one that came in. */
   sentBy: "itself" | { userId: string } | null;
 }

@@ -102,7 +102,18 @@ test("approvals API: one that holds something from inside is approved by itself,
     status: 200,
     body: { approvals: [], skipped: [id] },
   });
-  expect(await api(`/${id}/approve`, { read: true })).toMatchObject({ status: 200, body: { status: "approved" } });
+  // An email with files also takes that they were named, which an app older than them never says.
+  const [asked] = await t.db.select().from(schema.approvals);
+  const email = { tool: "mail_own_send", params: { file_ids: [crypto.randomUUID()] } };
+  await t.db.update(schema.approvals).set(email);
+  expect(await api(`/${id}/approve`, { read: true })).toMatchObject({ status: 409 });
+  await t.db.update(schema.approvals).set({ origin: null });
+  expect(await api("/decide", { ids: [id], decision: "approve" })).toMatchObject({ body: { skipped: [id] } });
+  await t.db.update(schema.approvals).set({ origin: asked?.origin, tool: asked?.tool, params: asked?.params });
+  expect(await api(`/${id}/approve`, { read: true, files: true })).toMatchObject({
+    status: 200,
+    body: { status: "approved" },
+  });
   await t.drain();
   expect(merged).toEqual([{ pr: 42 }]);
 });

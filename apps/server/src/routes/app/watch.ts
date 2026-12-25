@@ -37,7 +37,7 @@ const WatchItem = z
     look: Look,
     approval: z.object({ id: z.uuid(), title: z.string(), why: z.string(), expiresAt: z.number() }).nullable().openapi({
       description:
-        "An approval to decide (`POST …/approvals/{id}/approve` or `refuse`). Null on one that has to be read first, on the phone.",
+        "An approval to decide (`POST …/approvals/{id}/approve` or `refuse`). Null on one decided on the phone: one that has to be read first, or an email with files.",
     }),
   })
   .openapi("WatchItem");

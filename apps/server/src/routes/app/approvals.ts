@@ -57,6 +57,19 @@ export const ApprovalEmail = z
       .object({ subject: z.string(), from: z.string().nullable() })
       .nullable()
       .openapi({ description: "The message it answers or forwards." }),
+    files: z
+      .array(
+        z.object({
+          id: z.string().nullable().openapi({ description: "The Drive's; null: one the forwarded message came with." }),
+          version: z.number().int().nullable().openapi({
+            description: "The version that leaves; null for a file people edit live, which opens as it is now.",
+          }),
+          name: z.string().openapi({ example: "October invoice.pdf" }),
+          size: z.number().int(),
+        }),
+      )
+      .optional()
+      .openapi({ description: "The files that leave with it." }),
   })
   .openapi("ApprovalEmail");
 
@@ -257,7 +270,13 @@ const AgentParams = OrgParams.extend({ agentId: z.uuid() });
 /** The card it was decided from, for the audit's "via" (ADR 0137 §4): ignored unless that card lists it. */
 const Via = z.uuid().optional().openapi({ description: "The right hand's approvals card it was decided from." });
 const Decision = z.object({ reason: z.string().max(APPROVAL_REASON_MAX).optional(), via: Via });
+/** Sent by an app that names an email's files (`ApprovalEmail.files`) wherever it approves. */
+const Files = z.boolean().optional().openapi({
+  description:
+    "The person was shown the name of each file the email carries: approving one with files of the Drive takes it (else 409 `approval.read_first`, or `skipped` among several).",
+});
 const Approve = Decision.extend({
+  files: Files,
   always: z.boolean().optional().openapi({
     description:
       "Also approve this kind for good (only where `approveAlways` is set, else 409 `approval.always_unavailable`). On a plan ask (`answer_with_plan`): its plan answers this person from now on.",
@@ -336,6 +355,7 @@ export function approvalRoutes(deps: AppDeps) {
             decision: z.enum(["approve", "refuse"]),
             reason: z.string().max(APPROVAL_REASON_MAX).optional(),
             via: Via,
+            files: Files,
             only: z.literal("routine").optional().openapi({
               description:
                 "Decide only the ones the server calls `routine` among these ids. Every other stays waiting and comes back in `skipped`.",
@@ -387,8 +407,7 @@ export function approvalRoutes(deps: AppDeps) {
       }),
       async (c) => {
         const { orgId, approvalId } = c.req.valid("param");
-        const input: { reason?: string; always?: boolean; everyone?: boolean; via?: string; read?: boolean } =
-          c.req.valid("json");
+        const input: z.infer<typeof Approve> = c.req.valid("json");
         const view = await decideApproval(
           {
             db,
@@ -405,6 +424,7 @@ export function approvalRoutes(deps: AppDeps) {
             everyone: decision === "approve" && input.everyone === true,
             via: input.via,
             read: input.read,
+            files: input.files,
           },
         );
         deps.wakeWorkers?.();

@@ -49,6 +49,14 @@ interface FakeReceived {
   virus: boolean;
 }
 
+/** A file on an email that leaves, as it came over the wire. */
+interface FakeFile {
+  filename: string;
+  /** Base64. */
+  content: string;
+  content_type: string;
+}
+
 /** An email that left, as whoever got it would see it. */
 export interface FakeSentEmail {
   id: string;
@@ -60,6 +68,7 @@ export interface FakeSentEmail {
   bcc: string[];
   subject: string;
   text: string;
+  attachments: FakeFile[];
   /** Sent as a draft, so past MillionSend's own rules. */
   approved: boolean;
   /** `queued` while MillionSend itself still holds it. */
@@ -77,6 +86,7 @@ interface FakeDraft {
   bcc: string[];
   subject: string | null;
   text: string | null;
+  attachments: FakeFile[];
   status: "draft" | "pending_approval" | "sent" | "rejected" | "expired";
   reasons: string[];
   emailId: string | null;
@@ -226,7 +236,7 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
     email_id: d.emailId,
     status: d.status,
     approval_reasons: d.reasons,
-    attachments: [],
+    attachments: d.attachments.map(({ filename }) => ({ filename })),
   });
   const wireSent = (e: FakeSentEmail) => ({
     id: e.id,
@@ -298,6 +308,7 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
       bcc: [],
       subject: null,
       text: null,
+      attachments: [],
       status: "draft",
       reasons: [],
       emailId: null,
@@ -368,7 +379,7 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
         const draft = unsentAnswer(inbox, emailId) ?? newDraft(inbox, { answers: emailId });
         return { draft: Object.assign(draft, fields, { status: "pending_approval", reasons: [...state.holdReplies] }) };
       }
-      return { sent: leave(inbox, { ...fields, approved: false }) };
+      return { sent: leave(inbox, { ...fields, attachments: [], approved: false }) };
     });
   }
 
@@ -389,6 +400,7 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
         bcc: draft.bcc,
         subject: draft.subject ?? "",
         text: draft.text ?? "",
+        attachments: draft.attachments,
         approved: true,
       });
       Object.assign(draft, { status: "sent", emailId: email.id, threadId: email.threadId, reasons: [] });
@@ -416,6 +428,7 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
     for (const field of ["to", "cc", "bcc"] as const) if (field in body) draft[field] = strings(body[field]);
     if ("subject" in body) draft.subject = body.subject === null ? null : String(body.subject);
     if ("text" in body) draft.text = body.text === null ? null : String(body.text);
+    if ("attachments" in body) draft.attachments = (body.attachments as FakeFile[] | null) ?? [];
   }
 
   function underInbox(call: Call, inbox: FakeInbox, rest: string): Answer {

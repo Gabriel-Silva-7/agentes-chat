@@ -78,6 +78,7 @@ import { gitVerbOf } from "../git/hosts/refs";
 import { mergeReposOfCall, recordMergeDone, reposOfGithubCall } from "../git/repos";
 import { appAuthorOf } from "../integrations/author";
 import { MAIL_SCOPES } from "../mail/accounts";
+import { fileIdsOf } from "../mail/files";
 import { ownTyped } from "../message-origin";
 import { missionOfRun } from "../mission-context";
 import { WITHDRAW_REQUEST_TOOL } from "../open-requests";
@@ -2179,14 +2180,16 @@ export function createToolGateway(deps: {
       }
       // What leaves a stranger's run while it may hold something from inside waits for a person who is shown all of it:
       // an email, and a page or a search, whose address or words can carry it out. A follow-up's note would go on to a
-      // run that reads as holding nothing.
+      // run that reads as holding nothing. An email with files always waits, a mailbox's too: `holdsInside` reads words,
+      // not what a file holds.
       const opensWeb = !tool.connectionId && PUBLIC_READS.has(tool.name);
       const followsUp = !tool.connectionId && tool.name === FOLLOW_UP_TOOL;
+      const sendsMail = isOwnMail(tool) && tool.sensitive === true;
+      const sendsFiles = (sendsMail || tool.scope === MAIL_SCOPES.send) && fileIdsOf(call.input).length > 0;
       const inside =
         stranger &&
         mailFed(authority) &&
-        ((isOwnMail(tool) && tool.sensitive === true) || opensWeb || followsUp) &&
-        (await holdsInside(ctx.db, ctx, authority.mail));
+        (sendsFiles || ((sendsMail || opensWeb || followsUp) && (await holdsInside(ctx.db, ctx, authority.mail))));
       const insideRefusal = !inside
         ? null
         : followsUp
@@ -2597,7 +2600,7 @@ export function createToolGateway(deps: {
         if (asked && !asked.ok)
           return finish({ content: fromApp(authority) ? UNSAID_REFUSAL : asked.message, isError: true }, "refused");
         const params = asked?.snapshot ? { ...call.input, snapshot: asked.snapshot } : call.input;
-        const described = tool.describe?.(params) ?? { title: `${tool.name}`, detail: canonicalJson(params) };
+        const described = tool.describe?.(params, inside) ?? { title: `${tool.name}`, detail: canonicalJson(params) };
         const detail = await cardDetailOf(tool, call.input, ctx, described.detail);
         const connectionId = tool.connectionId ?? null;
         const hash = actionHash({ tool: tool.name, scope: tool.scope, connectionId, params });
@@ -2651,8 +2654,8 @@ export function createToolGateway(deps: {
               params,
               actionHash: hash,
               title: cutMarked(onCard(described.title), 300),
-              // An email of the agent's own is drawn as plain text, and is what is sent: whole, word for word.
-              detail: isOwnMail(tool) ? detail : cutMarked(onCard(detail), APPROVAL_DETAIL_CHARS),
+              // An email is drawn as plain text, and what the card names is what is sent: word for word.
+              detail: isOwnMail(tool) || tool.wholeDetail ? detail : cutMarked(onCard(detail), APPROVAL_DETAIL_CHARS),
               why: said,
               // `stranger`, `inside`: a no to it teaches nothing, and a yes needs the whole of it shown (`readFirst`).
               origin: stranger

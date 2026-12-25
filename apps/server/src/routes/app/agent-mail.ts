@@ -95,7 +95,16 @@ const Item = z
         "`received`, `held`; an email of the agent's: `sending`, `sent`, `delivered`, `bounced`, `complained`, `failed`.",
     }),
     reason: z.string().nullable(),
-    attachments: z.array(z.object({ name: z.string(), size: z.number().int() })),
+    attachments: z.array(
+      z.object({
+        id: z.uuid().optional().openapi({ description: "The Drive's, on a file the agent attached." }),
+        version: z.number().int().nullable().optional().openapi({
+          description: "The version that went; null for a file people edit live.",
+        }),
+        name: z.string(),
+        size: z.number().int(),
+      }),
+    ),
     sentBy: z
       .union([z.literal("itself"), z.object({ userId: z.string() })])
       .nullable()

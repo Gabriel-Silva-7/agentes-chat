@@ -2512,20 +2512,34 @@ const SENT_FORMATS: ReadonlySet<string> = new Set(["pdf", "docx", "md", "xlsx", 
 export const SENT_EXPORT_MAX_BYTES = 50 * 1024 * 1024;
 const SENT_ID = /^([0-9a-f-]{36})(?:\.(\w+))?$/i;
 
+/** A file on its way out of the workspace (`sentFileOf`): what a card says of it, and its bytes. */
+export interface SentFile {
+  /** As it was asked for: the file's id, with the format when it was given one. */
+  id: string;
+  /** The state of the file these are of: an uploaded file's or a table's version, a live file's last change after an `h`. */
+  pin: string;
+  name: string;
+  contentType: string;
+  size: number;
+  read(): Promise<Uint8Array>;
+}
+
 /**
- * A file's bytes as the actor reads it, for a connector that posts it elsewhere (ADR 0170): an uploaded file's own and
- * a voice clip's recording by the clip's id (an ending after the id must be the file's own), and a file written here as
- * its download, in the format its id ends with (`<id>.docx`) or its kind's (`SENT_AS`; a document whose letters our
- * PDFs can't draw goes as Word). Refused over `maxBytes`, a file written here over `SENT_EXPORT_MAX_BYTES` too; without
- * `maxBytes`, only what was uploaded or recorded is taken.
+ * A file as the actor reads it, for what posts it elsewhere (ADR 0170): an uploaded file's own and a voice clip's
+ * recording by the clip's id (an ending after the id must be the file's own), and a file written here as its download,
+ * in the format its id ends with (`<id>.docx`) or its kind's (`SENT_AS`; a document whose letters our PDFs can't draw
+ * goes as Word). Refused over `maxBytes`, a file written here over `SENT_EXPORT_MAX_BYTES` too; without `maxBytes`, only
+ * what was uploaded or recorded is taken. `pin`: that state of it and no other, so a live file changed since is refused.
+ * No `actor`: this server goes on with a file an agent sent, which was checked then.
  */
-export async function fileBytesOf(
+export async function sentFileOf(
   deps: ArtifactDeps,
-  actor: ArtifactActor,
+  actor: ArtifactActor | null,
   orgId: string,
   fileId: string,
   maxBytes?: number,
-) {
+  pin?: string,
+): Promise<SentFile> {
   const [, id = "", ending] = SENT_ID.exec(fileId) ?? [];
   if (!UUID.test(id)) throw new ValidationError(`${fileId} isn't a Drive file's id`);
   const ext = ending?.toLowerCase();
@@ -2535,12 +2549,14 @@ export async function fileBytesOf(
     }
     if (maxBytes !== undefined) assertFileSize(size, maxBytes);
   };
-  const voice = await recordingFor(deps, actor, orgId, id);
+  const voice = actor ? await recordingFor(deps, actor, orgId, id) : await voiceRecording(deps, null, orgId, id);
   if (voice) {
-    checkStored(voice.name, voice.size);
-    return { name: voice.name, contentType: voice.contentType, bytes: await voice.read() };
+    const { name, contentType, size } = voice;
+    checkStored(name, size);
+    return { id: fileId, pin: "1", name, contentType, size, read: () => voice.read() };
   }
-  const a = await readable(deps, actor, orgId, id);
+  const a = actor ? await readable(deps, actor, orgId, id) : await loadArtifact(deps.db, orgId, id);
+  if (!a) throw new NotFoundError("Artifact not found", "artifact.not_found");
   const own = SENT_AS[a.kind];
   if (own && maxBytes !== undefined) {
     if (ext && !SENT_FORMATS.has(ext)) {
@@ -2551,18 +2567,45 @@ export async function fileBytesOf(
     }
     const format = (ext as ArtifactFileFormat | undefined) ?? own;
     const max = Math.min(maxBytes, SENT_EXPORT_MAX_BYTES);
-    const out = await downloadOf(deps, a, { format, sent: { maxBytes: max, orWord: !ext } });
+    const live = isLiveArtifactKind(a.kind);
+    const version = live ? a.currentVersion : pin ? Number(pin) : a.currentVersion;
+    const out = await downloadOf(deps, a, {
+      format,
+      sent: { maxBytes: max, orWord: !ext },
+      ...(live ? {} : { version }),
+    });
+    const now = live ? `h${out.head}` : String(version);
+    if (pin && pin !== now) throw new ConflictError("this file was changed since", "artifact.changed_since");
     assertFileSize(out.body.byteLength, max);
     // Its title as people read it: a download's name keeps only the letters A to Z.
     const name = cleanFileName(`${a.title.replace(/[\\/]/g, "-")}.${extensionOf(out.filename)}`);
-    return { name, contentType: out.contentType, bytes: out.body };
+    const { body, contentType } = out;
+    return { id: fileId, pin: now, name, contentType, size: body.byteLength, read: async () => body };
   }
   if (a.kind !== "file") throw new ValidationError(`this artifact is a ${a.kind}, not an uploaded file`);
-  const v = await versionRow(deps.db, a);
+  const v = await versionRow(deps.db, a, pin ? Number(pin) : undefined);
   const name = v.fileName ?? "file";
   checkStored(name, v.size);
-  const { body } = await readVersion(deps, a, v);
-  return { name, contentType: fileContentType(name, v.contentType), bytes: body };
+  return {
+    id: fileId,
+    pin: String(v.version),
+    name,
+    contentType: fileContentType(name, v.contentType),
+    size: v.size,
+    read: async () => (await readVersion(deps, a, v)).body,
+  };
+}
+
+/** `sentFileOf` with its bytes, for what sends it at once. */
+export async function fileBytesOf(
+  deps: ArtifactDeps,
+  actor: ArtifactActor,
+  orgId: string,
+  fileId: string,
+  maxBytes?: number,
+) {
+  const { name, contentType, read } = await sentFileOf(deps, actor, orgId, fileId, maxBytes);
+  return { name, contentType, bytes: await read() };
 }
 
 /**
@@ -4492,12 +4535,16 @@ interface DownloadOptions {
   sent?: { maxBytes: number; orWord: boolean };
 }
 
+interface Download {
+  body: Uint8Array;
+  contentType: string;
+  filename: string;
+  /** A live file's: the number of the last change in it (0 with no live document). */
+  head?: number;
+}
+
 /** `artifactFile` of a file already checked for who reads it. */
-async function downloadOf(
-  deps: ArtifactDeps,
-  a: ArtifactRow,
-  options: DownloadOptions,
-): Promise<{ body: Uint8Array; contentType: string; filename: string }> {
+async function downloadOf(deps: ArtifactDeps, a: ArtifactRow, options: DownloadOptions): Promise<Download> {
   const v = await versionRow(deps.db, a, options.version);
   if (isLiveArtifactKind(a.kind)) return liveFile(deps, a, a.kind, v, options);
   if (a.kind === "file") {
@@ -4584,11 +4631,12 @@ export function setLiveExporter(exporter: LiveExporter | null) {
 }
 
 /** A live file's document at its head, or at its latest version when it has no live document (never one made here). */
-async function liveHeadDoc(deps: ArtifactDeps, a: ArtifactRow): Promise<Y.Doc> {
+async function liveHeadDoc(deps: ArtifactDeps, a: ArtifactRow): Promise<{ doc: Y.Doc; head: number }> {
   const stored = await loadStored(deps.db, a.orgId, a.id);
-  if (stored) return docOf(stored.state, stored.changes);
+  if (stored) return { doc: docOf(stored.state, stored.changes), head: stored.seq };
   const v = await versionRow(deps.db, a);
-  return versionDoc(a.kind as LiveArtifactKind, (await readVersion(deps, a, v)).body, v.contentType);
+  const { body } = await readVersion(deps, a, v);
+  return { doc: versionDoc(a.kind as LiveArtifactKind, body, v.contentType), head: 0 };
 }
 
 /** A live file's download: its head (no version asked) or a version's snapshot, as the exporter writes it. */
@@ -4598,11 +4646,11 @@ async function liveFile(
   kind: LiveArtifactKind,
   v: VersionRow,
   options: DownloadOptions,
-): Promise<{ body: Uint8Array; contentType: string; filename: string }> {
-  const doc =
+): Promise<Download> {
+  const { doc, head } =
     options.version === undefined
       ? await liveHeadDoc(deps, a)
-      : versionDoc(kind, (await readVersion(deps, a, v)).body, v.contentType);
+      : { doc: versionDoc(kind, (await readVersion(deps, a, v)).body, v.contentType), head: undefined };
   try {
     const { sent } = options;
     if (sent) assertFileSize(await exportPictureBytes(deps, a, kind, doc), sent.maxBytes);
@@ -4611,15 +4659,15 @@ async function liveFile(
     if (kind === "document") {
       // Written here, with or without the Office exporter (ADR 0200).
       const out = await documentExport(deps, a, doc, format);
-      return { body: out.body, contentType: out.contentType, filename: fileName(a, v.version, out.ext) };
+      return { body: out.body, contentType: out.contentType, filename: fileName(a, v.version, out.ext), head };
     }
     if (liveExporter) {
       const out = await liveExporter({ deps, artifact: a, kind, doc, format });
-      return { body: out.body, contentType: out.contentType, filename: fileName(a, v.version, out.ext) };
+      return { body: out.body, contentType: out.contentType, filename: fileName(a, v.version, out.ext), head };
     }
     if (kind === "canvas" && (format === null || format === "json")) {
       const body = new TextEncoder().encode(JSON.stringify(doc.toJSON()));
-      return { body, contentType: "application/json", filename: fileName(a, v.version, "json") };
+      return { body, contentType: "application/json", filename: fileName(a, v.version, "json"), head };
     }
     const asked = (format ?? EXTENSIONS[kind]).toUpperCase();
     throw new ValidationError(`${asked} export is not available on this server`, "artifact.format_unavailable");
@@ -4947,7 +4995,7 @@ export async function copyLiveArtifact(
     sharing?: FileSharing;
   },
 ): Promise<ArtifactView> {
-  const doc = await liveHeadDoc(deps, a);
+  const { doc } = await liveHeadDoc(deps, a);
   try {
     return await insertLiveArtifact(deps, actor, orgId, {
       kind,

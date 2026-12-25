@@ -250,7 +250,12 @@ function trashTitle(t: TFunction, approval: TitledApproval): string {
 function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
   if (approval.email) {
     const words = emailTitleWords(approval.email);
-    return (t as unknown as Tt)(words.key, words.values);
+    const label = (t as unknown as Tt)(words.key, words.values);
+    const files = approval.email.files ?? [];
+    // Every one, whatever the length: where nothing else names them, a yes rests on this line.
+    return files.length > 0
+      ? t("approval.valueLine", { label, value: files.map((file) => file.name).join(", ") })
+      : label;
   }
   if (driveTrash(approval)) return trashTitle(t, approval);
   const plan = planAskOf(approval);

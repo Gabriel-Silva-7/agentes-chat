@@ -154,6 +154,21 @@ test("'Aprovar todos' per agent: each agent with two or more requests this perso
   expect(approveAllByAgent([ask("a1"), ask("a2", { expiresAt: new Date(NOW - 1).toISOString() })], NOW)).toEqual([]);
 });
 
+test("the line of all an agent's requests leaves out an email with files, which it doesn't name", () => {
+  const letter = {
+    ...{ verb: "send" as const, mailbox: "Ana", provider: null, original: null },
+    ...{ from: "ana@example.com", to: ["bia@example.com"], cc: [], bcc: [], subject: "Hello", body: "" },
+  };
+  const files = [{ id: null, version: null, name: "salaries.txt", size: 3 }];
+  const list = [ask("a", { email: letter }), ask("b"), ask("c", { email: { ...letter, files } })];
+  expect(approveAllByAgent(list, NOW).map((g) => [g.items.map((a) => a.id), g.ids])).toEqual([
+    [
+      ["a", "b"],
+      ["a", "b"],
+    ],
+  ]);
+});
+
 test("one to read first is left out of approving several, and nobody else is named for it", () => {
   const items = [ask("a"), ask("b", { readFirst: true }), ask("c", { canDecide: false })];
   expect(approveAllScope(items, NOW)).toEqual({ ids: ["a"], waiting: 3, blocked: 1 });

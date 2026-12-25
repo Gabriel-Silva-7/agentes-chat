@@ -35,11 +35,13 @@ export function approveAllScope(items: readonly Approval[], now = Date.now()) {
 
 /**
  * "Aprovar todos" / "Recusar todos" per agent, over every card (the inbox, the phone's list): each agent with at least
- * two waiting requests this person may decide, its own requests in the order asked (what `approveAllScope` covers).
+ * two waiting requests this person may decide, its own requests in the order asked (what `approveAllScope` covers). An
+ * email with files is decided where they are named, which this line doesn't do.
  */
 export function approveAllByAgent(list: readonly Approval[], now = Date.now()) {
   const byAgent = new Map<string, Approval[]>();
-  for (const a of [...list].sort(byAsked)) byAgent.set(a.agentId, [...(byAgent.get(a.agentId) ?? []), a]);
+  const said = list.filter((a) => !a.email?.files?.length);
+  for (const a of said.sort(byAsked)) byAgent.set(a.agentId, [...(byAgent.get(a.agentId) ?? []), a]);
   return [...byAgent.entries()]
     .map(([agentId, items]) => ({ agentId, items, ids: approveAllScope(items, now).ids }))
     .filter((g) => g.ids.length > 1);

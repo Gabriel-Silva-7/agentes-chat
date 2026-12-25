@@ -27,6 +27,7 @@ import { AgentAvatar } from "@/components/AgentAvatar";
 import { AskAgentButton } from "@/components/AskAgentButton";
 import { MenuEntries } from "@/components/DesktopMenus";
 import { DetailsLink } from "@/components/details-link";
+import { useOpenEmailFile } from "@/components/EmailFiles";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -274,6 +275,19 @@ export function EmailThread({
   );
 }
 
+/** The name of a file the agent attached, which opens it for whoever sees it in the Drive. */
+function SentFile({ file }: { file: { id: string; version?: number | null; name: string } }) {
+  const open = useOpenEmailFile({ id: file.id, version: file.version ?? null });
+  const name = <bdi>{sentWords(file.name)}</bdi>;
+  return open ? (
+    <Button variant="link" onClick={open}>
+      {name}
+    </Button>
+  ) : (
+    name
+  );
+}
+
 const FactLine = ({ icon, children }: { icon: IconName; children: ReactNode }) => (
   <p className="agp-mail__fact ac-iconline">
     <Icon name={icon} size={14} />
@@ -386,7 +400,12 @@ function EmailItem({
         {item.attachments.map((file, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: two files of one email may have one name
           <FactLine key={i} icon="file">
-            <bdi>{sentWords(file.name) || t("live.conversation.untitled")}</bdi> {formatBytes(i18n.language, file.size)}
+            {file.id ? (
+              <SentFile file={{ ...file, id: file.id }} />
+            ) : (
+              <bdi>{sentWords(file.name) || t("live.conversation.untitled")}</bdi>
+            )}{" "}
+            {formatBytes(i18n.language, file.size)}
           </FactLine>
         ))}
         {line && <FactLine icon={line.sign}>{line.text}</FactLine>}

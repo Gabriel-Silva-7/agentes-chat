@@ -9,12 +9,14 @@
 import { simpleParser } from "mailparser";
 import { arr, type Obj, obj, parseAddressList, str, toIsoDate } from "./composio-mail";
 import { isUuid } from "./machine-protocol";
-import { FileTooLargeError, type MailAddress, MailAuthError, MailError } from "./mail";
+import { FileTooLargeError, type MailAddress, MailAuthError, MailError, type MailFile } from "./mail";
 import { readCapped } from "./read-capped";
 import { verifyStandardWebhook } from "./standard-webhooks";
 
 const REQUEST_TIMEOUT_MS = 30_000;
 const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+/** What MillionSend takes of files on one email, before base64. */
+export const AGENT_MAIL_FILES_MAX_BYTES = 10 * 1024 * 1024;
 /** How long to wait for a request that is still running under the same key. */
 const SAME_KEY_RETRY_MS = 5000;
 
@@ -123,6 +125,8 @@ export interface AgentMailDraft {
   subject: string;
   text: string;
   answers?: { threadId: string; emailId: string };
+  /** `AGENT_MAIL_FILES_MAX_BYTES` in all; a program or a script among them is refused (`validation_error`). */
+  attachments?: MailFile[];
 }
 
 /** A domain at MillionSend. */
@@ -185,12 +189,7 @@ export interface AgentMail {
    * `not_found` for a file of an email this inbox didn't get, or whose verdict here isn't clean or released.
    * `suspicious`: one of that verdict will do too, as its caller holds those by itself and let this one out.
    */
-  attachment(
-    inboxId: string,
-    emailId: string,
-    attachmentId: string,
-    o?: { suspicious: boolean },
-  ): Promise<{ filename: string; contentType: string; data: Uint8Array }>;
+  attachment(inboxId: string, emailId: string, attachmentId: string, o?: { suspicious: boolean }): Promise<MailFile>;
   /**
    * Answers one email by MillionSend's rules for agents. It goes to the email's Reply-To when it has one, and not to
    * its sender: unless `replyTo` is empty or `from` alone, use `createDraft`, which names its recipients. Held, it
@@ -673,8 +672,13 @@ export function createAgentMail(options: {
       };
     },
 
-    async createDraft({ inboxId, to, cc, bcc, subject, text, answers }) {
-      const content = { to, cc, bcc, subject, text };
+    async createDraft({ inboxId, to, cc, bcc, subject, text, answers, attachments = [] }) {
+      const files = attachments.map(({ filename, contentType, data }) => ({
+        filename,
+        content: Buffer.from(data).toString("base64"),
+        content_type: contentType,
+      }));
+      const content = { to, cc, bcc, subject, text, ...(files.length > 0 ? { attachments: files } : {}) };
       const made = await post(inboxId, "/drafts", {
         ...content,
         ...(answers ? { thread_id: idOf(answers.threadId), reply_to_email_id: idOf(answers.emailId) } : {}),
@@ -684,7 +688,7 @@ export function createAgentMail(options: {
       if (made.status === 200) {
         // The unsent one that already answers this email, as it was.
         const path = `/inboxes/${idOf(inboxId)}/drafts/${draftId}`;
-        const patched = await request("PATCH", path, { ...content, attachments: null });
+        const patched = await request("PATCH", path, { attachments: null, ...content });
         if (patched.status === 409) {
           throw draftChanged();
         }

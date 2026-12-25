@@ -153,6 +153,17 @@ address is on for every agent.
     taken in from what we keep of it, if anything, and not answered. Only a person in the app reads a held email's text,
     asked for each time and on record in the audit log: no tool, prompt, search or notification of an agent's has it, nor a
     program connected over `/mcp`.
+21. **Files of the Drive go on an email only by a person's yes**, unless the agent never asks. `file_ids` on
+    `mail_own_send` and `mail_own_reply` takes up to 10, 10 MB in all, each read as the agent; a document goes in the
+    format its id ends with (ADR 0200). No rule about who the email is for lets one go by itself, and in a stranger's run
+    it always asks, on a card to read whole: whether the run holds something from inside is read from its words
+    (`holdsInside`), which say nothing of what a file holds. So does an email with files that run sends from a connected
+    mailbox, whose card then has all of its text. That run hears nothing of a file it may not have on its own address,
+    not even why. The card names each file with its size, and its line there keeps the version it names: a yes sends that
+    version under that name, and a document changed or renamed since is not sent. The email's row keeps the file ids,
+    never the bytes, so one that waits for the provider reads them again and leaves with the same ones or not at all.
+    A yes counts only from a place that names the files (`files` on the decision): an app older than them is refused
+    with `approval.read_first`, and the watch sends the person to the phone.
 
 ## Consequences
 
@@ -193,6 +204,9 @@ address is on for every agent.
 - Migration 0538 adds `agent_mail_reads` and `agent_mail_spam_senders`, `stored_at` and `set_aside` on `agent_mail_items`,
   `mail_set_aside` on `agent_runs`, and `name_servers` on `agent_mail_domains`: who hosts the DNS of a workspace's domain,
   so its records are shown the way that host takes them. Every app of the workspace hears that some email of an agent's changed, never whose.
+- A request's title names every file its email carries (`approvalTitle`): on the phone's cards, in the email of what
+  waits and on an outside chat; a push says as much of it as fits. The web lists them under the title instead. A phone
+  app built before that can't approve an email with files, only refuse it.
 
 ## Alternatives considered
 

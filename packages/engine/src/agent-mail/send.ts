@@ -1,7 +1,17 @@
-import { type AgentMail, AgentMailError, type AgentMailSent, MailAuthError } from "@agenteschat/adapters";
+import {
+  AGENT_MAIL_FILES_MAX_BYTES,
+  type AgentMail,
+  AgentMailError,
+  type AgentMailSent,
+  MailAuthError,
+  type MailFile,
+} from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, gt, lt, schema, sql } from "@agenteschat/db";
+import { type ArtifactDeps, type SentFile, sentFileOf } from "../artifacts";
 import { recordAudit } from "../audit";
 import { plainLines } from "../email/inert";
+import { ConflictError, NotFoundError, ValidationError } from "../errors";
+import { shownName, withBytes } from "../mail/files";
 import { addressDomain, oneLine } from "../mail/text";
 import { recordOperatorEvent } from "../operator-events";
 import { enqueue } from "../outbox";
@@ -39,6 +49,12 @@ export interface OwnEmail {
   /** The email it answers, whose conversation it goes on. */
   answers: AgentMailItem | null;
 }
+
+/** With what its row keeps of the files it carries. */
+type Carried = OwnEmail & { files: AgentMailItem["attachments"] };
+
+/** The bytes of an email's files, when it is given to the provider. */
+type ReadFiles = (item: AgentMailItem) => Promise<MailFile[]>;
 
 export type SendResult =
   | { state: "sent" }
@@ -98,15 +114,26 @@ export const pausedWhy = ({ metric, resumesAt }: Awaited<ReturnType<typeof email
 /**
  * Sends one email of a run's tool call (`key`: the call's own; `approvalId`: a person said yes to it). The same call
  * again only tells what became of the email it began, so it never leaves twice. The caller checked who may receive it;
- * this checks what may have changed since, and the limits, one send of the workspace at a time.
+ * this checks what may have changed since, and the limits, one send of the workspace at a time. `attach`: the files it
+ * carries, or why it can't go with them.
  */
 export async function sendOwnEmail(
   db: Database,
   call: { orgId: string; agentId: string; runId: string; key: string; approvalId?: string },
-  mail: OwnEmail,
+  email: OwnEmail,
+  attach: () => SentFile[] | Promise<SentFile[] | string> = () => [],
   now = new Date(),
 ): Promise<SendResult> {
   const { orgId, agentId, runId, key, approvalId } = call;
+  // A file may have changed since the call began the email, which takes nothing back.
+  const [begun] = await db.select().from(agentMailItems).where(eq(agentMailItems.sendKey, key));
+  if (begun) return outcome(begun) ?? LATER;
+  const attached = await attach();
+  if (typeof attached === "string") return refused(attached);
+  // Read before the email begins: one that can't be read stops it here.
+  const bytes = await withBytes(attached);
+  const files = attached.map(({ id, pin, name, size, contentType }) => ({ id, pin, name, size, contentType }));
+  const mail: Carried = { ...email, files };
   const claimed = await db.transaction(async (tx) => {
     await lockAgentMail(tx, call);
     const [begun] = await tx.select().from(agentMailItems).where(eq(agentMailItems.sendKey, key));
@@ -164,6 +191,7 @@ export async function sendOwnEmail(
         bccAddresses: mail.bcc,
         subject: mail.subject,
         text: mail.text,
+        attachments: mail.files,
         state: "sending",
         runId,
         approvalId,
@@ -177,7 +205,7 @@ export async function sendOwnEmail(
   });
   if (!("id" in claimed)) return claimed;
   try {
-    return await deliver(db, claimed, now);
+    return await deliver(db, claimed, async () => bytes, now);
   } catch (error) {
     // The sweep goes on with it, and reports what stays wrong.
     if (error instanceof AgentMailError || error instanceof MailAuthError) return LATER;
@@ -190,7 +218,12 @@ export async function sendOwnEmail(
  * (`finishSends`). Throws what the provider may take later: the email then stays as it is, and the next attempt repeats
  * the same request under the same key.
  */
-export async function deliver(db: Database, item: AgentMailItem, now = new Date()): Promise<SendResult> {
+export async function deliver(
+  db: Database,
+  item: AgentMailItem,
+  read: ReadFiles = readAgain(undefined),
+  now = new Date(),
+): Promise<SendResult> {
   const settings = item.addressId ? await mailSettings(db, { id: item.addressId }) : null;
   const stopped = await sendStopped(db, item.addressId, now);
   if (!settings || stopped) return fail(db, item, stopped?.code ?? "address_gone", stopped?.message);
@@ -200,7 +233,7 @@ export async function deliver(db: Database, item: AgentMailItem, now = new Date(
   // Its inbox is being made again, or the workspace's domain is broken.
   if (!mail || !inboxId || (await sendingWaits(db, settings.address))) return LATER;
   try {
-    const sent = await hand(db, mail, inboxId, item);
+    const sent = await hand(db, mail, inboxId, item, read);
     if (typeof sent === "string") return await fail(db, item, sent);
     await saveSent(db, item, sent);
     return { state: "sent" };
@@ -209,9 +242,31 @@ export async function deliver(db: Database, item: AgentMailItem, now = new Date(
     if (error.code === "inbox_missing")
       await db.transaction((tx) => provisionAgain(tx, settings.address.id, "creating", undefined, inboxId));
     if (error.retryable) throw error;
-    return fail(db, item, error.code);
+    // The one refusal the agent can put right.
+    const why = item.attachments.length > 0 && error.code === "validation_error" ? FILE_REFUSED : undefined;
+    return fail(db, item, error.code, why);
   }
 }
+
+const FILE_REFUSED =
+  "The email did not go out: the mail service refused it, most likely for one of its files. Programs, scripts and archives that hold them can't be sent by email.";
+
+/** The files of an email that waited, read again as they were when it was written. */
+export const readAgain =
+  (artifacts: ArtifactDeps | undefined): ReadFiles =>
+  async ({ orgId, attachments }) => {
+    if (attachments.length === 0) return [];
+    if (!artifacts) throw new Error("no file storage to read an email's files from");
+    const files: SentFile[] = [];
+    for (const { id, pin, name } of attachments) {
+      const file = await sentFileOf(artifacts, null, orgId, id, AGENT_MAIL_FILES_MAX_BYTES, pin);
+      // A new title changes no version, and is the file's name and a document's heading.
+      if (shownName(file.name) !== name)
+        throw new ConflictError("this file was renamed since", "artifact.changed_since");
+      files.push({ ...file, name });
+    }
+    return withBytes(files);
+  };
 
 /** Gives one email to the provider; a string: why it doesn't take it. */
 async function hand(
@@ -219,6 +274,7 @@ async function hand(
   mail: AgentMail,
   inboxId: string,
   item: AgentMailItem,
+  read: ReadFiles,
 ): Promise<AgentMailSent | string> {
   const answered = await answeredBy(db, item);
   if (item.answersId && !answered) return "not_found";
@@ -242,6 +298,7 @@ async function hand(
   const plain =
     answered &&
     !item.approvalId &&
+    item.attachments.length === 0 &&
     item.ccAddresses.length + item.bccAddresses.length === 0 &&
     item.toAddresses.length === 1 &&
     item.toAddresses[0] === answered.from &&
@@ -259,7 +316,25 @@ async function hand(
   if (!draftId) {
     const { toAddresses: to, ccAddresses: cc, bccAddresses: bcc, subject } = item;
     const answers = answered ? { answers: { threadId: answered.threadId, emailId: answered.emailId } } : {};
-    const made = await mail.createDraft({ inboxId, to, cc, bcc, subject: subject ?? "", text, ...answers });
+    let attachments: MailFile[];
+    try {
+      attachments = await read(item);
+    } catch (error) {
+      // Changed or deleted since: it goes out as it was approved or not at all.
+      const gone = [ConflictError, NotFoundError, ValidationError].some((kind) => error instanceof kind);
+      if (gone) return "file_changed";
+      throw error;
+    }
+    const made = await mail.createDraft({
+      inboxId,
+      to,
+      cc,
+      bcc,
+      subject: subject ?? "",
+      text,
+      attachments,
+      ...answers,
+    });
     draftId = await keepDraft(made.draftId);
   }
   try {
@@ -345,7 +420,13 @@ async function saveSent(db: Database, item: AgentMailItem, sent: AgentMailSent) 
       actor: { type: "agent", id: agentId },
       action: "mail.sent",
       target: { type: "agent_address", id: addressId },
-      details: { kind, recipients, subject: oneLine(item.subject ?? ""), runId: item.runId },
+      details: {
+        kind,
+        recipients,
+        subject: oneLine(item.subject ?? ""),
+        runId: item.runId,
+        ...(item.attachments.length > 0 && { files: item.attachments.map(({ name }) => oneLine(name)) }),
+      },
     });
     await recordOperatorEvent(tx, {
       type: "mail.sent",
@@ -401,11 +482,18 @@ function inPlaceOf(runId: string, mail: OwnEmail) {
 }
 
 /** This very email, when the run already sent it. */
-async function sentAlready(db: Executor, runId: string, mail: OwnEmail) {
+async function sentAlready(db: Executor, runId: string, mail: Carried) {
   const [sent] = await db
     .select({ id: agentMailItems.id })
     .from(agentMailItems)
-    .where(and(inPlaceOf(runId, mail), eq(agentMailItems.subject, mail.subject), eq(agentMailItems.text, mail.text)))
+    .where(
+      and(
+        inPlaceOf(runId, mail),
+        eq(agentMailItems.subject, mail.subject),
+        eq(agentMailItems.text, mail.text),
+        eq(agentMailItems.attachments, mail.files),
+      ),
+    )
     .limit(1);
   return sent ?? null;
 }
@@ -481,13 +569,19 @@ export async function answeredSince(
   return !!later;
 }
 
-/** Whether the last email to `to` that left in this conversation says just this. */
-export async function saysTheSame(db: Executor, threadId: string, to: string, text: string): Promise<boolean> {
+/** Whether the last email to `to` that left in this conversation says just this, with the same files (`fileIds`). */
+export async function saysTheSame(
+  db: Executor,
+  threadId: string,
+  to: string,
+  text: string,
+  fileIds: string[],
+): Promise<boolean> {
   const [last] = await db
-    .select({ text: agentMailItems.text })
+    .select({ text: agentMailItems.text, files: agentMailItems.attachments })
     .from(agentMailItems)
     .where(and(eq(agentMailItems.threadId, threadId), OUTGOING, sql`${to} = any(${recipientsSql})`))
     .orderBy(desc(agentMailItems.at))
     .limit(1);
-  return last?.text === text;
+  return last?.text === text && last.files.map(({ id }) => id).join() === fileIds.join();
 }
