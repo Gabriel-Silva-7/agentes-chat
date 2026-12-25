@@ -4184,6 +4184,7 @@ function ChannelView({
                     />
                   ) : panel || searchOpen ? (
                     <SidePanel
+                      resizable
                       inAddress={Boolean(panel)}
                       label={t(panel ? "threads.side.label" : "searchPage.panel.label")}
                       onClose={() => {

@@ -675,13 +675,15 @@ test.if(posix)("signing in again waits for a lend still being written, then star
   const theirs = path.join(root, "codex", id, "from-the-agent");
   let lend = Promise.resolve(false);
   prepare = async () => {
+    let lent = false;
     lend = m.lendTo("codex", id, 21001).then((ok) => {
       writeFileSync(theirs, "");
+      lent = true;
       return ok;
     });
     // The lend holds the folder's turn, and its mark isn't written yet.
     const { folderOps } = m as unknown as { folderOps: Map<string, unknown> };
-    while (!folderOps.has(id)) await new Promise((r) => setImmediate(r));
+    while (!lent && !folderOps.has(id)) await new Promise((r) => setImmediate(r));
   };
   expect((await m.begin("codex", id, true)).url).toStartWith("https://");
   expect(await lend).toBe(true);
