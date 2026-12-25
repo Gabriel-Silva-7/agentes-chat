@@ -4886,6 +4886,7 @@
     "subtitleNoOwner": "{{role}} · degli amministratori",
     "emptyAgent": "Chiedigli di ricordare, dimenticare o lavorare in modo diverso.",
     "emptyAgent_female": "Chiedile di ricordare, dimenticare o lavorare in modo diverso.",
+    "onlyYou": "Solo tu vedi questa chat.",
     "opening": "Apertura della conversazione…",
     "title": "Messaggio diretto con {{name}}"
   },
@@ -15028,6 +15029,7 @@
     "elapsedSeconds": "{{n}}s",
     "elapsedMinutes": "{{m}}m {{s}}s",
     "stopAgent": "Ferma {{name}}",
+    "escAgain": "Premi di nuovo Esc per fermare {{name}}",
     "stopped": "Fermato qui",
     "continueRun": "Continua",
     "steer": {

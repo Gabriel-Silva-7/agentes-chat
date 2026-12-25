@@ -603,8 +603,6 @@ export const Sidebar = memo(function Sidebar() {
 
   // A personal workspace's order of its parts (SidebarOrder.tsx); a part with nothing to show leaves no line.
   const sectionOrder = useSectionOrder(orgId, personal);
-  const sectionMenu = (id: SectionKey) =>
-    entityMenu(() => [{ kind: "header", label: sectionName(t, id, personal) }, ...sectionOrder.entries(id)]);
   // What the headers' + and the sidebar's own menu (right click on its empty space) create, each as far as the role allows.
   const item = (id: string, label: string, icon: IconName, run: () => void): MenuEntry => ({
     kind: "item",
@@ -613,6 +611,18 @@ export const Sidebar = memo(function Sidebar() {
     icon,
     run,
   });
+  const unreadsItem = item(
+    "unreads",
+    t("unreads.title"),
+    "unreads",
+    () => void navigate({ to: "/org/$orgId/unreads", params: { orgId } }),
+  );
+  const sectionMenu = (id: SectionKey) =>
+    entityMenu(() => [
+      { kind: "header", label: sectionName(t, id, personal) },
+      ...(id === "people" ? [unreadsItem, { kind: "separator" as const }] : []),
+      ...sectionOrder.entries(id),
+    ]);
   const newChannelItem = can(org, "create_channels")
     ? [item("new-channel", t(modeKey(org, "shell.sidebarMenu.newChannel")), "channel", () => setCreatingChannel(true))]
     : [];
@@ -637,7 +647,8 @@ export const Sidebar = memo(function Sidebar() {
     ...createAgentItem,
     ...(invites ? [item("invite", t("sidebarDms.invite"), "personAdd", () => invite?.open())] : []),
     item("team", t("shell.team"), "agent", () => void navigate({ to: "/org/$orgId/team", params: { orgId } })),
-    ...(personal ? [{ kind: "separator" as const }, sectionOrder.restore] : []),
+    // With nobody else in it, a personal workspace has no Mensagens diretas to open Não lidas from.
+    ...(personal ? [unreadsItem, { kind: "separator" as const }, sectionOrder.restore] : []),
   ]);
   const channelsPart = channelsShown && (
     <SidebarChannels
@@ -870,6 +881,8 @@ export const Sidebar = memo(function Sidebar() {
         }}
         options={CHAT_AGENT_LISTS.map((value) => ({ value, label: t(`settings.account.chat.agents_${value}`) }))}
       />
+      <MenuSeparator />
+      <MenuEntries entries={[unreadsItem]} />
     </MoreMenu>
   );
   // Apart (`agentsApart`): the agents in no sector, the right hand first, then each sector's, as Mensagens diretas

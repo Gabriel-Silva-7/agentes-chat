@@ -4518,6 +4518,7 @@
     "subtitleNoOwner": "{{role}} · 소유자 관리자",
     "emptyAgent": "기억하거나, 잊거나, 일하는 방식을 바꾸라고 요청해 보세요.",
     "emptyAgent_female": "기억하거나, 잊거나, 일하는 방식을 바꾸라고 요청해 보세요.",
+    "onlyYou": "이 채팅은 나만 볼 수 있어요.",
     "opening": "대화를 여는 중…",
     "title": "{{name}}와(과)의 다이렉트 메시지"
   },
@@ -13886,6 +13887,7 @@
     "elapsedMinutes": "{{m}}분 {{s}}초",
     "stopAgent": "{{name}} 중지",
     "stopAgent_female": "{{name}} 중지",
+    "escAgain": "Esc를 한 번 더 누르면 {{name}} 작업을 중지해요",
     "stopped": "여기서 멈춤",
     "continueRun": "계속",
     "steer": {

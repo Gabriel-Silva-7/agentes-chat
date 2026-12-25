@@ -4520,6 +4520,7 @@
     "subtitleNoOwner": "{{role}} · オーナー: 管理者",
     "emptyAgent": "覚えてほしいこと、忘れてほしいこと、やり方の変更をお願いしてみましょう。",
     "emptyAgent_female": "覚えてほしいこと、忘れてほしいこと、やり方の変更をお願いしてみましょう。",
+    "onlyYou": "このチャットを見られるのはあなただけです。",
     "opening": "会話を開いています…",
     "title": "{{name}}とのダイレクトメッセージ"
   },
@@ -13892,6 +13893,7 @@
     "elapsedMinutes": "{{m}}分{{s}}秒",
     "stopAgent": "{{name}}を停止",
     "stopAgent_female": "{{name}}を停止",
+    "escAgain": "もう一度Escを押すと{{name}}を停止します",
     "stopped": "ここで停止",
     "continueRun": "続ける",
     "steer": {

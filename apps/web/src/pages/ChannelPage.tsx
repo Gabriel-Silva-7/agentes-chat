@@ -540,6 +540,7 @@ import { useChannelSearch } from "@/hooks/useChannelSearch";
 import { type DraftStore, useComposerDraft, useDraftText } from "@/hooks/useComposerDraft";
 import { MAX_ATTACHMENTS, useComposerFiles } from "@/hooks/useComposerFiles";
 import { useDirectory } from "@/hooks/useDirectory";
+import { useEscAgain } from "@/hooks/useEscAgain";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import { useDmSidebar, useMembersColumn } from "@/hooks/useMembersColumn";
 import { useMentionSearch } from "@/hooks/useMentionSearch";
@@ -663,7 +664,7 @@ export interface ChannelChrome {
         searching: boolean;
         session?: ThreadSession | undefined;
       }) => ReactNode);
-  emptyText?: string;
+  emptyText?: ReactNode;
   /** Composer label/placeholder target, e.g. "Ada" instead of "#eng". */
   composerTarget?: string;
   /** A DM with this agent: it answers every message (optimistic "pensando…" is allowed). */
@@ -771,6 +772,7 @@ function DraftComposer({
   onTyped,
   silent,
   header,
+  escAgain,
   channels,
   onSend,
   ...props
@@ -784,6 +786,8 @@ function DraftComposer({
   onTyped: (text: string) => void;
   /** Where no agent answers me (`nobodyAnswers`): said the first time I write there, by this key. */
   silent: string | undefined;
+  /** Esc was pressed once: what the second press does, over everything else while the box is empty. */
+  escAgain: ReactNode;
 }) {
   const text = useDraftText(draft);
   const untold = nobodyAnswersSeen.useFresh(silent ?? "") && silent !== undefined;
@@ -797,6 +801,7 @@ function DraftComposer({
       {...props}
       channels={channels && { ...channels, search: (q) => [...channels.search(q), ...sessions(q)] }}
       header={
+        (!text.trim() && escAgain) ||
         header ||
         (finishing ? (
           finishingHint
@@ -1183,7 +1188,7 @@ function ChannelView({
   // A first task handed with a blank at its end ("…para este cliente:"): a hint to finish it, gone at the first key.
   const [handed, setHanded] = useState(() => (draftKey ? peekDraft(draftKey) : undefined));
   // Stopping is immediate, nothing asked (what it did stays, "Continuar" picks it up): the composer's
-  // button when the box is empty, or Esc anywhere on the page (composer empty, nothing open).
+  // button when the box is empty, or Esc twice anywhere on the page (composer empty, nothing open).
   const { canStop: mayStop, stop: stopRun } = useStopRun();
   const stoppableKey = useStreams((s) =>
     scopedRuns(s)
@@ -1203,8 +1208,9 @@ function ChannelView({
         .filter((r) => isStoppable(r) && !r.stopping && mayStop(r))
         .at(-1)
     : undefined;
-  const escStopRef = useRef({ stopTarget, stopRun, panel: Boolean(chrome?.panel) });
-  escStopRef.current = { stopTarget, stopRun, panel: Boolean(chrome?.panel) };
+  const escAgain = useEscAgain(stopTarget?.runId);
+  const escStopRef = useRef({ stopTarget, stopRun, escAgain, panel: Boolean(chrome?.panel) });
+  escStopRef.current = { stopTarget, stopRun, escAgain, panel: Boolean(chrome?.panel) };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || draft.get().trim()) return;
@@ -1213,10 +1219,10 @@ function ChannelView({
       if (typingInField(e.target)) return;
       // An Esc from a panel is that panel's, and one from the conversation beside a thread isn't the thread's.
       const inPanel = e.target instanceof Element && Boolean(e.target.closest(".thread-panel"));
-      const { stopTarget: target, stopRun: stop, panel: isPanel } = escStopRef.current;
+      const { stopTarget: target, stopRun: stop, escAgain: again, panel: isPanel } = escStopRef.current;
       if (!target || inPanel !== isPanel) return;
       e.preventDefault();
-      stop(target);
+      if (!e.repeat && again.press()) stop(target);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -3142,8 +3148,19 @@ function ChannelView({
         stopLabel: t("run.stopAgent", stopGrammar),
         stopText: `${t("run.stopAgent", stopGrammar)} · Esc`,
         onStop: () => stopRun(stopTarget),
+        confirmEsc: escAgain.press,
       }
     : null;
+  // What stands where the message box would has no header for the line over the field: it goes right above it.
+  const boxless = Boolean(
+    adjustThreadId || org.deletion || chrome?.composerReplacement || !isMember || channel.can?.post === false,
+  );
+  const escLine = escAgain.armed && stopTarget && (
+    <div className={cx("composer-hint ac-iconline", boxless && "channel__notice")} role="status">
+      <AgentAvatar agentId={stopTarget.agentId} name={stopName} size="xs" />
+      <span>{t("run.escAgain", stopGrammar)}</span>
+    </div>
+  );
   // The round button's count (red for a mention of me), and its label: how many, who spoke, who is writing now.
   const myHandle = dir.memberById.get(me.user.id)?.handle?.toLowerCase();
   const unseenSummary = useMemo(
@@ -3939,6 +3956,7 @@ function ChannelView({
                           {dockOn || (isMember && approvalsAway.length > 0) ? (
                             <RequestDockHost dock={requestDock} />
                           ) : null}
+                          {boxless && escLine}
                           {adjustThreadId ? (
                             <RangeBar adjust={adjust} />
                           ) : org.deletion ? (
@@ -4003,6 +4021,7 @@ function ChannelView({
                                   }}
                                   silent={!chrome && !thread && silence ? `${me.user.id}.${channel.id}` : undefined}
                                   onFocus={() => sendIntent("focus")}
+                                  escAgain={escLine}
                                   header={
                                     quote ? (
                                       <>

@@ -4715,6 +4715,7 @@
     "subtitleNoOwner": "{{role}} · gehört den Administratoren",
     "emptyAgent": "Bitte ihn, sich etwas zu merken, etwas zu vergessen oder anders zu arbeiten.",
     "emptyAgent_female": "Bitte sie, sich etwas zu merken, etwas zu vergessen oder anders zu arbeiten.",
+    "onlyYou": "Nur du siehst diesen Chat.",
     "opening": "Unterhaltung wird geöffnet…",
     "title": "Direktnachricht mit {{name}}"
   },
@@ -14475,6 +14476,7 @@
     "elapsedMinutes": "{{m}} min {{s}} s",
     "stopAgent": "{{name}} stoppen",
     "stopAgent_female": "{{name}} stoppen",
+    "escAgain": "Drück noch einmal Esc, um {{name}} zu stoppen",
     "stopped": "Hier gestoppt",
     "continueRun": "Weiter",
     "steer": {

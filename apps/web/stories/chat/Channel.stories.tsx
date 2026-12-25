@@ -663,6 +663,49 @@ export const BackgroundWorkFurtherUp: StoryObj = {
   }),
 };
 
+/** Ada at work in #eng, then one Esc on the page. */
+const escOnce = async (context: Parameters<typeof channelHears>[0], ready: string) => {
+  const run = { type: "agent.run", threadId: null, runId: "stops", agentId: ADA_ID, status: "running" };
+  await waitFor(
+    () => {
+      channelHears(context, ENG_ID, run);
+      if (!document.querySelector(ready)) throw new Error("Not at work yet");
+    },
+    { timeout: 5000 },
+  );
+  // The line leaves after two seconds: the timer the press starts never runs, so it stays for the picture.
+  const later = window.setTimeout;
+  window.setTimeout = ((then: () => void, ms?: number) =>
+    ms === 2000 ? 0 : later(then, ms)) as typeof window.setTimeout;
+  try {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await within(document.body).findByText(storyI18n(context).t("run.escAgain", { name: "Ada" }));
+  } finally {
+    window.setTimeout = later;
+  }
+};
+
+/** Esc pressed once while an agent works: the line in the composer says a second press stops it. */
+export const PressEscAgain: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    play: (context) => escOnce(context, '.ac-composer [data-mode="stop"]'),
+  }),
+  tags: ["narrow", "long-text"],
+};
+
+/** The same where I only read: with no composer, the line stands over the note in its place. */
+export const PressEscAgainReadOnly: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: (s) => {
+      const eng = s.channels.find((c) => c.id === ENG_ID);
+      if (eng) eng.can = { post: false, callAgents: true, manage: false };
+      return s;
+    },
+    play: (context) => escOnce(context, ".working-tail .ac-typing__text"),
+  }),
+  tags: ["narrow", "long-text"],
+};
+
 /** More sites than the row names, one that didn't open and an address wider than a phone: what wraps and is counted. */
 const READ = [
   "www.guide.example",

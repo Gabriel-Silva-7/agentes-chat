@@ -11485,6 +11485,9 @@
     "value": "Ask him to remember, forget or work differently.",
     "female": "Ask her to remember, forget or work differently."
   },
+  "dm.onlyYou": {
+    "value": "Only you see this chat."
+  },
   "dm.opening": {
     "value": "Opening the conversation…"
   },
@@ -35137,6 +35140,9 @@
   },
   "run.stopAgent": {
     "value": "Stop {{name}}"
+  },
+  "run.escAgain": {
+    "value": "Press Esc again to stop {{name}}"
   },
   "run.stopped": {
     "value": "Stopped here"

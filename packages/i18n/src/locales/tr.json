@@ -4691,6 +4691,7 @@
     "subtitleNoOwner": "{{role}} · sahibi: yöneticiler",
     "emptyAgent": "Bir şeyi hatırlamasını, unutmasını ya da farklı çalışmasını isteyin.",
     "emptyAgent_female": "Bir şeyi hatırlamasını, unutmasını ya da farklı çalışmasını isteyin.",
+    "onlyYou": "Bu sohbeti yalnızca siz görüyorsunuz.",
     "opening": "Konuşma açılıyor…",
     "title": "{{name}} ile doğrudan mesaj"
   },
@@ -14404,6 +14405,7 @@
     "elapsedSeconds": "{{n}} sn",
     "elapsedMinutes": "{{m}} dk {{s}} sn",
     "stopAgent": "{{name}} durdur",
+    "escAgain": "{{name}} ajanını durdurmak için yeniden Esc'ye basın",
     "stopped": "Burada durdu",
     "continueRun": "Devam et",
     "steer": {

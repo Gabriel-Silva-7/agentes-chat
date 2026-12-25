@@ -5139,6 +5139,7 @@ export const ptBR = {
     subtitle: "{{role}} · de {{owner}}",
     subtitleNoOwner: "{{role}} · dos administradores",
     emptyAgent: "Peça para lembrar, esquecer ou trabalhar de outro jeito.",
+    onlyYou: "Só você vê esta conversa.",
     opening: "Abrindo a conversa…",
     title: "Mensagem direta com {{name}}",
   },
@@ -15471,6 +15472,8 @@ export const ptBR = {
     elapsedMinutes: "{{m}} min {{s}} s",
     stopAgent: "Parar o {{name}}",
     stopAgent_female: "Parar a {{name}}",
+    escAgain: "Aperte Esc de novo para parar o {{name}}",
+    escAgain_female: "Aperte Esc de novo para parar a {{name}}",
     stopped: "Parou aqui",
     continueRun: "Continuar",
     steer: {

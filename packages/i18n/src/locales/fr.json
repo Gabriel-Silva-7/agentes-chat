@@ -4877,6 +4877,7 @@
     "subtitleNoOwner": "{{role}} · géré par les administrateurs",
     "emptyAgent": "Demandez-lui de retenir, d'oublier ou de travailler autrement.",
     "emptyAgent_female": "Demandez-lui de retenir, d'oublier ou de travailler autrement.",
+    "onlyYou": "Vous seul voyez cette discussion.",
     "opening": "Ouverture de la conversation…",
     "title": "Message direct avec {{name}}"
   },
@@ -15001,6 +15002,7 @@
     "elapsedMinutes": "{{m}} min {{s}} s",
     "stopAgent": "Arrêter {{name}}",
     "stopAgent_female": "Arrêter {{name}}",
+    "escAgain": "Appuyez encore sur Échap pour arrêter {{name}}",
     "stopped": "Arrêté ici",
     "continueRun": "Continuer",
     "steer": {
