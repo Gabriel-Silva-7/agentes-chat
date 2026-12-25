@@ -406,6 +406,8 @@ export interface SupervisorOptions {
   prepareAgain?: (user: AgentUser, signal: AbortSignal) => Promise<void>;
   /** Tests: how long until the agents whose worker can't start are first checked again. */
   recheckMs?: number;
+  /** Tests: `WORKER_START_TIMEOUT_MS`. */
+  startMs?: number;
   /** A brain turn's account folder becomes its agent's user's before the turn reaches the worker (`AccountManager.lendTo`). */
   lend?: (kind: AccountKind, accountId: string, uid: number) => Promise<unknown>;
   /**
@@ -533,6 +535,8 @@ interface Worker {
   greeted: boolean;
   /** Processes in a row that ended without a hello, and the last one's last words. */
   silent: number;
+  /** Started only to see whether it can (`tryAgain`): it ends after its hello. */
+  trying: boolean;
   lastWords: string;
 }
 
@@ -1253,6 +1257,7 @@ export class Supervisor {
         diskFull: false,
         greeted: false,
         silent: 0,
+        trying: false,
         lastWords: "",
       };
       this.workers.set(user.id, w);
@@ -1277,7 +1282,7 @@ export class Supervisor {
       };
       const late = () =>
         waiter.reject(new RunnerError("internal", "The agent's worker didn't start on this computer in time"));
-      const timer = setTimeout(late, WORKER_START_TIMEOUT_MS);
+      const timer = setTimeout(late, this.startMs);
       const abort = () => waiter.reject(new RunnerError("internal", "Canceled"));
       const done = () => {
         clearTimeout(timer);
@@ -1289,6 +1294,10 @@ export class Supervisor {
       // After it waits: a start that fails at once tells it why.
       this.launch(w);
     });
+  }
+
+  private get startMs(): number {
+    return this.opts.startMs ?? WORKER_START_TIMEOUT_MS;
   }
 
   /** Starts the worker now, or once its backoff ends; nothing when it runs or a start is set. */
@@ -1352,7 +1361,7 @@ export class Supervisor {
       if (w.proc !== proc || w.ready) return;
       this.opts.log(`${tag} didn't say hello in time; stopping it`);
       proc.kill();
-    }, WORKER_START_TIMEOUT_MS);
+    }, this.startMs);
     slow.unref?.();
     void proc.exited.then(async (code) => {
       clearTimeout(slow);
@@ -1406,6 +1415,7 @@ export class Supervisor {
     this.opts.views?.end(w.user.id);
     if (this.online) this.opts.send({ type: "browser.stream.ended", agentId: w.user.id, reason: "closed" });
     if (w.waiters.size > 0 || [...this.owners.values()].some((o) => o.agentId === w.user.id)) this.launch(w);
+    else w.trying = false;
   }
 
   /** The agents whose worker can't start here now (`hello.workersFailed`). */
@@ -1452,7 +1462,8 @@ export class Supervisor {
     this.rechecking = true;
     try {
       const users = readAgentUsers(this.opts.home);
-      for (const agentId of [...this.failing.keys()]) {
+      // An empty list is one that couldn't be read: it says nothing about who is gone.
+      for (const agentId of users.length > 0 ? [...this.failing.keys()] : []) {
         if (this.closed) return;
         const user = users.find((u) => u.id === agentId);
         if (user) await this.tryAgain(user);
@@ -1487,17 +1498,20 @@ export class Supervisor {
     // Work that came meanwhile may have started it already.
     if (this.closed || !this.failing.has(user.id)) return;
     const w = this.entry(user, false);
-    const idle = !w.proc && !w.timer && w.waiters.size === 0;
-    try {
-      await this.ready(w, signal);
-    } catch {
-      // `launch` and `stopped` said why.
-      return;
-    }
-    if (!idle) return;
+    if (!w.proc && !w.timer && w.waiters.size === 0) w.trying = true;
+    // `launch` and `stopped` say why it can't. It may still say hello after this wait: `hello` ends it then too.
+    await this.ready(w, signal).catch(() => undefined);
+  }
+
+  /** A worker started only to see whether it can (`tryAgain`) ends after its hello, when nothing wants it. */
+  private endTried(w: Worker) {
+    const proc = w.proc;
+    w.trying = false;
     // What else waited for that hello goes to the worker first.
-    await new Promise((r) => setImmediate(r));
-    if (!this.closed && w.proc && w.ready && !this.busy(w)) this.retireIdle(w, w.proc, "can start again");
+    setImmediate(() => {
+      if (!this.closed && proc && w.proc === proc && w.ready && !this.busy(w))
+        this.retireIdle(w, proc, "can start again");
+    });
   }
 
   /** Offline, the next `hello` says it. */
@@ -1700,6 +1714,7 @@ export class Supervisor {
     this.sendState(w);
     if (this.online) this.welcome(w);
     for (const waiter of [...w.waiters]) waiter.resolve();
+    if (w.trying) this.endTried(w);
   }
 
   private toCaller(frame: ByCall) {
