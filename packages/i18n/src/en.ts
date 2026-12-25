@@ -18838,6 +18838,12 @@ export const en = {
       levelOf: "{{name}}'s access",
       /** The check over "Escolher agentes"' list: every agent shown, on or off at once. */
       all: "Select all",
+      /** Over the agents picked: the row whose level is one for all of them. */
+      every: "All",
+      /** The name of that row's level menu. */
+      allLevel: "Access for everyone picked",
+      /** Its words while the agents picked have different levels. */
+      mixed: "Mixed",
     },
     adjust: "Adjust",
     opening: "Opening {{name}}'s page…",

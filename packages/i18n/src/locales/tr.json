@@ -17441,7 +17441,10 @@
       "picked_other": "{{count}} ajan seçildi",
       "done": "Tamam",
       "levelOf": "{{name}} erişimi",
-      "all": "Tümünü seç"
+      "all": "Tümünü seç",
+      "every": "Tümü",
+      "allLevel": "Seçilenlerin hepsinin erişimi",
+      "mixed": "Karışık"
     },
     "adjust": "Ayarla",
     "opening": "{{name}} sayfası açılıyor…",

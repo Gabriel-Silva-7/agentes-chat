@@ -172,7 +172,7 @@ export const oauthStates = pgTable(
     composioAccountId: text(),
     /** The connection it makes is its person's own (`user_id`), not the team's. */
     personal: boolean().notNull().default(false),
-    /** Optional restriction on the first grants of a new personal MCP account, carried across sign-in. */
+    /** The agents a new connection is for, carried across sign-in; null: every agent. */
     initialAgentIds: uuid().array(),
     /**
      * Where the provider sends the person back, when not `PUBLIC_URL`'s callback: the server's own loopback callback

@@ -574,7 +574,7 @@ describe("tools through Composio", () => {
     expect(asked.approval.approveAlways).toEqual({ tool: "create_folder", actions: [] });
   });
 
-  test("a package sign-in through Composio keeps the selected agents across the callback", async () => {
+  test("a sign-in through Composio keeps the selected agents across the callback", async () => {
     const w = await world();
     const editor = await createAgent(
       f.db,
@@ -590,6 +590,13 @@ describe("tools through Composio", () => {
       .where(eq(schema.agentScopes.connectionId, connection.id));
     expect(scopes.map((s) => s.agentId)).toEqual([editor.id]);
     expect(JSON.stringify(w.fake.state.links)).not.toContain(editor.id);
+    // The team's account too: every other agent stays without it.
+    const team = await w.connect("team@example.com", { initialAgentIds: [editor.id] });
+    const teams = await f.db
+      .select()
+      .from(schema.agentScopes)
+      .where(eq(schema.agentScopes.connectionId, team.connection.id));
+    expect(teams.map((s) => s.agentId)).toEqual([editor.id]);
   });
 
   test("a personal sign-in is made and used under its person's own account id there, never the workspace's", async () => {

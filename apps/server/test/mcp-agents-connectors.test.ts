@@ -63,6 +63,7 @@ beforeEach(async () => {
     toolSources: [tickets],
     mcpConnect,
     resolveHost: async () => ["93.184.216.34"],
+    env: { CONNECTOR_GITHUB_CLIENT_ID: "gh-id", CONNECTOR_GITHUB_CLIENT_SECRET: "gh-secret" },
     reply: (req) => {
       const said = JSON.stringify(req.messages);
       if (JSON.stringify(req.messages.at(-1)?.content).includes("closed")) return { chunks: ["Closed."] };
@@ -296,7 +297,12 @@ describe("connectors", () => {
       idempotency_key: "desk-1",
     });
     expect(connected.isError).toBeFalsy();
-    const out = data(connected) as { status: string; server: { id: string }; agents: string[] };
+    const out = data(connected) as {
+      status: string;
+      server: { id: string };
+      agents: string[];
+      agents_with_access: number;
+    };
     expect(out.status).toBe("connected");
     const serverId = out.server.id;
     const levels = async (handle: string) => {
@@ -317,7 +323,7 @@ describe("connectors", () => {
         idempotency_key: "desk-1",
       }),
     );
-    expect(again).toEqual({ id: serverId, repeated: true });
+    expect(again).toEqual({ id: serverId, agents_with_access: out.agents_with_access, repeated: true });
 
     const listed = await call("read_connectors", { what: "custom_servers" });
     expect(JSON.stringify(listed)).not.toContain(BEARER);
@@ -390,6 +396,36 @@ describe("connectors", () => {
     await level("none");
     expect(await scopes()).toEqual([]);
     expect(await dev()).toBe("none");
+  });
+
+  test("agents named on a team connection don't narrow it: the answer counts who has it, a sign-in says they wait", async () => {
+    const { call } = await setup();
+    await call("create_agent", { name: "Helper", idempotency_key: "helper" });
+    const everyone = (await t.db.select().from(schema.agents)).filter((a) => !a.deletedAt && !a.archivedAt).length;
+    expect(everyone).toBeGreaterThan(1);
+    const byAddress = data(
+      await call("connect", {
+        action: "custom_mcp",
+        url: "https://mcp.example.com/mcp",
+        api_key: BEARER,
+        agents: ["@helper"],
+        idempotency_key: "team-1",
+      }),
+    ) as { agents: string[]; agents_with_access: number };
+    expect(byAddress.agents).toHaveLength(1);
+    expect(byAddress.agents_with_access).toBe(everyone);
+    const byKey = await call("connect", {
+      action: "api_key",
+      connector: "sentry",
+      api_key: "example-key",
+      agents: ["@helper"],
+      idempotency_key: "team-2",
+    });
+    expect(data(byKey)).toMatchObject({ agents_with_access: everyone });
+    const signIn = (agents?: string[]) =>
+      call("connect", { action: "oauth_start", connector: "github", ...(agents ? { agents } : {}) });
+    expect(data(await signIn(["@helper"]))).toMatchObject({ agents: [], note: expect.stringContaining("not applied") });
+    expect(data(await signIn())).not.toHaveProperty("note");
   });
 
   test("a create without its idempotency key is refused; disconnect needs confirm", async () => {

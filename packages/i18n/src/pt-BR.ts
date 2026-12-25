@@ -18371,6 +18371,12 @@ export const ptBR = {
       levelOf: "Acesso de {{name}}",
       /** The check over "Escolher agentes"' list: every agent shown, on or off at once. */
       all: "Selecionar todos",
+      /** Over the agents picked: the row whose level is one for all of them. */
+      every: "Todos",
+      /** The name of that row's level menu. */
+      allLevel: "Acesso de todos os escolhidos",
+      /** Its words while the agents picked have different levels. */
+      mixed: "Vários",
     },
     adjust: "Ajustar",
     opening: "Abrindo a página do {{name}}…",

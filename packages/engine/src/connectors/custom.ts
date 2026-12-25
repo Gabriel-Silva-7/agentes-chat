@@ -713,7 +713,7 @@ export async function storeCustomConnection(
             authType: input.authType,
             label,
             account: named,
-            everyAgent: !owner,
+            everyAgent: !owner && !input.initialAgentIds,
             ...(owner ? { personal: true } : {}),
           },
         });
@@ -990,7 +990,7 @@ export async function connectCustomServer(
     headers?: RequestHeader[];
     /** The actor's own connection, which any member adds, instead of the team's (who manages connectors). */
     personal?: boolean;
-    /** Restrict a new personal account's initial grants. Existing grants never change on a sign-in. */
+    /** The agents a new account is for (every one when absent). Existing grants never change on a sign-in. */
     initialAgentIds?: string[];
     /** Its sign-in comes back through the person's desktop app (ADR 0299). */
     viaComputer?: boolean;
@@ -998,8 +998,8 @@ export async function connectCustomServer(
 ): Promise<CustomConnectStart> {
   const personal = input.personal === true;
   await requireConnect(deps.db, actorId, orgId, personal);
-  if (input.initialAgentIds && (!personal || input.connectionId)) {
-    throw new ValidationError("Select agents only for a new personal connection");
+  if (input.initialAgentIds && input.connectionId) {
+    throw new ValidationError("Select agents only for a new connection");
   }
   const owner = personal ? actorId : null;
   const signInOnly = (serverUrl: string) =>

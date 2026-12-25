@@ -16912,7 +16912,10 @@
       "picked_other": "{{count}} agen dipilih",
       "done": "Selesai",
       "levelOf": "Akses {{name}}",
-      "all": "Pilih semua"
+      "all": "Pilih semua",
+      "every": "Semua",
+      "allLevel": "Akses semua yang dipilih",
+      "mixed": "Campuran"
     },
     "adjust": "Sesuaikan",
     "opening": "Membuka halaman {{name}}…",

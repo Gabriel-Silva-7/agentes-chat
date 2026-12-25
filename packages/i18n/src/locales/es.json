@@ -18041,7 +18041,10 @@
       "picked_other": "{{count}} agentes elegidos",
       "done": "Listo",
       "levelOf": "Acceso de {{name}}",
-      "all": "Seleccionar todos"
+      "all": "Seleccionar todos",
+      "every": "Todos",
+      "allLevel": "Acceso de todos los elegidos",
+      "mixed": "Varios"
     },
     "adjust": "Ajustar",
     "opening": "Abriendo la página de {{name}}…",

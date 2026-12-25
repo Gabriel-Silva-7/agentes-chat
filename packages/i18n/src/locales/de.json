@@ -17516,7 +17516,10 @@
       "picked_other": "{{count}} Agenten ausgewählt",
       "done": "Fertig",
       "levelOf": "Zugriff von {{name}}",
-      "all": "Alle auswählen"
+      "all": "Alle auswählen",
+      "every": "Alle",
+      "allLevel": "Zugriff aller Ausgewählten",
+      "mixed": "Gemischt"
     },
     "adjust": "Anpassen",
     "opening": "Seite von {{name}} wird geöffnet…",

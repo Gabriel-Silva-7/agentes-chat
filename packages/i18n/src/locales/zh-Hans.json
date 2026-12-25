@@ -16924,7 +16924,10 @@
       "picked_other": "已选 {{count}} 个智能体",
       "done": "完成",
       "levelOf": "{{name}} 的权限",
-      "all": "全选"
+      "all": "全选",
+      "every": "全部",
+      "allLevel": "所有已选智能体的权限",
+      "mixed": "混合"
     },
     "adjust": "调整",
     "opening": "正在打开{{name}}的页面…",

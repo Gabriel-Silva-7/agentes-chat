@@ -16857,7 +16857,10 @@
       "picked_other": "{{count}} 体を選択中",
       "done": "完了",
       "levelOf": "{{name}} のアクセス",
-      "all": "すべて選択"
+      "all": "すべて選択",
+      "every": "すべて",
+      "allLevel": "選んだエージェント全員のアクセス",
+      "mixed": "混在"
     },
     "adjust": "調整",
     "opening": "{{name}}のページを開いています…",

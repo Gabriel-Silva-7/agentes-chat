@@ -1454,20 +1454,29 @@ export interface ApiClient {
     list(orgId: string, options?: { others?: boolean }): Promise<Connection[]>;
     /**
      * `personal`: the person's own connection, which any member adds. `serverUrl`: a git host at an address of one's
-     * own (a company's GitLab, a git server).
+     * own (a company's GitLab, a git server). `initialAgentIds`: the agents a first connection is for (none with an
+     * empty list), every one when absent.
      */
     connectWithKey(
       orgId: string,
-      input: { connector: string; apiKey: string; label?: string; personal?: boolean; serverUrl?: string },
+      input: {
+        connector: string;
+        apiKey: string;
+        label?: string;
+        personal?: boolean;
+        serverUrl?: string;
+        initialAgentIds?: string[];
+      },
     ): Promise<Connection>;
     /**
      * Returns the provider URL to open; the server redirects back to `returnTo`. `personal`: the person's own.
      * `viaComputer`: an MCP sign-in returns through the person's desktop app (ADR 0299); the answer says when it does.
+     * `initialAgentIds`: as in `connectWithKey`.
      */
     startOAuth(
       orgId: string,
       connector: string,
-      input: { returnTo: string; personal?: boolean; viaComputer?: boolean },
+      input: { returnTo: string; personal?: boolean; viaComputer?: boolean; initialAgentIds?: string[] },
     ): Promise<OAuthStart>;
     /**
      * The desktop app's window listens for a sign-in through the computer (`connector.relay.arm`) on `device`, or its
@@ -1936,6 +1945,7 @@ export interface ApiClient {
         headers?: RequestHeader[];
         /** The person's own connection, which any member adds. */
         personal?: boolean;
+        /** The agents a new account is for (none with an empty list); every one when absent. */
         initialAgentIds?: string[];
         /** Its sign-in returns through the person's desktop app (ADR 0299). */
         viaComputer?: boolean;
