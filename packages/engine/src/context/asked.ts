@@ -82,12 +82,14 @@ const EARLIER_CHARS = 4000;
 const SHORT_REPLY_WORDS = 8;
 
 /**
- * This agent's message that the person's message answers (`body` "" when none), whether they quoted it, and whether it
- * relayed what others wrote (`outside`: the run behind it read outside text).
+ * The message the trigger answers: this agent's (`body` "" when none), whether they quoted it, and whether it relayed
+ * what others wrote (`outside`: the run behind it read outside text). With `person`, a message that person typed and
+ * quoted back in this conversation counts too, as their own words (`sourceId`).
  */
 export async function answeredProposal(
   ctx: Pick<ToolContext, "db" | "orgId" | "agentId" | "triggerMessageId">,
-): Promise<{ body: string; quoted: boolean; outside: boolean }> {
+  person?: string,
+): Promise<{ body: string; quoted: boolean; outside: boolean; sourceId?: string }> {
   const [m] = await ctx.db
     .select({
       channelId: messages.channelId,
@@ -100,7 +102,15 @@ export async function answeredProposal(
   if (!m) return { body: "", quoted: false, outside: false };
   const quoted = (m.meta.replyTo as ReplyRef | undefined)?.messageId;
   const [answered] = await ctx.db
-    .select({ body: messages.body, agentId: messages.authorAgentId, meta: messages.meta })
+    .select({
+      id: messages.id,
+      body: messages.body,
+      agentId: messages.authorAgentId,
+      userId: messages.authorUserId,
+      threadId: messages.threadId,
+      own: ownTypedSql(),
+      meta: messages.meta,
+    })
     .from(messages)
     .where(
       and(
@@ -120,8 +130,15 @@ export async function answeredProposal(
     )
     .orderBy(desc(messages.createdAt))
     .limit(1);
-  return answered?.agentId === ctx.agentId
-    ? { body: answered.body, quoted: Boolean(quoted), outside: answered.meta.readOutside === true }
+  if (answered?.agentId === ctx.agentId)
+    return { body: answered.body, quoted: Boolean(quoted), outside: answered.meta.readOutside === true };
+  // A person's own typed message that they quote back is their words, not something the run read: it reports no
+  // outside content (ADR 0167). Only a quote in the same conversation vouches, never a deleted or relayed message.
+  const sameThread =
+    answered &&
+    (m.threadId ? answered.threadId === m.threadId || answered.id === m.threadId : answered.threadId === null);
+  return person && quoted && answered?.userId === person && answered.own === true && sameThread
+    ? { body: answered.body, quoted: true, outside: false, sourceId: answered.id }
     : { body: "", quoted: false, outside: false };
 }
 
