@@ -13,8 +13,8 @@ import {
 import {
   alwaysRoutineName,
   approvalTitle,
-  approveAlwaysHint,
   approveAlwaysLabel,
+  approveAlwaysMenuHint,
   approveAlwaysOffWhy,
   approveAlwaysSeveralHint,
   decisionOutcome,
@@ -134,7 +134,7 @@ function useApproveAlways(agent: Agent | undefined) {
 
 /**
  * The ⋯ at the end of a request's one row of buttons: "Aprovar sempre" ("Aprovar sempre leituras" for a SQL tool's
- * reads) where the request offers it, saying under its name exactly what it covers and where to undo it, else faint
+ * reads) where the request offers it, saying under its name exactly what it covers, waiting requests too, else faint
  * with why it's off for this person (ADR 0273, addendum of 2026-12-16), never hidden from who decides it; and "Mudar
  * quando perguntar" with the agent's choice now, for who may set it.
  *
@@ -178,7 +178,7 @@ export function ApprovalMore({
           <MenuItem
             icon={offered ? "check" : "lock"}
             disabled={!offered}
-            description={why ?? approveAlwaysHint(t, approval, forGood.name)}
+            description={why ?? approveAlwaysMenuHint(t, approval, forGood.name)}
             onSelect={() => forGood.run(approval, also, spot.current)}
           >
             {approveAlwaysLabel(t, approval)}

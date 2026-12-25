@@ -681,15 +681,15 @@ describe('"Sempre nesta rotina" on a routine\'s card', () => {
     origin: { kind: "routine", routineId: "r1", routineName: "Resumo da semana" },
   } as Pick<Approval, "status" | "canDecide" | "approveAlways" | "tool" | "scope" | "origin">;
 
-  test("its button, and what it covers and where it's undone, in the person's language", async () => {
+  test("its button, and what it covers, in the person's language", async () => {
     const pt = await routine("pt-BR");
     expect(approveAlwaysLabel(pt, card)).toBe("Sempre nesta rotina");
     expect(approveAlwaysHint(pt, card, "Ada")).toBe(
-      "Resumo da semana faz Enviar e-mail (Gmail) sozinha de agora em diante, com qualquer valor. Fora desta rotina continua pedindo. Para desfazer: configurações da rotina.",
+      "Resumo da semana faz Enviar e-mail (Gmail) sozinha de agora em diante, com qualquer valor. Fora desta rotina continua pedindo.",
     );
     const en = await routine("en");
     expect(approveAlwaysLabel(en, card)).toBe("Always in this routine");
-    expect(approveAlwaysHint(en, card, "Ada")).toContain("To undo: the routine's settings.");
+    expect(approveAlwaysHint(en, card, "Ada")).toContain("Outside this routine it still asks.");
   });
 
   test("a routine's name that isn't known reads as this routine; any other card has none", async () => {
@@ -773,7 +773,9 @@ describe("why Aprovar sempre is off for this person (ADR 0273, addendum of 2026-
       { approveAlways: { ...kind, routineId: "r1" } },
     ];
     for (const one of narrower) {
-      expect(approveAlwaysSeveralHint(pt, one, 1, "Theo")).toBe(approveAlwaysHint(pt, one, "Theo"));
+      expect(approveAlwaysSeveralHint(pt, one, 1, "Theo")).toBe(
+        `${approveAlwaysHint(pt, one, "Theo")} Também aprova os pedidos que cobre e já esperam.`,
+      );
     }
   });
 

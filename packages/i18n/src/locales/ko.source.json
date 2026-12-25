@@ -14913,22 +14913,25 @@
     "value": "Always approve reads"
   },
   "approval.always.note": {
-    "value": "Covers {{actions}} from now on, with any values. To undo: Apps, on {{name}}'s page."
+    "value": "Covers {{actions}} from now on, with any values."
   },
   "approval.always.noteTarget": {
-    "value": "Covers {{actions}} from now on. To undo: Apps, on {{name}}'s page."
+    "value": "Covers {{actions}} from now on."
   },
   "approval.always.noteCommand": {
-    "value": "Covers {{actions}} on the computer from now on, with any arguments. To undo: Apps, on {{name}}'s page."
+    "value": "Covers {{actions}} on the computer from now on, with any arguments."
   },
   "approval.always.computer": {
     "value": "Commands on the computer"
   },
   "approval.always.noteReads": {
-    "value": "Covers only reads by {{actions}} in this project ({{target}}) from now on. Anything that changes data still asks. To undo: Apps, on {{name}}'s page."
+    "value": "Covers only reads by {{actions}} in this project ({{target}}) from now on. Anything that changes data still asks."
   },
   "approval.always.noteReadsAll": {
-    "value": "Covers only reads by {{actions}} on this connection from now on. Anything that changes data still asks. To undo: Apps, on {{name}}'s page."
+    "value": "Covers only reads by {{actions}} on this connection from now on. Anything that changes data still asks."
+  },
+  "approval.always.andWaiting": {
+    "value": "{{note}} Also approves waiting requests it covers."
   },
   "approval.always.readsRule": {
     "value": "Reads by {{tool}}"
@@ -14952,7 +14955,7 @@
     "value": "This routine"
   },
   "approval.always.noteRoutine": {
-    "value": "{{routine}} does {{actions}} on its own from now on, with any values. Outside this routine it still asks. To undo: the routine's settings."
+    "value": "{{routine}} does {{actions}} on its own from now on, with any values. Outside this routine it still asks."
   },
   "approval.always.doneRoutine": {
     "value": "Approved. {{routine}} won't ask for this again."
@@ -26544,7 +26547,7 @@
     "value": "Always approve for this agent"
   },
   "missions.command.alwaysAgentHint": {
-    "value": "Always approve for this agent allows {{kind}} with any arguments, in every mission and conversation. To undo: Apps, on the agent's page."
+    "value": "Always approve for this agent allows {{kind}} with any arguments, in every mission and conversation."
   },
   "missions.command.alwaysAgentBy": {
     "value": "Allowed for this agent by {{name}} · {{time}}: {{kind}}"
@@ -35645,8 +35648,8 @@
   "queue.waiting": {
     "value": "In line · starts soon"
   },
-  "queue.waitingAfter": {
-    "value": "In line, after {{name}}"
+  "queue.waitingPlace": {
+    "value": "In line · {{place}}"
   },
   "queue.nth.one": {
     "value": "{{n}}st"

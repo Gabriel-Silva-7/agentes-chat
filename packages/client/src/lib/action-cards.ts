@@ -1040,7 +1040,7 @@ export function actionCardDetail(card: WorkspaceActionCard, t: TFunction, locale
           return k.higherIsBetter === false ? `${from} · ${t("rightHand.action.kpiLower")}` : from;
         })
         .join("\n");
-    // What it covers and where to undo it, the line under the approval card's own "Aprovar sempre".
+    // What it covers, as the line under the approval card's own "Aprovar sempre".
     case "approve_always":
       return approveAlwaysHint(
         t,

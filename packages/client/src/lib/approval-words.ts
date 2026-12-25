@@ -635,8 +635,8 @@ export function alwaysRoutineName(t: TFunction, approval: Pick<Approval, "approv
 }
 
 /**
- * The line under "Aprovar sempre", on the card's face: exactly what approving for good covers (with any values, one
- * branch, or only the reads of one project) and where to undo it.
+ * Exactly what approving for good covers: with any values, one branch, or only the reads of one project. Says nothing of
+ * requests already waiting, which a card that only keeps the rule leaves waiting (`approveAlwaysMenuHint` adds them).
  */
 export function approveAlwaysHint(
   t: TFunction,
@@ -659,6 +659,13 @@ export function approveAlwaysHint(
   return t(key, { ...agentGrammar(agentName), actions: approveAlwaysWords(t, approval), target: target ?? "" });
 }
 
+/** Under "Aprovar sempre" on a request, which also approves the agent's waiting ones it covers (engine `waitingCovered`). */
+export const approveAlwaysMenuHint = (
+  t: TFunction,
+  approval: Parameters<typeof approveAlwaysHint>[1],
+  agentName: string,
+) => t("approval.always.andWaiting", { note: approveAlwaysHint(t, approval, agentName) });
+
 /** Covers its kind with any values from now on, and no narrower: what "Aprovar sempre: <request>" can say in a line. */
 const coversAnyValue = (kind: Approval["approveAlways"]) =>
   !!kind &&
@@ -680,7 +687,7 @@ export function approveAlwaysSeveralHint(
 ) {
   return coversAnyValue(approval.approveAlways)
     ? t("approval.always.several", { count: also + 1 })
-    : approveAlwaysHint(t, approval, agentName);
+    : approveAlwaysMenuHint(t, approval, agentName);
 }
 
 /**

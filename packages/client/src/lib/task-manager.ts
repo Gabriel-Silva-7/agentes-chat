@@ -11,6 +11,7 @@ import type {
 } from "../api/types";
 import { type Activity, toolActivity } from "./activity";
 import { maintenanceLine } from "./computer-maintenance";
+import { queueWaitText } from "./computer-queue";
 import { durationText, keepWhole } from "./format";
 import { agentGrammar } from "./grammar";
 import { stopperOf } from "./notices";
@@ -110,9 +111,9 @@ export function taskWaitWords(
       return { state: s(waitsOnYou(task) ? waitKey(reason) : "taskManager.state.okOther"), next: null };
     case "answer":
       return { state: s(waitKey(reason)), next: null };
-    // One state whatever holds the turn (its computer's room or its plan sign-in's): it waits its turn in line.
+    // Its place, as its conversation says it, whatever holds the turn (its computer's room or its plan sign-in's).
     case "computer_busy":
-      return { state: s(waitKey(reason)), next: null };
+      return { state: queueWaitText(t, locale, linePlace(task)), next: null };
     case "computer_offline":
       if (w?.code === "work_queue")
         return { state: s("taskManager.wait.workLine"), next: s("taskManager.wait.workLineNext") };

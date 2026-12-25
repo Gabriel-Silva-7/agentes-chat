@@ -84,7 +84,7 @@ people than asked.
    "Always approve" would keep (`data.widgetGrant` on the call's step; no arguments). While that refusal is what the
    last update failed on, the widget says what would solve it (`failure.allow`: the app, the tool and, for SQL, the
    queries' target), and "Allow" stands in Resolve's place. It opens what is covered from now on, that it holds in
-   conversations too, that the app may be changed when the tool isn't marked as a read, and where to undo it.
+   conversations too, and that the app may be changed when the tool isn't marked as a read.
    Confirming keeps the same rules as "Always approve" (ADR 0015), audited the same way, and redoes the widget
    (`POST …/widgets/{id}/allow` with the keys shown; `widget.allow_changed`, 409, when they are no longer what it
    lacks).
