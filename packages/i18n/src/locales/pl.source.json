@@ -53216,8 +53216,11 @@
   "work.viewApproval": {
     "value": "View request"
   },
-  "work.openThread": {
-    "value": "Open thread"
+  "work.lastSaid": {
+    "value": "Last message · {{time}}"
+  },
+  "work.openConversation": {
+    "value": "Open conversation"
   },
   "work.plan": {
     "value": "The agent's plan"

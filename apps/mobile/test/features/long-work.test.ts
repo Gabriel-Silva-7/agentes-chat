@@ -102,8 +102,8 @@ test("where a tap or swipe goes in the main timeline, a thread and an older work
   expect(workDestination({ ...flat, question })).toMatchObject({ messageId: "a1", pending: null });
   expect(
     workDestination({ ...flat, threadId: "root", homeThreadId: "root", state: "waiting_input", question }),
-  ).toMatchObject({ threadId: "root", messageId: "q1", label: "work.openThread" });
-  expect(workDestination(work())).toMatchObject({ threadId: "a1", messageId: null, label: "work.openThread" });
+  ).toMatchObject({ threadId: "root", messageId: "q1", label: "work.openConversation" });
+  expect(workDestination(work())).toMatchObject({ threadId: "a1", messageId: null, label: "work.openConversation" });
   expect(replyToWorkHere({ threadId: null, longWork: flat })).toBe(true);
   expect(replyToWorkHere({ threadId: null, meta: { workEnd: { id: flat.id } } })).toBe(true);
   expect(replyToWorkHere({ threadId: "root", longWork: flat })).toBe(false);

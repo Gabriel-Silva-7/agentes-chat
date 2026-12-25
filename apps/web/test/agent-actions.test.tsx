@@ -125,16 +125,16 @@ describe("receipts under the agent's reply", () => {
     expect(article().querySelector(".ag-rcs + .ac-msg__bubble-end > .ac-msg__bubble-face")).toBeTruthy();
   });
 
-  test("a work update after the changes keeps the only face, above the reactions", async () => {
+  test("a job's line after the changes leaves the only face on them, above the reactions", async () => {
     const state = workConversation(seedState());
     const message = state.messages.find((m) => m.id === "import");
     if (!message) throw new Error("Missing work update");
     message.actions = [action({ messageId: message.id }), page({ messageId: message.id })];
     await open(state);
     const turn = document.querySelector('article[data-message-id="import"]') as HTMLElement;
-    expect(turn.querySelector(".ac-msg__text + .ag-rcg.ac-msgcard--bubble + .work-card")).toBeTruthy();
+    expect(turn.querySelector(".ac-msg__text + .ag-rcg.ac-msgcard--bubble + .ac-msg__bubble-end")).toBeTruthy();
     expect(turn.querySelectorAll(".ac-msg__bubble-face")).toHaveLength(1);
-    expect(turn.querySelector(".work-card + .ac-msg__bubble-end + .ac-reacts")).toBeTruthy();
+    expect(turn.querySelector(".ac-msg__bubble-end ~ .task-lines + .ac-reacts")).toBeTruthy();
   });
 
   test("one change: a quiet row, its words whole with no tip repeating them, the target links to the issue, nothing else", async () => {

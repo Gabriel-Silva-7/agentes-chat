@@ -716,17 +716,17 @@ test("a sequence of requests has one visible author, one last face and all four 
   expect(turns.at(-1)?.querySelectorAll(".rq__foot button").length).toBeGreaterThanOrEqual(2);
 });
 
-test("a work card under words keeps the face at the end of the whole turn", async () => {
+test("a job's line under words is no bubble: the face stays on the words", async () => {
   await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(workConversation(seedState())) });
   await settle(10);
   for (const id of ["import", "export"]) {
     const turn = row(id);
     expect(turn.hasAttribute("data-bare")).toBe(false);
-    expect(turn.querySelector(".ac-msg__text + .work-card.ac-msgcard--bubble")).toBeTruthy();
-    expect(turn.querySelector(".ac-msg__text .ac-msg__bubble-face")).toBeNull();
+    expect(turn.querySelector(".ac-msg__text ~ .task-lines")).toBeTruthy();
+    expect(turn.querySelectorAll(".ac-msg__text .ac-msg__bubble-face")).toHaveLength(1);
     expect(turn.querySelectorAll(".ac-msg__bubble-face")).toHaveLength(1);
   }
-  expect(row("import").querySelector(".work-card + .ac-msg__bubble-end + .ac-reacts")).toBeTruthy();
+  expect(row("import").querySelector(".task-lines + .ac-reacts")).toBeTruthy();
   expect(row("covers").dataset.run).toBe("start");
   expect(row("covers").querySelector(".ac-msg__bubble-face")).toBeNull();
   expect(row("covers-ready").dataset.run).toBe("end");

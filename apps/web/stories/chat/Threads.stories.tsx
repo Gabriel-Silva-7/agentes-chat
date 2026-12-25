@@ -5,6 +5,7 @@ import { type FakeState, seedDm } from "../../test/fake-api";
 import { ADA_ID, ATLAS_ID, ENG_ID, NOW, ORG_ID, screen, storyI18n } from "../app";
 import { cardMenuItem, onPage, plateGone } from "../plays";
 import { workConversation, workInThread } from "./background-work";
+import { openLine } from "./open-line";
 import { said } from "./said";
 import { listStill } from "./still";
 
@@ -156,7 +157,8 @@ export const WorkInThread: StoryObj = {
     state: workInThread,
     play: async (context) => {
       const { t } = storyI18n(context);
-      const panel = (await onPage("aside .work-card")).closest("aside") as HTMLElement;
+      await openLine('aside [data-message-id="schedule"]');
+      const panel = (await onPage("aside .task-line")).closest("aside") as HTMLElement;
       await expect(await within(panel).findByText("Who should get the announcement?")).toBeVisible();
       await expect(document.querySelectorAll('[data-message-id="recipients"]')).toHaveLength(1);
       await plateGone();
@@ -178,6 +180,7 @@ export const WorkWithHistory: StoryObj = {
     },
     play: async (context) => {
       const { t } = storyI18n(context);
+      await openLine('[data-message-id="schedule"]');
       await expect(await page().findByText("Who should get the announcement?", {}, { timeout: 5000 })).toBeVisible();
       await plateGone();
       const item = await cardMenuItem(t("work.postInThread"));

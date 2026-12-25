@@ -108,10 +108,11 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
     await press(selector, label);
     await tab.settle();
   };
-  /** Where a job posts is a choice in its card's ⋯ (ADR 0121). */
+  /** Where a job posts is a choice in its open line's ⋯ (ADR 0121). */
   const cardMenu = (card: string) => `${card} button[aria-label="Mais opções"]`;
   const openCardMenu = async (card: string) => {
     await wait("the work's card has no menu", async () => (await count(cardMenu(card))) === 1);
+    if (await count(`${card} [aria-expanded="false"].task-line__head`)) await click(`${card} .task-line__head`);
     await tab.run(`document.querySelector('${cardMenu(card)}').focus()`);
     await tab.press("Enter");
     await wait("the menu did not open", async () => (await count('[role="menuitem"]')) > 0);
@@ -173,7 +174,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
     const card = (await rows(dm)).find((m) => m.body === question);
     assert(work && card);
     const anchor = work.anchorMessageId;
-    const workCard = `[data-message-id="${anchor}"] .work-card`;
+    const workCard = `[data-message-id="${anchor}"] .task-line`;
     const controls = `${workCard} button`;
     const askCard = `[data-message-id="${card.id}"]`;
     const cardPlace = async () => (await rows(dm)).find((m) => m.id === card.id)?.threadId;
@@ -198,7 +199,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
           observer.run<boolean>(`!document.querySelector(".thread-panel") &&
             document.querySelectorAll('${askCard}').length === ${moved ? 0 : 1} &&
             document.querySelectorAll('${workCard}').length === 1 &&
-            [...document.querySelectorAll('${controls}')].some(button => button.innerText.trim() === "Abrir thread") === ${moved}`),
+            [...document.querySelectorAll('${controls}')].some(button => button.innerText.trim() === "Abrir conversa") === ${moved}`),
         );
       };
       await checkOther(false);
@@ -223,7 +224,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
       await wait("no way back to the chat", async () => (await count(cardMenu(`.thread-panel ${workCard}`))) === 1);
       await wait("the main timeline still has the question", async () => (await count(askCard)) === 1);
       assert.equal(await cardPlace(), anchor);
-      assert.equal(await count(`[data-message-id="${anchor}"] .work-card__question`), 0);
+      assert.equal(await count(`[data-message-id="${anchor}"] .task-line__question`), 0);
       assert.equal(await tab.run("document.documentElement.scrollWidth <= innerWidth"), true);
       await checkOther(true);
       // When the phone moves the work the desktop is still looking at the DM and its thread list.
@@ -289,7 +290,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
       await wait("the thread panel did not close", async () => !(await count(".thread-panel")));
       assert.equal(await cardPlace(), anchor, "closing the panel changed where the job replies");
     }
-    await click(controls, "Abrir thread");
+    await click(controls, "Abrir conversa");
     await wait("moved question missing after reload", async () => (await count(threadCard)) === 1);
     step("DM · a second request in the selected thread does not answer the pending question");
     const followUp = "Qual é o horário da feira?";
@@ -338,7 +339,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
       await wait("provider did not start the work", async () => f.remaining() === 0);
       const job = (await jobs()).find((j) => j.title === action);
       assert(job);
-      const card = `[data-message-id="${job.anchorMessageId}"] .work-card`;
+      const card = `[data-message-id="${job.anchorMessageId}"] .task-line`;
       await postIn(card, "Postar o andamento em uma thread");
       await wait("the work did not open in its thread", async () => (await count(`.thread-panel ${card}`)) === 1);
       assert.equal((await rows(channelId)).filter((m) => m.threadId === job.anchorMessageId).length, 0);
@@ -357,7 +358,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
     await assertSingle(request.id);
     assert.equal(f.executed.length, executions);
     await shot("16-approval");
-    await postIn(".thread-panel .work-card", "Postar o andamento no chat");
+    await postIn(".thread-panel .task-line", "Postar o andamento no chat");
     await wait(
       "approval did not follow the job back",
       async () => (await count(".thread-panel")) === 0 && (await count(approve)) === 1,
@@ -389,7 +390,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
     const format = (await rows(channelId)).find((m) => m.body === first);
     assert(printing && format);
     const rootId = printing.anchorMessageId;
-    const printCard = `[data-message-id="${rootId}"] .work-card`;
+    const printCard = `[data-message-id="${rootId}"] .task-line`;
     const oldCard = `[data-message-id="${format.id}"]`;
     await postIn(printCard, "Postar o andamento em uma thread");
     await wait("first question did not move", async () => (await count(`.thread-panel ${oldCard}`)) === 1);
@@ -575,9 +576,9 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
   await assertSingle(card.id);
   await flat();
   await shot("01-preview-reply");
-  await click(".work-card button", "Ver pergunta");
+  await click(".task-line button", "Ver pergunta");
   await assertSingle(card.id);
-  assert.equal(await count(".work-card__question"), 0);
+  assert.equal(await count(".task-line__question"), 0);
   await flat();
 
   step("DM · answer once, reject a second answer, keep a single report");
@@ -596,7 +597,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
     (await f.api(`/questions/${card.meta.questionId}/answer`, { json: { choice: "Quadrado" } })).status,
     409,
   );
-  await click(".work-card button", "Ver resultado");
+  await click(".task-line button", "Ver resultado");
   await assertSingle(done.resultMessageId);
   await flat();
   await shot("02-report");
@@ -898,7 +899,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
   const stopping = f.t.drain();
   let workId: string;
   try {
-    const button = '.work-card button[aria-label="Parar: Os créditos"]';
+    const button = '.task-line button[aria-label="Parar: Os créditos"]';
     await wait("job missing its stop button", async () => f.remaining() === 0 && (await count(button)) === 1);
     const job = (await jobs()).find((w) => w.title === "Os créditos");
     assert(job);
@@ -1259,7 +1260,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
   await shown(length);
   assert(
     await tab.run<boolean>(
-      `Array.from(document.querySelectorAll(".work-card__title")).some(el => el.textContent === "A duração do anúncio")`,
+      `Array.from(document.querySelectorAll(".task-line__t")).some(el => el.textContent === "A duração do anúncio")`,
     ),
     "work inside a deliberate thread has a name",
   );

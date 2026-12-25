@@ -33,9 +33,9 @@ export function onlyInEng(state: FakeState, messages: Message[]) {
 
 /**
  * Walter asked in #eng for a checkout fix, Ada took it as task #129 and works in the thread of the request. `done`:
- * she finished it four minutes ago.
+ * she finished it four minutes ago. `own`: she answered him and works in the thread of her own words.
  */
-export function takenTask({ done = false } = {}) {
+export function takenTask({ done = false, own = false } = {}) {
   let messages: Message[] = [];
   const work = (issue: Issue) =>
     workOf("checkout-work", 70, {
@@ -82,6 +82,15 @@ export function takenTask({ done = false } = {}) {
           working: !done,
         },
       }));
+      if (own) {
+        const thread = { anchorMessageId: "checkout-work", threadId: "checkout-work", homeThreadId: "checkout-work" };
+        messages.push(
+          said("checkout-work", ada, "I'll follow a coupon through the checkout and fix it.", 70, {
+            longWork: { ...work(issue), ...thread },
+          }),
+        );
+        return;
+      }
       messages.push(
         said("checkout-taken", ada, `Took issue #129: ${TITLE}`, 70, {
           meta: {

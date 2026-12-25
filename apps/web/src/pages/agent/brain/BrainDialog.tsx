@@ -47,6 +47,7 @@ import { UseOnAgentsDialog } from "@/components/ai/UseOnAgents";
 import { WhoThinksDialog } from "@/components/ai/WhoThinksDialog";
 import { TeamScene, useDawn } from "@/components/arrival/TeamScene";
 import { type ConnectAiRequest, useConnectAi } from "@/components/connect-ai-context";
+import { Fold } from "@/components/Fold";
 import { useOrg } from "@/components/org-context";
 import { useWidenAsk } from "@/components/ReachLines";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -54,7 +55,7 @@ import { useAdminsLock } from "@/hooks/usePersonalView";
 import { modelLimitText } from "@/lib/plan-usage";
 import { useToast } from "@/lib/toast";
 import { useAgentEdit } from "../context";
-import { BrainLine, ContextField, Fold, PickList, PinAccount, SpeedField, useGlide } from "./pieces";
+import { BrainLine, ContextField, PickList, PinAccount, SpeedField, useGlide } from "./pieces";
 import { type BrainRow, useBrainState } from "./state";
 import { useRefresh, useWork } from "./work";
 import "./brain-dialog.css";
@@ -1026,7 +1027,7 @@ function BrainFlow({
             onOpen={() => setFold(fold === key ? null : key)}
           />
           <Fold id={`bd-fold-${key}`} open={fold === key}>
-            {content}
+            <div className="bd-fold__in">{content}</div>
           </Fold>
         </>
       );

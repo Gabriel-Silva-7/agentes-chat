@@ -3,6 +3,7 @@ import { runsInChannel, useTaskConversation, useTaskUnread } from "@agenteschat/
 import { badgeCount } from "@agenteschat/client/lib/unread";
 import { CountBadge } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
+import { InTaskConversation } from "@/components/InPlace";
 import { useOrg } from "@/components/org-context";
 import { ChannelSkeleton } from "@/pages/ChannelPage";
 import { ThreadPage } from "@/pages/ThreadPage";
@@ -62,7 +63,9 @@ export function TaskConversation({
   return (
     <div className="task-talk">
       {at ? (
-        <ThreadPage threadId={at.rootId} focusMessageId={focusMessageId} onClose={onClose} escInside headless />
+        <InTaskConversation.Provider value={true}>
+          <ThreadPage threadId={at.rootId} focusMessageId={focusMessageId} onClose={onClose} escInside headless />
+        </InTaskConversation.Provider>
       ) : (
         <ChannelSkeleton thread panel />
       )}

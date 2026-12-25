@@ -15,9 +15,9 @@ export async function openMenu(name: string | RegExp) {
   return within.call(null, await within(document.body).findByRole("menu", {}, { timeout: 5000 }));
 }
 
-/** Opens the ⋯ of a job's card, the first in `place` that has one, and returns its choice named `name`. */
+/** Opens the ⋯ of a job's open line, the first in `place` that has one, and returns its choice named `name`. */
 export async function cardMenuItem(name: string, place = "body") {
-  await userEvent.click(await onPage(`${place} .work-card [aria-haspopup="menu"]`));
+  await userEvent.click(await onPage(`${place} .task-line[data-open] [aria-haspopup="menu"]`));
   return within(document.body).findByRole("menuitem", { name }, { timeout: 5000 });
 }
 

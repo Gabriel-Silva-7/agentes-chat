@@ -80,7 +80,7 @@ async function open(list: Routine[]) {
   };
   const view = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
   await settle(8);
-  return { card: document.querySelector(".work-card") as HTMLElement | null, calls, view };
+  return { card: document.querySelector(".task-line") as HTMLElement | null, calls, view };
 }
 
 describe("a routine the agent started from the conversation", () => {
@@ -88,10 +88,9 @@ describe("a routine the agent started from the conversation", () => {
     const running = routineRun({ id: RUN_ID, at: ago(3), finishedAt: null, status: "running" });
     const { card, calls } = await open([routine([running])]);
     if (!card) throw new Error("no card");
-    expect(card.querySelector(".work-card__title")?.textContent).toBe("Rotina «Erros do Sentry»");
-    expect(card.querySelector(".work-card__label")?.textContent).toBe("Trabalhando");
-    expect(card.querySelector(".work-card__state")?.textContent).toContain("Trabalhando · 3\u00a0min");
-    expect(card.dataset.tone).toBe("working");
+    expect(card.querySelector(".task-line__t")?.textContent).toBe("Rotina «Erros do Sentry»");
+    expect(card.querySelector(".task-line__state")?.textContent).toBe("Trabalhando");
+    expect(card.querySelector(".task-line__time")?.textContent).toBe("Começou há 3 min");
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Parar: Erros do Sentry" })));
     // Asked first: this run can't be continued.
     const ask = within(document.body).getByRole("dialog", { name: "Parar “Erros do Sentry”?" });
@@ -117,13 +116,19 @@ describe("a routine the agent started from the conversation", () => {
     expect(calls).toEqual([]);
   });
 
+  test("waiting for my approval: the state with a colour, as on any task's line", async () => {
+    const waiting = routineRun({ id: RUN_ID, at: ago(3), finishedAt: null, status: "waiting", approvalId: "a-1" });
+    const { card } = await open([routine([waiting])]);
+    expect(card?.querySelector(".ac-chip--waiting")?.textContent).toBe("Esperando sua aprovação");
+  });
+
   test("once it reported elsewhere: done, and See the result opens it there", async () => {
     const link = { channelId: GENERAL_ID, threadId: null, messageId: "found" };
     const run = routineRun({ id: RUN_ID, at: ago(5), finishedAt: ago(1), status: "reported", link });
     const { card, view } = await open([routine([run], { state: "active" })]);
     if (!card) throw new Error("no card");
-    expect(card.querySelector(".work-card__label")?.textContent).toBe("Pronto");
-    expect(card.dataset.tone).toBe("done");
+    expect(card.querySelector(".task-line__state")?.textContent).toContain("Pronto");
+    expect(card.querySelector(".task-line__time")?.textContent).toBe("Terminou em 4\u00a0min");
     expect(within(card).queryByRole("button", { name: /^Parar/ })).toBeNull();
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Ver resultado" })));
     await settle(2);
