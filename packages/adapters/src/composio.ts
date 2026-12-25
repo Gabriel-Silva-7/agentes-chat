@@ -155,11 +155,12 @@ export function gmailQueryFromFilter(filter: { from?: string[]; subject?: string
 /**
  * The Gmail trigger's config for a watched folder. Composio's `query` wins over `labelIds`, so the folder must ride
  * in the query whenever there is one: `INBOX` as `in:inbox`, `ALL` as no `in:` at all (Gmail's search then covers
- * All Mail, never Spam or Trash). A user label's search name isn't its id, so with a filter it is watched by
- * `labelIds` alone and the filter applies on our side (`matchesMailFilter`), as for Outlook.
+ * All Mail, never Spam or Trash) without what the mailbox wrote itself (`writtenInAllMail`). A user label's search name
+ * isn't its id, so with a filter it is watched by `labelIds` alone and the filter applies on our side
+ * (`matchesMailFilter`), as for Outlook.
  */
 function gmailTriggerConfig(folder: string, query: string | null): Record<string, string> {
-  if (folder === GMAIL_ALL) return { query: query ?? "-in:spam -in:trash" };
+  if (folder === GMAIL_ALL) return { query: `${query ? `${query} ` : ""}-in:sent -in:drafts -in:spam -in:trash` };
   if (folder === "INBOX") return query ? { query: `in:inbox ${query}` } : { labelIds: "INBOX" };
   // ponytail: unrelated mail under the label is a billed event; resolve the label's name into `label:` if that costs.
   return { labelIds: folder };
@@ -531,6 +532,14 @@ const GMAIL_ROLES: Record<string, { name: string; role: MailFolderRole }> = {
 };
 /** Not a Gmail label: "All Mail" (no label filter). Archived mail lives here. */
 const GMAIL_ALL = "ALL";
+
+/**
+ * Mail the mailbox sent or is drafting, seen by a watch on Gmail's All Mail: it isn't mail received, and an agent's own
+ * reply would fire its routine again. Asked of each delivery too: a trigger keeps the query it was created with.
+ */
+export function writtenInAllMail(folder: string, message: Pick<MailSummary, "folders">): boolean {
+  return folder === GMAIL_ALL && ["SENT", "DRAFT"].some((label) => message.folders?.includes(label));
+}
 
 interface GmailPart {
   mimeType?: string;

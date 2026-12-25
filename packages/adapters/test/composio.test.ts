@@ -342,8 +342,8 @@ describe("Composio client", () => {
       g({ query: 'in:inbox subject:"sign in: code"' }),
       g({ labelIds: "Label_42" }),
       g({ labelIds: "Label_42" }),
-      g({ query: "-in:spam -in:trash" }),
-      g({ query: "from:a@x.com" }),
+      g({ query: "-in:sent -in:drafts -in:spam -in:trash" }),
+      g({ query: "from:a@x.com -in:sent -in:drafts -in:spam -in:trash" }),
       { connected_account_id: "ca_o", user_id: "org_1", trigger_config: {} },
     ]);
     expect(upserts.at(-1)?.url).toBe(`${BASE}/trigger_instances/OUTLOOK_MESSAGE_TRIGGER/upsert`);
