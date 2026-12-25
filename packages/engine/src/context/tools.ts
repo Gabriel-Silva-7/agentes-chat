@@ -595,7 +595,9 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
                 createdAt: messages.createdAt,
               })
               .from(messages)
-              .where(and(eq(messages.orgId, ctx.orgId), inArray(messages.id, item.sourceIds)))
+              .where(
+                and(eq(messages.orgId, ctx.orgId), inArray(messages.id, item.sourceIds), isNull(messages.deletedAt)),
+              )
           : [];
         const srcOutcomes = item.sourceIds.length
           ? await ctx.db

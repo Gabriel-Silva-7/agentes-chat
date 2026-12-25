@@ -4088,24 +4088,37 @@
     "settings": "邮件设置",
     "search": "搜索邮件",
     "show": "显示",
-    "filter": {
-      "all": "全部",
-      "waiting": "等待中",
-      "held": "已拦下"
+    "folder": {
+      "inbox": "收件箱",
+      "sent": "已发送",
+      "spam": "垃圾邮件"
+    },
+    "searchIn": {
+      "inbox": "搜索收件箱",
+      "sent": "搜索已发送",
+      "spam": "搜索垃圾邮件"
+    },
+    "unread": "未读",
+    "asksOne": "{{name}} 需要你的批准：{{subject}}",
+    "asks_other": "{{name}} 有 {{count}} 封邮件需要你批准",
+    "sentTo": "收件人：{{name}}",
+    "notFound": {
+      "inbox": "收件箱中没有“{{q}}”的结果",
+      "sent": "已发送中没有“{{q}}”的结果",
+      "spam": "垃圾邮件中没有“{{q}}”的结果"
     },
     "empty": {
       "title": "还没有邮件",
-      "text": "任何人都可以发邮件到 {{address}} 联系 {{name}}。",
-      "textTeam": "{{org}} 的成员可以发邮件到 {{address}} 联系 {{name}}。",
-      "textList": "你名单中的人可以发邮件到 {{address}} 联系 {{name}}。",
-      "waiting": "没有等待批准的邮件",
-      "held": "没有被拦下的邮件",
-      "heldText": "可疑邮件会留在这里，{{name}} 不会读到。"
+      "text": "任何人都可以发邮件到这个地址联系 {{name}}。",
+      "textTeam": "{{org}} 的成员可以发邮件到这个地址联系 {{name}}。",
+      "textList": "你名单中的人可以发邮件到这个地址联系 {{name}}。",
+      "inbox": "收件箱里没有邮件",
+      "sent": "还没有发送过邮件",
+      "spam": "没有垃圾邮件"
     },
     "nobody": "在你把人加入名单之前，没有人可以给 {{name}} 发邮件。",
     "off": {
       "title": "{{name}} 的邮件已关闭",
-      "text": "开启后，人和服务就可以发邮件到 {{address}}。",
       "textNew": "开启后，人和服务就可以给 {{name}} 发邮件。",
       "turnOn": "开启邮件"
     },
@@ -4118,14 +4131,13 @@
       "text": "我们会继续尝试。你也可以现在再试一次。"
     },
     "waitingYou": "等你处理",
-    "notAnswered": "未回复",
-    "notDelivered": "未送达",
     "runFailed": "{{name}} 回复时出了问题。",
     "ask": "就此询问 {{name}}",
     "askDraft": "关于与 {{address}} 的邮件（{{date}}）：",
-    "waits": "{{name}} 需要你的答复才能继续。",
+    "askAnswer": "让 {{name}} 回复",
+    "answerDraft": "请回复来自 {{address}} 的邮件（{{date}}）。",
+    "waits": "{{name}} 需要你的批准才能继续",
     "waitsOther": "{{name}} 正在等待批准才能继续。",
-    "seeRequest": "查看请求",
     "pausedNotice": {
       "bounce": "智能体暂时无法发送邮件：退回的邮件太多",
       "complaint": "智能体暂时无法发送邮件：有收件人把邮件标为垃圾邮件"
@@ -4140,14 +4152,7 @@
       "failed": "还没准备好"
     },
     "reason": {
-      "phishing": "疑似钓鱼邮件",
-      "orders": "试图向智能体下达命令",
-      "virus": "含有病毒",
-      "file": "含有危险文件",
       "sender": "我们无法确认发件人",
-      "unchecked": "我们无法检查它是否安全",
-      "allowlist": "不在允许的发件人名单中",
-      "unsafe": "看起来不安全",
       "automatic": "自动邮件",
       "team": "只有你的团队可以给 {{name}} 发邮件",
       "list": "不在 {{name}} 的名单中",
@@ -4161,15 +4166,33 @@
       "senderLeft": "发件人已离开 {{org}}",
       "noApproval": "没有人及时批准回复",
       "refused": "回复被拒绝了",
+      "requestCanceled": "批准回复的请求已取消",
       "notSent": "已批准的回复未能发出",
       "notNeeded": "无需回复"
     },
-    "heldBack": "已拦下。{{reason}}。{{name}} 不会读到。",
+    "spam": {
+      "phishing": "这封邮件疑似钓鱼邮件，所以 {{name}} 没有读。",
+      "orders": "这封邮件试图给你的智能体下指令，所以 {{name}} 没有读。",
+      "virus": "这封邮件带有病毒，所以 {{name}} 没有读。",
+      "file": "这封邮件含有危险文件，所以 {{name}} 没有读。",
+      "sender": "我们无法确认这封邮件的发件人，所以 {{name}} 没有读。",
+      "unchecked": "我们无法检查这封邮件是否安全，所以 {{name}} 没有读。",
+      "allowlist": "发件人不在允许的发件人名单中，所以 {{name}} 没有读。",
+      "unsafe": "这封邮件看起来不安全，所以 {{name}} 没有读。",
+      "person": "这里有人把这个发件人的邮件移到了垃圾邮件，所以 {{name}} 不会读。",
+      "show": "显示正文",
+      "not": "不是垃圾邮件，让 {{name}} 读",
+      "textLabel": "邮件内容",
+      "noText": "没有正文。",
+      "moved": "已移到收件箱，{{name}} 可以读到了",
+      "move": "移到垃圾邮件",
+      "done": "已移到垃圾邮件"
+    },
     "unanswered": "未回复。{{reason}}。",
-    "back": "所有邮件",
     "earlier": "更早的邮件未显示。",
+    "showEarlier_other": "显示更早的 {{count}} 封邮件",
+    "date": "日期",
     "to": "收件人：{{people}}",
-    "cc": "抄送：{{people}}",
     "approvedBy": "由 {{person}} 批准",
     "approvedByGone": "由已离开的人批准",
     "answeredItself": "自行回复",
@@ -4196,7 +4219,9 @@
       "service": "未发送。邮件服务放弃了发送。"
     },
     "notice": {
-      "plan": "{{name}} 无法回复团队以外的人。它使用的 AI 套餐只回复部分人。",
+      "outside": "{{name}} 无法回复团队以外的人。",
+      "outsideWhy": "它使用的 AI 套餐只回复部分人。",
+      "why": "为什么？",
       "changePlan": "更换 AI 套餐",
       "workspacePaused": "{{name}} 的工作已暂停，因此无法回复邮件。"
     },
@@ -4218,7 +4243,7 @@
       "team": "{{org}} 的成员",
       "list": "仅我名单中的人",
       "listLabel": "名单中的人",
-      "whoHelp": "垃圾邮件和可疑邮件会在 {{name}} 读到之前被拦下。",
+      "whoHelp": "可疑邮件会进入垃圾邮件，{{name}} 不会读。",
       "asks": {
         "risky": "自行回复。给陌生人的回复用到工作区内部信息时会先问你，给新的人写信前也会先问你。",
         "never": "给任何人写信都不询问。如果工作由陌生人的邮件引起，用到工作区内部信息的回复以及其他任何操作，仍会先问你。",
@@ -4229,11 +4254,11 @@
     },
     "addressStays": "{{name}} 的邮箱地址仍是 {{address}}。",
     "workspace": {
-      "domain": "域名",
+      "domain": "智能体的邮件域名",
       "ready": "已就绪",
       "included": "立即可用，无需设置",
       "oldStill": "这里的旧地址仍可收信",
-      "agents": "智能体",
+      "agents": "智能体的邮箱地址",
       "newAgents": "新智能体获得一个地址",
       "settingUp": "正在准备地址",
       "notReady": "地址还没准备好",
@@ -4265,18 +4290,29 @@
       "attention": "需要你处理",
       "records": {
         "title": "为 {{domain}} 添加这些记录",
-        "text": "把它们粘贴到你管理 {{zone}} 的地方。我们会持续检查，你可以关闭此页面。",
+        "text": "把它们粘贴到你管理 {{zone}} 的地方，通常是你购买域名的网站的 DNS 设置。我们会持续检查，你可以关闭此页面。",
+        "textAt": "{{zone}} 在 {{host}} 管理。我们会持续检查，你可以关闭此页面。",
+        "toAdd_other": "还需添加 {{count}} 条记录",
+        "there_other": "已找到 {{count}} 条记录",
+        "file": "把记录下载为一个文件",
+        "download": "下载",
+        "importAt": "在 {{host}} 导入",
+        "copyText": "复制记录",
+        "pasteAt": "粘贴到 {{host}}",
+        "open": "打开 {{host}}",
+        "byHand": "手动添加",
         "conflictTitle": "删除 {{domain}} 的另一条 MX 记录",
         "conflictText": "只要它还在，这个域名的邮件就到不了你的智能体。请在你管理 {{zone}} 的地方删除它。我们会持续检查，你可以关闭此页面。",
         "makingTitle": "正在获取 {{domain}} 的记录",
         "makingText": "大约需要一分钟。你可以关闭此页面。",
         "brokenTitle": "{{domain}} 已停止工作",
         "brokenText": "在你管理 {{zone}} 的地方补回缺少的内容，智能体就能重新用它发信。它们仍可收邮件。",
-        "brokenReceiveText": "在你管理 {{zone}} 的地方修正此问题。在此之前，发到此域名的新邮件无法送达，智能体也无法用它发信。",
+        "brokenReceiveText": "缺少一条记录。在你管理 {{zone}} 的地方重新添加它。在此之前，发到此域名的新邮件无法送达，智能体也无法用它发信。",
         "type": "类型",
         "name": "名称",
         "value": "值",
         "priority": "优先级 {{number}}",
+        "priorityName": "优先级",
         "found": "已找到",
         "waiting": "等待中",
         "missing": "缺失",
@@ -17826,6 +17862,11 @@
       "conflict": "现在无法这样做。请刷新后重试。",
       "computer": "电脑现在无法完成这项操作。请确认电脑已开机后重试。"
     },
+    "agentEmail": {
+      "stillHeld": "它仍在垃圾邮件中，目前还不安全。",
+      "releaseOff": "这个智能体现在不接收邮件。请先开启它的邮件。",
+      "heldGone": "这封邮件已不再保存，无法打开。"
+    },
     "emailDomain": {
       "invalid": "请输入你自己的域名，例如 example.com。",
       "taken": "此域名不能在这里使用。",
@@ -20077,7 +20118,7 @@
       "import": "导入和导出",
       "billing": "套餐和账单",
       "media": "GIF 和贴纸",
-      "email": "邮件",
+      "email": "智能体的邮件",
       "voice": "语音",
       "integrations": "集成",
       "apps": "AI 应用",

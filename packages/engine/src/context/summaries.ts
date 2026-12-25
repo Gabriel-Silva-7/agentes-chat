@@ -502,5 +502,18 @@ export async function ensurePeriodSummary(
     coversUntil: last.createdAt,
   };
   if (!item.content) return existing ?? null;
-  return deps.db.transaction((tx) => (existing ? supersede(tx, existing, item) : insertContextItem(tx, item)));
+  const emails = rows.filter((m) => m.authorType === "app").map((m) => m.id);
+  return deps.db.transaction(async (tx) => {
+    // One moved to Spam while the model wrote: its words are in here. Held, so that a move that comes now waits, and
+    // finds this summary to archive.
+    if (emails.length > 0) {
+      const still = await tx
+        .select({ id: messages.id })
+        .from(messages)
+        .where(and(eq(messages.orgId, orgId), inArray(messages.id, emails), isNull(messages.deletedAt)))
+        .for("share");
+      if (still.length < emails.length) return null;
+    }
+    return existing ? supersede(tx, existing, item) : insertContextItem(tx, item);
+  });
 }

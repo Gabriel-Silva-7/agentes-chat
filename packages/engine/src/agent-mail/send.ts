@@ -7,6 +7,7 @@ import { recordOperatorEvent } from "../operator-events";
 import { enqueue } from "../outbox";
 import { standingRefusal } from "../standing";
 import { agentMailFor, provisionAgain } from "./addresses";
+import { CUT_REFUSAL, isCut } from "./cut";
 import { sendingWaits } from "./domains";
 import { type AgentMailItem, distinctAddresses, mailSettings, teammatesAt } from "./ingest";
 import { MAY_SAY_INSIDE } from "./inside";
@@ -122,6 +123,14 @@ export async function sendOwnEmail(
         ),
         sentId: before.id,
       };
+    if (await isCut(tx, runId)) return refused(CUT_REFUSAL);
+    if (mail.answers) {
+      const [answered] = await tx
+        .select({ state: agentMailItems.state })
+        .from(agentMailItems)
+        .where(eq(agentMailItems.id, mail.answers.id));
+      if (answered?.state === "held") return refused("This email is in Spam now, so it is not answered.");
+    }
     const stopped = await sendStopped(tx, mail.addressId, now);
     if (stopped) return refused(stopped.message);
     const recipients = everyone(mail);

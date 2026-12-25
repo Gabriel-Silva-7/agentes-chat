@@ -1393,7 +1393,7 @@ export async function suspendRunForTool(
   const posted = await db.transaction(async (tx) => {
     // Lock and decide first: the card is posted only when the pending call is kept too.
     const [locked] = await tx
-      .select({ status: agentRuns.status, transcript: agentRuns.transcript })
+      .select({ status: agentRuns.status, transcript: agentRuns.transcript, cut: agentRuns.mailSetAside })
       .from(agentRuns)
       .where(eq(agentRuns.id, run.id))
       .for("update");
@@ -1409,7 +1409,7 @@ export async function suspendRunForTool(
       (locked?.status === "waiting_approval" || locked?.status === "waiting_input") &&
       !transcript?.waitingForBrain &&
       (transcript?.pending?.calls ?? []).some((c) => c.bridged === true);
-    if (!locked || (locked.status !== "running" && !joinsPause)) {
+    if (!locked || locked.cut || (locked.status !== "running" && !joinsPause)) {
       // Nothing waits on it: the request the gateway made is canceled, nothing is posted.
       if (gated.type === "approval") {
         await tx

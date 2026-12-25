@@ -3779,6 +3779,8 @@ export function cacheApproval(qc: ReturnType<typeof useQueryClient>, orgId: stri
   if (approval.routineId) void qc.invalidateQueries({ queryKey: keys.routines(orgId) });
   // One in a thread is in the Threads entry's red count: decided elsewhere, nothing is posted there to refresh it.
   if (approval.threadId) void qc.invalidateQueries({ queryKey: keys.unreadThreads(orgId) });
+  // An agent's email says what waits for the person: any request may be about one.
+  readList(qc, `${orgId}:email`, { queryKey: keys.agentsEmail(orgId) });
 }
 
 /**

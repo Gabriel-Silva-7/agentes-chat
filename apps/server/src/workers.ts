@@ -591,7 +591,7 @@ export function startWorkers(deps: WorkerDeps) {
       async () => {
         if (!(await sweepsHere(db, deps.role))) return;
         if (!(await claimSweep(db, "agentMailSends", WORKER_INTERVALS_MS.agentMail - 5_000))) return;
-        const tried = await finishSends(db);
+        const tried = await finishSends(db, new Date(), deps.pubsub);
         if (tried > 0) log.info("went on with agents' unsent email", { tried });
       },
       bootDelay,

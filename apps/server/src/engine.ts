@@ -771,7 +771,7 @@ export function buildEngine(o: EngineOptions) {
         }),
       }),
       // The agent's own address (ADR 0333). Before people's mailboxes: `mail_own_…` names are its own.
-      createAgentMailToolSource({ artifacts }),
+      createAgentMailToolSource({ artifacts, pubsub: adapters.pubsub }),
       // People's mailboxes (ADR 0038): only when the server has a mail path (Composio, IMAP).
       createMailToolSource({
         keyWrappers,

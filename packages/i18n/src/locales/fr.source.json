@@ -10389,44 +10389,74 @@
   "agentEmail.show": {
     "value": "Show"
   },
-  "agentEmail.filter.all": {
-    "value": "All"
+  "agentEmail.folder.inbox": {
+    "value": "Inbox"
   },
-  "agentEmail.filter.waiting": {
-    "value": "Waiting"
+  "agentEmail.folder.sent": {
+    "value": "Sent"
   },
-  "agentEmail.filter.held": {
-    "value": "Held back"
+  "agentEmail.folder.spam": {
+    "value": "Spam"
+  },
+  "agentEmail.searchIn.inbox": {
+    "value": "Search inbox"
+  },
+  "agentEmail.searchIn.sent": {
+    "value": "Search sent email"
+  },
+  "agentEmail.searchIn.spam": {
+    "value": "Search spam"
+  },
+  "agentEmail.unread": {
+    "value": "Unread"
+  },
+  "agentEmail.asksOne": {
+    "value": "{{name}} needs your approval: {{subject}}"
+  },
+  "agentEmail.asks": {
+    "value": {
+      "one": "{{name}} needs your approval on {{count}} email",
+      "other": "{{name}} needs your approval on {{count}} emails"
+    }
+  },
+  "agentEmail.sentTo": {
+    "value": "To: {{name}}"
+  },
+  "agentEmail.notFound.inbox": {
+    "value": "Nothing in the inbox for “{{q}}”"
+  },
+  "agentEmail.notFound.sent": {
+    "value": "Nothing in sent email for “{{q}}”"
+  },
+  "agentEmail.notFound.spam": {
+    "value": "Nothing in spam for “{{q}}”"
   },
   "agentEmail.empty.title": {
     "value": "No email yet"
   },
   "agentEmail.empty.text": {
-    "value": "Anyone can write to {{name}} at {{address}}."
+    "value": "Anyone can write to {{name}} at this address."
   },
   "agentEmail.empty.textTeam": {
-    "value": "People in {{org}} can write to {{name}} at {{address}}."
+    "value": "People in {{org}} can write to {{name}} at this address."
   },
   "agentEmail.empty.textList": {
-    "value": "Who you listed can write to {{name}} at {{address}}."
+    "value": "Who you listed can write to {{name}} at this address."
   },
-  "agentEmail.empty.waiting": {
-    "value": "Nothing is waiting for approval"
+  "agentEmail.empty.inbox": {
+    "value": "Nothing in the inbox"
   },
-  "agentEmail.empty.held": {
-    "value": "Nothing is held back"
+  "agentEmail.empty.sent": {
+    "value": "Nothing sent yet"
   },
-  "agentEmail.empty.heldText": {
-    "value": "Suspicious email waits here, and {{name}} never reads it."
+  "agentEmail.empty.spam": {
+    "value": "No spam"
   },
   "agentEmail.nobody": {
     "value": "Nobody can write to {{name}} until you list someone."
   },
   "agentEmail.off.title": {
     "value": "{{name}}'s email is off"
-  },
-  "agentEmail.off.text": {
-    "value": "Turn it on so people and services can write to {{address}}."
   },
   "agentEmail.off.textNew": {
     "value": "Turn it on so people and services can write to {{name}}."
@@ -10449,12 +10479,6 @@
   "agentEmail.waitingYou": {
     "value": "Waiting for you"
   },
-  "agentEmail.notAnswered": {
-    "value": "Not answered"
-  },
-  "agentEmail.notDelivered": {
-    "value": "Not delivered"
-  },
   "agentEmail.runFailed": {
     "value": "Something went wrong while {{name}} was answering."
   },
@@ -10464,14 +10488,17 @@
   "agentEmail.askDraft": {
     "value": "About the emails with {{address}} ({{date}}): "
   },
+  "agentEmail.askAnswer": {
+    "value": "Ask {{name}} to answer"
+  },
+  "agentEmail.answerDraft": {
+    "value": "Answer the email from {{address}} ({{date}})."
+  },
   "agentEmail.waits": {
-    "value": "{{name}} needs your answer to go on."
+    "value": "{{name}} needs your approval to go on"
   },
   "agentEmail.waitsOther": {
     "value": "{{name}} is waiting for an approval to go on."
-  },
-  "agentEmail.seeRequest": {
-    "value": "See the request"
   },
   "agentEmail.pausedNotice.bounce": {
     "value": "Agents can't send email for now: too many of their emails came back"
@@ -10494,29 +10521,8 @@
   "agentEmail.state.failed": {
     "value": "Not ready yet"
   },
-  "agentEmail.reason.phishing": {
-    "value": "Looks like phishing"
-  },
-  "agentEmail.reason.orders": {
-    "value": "Tries to give the agent orders"
-  },
-  "agentEmail.reason.virus": {
-    "value": "Has a virus"
-  },
-  "agentEmail.reason.file": {
-    "value": "Has a risky file"
-  },
   "agentEmail.reason.sender": {
     "value": "We couldn't confirm who sent it"
-  },
-  "agentEmail.reason.unchecked": {
-    "value": "We couldn't check it for safety"
-  },
-  "agentEmail.reason.allowlist": {
-    "value": "Not on the list of allowed senders"
-  },
-  "agentEmail.reason.unsafe": {
-    "value": "Looks unsafe"
   },
   "agentEmail.reason.automatic": {
     "value": "Automatic email"
@@ -10557,29 +10563,80 @@
   "agentEmail.reason.refused": {
     "value": "The answer was refused"
   },
+  "agentEmail.reason.requestCanceled": {
+    "value": "The request to approve the answer was canceled"
+  },
   "agentEmail.reason.notSent": {
     "value": "The approved answer couldn't be sent"
   },
   "agentEmail.reason.notNeeded": {
     "value": "No answer needed"
   },
-  "agentEmail.heldBack": {
-    "value": "Held back. {{reason}}. {{name}} never reads it."
+  "agentEmail.spam.phishing": {
+    "value": "This looks like phishing, so {{name}} hasn't read it."
+  },
+  "agentEmail.spam.orders": {
+    "value": "This tries to give your agent orders, so {{name}} hasn't read it."
+  },
+  "agentEmail.spam.virus": {
+    "value": "This has a virus, so {{name}} hasn't read it."
+  },
+  "agentEmail.spam.file": {
+    "value": "This has a risky file, so {{name}} hasn't read it."
+  },
+  "agentEmail.spam.sender": {
+    "value": "We couldn't confirm who sent this, so {{name}} hasn't read it."
+  },
+  "agentEmail.spam.unchecked": {
+    "value": "We couldn't check this for safety, so {{name}} hasn't read it."
+  },
+  "agentEmail.spam.allowlist": {
+    "value": "The sender isn't on the list of allowed senders, so {{name}} hasn't read it."
+  },
+  "agentEmail.spam.unsafe": {
+    "value": "This looks unsafe, so {{name}} hasn't read it."
+  },
+  "agentEmail.spam.person": {
+    "value": "Someone here moved this sender's email to Spam, so {{name}} doesn't read it."
+  },
+  "agentEmail.spam.show": {
+    "value": "Show text"
+  },
+  "agentEmail.spam.not": {
+    "value": "Not spam, let {{name}} read it"
+  },
+  "agentEmail.spam.textLabel": {
+    "value": "What the email says"
+  },
+  "agentEmail.spam.noText": {
+    "value": "It has no text."
+  },
+  "agentEmail.spam.moved": {
+    "value": "Moved to the inbox, where {{name}} can read it"
+  },
+  "agentEmail.spam.move": {
+    "value": "Move to spam"
+  },
+  "agentEmail.spam.done": {
+    "value": "Moved to Spam"
   },
   "agentEmail.unanswered": {
     "value": "Not answered. {{reason}}."
   },
-  "agentEmail.back": {
-    "value": "All email"
-  },
   "agentEmail.earlier": {
     "value": "Earlier emails aren't shown."
   },
+  "agentEmail.showEarlier": {
+    "value": {
+      "one": "Show {{count}} earlier email",
+      "other": "Show {{count}} earlier emails"
+    }
+  },
+  "agentEmail.date": {
+    "value": "Date"
+  },
   "agentEmail.to": {
     "value": "to {{people}}"
-  },
-  "agentEmail.cc": {
-    "value": "cc {{people}}"
   },
   "agentEmail.approvedBy": {
     "value": "Approved by {{person}}"
@@ -10650,8 +10707,14 @@
   "agentEmail.sent.service": {
     "value": "Not sent. The mail service gave up on it."
   },
-  "agentEmail.notice.plan": {
-    "value": "{{name}} can't answer people outside the team. The AI plan it uses only answers some people."
+  "agentEmail.notice.outside": {
+    "value": "{{name}} can't answer people outside the team."
+  },
+  "agentEmail.notice.outsideWhy": {
+    "value": "The AI plan it uses only answers some people."
+  },
+  "agentEmail.notice.why": {
+    "value": "Why?"
   },
   "agentEmail.notice.changePlan": {
     "value": "Change the AI plan"
@@ -10705,7 +10768,7 @@
     "value": "Who is on the list"
   },
   "agentEmail.dialog.whoHelp": {
-    "value": "Spam and suspicious email are held back before {{name}} reads them."
+    "value": "Suspicious email goes to Spam, and {{name}} doesn't read it."
   },
   "agentEmail.dialog.asks.risky": {
     "value": "Answers by itself. Asks you before an answer to a stranger that uses something from inside the workspace, and before writing to someone new."
@@ -10726,7 +10789,7 @@
     "value": "{{name}}'s email address stays {{address}}."
   },
   "agentEmail.workspace.domain": {
-    "value": "Domain"
+    "value": "Agents' email domain"
   },
   "agentEmail.workspace.ready": {
     "value": "Ready"
@@ -10738,7 +10801,7 @@
     "value": "Old addresses here still receive"
   },
   "agentEmail.workspace.agents": {
-    "value": "Agents"
+    "value": "Agents' email addresses"
   },
   "agentEmail.workspace.newAgents": {
     "value": "New agents get an address"
@@ -10816,7 +10879,43 @@
     "value": "Add these records for {{domain}}"
   },
   "agentEmail.domain.records.text": {
-    "value": "Paste them where you manage {{zone}}. We keep checking, so you can close this."
+    "value": "Paste them where you manage {{zone}}, often the site where you bought it, under DNS. We keep checking, so you can close this."
+  },
+  "agentEmail.domain.records.textAt": {
+    "value": "{{zone}} is managed at {{host}}. We keep checking, so you can close this."
+  },
+  "agentEmail.domain.records.toAdd": {
+    "value": {
+      "one": "{{count}} record to add",
+      "other": "{{count}} records to add"
+    }
+  },
+  "agentEmail.domain.records.there": {
+    "value": {
+      "one": "{{count}} record found",
+      "other": "{{count}} records found"
+    }
+  },
+  "agentEmail.domain.records.file": {
+    "value": "Get the records in one file"
+  },
+  "agentEmail.domain.records.download": {
+    "value": "Download"
+  },
+  "agentEmail.domain.records.importAt": {
+    "value": "Import it at {{host}}"
+  },
+  "agentEmail.domain.records.copyText": {
+    "value": "Copy the records"
+  },
+  "agentEmail.domain.records.pasteAt": {
+    "value": "Paste them at {{host}}"
+  },
+  "agentEmail.domain.records.open": {
+    "value": "Open {{host}}"
+  },
+  "agentEmail.domain.records.byHand": {
+    "value": "Add them by hand"
   },
   "agentEmail.domain.records.conflictTitle": {
     "value": "Remove the other MX record of {{domain}}"
@@ -10837,7 +10936,7 @@
     "value": "Put back what is missing where you manage {{zone}}, and agents can send from it again. They still receive email."
   },
   "agentEmail.domain.records.brokenReceiveText": {
-    "value": "Fix this where you manage {{zone}}. Until then new email to this domain doesn't arrive, and agents can't send from it."
+    "value": "A record is missing. Add it again where you manage {{zone}}. Until then new email to this domain doesn't arrive, and agents can't send from it."
   },
   "agentEmail.domain.records.type": {
     "value": "Type"
@@ -10850,6 +10949,9 @@
   },
   "agentEmail.domain.records.priority": {
     "value": "Priority {{number}}"
+  },
+  "agentEmail.domain.records.priorityName": {
+    "value": "Priority"
   },
   "agentEmail.domain.records.found": {
     "value": "Found"
@@ -44850,6 +44952,15 @@
   "errors.said.computer": {
     "value": "The computer couldn't do this now. Check that it's on and try again."
   },
+  "errors.agentEmail.stillHeld": {
+    "value": "It stays in Spam. It still isn't safe to let through."
+  },
+  "errors.agentEmail.releaseOff": {
+    "value": "This agent takes no email now. Turn its email on first."
+  },
+  "errors.agentEmail.heldGone": {
+    "value": "This email is no longer kept, so it can't be opened."
+  },
   "errors.emailDomain.invalid": {
     "value": "Type a domain of yours, like example.com."
   },
@@ -50529,7 +50640,7 @@
     "value": "GIFs and stickers"
   },
   "settings.section.email": {
-    "value": "Email"
+    "value": "Agents' email"
   },
   "settings.section.voice": {
     "value": "Voice"

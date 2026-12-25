@@ -159,6 +159,8 @@ export const RESET_ERASES = [
   "agent_learning_days",
   "agent_mail_domains",
   "agent_mail_items",
+  "agent_mail_reads",
+  "agent_mail_spam_senders",
   "agent_mail_threads",
   "agent_notebook_versions",
   "agent_pictures",

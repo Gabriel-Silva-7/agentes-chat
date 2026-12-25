@@ -130,7 +130,8 @@ async function keptFromSome(
       and(
         eq(agentMailThreads.agentId, thread.agentId),
         eq(agentMailThreads.providerThreadId, thread.providerThreadId),
-        ne(agentMailItems.state, "held"),
+        // One a person moved to Spam may have been read before.
+        or(ne(agentMailItems.state, "held"), sql`${agentMailItems.setAside} ? 'was'`),
       ),
     );
   type Email = (typeof emails)[number];

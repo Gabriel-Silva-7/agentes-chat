@@ -331,7 +331,7 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
           id: a.id,
           name: a.name,
           emails: threads.map(emailLineOut),
-          counts,
+          counts: { waiting: counts.waiting, held: counts.held },
           notice,
           next_cursor: nextCursor,
         };

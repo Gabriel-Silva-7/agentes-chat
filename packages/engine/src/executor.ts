@@ -59,8 +59,10 @@ import {
 import { extraUsageLeft, PLAN_NOTICE, PLAN_PAUSE, planFull } from "@agenteschat/ui/plan-state";
 import { pendingConnectors } from "./access";
 import { linkRunActions, publishMessageActions } from "./agent-actions";
+import { isCut, mailSetAside } from "./agent-mail/cut";
+import { lockWorkspaceMail } from "./agent-mail/limits";
 import { FOR_YOU_ALONE } from "./agent-mail/prompt";
-import { ownMailBlock, ownMailNowAgain } from "./agent-mail/self";
+import { hiddenInRoom, ownMailBlock, ownMailNowAgain } from "./agent-mail/self";
 import { withTimeout } from "./agent-media";
 import { announceAgentStatus, askRunStatus, soleStatusPick, startRunStatus, statusCandidates } from "./agent-status";
 import { TECHNICAL_STYLE_LINE } from "./agent-style";
@@ -2303,17 +2305,12 @@ async function executeRunInner(
   };
   const fail = async (reason: string, ledger?: { code: string; detail?: string }, model?: string) => {
     if (await endScriptAnswer("failed", reason)) return;
+    /** Stopped, not failed: nothing it still had to say goes out. */
+    const stopped = reason === "agent_archived" || reason === "mail_set_aside" || Boolean(standingErrorDetail(reason));
     // A reply its output limit cut whose next call failed: what it wrote so far goes out, then the failure shows.
-    if (postCutReply && transcript?.cutReply?.trim() && reason !== "agent_archived" && !standingErrorDetail(reason))
-      await postCutReply();
+    if (postCutReply && transcript?.cutReply?.trim() && !stopped) await postCutReply();
     // The turn after a held reply failed (its provider, its plan): that reply is still the answer, and it goes out.
-    if (
-      endWithHeld &&
-      (transcript?.held || transcript?.heldWording) &&
-      reason !== "agent_archived" &&
-      !standingErrorDetail(reason)
-    )
-      return endWithHeld();
+    if (endWithHeld && (transcript?.held || transcript?.heldWording) && !stopped) return endWithHeld();
     await deferred;
     const plan = brainPlan && isComputerBrain(brainPlan.kind) ? BRAIN_PLAN_NAMES[brainPlan.kind] : undefined;
     failCause = { ...(ledger ? { code: ledger.code } : {}), ...(plan ? { plan } : {}) };
@@ -3751,12 +3748,14 @@ async function executeRunInner(
     };
     later(() => addRunStep(db, run, "context", stats));
     const promptNames = ["rules", "org", "agent", "team", "skills"];
+    const hidden = mailFed(behindRun) ? await hiddenInRoom(db, run) : [];
     const personal = [...new Set(granted.flatMap((t) => (t.ownerUserId ? [`personal:${t.ownerUserId}`] : [])))];
     /** What `promptKey` hashes, by name; `true`: the value's items go in on their own. */
     const keyParts: [string, unknown, boolean?][] = [
       ...context.sessionPrompt.map((text, i) => [promptNames[i] ?? `part${i}`, text] as [string, unknown]),
       ["repositories", repositories],
       ["browsers", browsers],
+      ...(hidden.length > 0 ? [["emailsHidden", hidden] as [string, unknown]] : []),
       // A resumed session keeps the text it began with. Absent when there is none, so no other session's key changes.
       ["serverNotes", serverNotes ? [serverNotes] : [], true],
       // Per connection (a second database shares `database:read`); the agent's grant rows too, so a tool the
@@ -6904,6 +6903,12 @@ async function executeRunInner(
         await unreadUnanswered(db, run);
         return fail("sender_left");
       }
+      // A person moved the email it works on to Spam: before its first turn, so a run that waited never reads it.
+      const behindIt = await authority();
+      if (mailFed(behindIt) && (await mailSetAside(db, run, behindIt.mail))) {
+        await unreadUnanswered(db, run);
+        return fail("mail_set_aside");
+      }
       // At a stuck end the inbox stays as it is: a message never gets marked read and then lost (the run's end
       // hands it to a run of its own). A routine's run fails there (its ledger says so); any other says it got stuck.
       // Its answer about its routine's script gets the turns it was asked with (ADR 0317 §1): past them the firing ends
@@ -8322,6 +8327,11 @@ async function executeRunInner(
         delete t.heldWording;
         delete t.workDraft;
         const posted = await db.transaction(async (tx) => {
+          // Its email went to Spam while it worked, and what it asked was taken back: no card is posted for that.
+          if (mailFed(behindIt)) {
+            await lockWorkspaceMail(tx, run.orgId);
+            if (await isCut(tx, run.id)) return null;
+          }
           const lead = said
             ? await post(tx, replyThreadId, said, withFallback(t, { ...takeMemoryUpdates(t), ...mark }))
             : null;
@@ -8343,6 +8353,10 @@ async function executeRunInner(
           if (!suspended) throw new PermanentJobError("run changed state while executing");
           return { lead, pause };
         });
+        if (!posted) {
+          delete transcript.pending;
+          continue;
+        }
         prof.mark("persist");
         if (posted.lead) {
           const [view] = await withWikiLinks(db, run.orgId, [messageView(posted.lead)]);

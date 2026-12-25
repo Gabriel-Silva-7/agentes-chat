@@ -436,6 +436,8 @@ type ActionRow = {
 /** At most this many lines of "Recent actions" and of "Your recent work", after repeats are folded. */
 const RECENT_ACTIONS_MAX = 12;
 const WORK_ELSEWHERE_MAX = 10;
+/** Tools that answer with what was said, not with what was done. */
+const RECALLS = new Set(["search_context", "get_summary", "expand", "read_conversation"]);
 /** Of "Recent actions" and of "Your recent work", the steps of at most this many latest runs are read. */
 export const RECENT_RUNS_READ = 50;
 
@@ -1599,10 +1601,12 @@ export async function buildRunContext(
     ]);
   // A result read from outside never shows here (ADR 0117): only that the tool read it. Nor does anything a run of
   // a confidential thread did (ADR 0190): what it called next may repeat what it read.
-  const firstLine = (d: { content?: unknown; data?: { outside?: unknown } }, confidential: boolean) =>
+  // In an email room what a run recalled is what others wrote there, and may have gone to Spam since.
+  const emailRoom = isMailRoomKey(channel.dmKey);
+  const firstLine = (d: { name?: string; content?: unknown; data?: { outside?: unknown } }, confidential: boolean) =>
     confidential
       ? CONFIDENTIAL_NOT_SHOWN
-      : d.data?.outside === true
+      : d.data?.outside === true || (emailRoom && RECALLS.has(d.name ?? ""))
         ? "(read outside text, not shown)"
         : neutralizeUntrusted(
             cutText(

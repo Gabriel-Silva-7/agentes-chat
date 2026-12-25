@@ -1013,7 +1013,7 @@ export async function archiveAgent(
     // It leaves every task left (ADR 0188): an archived agent answers no task's conversation and starts no work.
     const dropped = await handover.dropFromTasks(tx, orgId, agentId);
     // What it asked and nobody decided never runs.
-    const canceled = await cancelAgentApprovals(tx, orgId, agentId, actorId);
+    const canceled = await cancelAgentApprovals(tx, orgId, { agentId }, actorId);
     await recordAudit(tx, {
       orgId,
       actor: { type: "person", id: actorId },

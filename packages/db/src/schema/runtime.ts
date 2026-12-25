@@ -260,6 +260,12 @@ export const agentRuns = pgTable(
      * work's thread and its end goes home; the newest run with this id is the work's current one.
      */
     workId: uuid().references((): AnyPgColumn => agentWorks.id, { onDelete: "set null" }),
+    /**
+     * A person moved the email it works on to Spam while it was at work (ADR 0333): it goes no further and asks nobody
+     * anything, also once the email is back, which a run of its own answers then. Written with the move, never by the
+     * run's own saves.
+     */
+    mailSetAside: boolean().notNull().default(false),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     startedAt: timestamp({ withTimezone: true }),
     finishedAt: timestamp({ withTimezone: true }),

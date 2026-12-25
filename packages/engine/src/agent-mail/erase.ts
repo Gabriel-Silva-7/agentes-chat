@@ -16,7 +16,7 @@ import { markChannelsDeleted } from "../channel-deletion";
 import { ACTIVE_RUN_STATUSES } from "../run-inbox";
 import { heldAddresses, releaseAddresses } from "./addresses";
 
-const { agentAddresses, agentMailItems, agentMailThreads, agentRuns, channels } = schema;
+const { agentAddresses, agentMailItems, agentMailSpamSenders, agentMailThreads, agentRuns, channels } = schema;
 
 const DAY_MS = 86_400_000;
 /** What a deleted agent sent still counts for the workspace's bounces and complaints this long. */
@@ -73,6 +73,7 @@ export async function eraseAgentMail(tx: Executor, orgId: string, agentId: strin
       reason: sql`case when ${unsent} then 'agent_deleted' else ${agentMailItems.reason} end`,
     })
     .where(items);
+  await tx.delete(agentMailSpamSenders).where(eq(agentMailSpamSenders.agentId, agentId));
   await releaseAddresses(tx, its);
   // Its conversations go with it (cascade).
   await tx.delete(agentAddresses).where(its);

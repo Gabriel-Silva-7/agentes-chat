@@ -304,6 +304,8 @@ export const keys = {
   agentsEmail: (orgId: string) => ["org", orgId, "email", "agent"] as const,
   /** One agent's (prefix). */
   agentEmail: (orgId: string, agentId: string) => ["org", orgId, "email", "agent", agentId] as const,
+  /** Every view of one agent's list (prefix). */
+  agentEmailLists: (orgId: string, agentId: string) => ["org", orgId, "email", "agent", agentId, "list"] as const,
   agentEmailList: (orgId: string, agentId: string, filter: AgentEmailFilter, q: string) =>
     ["org", orgId, "email", "agent", agentId, "list", filter, q] as const,
   agentEmailThread: (orgId: string, agentId: string, threadId: string) =>

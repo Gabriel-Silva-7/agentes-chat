@@ -20,6 +20,7 @@ const meta = {
         "pages/agent/AccessTab.tsx",
         "pages/agent/SkillsTab.tsx",
         "pages/agent/EmailTab.tsx",
+        "pages/agent/EmailThread.tsx",
         "pages/agent/EmailDialog.tsx",
         "pages/agent/MemoryTab.tsx",
         "pages/agent/FilesTab.tsx",
@@ -368,11 +369,45 @@ export const EmailOff: StoryObj = screen(page("?tab=email"), { prepare: mail((fa
 export const EmailCreating: StoryObj = screen(page("?tab=email"), {
   prepare: mail((fake) => turned(fake, "creating")),
 });
+const folder = async (name: string) => {
+  await userEvent.click(await body().findByRole("radio", { name: new RegExp(`^${name}`) }, { timeout: 5000 }));
+};
+export const EmailSent: StoryObj = screen(page("?tab=email"), { prepare: mail(), play: () => folder("Sent") });
+export const EmailSpam: StoryObj = screen(page("?tab=email"), { prepare: mail(), play: () => folder("Spam") });
+/** Searching the folder that is open: the field stands where the address was. */
+export const EmailSearch: StoryObj = screen(page("?tab=email"), {
+  prepare: mail(),
+  play: async () => {
+    await click("Search email");
+    await userEvent.type(await body().findByRole("searchbox", { name: "Search inbox" }), "chairs");
+  },
+});
+/** One email in Spam: why, and its text once asked for. */
+export const EmailThreadSpam: StoryObj = screen(page("?tab=email&mail=bank"), {
+  prepare: mail(),
+  play: async () => {
+    await click("Show text");
+    await body().findByText(/Our bank details changed/, {}, { timeout: 5000 });
+  },
+});
+/** The addresses, behind the sender's name. */
+export const EmailThreadAddresses: StoryObj = screen(page("?tab=email&mail=quote"), {
+  prepare: mail(),
+  play: () => click("Northwind Supplies"),
+});
 export const EmailThread: StoryObj = screen(page("?tab=email&mail=quote"), { prepare: mail() });
+/** Unread again, or to Spam. */
+export const EmailThreadMenu: StoryObj = screen(page("?tab=email&mail=quote"), {
+  prepare: mail(),
+  play: () => click("More options"),
+});
 /** It waits for the person's answer: said once, with the way to it. */
 export const EmailThreadWaiting: StoryObj = screen(page("?tab=email&mail=demo"), { prepare: mail() });
 /** Emails that bounced, are still on their way, were held back or went unanswered, markup shown as the text it is. */
-export const EmailThreadTroubles: StoryObj = screen(page("?tab=email&mail=long"), { prepare: mail() });
+export const EmailThreadTroubles: StoryObj = screen(page("?tab=email&mail=long"), {
+  prepare: mail(),
+  play: () => click("Show 4 earlier emails"),
+});
 /** Who may write to it, as a list. */
 export const EmailSettings: StoryObj = {
   ...screen(page("?tab=email"), {

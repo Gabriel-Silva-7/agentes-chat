@@ -163,8 +163,8 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
   const dns = {
     mx: new Map<string, { host: string; priority: number }[]>(),
     txt: new Map<string, string[]>(),
-    /** Names that are zones. */
-    ns: new Set<string>(),
+    /** Zones, each with its name servers. */
+    ns: new Map<string, string[]>(),
     /** No lookup gets an answer. */
     down: false,
   };
@@ -172,7 +172,7 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
   const resolver: DomainDns = {
     mx: (name) => looked(dns.mx.get(name) ?? []),
     txt: (name) => looked(dns.txt.get(name) ?? []),
-    hasNs: (name) => looked(dns.ns.has(name)),
+    ns: (name) => looked(dns.ns.get(name) ?? []),
   };
   const inboxes = new Map<string, FakeInbox>();
   const received = new Map<string, FakeReceived>();
@@ -191,6 +191,8 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
     holdReplies: [] as string[],
     /** The key the server takes. */
     apiKey,
+    /** The screening finds a held email unsafe again when somebody lets it through. */
+    holdsAgain: false,
   };
 
   const wireInbox = (i: FakeInbox) => ({
@@ -425,6 +427,8 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
     if (replied) return reply(call, inbox, replied[1] ?? "", replied[2] ?? "");
     const [, threadId, emailId = ""] = /^\/threads\/([^/]+)\/emails\/([^/]+)$/.exec(rest) ?? [];
     if (threadId) return threadEmail(call, inbox, threadId, emailId);
+    const quarantined = /^\/quarantine\/([^/]+)\/release$/.exec(rest)?.[1];
+    if (quarantined) return releaseOne(inbox, quarantined);
     if (rest === "/drafts") return createDraft(call, inbox);
     const [, id = "", action] = /^\/drafts\/([^/]+)(\/send)?$/.exec(rest) ?? [];
     if (action) return sendDraft(call, inbox, id);
@@ -439,6 +443,16 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
     }
     if (method === "PATCH") fill(draft, body);
     return answer(200, wireDraft(draft));
+  }
+
+  function releaseOne(inbox: FakeInbox, emailId: string): Answer {
+    const here = received.get(emailId)?.inboxes.find((i) => i.inbox_id === inbox.id);
+    if (here?.verdict !== "quarantined") return missing("No quarantined email with this id in the inbox");
+    if (state.holdsAgain) {
+      return refusal(409, "held_by_screening", "Screening found phishing, so the email stays in quarantine");
+    }
+    here.verdict = "released";
+    return answer(200, { object: "inbox_release", inbox_id: inbox.id, email_id: emailId });
   }
 
   /** An inbox's own copy of an email: the only read that tells its trust and held reason when it isn't the oldest. */
