@@ -1,3 +1,4 @@
+import { type SQL, sql } from "@agenteschat/db";
 import { isConfidential } from "./confidential";
 import { cutText } from "./format";
 import { untrustedBlock } from "./untrusted";
@@ -20,6 +21,10 @@ export interface Forwarded {
   outside?: true;
   /** It was a voice message: `body` is what was said, never listed (ADR 0100). */
   voice?: true;
+  /** It was deleted since (ADR 0336): its words, its author's name and its files went from here too. */
+  deleted?: true;
+  /** When a delete took words out of here: nobody edited this message, but what was read before holds them (ISO). */
+  changedAt?: string;
 }
 
 /** A message's `meta.forwarded`, or null. */
@@ -35,8 +40,26 @@ export function forwardedOf(meta: Record<string, unknown> | null | undefined): F
     createdAt: typeof f.createdAt === "string" ? f.createdAt : "",
     ...(f.outside === true ? { outside: true as const } : {}),
     ...(f.voice === true ? { voice: true as const } : {}),
+    ...(f.deleted === true ? { deleted: true as const } : {}),
+    ...(typeof f.changedAt === "string" ? { changedAt: f.changedAt } : {}),
   };
 }
+
+/**
+ * Whether nothing a message said is left: it was deleted, or it only passed on one that was (ADR 0336). Whatever
+ * copied its words treats both alike. `wordsGoneSql` for a query.
+ */
+export const wordsGone = (m: { body: string; meta: Record<string, unknown>; deletedAt: Date | null }): boolean =>
+  m.deletedAt !== null ||
+  (m.body === "" && forwardedOf(m.meta)?.deleted === true && !("artifacts" in m.meta) && !("media" in m.meta));
+
+/** `wordsGone` of the row `m` (its alias) of `messages`. */
+export const wordsGoneSql = (m: SQL) => sql`(${m}.deleted_at is not null or (${m}.body = ''
+  and coalesce(${m}.meta->'forwarded'->>'deleted', '') = 'true' and not ${m}.meta ?| array['artifacts', 'media']))`;
+
+/** When a message's words last changed under whoever read them: edited, deleted, brought back, or a forwarded one's gone. */
+export const wordsStamp = (m: { editedAt: Date | null; deletedAt: Date | null; meta: Record<string, unknown> }) =>
+  [m.editedAt?.getTime(), m.deletedAt?.getTime(), forwardedOf(m.meta)?.changedAt].join(":");
 
 /** Its author's name on one line of a prompt. */
 const nameOf = (f: Forwarded) => f.authorName.replace(/[\p{Cc}\p{Cf}"]/gu, "").slice(0, 64) || "someone";
@@ -52,6 +75,7 @@ export function withForwarded(
   const f = forwardedOf(m.meta);
   // Sealed with its thread (ADR 0190): the stub alone, as its body.
   if (!f || isConfidential(m.meta)) return m.body;
+  if (f.deleted) return [m.body, "(forwarded message, deleted since)"].filter(Boolean).join("\n");
   const words = f.body.length > max ? `${cutText(f.body, max).trimEnd()}…` : f.body;
   return [m.body, `(forwarded message from ${nameOf(f)}${words ? `: "${words}"` : ""})`].filter(Boolean).join("\n");
 }
@@ -72,6 +96,7 @@ export function forwardedNote(
 ): string {
   const f = forwardedOf(m.meta);
   if (!f) return "";
+  if (f.deleted) return "[They forwarded a message here that was deleted since: nothing of it is left to read.]";
   const at = f.createdAt ? ` on ${f.createdAt.slice(0, 16).replace("T", " ")} UTC` : "";
   const alone = m.body.trim()
     ? ""

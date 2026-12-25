@@ -1182,7 +1182,11 @@ const MessageBase = z.object({
   createdAt: z.string(),
   editedAt: z.string().nullable().openapi({
     description:
-      "When its words last changed: a routine's post of the day that was added to (`meta.routineAdds` says where each addition starts). Null: as it was posted.",
+      "When its words last changed: its writer edited it (`GET …/messages/{id}/versions`), or a routine's post of the day was added to (`meta.routineAdds` says where each addition starts). Null: as it was posted.",
+  }),
+  deleted: z.literal(true).optional().openapi({
+    description:
+      "It was deleted and its thread goes on: it holds its place with no words (`body` only says so, in English) and nothing it carried.",
   }),
 });
 

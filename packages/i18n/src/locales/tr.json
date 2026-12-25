@@ -18434,6 +18434,7 @@
       "generalRename": "#general yeniden adlandırılamaz.",
       "generalStays": "Herkes #general kanalında kalır.",
       "dmFixed": "Doğrudan bir konuşma kanal gibi değiştirilemez.",
+      "messageFixed": "Bu mesaj değiştirilemez.",
       "rolesPrivate": "Yalnızca özel bir kanal rollerle sınırlandırılabilir. Önce kanalı özel yap.",
       "rolesUnknown": "Bu rollerden biri artık workspace'te değil.",
       "rolesMax": "Bir kanal en fazla {{max}} rolle sınırlandırılabilir.",

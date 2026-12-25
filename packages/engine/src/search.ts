@@ -46,7 +46,7 @@ import { openOrg } from "./standing";
 import { adminChannelSql, fileSeenSql, fileSharedSql, taskSeenSql } from "./task-access";
 import { visibleWikiPageIds } from "./wiki-links";
 
-const { messages, channelMembers, channels, contextItems, organizationMembers, routines } = schema;
+const { messages, channelMembers, channels, contextItems, organizationMembers, routines, searchDocuments } = schema;
 
 export interface SearchDeps {
   db: Database;
@@ -114,6 +114,16 @@ export async function enqueueIndex(tx: Executor, input: { orgId: string; kind: S
   });
 }
 
+/**
+ * `enqueueIndex` for several whose words changed or went: out of the index with the caller's change, so nobody finds
+ * the old ones meanwhile, and in it again by the job with what is left (it also sees to an index kept elsewhere).
+ */
+export async function indexAgain(tx: Executor, orgId: string, kind: SearchKind, ids: string[]) {
+  if (ids.length > 0)
+    await tx.delete(searchDocuments).where(and(eq(searchDocuments.kind, kind), inArray(searchDocuments.sourceId, ids)));
+  for (const id of ids) await enqueueIndex(tx, { orgId, kind, sourceId: id });
+}
+
 /** Job `search.index`: builds the document (or removes it), embeds it if possible, upserts. */
 export async function indexSource(deps: SearchDeps, input: { orgId: string; kind: SearchKind; sourceId: string }) {
   const builder = builders.get(input.kind);
@@ -158,9 +168,14 @@ async function upsertWithEmbeddings(deps: SearchDeps, orgId: string, docs: Searc
   }
   const index = await deps.search.forOrg(orgId);
   await index.upsert(withVectors);
-  // What was deleted since `docs` were built may have left the index before they went in: nothing else takes it out.
+  // What was deleted or changed since `docs` were built may have been indexed again before they went in: nothing else
+  // takes its old words out.
   const gone: SearchDocument[] = [];
-  for (const d of docs) if (!(await builders.get(d.kind)?.(deps.db, orgId, d.sourceId))) gone.push(d);
+  for (const d of docs) {
+    const now = await builders.get(d.kind)?.(deps.db, orgId, d.sourceId);
+    if (!now) gone.push(d);
+    else if (now.body !== d.body || now.title !== d.title) await enqueueIndex(deps.db, d);
+  }
   if (gone.length > 0) await index.delete(gone.map(({ kind, sourceId }) => ({ kind, sourceId })));
   if (failed) throw failure;
 }

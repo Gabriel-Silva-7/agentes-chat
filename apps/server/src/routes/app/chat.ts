@@ -9,6 +9,9 @@ import {
   consultationConversation,
   consultationsIn,
   createChannel,
+  DELETED_MESSAGE_DAYS,
+  deleteMessage,
+  editMessage,
   handedConversation,
   idRef,
   joinChannel,
@@ -23,11 +26,13 @@ import {
   type MessageView,
   messageCard,
   messageCards,
+  messageVersionsOf,
   openConsultationsIn,
   pendingReturns,
   postPersonMessage,
   QUOTE_TEXT_CHARS,
   requireChannelAccess,
+  restoreMessage,
   STICKER_MOODS,
   summarizeForReader,
   ValidationError,
@@ -868,6 +873,108 @@ export function chatRoutes(deps: AppDeps) {
       // post → `message.created` published (the commit and the event happen inside postPersonMessage).
       c.header("server-timing", `created;dur=${(performance.now() - started).toFixed(1)}`);
       return c.json(message, 201);
+    },
+  );
+
+  const MessageParams = OrgParams.extend({ messageId: z.uuid() });
+  const changes = { db, pubsub: adapters.pubsub, artifacts: deps.extras?.artifacts };
+  /** Changing a message counts against the same limit as posting one. */
+  const postingAllowed = async (userId: string) =>
+    (await adapters.rateLimiter.consume(`post:${userId}`, { limit: 30, windowMs: 10_000 })).allowed;
+
+  app.openapi(
+    createRoute({
+      method: "patch",
+      path: "/organizations/{orgId}/messages/{messageId}",
+      tags,
+      security,
+      summary: "Edit a message you wrote",
+      description:
+        "Its words alone: files, the quote and the thread stay. What it said before is kept (`GET …/versions`) and `editedAt` is set. It asks no agent and notifies nobody; a person it no longer mentions loses that notification. Members see `message.created` with `changed`. 409 `message.not_editable`: a voice message, a GIF or files with no words, an answer given on a card, a line the server wrote, or a confidential thread.",
+      request: {
+        params: MessageParams,
+        body: body(
+          z.object({
+            body: z
+              .string()
+              .max(MAX_MESSAGE_LENGTH * 10)
+              .openapi({ description: `Markdown, up to ${MAX_MESSAGE_LENGTH} characters (400 \`message.too_long\`).` }),
+          }),
+        ),
+      },
+      responses: { 200: json(Message), 429: errorResponse("Too many changes"), ...errors },
+    }),
+    async (c) => {
+      const { orgId, messageId } = c.req.valid("param");
+      const user = c.get("user");
+      if (!(await postingAllowed(user.id))) return apiError(c, 429, "rate_limited", "Slow down");
+      const message = await editMessage(changes, user.id, orgId, messageId, c.req.valid("json"));
+      deps.wakeWorkers?.();
+      return c.json(message, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "delete",
+      path: "/organizations/{orgId}/messages/{messageId}",
+      tags,
+      security,
+      summary: "Delete a message you wrote",
+      description: `Its words, its pin and the files uploaded for it alone go from everywhere at once, and replies and quotes say it is gone. With replies under it, it keeps its place with no words (\`deleted\`). Members see \`message.deleted\`. For ${DELETED_MESSAGE_DAYS} days \`POST …/restore\` brings it back; then its words are erased. Deleted already: 204. 409 \`message.not_deletable\`: a line that stands for a thread, a task, a file, a mission or a code session.`,
+      request: { params: MessageParams },
+      responses: { 204: noContent[204], 429: errorResponse("Too many changes"), ...errors },
+    }),
+    async (c) => {
+      const { orgId, messageId } = c.req.valid("param");
+      const user = c.get("user");
+      if (!(await postingAllowed(user.id))) return apiError(c, 429, "rate_limited", "Slow down");
+      await deleteMessage(changes, user.id, orgId, messageId);
+      deps.wakeWorkers?.();
+      return c.body(null, 204);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/messages/{messageId}/restore",
+      tags,
+      security,
+      summary: "Bring back a message you deleted (Undo)",
+      description:
+        "As it was, with its files and what was remembered from it. Members see `message.created` with `changed`. 404 `message.erased` once its words were erased, or when its thread became confidential meanwhile.",
+      request: { params: MessageParams },
+      responses: { 200: json(Message), 429: errorResponse("Too many changes"), ...errors },
+    }),
+    async (c) => {
+      const { orgId, messageId } = c.req.valid("param");
+      const user = c.get("user");
+      if (!(await postingAllowed(user.id))) return apiError(c, 429, "rate_limited", "Slow down");
+      const message = await restoreMessage(changes, user.id, orgId, messageId);
+      deps.wakeWorkers?.();
+      return c.json(message, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/messages/{messageId}/versions",
+      tags,
+      security,
+      summary: "What a message said before each edit",
+      description:
+        "For whoever reads the conversation: its words now first, then each earlier version, newest first, with when it came to say that. Anything that looks like a key or a password is masked in the earlier ones. 404 for a deleted message and in a confidential thread.",
+      request: { params: MessageParams },
+      responses: {
+        200: json(z.object({ versions: z.array(z.object({ body: z.string(), at: z.string() })) })),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, messageId } = c.req.valid("param");
+      return c.json({ versions: await messageVersionsOf(db, c.get("user").id, orgId, messageId) }, 200);
     },
   );
 

@@ -102,6 +102,8 @@ the answer in front of everyone there.
   carry the same number.
 - A message's own line breaks are indented in every prompt that lists messages for a summary or for memory, so its text
   can't pass for another person's line or lose its `[untrusted]` mark (`asOneEntry`).
+- A message edited or deleted while the model writes has it written once more from what is there, and past a second
+  change it is refused: nobody is shown words that are gone (ADR 0336).
 - It is written on the workspace's summary model, which a workspace with only computer sign-ins doesn't have. The
   refusal is then `summary.no_model` with the agent to ask in their DM instead.
 - At most 5 a minute per person.

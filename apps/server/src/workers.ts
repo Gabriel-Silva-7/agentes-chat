@@ -71,6 +71,7 @@ import {
   pruneEmailChanges,
   pruneJoinRequests,
   pruneMessageClientIds,
+  pruneMessageVersions,
   pruneOperatorEvents,
   pruneRoutineHookCalls,
   pruneSurfaceRows,
@@ -879,6 +880,12 @@ export function startWorkers(deps: WorkerDeps) {
   daily("confidentialPrune", async () => {
     const pruned = await pruneConfidential({ db, pubsub: deps.pubsub, blobs: voice?.blobs });
     if (pruned.sealed + pruned.messages + pruned.runs > 0) log.info("confidential threads pruned", pruned);
+  });
+
+  // Deleted messages past their time for Undo lose their words (ADR 0336).
+  daily("messageVersions", async () => {
+    const erased = await pruneMessageVersions({ db, blobs: voice?.blobs });
+    if (erased > 0) log.info("deleted messages erased", { erased });
   });
 
   every("notifications", WORKER_INTERVALS_MS.notifications, async () => {

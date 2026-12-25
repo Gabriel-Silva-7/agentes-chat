@@ -1,6 +1,7 @@
 import { and, type Database, desc, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { currentHandles } from "../agents";
 import { getChannelCached } from "../context";
+import { ConflictError } from "../errors";
 import { cutText } from "../format";
 import { announceMessageMemories } from "../message-memories";
 import { isRightHand } from "../right-hand";
@@ -15,6 +16,7 @@ import {
   insertContextItem,
   looksLikeSecret,
   normalizeSubject,
+  requireLiveSources,
   supersede,
 } from "./items";
 import { overlap } from "./judgments";
@@ -317,18 +319,28 @@ export async function reflectThread(
   for (const entity of parsed.entities.slice(0, 20)) {
     if (!entity.note.trim() || looksLikeSecret(entity.note)) continue;
     if (await changesPermissions(judge, input.orgId, entity.note)) continue;
+    const cited = (Array.isArray(entity.sources) ? entity.sources : []).flatMap(
+      (r) => refs.get(String(r).trim())?.message?.id ?? [],
+    );
     await refreshEntityProfile(db, {
       orgId: input.orgId,
       name: entity.name,
       type: entity.type,
       note: entity.note,
+      sourceIds: cited.length > 0 ? [...new Set(cited)] : thread.messages.map((m) => m.id),
       channelIds,
       trusted: thread.messages.every(isTrustedMessage),
+    }).catch((error: unknown) => {
+      // What it was read from was deleted meanwhile.
+      if (!(error instanceof ConflictError)) throw error;
     });
   }
 
   if (parsed.summary.trim()) {
-    await ensureThreadSummary(deps, input.orgId, input.threadRootId, { text: parsed.summary.trim() }).catch(() => null);
+    await ensureThreadSummary(deps, input.orgId, input.threadRootId, {
+      text: parsed.summary.trim(),
+      thread,
+    }).catch(() => null);
   }
   await db
     .insert(threadReflections)
@@ -352,9 +364,10 @@ const PROFILE_MAX_LINES = 8;
 /** A new note replaces an older one that says nearly the same (shared words, `overlap`). */
 const PROFILE_SAME_NOTE = 0.6;
 
-/** A profile's notes with a new one added last: older notes that restate it leave, the newest few stay. */
+/** A profile's notes with a new one added last, on a line of its own: older notes that restate it leave, the newest few stay. */
 export function mergeProfileNote(content: string, newNote: string) {
-  const note = `- ${newNote.trim()}`;
+  const words = newNote.split("\n").map((line) => line.trim());
+  const note = `- ${words.filter(Boolean).join(" ")}`;
   const older = content
     .split("\n")
     .filter((line) => line.trim() && line !== note && overlap(line, note) < PROFILE_SAME_NOTE);
@@ -368,35 +381,52 @@ export function mergeProfileNote(content: string, newNote: string) {
  */
 async function refreshEntityProfile(
   db: Database,
-  input: { orgId: string; name: string; type: string; note: string; channelIds: string[]; trusted: boolean },
+  input: {
+    orgId: string;
+    name: string;
+    type: string;
+    note: string;
+    sourceIds: string[];
+    channelIds: string[];
+    trusted: boolean;
+  },
 ) {
   const key = normalizeSubject(input.name);
   if (!key) return;
-  const [current] = await db
-    .select()
-    .from(contextItems)
-    .where(
-      and(
-        eq(contextItems.orgId, input.orgId),
-        eq(contextItems.kind, "entity_profile"),
-        eq(contextItems.scopeId, key),
-        isNull(contextItems.supersededBy),
-      ),
-    )
-    .orderBy(desc(contextItems.createdAt))
-    .limit(1);
-  const content = mergeProfileNote(current?.content ?? "", input.note);
-  if (current && current.content === content) return;
-  const item = {
-    orgId: input.orgId,
-    kind: "entity_profile" as const,
-    scopeType: "entity" as const,
-    scopeId: key,
-    subject: key,
-    title: `${input.name} (${input.type})`,
-    content,
-    channelIds: [...new Set([...(current?.channelIds ?? []), ...input.channelIds])],
-    trust: current?.trust === "low" || !input.trusted ? ("low" as const) : ("high" as const),
-  };
-  await db.transaction((tx) => (current ? supersede(tx, current, item) : insertContextItem(tx, item)));
+  await db.transaction(async (tx) => {
+    const base = {
+      orgId: input.orgId,
+      kind: "entity_profile" as const,
+      scopeType: "entity" as const,
+      scopeId: key,
+      subject: key,
+      title: `${input.name} (${input.type})`,
+      // The messages of the note this version adds, its last line: what goes when they are deleted (`forgetLearned`).
+      sourceIds: input.sourceIds,
+    };
+    await requireLiveSources(tx, base);
+    const [current] = await tx
+      .select()
+      .from(contextItems)
+      .where(
+        and(
+          eq(contextItems.orgId, input.orgId),
+          eq(contextItems.kind, "entity_profile"),
+          eq(contextItems.scopeId, key),
+          isNull(contextItems.supersededBy),
+        ),
+      )
+      .orderBy(desc(contextItems.createdAt))
+      .limit(1)
+      .for("update");
+    const content = mergeProfileNote(current?.content ?? "", input.note);
+    if (current && current.content === content) return;
+    const item = {
+      ...base,
+      content,
+      channelIds: [...new Set([...(current?.channelIds ?? []), ...input.channelIds])],
+      trust: current?.trust === "low" || !input.trusted ? ("low" as const) : ("high" as const),
+    };
+    await (current ? supersede(tx, current, item) : insertContextItem(tx, item));
+  });
 }

@@ -99,6 +99,8 @@ export interface PreviewMeta {
   usageWait?: Record<string, unknown>;
   /** A GIF or a sticker (ADR 0091), as `meta.media`: a message of only that has no text to preview. */
   media?: MessageMedia;
+  /** It only passes on a message that was deleted since (ADR 0336): there are no words to list. */
+  forwarded?: { deleted: true };
   /** A voice message with nothing typed beside it (ADR 0100): its length, never its words. */
   voice?: { durationMs: number };
   /** An integration app's message (ADR 0251): the line names the app, which no directory lists. */
@@ -129,6 +131,7 @@ export function previewMeta(meta: Record<string, unknown> | null | undefined): P
   // With typed text the list shows that text, in apps that predate it too.
   const voice = voiceOf(meta);
   if (voice && !voice.text) out.voice = { durationMs: voice.durationMs };
+  if (forwardedOf(meta)?.deleted) out.forwarded = { deleted: true };
   const app = appAuthorOf(meta);
   if (app) out.app = { name: app.name };
   if (meta.reminder === true) out.reminder = true;

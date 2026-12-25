@@ -185,6 +185,13 @@ export type ChannelEvent =
        * No answer and no end of its run: the apps only redraw it.
        */
       changed?: true;
+      /**
+       * With `changed`: a message its writer edited or brought back, or the card of a question whose answer was, however
+       * old. Never in `message`: an app from before this puts what comes there in its list, and one older than the list
+       * would hide all in between. Without `message` it reads the list again, as for one too big, which leaves this out
+       * too.
+       */
+      changedMessage?: MessageView;
     }
   /** An agent run changed state (`running` = typing indicator). */
   | {
@@ -746,6 +753,17 @@ export type ChannelEvent =
   /** A message was unpinned. */
   | { type: "message.unpinned"; channelId: string; messageId: string }
   /**
+   * Its writer deleted a message (ADR 0336): it leaves every list, its pin with it, and what quotes it says it is gone.
+   * `tombstone`: its thread goes on, so this stands in its place. Undo publishes `message.created` with `changed`.
+   */
+  | {
+      type: "message.deleted";
+      channelId: string;
+      threadId: string | null;
+      messageId: string;
+      tombstone?: MessageView;
+    }
+  /**
    * A comment on a picture, a video or a PDF was resolved or opened again (ADR 0208): its `meta.resolved` now (null:
    * open). Its pin leaves the file while resolved.
    */
@@ -987,15 +1005,18 @@ export function activityLine(message: MessageView): ActivityLine | null {
 /**
  * `activity: false`: a message changed in place, which the conversation lists don't hear (nothing new to count).
  * `goesOn`: its run posted it and works on (ADR 0112), said on every part of it. `changed`: a run's message changed in
- * place while that run works, which the apps take for no answer of it and no end.
+ * place while that run works, or (`byWriter`, in `changedMessage`, naming no run) what an edit, a delete or an Undo
+ * changed, which the apps take for no answer of it and no end. A deleted message is never published here: a late write
+ * to its row would put it back on screen.
  */
 export async function publishMessageCreated(
   pubsub: PubSub,
   posted: MessageView,
-  options: { activity?: boolean; goesOn?: boolean; changed?: boolean } = {},
+  options: { activity?: boolean; goesOn?: boolean; changed?: boolean; byWriter?: boolean } = {},
 ) {
   // The parts of a long agent text written ahead of this one go out first, each as the message it is.
   const { before, ...message } = posted;
+  if (message.deleted) return;
   for (const part of before ?? []) await publishMessageCreated(pubsub, part, { goesOn: options.goesOn });
   const inline = Buffer.byteLength(JSON.stringify(message)) <= INLINE_LIMIT;
   const authorUserId = message.author.type === "person" ? message.author.id : null;
@@ -1003,7 +1024,10 @@ export async function publishMessageCreated(
     type: "message.created",
     channelId: message.channelId,
     messageId: message.id,
-    ...(inline ? { message } : { threadId: message.threadId, agentRunId: message.agentRunId, authorUserId }),
+    ...(inline && !options.byWriter
+      ? { message }
+      : { threadId: message.threadId, agentRunId: options.byWriter ? null : message.agentRunId, authorUserId }),
+    ...(inline && options.byWriter ? { changedMessage: message } : {}),
     ...(options.goesOn ? { goesOn: true as const } : {}),
     ...(options.changed ? { changed: true as const } : {}),
   });
@@ -1021,6 +1045,22 @@ export async function publishMessageCreated(
   } catch {
     // Best effort: the lists catch up when they're read again.
   }
+}
+
+/**
+ * A message was edited, deleted or brought back: the conversation lists read again (no line to patch a row with), on its
+ * writer's other devices too. It mentions nobody anew.
+ */
+export async function publishMessageChanged(pubsub: PubSub, message: Pick<MessageView, "channelId" | "threadId">) {
+  await pubsub
+    .publish(chatActivityTopic, {
+      type: "channel.activity",
+      channelId: message.channelId,
+      threadId: message.threadId,
+      authorUserId: null,
+      mentionedUserIds: [],
+    })
+    .catch(() => {});
 }
 
 /** Receipts of a routed message (`message.routed`), then "thinking" for each run it started, where it answers. */

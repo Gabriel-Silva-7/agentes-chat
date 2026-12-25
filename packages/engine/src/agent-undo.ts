@@ -13,6 +13,7 @@ import { editsAgent, managesAgent, ownsAgent } from "./audience";
 import { recordAudit } from "./audit";
 import { caches } from "./cache";
 import { addChannelMember, archiveChannel, removeChannelMember, unarchiveChannel } from "./channels";
+import { notForgottenSql } from "./context/items";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { getIssue, type IssueView, setCriterion, updateIssue, type WorkActor } from "./issues";
 import { updateChannel } from "./management";
@@ -175,7 +176,7 @@ async function memoryItem(db: Database, orgId: string, id: unknown) {
   const [row] = await db
     .select()
     .from(contextItems)
-    .where(and(eq(contextItems.orgId, orgId), eq(contextItems.id, id)));
+    .where(and(eq(contextItems.orgId, orgId), eq(contextItems.id, id), notForgottenSql()));
   return row ?? null;
 }
 
@@ -192,7 +193,7 @@ async function setMemory(
       await tx
         .update(contextItems)
         .set({ status: c.status, supersededBy: c.supersededBy, updatedAt: new Date() })
-        .where(and(eq(contextItems.orgId, orgId), eq(contextItems.id, c.id)));
+        .where(and(eq(contextItems.orgId, orgId), eq(contextItems.id, c.id), notForgottenSql()));
       await enqueueIndex(tx, { orgId, kind: "context_item", sourceId: c.id });
     }
   });

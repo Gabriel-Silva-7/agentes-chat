@@ -411,7 +411,7 @@ export function createChatToolSource(deps: {
             if (input.move_here === true)
               return { content: "Give `reply_to` or `move_here`, not both.", isError: true };
             const id = messageIdOf(str(input.reply_to), ctx.orgId);
-            const [target] = id ? await describeMessages(ctx.db, ctx.orgId, [id]) : [];
+            const [target] = id ? await describeMessages(ctx.db, ctx.orgId, [id], { roots: true }) : [];
             if (target?.channelId !== channel.id) {
               return { content: `\`reply_to\`: no such message in #${channel.name}.`, isError: true };
             }

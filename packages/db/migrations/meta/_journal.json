@@ -3508,6 +3508,13 @@
       "when": 1798221369357,
       "tag": "0541_public_link_ended",
       "breakpoints": true
+    },
+    {
+      "idx": 542,
+      "version": "7",
+      "when": 1798231819576,
+      "tag": "0542_message_versions",
+      "breakpoints": true
     }
   ]
 }

@@ -37,8 +37,8 @@ the person's own request.
 
 ## Consequences
 
-- The copy doesn't follow the original: an edit or a deletion there changes nothing in what was already passed on, as
-  with a quote's words.
+- The copy doesn't follow an edit of the original: it is what its sender saw. Deleting the original takes its words, its
+  files and its author's name out of it, but not the comment, until Undo ([0336](0336-edit-and-delete-a-message.md) §8).
 - The new conversation learns the author's name and that the message exists. It never learns the conversation it came
   from: neither the block nor the API names it.
 - A message to several conversations is several posts. One that fails is said by name and can be tried again alone, and

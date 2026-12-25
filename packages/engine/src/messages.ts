@@ -44,8 +44,8 @@ import {
   publishUserEvent,
 } from "./events";
 import { cutText, cutTextEnd, inertLinks, splitMarkdown } from "./format";
-import { forwardParts } from "./forward";
-import { forwardedOf } from "./forwarded";
+import { dropForwardCopies, forwardParts, insertForwarding } from "./forward";
+import { forwardedOf, wordsGone } from "./forwarded";
 import { pictureSize } from "./image-size";
 import {
   appAuthorOf,
@@ -70,6 +70,7 @@ import { wakeForRuns } from "./machine-wake";
 import { isMediaAfterReply, isStickerMood, type MessageMedia, mediaOf, mediaSettings, type StickerMood } from "./media";
 import { type MessageMemory, memoriesFor } from "./message-memories";
 import { ownTyped } from "./message-origin";
+import { inMillisecondOf } from "./message-place";
 import { fileNamesOf, readableBody, voiceOf } from "./message-preview";
 import { fold } from "./names-in";
 import { agentOnlyNoticeSql, missedCallSql, missedCallText, quietNoticeSql, repliesCountSql } from "./notices";
@@ -174,8 +175,13 @@ export interface MessageView {
   /** Only as just written: the parts of an agent's text too long for one message, posted ahead of this, its last. */
   before?: MessageView[];
   createdAt: string;
-  /** When its words last changed: a routine's post of the day that was added to (`hand_off`). Null: as it was posted. */
+  /**
+   * When its words last changed: its writer edited it (its earlier ones: `messageVersions`), or a routine's post of the
+   * day was added to (`hand_off`). Null: as it was posted.
+   */
   editedAt: string | null;
+  /** It was deleted and its thread goes on (ADR 0336): no words and nothing it carried, only who wrote it and when. */
+  deleted?: true;
 }
 
 export interface ReactionCount {
@@ -214,7 +220,7 @@ export interface ReplyRef {
   excerpt: string;
   /** The quoted message's GIF, sticker (ADR 0091) or voice (ADR 0100): a quote of one with no text still says what it was. */
   mediaKind?: MessageMedia["kind"] | "voice";
-  /** The original is gone (`withGoneQuotes`, when listed): its words and author go with it. */
+  /** The original is gone: its words and author go with it. */
   deleted?: true;
 }
 
@@ -255,8 +261,50 @@ export interface MessagePayer {
   owner: string | null;
 }
 
+/** What a deleted message says where an app has no words of its own for `deleted`. */
+export const DELETED_TEXT = "Message deleted";
+
+/** A deleted message (ADR 0336), shown only where its thread goes on without it: who wrote it and when, no more. */
+const deletedView = (m: Message): MessageView => ({
+  id: m.id,
+  channelId: m.channelId,
+  threadId: m.threadId,
+  author: { type: m.authorType, id: authorIdOf(m) },
+  body: DELETED_TEXT,
+  mentionedAgentIds: [],
+  mentionedUserIds: [],
+  agentRunId: m.agentRunId,
+  meta: {},
+  clientId: null,
+  deleted: true,
+  createdAt: m.createdAt.toISOString(),
+  editedAt: null,
+});
+
+/**
+ * SQL: a message of `orgId` has a reply still there, so its thread goes on when it is deleted. A scalar read, not an
+ * `exists`: after an `or`, Postgres may answer that one by hashing every reply of the server.
+ */
+export const hasRepliesSql = (orgId: string, id: SQL | typeof messages.id) =>
+  sql`(select true from ${messages} lr where lr.org_id = ${orgId}::uuid and lr.thread_id = ${id}
+    and lr.deleted_at is null limit 1) is not null`;
+
+/** SQL: this row of `messages` still holds a thread: it is there, or it was deleted and its thread goes on (ADR 0336). */
+export const holdsThreadSql = (orgId: string) =>
+  sql`(${messages.deletedAt} is null or ${hasRepliesSql(orgId, messages.id)})`;
+
+/** The first message of a thread that is there (`holdsThreadSql`), or null. */
+export async function threadRoot(db: Executor, orgId: string, rootId: string): Promise<Message | null> {
+  const [root] = await db
+    .select()
+    .from(messages)
+    .where(and(eq(messages.orgId, orgId), eq(messages.id, rootId), isNull(messages.threadId), holdsThreadSql(orgId)));
+  return root ?? null;
+}
+
 /** A message as the people who read its conversation see it: a sealed one with its words (`unsealed`, ADR 0190). */
 export const messageView = (stored: PostedMessage): MessageView => {
+  if (stored.deletedAt) return deletedView(stored);
   const m = unsealed(stored);
   const liveRef = liveRefOf(m.meta);
   return {
@@ -608,7 +656,7 @@ export function parseChannelNames(body: string): string[] {
  * posted in it: `meta` reaches every reader, and only then are they all its members. Elsewhere its members' apps
  * match the channel by its current name.
  */
-function channelRefsSql(orgId: string, channelId: string, names: string[]) {
+export function channelRefsSql(orgId: string, channelId: string, names: string[]) {
   // Names hold letters, digits, - and _ (`CHANNEL_REF`): safe as an array literal.
   return sql`coalesce((select jsonb_build_object('channelRefs', jsonb_object_agg(c.name, c.id)) from ${channels} c
       where c.org_id = ${orgId}::uuid and c.kind = 'channel' and c.name = any(${`{${names.join(",")}}`}::text[])
@@ -1673,7 +1721,7 @@ export async function sentWithClientId(db: Executor, orgId: string, userId: stri
   if (!claim) return null;
   const message = await getMessage(db, orgId, claim.messageId);
   // Claimed, but the message is gone: it was sent; never write it twice.
-  if (!message) throw new ConflictError("This message was already sent", "message.already_sent");
+  if (!message || message.deletedAt) throw new ConflictError("This message was already sent", "message.already_sent");
   return message;
 }
 
@@ -1929,10 +1977,15 @@ export async function postPersonMessage(
           parseMentionHandles(input.body),
         )
       : null;
-  const posted = pickup
-    ? await deps.db.transaction(async (tx) => {
-        const handled = { startRuns: false, deliver: false, handled: true };
-        const post = await insertMessageWithRuns(tx, sent, handled);
+  const handled = { startRuns: false, deliver: false, handled: true };
+  const insert = (tx: Executor, options: Parameters<typeof insertMessageWithRuns>[2]) =>
+    passed
+      ? insertForwarding(tx, orgId, passed, () => insertMessageWithRuns(tx, sent, options))
+      : insertMessageWithRuns(tx, sent, options);
+  const plain = input.quiet ? handled : { startRuns: true };
+  const posting = pickup
+    ? deps.db.transaction(async (tx) => {
+        const post = await insert(tx, handled);
         if (post.duplicate) return { ...post, card: null };
         const answer = await insertMessageWithRuns(
           tx,
@@ -1949,16 +2002,17 @@ export async function postPersonMessage(
         );
         return { ...post, card: answer.message };
       })
-    : {
-        ...(await insertMessageWithRuns(
-          deps.db,
-          sent,
-          input.quiet ? { startRuns: false, deliver: false, handled: true } : { startRuns: true },
-        )),
+    : (passed ? deps.db.transaction((tx) => insert(tx, plain)) : insert(deps.db, plain)).then((post) => ({
+        ...post,
         card: null,
-      };
-  const { message, runs, blocked, steered, answered, reopened, duplicate } = posted;
-  if (duplicate) return resendView(deps, orgId, message);
+      }));
+  const posted = await posting.catch(async (error: unknown) => {
+    if (passed && deps.files) await dropForwardCopies(deps.files, orgId, passed);
+    throw error;
+  });
+  const { runs, blocked, steered, answered, reopened, duplicate } = posted;
+  if (duplicate) return resendView(deps, orgId, posted.message);
+  const message = await withFreshCopies(deps.db, posted.message);
   void wakeForRuns(deps.db, orgId, message.id, runs);
   const [view] = (await withWikiLinks(deps.db, orgId, [messageView(message)])) as [MessageView];
   // Right after the commit, before any routing: the sender's optimistic copy reconciles by `clientId`.
@@ -2347,8 +2401,16 @@ async function resolveMedia(
   return { kind: "sticker", agentId: agent.id, mood: input.mood };
 }
 
-/** Quoted messages with their authors' names, by id or by the work the request started. */
-async function quotedRows(db: Executor, orgId: string, source: string[] | { workId: string }) {
+/**
+ * Quoted messages with their authors' names, by id or by the work the request started. `hold`: in the transaction that
+ * writes what they say, so a change that comes now waits and finds it, and one not committed yet is waited for.
+ */
+export async function quotedRows(
+  db: Executor,
+  orgId: string,
+  source: string[] | { workId: string },
+  { hold = false }: { hold?: boolean } = {},
+) {
   const match = Array.isArray(source)
     ? inArray(messages.id, source)
     : inArray(
@@ -2360,7 +2422,7 @@ async function quotedRows(db: Executor, orgId: string, source: string[] | { work
           .orderBy(asc(agentRuns.createdAt), asc(agentRuns.id))
           .limit(1),
       );
-  return db
+  const rows = db
     .select({
       id: messages.id,
       channelId: messages.channelId,
@@ -2378,8 +2440,9 @@ async function quotedRows(db: Executor, orgId: string, source: string[] | { work
     .leftJoin(schema.users, eq(schema.users.id, messages.authorUserId))
     .leftJoin(agents, eq(agents.id, messages.authorAgentId))
     .where(and(match, eq(messages.orgId, orgId)));
+  return hold ? rows.for("share", { of: messages }) : rows;
 }
-type QuotedRow = Awaited<ReturnType<typeof quotedRows>>[number];
+export type QuotedRow = Awaited<ReturnType<typeof quotedRows>>[number];
 
 /**
  * A message one here may quote: live, somebody's words (not a missed call's line), of this channel and, from a thread,
@@ -2421,8 +2484,8 @@ async function replyRefFor(
  * Only a hand-off that moved a person's request out of the main timeline brings the result back there: a thread made
  * before ADR 0095's addendum of 2026-12-15, whose root keeps `meta.handOffThread`.
  */
-export async function handOffRequest(db: Executor, orgId: string, channelId: string, rootId: string) {
-  const [root] = await quotedRows(db, orgId, [rootId]);
+export async function handOffRequest(tx: Executor, orgId: string, channelId: string, rootId: string) {
+  const [root] = await quotedRows(tx, orgId, [rootId], { hold: true });
   if (
     !quotableHere(root, channelId) ||
     root.threadId ||
@@ -2436,8 +2499,8 @@ export async function handOffRequest(db: Executor, orgId: string, channelId: str
 
 // A report may arrive much later, between other tasks. Quote only the person's public request in this
 // exact timeline. A continuation starts from an agent's report. Follow its work back to the original request.
-export async function workRequest(db: Executor, orgId: string, channelId: string, workId: string) {
-  const [request] = await quotedRows(db, orgId, { workId });
+export async function workRequest(tx: Executor, orgId: string, channelId: string, workId: string) {
+  const [request] = await quotedRows(tx, orgId, { workId }, { hold: true });
   if (
     !quotableHere(request, channelId) ||
     request.threadId ||
@@ -2451,7 +2514,7 @@ export async function workRequest(db: Executor, orgId: string, channelId: string
 function replyRefOf(row: QuotedRow): ReplyRef {
   const media = mediaOf(row.meta);
   const voice = voiceOf(row.meta);
-  return {
+  const ref: ReplyRef = {
     messageId: row.id,
     threadId: row.threadId,
     ...quotedAuthor(row),
@@ -2460,6 +2523,7 @@ function replyRefOf(row: QuotedRow): ReplyRef {
     // A voice message with typed text is quoted by that text (`readableBody`), else named as one.
     ...(voice ? (voice.text ? {} : { mediaKind: "voice" as const }) : media ? { mediaKind: media.kind } : {}),
   };
+  return wordsGone(row) ? goneReply(ref) : ref;
 }
 
 /** `meta.quotes` ("Citar"): the passages a message quotes, in order, each with where it came from. */
@@ -2472,6 +2536,10 @@ export interface QuoteRef {
         threadId: string | null;
         author: ReplyRef["author"];
         authorName: string;
+        /** Its writer changed it since, and it no longer says the passage. */
+        editedSince?: true;
+        /** It was deleted since. The passage stays: it is in the words of whoever quoted it. */
+        deleted?: true;
       }
     | { kind: "file"; artifactId: string; title: string };
 }
@@ -2482,6 +2550,90 @@ export const QUOTE_TEXT_CHARS = 1000;
 
 /** Words alone, for "is this passage in that message": its marks, spaces and case don't count. */
 const bareWords = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+/** All a message says, for who quotes a passage of it: a message it passes on included. */
+const quotableWords = ({ body, meta }: Pick<Message, "body" | "meta">) =>
+  [readableBody(body, meta), forwardedOf(meta)?.body].filter(Boolean).join("\n");
+
+/** Whether `words` hold the quoted passage, as the apps show them (a link by its words) or as written. */
+const holdsPassage = (words: string, passage: string) => {
+  const said = bareWords(passage);
+  return [plainLine(words), words].some((w) => bareWords(w).includes(said));
+};
+
+/** `meta.quotes` of a message whose own words are now `body`: the passages it still quotes. */
+export const quotesKept = (quotes: QuoteRef[], body: string) => quotes.filter((q) => holdsPassage(body, q.text));
+
+/**
+ * What a message says of the one it answers or quotes, written again from that one as it is now (null: gone): the
+ * reply's line, and which passages it still says. Undefined: nothing here names it, or nothing changed.
+ */
+export function copiesOf(
+  meta: { replyTo?: unknown; quotes?: unknown },
+  sourceId: string,
+  source: QuotedRow | null | undefined,
+): { replyTo?: ReplyRef; quotes?: QuoteRef[] } | undefined {
+  const live = source && !wordsGone(source) ? source : null;
+  const reply = meta.replyTo as ReplyRef | null | undefined;
+  const quotes = Array.isArray(meta.quotes) ? (meta.quotes as QuoteRef[]) : [];
+  const next: { replyTo?: ReplyRef; quotes?: QuoteRef[] } = {};
+  if (reply?.messageId === sourceId) next.replyTo = live ? replyRefOf(live) : goneReply(reply);
+  if (quotes.some((q) => q.source.kind === "message" && q.source.messageId === sourceId)) {
+    next.quotes = quotes.map((q) => {
+      if (q.source.kind !== "message" || q.source.messageId !== sourceId) return q;
+      const { editedSince: _, deleted: __, ...from } = q.source;
+      const changed = !live
+        ? { deleted: true as const }
+        : holdsPassage(quotableWords(live), q.text)
+          ? {}
+          : { editedSince: true as const };
+      return { ...q, source: { ...from, ...changed } };
+    });
+  }
+  const same =
+    (!next.replyTo || Bun.deepEquals(next.replyTo, reply)) && (!next.quotes || Bun.deepEquals(next.quotes, quotes));
+  return same ? undefined : next;
+}
+
+/** What a message says of the ones it answers and quotes, as those are now: held, for `tx` to write it. */
+export async function freshCopies(tx: Executor, orgId: string, meta: Record<string, unknown>) {
+  const quotes = (Array.isArray(meta.quotes) ? meta.quotes : []) as QuoteRef[];
+  const ids = new Set([
+    ...((meta.replyTo as ReplyRef | undefined)?.messageId ? [(meta.replyTo as ReplyRef).messageId] : []),
+    ...quotes.flatMap((q) => (q.source.kind === "message" ? [q.source.messageId] : [])),
+  ]);
+  const now: { replyTo?: ReplyRef; quotes?: QuoteRef[] } = {};
+  if (ids.size === 0) return now;
+  const rows = new Map((await quotedRows(tx, orgId, [...ids], { hold: true })).map((r) => [r.id, r]));
+  for (const id of ids) Object.assign(now, copiesOf({ ...meta, ...now }, id, rows.get(id)));
+  return now;
+}
+
+/**
+ * A message just written, with the ones it answers and quotes as they are now: they were read before a judge answered,
+ * and an edit or a delete since found no copy in it to write again. After its commit, so one that comes later does.
+ */
+async function withFreshCopies(db: Database, m: Message): Promise<Message> {
+  if (!m.meta.replyTo && !m.meta.quotes) return m;
+  return db.transaction(async (tx) => {
+    const now = await freshCopies(tx, m.orgId, m.meta);
+    if (Object.keys(now).length === 0) return m;
+    const [row] = await tx
+      .update(messages)
+      .set({ meta: sql`${messages.meta} || ${JSON.stringify(now)}::jsonb` })
+      .where(and(eq(messages.id, m.id), inMillisecondOf(messages.createdAt, m.createdAt)))
+      .returning();
+    return row ?? m;
+  });
+}
+
+/** A reply's line once the message it answers is gone: only which one it was. */
+const goneReply = ({ mediaKind: _, ...ref }: ReplyRef): ReplyRef => ({
+  ...ref,
+  authorName: "",
+  excerpt: "",
+  deleted: true,
+});
 
 /**
  * The sources of the passages quoted in a message, checked: a message one may quote here (`quotableHere`) whose words
@@ -2513,10 +2665,7 @@ async function quoteRefsFor(
     if (q.messageId) {
       const row = byId.get(q.messageId);
       if (!quotableHere(row, channel.id, threadId)) return [];
-      // As the apps show it (a link by its words) or as written, a message it passes on included.
-      const words = [readableBody(row.body, row.meta), forwardedOf(row.meta)?.body].filter(Boolean).join("\n");
-      const said = bareWords(q.text);
-      if (![plainLine(words), words].some((w) => bareWords(w).includes(said))) return [];
+      if (!holdsPassage(quotableWords(row), q.text)) return [];
       return [
         { text: q.text, source: { kind: "message", messageId: row.id, threadId: row.threadId, ...quotedAuthor(row) } },
       ];
@@ -2680,12 +2829,20 @@ export async function listMessages(
       .limit(limit);
     return withReceipts(db, orgId, [root, ...replies.reverse()], root);
   }
-  const top = and(scope, isNull(messages.threadId));
+  // A deleted message stays in its place while its thread goes on (`deletedView`).
+  const top = and(
+    eq(messages.orgId, orgId),
+    eq(messages.channelId, channelId),
+    isNull(messages.threadId),
+    or(isNull(messages.deletedAt), hasRepliesSql(orgId, messages.id)),
+  );
   let rows: Message[];
   if (options.around) {
-    const target = await getMessage(db, orgId, options.around);
-    if (!target || target.channelId !== channelId || target.threadId || target.deletedAt)
-      throw new NotFoundError("Message not found");
+    const [target] = await db
+      .select()
+      .from(messages)
+      .where(and(top, eq(messages.id, options.around)));
+    if (!target) throw new NotFoundError("Message not found");
     const at = target.createdAt;
     const half = Math.floor(limit / 2);
     const [before, after] = await Promise.all([
@@ -2698,7 +2855,14 @@ export async function listMessages(
       db
         .select()
         .from(messages)
-        .where(and(top, or(gt(messages.createdAt, at), and(eq(messages.createdAt, at), gt(messages.id, target.id)))))
+        .where(
+          and(
+            top,
+            // Postgres keeps microseconds, which `at` has lost: the target would come after itself.
+            ne(messages.id, target.id),
+            or(gt(messages.createdAt, at), and(eq(messages.createdAt, at), gt(messages.id, target.id))),
+          ),
+        )
         .orderBy(asc(messages.createdAt), asc(messages.id))
         .limit(Math.max(0, limit - half - 1)),
     ]);
@@ -2962,6 +3126,7 @@ async function withReceipts(db: Database, orgId: string, list: Message[], root?:
     ]);
   return list.map((m, i) => {
     const view = messageView(m);
+    if (view.deleted) return view;
     const wikiItem = wikiLinked[i];
     const artItem = deletedArts[i];
     const quote = view.meta.replyTo as ReplyRef | undefined;
@@ -2971,10 +3136,7 @@ async function withReceipts(db: Database, orgId: string, list: Message[], root?:
       meta = { ...meta };
       if (wikiItem && wikiItem !== m) meta.wikiLinks = wikiItem.meta.wikiLinks;
       if (artItem && artItem !== m) meta.artifacts = artItem.meta.artifacts;
-      if (goneQuote && quote) {
-        const { mediaKind: _gone, ...kept } = quote;
-        meta.replyTo = { ...kept, authorName: "", excerpt: "", deleted: true };
-      }
+      if (goneQuote && quote) meta.replyTo = goneReply(quote);
     }
     const runUsage = m.agentRunId ? usage.get(m.agentRunId) : undefined;
     const reacted = reactions.get(m.id);

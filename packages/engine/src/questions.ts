@@ -6,9 +6,10 @@ import { findMember, personNames, textNames } from "./chat-tools";
 import { asksThroughAsker, askThrough, consultedFor, NO_PERSON_READS } from "./consultations";
 import { isAgentOnlyDm } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
-import { publishChannelEvent } from "./events";
+import { publishChannelEvent, publishMessageCreated } from "./events";
 import { hasQuestionMark } from "./format";
 import type { ResourcefulDeps } from "./hand-off";
+import { getMessage, messageView } from "./messages";
 import { notifyQuestion, resolveQuestionNotifications } from "./notification-producers";
 import { enqueue } from "./outbox";
 import type { ToolDefinition, ToolSource } from "./tools/types";
@@ -222,6 +223,9 @@ export async function impliedAddressee(
   return named.length === 1 && one && (one.userId === personId || one.userId === last?.userId) ? one.userId : null;
 }
 
+const ANSWER_DELETED =
+  "The person answered, then deleted the answer. Go on without it if that is safe, or ask again when you still need it.";
+
 /** What the model hears back once the question is closed. */
 export function questionResult(q: AgentQuestionRow | undefined, tool?: string): { content: string; isError?: boolean } {
   if (q?.kind === "location") return locationResult(q);
@@ -232,7 +236,8 @@ export function questionResult(q: AgentQuestionRow | undefined, tool?: string): 
       content: `The requester answered: ${q.answer}. Nothing has changed yet. Call ${tool} again with the same name and content and the scope they chose. If unclear, do not guess.`,
     };
   }
-  if (q?.status === "answered" && q.answer !== null) return { content: `The person answered: ${q.answer}` };
+  if (q?.status === "answered")
+    return { content: q.answer === null ? ANSWER_DELETED : `The person answered: ${q.answer}` };
   if (q?.status === "canceled") return { content: "You withdrew this question: nobody will answer it." };
   if (q?.status === "dismissed")
     return {
@@ -247,7 +252,8 @@ export function questionResult(q: AgentQuestionRow | undefined, tool?: string): 
 
 /** What the agent hears back once its location request (`ask_location`, ADR 0277) is closed. */
 function locationResult(q: AgentQuestionRow): { content: string; isError?: boolean } {
-  if (q.status === "answered" && q.answer !== null) {
+  if (q.status === "answered" && q.answer === null) return { content: ANSWER_DELETED };
+  if (q.status === "answered") {
     return q.sharedLocation
       ? {
           content: `The person shared their location, once, for this request: ${q.answer} Use it for what you asked it for; don't save it to memory, and say no more of it than the answer needs. To find places near it, search the web; a maps site in your browser only when its results aren't enough.`,
@@ -398,6 +404,31 @@ export async function afterReplyAnswered(deps: { db: Database; pubsub?: PubSub }
   await syncQuestionMessage(deps.db, row);
   await publishQuestion(deps.pubsub, row, "question.answered");
   await resolveQuestionNotifications(deps, orgId, row.id).catch(() => {});
+}
+
+/**
+ * The message that answered a question was deleted (`answer` null) or brought back: the question and its card hold the
+ * same words, so they follow. It stays answered: the agent may have acted on it.
+ */
+export async function rewriteAnswer(
+  deps: { db: Executor; pubsub?: PubSub },
+  orgId: string,
+  questionId: string,
+  answer: string | null,
+) {
+  const [row] = await deps.db
+    .update(agentQuestions)
+    .set({ answer })
+    .where(
+      and(eq(agentQuestions.id, questionId), eq(agentQuestions.orgId, orgId), eq(agentQuestions.status, "answered")),
+    )
+    .returning();
+  if (!row) return;
+  await syncQuestionMessage(deps.db, row);
+  // As a message that changed, not as `question.answered`: that one says its run goes on, and it ended long ago.
+  const card = row.messageId ? await getMessage(deps.db, orgId, row.messageId) : null;
+  if (card && deps.pubsub)
+    await publishMessageCreated(deps.pubsub, messageView(card), { changed: true, byWriter: true, activity: false });
 }
 
 /** The agent withdraws its own open question (`withdraw_request`): the card closes and a run waiting on it goes on. */

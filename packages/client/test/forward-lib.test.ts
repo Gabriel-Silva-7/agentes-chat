@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
+import type { TFunction } from "i18next";
 import type { Agent, Channel, DirectMessage, Member, OrgSummary } from "../src/api/types";
-import { canForward, forwardPlaces, matchPlaces } from "../src/lib/forward";
+import { canForward, forwardedOf, forwardPlaces, matchPlaces } from "../src/lib/forward";
+import { textOrMedia } from "../src/lib/media";
 import { listedText } from "../src/lib/voice";
 
 const org = { id: "o", role: "member", permissions: ["dm_agents"] } as unknown as OrgSummary;
@@ -58,4 +60,14 @@ test("a list shows the words passed on when the person added none, never a voice
   expect(listedText("", { forwarded })).toBe("reunião às 15h");
   expect(listedText("olha isso", { forwarded })).toBe("olha isso");
   expect(listedText("", { forwarded: { ...forwarded, voice: true } })).toBe("");
+});
+
+test("one deleted where it was written: lists say it is gone, what is written beside it stays, and nothing is left to pass on", () => {
+  const forwarded = { messageId: "m", body: "", authorName: "", deleted: true };
+  const t = ((key: string) => key) as unknown as TFunction;
+  expect(forwardedOf({ forwarded })).toMatchObject({ deleted: true, body: "" });
+  expect(textOrMedia(t, "", { forwarded })).toBe("channel.quoteGone");
+  expect(textOrMedia(t, "olha isso", { forwarded })).toBe("olha isso");
+  expect(canForward({ body: "", meta: { forwarded } })).toBe(false);
+  expect(canForward({ body: "olha isso", meta: { forwarded } })).toBe(true);
 });

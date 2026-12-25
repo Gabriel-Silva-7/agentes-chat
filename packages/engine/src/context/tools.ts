@@ -94,6 +94,8 @@ import {
   personMayRead,
   personSaid,
   RECHECK_AFTER_DAYS,
+  requireAsRead,
+  requireLiveSources,
   savedReceiptLine,
   saysSentences,
   saysWords,
@@ -708,6 +710,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             ctx.db,
             ctx.orgId,
             [id].filter((v) => UUID.test(v)),
+            { roots: true },
           );
           if (root) {
             if (!allowed.includes(root.channelId) && (await originReadable(ctx, root)) !== "conversation")
@@ -968,18 +971,15 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           // Their whole message after the old text, when that was a person's words too: a change reads with what it
           // changes.
           const said = author && vouched?.verdict === "message" ? quoteOf(author.body) : null;
-          const text = said
-            ? item.trust === "high" && personSaid(item)
-              ? `${item.content}\n${said}`
-              : said
-            : str(input.content);
+          const joined = Boolean(said) && item.trust === "high" && personSaid(item);
+          const text = joined ? `${item.content}\n${said}` : said || str(input.content);
           if (text.length > MAX_ITEM_CHARS)
             return {
               content: `Not changed: with their message added this memory would pass ${MAX_ITEM_CHARS} characters, and its end would be lost. Save their message as a memory of its own (remember).`,
               isError: true,
             };
           const next = await ctx.db.transaction(async (tx) => {
-            const row = await supersede(tx, item, {
+            const written = {
               orgId: ctx.orgId,
               kind: item.kind,
               scopeType: item.scopeType as "agent",
@@ -990,23 +990,37 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               title: quote ? str(input.title).trim() || cutText(str(input.content), 200) : str(input.title).trim(),
               content: text,
               link: input.link === undefined ? item.link : str(input.link),
-              sourceIds: [...new Set([...item.sourceIds, sourceId])],
+              sourceIds: [sourceId],
               channelIds: item.kind === "rule" ? [] : [...new Set([...item.channelIds, ctx.channelId])],
               trust,
               evidence: requester
                 ? [
                     {
-                      type: "human",
+                      type: "human" as const,
                       ref: sourceId,
                       at: new Date().toISOString(),
                       ...(quote ? { quote: true } : {}),
                     },
                   ]
-                : [{ type: "self", ref: ctx.triggerMessageId, agentId: ctx.agentId, at: new Date().toISOString() }],
+                : [
+                    {
+                      type: "self" as const,
+                      ref: ctx.triggerMessageId,
+                      agentId: ctx.agentId,
+                      at: new Date().toISOString(),
+                    },
+                  ],
               confidence: requester ? 0.95 : trust === "low" ? 0.5 : 0.75,
               pinned: item.pinned,
-              createdByKind: requester ? "person" : (item.createdByKind as "agent" | "job"),
+              createdByKind: requester ? ("person" as const) : (item.createdByKind as "agent" | "job"),
               createdById: requester ?? ctx.agentId,
+            };
+            await requireLiveSources(tx, written);
+            await requireAsRead(tx, ctx.orgId, [item]);
+            const row = await supersede(tx, item, {
+              ...written,
+              // The new text took the old one's place, or stands after it.
+              sourceIds: joined ? [...new Set([...item.sourceIds, ...written.sourceIds])] : written.sourceIds,
             });
             if (requester || !learnedQuietly(item))
               await recordAgentActions(tx, ctx, [
@@ -1659,6 +1673,7 @@ async function saveForTeam(
 ) {
   const membership = await getMembership(ctx.db, input.person, ctx.orgId);
   if (!membership || closedRefusal(membership.standing) || !can(membership, "review_memory")) {
+    await requireLiveSources(ctx.db, { orgId: ctx.orgId, kind: "rule", sourceIds: [input.sourceId] });
     const { proposals } = await proposeChange(deps, {
       orgId: ctx.orgId,
       agentId: ctx.agentId,

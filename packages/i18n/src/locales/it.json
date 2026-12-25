@@ -19157,6 +19157,7 @@
       "generalRename": "#general non si può rinominare.",
       "generalStays": "Tutti restano in #general.",
       "dmFixed": "Una conversazione diretta non si modifica come un canale.",
+      "messageFixed": "Questo messaggio non si può modificare.",
       "rolesPrivate": "Solo un canale privato può essere limitato a dei ruoli. Rendilo privato prima.",
       "rolesUnknown": "Uno di quei ruoli non è più nel workspace.",
       "rolesMax": "Un canale può essere limitato al massimo a {{max}} ruoli.",

@@ -146,6 +146,7 @@ import {
 } from "./machine-tasks";
 import { WAKE_OVERDUE_JOB, wakeOverdue } from "./machine-wake";
 import { isMediaAfterReply, isMediaOnly } from "./media";
+import { MESSAGE_COPIES_JOB, rewriteAllCopies } from "./message-changes";
 import { getMessage, type Message, referencedOf } from "./messages";
 import { checkMissionDone } from "./mission-delivery";
 import { onMissionTaskEnded, syncMissionFiles } from "./mission-sync";
@@ -739,7 +740,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     "message.posted": async (job) => {
       const input = { orgId: orgOf(job), messageId: String(job.payload.messageId) };
       const message = await getMessage(deps.db, input.orgId, input.messageId);
-      if (!message) return;
+      if (!message || message.deletedAt) return;
       if (deps.context && message.threadId) await maybeEnqueueReflection(deps, message.orgId, message.threadId);
       // An issue's work card, its start (the run is already started) and the "took issue #N" line route to nobody.
       // A task conversation's root (ADR 0145) stands for the task, a file conversation's (ADR 0199) for the file:
@@ -1039,6 +1040,13 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       if (!deps.sandbox) throw new Error("Computer secret cleanup is unavailable");
       await discardClosedSecret(deps.sandbox, orgOf(job), String(job.payload.requestId));
     },
+    [MESSAGE_COPIES_JOB]: (job) =>
+      rewriteAllCopies(
+        deps.db,
+        orgOf(job),
+        String(job.payload.messageId),
+        job.payload.after as { at: string; id: string },
+      ),
     "search.index": async (job) => {
       if (!deps.search) return;
       await indexSource(

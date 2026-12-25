@@ -225,7 +225,10 @@ export async function taskConversationSummaries(
   return out;
 }
 
-/** One query for all; a thread whose root was deleted has none. A task's own channel is all its thread's. */
+/**
+ * One query for all. A thread whose root was deleted goes on while it has replies (ADR 0336), else it is none. A task's
+ * own channel is all its thread's.
+ */
 async function summariesAt(
   db: Database,
   orgId: string,
@@ -257,9 +260,10 @@ async function summariesAt(
       from unnest(${list((p) => p.issueId)}::uuid[], ${list((p) => p.channelId)}::uuid[],
         ${list((p) => p.rootId)}::uuid[]) as i(id, channel_id, root_id)
       join ${channels} c on c.org_id = ${orgId}::uuid and c.id = i.channel_id
-      join ${messages} root on root.org_id = c.org_id and root.id = i.root_id and root.deleted_at is null
+      join ${messages} root on root.org_id = c.org_id and root.id = i.root_id
       cross join lateral (select count(*)::int as count, max(m.created_at) as last_at from ${messages} m
-        where ${shown}) s`),
+        where ${shown}) s
+      where root.deleted_at is null or s.count > 0`),
   );
   for (const r of found) {
     const lastAt = r.last_at === null ? null : new Date(r.last_at).toISOString();

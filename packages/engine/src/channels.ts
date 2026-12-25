@@ -58,7 +58,7 @@ import {
 } from "./permissions";
 import { refuseRightHand, rightHandReaches } from "./right-hand";
 import { isHiddenRoomKey } from "./routine-brief";
-import { accountInUse, readRefusal, STANDING_COLUMNS } from "./standing";
+import { accountInUse, OrgPausedError, readRefusal, STANDING_COLUMNS } from "./standing";
 import {
   adminChannelSql,
   channelReaderSql,
@@ -857,6 +857,22 @@ export async function requireChannelAccess(db: Database, userId: string, orgId: 
     },
   )) as { channel: typeof channels.$inferSelect; membership: Membership; workspace: Membership };
 }
+
+/**
+ * `requireChannelAccess` for what is asked for by the id of something in the channel: whoever can't read it gets
+ * `missing`, as for an id that is of nothing, so the answer never says that it exists. A closed workspace still says so.
+ */
+export const requireAccessTo = (
+  db: Database,
+  userId: string,
+  orgId: string,
+  channelId: string,
+  missing: () => Error,
+): ReturnType<typeof requireChannelAccess> =>
+  requireChannelAccess(db, userId, orgId, channelId).catch((error: unknown) => {
+    const hidden = error instanceof NotFoundError || error instanceof ForbiddenError;
+    throw hidden && !(error instanceof OrgPausedError) ? missing() : error;
+  });
 
 /** The refusal to post for someone `requireChannelAccess` found can't: `channel.post_denied` when only this channel's exceptions stop them. */
 export const postRefusal = (workspace: Membership) =>

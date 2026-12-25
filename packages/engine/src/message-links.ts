@@ -4,6 +4,7 @@ import { UUID } from "./authority";
 import { channelCard, requireChannelAccess } from "./channels";
 import { NotFoundError } from "./errors";
 import { withForwarded } from "./forwarded";
+import { holdsThreadSql } from "./messages";
 import { missedCallText } from "./notices";
 import { requirePermission } from "./organizations";
 import { quotedUntrusted } from "./untrusted";
@@ -95,7 +96,13 @@ const placeOf = (r: { channelKind: string; channelName: string; sessionTitle: st
       : `#${r.channelName}`;
 
 /** Messages by id (deleted ones left out) with who wrote them, where, and their links: one query. */
-export async function describeMessages(db: Executor, orgId: string, ids: string[]): Promise<DescribedMessage[]> {
+export async function describeMessages(
+  db: Executor,
+  orgId: string,
+  ids: string[],
+  /** The ids may name a thread: its first message counts while the thread goes on, though deleted (it has no words). */
+  { roots = false } = {},
+): Promise<DescribedMessage[]> {
   if (ids.length === 0) return [];
   const rows = await db
     .select({
@@ -118,7 +125,13 @@ export async function describeMessages(db: Executor, orgId: string, ids: string[
     .leftJoin(users, eq(users.id, messages.authorUserId))
     .leftJoin(agents, eq(agents.id, messages.authorAgentId))
     .leftJoin(codeSessions, and(eq(codeSessions.orgId, messages.orgId), eq(codeSessions.channelId, messages.channelId)))
-    .where(and(eq(messages.orgId, orgId), inArray(messages.id, [...new Set(ids)]), isNull(messages.deletedAt)));
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        inArray(messages.id, [...new Set(ids)]),
+        roots ? holdsThreadSql(orgId) : isNull(messages.deletedAt),
+      ),
+    );
   return rows.map((r) => ({
     id: r.id,
     channelId: r.channelId,

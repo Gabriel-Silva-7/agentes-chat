@@ -17,16 +17,19 @@ import {
   createLiveFile,
   createLocalKeyWrapper,
   createSpeechSettings,
+  deleteMessage,
   envSpeechEngines,
   fileBytesOf,
   MAX_MESSAGE_LENGTH,
   openFileConversation,
   previewMediaKind,
   previewMeta,
+  pruneMessageVersions,
   publishTyping,
   readableBody,
   renderPush,
   replyExcerpt,
+  restoreMessage,
   shareArtifact,
   storedBytes,
   storedFileById,
@@ -692,6 +695,24 @@ describe("retention", () => {
     expect((await messageOf(old))?.body).toBe("oi");
     expect((await clipOf(fresh)).audioDeletedAt).toBeNull();
     expect(await sweepExpiredVoice(deps)).toEqual({ swept: 0, failed: 0 });
+  });
+
+  test("a deleted message's recording is heard by nobody, waits for Undo, and leaves storage when its words are erased", async () => {
+    f = await setup();
+    const deps = voiceDeps([engine("oi")]);
+    const clipId = await sent(deps);
+    const message = await messageOf(clipId);
+    if (!message) throw new Error("no message");
+    const change = { db: f.db, pubsub: f.pubsub };
+    await deleteMessage(change, f.owner.id, f.org.id, message.id);
+    await expect(voiceClipAudio(deps, f.owner.id, f.org.id, clipId)).rejects.toMatchObject({ code: "not_found" });
+    await restoreMessage(change, f.owner.id, f.org.id, message.id);
+    expect(await voiceClipAudio(deps, f.owner.id, f.org.id, clipId)).not.toHaveProperty("expired");
+    await deleteMessage(change, f.owner.id, f.org.id, message.id);
+    await pruneMessageVersions({ db: f.db, blobs: deps.blobs }, new Date(Date.now() + 31 * DAY));
+    const clip = await clipOf(clipId);
+    expect(clip.audioDeletedAt).not.toBeNull();
+    expect(await (await deps.blobs.forConfig(f.org.id, clip.storageConfigId)).get(clip.blobKey)).toBeNull();
   });
 
   test("goes through every page", async () => {

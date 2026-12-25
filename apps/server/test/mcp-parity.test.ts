@@ -439,7 +439,8 @@ const GAP_DASHBOARDS = "not in the MCP yet: dashboards and their widgets";
 const GAP_ENDPOINTS = "not in the MCP yet: a custom endpoint's model list and its copies";
 const GAP_FEEDBACK = "not in the MCP yet: feedback to agentes.chat";
 const GAP_IMPORTS = "not in the MCP yet: imports from other tools";
-const GAP_MESSAGE_STEPS = "not in the MCP yet: answer-now, follow-up cancel and GitHub answers on a message";
+const GAP_MESSAGE_STEPS =
+  "not in the MCP yet: edit, delete and restore, answer-now, follow-up cancel and GitHub answers on a message";
 const GAP_MISSIONS = "not in the MCP yet: missions";
 const GAP_PROPOSALS = "not in the MCP yet: memory and autonomy proposals";
 const GAP_STEP = "not in the MCP yet: this step";
@@ -711,6 +712,9 @@ const APP_ONLY: Record<string, string> = {
   "POST /imports": GAP_IMPORTS,
   "POST /imports/files": GAP_IMPORTS,
   // GAP_MESSAGE_STEPS
+  "PATCH /messages/:messageId": GAP_MESSAGE_STEPS,
+  "DELETE /messages/:messageId": GAP_MESSAGE_STEPS,
+  "POST /messages/:messageId/restore": GAP_MESSAGE_STEPS,
   "POST /messages/:messageId/answer-now": GAP_MESSAGE_STEPS,
   "POST /messages/:messageId/cancel-follow-up": GAP_MESSAGE_STEPS,
   "POST /messages/:messageId/github-answer": GAP_MESSAGE_STEPS,

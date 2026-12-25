@@ -207,7 +207,10 @@ export function textOrMedia(t: TFunction, body: string, meta: Meta): string {
   const words = listedText(body, meta);
   if (words.trim()) return words;
   // Only a voice message passed on (ADR 0337): its name, as its own row says.
-  if ((meta?.forwarded as { voice?: unknown } | undefined)?.voice === true) return voiceWord(t);
+  const passed = meta?.forwarded as { voice?: unknown; deleted?: unknown } | undefined;
+  if (passed?.voice === true) return voiceWord(t);
+  // Deleted since where it was written (ADR 0336), and nothing else here.
+  if (passed?.deleted === true) return t("channel.quoteGone");
   const kind = messageMediaOf(meta)?.kind ?? mediaKindOf(meta?.media);
   return kind ? mediaWord(t, kind) : body;
 }

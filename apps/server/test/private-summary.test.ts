@@ -11,10 +11,15 @@ let org: string;
 let seeded: Awaited<ReturnType<typeof seedOrg>>;
 let ownerId: string;
 let stopReason: "end_turn" | "max_tokens";
+/** What happens while the model writes. */
+let meanwhile: (() => Promise<unknown>) | undefined;
 
 beforeEach(async () => {
   stopReason = "end_turn";
-  t = await createTestServer({ reply: () => ({ chunks: ["Ana moved the launch ", "to Friday."], stopReason }) });
+  meanwhile = undefined;
+  t = await createTestServer({
+    reply: () => ({ chunks: ["Ana moved the launch ", "to Friday."], stopReason, hold: meanwhile?.() }),
+  });
   owner = browser(t);
   await signUp(owner, "owner@example.com");
   seeded = await seedOrg(owner);
@@ -91,6 +96,37 @@ test("the channel is summed up in the reader's language, and nothing is posted, 
   expect(usage).toMatchObject([{ orgId: seeded.orgId, agentId: seeded.agentId, kind: "summary", runId: null }]);
   const [month] = await t.db.select().from(schema.personUsageMonths);
   expect(month).toMatchObject({ personId: ownerId, spentNanoUsd: usage[0]?.costNanoUsd });
+});
+
+test("a message deleted while it is summed up is not in what the reader gets", async () => {
+  const [kept, gone] = [await say("The launch moves to Friday"), await say("The client is Acme")];
+  const remove = (id: string) => owner(`${org}/messages/${id}`, { method: "DELETE" });
+  meanwhile = async () => {
+    meanwhile = undefined;
+    expect((await remove(gone.id)).status).toBe(204);
+  };
+  expect((await ask(owner)).status).toBe(200);
+  expect(prompt()).toContain("The launch moves to Friday");
+  expect(prompt()).not.toContain("Acme");
+
+  // One passed on from elsewhere, deleted there; and a conversation that keeps changing gets none.
+  const other = await owner(`${org}/channels`, { json: { name: "clients" } });
+  const { id: from } = (await other.json()) as { id: string };
+  const write = async (channelId: string, json: object) =>
+    ((await (await owner(`${org}/channels/${channelId}/messages`, { json })).json()) as { id: string }).id;
+  const said = await write(from, { body: "The client is Globex" });
+  await write(seeded.channelId, { body: "", forward: said });
+  meanwhile = async () => {
+    meanwhile = async () => void (await remove(kept.id));
+    expect((await remove(said)).status).toBe(204);
+  };
+  const refused = await ask(owner);
+  expect(await refusal(refused)).toEqual([503, "provider_error"]);
+  expect(prompt()).not.toContain("Globex");
+  meanwhile = undefined;
+  await write(seeded.channelId, { body: "All set" });
+  expect((await ask(owner)).status).toBe(200);
+  expect(prompt()).toContain("(forwarded message, deleted since)");
 });
 
 test("a message passed on is summed up by its words, marked when they came from outside", async () => {

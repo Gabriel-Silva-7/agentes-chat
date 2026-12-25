@@ -1,10 +1,4 @@
-import {
-  AgentMailError,
-  FileTooLargeError,
-  type PubSub,
-  type ReceivedMail,
-  type SearchKind,
-} from "@agenteschat/adapters";
+import { AgentMailError, FileTooLargeError, type PubSub, type ReceivedMail } from "@agenteschat/adapters";
 import {
   and,
   arrayContains,
@@ -21,10 +15,11 @@ import {
 import { cancelAgentApprovals, publishApproval } from "../approvals";
 import { cleanFileName } from "../artifacts";
 import { recordAudit } from "../audit";
+import { forgetSummaries } from "../context/summaries";
 import { stripInvisible } from "../email/inert";
 import { ConflictError, GoneError, ValidationError } from "../errors";
 import { publishListChanged, publishUserEvent } from "../events";
-import { enqueueIndex } from "../search";
+import { indexAgain } from "../search";
 import { type AgentAddress, agentMailFor } from "./addresses";
 import { cutWork } from "./cut";
 import { isGoneThread } from "./domains";
@@ -53,7 +48,6 @@ const {
   agentMailThreads,
   contextItems,
   messages,
-  searchDocuments,
 } = schema;
 
 type Deps = { db: Database; pubsub?: PubSub };
@@ -153,41 +147,6 @@ async function hideInRoom(tx: Executor, orgId: string, roomId: string | null, it
     orgId,
     "message",
     said.map((m) => m.id),
-    hidden,
-  );
-}
-
-/** `gone`: out of the index with the move, not after it. The jobs see to an index kept elsewhere. */
-async function indexAgain(tx: Executor, orgId: string, kind: SearchKind, ids: string[], gone: boolean) {
-  if (gone && ids.length > 0)
-    await tx.delete(searchDocuments).where(and(eq(searchDocuments.kind, kind), inArray(searchDocuments.sourceId, ids)));
-  for (const id of ids) await enqueueIndex(tx, { orgId, kind, sourceId: id });
-}
-
-/**
- * Archives the summaries of a room, which hold the words of all it had, and empties every version there is: an agent
- * opens an archived one by its id (`expand`). They cover nothing then, or an empty one could stand in for a later one
- * (`anchoredThreadSummary`). The weekly one is written again from what is left there.
- */
-async function forgetSummaries(tx: Executor, orgId: string, roomId: string) {
-  const forgotten = await tx
-    .update(contextItems)
-    .set({ status: "archived", title: "", content: "", coversUntil: null, updatedAt: new Date() })
-    .where(
-      and(
-        eq(contextItems.orgId, orgId),
-        ne(contextItems.content, ""),
-        inArray(contextItems.kind, ["thread_summary", "period_summary"]),
-        arrayContains(contextItems.channelIds, [roomId]),
-      ),
-    )
-    .returning({ id: contextItems.id });
-  await indexAgain(
-    tx,
-    orgId,
-    "context_item",
-    forgotten.map((i) => i.id),
-    true,
   );
 }
 
@@ -325,7 +284,7 @@ async function toSpam(
     true,
   );
   if (!roomId || moved.length === 0) return { n: moved.length, work: [] };
-  await forgetSummaries(tx, orgId, roomId);
+  await forgetSummaries(tx, orgId, arrayContains(contextItems.channelIds, [roomId]));
   return { n: moved.length, work: await cutWork(tx, orgId, roomId) };
 }
 

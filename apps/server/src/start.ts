@@ -101,6 +101,7 @@ import {
   publicHostAddress,
   publicHttpsFetch,
   queueEmbeddingBackfill,
+  recordOldForwards,
   relayCredentials,
   resolveHostDns,
   retireHostTokens,
@@ -691,6 +692,20 @@ async function boot(
       run: async () => {
         const renamed = await friendlyMachineNames(database.db, adapters.pubsub);
         if (renamed > 0) log.info("computers named after their model and owner", { renamed });
+      },
+    },
+    // Messages forwarded before `message_forwards` follow the delete of their original too (ADR 0336). By then no
+    // process from before it forwards any.
+    {
+      name: "message-forwards",
+      once: true,
+      run: async () => {
+        const recorded = await recordOldForwards({
+          db: database.db,
+          pubsub: adapters.pubsub,
+          artifacts: engine.artifacts,
+        });
+        if (recorded > 0) log.info("forwarded messages tied to their originals", { recorded });
       },
     },
     // Search's stored folded words for rows from before migration 0443, then the index they replace dropped. Last: on a

@@ -7,12 +7,14 @@ import {
   cacheMovedMessages,
   cacheReceipts,
   catchUpChannel,
+  changeMessage,
   keys,
   loadThreadRange,
   MESSAGES_PAGE,
   messagesQuery,
   outbox,
   refreshRepliedThread,
+  removeMessage,
   repliedThread,
   startThreadCache,
 } from "../src/index";
@@ -29,6 +31,117 @@ const msg = (over: Partial<Message>): Message => ({
   meta: {},
   createdAt: "2026-10-16T04:24:00.000Z",
   ...over,
+});
+
+const replyTo = (messageId: string, excerpt: string) => ({
+  messageId,
+  threadId: null,
+  author: { type: "person" as const, id: "u1" },
+  authorName: "Ana",
+  excerpt,
+});
+
+test("a deleted message leaves every list, with its pin and its words in the replies; a root its thread needs is a tombstone", () => {
+  const qc = new QueryClient();
+  const main = keys.messages("org", "c1");
+  const thread = keys.thread("org", "c1", "root");
+  const older = keys.olderPages("org", "c1");
+  const root = msg({ id: "root" });
+  const said = msg({ id: "said", body: "sai" });
+  const reply = msg({ id: "reply", threadId: "root", meta: { replyTo: replyTo("said", "sai"), other: 1 } });
+  const untouched = [msg({ id: "x" })];
+  qc.setQueryData(main, [root, said]);
+  qc.setQueryData(thread, [root, reply]);
+  qc.setQueryData(older, { pages: [said, reply], done: true });
+  qc.setQueryData(keys.pins("org", "c1"), [{ messageId: "said" }, { messageId: "root" }]);
+  qc.setQueryData(keys.messages("org", "c2"), untouched);
+  removeMessage(qc, "org", { channelId: "c1", threadId: null, messageId: "said" });
+  expect(qc.getQueryData(main)).toEqual([root]);
+  const gone = { ...reply, meta: { other: 1, replyTo: { ...replyTo("said", ""), authorName: "", deleted: true } } };
+  expect(qc.getQueryData(thread)).toEqual([root, gone]);
+  expect(qc.getQueryData(older)).toEqual({ pages: [gone], done: true });
+  expect(qc.getQueryData(keys.pins("org", "c1"))).toEqual([{ messageId: "root" }]);
+  expect(qc.getQueryData(keys.messages("org", "c2"))).toBe(untouched);
+  const tombstone = msg({ id: "root", body: "Message deleted", deleted: true });
+  removeMessage(qc, "org", { channelId: "c1", threadId: null, messageId: "root", tombstone });
+  expect(qc.getQueryData(main)).toEqual([tombstone]);
+  expect(qc.getQueryData(thread)).toEqual([tombstone, gone]);
+  // Brought back, it is itself again in both, and nothing says it is gone.
+  changeMessage(qc, "org", root);
+  for (const key of [main, thread])
+    expect((qc.getQueryData<Message[]>(key) ?? [])[0]).toEqual({ ...root, deleted: undefined } as Message);
+  qc.clear();
+});
+
+test("an edited message says its new words where it is and in the replies to it, and enters no list it isn't in", () => {
+  const qc = new QueryClient();
+  const main = keys.messages("org", "c1");
+  const thread = keys.thread("org", "c1", "root");
+  const work = { id: "w" } as WorkView;
+  const root = msg({ id: "root", body: "antes" });
+  const reply = msg({ id: "reply", threadId: "root", meta: { replyTo: replyTo("root", "antes") } });
+  qc.setQueryData(main, [root]);
+  // Only the thread's own list carries the works handed into it.
+  qc.setQueryData(thread, [{ ...root, handedWorks: [work] }, reply]);
+  const edited = { ...root, body: "**depois**", editedAt: "2026-10-16T05:00:00.000Z" };
+  changeMessage(qc, "org", edited);
+  expect(qc.getQueryData<Message[]>(main)?.[0]).toMatchObject({ body: "**depois**", editedAt: edited.editedAt });
+  expect(qc.getQueryData<Message[]>(thread)).toMatchObject([
+    { body: "**depois**", handedWorks: [work] },
+    { meta: { replyTo: { excerpt: "depois", authorName: "Ana" } } },
+  ]);
+  // Older than a full page: it comes with its own page, not on top of this one.
+  const page = Array.from({ length: MESSAGES_PAGE }, (_, i) =>
+    msg({ id: `p${i}`, createdAt: new Date(Date.UTC(2026, 9, 17, 0, i)).toISOString() }),
+  );
+  qc.setQueryData(main, page);
+  changeMessage(qc, "org", { ...edited, id: "old" });
+  expect(qc.getQueryData<Message[]>(main)).toHaveLength(MESSAGES_PAGE);
+  changeMessage(qc, "org", { ...edited, id: "new", createdAt: "2026-10-17T00:00:30.000Z" });
+  expect(qc.getQueryData<Message[]>(main)?.[1]?.id).toBe("new");
+  qc.clear();
+});
+
+test("a deleted root this client took out without knowing of its replies gets its place back, in the page it belongs to", () => {
+  const qc = new QueryClient();
+  const main = keys.messages("org", "c1");
+  const older = keys.olderPages("org", "c1");
+  const at = (minute: number) => new Date(Date.UTC(2026, 9, 17, 0, minute)).toISOString();
+  const ids = (key: readonly unknown[]) => {
+    const data = qc.getQueryData<Message[] | { pages: Message[] }>(key);
+    return (Array.isArray(data) ? data : (data?.pages ?? [])).map((m) => m.id);
+  };
+  const page = Array.from({ length: MESSAGES_PAGE }, (_, i) => msg({ id: `p${i}`, createdAt: at(100 + i) }));
+  qc.setQueryData(main, page);
+  qc.setQueryData(older, {
+    pages: [msg({ id: "o1", createdAt: at(1) }), msg({ id: "o2", createdAt: at(3) })],
+    done: false,
+  });
+  const gone = (id: string, minute: number) => {
+    const tombstone = msg({ id, createdAt: at(minute), body: "Message deleted", deleted: true });
+    removeMessage(qc, "org", { channelId: "c1", threadId: null, messageId: id });
+    removeMessage(qc, "org", { channelId: "c1", threadId: null, messageId: id, tombstone });
+  };
+  gone("p5", 105);
+  expect(ids(main)[5]).toBe("p5");
+  expect(ids(main)).toHaveLength(MESSAGES_PAGE);
+  gone("mid", 2);
+  expect(ids(older)).toEqual(["o1", "mid", "o2"]);
+  // Undo of one in an older page.
+  removeMessage(qc, "org", { channelId: "c1", threadId: null, messageId: "o2" });
+  changeMessage(qc, "org", msg({ id: "o2", createdAt: at(3) }));
+  expect(ids(older)).toEqual(["o1", "mid", "o2"]);
+  // Older than all that is loaded: on top of a list it would hide everything in between.
+  gone("ancient", 0);
+  changeMessage(qc, "org", msg({ id: "ancient", createdAt: at(0) }));
+  cacheMessage(qc, "org", msg({ id: "ancient", createdAt: at(0) }));
+  expect([ids(older)[0], ids(main)[0]]).toEqual(["o1", "p0"]);
+  // A page that lost a row is still a page: only the server knows what comes before it.
+  removeMessage(qc, "org", { channelId: "c1", threadId: null, messageId: "p7" });
+  changeMessage(qc, "org", msg({ id: "ancient", createdAt: at(0) }));
+  expect(ids(main)[0]).toBe("p0");
+  expect(qc.getQueryState(main)?.isInvalidated).toBe(true);
+  qc.clear();
 });
 
 test("a move evicts only the old copy of each pending card before a refetch or a saved chat can replay it", () => {

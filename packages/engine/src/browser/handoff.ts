@@ -882,7 +882,7 @@ export async function getHandoff(db: Database, userId: string, orgId: string, ha
  */
 const cardView = async (db: Executor, row: BrowserHandoffRow): Promise<BrowserHandoffView> => ({
   ...(await handoffViewFor(db, row)),
-  note: row.status === "failed" ? row.note : null,
+  note: row.status === "failed" ? row.note || null : null,
 });
 
 /** Writes the handoff's state into its chat card (`meta.browserHandoff`); takeovers have no card of their own. */
@@ -1455,7 +1455,7 @@ export async function finishHandoff(
   if (current.controllerUserId && current.controllerUserId !== actorId && current.status === "active") {
     throw new ConflictError("Someone else is in control");
   }
-  const note = input.note?.trim().slice(0, MAX_MESSAGE_LENGTH) || null;
+  const note = noteOf(input.note) || null;
   const ended = await deps.db.transaction(async (tx) => {
     const [row] = await tx
       .update(browserHandoffs)
@@ -1486,6 +1486,37 @@ export async function finishHandoff(
   }
   await settle(deps, ended, actorId);
   return handoffViewFor(deps.db, ended);
+}
+
+const noteOf = (words: string | undefined) => words?.trim().slice(0, MAX_MESSAGE_LENGTH) ?? "";
+
+/**
+ * A message these runs took changed from `before` to `after` (its words, "" while deleted): where it ended an asked
+ * help, it is that help's note, on its card when it failed, and follows.
+ */
+export async function rewriteHandoffNotes(
+  deps: HandoffDeps,
+  orgId: string,
+  runIds: string[],
+  [before, after]: [string, string],
+) {
+  const rows = await deps.db
+    .update(browserHandoffs)
+    .set({ note: noteOf(after) })
+    .where(
+      and(
+        eq(browserHandoffs.orgId, orgId),
+        inArray(browserHandoffs.runId, runIds),
+        eq(browserHandoffs.kind, "ask"),
+        inArray(browserHandoffs.status, ["done", "failed"]),
+        eq(browserHandoffs.note, noteOf(before)),
+      ),
+    )
+    .returning();
+  for (const row of rows) {
+    await syncCard(deps.db, row);
+    await afterChange(deps, row);
+  }
 }
 
 /**

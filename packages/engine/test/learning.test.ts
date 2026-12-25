@@ -389,6 +389,19 @@ describe("agents learn on their own (ADR 0120)", () => {
       await afterTurnDone(f.context, used, { judged: true, signal: "none" });
     }
     expect((await items())[0]?.recurrence).toBe(4);
+    // Forgotten while the model writes the skill: none is made of it.
+    const keep = (row: { status: "active" | "archived"; content: string }) =>
+      f.db.update(schema.contextItems).set(row).where(eq(schema.contextItems.id, note.id));
+    const complete: typeof f.context.gateway.complete = async (request) => {
+      await keep({ status: "archived", content: "" });
+      return f.context.gateway.complete(request);
+    };
+    await consolidateOrg(
+      { ...f.context, gateway: Object.create(f.context.gateway, { complete: { value: complete } }) },
+      f.org.id,
+    );
+    expect(await f.db.select().from(schema.skills).where(eq(schema.skills.orgId, f.org.id))).toEqual([]);
+    await keep({ status: "active", content: note.content });
     await consolidateOrg(f.context, f.org.id);
     const [skill] = await f.db.select().from(schema.skills).where(eq(schema.skills.orgId, f.org.id));
     expect([skill?.slug, skill?.origin, skill?.ownerAgentId, skill?.source]).toEqual([

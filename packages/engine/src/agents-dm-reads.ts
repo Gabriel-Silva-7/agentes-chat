@@ -106,12 +106,14 @@ export async function agentsDmReads(
     ofMessages,
     /**
      * A memory or summary from this DM only when every message it came from was; one from elsewhere passes. A
-     * summary that may cover more messages than it names (a period's, a capped thread's) never does.
+     * summary or profile that may cover more messages than it names (a period's, a capped thread's, an entity's, which
+     * names those of its newest note) never does.
      */
     item: (item: { kind: string; channelIds: string[]; sourceIds: string[] }) => {
       if (!item.channelIds.includes(channelId)) return Promise.resolve(true);
       if (
         item.kind === "period_summary" ||
+        item.kind === "entity_profile" ||
         (item.kind === "thread_summary" && item.sourceIds.length >= SUMMARY_SOURCES_KEPT)
       )
         return Promise.resolve(false);

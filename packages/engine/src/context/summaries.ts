@@ -10,6 +10,9 @@ import {
   inArray,
   isNull,
   lt,
+  ne,
+  or,
+  type SQL,
   schema,
   sql,
 } from "@agenteschat/db";
@@ -19,7 +22,7 @@ import { requireChannelAccess } from "../channels";
 import { confidentialRoots, isConfidential, threadIsConfidential } from "../confidential";
 import { ConflictError } from "../errors";
 import { cutText, cutTextEnd, languageName } from "../format";
-import { forwardedOf, withForwarded } from "../forwarded";
+import { forwardedOf, withForwarded, wordsStamp } from "../forwarded";
 import type { ModelGateway } from "../gateway";
 import type { IntentWriter } from "../intent-line";
 import { createLlmJudge, type Judge } from "../judge";
@@ -27,15 +30,16 @@ import type { MachineCaller } from "../machine-hub";
 import { oneLine } from "../mail/text";
 import { cardReplyOf, ownTyped } from "../message-origin";
 import { fileNamesOf, readableBody, voiceOf } from "../message-preview";
-import type { Message } from "../messages";
+import { holdsThreadSql, type Message } from "../messages";
 import { noticeWriter, quietNoticeSql } from "../notices";
 import { personLocale } from "../requester";
 import { cheapModelForOrg } from "../router";
 import { createLlmScheduleReader, type ScheduleReader } from "../schedule-reader";
+import { indexAgain } from "../search";
 import type { ToolLabelWriter } from "../tool-label-words";
 import { asOneEntry, ENTRY_RULE, lastEntries, neutralizeUntrusted } from "../untrusted";
 import { isPersonalWorkspace } from "../workspace-mode";
-import { type ContextItem, insertContextItem, type MemoryJudging, supersede } from "./items";
+import { type ContextItem, insertContextItem, type MemoryJudging, requireAsRead, supersede } from "./items";
 
 const { messages, users, agents, channelMembers, contextItems, organizationSettings } = schema;
 
@@ -133,8 +137,6 @@ export const isTrustedMessage = (m: Pick<Message, "authorType" | "origin"> & { m
 
 export interface ThreadView {
   root: Message;
-  /** Database time at the first read, including microseconds. An edit during generation invalidates the result. */
-  readAt: string;
   messages: Message[];
   /** Display names: person name, or `@handle` for agents. */
   names: Map<string, string>;
@@ -163,20 +165,19 @@ async function authorNames(db: Database, rows: Message[]): Promise<Pick<ThreadVi
   return { names, agentHandles };
 }
 
-/** A thread (root + its newest `limit` replies, oldest first) with author names. */
+/** A thread (root + its newest `limit` replies, oldest first) with author names. A deleted root says nothing in it. */
 export async function loadThread(
   db: Database,
   orgId: string,
   threadRootId: string,
   limit = THREAD_REPLY_LIMIT,
 ): Promise<ThreadView | null> {
-  const [first] = await db
-    .select({ root: messages, readAt: sql<string>`clock_timestamp()::text` })
+  const [root] = await db
+    .select()
     .from(messages)
-    .where(and(eq(messages.orgId, orgId), eq(messages.id, threadRootId), isNull(messages.deletedAt)));
+    .where(and(eq(messages.orgId, orgId), eq(messages.id, threadRootId), holdsThreadSql(orgId)));
   // A confidential thread (ADR 0190) is nothing to summarize, reflect on or learn from: no other model reads it.
-  if (!first || isConfidential(first.root.meta)) return null;
-  const { root, readAt } = first;
+  if (!root || isConfidential(root.meta)) return null;
   const replies = await db
     .select()
     .from(messages)
@@ -186,8 +187,8 @@ export async function loadThread(
     .orderBy(desc(messages.createdAt), desc(messages.id))
     .limit(limit);
   replies.reverse();
-  const all = [root, ...replies];
-  return { root, readAt, messages: all, ...(await authorNames(db, all)) };
+  const all = root.deletedAt ? replies : [root, ...replies];
+  return { root, messages: all, ...(await authorNames(db, all)) };
 }
 
 export const authorOf = (t: Pick<ThreadView, "names">, m: Message) =>
@@ -218,15 +219,25 @@ const SUMMARY_SYSTEM_PERSONAL = [
 const summarySystem = async (db: Database, orgId: string) =>
   (await isPersonalWorkspace(db, orgId)) ? SUMMARY_SYSTEM_PERSONAL : SUMMARY_SYSTEM;
 
-const lastEdit = (orgId: string, root: string) =>
-  sql`coalesce((select max(greatest(m.edited_at, m.deleted_at)) from ${messages} m
+/**
+ * SQL: nothing this summary covers changed since it was written: no message of it was edited or deleted, nor one it
+ * passes on (ADR 0336). A change after its end is none of its words.
+ */
+const freshSql = (orgId: string, root: string) => {
+  // Each in an `sql` of its own: a query of one table strips the table's name from a column it finds directly in one,
+  // and these would be the messages'.
+  const [written, until] = [sql`${contextItems.createdAt}`, sql`${contextItems.coversUntil}`];
+  return sql<boolean>`not exists (select 1 from ${messages} m
     where m.org_id = ${orgId}::uuid and (m.thread_id = ${root}::uuid or m.id = ${root}::uuid)
-      and (m.edited_at is not null or m.deleted_at is not null)), '-infinity')`;
+      and greatest(m.edited_at, m.deleted_at, (m.meta->'forwarded'->>'changedAt')::timestamptz) > ${written}
+      -- What a summary covers ends at a date of the app's, cut to the millisecond.
+      and (${until} is null or date_trunc('milliseconds', m.created_at) <= ${until}))`;
+};
 
 /** Keep the row even when stale so the next version can supersede it. Never feed a stale version to a model. */
 async function threadSummaryHead(db: Executor, orgId: string, threadRootId: string) {
   const [row] = await db
-    .select({ item: contextItems, fresh: sql<boolean>`${contextItems.createdAt} >= ${lastEdit(orgId, threadRootId)}` })
+    .select({ item: contextItems, fresh: freshSql(orgId, threadRootId) })
     .from(contextItems)
     .where(
       and(
@@ -250,7 +261,7 @@ export async function currentThreadSummary(db: Database, orgId: string, threadRo
  * The summary a run shows beside a thread history that starts at the reply posted at `keptFrom`: of the versions of
  * `head` (the current one), the oldest that covers every message before it, so the runs that follow read the same
  * text, and the cached history after it, until the history's anchor moves (ADR 0050). Null when `head` is no longer
- * active, or no version covers `keptFrom` and was written after the thread's last edit or delete: a new one is due.
+ * active, or no version covers `keptFrom` with nothing it covers edited or deleted since: a new one is due.
  */
 export async function anchoredThreadSummary(
   db: Database,
@@ -269,10 +280,33 @@ export async function anchoredThreadSummary(
         eq(contextItems.scopeType, "thread"),
         eq(contextItems.scopeId, threadRootId),
         gte(contextItems.coversUntil, keptFrom),
-        sql`${contextItems.createdAt} >= ${lastEdit(orgId, threadRootId)}`,
+        freshSql(orgId, threadRootId),
       ),
     )
     .orderBy(asc(contextItems.createdAt), asc(contextItems.id))
+    .limit(1);
+  return row ?? null;
+}
+
+/**
+ * The newest version of a thread's summary that nothing it covers changed under, for when the newest one was emptied
+ * (`forgetSummaries`): the only thing left that knows the replies past `THREAD_REPLY_LIMIT`.
+ */
+async function wholeSummary(db: Database, orgId: string, threadRootId: string): Promise<ContextItem | null> {
+  const [row] = await db
+    .select()
+    .from(contextItems)
+    .where(
+      and(
+        eq(contextItems.orgId, orgId),
+        eq(contextItems.kind, "thread_summary"),
+        eq(contextItems.scopeType, "thread"),
+        eq(contextItems.scopeId, threadRootId),
+        ne(contextItems.content, ""),
+        freshSql(orgId, threadRootId),
+      ),
+    )
+    .orderBy(desc(contextItems.coversUntil), desc(contextItems.createdAt))
     .limit(1);
   return row ?? null;
 }
@@ -303,10 +337,58 @@ export async function currentPeriodSummary(db: Database, orgId: string, channelI
   return row ?? null;
 }
 
+/**
+ * Archives the summaries `which` picks, which hold words that are gone, and empties every version there is: an agent
+ * opens an archived one by its id (`expand`). They cover nothing then, or an empty one could stand in for a later one
+ * (`anchoredThreadSummary`). A thread's and a week's are written again from what is left.
+ */
+export async function forgetSummaries(tx: Executor, orgId: string, which: SQL | undefined) {
+  const forgotten = await tx
+    .update(contextItems)
+    .set({ status: "archived", title: "", content: "", coversUntil: null, updatedAt: new Date() })
+    .where(
+      and(
+        eq(contextItems.orgId, orgId),
+        ne(contextItems.content, ""),
+        inArray(contextItems.kind, ["thread_summary", "period_summary"]),
+        which,
+      ),
+    )
+    .returning({ id: contextItems.id });
+  const ids = forgotten.map((i) => i.id);
+  await indexAgain(tx, orgId, "context_item", ids);
+}
+
+/** `forgetSummaries` for a message edited, deleted or brought back: its thread's and the weeks' that covered it. */
+export const forgetSummariesOf = (
+  tx: Executor,
+  m: Pick<Message, "id" | "orgId" | "channelId" | "threadId" | "createdAt">,
+) =>
+  forgetSummaries(
+    tx,
+    m.orgId,
+    or(
+      and(
+        eq(contextItems.kind, "thread_summary"),
+        eq(contextItems.scopeId, m.threadId ?? m.id),
+        or(isNull(contextItems.coversUntil), gte(contextItems.coversUntil, m.createdAt)),
+      ),
+      and(
+        eq(contextItems.kind, "period_summary"),
+        eq(contextItems.scopeId, m.channelId),
+        gte(contextItems.coversUntil, m.createdAt),
+        // A week's summary reads seven days back; one more for the night it is written.
+        lt(contextItems.createdAt, new Date(m.createdAt.getTime() + 8 * 86_400_000)),
+      ),
+    ),
+  );
+
 interface ThreadSummaryOptions {
   minMessages?: number;
   force?: boolean;
   text?: string;
+  /** With `text`: the thread as it was read to write it. */
+  thread?: ThreadView;
   /** A model chosen for the API agent, never a model named in a tool call. */
   selectedModel?: string;
 }
@@ -398,7 +480,7 @@ async function summarizeThread(
   threadRootId: string,
   options: ThreadSummaryOptions,
 ): Promise<ContextItem | null> {
-  const thread = await loadThread(deps.db, orgId, threadRootId);
+  const thread = options.thread ?? (await loadThread(deps.db, orgId, threadRootId));
   if (!thread) return null;
   const last = thread.messages.at(-1);
   if (!last) return null;
@@ -408,9 +490,11 @@ async function summarizeThread(
   if (!options.force && !options.text && thread.messages.length < (options.minMessages ?? 20)) return current;
 
   let content = options.text;
+  let prior = current;
   if (!content) {
     const model = await textSummaryModel(deps, orgId, options.selectedModel);
-    const prompt = threadPrompt(thread, current, contextWindowOf(model));
+    prior ??= head?.content === "" ? await wholeSummary(deps.db, orgId, threadRootId) : null;
+    const prompt = threadPrompt(thread, prior, contextWindowOf(model));
     const system = await summarySystem(deps.db, orgId);
     if (!prompt || (await threadIsConfidential(deps.db, orgId, threadRootId))) return null;
     const result = await deps.gateway.complete({
@@ -435,31 +519,38 @@ async function summarizeThread(
     subject: `thread ${threadRootId}`,
     title: thread.root.body.slice(0, 80),
     content,
-    sourceIds: [...new Set([...(current?.sourceIds ?? []), ...thread.messages.map((m) => m.id)])].slice(-200),
+    sourceIds: [...new Set([...(prior?.sourceIds ?? []), ...thread.messages.map((m) => m.id)])].slice(-200),
     channelIds: [thread.root.channelId],
-    trust: current?.trust !== "low" && thread.messages.every(isTrustedMessage) ? ("high" as const) : ("low" as const),
+    trust: prior?.trust !== "low" && thread.messages.every(isTrustedMessage) ? ("high" as const) : ("low" as const),
     coversUntil: last.createdAt,
   };
-  return deps.db.transaction(async (tx) => {
-    // New messages belong to a later version. An edit, deletion, seal or competing write invalidates this one.
-    const [root] = await tx
-      .select({ meta: messages.meta })
-      .from(messages)
-      .where(
-        and(
-          eq(messages.orgId, orgId),
-          eq(messages.id, threadRootId),
-          isNull(messages.deletedAt),
-          eq(messages.channelId, thread.root.channelId),
-          sql`${lastEdit(orgId, threadRootId)} <= ${thread.readAt}::timestamptz`,
-        ),
-      )
-      .for("update");
-    if (!root || isConfidential(root.meta)) return null;
-    const latest = await threadSummaryHead(tx, orgId, threadRootId);
-    if (latest.head?.id !== head?.id || latest.current?.id !== current?.id) return latest.current;
-    return head ? supersede(tx, head, item) : insertContextItem(tx, item);
-  });
+  return deps.db
+    .transaction(async (tx) => {
+      // New messages belong to a later version. An edit, deletion, seal or competing write invalidates this one.
+      const [root] = await tx
+        .select({ meta: messages.meta })
+        .from(messages)
+        .where(
+          and(
+            eq(messages.orgId, orgId),
+            eq(messages.id, threadRootId),
+            holdsThreadSql(orgId),
+            eq(messages.channelId, thread.root.channelId),
+          ),
+        )
+        .for("update");
+      if (!root || isConfidential(root.meta)) return null;
+      if (!(await stillAsRead(tx, orgId, [thread.root, ...thread.messages]))) return null;
+      // It speaks for messages past the ones read here, and goes when one of them changes.
+      if (prior) await requireAsRead(tx, orgId, [prior]);
+      const latest = await threadSummaryHead(tx, orgId, threadRootId);
+      if (latest.head?.id !== head?.id || latest.current?.id !== current?.id) return latest.current;
+      return head ? supersede(tx, head, item) : insertContextItem(tx, item);
+    })
+    .catch((error: unknown) => {
+      if (error instanceof ConflictError) return null;
+      throw error;
+    });
 }
 
 /** How many of a channel's or DM's latest messages a person's own summary reads; one thread's: `THREAD_REPLY_LIMIT`. */
@@ -479,7 +570,8 @@ const readerSummarySystem = (language: string) =>
  * A conversation summed up for one person who reads it (a channel's or DM's latest messages, or one thread's), in
  * their language. No words of it are stored or posted, only what the call cost. `agentId`: the agent the app shows it
  * from (the channel's lead, else the first one there this person may talk to), also in the `summary.no_model` refusal,
- * so the app can offer to ask that agent.
+ * so the app can offer to ask that agent. One of its messages edited or deleted while the model wrote (`stillAsRead`):
+ * written once more from what is there, and past that refused, never shown with words that are gone.
  */
 export async function summarizeForReader(
   deps: ContextDeps,
@@ -487,6 +579,7 @@ export async function summarizeForReader(
   orgId: string,
   channelId: string,
   threadId?: string | null,
+  again = false,
 ): Promise<{ text: string; agentId: string | null }> {
   const { db } = deps;
   const { channel } = await requireChannelAccess(db, userId, orgId, channelId);
@@ -571,7 +664,42 @@ export async function summarizeForReader(
   });
   const text = result.text.trim();
   if (!text || result.stopReason !== "end_turn") throw new ProviderError("the summary came back incomplete", true);
-  return { text, agentId };
+  if (await stillAsRead(db, orgId, read)) return { text, agentId };
+  if (again) throw new ProviderError("the conversation kept changing while it was summed up", true);
+  return summarizeForReader(deps, userId, orgId, channelId, threadId, true);
+}
+
+/**
+ * Whether these messages are as a model read them: none edited, deleted, brought back or moved to Spam while it wrote,
+ * or its text holds words that are gone. They are held, so that a change that comes now waits, and finds what `tx`
+ * writes.
+ */
+export async function stillAsRead(
+  tx: Executor,
+  orgId: string,
+  read: Pick<Message, "id" | "createdAt" | "editedAt" | "deletedAt" | "meta">[],
+): Promise<boolean> {
+  if (read.length === 0) return true;
+  const times = read.map((m) => m.createdAt.getTime());
+  const now = await tx
+    .select({ id: messages.id, editedAt: messages.editedAt, deletedAt: messages.deletedAt, meta: messages.meta })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        gte(messages.createdAt, new Date(Math.min(...times))),
+        lt(messages.createdAt, new Date(Math.max(...times) + 1)),
+        inArray(
+          messages.id,
+          read.map((m) => m.id),
+        ),
+      ),
+    )
+    // Oldest first, as a change of one goes on to its copies, which come after it.
+    .orderBy(messages.createdAt, messages.id)
+    .for("share");
+  const stamps = new Map(now.map((m) => [m.id, wordsStamp(m)]));
+  return read.every((m) => stamps.get(m.id) === wordsStamp(m));
 }
 
 /**
@@ -656,18 +784,8 @@ export async function ensurePeriodSummary(
     coversUntil: last.createdAt,
   };
   if (!item.content) return existing ?? null;
-  const emails = rows.filter((m) => m.authorType === "app").map((m) => m.id);
   return deps.db.transaction(async (tx) => {
-    // One moved to Spam while the model wrote: its words are in here. Held, so that a move that comes now waits, and
-    // finds this summary to archive.
-    if (emails.length > 0) {
-      const still = await tx
-        .select({ id: messages.id })
-        .from(messages)
-        .where(and(eq(messages.orgId, orgId), inArray(messages.id, emails), isNull(messages.deletedAt)))
-        .for("share");
-      if (still.length < emails.length) return null;
-    }
+    if (!(await stillAsRead(tx, orgId, rows))) return null;
     return existing ? supersede(tx, existing, item) : insertContextItem(tx, item);
   });
 }

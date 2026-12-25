@@ -45069,6 +45069,9 @@
   "errors.said.dmFixed": {
     "value": "A direct conversation can't be changed like a channel."
   },
+  "errors.said.messageFixed": {
+    "value": "This message can't be changed."
+  },
   "errors.said.rolesPrivate": {
     "value": "Only a private channel can be limited to roles. Make it private first."
   },

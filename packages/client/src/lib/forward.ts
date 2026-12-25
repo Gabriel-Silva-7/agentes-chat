@@ -18,6 +18,8 @@ export interface Forwarded {
   createdAt: string;
   /** It was a voice message: `body` is what was said, never shown in a list (ADR 0100). */
   voice?: true;
+  /** It was deleted since (ADR 0336): no words, no name and no files, only `channel.quoteGone`. */
+  deleted?: true;
 }
 
 /** The most conversations one message goes to at once. */
@@ -37,6 +39,7 @@ export function forwardedOf(meta: Record<string, unknown> | null | undefined): F
     body: f.body,
     createdAt: typeof f.createdAt === "string" ? f.createdAt : "",
     ...(f.voice === true ? { voice: true as const } : {}),
+    ...(f.deleted === true ? { deleted: true as const } : {}),
   };
 }
 

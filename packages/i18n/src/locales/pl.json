@@ -19798,6 +19798,7 @@
       "generalRename": "Nie można zmienić nazwy #general.",
       "generalStays": "Wszyscy zostają w #general.",
       "dmFixed": "Rozmowy bezpośredniej nie zmienia się jak kanału.",
+      "messageFixed": "Tej wiadomości nie można zmienić.",
       "rolesPrivate": "Tylko kanał prywatny można ograniczyć do ról. Najpierw ustaw go jako prywatny.",
       "rolesUnknown": "Jednej z tych ról nie ma już w workspace.",
       "rolesMax": "Kanał można ograniczyć najwyżej do {{max}} ról.",

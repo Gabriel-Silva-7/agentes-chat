@@ -293,6 +293,7 @@ import type {
   MessageCard,
   MessageCards,
   MessagePin,
+  MessageVersion,
   Mission,
   MissionBrain,
   MissionCommand,
@@ -1397,6 +1398,14 @@ export interface ApiClient {
         codingRefs?: { handle: string; connectionId: string; sessionId: string }[];
       },
     ): Promise<Message>;
+    /** Changes the words of a message I wrote. 409 `message.not_editable`: a voice message, a card's answer… */
+    editMessage(orgId: string, messageId: string, body: string): Promise<Message>;
+    /** Deletes a message I wrote; `restoreMessage` brings it back for 30 days. */
+    deleteMessage(orgId: string, messageId: string): Promise<void>;
+    /** Undo of `deleteMessage`. 404 `message.erased` once its words were erased. */
+    restoreMessage(orgId: string, messageId: string): Promise<Message>;
+    /** What a message said: its words now first, then each earlier one, newest first. */
+    messageVersions(orgId: string, messageId: string): Promise<MessageVersion[]>;
     reactions(orgId: string, messageId: string): Promise<ReactionCount[]>;
     react(orgId: string, messageId: string, reaction: string): Promise<ReactionCount[]>;
     unreact(orgId: string, messageId: string, reaction: string): Promise<ReactionCount[]>;

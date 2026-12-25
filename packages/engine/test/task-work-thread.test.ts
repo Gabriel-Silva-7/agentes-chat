@@ -3,6 +3,7 @@ import { eq, schema } from "@agenteschat/db";
 import {
   commentIssue,
   createChannel,
+  deleteMessage,
   ensureTaskConversation,
   getIssue,
   listIssues,
@@ -49,6 +50,13 @@ describe("a task's conversation is where its work goes on (ADR 0334)", () => {
       channelId: f.general.id,
       rootId: root,
     });
+  });
+
+  test("the thread's first message deleted: its replies are still the task's conversation", async () => {
+    const { root, issueId } = await workInThread();
+    await deleteMessage(deps(), f.owner.id, f.org.id, root);
+    const { conversation } = await seenBy(f.owner.id, issueId);
+    expect(conversation).toMatchObject({ channelId: f.general.id, rootId: root, working: true });
   });
 
   test("a comment, a person's or the agent's, is a message in that thread", async () => {
