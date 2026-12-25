@@ -23,7 +23,7 @@ import { neutralizeUntrusted, quotedUntrusted, untrustedBlock } from "./untruste
  * started that ended (`video_result`, `videos.ts`: why it failed, or the video posted when it said what it would do with
  * it), a coding session it wrote to for the person it belongs to ending its turn or asking something
  * (`coding_session`, `coding/bridge.ts`), and a call nobody picked up in a direct conversation (`call_missed`, which
- * has no text here: `calls/missed-line.ts`). Stored on the notice
+ * has no text here: `calls/missed-line.ts`) or an agent's call that was answered and has no recap (`call_answered`). Stored on the notice
  * message as `meta.notice`; the agent's context reads it as an event, never
  * as a person's words.
  *
@@ -57,7 +57,8 @@ export type NoticeKind =
   | "video_result"
   | "coding_session"
   | "call_ask"
-  | "call_missed";
+  | "call_missed"
+  | "call_answered";
 
 /**
  * Notices only for the agent they are for: another agent's note, the late result of a wait it stopped waiting on, what
@@ -116,6 +117,7 @@ export const QUIET_NOTICES: readonly NoticeKind[] = [
   "joined",
   "left",
   "call_missed",
+  "call_answered",
 ];
 
 /** Agent-only or quiet (`QUIET_NOTICES`): never news, never found. */
@@ -164,8 +166,12 @@ export const quietNoticeSql = (meta: SQL): SQL =>
     sql`, `,
   )}))`;
 
-/** A missed call's line, in SQL, on a message's `meta`: nobody's words, so nobody can answer it. */
-export const missedCallSql = (meta: SQL): SQL => sql`coalesce(${meta}->'notice'->>'kind', '') = 'call_missed'`;
+/**
+ * A missed call's line, or an agent's answered one, in SQL, on a message's `meta`: nobody's words, so nobody can answer
+ * it.
+ */
+export const missedCallSql = (meta: SQL): SQL =>
+  sql`coalesce(${meta}->'notice'->>'kind', '') in ('call_missed', 'call_answered')`;
 
 /** What an agent reading a conversation is given: no quiet notice, but a missed call, a plain fact of that place. */
 export const readByAgentsSql = (meta: SQL): SQL => sql`(not ${quietNoticeSql(meta)} or ${missedCallSql(meta)})`;
@@ -177,7 +183,10 @@ export const readByAgentsSql = (meta: SQL): SQL => sql`(not ${quietNoticeSql(met
 export function missedCallText(meta: Record<string, unknown> | null | undefined): string | null {
   const line = meta?.callMissed as Partial<CallMissedLine> | undefined;
   // An agent's says what it called for: its own words, read as any message's.
-  if (!line?.from || !line.to || line.from.kind === "agent") return null;
+  if (!line?.from || !line.to) return null;
+  if (line.how === "answered")
+    return neutralizeUntrusted(`[Answered call: ${line.from.name} called ${line.to.name}. ${line.reason ?? ""}]`);
+  if (line.from.kind === "agent") return null;
   return neutralizeUntrusted(`[Missed call: ${line.from.name} called ${line.to.name}, who didn't answer]`);
 }
 

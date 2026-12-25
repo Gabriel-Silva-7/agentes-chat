@@ -13,7 +13,7 @@ import type { CallsApi } from "../../src/features/calls/routes";
 import type { CallView } from "../../src/features/calls/types";
 import { moveTo, pass, push, sockets, toMe } from "../chat";
 import { tell } from "../native";
-import { controls, ORG_ID, phone, press, pressable, Stacked, seedState, show, words } from "../render";
+import { ADA_ID, controls, ORG_ID, phone, press, pressable, Stacked, seedState, show, words } from "../render";
 
 /**
  * A call that rings in the open app, whichever workspace it is in and however the phone hears of it: over the real
@@ -46,6 +46,13 @@ mock.module("expo-audio", () => ({
   createAudioPlayer: () => ({ volume: 1, play: () => undefined, seekTo: async () => undefined }),
 }));
 mock.module("expo-network", () => ({ addNetworkStateListener: () => ({ remove: () => undefined }) }));
+/** The looks of the agents' faces drawn, the latest last. */
+const faces: unknown[] = [];
+const avatar = await import("../../src/agent/AgentAvatar");
+mock.module("../../src/agent/AgentAvatar", () => ({
+  ...avatar,
+  AgentAvatar: ({ agent }: { agent: unknown }) => void faces.push(agent),
+}));
 const { CallScreen } = await import("../../src/features/calls/CallScreen");
 const { useCallRings } = await import("../../src/features/calls/entry");
 const { forgetRings, isRinging, pushRings } = await import("../../src/features/calls/rings");
@@ -210,6 +217,22 @@ test("a call in another workspace rings by the names its event carries, and Decl
   await pass();
   expect(asked).toEqual([["decline", NORTH, CALL]]);
   expect(words()).toBe("Home");
+});
+
+test("an agent rings: why it calls in place of the ring's own words, its own face and workspace from another", async () => {
+  await open();
+  const reason = "Urgent: payments have been failing since 14:10";
+  const ada = { kind: "agent" as const, id: ADA_ID, name: "Ada", image: null };
+  await says(ring({ orgId: ORG_ID, orgName: "Acme", channelId: "dm-1", from: ada, reason }));
+  expect(words()).toContain(`Ada${reason}`);
+  expect(words()).not.toContain("Calling you");
+  await press("Decline");
+  await pass(620);
+  act(forgetRings);
+  const look = { color: "rose", eyes: "happy", accessory: "crown" };
+  await says(ring({ from: { kind: "agent", id: "a-rei", name: "Rei", image: null, appearance: look }, reason }));
+  expect(words()).toContain(`Rei${reason}A call in Northwind`);
+  expect(faces.at(-1)).toEqual(look);
 });
 
 test("Answer moves to the call's workspace first, then joins that very call on that workspace's connection", async () => {

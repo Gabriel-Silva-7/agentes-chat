@@ -3391,6 +3391,8 @@
       "set_my_status": "Atur statusmu: <b>{{what}}</b>",
       "set_notifications_on": "Nyalakan notifikasimu untuk <b>{{category}}</b>",
       "set_notifications_off": "Matikan notifikasimu untuk <b>{{category}}</b>",
+      "set_notifications_calls_on": "Izinkan agen meneleponmu <b>jika mendesak</b>",
+      "set_notifications_calls_off": "Izinkan agen meneleponmu <b>hanya saat kamu minta</b>",
       "set_my_timezone": "Atur zona waktumu ke <b>{{timezone}}</b>",
       "set_my_timezone_workspace": "Kembali ikuti zona waktu ruang kerja",
       "set_computer_help": "Biarkan <b>{{computer}}</b> membantu saat komputer agenmu penuh atau tidak ada",
@@ -4363,6 +4365,8 @@
     "projectHelp": "Agen dari proyek berbeda tidak saling memanggil.",
     "projectPlaceholder": "Aplikasi seluler",
     "otherProjects": "Boleh memanggil agen dari proyek lain",
+    "callPeople": "Boleh menelepon orang jika mendesak",
+    "callPeopleHelp": "Mati: agen ini menelepon seseorang hanya saat diminta.",
     "peopleNote": "Batas ini tidak pernah menahan apa yang diminta seseorang.",
     "failed": "Tidak bisa menyimpan. Coba lagi."
   },
@@ -4675,6 +4679,8 @@
       "changed_set_my_status": "Mengatur statusmu: <b>{{what}}</b>",
       "changed_set_notifications_on": "Menyalakan notifikasimu untuk <b>{{category}}</b>",
       "changed_set_notifications_off": "Mematikan notifikasimu untuk <b>{{category}}</b>",
+      "changed_set_notifications_calls_on": "Sekarang agen boleh meneleponmu <b>jika mendesak</b>",
+      "changed_set_notifications_calls_off": "Sekarang agen meneleponmu <b>hanya saat kamu minta</b>",
       "changed_set_my_timezone": "Mengatur zona waktumu ke <b>{{timezone}}</b>",
       "changed_set_my_timezone_workspace": "Zona waktumu kembali mengikuti ruang kerja",
       "changed_set_computer_help": "<b>{{computer}}</b> kini membantu saat komputer agenmu penuh atau tidak ada",
@@ -21688,6 +21694,7 @@
       "meeting_invite": "{{name}}: undangan rapat",
       "call_voice_capped": "Waktu suara bulan ini sudah habis. Agen dalam panggilan ini tetap mendengarkan, mencatat, dan menjawab di chat ini. Suara kembali pada {{date}}.",
       "call_missed": "Panggilan tak terjawab",
+      "call_answered": "Panggilan dijawab",
       "routine_declined": "Oke, kali ini tidak saya jalankan. Rutinitas ini berjalan lagi {{when}}.",
       "routine_declinedNoNext": "Oke, kali ini tidak saya jalankan.",
       "lodi_slowed": "Saya perhatikan ringkasan harian tidak membantumu, jadi saya akan lebih jarang menulis. Jika ada yang butuh kamu, saya tetap memberi tahu di hari yang sama.",
@@ -26846,7 +26853,15 @@
     },
     "missed": {
       "noAnswer": "Tidak dijawab",
-      "callBack": "Telepon balik"
+      "callBack": "Telepon balik",
+      "declined": "Panggilan ditolak",
+      "why": "{{said}}. {{reason}}",
+      "asked": "Kamu meminta: “{{words}}”"
+    },
+    "dontCall": {
+      "ask": "Jangan telepon saya lagi soal ini",
+      "done": "Tidak ada telepon lagi soal ini",
+      "undo": "Urungkan"
     },
     "problem": {
       "micBlocked": "Mikrofon kamu diblokir untuk situs ini. Izinkan di pengaturan situs browser, lalu coba lagi.",

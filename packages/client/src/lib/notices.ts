@@ -33,6 +33,7 @@ export const NOTICE_KINDS = [
   "coding_session",
   "call_ask",
   "call_missed",
+  "call_answered",
 ] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
@@ -146,10 +147,14 @@ const SYSTEM_BODIES: ReadonlySet<unknown> = new Set([
   "meeting_invite",
   "call_voice_capped",
   "call_missed",
+  "call_answered",
 ]);
 
-/** A missed call's line: nobody's words, so it is nothing new to read and nobody's last message. */
-export const isMissedCall = (meta: Meta) => meta?.bodyCode === "call_missed";
+/**
+ * A missed call's line, or an answered one's an agent placed: nobody's words, so it is nothing new to read and nobody's
+ * last message.
+ */
+export const isMissedCall = (meta: Meta) => meta?.bodyCode === "call_missed" || meta?.bodyCode === "call_answered";
 
 /**
  * A line the workspace posts itself (a call's recap or recording, a missed call, the month's voice time used up): drawn
@@ -340,6 +345,8 @@ export function noticeView(
     // Drawn as a system line (`callMissedOf`): the server writes it with no `text`.
     case "call_missed":
       return line("chat.body.call_missed");
+    case "call_answered":
+      return line("chat.body.call_answered");
     // A return's line is the bar's (`isReturnLine`), never one of the conversation's.
     case "follow_up":
     case "member_joined":

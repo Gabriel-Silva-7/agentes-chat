@@ -151,11 +151,21 @@ export type CallMissedLine = {
   callId: string;
   from: CallOwner & { name: string };
   to: CallOwner & { name: string };
-  /** An agent's call: how its ring ended, why it called (as the ring said it), and their own words that asked for it. */
-  how?: "missed" | "declined";
+  /**
+   * An agent's call: how its ring ended, why it called (as the ring said it), and their own words that asked for it.
+   * `answered`: on a line of its own (`writeAnsweredLine`), nobody's words.
+   */
+  how?: "missed" | "declined" | "answered";
   reason?: string;
   words?: string;
 };
+
+/**
+ * `meta.agentCall` on what a call an agent placed left in its conversation (its message when nobody answered, else the
+ * call's recap, or a line where it has none): whom it called, why, and whether they asked not to be called for that
+ * again (`closeAgentCall`). Mirrors `AgentCallMark` in packages/client/src/calls/types.ts.
+ */
+export type AgentCallMark = { callId: string; personId: string; reason: string; closed?: true };
 
 export type CallRecordingState = "starting" | "recording" | "processing" | "ready" | "failed";
 

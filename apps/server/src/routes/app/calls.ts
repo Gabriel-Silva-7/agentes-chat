@@ -12,6 +12,7 @@ import {
   callsRinging,
   callToken,
   callTranscript,
+  closeAgentCall,
   declineCall,
   ForbiddenError,
   getCall,
@@ -37,6 +38,7 @@ import {
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiError, errorResponse } from "../../http/errors";
 import {
+  AgentCallClosed,
   CallAgentInvite,
   CallAgentQuiet,
   CallJoin,
@@ -333,6 +335,29 @@ export function callRoutes(deps: AppDeps) {
       },
     );
   }
+
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/calls/{callId}/agent-call",
+      tags,
+      security,
+      summary: "Don't call me for this: no agent calls you again about what this call was for",
+      description:
+        "For the person an agent called. A new call you ask for still rings. The messages of the call say so in " +
+        "`meta.agentCall`, and `agent_call.updated` tells the other devices.",
+      request: { params: CallParams, body: body(AgentCallClosed) },
+      responses: { ...noContent, ...errors, ...tooMany },
+    }),
+    async (c) => {
+      const { orgId, callId } = c.req.valid("param");
+      const user = c.get("user");
+      if (!(await allowed("agent-call", user.id, ACTIONS))) return slow(c);
+      const { closed } = c.req.valid("json");
+      await closeAgentCall({ db: deps.db, pubsub: deps.adapters.pubsub }, user.id, orgId, callId, closed);
+      return c.body(null, 204);
+    },
+  );
 
   app.openapi(
     createRoute({

@@ -133,7 +133,7 @@ import type {
   WikiGitSync,
   WorkspaceLimits,
 } from "@agenteschat/client";
-import { ApiError, codeSuggestionOf } from "@agenteschat/client";
+import { ApiError, BRAKES_DEFAULTS, codeSuggestionOf } from "@agenteschat/client";
 import { moveInGroups } from "@agenteschat/client/lib/agent-groups";
 import { answersOthers, audienceOf, listsAllAgents } from "@agenteschat/client/lib/audience";
 import type { ChatPrefs } from "@agenteschat/client/lib/chat-look";
@@ -3739,6 +3739,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         }
         // As the backend: a mailbox given since the person was asked refuses the save.
         const { mailLossSeen, approvalsLevel, editors, ...fields } = input;
+        if (fields.brakes) fields.brakes = { ...BRAKES_DEFAULTS, ...agent.brakes, ...fields.brakes };
         // As the backend: a level is the agent's own choice; null follows the workspace's again.
         if (approvalsLevel !== undefined)
           Object.assign(agent, {

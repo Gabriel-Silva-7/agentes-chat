@@ -16,14 +16,25 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Vibration, View } from "react-native";
+import {
+  Linking,
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  useWindowDimensions,
+  Vibration,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LivePause } from "@/agent/live";
 import { INACTIVE_GRACE_MS, useAppActive } from "@/lib/useAppActive";
 import { useOrg } from "@/providers/org";
 import { useRealtime } from "@/providers/realtime";
 import {
+  AgentAvatar,
   Button,
+  CHROME_MAX_SCALE,
   IconButton,
   Notice,
   PersonAvatar,
@@ -182,6 +193,7 @@ function Ring({
   onOver: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const face = useWindowDimensions().height < SHORT_PHONE ? RING_FACE * 0.6 : RING_FACE;
   const calls = useCalls();
   const { orgId, setOrgId } = useOrg();
   const qc = useQueryClient();
@@ -298,25 +310,41 @@ function Ring({
   };
   return (
     <SheetSurface>
-      <View style={styles.centre}>
+      {/* On a small phone with the largest text, a long name and a long reason are taller than the room over the keys. */}
+      <ScrollView alwaysBounceVertical={false} contentContainerStyle={[styles.centre, styles.ringWords]}>
         {from ? (
-          <RingingFace agent={from.kind === "agent"} size={RING_FACE} style={styles.ringFace}>
-            {known || from.kind === "agent" ? (
-              <Face who={{ type: from.kind, id: from.id }} size={RING_FACE} />
+          <RingingFace agent={from.kind === "agent"} size={face} style={styles.ringFace}>
+            {from.kind === "agent" ? (
+              // One of a workspace not on screen has the look its ring brought.
+              <AgentAvatar agent={agentLook(dir.anyAgent(from.id) ?? from)} size={face} />
+            ) : known ? (
+              <Face who={{ type: from.kind, id: from.id }} size={face} />
             ) : (
-              <PersonAvatar name={name || "?"} size={RING_FACE} photo={photo} />
+              <PersonAvatar name={name || "?"} size={face} photo={photo} />
             )}
           </RingingFace>
         ) : null}
         <Text variant="display2" numberOfLines={2} style={styles.centred}>
           {name || place || ring.orgName}
         </Text>
-        <Text variant="callout" tone="muted" style={styles.centred}>
-          {where
-            ? t("mobile.phoneCall.ringingIn", { place: where })
-            : t(there || channelId ? "mobile.phoneCall.ringing" : "call.guestName")}
-        </Text>
-      </View>
+        {ring.reason ? (
+          <Text maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.centred}>
+            {ring.reason}
+          </Text>
+        ) : null}
+        {ring.reason && !there ? null : (
+          <Text
+            variant="callout"
+            tone="muted"
+            maxFontSizeMultiplier={ring.reason ? CHROME_MAX_SCALE : undefined}
+            style={styles.centred}
+          >
+            {where
+              ? t("mobile.phoneCall.ringingIn", { place: where })
+              : t(there || channelId ? "mobile.phoneCall.ringing" : "call.guestName")}
+          </Text>
+        )}
+      </ScrollView>
       <View style={styles.ringActions}>
         <RoundControl
           icon="callEnd"
@@ -338,6 +366,8 @@ function Ring({
 }
 
 const RING_FACE = 120;
+/** Under this the caller's face gives its room to who calls and why. */
+const SHORT_PHONE = 600;
 /**
  * A second on, a second off, over and over. An iPhone reads every number as a wait before its own fixed buzz, so the
  * same pattern buzzes there once a second.
@@ -1079,6 +1109,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
 const styles = StyleSheet.create({
   centre: { flex: 1, alignItems: "center", justifyContent: "center", gap: SPACE[4], padding: SPACE[6] },
   centred: { textAlign: "center" },
+  ringWords: { flex: 0, flexGrow: 1 },
   ringFace: { marginVertical: SPACE[4] },
   ringActions: { flexDirection: "row", justifyContent: "space-around", paddingBottom: SPACE[8] },
   // The sheet's grabber (Android's handle band) sits over the top: the title starts below it.

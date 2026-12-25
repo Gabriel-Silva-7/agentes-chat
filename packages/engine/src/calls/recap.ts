@@ -22,6 +22,7 @@ import {
   voiceConfigUnread,
 } from "./calls";
 import { meetingPeople } from "./meeting-people";
+import { agentCallMeta, writeAnsweredLine } from "./missed-line";
 import { recapRecordings } from "./recordings";
 import { type CallOwner, type CallRecapCard, UTTERANCE_MARKS, type UtteranceMark } from "./types";
 import { type CannotWrite, type VoiceAiDeps, type WrittenAsk, writeOnOwnAi } from "./voice-ai";
@@ -219,10 +220,15 @@ function emptyCard(
 }
 
 /** A recap's message: one of an outside meeting tells what people from outside said, which no agent takes as orders. */
-const recapMeta = (card: CallRecapCard, bodyParams: { name: string }) => ({
+const recapMeta = (
+  card: CallRecapCard,
+  bodyParams: { name: string },
+  call: Pick<typeof calls.$inferSelect, "id" | "agentRing">,
+) => ({
   bodyCode: "call_recap",
   bodyParams,
   callRecap: card,
+  ...agentCallMeta(call),
   ...(card.outside ? { readOutside: true } : {}),
 });
 
@@ -282,7 +288,7 @@ export async function openCallRecap(
       channelId: call.channelId,
       author: { type: "agent", agentId: authorId, runId: null, hop: 1, stretchId: null },
       body: serverText(locale, "chat.body.call_recap", bodyParams),
-      meta: recapMeta(card, bodyParams),
+      meta: recapMeta(card, bodyParams, fresh),
       origin: "system",
     });
     await tx.update(calls).set({ recapMessageId: m.id }).where(eq(calls.id, callId));
@@ -384,7 +390,7 @@ async function writtenByAgents(
 /**
  * The `call.recap` job: once a call with an agent ended, its transcript summed up into the card the right hand posted
  * in the call's conversation at its end (`openCallRecap`), or a new one when it posted none. Calls with nothing to
- * sum up (`worthARecap`) get none. Safe to run twice: a written recap is never written again. Written on the AI of an
+ * sum up (`worthARecap`) get none, and one an agent placed its line (`writeAnsweredLine`). Safe to run twice: a written recap is never written again. Written on the AI of an
  * agent of the call, or where the switch leaves the workspace out (`callsOnOwnAi`) on the server's or the workspace's.
  */
 export async function postCallRecap(deps: RecapDeps, callId: string): Promise<string | null> {
@@ -399,7 +405,11 @@ export async function postCallRecap(deps: RecapDeps, callId: string): Promise<st
     .where(eq(callUtterances.callId, callId))
     .orderBy(asc(callUtterances.startMs));
   const words = lines.reduce((n, l) => n + wordsIn(l.text), 0);
-  if (!waiting && !worthARecap(lines, words)) return null;
+  if (!waiting && !worthARecap(lines, words)) {
+    const line = await writeAnsweredLine(db, call);
+    if (line) await publishMessageCreated(deps.pubsub, line);
+    return null;
+  }
   const roster = await rosterOf(db, call);
   // Short ids, never the uuids: on every line those take over a third of the prompt, and one the model copies wrong
   // loses its item's owner.
@@ -548,7 +558,7 @@ export async function postCallRecap(deps: RecapDeps, callId: string): Promise<st
       channelId: call.channelId,
       author: { type: "agent", agentId: authorId, runId: null, hop: 1, stretchId: null },
       body: serverText(locale, "chat.body.call_recap", bodyParams),
-      meta: recapMeta(card, bodyParams),
+      meta: recapMeta(card, bodyParams, fresh),
       origin: "system",
     });
     await tx.update(calls).set({ recapMessageId: m.id }).where(eq(calls.id, callId));

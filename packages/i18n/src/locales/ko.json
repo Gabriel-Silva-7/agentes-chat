@@ -3391,6 +3391,8 @@
       "set_my_status": "상태 설정: <b>{{what}}</b>",
       "set_notifications_on": "<b>{{category}}</b> 알림 켜기",
       "set_notifications_off": "<b>{{category}}</b> 알림 끄기",
+      "set_notifications_calls_on": "<b>급한 일이면</b> 에이전트가 전화할 수 있게 하기",
+      "set_notifications_calls_off": "<b>내가 요청할 때만</b> 에이전트가 전화하게 하기",
       "set_my_timezone": "시간대를 <b>{{timezone}}</b>(으)로 설정",
       "set_my_timezone_workspace": "다시 워크스페이스 시간대 따르기",
       "set_computer_help": "에이전트의 컴퓨터가 꽉 찼거나 꺼져 있을 때 <b>{{computer}}</b>이(가) 돕게 하기",
@@ -4345,6 +4347,8 @@
     "projectHelp": "다른 프로젝트의 에이전트끼리는 서로 부르지 않습니다.",
     "projectPlaceholder": "모바일 앱",
     "otherProjects": "다른 프로젝트의 에이전트도 부를 수 있음",
+    "callPeople": "급한 일이면 사람에게 전화할 수 있음",
+    "callPeopleHelp": "끄면 요청받았을 때만 전화해요.",
     "peopleNote": "이 한도는 사람이 요청한 일을 절대 멈추지 않습니다.",
     "failed": "저장하지 못했습니다. 다시 시도하세요."
   },
@@ -4656,6 +4660,8 @@
       "changed_set_my_status": "상태를 설정했어요: <b>{{what}}</b>",
       "changed_set_notifications_on": "<b>{{category}}</b> 알림을 켰어요",
       "changed_set_notifications_off": "<b>{{category}}</b> 알림을 껐어요",
+      "changed_set_notifications_calls_on": "이제 <b>급한 일이면</b> 에이전트가 전화할 수 있어요",
+      "changed_set_notifications_calls_off": "이제 에이전트는 <b>요청하실 때만</b> 전화해요",
       "changed_set_my_timezone": "시간대를 <b>{{timezone}}</b>(으)로 설정했어요",
       "changed_set_my_timezone_workspace": "시간대가 다시 워크스페이스를 따라요",
       "changed_set_computer_help": "이제 에이전트의 컴퓨터가 꽉 찼거나 꺼져 있을 때 <b>{{computer}}</b>이(가) 돕습니다",
@@ -21625,6 +21631,7 @@
       "meeting_invite": "{{name}}: 회의 초대",
       "call_voice_capped": "이번 달 음성 시간을 모두 사용했어요. 이 통화의 에이전트는 계속 듣고, 메모하고, 여기 채팅에서 답해요. 음성은 {{date}}에 돌아와요.",
       "call_missed": "부재중 전화",
+      "call_answered": "받은 전화",
       "routine_declined": "알겠어요, 이번에는 실행하지 않을게요. 다음 실행은 {{when}}이에요.",
       "routine_declinedNoNext": "알겠어요, 이번에는 실행하지 않을게요.",
       "lodi_slowed": "일일 요약이 도움이 되지 않는 것 같아서 덜 자주 보낼게요. 당신이 필요한 일이 생기면 그날 바로 알려 드릴게요.",
@@ -26736,7 +26743,15 @@
     },
     "missed": {
       "noAnswer": "응답 없음",
-      "callBack": "전화 걸기"
+      "callBack": "전화 걸기",
+      "declined": "거절한 전화",
+      "why": "{{said}}. {{reason}}",
+      "asked": "요청하신 말: “{{words}}”"
+    },
+    "dontCall": {
+      "ask": "이 일로는 전화하지 마세요",
+      "done": "이 일로는 더 전화하지 않아요",
+      "undo": "실행 취소"
     },
     "problem": {
       "micBlocked": "이 사이트에서 마이크가 차단되어 있어요. 브라우저의 사이트 설정에서 허용한 뒤 다시 시도해 주세요.",

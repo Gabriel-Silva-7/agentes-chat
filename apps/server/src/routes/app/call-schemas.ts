@@ -273,6 +273,10 @@ export const CallPresence = z
   })
   .openapi("CallPresence");
 
+export const AgentCallClosed = z
+  .object({ closed: z.boolean().openapi({ description: "False takes it back." }) })
+  .openapi("AgentCallClosed");
+
 const CallRing = z
   .object({
     ringId: z.uuid().openapi({
@@ -283,7 +287,15 @@ const CallRing = z
     orgName: z.string(),
     channelId: z.uuid().optional().openapi({ description: "Absent for a guest: the conversation isn't theirs." }),
     kind: z.enum(["dm", "channel"]),
-    from: z.object({ kind: Who, id: z.string().max(64), name: z.string(), image: z.string().nullable() }),
+    from: z.object({
+      kind: Who,
+      id: z.string().max(64),
+      name: z.string(),
+      image: z.string().nullable(),
+      appearance: z.record(z.string(), z.string()).optional().openapi({
+        description: "An agent's look, for an app that is in another workspace.",
+      }),
+    }),
     reason: z.string().optional().openapi({
       description: "Why, in the person's language: one line under the caller's name. Only when an agent calls.",
     }),

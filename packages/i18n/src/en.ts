@@ -4073,6 +4073,9 @@ export const en = {
       set_my_status: "Set your status: <b>{{what}}</b>",
       set_notifications_on: "Turn on your notifications for <b>{{category}}</b>",
       set_notifications_off: "Turn off your notifications for <b>{{category}}</b>",
+      /** The switch "Agents can call me when it's urgent" (`noticePrefs.category.agentCalls`). */
+      set_notifications_calls_on: "Let agents call you <b>when it's urgent</b>",
+      set_notifications_calls_off: "Let agents call you <b>only when you ask</b>",
       set_my_timezone: "Set your time zone to <b>{{timezone}}</b>",
       set_my_timezone_workspace: "Follow the workspace's time zone again",
       set_computer_help: "Let <b>{{computer}}</b> help when your agents' computer is full or away",
@@ -5224,6 +5227,9 @@ export const en = {
     projectHelp: "Agents of different projects don't call each other.",
     projectPlaceholder: "Mobile app",
     otherProjects: "May call agents of other projects",
+    /** A voice call, on the person's devices. */
+    callPeople: "Can call people when it's urgent",
+    callPeopleHelp: "Off: it calls someone only when asked to.",
     peopleNote: "These limits never hold what a person asks for.",
     failed: "Couldn't save. Try again.",
   },
@@ -5598,6 +5604,8 @@ export const en = {
       changed_set_my_status: "Set your status: <b>{{what}}</b>",
       changed_set_notifications_on: "Turned on your notifications for <b>{{category}}</b>",
       changed_set_notifications_off: "Turned off your notifications for <b>{{category}}</b>",
+      changed_set_notifications_calls_on: "Agents can now call you <b>when it's urgent</b>",
+      changed_set_notifications_calls_off: "Agents now call you <b>only when you ask</b>",
       changed_set_my_timezone: "Set your time zone to <b>{{timezone}}</b>",
       changed_set_my_timezone_workspace: "Your time zone follows the workspace's again",
       changed_set_computer_help: "<b>{{computer}}</b> now helps when your agents' computer is full or away",
@@ -24238,6 +24246,8 @@ export const en = {
        * reads it. The caller reads `call.missed.noAnswer` in its place.
        */
       call_missed: "Missed call",
+      /** A call an agent placed that the person answered, when too little was said for a recap. */
+      call_answered: "Answered call",
       /**
        * The agent, under the card asking to run a routine on someone's plan, once that person said No: only this firing
        * is skipped. {{when}}: when it runs next ("at 15:40", "Friday at 10:00", "on December 1").
@@ -30053,6 +30063,19 @@ export const en = {
       noAnswer: "No answer",
       /** The link of whoever missed the call: calls who called them. */
       callBack: "Call back",
+      /** A call an agent placed that I declined, in place of `chat.body.call_missed`. */
+      declined: "Declined call",
+      /** {{said}}: "Missed call", "Declined call" or "Answered call". {{reason}}: why the agent called, one line it wrote. */
+      why: "{{said}}. {{reason}}",
+      /** Over what the agent left: my own words that asked it to call. */
+      asked: "You asked: “{{words}}”",
+    },
+    /** On what a call an agent placed left in the conversation: no agent calls me about that again. */
+    dontCall: {
+      ask: "Don't call me for this",
+      /** Once pressed, with Undo after it. */
+      done: "No more calls about this",
+      undo: "Undo",
     },
     problem: {
       micBlocked: "Your microphone is blocked for this site. Allow it in the browser's site settings, then try again.",

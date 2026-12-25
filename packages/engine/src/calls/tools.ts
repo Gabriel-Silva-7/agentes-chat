@@ -17,7 +17,7 @@ import { machineScope, type RunRef, screenPersonOf, toolMachineId } from "../rig
 import { REQUEST_PERMISSION_TOOL } from "../tools/permission";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
-import { type NotCalled, RING_REASON_CHARS, startAgentCall } from "./agent-rings";
+import { closedReasons, type NotCalled, RING_REASON_CHARS, startAgentCall } from "./agent-rings";
 import { askedBeforeGuest, callAskBehind, otherWork } from "./asked";
 import { type CallsEngine, inviteByName } from "./bridge";
 import {
@@ -570,7 +570,7 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
 }
 
 /** Why nobody was rung, as the agent reads it. */
-const notCalledWhy = (why: NotCalled, name: string): string =>
+const notCalledWhy = (why: NotCalled, name: string, closedOn?: string): string =>
   ({
     may_not: `you can't ring ${name} from this work, whatever words you give`,
     not_asked:
@@ -584,6 +584,12 @@ const notCalledWhy = (why: NotCalled, name: string): string =>
     no_device: `nothing of ${name}'s can ring now`,
     busy: `${name} is in a call, or being called now`,
     already: `${name} was already called about this`,
+    closed: `${name} asked not to be called for this again. Only they can take that back, with Undo on the line ${
+      closedOn
+        ? `about your call of ${closedOn}, in your conversation with them`
+        : "that call left in their conversation with the agent who made it"
+    }`,
+    not_now: `${name} can't be called about this now`,
     night: `it is night where ${name} is`,
     urgent_limit: `agents already called ${name} as often today as they may unless surely asked to`,
     day_limit: `agents already called ${name} as often today as they may`,
@@ -673,9 +679,9 @@ export function createCallPersonToolSource(calls: () => CallsEngine | undefined)
           content: `Calling ${to.name} now. They aren't in the call until they answer, so never say they are. If they don't, your message is left in your conversation with them: don't write it again and don't call again.`,
           data: { callId: answer.callId },
         };
-      const { why, left } = answer;
+      const { why, left, closedOn } = answer;
       return {
-        content: `Not called: ${notCalledWhy(why, to.name)}. ${
+        content: `Not called: ${notCalledWhy(why, to.name, closedOn)}. ${
           why === "again"
             ? "What you called to say is with them: said in the call, or left in your conversation. Anything new, write it."
             : left
@@ -693,10 +699,21 @@ export function createCallPersonToolSource(calls: () => CallsEngine | undefined)
   });
   return {
     name: "call-person",
-    async tools(ctx) {
+    async tools(ctx, run) {
       const deps = calls();
       // With no run (a background task's own tools) there is nobody it works for.
-      return deps && ctx.runId && (await agentCallsOn(deps, ctx.orgId)) ? [ring(deps)] : [];
+      if (!deps || !ctx.runId || !(await agentCallsOn(deps, ctx.orgId))) return [];
+      const tool = ring(deps);
+      const agent = run && (await getAgentCached(ctx.db, ctx.orgId, ctx.agentId));
+      const closed = agent ? await closedReasons(ctx.db, ctx.orgId, agent, await run.authority, ctx.channelId) : [];
+      if (closed.length === 0) return [tool];
+      const matters = closed.map((reason) => JSON.stringify(reason)).join(", ");
+      return [
+        {
+          ...tool,
+          description: `${tool.description} Who you work for asked not to be called again about: ${matters}. The same matter in other words is one of these too: write instead, unless they ask for a call.`,
+        },
+      ];
     },
   };
 }

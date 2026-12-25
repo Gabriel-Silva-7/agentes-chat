@@ -3535,6 +3535,8 @@
       "set_my_status": "Deinen Status setzen: <b>{{what}}</b>",
       "set_notifications_on": "Deine Benachrichtigungen für <b>{{category}}</b> einschalten",
       "set_notifications_off": "Deine Benachrichtigungen für <b>{{category}}</b> ausschalten",
+      "set_notifications_calls_on": "Agenten dich anrufen lassen, <b>wenn es dringend ist</b>",
+      "set_notifications_calls_off": "Agenten dich <b>nur auf deinen Wunsch</b> anrufen lassen",
       "set_my_timezone": "Deine Zeitzone auf <b>{{timezone}}</b> setzen",
       "set_my_timezone_workspace": "Wieder der Zeitzone des Workspace folgen",
       "set_computer_help": "<b>{{computer}}</b> helfen lassen, wenn der Computer deiner Agenten voll oder weg ist",
@@ -4531,6 +4533,8 @@
     "projectHelp": "Agenten verschiedener Projekte rufen einander nicht.",
     "projectPlaceholder": "Mobile App",
     "otherProjects": "Darf Agenten anderer Projekte rufen",
+    "callPeople": "Darf Personen anrufen, wenn es dringend ist",
+    "callPeopleHelp": "Aus: Er ruft nur an, wenn ihn jemand darum bittet.",
     "peopleNote": "Diese Grenzen halten nie auf, worum eine Person bittet.",
     "failed": "Konnte nicht gespeichert werden. Versuch es noch einmal."
   },
@@ -4850,6 +4854,8 @@
       "changed_set_my_status": "Deinen Status gesetzt: <b>{{what}}</b>",
       "changed_set_notifications_on": "Deine Benachrichtigungen für <b>{{category}}</b> eingeschaltet",
       "changed_set_notifications_off": "Deine Benachrichtigungen für <b>{{category}}</b> ausgeschaltet",
+      "changed_set_notifications_calls_on": "Agenten dürfen dich jetzt anrufen, <b>wenn es dringend ist</b>",
+      "changed_set_notifications_calls_off": "Agenten rufen dich jetzt <b>nur an, wenn du darum bittest</b>",
       "changed_set_my_timezone": "Deine Zeitzone auf <b>{{timezone}}</b> gesetzt",
       "changed_set_my_timezone_workspace": "Deine Zeitzone folgt wieder der des Workspace",
       "changed_set_computer_help": "<b>{{computer}}</b> hilft jetzt, wenn der Computer deiner Agenten voll oder weg ist",
@@ -22365,6 +22371,7 @@
       "meeting_invite": "{{name}}: Einladung zu einem Meeting",
       "call_voice_capped": "Die Sprachzeit für diesen Monat ist aufgebraucht. Die Agenten in diesem Anruf hören weiter zu, machen Notizen und antworten hier im Chat. Die Stimme ist am {{date}} wieder da.",
       "call_missed": "Verpasster Anruf",
+      "call_answered": "Angenommener Anruf",
       "routine_declined": "Ok, diesmal führe ich sie nicht aus. Sie läuft wieder {{when}}.",
       "routine_declinedNoNext": "Ok, diesmal führe ich sie nicht aus.",
       "lodi_slowed": "Mir ist aufgefallen, dass die täglichen Zusammenfassungen dir nicht helfen, also schreibe ich seltener. Wenn etwas dich braucht, sage ich es dir trotzdem noch am selben Tag.",
@@ -27556,7 +27563,15 @@
     },
     "missed": {
       "noAnswer": "Keine Antwort",
-      "callBack": "Zurückrufen"
+      "callBack": "Zurückrufen",
+      "declined": "Abgelehnter Anruf",
+      "why": "{{said}}. {{reason}}",
+      "asked": "Du hast gebeten: „{{words}}“"
+    },
+    "dontCall": {
+      "ask": "Deswegen nicht mehr anrufen",
+      "done": "Keine Anrufe mehr dazu",
+      "undo": "Rückgängig"
     },
     "problem": {
       "micBlocked": "Dein Mikrofon ist für diese Seite blockiert. Erlaube es in den Website-Einstellungen des Browsers und versuche es dann erneut.",

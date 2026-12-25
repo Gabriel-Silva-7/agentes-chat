@@ -3674,6 +3674,8 @@
       "set_my_status": "Mettre votre statut : <b>{{what}}</b>",
       "set_notifications_on": "Activer vos notifications pour <b>{{category}}</b>",
       "set_notifications_off": "Désactiver vos notifications pour <b>{{category}}</b>",
+      "set_notifications_calls_on": "Laisser les agents vous appeler <b>en cas d'urgence</b>",
+      "set_notifications_calls_off": "Laisser les agents vous appeler <b>seulement quand vous le demandez</b>",
       "set_my_timezone": "Mettre votre fuseau horaire sur <b>{{timezone}}</b>",
       "set_my_timezone_workspace": "Suivre à nouveau le fuseau horaire de l'espace de travail",
       "set_computer_help": "Laisser <b>{{computer}}</b> aider quand l'ordinateur de vos agents est plein ou absent",
@@ -4682,6 +4684,8 @@
     "projectHelp": "Les agents de projets différents ne s'appellent pas entre eux.",
     "projectPlaceholder": "App mobile",
     "otherProjects": "Peut appeler des agents d'autres projets",
+    "callPeople": "Peut appeler les personnes en cas d'urgence",
+    "callPeopleHelp": "Désactivé : il appelle quelqu'un seulement quand on le lui demande.",
     "peopleNote": "Ces limites ne retiennent jamais ce qu'une personne demande.",
     "failed": "Impossible d'enregistrer. Réessayez."
   },
@@ -5007,6 +5011,8 @@
       "changed_set_my_status": "J'ai mis votre statut : <b>{{what}}</b>",
       "changed_set_notifications_on": "J'ai activé vos notifications pour <b>{{category}}</b>",
       "changed_set_notifications_off": "J'ai désactivé vos notifications pour <b>{{category}}</b>",
+      "changed_set_notifications_calls_on": "Les agents peuvent maintenant vous appeler <b>en cas d'urgence</b>",
+      "changed_set_notifications_calls_off": "Les agents vous appellent maintenant <b>seulement quand vous le demandez</b>",
       "changed_set_my_timezone": "J'ai mis votre fuseau horaire sur <b>{{timezone}}</b>",
       "changed_set_my_timezone_workspace": "Votre fuseau horaire suit à nouveau celui de l'espace de travail",
       "changed_set_computer_help": "<b>{{computer}}</b> aide désormais quand l'ordinateur de vos agents est plein ou absent",
@@ -23048,6 +23054,7 @@
       "meeting_invite": "{{name}} : invitation à une réunion",
       "call_voice_capped": "Le temps de voix de ce mois est épuisé. Les agents de cet appel continuent d'écouter, de prendre des notes et de répondre ici dans le chat. La voix revient le {{date}}.",
       "call_missed": "Appel manqué",
+      "call_answered": "Appel accepté",
       "routine_declined": "D’accord, je ne la lance pas cette fois. Elle repart {{when}}.",
       "routine_declinedNoNext": "D’accord, je ne la lance pas cette fois.",
       "lodi_slowed": "J’ai remarqué que les résumés quotidiens ne vous aident pas, alors j’écrirai moins souvent. Quand quelque chose a besoin de vous, je vous le dis quand même le jour même.",
@@ -28415,7 +28422,15 @@
     },
     "missed": {
       "noAnswer": "Pas de réponse",
-      "callBack": "Rappeler"
+      "callBack": "Rappeler",
+      "declined": "Appel refusé",
+      "why": "{{said}}. {{reason}}",
+      "asked": "Vous avez demandé : « {{words}} »"
+    },
+    "dontCall": {
+      "ask": "Ne plus m'appeler pour ça",
+      "done": "Plus d'appels à ce sujet",
+      "undo": "Annuler"
     },
     "problem": {
       "micBlocked": "Votre micro est bloqué pour ce site. Autorisez-le dans les paramètres du site de votre navigateur, puis réessayez.",

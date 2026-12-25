@@ -3526,6 +3526,8 @@
       "set_my_status": "Durumunu ayarla: <b>{{what}}</b>",
       "set_notifications_on": "<b>{{category}}</b> bildirimlerini aç",
       "set_notifications_off": "<b>{{category}}</b> bildirimlerini kapat",
+      "set_notifications_calls_on": "Ajanların seni <b>acil durumlarda</b> aramasına izin ver",
+      "set_notifications_calls_off": "Ajanların seni <b>yalnızca sen istediğinde</b> aramasına izin ver",
       "set_my_timezone": "Saat dilimini <b>{{timezone}}</b> yap",
       "set_my_timezone_workspace": "Yeniden çalışma alanının saat dilimini izle",
       "set_computer_help": "Ajanlarının bilgisayarı dolu ya da kapalıyken <b>{{computer}}</b> yardım etsin",
@@ -4507,6 +4509,8 @@
     "projectHelp": "Farklı projelerin ajanları birbirini çağırmaz.",
     "projectPlaceholder": "Mobil uygulama",
     "otherProjects": "Diğer projelerin ajanlarını çağırabilir",
+    "callPeople": "Acil durumlarda kişileri arayabilir",
+    "callPeopleHelp": "Kapalı: yalnızca istendiğinde birini arar.",
     "peopleNote": "Bu sınırlar bir kişinin istediğini asla bekletmez.",
     "failed": "Kaydedilemedi. Tekrar dene."
   },
@@ -4823,6 +4827,8 @@
       "changed_set_my_status": "Durumunu ayarladım: <b>{{what}}</b>",
       "changed_set_notifications_on": "<b>{{category}}</b> bildirimlerini açtım",
       "changed_set_notifications_off": "<b>{{category}}</b> bildirimlerini kapattım",
+      "changed_set_notifications_calls_on": "Ajanlar artık seni <b>acil durumlarda</b> arayabilir",
+      "changed_set_notifications_calls_off": "Ajanlar artık seni <b>yalnızca sen istediğinde</b> arıyor",
       "changed_set_my_timezone": "Saat dilimini <b>{{timezone}}</b> yaptım",
       "changed_set_my_timezone_workspace": "Saat dilimin yeniden çalışma alanınınkini izliyor",
       "changed_set_computer_help": "<b>{{computer}}</b> artık ajanlarının bilgisayarı dolu ya da kapalıyken yardım ediyor",
@@ -22284,6 +22290,7 @@
       "meeting_invite": "{{name}}: toplantı daveti",
       "call_voice_capped": "Bu ayın ses süresi doldu. Bu aramadaki ajanlar dinlemeye, not almaya ve burada sohbette yanıt vermeye devam ediyor. Ses {{date}} tarihinde geri gelir.",
       "call_missed": "Cevapsız arama",
+      "call_answered": "Cevaplanan arama",
       "routine_declined": "Tamam, bu sefer çalıştırmıyorum. Bir sonraki çalışma {{when}}.",
       "routine_declinedNoNext": "Tamam, bu sefer çalıştırmıyorum.",
       "lodi_slowed": "Günlük özetlerin sana yardımcı olmadığını fark ettim, bu yüzden daha seyrek yazacağım. Sana ihtiyaç duyan bir şey olursa yine aynı gün söylerim.",
@@ -27473,7 +27480,15 @@
     },
     "missed": {
       "noAnswer": "Yanıt yok",
-      "callBack": "Geri ara"
+      "callBack": "Geri ara",
+      "declined": "Reddedilen arama",
+      "why": "{{said}}. {{reason}}",
+      "asked": "İsteğin: “{{words}}”"
+    },
+    "dontCall": {
+      "ask": "Bunun için beni arama",
+      "done": "Bu konuda artık arama yok",
+      "undo": "Geri al"
     },
     "problem": {
       "micBlocked": "Mikrofonunuz bu site için engelli. Tarayıcının site ayarlarından izin verin ve tekrar deneyin.",

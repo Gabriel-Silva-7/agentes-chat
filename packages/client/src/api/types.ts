@@ -9425,6 +9425,8 @@ export type NoticeCategory =
   /** What people wrote; an agent's mentions and DMs are `agentMentions`. */
   | "mentions"
   | "agentMentions"
+  /** No notification: whether agents may ring me, in a call, when it's urgent. Left out where they can't call. */
+  | "agentCalls"
   | "threads"
   | "tasks"
   | "routines"

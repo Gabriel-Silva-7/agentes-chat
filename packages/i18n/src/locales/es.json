@@ -3669,6 +3669,8 @@
       "set_my_status": "Poner tu estado: <b>{{what}}</b>",
       "set_notifications_on": "Activar tus notificaciones de <b>{{category}}</b>",
       "set_notifications_off": "Desactivar tus notificaciones de <b>{{category}}</b>",
+      "set_notifications_calls_on": "Dejar que los agentes te llamen <b>si es urgente</b>",
+      "set_notifications_calls_off": "Dejar que los agentes te llamen <b>solo cuando tú lo pidas</b>",
       "set_my_timezone": "Poner tu zona horaria en <b>{{timezone}}</b>",
       "set_my_timezone_workspace": "Volver a seguir la zona horaria del espacio de trabajo",
       "set_computer_help": "Dejar que <b>{{computer}}</b> ayude cuando la computadora de tus agentes esté llena o fuera",
@@ -4677,6 +4679,8 @@
     "projectHelp": "Los agentes de proyectos distintos no se llaman entre sí.",
     "projectPlaceholder": "App móvil",
     "otherProjects": "Puede llamar a agentes de otros proyectos",
+    "callPeople": "Puede llamar a las personas si es urgente",
+    "callPeopleHelp": "Desactivado: solo llama a alguien cuando se lo piden.",
     "peopleNote": "Estos límites nunca detienen lo que pide una persona.",
     "failed": "No se pudo guardar. Inténtalo de nuevo."
   },
@@ -5002,6 +5006,8 @@
       "changed_set_my_status": "Puse tu estado: <b>{{what}}</b>",
       "changed_set_notifications_on": "Activé tus notificaciones de <b>{{category}}</b>",
       "changed_set_notifications_off": "Desactivé tus notificaciones de <b>{{category}}</b>",
+      "changed_set_notifications_calls_on": "Ahora los agentes pueden llamarte <b>si es urgente</b>",
+      "changed_set_notifications_calls_off": "Ahora los agentes te llaman <b>solo cuando tú lo pides</b>",
       "changed_set_my_timezone": "Puse tu zona horaria en <b>{{timezone}}</b>",
       "changed_set_my_timezone_workspace": "Tu zona horaria vuelve a seguir la del espacio de trabajo",
       "changed_set_computer_help": "<b>{{computer}}</b> ahora ayuda cuando la computadora de tus agentes está llena o fuera",
@@ -22959,6 +22965,7 @@
       "meeting_invite": "{{name}}: invitación a una reunión",
       "call_voice_capped": "Se acabó el tiempo de voz de este mes. Los agentes de esta llamada siguen escuchando, tomando notas y respondiendo aquí en el chat. La voz vuelve el {{date}}.",
       "call_missed": "Llamada perdida",
+      "call_answered": "Llamada contestada",
       "routine_declined": "Ok, esta vez no la ejecuto. Vuelve a ejecutarse {{when}}.",
       "routine_declinedNoNext": "Ok, esta vez no la ejecuto.",
       "lodi_slowed": "Noté que los resúmenes diarios no te están ayudando, así que escribiré menos. Cuando algo te necesite, te aviso el mismo día.",
@@ -28265,7 +28272,15 @@
     },
     "missed": {
       "noAnswer": "Sin respuesta",
-      "callBack": "Devolver la llamada"
+      "callBack": "Devolver la llamada",
+      "declined": "Llamada rechazada",
+      "why": "{{said}}. {{reason}}",
+      "asked": "Pediste: “{{words}}”"
+    },
+    "dontCall": {
+      "ask": "No me llames más por esto",
+      "done": "No más llamadas sobre esto",
+      "undo": "Deshacer"
     },
     "problem": {
       "micBlocked": "Tu micrófono está bloqueado para este sitio. Permítelo en la configuración del sitio del navegador y vuelve a intentarlo.",

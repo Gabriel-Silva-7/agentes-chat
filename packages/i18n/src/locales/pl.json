@@ -3814,6 +3814,8 @@
       "set_my_status": "Ustaw swój status: <b>{{what}}</b>",
       "set_notifications_on": "Włącz swoje powiadomienia: <b>{{category}}</b>",
       "set_notifications_off": "Wyłącz swoje powiadomienia: <b>{{category}}</b>",
+      "set_notifications_calls_on": "Pozwól agentom dzwonić do ciebie <b>w pilnych sprawach</b>",
+      "set_notifications_calls_off": "Pozwól agentom dzwonić do ciebie <b>tylko na twoją prośbę</b>",
       "set_my_timezone": "Ustaw swoją strefę czasową na <b>{{timezone}}</b>",
       "set_my_timezone_workspace": "Znów używaj strefy czasowej przestrzeni roboczej",
       "set_computer_help": "Pozwól <b>{{computer}}</b> pomagać, gdy komputer twoich agentów jest pełny lub niedostępny",
@@ -4846,6 +4848,8 @@
     "projectHelp": "Agenci z różnych projektów nie wołają się nawzajem.",
     "projectPlaceholder": "Aplikacja mobilna",
     "otherProjects": "Może wołać agentów z innych projektów",
+    "callPeople": "Może dzwonić do osób w pilnych sprawach",
+    "callPeopleHelp": "Wyłączone: dzwoni do kogoś tylko wtedy, gdy ktoś o to poprosi.",
     "peopleNote": "Te limity nigdy nie wstrzymują tego, o co prosi osoba.",
     "failed": "Nie udało się zapisać. Spróbuj ponownie."
   },
@@ -5176,6 +5180,8 @@
       "changed_set_my_status": "Ustawiono twój status: <b>{{what}}</b>",
       "changed_set_notifications_on": "Włączono twoje powiadomienia: <b>{{category}}</b>",
       "changed_set_notifications_off": "Wyłączono twoje powiadomienia: <b>{{category}}</b>",
+      "changed_set_notifications_calls_on": "Agenci mogą teraz dzwonić do ciebie <b>w pilnych sprawach</b>",
+      "changed_set_notifications_calls_off": "Agenci dzwonią teraz do ciebie <b>tylko na twoją prośbę</b>",
       "changed_set_my_timezone": "Ustawiono twoją strefę czasową na <b>{{timezone}}</b>",
       "changed_set_my_timezone_workspace": "Twoja strefa czasowa znów jest zgodna z przestrzenią roboczą",
       "changed_set_computer_help": "<b>{{computer}}</b> pomaga teraz, gdy komputer twoich agentów jest pełny lub niedostępny",
@@ -23754,6 +23760,7 @@
       "meeting_invite": "{{name}}: zaproszenie na spotkanie",
       "call_voice_capped": "Czas głosu na ten miesiąc się skończył. Agenci w tej rozmowie nadal słuchają, robią notatki i odpowiadają tutaj na czacie. Głos wróci {{date}}.",
       "call_missed": "Nieodebrane połączenie",
+      "call_answered": "Odebrane połączenie",
       "routine_declined": "Dobrze, tym razem jej nie uruchomię. Uruchomi się znowu {{when}}.",
       "routine_declinedNoNext": "Dobrze, tym razem jej nie uruchomię.",
       "lodi_slowed": "Zauważyłem, że codzienne podsumowania ci nie pomagają, więc będę pisać rzadziej. Gdy coś będzie wymagać twojej uwagi, dam ci znać tego samego dnia.",
@@ -29176,7 +29183,15 @@
     },
     "missed": {
       "noAnswer": "Brak odpowiedzi",
-      "callBack": "Oddzwoń"
+      "callBack": "Oddzwoń",
+      "declined": "Odrzucone połączenie",
+      "why": "{{said}}. {{reason}}",
+      "asked": "Twoja prośba: „{{words}}”"
+    },
+    "dontCall": {
+      "ask": "Nie dzwoń już w tej sprawie",
+      "done": "Koniec połączeń w tej sprawie",
+      "undo": "Cofnij"
     },
     "problem": {
       "micBlocked": "Mikrofon jest zablokowany dla tej strony. Zezwól na niego w ustawieniach witryny w przeglądarce i spróbuj ponownie.",

@@ -1,11 +1,11 @@
-import { and, type Executor, eq, isNull, schema } from "@agenteschat/db";
+import { and, type Executor, eq, gte, isNull, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import { splitAtRule } from "../format";
 import { insertMessageWithRuns, type MessageView, messageView } from "../messages";
 import { pushStrings } from "../push/messages";
 import { personLocale } from "../requester";
 import { personName } from "./calls";
-import type { CallMissedLine } from "./types";
+import type { AgentCallMark, CallMissedLine } from "./types";
 
 const { agents, calls, callParticipants, channels, messages, users } = schema;
 
@@ -116,6 +116,21 @@ export async function writeAgentWords(
   return messageView(message);
 }
 
+/** What its message, recap or line says of a call an agent placed: nothing on any other call's. */
+export const agentCallMeta = (
+  call: Pick<typeof calls.$inferSelect, "id" | "agentRing">,
+): { agentCall?: AgentCallMark } =>
+  call.agentRing
+    ? {
+        agentCall: {
+          callId: call.id,
+          personId: call.agentRing.personId,
+          reason: call.agentRing.reason,
+          ...(call.agentRing.closedAt ? { closed: true } : {}),
+        },
+      }
+    : {};
+
 /** As a call an agent started ends without its first words given to it: they are left in the conversation, once. */
 export async function leaveAgentWords(
   db: Executor,
@@ -123,27 +138,94 @@ export async function leaveAgentWords(
 ): Promise<MessageView | null> {
   const { agentRing: ring, startedByAgentId: agentId } = call;
   if (!ring || ring.saidAt || !agentId) return null;
-  const [agent] = await db.select({ name: agents.name }).from(agents).where(eq(agents.id, agentId));
-  const [to] = await db
-    .select({ name: users.name, state: callParticipants.state, joinedAt: callParticipants.joinedAt })
-    .from(callParticipants)
-    .innerJoin(users, eq(users.id, callParticipants.userId))
-    .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.userId, ring.personId)));
+  const to = await rungPerson(db, call);
   const how = !to?.joinedAt && (to?.state === "missed" || to?.state === "declined") ? to.state : null;
   return writeAgentWords(
     db,
     { ...call, agentId },
-    ring,
+    how ? { ...ring, meta: { ...ring.meta, ...agentCallMeta(call) } } : ring,
     how && to
-      ? {
-          v: 1,
-          callId: call.id,
-          from: { kind: "agent", id: agentId, name: agent?.name ?? "" },
-          to: { kind: "person", id: ring.personId, name: to.name },
-          how,
-          reason: await agentRingLine(db, ring),
-          ...(ring.words ? { words: ring.words } : {}),
-        }
+      ? { ...(await agentLine(db, call, to.name, how)), ...(ring.words ? { words: ring.words } : {}) }
       : undefined,
   );
+}
+
+type AgentPlaced = Pick<
+  typeof calls.$inferSelect,
+  "id" | "orgId" | "channelId" | "startedByAgentId" | "agentRing" | "startedAt" | "endedAt"
+>;
+
+/** The seat of whom an agent's call rang, with their name; undefined: it never rang. */
+async function rungPerson(db: Executor, call: Pick<AgentPlaced, "id" | "agentRing">) {
+  const [to] = await db
+    .select({ name: users.name, state: callParticipants.state, joinedAt: callParticipants.joinedAt })
+    .from(callParticipants)
+    .innerJoin(users, eq(users.id, callParticipants.userId))
+    .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.userId, call.agentRing?.personId ?? "")));
+  return to;
+}
+
+/** The line of a call an agent placed: who called whom, how its ring ended, and why it called. */
+async function agentLine(
+  db: Executor,
+  call: Pick<AgentPlaced, "id" | "startedByAgentId" | "agentRing">,
+  name: string,
+  how: NonNullable<CallMissedLine["how"]>,
+): Promise<CallMissedLine> {
+  const agentId = call.startedByAgentId ?? "";
+  const ring = call.agentRing as AgentRing;
+  const [agent] = await db.select({ name: agents.name }).from(agents).where(eq(agents.id, agentId));
+  return {
+    v: 1,
+    callId: call.id,
+    from: { kind: "agent", id: agentId, name: agent?.name ?? "" },
+    to: { kind: "person", id: ring.personId, name },
+    how,
+    reason: await agentRingLine(db, ring),
+  };
+}
+
+/**
+ * A call an agent placed that was answered and has no recap (too little was said): one quiet line where it ended, with
+ * why it called, so the person can still say "Don't call me for this". Nobody's words, as a missed call's
+ * (`writeMissedLine`). Null: it rang nobody, nobody came, or its line is there.
+ */
+export async function writeAnsweredLine(db: Executor, call: AgentPlaced): Promise<MessageView | null> {
+  const { agentRing: ring, startedByAgentId: agentId } = call;
+  if (!ring?.rungAt || !agentId) return null;
+  const to = await rungPerson(db, call);
+  if (!to?.joinedAt) return null;
+  const [before] = await db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, call.orgId),
+        eq(messages.channelId, call.channelId),
+        gte(messages.createdAt, call.startedAt),
+        sql`${messages.meta}->'agentCall'->>'callId' = ${call.id}`,
+      ),
+    )
+    .limit(1);
+  if (before) return null;
+  const line = await agentLine(db, call, to.name, "answered");
+  const locale = await personLocale(db, ring.personId);
+  const { message } = await insertMessageWithRuns(
+    db,
+    {
+      orgId: call.orgId,
+      channelId: call.channelId,
+      author: { type: "agent", agentId, runId: null, hop: 1, stretchId: null },
+      // What an app from before this line shows, as the agent's message.
+      body: serverText(locale, "call.missed.why", {
+        said: serverText(locale, "chat.body.call_answered"),
+        reason: line.reason ?? "",
+      }),
+      origin: "system",
+      ...(call.endedAt ? { createdAt: call.endedAt } : {}),
+      meta: { bodyCode: "call_answered", callMissed: line, notice: { kind: "call_answered" }, ...agentCallMeta(call) },
+    },
+    { startRuns: false, deliver: false, handled: true },
+  );
+  return messageView(message);
 }

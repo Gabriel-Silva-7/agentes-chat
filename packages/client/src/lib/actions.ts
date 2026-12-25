@@ -205,9 +205,12 @@ export const workspaceActionContext = (action: string, words: Record<string, str
   // Whom the saved list lets write, when the change names nobody.
   action === "set_agent_email" && words.variant === "list" && !words.list
     ? "set_agent_email_listed"
-    : words.variant
-      ? `${action}_${words.variant}`
-      : action;
+    : // "Agents can call me when it's urgent" is a sentence of its own, no kind of notification to name in another.
+      action === "set_notifications" && words.category === "agentCalls"
+      ? `set_notifications_calls_${words.variant}`
+      : words.variant
+        ? `${action}_${words.variant}`
+        : action;
 
 /** The mark of a workspace change that threw something away or brought it back, whatever it was; null for any other. */
 export function removalIcon(a: Pick<AgentAction, "kind" | "params">): "trash" | "undo" | null {

@@ -107,6 +107,37 @@ test("agents may call people only where the voice service lists the workspace: t
   expect(await shown("?all=2")).toBe(false);
 });
 
+test("closing what an agent called about: only the person it called, whatever the call is now", async () => {
+  const { server, owner, orgId, agentId, channelId } = await start();
+  const me = ((await (await owner("/api/app/me")).json()) as { user: { id: string } }).user.id;
+  const rung = async (personId: string) => {
+    const [call] = await server.db
+      .insert(schema.calls)
+      .values({
+        orgId,
+        channelId,
+        state: "ended",
+        startedByAgentId: agentId,
+        agentRing: {
+          personId,
+          reason: "Backup done",
+          message: "The backup is done.",
+          askedBy: null,
+          matters: [],
+          runId: crypto.randomUUID(),
+          meta: {},
+          rungAt: new Date().toISOString(),
+        },
+      })
+      .returning();
+    return `/api/app/organizations/${orgId}/calls/${call?.id}/agent-call`;
+  };
+  const mine = await rung(me);
+  for (const closed of [true, false]) expect((await owner(mine, { method: "PUT", json: { closed } })).status).toBe(204);
+  expect((await owner(mine, { method: "PUT", json: {} })).status).toBe(400);
+  expect((await owner(await rung("someone-else"), { method: "PUT", json: { closed: true } })).status).toBe(404);
+});
+
 test("a call in a voice channel: start, the live list, an agent in, the transcript, leave", async () => {
   const voice = createFakeVoiceService();
   const { owner, orgId, agentId } = await start(voice);

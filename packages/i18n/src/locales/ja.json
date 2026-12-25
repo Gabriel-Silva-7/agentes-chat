@@ -3391,6 +3391,8 @@
       "set_my_status": "ステータスを設定: <b>{{what}}</b>",
       "set_notifications_on": "<b>{{category}}</b>の通知をオンにする",
       "set_notifications_off": "<b>{{category}}</b>の通知をオフにする",
+      "set_notifications_calls_on": "<b>緊急のとき</b>にエージェントがあなたに電話できるようにする",
+      "set_notifications_calls_off": "<b>あなたが頼んだときだけ</b>エージェントが電話するようにする",
       "set_my_timezone": "タイムゾーンを<b>{{timezone}}</b>にする",
       "set_my_timezone_workspace": "ワークスペースのタイムゾーンに合わせる",
       "set_computer_help": "エージェントのコンピューターが満杯か不在のとき、<b>{{computer}}</b> に手伝わせる",
@@ -4347,6 +4349,8 @@
     "projectHelp": "別のプロジェクトのエージェント同士は呼び合いません。",
     "projectPlaceholder": "モバイルアプリ",
     "otherProjects": "ほかのプロジェクトのエージェントも呼び出せる",
+    "callPeople": "緊急のときは人に電話できる",
+    "callPeopleHelp": "オフの場合は、頼まれたときだけ電話します。",
     "peopleNote": "これらの上限が、人の頼んだことを止めることはありません。",
     "failed": "保存できませんでした。もう一度お試しください。"
   },
@@ -4658,6 +4662,8 @@
       "changed_set_my_status": "ステータスを設定しました: <b>{{what}}</b>",
       "changed_set_notifications_on": "<b>{{category}}</b>の通知をオンにしました",
       "changed_set_notifications_off": "<b>{{category}}</b>の通知をオフにしました",
+      "changed_set_notifications_calls_on": "<b>緊急のとき</b>にエージェントがあなたに電話できるようになりました",
+      "changed_set_notifications_calls_off": "エージェントは<b>あなたが頼んだときだけ</b>電話するようになりました",
       "changed_set_my_timezone": "タイムゾーンを<b>{{timezone}}</b>にしました",
       "changed_set_my_timezone_workspace": "タイムゾーンをワークスペースに合わせる設定に戻しました",
       "changed_set_computer_help": "エージェントのコンピューターが満杯か不在のとき、<b>{{computer}}</b> が手伝うようになりました",
@@ -21633,6 +21639,7 @@
       "meeting_invite": "{{name}}: 会議への招待",
       "call_voice_capped": "今月の音声時間を使い切りました。この通話のエージェントは引き続き聞き取り、メモを取り、このチャットで返信します。音声は{{date}}に戻ります。",
       "call_missed": "不在着信",
+      "call_answered": "応答した通話",
       "routine_declined": "わかりました、今回は実行しません。次回は{{when}}に実行されます。",
       "routine_declinedNoNext": "わかりました、今回は実行しません。",
       "lodi_slowed": "毎日のまとめがあまり役に立っていないようなので、送る回数を減らします。あなたの対応が必要なことがあれば、その日のうちにお知らせします。",
@@ -26744,7 +26751,15 @@
     },
     "missed": {
       "noAnswer": "応答なし",
-      "callBack": "折り返す"
+      "callBack": "折り返す",
+      "declined": "拒否した通話",
+      "why": "{{said}}。{{reason}}",
+      "asked": "あなたの依頼：「{{words}}」"
+    },
+    "dontCall": {
+      "ask": "この件では電話しない",
+      "done": "この件の電話はもうありません",
+      "undo": "元に戻す"
     },
     "problem": {
       "micBlocked": "このサイトではマイクがブロックされています。ブラウザのサイト設定で許可してから、もう一度お試しください。",

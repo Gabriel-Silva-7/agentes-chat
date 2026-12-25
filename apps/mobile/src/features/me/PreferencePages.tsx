@@ -89,6 +89,7 @@ const NOTICE_ICONS: Record<NoticeCategory, IconName> = {
   replies: "reply",
   mentions: "chat",
   agentMentions: "agent",
+  agentCalls: "call",
   threads: "replyTo",
   tasks: "issue",
   routines: "clock",
@@ -173,7 +174,7 @@ export function NotificationsPage() {
                 key={c.id}
                 icon={NOTICE_ICONS[c.id]}
                 label={t(`noticePrefs.category.${c.id}.title`)}
-                labelLines={2}
+                labelLines={0}
                 hint={{
                   name: t("common.about", { label: t(`noticePrefs.category.${c.id}.title`) }),
                   text: t(`noticePrefs.category.${c.id}.help`),

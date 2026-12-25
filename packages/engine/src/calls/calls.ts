@@ -983,6 +983,7 @@ async function ringsOf(db: Executor, userId: string, where: SQL | undefined) {
       fromAgent: agents.id,
       fromName: sql<string | null>`coalesce(${users.name}, ${agents.name})`,
       fromImage: users.image,
+      fromLook: agents.appearance,
       line: sql<string | null>`${notifications.latest}->>'text'`,
       live: sql<boolean>`exists (select 1 from call_participants p join calls c on c.id = p.call_id and c.state = 'live'
         where p.org_id = ${notifications.orgId} and p.call_id = (${notifications.source}->>'callId')::uuid and p.user_id = ${userId} and p.state = 'ringing')`,
@@ -1016,7 +1017,13 @@ async function ringsOf(db: Executor, userId: string, where: SQL | undefined) {
       ...(channelId ? { channelId } : {}),
       // Only a direct call has guests, whose ring names no conversation.
       kind: channelId && !dmId ? "channel" : "dm",
-      from: { kind: r.fromAgent ? "agent" : "person", id: r.fromId ?? "", name: r.fromName ?? "", image },
+      from: {
+        kind: r.fromAgent ? "agent" : "person",
+        id: r.fromId ?? "",
+        name: r.fromName ?? "",
+        image,
+        ...(r.fromLook ? { appearance: r.fromLook } : {}),
+      },
       ...(r.line ? { reason: r.line } : {}),
       endsAt: new Date(r.createdAt.getTime() + RING_MS).toISOString(),
     };

@@ -46,6 +46,8 @@ export type AgentRing = {
   rungAt?: string;
   /** When its first words were given to the call to say; absent: they are still to be left written. */
   saidAt?: string;
+  /** When they asked not to be called for this again; absent: they didn't, or took it back. */
+  closedAt?: string;
   /** Just before the voice service got them: from then on they may have been heard, so they are never given again. */
   givenAt?: string;
   /** What had to be written of them is in the conversation, or nothing had to. */

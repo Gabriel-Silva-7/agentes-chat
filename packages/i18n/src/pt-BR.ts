@@ -3807,6 +3807,8 @@ export const ptBR = {
       set_my_status: "Mudar seu status: <b>{{what}}</b>",
       set_notifications_on: "Ligar suas notificações de <b>{{category}}</b>",
       set_notifications_off: "Desligar suas notificações de <b>{{category}}</b>",
+      set_notifications_calls_on: "Deixar os agentes ligarem para você <b>quando for urgente</b>",
+      set_notifications_calls_off: "Deixar os agentes ligarem para você <b>só quando você pedir</b>",
       set_my_timezone: "Mudar seu fuso horário para <b>{{timezone}}</b>",
       set_my_timezone_workspace: "Voltar a seguir o fuso horário do workspace",
       set_computer_help: "Deixar <b>{{computer}}</b> ajudar quando o computador dos seus agentes estiver cheio ou fora",
@@ -4953,6 +4955,8 @@ export const ptBR = {
     projectHelp: "Agentes de projetos diferentes não chamam uns aos outros.",
     projectPlaceholder: "App mobile",
     otherProjects: "Pode chamar agentes de outros projetos",
+    callPeople: "Pode ligar para as pessoas quando for urgente",
+    callPeopleHelp: "Desligado: só liga para alguém quando pedem.",
     peopleNote: "Esses limites nunca seguram o que uma pessoa pede.",
     failed: "Não deu para salvar. Tente de novo.",
   },
@@ -5292,6 +5296,8 @@ export const ptBR = {
       changed_set_my_status: "Mudei seu status: <b>{{what}}</b>",
       changed_set_notifications_on: "Liguei suas notificações de <b>{{category}}</b>",
       changed_set_notifications_off: "Desliguei suas notificações de <b>{{category}}</b>",
+      changed_set_notifications_calls_on: "Agora os agentes podem ligar para você <b>quando for urgente</b>",
+      changed_set_notifications_calls_off: "Agora os agentes ligam para você <b>só quando você pedir</b>",
       changed_set_my_timezone: "Mudei seu fuso horário para <b>{{timezone}}</b>",
       changed_set_my_timezone_workspace: "Seu fuso horário voltou a seguir o do workspace",
       changed_set_computer_help:
@@ -23527,6 +23533,7 @@ export const ptBR = {
       call_voice_capped:
         "O tempo de voz deste mês acabou. Os agentes nesta chamada continuam ouvindo, anotando e respondendo aqui no chat. A voz volta em {{date}}.",
       call_missed: "Chamada perdida",
+      call_answered: "Chamada atendida",
       routine_declined: "Ok, desta vez não vou rodar. Ela roda de novo {{when}}.",
       routine_declinedNoNext: "Ok, desta vez não vou rodar.",
       lodi_slowed:
@@ -29071,6 +29078,14 @@ export const ptBR = {
     missed: {
       noAnswer: "Sem resposta",
       callBack: "Ligar de volta",
+      declined: "Chamada recusada",
+      why: "{{said}}. {{reason}}",
+      asked: "Você pediu: “{{words}}”",
+    },
+    dontCall: {
+      ask: "Não me ligue mais por isso",
+      done: "Sem mais ligações sobre isso",
+      undo: "Desfazer",
     },
     problem: {
       micBlocked:

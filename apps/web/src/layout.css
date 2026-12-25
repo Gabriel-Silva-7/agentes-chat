@@ -6602,6 +6602,12 @@ html:not([data-pointer]) .msg-quote--outside > a:focus-visible {
   font-style: italic;
   cursor: default;
 }
+.msg-quote--asked,
+.msg-quote--asked:hover {
+  color: var(--muted);
+  cursor: default;
+  overflow-wrap: anywhere;
+}
 /* A picker or menu open from the hover bar keeps the bar on screen. */
 .ac-msg__actions:has([aria-expanded="true"]) {
   opacity: 1;

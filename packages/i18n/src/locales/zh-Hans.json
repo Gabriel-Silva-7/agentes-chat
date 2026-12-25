@@ -3390,6 +3390,8 @@
       "set_my_status": "设置你的状态：<b>{{what}}</b>",
       "set_notifications_on": "开启你的 <b>{{category}}</b> 通知",
       "set_notifications_off": "关闭你的 <b>{{category}}</b> 通知",
+      "set_notifications_calls_on": "允许智能体在<b>紧急时</b>给你打电话",
+      "set_notifications_calls_off": "仅在<b>你要求时</b>允许智能体给你打电话",
       "set_my_timezone": "把你的时区设为 <b>{{timezone}}</b>",
       "set_my_timezone_workspace": "重新跟随工作区的时区",
       "set_computer_help": "当智能体的电脑已满或不在线时，让 <b>{{computer}}</b> 帮忙",
@@ -4348,6 +4350,8 @@
     "projectHelp": "不同项目的智能体不会相互呼叫。",
     "projectPlaceholder": "移动应用",
     "otherProjects": "可以呼叫其他项目的智能体",
+    "callPeople": "紧急时可以给成员打电话",
+    "callPeopleHelp": "关闭后，只有被要求时才会打电话。",
     "peopleNote": "这些限制从不拦下人要求的事。",
     "failed": "无法保存。请重试。"
   },
@@ -4657,6 +4661,8 @@
       "changed_set_my_status": "设置了你的状态：<b>{{what}}</b>",
       "changed_set_notifications_on": "开启了你的 <b>{{category}}</b> 通知",
       "changed_set_notifications_off": "关闭了你的 <b>{{category}}</b> 通知",
+      "changed_set_notifications_calls_on": "现在智能体可以在<b>紧急时</b>给你打电话",
+      "changed_set_notifications_calls_off": "现在智能体只在<b>你要求时</b>给你打电话",
       "changed_set_my_timezone": "把你的时区设为 <b>{{timezone}}</b>",
       "changed_set_my_timezone_workspace": "你的时区重新跟随工作区",
       "changed_set_computer_help": "<b>{{computer}}</b> 现在会在智能体的电脑已满或不在线时帮忙",
@@ -21709,6 +21715,7 @@
       "meeting_invite": "{{name}}：会议邀请",
       "call_voice_capped": "本月的语音时间已用完。此通话中的智能体会继续倾听、记录，并在这里的聊天中回复。语音将于 {{date}} 恢复。",
       "call_missed": "未接来电",
+      "call_answered": "已接来电",
       "routine_declined": "好的，这次我不运行。下次运行时间：{{when}}。",
       "routine_declinedNoNext": "好的，这次我不运行。",
       "lodi_slowed": "我注意到每日摘要对你没什么帮助，所以我会少发一些。有需要你处理的事时，我仍会当天告诉你。",
@@ -26927,7 +26934,15 @@
     },
     "missed": {
       "noAnswer": "无人接听",
-      "callBack": "回拨"
+      "callBack": "回拨",
+      "declined": "已拒绝的来电",
+      "why": "{{said}}。{{reason}}",
+      "asked": "你要求过：“{{words}}”"
+    },
+    "dontCall": {
+      "ask": "别再为这件事打给我",
+      "done": "不会再为这件事来电",
+      "undo": "撤销"
     },
     "problem": {
       "micBlocked": "此网站的麦克风已被阻止。请在浏览器的网站设置中允许，然后重试。",

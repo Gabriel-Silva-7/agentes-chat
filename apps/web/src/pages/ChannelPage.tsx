@@ -119,7 +119,7 @@ import { type FoundKey, looksLikeApiKey } from "@agenteschat/client/lib/api-key-
 import { asOfNow, cardDeadline } from "@agenteschat/client/lib/approval-card";
 import { artifactRefs, talkFileOf } from "@agenteschat/client/lib/artifacts";
 import { canTalk, planKeepsOut, unavailableNotice } from "@agenteschat/client/lib/audience";
-import { callRecapOf, callRecordingOf } from "@agenteschat/client/lib/call-card";
+import { agentMissedOf, callRecapOf, callRecordingOf } from "@agenteschat/client/lib/call-card";
 import { accessInput, accessOf, accessValid, type ChannelAccess } from "@agenteschat/client/lib/channel-access";
 import { channelRefsOf } from "@agenteschat/client/lib/channel-refs";
 import {
@@ -308,6 +308,7 @@ import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { useInCall } from "@/calls/CallProvider";
 import { ConversationCall } from "@/calls/ConversationCall";
+import { AgentMissedCall } from "@/calls/MissedCall";
 import { RecapCard } from "@/calls/RecapCard";
 import { RecordingCard } from "@/calls/RecordingCard";
 import {
@@ -5832,6 +5833,12 @@ export const TimelineMessage = memo(function TimelineMessage({
     m.author.type === "agent" && m.author.id && consults.length > 0 ? (
       <ConsultPairRow askerId={m.author.id} items={consults} />
     ) : null;
+  // What it called to say, when nobody answered: how that call ended, on a line of its own over the message.
+  const missedCall = agentMissedOf(m);
+  // A line of its own over the message: its name and time show again under it.
+  const over = pair !== null || missedCall !== null;
+  // My words that asked for that call, over its own.
+  const askedWords = missedCall?.to?.id === me.user.id ? missedCall.words : undefined;
   // Another agent's message in an agent's DM (it helps that agent): its name on its first line, the DM names only one.
   const look = useContext(MessageLookContext);
   const helpingLook = useMemo(
@@ -6001,11 +6008,11 @@ export const TimelineMessage = memo(function TimelineMessage({
   // A run of rows shares its app (`sameByline`): its "via" line stands once, where the run's time is seen. Under the
   // last bubble, or my last row in Confortável, else on the first row's head.
   const footsRun = rowLook?.style === "bubbles" || (own && (rowLook?.style ?? "comfortable") === "comfortable");
-  const viaHere = footsRun ? run !== "start" && run !== "mid" : !(grouped && !waiting && !pair);
+  const viaHere = footsRun ? run !== "start" && run !== "mid" : !(grouped && !waiting && !over);
   const askOnly =
     !live &&
     !own &&
-    !(grouped && !waiting && !pair) &&
+    !(grouped && !waiting && !over) &&
     rowLook?.style !== "compact" &&
     !bodyShown &&
     !media &&
@@ -6041,6 +6048,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   const row = (
     <>
       {pair}
+      {missedCall && <AgentMissedCall message={m} line={missedCall} />}
       <Message
         agent={m.author.type === "agent"}
         data-message-id={live ? undefined : m.id}
@@ -6057,15 +6065,18 @@ export const TimelineMessage = memo(function TimelineMessage({
                 ? m.id
                 : undefined
         }
-        grouped={grouped && !waiting && !pair}
+        grouped={grouped && !waiting && !over}
         own={own}
         run={run}
         bare={waiting || (!bodyShown && !voiceInBubble)}
         timeUnder={timeUnder}
         bubbleTail={changes.length > 0 || laterBubble}
         quote={
-          quoted || liveRef || outside.length > 0 ? (
+          quoted || liveRef || askedWords || outside.length > 0 ? (
             <>
+              {askedWords && (
+                <span className="msg-quote msg-quote--asked">{t("call.missed.asked", { words: askedWords })}</span>
+              )}
               {quoted && <QuotedMessage reply={quoted} />}
               {outside.map((post, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: the posts are fixed with the message, in order

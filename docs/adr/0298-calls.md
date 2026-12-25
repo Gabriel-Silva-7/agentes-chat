@@ -151,6 +151,18 @@ call (`calls.agent_ring`), which `started_by_agent_id` names.
   lock. From 22:00 to 8:00 on their clock, one urgent ring and none for somebody else. Only what rang counts. One run
   calls and writes to five people at most (`dmsSpent`), and the same agent trying the same matter again is told so, its
   words not written a second time.
+- **"Don't call me for this"** (`closeAgentCall`, `PUT /calls/{callId}/agent-call`), pressed by the person called on what
+  the call left in the conversation, closes the matter for good, for any agent. Its message or its routine never rings
+  again, whatever is quoted: only their own Undo there opens it, asking the agent doesn't, and the agent is told so with
+  the day of that call. The same reason (`signatureOf`) come up in other work isn't rung for either, unless they ask for
+  a call then. The server knows a reason again only in the same words, numbers aside ("Invoice 12 is overdue" closes
+  invoice 13 too), so `call_person` also lists the agent what whoever it works for closed of its own calls, never to call
+  about in other words: only in their own conversation with it, and never for work asked in an outside meeting, whose
+  answer others hear. Whoever else asks it to call them is told only that it can't be now. What it calls to say is left as
+  a message.
+  `meta.agentCall` (whom, why, closed or not) is on that message, on the recap of a call they answered, or, where too
+  little was said for a recap, on one quiet line of that call's own (`call_answered`, `writeAnsweredLine`), nobody's
+  words as a missed call's. `agent_call.updated` tells their other devices.
 - **The agent comes in first**, and the ring starts after that, so an answer never meets silence. Before it no app lists
   the call. It speaks on its own AI alone: with none for that person now, or no voice time left, or not in within 30 s, or
   nothing of theirs that can ring, it doesn't ring, and what it had to say is left as a message, told as any it sends.

@@ -3531,6 +3531,8 @@
       "set_my_status": "Je status instellen: <b>{{what}}</b>",
       "set_notifications_on": "Je meldingen voor <b>{{category}}</b> aanzetten",
       "set_notifications_off": "Je meldingen voor <b>{{category}}</b> uitzetten",
+      "set_notifications_calls_on": "Agents je laten bellen <b>als het dringend is</b>",
+      "set_notifications_calls_off": "Agents je <b>alleen laten bellen als je erom vraagt</b>",
       "set_my_timezone": "Je tijdzone op <b>{{timezone}}</b> zetten",
       "set_my_timezone_workspace": "Weer de tijdzone van de werkruimte volgen",
       "set_computer_help": "<b>{{computer}}</b> laten helpen als de computer van je agents vol of weg is",
@@ -4529,6 +4531,8 @@
     "projectHelp": "Agents van verschillende projecten roepen elkaar niet.",
     "projectPlaceholder": "Mobiele app",
     "otherProjects": "Mag agents van andere projecten roepen",
+    "callPeople": "Mag mensen bellen als het dringend is",
+    "callPeopleHelp": "Uit: hij belt iemand alleen als daarom wordt gevraagd.",
     "peopleNote": "Deze grenzen houden nooit tegen waar een persoon om vraagt.",
     "failed": "Opslaan lukte niet. Probeer het opnieuw."
   },
@@ -4846,6 +4850,8 @@
       "changed_set_my_status": "Je status ingesteld: <b>{{what}}</b>",
       "changed_set_notifications_on": "Je meldingen voor <b>{{category}}</b> aangezet",
       "changed_set_notifications_off": "Je meldingen voor <b>{{category}}</b> uitgezet",
+      "changed_set_notifications_calls_on": "Agents mogen je nu bellen <b>als het dringend is</b>",
+      "changed_set_notifications_calls_off": "Agents bellen je nu <b>alleen als je erom vraagt</b>",
       "changed_set_my_timezone": "Je tijdzone op <b>{{timezone}}</b> gezet",
       "changed_set_my_timezone_workspace": "Je tijdzone volgt weer die van de werkruimte",
       "changed_set_computer_help": "<b>{{computer}}</b> helpt nu als de computer van je agents vol of weg is",
@@ -22437,6 +22443,7 @@
       "meeting_invite": "{{name}}: uitnodiging voor een vergadering",
       "call_voice_capped": "De spreektijd voor deze maand is op. De agents in dit gesprek luisteren verder, maken notities en antwoorden hier in de chat. De stem komt terug op {{date}}.",
       "call_missed": "Gemiste oproep",
+      "call_answered": "Beantwoorde oproep",
       "routine_declined": "Oké, deze keer voer ik hem niet uit. Hij draait weer {{when}}.",
       "routine_declinedNoNext": "Oké, deze keer voer ik hem niet uit.",
       "lodi_slowed": "Ik merkte dat de dagelijkse samenvattingen je niet helpen, dus ik schrijf minder vaak. Als er iets is dat jou nodig heeft, zeg ik het je nog steeds dezelfde dag.",
@@ -27734,7 +27741,15 @@
     },
     "missed": {
       "noAnswer": "Geen antwoord",
-      "callBack": "Terugbellen"
+      "callBack": "Terugbellen",
+      "declined": "Geweigerde oproep",
+      "why": "{{said}}. {{reason}}",
+      "asked": "Je vroeg: “{{words}}”"
+    },
+    "dontCall": {
+      "ask": "Bel me hier niet meer over",
+      "done": "Geen oproepen meer hierover",
+      "undo": "Ongedaan maken"
     },
     "problem": {
       "micBlocked": "Je microfoon is geblokkeerd voor deze site. Sta hem toe in de site-instellingen van je browser en probeer het opnieuw.",

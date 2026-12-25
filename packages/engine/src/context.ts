@@ -79,7 +79,7 @@ import { voiceOf } from "./message-preview";
 import { type Message, type QuoteRef, type ReplyRef, unreachedNote } from "./messages";
 import { missionBrief } from "./mission-brief";
 import { notebookPrompt } from "./notebook";
-import { handoffGuidance, noticeForOthers, noticeText } from "./notices";
+import { handoffGuidance, missedCallText, noticeForOthers, noticeText } from "./notices";
 import { openApprovalsOf, openRequestsBlock, openRequestsOf } from "./open-requests";
 import { parkedOnBlock } from "./parked-asks";
 import { peopleHere, peoplePrompt } from "./people-here";
@@ -3655,8 +3655,9 @@ export function toTurns(
     if (!ownWords) cutIds.add(m.id);
   });
   for (const m of history) {
-    // A notice is its agent's own (its author): another agent reads a neutral line or nothing (ADR 0053 §9).
-    if (m.meta?.notice && m.authorAgentId !== agentId) {
+    // A notice is its agent's own (its author): another agent reads a neutral line or nothing (ADR 0053 §9). A call's
+    // line is nobody's words, its author's neither.
+    if (m.meta?.notice && (m.authorAgentId !== agentId || missedCallText(m.meta))) {
       const neutral = noticeForOthers(m.meta, (m.authorAgentId && names.get(m.authorAgentId)) || "another agent");
       if (neutral) {
         const last = turns.at(-1);
