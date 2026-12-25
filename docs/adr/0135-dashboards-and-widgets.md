@@ -386,3 +386,16 @@ to switch to. While it loads the strip holds its cards' place, so the list under
 
 Its cards are 176 points tall and grow with the person's text size, up to 1.3 times, as the words in them do
 (`stripCardHeight`). At one height, larger words pushed the chart at a card's foot out of it.
+
+## Addendum (2026-12-25): New dashboard asks who sees it
+
+A dashboard a person made started private, and showing it meant opening Share afterwards. On the web, New dashboard now
+asks "Who sees it" under the name: everyone in the workspace, already picked, or only the person. Under it stays the
+line Share shows, that whoever sees a board sees its data (§12), with the rest behind the ⓘ: a board open from the
+start has no Publish step before an agent's widget shows on it. Roles stay in Share, and who edits still starts as its
+owner and admins.
+
+Someone without `post` isn't asked: their dashboard is private, as the server requires, and the dialog says so.
+
+A dashboard an agent makes still starts private and waits for the person's Publish (§10, §11), because it can carry
+what one person's own connections returned. Dashboards that exist keep their audience.
