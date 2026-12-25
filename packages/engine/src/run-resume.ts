@@ -8,6 +8,7 @@ import { pgSafeJson } from "./format";
 import type { Message } from "./messages";
 import type { Notice } from "./notices";
 import { enqueue } from "./outbox";
+import { askedFromOutside } from "./outsider";
 import { missStaleRoutineRun } from "./routine-firing";
 import { holdsMessages } from "./run-hold";
 import { runState } from "./run-state";
@@ -189,7 +190,8 @@ async function noticeRun(tx: Executor, run: Pick<AgentRun, "id" | "orgId">, canJ
  * only written there,
  * for a notice that wakes the agent right after it (`reportHandOffs`) or that no run should read. `joinRun: false`:
  * never read by the run itself, even while it is active (a routine's hand-offs, which come back where it reports). In the caller's
- * transaction; publish with `publishDelivery` after the commit.
+ * transaction; publish with `publishDelivery` after the commit. An agent that isn't in the run's channel is never woken
+ * there.
  */
 export async function deliverNoticeToRun(
   tx: Executor,
@@ -260,7 +262,10 @@ export async function deliverNoticeToRun(
     // Where the run answered, the agent goes on where it did (ADR 0214); elsewhere, as a request made there.
     ...(report ? {} : { after: place }),
   };
-  if (!wake) return deliverNotice(tx, { ...into, wake: false });
+  // An agent that isn't in the channel answered there once (`askedFromOutside`): a run woken by this would answer again,
+  // without the question it was for.
+  if (!wake || (!active && !report && (await askedFromOutside(tx, run))))
+    return deliverNotice(tx, { ...into, wake: false });
   const delivered = await deliverNotice(tx, { ...into, wake: !active });
   if (active) {
     await tx

@@ -1798,6 +1798,7 @@ test("work another agent handed it at its plan's limit goes on with the next acc
     { name: "Atlas", handle: "atlas", role: "Operations", credentialId: fx.credential.id },
     { model: "claude-sonnet-5-5" },
   );
+  await fx.db.insert(schema.channelMembers).values({ orgId: fx.org.id, channelId: fx.general.id, agentId: atlas.id });
   const trigger = await insertMessage(fx.db, {
     orgId: fx.org.id,
     channelId: fx.general.id,

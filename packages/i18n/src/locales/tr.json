@@ -5364,9 +5364,11 @@
     "inWorkspace": "Çalışma alanında",
     "notInChannel": "kanalda değil",
     "everyone": "Bu konuşmadaki herkes, kişiler ve ajanlar",
-    "offer": "{{name}} kanalda değil ve bahsetmeyi görmeyecek.",
+    "offer": "{{name}} bu kanalda değil.",
     "add": "Kanala ekle",
     "dismiss": "Şimdi değil",
+    "askOnce": "Bir kez sor",
+    "askOnceOn": "{{name}} yalnızca bu mesajı yanıtlayacak.",
     "added": "{{name}} kanala katıldı."
   },
   "adminAsk": {

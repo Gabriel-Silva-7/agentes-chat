@@ -5189,9 +5189,11 @@
     "inWorkspace": "워크스페이스에 있음",
     "notInChannel": "채널에 없음",
     "everyone": "이 대화의 모두, 사람과 에이전트",
-    "offer": "{{name}}은(는) 채널에 없어서 멘션을 볼 수 없어요.",
+    "offer": "{{name}}은(는) 이 채널에 없어요.",
     "add": "채널에 추가",
     "dismiss": "나중에",
+    "askOnce": "한 번만 묻기",
+    "askOnceOn": "{{name}}은(는) 이 메시지에만 답해요.",
     "added": "{{name}}이(가) 채널에 참여했어요."
   },
   "adminAsk": {

@@ -394,6 +394,7 @@ describe("offer_connect_app", () => {
     expect(out.isError).toBeUndefined();
     expect(out.content).toContain("connects it as their own");
     const hers = await createChannel(f.db, bia.id, f.org.id, { name: "bia-notes", visibility: "private" });
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: hers.id, agentId: f.agent.id });
     const alone = await runFor(f, bia.id, "conecta", hers.id);
     const own = await call(f, alone, "offer_connect_app", { url: "https://mcp.acme.example.com/mcp", why: "x" });
     expect(own.isError).toBeUndefined();

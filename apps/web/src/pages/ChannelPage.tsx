@@ -22,6 +22,7 @@ import type {
 } from "@agenteschat/client";
 import {
   ApiError,
+  ASK_ONCE,
   agentStateOfRun,
   browserCardAt,
   browserHandoffOf,
@@ -118,7 +119,7 @@ import { returnsHere } from "@agenteschat/client/lib/agent-work";
 import { type FoundKey, looksLikeApiKey, withoutApiKeys } from "@agenteschat/client/lib/api-key-text";
 import { asOfNow, cardDeadline } from "@agenteschat/client/lib/approval-card";
 import { artifactRefs, talkFileOf } from "@agenteschat/client/lib/artifacts";
-import { canTalk, planKeepsOut, unavailableNotice } from "@agenteschat/client/lib/audience";
+import { canEditAudience, canTalk, planKeepsOut, unavailableNotice } from "@agenteschat/client/lib/audience";
 import { agentMissedOf, callRecapOf, callRecordingOf } from "@agenteschat/client/lib/call-card";
 import { accessInput, accessOf, accessValid, type ChannelAccess } from "@agenteschat/client/lib/channel-access";
 import { channelRefsOf } from "@agenteschat/client/lib/channel-refs";
@@ -174,7 +175,7 @@ import {
   worksBelow,
 } from "@agenteschat/client/lib/long-work";
 import { messageToolOff, supersededBrainNotices } from "@agenteschat/client/lib/machine-outages";
-import { hasWideBlock } from "@agenteschat/client/lib/markdown";
+import { hasWideBlock, mentionsHandle } from "@agenteschat/client/lib/markdown";
 import { isMediaAfterReply, isMediaAlone, messageMediaOf, quoteText } from "@agenteschat/client/lib/media";
 import { serverBody } from "@agenteschat/client/lib/message-body";
 import { answerIds, joinDrafts, tooLongToSend } from "@agenteschat/client/lib/message-length";
@@ -199,7 +200,14 @@ import {
   talkerWaited,
 } from "@agenteschat/client/lib/notices";
 import { brainUnavailableOf, isOfflineNotice } from "@agenteschat/client/lib/outages";
-import { can, leavesChannel, makesAgents, managesChannel, setsAutoReply } from "@agenteschat/client/lib/permissions";
+import {
+  addsAgentsTo,
+  can,
+  leavesChannel,
+  makesAgents,
+  managesChannel,
+  setsAutoReply,
+} from "@agenteschat/client/lib/permissions";
 import { modelStandInText } from "@agenteschat/client/lib/plan-usage";
 import { draftQuotes, forgetQuotes, insertQuote, MAX_QUOTES, rememberQuote } from "@agenteschat/client/lib/quotes";
 import { reachOf } from "@agenteschat/client/lib/reach";
@@ -772,6 +780,7 @@ function DraftComposer({
   onTyped,
   silent,
   header,
+  offer,
   escAgain,
   channels,
   onSend,
@@ -786,6 +795,8 @@ function DraftComposer({
   onTyped: (text: string) => void;
   /** Where no agent answers me (`nobodyAnswers`): said the first time I write there, by this key. */
   silent: string | undefined;
+  /** What to do about an agent picked from outside the channel, while the text names it. */
+  offer: { handle: string; line: ReactNode } | null;
   /** Esc was pressed once: what the second press does, over everything else while the box is empty. */
   escAgain: ReactNode;
 }) {
@@ -795,15 +806,20 @@ function DraftComposer({
   const tooLong = tooLongToSend(text);
   const locked = useLockedMentions(text);
   const sessions = useSessionSearch(text);
-  const saysSilent = !header && !finishing && locked.length === 0 && untold && text.trim() !== "";
+  const offered = offer && mentionsHandle(text, offer.handle) ? offer.line : null;
+  const saysSilent = !header && !offered && !finishing && locked.length === 0 && untold && text.trim() !== "";
   return (
     <Composer
       {...props}
       channels={channels && { ...channels, search: (q) => [...channels.search(q), ...sessions(q)] }}
       header={
         (!text.trim() && escAgain) ||
-        header ||
-        (finishing ? (
+        (header || offered ? (
+          <>
+            {header}
+            {offered}
+          </>
+        ) : finishing ? (
           finishingHint
         ) : locked.length > 0 ? (
           <TalkComposerHint agents={locked} />
@@ -1459,16 +1475,19 @@ function ChannelView({
     open();
     return onChannelDetails(open);
   }, [channel.id, chrome?.header]);
-  // An agent mentioned from outside the channel: offer to add it.
+  // An agent mentioned from outside the channel: offer to ask it once or to add it. The ones the message asks once.
   const [offer, setOffer] = useState<string | null>(null);
+  const [askOnce, setAskOnce] = useState<string[]>([]);
+  const dropAsk = (id: string) => setAskOnce((ids) => ids.filter((x) => x !== id));
+  const dmRead = useDms(org.id).data?.find((d) => d.channelId === channel.id);
+  // A DM, its threads and the chat beside its call.
+  const isDm = Boolean(chrome?.dmAgentId || chrome?.dmPersonId || thread?.channelKind === "dm" || dmRead);
   // A thread of a DM tells whose it is by who is in it.
-  const peopleOnly =
-    Boolean(chrome?.dmPersonId) ||
-    (thread?.channelKind === "dm" && members.data?.some((m) => m.type === "agent") === false);
+  const peopleOnly = Boolean(chrome?.dmPersonId) || (isDm && members.data?.some((m) => m.type === "agent") === false);
   const mentionSearch = useMentionSearch(
     chrome?.task ? undefined : members.data,
-    peopleOnly ? "people" : chrome?.dmAgentId ? "dm" : "channel",
-    offersEveryone(org, Boolean(chrome?.dmAgentId || chrome?.dmPersonId)),
+    peopleOnly ? "people" : isDm ? "dm" : "channel",
+    offersEveryone(org, isDm),
   );
   const channelSearch = useChannelSearch();
   const composer = useRef<HTMLTextAreaElement>(null);
@@ -1973,7 +1992,6 @@ function ChannelView({
   const datePill = useRef<DatePillHandle>(null);
   // "Última mensagem lida" with something unread: it opens at the "Novas" line, kept as it was on opening because
   // reading moves it. Threads open at their end. Re-evaluated when a pooled `<Activity>` conversation re-activates.
-  const dmRead = useDms(org.id).data?.find((d) => d.channelId === channel.id);
   const computeReadFrom = () => {
     if (thread || focusMessageId || adjustThreadId) return null;
     // Activity reconnects layout effects before a sleeping query observer catches up. Use the latest
@@ -3005,6 +3023,9 @@ function ChannelView({
     const quotes = draftQuotes(quoteKey, text);
     if (quotes.length > 0) meta.quotes = quotes;
     forgetQuotes(quoteKey);
+    if (askOnce.length > 0) meta[ASK_ONCE] = askOnce;
+    setAskOnce([]);
+    setOffer(null);
     withAbout((liveRef) => {
       if (liveRef) meta.liveRef = liveRef;
       // From the thread panel or page: the reply makes it a "Responder" thread (out of the channel's timeline).
@@ -3058,7 +3079,8 @@ function ChannelView({
   // One owner of the microphone: no voice notes while this tab is in a call.
   const inCall = useInCall();
   const voice: ComposerVoice | undefined =
-    voiceOn && !chrome?.locked && !missionReply && !inCall
+    // A recording carries no "Ask once".
+    voiceOn && !chrome?.locked && !missionReply && !inCall && askOnce.length === 0
       ? {
           scope: `${channel.id}:${thread?.id ?? ""}`,
           allowed: async () => {
@@ -4018,7 +4040,33 @@ function ChannelView({
                                   )}
                                   onTyped={(v) => {
                                     if (v.trim()) sendTyping(v);
+                                    for (const id of askOnce)
+                                      if (!mentionsHandle(v, dir.agentById.get(id)?.handle ?? "")) dropAsk(id);
                                   }}
+                                  offer={
+                                    offer
+                                      ? {
+                                          handle: dir.agentById.get(offer)?.handle ?? "",
+                                          line: (
+                                            <OutsideAgentOffer
+                                              key={offer}
+                                              channel={channel}
+                                              agentId={offer}
+                                              once={askOnce.includes(offer)}
+                                              onOnce={(once) => {
+                                                if (once) setAskOnce((ids) => [...ids, offer]);
+                                                else dropAsk(offer);
+                                                composer.current?.focus();
+                                              }}
+                                              onDone={() => {
+                                                setOffer(null);
+                                                composer.current?.focus();
+                                              }}
+                                            />
+                                          ),
+                                        }
+                                      : null
+                                  }
                                   silent={!chrome && !thread && silence ? `${me.user.id}.${channel.id}` : undefined}
                                   onFocus={() => sendIntent("focus")}
                                   escAgain={escLine}
@@ -4106,13 +4154,6 @@ function ChannelView({
                                   }}
                                 />
                               </div>
-                              {offer && (
-                                <AddToChannelOffer
-                                  channelId={channel.id}
-                                  agentId={offer}
-                                  onDone={() => setOffer(null)}
-                                />
-                              )}
                               {voiceSetup.dialog}
                               <KeyGuardDialog
                                 ask={keyAsk}
@@ -7290,38 +7331,75 @@ function AddMembersDialog({
   );
 }
 
-/** After "@" picks an agent that isn't in the channel: add it, or say who can. */
-function AddToChannelOffer({ channelId, agentId, onDone }: { channelId: string; agentId: string; onDone: () => void }) {
+/**
+ * Over the composer after "@" picks an agent that isn't in the channel: ask it this once, add it, or, for who may do
+ * neither, ask an admin. `once`: it answers the message being written, and the way back.
+ */
+function OutsideAgentOffer({
+  channel,
+  agentId,
+  once,
+  onOnce,
+  onDone,
+}: {
+  channel: Channel;
+  agentId: string;
+  once: boolean;
+  onOnce: (once: boolean) => void;
+  onDone: () => void;
+}) {
   const { t } = useTranslation();
-  const { org } = useOrg();
+  const { org, me } = useOrg();
   const dir = useDirectory(org.id);
   const add = useAddChannelMember(org.id);
-  const name = dir.agentById.get(agentId)?.name ?? t("channel.unknownAgent");
-  const admin = can(org, "manage_channels");
+  const agent = dir.agentById.get(agentId);
+  const name = agent?.name ?? t("channel.unknownAgent");
+  const places =
+    agent !== undefined &&
+    addsAgentsTo(channel, me.user.id, org) &&
+    canEditAudience(org, agent, me.user.id, dir.rolesOf(me.user.id));
   return (
-    <div className="mention-offer" role="status">
-      <span className="small">{t("mentions.offer", { name })}</span>
-      {admin ? (
-        <Button
-          size="sm"
-          disabled={add.isPending}
-          loading={add.isPending}
-          onClick={() =>
-            add.mutate(
-              { channelId, member: { agentId } },
-              // No toast: the conversation's own line says who joined, for everyone.
-              { onSuccess: onDone },
-            )
-          }
-        >
-          {t("mentions.add")}
-        </Button>
-      ) : (
-        <AskAdminButton ask={{ what: "channel_agent", channelId, agentId }} />
-      )}
-      <Button size="sm" variant="ghost" onClick={onDone}>
-        {t("mentions.dismiss")}
-      </Button>
+    <div className="composer-hint mention-offer ac-actline ac-actline--middle" role="status">
+      <span className="ac-iconline">
+        <AgentAvatar agentId={agentId} name={name} size="xs" />
+        <span>{t(once ? "mentions.askOnceOn" : "mentions.offer", { name })}</span>
+      </span>
+      <span className="ac-acts mention-offer__acts">
+        {once ? (
+          <Button size="sm" variant="ghost" onClick={() => onOnce(false)}>
+            {t("common.cancel")}
+          </Button>
+        ) : (
+          <>
+            {places ? (
+              <>
+                <Button size="sm" disabled={add.isPending} onClick={() => onOnce(true)}>
+                  {t("mentions.askOnce")}
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={add.isPending}
+                  loading={add.isPending}
+                  onClick={() =>
+                    add.mutate(
+                      { channelId: channel.id, member: { agentId } },
+                      // No toast: the conversation's own line says who joined, for everyone.
+                      { onSuccess: onDone },
+                    )
+                  }
+                >
+                  {t("mentions.add")}
+                </Button>
+              </>
+            ) : (
+              <AskAdminButton ask={{ what: "channel_agent", channelId: channel.id, agentId }} />
+            )}
+            <Button size="sm" variant="ghost" onClick={onDone}>
+              {t("mentions.dismiss")}
+            </Button>
+          </>
+        )}
+      </span>
     </div>
   );
 }

@@ -13185,13 +13185,19 @@
     "value": "Everyone in this conversation, people and agents"
   },
   "mentions.offer": {
-    "value": "{{name}} isn't in the channel and won't see the mention."
+    "value": "{{name}} isn't in the channel."
   },
   "mentions.add": {
     "value": "Add to channel"
   },
   "mentions.dismiss": {
     "value": "Not now"
+  },
+  "mentions.askOnce": {
+    "value": "Ask once"
+  },
+  "mentions.askOnceOn": {
+    "value": "{{name}} will answer this message only."
   },
   "mentions.added": {
     "value": "{{name}} joined the channel."

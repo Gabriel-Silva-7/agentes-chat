@@ -3196,6 +3196,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
   const replyTo = replyOf(meta)?.messageId;
   const attachments = artifactRefs(meta).map((r) => r.id);
   const media = messageMediaOf(meta);
+  const askOnce = meta?.[ASK_ONCE] as string[] | undefined;
   // The quote bar of a live file's conversation (ADR 0199): the server adds the file's kind and title.
   const about = liveRefOf(meta);
   // "Citar" (several passages): each with its source's id; the server checks them and writes `meta.quotes`.
@@ -3212,6 +3213,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
     ...(replyTo ? { replyTo } : {}),
     ...(attachments.length > 0 ? { attachments } : {}),
     ...(threadId && meta?.[OPEN_THREAD] === true ? { openThread: true } : {}),
+    ...(askOnce?.length ? { askOnce } : {}),
     ...(steer ? { steer } : {}),
     ...(media ? { media: postedMedia(media) } : {}),
     ...(quotes.length > 0 ? { quotes } : {}),
@@ -3559,6 +3561,9 @@ export async function sendVoiceMessage(
  * server marks the thread `openedByReplyAt` (a retry sends it again).
  */
 export const OPEN_THREAD = "openThread";
+
+/** Client-only key on a message's optimistic meta: the ids of the agents "Ask once" was pressed for (`chat.post`). */
+export const ASK_ONCE = "askOnce";
 
 /**
  * A message to post. `meta` is the optimistic copy's (`replyTo`, `artifacts`, `media`): only the quoted

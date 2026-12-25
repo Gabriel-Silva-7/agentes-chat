@@ -768,6 +768,10 @@ export function chatRoutes(deps: AppDeps) {
               description:
                 'Sent from the thread panel ("Responder"), with `threadId`: the thread gets `openedByReplyAt`, so from this reply on the channel shows one line instead of its replies.',
             }),
+            askOnce: z.array(z.uuid()).max(10).optional().openapi({
+              description:
+                "Agents `body` mentions that aren't in this channel, to answer this one message without joining it: each reads the message and its thread, nothing else of the channel. Only from who could add that agent here (403 otherwise). One already in the channel, or that `body` doesn't mention, is ignored, and so is any on a reply under a message of one file, which goes to that file's comments.",
+            }),
             steer: z.literal("now").optional().openapi({
               description:
                 "Sent while an agent works here (it goes into its task): stop its current model call and read this message now. Without it, the agent reads it at its next step.",

@@ -5552,9 +5552,11 @@
     "inWorkspace": "En el espacio de trabajo",
     "notInChannel": "no está en el canal",
     "everyone": "Todos en esta conversación, personas y agentes",
-    "offer": "{{name}} no está en el canal y no verá la mención.",
+    "offer": "{{name}} no está en el canal.",
     "add": "Añadir al canal",
     "dismiss": "Ahora no",
+    "askOnce": "Preguntar una vez",
+    "askOnceOn": "{{name}} responderá solo a este mensaje.",
     "added": "{{name}} se unió al canal."
   },
   "adminAsk": {

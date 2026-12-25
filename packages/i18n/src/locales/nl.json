@@ -5388,9 +5388,11 @@
     "inWorkspace": "In de werkruimte",
     "notInChannel": "niet in het kanaal",
     "everyone": "Iedereen in dit gesprek, mensen en agents",
-    "offer": "{{name}} zit niet in het kanaal en ziet de vermelding niet.",
+    "offer": "{{name}} zit niet in het kanaal.",
     "add": "Toevoegen aan kanaal",
     "dismiss": "Niet nu",
+    "askOnce": "Eén keer vragen",
+    "askOnceOn": "{{name}} beantwoordt alleen dit bericht.",
     "added": "{{name}} is bij het kanaal gekomen."
   },
   "adminAsk": {

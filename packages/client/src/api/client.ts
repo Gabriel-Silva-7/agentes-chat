@@ -1370,6 +1370,8 @@ export interface ApiClient {
         attachments?: string[];
         /** Sent from the thread panel ("Responder"), with `threadId`: the thread gets `openedByReplyAt`. */
         openThread?: boolean;
+        /** Agents `body` names that aren't in the channel, to answer this one message without joining it. */
+        askOnce?: string[];
         /** "Parar e mandar": an agent working here stops its current step and reads this now. */
         steer?: "now";
         /**

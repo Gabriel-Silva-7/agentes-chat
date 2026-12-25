@@ -5565,9 +5565,11 @@
     "inWorkspace": "Nello spazio di lavoro",
     "notInChannel": "non è nel canale",
     "everyone": "Tutti in questa conversazione, persone e agenti",
-    "offer": "{{name}} non è nel canale e non vedrà la menzione.",
+    "offer": "{{name}} non è nel canale.",
     "add": "Aggiungi al canale",
     "dismiss": "Non ora",
+    "askOnce": "Chiedi una volta",
+    "askOnceOn": "{{name}} risponderà solo a questo messaggio.",
     "added": "{{name}} è entrato nel canale."
   },
   "adminAsk": {

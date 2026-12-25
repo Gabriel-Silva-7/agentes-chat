@@ -4,7 +4,8 @@ import { runBrainOf } from "./brains/select";
 import type { SteerHandling } from "./judge";
 import type { Message } from "./messages";
 import { latestPlan, missionOfThread, planMark } from "./missions";
-import { type AgentRun, replyThreadOf } from "./runs";
+import { readThreadOf } from "./outsider";
+import type { AgentRun } from "./runs";
 import type { WaitMessageOutcome } from "./waits";
 
 const { agentRunSteps, agentQuestions, agentConsultations, browserHandoffs, messages, users, agents } = schema;
@@ -180,7 +181,7 @@ export async function loadTalkerSnapshot(
   },
 ): Promise<TalkerSnapshot> {
   const { run, agent, message, now } = input;
-  const thread = replyThreadOf(run);
+  const thread = await readThreadOf(db, run);
   const conversationWhere = thread
     ? and(eq(messages.channelId, run.channelId), sql`(${messages.threadId} = ${thread} or ${messages.id} = ${thread})`)
     : and(eq(messages.channelId, run.channelId), isNull(messages.threadId));

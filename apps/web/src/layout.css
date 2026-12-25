@@ -3951,22 +3951,6 @@ html:not([data-pointer]) .link-preview:focus-visible {
   hyphens: auto;
 }
 
-/* "Ada não está no canal" after an @ pick */
-.mention-offer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  margin-top: 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-}
-.mention-offer > .small:first-child {
-  flex: 1 1 220px;
-}
-
 /* Agent access: one level per connector (Sem acesso / Ler / Ler e escrever). Neutral surfaces, light and dark. */
 /* Its rows' controls drop under their words by the list's width. */
 .level-list {
@@ -6574,6 +6558,18 @@ html:not([data-pointer]) .composer-reply__close:focus-visible {
 /* Its way out (an agent whose plan answers only its owner): the row's word buttons at the line's end, the hint's height. */
 .composer-hint > .ac-acts {
   margin-inline-start: auto;
+}
+/* An agent picked from outside the channel: its buttons have plates of their own, which the tray would swallow. */
+.composer-hint.mention-offer {
+  gap: var(--space-2) var(--space-4);
+  padding: 0;
+  background: none;
+}
+/* Under the words, the buttons start at their edge (`.ac-actline`), and wrap where a language's are long. */
+.mention-offer > .mention-offer__acts {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+  margin-inline-start: 0;
 }
 .composer-hint .ag-rc__btn {
   min-height: 0;

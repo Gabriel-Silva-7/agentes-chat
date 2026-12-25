@@ -7,6 +7,7 @@ import {
   type ArtifactContent,
   type ArtifactDeps,
   type ArtifactDetailView,
+  artifactContent,
   type ChoiceQuestion,
   createConversationArtifact,
   getArtifact,
@@ -254,14 +255,9 @@ export async function closePoll(deps: ArtifactDeps, orgId: string, artifactId: s
     .where(and(eq(polls.artifactId, artifactId), eq(polls.orgId, orgId), isNull(polls.closedAt)))
     .returning();
   if (!closed) return null;
-  const [row] = await deps.db
-    .select({ agentId: artifacts.createdById, channelId: artifacts.channelId })
-    .from(artifacts)
-    .where(and(eq(artifacts.id, artifactId), eq(artifacts.orgId, orgId), isNull(artifacts.deletedAt)));
-  if (!row?.channelId) return null;
-  const actor = { type: "agent" as const, agentId: row.agentId, channelId: row.channelId };
-  const a = await getArtifact(deps, actor, orgId, artifactId);
-  if (a.content.kind !== "poll" || !a.channelId) return null;
+  // Not read as the agent: it may be out of the channel by now, and the poll closes all the same.
+  const a = await artifactContent(deps, orgId, artifactId);
+  if (a?.content.kind !== "poll" || !a.channelId) return null;
   const poll = await loadPollView(deps.db, orgId, artifactId, a.channelId);
   await publishChannelEvent(deps.pubsub, { type: "poll.updated", channelId: a.channelId, poll });
   const [run] = await deps.db

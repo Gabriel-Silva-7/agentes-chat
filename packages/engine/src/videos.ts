@@ -28,6 +28,7 @@ import type { ModelGateway } from "./gateway";
 import { readPictureFile } from "./live/assets";
 import { insertMessage, messageView } from "./messages";
 import { enqueue, type JobHandlers } from "./outbox";
+import { askedFromOutside } from "./outsider";
 import { type ProviderFailure, providerFailureOf, replyThreadOf } from "./runs";
 import { untrustedBlock } from "./untrusted";
 
@@ -444,7 +445,7 @@ async function checkAgainLater(deps: VideoDeps, row: VideoRow, now: Date) {
   });
 }
 
-/** The agent's notice about a clip (`video_result`, only for it), in its run's conversation; it wakes the agent. */
+/** The agent's notice about a clip (`video_result`, only for it), in its run's conversation; it wakes the agent while it is there. */
 async function noticeTx(tx: Executor, row: VideoRow, text: string, refs: Record<string, string>) {
   return deliverNotice(tx, {
     orgId: row.orgId,
@@ -455,6 +456,7 @@ async function noticeTx(tx: Executor, row: VideoRow, text: string, refs: Record<
     stretchId: row.stretchId,
     notice: { kind: "video_result", text, refs: { videoRequestId: row.id, ...refs } },
     ...(row.runId ? { forRunId: row.runId } : {}),
+    wake: !(await askedFromOutside(tx, row)),
   });
 }
 

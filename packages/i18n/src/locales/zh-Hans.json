@@ -5190,9 +5190,11 @@
     "inWorkspace": "在工作区中",
     "notInChannel": "不在频道中",
     "everyone": "此对话中的所有人，包括成员和智能体",
-    "offer": "{{name}} 不在这个频道中，看不到这次提及。",
+    "offer": "{{name}} 不在这个频道中。",
     "add": "添加到频道",
     "dismiss": "暂不",
+    "askOnce": "只问一次",
+    "askOnceOn": "{{name}} 只会回复这条消息。",
     "added": "{{name}} 已加入频道。"
   },
   "adminAsk": {

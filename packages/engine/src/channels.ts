@@ -56,7 +56,7 @@ import {
   parseOverrides,
   resolvePermissions,
 } from "./permissions";
-import { refuseRightHand } from "./right-hand";
+import { refuseRightHand, rightHandReaches } from "./right-hand";
 import { isHiddenRoomKey } from "./routine-brief";
 import { accountInUse, readRefusal, STANDING_COLUMNS } from "./standing";
 import {
@@ -996,6 +996,39 @@ async function requirePlacesAgent(
   if (!placesAgentsIn(membership, actorId, channel, await isChannelMember(db, channel.orgId, channel.id, actorId))) {
     throw new ForbiddenError("An agent joins or leaves only the channels you're in or manage");
   }
+}
+
+/**
+ * Of `agentIds`, those a message to `channel` asks once: named in it (`handles`) and out of the channel. Each answers
+ * that message without joining (`askedFromOutside`), so it takes who could add it there (`requirePlacesAgent`). The
+ * others need no ask: an agent of the channel, or the right hand, hears its name by itself.
+ */
+export async function agentsAskedOnce(
+  db: Database,
+  membership: Membership,
+  actorId: string,
+  channel: Channel,
+  input: { agentIds: string[]; handles: string[] },
+): Promise<string[]> {
+  if (input.agentIds.length === 0 || input.handles.length === 0) return [];
+  const outside = await db
+    .select({ id: agents.id })
+    .from(agents)
+    .where(
+      and(
+        eq(agents.orgId, channel.orgId),
+        inArray(agents.id, input.agentIds),
+        inArray(agents.handle, input.handles),
+        isNull(agents.archivedAt),
+        sql`${rightHandReaches(sql`${agents}`, sql`${channel.id}::uuid`)} is not true`,
+        sql`not exists (select 1 from ${channelMembers} cm
+          where cm.channel_id = ${channel.id}::uuid and cm.agent_id = ${agents.id})`,
+      ),
+    );
+  if (outside.length > 0 && channel.kind !== "channel")
+    throw new ValidationError("Only a message in a channel asks an agent that isn't there");
+  for (const { id } of outside) await requirePlacesAgent(db, membership, actorId, channel, id);
+  return outside.map((a) => a.id);
 }
 
 /**

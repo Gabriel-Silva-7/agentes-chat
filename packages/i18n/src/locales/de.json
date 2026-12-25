@@ -5392,9 +5392,11 @@
     "inWorkspace": "Im Workspace",
     "notInChannel": "nicht im Kanal",
     "everyone": "Alle in diesem Gespräch, Personen und Agenten",
-    "offer": "{{name}} ist nicht im Kanal und sieht die Erwähnung nicht.",
+    "offer": "{{name}} ist nicht im Kanal.",
     "add": "Zum Kanal hinzufügen",
     "dismiss": "Nicht jetzt",
+    "askOnce": "Einmal fragen",
+    "askOnceOn": "{{name}} antwortet nur auf diese Nachricht.",
     "added": "{{name}} ist dem Kanal beigetreten."
   },
   "adminAsk": {

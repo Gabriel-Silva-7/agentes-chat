@@ -28,7 +28,7 @@ import { askedByAppOf } from "./app-asker";
 import { type ArtifactDeps, fileFacts, withDeletedArtifacts } from "./artifacts";
 import { audienceSql, notifyBlocked } from "./audience";
 import { missionPrincipal, principalColumns, principalOfRun } from "./authority";
-import { postRefusal, requireChannelAccess } from "./channels";
+import { agentsAskedOnce, postRefusal, requireChannelAccess } from "./channels";
 import { admitCodeMembers, codeAgentSql } from "./code-sessions";
 import { visibleCodingTask } from "./coding/visibility";
 import { CONFIDENTIAL_STUB, confidentialThreadSql, threadIsConfidential, unsealed } from "./confidential";
@@ -803,6 +803,8 @@ export interface NewMessage {
    * person returns the message already written (`duplicate`), with nothing else written. Ignored for agents.
    */
   clientId?: string | null;
+  /** Agents outside the channel this message asks once (`agentsAskedOnce` checked them): its mention reaches them. */
+  askOnce?: string[];
 }
 
 /** A `clientId` as it is stored and claimed: trimmed, at most 64 chars; empty is none. */
@@ -1117,6 +1119,11 @@ export async function insertMessageWithRuns(
   // Where the message may go: no thread, or a top-level message of this channel (`m` checks it too).
   // Who may wake agents here: the person's `talk_to_agents` in this channel (ADR 0134).
   const inChannel = { channelId: sql`${input.channelId}::uuid` };
+  const askOnce = `{${(input.askOnce ?? []).join(",")}}`;
+  /** SQL: what is said here reaches `agent`: it is in the channel, it is the right hand, or this message asks it once. */
+  const reached = (agent: SQL) => sql`(exists (select 1 from ${channelMembers} cm where cm.agent_id = ${agent}.id
+      and cm.channel_id = ${input.channelId}::uuid)
+    or ${rightHandReaches(agent, sql`${input.channelId}::uuid`)} or ${agent}.id = any(${askOnce}::uuid[]))`;
   // A dedicated coding thread belongs to one agent, even between turns. A plain follow-up
   // by the requester addresses that agent in chat. Only its tools can reach the coding app.
   // A shared discussion has no coding card as its root and keeps normal routing. DMs already
@@ -1214,9 +1221,7 @@ export async function insertMessageWithRuns(
         where a.org_id = ${input.orgId}::uuid and a.archived_at is null
           and a.handle = any(${handles}::text[])
           and a.id is distinct from ${agentId}::uuid
-          and (exists (select 1 from ${channelMembers} cm where cm.agent_id = a.id
-              and cm.channel_id = ${input.channelId}::uuid)
-            or ${rightHandReaches(sql`a`, sql`${input.channelId}::uuid`)})
+          and ${reached(sql`a`)}
       ), everyone_agents as (
         -- The agents that answer this person here (the others aren't "blocked": nobody named them), never Lodi, nor
         -- one held (standing.ts: its run would only fail, as the router leaves it out).
@@ -1334,9 +1339,7 @@ export async function insertMessageWithRuns(
           ${audienceSql("a", sql`${userId}::text`, { ...inChannel, plan: false })} as allowed
         from ${agents} a
         where ${startRuns}::boolean and a.org_id = ${input.orgId}::uuid and a.archived_at is null
-          and (exists (select 1 from ${channelMembers} cm where cm.agent_id = a.id
-              and cm.channel_id = ${input.channelId}::uuid)
-            or ${rightHandReaches(sql`a`, sql`${input.channelId}::uuid`)})
+          and ${reached(sql`a`)}
           and a.id not in (select agent_id from answered)
           and a.id <> all(${referenced}::uuid[])
           and (a.id in (select id from mentioned) or a.id in (select agent_id from work_thread)
@@ -1364,6 +1367,8 @@ export async function insertMessageWithRuns(
           and not ${forAnother(sql`r.agent_id`)}
           and r.created_at > now() - ${FLOOR_WINDOW_MS / 1000}::int * interval '1 second'
           and ra.archived_at is null
+          -- Asked once from outside the channel, it hears nothing more of it.
+          and ${reached(sql`ra`)}
           and exists (select 1 from ${channels} c where c.id = ${input.channelId}::uuid and c.kind = 'channel')
           and ${audienceSql("ra", sql`${userId}::text`, inChannel)}
       ), active as (
@@ -1392,6 +1397,9 @@ export async function insertMessageWithRuns(
           and r.agent_id not in (select agent_id from answered)
           and r.agent_id not in (select agent_id from muted)
           and r.agent_id <> all(${referenced}::uuid[])
+          -- Each ask from outside the channel is a run under its own message, the only one whose replies reach it.
+          and (r.agent_id <> all(${askOnce}::uuid[])
+            or ${joinsRun(sql`r`, { thread: sql`coalesce(${threadId}::uuid, ${id}::uuid)` })})
           and (
             (r.agent_id in (select agent_id from answering)
               and (${joinsRun(sql`r`, { thread: sql`coalesce(${threadId}::uuid, ${id}::uuid)` })}
@@ -1757,6 +1765,11 @@ export async function postPersonMessage(
     quotes?: { text: string; messageId?: string | null; artifactId?: string | null }[];
     /** How it reached the server (ADR 0250): `app` by default, for what the person typed in our own apps. */
     origin?: "app" | "mcp" | "surface";
+    /**
+     * "Ask once": agents named in `body` that aren't in the channel, which answer this message without joining it
+     * (`agentsAskedOnce`: by who could add them there).
+     */
+    askOnce?: string[];
     /** On record only: it starts no run, reaches none at work and goes to no router (it asks nothing new). */
     quiet?: boolean;
   },
@@ -1779,6 +1792,8 @@ export async function postPersonMessage(
         threadId: at.rootId,
         replyTo: null,
         openThread: false,
+        // An agent named there comes in by the file's own rules (`admitFileAgents`).
+        askOnce: undefined,
       });
     }
   }
@@ -1813,6 +1828,12 @@ export async function postPersonMessage(
   // A resend found before the judge call (no cost again); a resend racing the first send is caught by the insert.
   const resent = clientId ? await sentWithClientId(deps.db, orgId, userId, clientId) : null;
   if (resent) return resendView(deps, orgId, resent);
+  const askOnce = input.askOnce?.length
+    ? await agentsAskedOnce(deps.db, membership, userId, channel, {
+        agentIds: input.askOnce,
+        handles: await currentHandles(deps.db, orgId, parseMentionHandles(input.body)),
+      })
+    : undefined;
   const judged = { orgId, channelId, userId, body: input.body, threadId: input.threadId };
   const [replyTo, quotes, files, media, addressees, everyone] = await Promise.all([
     // Quotes, files and media: checked and resolved here, so the run's context reads them from the meta (no query there).
@@ -1860,6 +1881,7 @@ export async function postPersonMessage(
     body: input.body,
     origin: input.origin ?? "app",
     clientId,
+    askOnce,
     meta:
       clientId || meta || input.steer === "now"
         ? {

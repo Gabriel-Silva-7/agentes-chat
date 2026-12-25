@@ -27,6 +27,7 @@ import { ownTyped } from "../message-origin";
 import { noticeWriter } from "../notices";
 import { enqueue } from "../outbox";
 import { conversationHasOthers, runItselfReadOutside, runReadOutsideById } from "../outside";
+import { askedFromOutside } from "../outsider";
 import { lineLocale, personBehindCall, typedPersonBehindCall } from "../requester";
 import { isRightHand } from "../right-hand";
 import { lodiPrefsOf } from "../right-hand-prefs";
@@ -891,7 +892,7 @@ async function conversationOf(db: Database, run: typeof agentRuns.$inferSelect) 
     .from(messages)
     .where(and(eq(messages.orgId, run.orgId), eq(messages.agentRunId, run.id)));
   const until = last?.at ? new Date(last.at) : (trigger?.createdAt ?? new Date());
-  const threadId = trigger?.threadId ?? null;
+  const threadId = trigger?.threadId ?? ((await askedFromOutside(db, run)) ? run.threadRootId : null);
   const rows: ConversationMessage[] = await db
     .select()
     .from(messages)

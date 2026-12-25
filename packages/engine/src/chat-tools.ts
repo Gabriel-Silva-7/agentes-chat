@@ -22,6 +22,7 @@ import {
 } from "./messages";
 import { enqueue } from "./outbox";
 import { runReadOutsideById } from "./outside";
+import { readThreadOf } from "./outsider";
 import { actingRoutineOfCall, personBehindCall, triggerPerson } from "./requester";
 import { isRightHandId } from "./right-hand";
 import { isHiddenRoomKey } from "./routine-brief";
@@ -800,9 +801,9 @@ const REACT_LOOKBACK = 50;
  * is in one (`threadRootId` is the root) or answers under its trigger (ADR 0214), else the channel's main timeline.
  * `id`: that one message only.
  */
-function conversationMessages(ctx: ToolContext, id?: string) {
+async function conversationMessages(ctx: ToolContext, id?: string) {
   const m = schema.messages;
-  const inThread = ctx.threadRootId !== ctx.triggerMessageId || ctx.replyInThread === true;
+  const inThread = (await readThreadOf(ctx.db, ctx)) !== null;
   return ctx.db
     .select({
       id: m.id,
