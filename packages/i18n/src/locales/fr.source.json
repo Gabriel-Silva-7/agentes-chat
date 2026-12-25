@@ -38040,7 +38040,7 @@
     "value": "That link was already used. If it didn't connect, start again from Apps."
   },
   "oauthReturn.otherAccount": {
-    "value": "Finish with the account that started it. This browser is signed in with another one."
+    "value": "Start again with the account that started it. This browser is signed in with another one."
   },
   "oauthReturn.failed": {
     "value": "Couldn't connect. Try again in a moment."

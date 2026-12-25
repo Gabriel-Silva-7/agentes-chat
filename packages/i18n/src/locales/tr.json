@@ -15557,7 +15557,7 @@
     "cancelled": "Bağlantı iptal edildi. Hiçbir şey değişmedi.",
     "expired": "Bu bağlantının süresi doldu. Uygulamalar bölümünden yeniden başlayın.",
     "used": "Bu bağlantı zaten kullanıldı. Bağlanmadıysa Uygulamalar bölümünden yeniden başlayın.",
-    "otherAccount": "İşlemi başlatan hesapla bitirin. Bu tarayıcıda başka bir hesapla giriş yapılmış.",
+    "otherAccount": "İşlemi başlatan hesapla yeniden başlayın. Bu tarayıcıda başka bir hesapla giriş yapılmış.",
     "failed": "Bağlanılamadı. Biraz sonra tekrar deneyin."
   },
   "repos": {

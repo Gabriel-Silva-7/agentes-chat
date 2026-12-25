@@ -16229,7 +16229,7 @@
     "cancelled": "Il collegamento è stato annullato. Non è cambiato niente.",
     "expired": "Quel link è scaduto. Ricomincia da App.",
     "used": "Quel link è già stato usato. Se non si è collegato, ricomincia da App.",
-    "otherAccount": "Completa con l'account che l'ha avviato. Questo browser ha effettuato l'accesso con un altro.",
+    "otherAccount": "Ricomincia con l'account usato all'inizio. Questo browser ha effettuato l'accesso con un altro.",
     "failed": "Impossibile collegarsi. Riprova tra un attimo."
   },
   "repos": {

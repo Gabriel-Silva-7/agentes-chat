@@ -15049,7 +15049,7 @@
     "cancelled": "Koneksi dibatalkan. Tidak ada yang berubah.",
     "expired": "Tautan itu sudah kedaluwarsa. Mulai lagi dari Aplikasi.",
     "used": "Tautan itu sudah dipakai. Jika belum terhubung, mulai lagi dari Aplikasi.",
-    "otherAccount": "Selesaikan dengan akun yang memulainya. Browser ini masuk dengan akun lain.",
+    "otherAccount": "Mulai lagi dengan akun yang memulainya. Browser ini masuk dengan akun lain.",
     "failed": "Tidak bisa terhubung. Coba lagi sebentar lagi."
   },
   "repos": {

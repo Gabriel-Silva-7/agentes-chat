@@ -1413,7 +1413,7 @@ export async function claimOAuthState(deps: Pick<ConnectorDeps, "db" | "now">, u
   if (!row || row.expiresAt <= at)
     throw new ConflictError("This authorization link is invalid or expired", "oauth.link_expired");
   if (row.userId !== user.id)
-    throw new ForbiddenError("Finish connecting with the account that started it", "oauth.other_account");
+    throw new ForbiddenError("Start connecting again with the account that started it", "oauth.other_account");
   const claimed = await deps.db
     .update(oauthStates)
     .set({ usedAt: at })

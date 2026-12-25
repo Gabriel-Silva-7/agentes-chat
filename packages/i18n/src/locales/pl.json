@@ -16815,7 +16815,7 @@
     "cancelled": "Połączenie anulowano. Nic się nie zmieniło.",
     "expired": "Ten link wygasł. Zacznij od nowa w Aplikacjach.",
     "used": "Ten link został już użyty. Jeśli połączenie się nie udało, zacznij od nowa w Aplikacjach.",
-    "otherAccount": "Dokończ na koncie, które to rozpoczęło. Ta przeglądarka jest zalogowana na inne.",
+    "otherAccount": "Zacznij od nowa na koncie, które to rozpoczęło. Ta przeglądarka jest zalogowana na inne.",
     "failed": "Nie udało się połączyć. Spróbuj ponownie za chwilę."
   },
   "repos": {

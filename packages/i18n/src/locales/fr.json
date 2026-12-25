@@ -16202,7 +16202,7 @@
     "cancelled": "La connexion a été annulée. Rien n'a changé.",
     "expired": "Ce lien a expiré. Recommencez depuis Applications.",
     "used": "Ce lien a déjà été utilisé. Si la connexion n'a pas abouti, recommencez depuis Applications.",
-    "otherAccount": "Terminez avec le compte qui a commencé. Ce navigateur est connecté avec un autre.",
+    "otherAccount": "Recommencez avec le compte utilisé au départ. Ce navigateur est connecté avec un autre.",
     "failed": "Connexion impossible. Réessayez dans un instant."
   },
   "repos": {
