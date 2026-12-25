@@ -27,6 +27,7 @@ import {
   connectCustomServer,
   connectorListing,
   createAgent,
+  createArtifact,
   createChannel,
   createConnectorToolSource,
   createFileArtifact,
@@ -712,13 +713,27 @@ describe("tools through Composio", () => {
         },
       },
     });
+    // The file's own ending after its id is the same file.
+    await call(gateway, ctx, "google_drive_upload_file", { file_to_upload: `${xlsx.id}.xlsx` });
+    expect(w.fake.state.uploads[1]).toMatchObject({ name: "consolidado.xlsx", data });
+    // A document written here goes as the format its id ends with; one it can't be is said, nothing sent.
+    const doc = await createArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
+      title: "Quarterly plan",
+      content: { kind: "document", markdown: "Grow." },
+      channelId: f.general.id,
+    });
+    const word = await call(gateway, ctx, "google_drive_upload_file", { file_to_upload: `file ${doc.id}.docx` });
+    expect(word).toMatchObject({ type: "result", output: { isError: false } });
+    expect(w.fake.state.uploads.at(-1)).toMatchObject({ name: "Quarterly plan.docx" });
+    const text = await call(gateway, ctx, "google_drive_upload_file", { file_to_upload: `${doc.id}.txt` });
+    expect(text).toMatchObject({ type: "result", output: { isError: true } });
     // A path on the computer, or anything that isn't a Drive file: said plainly, nothing sent.
     const path = await call(gateway, ctx, "google_drive_upload_file", {
       file_to_upload: "/workspace/out/relatorio.docx",
     });
     if (path.type !== "result") throw new Error(`expected a result, got ${path.type}`);
     expect(path.output).toMatchObject({ isError: true, content: expect.stringContaining("upload_file") });
-    expect(w.fake.state.uploads).toHaveLength(1);
+    expect(w.fake.state.uploads).toHaveLength(3);
   });
 
   test("replacing a Drive file and the trash follow the agent's approval setting", async () => {
@@ -816,6 +831,8 @@ describe("tools through Composio", () => {
     expect(await replace("g1", `file ${goesIn}`)).toBe(
       `Price list.xlsx\nprices- october.xlsx\nupload_update_file · fileId=g1 · file_to_upload=file ${goesIn}`,
     );
+    // The format it goes as after its id changes nothing on the card.
+    expect(await replace("g1", `${goesIn}.xlsx`)).toStartWith("Price list.xlsx\nprices- october.xlsx\n");
     // One it can't read, or that is no file: never named, and the card asks.
     const board = await createChannel(f.db, f.owner.id, f.org.id, { name: "board", visibility: "private" });
     const unread = await fileOf("Salaries.xlsx", board.id);

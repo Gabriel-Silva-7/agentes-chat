@@ -7,6 +7,7 @@ import {
   markdownToPdf,
   parseMarkdown,
   parseTrueType,
+  pdfDraws,
   type TrueTypeFont,
 } from "../src";
 import { pdfImage, pdfPicture } from "../src/office/pdf-images";
@@ -113,6 +114,12 @@ test("pictures on their own line are drawn as images; one not given shows its al
   expect(pdf).toContain("(ícone ");
   expect(pdf).not.toContain("asset:");
   checkXref(pdf);
+});
+
+test("the letters a PDF draws: Latin and Cyrillic; no other script, and no emoji", () => {
+  for (const text of ["Ação, ß, ğ, ő, ế\n\t“€ 5” – ok?", "Привет, ґїє", ""]) expect(pdfDraws(text)).toBe(true);
+  for (const text of ["Γειά", "مرحبا", "שלום", "สวัสดี", "नमस्ते", "日本", "한국", "Done ✅"])
+    expect(pdfDraws(text)).toBe(false);
 });
 
 test("a WebP picture is drawn too (through a PNG)", async () => {

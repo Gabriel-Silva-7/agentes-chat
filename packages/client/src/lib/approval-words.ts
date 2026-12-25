@@ -523,6 +523,9 @@ export function ownRequestWords(approval: Pick<Approval, "tool" | "params">): st
 export const approvalValues = (approval: ValuedApproval, options: ValueOptions = {}): [string, string][] =>
   readValues(approval, options).values;
 
+/** An id alone, as tools take one: a Drive file's may come after "file" and end with the format it goes as. */
+const isBareId = (text: string) => isUuid(text.replace(/^file /i, "").replace(/\.\w+$/, ""));
+
 type ValuedApproval = Pick<Approval, "params" | "connector" | "email"> &
   Partial<Pick<Approval, "tool" | "scope" | "detail">>;
 interface ValueOptions {
@@ -578,8 +581,9 @@ function readValues(
       if (letter && (k === "subject" || k === "to" || (BODY_KEYS as readonly string[]).includes(k))) continue;
       if (plain(v)) {
         const text = typeof v === "number" && formatNumber ? formatNumber(v) : sentText(String(v).trim());
-        if (long || (text && text.length <= 60 && !isUuid(text))) out.push([label, text]);
+        if (long || (text && text.length <= 60 && !isBareId(text))) out.push([label, text]);
       } else if (Array.isArray(v) && v.length > 0 && v.every(plain)) {
+        if (!long && v.every((item) => isBareId(String(item).trim()))) continue;
         // A list of names (the branches to delete) is one value; on a card it is cut, never left out.
         const text = sentText(v.map(String).join(", "));
         out.push([label, long || text.length <= 60 ? text : `${text.slice(0, 59)}…`]);

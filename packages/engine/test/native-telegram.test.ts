@@ -4,6 +4,8 @@ import {
   type ConnectorDeps,
   createAgent,
   createApiKeyConnection,
+  createArtifact,
+  createFileArtifact,
   createNativeConnectorToolSource,
   createRoutine,
   createScheduleToolSource,
@@ -68,7 +70,11 @@ function deps(http: typeof fetch, publicUrl = "https://chat.example.com"): Conne
 async function world(http: typeof fetch, publicUrl?: string) {
   f = await setup({
     toolSources: [
-      { name: "native", tools: (ctx) => createNativeConnectorToolSource(deps(http, publicUrl)).tools(ctx) },
+      {
+        name: "native",
+        tools: (ctx) =>
+          createNativeConnectorToolSource({ ...deps(http, publicUrl), artifacts: f.artifactDeps }).tools(ctx),
+      },
     ],
   });
   return runContext(f);
@@ -391,6 +397,34 @@ test("the tools: chats it heard, a chat's messages with its own sends, Telegram'
   const limited = await call(again, "telegram_send_message", { chat_id: "5150", text: "oi" });
   expect(limited).toMatchObject({ isError: true, data: { code: "connector.rate_limited" } });
   expect(limited.content).toContain("Nothing was sent.");
+});
+
+test("a document written here goes to a chat as the file its id ends with", async () => {
+  const tg = fakeTelegram({ sendDocument: () => ({ message_id: 78, chat: { id: 5150, type: "private" }, date: 1 }) });
+  const ctx = await world(tg.http);
+  await createApiKeyConnection(deps(tg.http), f.owner.id, f.org.id, { connector: "telegram", apiKey: TOKEN });
+  const doc = await createArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
+    title: "Opening hours",
+    content: { kind: "document", markdown: "Saturday, 9 to 13." },
+    channelId: f.general.id,
+  });
+  const sent = await call(ctx, "telegram_send_file", { chat_id: "5150", file: `${doc.id}.docx` });
+  expect(sent.content).toBe("Sent Opening hours.docx (message 78).");
+  expect(tg.calls.at(-1)).toMatchObject({ method: "sendDocument", body: { document: { name: "Opening hours.docx" } } });
+  // Over what Telegram takes from a bot: refused from its stored size.
+  const big = await createFileArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
+    title: "film.bin",
+    name: "film.bin",
+    bytes: new Uint8Array([1]),
+    channelId: f.general.id,
+  });
+  await f.db
+    .update(schema.artifactVersions)
+    .set({ size: 50 * 1024 * 1024 + 1 })
+    .where(eq(schema.artifactVersions.artifactId, big.id));
+  const refused = await call(ctx, "telegram_send_file", { chat_id: "5150", file: big.id });
+  expect(refused).toMatchObject({ isError: true, content: expect.stringContaining("max 50 MB") });
+  expect(tg.calls.filter((c) => c.method === "sendDocument")).toHaveLength(1);
 });
 
 test("a sensitive tool asks, and a token Telegram stops taking marks the bot to reconnect", async () => {

@@ -213,6 +213,16 @@ describe("an approval's values", () => {
     expect(approvalValues(listed, { long: true })).toEqual([["Tools", '[{"slug":"X"}]']]);
   });
 
+  test("a card leaves out a bare id, a Drive file's with the format it goes as too; the details keep it", () => {
+    const id = "0199c0de-1111-7222-8333-444455556666";
+    for (const file of [id, `${id}.pdf`, `file ${id}.docx`, [`${id}.png`, id]]) {
+      const a = { params: { chat_id: "5150", file }, connector: "telegram" };
+      expect(approvalValues(a)).toEqual([["Chat id", "5150"]]);
+      expect(approvalValues(a, { long: true })).toHaveLength(2);
+    }
+    expect(approvalValues({ params: { file: "plan.pdf" }, connector: "telegram" })).toEqual([["File", "plan.pdf"]]);
+  });
+
   test("the details leave nothing out: empty values, what is inside an object, direction characters", () => {
     const params = {
       name: "list_records",

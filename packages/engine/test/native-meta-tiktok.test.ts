@@ -165,7 +165,7 @@ test("Threads: a post is a container, then a publish; a picture goes by our link
   const text = await result(ctx, "threads_create_post", { text: "Novidade!" });
   expect(text.content).toBe("Posted on Threads: https://www.threads.com/@acme/post/p1.");
   const file = await picture();
-  await result(ctx, "threads_create_post", { text: "Com foto", media: [file.id] });
+  await result(ctx, "threads_create_post", { text: "Com foto", media: [`${file.id}.png`] });
   const container = v.calls.filter((c) => c.key === "POST graph.threads.com/v1.0/me/threads").at(-1);
   expect(container?.body.media_type).toBe("IMAGE");
   const link = container?.body.image_url ?? "";

@@ -148,13 +148,14 @@ export function createNativeConnectorToolSource(
         http,
         db: ctx.db,
         ctx,
-        file: async (id) => {
+        file: async (id, maxBytes) => {
           if (!deps.artifacts) throw new NativeError("connector.failed", "The Drive isn't available on this server.");
-          return fileBytesOf({ ...deps.artifacts, db: ctx.db }, actor, ctx.orgId, id);
+          return fileBytesOf({ ...deps.artifacts, db: ctx.db }, actor, ctx.orgId, id, maxBytes);
         },
         mediaLink: async (id) => {
           await call.file(id);
-          return deps.media ? deps.media(ctx.orgId, id) : null;
+          // The id may carry the file's ending (`<id>.png`); the link is signed for the id.
+          return deps.media ? deps.media(ctx.orgId, id.slice(0, 36)) : null;
         },
       };
       const out = await tool.run(input, call);

@@ -28,6 +28,7 @@ import {
 } from "./connections";
 import { reconnectTarget, storeCustomConnection } from "./custom";
 import type { McpConnect, McpSession, McpTool } from "./mcp";
+import { SENT_DOCUMENT_HINT } from "./native/types";
 import { oauthReturnTo } from "./oauth-return";
 import {
   type ComposioWay,
@@ -104,8 +105,7 @@ export function withDriveFileArgs(schema: Record<string, unknown>): Record<strin
     properties[name] = {
       type: "string",
       file_uploadable: true,
-      description:
-        'A file of the workspace\'s Drive, by its id ("file <id>" works too): an .xlsx, a .docx, a PDF, any file as it is. A file on your computer goes to the Drive first with upload_file, which answers with its id.',
+      description: `A file of the workspace's Drive, by its id ("file <id>" works too): an .xlsx, a .docx, a PDF, any file as it is. ${SENT_DOCUMENT_HINT} A file on your computer goes to the Drive first with upload_file, which answers with its id.`,
     };
   }
   return { ...schema, properties };

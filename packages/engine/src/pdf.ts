@@ -114,6 +114,17 @@ export function brandFonts(): Brand | null {
   return brand;
 }
 
+/** Whether our PDFs draw every character of `text` in their text font: a missing one shows as an empty box or "?". */
+export function pdfDraws(text: string): boolean {
+  const font = brandFonts()?.F1;
+  for (const ch of text) {
+    if (/\s/.test(ch)) continue;
+    const drawn = font ? font.glyphOf(ch.codePointAt(0) ?? 0) !== 0 : ch === "?" || toWinAnsi(ch)[0] !== 63;
+    if (!drawn) return false;
+  }
+  return true;
+}
+
 /** Fonts of one document: brand (embedded, glyphs used are tracked) or the standard ones. */
 let active: Brand | null = null;
 let usedGlyphs: Record<"F1" | "F2" | "F3", Map<number, number>> = { F1: new Map(), F2: new Map(), F3: new Map() };
