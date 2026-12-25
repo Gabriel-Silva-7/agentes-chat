@@ -1,3 +1,4 @@
+import { reconnectStep } from "@agenteschat/client/lib/backoff";
 import { CLOUD_SERVER } from "@agenteschat/client/lib/server";
 import { compareVersions, isNewer, parseVersion } from "@agenteschat/client/lib/versions";
 
@@ -5,13 +6,18 @@ export { compareVersions, isNewer };
 
 /**
  * The "new version" check (ADR 0036 §9): `GET https://app.agentes.chat/api/desktop/latest?target=…&arch=…`
- * at start and every 6 hours. A newer version shows the notes and "Update and reopen" (the Tauri
- * updater, `update_install`); the download link and the manual steps are the fallback.
+ * at start and every 6 hours, sooner after one that failed. A newer version shows the notes and "Update and reopen"
+ * (the Tauri updater, `update_install`); the download link and the manual steps are the fallback.
  */
 
 /** Where the app's own updates come from, whichever server it opens. */
 export const SITE_URL = CLOUD_SERVER;
 export const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
+const CHECK_AGAIN_MS = 15_000;
+
+/** The wait before the next check, after `failures` in a row (a network not up yet at login): 15 s, 30 s, 1 min… */
+export const nextCheckIn = (failures: number) =>
+  failures ? reconnectStep(failures - 1, CHECK_AGAIN_MS, CHECK_EVERY_MS) : CHECK_EVERY_MS;
 
 /** The release's target for Rust's OS name (`std::env::consts::OS`), as the updater names it too. */
 export function targetParam(os: string): string {
@@ -124,7 +130,12 @@ export interface UpdateTry {
   version: string;
   /** Not again before then (ms). */
   next: number;
+  /** It got to the install. Said right before it: the version that reads this and is still the old one was refused. */
+  installed?: boolean;
 }
+/** Whether this computer refused to install `version` by itself, so the app says how to do it by hand. */
+export const installRefused = (last: UpdateTry | null, version: string | undefined) =>
+  last?.installed === true && last.version === version;
 export const UPDATE_TRY_PREF = "updateTry";
 export const TRY_EVERY_MS = 6 * 60 * 60 * 1000;
 /** Downloaded and dropped, since someone came back meanwhile. */

@@ -25,6 +25,10 @@ const ANSWER_WITHIN: Duration = Duration::from_secs(2);
 /// How long after a start at login an app nobody opened yet updates at once.
 const FRESH: Duration = Duration::from_secs(10 * 60);
 
+/// How an app whose update couldn't be installed is opened again, by the installer (installer.nsi `.onInstFailed`) or by
+/// itself when Windows refused that one: as it was, as after an update.
+pub const NOT_UPDATED_ARG: &str = "--not-updated";
+
 /// How the main window opens.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -42,7 +46,8 @@ pub enum Opens {
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct Back {
     at: u64,
-    /// The version that left it: still the one that runs, the install failed, and this start is the person's own.
+    /// The version that left it: still the one that runs, the install failed, and this start is the person's own
+    /// unless it says otherwise (`NOT_UPDATED_ARG`).
     from: String,
     pub window: Opens,
     page: Option<String>,
@@ -81,16 +86,22 @@ pub fn forget(app: &AppHandle) {
 pub fn take(app: &AppHandle) -> Option<Back> {
     let bytes = std::fs::read(file(app)?).ok()?;
     forget(app);
-    left_by_another(&bytes, now(), &version(app))
+    let failed = std::env::args().any(|a| a == NOT_UPDATED_ARG);
+    let back = left_before(&bytes, now(), &version(app), failed)?;
+    if back.from == version(app) {
+        crate::health::note(app, "the update wasn't installed: the version that was here is open again");
+    }
+    Some(back)
 }
 
 fn version(app: &AppHandle) -> String {
     app.package_info().version.to_string()
 }
 
-fn left_by_another(bytes: &[u8], now: u64, running: &str) -> Option<Back> {
+/// `failed`: this start is the one after an update that couldn't be installed.
+fn left_before(bytes: &[u8], now: u64, running: &str, failed: bool) -> Option<Back> {
     let back: Back = serde_json::from_slice(bytes).ok()?;
-    (back.from != running && back.at <= now && now - back.at <= WITHIN_SECS).then_some(back)
+    ((failed || back.from != running) && back.at <= now && now - back.at <= WITHIN_SECS).then_some(back)
 }
 
 fn as_it_is(app: &AppHandle) -> Opens {
@@ -261,19 +272,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn what_an_update_left_is_read_back_only_while_recent_and_by_another_version() {
+    fn what_an_update_left_is_read_back_while_recent_by_another_version_or_after_a_failed_install() {
         let page = "https://chat.example.com/org/o1/c/c1";
         let left = Back { at: 1000, from: "1.0.0".into(), window: Opens::Minimized, page: Some(page.into()) };
         let bytes = serde_json::to_vec(&left).unwrap();
-        let back = left_by_another(&bytes, 1000 + WITHIN_SECS, "1.0.1").unwrap();
+        let back = left_before(&bytes, 1000 + WITHIN_SECS, "1.0.1", false).unwrap();
         assert_eq!(back.window, Opens::Minimized);
         assert_eq!(back.page().unwrap().as_str(), page);
-        assert_eq!(left_by_another(&bytes, 1001 + WITHIN_SECS, "1.0.1"), None);
-        assert_eq!(left_by_another(&bytes, 999, "1.0.1"), None, "the clock went back");
-        assert_eq!(left_by_another(&bytes, 1000, "1.0.0"), None, "the install failed");
-        assert_eq!(left_by_another(b"{}", 1000, "1.0.1"), None);
+        assert_eq!(left_before(&bytes, 1001 + WITHIN_SECS, "1.0.1", false), None);
+        assert_eq!(left_before(&bytes, 999, "1.0.1", false), None, "the clock went back");
+        assert_eq!(left_before(&bytes, 1000, "1.0.0", false), None, "the install failed, and the person opened it");
+        let again = left_before(&bytes, 1000, "1.0.0", true).unwrap();
+        assert_eq!(again.window, Opens::Minimized, "the install failed, and it opened again by itself");
+        assert_eq!(left_before(&bytes, 1001 + WITHIN_SECS, "1.0.0", true), None);
+        assert_eq!(left_before(b"{}", 1000, "1.0.1", false), None);
         let odd = Back { at: 1000, from: "1.0.0".into(), window: Opens::Hidden, page: Some("not a page".into()) };
         assert_eq!(odd.page(), None);
+    }
+
+    #[test]
+    fn the_installer_opens_the_app_again_with_the_same_word() {
+        assert!(include_str!("../installer/installer.nsi").contains(&format!("\"{NOT_UPDATED_ARG}\"")));
     }
 
     #[cfg(unix)]

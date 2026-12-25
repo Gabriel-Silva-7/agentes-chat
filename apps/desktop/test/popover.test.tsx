@@ -19,6 +19,7 @@ import { DesktopStore, pairedHomes } from "../src/control/store";
 import {
   AUTO_UPDATE_PREF,
   DROPPED_WAIT_MS,
+  installRefused,
   TRY_EVERY_MS,
   UPDATE_TRY_PREF,
   type UpdateMoment,
@@ -30,17 +31,17 @@ import { createFakeHost, type FakeHost } from "../src/host/fake";
 import { createDesktopI18n } from "../src/i18n";
 import { ToastProvider } from "../src/ui/Toast";
 import { Popover } from "../src/windows/Popover";
+import { noRelease } from "./release";
 import { until } from "./until";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-// The menu checks agentes.chat for a desktop update: tests stay off the network, so no release yet. And
-// intersections come by hand (happy-dom reports none), to the observer watching inside a given root.
-const realFetch = globalThis.fetch;
+noRelease();
+
+// Intersections come by hand (happy-dom reports none), to the observer watching inside a given root.
 const realObserver = globalThis.IntersectionObserver;
 const observers: { root: unknown; callback: IntersectionObserverCallback }[] = [];
 beforeAll(() => {
-  globalThis.fetch = (async () => new Response(null, { status: 404 })) as unknown as typeof fetch;
   globalThis.IntersectionObserver = class {
     constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
       observers.push({ root: options?.root, callback });
@@ -51,7 +52,6 @@ beforeAll(() => {
   } as unknown as typeof IntersectionObserver;
 });
 afterAll(() => {
-  globalThis.fetch = realFetch;
   globalThis.IntersectionObserver = realObserver;
 });
 
@@ -245,7 +245,7 @@ describe("the menu's banners say only what matters there", () => {
           ),
         );
         const tried = readPref<UpdateTry | null>(UPDATE_TRY_PREF, null);
-        return { did, wait: tried ? tried.next - Date.now() : null, version: tried?.version };
+        return { did, wait: tried ? tried.next - Date.now() : null, version: tried?.version, tried };
       } finally {
         setSystemTime();
         writePref(UPDATE_TRY_PREF, null);
@@ -254,19 +254,35 @@ describe("the menu's banners say only what matters there", () => {
     }
 
     test("downloaded, looked at again and installed; the same version not again for six hours", async () => {
-      const { did, wait, version } = await tries("install", [{}]);
+      const { did, wait, version, tried } = await tries("install", [{}]);
       expect(did).toEqual(["look", "fetch", "look", "install"]);
       expect(version).toBe("9.9.9");
       expect(wait).toBeGreaterThan(TRY_EVERY_MS - 60_000);
+      // Still the old version when this is read: the install was refused, and the menu says how to do it by hand.
+      expect(installRefused(tried, "9.9.9")).toBe(true);
+      await withUpdate(() => {
+        writePref(UPDATE_TRY_PREF, tried);
+        return withMenu(
+          (el) =>
+            expect(banners(el)).toContainEqual({
+              ...update,
+              line: "Couldn't update on its own. Download and install it by hand.",
+            }),
+          noAgents(),
+          (el) => banners(el).length > 0,
+        );
+      });
+      writePref(UPDATE_TRY_PREF, null);
     });
     test("someone back when it is downloaded: dropped, and tried again an hour later", async () => {
-      const { did, wait } = await tries("drop", [{}, { idleSecs: 2 }]);
+      const { did, wait, tried } = await tries("drop", [{}, { idleSecs: 2 }]);
+      expect(installRefused(tried, "9.9.9")).toBe(false);
       expect(did).toEqual(["look", "fetch", "look", "drop"]);
       expect(wait).toBeLessThanOrEqual(DROPPED_WAIT_MS);
       expect(wait).toBeGreaterThan(DROPPED_WAIT_MS - 60_000);
     });
     test("someone there: nothing is downloaded, and nothing counts as a try", async () => {
-      expect(await tries("look", [{ idleSecs: 2 }])).toEqual({ did: ["look"], wait: null, version: undefined });
+      expect(await tries("look", [{ idleSecs: 2 }])).toMatchObject({ did: ["look"], wait: null, tried: null });
     });
     test("switched off, or tried a moment ago: not even a look", async () => {
       expect((await tries(undefined, [{}], () => writePref(AUTO_UPDATE_PREF, false))).did).toEqual([]);

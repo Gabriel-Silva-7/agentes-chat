@@ -2,9 +2,11 @@ import { describe, expect, test } from "bun:test";
 import {
   archParam,
   autoUpdateOn,
+  CHECK_EVERY_MS,
   compareVersions,
   isNewer,
   latestUrl,
+  nextCheckIn,
   noteLines,
   parseLatest,
   quietMoment,
@@ -32,6 +34,12 @@ describe("compareVersions", () => {
     expect(isNewer("0.1.0", "0.1.0")).toBe(false);
     expect(isNewer("garbage", "0.1.0")).toBe(false);
   });
+});
+
+test("a check that failed is made again soon, and later each time, never past the usual wait", () => {
+  expect(nextCheckIn(0)).toBe(CHECK_EVERY_MS);
+  expect([1, 2, 3, 4].map(nextCheckIn)).toEqual([15_000, 30_000, 60_000, 120_000]);
+  expect(nextCheckIn(50)).toBe(CHECK_EVERY_MS);
 });
 
 describe("latest release", () => {

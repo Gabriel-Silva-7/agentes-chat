@@ -12,7 +12,9 @@ import { AppProvider } from "../src/app";
 import type { Essential } from "../src/control/essentials";
 import type { LocalServerStatus } from "../src/control/local-server";
 import { DesktopStore } from "../src/control/store";
+import { UPDATE_TRY_PREF, type UpdateTry } from "../src/control/version";
 import type { UpdateCheck } from "../src/hooks";
+import { writePref } from "../src/hooks";
 import { createFakeHost, type FakeHost, type HereOptions, layerModeFor, type Scenario } from "../src/host/fake";
 import { type AppLocale, createDesktopI18n } from "../src/i18n";
 import { Advanced } from "../src/layer/settings/Advanced";
@@ -22,9 +24,12 @@ import { sectionFor, sectionsOf } from "../src/layer/settings/sections";
 import { About, Updates } from "../src/layer/settings/Updates";
 import { ToastProvider } from "../src/ui/Toast";
 import { InternetRow } from "../src/windows/InternetRow";
+import { noRelease } from "./release";
 import { until } from "./until";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+noRelease();
 
 /**
  * Settings › This computer (ADR 0265) on a fake host, once `ready` says it shows what the test looks at.
@@ -1717,6 +1722,47 @@ describe("App settings › Updates", () => {
         expect(primaries(el)).toEqual(["Download version 9.9.9"]);
       },
     ));
+
+  test("a version this computer refused when the app tried by itself: the way by hand is there with nothing pressed", async () => {
+    const tried = (over: Partial<UpdateTry>) =>
+      writePref(UPDATE_TRY_PREF, { version: "9.9.9", next: Date.now() + 60_000, ...over });
+    const shows = (filled: string) =>
+      pane(
+        "selfhost",
+        <Updates update={update({ latest, available: true })} />,
+        (el) => primaries(el).length > 0,
+        (el) => expect(primaries(el)).toEqual([filled]),
+      );
+    try {
+      tried({ installed: true });
+      await shows("Download version 9.9.9");
+      // Dropped before the install, or another version's: the usual button.
+      tried({});
+      await shows("Update and reopen");
+      tried({ installed: true, version: "9.9.8" });
+      await shows("Update and reopen");
+    } finally {
+      writePref(UPDATE_TRY_PREF, null);
+    }
+  });
+
+  test("the settings look for a newer version as they open: its button is there with nothing pressed", async () => {
+    const offline = globalThis.fetch;
+    globalThis.fetch = (async () => Response.json(latest)) as unknown as typeof fetch;
+    try {
+      await pane(
+        "selfhost",
+        <Settings section="app" />,
+        (el) => row(el, "Version 0.6.0")?.line === "Version 9.9.9 is available",
+        (el) =>
+          expect(rowEl(el, "Version 0.6.0")?.querySelector(".ac-setrow__end button")?.textContent).toBe(
+            "Update and reopen",
+          ),
+      );
+    } finally {
+      globalThis.fetch = offline;
+    }
+  });
 
   test("up to date: said in the ok colour on the version's row, with Check now at its end", () =>
     pane(

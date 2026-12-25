@@ -9,6 +9,8 @@
 //! web view.
 
 mod address;
+#[cfg(target_os = "windows")]
+mod alt_key;
 mod always_on;
 mod app_icon;
 mod app_layer;
@@ -666,6 +668,9 @@ struct Updating {
 }
 
 const UPDATE_PROGRESS_EVENT: &str = "update://progress";
+/// What an update ends with that is no failure of it.
+const CANCELLED: &str = "cancelled";
+const ALREADY_DOWNLOADING: &str = "already downloading";
 
 /// The newer version, signed with the key built into the app (checked by the plugin), or none. Err "cancelled": Cancel
 /// dropped the check or the download. `by_itself`: the app's own download, which says no progress, gives way to one the
@@ -675,7 +680,7 @@ async fn download_update(app: &AppHandle, by_itself: bool) -> Result<Option<(Upd
     {
         let mut going = updating.going.lock().unwrap_or_else(|e| e.into_inner());
         if by_itself && going.is_some() {
-            return Err("already downloading".into());
+            return Err(ALREADY_DOWNLOADING.into());
         }
         if let Some((_, abort)) = going.take() {
             abort();
@@ -735,27 +740,111 @@ async fn download_update(app: &AppHandle, by_itself: bool) -> Result<Option<(Upd
     }
     match done {
         Ok(found) => found.map_err(|e| e.to_string()),
-        Err(_) => Err("cancelled".into()),
+        Err(_) => Err(CANCELLED.into()),
     }
 }
 
 /// Installs it, stops the runners and the server here, and opens the new version, which starts its own.
 fn install_update(app: AppHandle, update: Update, bytes: Vec<u8>, by_itself: bool) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    may_run(&app, &update, &bytes).map_err(|e| update_failed(&app, e.to_string()))?;
     comeback::keep(&app, by_itself);
     // Windows: the installer runs and the app ends here.
     if let Err(e) = update.install(bytes) {
+        let e = update_failed(&app, e.to_string());
+        // Refused after all, with everything closed for it (`on_before_exit`): this version opens again as it was.
+        #[cfg(target_os = "windows")]
+        if app.state::<Runners>().is_shut_down() {
+            if let Ok(exe) = tauri::utils::platform::current_exe() {
+                let _ = Command::new(exe).arg(comeback::NOT_UPDATED_ARG).spawn();
+            }
+            std::process::exit(0);
+        }
         comeback::forget(&app);
-        return Err(e.to_string());
+        return Err(e);
     }
     leave(app, if by_itself { Then::ReopenBehind } else { Then::Reopen });
     Ok(())
+}
+
+/// Whether Windows lets this installer run (a company's rule, an antivirus), found out before anything closes for it:
+/// it is started paused, and ended before it does anything.
+#[cfg(target_os = "windows")]
+fn may_run(app: &AppHandle, update: &Update, bytes: &[u8]) -> io::Result<()> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_SUSPENDED: u32 = 0x4;
+    // Named as the updater's own, which a rule may go by, in a folder `clear_old_installers` knows.
+    let named = format!("{}-{}", app.package_info().name, update.version);
+    let dir = std::env::temp_dir().join(format!("{named}{INSTALLER_DIR}paused"));
+    std::fs::create_dir_all(&dir)?;
+    let file = dir.join(format!("{named}-installer.exe"));
+    let ran = std::fs::write(&file, bytes)
+        .and_then(|()| Command::new(&file).creation_flags(CREATE_SUSPENDED).spawn())
+        .and_then(|mut paused| paused.kill().and_then(|()| paused.wait()));
+    let _ = std::fs::remove_dir_all(&dir);
+    ran.map(|_| ())
+}
+
+/// What the updater's folder for a downloaded installer has after the app's name and the version, before six letters
+/// or digits.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+const INSTALLER_DIR: &str = "-updater-";
+
+/// A folder the updater left in the temporary one: `agentes.chat-1.2.3-updater-aB3dE6`.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn is_installer_dir(name: &str, app: &str) -> bool {
+    let Some((version, end)) = name
+        .strip_prefix(app)
+        .and_then(|rest| rest.strip_prefix('-'))
+        .and_then(|rest| rest.rsplit_once(INSTALLER_DIR))
+    else {
+        return false;
+    };
+    version.starts_with(|c: char| c.is_ascii_digit())
+        && version.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+'))
+        && end.len() == 6
+        && end.chars().all(|c| c.is_ascii_alphanumeric())
+}
+
+/// The updater leaves each installer (over 100 MB) in the temporary folder. Those there at the start are done with, once
+/// the one that opened this version has had time to end.
+#[cfg(target_os = "windows")]
+fn clear_old_installers(app: &AppHandle) {
+    let name = app.package_info().name.clone();
+    std::thread::spawn(move || {
+        let Ok(entries) = std::fs::read_dir(std::env::temp_dir()) else { return };
+        let old: Vec<PathBuf> = entries
+            .flatten()
+            // A link to a folder isn't one here.
+            .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+            .filter(|e| e.file_name().to_str().is_some_and(|n| is_installer_dir(n, &name)))
+            .map(|e| e.path())
+            .collect();
+        if old.is_empty() {
+            return;
+        }
+        std::thread::sleep(Duration::from_secs(60));
+        for dir in old {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    });
+}
+
+/// Why an update failed, given back once it is in the app's log: without where on the disk, whose folders have the
+/// person's name.
+fn update_failed(app: &AppHandle, error: String) -> String {
+    if !matches!(error.as_str(), CANCELLED | ALREADY_DOWNLOADING) {
+        health::note(app, &format!("the update failed: {}", error.split(" at path ").next().unwrap_or_default()));
+    }
+    error
 }
 
 /// "Update and reopen": downloads the newer version, with its progress to the app's settings (the app layer), and
 /// installs it. `false`: nothing newer to install.
 #[tauri::command]
 async fn update_install(app: AppHandle) -> Result<bool, String> {
-    let Some((update, bytes)) = download_update(&app, false).await? else { return Ok(false) };
+    let found = download_update(&app, false).await.map_err(|e| update_failed(&app, e))?;
+    let Some((update, bytes)) = found else { return Ok(false) };
     install_update(app, update, bytes, false)?;
     Ok(true)
 }
@@ -770,7 +859,7 @@ async fn update_fetch(app: AppHandle) -> Result<bool, String> {
             return Ok(false);
         }
     }
-    let found = download_update(&app, true).await?;
+    let found = download_update(&app, true).await.map_err(|e| update_failed(&app, e))?;
     let any = found.is_some();
     *app.state::<Updating>().fetched.lock().unwrap_or_else(|e| e.into_inner()) = found;
     Ok(any)
@@ -1073,6 +1162,12 @@ pub fn run() {
             if let Some(ns) = handle.get_webview_window("popover").and_then(|w| w.ns_window().ok()) {
                 keep_out_of_window_list(ns);
             }
+            #[cfg(target_os = "windows")]
+            if let Some(popover) = handle.get_window("popover") {
+                alt_key::attach(&popover);
+            }
+            #[cfg(target_os = "windows")]
+            clear_old_installers(&handle);
             // The server here first (reads one small JSON file; migrates its address before the window opens and
             // starts the local server early if configured).
             local_server::load(&handle);
@@ -1326,6 +1421,27 @@ mod tests {
         assert!(newer_on_disk(at(10, 5), at(10, 6)));
         assert!(!newer_on_disk(at(10, 5), None));
         assert!(!newer_on_disk(None, at(10, 5)));
+    }
+
+    #[test]
+    fn only_the_updaters_own_folders_are_cleared() {
+        let ours = |name: &str| is_installer_dir(name, "agentes.chat");
+        assert!(ours("agentes.chat-0.9.91-updater-XeubAf"));
+        assert!(ours("agentes.chat-1.0.0-beta.2+7-updater-a1B2c3"));
+        for other in [
+            "agentes.chat",
+            "agentes.chat-0.9.91-updater-",
+            "agentes.chat-0.9.91-updater-XeubAf7",
+            "agentes.chat-0.9.91-updater-Xeub_f",
+            "agentes.chat-0.9.91-backup-XeubAf",
+            "agentes.chat-notes-updater-XeubAf",
+            "agentes.chat-0.9 91-updater-XeubAf",
+            "agentes.chatter-0.9.91-updater-XeubAf",
+            "other-0.9.91-updater-XeubAf",
+            "my agentes.chat-0.9.91-updater-XeubAf",
+        ] {
+            assert!(!ours(other), "{other}");
+        }
     }
 
     #[test]

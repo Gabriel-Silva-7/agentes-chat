@@ -678,6 +678,7 @@ fn build(app: &AppHandle, page: Option<Url>, opens: Opens) -> Result<(), String>
     if let Ok(hwnd) = built.hwnd() {
         crate::seen::follow(app, hwnd.0 as isize);
         crate::snap::attach(app, hwnd.0 as isize);
+        crate::alt_key::attach(&built.as_ref().window());
     }
     // A new window starts with the bundle's icon on Windows and Linux: the person's pick (ADR 0179).
     crate::app_icon::show(app);
