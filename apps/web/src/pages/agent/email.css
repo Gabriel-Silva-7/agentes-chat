@@ -97,8 +97,12 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
 .agp-mail__asks:hover > .agp-mail__go {
   color: var(--ink);
 }
-.agp-mail__waits {
+.agp-mail__waits,
+.agp-mail__waiting {
   color: var(--attention);
+}
+.agp-mail__alert {
+  color: var(--danger);
 }
 
 /* A row's plate reaches out by its padding, so its words stay on the card's lines. */
@@ -162,7 +166,7 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.agp-mail__end > .agp-mail__waits {
+.agp-mail__end > :is(.agp-mail__waiting, .agp-mail__alert) {
   margin-inline-end: var(--space-2);
 }
 @container (max-width: 599px) {
@@ -285,6 +289,16 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
   flex-wrap: wrap;
   row-gap: var(--space-2);
   margin-block: var(--space-1);
+}
+/* A name of any length reads from its icon, which stays on its first line (`.ac-iconline`), its size apart from it. */
+.agp-mail__file {
+  align-items: flex-start;
+  text-align: start;
+}
+.agp-mail__size {
+  font-weight: 400;
+  color: var(--muted);
+  white-space: nowrap;
 }
 .agp-mail__ask {
   align-self: flex-start;

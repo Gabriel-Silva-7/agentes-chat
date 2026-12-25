@@ -5056,6 +5056,8 @@ export const en = {
     date: "Date",
     /** Under a sender's name: who the email went to. {{people}}: their addresses. */
     to: "to {{people}}",
+    /** The button of a file someone sent, to a screen reader. {{name}}: the file's name and size. */
+    downloadFile: "Download {{name}}",
     /** Under an email the agent sent: who let it out. The last two went with nobody's approval. */
     approvedBy: "Approved by {{person}}",
     approvedByGone: "Approved by someone who left",
@@ -19911,6 +19913,12 @@ export const en = {
       stillHeld: "It stays in Spam. It still isn't safe to let through.",
       releaseOff: "This agent takes no email now. Turn its email on first.",
       heldGone: "This email is no longer kept, so it can't be opened.",
+      /** A file of an email a person pressed. Each says why it doesn't open and, where there is one, the way on. */
+      fileGone: "This file is no longer kept. Ask who sent it to send it again.",
+      fileHeld: "This email is held back now, so its files can't be opened.",
+      fileVirus: "This email has a virus, so its files can't be opened.",
+      fileTooLarge: "This file is over {{maxMb}} MB, too large to open here. Ask who sent it for a link to it.",
+      serviceDown: "The mail service isn't answering right now. Try again in a minute.",
     },
     /** A workspace's own domain for its agents' email (ADR 0333). */
     emailDomain: {

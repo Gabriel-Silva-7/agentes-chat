@@ -491,7 +491,8 @@ function ownMailTools(o: {
       email,
       () => toAttach(input, ctx),
     );
-    if (result.state !== "refused") await publishListChanged(o.pubsub, ctx.orgId, "email");
+    // Refused too: one the provider turned down is in Sent.
+    await publishListChanged(o.pubsub, ctx.orgId, "email");
     return said(result, email);
   };
 

@@ -14,6 +14,7 @@ import {
   type EmailNames,
   emailHealthNotice,
   emailWho,
+  rowMark,
 } from "@agenteschat/client/lib/agent-email";
 import { listTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -336,7 +337,7 @@ export function EmailTab({
                 <EmailRow
                   thread={thread}
                   names={names}
-                  sent={folder === "sent"}
+                  folder={folder}
                   menu={() => menu(thread)}
                   onOpen={() => go(thread.id, folder)}
                 />
@@ -480,24 +481,26 @@ function moveRow(e: KeyboardEvent<HTMLUListElement>) {
 
 /**
  * One conversation on one line, or two in a narrow list: who, what about and how it starts, when. Read or not is the
- * dot and the weight of the name, and the only other mark is that it waits for the person who looks.
+ * dot and the weight of the name, and there is one other mark at most (`rowMark`).
  */
 function EmailRow({
   thread,
   names,
-  sent,
+  folder,
   menu,
   onOpen,
 }: {
   thread: AgentEmailThread;
   names: EmailNames;
-  sent: boolean;
+  folder: EmailFolder;
   menu: () => MenuEntry[];
   onOpen: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const { agent } = useAgentEdit();
+  const sent = folder === "sent";
   const unread = Boolean(thread.unread) && !sent;
+  const mark = rowMark(t, thread, folder);
   // Cut at a word with no "…": it is a hint however wide the row, and dots with room after them read as a mistake.
   const start = clipText(sentLine(thread.snippet), EMAIL_START_MAX).replace(/…$/, "");
   const who = emailWho(thread.name, thread.address, names);
@@ -528,9 +531,7 @@ function EmailRow({
         )}
       </span>
       <span className="agp-mail__end">
-        {thread.state === "waiting" && thread.mine && (
-          <Icon name="waiting" size={14} inline className="agp-mail__waits" label={t("agentEmail.waitingYou")} />
-        )}
+        {mark && <Icon name={mark.sign} size={14} inline className={`agp-mail__${mark.sign}`} label={mark.text} />}
         <span>{listTime(t, i18n.language, thread.at)}</span>
       </span>
     </Button>

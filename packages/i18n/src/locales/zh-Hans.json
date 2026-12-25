@@ -4191,6 +4191,7 @@
     "showEarlier_other": "显示更早的 {{count}} 封邮件",
     "date": "日期",
     "to": "收件人：{{people}}",
+    "downloadFile": "下载 {{name}}",
     "approvedBy": "由 {{person}} 批准",
     "approvedByGone": "由已离开的人批准",
     "answeredItself": "自行回复",
@@ -17920,7 +17921,12 @@
     "agentEmail": {
       "stillHeld": "它仍在垃圾邮件中，目前还不安全。",
       "releaseOff": "这个智能体现在不接收邮件。请先开启它的邮件。",
-      "heldGone": "这封邮件已不再保存，无法打开。"
+      "heldGone": "这封邮件已不再保存，无法打开。",
+      "fileGone": "这个文件已不再保存。请让发件人重新发送。",
+      "fileHeld": "这封邮件目前被拦截，无法打开其中的文件。",
+      "fileVirus": "这封邮件带有病毒，无法打开其中的文件。",
+      "fileTooLarge": "这个文件超过 {{maxMb}} MB，太大了，无法在这里打开。请向发件人要一个链接。",
+      "serviceDown": "邮件服务暂时没有响应。请一分钟后再试。"
     },
     "emailDomain": {
       "invalid": "请输入你自己的域名，例如 example.com。",

@@ -6,6 +6,7 @@ import {
   useAgentEmailActions,
   useAgentEmailSettings,
   useAgentEmailThread,
+  useArtifact,
 } from "@agenteschat/client";
 import {
   type EmailFolder,
@@ -23,7 +24,7 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { formatBytes } from "@agenteschat/client/lib/files";
 import { clockAt, formatShortDate, formatTime, isolate } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { breaksAfterAt, isEmail, sentLine, sentText, visibleText } from "@agenteschat/client/lib/text";
+import { breaksAfterAt, isEmail, savedFileName, sentLine, sentText, visibleText } from "@agenteschat/client/lib/text";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -50,6 +51,8 @@ import {
 } from "@/ui";
 import { goBack, router, useListUnder } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
+import { useOpenFile } from "../files/open";
+import { shareMade } from "../files/source";
 import { useOpenDm } from "../new/useOpenDm";
 import { useFailed } from "../routines/hooks";
 import { Gap, moreAction, SettingsPage } from "../settings/parts";
@@ -110,6 +113,7 @@ export function AgentEmailThreadScreen({
     if (unread) markRead.mutate({ id: threadId, asOf: conversation?.asOf });
   }, [unread]);
   const [whole, setWhole] = useState(false);
+  const [sending, setSending] = useState<string | null>(null);
   // Settled as it opens: an email that comes in meanwhile is added under what is being read, and hides none of it.
   const [firstId, setFirstId] = useState<string>();
   if (firstId === undefined && items.length > 0) setFirstId(items[firstShown(items, from)]?.id);
@@ -247,6 +251,8 @@ export function AgentEmailThreadScreen({
                     nameOf={nameOf}
                     answers={conversation.more || items.slice(0, i).some((before) => before.direction === "in")}
                     unanswered={item === cameIn ? unanswered : null}
+                    sending={sending}
+                    onSending={setSending}
                   />
                 </GroupedList>
               </View>
@@ -320,6 +326,8 @@ function EmailCard({
   nameOf,
   answers,
   unanswered,
+  sending,
+  onSending,
 }: {
   threadId: string;
   item: AgentEmailItem;
@@ -330,7 +338,7 @@ function EmailCard({
   nameOf: (address: string) => string;
   answers: boolean;
   unanswered: string | null;
-}) {
+} & FileOnItsWay) {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const dir = useDirectory();
@@ -392,15 +400,85 @@ function EmailCard({
           {sentText(item.text)}
         </Text>
       ) : null}
-      {item.attachments.map((file, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: an email's files in their order, two may share a name
-        <FactLine key={i} icon="file">
-          {`${isolate(sentLine(file.name) || t("live.conversation.untitled"))} ${formatBytes(i18n.language, file.size)}`}
-        </FactLine>
-      ))}
+      <EmailFiles threadId={threadId} item={item} agentId={agent.id} sending={sending} onSending={onSending} />
       {line ? <FactLine icon={LINE_ICON[line.sign]}>{line.text}</FactLine> : null}
       {unanswered ? <FactLine icon="info">{unanswered}</FactLine> : null}
     </View>
+  );
+}
+
+/** The file on its way to the share sheet: one in the whole conversation, since the system refuses a second sheet. */
+interface FileOnItsWay {
+  sending: string | null;
+  onSending: (file: string | null) => void;
+}
+
+/**
+ * The files of an email. One that came in goes out by the share sheet when pressed, and one the agent
+ * attached opens as the Drive's do. From a server older than that, a line each.
+ */
+function EmailFiles({
+  threadId,
+  item,
+  agentId,
+  sending,
+  onSending,
+}: { threadId: string; item: AgentEmailItem; agentId: string } & FileOnItsWay) {
+  const { t, i18n } = useTranslation();
+  const failed = useFailed();
+  const { file: get } = useAgentEmailActions(useOrg().orgId, agentId);
+  const keyOf = (n: number) => `${item.id}:${n}`;
+  const send = async (n: number, name: string) => {
+    onSending(keyOf(n));
+    try {
+      // With no type of its own: the system knows one by its name.
+      await shareMade(name, await get.mutateAsync({ threadId, itemId: item.id, n }), "");
+    } catch (error) {
+      failed(error);
+    } finally {
+      onSending(null);
+    }
+  };
+  return item.attachments.map(({ n, id, version, name: given, size }, i) => {
+    const name = sentLine(given) || t("live.conversation.untitled");
+    const label = `${isolate(name)} ${formatBytes(i18n.language, size)}`;
+    const key = `${i}`;
+    if (id) return <SentFile key={key} file={{ id, name, version: version ?? null }} label={label} />;
+    if (n === undefined)
+      return (
+        <FactLine key={key} icon="file">
+          {label}
+        </FactLine>
+      );
+    return (
+      <Button
+        key={key}
+        variant="secondary"
+        size="sm"
+        wrap
+        label={label}
+        hint={t("mobile.files.sendCopy")}
+        loading={sending === keyOf(n)}
+        disabled={sending !== null && sending !== keyOf(n)}
+        onPress={() => void send(n, savedFileName(given) || t("live.conversation.untitled"))}
+      />
+    );
+  });
+}
+
+/** A file the agent attached, which opens for whoever sees it in the Drive. */
+function SentFile({ file, label }: { file: { id: string; name: string; version: number | null }; label: string }) {
+  const seen = useArtifact(useOrg().orgId, file.id).data;
+  const open = useOpenFile();
+  if (!seen) return <FactLine icon="file">{label}</FactLine>;
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      wrap
+      label={label}
+      onPress={() => void open({ id: file.id, title: file.name, ...(file.version ? { version: file.version } : {}) })}
+    />
   );
 }
 

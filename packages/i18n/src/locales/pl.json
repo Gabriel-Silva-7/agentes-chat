@@ -4692,6 +4692,7 @@
     "showEarlier_other": "Pokaż {{count}} wcześniejszego e-maila",
     "date": "Data",
     "to": "do {{people}}",
+    "downloadFile": "Pobierz {{name}}",
     "approvedBy": "Zatwierdził(a) {{person}}",
     "approvedByGone": "Zatwierdzono przez osobę, której już tu nie ma",
     "answeredItself": "Odpowiedź wysłana samodzielnie",
@@ -19829,7 +19830,12 @@
     "agentEmail": {
       "stillHeld": "Zostaje w spamie. Nadal nie jest bezpieczny.",
       "releaseOff": "Ten agent nie odbiera teraz e-maili. Najpierw włącz jego e-mail.",
-      "heldGone": "Ten e-mail nie jest już przechowywany, więc nie można go otworzyć."
+      "heldGone": "Ten e-mail nie jest już przechowywany, więc nie można go otworzyć.",
+      "fileGone": "Ten plik nie jest już przechowywany. Poproś nadawcę, aby wysłał go ponownie.",
+      "fileHeld": "Ten e-mail jest teraz wstrzymany, więc nie można otworzyć jego plików.",
+      "fileVirus": "Ten e-mail zawiera wirusa, więc nie można otworzyć jego plików.",
+      "fileTooLarge": "Ten plik ma ponad {{maxMb}} MB i jest za duży, aby go tu otworzyć. Poproś nadawcę o link.",
+      "serviceDown": "Usługa e-mail teraz nie odpowiada. Spróbuj ponownie za minutę."
     },
     "emailDomain": {
       "invalid": "Wpisz własną domenę, na przykład example.com.",

@@ -12,6 +12,7 @@ import {
   field,
   meAsAdmin,
   meWithRole,
+  ORG_ID,
   on,
   phone,
   press,
@@ -181,6 +182,19 @@ describe("its email", () => {
     await press(/^Sent/);
     expect(words()).toContain("To: \u2068Northwind Supplies\u2069");
     expect(actionsOf("To: \u2068Northwind Supplies\u2069")).toEqual([]);
+  });
+
+  test("in Sent one that didn't arrive says so, in the conversation's words", async () => {
+    await open((mail) => {
+      mail.threads.set(ADA_ID, [thread({ lastIsOurs: true, state: "waiting", mine: true })]);
+      const own = item({ direction: "out", state: "bounced", at: "2026-01-05T10:30:00.000Z" });
+      mail.conversations.set("th-1", { id: "th-1", subject: "Quote", items: [own, item({ id: "it-2" })], more: false });
+    });
+    const label = (name: RegExp) => pressable(name)?.getAttribute("aria-label");
+    expect(label(/Northwind/)).toContain("Waiting for you");
+    await press(/^Sent/);
+    expect(label(/Northwind/)).toContain("Bounced. The address doesn't accept email.");
+    expect(label(/Northwind/)).not.toContain("Waiting for you");
   });
 
   test("a name of ours, or one that reads as an address, gives way to the real address", async () => {
@@ -448,6 +462,83 @@ describe("a conversation", () => {
     expect(words()).toContain("Answered by itself");
     await press("Ask Ada about this");
     expect(phone.opened).toHaveLength(1);
+  });
+
+  test("a file goes out by the share sheet under its name, and one that doesn't open says why", async () => {
+    let mail: Mail | undefined;
+    const { state } = await show(<AgentEmailThreadScreen id={ADA_ID} thread="th-1" folder="inbox" />, {
+      server: withMail((m) => {
+        mail = m;
+        const items = [item({ attachments: [{ n: 0, name: "quote 1042.pdf", size: 48_000 }] })];
+        m.conversations.set("th-1", { id: "th-1", subject: "Quote", items, more: false });
+      }),
+    });
+    const FILE = /quote 1042\.pdf/;
+    const before = phone.shared.length;
+    await press(FILE);
+    await until(() => phone.shared.length > before);
+    expect(asked(state, "agentEmail.file").at(-1)?.slice(2)).toEqual(["th-1", "it-1", 0]);
+    expect(decodeURIComponent(phone.shared.at(-1) ?? "")).toEndWith("/quote 1042.pdf");
+    if (mail) mail.refuse = new ApiError(410, "agent_mail.file_gone", "Gone");
+    await press(FILE);
+    expect(words()).toContain("This file is no longer kept. Ask who sent it to send it again.");
+    expect(phone.shared).toHaveLength(before + 1);
+  });
+
+  test("while one file is on its way no other in the conversation goes, and a name goes with nothing hidden", async () => {
+    const arrived = Promise.withResolvers<void>();
+    await show(<AgentEmailThreadScreen id={ADA_ID} thread="th-1" folder="inbox" />, {
+      server: (api) => {
+        withMail((m) => {
+          const items = [
+            item({ attachments: [{ n: 0, name: "invoice\u202efdp.exe", size: 5 }] }),
+            item({ id: "it-2", attachments: [{ n: 0, name: "terms.pdf", size: 5 }] }),
+          ];
+          m.conversations.set("th-1", { id: "th-1", subject: "Quote", items, more: false });
+        })(api);
+        const email = api.agentEmail;
+        if (!email) throw new Error("no email");
+        const { file } = email;
+        email.file = async (...asked) => {
+          await arrived.promise;
+          return file(...asked);
+        };
+      },
+    });
+    const before = phone.shared.length;
+    const waits = () => pressable(/terms\.pdf/) === null;
+    await press(/fdp\.exe/);
+    expect(waits()).toBe(true);
+    arrived.resolve();
+    await until(() => phone.shared.length > before);
+    await until(() => !waits());
+    expect(phone.shared.slice(before).map((uri) => decodeURIComponent(uri).split("/").at(-1))).toEqual([
+      "invoicefdp.exe",
+    ]);
+    await press(/terms\.pdf/);
+    await until(() => phone.shared.length > before + 1);
+  });
+
+  test("a file the agent attached opens for who sees it in the Drive, and is a line for anybody else", async () => {
+    const attached = (id: string) =>
+      item({ direction: "out", state: "sent", attachments: [{ id, version: 1, name: "prices.txt", size: 5 }] });
+    await open([attached("not-mine")]);
+    expect(words()).toContain("prices.txt");
+    expect(pressable(/prices\.txt/)).toBeNull();
+    await show(<AgentEmailThreadScreen id={ADA_ID} thread="th-1" folder="sent" />, {
+      server: (api) => {
+        const { get } = api.artifacts;
+        const up = api.artifacts.upload(ORG_ID, new File(["Tea 4"], "prices.txt", { type: "text/plain" }));
+        api.artifacts.get = async (orgId) => ({ ...(await get(orgId, (await up).id)), id: "mine" });
+        withMail((mail) =>
+          mail.conversations.set("th-1", { id: "th-1", subject: "Prices", items: [attached("mine")], more: false }),
+        )(api);
+      },
+    });
+    const opened = phone.opened.length;
+    await press(/prices\.txt/);
+    expect(phone.opened.length).toBe(opened + 1);
+    expect(JSON.stringify(phone.opened.at(-1))).toContain("mine");
   });
 
   test("one of the agent's own that hasn't arrived says so after five minutes, one that has says nothing", async () => {

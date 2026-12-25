@@ -11312,8 +11312,11 @@ export interface AgentEmailItem {
   releasable?: boolean;
   /** It came in and I haven't opened its conversation since. */
   unread?: boolean;
-  /** `id` and `version` (null: open it as it is now): the Drive's, on what the agent attached. */
-  attachments: { id?: string; version?: number | null; name: string; size: number }[];
+  /**
+   * `n` opens one that came in; none from a server older than that. `id` and `version` (null: open it as it is now): the
+   * Drive's, on what the agent attached.
+   */
+  attachments: { n?: number; id?: string; version?: number | null; name: string; size: number }[];
   /** The person who approved it, or `itself`; null for one that came in. */
   sentBy: "itself" | { userId: string } | null;
 }

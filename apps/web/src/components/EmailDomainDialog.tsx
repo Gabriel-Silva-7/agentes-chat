@@ -30,7 +30,7 @@ import {
 } from "@agenteschat/ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { fileSaver } from "@/components/artifacts/fileSaver";
+import { saveBlob } from "@/components/artifacts/fileSaver";
 import { useCopy } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -383,9 +383,7 @@ function RecordSteps({
                 icon={file ? "download" : "copy"}
                 onClick={() => {
                   if (!file) return void copy(zoneFile(add), copied);
-                  const url = URL.createObjectURL(new Blob([zoneFile(add)], { type: "text/plain" }));
-                  fileSaver.save(url, `${domain.domain}.txt`);
-                  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+                  saveBlob(new Blob([zoneFile(add)], { type: "text/plain" }), `${domain.domain}.txt`);
                 }}
               >
                 {t(file ? "agentEmail.domain.records.download" : "common.copy")}

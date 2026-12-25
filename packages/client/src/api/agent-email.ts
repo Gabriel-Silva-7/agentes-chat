@@ -139,6 +139,14 @@ export function useAgentEmailActions(orgId: string, agentId: string) {
       onSuccess: (now, { threadId }) => qc.setQueryData(thread(threadId), now),
       onSettled: () => void qc.invalidateQueries(lists),
     }),
+    /** A file's bytes, to save or to pass on. Kept nowhere. */
+    file: useMutation({
+      gcTime: 0,
+      mutationFn: ({ threadId, itemId, n }: { threadId: string; itemId: string; n: number }) =>
+        emailOf(api).file(orgId, agentId, threadId, itemId, n),
+      // Held back or gone since it was shown: the conversation says so too.
+      onError: (_, { threadId }) => void qc.invalidateQueries({ queryKey: thread(threadId) }),
+    }),
     /** Asked for each time, and kept nowhere: it goes with the screen that shows it. */
     heldText: useMutation({
       gcTime: 0,

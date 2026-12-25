@@ -243,7 +243,7 @@ export const agentMailItems = pgTable(
       .notNull()
       .references(() => agents.id, { onDelete: "cascade" }),
     /**
-     * Null while the provider hasn't taken an outgoing email. Null with `address_id` on what is kept a while after its
+     * Null while a new outgoing email is on its way. Null with `address_id` on what is kept a while after its
      * agent is deleted: outgoing rows, blanked, so its bounces and complaints still count.
      */
     threadId: uuid().references(() => agentMailThreads.id, { onDelete: "set null" }),

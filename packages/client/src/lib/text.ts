@@ -301,6 +301,19 @@ export const sentText = (text: string) => text.replace(DIRECTION, visibleText);
 export const sentLine = (text: string) =>
   [...text].every((c) => isInvisible(c) || !c.trim()) ? "" : sentText(text).replace(/\s+/g, " ").trim();
 
+/**
+ * A file's name to save it under, with nothing in it that can't be seen, so it ends as it reads. A joiner stays between
+ * two letters or emoji that may need it, as in Persian. Empty for one with nothing to see in it.
+ */
+export const savedFileName = (name: string) => {
+  const chars = [...oneSpaced(name)];
+  const mayJoin = (c = "") => c > "\u007f";
+  return chars
+    .filter((c, i) => !isInvisible(c) || (/[\u200c\u200d]/.test(c) && mayJoin(chars[i - 1]) && mayJoin(chars[i + 1])))
+    .join("")
+    .trim();
+};
+
 const oneSpaced = (text: string) => text.replace(/\s+/g, " ").trim();
 
 /** From this length a text found word for word is the same text, wherever it was cut. */

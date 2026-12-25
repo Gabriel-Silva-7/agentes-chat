@@ -540,6 +540,68 @@ test("an answer that hasn't arrived says it is on its way after five minutes, un
   }
 });
 
+test("a file of an email is saved under the name shown, and one that doesn't open says why", async () => {
+  const saved = spyOn(fileSaver, "save").mockImplementation(() => {});
+  try {
+    const { fake, state } = await open(`${TAB}&mail=quote`, {
+      change: (mail) =>
+        mail.conversations
+          .get("quote")
+          ?.items.find((i) => i.attachments.length > 0)
+          ?.attachments.push({ n: 1, name: "invoice\u202efdp.exe", size: 5 }),
+    });
+    const file = () => screen().getByRole("button", { name: /^Download .*quote-1042\.pdf.* 80 kB$/ });
+    await click(file());
+    expect(saved.mock.calls).toEqual([[expect.any(String), "quote-1042.pdf"]]);
+    expect(state.calls.findLast((c) => c.method === "agentEmail.file")?.args.slice(2)).toEqual(["quote", "q2", 0]);
+    for (const [code, words] of [
+      ["agent_mail.file_gone", "Ask who sent it to send it again."],
+      ["agent_mail.file_too_large", "This file is over 10 MB, too large to open here."],
+      ["agent_mail.service_down", "The mail service isn't answering right now."],
+    ] as const) {
+      fake.refuse = new ApiError(400, code, "English for developers", { maxMb: 10 });
+      await click(file());
+      expect(shown()).toContain(words);
+    }
+    expect(shown()).not.toContain("for developers");
+    expect(saved).toHaveBeenCalledTimes(1);
+
+    // Shown with what is hidden in it written out, saved without.
+    fake.refuse = null;
+    await click(screen().getByRole("button", { name: /invoice\\u\{202e\}fdp\.exe/ }));
+    expect(saved.mock.calls.at(-1)?.[1]).toBe("invoicefdp.exe");
+  } finally {
+    saved.mockRestore();
+  }
+});
+
+test("in Sent, one that didn't arrive has its mark in the conversation's words, before one that waits", async () => {
+  const { fake } = await open(TAB, {
+    change: (mail) => {
+      const last = mail.conversations.get("quote")?.items.at(-1);
+      Object.assign(last ?? {}, { state: "bounced", reason: "soft_bounce" });
+      Object.assign(mail.threads.get(ADA_ID)?.find((r) => r.id === "quote") ?? {}, { state: "waiting", mine: true });
+    },
+  });
+  const marks = () =>
+    Object.fromEntries(
+      [...document.querySelectorAll<HTMLElement>("[data-mail]")].map((row) => [
+        row.dataset.mail,
+        within(row.querySelector(".agp-mail__end") as HTMLElement)
+          .queryAllByRole("img")
+          .map((mark) => mark.getAttribute("aria-label")),
+      ]),
+    );
+  expect(marks().quote).toEqual(["Waiting for you"]);
+  await folder("Sent");
+  expect(marks().quote).toEqual(["Bounced. The address couldn't take it this time."]);
+  expect(marks().bounce).toEqual(["Bounced. The address doesn't accept email."]);
+  Object.assign(fake.conversations.get("bounce")?.items[0] ?? {}, { state: "failed", reason: "private_code" });
+  await folder("Inbox");
+  await folder("Sent");
+  await waitFor(() => expect(marks().bounce).toEqual(["Not sent. It had a password or a sign-in code in it."]));
+});
+
 test("a conversation opens in place, and closed it gives the keyboard back to its row", async () => {
   await open(TAB);
   await click(button(/Quote for 40 desk chairs/));
@@ -941,7 +1003,7 @@ test("sending on hold and a domain that broke are in the inbox by name, and open
   expect(router.state.location.pathname).toContain("/settings/email");
 });
 
-test("a file the agent attached opens from its name for who sees it in the Drive; a received one is only named", async () => {
+test("a file the agent attached opens from its name for who sees it in the Drive", async () => {
   await open(TAB, {
     change: (mail) => {
       const out = mail.conversations.get("quote")?.items.find((i) => i.direction === "out");
@@ -963,7 +1025,6 @@ test("a file the agent attached opens from its name for who sees it in the Drive
     },
   });
   await click(button(/Quote for 40 desk chairs/));
-  expect(screen().queryByRole("button", { name: "quote-1042.pdf" })).toBeNull();
   await click(button("prices.txt"));
   expect(screen().getAllByRole("dialog").at(-1)?.textContent).toContain("Tea 4");
 });

@@ -37,7 +37,7 @@ export interface FakeAgentEmail {
   heldTexts: Map<string, string>;
   /** The request behind whatever waits for the reader. */
   approvalId: string;
-  /** What "Not spam" fails with, until it is null again. */
+  /** What "Not spam" and a file fail with, until it is null again. */
   refuse: ApiError | null;
   notice: "plan" | "workspace_paused" | null;
   /** The address a new agent gets, as the server gives it. */
@@ -109,7 +109,16 @@ export function createFakeAgentEmail(
     const mine = fake.conversations
       .get(row.id)
       ?.items.findLast((i) => (folder === "sent" ? i.direction === "out" : folder === "held" && i.state === "held"));
-    return mine ? { ...row, at: mine.at, snippet: mine.text ?? "", lastIsOurs: mine.direction === "out" } : row;
+    if (!mine) return row;
+    // In Sent, what didn't arrive comes before what waits or is held.
+    const failed = folder === "sent" && (mine.state === "failed" || mine.state === "bounced");
+    return {
+      ...row,
+      at: mine.at,
+      snippet: mine.text ?? "",
+      lastIsOurs: mine.direction === "out",
+      ...(failed ? { state: "failed", reason: mine.reason ?? mine.state } : {}),
+    };
   };
   const lineOf = (agentId: string, threadId: string) => {
     settingsOf(agentId);
@@ -252,6 +261,12 @@ export function createFakeAgentEmail(
       heldText: async (orgId, agentId, threadId, itemId) => {
         log("agentEmail.heldText", orgId, agentId, threadId, itemId);
         return { text: heldOf(agentId, threadId, itemId).text };
+      },
+      file: async (orgId, agentId, threadId, itemId, n) => {
+        log("agentEmail.file", orgId, agentId, threadId, itemId, n);
+        lineOf(agentId, threadId);
+        if (fake.refuse) throw fake.refuse;
+        return new TextEncoder().encode(`file ${n}`);
       },
       release: async (orgId, agentId, threadId, itemId) => {
         log("agentEmail.release", orgId, agentId, threadId, itemId);

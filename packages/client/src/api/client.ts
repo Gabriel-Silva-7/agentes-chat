@@ -2855,6 +2855,11 @@ export interface ApiClient {
     /** The text of an email held as spam, asked for by a person. 410 `agent_mail.held_gone`. */
     heldText(orgId: string, agentId: string, threadId: string, itemId: string): Promise<{ text: string }>;
     /**
+     * A file of an email that came in, `n` as the conversation says it. 400 `agent_mail.file_too_large`, 409
+     * `agent_mail.file_held` and `agent_mail.file_virus`, 410 `agent_mail.file_gone`, 503 `agent_mail.service_down`.
+     */
+    file(orgId: string, agentId: string, threadId: string, itemId: string, n: number): Promise<Uint8Array<ArrayBuffer>>;
+    /**
      * "Not spam": out of Spam, for the agent to read and answer. One that is out already answers the same. 409 `agent_mail.still_held` (the mail service holds it
      * all the same), `agent_mail.release_off` (the agent takes no email now); 410 `agent_mail.held_gone`.
      */

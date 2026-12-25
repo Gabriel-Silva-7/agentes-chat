@@ -4536,6 +4536,7 @@
     "showEarlier_other": "Mostra {{count}} email precedenti",
     "date": "Data",
     "to": "a {{people}}",
+    "downloadFile": "Scarica {{name}}",
     "approvedBy": "Approvata da {{person}}",
     "approvedByGone": "Approvata da qualcuno che non c'è più",
     "answeredItself": "Risposta inviata in autonomia",
@@ -19188,7 +19189,12 @@
     "agentEmail": {
       "stillHeld": "Resta nello spam. Non è ancora sicura.",
       "releaseOff": "Questo agente ora non riceve email. Attiva prima la sua email.",
-      "heldGone": "Questa email non è più conservata, quindi non si può aprire."
+      "heldGone": "Questa email non è più conservata, quindi non si può aprire.",
+      "fileGone": "Questo file non è più conservato. Chiedi a chi l'ha inviato di mandarlo di nuovo.",
+      "fileHeld": "Questa email ora è trattenuta, quindi i suoi file non si possono aprire.",
+      "fileVirus": "Questa email ha un virus, quindi i suoi file non si possono aprire.",
+      "fileTooLarge": "Questo file supera {{maxMb}} MB, è troppo grande per aprirlo qui. Chiedi un link a chi l'ha inviato.",
+      "serviceDown": "Il servizio email ora non risponde. Riprova tra un minuto."
     },
     "emailDomain": {
       "invalid": "Scrivi un tuo dominio, come example.com.",

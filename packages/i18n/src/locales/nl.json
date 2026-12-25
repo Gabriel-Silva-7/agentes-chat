@@ -4373,6 +4373,7 @@
     "showEarlier_other": "{{count}} eerdere e-mails tonen",
     "date": "Datum",
     "to": "aan {{people}}",
+    "downloadFile": "{{name}} downloaden",
     "approvedBy": "Goedgekeurd door {{person}}",
     "approvedByGone": "Goedgekeurd door iemand die weg is",
     "answeredItself": "Zelfstandig beantwoord",
@@ -18603,7 +18604,12 @@
     "agentEmail": {
       "stillHeld": "Het blijft in Spam. Het is nog steeds niet veilig genoeg.",
       "releaseOff": "Deze agent ontvangt nu geen e-mail. Zet eerst zijn e-mail aan.",
-      "heldGone": "Deze e-mail wordt niet meer bewaard en kan niet worden geopend."
+      "heldGone": "Deze e-mail wordt niet meer bewaard en kan niet worden geopend.",
+      "fileGone": "Dit bestand wordt niet meer bewaard. Vraag de afzender om het opnieuw te sturen.",
+      "fileHeld": "Deze e-mail wordt nu tegengehouden, dus de bestanden kunnen niet worden geopend.",
+      "fileVirus": "Deze e-mail bevat een virus, dus de bestanden kunnen niet worden geopend.",
+      "fileTooLarge": "Dit bestand is groter dan {{maxMb}} MB, te groot om hier te openen. Vraag de afzender om een link.",
+      "serviceDown": "De e-maildienst reageert nu niet. Probeer het over een minuut opnieuw."
     },
     "emailDomain": {
       "invalid": "Typ een domein van jezelf, zoals example.com.",

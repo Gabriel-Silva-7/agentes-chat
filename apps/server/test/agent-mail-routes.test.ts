@@ -220,6 +220,7 @@ describe("routes", () => {
     expect([gone.status, code(gone)]).toEqual([410, "agent_mail.held_gone"]);
 
     const member = api(await joinByInvitation(t, owner, orgId, "bia@example.com"));
+    expect(code(await member(`${item}/files/0`))).toBe("agent_mail.not_allowed");
     for (const [path, init] of [
       [`${email}/read`, { json: {} }],
       [`${thread}/read`, { json: {} }],
@@ -236,6 +237,44 @@ describe("routes", () => {
     let last = 0;
     for (let n = 0; n < 61 && last !== 429; n++) last = (await as(`${item}/text`)).status;
     expect(last).toBe(429);
+  });
+
+  test("a file of an email is a download that says nothing of its type, so many a person", async () => {
+    const { as, owner, orgId, agentId } = await world();
+    const ms = createFakeMillionSend({ domain: "agents.example.com" });
+    setAgentMailServer(ms.mail);
+    const { inboxId } = await ms.mail.createInbox({ address: "dev@acme.agents.example.com", fromNames: ["Dev"] });
+    await t.db.update(schema.agentAddresses).set({ inboxId, state: "ready" });
+    const page = "<script>alert(1)</script>";
+    const { emailId } = ms.deliver({
+      from: "Rui <rui@example.com>",
+      to: "dev@acme.agents.example.com",
+      attachments: [{ name: 'plano"\r\né.htm', contentType: "text/html", data: new TextEncoder().encode(page) }],
+    });
+    await receiveMail(t.db, { inboxId, emailId });
+    const [item] = await t.db.select().from(schema.agentMailItems);
+    const path = `/agents/${agentId}/email/threads/${item?.threadId}/items/${item?.id}/files`;
+    const file = await owner(`/api/app/organizations/${orgId}${path}/0`);
+    expect([file.status, await file.text()]).toEqual([200, page]);
+    expect(Object.fromEntries(file.headers)).toMatchObject({
+      "content-type": "application/octet-stream",
+      "content-disposition": `attachment; filename="plano _.htm"; filename*=UTF-8''plano%20%C3%A9.htm`,
+      "x-content-type-options": "nosniff",
+      "content-security-policy": expect.stringContaining("sandbox"),
+      "cache-control": expect.stringContaining("no-store"),
+    });
+    const why = async (n: number | string) => {
+      const res = await as(`${path}/${n}`);
+      return [res.status, code(res)];
+    };
+    expect(await why("-1")).toEqual([400, "invalid_request"]);
+    expect(await why(1)).toEqual([410, "agent_mail.file_gone"]);
+    ms.next("GET /emails/receiving/", { status: 503 });
+    expect(await why(0)).toEqual([503, "agent_mail.service_down"]);
+    const calls = ms.calls.length;
+    for (let n = 0; n < 60 && (await why(1))[0] !== 429; n++);
+    expect(await why(0)).toEqual([429, "rate_limited"]);
+    expect(ms.calls.length).toBe(calls);
   });
 
   test("the workspace's settings, and an agent created without an email", async () => {

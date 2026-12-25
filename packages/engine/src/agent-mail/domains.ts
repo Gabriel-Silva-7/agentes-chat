@@ -22,6 +22,7 @@ import {
   lte,
   ne,
   or,
+  type SQL,
   schema,
   sql,
 } from "@agenteschat/db";
@@ -130,10 +131,24 @@ export async function sendingWaits(db: Executor, address: Pick<AgentAddress, "do
 
 const GONE = "gone:";
 /**
- * Whether a conversation's address was on a domain that was removed: what was said stays, and nobody can answer in it,
- * since the provider has none of it. A new email starts another.
+ * Whether the provider has none of a conversation, so nobody can answer in it: its address was on a domain that was
+ * removed, or its one email never left (`failSends`). What was said stays, and a new email starts another.
  */
 export const isGoneThread = (thread: { providerThreadId: string }) => thread.providerThreadId.startsWith(GONE);
+
+/**
+ * Says of the emails `which` names (as `i`) that are still on their way that they won't leave. A new one gets a
+ * conversation of its own, under its id: a person finds it in Sent, as one that failed.
+ */
+export const failSends = (tx: Executor, which: SQL, reason: string) =>
+  tx.execute(sql`with failed as (
+      update ${agentMailItems} i set state = 'failed', reason = ${reason},
+        thread_id = coalesce(i.thread_id, case when i.address_id is not null then i.id end)
+      where i.state = 'sending' and ${which} returning i.*)
+    insert into ${agentMailThreads}
+      (id, org_id, agent_id, address_id, provider_thread_id, participants, subject, counterpart, outsider, last_at)
+    select id, org_id, agent_id, address_id, ${GONE}::text || id::text, to_addresses || cc_addresses, subject, to_addresses[1],
+      not internal, at from failed where thread_id = id`);
 
 const off = () => new NotFoundError("Agents have no email of their own here", "agent_mail.off");
 const invalid = () => new ValidationError("That isn't a domain you can use here", "agent_mail.domain_invalid");
@@ -893,10 +908,14 @@ async function letGo(tx: Executor, row: DomainRow, now = new Date()): Promise<vo
 
   const back = sql`from ${agentAddresses} old join ${agentAddresses} home
     on home.agent_id = old.agent_id and home.domain_id is null where old.domain_id = ${row.id}`;
+  // First: a conversation this makes goes to the other address with the rest.
+  await failSends(
+    tx,
+    sql`i.address_id in (select old.id from ${agentAddresses} old where old.domain_id = ${row.id})`,
+    "address_gone",
+  );
   await tx.execute(sql`update ${agentMailThreads} t set address_id = home.id,
     provider_thread_id = ${GONE} || t.provider_thread_id ${back} and t.address_id = old.id`);
-  await tx.execute(sql`update ${agentMailItems} i set state = 'failed', reason = 'address_gone'
-    from ${agentAddresses} old where old.domain_id = ${row.id} and i.address_id = old.id and i.state = 'sending'`);
   // One email to both addresses of an agent is there once already; the other copy keeps its conversation alone.
   await tx.execute(sql`update ${agentMailItems} i set address_id = home.id ${back} and i.address_id = old.id
     and not exists (select 1 from ${agentMailItems} same

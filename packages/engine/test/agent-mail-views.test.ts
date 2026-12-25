@@ -169,11 +169,32 @@ describe("an agent's email", () => {
     expect(page.threads.find((t) => t.subject === "Spam")?.snippet).toBe("");
     expect(page.counts).toMatchObject({ waiting: 1, held: 1 });
 
+    // In Sent, the newest one sent that didn't arrive is said before what waits or is held, and only that one.
+    const bounced: Item = { direction: "out", state: "bounced", reason: "soft_bounce" };
+    const asks = await run(agent.id, "waiting_approval");
+    await asking(asks);
+    await thread(agent, "Bounced, and waits", [bounced, { direction: "in", runId: asks.id }]);
+    await thread(agent, "Never left, and held", [
+      { direction: "out", state: "failed", reason: "expired" },
+      { direction: "in", state: "held", reason: "spam" },
+    ]);
+    await thread(agent, "Bounced, then arrived", [bounced, { direction: "out", state: "delivered" }]);
+    const inFolder = async (filter: "sent" | "inbox") =>
+      states(await listAgentEmail(f.db, f.owner.id, f.org.id, agent.id, { filter }));
+    expect(await inFolder("sent")).toEqual({
+      "Bounced, then arrived": [null, null],
+      "Never left, and held": ["failed", "expired"],
+      "Bounced, and waits": ["failed", "soft_bounce"],
+      Bounced: ["failed", "bounced"],
+      Answered: [null, null],
+    });
+    expect((await inFolder("inbox"))["Bounced, and waits"]).toEqual(["waiting", null]);
+
     const waiting = await listAgentEmail(f.db, f.owner.id, f.org.id, agent.id, { filter: "waiting" });
-    expect(waiting.threads.map((t) => t.subject)).toEqual(["Needs a yes"]);
+    expect(waiting.threads.map((t) => t.subject)).toEqual(["Bounced, and waits", "Needs a yes"]);
     const held = await listAgentEmail(f.db, f.owner.id, f.org.id, agent.id, { filter: "held" });
-    expect(held.threads.map((t) => t.subject)).toEqual(["Spam"]);
-    expect(held.counts).toMatchObject({ waiting: 1, held: 1 });
+    expect(held.threads.map((t) => t.subject)).toEqual(["Never left, and held", "Spam"]);
+    expect(held.counts).toMatchObject({ waiting: 2, held: 2 });
   });
 
   test("one that waits says whether what waits in it is the reader's to decide", async () => {

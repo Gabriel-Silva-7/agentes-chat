@@ -665,6 +665,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<{ text: string }>(
           `${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/items/${enc(itemId)}/text`,
         ),
+      file: (orgId, agentId, threadId, itemId, n) =>
+        files.bytes(
+          `${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/items/${enc(itemId)}/files/${n}`,
+        ),
       release: (orgId, agentId, threadId, itemId) =>
         request<AgentEmailConversation>(
           `${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/items/${enc(itemId)}/release`,

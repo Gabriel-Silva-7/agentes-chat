@@ -765,6 +765,11 @@ const KNOWN = {
   "agent_mail.still_held": "errors.agentEmail.stillHeld",
   "agent_mail.release_off": "errors.agentEmail.releaseOff",
   "agent_mail.held_gone": "errors.agentEmail.heldGone",
+  "agent_mail.file_gone": "errors.agentEmail.fileGone",
+  "agent_mail.file_held": "errors.agentEmail.fileHeld",
+  "agent_mail.file_virus": "errors.agentEmail.fileVirus",
+  "agent_mail.file_too_large": "errors.agentEmail.fileTooLarge",
+  "agent_mail.service_down": "errors.agentEmail.serviceDown",
   // The workspace's own domain for its agents' email (ADR 0333).
   "agent_mail.no_domain": "errors.said.gone",
   "agent_mail.domain_invalid": "errors.emailDomain.invalid",

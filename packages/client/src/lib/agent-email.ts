@@ -5,6 +5,7 @@ import type {
   AgentEmailFilter,
   AgentEmailHealth,
   AgentEmailItem,
+  AgentEmailThread,
   AgentEmailWriters,
   EmailDomain,
   EmailDomainRecord,
@@ -152,6 +153,7 @@ export function unansweredLine(
 
 const NOT_SENT = {
   bounced: "bounced",
+  soft_bounce: "cameBack",
   address_gone: "addressGone",
   off: "off",
   archived: "archived",
@@ -230,6 +232,21 @@ export function emailLine(
   if (!text) return null;
   if (sent) return { sign: state === "sending" || state === "sent" ? "clock" : "alert", text };
   return { sign: sentBy === "itself" ? "reply" : "approve", text };
+}
+
+/**
+ * The one mark a conversation has in the list, with what it says to a screen reader. In Sent one that didn't arrive
+ * comes first, in the words the conversation has for it: nothing else says it, while a request that waits for the
+ * reader is also in the inbox and over it.
+ */
+export function rowMark(
+  t: TFunction,
+  { state, reason, mine, at }: Pick<AgentEmailThread, "state" | "reason" | "mine" | "at">,
+  folder: EmailFolder,
+): { sign: "alert" | "waiting"; text: string } | null {
+  if (folder === "sent" && state === "failed")
+    return { sign: "alert", text: sentLine(t, { state, reason, at }, 0) ?? "" };
+  return state === "waiting" && mine ? { sign: "waiting", text: t("agentEmail.waitingYou") } : null;
 }
 
 /** What the workspace has to know of how its agents' email fares; null while all is well. */

@@ -730,6 +730,8 @@ describe("the agents' addresses", () => {
       { ...item, threadId: here.id, addressId: own.id, providerEmailId: "to-both" },
       { ...item, threadId: here.id, addressId: own.id, providerEmailId: "to-own" },
       { ...item, threadId: here.id, addressId: own.id, direction: "out", state: "sending" },
+      // A new one, in no conversation yet.
+      { ...item, addressId: own.id, direction: "out", state: "sending", subject: "New" },
     ]);
 
     await setOwnDomainInUse(f.db, acme.owner, acme.org, false);
@@ -746,10 +748,11 @@ describe("the agents' addresses", () => {
     await drain();
     expect(inboxes()).toEqual(["ada@acme.agents.example.com", "bob@acme.agents.example.com"]);
     expect(names()).toEqual(["agents.example.com"]);
-    const threads = await f.db.select().from(agentMailThreads);
-    expect(threads.map((t) => [t.addressId, isGoneThread(t)])).toEqual([
-      [home.id, false],
-      [home.id, true],
+    const threads = await f.db.select().from(agentMailThreads).orderBy(agentMailThreads.lastAt, agentMailThreads.id);
+    expect(threads.map((t) => [t.subject, t.addressId, isGoneThread(t)])).toEqual([
+      [null, home.id, false],
+      [null, home.id, true],
+      ["New", home.id, true],
     ]);
     const items = await f.db.select().from(agentMailItems).where(eq(agentMailItems.threadId, here.id));
     expect(items.map((i) => [i.providerEmailId, i.addressId, i.state, i.reason]).sort()).toEqual([

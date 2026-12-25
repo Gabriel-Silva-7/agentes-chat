@@ -4206,6 +4206,7 @@
     "showEarlier_other": "Tampilkan {{count}} email sebelumnya",
     "date": "Tanggal",
     "to": "kepada {{people}}",
+    "downloadFile": "Unduh {{name}}",
     "approvedBy": "Disetujui oleh {{person}}",
     "approvedByGone": "Disetujui oleh seseorang yang sudah pergi",
     "answeredItself": "Dijawab sendiri",
@@ -17908,7 +17909,12 @@
     "agentEmail": {
       "stillHeld": "Email ini tetap di Spam. Masih belum aman untuk diloloskan.",
       "releaseOff": "Agen ini sedang tidak menerima email. Aktifkan dulu emailnya.",
-      "heldGone": "Email ini sudah tidak disimpan, jadi tidak bisa dibuka."
+      "heldGone": "Email ini sudah tidak disimpan, jadi tidak bisa dibuka.",
+      "fileGone": "File ini sudah tidak disimpan. Minta pengirimnya mengirim lagi.",
+      "fileHeld": "Email ini sedang ditahan, jadi file-filenya tidak bisa dibuka.",
+      "fileVirus": "Email ini berisi virus, jadi file-filenya tidak bisa dibuka.",
+      "fileTooLarge": "File ini lebih dari {{maxMb}} MB, terlalu besar untuk dibuka di sini. Minta tautannya kepada pengirim.",
+      "serviceDown": "Layanan email sedang tidak merespons. Coba lagi sebentar lagi."
     },
     "emailDomain": {
       "invalid": "Ketik domain milikmu, seperti example.com.",

@@ -10647,6 +10647,9 @@
   "agentEmail.to": {
     "value": "to {{people}}"
   },
+  "agentEmail.downloadFile": {
+    "value": "Download {{name}}"
+  },
   "agentEmail.approvedBy": {
     "value": "Approved by {{person}}"
   },
@@ -45170,6 +45173,21 @@
   },
   "errors.agentEmail.heldGone": {
     "value": "This email is no longer kept, so it can't be opened."
+  },
+  "errors.agentEmail.fileGone": {
+    "value": "This file is no longer kept. Ask who sent it to send it again."
+  },
+  "errors.agentEmail.fileHeld": {
+    "value": "This email is held back now, so its files can't be opened."
+  },
+  "errors.agentEmail.fileVirus": {
+    "value": "This email has a virus, so its files can't be opened."
+  },
+  "errors.agentEmail.fileTooLarge": {
+    "value": "This file is over {{maxMb}} MB, too large to open here. Ask who sent it for a link to it."
+  },
+  "errors.agentEmail.serviceDown": {
+    "value": "The mail service isn't answering right now. Try again in a minute."
   },
   "errors.emailDomain.invalid": {
     "value": "Type a domain of yours, like example.com."

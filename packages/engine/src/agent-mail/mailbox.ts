@@ -1,4 +1,10 @@
-import type { PubSub, ReceivedMail, SearchKind } from "@agenteschat/adapters";
+import {
+  AgentMailError,
+  FileTooLargeError,
+  type PubSub,
+  type ReceivedMail,
+  type SearchKind,
+} from "@agenteschat/adapters";
 import {
   and,
   arrayContains,
@@ -13,12 +19,15 @@ import {
   sql,
 } from "@agenteschat/db";
 import { cancelAgentApprovals, publishApproval } from "../approvals";
+import { cleanFileName } from "../artifacts";
 import { recordAudit } from "../audit";
-import { ConflictError, GoneError } from "../errors";
+import { stripInvisible } from "../email/inert";
+import { ConflictError, GoneError, ValidationError } from "../errors";
 import { publishListChanged, publishUserEvent } from "../events";
 import { enqueueIndex } from "../search";
 import { type AgentAddress, agentMailFor } from "./addresses";
 import { cutWork } from "./cut";
+import { isGoneThread } from "./domains";
 import { type AgentMailItem, answerAgain, BY_PERSON, fileReceived, type NotAnswered, STORED_NOW } from "./ingest";
 import { lockAgentMail } from "./limits";
 import {
@@ -396,6 +405,48 @@ export async function readHeldEmail(db: Database, actorId: string, at: Email): P
     details: { threadId, itemId, reason: item.reason },
   });
   return { text: text ?? "" };
+}
+
+const fileGone = () => new GoneError("The email service no longer keeps this file", "agent_mail.file_gone");
+const fileHeld = () => new ConflictError("This email is held back, and its files with it", "agent_mail.file_held");
+
+/**
+ * A file of an email that came in, for a person who pressed it: `n` is its place among the email's. Asked of the
+ * provider each time and stored nowhere, and none of an email that is held once it has come. Whole or not at all, so one
+ * that stops halfway is a refusal and never half a file.
+ */
+export async function openEmailFile(
+  db: Database,
+  actorId: string,
+  at: Email & { n: number },
+): Promise<{ name: string; data: Uint8Array<ArrayBuffer> }> {
+  await emailAgent(db, actorId, at.orgId, at.agentId);
+  const { item, address, providerThreadId } = await emailAt(db, at);
+  if (item.state === "held") throw fileHeld();
+  const file = item.attachments[at.n];
+  const mail = agentMailFor(at.orgId);
+  const { providerEmailId } = item;
+  if (!file || !mail || !providerEmailId || !address?.inboxId || isGoneThread({ providerThreadId })) throw fileGone();
+  const { inboxId } = address;
+  try {
+    // Not held here, whatever the provider still thinks of it.
+    const { data } = await mail.attachment(inboxId, providerEmailId, file.id, { suspicious: true });
+    // Someone may have moved it to Spam meanwhile.
+    if ((await emailAt(db, at)).item.state === "held") throw fileHeld();
+    return { name: cleanFileName(stripInvisible(file.name), "attachment"), data: new Uint8Array(data) };
+  } catch (error) {
+    if (error instanceof FileTooLargeError)
+      throw new ValidationError("The file is too large to open here", "agent_mail.file_too_large", {
+        maxMb: error.maxBytes / 1024 / 1024,
+      });
+    if (!(error instanceof AgentMailError)) throw error;
+    if (error.code === "email_blocked")
+      throw new ConflictError("The email has a virus, so its files stay closed", "agent_mail.file_virus");
+    if (error.code !== "not_found") throw error;
+    // It says the same of an email it holds and of one it no longer has.
+    const there = await mail.received(providerEmailId, inboxId, { held: true });
+    throw there?.verdict === "quarantined" || there?.verdict === "pending" ? fileHeld() : fileGone();
+  }
 }
 
 /**

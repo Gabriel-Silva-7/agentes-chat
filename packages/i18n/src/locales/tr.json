@@ -4351,6 +4351,7 @@
     "showEarlier_other": "Önceki {{count}} e-postayı göster",
     "date": "Tarih",
     "to": "alıcı: {{people}}",
+    "downloadFile": "{{name}} dosyasını indir",
     "approvedBy": "{{person}} onayladı",
     "approvedByGone": "Ayrılmış biri onayladı",
     "answeredItself": "Kendi başına yanıtladı",
@@ -18465,7 +18466,12 @@
     "agentEmail": {
       "stillHeld": "Spam içinde kalıyor. Hâlâ güvenli değil.",
       "releaseOff": "Bu ajan şu anda e-posta almıyor. Önce e-postasını açın.",
-      "heldGone": "Bu e-posta artık saklanmıyor, bu yüzden açılamıyor."
+      "heldGone": "Bu e-posta artık saklanmıyor, bu yüzden açılamıyor.",
+      "fileGone": "Bu dosya artık saklanmıyor. Gönderenden yeniden göndermesini iste.",
+      "fileHeld": "Bu e-posta şu anda bekletiliyor, bu yüzden dosyaları açılamıyor.",
+      "fileVirus": "Bu e-postada virüs var, bu yüzden dosyaları açılamıyor.",
+      "fileTooLarge": "Bu dosya {{maxMb}} MB'tan büyük, burada açılamıyor. Gönderenden bir bağlantı iste.",
+      "serviceDown": "E-posta hizmeti şu anda yanıt vermiyor. Bir dakika sonra yeniden dene."
     },
     "emailDomain": {
       "invalid": "Kendine ait bir alan adı yaz, örneğin example.com.",

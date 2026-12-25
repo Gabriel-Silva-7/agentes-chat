@@ -32,7 +32,7 @@ import {
 import { errorText } from "../src/lib/errors";
 import { formatShare, formatWeekdayTime } from "../src/lib/format";
 import { headlineName, openTarget, workspaceHeadline } from "../src/lib/notifications";
-import { sentLine as oneLine, visibleText } from "../src/lib/text";
+import { sentLine as oneLine, savedFileName, visibleText } from "../src/lib/text";
 
 const i18n = i18next.createInstance();
 await i18n.init({ lng: "en", resources, interpolation: { escapeValue: false } });
@@ -390,4 +390,13 @@ test("the workspace's own domain broken, or let go, is a notice that names it an
   };
   expect(said("broken")).toBe("agents.example.org stopped working, so your agents' email waits");
   expect(said("given_up")).toBe("The records of agents.example.org were gone for 30 days, so your agents left it");
+});
+
+test("a file is saved under what can be seen of its name, its joiners kept where writing needs them", () => {
+  expect(savedFileName("invoice\u202efdp.exe")).toBe("invoicefdp.exe");
+  expect(savedFileName("a\u200bb\u200d.pdf")).toBe("ab.pdf");
+  expect(savedFileName("\u200fדוח.pdf")).toBe("דוח.pdf");
+  expect(savedFileName("می\u200cخواهم 👩\u200d💻.pdf")).toBe("می\u200cخواهم 👩\u200d💻.pdf");
+  expect(savedFileName("two\nlines.txt")).toBe("two lines.txt");
+  expect(savedFileName("\u200b \u202e")).toBe("");
 });

@@ -23,6 +23,7 @@ import {
   mailFed,
   openPersonAgentDm,
   postPersonMessage,
+  readAgentEmailThread,
   receiveMail,
   removeMember,
   runAuthorityById,
@@ -401,6 +402,28 @@ describe("one email, once", () => {
     expect(await finishSends(w.f.db, later(9 * MINUTE))).toBe(1);
     expect(await reports()).toHaveLength(1);
     expect((await outgoing()).at(-1)).toMatchObject({ state: "sent" });
+  });
+
+  test("a new one that never left is in Sent, in a conversation of its own that says so", async () => {
+    const { ana } = await world();
+    const ctx = await chat();
+    const sent = async () =>
+      (await listAgentEmail(w.f.db, w.f.owner.id, w.f.org.id, w.f.agent.id, { filter: "sent" })).threads;
+    w.ms.next("/drafts", { status: 403, name: "sending_paused" });
+    expect(await w.call(ctx, "mail_own_send", hello(ana, "Later."))).toMatchObject({ isError: false });
+    expect(await sent()).toEqual([]);
+    await finishSends(w.f.db, later(5 * MINUTE));
+    expect(await sent()).toMatchObject([{ address: ana, state: null }]);
+
+    w.ms.next("/drafts", { status: 422, name: "validation_error" });
+    expect(await w.call(ctx, "mail_own_send", hello(ana, "Never."))).toMatchObject({ isError: true });
+    expect(w.ms.sent).toHaveLength(1);
+    const [failed] = await sent();
+    expect(failed).toMatchObject({ address: ana, subject: "Hello", state: "failed", reason: "validation_error" });
+    const item = (await outgoing()).at(-1);
+    expect(item).toMatchObject({ state: "failed", threadId: failed?.id });
+    const read = await readAgentEmailThread(w.f.db, w.f.owner.id, w.f.org.id, w.f.agent.id, failed?.id ?? "");
+    expect(read.items).toMatchObject([{ id: item?.id, to: [ana], state: "failed" }]);
   });
 
   test("the same tool call twice, and at once, sends one", async () => {

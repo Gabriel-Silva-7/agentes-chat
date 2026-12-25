@@ -10,6 +10,7 @@ import {
   markAgentEmailRead,
   markAgentEmailUnread,
   markAllAgentEmailRead,
+  openEmailFile,
   readAgentEmailThread,
   readHeldEmail,
   releaseHeldEmail,
@@ -22,6 +23,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { apiError, errorResponse } from "../../http/errors";
 import {
   type AppDeps,
+  attachmentHeaders,
   body,
   createAppRouter,
   errors,
@@ -38,8 +40,8 @@ const ThreadParams = AgentParams.extend({ threadId: z.uuid() });
 const ItemParams = ThreadParams.extend({ itemId: z.uuid() });
 /** Of an answer that was read: what came in after it stays unread. */
 const ReadBody = body(z.object({ asOf: z.iso.datetime().optional() }));
-/** Held emails one person opens, and lets out: each asks the email provider, whose calls every workspace shares. */
-const HELD_EMAILS = { limit: 60, windowMs: 10 * 60_000 };
+/** Held emails one person opens, and lets out, and files: each asks the email provider, whose calls every workspace shares. */
+const ASKED_OF_PROVIDER = { limit: 60, windowMs: 10 * 60_000 };
 const OFF = "404 `agent_mail.off` where agents have no email.";
 const WHO = `Only who edits the agent (its owner, its editors, who manages it): 403 for anyone else. ${OFF}`;
 
@@ -65,7 +67,7 @@ const Thread = z
     files: z.number().int(),
     state: z.enum(["waiting", "held", "not_answered", "failed"]).nullable().openapi({
       description:
-        "`waiting`: something in it waits for a person's approval. `held`: an email in it was set aside unread, as spam or unsafe. `failed`: the agent's last email didn't arrive. `not_answered`: the last one that came in got no answer.",
+        "`waiting`: something in it waits for a person's approval. `held`: an email in it was set aside unread, as spam or unsafe. `failed`: the agent's last email didn't arrive, which in `sent` is said before the others. `not_answered`: the last one that came in got no answer.",
     }),
     reason: z.string().nullable().openapi({ description: "Why, as a code; null while waiting." }),
     mine: z.boolean().optional().openapi({
@@ -97,6 +99,9 @@ const Item = z
     reason: z.string().nullable(),
     attachments: z.array(
       z.object({
+        n: z.number().int().optional().openapi({
+          description: "On a file that came in: which of the email's files it is, for `files/{n}`.",
+        }),
         id: z.uuid().optional().openapi({ description: "The Drive's, on a file the agent attached." }),
         version: z.number().int().nullable().optional().openapi({
           description: "The version that went; null for a file people edit live.",
@@ -243,8 +248,8 @@ export function agentMailRoutes(deps: AppDeps) {
   );
 
   const on = { db, pubsub: adapters.pubsub };
-  const mayAskOfHeld = async (userId: string) =>
-    (await adapters.rateLimiter.consume(`held-email:${userId}`, HELD_EMAILS)).allowed;
+  const mayAsk = async (of: "held-email" | "email-file", userId: string) =>
+    (await adapters.rateLimiter.consume(`${of}:${userId}`, ASKED_OF_PROVIDER)).allowed;
   const slowDown = { 429: errorResponse("Too many held emails opened or let out in a short time") };
 
   app.openapi(
@@ -344,10 +349,41 @@ export function agentMailRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { id } = c.get("user");
-      if (!(await mayAskOfHeld(id))) return apiError(c, 429, "rate_limited", "Slow down");
+      if (!(await mayAsk("held-email", id))) return apiError(c, 429, "rate_limited", "Slow down");
       const held = await readHeldEmail(db, id, c.req.valid("param"));
       c.header("Cache-Control", "no-store");
       return c.json(held, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/agents/{agentId}/email/threads/{threadId}/items/{itemId}/files/{n}",
+      tags,
+      security,
+      summary: "A file of an email that came in",
+      description: `\`n\`: as the conversation says it. Asked of the email service each time and never stored here. Always a download, its type never the sender's word. 400 \`agent_mail.file_too_large\` (\`maxMb\`), 409 \`agent_mail.file_held\` while the email is held, 409 \`agent_mail.file_virus\`. ${WHO}`,
+      request: { params: ItemParams.extend({ n: z.coerce.number().int().min(0).max(10_000) }) },
+      responses: {
+        200: {
+          description: "The file",
+          content: { "application/octet-stream": { schema: z.string().openapi({ format: "binary" }) } },
+        },
+        ...errors,
+        410: errorResponse("The email service no longer keeps it (`agent_mail.file_gone`)"),
+        429: errorResponse("Too many files opened in a short time"),
+        503: errorResponse("The email service didn't answer (`agent_mail.service_down`)"),
+      },
+    }),
+    async (c) => {
+      const { id } = c.get("user");
+      if (!(await mayAsk("email-file", id))) return apiError(c, 429, "rate_limited", "Slow down");
+      const { name, data } = await openEmailFile(db, id, c.req.valid("param"));
+      return c.body(data, 200, {
+        ...attachmentHeaders({ contentType: "application/octet-stream", filename: name }),
+        "cache-control": "private, no-store",
+      });
     },
   );
 
@@ -369,7 +405,7 @@ export function agentMailRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { id } = c.get("user");
-      if (!(await mayAskOfHeld(id))) return apiError(c, 429, "rate_limited", "Slow down");
+      if (!(await mayAsk("held-email", id))) return apiError(c, 429, "rate_limited", "Slow down");
       return c.json(await releaseHeldEmail(on, id, c.req.valid("param")), 200);
     },
   );

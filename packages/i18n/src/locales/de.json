@@ -4375,6 +4375,7 @@
     "showEarlier_other": "{{count}} frühere E-Mails anzeigen",
     "date": "Datum",
     "to": "an {{people}}",
+    "downloadFile": "{{name}} herunterladen",
     "approvedBy": "Freigegeben von {{person}}",
     "approvedByGone": "Freigegeben von jemandem, der nicht mehr da ist",
     "answeredItself": "Selbstständig beantwortet",
@@ -18540,7 +18541,12 @@
     "agentEmail": {
       "stillHeld": "Sie bleibt im Spam. Sie ist noch immer nicht sicher genug.",
       "releaseOff": "Dieser Agent empfängt gerade keine E-Mails. Schalte zuerst seine E-Mail ein.",
-      "heldGone": "Diese E-Mail ist nicht mehr gespeichert und lässt sich nicht öffnen."
+      "heldGone": "Diese E-Mail ist nicht mehr gespeichert und lässt sich nicht öffnen.",
+      "fileGone": "Diese Datei ist nicht mehr gespeichert. Bitte den Absender, sie noch einmal zu schicken.",
+      "fileHeld": "Diese E-Mail wird gerade zurückgehalten, deshalb lassen sich ihre Dateien nicht öffnen.",
+      "fileVirus": "Diese E-Mail enthält einen Virus, deshalb lassen sich ihre Dateien nicht öffnen.",
+      "fileTooLarge": "Diese Datei ist größer als {{maxMb}} MB und lässt sich hier nicht öffnen. Bitte den Absender um einen Link dazu.",
+      "serviceDown": "Der E-Mail-Dienst antwortet gerade nicht. Versuche es in einer Minute noch einmal."
     },
     "emailDomain": {
       "invalid": "Gib eine eigene Domain ein, zum Beispiel example.com.",

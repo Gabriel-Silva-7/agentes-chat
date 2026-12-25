@@ -18,7 +18,7 @@ import { enqueue } from "../outbox";
 import { standingRefusal } from "../standing";
 import { agentMailFor, provisionAgain } from "./addresses";
 import { CUT_REFUSAL, isCut } from "./cut";
-import { sendingWaits } from "./domains";
+import { failSends, sendingWaits } from "./domains";
 import { type AgentMailItem, distinctAddresses, mailSettings, teammatesAt } from "./ingest";
 import { MAY_SAY_INSIDE } from "./inside";
 import { emailHealth, lockAgentMail, OUTGOING, recipientsSql, sendLimitReached, tellOfPause } from "./limits";
@@ -442,7 +442,7 @@ async function saveSent(db: Database, item: AgentMailItem, sent: AgentMailSent) 
   });
 }
 
-async function fail(db: Executor, item: AgentMailItem, reason: string, message = notSent(reason)): Promise<SendResult> {
+async function fail(db: Database, item: AgentMailItem, reason: string, message = notSent(reason)): Promise<SendResult> {
   if (OPERATORS_TO_FIX.has(reason))
     await enqueue(db, {
       orgId: null,
@@ -450,10 +450,10 @@ async function fail(db: Executor, item: AgentMailItem, reason: string, message =
       payload: { code: reason },
       dedupeKey: `${AGENT_MAIL_REFUSED_JOB}:${reason}:${new Date().toISOString().slice(0, 13)}`,
     });
-  await db
-    .update(agentMailItems)
-    .set({ state: "failed", reason })
-    .where(and(eq(agentMailItems.id, item.id), eq(agentMailItems.state, "sending")));
+  await db.transaction(async (tx) => {
+    await lockAgentMail(tx, item);
+    await failSends(tx, sql`i.id = ${item.id}`, reason);
+  });
   return refused(message);
 }
 

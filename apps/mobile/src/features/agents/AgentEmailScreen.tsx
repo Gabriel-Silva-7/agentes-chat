@@ -17,6 +17,7 @@ import {
   emailHealthNotice,
   emailNames,
   emailWho,
+  rowMark,
 } from "@agenteschat/client/lib/agent-email";
 import { editsAgent } from "@agenteschat/client/lib/audience";
 import { isolate } from "@agenteschat/client/lib/format";
@@ -65,7 +66,7 @@ import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { copyText } from "../shared/parts";
 import { openAgentEmailSettings } from "./AgentEmailSettingsScreen";
 import { openAgentEmailThread } from "./AgentEmailThreadScreen";
-import { quotedSubject, startOf } from "./agent-email";
+import { LINE_ICON, quotedSubject, startOf } from "./agent-email";
 
 /** How long the search waits for the typing to rest before it asks the server. */
 const SEARCH_AFTER_MS = 300;
@@ -371,7 +372,7 @@ export function AgentEmailScreen({ id, from = "inbox" }: { id: string; from?: Em
               thread={thread}
               agent={agent.name}
               names={names}
-              sent={folder === "sent"}
+              folder={folder}
               onOpen={() => openAgentEmailThread(id, thread.id, folder)}
               // A server that says no `asOf` is older than all of it.
               {...(folder === "sent" || !first?.asOf ? {} : { onMenu: () => menu(thread) })}
@@ -493,20 +494,20 @@ function EmailNote({
 
 /**
  * One conversation: who and when, then what about and how it starts. Read or not is the dot and the weight of the name,
- * and the only other mark is that it waits for the person who looks.
+ * and there is one other mark at most (`rowMark`).
  */
 function ThreadRow({
   thread,
   agent,
   names,
-  sent,
+  folder,
   onOpen,
   onMenu,
 }: {
   thread: AgentEmailThread;
   agent: string;
   names: EmailNames;
-  sent: boolean;
+  folder: EmailFolder;
   onOpen: () => void;
   onMenu?: () => void;
 }) {
@@ -515,8 +516,9 @@ function ThreadRow({
   const when = useWhen();
   const fontScale = useFontScale();
   const lines = rowLines(fontScale);
+  const sent = folder === "sent";
   const unread = Boolean(thread.unread) && !sent;
-  const waits = thread.state === "waiting" && thread.mine === true;
+  const mark = rowMark(t, thread, folder);
   const who = emailWho(thread.name, thread.address, names);
   const name = sent ? t("agentEmail.sentTo", { name: isolate(who) }) : isolate(who);
   const subject = sentLine(thread.subject) || t("approval.email.noSubject");
@@ -535,7 +537,7 @@ function ThreadRow({
         name,
         subject,
         ours ? `${agent}: ${start}` : start,
-        waits && t("agentEmail.waitingYou"),
+        mark?.text,
         time,
       ]
         .filter(Boolean)
@@ -555,8 +557,14 @@ function ThreadRow({
           {name}
         </Text>
         <Text variant="footnote" tone="muted" style={LIST_TIME}>
-          {waits ? <InlineIcon name="clock" variant="footnote" color={c.amberInk} /> : null}
-          {waits ? ` ${time}` : time}
+          {mark ? (
+            <InlineIcon
+              name={mark.sign === "alert" ? LINE_ICON.alert : LINE_ICON.clock}
+              variant="footnote"
+              color={mark.sign === "alert" ? c.danger : c.amberInk}
+            />
+          ) : null}
+          {mark ? ` ${time}` : time}
         </Text>
       </View>
       <Text variant="small" tone="ink2" numberOfLines={lines}>

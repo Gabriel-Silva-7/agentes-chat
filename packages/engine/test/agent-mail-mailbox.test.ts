@@ -20,6 +20,7 @@ import {
   markAgentEmailUnread,
   markAllAgentEmailRead,
   newestIn,
+  openEmailFile,
   openPersonAgentDm,
   postPersonMessage,
   readAgentEmailThread,
@@ -357,6 +358,73 @@ describe("what waits for a decision", () => {
   });
 });
 
+describe("a file of an email", () => {
+  const bytes = new Uint8Array([1, 2, 3]);
+  const file = (item: Filed, n = 0, who = me()) =>
+    openEmailFile(w.f.db, who, { ...at(item.threadId), itemId: item.id, n });
+  const withFiles = (names: string[], more: Parameters<MailWorld["arrives"]>[0] = {}) =>
+    w.arrives({ attachments: names.map((name) => ({ name, data: bytes })), ...more });
+
+  test("opens for who reads the agent's email and nobody else, by a name with nothing hidden in it", async () => {
+    w = await mailWorld();
+    const { item } = await withFiles(["../../plan.pdf", "invoice\u202efdp.exe", "/"]);
+    expect((await open(item.threadId ?? "")).items[0]?.attachments.map((a) => a.n)).toEqual([0, 1, 2]);
+    expect(await file(item)).toEqual({ name: "plan.pdf", data: bytes });
+    expect((await file(item, 1)).name).toBe("invoicefdp.exe");
+    expect((await file(item, 2)).name).toBe("attachment");
+    expect(await codeOf(file(item, 3))).toBe("agent_mail.file_gone");
+    const other = await addMember(w.f.db, w.f.org.id, "member", "caio");
+    expect(await codeOf(file(item, 0, other.id))).toBe("agent_mail.not_allowed");
+    const elsewhere = await w.arrives({ from: "eva@example.com" });
+    expect(await codeOf(file({ id: item.id, threadId: elsewhere.item.threadId }))).toBe("agent_mail.thread_not_found");
+  });
+
+  test("never one of an email that is held, whoever holds it and however late", async () => {
+    w = await mailWorld();
+    const { item, emailId } = await withFiles(["plan.pdf"]);
+    await spam(item.threadId);
+    expect(await codeOf(file(item))).toBe("agent_mail.file_held");
+    await spam(item.threadId, false);
+    expect((await file(item)).data).toEqual(bytes);
+
+    // Moved to Spam while its bytes were on their way.
+    const { mail } = w.ms;
+    setAgentMailServer({
+      ...mail,
+      attachment: async (...asked) => {
+        const got = await mail.attachment(...asked);
+        await spam(item.threadId);
+        return got;
+      },
+    });
+    expect(await codeOf(file(item))).toBe("agent_mail.file_held");
+    setAgentMailServer(mail);
+    await spam(item.threadId, false);
+
+    // The mail service holds it now, and hasn't told us.
+    const there = w.ms.received.get(emailId);
+    for (const inbox of there?.inboxes ?? []) inbox.verdict = "quarantined";
+    expect(await codeOf(file(item))).toBe("agent_mail.file_held");
+  });
+
+  test("what the mail service answers instead is said as what it is", async () => {
+    w = await mailWorld();
+    const big = await w.arrives({ attachments: [{ name: "film.mov", data: new Uint8Array(10 * 1024 * 1024 + 1) }] });
+    expect(await file(big.item).catch((error) => [error.code, error.params])).toEqual([
+      "agent_mail.file_too_large",
+      { maxMb: 10 },
+    ]);
+    const { item, emailId } = await withFiles(["plan.pdf"]);
+    w.ms.next("GET /emails/receiving/", { status: 503 });
+    expect(await file(item).catch((error) => error.name)).toBe("AgentMailError");
+    const there = w.ms.received.get(emailId);
+    if (there) there.virus = true;
+    expect(await codeOf(file(item))).toBe("agent_mail.file_virus");
+    w.ms.received.delete(emailId);
+    expect(await codeOf(file(item))).toBe("agent_mail.file_gone");
+  });
+});
+
 describe("moved to Spam", () => {
   const SECRET = "The harbour gate opens with KITE-LANTERN.";
 
@@ -418,7 +486,11 @@ describe("moved to Spam", () => {
     // Undone, it is as it was, and no run starts.
     const before = (await runs()).length;
     const back = await spam(threadId, false);
-    expect(back.items[0]).toMatchObject({ state: "received", text: SECRET, attachments: [{ name: "a.txt", size: 1 }] });
+    expect(back.items[0]).toMatchObject({
+      state: "received",
+      text: SECRET,
+      attachments: [{ n: 0, name: "a.txt", size: 1 }],
+    });
     expect(await itemOf(id)).toMatchObject({ runId: first.item.runId, reason: null, setAside: null });
     expect(await runs()).toHaveLength(before);
     expect(await reads()).toContain("harbour");

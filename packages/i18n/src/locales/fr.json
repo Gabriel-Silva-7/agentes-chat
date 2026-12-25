@@ -4527,6 +4527,7 @@
     "showEarlier_other": "Afficher {{count}} e-mails précédents",
     "date": "Date",
     "to": "à {{people}}",
+    "downloadFile": "Télécharger {{name}}",
     "approvedBy": "Approuvé par {{person}}",
     "approvedByGone": "Approuvé par quelqu'un qui est parti",
     "answeredItself": "Réponse envoyée sans approbation",
@@ -19165,7 +19166,12 @@
     "agentEmail": {
       "stillHeld": "Il reste dans le spam. Il n'est toujours pas assez sûr.",
       "releaseOff": "Cet agent ne reçoit pas d'e-mails en ce moment. Activez d'abord son e-mail.",
-      "heldGone": "Cet e-mail n'est plus conservé, il ne peut donc pas être ouvert."
+      "heldGone": "Cet e-mail n'est plus conservé, il ne peut donc pas être ouvert.",
+      "fileGone": "Ce fichier n'est plus conservé. Demandez à l'expéditeur de le renvoyer.",
+      "fileHeld": "Cet e-mail est retenu pour le moment, ses fichiers ne peuvent donc pas être ouverts.",
+      "fileVirus": "Cet e-mail contient un virus, ses fichiers ne peuvent donc pas être ouverts.",
+      "fileTooLarge": "Ce fichier dépasse {{maxMb}} Mo, il est trop volumineux pour être ouvert ici. Demandez un lien à l'expéditeur.",
+      "serviceDown": "Le service d'e-mail ne répond pas pour le moment. Réessayez dans une minute."
     },
     "emailDomain": {
       "invalid": "Saisissez un domaine à vous, comme example.com.",
