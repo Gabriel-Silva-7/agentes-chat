@@ -6,13 +6,16 @@ import {
   createApiKeyConnection,
   createNativeConnectorToolSource,
   createRoutine,
+  createScheduleToolSource,
   getRoutineView,
   handleTelegramWebhook,
   handRoutinesTo,
   openConnectionSecret,
   pollTelegramBots,
+  redoAgentAction,
   revokeAtProvider,
   type ToolContext,
+  undoAgentAction,
   updateRoutine,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -307,6 +310,41 @@ test("only its creator says where a Telegram routine reports; the rest is still 
   // A form that sends back what is there changes nothing.
   await edit(bia.id, mine.id, { name: "Support", trigger: TELEGRAM, target: mine.target });
   expect((await edit(f.owner.id, mine.id, { target: elsewhere })).target).toMatchObject(elsewhere);
+});
+
+test("nor does an Undo or a Redo put one back on Telegram with another person's place to report", async () => {
+  const { bot, routine, write, grant } = await connectedBot({ personal: true });
+  await grant(f.agent.id, { connectionId: bot.id, scope: "connector:*" });
+  const { bia, onIssues, edit, TELEGRAM } = await editorOf();
+  const elsewhere = { type: "channel" as const, channelId: f.general.id };
+  const undoDeps = { db: f.db, pubsub: f.pubsub };
+  /** The agent changes a routine for someone: the receipt their Undo is on. */
+  const agentEdits = async (personId: string, id: string, patch: Record<string, unknown>) => {
+    const ctx = await runContext(f, personId);
+    const tools = await createScheduleToolSource(routineDeps(f)).tools(ctx);
+    const done = await tools.find((t) => t.name === "update_routine")?.execute({ id, ...patch }, ctx);
+    expect(done?.isError).toBeFalsy();
+    const [receipt] = await f.db.select().from(schema.agentActions).where(eq(schema.agentActions.runId, ctx.runId));
+    return receipt?.id ?? "";
+  };
+
+  const mine = await routine();
+  const takenOff = await agentEdits(bia.id, mine.id, { trigger: { type: "event", event: "issue.created" } });
+  await edit(bia.id, mine.id, { target: elsewhere });
+  await expect(undoAgentAction(undoDeps, bia.id, f.org.id, takenOff)).rejects.toMatchObject(TAKE_OVER);
+  expect(await write()).toBe(0);
+  // Refused, it is still there for the routine's creator.
+  await undoAgentAction(undoDeps, f.owner.id, f.org.id, takenOff);
+  expect(await write()).toBe(1);
+
+  const another = await onIssues(f.owner.id);
+  const putOn = await agentEdits(f.owner.id, another.id, { trigger: TELEGRAM });
+  await undoAgentAction(undoDeps, bia.id, f.org.id, putOn);
+  await edit(bia.id, another.id, { target: elsewhere });
+  await expect(redoAgentAction(undoDeps, bia.id, f.org.id, putOn)).rejects.toMatchObject(TAKE_OVER);
+  expect(await write()).toBe(1);
+  await redoAgentAction(undoDeps, f.owner.id, f.org.id, putOn);
+  expect(await write()).toBe(2);
 });
 
 test("a routine that hears no bot says what it lacks", async () => {

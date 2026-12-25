@@ -258,8 +258,8 @@ WhatsApp connect through Composio's own apps, in another change.
    message arrives (`hearsTelegramBot`, the rule ADR 0130 §4 has for connector events). With no bot connected it is
    saved and hears nothing. A routine that hears no bot says so on its page and in the list (`trigger.lacks`: no `bot`,
    or its agent's `access`). It hears its creator's own bot, also one connected later, so only its creator puts it on
-   Telegram or changes where it reports: anyone else takes it over first, and it then hears that bot no more. The web's
-   "When" offers it as a choice of its own, always, and connects a bot from there.
+   Telegram or changes where it reports, by an edit or an Undo: anyone else takes it over first, and it then hears that
+   bot no more. The web's "When" offers it as a choice of its own, always, and connects a bot from there.
 6. **Errors and limits, in words, with one way out.** One `call` per service maps the vendor's answer to the tool
    result the agent reads (`isError`, `data.code`), as `composioFailure` does, and the agent's reply carries it to the
    person:

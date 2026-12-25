@@ -2046,6 +2046,27 @@ export function requireTrustSetter(actorId: string, routine: Pick<RoutineRow, "c
   );
 }
 
+const takeOver = () =>
+  new ForbiddenError("Take the routine over before setting what it does as it acts", "routine.act_take_over");
+
+/**
+ * A routine hears its creator's own bot and connections, now or once they connect one, so only its creator puts it on
+ * Telegram or says where what it hears goes. Asked of an edit and of an Undo, which writes the old values back.
+ */
+export async function requireHearingsOwner(
+  db: Database,
+  actorId: string,
+  current: RoutineRow,
+  next: { event: string | null | undefined; target: unknown },
+) {
+  if (actorId === current.createdByUserId) return;
+  const retargeted = !Bun.deepEquals(next.target, targetOf(current));
+  if (next.event === "telegram.message" && (retargeted || current.event !== next.event)) throw takeOver();
+  const heard = retargeted ? await connectorOf(db, current.id) : null;
+  const theirs = { orgId: current.orgId, createdByUserId: actorId };
+  if (heard && (await connectorRefusal(db, theirs, heard.connectionId))) throw takeOver();
+}
+
 /**
  * A webhook routine whose address the person manages (ADR 0106): its creator, admins or the agent's owner, as for
  * editing it. One without a webhook is not found.
@@ -2185,8 +2206,6 @@ export async function updateRoutine(
   }
   // A routine reaches what its creator reaches (their rooms, the agents they talk to), so only its
   // creator may decide what it does with that; anyone else takes it over first.
-  const takeOver = () =>
-    new ForbiddenError("Take the routine over before setting what it does as it acts", "routine.act_take_over");
   const editsOthers = actorId !== current.createdByUserId;
   if (editsOthers && ((set.prompt !== undefined && set.prompt !== current.prompt) || set.agentId !== undefined)) {
     throw takeOver();
@@ -2203,11 +2222,8 @@ export async function updateRoutine(
   if (eventFilter && (patch.trigger !== undefined || set.agentId)) {
     await checkGitHubFilter(db, orgId, agentId, githubFilterOf(eventFilter));
   }
-  // It hears its creator's own bot and connections, now or once they connect one, so only its creator puts it on
-  // Telegram and says where what it hears goes.
-  const retargeted = !Bun.deepEquals(target, targetOf(current));
   const event = patch.trigger !== undefined ? set.event : current.event;
-  if (editsOthers && event === "telegram.message" && (retargeted || current.event !== event)) throw takeOver();
+  await requireHearingsOwner(db, actorId, current, { event, target });
   // A Telegram routine's agent must be able to read a bot.
   if (event === "telegram.message" && (patch.trigger !== undefined || set.agentId)) {
     await checkTelegramTrigger(db, orgId, agentId, current.createdByUserId);
@@ -2233,14 +2249,6 @@ export async function updateRoutine(
         : null;
   if (connectorTrigger && (patch.trigger?.type === "connector" || set.agentId)) {
     await checkConnectorTrigger(db, orgId, agentId, connectorTrigger, current.createdByUserId);
-  }
-  if (
-    editsOthers &&
-    retargeted &&
-    hadConnector &&
-    (await connectorRefusal(db, { orgId, createdByUserId: actorId }, hadConnector.connectionId))
-  ) {
-    throw takeOver();
   }
   // Only its person reads what such a trigger asks (`views`), so only they change it: anyone else would save it blank.
   if (patch.trigger !== undefined) {
