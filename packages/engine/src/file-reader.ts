@@ -143,7 +143,24 @@ const typeName = (contentType: string) =>
   /^[a-z]{1,20}\/[a-z0-9.+-]{1,80}(?=;|\s|$)/i.exec(contentType)?.[0] ?? "of no known type";
 
 const isZip = (b: Uint8Array) => b[0] === 0x50 && b[1] === 0x4b && (b[2] === 0x03 || b[2] === 0x05);
-const isPdf = (b: Uint8Array) => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46;
+export const isPdf = (b: Uint8Array) => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46;
+
+/** How the files people send begin, in hex: PDF, pictures, archives and Office, sound and video. */
+const FILE_START =
+  /^(25504446|89504e47|ffd8ff|47494638|52494646|504b0[35]|1f8b08|d0cf11e0|377abcaf|52617221|4f676753|494433|664c6143|1a45dfa3|.{8}66747970)/;
+
+/** Whether bytes are a file's by themselves, whatever name they came under: a known format, or clean UTF-8 text. */
+export function looksLikeFile({ name, contentType, bytes }: ReadFile): boolean {
+  const start = Buffer.from(bytes.subarray(0, 8)).toString("hex");
+  if (FILE_START.test(start) || isTar(bytes)) return true;
+  // An MP3 or AAC with no header of its own: two bytes other things begin with too.
+  if (/^fff[1-9ab]/.test(start) && isAudioFile(name, contentType)) return true;
+  try {
+    return !/[^\P{Cc}\t\n\f\r]/u.test(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    return false;
+  }
+}
 
 // Uploaded files are untrusted: every pattern here runs in linear time (no quantifier that can re-scan what another
 // start already scanned), so a crafted file can't stall the server.

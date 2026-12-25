@@ -2097,6 +2097,43 @@ async function savedFileContent(
   return storedFileContent(name, blob, (await store.get(blob.key))?.body ?? new Uint8Array(0));
 }
 
+/** The file the actor already keeps of these bytes in this very thread (another's may be erased with it, ADR 0190). */
+async function sameBytesHere(
+  db: Database,
+  actor: ArtifactActor,
+  orgId: string,
+  place: { channelId: string | null; threadId: string | null },
+  bytes: Uint8Array,
+) {
+  if (!place.channelId) return null;
+  const author = authorOf(actor);
+  const rows = await db
+    .select({ artifact: artifacts, version: artifactVersions })
+    .from(artifacts)
+    .innerJoin(
+      artifactVersions,
+      and(eq(artifactVersions.artifactId, artifacts.id), eq(artifactVersions.version, artifacts.currentVersion)),
+    )
+    .where(
+      and(
+        eq(artifacts.orgId, orgId),
+        eq(artifacts.channelId, place.channelId),
+        place.threadId ? eq(artifacts.threadId, place.threadId) : isNull(artifacts.threadId),
+        eq(artifacts.kind, "file"),
+        eq(artifacts.untrusted, true),
+        eq(artifacts.createdByType, author.type),
+        eq(artifacts.createdById, author.id),
+        isNull(artifacts.deletedAt),
+        eq(artifactVersions.sha256, sha256Hex(bytes)),
+      ),
+    )
+    .orderBy(desc(artifacts.updatedAt))
+    .limit(5);
+  // In the agents' DM, one made for another person isn't read here.
+  for (const row of rows) if (await canRead(db, actor, orgId, row.artifact)) return row;
+  return null;
+}
+
 /**
  * Stores any bytes as a `file` artifact (version 1), with the original name,
  * type, size and SHA-256 (ADR 0025). Always untrusted: downloaded as an
@@ -2117,11 +2154,23 @@ export async function createFileArtifact(
     folderId?: string | null;
     note?: string | null;
     author?: ArtifactAuthor;
-    /** What a tool brought back for the agent to work on, not saved for anyone: it stays in the run's conversation. */
+    /**
+     * What a tool brought back for the agent to work on, not saved for anyone: it stays in the run's conversation, and
+     * the same bytes brought again are the file already there.
+     */
     byProduct?: boolean;
   },
 ): Promise<ArtifactDetailView> {
   const place = await (input.byProduct ? placeNew : placeFile)(deps.db, actor, orgId, input);
+  const same = input.byProduct && input.bytes ? await sameBytesHere(deps.db, actor, orgId, place, input.bytes) : null;
+  if (same) {
+    const { artifact, version } = same;
+    return detail(
+      view(artifact, editableKind(artifact.kind)),
+      version.version,
+      fileContent(version, input.bytes ?? null),
+    );
+  }
   const file = fileInput(deps, input);
   const { artifact, blob } = await insertArtifact(deps, actor, orgId, {
     ...place,

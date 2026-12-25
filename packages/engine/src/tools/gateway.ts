@@ -2750,6 +2750,7 @@ export function createToolGateway(deps: {
       }
       // `readRun` ends here: a tool may work for minutes and call others, which read the run as it then is.
       const runCtx: ToolContext = { ...ctx, toolUseId: call.toolUseId, readRun: undefined };
+      if (widgetRead) runCtx.widgetRead = true;
       // Our own tools only (`schedule_action`), never a connected server's.
       if (!tool.connectionId) runCtx.prepareAhead = (request) => prepareAhead(runCtx, authority, request);
       let output = withRepo(await run(tool, call.input, runCtx));

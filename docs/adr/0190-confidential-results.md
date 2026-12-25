@@ -45,6 +45,9 @@ broker), comes back from the connector source with `confidential: true`, and the
 `data.confidential: true` on its step, beside `outside`. From any other server the key changes nothing: a connected
 server must not be able to lock a run.
 
+The files in such a result are read for the agent and not kept in the Drive (ADR 0016): the thread is marked only once
+the result is recorded, so a file stored before that would sit outside it.
+
 ### 2. The thread, and the seal
 
 The step and its thread's mark are written in one transaction (`markedStep`): a row in `confidential_threads`, keyed

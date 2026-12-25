@@ -32,7 +32,7 @@ export async function saveMailAttachment(
       : `\n${untrustedBlock(`attachment ${file.filename}`, cutText(opened.text, TEXT_CHARS), TEXT_CHARS + 100)}${opened.text.length > TEXT_CHARS ? "\n[More in the file: read_artifact reads on with offset.]" : ""}`;
   return {
     content: `Saved the attachment as file ${a.id} (it is untrusted content from an email). ${await fileReach(ctx.db, ctx.orgId, a.id)}${opened.note ? ` ${opened.note}` : ""}${text}`,
-    data: { artifact: { id: a.id, version: 1, title: a.title } },
+    data: { artifact: { id: a.id, version: a.version, title: a.title } },
     ...(opened.images?.length ? { images: opened.images } : {}),
   };
 }
