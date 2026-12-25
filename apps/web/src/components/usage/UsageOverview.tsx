@@ -1,5 +1,5 @@
 import type { UsageOverview as Overview, UsageOverviewPeriod } from "@agenteschat/client";
-import { useUsageOverview } from "@agenteschat/client";
+import { useOverview, useUsageOverview } from "@agenteschat/client";
 import { formatTokensShort } from "@agenteschat/client/lib/format";
 import { USAGE_PERIODS } from "@agenteschat/client/lib/person-usage";
 import { accountName, planMeterText } from "@agenteschat/client/lib/plan-usage";
@@ -61,9 +61,11 @@ import "./usage-overview.css";
 export function UsageOverview({ orgId, children }: { orgId: string; children?: ReactNode }) {
   const { t } = useTranslation();
   const [period, setPeriod] = useState<UsageOverviewPeriod>("month");
+  // This read also controls whether the API cards below the overview appear.
+  useOverview(orgId, true);
   const [account, setAccount] = useState<string | null>(null);
   const phone = useMatchMedia(PHONE_QUERY);
-  const query = useUsageOverview(orgId, period, account);
+  const query = useUsageOverview(orgId, period, account, true);
   const view = query.data;
   const sources = useMemo(() => overviewSources(t, view?.sources ?? []), [t, view?.sources]);
   // An account that is gone (removed since it was picked) shows every account again.

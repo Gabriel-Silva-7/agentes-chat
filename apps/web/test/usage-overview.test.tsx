@@ -1,12 +1,14 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { afterEach, expect, setSystemTime, spyOn, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
 import type { UsageOverviewPeriod } from "@agenteschat/client";
+import { environmentManager, focusManager } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { fileSaver } from "@/components/artifacts/fileSaver";
 import { type PosterShot, posterPicture } from "@/components/usage/poster-canvas";
+import { STALE_MS } from "../src/app/query-client";
 import { burnMarks } from "../src/components/usage/burn-marks";
 import { ADA_ID, createFakeApi, fakeUsageOverview, meWithRole, ORG_ID, seedState } from "./fake-api";
 import { manyUsageRows, usageAtTheLimit, usageFirstDay, usageNone } from "./fakes/usage-overview";
@@ -342,6 +344,89 @@ test("another period asks for its own numbers, for the account picked too", asyn
     ["last7", null],
     ["last7", `00000000-0000-4000-8000-0000000000d2:codex:00000000-0000-4000-8000-0000000000e1`],
   ]);
+});
+
+test("the usage summary refreshes while open and skips polling in a hidden browser tab", async () => {
+  const api = createFakeApi(seedState());
+  const overview = spyOn(api.orgs, "usageOverview");
+  const workspace = spyOn(api.orgs, "overview");
+  const plans = spyOn(api.orgs, "planUsage");
+  const breakdown = spyOn(api.orgs, "usageReport");
+  // The two that add up the whole period's calls on every read, then the two light ones.
+  const reads = () => [overview, plans, workspace, breakdown].map((read) => read.mock.calls.length);
+  const MINUTE = 60_000;
+
+  // Run the callbacks scheduled every `every` ms without advancing the rest of the app's timers.
+  const scheduled = spyOn(globalThis, "setInterval");
+  const cleared = spyOn(globalThis, "clearInterval");
+  const tick = (every: number) =>
+    act(async () => {
+      const active = scheduled.mock.calls.filter(([, ms], i) => {
+        const timer = scheduled.mock.results[i]?.value;
+        return ms === every && !cleared.mock.calls.some(([id]) => id === timer);
+      });
+      for (const [callback] of active) callback();
+    });
+  const isServer = environmentManager.isServer();
+  environmentManager.setIsServer(() => false);
+  focusManager.setFocused(true);
+  try {
+    const { services } = await renderApp(`/org/${ORG_ID}/settings/usage?tab=people`, { api });
+    // As the app runs, set before the tab mounts: what was just read is not read again (the test's client leaves it out).
+    const { queries } = services.queryClient.getDefaultOptions();
+    services.queryClient.setDefaultOptions({ queries: { ...queries, staleTime: STALE_MS } });
+    await act(async () => fireEvent.mouseDown(screen().getByRole("tab", { name: "Consumo" }), { button: 0 }));
+    await settle();
+    const first = reads();
+    expect(first.every((n) => n > 0)).toBe(true);
+    await tick(MINUTE);
+    await settle();
+    expect(reads()).toEqual(first.map((n, i) => n + (i < 2 ? 0 : 1)));
+    await tick(5 * MINUTE);
+    await settle();
+    const refreshed = first.map((n) => n + 1);
+    expect(reads()).toEqual(refreshed);
+
+    focusManager.setFocused(false);
+    await tick(MINUTE);
+    await tick(5 * MINUTE);
+    expect(reads()).toEqual(refreshed);
+    // Back at once: nothing is stale yet. Back a minute later: everything is.
+    await act(async () => focusManager.setFocused(true));
+    await settle();
+    expect(reads()).toEqual(refreshed);
+    focusManager.setFocused(false);
+    setSystemTime(Date.now() + MINUTE);
+    await act(async () => focusManager.setFocused(true));
+    await settle();
+    expect(reads()).toEqual(refreshed.map((n) => n + 1));
+
+    await pick("Conta", /^ChatGPT/);
+    const picked = overview.mock.calls.at(-1);
+    expect(picked?.[2]).toContain(":codex:");
+    // One account's view shows no API cards: only the overview, and the read that says whether they would show.
+    const accountReads = reads();
+    await tick(MINUTE);
+    await tick(5 * MINUTE);
+    await settle();
+    expect(overview.mock.calls.at(-1)).toEqual(picked);
+    expect(reads()).toEqual(accountReads.map((n, i) => n + (i % 2 ? 0 : 1)));
+
+    const people = screen().getByRole("tab", { name: "Pessoas" });
+    await act(async () => fireEvent.mouseDown(people, { button: 0 }));
+    expect(people.getAttribute("aria-selected")).toBe("true");
+    const left = reads();
+    await tick(MINUTE);
+    await tick(5 * MINUTE);
+    expect(reads()).toEqual(left);
+  } finally {
+    cleanup();
+    setSystemTime();
+    focusManager.setFocused(undefined);
+    environmentManager.setIsServer(() => isServer);
+    scheduled.mockRestore();
+    cleared.mockRestore();
+  }
 });
 
 test("at the limit: every account says where it stands, one seat's logins as one, makers that don't tell say so", async () => {
