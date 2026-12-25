@@ -1,6 +1,14 @@
 import { afterEach, expect, test } from "bun:test";
 import { eq, schema } from "@agenteschat/db";
-import { closeRoutineRun, reapRoutineRuns, routineFailureCode, setRoutineActive } from "../src";
+import {
+  closeRoutineRun,
+  createIssue,
+  ensureTaskConversation,
+  notifyRoutineFinished,
+  reapRoutineRuns,
+  routineFailureCode,
+  setRoutineActive,
+} from "../src";
 import { type Fixture, setup } from "./fixtures";
 import {
   agentRunRow,
@@ -182,4 +190,27 @@ test("the reaper closes rows whose run ended, fails rows whose job died, and sta
   expect(jobs).toHaveLength(1);
   // Closed rows stay closed: the next tick finds nothing.
   expect(await reapRoutineRuns(ledger())).toBe(0);
+});
+
+test("a report in a task's conversation reaches the routine's creator, who reads the task but isn't told there", async () => {
+  f = await setup();
+  const routine = await channelRoutine(f);
+  const task = await createIssue(ledger(), { type: "person", userId: f.owner.id }, f.org.id, { title: "Reviews" });
+  const room = await ensureTaskConversation(f.db, task.id);
+  const report = { orgId: f.org.id, routineId: routine.id, messageId: crypto.randomUUID(), text: "All good." };
+  await notifyRoutineFinished(ledger(), {
+    ...report,
+    routineRunId: crypto.randomUUID(),
+    channelId: room.channelId,
+    threadId: room.rootId,
+  });
+  expect(await notificationsOf(f, "routine_finished")).toMatchObject([{ userId: f.owner.id }]);
+  // In a channel they are in, they see it there.
+  await notifyRoutineFinished(ledger(), {
+    ...report,
+    routineRunId: crypto.randomUUID(),
+    channelId: f.general.id,
+    threadId: null,
+  });
+  expect(await notificationsOf(f, "routine_finished")).toHaveLength(1);
 });

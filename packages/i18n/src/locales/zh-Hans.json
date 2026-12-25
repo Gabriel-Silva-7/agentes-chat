@@ -6344,6 +6344,8 @@
       "proposalAppliedAuto_other": "已自动应用 {{count}} 项改进",
       "changeRequestAgent": "<b>{{name}}</b> 请求新的智能体：<b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b> 请求在工作区做一项更改",
+      "changeRequestTeam_other": "<b>{{name}}</b> 提议了一个由 <b>{{count}} 个智能体</b>组成的团队",
+      "changeRequestSkill": "<b>{{name}}</b> 请求安装技能 <b>{{skill}}</b>",
       "approvalCover": "<b>{{name}}</b> 在“谁替我审批”中选了你",
       "approvalCoverDeclined": "<b>{{name}}</b> 不再替你审批",
       "approvalCoverEnded": "<b>{{name}}</b> 取消了替你审批的人",

@@ -47,7 +47,8 @@ export const NotificationSource = z.object({
     .optional()
     .openapi({ description: "`change_request`: the proposal to decide (`POST …/proposals/{id}/accept`)." }),
   action: z.string().optional().openapi({
-    description: "`change_request` of a right hand's card (`messageId`, `GET …/action-cards/{messageId}`): its action.",
+    description:
+      "`change_request` of a right hand's card (`messageId`, `GET …/action-cards/{messageId}`): its action. `team_proposal`, `connect_app` and `install_skill` are answered on the card in the conversation; `label` is the app or the skill, `latest.agents` how many agents.",
   }),
   screen: z.enum(SCREEN_KINDS).optional(),
   agentId: z
@@ -137,6 +138,11 @@ const Notification = z
         .int()
         .optional()
         .openapi({ description: "`computer_down`, `computer_back`: the runs that waited for the computer." }),
+      agents: z
+        .number()
+        .int()
+        .optional()
+        .openapi({ description: "`change_request` of a team's card: how many agents it proposes." }),
       calls: z.number().int().optional().openapi({
         description: "`computer_down`, `computer_back`: the webhook calls its agents' routines took meanwhile.",
       }),

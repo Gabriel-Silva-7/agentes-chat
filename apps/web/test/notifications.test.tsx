@@ -1145,6 +1145,46 @@ describe("a plan almost at its weekly or monthly limit", () => {
   });
 });
 
+describe("a team, an app to connect and a skill to install", () => {
+  test("who asks for what, where and why; Abrir goes to the card in its conversation", async () => {
+    const card = (id: string, action: string, label: string | undefined, text: string, source: object) =>
+      notification({
+        id,
+        kind: "change_request",
+        waiting: true,
+        actors: [{ type: "agent", id: ADA_ID }],
+        source: { ...source, messageId: `m-${id}`, agentId: ADA_ID, action, label },
+        latest: { text, ...(label ? {} : { agents: 4 }) },
+        updatedAt: ago(3),
+      });
+    const state = seed([
+      card("team", "team_proposal", undefined, "Um time para o suporte", { channelId: "dm-ada", dmId: "dm-ada" }),
+      card("app", "connect_app", "Notion", "Para ler as especificações", { channelId: ENG_ID }),
+      card("skill", "install_skill", "release-notes", "Escreve as notas da versão", { channelId: ENG_ID }),
+    ]);
+    const { router } = await go(state);
+    const said = (id: string) => ["line", "sub"].map((p) => row(id).querySelector(`.ib-row__${p}`)?.textContent);
+    expect(said("team")).toEqual([
+      "Ada propõe um time de 4 agentes",
+      expect.stringMatching(/^(?!#).+ · Um time para o suporte$/),
+    ]);
+    expect(said("app")).toEqual(["Ada pede para você conectar Notion", "#eng · Para ler as especificações"]);
+    expect(said("skill")).toEqual([
+      "Ada pede para instalar a skill release-notes",
+      "#eng · Escreve as notas da versão",
+    ]);
+    expect(row("app").querySelector(".ib-row__face .ac-avatar--agent")?.getAttribute("aria-label")).toBe("Ada");
+    await open("app");
+    expect(read().querySelector(".ib-read__say")?.textContent).toBe("Para ler as especificações");
+    // The card is the conversation's: the inbox neither asks for one nor draws it.
+    expect(state.calls.filter((c) => c.method.startsWith("actionCards."))).toEqual([]);
+    await click(within(read()).getByRole("button", { name: "Abrir" }));
+    await settle(8);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
+    expect(router.state.location.search).toMatchObject({ m: "m-app" });
+  });
+});
+
 describe("an agent's model left its plan's list", () => {
   test("which model, which plan, what runs now; Escolher outro modelo opens the agent's Quem pensa on its model", async () => {
     const dropped = notification({

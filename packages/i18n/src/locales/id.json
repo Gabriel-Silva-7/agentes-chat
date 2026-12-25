@@ -6363,6 +6363,8 @@
       "proposalAppliedAuto_other": "{{count}} perbaikan diterapkan secara otomatis",
       "changeRequestAgent": "<b>{{name}}</b> meminta agen baru: <b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b> meminta perubahan di ruang kerja",
+      "changeRequestTeam_other": "<b>{{name}}</b> mengusulkan tim berisi <b>{{count}} agen</b>",
+      "changeRequestSkill": "<b>{{name}}</b> meminta memasang skill <b>{{skill}}</b>",
       "approvalCover": "<b>{{name}}</b> memilihmu di Siapa yang menyetujui untukku",
       "approvalCoverDeclined": "<b>{{name}}</b> tidak lagi menyetujui untukmu",
       "approvalCoverEnded": "<b>{{name}}</b> mengakhiri siapa yang menyetujui untukmu",

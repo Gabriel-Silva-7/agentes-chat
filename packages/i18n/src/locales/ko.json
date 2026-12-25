@@ -6341,6 +6341,8 @@
       "proposalAppliedAuto_other": "개선 {{count}}개가 자동으로 적용됐어요",
       "changeRequestAgent": "<b>{{name}}</b>님이 새 에이전트를 요청해요: <b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b>님이 워크스페이스 변경을 요청해요",
+      "changeRequestTeam_other": "<b>{{name}}</b>님이 <b>에이전트 {{count}}개</b>로 된 팀을 제안해요",
+      "changeRequestSkill": "<b>{{name}}</b>님이 스킬 <b>{{skill}}</b> 설치를 요청해요",
       "approvalCover": "<b>{{name}}</b>님이 '나 대신 승인할 사람'으로 나를 골랐어요",
       "approvalCoverDeclined": "<b>{{name}}</b>님이 더 이상 나 대신 승인하지 않아요",
       "approvalCoverEnded": "<b>{{name}}</b>님이 나 대신 승인할 사람을 해제했어요",

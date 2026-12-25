@@ -47,6 +47,7 @@ import {
   type InboxFilter,
   inboxFilterKey,
   inboxListFilter,
+  isCardAsk,
   isExpandable,
   isHistoryFilter,
   MENTION_RE,
@@ -1138,7 +1139,7 @@ function InboxRead({
         </h2>
         {n.kind === "reaction"
           ? l.quote && <p className="ib-read__say">{t("notifications.quote", { text: l.quote })}</p>
-          : n.kind !== "change_request" && said}
+          : (n.kind !== "change_request" || isCardAsk(n)) && said}
         {/* A finished run says nothing extra: only a stopped one shows where it stopped. */}
         {steps && failed && (
           <div className="nt-steprow">
@@ -1150,7 +1151,7 @@ function InboxRead({
             <span className="ib-read__warn">{stepWords}</span>
           </div>
         )}
-        {n.kind === "change_request" && <ChangeRequestCard n={n} say={said} />}
+        {n.kind === "change_request" && !isCardAsk(n) && <ChangeRequestCard n={n} say={said} />}
         {n.kind === "usage_limit" && <UsageLimitActions n={n} />}
         <DeviceNoticeActions n={n} />
         <NoInternetNoticeActions n={n} />

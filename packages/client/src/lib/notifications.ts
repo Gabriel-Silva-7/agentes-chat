@@ -448,6 +448,11 @@ export function quickReply(n: AppNotification, deleting: boolean) {
   };
 }
 
+/** A team, an app to connect, a skill to install: a `change_request` answered on its card, in the conversation. */
+const CARD_ASKS: readonly string[] = ["team_proposal", "connect_app", "install_skill"];
+export const isCardAsk = (n: Pick<AppNotification, "kind" | "source">) =>
+  n.kind === "change_request" && CARD_ASKS.includes(n.source.action ?? "");
+
 /** Where "Abrir" goes (the app's routes). */
 export type OpenTarget =
   | { to: "/org/$orgId/threads/$threadId"; params: { threadId: string }; search?: { m: string } }
@@ -530,7 +535,8 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   if (n.kind === "approval")
     return { to: "/org/$orgId/approvals", ...(s.approvalId ? { search: { open: s.approvalId } } : {}) };
   // A change someone sent to whoever decides (ADR 0137) is decided on its card in the row: the DM it came from is theirs.
-  if (n.kind === "change_request") return null;
+  // A team, an app or a skill opens its card where it was posted.
+  if (n.kind === "change_request" && !isCardAsk(n)) return null;
   // What agents applied themselves (ADR 0219) is in their history, with Undo.
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied")
     return { to: "/org/$orgId/notifications", search: { filter: "proposals" } };

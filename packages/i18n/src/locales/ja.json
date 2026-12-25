@@ -6343,6 +6343,8 @@
       "proposalAppliedAuto_other": "{{count}}件の改善が自動で適用されました",
       "changeRequestAgent": "<b>{{name}}</b>が新しいエージェントを依頼しています：<b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b>がワークスペースの変更を依頼しています",
+      "changeRequestTeam_other": "<b>{{name}}</b>が<b>エージェント{{count}}体</b>のチームを提案しています",
+      "changeRequestSkill": "<b>{{name}}</b>がスキル<b>{{skill}}</b>のインストールを依頼しています",
       "approvalCover": "<b>{{name}}</b>が「代わりに承認する人」にあなたを選びました",
       "approvalCoverDeclined": "<b>{{name}}</b>はあなたの代わりに承認しなくなりました",
       "approvalCoverEnded": "<b>{{name}}</b>があなたの代わりに承認する人を解除しました",
