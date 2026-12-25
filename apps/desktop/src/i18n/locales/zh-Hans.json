@@ -401,6 +401,11 @@
     "serverTooOld": "{{host}} 需要更新。请联系服务器的管理者。",
     "appTooOld": "请更新应用以使用 {{host}}。"
   },
+  "oldProcessor": {
+    "title": "这台 {{device}} 的处理器太旧",
+    "server": "本地服务器无法在上面运行。如果这是虚拟机，请将处理器类型设为 host，然后重启虚拟机。",
+    "agents": "智能体无法在这台 {{device}} 上工作。如果这是虚拟机，请将处理器类型设为 host，然后重启虚拟机。"
+  },
   "here": {
     "title": "一起准备这台 {{device}}",
     "again": "它之前在这里运行过，数据仍在 {{path}} 中。",

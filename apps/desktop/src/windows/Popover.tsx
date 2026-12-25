@@ -130,6 +130,8 @@ export function Popover() {
   const [list, setList] = useState<ServerList>({ current: null, servers: [] });
   const [counts, setCounts] = useState<BadgeCounts>({ waiting: 0, unread: 0 });
   const local = useLocalServer();
+  // It joined a workspace, and its runner can't start to say so. The server here's own row says it too.
+  const tooOldHere = local.oldProcessor && snap.homes.length > 0 && !local.run;
   const localRuns = useRef(false);
   localRuns.current = local.run;
   const current = list.current;
@@ -637,7 +639,7 @@ export function Popover() {
   // It counts every note below with something for the person to do, so it never says All set over one of them (an
   // update the app needs is an essential already).
   const fallen = bannerEssential(essentials.list);
-  const notes = [refused, tooOld, hereNeeds, back, outdated && !update.state.required, incompatible].filter(
+  const notes = [refused, tooOld, hereNeeds, back, outdated && !update.state.required, tooOldHere, incompatible].filter(
     Boolean,
   ).length;
   const head = busyHere ? (
@@ -786,6 +788,11 @@ export function Popover() {
                 }
               >
                 {t(tooOld === "app-too-old" ? "desktop.tray.appTooOldLine" : "desktop.tray.serverTooOldLine")}
+              </Banner>
+            )}
+            {tooOldHere && (
+              <Banner icon="alert" tone="warn" title={t("desktop.oldProcessor.title")}>
+                {t("desktop.oldProcessor.agents")}
               </Banner>
             )}
             {incompatible && (

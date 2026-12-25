@@ -386,7 +386,7 @@ fn here_menu(
             .item(&MenuItemBuilder::with_id("app:hereStop1h", l("serverStop1h")).build(app)?)
             .item(&MenuItemBuilder::with_id("app:hereStop", l("serverStopHeld")).build(app)?)
     } else {
-        menu.item(&MenuItemBuilder::with_id("app:hereStart", l("serverStartNow")).build(app)?)
+        menu.item(&MenuItemBuilder::with_id("app:hereStart", l("serverStartNow")).enabled(!crate::processor::too_old()).build(app)?)
     };
     menu.build()
 }

@@ -980,6 +980,15 @@
   "connect.appTooOld": {
     "value": "Update the app to use {{host}}."
   },
+  "oldProcessor.title": {
+    "value": "This {{device}}'s processor is too old"
+  },
+  "oldProcessor.server": {
+    "value": "The local server can't run on it. If this is a virtual machine, set its processor type to host and restart it."
+  },
+  "oldProcessor.agents": {
+    "value": "Agents can't work on this {{device}}. If this is a virtual machine, set its processor type to host and restart it."
+  },
   "here.title": {
     "value": "Let's get this {{device}} ready"
   },

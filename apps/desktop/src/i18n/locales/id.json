@@ -401,6 +401,11 @@
     "serverTooOld": "{{host}} perlu diperbarui. Minta pengelolanya untuk memperbaruinya.",
     "appTooOld": "Perbarui aplikasi untuk memakai {{host}}."
   },
+  "oldProcessor": {
+    "title": "Prosesor {{device}} ini terlalu lama",
+    "server": "Server lokal tidak bisa berjalan di sini. Jika ini mesin virtual, ubah jenis prosesornya ke host lalu mulai ulang.",
+    "agents": "Agen tidak bisa bekerja di {{device}} ini. Jika ini mesin virtual, ubah jenis prosesornya ke host lalu mulai ulang."
+  },
   "here": {
     "title": "Ayo siapkan {{device}} ini",
     "again": "Pernah berjalan di sini, dan datanya masih ada di {{path}}.",

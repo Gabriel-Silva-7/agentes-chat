@@ -127,6 +127,14 @@ describe("Settings › Server on this Mac", () => {
       expect(made()).toBe(0);
     }));
 
+  test("a processor too old for it: why, and another server instead of Start it", () =>
+    serverPage({ phase: "failing", oldProcessor: true }, async () => {
+      await until(() => buttonNamed("Use another server"));
+      expect(text(".dk-sx__top h2")).toBe("This Mac's processor is too old");
+      expect(text(".dk-sx__headline")).toStartWith("The local server can't run on it.");
+      expect(buttonNamed("Start it")).toBeUndefined();
+    }));
+
   test("another app's data in its folder: the same choice the cover gives, and nothing that opens that folder", () =>
     serverPage({ phase: "foreign", keepable: true }, async () => {
       await until(() => buttonNamed("Start with a new database"));

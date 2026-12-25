@@ -404,6 +404,11 @@
     "serverTooOld": "{{host}} braucht ein Update. Bitte die Person, die den Server betreibt, darum.",
     "appTooOld": "Aktualisiere die App, um {{host}} zu nutzen."
   },
+  "oldProcessor": {
+    "title": "Der Prozessor in diesem {{device}} ist zu alt",
+    "server": "Der lokale Server läuft darauf nicht. Falls das eine virtuelle Maschine ist, stelle ihren Prozessortyp auf host und starte sie neu.",
+    "agents": "Agenten können auf diesem {{device}} nicht arbeiten. Falls das eine virtuelle Maschine ist, stelle ihren Prozessortyp auf host und starte sie neu."
+  },
   "here": {
     "title": "Lass uns diesen {{device}} vorbereiten",
     "again": "Es lief hier schon einmal, und seine Daten liegen noch in {{path}}.",

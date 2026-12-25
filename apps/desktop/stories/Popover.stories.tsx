@@ -52,6 +52,11 @@ export const ServerHereFailing: StoryObj = desktopWindow(
   "window=popover&scenario=here&mac=ready&requests=0&phase=failing",
 );
 
+/** This computer's processor can't run the server here. */
+export const ServerHereOldProcessor: StoryObj = desktopWindow(
+  "window=popover&scenario=here&mac=ready&requests=0&phase=failing&old=1",
+);
+
 /** People reach the server here through Tailscale, whose admin hasn't allowed HTTPS yet. */
 export const ReachWaitsForApproval: StoryObj = desktopWindow(
   "window=popover&scenario=here&mac=ready&requests=0&reach=1&health=approve",

@@ -404,6 +404,11 @@
     "serverTooOld": "{{host}} için güncelleme gerekiyor. Sunucuyu yöneten kişiden isteyin.",
     "appTooOld": "{{host}} sunucusunu kullanmak için uygulamayı güncelleyin."
   },
+  "oldProcessor": {
+    "title": "Bu {{device}} için işlemci çok eski",
+    "server": "Yerel sunucu bu işlemcide çalışmaz. Bu bir sanal makineyse işlemci türünü host yap ve makineyi yeniden başlat.",
+    "agents": "Ajanlar bu {{device}} üzerinde çalışamaz. Bu bir sanal makineyse işlemci türünü host yap ve makineyi yeniden başlat."
+  },
   "here": {
     "title": "Bu {{device}} cihazını hazırlayalım",
     "again": "Daha önce burada çalıştı ve verileri hâlâ {{path}} konumunda.",

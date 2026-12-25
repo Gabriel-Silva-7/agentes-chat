@@ -398,6 +398,19 @@ describe("the menu's banners say only what matters there", () => {
       (el) => el.querySelector(".dk-req") && el.querySelector(".dk-trayhere__text small"),
     ));
 
+  test("a processor too old for the server here: why in its row, and no Start it", () =>
+    withMenu(
+      async (el) => {
+        expect(el.querySelector(".dk-trayhere__text small")?.textContent).toStartWith(
+          "This Mac's processor is too old",
+        );
+        const row = [...el.querySelectorAll(".dk-trayhere__row button")].map((b) => b.textContent);
+        expect(row).not.toContain("Start it");
+      },
+      createFakeHost("popover", "here", { macReady: true, here: { phase: "failing", oldProcessor: true } }),
+      (el) => el.querySelector(".dk-trayhere__text small"),
+    ));
+
   test("one filled button: the first thing that needs the person; every other button is bordered", () =>
     withMenu(
       async (el) => {

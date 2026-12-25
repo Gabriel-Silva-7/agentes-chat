@@ -2050,7 +2050,7 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
         _ => {}
     }
     let asks_here = matches!(request["kind"].as_str(), Some("status" | "connect" | "reconnect"));
-    let here = asks_here && agents_here(&origin, server_here) && {
+    let here = asks_here && !crate::processor::too_old() && agents_here(&origin, server_here) && {
         let (home, asking) = (app.path().home_dir().ok(), origin.clone());
         tauri::async_runtime::spawn_blocking(move || home.is_some_and(|h| !crate::discover::served_here(&h, &asking)))
             .await

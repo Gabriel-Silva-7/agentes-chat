@@ -36,6 +36,7 @@ mod oauth_relay;
 mod ownership;
 mod prepare;
 mod problem_report;
+mod processor;
 mod programs;
 mod ring;
 mod runners;

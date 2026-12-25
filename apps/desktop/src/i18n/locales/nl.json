@@ -404,6 +404,11 @@
     "serverTooOld": "{{host}} heeft een update nodig. Vraag het aan wie de server beheert.",
     "appTooOld": "Werk de app bij om {{host}} te gebruiken."
   },
+  "oldProcessor": {
+    "title": "De processor van deze {{device}} is te oud",
+    "server": "De lokale server kan er niet op draaien. Is dit een virtuele machine, zet het processortype dan op host en start de machine opnieuw op.",
+    "agents": "Agents kunnen niet werken op deze {{device}}. Is dit een virtuele machine, zet het processortype dan op host en start de machine opnieuw op."
+  },
   "here": {
     "title": "Laten we deze {{device}} klaarmaken",
     "again": "Het draaide hier al eerder, en de gegevens staan nog in {{path}}.",

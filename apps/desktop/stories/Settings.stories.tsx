@@ -137,6 +137,9 @@ export const ServerReachOn: StoryObj = settings("server", "&reach=1");
 
 export const ServerFailing: StoryObj = settings("server", "&phase=failing");
 
+/** This computer's processor can't run it: another server. */
+export const ServerOldProcessor: StoryObj = settings("server", "&phase=failing&old=1");
+
 /** Another app's data in its folder: use it, or start with a new database (Linux opens here, it has no cover). */
 export const ServerOtherApp: StoryObj = settings("server", "&phase=foreign&keepable=1");
 

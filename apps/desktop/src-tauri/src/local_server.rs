@@ -75,6 +75,8 @@ mod exit {
     pub const UPGRADE: i32 = 4;
     pub const PORT: i32 = 5;
     pub const MISMATCH: i32 = 6;
+    /// Bun's own, before the server's code runs: it refuses this processor (`processor.rs`).
+    pub const OLD_PROCESSOR: i32 = 134;
 }
 
 // ───────────────────────────── the folder ─────────────────────────────
@@ -924,6 +926,10 @@ pub fn next_after(on_purpose: bool, code: Option<i32>, answered: bool, failed: u
     if !answered && code == Some(exit::UPGRADE) {
         return Next::Upgrade { from: update_from.map(str::to_string) };
     }
+    // Another try, or another version of the server, meets the same processor.
+    if !answered && code == Some(exit::OLD_PROCESSOR) {
+        return Next::GiveUp;
+    }
     if !answered && failed >= MAX_FAILED_STARTS {
         // A port or a folder another program holds says nothing about the version: going back wouldn't help.
         return match update_from {
@@ -1343,6 +1349,8 @@ pub struct Status {
     phase: Phase,
     /// `Phase::Foreign` over data another app left that this build may read: the person can choose to use it.
     keepable: bool,
+    /// Neither the server nor agents' work runs on this computer's processor (`processor.rs`).
+    old_processor: bool,
     /// Its loopback address (a terminal install's too, from its `server.json`).
     url: Option<String>,
     /// The address the window on this computer opens: the app's own server's loopback one (ADR 0265 §5).
@@ -1522,6 +1530,7 @@ pub fn status(app: &AppHandle, welcome: bool) -> Status {
         run,
         owner: here.owner,
         phase,
+        old_processor: crate::processor::too_old(),
         keepable: phase == Phase::Foreign && folder.as_ref().is_some_and(|f| others(app, f)),
         url: port.map(loopback_url).or_else(|| ready.as_ref().and_then(|r| r["url"].as_str().map(str::to_string))),
         local_url: port.filter(|_| run).map(loopback_url),
@@ -1583,7 +1592,8 @@ fn set_phase(app: &AppHandle, phase: Phase) {
 /// the tries ran out), since nobody can use it meanwhile.
 fn failed(app: &AppHandle) {
     set_phase(app, Phase::Failing);
-    notify(app, "hereFailing", "hereFailingBody", None);
+    let body = if crate::processor::too_old() { "hereOldProcessor" } else { "hereFailingBody" };
+    notify(app, "hereFailing", body, None);
     // A page of it already on screen gets the cover back, with Try again and Copy details.
     crate::cover::over_server_here(app);
 }
@@ -1593,6 +1603,14 @@ fn foreign(app: &AppHandle) {
     set_phase(app, Phase::Foreign);
     notify(app, "hereFailing", "hereFailingBody", None);
     crate::cover::over_server_here(app);
+}
+
+/// What the runner binary printed first, or why a step of the setup failed: when it refuses this processor, every
+/// window hears it. Never its later lines, which can carry anything agents wrote.
+pub fn hear(app: &AppHandle, text: &str) {
+    if crate::processor::heard(text) {
+        emit_status(app);
+    }
 }
 
 fn note(app: &AppHandle, line: String) {
@@ -1637,6 +1655,10 @@ fn start_now(app: &AppHandle) -> Result<(), String> {
         note(app, format!("{} holds another app's data", folder.0.display()));
         foreign(app);
         return Ok(());
+    }
+    // Before an update copies its files and the database aside for a start that can't happen.
+    if crate::processor::too_old() {
+        return Err(crate::processor::OLD_PROCESSOR.into());
     }
     let kept = app.state::<LocalServer>().keep.load(SeqCst);
     let version = app.package_info().version.to_string();
@@ -1722,7 +1744,10 @@ fn spawn(app: &AppHandle, phase: Phase) -> Result<(), String> {
     if let Some(stderr) = child.stderr.take() {
         let app = app.clone();
         std::thread::spawn(move || {
-            for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            for (n, line) in BufReader::new(stderr).lines().map_while(Result::ok).enumerate() {
+                if n == 0 {
+                    hear(&app, &line);
+                }
                 note(&app, line.chars().take(500).collect());
             }
         });
@@ -2396,6 +2421,7 @@ fn ended(app: &AppHandle, name: &'static str, why: String) -> String {
     if cancelled(app) {
         return "cancelled".into();
     }
+    hear(app, &why);
     note(app, why);
     step(app, name, "failed");
     name.to_string()
@@ -3287,13 +3313,19 @@ pub async fn local_server_install(app: AppHandle, webview: tauri::Webview, choic
 /// app's list leaves it. Its window closed meanwhile (hidden): a notification when it failed, and opening the app
 /// brings the window back on that step; else the window goes (`open_app` brings back any hidden one).
 fn set_up(app: &AppHandle, choice: &Choice) -> Result<(), String> {
+    if crate::processor::too_old() {
+        return Err(crate::processor::OLD_PROCESSOR.into());
+    }
     let (was_run, reach_before) = (state(app).here.run, reached(app));
     let way_before = state(app).here.way.clone();
     let listed = crate::servers::get(app).servers;
     let folder = folder(app).ok_or("no home folder")?;
     app.state::<LocalServer>().cancel.store(false, SeqCst);
     state(app).setting_up = Some(Instant::now());
-    let result = install(app, choice);
+    let result = install(app, choice).map_err(|why| {
+        let old = why != "cancelled" && crate::processor::too_old();
+        if old { crate::processor::OLD_PROCESSOR.into() } else { why }
+    });
     if result.is_err() {
         // Another app's unfinished setup isn't this one's to undo.
         let pending = folder.pending().is_file() && !others(app, &folder);
@@ -4295,6 +4327,10 @@ mod tests {
         assert_eq!(next_after(false, Some(5), false, MAX_FAILED_STARTS, None), Next::GiveUp);
         assert_eq!(next_after(false, Some(5), false, MAX_FAILED_STARTS, Some("0.6.0")), Next::GiveUp);
         assert_eq!(next_after(false, Some(3), false, MAX_FAILED_STARTS, Some("0.6.0")), Next::GiveUp);
+        // Bun refuses this processor: nothing to try again, and the version before the update would meet it too.
+        assert_eq!(next_after(false, Some(134), false, 1, None), Next::GiveUp);
+        assert_eq!(next_after(false, Some(134), false, 1, Some("0.6.0")), Next::GiveUp);
+        assert_eq!(next_after(false, Some(134), true, 0, None), Next::Restart(Duration::from_secs(1)));
         // Another app's or build's database: the person chooses, at the first exit. Mid-update (an app put back to an
         // older version included) the previous version comes back at once instead.
         assert_eq!(next_after(false, Some(6), false, 1, None), Next::Foreign);

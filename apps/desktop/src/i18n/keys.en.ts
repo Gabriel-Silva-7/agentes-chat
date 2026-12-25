@@ -455,6 +455,15 @@ export const desktopEn = {
     serverTooOld: "{{host}} needs an update. Ask whoever runs it.",
     appTooOld: "Update the app to use {{host}}.",
   },
+  /** This computer's processor lacks what the server here and agents' work need. No new try can help. */
+  oldProcessor: {
+    title: "This {{device}}'s processor is too old",
+    /** "host" is the processor type's name in virtual machine programs (QEMU, Proxmox): keep it as it is. */
+    server:
+      "The local server can't run on it. If this is a virtual machine, set its processor type to host and restart it.",
+    agents:
+      "Agents can't work on this {{device}}. If this is a virtual machine, set its processor type to host and restart it.",
+  },
   here: {
     title: "Let's get this {{device}} ready",
     again: "It ran here before, and its data is still in {{path}}.",
