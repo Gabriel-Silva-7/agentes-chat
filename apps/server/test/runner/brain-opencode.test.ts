@@ -14,6 +14,7 @@ import {
   githubConfigDir,
   OPENCODE_CHAT_PERMISSION,
   OPENCODE_MCP_SERVER,
+  OPENCODE_NAME_MAX,
   OpencodeTurnReader,
   opencodeBridge,
   opencodeConfig,
@@ -29,6 +30,7 @@ import {
 import { accessToStore, effectiveAccess } from "../../runner/config";
 import { detectExecutors, opencodeModelsArgs, parseOpencodeModels } from "../../runner/executors";
 import { handleRequest } from "../../runner/handlers";
+import { MCP_NAME_MAX_ENV, TOOL_NAME_MAX } from "../../runner/mcp";
 import type { Spawn } from "../../runner/scope-gate";
 import { LINUX_ARGUMENT_BYTES, LONG_INSTRUCTIONS, longestArgument, removeDirs, tempDir } from "./helpers";
 
@@ -108,9 +110,12 @@ test("our bridge goes with the session: stdio with the run's token, socket and h
 });
 
 test("long connector tool names stay within the 64-character provider limit behind OpenCode's bridge prefix", () => {
-  const bridge = opencodeBridge({ runId: RUN, token: "tok", runnerHome: "/h" });
+  const bridge = opencodeBridge({ runId: RUN, token: "tok", runnerHome: "/h", nameMax: OPENCODE_NAME_MAX });
   expect(`${bridge.name}_scrape_creators_v1_facebook_marketplace_search`.length).toBeLessThanOrEqual(64);
-  expect(`${bridge.name}_${"a".repeat(54)}`.length).toBeLessThanOrEqual(64);
+  // The rest our MCP process shortens to what fits.
+  expect(OPENCODE_NAME_MAX).toBe(61);
+  expect(`${bridge.name}_`.length + OPENCODE_NAME_MAX).toBe(TOOL_NAME_MAX);
+  expect("env" in bridge && bridge.env).toContainEqual({ name: MCP_NAME_MAX_ENV, value: "61" });
 });
 
 test("the env: the turn's folder as PWD, gh where it was (AppData on Windows), no inherited OpenCode config, the free tier keyless", () => {
@@ -474,7 +479,10 @@ for (const version of VERSIONS) {
           {
             name: OPENCODE_MCP_SERVER,
             args: ["mcp", "--run", RUN],
-            env: expect.arrayContaining([{ name: "AGENTES_MCP_TOKEN", value: "tok_run" }]),
+            env: expect.arrayContaining([
+              { name: "AGENTES_MCP_TOKEN", value: "tok_run" },
+              { name: MCP_NAME_MAX_ENV, value: String(OPENCODE_NAME_MAX) },
+            ]),
           },
         ],
       });

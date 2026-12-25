@@ -37,9 +37,11 @@ import {
   type IpcReply,
   ipcCall,
   MCP_CUT_OFF,
+  MCP_NAME_MAX_ENV,
   McpBridge,
   type McpTaskInfo,
   McpToolCache,
+  mcpContextFromEnv,
   mcpImageContent,
   missionExecutorArgs,
   missionFolderRules,
@@ -651,6 +653,53 @@ test.skipIf(!posix)("stdio MCP server → local socket → bridge → server, en
   expect(parsed.find((m) => m.id === null)?.error).toMatchObject({ code: -32700 });
   expect(parsed.find((m) => m.id === 2)?.result?.content?.[0]?.text).toBe("ran update_plan");
   expect(frames.filter((f) => f.type === "mcp.call")).toHaveLength(1);
+});
+
+test("a CLI with less room for a tool's name gets the long ones shortened, and a call by either name reaches the tool", async () => {
+  const schema = { type: "object", properties: { text: { type: "string" } }, required: ["text"] };
+  const tool = (name: string) => ({ name, description: `${name}.`, inputSchema: schema });
+  const [fits, over, twin, longest] = ["a".repeat(61), `${"b".repeat(61)}1`, `${"b".repeat(61)}2`, "c".repeat(64)];
+  let tools = ["get_context", fits, over, twin, longest].map(tool);
+  const called: string[] = [];
+  const call = async (name: string) => {
+    called.push(name);
+    return { ok: true as const, text: "ran" };
+  };
+  const context = mcpContextFromEnv({ [MCP_NAME_MAX_ENV]: "61" });
+  const ask = (method: string, params: object = {}, ctx = context) =>
+    handleMcpMessage({ jsonrpc: "2.0", id: 1, method, params }, call, undefined, async () => tools, "work", ctx);
+  const listed = async (ctx = context) =>
+    ((await ask("tools/list", {}, ctx)) as { result: { tools: { name: string; description: string }[] } }).result.tools;
+
+  const shown = await listed();
+  const names = shown.map((t) => t.name);
+  expect(names.slice(0, 2)).toEqual(["get_context", fits]);
+  expect(names.every((n) => /^[a-zA-Z0-9_-]{1,61}$/.test(n))).toBe(true);
+  expect(new Set(names).size).toBe(5);
+  expect(names[2]).toStartWith("b".repeat(52));
+  expect(shown[2]).toMatchObject({ description: `${over}.`, inputSchema: schema });
+  // The same in another process: a resumed session finds the names it had.
+  expect((await listed(mcpContextFromEnv({ [MCP_NAME_MAX_ENV]: "61" }))).map((t) => t.name)).toEqual(names);
+
+  const args = { arguments: { text: "hi" } };
+  for (const name of names) await ask("tools/call", { name, ...args });
+  await ask("tools/call", { name: longest, ...args });
+  expect(called).toEqual(["get_context", fits, over, twin, longest, longest]);
+  // What a tool requires is read from the tool, and the error names it as the CLI does.
+  expect(await ask("tools/call", { name: names[4], arguments: {} })).toMatchObject({
+    result: { isError: true, content: [{ text: expect.stringContaining(`${names[4]} arrived with no arguments`) }] },
+  });
+  // Gone from the list since: the server still says why not, by its own name.
+  tools = [tool("get_context")];
+  await ask("tools/call", { name: names[2], ...args });
+  expect(called.slice(6)).toEqual([over]);
+
+  // Any other CLI gets the names as they are.
+  tools = [tool(longest)];
+  for (const env of [{}, { [MCP_NAME_MAX_ENV]: "64" }, { [MCP_NAME_MAX_ENV]: "3" }, { [MCP_NAME_MAX_ENV]: "x" }]) {
+    expect(mcpContextFromEnv(env)).toEqual({});
+  }
+  expect((await listed({})).map((t) => t.name)).toEqual([longest]);
 });
 
 test("a request whose handling fails is still answered: Claude Code never waits on it for good", async () => {

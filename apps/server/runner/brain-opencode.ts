@@ -30,7 +30,7 @@ import { ConsoleDecoder } from "./console-text";
 import { RunnerError } from "./errors";
 import { killTree } from "./exec";
 import { cliSpawn, envValue, OPENCODE_BIN } from "./executors";
-import { CODEX_MCP_ENV, redactDeep } from "./mcp";
+import { CODEX_MCP_ENV, MCP_NAME_MAX_ENV, redactDeep, TOOL_NAME_MAX } from "./mcp";
 import { resolveForAgent } from "./paths";
 import type { Spawn } from "./scope-gate";
 import { agentSecrets } from "./secrets";
@@ -42,14 +42,15 @@ import { turnZoneEnv } from "./turn-zone";
  * their sources at 1.19.5 and 2.2.7, `packages/opencode/src/acp` and `packages/cli/src/acp`, and run against both,
  * 2026-11-13); 2.x always runs it on a private server of its own, never on the person's background service.
  *
- * - The session: our session → OpenCode's lives in `<runner home>/brain/opencode-sessions.json`, per account and
- *   folder. A stored one is resumed (`session/resume`, no history replayed); one OpenCode no longer has answers with
- *   an error, and a new session starts with the engine's context leading its first prompt (ACP has no system prompt).
- *   Nothing is created silently in its place, so the context is never lost.
+ * - The session: our session → OpenCode's lives in `<runner home>/brain/opencode-sessions.json`, per account,
+ *   folder and bridge name (`opencodeSessionKey`). A stored one is resumed (`session/resume`, no history replayed);
+ *   one OpenCode no longer has answers with an error, and a new session starts with the engine's context leading its
+ *   first prompt (ACP has no system prompt). Nothing is created silently in its place, so the context is never lost.
  * - The model: `session/set_config_option` (`model`), the protocol's own way that both versions list; the config
  *   names it too, so a new session starts with it.
  * - Our MCP server goes with each session (`mcpServers`): stdio `agentes-runner mcp --run <run>` with the token, socket
- *   and home in its env, or the bridge's URL with the token as a bearer.
+ *   and home in its env, or the bridge's URL with the token as a bearer. OpenCode puts the server's name before each
+ *   tool's, and model APIs refuse a name over 64 characters: our process offers the longer ones shortened.
  * - Everything else rides on `OPENCODE_CONFIG_CONTENT`: the permissions (ADR 0053 §3), no sharing, no self-update, the
  *   account's key, the free tier's one provider. OpenCode merges it over the other configs it reads and joins their
  *   plugin lists, so it removes nothing they add: those configs are kept empty instead. `OPENCODE_DISABLE_PROJECT_CONFIG`:
@@ -162,6 +163,9 @@ export const OPENCODE_MCP_SERVER = "ag";
 /** Our bridge's tools as OpenCode names them (`<server>_<tool>`). */
 const BRIDGE_PREFIX = `${OPENCODE_MCP_SERVER}_`;
 
+/** The longest tool name that fits behind that prefix. */
+export const OPENCODE_NAME_MAX = TOOL_NAME_MAX - BRIDGE_PREFIX.length;
+
 /**
  * OpenCode's permissions for a profile (ADR 0053 §3): `plan` reads only; nothing reaches outside the turn's folder.
  * Every action allows or denies (see the header); `question` is denied (nobody answers mid-turn: the agent asks in its
@@ -227,6 +231,8 @@ export function opencodeBridge(input: {
   command?: string[];
   socketPath?: string;
   runnerHome: string;
+  /** The longest tool name the CLI has room for (`ShortToolNames`). By URL the server names them. */
+  nameMax?: number;
 }): AcpMcpServer {
   const name = input.name ?? OPENCODE_MCP_SERVER;
   if (input.url) {
@@ -247,6 +253,7 @@ export function opencodeBridge(input: {
       { name: tokenEnv, value: input.token },
       ...(input.socketPath ? [{ name: socketEnv, value: input.socketPath }] : []),
       { name: homeEnv, value: input.runnerHome },
+      ...(input.nameMax ? [{ name: MCP_NAME_MAX_ENV, value: String(input.nameMax) }] : []),
     ],
   };
 }
@@ -798,6 +805,7 @@ export async function runOpencodeTurn(input: OpencodeTurnInput, opts: OpencodeTu
       ...(opts.mcpCommand ? { command: opts.mcpCommand } : {}),
       ...(opts.socketPath ? { socketPath: opts.socketPath } : {}),
       runnerHome: opts.runnerHome,
+      nameMax: OPENCODE_NAME_MAX,
     });
 
     const mcpServers = input.spoken ? [] : [bridge];

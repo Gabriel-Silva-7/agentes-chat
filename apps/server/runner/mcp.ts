@@ -495,6 +495,12 @@ const listAnswer = (reply: IpcReply, have: unknown): IpcReply =>
 /** What a tool name may look like (the Tool Gateway's rule). */
 const TOOL_NAME = /^[a-zA-Z0-9_-]{1,64}$/;
 
+/** The longest tool name, ours and the model APIs'. */
+export const TOOL_NAME_MAX = 64;
+
+/** Tells our MCP process the longest tool name its CLI has room for (`ShortToolNames`). */
+export const MCP_NAME_MAX_ENV = "AGENTES_MCP_NAME_MAX";
+
 /** The pseudo tool name of a list request (in pending and resend bookkeeping). */
 const LIST = "tools/list";
 
@@ -1211,6 +1217,31 @@ export class McpToolCache {
   }
 }
 
+/**
+ * Tool names no longer than a CLI has room for: model APIs refuse a name over 64 characters and the whole request with
+ * it, and a CLI that puts the server's name before each tool leaves less than that. A longer name goes out cut, with a
+ * digest of the whole one, so two that start alike stay apart and a resumed session finds the one it had. A call by
+ * either name reaches the tool.
+ */
+export class ShortToolNames {
+  private readonly whole = new Map<string, string>();
+
+  constructor(private readonly max: number) {}
+
+  shown(name: string): string {
+    if (name.length <= this.max) return name;
+    const digest = createHash("sha256").update(name).digest("hex").slice(0, 8);
+    const short = `${name.slice(0, this.max - digest.length - 1)}_${digest}`;
+    this.whole.set(short, name);
+    return short;
+  }
+
+  /** The tool a call names. One the list no longer has is still known: the CLI may hold the list it had before. */
+  called(name: string): string {
+    return this.whole.get(name) ?? name;
+  }
+}
+
 const rpcError = (id: JsonRpcId, code: number, message: string) => ({
   jsonrpc: "2.0" as const,
   id,
@@ -1241,7 +1272,7 @@ export async function handleMcpMessage(
   if (m.jsonrpc !== "2.0" || typeof m.method !== "string")
     return hasId ? rpcError(id, -32600, "Invalid request") : null;
   const params = (typeof m.params === "object" && m.params !== null ? m.params : {}) as Record<string, unknown>;
-  const { delegated } = context;
+  const { delegated, names } = context;
   if (m.method === "notifications/cancelled" && delegated) {
     const asked = params.requestId;
     if (typeof asked === "string" || typeof asked === "number") delegated.cancel(asked);
@@ -1282,6 +1313,7 @@ export async function handleMcpMessage(
               .filter((tool) => !delegated?.tools.some((t) => t.name === tool.name))
               .map((tool) => ({
                 ...tool,
+                ...(names ? { name: names.shown(tool.name) } : {}),
                 ...(READ_ONLY_TOOLS.has(tool.name) ? { annotations: { readOnlyHint: true } } : {}),
                 ...(ALWAYS_LOADED.has(tool.name) ? { _meta: { "anthropic/alwaysLoad": true } } : {}),
               })),
@@ -1289,7 +1321,8 @@ export async function handleMcpMessage(
         },
       };
     case "tools/call": {
-      const name = typeof params.name === "string" ? params.name : "";
+      const asked = typeof params.name === "string" ? params.name : "";
+      const name = names?.called(asked) ?? asked;
       if (delegated?.tools.some((t) => t.name === name)) {
         const given = params.arguments;
         const input = typeof given === "object" && given !== null && !Array.isArray(given) ? given : {};
@@ -1320,7 +1353,7 @@ export async function handleMcpMessage(
         return {
           jsonrpc: "2.0",
           id,
-          result: { content: [{ type: "text", text: noArgumentsError(name, required) }], isError: true },
+          result: { content: [{ type: "text", text: noArgumentsError(asked, required) }], isError: true },
         };
       }
       const reply = await call(name, args);
@@ -1370,6 +1403,8 @@ type McpContext = PromptContext & {
    * 2026-12-21): the agent's own tools from the server, besides the prompt answered on this computer.
    */
   agentTools?: boolean;
+  /** The CLI has room for less than a whole tool name (`AGENTES_MCP_NAME_MAX`). */
+  names?: ShortToolNames;
 };
 
 /**
@@ -1510,7 +1545,7 @@ export async function runMcpServer(options: {
   pollMs?: number;
   /** How calls reach the daemon. Default: over `socketPath`. Inside the daemon (a `session`): straight to its bridge. */
   ipc?: (req: IpcRequest) => Promise<IpcReply>;
-  /** Default: `AGENTES_MCP_BRANCHES` and `AGENTES_MCP_TASK`. */
+  /** Default: from the env (`mcpContextFromEnv`). */
   context?: McpContext;
 }): Promise<number> {
   const token =
@@ -1705,17 +1740,22 @@ export const mcpProfileFromEnv = (env: NodeJS.ProcessEnv): CommandProfile =>
  * Whose prompts our MCP process answers: the agent's own branch prefixes (`AGENTES_MCP_BRANCHES`, comma
  * separated) and whether a background task's executor asks (`AGENTES_MCP_TASK`: `mission`, or `local` for
  * one outside a mission, where nobody answers beyond this computer; `agent` for one that also has the agent's tools).
+ * And the longest tool name its CLI has room for (`MCP_NAME_MAX_ENV`).
  */
 export function mcpContextFromEnv(env: NodeJS.ProcessEnv): McpContext {
   const branches = (env.AGENTES_MCP_BRANCHES ?? "").split(",").filter((b) => /^[A-Za-z0-9/_.-]+\/$/.test(b));
   const task = env.AGENTES_MCP_TASK;
   const asks = turnAsks(env.AGENTES_MCP_ASKS);
+  const nameMax = Number(env[MCP_NAME_MAX_ENV]);
   return {
     ...(branches.length ? { branches } : {}),
     ...(asks ? { asks } : {}),
     ...(task === "mission" || task === "local" || task === "agent" ? { task: true } : {}),
     ...(task === "local" || task === "agent" ? { local: true } : {}),
     ...(task === "agent" ? { agentTools: true } : {}),
+    ...(Number.isInteger(nameMax) && nameMax >= 16 && nameMax < TOOL_NAME_MAX
+      ? { names: new ShortToolNames(nameMax) }
+      : {}),
   };
 }
 
