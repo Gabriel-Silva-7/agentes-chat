@@ -506,6 +506,13 @@ export function budgetAlert(t: TFunction, locale: string, event: BudgetEvent, ag
     : t("budget.warning", { name: agentName, percent: formatPercent(locale, event.percent) });
 }
 
+/**
+ * A background tab's lost socket comes back slowly (`checkAlive` on showing times it again): the old tabs a restart
+ * dropped don't all dial at once, and they still get their notifications within a minute. Not the desktop app's one
+ * page: with its window closed it is what rings a call, and a ring is over in less than that minute.
+ */
+export const reconnectsSlowly = () => document.visibilityState === "hidden" && !inDesktopApp();
+
 export function RealtimeProvider({
   orgId,
   createSocket: explicit,
@@ -534,9 +541,7 @@ export function RealtimeProvider({
     const conn = new RealtimeConnection({
       url: realtimeUrl(window.location, orgId),
       createSocket,
-      // A background tab's lost socket comes back slowly (`checkAlive` on showing times it again): the old tabs a
-      // restart dropped don't all dial at once, and they still get their notifications within a minute.
-      hidden: () => document.visibilityState === "hidden",
+      hidden: reconnectsSlowly,
       // Spread out in a browser; in React's act() environment (tests), like the frames, at once: catch-ups, and
       // reconnects within half a second.
       ...(batchFrames() ? {} : { catchUpSpreadMs: 0, backoffMs: [500] }),

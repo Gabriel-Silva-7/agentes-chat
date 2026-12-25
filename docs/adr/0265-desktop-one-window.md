@@ -220,6 +220,8 @@ and no ring, while the tray icon made it look like the app was listening.
   have the next opening clear the web cache and, on Linux, give up the graphics card. On Linux, a page that arrived
   from its server on the graphics card before the window showed is marked arrived (`cover::window_shown`), so a window
   that then stays black still falls back at the next opening. Not with the app's settings over it, where it can't paint.
+- Out of sight the page's lost connection comes back as fast as in sight (`reconnectsSlowly`). A browser's background
+  tab waits up to a minute, so that old tabs don't all dial at once after a restart, and a ring is over in 45 s.
 - Memory: from login on, the app holds the site's web view processes (WebKit's web content process on macOS and Linux,
   WebView2's renderers on Windows), the same as a window opened once and closed to the tray. Before, that memory was
   spent only from the first opening. The window's vitals report it (`webview_bytes`); it was not measured for this change.
@@ -242,6 +244,9 @@ notification gone in seconds and a bouncing icon: Answer was in a window nobody 
 - **A click meant for the app in use is no answer.** The window can appear under the pointer of someone clicking. When
   the page didn't have the focus as the call began to ring, it takes no press for the half second after the window came,
   and a press beside the ring dialog never silences the ring (`ringCameToThem`), as it does for someone who was there.
+  On a Mac a minimized window grows out of the Dock for about half a second, and a click could take hold of an edge on
+  its way and resize it: for its first 800 ms clicks go to what is under it, however the ring goes on. A click that
+  brings the app in use over it then doesn't leave it there: it comes in front once more as that time ends.
 - **How each system does it.** macOS: `orderFrontRegardless`, which also brings a minimized window out of the Dock and
   leaves the app in use active. A Mac spends the first click on another app's window on activating it, so while it rings,
   and only then, the site's web view takes that click too: one click on Answer is enough. Windows: the "no activate"
@@ -254,7 +259,9 @@ notification gone in seconds and a bouncing icon: Answer was in a window nobody 
   settings cover the page, the window is full screen on another desktop or floats for another call, or the system says
   not to interrupt. On Windows that is `SHQueryUserNotificationState` (a full-screen app, a presentation) and Do Not
   Disturb; on Linux, GNOME's and Plasma's Do Not Disturb. On a Mac another app's full screen shows no window of ours,
-  and the app doesn't ask to, so a window that didn't reach the desktop in use isn't moved at the end either. macOS
+  and the app doesn't ask to, so a window that didn't reach the desktop in use isn't moved at the end either. A
+  minimized one would still fly over that full screen out of the Dock, and again at the end, so it stays in the Dock:
+  the app first orders in a window that nobody sees, and asks whether it got there. macOS
   doesn't tell an app that a Focus is on and holds back notifications alone, so there the window comes, as the ring
   sounds.
 - Out in front for a ring is not read: until the window has the focus, the open conversation keeps its unread mark
