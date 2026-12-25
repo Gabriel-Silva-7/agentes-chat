@@ -7,6 +7,7 @@ import { MAX_FILE_PARTS } from "@agenteschat/client/lib/files";
 import { cleanup, fireEvent, within } from "@testing-library/react";
 import { objectUrls } from "@/lib/object-urls";
 import type { DrawablePicture } from "@/lib/picture-file";
+import { drawsTooMuch } from "@/lib/svg-size";
 import { createFakeApi, fakeLiveOf, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -193,6 +194,9 @@ test("a drawing of parts used by parts is never drawn past what a page can; an o
     drawing(9).replace(/<use href="(#a\d)"\/>/g, '<use><set attributeName="href" to="$1"/></use>'),
     patterns,
     patterns.replaceAll("url('#a", "\\75rl('#\\61 "),
+    patterns.replaceAll("url(", "u&#114;l("),
+    patterns.replaceAll("'#a", "'#\\&#10;a"),
+    patterns.replaceAll('id="a', 'id="\ufffda').replaceAll("'#a", "'#\\0 a"),
   ]) {
     dialog = await opened("logo.svg", crafted, "image/svg+xml");
     expect(dialog.querySelector(".file-view--image img")).toBeNull();
@@ -211,6 +215,21 @@ test("a drawing of parts used by parts is never drawn past what a page can; an o
   // One that leads back to itself draws, as the browser leaves that use out.
   dialog = await opened("logo.svg", '<svg xmlns="http://www.w3.org/2000/svg"><g id="a"><use href="#a"/></g></svg>');
   expect(dialog.querySelector(".file-view--image img")).not.toBeNull();
+});
+
+test("a drawing made to be slow to read holds nobody", () => {
+  const svg = (inside: string) => `<svg xmlns="http://www.w3.org/2000/svg">${inside}</svg>`;
+  const started = performance.now();
+  // Spaces after an address opens, and no name behind them.
+  expect(drawsTooMuch(svg(`<g id="a"/><path fill="#fff" style="fill:url(${" ".repeat(200_000)}x;color:#fff"/>`))).toBe(
+    false,
+  );
+  // Long names, each of which may end at any of many places.
+  const names = Array.from({ length: 100 }, (_, i) => `<g id="${"#".repeat(4_000 + i)}"/>`).join("");
+  expect(drawsTooMuch(svg(`${names}<use href="#x"><set to="${"#".repeat(500)}${")".repeat(5_000)}"/></use>`))).toBe(
+    true,
+  );
+  expect(performance.now() - started).toBeLessThan(5_000);
 });
 
 test("a contact file reads as its people", async () => {
