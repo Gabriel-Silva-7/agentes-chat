@@ -1,4 +1,4 @@
-import type { Agent, Message } from "@agenteschat/client";
+import type { Agent, Message, RunAccount } from "@agenteschat/client";
 import { useSurfaceLinks } from "@agenteschat/client";
 import { APP_BRANDS } from "@agenteschat/client/lib/apps";
 import { seesDetails } from "@agenteschat/client/lib/audience";
@@ -52,6 +52,7 @@ import { MeetingInvite } from "@/calls/MeetingInvite";
 import { AgentMissedCall, MissedCall } from "@/calls/MissedCall";
 import { RecapCard } from "@/calls/RecapCard";
 import { RecordingCard } from "@/calls/RecordingCard";
+import { AccountRef } from "@/chat/AccountRef";
 import { AgentTalkLine } from "@/chat/AgentTalkLine";
 import { MessageBody } from "@/chat/MessageBody";
 import { AgentAvatar } from "@/components/AgentAvatar";
@@ -62,6 +63,7 @@ import { useOrg } from "@/components/org-context";
 import { SurfaceMark } from "@/components/SurfaceLink";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useOpenConversation } from "@/hooks/useOpenConversation";
+import { Trans } from "@/i18n/Trans";
 import { lookOf } from "@/lib/look";
 import { useToast } from "@/lib/toast";
 import "./chat-notices.css";
@@ -376,6 +378,18 @@ export function SpilledLine({ text }: { text: string }) {
   return (
     <EventPill className="cn-pill cn-pill--part" mark={<Icon name="computer" size={14} />}>
       {text}
+    </EventPill>
+  );
+}
+
+/**
+ * Under a reply whose run went on with another AI account at its plan's limit (`meta.wentOn`): that account as its pill,
+ * whose card says which plan it is and whose.
+ */
+export function WentOnLine({ account }: { account: RunAccount }) {
+  return (
+    <EventPill className="cn-pill cn-pill--part cn-pill--account" mark={<Icon name="layers" size={14} />}>
+      <Trans i18nKey="accountSwitch.wentOn" components={{ to: <AccountRef account={account} /> }} />
     </EventPill>
   );
 }

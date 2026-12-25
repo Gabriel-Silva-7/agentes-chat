@@ -2189,12 +2189,12 @@ never picks for other people's messages, a sign-in made with an API key never pi
 computer doesn't pick yet.
 
 **Going on at a plan's limit.** When the account an agent thinks with hits its plan's limit, the agent
-goes on with the next Claude (or ChatGPT) account on the same computer, and back to its own once that
-resets. The computer's own Claude Code or Codex sign-in takes part only as the agent's own: with the
+goes on with the next Claude, ChatGPT or Gemini account on the same computer, whatever its own is, and
+back to its own once that resets. It never goes from one Gemini account to another, which Google forbids. The computer's own Claude Code or Codex sign-in takes part only as the agent's own: with the
 agent on it, the added accounts follow. Add a second account in the agent's **Who thinks** (**Add
 another account**) or in **Settings → AI and usage**, where **Order of use** sets which goes first and
 lets an admin go on with the workspace's API key once every plan is at its limit. An agent set to
-**This account only** waits instead, and so do Gemini, Grok, Cursor and OpenCode.
+**This account only** waits instead, and so do Grok, Cursor and OpenCode.
 
 **Memory needs an API key with a small model.** What agents learn on their own from finished work, the
 summaries of long threads and conversations, and memory's nightly upkeep run on a small model through an

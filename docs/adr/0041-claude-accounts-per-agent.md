@@ -112,6 +112,13 @@ Background tasks (`start_task`, mission items, resumes) ran their Claude Code or
 
 *Amended 2026-12-25:* when the workspace's key takes over at the end of the order, an agent whose API model is "Automático" thinks on the model the workspace chose for the run's tier ("Modelos do Automático", `organization_settings.auto_models`, on the line `autoLine` reads; the tier the run's choice gave, else medium). Before, only the right hand's API model was chosen on a computer brain (`autoApiModelFor`), so the key was handed `auto` as a model, found no credential for it, and the run waited as if the switch were off. A fixed API model is kept. The switch covers the right hand too (ADR 0137, amended 2026-12-25).
 
+*Amended 2026-12-25:* the order goes across makers. A run at its plan's limit goes on with the next account of its computer's order whatever its maker: Claude Code, Codex or Antigravity (`NEXT_ACCOUNT_KINDS`, `nextAccountKinds` in `@agenteschat/providers/plans`). No switch for it: it is the same order, and an agent that should wait for its own account has "Só esta conta".
+
+- **The order** is one per computer, every maker's accounts in it, each row led by its maker's mark once there are two makers ("All providers"); places count across makers (`moveAccountInOrder`). The owner's-own-first rule and room-as-a-filter stay.
+- **Gemini** may follow another maker's account, but a run never goes from one Gemini account to another, Google forbids automating that rotation (ADR 0143): once the run started on or tried a Gemini account, no other Gemini account is a candidate, and a computer with Gemini accounts alone shows no order. Grok, Cursor and OpenCode stay out.
+- **The run** switches brain with the account: the new maker's CLI thinks in the conversation's recent session there, else in a fresh one told what the run already did, as any move. Its model is the agent's own for that brain, else the brain's default (an Opus means nothing to Codex). `run.brain` follows (ADR 0053 §10). Back on its own account, the brain and model it started with return, a routine's own model (ADR 0331) included. A confidential thread's run never changes maker (ADR 0190).
+- **What people see:** a quiet chip under the reply names the account it went on with (`meta.wentOn`, "Went on with B"), its card saying which plan and whose; the line under the account in use names another maker's account with its maker ("ana@example.com (ChatGPT)").
+
 ### 7. Removing an account
 
 The owner sees which agents use it and confirms; those agents go back to "Conta deste computador". The runner runs the CLI's logout in that folder and deletes it.

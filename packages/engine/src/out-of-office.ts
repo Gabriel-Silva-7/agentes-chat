@@ -1,6 +1,6 @@
 import type { PlanUsage } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
-import { NEXT_ACCOUNT_KINDS, OWN_SIGN_IN } from "@agenteschat/providers/plans";
+import { NEXT_ACCOUNT_KINDS, nextAccountKinds, OWN_SIGN_IN } from "@agenteschat/providers/plans";
 import type { Agent } from "./agents";
 import { movableKindSql } from "./ai-accounts/chain";
 import { accountsServing } from "./ai-accounts/serves";
@@ -116,11 +116,12 @@ export async function officeOf(
     let earliest = until;
     let room = false;
     for (const r of next) {
-      if (r.machineId !== own.machineId || r.kind !== own.kind || r.id === own.id) continue;
+      if (r.machineId !== own.machineId || r.id === own.id) continue;
+      if (!nextAccountKinds(own.kind).includes(r.kind)) continue;
       if (!serving.get(a.ownerUserId ?? null)?.has(r.id)) continue;
       const limit = planLimitOf(
         own.machineId,
-        brainOf(a.brain),
+        r.kind === own.kind ? brainOf(a.brain) : (r.kind as BrainKind),
         r.id,
         r.usage as PlanUsage | null,
         ms,
@@ -150,7 +151,7 @@ const movesOn = (a: OutOfOfficeAgent, own: AccountUsage) =>
   Boolean(a.ownerUserId) &&
   !isRightHand(a);
 
-/** The shared signed-in CLI accounts on the computers and kinds of `chained` (whom each serves is `accountsServing`'s). */
+/** The shared signed-in CLI accounts on the computers of `chained` (whom each serves is `accountsServing`'s). */
 function nextAccounts(db: Database, orgId: string, chained: { own: AccountUsage }[]) {
   const { machineAccounts } = schema;
   return db
@@ -166,7 +167,6 @@ function nextAccounts(db: Database, orgId: string, chained: { own: AccountUsage 
       and(
         eq(machineAccounts.orgId, orgId),
         inArray(machineAccounts.machineId, [...new Set(chained.map((c) => c.own.machineId))]),
-        inArray(machineAccounts.kind, [...new Set(chained.map((c) => c.own.kind))]),
         eq(machineAccounts.status, "active"),
         eq(machineAccounts.shared, true),
         movableKindSql,

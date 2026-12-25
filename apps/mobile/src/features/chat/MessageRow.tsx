@@ -25,6 +25,7 @@ import {
   type WorkView,
 } from "@agenteschat/client";
 import { actionCardOf, agentProposalOf, costlyProposalOf, teamProposalOf } from "@agenteschat/client/lib/action-cards";
+import { wentOnOf } from "@agenteschat/client/lib/ai-accounts";
 import { APP_BRANDS } from "@agenteschat/client/lib/apps";
 import { artifactRefs, talkFileOf } from "@agenteschat/client/lib/artifacts";
 import { managesAgent } from "@agenteschat/client/lib/audience";
@@ -238,7 +239,7 @@ import { useCachedReactions, useRowReactionToggle } from "./row-reactions";
 import { rowMentionsMe, rowTalkOf, rowWideOf, rowWordsOf } from "./row-text";
 import { SecretCard } from "./SecretCard";
 import { SecretItemsCard } from "./SecretItemsCard";
-import { ModelStandInLine, SpeedFallbackLine, SpilledLine, StopPill } from "./StoppedLine";
+import { ModelStandInLine, SpeedFallbackLine, SpilledLine, StopPill, WentOnLine } from "./StoppedLine";
 import { useStopMovedOn, useStoppedRun } from "./stopped-runs";
 import { RowLanes, SwipeSlide, SwipeTime } from "./swipe-time";
 import { TalkAskLines } from "./TalkAsks";
@@ -426,6 +427,7 @@ function RowBody({
   }
   const org = useRowOrgSummary();
   const spilled = isAgent ? spilledText(t, meta, org) : null;
+  const wentOn = isAgent ? wentOnOf(meta) : null;
   const shows = useShowsWork(org);
   const report = answeredReport(qc, orgId, m);
   // A plain reminder: the agent's own message (the server's prefix dropped), "Lembrete" and whom it is for on its name's
@@ -1430,7 +1432,8 @@ function RowBody({
     !(bubbled && viaFoot) &&
     !(voiceOf(meta) && !voiced) &&
     !(isAgent && (meta?.speedFallback === true || standIn)) &&
-    !spilled;
+    !spilled &&
+    !wentOn;
   // On a page a DM's row says nothing over its words but what they need (a routine, the work done): with none of it
   // there is no line, not an empty one.
   const headed =
@@ -1642,6 +1645,7 @@ function RowBody({
                   {isAgent && meta?.speedFallback === true ? <SpeedFallbackLine message={m} /> : null}
                   {isAgent && standIn ? <ModelStandInLine message={m} text={standIn} /> : null}
                   {spilled ? <SpilledLine text={spilled} /> : null}
+                  {wentOn ? <WentOnLine account={wentOn} /> : null}
                   {(stopped || providerCut) && m.agentRunId ? (
                     <EventPillUnderName.Provider
                       value={stopUnderName ? (bubbled ? 0 : rhythm.part - PAGE_UNDER_NAME) : null}

@@ -5418,7 +5418,8 @@
     "extra": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> in die kostenpflichtige Zusatznutzung gehen würde",
     "busy": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> schon so viele Gespräche gleichzeitig beantwortet hat, wie es kann",
     "signed_out": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> abgemeldet ist",
-    "not_shared": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> der Person nicht antwortet, die gefragt hat"
+    "not_shared": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> der Person nicht antwortet, die gefragt hat",
+    "wentOn": "Weiter mit <to></to>"
   },
   "channelRefs": {
     "list": "Kanäle",
@@ -7163,7 +7164,8 @@
           "waits": "Am Limit wird gewartet, bis sich das Konto zurücksetzt.",
           "now": "Bis dahin geht es mit {{account}} weiter.",
           "waitsNow": "Wartet, bis sich das Konto zurücksetzt.",
-          "ownFirst": "Zuerst das Konto dieses Computers nutzen"
+          "ownFirst": "Zuerst das Konto dieses Computers nutzen",
+          "otherMaker": "{{account}} ({{maker}})"
         },
         "pinned": "Nur dieses Konto",
         "pinnedHint": "Wartet am Limit, bis sich dieses Konto zurücksetzt, statt zum nächsten zu wechseln.",
@@ -12469,7 +12471,9 @@
       "held": "Gesperrt · übersprungen",
       "oneAgents": "Nur ein Agent nutzt es · übersprungen",
       "fallback": "Mit dem API-Schlüssel weitermachen, wenn alle Abos am Limit sind",
-      "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie."
+      "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie.",
+      "allMakers": "Alle Anbieter",
+      "allMakersHint": "Am Limit machen die Agenten mit dem nächsten Konto weiter, das noch Spielraum hat, egal von welchem Anbieter, und kehren zum ersten zurück, wenn es sich zurücksetzt. Von einem Gemini-Konto wechseln sie nie zu einem anderen, weil Google das nicht erlaubt."
     },
     "credits": {
       "label": "ChatGPT-Guthaben nach dem Limit nutzen",

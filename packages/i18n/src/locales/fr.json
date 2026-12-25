@@ -5583,7 +5583,8 @@
     "extra": "A continué avec le compte <to/> car le compte <from/> passerait en usage supplémentaire payant",
     "busy": "A continué avec le compte <to/> car le compte <from/> répondait déjà à autant de conversations qu'il peut à la fois",
     "signed_out": "A continué avec le compte <to/> car la session du compte <from/> est fermée",
-    "not_shared": "A continué avec le compte <to/> car le compte <from/> ne répond pas à la personne qui a demandé"
+    "not_shared": "A continué avec le compte <to/> car le compte <from/> ne répond pas à la personne qui a demandé",
+    "wentOn": "A continué avec <to></to>"
   },
   "channelRefs": {
     "list": "Canaux",
@@ -7409,7 +7410,8 @@
           "waits": "À la limite, attend que le compte se réinitialise.",
           "now": "Continue avec {{account}} en attendant.",
           "waitsNow": "Attend que le compte se réinitialise.",
-          "ownFirst": "Utiliser d'abord le compte de cet ordinateur"
+          "ownFirst": "Utiliser d'abord le compte de cet ordinateur",
+          "otherMaker": "{{account}} ({{maker}})"
         },
         "pinned": "Ce compte uniquement",
         "pinnedHint": "À la limite, attend que ce compte se réinitialise au lieu de passer au suivant.",
@@ -12925,7 +12927,9 @@
       "held": "Suspendu · ignoré",
       "oneAgents": "Un seul agent l'utilise · ignoré",
       "fallback": "Continuer avec la clé d'API quand tous les forfaits sont à leur limite",
-      "fallbackHint": "Désactivé : les agents attendent que le premier forfait se renouvelle. Activé : ils continuent avec la clé d'API de l'espace de travail, payée à l'usage. Jamais pour une mission."
+      "fallbackHint": "Désactivé : les agents attendent que le premier forfait se renouvelle. Activé : ils continuent avec la clé d'API de l'espace de travail, payée à l'usage. Jamais pour une mission.",
+      "allMakers": "Tous les fournisseurs",
+      "allMakersHint": "À la limite, les agents continuent avec le compte suivant qui a de la marge, quel que soit son fournisseur, et reviennent au premier quand il se réinitialise. Ils ne passent jamais d'un compte Gemini à un autre, car Google ne le permet pas."
     },
     "credits": {
       "label": "Utiliser les crédits ChatGPT après la limite",

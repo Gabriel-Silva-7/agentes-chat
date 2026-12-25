@@ -3400,7 +3400,7 @@ export const featureKeysPtBR = {
     orderSub: "No limite, os agentes passam para a próxima conta.",
     skipped: "pulada",
     orderGroup: "{{plan}} · {{computer}}",
-    noOrder: "Com duas contas da mesma IA num computador, a ordem delas aparece aqui.",
+    noOrder: "Com duas contas num computador, a ordem delas aparece aqui.",
     keyFallback: "Continuar com a chave de API quando todos os planos estiverem no limite",
     keyFallbackHint:
       "Depois da última conta, os agentes seguem pela chave de API do workspace, que cobra por uso. Missões nunca passam para a chave.",

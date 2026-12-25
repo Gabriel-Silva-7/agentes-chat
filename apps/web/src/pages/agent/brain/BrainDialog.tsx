@@ -2,7 +2,7 @@ import type { AgentBrain, AgentBrainInput, BrainKind, MachineAccount, MachineAcc
 import { useAgents, useAiChoice, useAiStatus, useApi, useSetComputerTarget, useUpdateAgent } from "@agenteschat/client";
 import { type BrainLink, brainLinkParts } from "@agenteschat/client/lib/agent-edit";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
-import { accountInLine, limitOrderText } from "@agenteschat/client/lib/ai-accounts";
+import { accountInChain, accountInLine, limitOrderText } from "@agenteschat/client/lib/ai-accounts";
 import type { AiChoiceRow, AiChoice as AiChoiceValue } from "@agenteschat/client/lib/ai-choice";
 import { EVERYONE_AUDIENCE, managesAgent } from "@agenteschat/client/lib/audience";
 
@@ -802,7 +802,7 @@ function BrainFlow({
     // At its limit the new account takes its runs now; before it, one more stays as backup, next in its order.
     const add = alone && signs && !ownFirst ? onAdd : null;
     const text = s.goesOnWith
-      ? t("agentPage.work.brain.limit.now", { account: accountInLine(t, s.goesOnWith) })
+      ? t("agentPage.work.brain.limit.now", { account: accountInChain(t, s.goesOnWith, s.kind) })
       : s.limitedNow
         ? [
             t("agentPage.work.brain.limit.waitsNow"),
@@ -810,7 +810,7 @@ function BrainFlow({
           ]
             .filter(Boolean)
             .join(" ")
-        : limitOrderText(t, next);
+        : limitOrderText(t, next, s.kind);
     const choice = s.savedCard;
     return (
       <SettingNote icon={s.goesOnWith || (!s.limitedNow && next.length > 0) ? "layers" : "clock"} live>

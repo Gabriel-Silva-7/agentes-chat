@@ -5414,7 +5414,8 @@
     "extra": "Ging verder met het account <to/> omdat het account <from/> in betaald extra gebruik zou gaan",
     "busy": "Ging verder met het account <to/> omdat het account <from/> al zoveel gesprekken tegelijk beantwoordde als het kan",
     "signed_out": "Ging verder met het account <to/> omdat het account <from/> is uitgelogd",
-    "not_shared": "Ging verder met het account <to/> omdat het account <from/> de persoon die het vroeg niet beantwoordt"
+    "not_shared": "Ging verder met het account <to/> omdat het account <from/> de persoon die het vroeg niet beantwoordt",
+    "wentOn": "Ging verder met <to></to>"
   },
   "channelRefs": {
     "list": "Kanalen",
@@ -7180,7 +7181,8 @@
           "waits": "Bij de limiet wacht het tot het account is gereset.",
           "now": "Gaat intussen verder met {{account}}.",
           "waitsNow": "Wacht tot het account is gereset.",
-          "ownFirst": "Eerst het account van deze computer gebruiken"
+          "ownFirst": "Eerst het account van deze computer gebruiken",
+          "otherMaker": "{{account}} ({{maker}})"
         },
         "pinned": "Alleen dit account",
         "pinnedHint": "Wacht bij een limiet tot dit account is gereset, in plaats van naar het volgende te gaan.",
@@ -12508,7 +12510,9 @@
       "held": "Geblokkeerd · overgeslagen",
       "oneAgents": "Maar één agent gebruikt het · overgeslagen",
       "fallback": "Doorgaan met de API-sleutel als alle abonnementen hun limiet bereiken",
-      "fallbackHint": "Uit: agents wachten tot het eerste abonnement vernieuwt. Aan: ze gaan door met de API-sleutel van de werkruimte, die per gebruik wordt betaald. Een missie nooit."
+      "fallbackHint": "Uit: agents wachten tot het eerste abonnement vernieuwt. Aan: ze gaan door met de API-sleutel van de werkruimte, die per gebruik wordt betaald. Een missie nooit.",
+      "allMakers": "Alle aanbieders",
+      "allMakersHint": "Bij een limiet gaan agents verder met het volgende account dat nog ruimte heeft, van welke aanbieder ook, en keren ze terug naar het eerste zodra dat is gereset. Ze gaan nooit van het ene Gemini-account naar een ander, omdat Google dat niet toestaat."
     },
     "credits": {
       "label": "ChatGPT-tegoed gebruiken na de limiet",

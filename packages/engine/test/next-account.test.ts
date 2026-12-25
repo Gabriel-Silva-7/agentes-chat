@@ -442,10 +442,10 @@ test("the order: the owner's own accounts first, then others that serve everyone
     plan: null,
     chain: 0,
   });
-  // Antigravity's accounts never rotate (Google forbids it); a key account isn't a subscription.
-  expect(await nextAccountPlan(deps, agent, { ...plan, kind: "antigravity" }, [OWN1])).toEqual({
-    plan: null,
-    chain: 0,
+  // Antigravity's accounts never rotate among themselves (Google forbids it): only on to another maker's. A key
+  // account isn't a subscription.
+  expect(await nextAccountPlan(deps, agent, { ...plan, kind: "antigravity" }, [OWN1])).toMatchObject({
+    plan: { kind: "claude_code", account: { id: OWN3 } },
   });
   expect(await nextAccountPlan(deps, agent, { ...plan, kind: "grok" }, [OWN1])).toEqual({ plan: null, chain: 0 });
   expect(
@@ -2969,6 +2969,132 @@ test("Answer once covers the firing and the run its report wakes; a woken run on
     origin: { kind: "routine", routineId: routine.id, routineName: "Morning numbers" },
   });
   expect(again?.title).toContain("Morning numbers");
+});
+
+/** Every CLI of the order there: Claude Code, Codex and Antigravity. */
+const everyCli = async (id: string): Promise<MachineStatus> => ({
+  ...statusOf(id),
+  executors: {
+    claude: { version: "2.1.318", loggedIn: true },
+    codex: { version: "0.200.0" },
+    antigravity: { version: "1.0.0" },
+    detectedAt: new Date().toISOString(),
+  },
+});
+
+test("at the last Claude account's limit the run goes on with a ChatGPT account, quietly named under the reply", async () => {
+  const { fx, account, usage } = await world();
+  await account(OWN2, fx.owner.id, { kind: "codex", email: "ada@example.com" });
+  await usage(OWN1, 100);
+  const claude = scripted(() => answers);
+  const codex: BrainTurn[] = [];
+  const handlers = createJobHandlers({
+    ...fx.jobDeps,
+    brains: {
+      claude_code: () => claude.brain,
+      codex: () => ({
+        kind: "codex",
+        async *run(turn) {
+          codex.push({ ...turn, system: "", messages: [] });
+          yield { type: "usage", input: 100, output: 10, source: "plan", model: "gpt-5.5" };
+          yield { type: "done", text: "Feito." };
+        },
+      }),
+    },
+    machines: { status: everyCli },
+    planLimitGraceMs: 50,
+  });
+  await ask(fx);
+  await drainOutbox(fx.db, handlers);
+
+  expect(claude.seen).toHaveLength(0);
+  expect(codex.map((t) => t.account?.id)).toEqual([OWN2]);
+  // Its Claude model means nothing to Codex: Codex's own default thinks.
+  expect(codex[0]?.model).toBeUndefined();
+  const [run] = await runs(fx);
+  expect(run).toMatchObject({ status: "done", brain: "codex" });
+  expect(moveOf(run)).toEqual({ from: OWN1, to: OWN2, tried: [OWN1, OWN2] });
+  const said = await listMessages(fx.db, fx.owner.id, fx.org.id, fx.general.id);
+  const reply = said.find((m) => m.agentRunId === run?.id);
+  expect(reply?.meta.wentOn).toEqual({ id: OWN2, name: switchOf(run)?.to.name });
+  expect(await movedLines(fx)).toHaveLength(0);
+  // The agent keeps its own Claude account.
+  expect((await agentRow(fx))?.brainAccountId).toBe(OWN1);
+});
+
+test("a confidential thread's run stays with its maker: it waits rather than go on with a ChatGPT account", async () => {
+  const { fx, machineId, account, usage } = await world();
+  await account(OWN2, fx.owner.id, { kind: "codex", email: "ada@example.com" });
+  await usage(OWN1, 100);
+  const agent = await agentRow(fx);
+  if (!agent) throw new Error("no agent");
+  const plan: BrainPlan = {
+    kind: "claude_code",
+    model: "sonnet",
+    session: { id: "s1", resume: true, machineId, cwd: "" },
+    account: { id: OWN1, label: "Conta a001", status: "active" },
+  };
+  const deps = { db: fx.db, machines: { status: everyCli } };
+  expect((await nextAccountPlan(deps, agent, plan, [OWN1])).plan).toMatchObject({
+    kind: "codex",
+    account: { id: OWN2 },
+  });
+  expect((await nextAccountPlan(deps, agent, plan, [OWN1], { sameKind: true })).plan).toBeNull();
+});
+
+test("the order's places count across makers, and a run comes back to the agent's own Claude account", async () => {
+  const { fx, machineId, account } = await world();
+  await account(OWN2, fx.owner.id, { email: "bia@example.com", useOrder: 2 });
+  await account(OWN3, fx.owner.id, { kind: "codex", email: "ada@example.com", useOrder: 1 });
+  await fx.db.update(schema.machineAccounts).set({ useOrder: 0 }).where(eq(schema.machineAccounts.id, OWN1));
+  const agent = await agentRow(fx);
+  if (!agent) throw new Error("no agent");
+  const deps = { db: fx.db, machines: { status: everyCli } };
+  const plan: BrainPlan = {
+    kind: "claude_code",
+    model: "sonnet",
+    session: { id: "s1", resume: true, machineId, cwd: "" },
+    account: { id: OWN1, label: "Conta a001", status: "active" },
+  };
+  const first = await nextAccountPlan(deps, agent, plan, [OWN1]);
+  expect(first.plan).toMatchObject({ kind: "codex", account: { id: OWN3 } });
+  expect(first.plan?.model).toBeUndefined();
+  // On ChatGPT now, the next of the order is Claude again, with the agent's own model.
+  const second = await nextAccountPlan(deps, agent, first.plan as BrainPlan, [OWN1, OWN3], { own: OWN1 });
+  expect(second.plan).toMatchObject({ kind: "claude_code", model: "sonnet", account: { id: OWN2 } });
+  // Its own account back with room takes the run back, from ChatGPT too.
+  const back = await nextAccountPlan(deps, agent, first.plan as BrainPlan, [OWN3], { own: OWN1 });
+  expect(back.plan).toMatchObject({ kind: "claude_code", model: "sonnet", account: { id: OWN1 } });
+  // With the model it started with (a routine's own, say), not its agent's.
+  const home = { own: OWN1, home: { kind: "claude_code", model: "haiku" } } as const;
+  expect((await nextAccountPlan(deps, agent, first.plan as BrainPlan, [OWN3], home)).plan?.model).toBe("haiku");
+});
+
+test("Gemini follows another provider's account once, never another Gemini account", async () => {
+  const { fx, machineId, account } = await world();
+  const G1 = "0193eeee-0000-4000-8000-00000000c001";
+  const G2 = "0193eeee-0000-4000-8000-00000000c002";
+  await account(G1, fx.owner.id, { kind: "antigravity", email: "ana@example.com", useOrder: 1 });
+  await account(G2, fx.owner.id, { kind: "antigravity", email: "bia@example.com", useOrder: 2 });
+  await account(OWN2, fx.owner.id, { kind: "codex", email: "ada@example.com", useOrder: 3 });
+  await fx.db.update(schema.machineAccounts).set({ useOrder: 0 }).where(eq(schema.machineAccounts.id, OWN1));
+  const agent = await agentRow(fx);
+  if (!agent) throw new Error("no agent");
+  const deps = { db: fx.db, machines: { status: everyCli } };
+  const plan: BrainPlan = {
+    kind: "claude_code",
+    model: "sonnet",
+    session: { id: "s1", resume: true, machineId, cwd: "" },
+    account: { id: OWN1, label: "Conta a001", status: "active" },
+  };
+  const gemini = await nextAccountPlan(deps, agent, plan, [OWN1]);
+  expect(gemini.plan).toMatchObject({ kind: "antigravity", account: { id: G1 } });
+  // At G1's limit: never G2, the next maker's account.
+  const after = await nextAccountPlan(deps, agent, gemini.plan as BrainPlan, [OWN1, G1], { own: OWN1 });
+  expect(after.plan).toMatchObject({ kind: "codex", account: { id: OWN2 } });
+  // Off Gemini onto ChatGPT, the run still never takes the second Gemini account.
+  const third = await nextAccountPlan(deps, agent, after.plan as BrainPlan, [OWN1, G1, OWN2], { own: OWN1 });
+  expect(third.plan).toBeNull();
 });
 
 const presenceOf = async (fx: Fixture) => (await loadAgentStatuses(fx.db, fx.org.id, new Date(), [fx.agent.id]))[0];

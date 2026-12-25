@@ -2420,14 +2420,14 @@
       "other": "Your {{plan}} now serves the whole workspace"
     }
   },
-  "activity.kind.plan_near_limit": {
-    "value": "{{plan}} used {{percent}}% of its limit"
-  },
   "activity.kind.plan_model_dropped": {
     "value": {
       "one": "{{model}} left {{plan}}. {{names}} is using {{runs}} for now",
       "other": "{{model}} left {{plan}}. {{names}} is using {{runs}} for now"
     }
+  },
+  "activity.kind.plan_near_limit": {
+    "value": "{{plan}} used {{percent}}% of its limit"
   },
   "activity.kind.audience_narrowed": {
     "value": {
@@ -7829,7 +7829,7 @@
     "value": "{{plan}} · {{computer}}"
   },
   "aiHub.noOrder": {
-    "value": "With two accounts of the same AI on one computer, their order shows here."
+    "value": "With two accounts on one computer, their order shows here."
   },
   "aiHub.keyFallback": {
     "value": "Go on with the API key when every plan is at its limit"
