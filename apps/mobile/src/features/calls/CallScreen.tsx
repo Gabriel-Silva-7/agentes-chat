@@ -218,7 +218,7 @@ function Ring({
   useEffect(() => {
     if (!answering || !ready || joining.current) return;
     joining.current = true;
-    void join(callId, channelId).finally(() => {
+    void join(callId, channelId, "ring").finally(() => {
       joining.current = false;
       setAnswering(false);
     });

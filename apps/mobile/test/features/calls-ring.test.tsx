@@ -303,6 +303,24 @@ test("a ring answered as its time runs out starts at the ear; put away and joine
   expect(loud).toBe(true);
 });
 
+test("a ring answered and put away while the call is on its way starts at the ear", async () => {
+  const answer = await token();
+  await open();
+  await says(ring({ orgId: ORG_ID, orgName: "Acme", channelId: "dm-1" }));
+  token = async () => {
+    await Bun.sleep(900);
+    return answer;
+  };
+  await press("Answer");
+  await act(async () => router.back());
+  await pass(620);
+  expect(words()).toBe("Home");
+  expect(callNow()?.callId).not.toBe(CALL);
+  await pass(600);
+  expect(callNow()?.callId).toBe(CALL);
+  expect(loud).toBe(false);
+});
+
 test("one ring told twice opens one screen; its end closes it, and it never starts again", async () => {
   await open();
   const r = ring({ orgId: ORG_ID, orgName: "Acme", channelId: "dm-1", from: { ...ring().from, id: "u-joao" } });
