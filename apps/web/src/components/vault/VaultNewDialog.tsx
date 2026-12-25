@@ -1,4 +1,5 @@
 import type { VaultAccess, VaultItem, VaultItemKind, VaultScope } from "@agenteschat/client";
+import { defaultAccess } from "@agenteschat/client/lib/vault";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   Button,
@@ -6,7 +7,6 @@ import {
   DetailsSection,
   Field,
   Icon,
-  Input,
   Locked,
   Segmented,
   Select,
@@ -15,8 +15,9 @@ import {
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
+import { SecretInput } from "@/components/SecretInput";
 import { useVaultItemActions } from "./data";
-import { DEFAULT_MATCH, defaultAccess, hostOf, KIND_ICON, vaultOrigin } from "./lib";
+import { DEFAULT_MATCH, hostOf, KIND_ICON, vaultOrigin } from "./lib";
 import { AccessBlock } from "./VaultAccess";
 import { cleanContact, draftErrors, type ItemDraft, ItemFields, VaultTile } from "./VaultItemDialog";
 import "@/pages/issues.css";
@@ -170,14 +171,7 @@ export function VaultNewDialog({
                     label={t(kind === "login" ? "vault.field.password" : "vault.field.value")}
                     error={errors.secret}
                   >
-                    <Input
-                      type="password"
-                      value={secret}
-                      autoComplete="new-password"
-                      spellCheck={false}
-                      onChange={(e) => setSecret(e.target.value)}
-                      data-1p-ignore
-                    />
+                    <SecretInput value={secret} autoComplete="new-password" onValue={setSecret} data-1p-ignore />
                   </Field>
                 )
               }
@@ -192,8 +186,8 @@ export function VaultNewDialog({
                 value={scope}
                 onValueChange={pickScope}
                 options={[
-                  { value: "personal", label: t("vault.scope.personal") },
                   { value: "team", label: t(modeKey(org, "vault.scope.team")), disabled: !canManageTeam },
+                  { value: "personal", label: t("vault.scope.personal") },
                 ]}
               />
               {!canManageTeam && <SettingNote icon="lock">{t(modeKey(org, "vault.new.teamLocked"))}</SettingNote>}

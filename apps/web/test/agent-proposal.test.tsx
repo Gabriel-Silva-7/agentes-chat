@@ -5,6 +5,7 @@ setupDom();
 
 import type { AgentDraft, AgentInput, AgentProposalCard, MailAccount, Message } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { openMenu } from "./catalog";
 import {
   ATLAS_ID,
   createFakeApi,
@@ -146,7 +147,8 @@ describe("an agent's proposal of a new agent, in the chat", () => {
     await click(within(dialog).getByRole("button", { name: "Cancelar" }));
     expect(screen().queryByRole("dialog", { name: "Criar agente" })).toBeNull();
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
-    await click(within(card).getByRole("button", { name: "Recusar" }));
+    await openMenu("Mais opções", card);
+    await click(screen().getByRole("menuitem", { name: "Agora não" }));
     expect(state.calls.some((c) => c.method === "agents.denyProposal" && c.args[1] === "p-1")).toBe(true);
     // Decided: the same card says who decided where its buttons were.
     const after = screen().getByRole("group", { name: "Atlas propõe um novo agente" });
@@ -154,7 +156,7 @@ describe("an agent's proposal of a new agent, in the chat", () => {
     expect(after.querySelector(".rq__wt b")?.textContent).toBe("Nina");
     expect(after.querySelector(".rq__result-text")?.textContent).toBe("Recusado por você");
     expect(after.querySelector(".rq__result-mark")).toBeNull();
-    expect(within(after).queryByRole("button", { name: "Recusar" })).toBeNull();
+    expect(within(after).queryByRole("button", { name: "Mais opções" })).toBeNull();
     expect(document.querySelector('[data-ask-id="p-1"]')).toBeNull();
   });
 
@@ -201,7 +203,7 @@ describe("an agent's proposal of a new agent, in the chat", () => {
     // Not the viewer's to decide: the bar never brings it back.
     expect(open?.hasAttribute("data-ask-mine")).toBe(false);
     expect(within(open as HTMLElement).queryByRole("link", { name: "Revisar" })).toBeNull();
-    expect(within(open as HTMLElement).queryByRole("button", { name: "Recusar" })).toBeNull();
+    expect(within(open as HTMLElement).queryByRole("button", { name: "Mais opções" })).toBeNull();
     const [made] = cardOf("Otto");
     expect(made?.textContent).toContain("Criado");
     expect(made?.querySelector(".rq__result")?.getAttribute("data-tone")).toBe("ok");
@@ -586,6 +588,32 @@ describe("Review: the new agent's card filled in with the proposal", () => {
     await click(within(dialog).getByRole("button", { name: "Criar Nina" }), 12);
     const joined = state.calls.find((c) => c.method === "agents.setChannels")?.args[2];
     expect(joined).toEqual([{ channelId: ENG_ID }]);
+  });
+
+  test("a department, once there are any: none at first, listed with the changes, and where it goes", async () => {
+    narrowScreen();
+    const id = "00000000-0000-4000-8000-0000000000e1";
+    const state = seedState({ agentGroups: [{ id, name: "Integrations", agentIds: [ATLAS_ID] }] });
+    state.messages.push(proposal("p-1"));
+    const { dialog } = await review(state, "Nina");
+    const field = within(dialog).getByRole("combobox", { name: "Setor" });
+    expect(field.textContent).toBe("Sem setor");
+    expect(side(dialog).textContent).toContain("Nada ainda.");
+    const pick = async () => {
+      field.focus();
+      await act(async () => fireEvent.keyDown(field, { key: "Enter" }));
+      await click(screen().getByRole("option", { name: "Integrations" }));
+    };
+    await pick();
+    expect(side(dialog).textContent).toContain("Setor · Integrations");
+    await click(within(side(dialog)).getByRole("button", { name: "Desfazer" }));
+    expect(field.textContent).toBe("Sem setor");
+    await pick();
+    await click(within(dialog).getByRole("button", { name: "Criar Nina" }), 12);
+    const nina = state.agents.find((a) => a.name === "Nina")?.id;
+    expect(state.calls.filter((c) => c.method === "agentGroups.move").map((c) => c.args.slice(1))).toEqual([
+      [nina, { groupId: id }],
+    ]);
   });
 
   test("its first task waits in its chat's composer, and the button says it creates and tries", async () => {

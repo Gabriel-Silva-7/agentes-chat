@@ -122,6 +122,14 @@ describe("watchSnapshotOf", () => {
       expiresAt: approval.expiresAt.getTime(),
     });
 
+    // One to read first can't be read whole there: nothing to decide on the wrist, and its line still says what it is.
+    const origin = { kind: "unattended", stranger: true, inside: true } as const;
+    await f.db.update(approvals).set({ origin }).where(eq(approvals.id, approval.id));
+    const [toRead] = (await watchSnapshotOf(f.db, f.owner.id, "en")).now;
+    expect(toRead?.kind).toBe("approval");
+    expect(toRead?.approval).toBeNull();
+    expect(toRead?.line).toBe(approval.title);
+
     // Decided elsewhere: nothing left to decide on the wrist.
     await f.db.update(approvals).set({ status: "approved" }).where(eq(approvals.id, approval.id));
     const after = (await watchSnapshotOf(f.db, f.owner.id, "pt-BR")).now[0];

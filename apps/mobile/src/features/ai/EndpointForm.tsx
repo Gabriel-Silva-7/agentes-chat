@@ -65,7 +65,7 @@ export function EndpointForm({
   const [failed, setFailed] = useState(false);
   const [saved, setSaved] = useState<{ key: Credential; checks: EndpointCheck[] } | null>(null);
   const [closing, setClosing] = useState(false);
-  useUnsavedGuard(!saved && JSON.stringify(draft) !== JSON.stringify(emptyEndpointDraft()));
+  useUnsavedGuard(!saved && (typed.trim() !== "" || JSON.stringify(draft) !== JSON.stringify(emptyEndpointDraft())));
   const [query, setQuery] = useState("");
   const [pinned, setPinned] = useState<ReadonlySet<string>>(new Set());
   const search = (next: string) => {
@@ -287,7 +287,7 @@ export function EndpointForm({
               />
             ) : null}
             {shown.length === 0 ? (
-              <GroupedFooter>{t("endpoint.noMatch", { query: query.trim() })}</GroupedFooter>
+              <GroupedFooter>{t("common.noMatch", { q: query.trim() })}</GroupedFooter>
             ) : (
               <GroupedList>
                 {shown.map((m) => (

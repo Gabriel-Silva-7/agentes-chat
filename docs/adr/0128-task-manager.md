@@ -58,7 +58,7 @@ Computers report no live memory, only the last day's average; the line says "ful
 
 ### 5. Where people see it
 
-- **The page** (web; on the phone, a pushed screen with the list): the agents as cards with their last half hour, a table of tasks grouped by agent with state, what each uses, how long, where it runs and Stop, the routines' background runs apart, and what ended today. Stopping several asks first, with an optional reason.
+- **The page** (web; on the phone, a pushed screen with the list): the agents as cards with their last half hour, a table of tasks grouped by agent with state, what each uses, how long, where it runs and Stop, the routines' background runs apart, and what ended today. Stopping several asks first, with an optional reason. Stopping one routine's run asks first too, here and wherever else it can be stopped (`useStopRoutine` on the web): unlike an answer in a chat, which Continue picks up again, that run is over.
 - **In a DM with an agent**: a pill in the header ("3 tarefas · 1 espera você") opens the agent's tasks in the thread panel on the web (a pushed screen on the phone, as a thread): its tasks with their steps and Stop, "Stop all" with its confirmation, and, for a task in line, its place and the computer's line.
 
 ## Consequences

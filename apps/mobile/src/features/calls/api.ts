@@ -1,6 +1,7 @@
 import { type ApiClient, createRequester } from "@agenteschat/client";
 import { authedFetch } from "@/lib/auth";
 import { serverUrl } from "@/lib/server";
+import { serverOf } from "@/lib/server-choice";
 import { phoneCallsShape } from "./logic";
 import { type CallsApi, callsOver } from "./routes";
 
@@ -17,4 +18,10 @@ export function callsApiOf(api: ApiClient): CallsApi {
   if (phoneCallsShape(shared)) return shared as CallsApi;
   const base = serverUrl();
   return callsOver(createRequester({ baseUrl: base, fetch: (url, init) => authedFetch(url, init) }), base);
+}
+
+/** The calls of one place (a server, or one of its accounts), with its own sign-in, wherever the app itself is. */
+export function callsAt(place: string): CallsApi {
+  const base = serverOf(place);
+  return callsOver(createRequester({ baseUrl: base, fetch: (url, init) => authedFetch(url, init, place) }), base);
 }

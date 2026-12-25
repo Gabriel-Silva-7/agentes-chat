@@ -38,6 +38,7 @@ export interface StatusView {
  * since a phone with no driver needs its maker's on Windows and udev rules on Linux.
  */
 export function reasonText(t: TFunction, reason: string | null | undefined, os?: string | null): string {
+  if (reason === "work_failed") return t("devices.reason.work_failed");
   const other = t("mobile.devices.reason.other");
   const key = reason === "no_driver" && os && computerKind(os) === "linux" ? "no_driverLinux" : reason;
   return key ? t(`mobile.devices.reason.${key}`, { defaultValue: other }) : other;
@@ -130,7 +131,7 @@ export function phonePortrait(p: Pick<PhoneDevice, "platform" | "status">): {
 /** "Android 16 · on Sam's MacBook Pro". */
 export function phoneFacts(t: TFunction, p: Pick<PhoneDevice, "platform" | "osVersion">, hostName: string | null) {
   const os = t(p.platform === "ios" ? "mobile.devices.os.ios" : "mobile.devices.os.android", { version: p.osVersion });
-  return [os, hostName ? t("mobile.devices.onHost", { host: hostName }) : null].filter(Boolean).join(" · ");
+  return [os.trim(), hostName ? t("mobile.devices.onHost", { host: hostName }) : null].filter(Boolean).join(" · ");
 }
 
 /** A join request's facts: "Linux · 203.0.113.7 · Lisbon". */

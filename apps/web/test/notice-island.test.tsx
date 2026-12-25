@@ -3,9 +3,11 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
+import { ISLAND_LIFE_MS } from "@agenteschat/client/lib/island";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { feedIsland, island } from "@/lib/island";
 import { ADA_ID, createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
+import { fakeVoiceCalls } from "./fakes/calls";
 import { notification } from "./fakes/notifications";
 import { renderApp, settle } from "./render";
 
@@ -145,7 +147,7 @@ test("over a thread open in the panel the island stays in reach: its 'Ver' is th
   expect(r.router.state.location.search).toMatchObject({ m: "m-1" });
 });
 
-test("a fresh overlay starts at the window's top, a lasting reminder leaves the header available", async () => {
+test("an overlay, fresh or a lasting reminder, starts under the conversation's header", async () => {
   const rect = HTMLElement.prototype.getBoundingClientRect;
   HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
     return this.classList.contains("channel__header")
@@ -157,7 +159,7 @@ test("a fresh overlay starts at the window's top, a lasting reminder leaves the 
     await act(async () => island.arrive(reply));
     await settle(3);
     const wrap = document.querySelector(".ni-wrap") as HTMLElement;
-    expect(wrap.style.getPropertyValue("--ni-head")).toBe("");
+    expect(wrap.style.getPropertyValue("--ni-head")).toBe("65px");
     await act(async () => {
       island.arrive(question);
       island.putAway();
@@ -294,4 +296,63 @@ test("tabbing past the expanded overlay returns to the conversation", async () =
   expect(document.activeElement).toBe(outside);
   expect(overlay.queryByRole("region")).toBeNull();
   expect(overlay.getByRole("button", { name: "Ver notificações" })).toBeTruthy();
+});
+
+test("on a call's page what waits on me shows for its seconds, then rests off the stage until I leave the page", async () => {
+  const state = seedState();
+  const eng = state.channels.find((c) => c.id === ENG_ID);
+  if (eng) eng.voice = true;
+  state.voiceCalls = fakeVoiceCalls();
+  const { router } = await renderApp(`/org/${ORG_ID}/call/${ENG_ID}`, { api: createFakeApi(state) });
+  await act(async () => island.arrive(question));
+  await settle();
+  expect(document.querySelector(".ni__pill")?.textContent).toContain("Posso publicar?");
+  await act(async () => island.tick(ISLAND_LIFE_MS));
+  await settle();
+  expect(document.querySelector(".ni-wrap")).toBeNull();
+  // It still waits: back on a conversation it is there again.
+  await act(
+    async () => void router.navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: ORG_ID, channelId: ENG_ID } }),
+  );
+  await settle(6);
+  expect(document.querySelector(".ni--small")).not.toBeNull();
+});
+
+test("left open or under the pointer as I go to a call's page, what waits never holds the next notice over the stage", async () => {
+  const state = seedState();
+  const eng = state.channels.find((c) => c.id === ENG_ID);
+  if (eng) eng.voice = true;
+  state.voiceCalls = fakeVoiceCalls();
+  const { router } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+  await act(async () => island.arrive(question));
+  await act(async () => island.tick(ISLAND_LIFE_MS));
+  await settle();
+  await act(async () => fireEvent.pointerEnter(document.querySelector(".ni") as HTMLElement));
+  await act(async () => fireEvent.click(document.querySelector(".ni__pill") as HTMLElement));
+  await act(
+    async () =>
+      void router.navigate({ to: "/org/$orgId/call/$channelId", params: { orgId: ORG_ID, channelId: ENG_ID } }),
+  );
+  await settle(6);
+  expect(document.querySelector(".ni-wrap") === null).toBe(true);
+  await act(async () => island.arrive(reply));
+  await settle();
+  expect(document.querySelector(".ni--open") === null).toBe(true);
+  await act(async () => island.tick(ISLAND_LIFE_MS));
+  await settle();
+  expect(document.querySelector(".ni-wrap:not(.ni-wrap--leaving)") === null).toBe(true);
+});
+
+test("a call ringing me has its dialog, so the island stays down; one I missed raises it", async () => {
+  await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
+  const comes = (kind: "call_incoming" | "call_missed") =>
+    act(async () =>
+      feedIsland({ type: "notification.upserted", notification: { ...reply, id: kind, kind }, alert: true } as never),
+    );
+  await comes("call_incoming");
+  await settle(3);
+  expect(document.querySelector(".ni__pill")).toBeNull();
+  await comes("call_missed");
+  await settle(3);
+  expect(document.querySelector(".ni__pill")).toBeTruthy();
 });

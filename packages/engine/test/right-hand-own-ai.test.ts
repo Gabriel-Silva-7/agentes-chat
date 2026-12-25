@@ -7,11 +7,13 @@ import {
   type BrainTurn,
   createDashboard,
   createJobHandlers,
+  createRoutine,
   createWidget,
   decideProposal,
   drainOutbox,
   executeRoutineRun,
   getAgentBrain,
+  getRoutineModel,
   insertMessage,
   listAiAccounts,
   listMachineAccounts,
@@ -26,11 +28,13 @@ import {
   releaseMemberAccounts,
   resolveBrain,
   runAuthority,
+  runRoutineNow,
   setAccountServes,
   setAgentBrain,
   sha256,
   TASK_OFFLINE_GRACE_MS,
   takeBackPlan,
+  updateRoutine,
   updateWidget,
   warmWhileTyping,
 } from "../src";
@@ -955,4 +959,77 @@ test("a model or effort alone keeps a person's own Lodi on their computer's own 
     account: null,
   });
   expect(await runIn(bia.id)).toMatchObject({ kind: "claude_code", session: { machineId } });
+});
+
+test("a routine of Lodi's thinks on its creator's plan with the model picked for the routine (ADR 0331)", async () => {
+  const w = await world();
+  const { fx, deps, caio, lodi } = w;
+  await setAgentBrain(deps, caio.id, fx.org.id, lodi.id, {
+    scope: "mine",
+    brain: "claude_code",
+    account: CAIOS,
+    model: "opus",
+  });
+  const routines = await sharedDeps(w);
+  const dm = await openPersonAgentDm(fx.db, fx.org.id, caio.id, lodi.id);
+  const routine = await createRoutine(routines, caio.id, fx.org.id, {
+    agentId: lodi.id,
+    prompt: "Veja se há algo novo.",
+    target: { type: "channel", channelId: dm.id },
+    trigger: { type: "schedule", phrase: "todo dia às 8h" },
+  });
+  expect(await getRoutineModel(routines, caio.id, fx.org.id, routine.id)).toMatchObject({ brain: "claude_code" });
+  await updateRoutine(routines, caio.id, fx.org.id, routine.id, { model: "haiku" });
+
+  const turns: (string | undefined)[][] = [];
+  const brain: Brain = {
+    kind: "claude_code",
+    async *run(turn) {
+      turns.push([turn.account?.id, turn.model]);
+      yield { type: "done", text: "Nada novo." };
+    },
+  };
+  const handlers = createJobHandlers({ ...fx.jobDeps, brains: { claude_code: () => brain }, machines });
+  await runRoutineNow(routines, caio.id, fx.org.id, routine.id);
+  await drainOutbox(fx.db, handlers);
+  expect(turns[0]).toEqual([CAIOS, "haiku"]);
+});
+
+test("a routine of Lodi's that waits for an AI runs once its creator's own plan can think, with none in the workspace", async () => {
+  const w = await world();
+  const { fx, deps, bia, caio, lodi } = w;
+  await fx.db.update(schema.providerCredentials).set({ revokedAt: new Date() });
+  await setAgentBrain(deps, fx.owner.id, fx.org.id, lodi.id, { brain: "claude_code", account: ANAS });
+  await setAccountServes(deps, fx.owner.id, fx.org.id, ANAS, "owner");
+  await setAccountServes(deps, bia.id, fx.org.id, BIAS, "owner");
+  await setAccountServes(deps, caio.id, fx.org.id, CAIOS, "owner");
+  await fx.db.update(schema.machineAccounts).set({ status: "signed_out" });
+  const routines = { ...(await sharedDeps(w)), ai: { gateway: fx.gateway, machines } };
+  const dm = await openPersonAgentDm(fx.db, fx.org.id, caio.id, lodi.id);
+  const routine = await createRoutine(routines, caio.id, fx.org.id, {
+    agentId: lodi.id,
+    prompt: "Veja se há algo novo.",
+    target: { type: "channel", channelId: dm.id },
+    trigger: { type: "schedule", phrase: "todo dia às 8h" },
+  });
+  // A weekly routine's: only a slot that far away leaves one waiting.
+  await fx.db.update(schema.routines).set({ nextRunAt: new Date(Date.now() + 7 * 86_400_000) });
+  const [waiting] = await fx.db
+    .insert(schema.routineRuns)
+    .values({
+      orgId: fx.org.id,
+      routineId: routine.id,
+      at: new Date(),
+      trigger: "schedule",
+      event: { waitingAi: new Date(Date.now() + 86_400_000).toISOString() },
+    })
+    .returning();
+  const look = async () => {
+    await executeRoutineRun(routines, waiting?.id ?? "");
+    const [row] = await fx.db.select().from(schema.routineRuns);
+    return row?.status;
+  };
+  expect(await look()).toBe("queued");
+  await fx.db.update(schema.machineAccounts).set({ status: "active" }).where(eq(schema.machineAccounts.id, CAIOS));
+  expect(await look()).toBe("started");
 });

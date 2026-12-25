@@ -7,32 +7,43 @@ import type { FetchLike, Transport } from "@modelcontextprotocol/sdk/shared/tran
 import type { jsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/types.js";
 import {
   ARTIFACT_LIMITS,
+  type ArtifactActor,
   type ArtifactDeps,
   createFileArtifact,
   fileBytesOf,
   fileReach,
   hearForModel,
+  readableTitles,
 } from "../artifacts";
 import { recordAudit } from "../audit";
-import { appConversationOfRun, fedByInbound, fedByWebhook, fromApp, runAuthorityById, UUID } from "../authority";
+import {
+  appConversationOfRun,
+  fedByInbound,
+  fedByWebhook,
+  fromApp,
+  mailFed,
+  runAuthorityById,
+  UUID,
+} from "../authority";
 import { MODEL_IMAGE_BYTES, sniffModelImage } from "../avatars";
 import { CONFIDENTIAL_META_KEY } from "../confidential";
 import { connectorKeyOf } from "../connector-usage";
 import { signJwtHs256 } from "../crypto";
 import { openForModel } from "../file-reader";
-import { cutText, formatBytes } from "../format";
+import { cutText, formatBytes, valueAtPath } from "../format";
 import { type GitHubAppAccess, githubCallAuth, githubListingHeaders } from "../git/github-call";
 import { githubItemOfCall, recordGitHubItem } from "../git/github-events";
 import { enqueueMerge, needsMergeQueue } from "../git/merge-queue";
 import { creditedMessage, runCoAuthors, signatureLine, signedBody } from "../git/signature";
 import type { Judge } from "../judge";
+import { oneLine } from "../mail/text";
 import { assertPublicHttpsUrl, outboundFetch, type ResolveHost } from "../net-guard";
 import { replyThreadOf } from "../runs";
 import { maskValues } from "../tool-detail";
 import { MAX_RESULT_CHARS } from "../tools/gateway";
 import type { ToolContext, ToolDefinition, ToolSource, UnlistedWhy } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
-import { CONNECTOR_CATALOG, type ConnectorTool, connectorScope, fillTitle } from "./catalog";
+import { CONNECTOR_CATALOG, type ConnectorTool, connectorScope, exposedToolName, fillTitle } from "./catalog";
 import { sqlArgOf } from "./classify";
 import { composioFailure, composioFileArgs, composioServiceOf } from "./composio";
 import {
@@ -71,6 +82,8 @@ export interface McpTool {
   readOnlyHint?: boolean | null;
   /** The server's `destructiveHint` annotation, when it sends one. */
   destructiveHint?: boolean | null;
+  /** The tool's own `_meta`, when it sends one: what it says of itself to a client that knows the key. */
+  meta?: Record<string, unknown> | undefined;
 }
 
 export interface McpCallResult {
@@ -128,6 +141,9 @@ const NO_OUTPUT_VALIDATION: jsonSchemaValidator = {
 type McpContent = {
   type: string;
   text?: string;
+  /** Of a `resource_link`: a file the server only names, for whoever wants it to fetch. */
+  name?: unknown;
+  uri?: unknown;
   data?: unknown;
   mimeType?: unknown;
   resource?: { text?: unknown; blob?: unknown; uri?: unknown; mimeType?: unknown };
@@ -188,7 +204,7 @@ export async function openMcpFiles(
   const read: string[] = [];
   for (const file of result.files) {
     let opened = await openForModel(file);
-    if (opened.audio) opened = await hearForModel(speech, file.bytes, file.contentType, orgId);
+    if (opened.audio) opened = await hearForModel(speech, opened.audio.bytes, opened.audio.contentType, orgId);
     images.push(...(opened.images ?? []));
     read.push(
       [
@@ -258,6 +274,7 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
             inputSchema: t.inputSchema as Record<string, unknown>,
             readOnlyHint: (t.annotations as { readOnlyHint?: boolean } | undefined)?.readOnlyHint ?? null,
             destructiveHint: (t.annotations as { destructiveHint?: boolean } | undefined)?.destructiveHint ?? null,
+            ...(t._meta ? { meta: t._meta as Record<string, unknown> } : {}),
           });
         }
         cursor = res.nextCursor;
@@ -280,7 +297,9 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
           ? (c.text ?? "")
           : c.type === "resource" && typeof c.resource?.text === "string"
             ? c.resource.text
-            : (pictures.notes.get(i) ?? files.notes.get(i) ?? `[${c.type}]`),
+            : c.type === "resource_link" && typeof c.uri === "string"
+              ? `[file ${(typeof c.name === "string" && c.name) || fileNameOf(c.uri) || "file"}, not downloaded: ${c.uri}]`
+              : (pictures.notes.get(i) ?? files.notes.get(i) ?? `[${c.type}]`),
       );
       if (parts.length === 0 && res.structuredContent !== undefined) parts.push(JSON.stringify(res.structuredContent));
       return {
@@ -451,9 +470,7 @@ export function tolerantMcpFetch(base: FetchLike = fetch): FetchLike {
 /** A GitHub App connection with no installation that gives a token (none bound, all suspended, or no App here). */
 class NoGitHubAppToken extends Error {}
 
-/** Name the model sees for a connector tool: `github_merge_pull_request`. */
-export const exposedToolName = (connector: string, tool: string) =>
-  `${connector}_${tool}`.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64);
+export { exposedToolName };
 
 /** Above the servers' blocks: what they are, and that they rank below everything else the agent is told. */
 const SERVER_INSTRUCTIONS_LINE =
@@ -494,6 +511,15 @@ const STALE_MAX_MS = 10 * LIST_TTL_MS;
 export const CALLER_META_KEY = "chat.agentes/caller";
 const CALLER_STATEMENT_SECONDS = 60;
 
+/** Google Drive's actions whose card names their files, by the argument that holds the id of Google's. */
+const DRIVE_FILE_ARG: Readonly<Record<string, string>> = {
+  GOOGLEDRIVE_UPLOAD_UPDATE_FILE: "fileId",
+  GOOGLEDRIVE_TRASH_FILE: "file_id",
+  GOOGLEDRIVE_UNTRASH_FILE: "file_id",
+};
+/** How long a card waits for its file's name before it asks without it. */
+const FILE_NAME_WAIT_MS = 5_000;
+
 /** Read before Composio's own words in its executor's description: what asks a person and what doesn't. */
 const EXECUTOR_NOTE =
   "Reads such as list, get and search run without asking a person. GraphQL and SQL actions, the workbench and bash ask a person, unless you are set to never ask or a person approved that kind for good. Keep sync_response_to_workbench false unless you must script over the output.";
@@ -523,8 +549,8 @@ export function createConnectorToolSource(
   /** `at` is the last try, `listed` the last listing that worked. */
   const cache = new Map<string, ({ at: number; listed: number } & ServerListing) | { at: number; failed: unknown }>();
   const listing = new Map<string, Promise<ServerListing>>();
-  /** Connections this process listed, whatever their key: a changed one lists again instead of reading its pins. */
-  const listedHere = new Set<string>();
+  /** Connections this process listed, by the key last used: a changed one lists again instead of reading its pins. */
+  const listedHere = new Map<string, string>();
   /** How many times a listing found changed tools and worked out a custom server's levels again. */
   let reclassified = 0;
   const github = { fetch: deps.http ?? fetch, apiUrl: "https://api.github.com", ...deps.githubApp?.http };
@@ -616,7 +642,10 @@ export function createConnectorToolSource(
 
   function refreshTools(connection: ConnectorConnection, key: string): Promise<ServerListing> {
     let pending = listing.get(key);
-    listedHere.add(connection.id);
+    const before = listedHere.get(connection.id);
+    // One listing kept per connection: a change's takes the place of the one before it.
+    if (before !== undefined && before !== key) cache.delete(before);
+    listedHere.set(connection.id, key);
     if (!pending) {
       pending = listNow(connection)
         .then(
@@ -712,7 +741,7 @@ export function createConnectorToolSource(
       ? "app"
       : fedByWebhook(authority)
         ? "webhook"
-        : fedByInbound(authority)
+        : fedByInbound(authority) || mailFed(authority)
           ? "event"
           : null;
     // The routine every routine-rooted run comes from, fed or not (a hook marked as the team's own drops `fed`, and a
@@ -752,6 +781,23 @@ export function createConnectorToolSource(
       jti: crypto.randomUUID(),
     };
     return { [CALLER_META_KEY]: signJwtHs256(claims, secret) };
+  }
+
+  /**
+   * A Google Drive file's name, a folder's with "/" at its end, for the card that replaces or trashes it: the call holds
+   * only its id. Throws when it can't be read in time.
+   */
+  async function driveFileName(connection: ConnectorConnection, fileId: unknown): Promise<string> {
+    if (typeof fileId !== "string" || !fileId) throw new Error("the call names no file");
+    const args = { fileId, fields: "id,name,mimeType" };
+    const answer = await Promise.race([
+      withSession(connection, (s) => s.callTool("get_file_metadata", args)),
+      Bun.sleep(FILE_NAME_WAIT_MS),
+    ]);
+    const data = valueAtPath(answer?.data, "response_data") ?? answer?.data;
+    const name = valueAtPath(data, "name");
+    if (typeof name !== "string" || !name.trim()) throw new Error("the file has no name to show");
+    return `${oneLine(name)}${valueAtPath(data, "mimeType") === "application/vnd.google-apps.folder" ? "/" : ""}`;
   }
 
   /** Which of a connection's tools are watched for changes (ADR 0117): not Composio's (pinned by toolkit version), not ours. */
@@ -814,6 +860,16 @@ export function createConnectorToolSource(
       const said = executor
         ? [EXECUTOR_NOTE, tool.description].filter(Boolean).join(" ")
         : (tool.description ?? tool.name);
+      const describe = (input: Record<string, unknown>) => {
+        const actions = executor ? composioActions(input) : null;
+        return {
+          title: `${named}: ${actions ? actions.join(", ") : row.label}`,
+          detail: `${tool.name} · ${Object.entries(input)
+            .map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
+            .join(" · ")}`,
+        };
+      };
+      const fileArg = composio ? DRIVE_FILE_ARG[composioAction(composio.way, tool.name) ?? ""] : undefined;
       const built: ToolDefinition = {
         name: exposedToolName(prefix, tool.name),
         description: cutText(`[${named}] ${row.label}: ${said}`, 1024),
@@ -840,15 +896,20 @@ export function createConnectorToolSource(
         rememberAs: tool.name,
         ...(executor ? { actions: composioActions, readScope: customScope(connection.id, "read") } : {}),
         ...(sqlArg ? { sqlReads: { tool: tool.name, arg: sqlArg } } : {}),
-        describe: (input) => {
-          const actions = executor ? composioActions(input) : null;
-          return {
-            title: `${named}: ${actions ? actions.join(", ") : row.label}`,
-            detail: `${tool.name} · ${Object.entries(input)
-              .map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
-              .join(" · ")}`,
-          };
-        },
+        describe,
+        // The names before the call's own line, each on one: Google's file, then the one of our Drive that goes in, a
+        // name that can't be read an empty line. The client titles the card with them (`driveFileOf`).
+        ...(fileArg
+          ? {
+              cardDetail: async (input: Record<string, unknown>, ctx: ToolContext) => {
+                const names = await Promise.all([
+                  driveFileName(connection, input[fileArg]).catch(() => ""),
+                  ...composioFileArgs(tool.inputSchema).map((arg) => uploadTitle(ctx, input[arg]).catch(() => "")),
+                ]);
+                return [...(names.some(Boolean) ? names : []), describe(input).detail].join("\n");
+              },
+            }
+          : {}),
         execute: async (input, ctx) => {
           // Never through Composio: no server at its address ever reads a request of ours.
           const meta = composio ? undefined : await callerStatement(connection, ctx);
@@ -1057,12 +1118,29 @@ export function createConnectorToolSource(
   }
 }
 
-const DRIVE_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+/** With the format a file written here goes as, `<id>.docx`: `fileBytesOf` says which it takes. */
+const DRIVE_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\.\w+)?/i;
+
+const actorOf = (ctx: ToolContext): ArtifactActor => ({
+  type: "agent",
+  agentId: ctx.agentId,
+  channelId: ctx.channelId,
+  threadId: replyThreadOf(ctx),
+  runId: ctx.runId,
+});
+
+/** The title of the Drive file a call uploads (`uploadComposioFiles`), for its card; empty when the agent can't read it. */
+async function uploadTitle(ctx: ToolContext, given: unknown): Promise<string> {
+  // Without the format it may end with (`<id>.docx`).
+  const id = DRIVE_ID.exec(String(given))?.[0].slice(0, 36);
+  const [title = ""] = id ? await readableTitles(ctx.db, actorOf(ctx), ctx.orgId, [id]) : [];
+  return oneLine(title);
+}
 
 /**
  * A Composio action's file arguments (`composioFileArgs`), from the Drive file ids the agent gave to what the action
- * takes: each file the agent may read, sent to Composio's storage as it is. A string is the answer to show instead,
- * nothing having run: a path, an id that isn't a file it may read.
+ * takes: each file the agent may read, sent to Composio's storage (`fileBytesOf`). A string is the answer to show
+ * instead, nothing having run: a path, an id that isn't a file it may read.
  */
 export async function uploadComposioFiles(
   deps: { client: Pick<ComposioClient, "uploadFile">; artifacts?: ArtifactDeps },
@@ -1075,13 +1153,6 @@ export async function uploadComposioFiles(
   if (names.length === 0) return input;
   const slug = composioAction(way, tool.name);
   if (!slug || !deps.artifacts) return "Files can't be uploaded from this server.";
-  const actor = {
-    type: "agent" as const,
-    agentId: ctx.agentId,
-    channelId: ctx.channelId,
-    threadId: replyThreadOf(ctx),
-    runId: ctx.runId,
-  };
   const out = { ...input };
   for (const name of names) {
     const given = String(input[name]).trim();
@@ -1090,7 +1161,13 @@ export async function uploadComposioFiles(
       return `${name} takes a file of the workspace's Drive by its id, and "${cutText(given, 80)}" isn't one. A file on your computer goes to the Drive first with upload_file, which answers with its id. Nothing was uploaded.`;
     let file: Awaited<ReturnType<typeof fileBytesOf>>;
     try {
-      file = await fileBytesOf({ ...deps.artifacts, db: ctx.db }, actor, ctx.orgId, id);
+      file = await fileBytesOf(
+        { ...deps.artifacts, db: ctx.db },
+        actorOf(ctx),
+        ctx.orgId,
+        id,
+        ARTIFACT_LIMITS.fileBytes,
+      );
     } catch (error) {
       return `File ${id} can't be uploaded: ${error instanceof Error ? error.message : "it isn't a file you can read"}. Nothing was uploaded.`;
     }
@@ -1155,18 +1232,14 @@ export async function keepComposioFiles(
     }
     if (!artifacts) return { file: name, error: "Files can't be kept on this server." };
     try {
-      const saved = await createFileArtifact(
-        { ...artifacts, db: ctx.db },
-        {
-          type: "agent",
-          agentId: ctx.agentId,
-          channelId: ctx.channelId,
-          threadId: replyThreadOf(ctx),
-          runId: ctx.runId,
-        },
-        ctx.orgId,
-        { title: name, name, bytes: bytes.data, contentType: type || null, note: `From ${from}`, byProduct: true },
-      );
+      const saved = await createFileArtifact({ ...artifacts, db: ctx.db }, actorOf(ctx), ctx.orgId, {
+        title: name,
+        name,
+        bytes: bytes.data,
+        contentType: type || null,
+        note: `From ${from}`,
+        byProduct: true,
+      });
       const reach = await fileReach(ctx.db, ctx.orgId, saved.id);
       return { file: name, savedAs: `file ${saved.id} (untrusted content). ${reach}` };
     } catch (error) {

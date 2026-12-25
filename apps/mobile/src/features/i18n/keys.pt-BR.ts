@@ -116,9 +116,12 @@ export const featureKeysPtBR = {
     search: "Buscar",
     withCount: "{{label}}, {{count}}",
   },
-  dock: {
-    goTo: "Ir para",
-    goToWaiting: "{{label}}, {{waiting}}",
+  menu: {
+    title: "Menu",
+    close: "Fechar menu",
+    more: "Mais",
+    allWorkspaces: "Ver todos",
+    unreadElsewhere: "Não lidas em outros workspaces",
   },
   home: {
     greeting: {
@@ -217,6 +220,8 @@ export const featureKeysPtBR = {
     },
     /** Conversas' strip of the person's Favoritos (the web sidebar's, ADR 0260), under Início's widgets. */
     favorites: "Favoritos",
+    /** The home's widgets before there is one: the row that adds it. */
+    firstWidget: "Adicione o primeiro widget",
     /** Conversas' one list: every chat by its latest activity, with no grouping. */
     recent: "Recentes",
     view: {
@@ -230,6 +235,8 @@ export const featureKeysPtBR = {
     seeAll: "Ver todas as conversas",
     /** On a large screen (the iPhone Duo open), where the open chat stands beside the list while there is none yet. */
     splitEmpty: "Suas conversas abrem aqui.",
+    /** A row whose field still holds words I typed and didn't send, before them. */
+    draft: "Rascunho:",
     wait: {
       verb: {
         approval: "precisa do seu ok",
@@ -274,7 +281,27 @@ export const featureKeysPtBR = {
     createChannelPersonal: "Criar conversa em grupo",
     waitIn: "em {{where}}",
     /** A conversation's row swiped left: the pane beside Pin, short so the word fits the pane. */
-    swipe: { mute: "Silenciar", unmute: "Reativar" },
+    swipe: {
+      mute: "Silenciar",
+      unmute: "Reativar",
+      /** Uma palavra só para os dois lados: a estrela, ou a estrela cortada, diz qual. */
+      favorite: "Favorito",
+      read: "Lida",
+      unread: "Não lida",
+      /** Um agente arquivado de volta ao trabalho, um aviso feito de volta na caixa: uma palavra curta (10 letras). */
+      restore: "Restaurar",
+    },
+    /** Lido em voz alta depois do nome de um canal que você silenciou (o alto-falante cortado ao lado dele). */
+    mutedMark: "silenciado",
+    /** Em cima da lista: quais conversas aparecem, e o que ela diz quando não sobra nenhuma. */
+    filter: {
+      label: "Quais conversas mostrar",
+      all: "Todas",
+      unread: "Não lidas",
+      waiting: "Esperando",
+      noUnread: "Você leu tudo",
+      noWaiting: "Nada espera por você",
+    },
     first: {
       title: "Comece pelo seu primeiro agente",
       subtitle: "Dê um nome e diga o que ele faz. Ele aparece aqui, como uma conversa.",
@@ -394,16 +421,12 @@ export const featureKeysPtBR = {
     headerAgent: "{{who}}. Abrir o perfil",
     headerChannel: "{{who}}. Opções",
     headerMembers: "{{who}}. Ver quem está aqui",
-    inPortrait: "No mosaico",
-    otherParticipants: "Outros participantes ({{count}})",
-    seeParticipants: "Ver todos os participantes ({{count}})",
     switchHint: "Segure para trocar de conversa",
     switchTitle: "Trocar de conversa",
     switchSearch: "Buscar conversa",
     switchAgents: "Agentes",
     switchChannels: "Canais",
     switchPeople: "Pessoas",
-    switchNone: "Nenhuma conversa com esse nome.",
     switchWorking: "trabalhando",
     join: "Entrar no canal",
     sending: "Enviando…",
@@ -1050,6 +1073,11 @@ export const featureKeysPtBR = {
       /** An agent's model left its plan's list (`plan_model_dropped`): `runs` the model it uses now. */
       plan_model_dropped_one: "O {{model}} saiu do {{plan}}. {{names}} está usando o {{runs}} por enquanto",
       plan_model_dropped_other: "O {{model}} saiu do {{plan}}. {{names}} está usando o {{runs}} por enquanto",
+      /** A plan almost at its weekly or monthly limit (`plan_near_limit`). */
+      plan_near_limit: "{{plan}} usou {{percent}}% do limite",
+      /** Someone else's plan left the agent (`audience_narrowed`): its owner's own plan answers only them. */
+      audience_narrowed_one: "Só você fala com {{names}} agora: o plano de outra pessoa saiu",
+      audience_narrowed_other: "Só você fala com {{names}} agora: o plano de outra pessoa saiu",
       computer_disk_full_one: "O disco de um computador está quase cheio",
       computer_disk_full_other: "O disco de um computador está quase cheio",
       computer_no_chrome_one: "Um computador precisa do Google Chrome. Baixe em google.com/chrome",
@@ -1060,6 +1088,7 @@ export const featureKeysPtBR = {
       computer_back_other: "Um computador voltou",
       app_created_one: "Um app de IA criou coisas para você",
       app_created_other: "Um app de IA criou coisas para você",
+      unknown: "Atualize o app para ver esta notificação",
     },
     markRead: "Marcar como lida",
     markUnread: "Marcar como não lida",
@@ -1085,7 +1114,6 @@ export const featureKeysPtBR = {
     filter: {
       all: "Tudo",
     },
-    nothing: "Nada com “{{q}}”.",
     /** Over the recent conversations and the results: the filters in words, each starting its operator. */
     filters: "Filtros",
     filterWord: {
@@ -1123,6 +1151,7 @@ export const featureKeysPtBR = {
     placeholder: "Buscar nas configurações",
     workspace: "Configurações do workspace",
     words: {
+      email: "endereço, domínio, caixa de entrada, correio",
       status: "ausente, ocupado, presença, online",
       account: "nome, foto, e-mail, fuso, senha, @",
       deleteAccount: "excluir, remover, encerrar conta",
@@ -1167,6 +1196,7 @@ export const featureKeysPtBR = {
     top: "No topo",
     field: "Campo do {{name}}",
     fieldHint: "Para falar com {{name}} sob o título",
+    favoritesHint: "Numa faixa de rostos, e não no topo da lista",
     parts: "O que aparece",
     reset: "Voltar ao padrão",
     /** What VoiceOver says a row's handle does. */
@@ -1307,7 +1337,6 @@ export const featureKeysPtBR = {
       useOrg: "Usar o fuso do workspace",
       suggested: "Sugeridos",
       all: "Todos",
-      none: "Nenhum fuso com esse nome",
     },
   },
   delete: {
@@ -1396,7 +1425,6 @@ export const featureKeysPtBR = {
     viewList: "Lista",
     viewBoard: "Quadro",
     search: "Buscar tarefas",
-    noMatch: "Nenhuma tarefa com esse nome.",
     list: {
       mine: "Para você",
       in_progress: "Em andamento",
@@ -1404,6 +1432,7 @@ export const featureKeysPtBR = {
       todo: "A fazer",
       doneToday: "Feitas hoje",
     },
+    unreadElsewhere: "Não lidas, fora da lista abaixo",
     filters: "Filtrar tarefas",
     section: {
       todo: "A fazer",
@@ -1510,7 +1539,6 @@ export const featureKeysPtBR = {
     all: "Tudo",
     recent: "Aprenderam agora há pouco",
     mostUsed: "Mais usadas",
-    noMatch: "Nenhuma lembrança com isso.",
     gone: "Esta lembrança não existe mais.",
     of: "Lembrança de {{name}}",
     uses_one: "Usada {{count}} vez",
@@ -1581,35 +1609,37 @@ export const featureKeysPtBR = {
   },
   // Calendário (the web's words are `calendar.*`; these are the phone's own).
   calendar: {
-    // The chosen day's rows under the month.
+    // The schedule under the month.
     proposalBy: "Proposta do {{name}}",
     proposalBy_female: "Proposta da {{name}}",
+    withNames: "Com {{names}}",
     confirm: "Confirmar",
-    due: "prazo",
+    tomorrow: "Amanhã",
+    earlier: "Mais cedo hoje",
+    line: "{{what}}, {{more}}",
+    event: "Evento",
+    call: "Chamada",
+    callIn: "Chamada em {{place}}",
+    callWith: "Chamada com {{name}}",
+    taskDue: "Prazo da tarefa",
     allDay: "dia todo",
-    until: "até {{time}}",
+    areIn_one: "{{names}} está na chamada",
+    areIn_other: "{{names}} estão na chamada",
+    lodiJoins: "{{name}} participa",
+    callInChannel: "Chamada em um canal",
     nothingThatDay: "Nada marcado.",
-    after: "Depois",
-    showWeek: "Mostrar só a semana",
-    showMonth: "Mostrar o mês",
     // An event's page.
-    day: "Dia",
-    time: "Horário",
     repeats: "Repete",
     going: "Você vai?",
-    participantsCount: "Participantes · {{count}}",
     timeRange: "{{from}} às {{to}}",
     dayRange: "{{from}} a {{to}}",
     noAnswer: "Não respondeu",
-    agentPrepares: "Prepara um resumo antes de começar",
     task: "Tarefa",
     conversation: "Conversa",
-    deleteEvent: "Apagar evento",
     deleteAsk: "Apagar este evento?",
     // Novo evento.
     starts: "Começa",
     ends: "Termina",
-    noRepeat: "Não repete",
     addPeople: "Adicionar pessoa ou agente",
   },
   // Código (ADR 0215; the rest of its words are the web's, `codeSessions.*`).
@@ -1694,6 +1724,20 @@ export const featureKeysPtBR = {
       approval: "esperando você",
       question: "espera sua resposta",
       mission: "espera sua revisão",
+    },
+    /**
+     * O começo da linha de uma conversa quando algo ali espera você, antes da coisa em si: "Espera seu ok: fazer o
+     * merge do PR #131". Na conversa do próprio agente o nome já é o da linha; num canal ou numa thread diz quem pede.
+     */
+    waitLead: {
+      approval: "Espera seu ok:",
+      question: "Pergunta:",
+      mission: "Espera sua revisão:",
+    },
+    waitLeadBy: {
+      approval: "{{name}} espera seu ok:",
+      question: "{{name}} pergunta:",
+      mission: "{{name}} espera sua revisão:",
     },
     doingLabel: "trabalhando: {{what}}",
     first: {
@@ -2249,8 +2293,6 @@ export const featureKeysPtBR = {
     search: "Buscar ou colar um endereço",
     connected: "Conectados",
     seeAll: "Ver todos",
-    noResults: "Nenhum app com esse nome. Tente pelo endereço.",
-    soon: "Em breve",
     adminsOnly: "Só um admin da {{org}} conecta apps. Peça para um deles.",
     adminsOnlyPersonal: "Só quem cuida deste workspace conecta apps. Peça para essa pessoa.",
     asks: "{{text}} · pede sua aprovação",
@@ -2293,7 +2335,6 @@ export const featureKeysPtBR = {
       canTitle: "O que os agentes fazem com ele",
       address: "Endereço",
     },
-    fromAgent: "Conectar um app",
     /** O GitHub com o app agentes.chat (ADR 0156): o app primeiro, uma conta como o outro jeito. */
     githubApp: {
       /** O dono do servidor cria o app na web (o fluxo de manifesto do GitHub precisa da sessão do navegador). */
@@ -2535,7 +2576,6 @@ export const featureKeysPtBR = {
     down: "Mover {{name}} para baixo",
     orderChanged: "A lista de cargos mudou enquanto você mexia. Recarregue e tente de novo.",
     none: "Nenhum cargo ainda. Crie um para dar mais a algumas pessoas.",
-    noMatch: "Nenhum cargo com “{{q}}”.",
     tooMany: "Este workspace já tem 100 cargos. Apague um para criar outro.",
     loadFailed: "Não consegui carregar os cargos. {{cause}}",
     nobody: "Ninguém",
@@ -2581,7 +2621,6 @@ export const featureKeysPtBR = {
     everyoneCan: "Todos podem",
     only: "Só {{names}}",
     notHeld: "Você não tem esta permissão.",
-    noPermissionMatch: "Nenhuma permissão com “{{q}}”.",
     advanced: "Avançado",
     peopleOnly: "Cargos valem para pessoas. Cada agente tem as próprias permissões, na página dele.",
     nowAbove: "Este cargo agora está acima do seu. Só quem está mais alto muda.",
@@ -2638,7 +2677,6 @@ export const featureKeysPtBR = {
       openAllText: "Todo o histórico fica aberto para o workspace.",
       admin: "Com Administrador, quem tem {{name}} vê todos os canais.",
       onlyGeneral: "Só existe o #general por enquanto.",
-      noMatch: "Nenhum canal com “{{q}}”.",
       ungrouped: "Canais",
       whoSees: "Quem vê",
       invited: "Só quem for adicionado",
@@ -2677,7 +2715,6 @@ export const featureKeysPtBR = {
   vault: {
     newItem: "Novo item",
     search: "Buscar no Cofre",
-    noResults: "Nada encontrado para “{{q}}”.",
     missing: "Sumiu",
     usedAt: "usado {{when}}",
     neverUsed: "ainda não usado",
@@ -2968,7 +3005,6 @@ export const featureKeysPtBR = {
     /** "Who looks after it", pushed from New widget's card. */
     agentPick: {
       search: "Buscar agentes",
-      noMatch: "Nenhum agente com esse nome ou função.",
       note: "Cada agente lê só os apps a que tem acesso.",
       reads: "Lê {{apps}}",
       noApps: "Nenhum app conectado",
@@ -3114,7 +3150,7 @@ export const featureKeysPtBR = {
       text: "Conecte um app e defina aqui o acesso de cada agente.",
       viewerTitle: "O acesso de cada agente aparece aqui",
       viewerText: "Quem gerencia os aplicativos conecta o primeiro app.",
-      action: "Conectar um app",
+      action: "Adicionar app",
     },
     board: {
       title: "Veja o que importa num painel só",
@@ -3498,7 +3534,11 @@ export const featureKeysPtBR = {
     unmute: "Ativar som",
     cameraOn: "Câmera",
     cameraOff: "Desligar câmera",
-    speaker: "Alto-falante",
+    microphone: "Microfone",
+    camera: "Câmera",
+    speaker: "Viva-voz",
+    earpiece: "Telefone",
+    headphones: "Fones",
     more: "Mais",
     leave: "Sair",
     captionsOn: "Mostrar legendas",
@@ -3507,11 +3547,12 @@ export const featureKeysPtBR = {
     inviteTitle: "Convidar para a chamada",
     you: "Você",
     speaking: "{{name}} está falando",
+    thinking: "{{name}} está pensando",
+    otherCall: "Você está em outra ligação",
     chip: {
       thinking: "Pensando",
       working: "Trabalhando",
       ringing: "Chamando",
-      joining: "{{name}} entra em um instante",
       sharing: "Compartilhando a tela",
     },
     watchScreen: "Ver a tela de {{name}}",
@@ -3547,8 +3588,12 @@ export const featureKeysPtBR = {
     voiceNoteWaits: "As mensagens de voz esperam a chamada terminar",
     channel: "Chamadas",
     channelDescription: "Alguém ligando para você",
+    fullScreen: "Chamadas em tela cheia",
+    fullScreenHint:
+      "Seu celular mostra as chamadas num aviso no topo. Permita a tela cheia para vê-las na tela de bloqueio.",
     recap: {
       title: "Resumo da chamada",
+      outside: "Reunião de fora",
       meta_one: "{{count}} minuto · {{people}} na chamada",
       meta_other: "{{count}} minutos · {{people}} na chamada",
       minutes_one: "{{count}} minuto",
@@ -3605,6 +3650,46 @@ export const featureKeysPtBR = {
         disk: "O servidor de gravação ficou sem espaço, então esta chamada ficou sem vídeo.",
         storage:
           "O armazenamento de arquivos do workspace recusou o vídeo. Um admin pode conferir em Configurações\u00a0›\u00a0Armazenamento.",
+      },
+    },
+    meeting: {
+      starting: "O Lodi está a caminho",
+      waiting: "O Lodi está pedindo para entrar. O anfitrião precisa deixar.",
+      admit: {
+        meet: "No Meet, abra Pessoas. Na parte de possíveis riscos, toque em ⋮ ao lado de Lodi AI e admita a entrada.",
+        teams: "No Teams, abra Pessoas e admita Lodi AI. Olhe também entre as possíveis ameaças.",
+      },
+      in: "O Lodi está na reunião",
+      sees: {
+        file: "A reunião vê “{{title}}”",
+        someFile: "A reunião vê um arquivo",
+        screen: "A reunião vê a tela de {{name}}",
+        someScreen: "A reunião vê a tela de um agente",
+      },
+      stopShowing: "Parar de mostrar",
+      again: "Pedir de novo",
+      otherLink: "Enviar outro link",
+      sameLink: "Enviar o link de novo",
+      copySetting: "Copiar o nome da configuração",
+      otherWorks: "Um link do {{place}} funciona.",
+      ended: {
+        not_admitted: "Ninguém deixou o Lodi entrar",
+        refused_by_host: "O anfitrião recusou",
+        refused_by_platform: "O {{place}} recusou o Lodi antes de o anfitrião ver o pedido",
+        sign_in_needed: "Esta reunião só aceita quem entrou com uma conta, então o Lodi não consegue participar",
+        check_needed: "Esta reunião pediu uma verificação que só uma pessoa pode fazer, então o Lodi saiu",
+        bots_blocked: "Esta empresa não aceita convidados de IA. O administrador do Teams dela pode mudar isso.",
+        removed: "O Lodi foi removido da reunião",
+        meeting_ended: "A reunião terminou",
+        asked_to_leave: "Pediram para o Lodi sair",
+        alone: "Todos saíram, então o Lodi saiu também",
+        quiet: "Ninguém falou por 15 minutos, então o Lodi saiu",
+        time_limit: "O Lodi saiu depois de 3 horas",
+        lost: "O Lodi perdeu a conexão",
+        page_changed: "O Lodi não conseguiu entrar no {{place}}. Já estamos resolvendo.",
+        left: "O Lodi saiu da reunião",
+        canceled: "O Lodi parou de pedir para entrar",
+        other: "O Lodi está fora da reunião",
       },
     },
     voice: {

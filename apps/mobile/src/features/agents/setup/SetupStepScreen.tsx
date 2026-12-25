@@ -364,7 +364,7 @@ function AppsStep({ agent }: { agent: Agent }) {
             const name = resourceName(t, r, items);
             const item = r.connectionId ? items.get(r.connectionId) : undefined;
             const l = level(r);
-            const asks = asksAt(r, l).length > 0;
+            const asks = asksAt(r, l, agent.approvalsLevel).length > 0;
             return (
               <GroupedRow
                 key={r.id}
@@ -397,12 +397,7 @@ function AppsStep({ agent }: { agent: Agent }) {
       ) : null}
       {ordered.length > 0 ? <Gap /> : null}
       <GroupedList>
-        <GroupedRow
-          icon="plus"
-          label={t("agentSetup.apps.connectOther")}
-          chevron
-          onPress={() => router.push("/connectors/store")}
-        />
+        <GroupedRow icon="plus" label={t("connectors.add")} chevron onPress={() => router.push("/connectors/store")} />
       </GroupedList>
     </SettingsPage>
   );
@@ -565,7 +560,7 @@ function WhoStep({ agent }: { agent: Agent }) {
     });
   return (
     <SettingsPage
-      title={t("agentSetup.who.title", g)}
+      title={t("audience.title", g)}
       busy={busy}
       action={{ label: t("common.save"), onPress: () => void save(), disabled: !valid }}
     >
@@ -653,15 +648,16 @@ function HowStep({ agent }: { agent: Agent }) {
   const picksModel = onApi && (manages || owns(agent));
   const [instructions, setInstructions] = useState(agent.instructions);
   const [budget, setBudget] = useState(agent.monthlyBudgetUsd == null ? "" : String(agent.monthlyBudgetUsd));
-  const { busy, run } = useStepSave(agent, "how", instructions !== agent.instructions);
   const typed = budget.trim().replace(",", ".");
   const amount = typed === "" ? null : Number(typed);
   const budgetOk = amount === null || (Number.isFinite(amount) && amount >= 0);
+  const newBudget = seesBudget && amount !== (agent.monthlyBudgetUsd ?? null);
+  const { busy, run } = useStepSave(agent, "how", instructions !== agent.instructions || newBudget);
   const save = () =>
     run(async () => {
       const patch: Parameters<typeof update.mutateAsync>[0] = {};
       if (instructions !== agent.instructions) patch.instructions = instructions;
-      if (seesBudget && amount !== (agent.monthlyBudgetUsd ?? null)) patch.monthlyBudgetUsd = amount;
+      if (newBudget) patch.monthlyBudgetUsd = amount;
       if (Object.keys(patch).length > 0) await update.mutateAsync(patch);
     });
   return (

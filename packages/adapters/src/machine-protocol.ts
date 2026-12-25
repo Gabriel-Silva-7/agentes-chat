@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 123;
+export const MACHINE_PROTOCOL_VERSION = 126;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -917,6 +917,32 @@ export function parsePermissionNeeds(v: unknown): PermissionNeed[] {
   }
   return out;
 }
+/** At most this many agents are told of, and an error is cut to `WORKER_ERROR_CHARS`. */
+export const WORKER_FAILURES_MAX = 200;
+export const WORKER_ERROR_CHARS = 300;
+
+/** System mode: an agent whose worker can't start on this computer, so nothing it runs there starts (ADR 0096). */
+export interface WorkerFailure {
+  agentId: string;
+  /** When it first failed, since it last worked (ISO). */
+  since: string;
+  /** What the start said, for whoever takes care of the computer. */
+  error: string;
+}
+
+/** `hello.workersFailed` and `workers.changed`: one per agent. */
+export function parseWorkerFailures(v: unknown): WorkerFailure[] {
+  if (!Array.isArray(v)) return [];
+  const out = new Map<string, WorkerFailure>();
+  for (const f of v.slice(0, WORKER_FAILURES_MAX)) {
+    if (!isObject(f) || !isString(f.agentId) || !f.agentId || f.agentId.length > 64 || out.has(f.agentId)) continue;
+    if (!isString(f.since) || Number.isNaN(Date.parse(f.since))) continue;
+    const error = isString(f.error) ? f.error.slice(0, WORKER_ERROR_CHARS) : "";
+    out.set(f.agentId, { agentId: f.agentId, since: f.since, error });
+  }
+  return [...out.values()];
+}
+
 /**
  * From this protocol on, `access.pick`: someone who manages the computer asks, from the apps, for a folder to be
  * allowed there. The agentes.chat app on that computer shows who asks, and the person there picks the folder in the
@@ -1124,6 +1150,24 @@ export const CLI_RELEASES_PROTOCOL = 122;
  * runner reads the file whole and sends it in one request, so the server asks it for 256 MB at most.
  */
 export const PUSH_PARTS_PROTOCOL = 123;
+/**
+ * From this protocol on, `brain.turn` and `brain.warm` read `voice`: an agent's spoken answer in a call, by a process
+ * of its own that can use no tool. An older runner would run it as an ordinary turn, so the server never sends it one.
+ */
+export const VOICE_BRAIN_PROTOCOL = 124;
+/**
+ * From this protocol on, the runner reads `voice.yields`. An older one would close a process that speaks for one that
+ * decides, so the server never asks it to decide.
+ */
+export const VOICE_YIELDS_PROTOCOL = 125;
+/**
+ * From this protocol on, an `exec` sent with `hold` outlives a dropped link as a brain turn does (`HELD_TURN_PROTOCOL`):
+ * it runs on for `HELD_TURN_MS`, and an `exec` with the same `hold` on the next link takes it over. A runner starts one
+ * command per `hold`: asked again once it is gone, it answers `not_found`. A runner that restarted knows no `hold`, so
+ * the server says `reattach` whenever it asks again: that never starts anything. An older runner ignores both fields
+ * and would run the command again, so the server sends it no `reattach`.
+ */
+export const HELD_EXEC_PROTOCOL = 126;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -1760,7 +1804,7 @@ export const USAGE_PROBE_KINDS: readonly AccountKind[] = ["claude_code", "codex"
 export const isAccountId = (v: unknown): v is string =>
   typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 
-/** How hard a computer brain thinks (Claude Code `--effort`; Codex maps `xhigh`/`max` to `high`). */
+/** How hard a computer brain thinks (Claude Code `--effort`, Codex `model_reasoning_effort`). */
 export type BrainEffort = "low" | "medium" | "high" | "xhigh" | "max";
 export const BRAIN_EFFORTS: readonly BrainEffort[] = ["low", "medium", "high", "xhigh", "max"];
 export const isBrainEffort = (v: unknown): v is BrainEffort =>
@@ -2349,7 +2393,11 @@ export const STREAM_LIMITS = {
   /** A viewer's frame, and how many bytes a second a viewer may send. */
   clientFrameMax: 1 << 20,
   clientBytesPerSecond: 512 << 10,
-  viewersPerDesktop: 4,
+  /** An agent's screen shared in a call is watched by everyone there. */
+  viewersPerDesktop: 50,
+  viewersPerPhone: 4,
+  /** A controlling person's moves go to the others at most this often, and so do their clicks. */
+  personPointerMs: 50,
   /** An agent's terminals; from `TERMINAL_GROUP_PROTOCOL` on, those in its own folder (`OWN_TERMINAL_GROUP`). */
   terminalsPerAgent: 3,
   /**
@@ -2368,6 +2416,8 @@ export const STREAM_LIMITS = {
   opensPerMinute: 30,
   /** The server checks this often that whoever has an open stream may still have it. */
   accessRecheckMs: 30_000,
+  /** The same for a desktop someone watches only while it is shared in a call: it closes this soon after that ends. */
+  callRecheckMs: 2_000,
   /** A terminal's size, inclusive. */
   cols: [20, 400],
   rows: [5, 200],
@@ -2501,6 +2551,8 @@ export interface StreamHello {
   egress?: { host: string; port: number };
 }
 
+export type PersonPointerAct = "move" | "click";
+
 /**
  * Text frames on a stream once it is ready (binary frames are the bytes): a
  * terminal's new size (viewer → runner) and how its shell ended (runner →
@@ -2519,6 +2571,11 @@ export type StreamControl =
    */
   | { type: "cwd_ignored" }
   | { type: "mode"; mode: DesktopMode }
+  /**
+   * Viewer → server, never on to the runner: where the pointer of the person in control is, at fractions (0 to 1) of
+   * the desktop, for the others who watch it in the call.
+   */
+  | { type: "pointer"; x: number; y: number; act: PersonPointerAct }
   /** Protocol 49: a browser view's frame arrived (server → runner), or a phone's picture was drawn (viewer → runner). */
   | { type: "ack" }
   /** A person in control of a phone's screen (viewer → runner), at fractions (0 to 1) of its width and height. */
@@ -3061,7 +3118,10 @@ export interface CursorModelInfo {
    * at no cost (`cost_tier` "Free").
    */
   free?: boolean;
-  /** Devin (protocol 89): the levels its variants name (`DEVIN_LEVELS`), least thinking first. */
+  /**
+   * Devin (protocol 89): the levels its variants name (`DEVIN_LEVELS`), least thinking first. Codex: the efforts its
+   * `model/list` says the model takes (an older runner sends none: up to `high`).
+   */
   efforts?: string[];
   /** Devin: it has a faster variant (Fast mode, priority, Lightning) for Velocidade. */
   fast?: boolean;
@@ -3497,6 +3557,26 @@ export interface BrainTurnRequest {
   answers?: "each";
   /** `HELD_TURN_PROTOCOL`: take over the turn of this run held on the computer, never start one; `stop`: and end it. */
   reattach?: boolean | "stop";
+  /** `VOICE_BRAIN_PROTOCOL`: a spoken answer in a call, instead of `system` and `prompt`; `runId` is the answer's own. */
+  voice?: VoiceTurn;
+}
+
+/** What a spoken answer is made from (`BrainTurnRequest.voice`), sent whole each time: the runner keeps count of what is new. */
+export interface VoiceTurn {
+  callId: string;
+  /** Read once per process: another text starts a new one. */
+  system: string;
+  /** The conversation as people heard it, oldest first. */
+  messages: { role: "user" | "assistant"; content: string }[];
+  /** What holds for this answer only; every earlier turn's notes are over. */
+  notes: string;
+  /** What people show now, as base64; `name` says whose and what, and the CLI gets one only when it changed. */
+  pictures?: { name: string; mediaType: "image/png" | "image/jpeg"; data: string }[];
+  /**
+   * `VOICE_YIELDS_PROTOCOL`: it says nothing out loud, so its process never takes the place of another of the agent's,
+   * and gives its own up first.
+   */
+  yields?: true;
 }
 
 /**
@@ -3682,6 +3762,32 @@ export const CLI_FETCH_FAILURES: readonly CliFetchFailure[] = [
   "failed",
 ];
 
+/** The words a failed fetch reads as in the runner's log, a turn's error and a sign-in's. */
+export const CLI_FETCH_WORDS: Readonly<Record<CliFetchFailure, string>> = {
+  offline: "this computer couldn't reach the download",
+  hash_mismatch: "the download didn't match the vendor's build, so it wasn't used",
+  no_build: "there is no build of it for this computer's system",
+  disk_full: "the disk is full",
+  failed: "the download didn't finish",
+};
+
+/** How a runner's refusal of a sign-in whose CLI isn't there, or that shows no link, reads (`signInRefusal`). */
+export const CLI_NOT_INSTALLED = "is not installed on this computer.";
+export const CLI_NO_LINK = "didn't show a sign-in link.";
+
+/**
+ * Why a computer couldn't start an account's sign-in, told from its runner's refusal: its CLI is missing, couldn't be
+ * fetched (and why), or ran and gave no link. Null: something else. By its words, the same since runners that say
+ * `internal` for all of them, so an older one is understood too.
+ */
+export function signInRefusal(code: string, message: string): "missing" | "no_link" | CliFetchFailure | null {
+  if (code === "tool_missing") return "missing";
+  if (code !== "internal" && code !== "not_found") return null;
+  if (message.endsWith(CLI_NOT_INSTALLED)) return "missing";
+  if (message.includes(CLI_NO_LINK)) return "no_link";
+  return CLI_FETCH_FAILURES.find((why) => message.endsWith(`${CLI_FETCH_WORDS[why]}.`)) ?? null;
+}
+
 /** Where a runner's fetch of one CLI stands (`hello.clis.fetch`, the `cli.fetch` frame). `total`: null when unknown. */
 export type CliFetchState =
   | { state: "fetching"; version: string; done: number; total: number | null }
@@ -3719,6 +3825,8 @@ export type BrainWarmRequest = Pick<
 > & {
   /** The run it warms for: the server signs its commits as the turn's (`agent.author`); the runner ignores it. */
   runId?: string;
+  /** `VOICE_BRAIN_PROTOCOL`: opens the process that speaks for the agent in this call; `end`: closes it. */
+  voice?: { callId: string; system: string; yields?: true; end?: true };
 };
 
 /** `open`: the session has a CLI now; `started`: this request started it. */
@@ -3990,6 +4098,8 @@ export interface RunnerInfo {
   toolchains?: RunnerToolchains;
   /** `OS_PERMISSIONS_PROTOCOL`: the OS permissions its agents' work waits on now (absent: older runner). */
   permissions?: PermissionNeed[];
+  /** System mode: the agents whose worker can't start there now (absent: an older runner, or not system mode). */
+  workersFailed?: WorkerFailure[];
   /** Protocol 50: the methods a new Claude sign-in for all agents can use here (`claudeLoginMethodsOf`). */
   claudeLoginMethods?: AuthMethod[];
   /** Why this computer doesn't list `cli_login` for all agents though it was switched on (its self-check's answer). */
@@ -4182,6 +4292,10 @@ export type MachineRequest = (
       label?: string;
       /** `EXEC_BACKGROUND_PROTOCOL`: bytes kept per stream (head and tail), in place of the runner's default. */
       maxOutputBytes?: number;
+      /** `HELD_EXEC_PROTOCOL`: the server's own key for this one command, which then outlives its link. */
+      hold?: string;
+      /** `HELD_EXEC_PROTOCOL`: take over the command held under `hold`, never start one; `stop`: and end it. */
+      reattach?: true | "stop";
     }
   | { op: "read"; path: string; maxBytes: number }
   /** `internal`: the platform's own file (the script run_code writes before running it), kept out of the Activity. */
@@ -5038,6 +5152,8 @@ export type RunnerFrame =
    * ones that just ended because the person allowed them, so the agents that waited go on. An older runner omits it.
    */
   | { type: "permissions.changed"; permissions: PermissionNeed[]; allowed?: OsPermission[] }
+  /** What `hello.workersFailed` said changed (an agent's worker can't start, or works again), whole. An older server drops it. */
+  | { type: "workers.changed"; failed: WorkerFailure[] }
   /** `CLI_COPIES_PROTOCOL`: a fetch of `cli` moved on (throttled), ended or failed. An older server drops it. */
   | { type: "cli.fetch"; cli: FetchName; fetch: CliFetchState }
   /** `PHONES_PROTOCOL`: the phones it reaches changed (one came or went, a state or a holder changed), whole. */
@@ -5272,7 +5388,7 @@ const denialList = (v: unknown): TaskDenial[] => {
   return out;
 };
 
-/** A Devin model's levels, its fast variant and its window (protocol 89), checked; its variants never travel. */
+/** A model's levels (Devin, Codex), its fast variant and its window (Devin), checked; variants never travel. */
 function devinModelFields(m: Record<string, unknown>): Pick<CursorModelInfo, "efforts" | "fast" | "contextWindow"> {
   const efforts = Array.isArray(m.efforts)
     ? [...new Set(m.efforts.filter((e): e is string => isString(e) && /^[a-z]{1,12}$/.test(e)))].slice(0, 10)
@@ -5758,6 +5874,7 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
         ...(Array.isArray(f.phones) ? { phones: parsePhones(f.phones) } : {}),
         ...(isObject(f.toolchains) ? { toolchains: parseToolchains(f.toolchains) } : {}),
         ...(Array.isArray(f.permissions) ? { permissions: parsePermissionNeeds(f.permissions) } : {}),
+        ...(Array.isArray(f.workersFailed) ? { workersFailed: parseWorkerFailures(f.workersFailed) } : {}),
         ...(isObject(f.holds) ? { holds: parseHolds(f.holds) } : {}),
       };
     }
@@ -5853,6 +5970,8 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
       return isObject(f.toolchains) ? { type: "toolchains.changed", toolchains: parseToolchains(f.toolchains) } : null;
     case "browser.changed":
       return isObject(f.browser) ? { type: "browser.changed", browser: parseBrowserInfo(f.browser) } : null;
+    case "workers.changed":
+      return Array.isArray(f.failed) ? { type: "workers.changed", failed: parseWorkerFailures(f.failed) } : null;
     case "permissions.changed":
       return Array.isArray(f.permissions)
         ? {
@@ -6494,7 +6613,8 @@ export function parseAccess(v: unknown): RunnerAccess | undefined {
       ...(typeof t.devin === "boolean" ? { devin: t.devin } : {}),
       commands: t.commands === true,
       ...(t.browser === true ? { browser: true } : {}),
-      ...(t.desktop === true ? { desktop: true } : {}),
+      // Kept off too: absent means never chosen, which the runner turns on once its desktops run.
+      ...(typeof t.desktop === "boolean" ? { desktop: t.desktop } : {}),
       ...(t.terminal === true ? { terminal: true } : {}),
     },
   };
@@ -6689,6 +6809,11 @@ export function parseStreamControl(raw: string): StreamControl | null {
   const f = smallJson(raw, PHONE_VIEW.text * 6 + 100);
   if (!isObject(f) || (f.type !== "text" && raw.length > 200)) return null;
   const share = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1;
+  if (f.type === "pointer") {
+    return share(f.x) && share(f.y) && (f.act === "move" || f.act === "click")
+      ? { type: "pointer", x: f.x, y: f.y, act: f.act }
+      : null;
+  }
   if (f.type === "tap") return share(f.x) && share(f.y) ? { type: "tap", x: f.x, y: f.y } : null;
   if (f.type === "swipe") {
     const { x1, y1, x2, y2, ms } = f;

@@ -11,7 +11,8 @@ import type {
 } from "../api/types";
 import { type Activity, toolActivity } from "./activity";
 import { maintenanceLine } from "./computer-maintenance";
-import { durationText } from "./format";
+import { queueWaitText } from "./computer-queue";
+import { durationText, keepWhole } from "./format";
 import { agentGrammar } from "./grammar";
 import { stopperOf } from "./notices";
 import { usageWhenShort } from "./plan-usage";
@@ -75,13 +76,13 @@ export const waitKey = (w: WaitReason) =>
 const say = (t: TFunction) => t as unknown as (key: string, o?: Record<string, unknown>) => string;
 
 /** A sentence with a window that may have no words of its own: no gap where it was. */
-const closeGap = (text: string) => text.replace(/\s+/g, " ").trim();
+const closeGap = (text: string) => text.replace(/ +/g, " ").trim();
 
 /** When a limit gives way: its reset in the reader's zone, "quando renovar" unknown, "em instantes" once past it. */
 function backWhen(t: TFunction, locale: string, resetsAt: string | null, now: number) {
   if (!resetsAt) return say(t)("taskManager.wait.whenRenews");
   if (Date.parse(resetsAt) <= now) return say(t)("taskManager.wait.whenSoon");
-  return usageWhenShort(t, locale, resetsAt, new Date(now));
+  return keepWhole(usageWhenShort(t, locale, resetsAt, new Date(now)));
 }
 
 /** A computer's waits that mean it's off; any other (signed out, paused, a program to update, none set) isn't "desligado". */
@@ -110,9 +111,9 @@ export function taskWaitWords(
       return { state: s(waitsOnYou(task) ? waitKey(reason) : "taskManager.state.okOther"), next: null };
     case "answer":
       return { state: s(waitKey(reason)), next: null };
-    // One state whatever holds the turn (its computer's room or its plan sign-in's): it waits its turn in line.
+    // Its place, as its conversation says it, whatever holds the turn (its computer's room or its plan sign-in's).
     case "computer_busy":
-      return { state: s(waitKey(reason)), next: null };
+      return { state: queueWaitText(t, locale, linePlace(task)), next: null };
     case "computer_offline":
       if (w?.code === "work_queue")
         return { state: s("taskManager.wait.workLine"), next: s("taskManager.wait.workLineNext") };

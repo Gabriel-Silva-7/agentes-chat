@@ -63,6 +63,26 @@ export class ValidationError extends Error {
   }
 }
 
+/**
+ * What applying an agent's card was refused with. A refusal of its values with no code of its own gets one: the
+ * person filled nothing in there, so "check what you filled in" would send them nowhere.
+ */
+export const cardRefusal = (error: unknown) =>
+  error instanceof ValidationError && error.code === "invalid_request"
+    ? new ValidationError(error.message, "card.not_applicable", error.params)
+    : error;
+
+/** It was here and is gone for good (HTTP 410). */
+export class GoneError extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+  ) {
+    super(message);
+    this.name = "GoneError";
+  }
+}
+
 /** Too many of something for now (HTTP 429). */
 export class TooManyError extends Error {
   constructor(

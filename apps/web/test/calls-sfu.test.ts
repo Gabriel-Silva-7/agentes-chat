@@ -267,6 +267,8 @@ describe("call media through the forwarding unit (web)", () => {
       activity: "listening",
       voice: "on",
     });
+    // Who is there is known before their sound arrives, by more than the join's own wait on a busy machine.
+    await until(() => document.querySelectorAll("audio").length === 2);
     expect(document.querySelectorAll("audio").length).toBe(2);
     media.disconnect();
     await settle();
@@ -302,6 +304,16 @@ describe("call media through the forwarding unit (web)", () => {
     expect(other.track.stopped).toBe(true);
     expect(peers[1]?.transceivers[0]?.sent?.id).toBe("my-mic");
     second.media.disconnect();
+  });
+
+  test("another meeting's sound goes out as it is, whatever suppression this device keeps for a person", async () => {
+    localStorage.setItem("agentes.call.audio", JSON.stringify({ noise: "strong" }));
+    const { media } = await join([mic(ME)], { rawSound: true });
+    expect(micAsked).toEqual([
+      { echoCancellation: false, autoGainControl: false, noiseSuppression: false, voiceIsolation: false },
+    ]);
+    expect(filtered).toEqual([]);
+    media.disconnect();
   });
 
   test("another microphone swaps in place with no new offer; one that won't start leaves the system's, never a dead one", async () => {
@@ -575,6 +587,31 @@ describe("call media through the forwarding unit (web)", () => {
     await settle();
     expect(server.requests.at(-1)).toEqual({ op: "unsubscribe", sessionId: "s1", mids: ["101"] });
     expect(el.srcObject).toBeNull();
+    media.disconnect();
+  });
+
+  test("a shared screen zoomed in comes at its full size whatever its tile's, and at its tile's own again after", async () => {
+    const { server, media } = await join([
+      mic("u:bo"),
+      { identity: "u:bo", name: "screen", gen: 1, muted: false, layers: ["h", "f"] },
+    ]);
+    const el = document.createElement("video");
+    Object.defineProperty(el, "clientWidth", { value: 420 });
+    const detach = media.attachVideo("u:bo", "screen", el);
+    await settle();
+    const layers = () => server.requests.flatMap((r) => (r.op === "layer" ? [r.layer] : []));
+    el.setAttribute("data-zoomed", "true");
+    await settle();
+    expect(layers()).toEqual(["f"]);
+    el.removeAttribute("data-zoomed");
+    await settle();
+    expect(layers()).toEqual(["f", "h"]);
+    detach();
+    // Shown again while zoomed, it is asked for at its full size at once.
+    el.setAttribute("data-zoomed", "true");
+    media.attachVideo("u:bo", "screen", el);
+    await settle();
+    expect(layers()).toEqual(["f", "h", "f"]);
     media.disconnect();
   });
 

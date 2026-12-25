@@ -871,8 +871,16 @@ describe('"Sempre nesta rotina": a routine\'s card keeps its kind for that routi
       actions: ["GMAIL_SEND_EMAIL"],
       routineId: id,
     });
+    const waiting = async (routineId: string) => {
+      const call = { ...exec("GMAIL_SEND_EMAIL"), thought: `the next one of ${routineId}`, why: WHY };
+      return asked(await invoke(gateway, await routineRun(f, routineId), EXEC, call)).id;
+    };
+    const [same, others] = [await waiting(id), await waiting(other.id)];
 
     await decide(card.id);
+    // What this routine already waited on goes too; another routine's still waits.
+    const status = new Map((await f.db.select().from(schema.approvals)).map((a) => [a.id, a.status]));
+    expect([status.get(same), status.get(others)]).toEqual(["approved", "pending"]);
     expect((await routineRow(id))?.ownActions).toEqual(["SLACK_SEND_MESSAGE", "GMAIL_SEND_EMAIL"]);
     // No rule of the agent: "Aprovado sempre" stays as it was.
     expect(await f.db.select().from(schema.approvalRules)).toEqual([]);
@@ -950,6 +958,7 @@ describe('"Sempre nesta rotina": a routine\'s card keeps its kind for that routi
     ["a deploy", "VERCEL_CREATE_NEW_DEPLOYMENT"],
     ["a deletion", "SLACK_DELETE_MESSAGE"],
     ["a removal", "NOTION_REMOVE_PAGE"],
+    ["an overwrite", "GOOGLEDRIVE_UPLOAD_UPDATE_FILE"],
     ["a payment", "STRIPE_CREATE_PAYMENT_INTENT"],
     ["a refund", "STRIPE_CREATE_REFUND"],
   ])("never covers %s: its card offers the agent's Aprovar sempre, not the routine's", async (_kind, slug) => {

@@ -52,6 +52,8 @@ import type { CallJoin, CallMediaList, Layer, MediaRequest, MediaResponse, SfuJo
 
 registerGlobals();
 
+export { stopCallAudioSession };
+
 export interface RoomHandlers {
   onMembers: (members: RoomMember[]) => void;
   onLocalSpeech: () => void;
@@ -95,7 +97,8 @@ export interface RoomControl {
   setHand(up: boolean): Promise<void>;
   /** Turns an agent's camera on or off for everyone in the call (the voice service turns it). */
   setAgentCamera(agentId: string, on: boolean): Promise<void>;
-  disconnect(): Promise<void>;
+  /** `coming`: the same call comes back in a new room, and its audio session stays up for it (`SfuRoomInput.again`). */
+  disconnect(coming?: boolean): Promise<void>;
 }
 
 /** The parts of the realtime connection a call reads. */
@@ -108,12 +111,21 @@ export interface SfuRoomInput {
   join: SfuJoin;
   callId: string;
   channelId: string;
+  /** I am a guest in the call: its conversation's topic refuses me, and its end comes with my own events. */
+  guest?: boolean;
   /** This person's identity (`u:<id>`). */
   me: string;
   /** Whether this person allowed the microphone. Refused, the call is listen-only. */
   mic: boolean;
   /** It joins with the microphone open but off, to turn on later: one never opened can't be. */
   muted?: boolean;
+  /** With nothing connected, it starts on the loudspeaker (the default) or at the ear (`startsOnSpeaker`). */
+  speaker?: boolean;
+  /**
+   * The same call coming back: its sound stays where it was. Its audio session outlives a try that fails, or the sound
+   * would leave the ear between two tries: who gives up on the call ends it (`stopCallAudioSession`).
+   */
+  again?: boolean;
   media(req: MediaRequest): Promise<MediaResponse>;
   /** A new join for this call (`POST …/calls/{callId}/token`): fresh ICE servers. */
   refresh?(): Promise<CallJoin>;
@@ -151,7 +163,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
   const flowing = new Promise<void>((resolve) => {
     flows = resolve;
   });
-  const end = (why: "ended" | "moved" = "ended") => {
+  const end = (why: "ended" | "moved" | "removed" = "ended") => {
     if (closed) return;
     closed = true;
     h.onStatus(why);
@@ -164,11 +176,11 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
   let micTrack = null as Track | null;
   let sfu: Awaited<ReturnType<OpenSfu>>;
   const refresh = o.refresh;
-  const audioUp = startCallAudioSession();
+  const audioUp = startCallAudioSession({ speaker: o.speaker, again: o.again });
   const start = async () => {
     await audioUp;
-    // The phone's own voice processing (echo cancellation, noise suppression, gain) is always on in its call audio,
-    // with nothing to ask for: the library's constraints have no such keys.
+    // Echo cancellation, noise suppression and gain are on without asking: the library turns one off only for a
+    // constraint that says so (`echoCancellation: false`).
     if (o.mic)
       micTrack = ((await mediaDevices.getUserMedia({ audio: true })).getAudioTracks()[0] as unknown as Track) ?? null;
     if (micTrack && o.muted) micTrack.enabled = false;
@@ -212,7 +224,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
       .finally(() => micTrack?.stop());
     // Left while the session was still starting: stopped only after, or it would stay on with no call.
     await audioUp.catch(() => undefined);
-    await stopCallAudioSession();
+    if (!o.again) await stopCallAudioSession();
     throw error;
   }
 
@@ -309,7 +321,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
     }),
     sfu.onStatus((status) => {
       // Moved: the person's newer device has the call. Ended here without a leave, which would take it from that one.
-      if (status === "ended" || status === "moved") end(status);
+      if (status === "ended" || status === "moved" || status === "removed") end(status);
       else if (!closed && joined) h.onStatus(status);
     }),
   ];
@@ -324,11 +336,15 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
             members();
           } else h.onData(r.kind, r.from, r.text);
         }
-      }),
-      o.realtime.subscribe(o.channelId, (event) => {
         if (callEndedIn(event, o.callId)) end();
       }),
     );
+    if (!o.guest)
+      offs.push(
+        o.realtime.subscribe(o.channelId, (event) => {
+          if (callEndedIn(event, o.callId)) end();
+        }),
+      );
   }
 
   /** Whether my microphone brings anything while it is on, by the web's rules (`micSenseStep`). */
@@ -519,7 +535,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
         wantVideo(key);
       };
     },
-    disconnect: async () => {
+    disconnect: async (coming = false) => {
       closed = true;
       clearInterval(levels);
       clearInterval(link);
@@ -530,7 +546,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
       camera?.stop();
       for (const s of streams.values()) s.release();
       streams.clear();
-      await stopCallAudioSession();
+      if (!coming) await stopCallAudioSession();
     },
   };
 
@@ -540,7 +556,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
       await Promise.race([flowing, givenUp]);
     } catch (error) {
       clearTimeout(limit);
-      await room.disconnect();
+      await room.disconnect(o.again);
       throw error;
     }
   clearTimeout(limit);

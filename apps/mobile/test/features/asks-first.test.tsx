@@ -73,6 +73,7 @@ const phoneInUse = (api: ApiClient) => {
     platform: "android",
     phoneKind: "device",
     name: "Pixel 8",
+    description: "",
     model: "Pixel 8",
     osVersion: "16",
     hostMachineId: "m1",
@@ -196,8 +197,8 @@ const ASKS: [string, Ask][] = [
     "not running what waits for a limit",
     {
       ...stop,
-      ui: <UsagePauseCard message={paused} />,
-      press: ["Don't run it"],
+      ui: inSheet(<UsagePauseCard message={paused} />),
+      press: ["More options", "Don't run it"],
       title: "Don't run this request?",
       yes: "Don't run it",
     },

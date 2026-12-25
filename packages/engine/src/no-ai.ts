@@ -33,7 +33,7 @@ const { agentRunSteps, agentRuns, agents, messages, routingDecisions } = schema;
  * `no_ai_not_signed_in` for the computer's own sign-in that isn't there).
  */
 export const NO_AI_TEXT = "I can't answer yet: I have no AI connected.";
-const NO_AI_SIGNED_OUT_TEXT = "I can't answer yet: my AI is disconnected.";
+const NO_AI_SIGNED_OUT_TEXT = "I can't answer yet: my AI is signed out.";
 const noAiNotSignedInText = (own: NonNullable<AgentAi["own"]>, computer?: string) =>
   `I can't answer yet: ${BRAIN_NAMES[own]} isn't signed in on ${computer ?? "my computer"}.`;
 /**
@@ -69,6 +69,8 @@ const planNotSharedText = (owner: string) =>
   `I think with ${owner}'s plan, which answers only ${owner}. ${owner} or an admin can turn on "Answers other people" on my page, or connect your own plan and I'll answer.`;
 /** `cli_failed` with what the plan's CLI said (`NoAiCard.why`). */
 const cliFailedText = (why: string) => `I can't answer now: my plan's AI stopped with an error (${why}).`;
+/** `plan_tools` with the tool the plan's AI reached for (`NoAiCard.why`). */
+const planToolsText = (why: string) => `I stopped: my plan's AI tried to use a tool outside agentes.chat (${why}).`;
 
 /**
  * `plan_hold`: no word on its AI: a billing hold stopped the run, and the card keeps the message for after the plan.
@@ -92,7 +94,10 @@ export interface NoAiCard extends ConnectIntent {
   computer?: string;
   /** With `model_limit`, `model_region` and `model_off`: the model's name the line says ("Kimi K2"). */
   model?: string;
-  /** With `cli_failed`: what the plan's CLI said (`cliWords`), the cause the line names. */
+  /**
+   * The cause the line names. With `cli_failed`: what the plan's CLI said (`cliWords`). With `plan_tools`: the tool it
+   * reached for (`stoppedForTools`).
+   */
   why?: string;
   /**
    * With `plans_not_yours`: whose the workspace's plans are, and what they are ("Claude"). With `plan_not_shared`:
@@ -155,9 +160,10 @@ async function cardsPosted(
 /**
  * The agent says it can't answer for want of an AI, where the run replies, with Connect (`meta.noAi`): a routine's
  * run (but a widget's, which its widget says) where the routine reports. Once per agent and conversation every 6
- * hours, and once per conversation while the whole organization has no AI; a message from the outside chat kept on a
- * billing hold, every time. A person's message is read by Jev for the
- * Connect step it asks for, outside the transaction (a slow call must not hold its lock). Null when it wasn't repeated.
+ * hours, and once per conversation while the whole organization has no AI; every time for a message from the outside
+ * chat kept on a billing hold and for a routine's run a person started by hand (they wait for its answer). A person's
+ * message is read by Jev for the Connect step it asks for, outside the transaction (a slow call must not hold its
+ * lock). Null when it wasn't repeated.
  */
 export async function postNoAiCard(
   deps: AiStatusDeps & { db: Database; pubsub: PubSub; judge?: Judge | null },
@@ -185,10 +191,10 @@ export async function postNoAiCard(
   // the card is the only way to them, and its view link is short-lived (`planViewLinks`, `connectAiViewLinks`), so a
   // missed one is never 6 hours of silence.
   const { surfaceNoAiReason, surfaceOfRun } = await import("./surfaces/deliveries");
-  const everyTime =
-    (reason === "plan_hold" || surfaceNoAiReason({ reason, own }) !== null) &&
-    !brief &&
-    (await surfaceOfRun(db, run.orgId, run.id)) !== null;
+  const everyTime = brief
+    ? brief.trigger === "manual"
+    : (reason === "plan_hold" || surfaceNoAiReason({ reason, own }) !== null) &&
+      (await surfaceOfRun(db, run.orgId, run.id)) !== null;
   const posted = everyTime ? [] : await cardsPosted(db, run, threadId);
   if (posted.includes(run.agentId)) return null;
   const orgHasNoAi = !everyTime && !(await orgHasAi(deps, run.orgId));
@@ -215,7 +221,7 @@ export async function postNoAiCard(
       ...(own ? { own } : {}),
       ...(computer ? { computer } : {}),
       ...(model ? { model } : {}),
-      ...(why && reason === "cli_failed" ? { why } : {}),
+      ...(why && (reason === "cli_failed" || reason === "plan_tools") ? { why } : {}),
       ...(reason === "plans_not_yours" && notYours?.owner ? { owner: notYours.owner, plan: notYours.plan } : {}),
       ...(planOwner ? { owner: planOwner } : {}),
       ...intent,
@@ -230,7 +236,7 @@ export async function postNoAiCard(
       body: own
         ? noAiNotSignedInText(own, computer)
         : noAi.why
-          ? cliFailedText(noAi.why)
+          ? (reason === "plan_tools" ? planToolsText : cliFailedText)(noAi.why)
           : planOwner
             ? planNotSharedText(planOwner)
             : (REASON_TEXT[reason] ?? (reason === "not_signed_in" ? NO_AI_SIGNED_OUT_TEXT : NO_AI_TEXT)),
@@ -383,7 +389,7 @@ const LOOKED_ONLY = sql`coalesce(${agentRunSteps.data}->>'name' like '%find_tool
   and ${agentRunSteps.data}->>'name' ~ ${"^(web_search|web_fetch|read_\\w+|list_\\w+|search_\\w+|notebook_read|load_skill|set_status|say_now)$"}), false)`;
 
 /** `redo`: the turn was thrown away whole (`plan_tools`), so a call that only looked doesn't count. */
-async function didWork(db: Executor, runId: string, redo = false) {
+export async function didWork(db: Executor, runId: string, redo = false) {
   const work = redo
     ? or(
         inArray(agentRunSteps.kind, ["message", "approval"]),
@@ -395,7 +401,13 @@ async function didWork(db: Executor, runId: string, redo = false) {
     .from(agentRunSteps)
     .where(and(eq(agentRunSteps.runId, runId), work))
     .limit(1);
-  return step !== undefined;
+  if (step || redo) return step !== undefined;
+  // A computer brain's own commands leave no step, only their count.
+  const [run] = await db
+    .select({ calls: sql<number>`coalesce((${agentRuns.transcript}->>'executedCalls')::int, 0)` })
+    .from(agentRuns)
+    .where(eq(agentRuns.id, runId));
+  return (run?.calls ?? 0) > 0;
 }
 
 /**

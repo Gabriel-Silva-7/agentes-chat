@@ -253,9 +253,9 @@ export function Message({
   };
   const menuOpen = Boolean(menu) && menuAt !== null;
   const last = run === "end" || run === "solo";
-  // Keep one column through the turn, including a row made up entirely of a request or work update.
-  const faceLane =
-    bubbles && !mine && named && look?.faces !== false && !waiting && (inBubble || bubbleTail || grouped || !last);
+  // Every row of someone else's keeps one anatomy whatever it holds (words, a picture, a file, a card): the name over
+  // it, the face in its column beside the turn's last part.
+  const faceLane = bubbles && !mine && named && look?.faces !== false && !waiting;
   const endFace = faceLane && last && avatar && <span className="ac-msg__avatar ac-msg__bubble-face">{avatar}</span>;
   const footed = mine && !bubbles && last;
   // A grouped row's receipt: in the gutter, or with no faces (so no gutter) on the line under the words.
@@ -334,6 +334,9 @@ export function Message({
       {status.label}
     </span>
   );
+  // Where a message came from (`tags`) follows its time, so the time stands right after every name. Bolhas shows no
+  // time there, and Compact's is a column of its own.
+  const tagsLast = drawn !== "compact" && !bubbles;
   const headStatus = !footed && (!bubbles || (showName && bare));
   const speaker =
     typeof author === "string" ? (
@@ -345,17 +348,15 @@ export function Message({
     );
   const head = (
     <div className={!showHead ? "ac-visually-hidden" : bubbles ? "ac-msg__head ac-msg__bubble-head" : "ac-msg__head"}>
-      {bubbles && !faceLane && showName && look?.faces !== false && avatar && (
-        <span className="ac-msg__avatar">{avatar}</span>
-      )}
       <span className={cx("ac-msg__author", showHead && !showName && "ac-visually-hidden")}>
         {showName ? speaker : (authorLabel ?? author)}
-        {showName && tags}
+        {showName && !tagsLast && tags}
       </span>
       {showHead && !showName && tags}
       {!bubbles && !grouped && !waiting && !mine && markNode}
       {bubbles && workSlot}
       {!peekTime && !stamped && clock}
+      {showName && tagsLast && tags && <span className="ac-msg__tags">{tags}</span>}
       {note && (
         // Focusable so the reason is reachable without a mouse.
         <Tip

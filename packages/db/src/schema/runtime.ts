@@ -260,6 +260,12 @@ export const agentRuns = pgTable(
      * work's thread and its end goes home; the newest run with this id is the work's current one.
      */
     workId: uuid().references((): AnyPgColumn => agentWorks.id, { onDelete: "set null" }),
+    /**
+     * A person moved the email it works on to Spam while it was at work (ADR 0333): it goes no further and asks nobody
+     * anything, also once the email is back, which a run of its own answers then. Written with the move, never by the
+     * run's own saves.
+     */
+    mailSetAside: boolean().notNull().default(false),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     startedAt: timestamp({ withTimezone: true }),
     finishedAt: timestamp({ withTimezone: true }),
@@ -741,7 +747,9 @@ export const approvals = pgTable(
     why: text().notNull().default(""),
     /**
      * Asked while nobody was watching (ADR 0053): `{ kind: "routine" | "unattended", routineId?,
-     * routineName? }`. The card and the notification say so. Null when a person was behind the run.
+     * routineName?, stranger?, inside? }`. The card and the notification say so. Null when a person was behind the
+     * run. `stranger`: a stranger's email started it, so a refusal teaches nothing. `inside`: it may hold something from
+     * inside the workspace, so approving it takes having read it whole.
      */
     origin: jsonb().$type<Record<string, unknown>>(),
     status: approvalStatusEnum().notNull().default("pending"),
@@ -1403,6 +1411,7 @@ export const machineTasks = pgTable(
     index().on(t.orgId, t.agentId, t.createdAt),
     index().on(t.orgId, t.channelId, t.threadRootId),
     index().on(t.missionId),
+    index().on(t.runId).where(sql`${t.runId} is not null`),
     // One live task per mission session: two resumes of the same session never run at once (ADR 0029).
     uniqueIndex("machine_tasks_live_session")
       .on(t.missionId, t.sessionId)
@@ -1434,6 +1443,8 @@ export const machineHolds = pgTable(
     why: text().notNull(),
     pid: integer(),
     browser: boolean().notNull().default(false),
+    /** The command that starts its program again, credentials masked: the agent reads it after the computer restarts. */
+    restart: text(),
     until: timestamp({ withTimezone: true }),
     endedAt: timestamp({ withTimezone: true }),
     endReason: text().$type<"exited" | "expired" | "stopped_by_person" | "ended_by_agent" | "restarted">(),
@@ -1445,6 +1456,7 @@ export const machineHolds = pgTable(
     foreignKey({ columns: [t.orgId, t.agentId], foreignColumns: [agents.orgId, agents.id] }).onDelete("cascade"),
     index().on(t.orgId, t.agentId, t.createdAt),
     index().on(t.machineId).where(sql`${t.endedAt} is null`),
+    index().on(t.runId).where(sql`${t.runId} is not null`),
   ],
 );
 
@@ -1490,6 +1502,7 @@ export const machineAccessRequests = pgTable(
     foreignKey({ columns: [t.orgId, t.agentId], foreignColumns: [agents.orgId, agents.id] }).onDelete("cascade"),
     index().on(t.machineId, t.status),
     index().on(t.orgId, t.agentId, t.createdAt),
+    index().on(t.runId).where(sql`${t.runId} is not null`),
   ],
 );
 

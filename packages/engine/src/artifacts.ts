@@ -50,7 +50,7 @@ import { andList, formatBytes, tableToCsv } from "./format";
 import { imageSize, pictureSize, videoSize } from "./image-size";
 import { originOfActor } from "./live/access";
 import { type FileConversationSummary, fileConversationSummaries } from "./live/conversation";
-import { documentExport } from "./live/document-export";
+import { documentExport, documentFitsPdf, exportPictureBytes } from "./live/document-export";
 import { type MediaKind, mediaOfType } from "./live/media";
 import {
   documentFromMarkdown,
@@ -87,6 +87,7 @@ import {
   fileSharedSql,
   taskReaderSql,
 } from "./task-access";
+import { hasScope } from "./tools/scopes";
 
 const { artifacts, artifactVersions, channels, channelMembers } = schema;
 
@@ -1273,7 +1274,7 @@ async function agentReaches(
     if (a.share === "everyone" || (a.createdByType === "agent" && a.createdById === actor.agentId)) return true;
     return namedWhereSeen(db, actor, orgId, a);
   }
-  if (!(await agentSearchChannels(db, orgId, actor.agentId, actor.channelId)).includes(a.channelId)) {
+  if (!(await agentSearchChannels(db, orgId, actor.agentId, actor.channelId, actor.runId)).includes(a.channelId)) {
     const person = await runPerson(db, orgId, actor.runId ?? undefined);
     if (person !== null && (await requesterSharedChannels(db, orgId, actor.agentId, person)).includes(a.channelId))
       return true;
@@ -1519,7 +1520,7 @@ async function agentRefusal(
   );
 }
 
-async function readable(deps: ArtifactDeps, actor: ArtifactActor, orgId: string, id: string) {
+async function readable(deps: Pick<ArtifactDeps, "db">, actor: ArtifactActor, orgId: string, id: string) {
   await requireMember(deps.db, actor, orgId);
   const a = await loadArtifact(deps.db, orgId, id);
   if (a && (await canRead(deps.db, actor, orgId, a))) return a;
@@ -1530,7 +1531,7 @@ async function readable(deps: ArtifactDeps, actor: ArtifactActor, orgId: string,
 
 /** Publishing requires the same authority as changing access. An agent must also see it in this run. */
 export async function publicLinkFile(
-  deps: ArtifactDeps,
+  deps: Pick<ArtifactDeps, "db">,
   orgId: string,
   userId: string,
   id: string,
@@ -2112,9 +2113,49 @@ export async function createFileArtifactFromBlob(
   return artifact;
 }
 
+/**
+ * The file this agent already has in its conversation under the name a new one would get (`title`, or the path's file
+ * name with none given), of a kind that keeps versions: the newest.
+ */
+export async function sameFileHere(
+  db: Database,
+  place: { orgId: string; agentId: string; channelId: string },
+  file: { path: string; title: string; kinds: ArtifactKind[] },
+): Promise<{ id: string; kind: ArtifactKind; title: string; version: number } | null> {
+  const base = cleanFileName(file.path);
+  // A folder goes as its .zip.
+  const names = file.title ? [file.title.trim()] : [base, `${base}.zip`];
+  const rows = await db
+    .select({ artifact: artifacts, version: artifactVersions })
+    .from(artifacts)
+    .innerJoin(
+      artifactVersions,
+      and(eq(artifactVersions.artifactId, artifacts.id), eq(artifactVersions.version, artifacts.currentVersion)),
+    )
+    .where(
+      and(
+        eq(artifacts.orgId, place.orgId),
+        eq(artifacts.channelId, place.channelId),
+        eq(artifacts.createdByType, "agent"),
+        eq(artifacts.createdById, place.agentId),
+        isNull(artifacts.deletedAt),
+        inArray(artifacts.kind, file.kinds),
+        or(inArray(artifacts.title, names), file.title ? undefined : inArray(artifactVersions.fileName, names)),
+      ),
+    )
+    .orderBy(desc(artifacts.updatedAt))
+    .limit(10);
+  const same = rows.find(
+    ({ artifact, version }) =>
+      artifact.kind !== "file" || keepsVersions(fileContent(version, null), artifact.currentVersion),
+  )?.artifact;
+  return same ? { id: same.id, kind: same.kind, title: same.title, version: same.currentVersion } : null;
+}
+
 /** The `file` a new version of these may go to: one the actor writes, of a kind that keeps versions. */
 export async function versionedFile(deps: ArtifactDeps, actor: ArtifactActor, orgId: string, artifactId: string) {
   const current = await writable(deps, actor, orgId, artifactId);
+  if (isLiveArtifactKind(current.kind)) throw liveOnly(current.kind);
   if (current.kind !== "file") {
     throw new ValidationError(`this artifact is a ${current.kind}, not an uploaded file`);
   }
@@ -2182,6 +2223,7 @@ async function sharedDriveRefusal(
     .select({ kind: channels.kind, visibility: channels.visibility })
     .from(channels)
     .where(eq(channels.id, a.channelId as string));
+  if (!(await hasScope(db, orgId, actor.agentId, null, "drive:write"))) return "this agent may not add to the Drive";
   if (here?.kind === "channel" && here.visibility === "public") return null;
   const runId = actor.runId ?? "";
   if (runId && (await answersAgentsOnly(db, orgId, runId))) {
@@ -2441,19 +2483,68 @@ export async function storedFileOfArtifact(
   };
 }
 
+/** What a file written here goes to another app as, when its id names no format. The other kinds don't go. */
+const SENT_AS: Partial<Record<ArtifactKind, ArtifactFileFormat>> = {
+  document: "pdf",
+  spreadsheet: "xlsx",
+  slides: "pptx",
+  table: "csv",
+};
+const SENT_FORMATS: ReadonlySet<string> = new Set(["pdf", "docx", "md", "xlsx", "csv", "pptx"]);
+/** An export is made whole in memory, several times its size, on a server every workspace shares. */
+export const SENT_EXPORT_MAX_BYTES = 50 * 1024 * 1024;
+const SENT_ID = /^([0-9a-f-]{36})(?:\.(\w+))?$/i;
+
 /**
- * An uploaded file's bytes as the actor reads it, for a connector that posts it elsewhere (ADR 0170). A voice clip's
- * id gives its recording.
+ * A file's bytes as the actor reads it, for a connector that posts it elsewhere (ADR 0170): an uploaded file's own and
+ * a voice clip's recording by the clip's id (an ending after the id must be the file's own), and a file written here as
+ * its download, in the format its id ends with (`<id>.docx`) or its kind's (`SENT_AS`; a document whose letters our
+ * PDFs can't draw goes as Word). Refused over `maxBytes`, a file written here over `SENT_EXPORT_MAX_BYTES` too; without
+ * `maxBytes`, only what was uploaded or recorded is taken.
  */
-export async function fileBytesOf(deps: ArtifactDeps, actor: ArtifactActor, orgId: string, artifactId: string) {
-  if (!UUID.test(artifactId)) throw new ValidationError(`${artifactId} isn't a Drive file's id`);
-  const voice = await recordingFor(deps, actor, orgId, artifactId);
-  if (voice) return { name: voice.name, contentType: voice.contentType, bytes: await voice.read() };
-  const a = await readable(deps, actor, orgId, artifactId);
+export async function fileBytesOf(
+  deps: ArtifactDeps,
+  actor: ArtifactActor,
+  orgId: string,
+  fileId: string,
+  maxBytes?: number,
+) {
+  const [, id = "", ending] = SENT_ID.exec(fileId) ?? [];
+  if (!UUID.test(id)) throw new ValidationError(`${fileId} isn't a Drive file's id`);
+  const ext = ending?.toLowerCase();
+  const checkStored = (name: string, size: number) => {
+    if (ext && ext !== extensionOf(name)) {
+      throw new ValidationError("this file was uploaded and goes as it is: give its id alone");
+    }
+    if (maxBytes !== undefined) assertFileSize(size, maxBytes);
+  };
+  const voice = await recordingFor(deps, actor, orgId, id);
+  if (voice) {
+    checkStored(voice.name, voice.size);
+    return { name: voice.name, contentType: voice.contentType, bytes: await voice.read() };
+  }
+  const a = await readable(deps, actor, orgId, id);
+  const own = SENT_AS[a.kind];
+  if (own && maxBytes !== undefined) {
+    if (ext && !SENT_FORMATS.has(ext)) {
+      throw new ValidationError(
+        `${ext.toUpperCase()} export is not available for this file`,
+        "artifact.format_unavailable",
+      );
+    }
+    const format = (ext as ArtifactFileFormat | undefined) ?? own;
+    const max = Math.min(maxBytes, SENT_EXPORT_MAX_BYTES);
+    const out = await downloadOf(deps, a, { format, sent: { maxBytes: max, orWord: !ext } });
+    assertFileSize(out.body.byteLength, max);
+    // Its title as people read it: a download's name keeps only the letters A to Z.
+    const name = cleanFileName(`${a.title.replace(/[\\/]/g, "-")}.${extensionOf(out.filename)}`);
+    return { name, contentType: out.contentType, bytes: out.body };
+  }
   if (a.kind !== "file") throw new ValidationError(`this artifact is a ${a.kind}, not an uploaded file`);
   const v = await versionRow(deps.db, a);
-  const { body } = await readVersion(deps, a, v);
   const name = v.fileName ?? "file";
+  checkStored(name, v.size);
+  const { body } = await readVersion(deps, a, v);
   return { name, contentType: fileContentType(name, v.contentType), bytes: body };
 }
 
@@ -2515,6 +2606,7 @@ export async function fileForModel(
   orgId: string,
   artifactId: string,
   version?: number,
+  inside?: string,
 ): Promise<ModelFile> {
   const a = await readable(deps, actor, orgId, artifactId);
   if (a.kind !== "file") throw new ValidationError(`this artifact is a ${a.kind}, not an uploaded file`);
@@ -2522,9 +2614,17 @@ export async function fileForModel(
   const name = v.fileName ?? "file";
   if (v.size > MODEL_FILE_READ_BYTES) return { note: tooBigToReadNote(name, v.contentType, v.size) };
   const { body } = await readVersion(deps, a, v);
-  const read = await openForModel({ name, contentType: v.contentType, bytes: body });
-  return read.audio ? audioForModel(deps, a, v, body) : read;
+  const read = await openForModel({ name, contentType: v.contentType, bytes: body }, inside);
+  if (read.audio) {
+    // The transcript kept beside the file is of the file itself, never of a recording inside it.
+    if (read.audio.bytes === body) return audioForModel(deps, a, v, body);
+    return hearForModel(deps.speech, read.audio.bytes, read.audio.contentType, a.orgId);
+  }
+  return read.holdsFiles ? { ...read, note: `${read.note} ${OPEN_INSIDE}` } : read;
 }
+
+const OPEN_INSIDE =
+  "To open one of the files in it, call read_artifact with this file's id and `inside`: its path as listed (`inside` for a file in an archive in it: `backup.zip/notes/plan.docx`). A PDF or a picture is shown to you, a recording comes as its words, an archive as its own list, and a folder's path lists that folder.";
 
 /** The most audio an agent hears at once: what a voice note may be. */
 const AUDIO_MAX_BYTES = 25 * 1024 * 1024;
@@ -2819,7 +2919,7 @@ export const ARTIFACT_PAGE_MAX = 200;
 const KIND_ORDER = ["document", "spreadsheet", "slides", "canvas", "table", "diff", "diagram", "html", "file"];
 
 /** The files the actor can see that pass `filters` (all but the kinds), as SQL, and what an agent's DM reads. */
-async function artifactScope(db: Database, actor: ArtifactActor, orgId: string, filters: ArtifactFilters) {
+export async function artifactScope(db: Database, actor: ArtifactActor, orgId: string, filters: ArtifactFilters) {
   await requireMember(db, actor, orgId);
   let visible: string[];
   let dm: AgentsDmReads | null = null;
@@ -2842,7 +2942,7 @@ async function artifactScope(db: Database, actor: ArtifactActor, orgId: string, 
       eq(artifacts.conversationChannelId, actor.channelId),
     );
     dm = await agentsDmReads(db, orgId, actor.channelId, () => readerOfRun(db, orgId, actor.runId));
-    visible = await agentSearchChannels(db, orgId, actor.agentId, actor.channelId);
+    visible = await agentSearchChannels(db, orgId, actor.agentId, actor.channelId, actor.runId);
     if (await agentRoom(db, orgId, actor.channelId)) ownRoom = madeInRoomSql(actor.channelId);
     if (filters.requesterUserId) {
       const shared = await requesterSharedChannels(db, orgId, actor.agentId, filters.requesterUserId);
@@ -4362,7 +4462,25 @@ export async function artifactFile(
   artifactId: string,
   options: { version?: number; format?: ArtifactFileFormat } = {},
 ): Promise<{ body: Uint8Array; contentType: string; filename: string }> {
-  const a = await readable(deps, { type: "person", userId }, orgId, artifactId);
+  return downloadOf(deps, await readable(deps, { type: "person", userId }, orgId, artifactId), options);
+}
+
+interface DownloadOptions {
+  version?: number;
+  format?: ArtifactFileFormat;
+  /**
+   * A live file on its way to another app (`fileBytesOf`): refused before its pictures are read when they alone pass
+   * `maxBytes`, and with `orWord` a document goes as Word when our PDFs can't draw its letters.
+   */
+  sent?: { maxBytes: number; orWord: boolean };
+}
+
+/** `artifactFile` of a file already checked for who reads it. */
+async function downloadOf(
+  deps: ArtifactDeps,
+  a: ArtifactRow,
+  options: DownloadOptions,
+): Promise<{ body: Uint8Array; contentType: string; filename: string }> {
   const v = await versionRow(deps.db, a, options.version);
   if (isLiveArtifactKind(a.kind)) return liveFile(deps, a, a.kind, v, options);
   if (a.kind === "file") {
@@ -4462,14 +4580,17 @@ async function liveFile(
   a: ArtifactRow,
   kind: LiveArtifactKind,
   v: VersionRow,
-  options: { version?: number; format?: ArtifactFileFormat },
+  options: DownloadOptions,
 ): Promise<{ body: Uint8Array; contentType: string; filename: string }> {
   const doc =
     options.version === undefined
       ? await liveHeadDoc(deps, a)
       : versionDoc(kind, (await readVersion(deps, a, v)).body, v.contentType);
   try {
-    const format = options.format ?? null;
+    const { sent } = options;
+    if (sent) assertFileSize(await exportPictureBytes(deps, a, kind, doc), sent.maxBytes);
+    const format =
+      sent?.orWord && kind === "document" && !documentFitsPdf(a.title, doc) ? "docx" : (options.format ?? null);
     if (kind === "document") {
       // Written here, with or without the Office exporter (ADR 0200).
       const out = await documentExport(deps, a, doc, format);

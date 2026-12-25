@@ -418,6 +418,17 @@ export function wikiAccessDraft(a: WikiAccess): WikiAccessDraft {
   };
 }
 
+const sameLevels = (a: Record<string, WikiLevel>, b: Record<string, WikiLevel>) =>
+  [...Object.keys(a), ...Object.keys(b)].every((id) => (a[id] ?? "none") === (b[id] ?? "none"));
+
+/** Whether two drafts give the same access: a row taken back to "none" is as one never added. */
+export const sameWikiAccess = (a: WikiAccessDraft, b: WikiAccessDraft) =>
+  a.people === b.people &&
+  a.agents === b.agents &&
+  sameLevels(a.roles, b.roles) &&
+  sameLevels(a.users, b.users) &&
+  sameLevels(a.agentRows, b.agentRows);
+
 const idsAt = (rows: Record<string, WikiLevel>, levels: WikiLevel[]) =>
   Object.keys(rows).filter((id) => levels.includes(rows[id] ?? "none"));
 
@@ -436,6 +447,15 @@ export function wikiAccessOf(d: WikiAccessDraft): WikiAccess {
     agentEditorIds:
       d.agents === "view" || (d.agents === "none" && idsAt(d.agentRows, ["view"]).length > 0) ? agentEditors : null,
   };
+}
+
+/**
+ * A new level for every agent. Lowered from "edit", the agent that wrote most of the folder's pages (`writerId`) gets a
+ * row that keeps it editing, unless it already has one: a row taken out stays as "none", so it isn't added again.
+ */
+export function withAgentsLevel(d: WikiAccessDraft, level: WikiLevel, writerId?: string | null): WikiAccessDraft {
+  const keeps = writerId && d.agents === "edit" && level !== "edit" && !(writerId in d.agentRows);
+  return { ...d, agents: level, ...(keeps ? { agentRows: { ...d.agentRows, [writerId]: "edit" } } : {}) };
 }
 
 /** Whether a draft limits anything. */
