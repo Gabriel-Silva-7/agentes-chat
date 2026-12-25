@@ -1,5 +1,11 @@
 import { createHash, createHmac, randomUUID } from "node:crypto";
-import { type AgentMail, type AgentMailTrust, type AgentMailVerdict, createAgentMail } from "./agent-mail";
+import {
+  type AgentMail,
+  type AgentMailTrust,
+  type AgentMailVerdict,
+  createAgentMail,
+  EXTRACTED_MAX,
+} from "./agent-mail";
 import type { DomainDns } from "./domain-dns";
 
 interface FakeInbox {
@@ -34,6 +40,7 @@ interface FakeReceived {
   replyTo: string[];
   subject: string;
   text: string;
+  html: string | null;
   heldReason: string | null;
   reasons: string[];
   authentication: { spf: string; dkim: string; dmarc: string };
@@ -82,6 +89,8 @@ export interface FakeDelivery {
   from: string;
   subject?: string;
   text?: string;
+  /** It came as HTML too, which says the same. */
+  html?: string;
   toHeader?: string[];
   cc?: string[];
   replyTo?: string[];
@@ -491,9 +500,13 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
       ...wireListed(email),
       object: "email",
       screening: wireScreening(email, email.inboxes[0]),
-      html: null,
+      html: email.html,
       text: email.text,
-      extracted_text: email.text,
+      // Only this one is without control characters.
+      extracted_text: email.text
+        .replace(/[^\P{Cc}\n\t]/gu, "")
+        .trim()
+        .slice(0, EXTRACTED_MAX),
       headers: { from: email.from, subject: email.subject, ...email.headers },
       authentication: email.authentication,
     });
@@ -752,6 +765,7 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
         replyTo: email.replyTo ?? [],
         subject: email.subject ?? "Hello",
         text: email.text ?? "Hello there.",
+        html: email.html ?? null,
         heldReason: email.heldReason ?? null,
         reasons: email.reasons ?? [],
         authentication: { spf: "pass", dkim: "pass", dmarc: "pass", ...email.authentication },

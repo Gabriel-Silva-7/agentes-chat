@@ -4,6 +4,7 @@ import {
   AgentMailSignatureError,
   createAgentMail,
   createFakeMillionSend,
+  EXTRACTED_MAX,
   FileTooLargeError,
   MailAuthError,
 } from "../src";
@@ -289,6 +290,25 @@ describe("receiving", () => {
     expect(await verdict(marked.emailId)).toBe("suspicious");
     ms.next("/release", { status: 403, name: "restricted_api_key" });
     expect((await failure(mail.release(inboxId, held.emailId))).code).toBe("restricted_api_key");
+  });
+
+  test("one longer than the service extracts is whole as plain text, and says it was cut when it came as HTML", async () => {
+    const { ms, mail, inboxId } = await setup();
+    const textOf = async (text: string, html?: string) => {
+      const { emailId } = ms.deliver({ to: ADA, from: "bia@example.com", text, ...(html ? { html } : {}) });
+      return (await mail.received(emailId, inboxId))?.text ?? "";
+    };
+    const text = `${"The list goes on. ".repeat(3000)}The last line.`;
+    expect(await textOf(text)).toBe(text);
+    const cut = await textOf(text, `<p>${text}</p>`);
+    expect(cut).toStartWith(text.slice(0, EXTRACTED_MAX));
+    expect(cut).not.toContain("The last line.");
+    expect(cut).toEndWith("Its sender didn't cut it.]");
+    expect(await textOf("Short.", "<p>Short.</p>")).toBe("Short.");
+    // Cleaned as the service cleans what it extracts: a NUL would keep the email from being stored.
+    const [NUL, ESC] = [String.fromCharCode(0), String.fromCharCode(27)];
+    expect(await textOf(`\n\n${text}\r\nAnd${NUL} more${ESC}[2J.`)).toBe(`${text}\nAnd more[2J.`);
+    expect(await textOf(`Dear${ESC} Ada, ${text}`)).toBe(`Dear Ada, ${text}`);
   });
 
   test("the verdict is the one for the inbox asked about", async () => {

@@ -239,6 +239,29 @@ function retryAfterMs(res: Response): number | undefined {
 
 const addressesOf = (value: unknown) => parseAddressList(value).map((a) => a.address);
 
+/** The most MillionSend gives of `extracted_text`. It cuts there, or one before inside a pair, and doesn't say so. */
+export const EXTRACTED_MAX = 32_000;
+const CUT_THERE = "[… the rest of this email is longer than the mail service passes on. Its sender didn't cut it.]";
+
+/** `text` as MillionSend cleans `extracted_text`: it keeps the control characters, and Postgres stores no NUL. */
+const cleaned = (text: string) =>
+  text
+    .replace(/\r\n?/g, "\n")
+    .replace(/[^\P{Cc}\n\t]/gu, "")
+    .trimStart();
+
+/**
+ * What a person sees of the email, without hidden text, quoted history or signature. A longer one goes on from its
+ * plain text, unless it came as HTML too: then the plain part may say what the HTML doesn't show, so the end tells of
+ * the cut instead. The plain part alone where the HTML shows nothing.
+ */
+function textOf({ extracted_text, text, html }: Obj): string {
+  const [seen, whole] = [str(extracted_text), cleaned(str(text) ?? "")];
+  if (seen === undefined) return whole;
+  if (seen.length < EXTRACTED_MAX - 1) return seen;
+  return html == null && whole.startsWith(seen) ? whole : `${seen}\n${CUT_THERE}`;
+}
+
 /**
  * The mailboxes the From headers name, their display names decoded, without the control characters an encoded one can
  * hold (Postgres stores no NUL); `values` as `headers` joins them.
@@ -479,7 +502,7 @@ export function createAgentMail(options: {
       subject: str(data.subject) ?? "",
       at: toIsoDate(data.created_at) ?? new Date(0).toISOString(),
       headers: readable ? headers : {},
-      text: readable ? (str(data.extracted_text) ?? str(data.text) ?? "") : null,
+      text: readable ? textOf(data) : null,
       attachments: readable
         ? arr(data.attachments)
             .map(obj)
