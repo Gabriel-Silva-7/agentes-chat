@@ -18,6 +18,7 @@ import { questionWaitsOn } from "@agenteschat/client/lib/agent-questions";
 import { asOfNow, cardDeadline } from "@agenteschat/client/lib/approval-card";
 import { askKindWords } from "@agenteschat/client/lib/approval-words";
 import { useWaitOrigin, useWaitSelection } from "@agenteschat/client/lib/conversation-waits";
+import { plainLine } from "@agenteschat/client/lib/markdown";
 import { can } from "@agenteschat/client/lib/permissions";
 import { changeAskWhat, proposerOf } from "@agenteschat/client/lib/proposals";
 import { secretLabel } from "@agenteschat/client/lib/secret-requests";
@@ -273,7 +274,7 @@ const AskProbe = memo(function AskProbe({
           id: question.id,
           kind: question.kind === "location" ? "location" : "question",
           agentId: question.agentId,
-          what: question.text,
+          what: plainLine(question.text),
           messageId: m.id,
           order,
         }
@@ -376,7 +377,7 @@ function HandoffProbe({
           id,
           kind: handoffScreen(h) === "desktop" ? ("desktop" as const) : ("browser" as const),
           agentId: h.agentId,
-          what: h.instructions,
+          what: plainLine(h.instructions),
           messageId,
           order,
         }

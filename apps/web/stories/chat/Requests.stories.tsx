@@ -232,6 +232,53 @@ export const DockedInBubbles: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_I
   },
 });
 
+/** One open question over the composer, with bold words: its tray follows the field, its stub reads without the marks. */
+export const DockedQuestion: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
+  state(s) {
+    const ada = { type: "agent", id: ADA_ID } as const;
+    const dm = seedDm(s, ada, { ago: 5, body: "How can I help?" });
+    s.approvals = s.approvals.filter((a) => a.agentId !== ADA_ID);
+    s.messages.push(
+      said("m-card", { type: "person", id: s.me?.user.id ?? "" }, "Is my card worth its yearly fee?", 2, {}, dm),
+      said(
+        "m-ask",
+        ada,
+        "",
+        1,
+        {
+          agentRunId: "r-card",
+          meta: {
+            question: {
+              id: "q-card",
+              agentId: ADA_ID,
+              runId: "r-card",
+              channelId: dm,
+              threadId: null,
+              messageId: "m-ask",
+              text: "In the bank's app, is your card earning **points or cashback**?",
+              choices: [],
+              status: "open",
+              answer: null,
+              answeredByUserId: null,
+            },
+          },
+        },
+        dm,
+      ),
+    );
+    return withChatPrefs(s, { dmStyle: "bubbles", dockRequests: true });
+  },
+  async play() {
+    await waitFor(
+      () => {
+        if (!document.querySelector(".rq--docked .rq__lead b, .rq--docked .rq__lead strong"))
+          throw new Error("the question isn't over the composer");
+      },
+      { timeout: 5000 },
+    );
+  },
+});
+
 /** A first read needs access that will outlast it. Both the scope and the intended use precede the decision. */
 export const ConnectorAccess: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
   state(s) {

@@ -3977,6 +3977,20 @@
       }
     },
     /**
+     * The requests docked over the composer follow its field: the same room on both sides (ADR 0273, addendum of
+     * 2026-12-25). Capped at a message card's 440, the tray hung from the field's start with its other half empty.
+     */
+    dockwidth(out) {
+      for (const field of document.querySelectorAll("[data-docked-field]")) {
+        const dock = field.parentElement?.querySelector(":scope > .rq-dock");
+        if (!dock || !seen(dock) || !seen(field)) continue;
+        const d = dock.getBoundingClientRect();
+        const f = field.getBoundingClientRect();
+        const px = f.right - d.right - (d.left - f.left);
+        if (Math.abs(px) > 1) out.push({ rule: "dockwidth", node: dock, el: sig(dock), px: +px.toFixed(1) });
+      }
+    },
+    /**
      * A part made to reach a card's edges (`margin` or `inset` of `calc(-1 * var(--card-pad))`) only where a card or a
      * dialog's body sets `--card-pad`: anywhere else the reach is lost and the part sits off its box's padding.
      */
