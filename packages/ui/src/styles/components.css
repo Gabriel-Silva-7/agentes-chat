@@ -9532,7 +9532,7 @@ article.ac-msg[data-look="bubbles"]:has(> .ac-msg__body > :is(.ac-msgcard, .ac-e
  * to the row's top end. A receipt on the bubble's corner gets its 8px of room first. Without anchor positioning, the
  * row's top end as before.
  */
-@supports (anchor-name: --a) {
+@supports (anchor-name: --a) and (not (hanging-punctuation: first)) {
   @media not ((hover: none) or (pointer: coarse)) {
     .ac-msg[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__body > .ac-msg__text {
       anchor-name: --msg-words;
@@ -9551,6 +9551,40 @@ article.ac-msg[data-look="bubbles"]:has(> .ac-msg__body > :is(.ac-msgcard, .ac-e
       > .ac-msg__body
       > .ac-msg__actions {
       left: calc(anchor(right) + var(--space-3));
+    }
+  }
+}
+/*
+ * WebKit (the desktop app on Linux and the Mac, Safari; it alone has `hanging-punctuation`) places every anchored box
+ * again on each frame of a scroll, styles included: a bar on every row made each frame of a conversation several times
+ * dearer. There only the row in use has its bar anchored; the others' are unseen. And the bar comes at once: WebKitGTK
+ * 2.50 starts a transition over on every frame on a box with `position-try-fallbacks`, so the bar never showed and the
+ * page kept a core busy.
+ */
+@supports (anchor-name: --a) and (hanging-punctuation: first) {
+  @media not ((hover: none) or (pointer: coarse)) {
+    .ac-msg[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__body > .ac-msg__actions {
+      transition: none;
+    }
+    .ac-msg[data-look="bubbles"]:not(.ac-msg--own):is(
+        :hover,
+        :has(:focus-visible, .ac-msg__actions[data-open="true"], [aria-expanded="true"])
+      )
+      > .ac-msg__body {
+      > .ac-msg__text {
+        anchor-name: --msg-words;
+      }
+      > .ac-msg__text ~ .ac-msg__actions {
+        position-anchor: --msg-words;
+        top: calc(anchor(top) + var(--space-2) + var(--msg-line) / 2 - var(--cap-mid));
+        left: calc(anchor(right) + var(--space-1));
+        right: auto;
+        margin-bottom: calc(-1 * (var(--bar-btn) + 2 * var(--bar-pad)));
+        position-try-fallbacks: --msg-bar-row-end;
+      }
+      > .ac-msg__text:has(> .ac-msg__bubble-check) ~ .ac-msg__actions {
+        left: calc(anchor(right) + var(--space-3));
+      }
     }
   }
 }
