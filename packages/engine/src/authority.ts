@@ -1,7 +1,7 @@
 import { and, type Executor, eq, gte, inArray, schema, sql } from "@agenteschat/db";
 import { caches, cachesEnabled } from "./cache";
 import { threadIsConfidential } from "./confidential";
-import { ownTyped } from "./message-origin";
+import { asksAsPerson } from "./message-origin";
 import { OPEN_MISSION_STATUSES } from "./mission-limits";
 import { getMembership, outsideOfMember } from "./organizations";
 import { type RoutineBrief, routineBriefOf } from "./routine-brief";
@@ -356,7 +356,7 @@ async function walkRoot(
       if (routineBriefOf(m.meta) || m.meta.background === true) return { kind: "routine", briefMessageId: id };
       if (!m.authorUserId) return { kind: "agent", at };
       if (sentViaApp(m.meta)) at.viaApp = true;
-      return ownTyped(m)
+      return asksAsPerson(m)
         ? { kind: "person", personId: m.authorUserId, at }
         : { kind: "person", personId: m.authorUserId, relayed: true, at };
     }

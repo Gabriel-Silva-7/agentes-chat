@@ -4995,6 +4995,7 @@
       "updated": "A modifié {{fields}} de la routine <b>{{name}}</b>",
       "updated_paused": "A mis en pause la routine <b>{{name}}</b>",
       "updated_resumed": "A relancé la routine <b>{{name}}</b>",
+      "updated_ended": "A terminé la routine <b>{{name}}</b> : son objectif est atteint",
       "deleted": "A supprimé la routine <b>{{name}}</b>"
     },
     "channel": {
@@ -10923,7 +10924,8 @@
       "agent_archived": "En pause : l'agent a été archivé",
       "agent_not_in_channel": "En pause : l'agent n'est plus dans le canal",
       "audience": "En pause : la personne qui l'a créée ne peut plus parler à l'agent",
-      "failing": "En pause : elle a échoué 5 fois de suite"
+      "failing": "En pause : elle a échoué 5 fois de suite",
+      "done": "Terminée : son objectif est atteint"
     },
     "fix": {
       "add_agent": "Ajouter l'agent au canal",

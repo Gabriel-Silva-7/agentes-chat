@@ -25,6 +25,7 @@ import { sha256 } from "../crypto";
 import { dmReads, markChannelRead, markChannelUnread, openDm, setChannelMuted } from "../dms";
 import { ConflictError, ValidationError } from "../errors";
 import { channelMembersDetail, updateChannel } from "../management";
+import { appWordsMeta } from "../message-origin";
 import { listMembers, requirePermission } from "../organizations";
 import { CHANNEL_KEYS } from "../permissions";
 import { listPins, pinMessage, unpinMessage } from "../pins";
@@ -121,6 +122,14 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
   /** The app's own message id for a key: the same key posts once (`send_to_agent`'s scheme). */
   const clientIdOf = (key: string | undefined) =>
     `app:${sha256(`${p.grantId}:${key ?? randomBytes(12).toString("hex")}`).slice(0, 40)}`;
+  /** As `send_to_agent`'s: the person's request, written by their AI (ADR 0250 addendum of 2026-12-13). */
+  const sentHere = {
+    origin: "mcp" as const,
+    meta: {
+      via: { kind: "app", grantId: p.grantId, name: p.app.name, brand: p.app.brand, host: p.app.host },
+      ...appWordsMeta(p.scopes),
+    },
+  };
   const artifacts = () => {
     if (!deps.artifacts) throw new ValidationError("This server keeps no blocks.");
     return deps.artifacts;
@@ -637,6 +646,7 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
               const out = await answerChoices(replies(), p.userId, p.orgId, field("block_id"), {
                 picks: args.option_ids as number[],
                 clientId: clientIdOf(args.idempotency_key),
+                ...sentHere,
               });
               deps.wakeWorkers?.();
               return on("artifact", field("block_id"), { message_id: out.message.id });
@@ -648,6 +658,7 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
               const message = await replyToBlock(replies(), p.userId, p.orgId, field("block_id"), {
                 text: field("text"),
                 clientId: clientIdOf(args.idempotency_key),
+                ...sentHere,
               });
               deps.wakeWorkers?.();
               return on("artifact", field("block_id"), { message_id: message.id });

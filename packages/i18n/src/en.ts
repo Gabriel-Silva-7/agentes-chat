@@ -5588,6 +5588,8 @@ export const en = {
       updated: "Changed {{fields}} of the routine <b>{{name}}</b>",
       updated_paused: "Paused the routine <b>{{name}}</b>",
       updated_resumed: "Resumed the routine <b>{{name}}</b>",
+      /** What it waited for happened, so the agent ended it. */
+      updated_ended: "Ended the routine <b>{{name}}</b>: its goal is met",
       deleted: "Deleted the routine <b>{{name}}</b>",
     },
     channel: {
@@ -11766,6 +11768,7 @@ export const en = {
       agent_not_in_channel: "Paused: the agent is no longer in the channel",
       audience: "Paused: whoever created it can no longer talk to the agent",
       failing: "Paused: it didn't work 5 times in a row",
+      done: "Ended: its goal is met",
     },
     fix: {
       add_agent: "Add the agent to the channel",

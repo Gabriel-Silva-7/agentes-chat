@@ -42,6 +42,7 @@ const PAUSE_WAY_OUT: Record<string, string> = {
   agent_not_in_channel: "add the agent to that channel (propose_settings_change channel_add)",
   agent_archived: "bring the agent back, or give the routine to another agent (offer_open_page routines)",
   failing: "fix the cause of its last failures below, then resume it (offer_open_page routines)",
+  done: "nothing to fix; to have it watch again, resume it (offer_open_page routines)",
 };
 
 /** A failed or missed firing's code, in words, with its way out where it has one. */

@@ -381,7 +381,7 @@ import { computerBackSoon, type MachineCaller } from "./machine-hub";
 import { TASK_OFFLINE_GRACE_MS } from "./machine-tasks";
 import { wakeForRuns } from "./machine-wake";
 import { getMachine, platformRecovering, reconnectEnds, reconnectedWithin } from "./machines";
-import { ownTypedSql } from "./message-origin";
+import { asksAsPersonSql } from "./message-origin";
 import { PLACE_KEPT_MS } from "./message-place";
 import {
   getMessage,
@@ -10726,7 +10726,11 @@ async function lastPersonAmong(
   if (ids.length === 0) return null;
   const quoted = sql`${messages.meta} #>> '{replyTo,author,type}'`;
   const [row] = await db
-    .select({ userId: messages.authorUserId, messageId: messages.id, typed: ownTypedSql() })
+    .select({
+      userId: messages.authorUserId,
+      messageId: messages.id,
+      typed: asksAsPersonSql(),
+    })
     .from(messages)
     .where(
       and(

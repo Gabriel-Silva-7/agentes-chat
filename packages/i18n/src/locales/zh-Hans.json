@@ -4635,6 +4635,7 @@
       "updated": "修改了例行工作 <b>{{name}}</b> 的{{fields}}",
       "updated_paused": "暂停了例行工作 <b>{{name}}</b>",
       "updated_resumed": "恢复了例行工作 <b>{{name}}</b>",
+      "updated_ended": "结束了例行工作 <b>{{name}}</b>：目标已达成",
       "deleted": "删除了例行工作 <b>{{name}}</b>"
     },
     "channel": {
@@ -10226,7 +10227,8 @@
       "agent_archived": "已暂停：智能体已归档",
       "agent_not_in_channel": "已暂停：智能体已不在该频道中",
       "audience": "已暂停：创建者已无法与该智能体对话",
-      "failing": "已暂停：连续 5 次运行失败"
+      "failing": "已暂停：连续 5 次运行失败",
+      "done": "已结束：目标已达成"
     },
     "fix": {
       "add_agent": "将智能体添加到频道",

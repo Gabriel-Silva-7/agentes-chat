@@ -11,7 +11,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { publishMessageCreated } from "../events";
 import { cutText } from "../format";
 import type { Judge } from "../judge";
-import { ownTypedSql } from "../message-origin";
+import { cardReplyOf, ownBodySql, ownTypedSql } from "../message-origin";
 import { insertMessage, messageView, type ReplyRef } from "../messages";
 import { BusyJobError, enqueue, type OutboxJob } from "../outbox";
 import { unaskedDestination } from "../outside";
@@ -26,6 +26,7 @@ import { wordList } from "./items";
 import { ownWords } from "./learn";
 import { changeText, reviewLanguage, reviewLine, settingNames, settingWords } from "./proposal-review";
 import {
+  answerLine,
   askProposal,
   beforeOf,
   decideProposal,
@@ -152,7 +153,7 @@ export async function typedFor(ctx: Ctx, person: string): Promise<Said | null> {
   if (!chain?.rootMessageId) return null;
   const { rootMessageId, runIds } = chain;
   const theirs = and(eq(messages.orgId, ctx.orgId), eq(messages.authorUserId, person), ownTypedSql());
-  const columns = { body: messages.body, meta: messages.meta, createdAt: messages.createdAt };
+  const columns = { body: ownBodySql(), meta: messages.meta, createdAt: messages.createdAt };
   const [root] = await ctx.db
     .select(columns)
     .from(messages)
@@ -188,6 +189,7 @@ export async function typedFor(ctx: Ctx, person: string): Promise<Said | null> {
     );
   // The agent wrote the questions: they only tell what an answer refers to, so an address in one is not the person's.
   const answered = answers.filter((a) => a.answer);
+  const onCards = [...(root ? [root] : []), ...added].flatMap((m) => cardReplyOf(m.meta)?.answers ?? []);
   const typed = [
     ...(root ? [saidText(root)] : []),
     ...added.map(saidText),
@@ -198,7 +200,7 @@ export async function typedFor(ctx: Ctx, person: string): Promise<Said | null> {
   // A message relaying others' words is not what a "yes" agreed to: the check reads the yes alone.
   const proposal = short ? await answeredProposal(ctx) : null;
   const earlier = await ctx.db
-    .select({ body: messages.body })
+    .select({ body: ownBodySql() })
     .from(messages)
     .where(
       and(
@@ -214,7 +216,7 @@ export async function typedFor(ctx: Ctx, person: string): Promise<Said | null> {
     typed,
     before: [
       ...(proposal && !proposal.outside ? [proposal.body] : []),
-      ...answered.map((a) => `The agent asked "${a.question}", they answered "${a.answer}".`),
+      ...[...onCards, ...answered].map(answerLine),
     ].join("\n\n"),
     earlier: cutText(
       earlier

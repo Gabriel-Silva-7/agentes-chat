@@ -60,7 +60,7 @@ const ACTIONS = [
 export function registerApprovalTools(deps: AppsToolDeps, p: AppPrincipal, tool: RegisterTool) {
   const base = `${appsUrls(deps.publicUrl).issuer}/org/${p.orgId}`;
   const w = appWrites(deps, p);
-  const ev = { db: deps.db, pubsub: deps.pubsub };
+  const ev = { db: deps.db, pubsub: deps.pubsub, services: { routines: deps.routines } };
   /** An approval as data, its words written by the agent fenced as content. */
   const approvalOut = (a: ApprovalView) => ({
     id: a.id,

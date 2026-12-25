@@ -143,7 +143,8 @@ export function actionTextValues(
     }
     case "routine.updated": {
       const v: Record<string, string> = { name: str(p.name) || title, fields: fieldWords("routineFields") };
-      if (fields.length === 1 && fields[0] === "active") v.context = p.active ? "resumed" : "paused";
+      if (fields.length === 1 && fields[0] === "active")
+        v.context = p.ended === true ? "ended" : p.active ? "resumed" : "paused";
       return v;
     }
     case "channel.agent_added":

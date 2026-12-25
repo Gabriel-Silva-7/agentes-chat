@@ -11763,6 +11763,9 @@
   "agentActions.routine.updated_resumed": {
     "value": "Resumed the routine <b>{{name}}</b>"
   },
+  "agentActions.routine.updated_ended": {
+    "value": "Ended the routine <b>{{name}}</b>: its goal is met"
+  },
   "agentActions.routine.deleted": {
     "value": "Deleted the routine <b>{{name}}</b>"
   },
@@ -25580,6 +25583,9 @@
   },
   "routines.pausedReason.failing": {
     "value": "Paused: it didn't work 5 times in a row"
+  },
+  "routines.pausedReason.done": {
+    "value": "Ended: its goal is met"
   },
   "routines.fix.add_agent": {
     "value": "Add the agent to the channel"

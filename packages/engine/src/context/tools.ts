@@ -36,7 +36,7 @@ import type { MemoryUpdate } from "../events";
 import { cutExpandable, cutMarked, cutText } from "../format";
 import { type DescribedMessage, describeMessages, messageIdOf } from "../message-links";
 import { announceMessageMemories } from "../message-memories";
-import { ownTyped, ownTypedSql } from "../message-origin";
+import { ownBodySql, ownTyped, ownTypedSql } from "../message-origin";
 import { readByAgentsSql } from "../notices";
 import { can, getMembership } from "../organizations";
 import { carriesOutside, personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
@@ -1544,7 +1544,7 @@ const EARLIER_OWN_MS = 24 * 60 * 60 * 1000;
  */
 async function saidEarlier(ctx: ToolContext, person: string, text: string) {
   const rows = await ctx.db
-    .select({ body: messages.body })
+    .select({ body: ownBodySql() })
     .from(messages)
     .where(
       and(

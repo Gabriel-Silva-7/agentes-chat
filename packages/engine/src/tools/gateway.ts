@@ -590,7 +590,7 @@ function scriptCompatible(tool: ToolDefinition, input: ToolCall["input"], widget
   if (!isBuiltIn(tool)) return false;
   if (tool.name === "set_status") return true;
   if (widget) return tool.name === "update_widget";
-  return tool.name === "hand_off" && !input.wake_me && !input.gif;
+  return tool.name === "hand_off" && !input.wake_me && !input.gif && !input.choices && !input.end_routine;
 }
 
 /** Our own tools with no effect outside the agent: a run waiting on a card still keeps its plan with them. */

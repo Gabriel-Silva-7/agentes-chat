@@ -5169,6 +5169,7 @@
       "updated": "Zmieniono {{fields}} w rutynie <b>{{name}}</b>",
       "updated_paused": "Wstrzymano rutynę <b>{{name}}</b>",
       "updated_resumed": "Wznowiono rutynę <b>{{name}}</b>",
+      "updated_ended": "Zakończono rutynę <b>{{name}}</b>: jej cel został osiągnięty",
       "deleted": "Usunięto rutynę <b>{{name}}</b>"
     },
     "channel": {
@@ -11277,7 +11278,8 @@
       "agent_archived": "Wstrzymana: agent został zarchiwizowany",
       "agent_not_in_channel": "Wstrzymana: agenta nie ma już na kanale",
       "audience": "Wstrzymana: twórca nie może już rozmawiać z agentem",
-      "failing": "Wstrzymana: 5 razy z rzędu nie zadziałała"
+      "failing": "Wstrzymana: 5 razy z rzędu nie zadziałała",
+      "done": "Zakończona: jej cel został osiągnięty"
     },
     "fix": {
       "add_agent": "Dodaj agenta do kanału",

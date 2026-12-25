@@ -4634,6 +4634,7 @@
       "updated": "루틴 <b>{{name}}</b>의 {{fields}}을(를) 변경했어요",
       "updated_paused": "루틴 <b>{{name}}</b>을(를) 일시 중지했어요",
       "updated_resumed": "루틴 <b>{{name}}</b>을(를) 재개했어요",
+      "updated_ended": "루틴 <b>{{name}}</b>을(를) 종료했어요: 목표를 달성했어요",
       "deleted": "루틴 <b>{{name}}</b>을(를) 삭제했어요"
     },
     "channel": {
@@ -10182,7 +10183,8 @@
       "agent_archived": "일시 중지됨: 에이전트가 보관됐어요",
       "agent_not_in_channel": "일시 중지됨: 에이전트가 더 이상 채널에 없어요",
       "audience": "일시 중지됨: 만든 사람이 더 이상 에이전트와 대화할 수 없어요",
-      "failing": "일시 중지됨: 5번 연속으로 실패했어요"
+      "failing": "일시 중지됨: 5번 연속으로 실패했어요",
+      "done": "종료됨: 목표를 달성했어요"
     },
     "fix": {
       "add_agent": "채널에 에이전트 추가",

@@ -4653,6 +4653,7 @@
       "updated": "Mengubah {{fields}} di rutinitas <b>{{name}}</b>",
       "updated_paused": "Menjeda rutinitas <b>{{name}}</b>",
       "updated_resumed": "Melanjutkan rutinitas <b>{{name}}</b>",
+      "updated_ended": "Mengakhiri rutinitas <b>{{name}}</b>: tujuannya sudah tercapai",
       "deleted": "Menghapus rutinitas <b>{{name}}</b>"
     },
     "channel": {
@@ -10225,7 +10226,8 @@
       "agent_archived": "Dijeda: agennya diarsipkan",
       "agent_not_in_channel": "Dijeda: agennya sudah tidak ada di kanal",
       "audience": "Dijeda: pembuatnya sudah tidak bisa bicara dengan agen",
-      "failing": "Dijeda: gagal 5 kali berturut-turut"
+      "failing": "Dijeda: gagal 5 kali berturut-turut",
+      "done": "Berakhir: tujuannya sudah tercapai"
     },
     "fix": {
       "add_agent": "Tambahkan agen ke kanal",

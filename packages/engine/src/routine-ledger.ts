@@ -359,6 +359,8 @@ export async function closeRoutineRun(
   if (end.status === "done" && agentRun && !sealed) {
     const reported = await reportEveryTime(deps, run, agentRun.agentId, ref, recordOf(end.text));
     if (reported === "no_report") final = { status: "failed", code: "no_report" };
+    // As the pause ends its open runs: what it was given waits for a resume.
+    else if (reported === "paused") final = { status: "canceled", code: "paused" };
     else if (reported) {
       await afterRoutineRunEnded(deps, { ...ref, status: "skipped", code: reported, event: null });
       return { routineId: ref.routineId, routineRunId: ref.routineRunId, status: "skipped" };
@@ -376,7 +378,7 @@ export async function closeRoutineRun(
 /**
  * `always`: a run that ended without handing off delivers its final text as the report. Returns null
  * when nothing else is needed, `no_report` when there was no text, or the block code when the report
- * could no longer be delivered (the row then ended `skipped`).
+ * could no longer be delivered (the row then ended `skipped`; `paused` leaves it open for its caller to end).
  */
 async function reportEveryTime(
   deps: LedgerDeps,
@@ -395,6 +397,7 @@ async function reportEveryTime(
   if (!record) return "no_report";
   const outcome = await deps.db.transaction(async (tx) => {
     const block = await routineDeliveryBlock(tx, brief);
+    if (block === "paused") return { block };
     if (block) {
       await tx
         .update(routineRuns)

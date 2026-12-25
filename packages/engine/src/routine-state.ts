@@ -20,7 +20,9 @@ export type RoutinePausedReason =
   | "agent_archived"
   | "agent_not_in_channel"
   | "audience"
-  | "failing";
+  | "failing"
+  /** Its agent ended it: the one thing it waited for happened (`hand_off`'s `end_routine`). */
+  | "done";
 
 /** Failed runs in a row that pause a routine (`failing`). */
 export const ROUTINE_FATIGUE_LIMIT = 5;
@@ -39,6 +41,7 @@ export const ROUTINE_CODE_TEXT: Record<string, string> = {
   agent_not_in_channel: "The agent isn't in the conversation it reports to",
   audience: "The routine's creator can no longer talk to the agent",
   failing: "It failed several times in a row",
+  done: "Ended by its agent: what it waited for happened",
   previous_running: "Skipped: the previous run was still working",
   previous_waiting: "Skipped: the previous run is waiting for a person",
   waiting_computer: "Replaced: it was waiting for the agent's computer",

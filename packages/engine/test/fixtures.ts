@@ -406,6 +406,7 @@ export async function setup(
             judge: context.judge,
             tools: (): ToolGateway | undefined => tools,
             gif: createAgentGifPoster(options.gifs),
+            artifacts: artifactDeps,
           }),
         ]
       : []),

@@ -4833,6 +4833,7 @@
       "updated": "{{fields}} der Routine <b>{{name}}</b> geändert",
       "updated_paused": "Routine <b>{{name}}</b> pausiert",
       "updated_resumed": "Routine <b>{{name}}</b> fortgesetzt",
+      "updated_ended": "Routine <b>{{name}}</b> beendet: Ziel erreicht",
       "deleted": "Routine <b>{{name}}</b> gelöscht"
     },
     "channel": {
@@ -10571,7 +10572,8 @@
       "agent_archived": "Pausiert: Der Agent wurde archiviert",
       "agent_not_in_channel": "Pausiert: Der Agent ist nicht mehr im Kanal",
       "audience": "Pausiert: Wer sie erstellt hat, kann nicht mehr mit dem Agenten sprechen",
-      "failing": "Pausiert: 5-mal in Folge hat es nicht funktioniert"
+      "failing": "Pausiert: 5-mal in Folge hat es nicht funktioniert",
+      "done": "Beendet: Ziel erreicht"
     },
     "fix": {
       "add_agent": "Agenten zum Kanal hinzufügen",

@@ -14,7 +14,7 @@ import { openPersonAgentDm, personAgentDmKey } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { publishChannelEvent, publishMessageCreated } from "../events";
 import { quotesWhole, splitAtRule } from "../format";
-import { ownTypedSql } from "../message-origin";
+import { ownBodySql, ownTypedSql } from "../message-origin";
 import { noticeCategoryOn, noticeOn, readNoticePrefs } from "../notice-prefs";
 import { getMembership } from "../organizations";
 import { enqueue } from "../outbox";
@@ -138,7 +138,7 @@ async function askedIn(
     .select({
       id: messages.id,
       typed: messages.authorUserId,
-      body: messages.body,
+      body: ownBodySql(),
       said: sql<string>`${heard}->>'words'`,
     })
     .from(messages)

@@ -4829,6 +4829,7 @@
       "updated": "{{fields}} van routine <b>{{name}}</b> gewijzigd",
       "updated_paused": "Routine <b>{{name}}</b> gepauzeerd",
       "updated_resumed": "Routine <b>{{name}}</b> hervat",
+      "updated_ended": "Routine <b>{{name}}</b> beëindigd: het doel is bereikt",
       "deleted": "Routine <b>{{name}}</b> verwijderd"
     },
     "channel": {
@@ -10610,7 +10611,8 @@
       "agent_archived": "Gepauzeerd: de agent is gearchiveerd",
       "agent_not_in_channel": "Gepauzeerd: de agent zit niet meer in het kanaal",
       "audience": "Gepauzeerd: wie hem maakte, kan niet meer met de agent praten",
-      "failing": "Gepauzeerd: het werkte 5 keer op rij niet"
+      "failing": "Gepauzeerd: het werkte 5 keer op rij niet",
+      "done": "Beëindigd: het doel is bereikt"
     },
     "fix": {
       "add_agent": "De agent aan het kanaal toevoegen",

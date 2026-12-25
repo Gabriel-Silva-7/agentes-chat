@@ -4806,6 +4806,7 @@
       "updated": "<b>{{name}}</b> rutininde {{fields}} değiştirdim",
       "updated_paused": "<b>{{name}}</b> rutinini duraklattım",
       "updated_resumed": "<b>{{name}}</b> rutinini sürdürdüm",
+      "updated_ended": "<b>{{name}}</b> rutinini sonlandırdım: amacına ulaştı",
       "deleted": "<b>{{name}}</b> rutinini sildim"
     },
     "channel": {
@@ -10516,7 +10517,8 @@
       "agent_archived": "Duraklatıldı: ajan arşivlendi",
       "agent_not_in_channel": "Duraklatıldı: ajan artık kanalda değil",
       "audience": "Duraklatıldı: oluşturan kişi artık ajanla konuşamıyor",
-      "failing": "Duraklatıldı: art arda 5 kez çalışmadı"
+      "failing": "Duraklatıldı: art arda 5 kez çalışmadı",
+      "done": "Sona erdi: amacına ulaştı"
     },
     "fix": {
       "add_agent": "Ajanı kanala ekle",

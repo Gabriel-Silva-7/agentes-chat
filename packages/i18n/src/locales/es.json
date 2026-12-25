@@ -4990,6 +4990,7 @@
       "updated": "Cambié {{fields}} de la rutina <b>{{name}}</b>",
       "updated_paused": "Pausé la rutina <b>{{name}}</b>",
       "updated_resumed": "Reanudé la rutina <b>{{name}}</b>",
+      "updated_ended": "Terminé la rutina <b>{{name}}</b>: ya cumplió su objetivo",
       "deleted": "Eliminé la rutina <b>{{name}}</b>"
     },
     "channel": {
@@ -10875,7 +10876,8 @@
       "agent_archived": "En pausa: el agente se archivó",
       "agent_not_in_channel": "En pausa: el agente ya no está en el canal",
       "audience": "En pausa: quien la creó ya no puede hablar con el agente",
-      "failing": "En pausa: no funcionó 5 veces seguidas"
+      "failing": "En pausa: no funcionó 5 veces seguidas",
+      "done": "Terminada: ya cumplió su objetivo"
     },
     "fix": {
       "add_agent": "Agregar el agente al canal",

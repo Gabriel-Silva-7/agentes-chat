@@ -413,7 +413,7 @@ const Routine = z
     ownActions: OwnActions,
     pausedReason: z.string().nullable().openapi({
       description:
-        "Why it paused itself (`creator_left`, `creator_no_access`, `agent_archived`, `agent_not_in_channel`, `audience`, `failing`); null when a person paused it.",
+        "Why it paused itself (`creator_left`, `creator_no_access`, `agent_archived`, `agent_not_in_channel`, `audience`, `failing`, `done`: its agent ended it, what it waited for happened); null when a person paused it.",
     }),
     failuresInRow: z.number().int(),
     state: z
