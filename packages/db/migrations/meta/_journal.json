@@ -3487,6 +3487,13 @@
       "when": 1798167528216,
       "tag": "0538_agent_mailbox",
       "breakpoints": true
+    },
+    {
+      "idx": 539,
+      "version": "7",
+      "when": 1798189336950,
+      "tag": "0539_connection_signed_in_by",
+      "breakpoints": true
     }
   ]
 }

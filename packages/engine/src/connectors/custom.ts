@@ -638,6 +638,7 @@ export async function storeCustomConnection(
     // New credentials: whatever stopped working before is behind it.
     status: "active",
     lastError: null,
+    signedInByUserId: input.actorId,
     ...(input.composio ? { composioAccountId: input.composio.accountId } : {}),
   };
   if (target) {

@@ -204,6 +204,7 @@ import type {
   EndpointCheck,
   EndpointModel,
   EndpointStyle,
+  ExternalCalendar,
   FeedbackFile,
   FeedbackInput,
   FeedbackOffer,
@@ -2394,6 +2395,8 @@ export interface ApiClient {
   calendar: {
     /** Events, routine runs, reminders, issue deadlines and proposals between `from` and `to` (ISO). */
     range(orgId: string, from: string, to: string): Promise<CalendarRange>;
+    /** The viewer's own Google Calendar between `from` and `to` (ISO, at most two months). */
+    external(orgId: string, from: string, to: string): Promise<ExternalCalendar>;
     create(orgId: string, input: CalendarEventInput): Promise<CalendarEvent>;
     /** Confirms an agent's proposal: creates the event and invites the people. */
     confirmProposal(orgId: string, id: string): Promise<CalendarEvent>;

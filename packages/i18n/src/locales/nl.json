@@ -11954,6 +11954,10 @@
     "delete": "Verwijderen",
     "saved": "Afspraak opgeslagen.",
     "grid": "Agendaraster",
+    "external": {
+      "open": "Openen in Google Calendar",
+      "reconnect": "Google Calendar opnieuw verbinden"
+    },
     "location": "Locatie",
     "series": {
       "editTitle": "Terugkerende afspraak wijzigen",
@@ -17028,6 +17032,7 @@
       "list_calendars": "Agenda's weergeven",
       "events_list": "Events weergeven",
       "list_events": "Events weergeven",
+      "get_event": "Event bekijken",
       "find_event": "Event vinden",
       "events_get": "Event bekijken",
       "find_free_slots": "Vrije tijd vinden",
@@ -22912,6 +22917,10 @@
     "list_events": {
       "label": "Agenda bekijken",
       "description": "Toont afspraken."
+    },
+    "get_event": {
+      "label": "Afspraak bekijken",
+      "description": "Leest de plek of vergaderlink en de beschrijving van een afspraak."
     },
     "find_free_time": {
       "label": "Vrije tijd zoeken",

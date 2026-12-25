@@ -7828,6 +7828,22 @@ export const useCalendar = (orgId: string, from: string, to: string, enabled = t
   });
 };
 
+/**
+ * The viewer's own Google Calendar, read after the calendar so it never waits; any failure shows as none. Asked again
+ * whenever the calendar opens, as an account disconnected or signed in to since shows only there: the server keeps the
+ * events themselves, so asking is no call to Google.
+ */
+export const useExternalCalendar = (orgId: string, from: string, to: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.externalCalendar(orgId, from, to),
+    queryFn: () => api.calendar.external(orgId, from, to),
+    placeholderData: (prev) => prev,
+    staleTime: 0,
+    retry: false,
+  });
+};
+
 type CalendarChange =
   | { type: "create"; input: CalendarEventInput }
   | { type: "confirm" | "dismiss"; id: string }

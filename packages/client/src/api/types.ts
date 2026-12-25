@@ -6073,6 +6073,30 @@ export interface CalendarRange {
   proposals: CalendarProposal[];
 }
 
+/** An event of the viewer's own Google Calendar: only shown, and changed at Google. */
+export interface ExternalEvent {
+  id: string;
+  /** "" when it has none. */
+  title: string;
+  start: string;
+  end: string;
+  allDay: boolean;
+  /** All-day events: `YYYY-MM-DD`, the end inclusive. */
+  startDate: string | null;
+  endDate: string | null;
+  location: string | null;
+  /** The Google Meet it is held in, where its location names no meeting. */
+  meetUrl: string | null;
+  /** Its page at Google. */
+  url: string | null;
+}
+
+export interface ExternalCalendar {
+  events: ExternalEvent[];
+  /** The connection to sign in to again: until then there is nothing to show. */
+  reconnectId: string | null;
+}
+
 export interface CalendarEventInput {
   title: string;
   description?: string;

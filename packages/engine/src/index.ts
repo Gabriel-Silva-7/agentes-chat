@@ -85,6 +85,7 @@ export * from "./browser/tools";
 export * from "./browser/types";
 export * from "./cache";
 export * from "./calendar";
+export * from "./calendar-external";
 export * from "./calendar-tools";
 export * from "./calls/agent-rings";
 export * from "./calls/bridge";

@@ -1211,6 +1211,7 @@ export function createMockPlanning(
           proposals: s.proposals.filter((p) => inRange(p.start)),
         });
       },
+      external: async () => ({ events: [], reconnectId: null }),
       create: async (orgId, input) => {
         const e: CalendarEvent = {
           id: mockId("ev"),

@@ -12302,6 +12302,10 @@
     "delete": "Eliminar",
     "saved": "Evento guardado.",
     "grid": "Cuadrícula del calendario",
+    "external": {
+      "open": "Abrir en Google Calendar",
+      "reconnect": "Reconectar Google Calendar"
+    },
     "location": "Lugar",
     "series": {
       "editTitle": "Cambiar evento recurrente",
@@ -17477,6 +17481,7 @@
       "list_calendars": "Listar calendarios",
       "events_list": "Listar eventos",
       "list_events": "Listar eventos",
+      "get_event": "Ver evento",
       "find_event": "Encontrar evento",
       "events_get": "Ver evento",
       "find_free_slots": "Encontrar horarios libres",
@@ -23452,6 +23457,10 @@
     "list_events": {
       "label": "Ver calendario",
       "description": "Lista eventos."
+    },
+    "get_event": {
+      "label": "Ver evento",
+      "description": "Lee el lugar o enlace de la reunión y la descripción de un evento."
     },
     "find_free_time": {
       "label": "Buscar horario libre",
