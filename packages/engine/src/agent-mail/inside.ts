@@ -21,13 +21,16 @@ const CLEAN_MESSAGE = sql`((m.author_type = 'app' and m.meta ? 'mail')
  * An email of the agent's that may say something from inside: every one but what an outsider's run answered an email it
  * was given with, asking nobody, as such a run then held nothing (`holdsInside`). A chat's run or a member's reads
  * freely and often asks nobody before it writes, whoever is outside by now. Of a run that something else woke, a
- * follow-up of either, or that is gone, nobody can tell.
+ * follow-up of either, or that is gone, nobody can tell. Nor of one with a step not marked `nothingInside`: before
+ * steps were marked, an answer left by itself also after a read that a person approved.
  */
 export const MAY_SAY_INSIDE = sql`(${agentMailItems.approvalId} is not null or not exists (select 1
   from ${agentMailItems} q join ${agentRuns} r on r.id = q.run_id
     join ${messages} m on m.org_id = r.org_id and m.id = r.trigger_message_id
   where q.id = ${agentMailItems.answersId} and q.run_id = ${agentMailItems.runId}
-    and m.meta ? 'mail' and not (m.meta->'mail' ? 'memberId')))`;
+    and m.meta ? 'mail' and not (m.meta->'mail' ? 'memberId')
+    and not exists (select 1 from ${agentRunSteps} s where s.run_id = r.id and s.kind = 'tool_result'
+      and s.data->>'nothingInside' is distinct from 'true')))`;
 
 /**
  * Whether a run a stranger's email started (`strangerMail`) may hold something from inside the workspace, read from what

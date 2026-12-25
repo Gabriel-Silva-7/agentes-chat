@@ -147,7 +147,8 @@ address is on for every agent.
   Who configures the workspace is told when it breaks and when it is let go.
 - In a conversation with two outsiders, an email to one of them makes later answers to the other ask when a person
   approved it, or when a chat, a member's email or a follow-up had the agent write it: those runs may read the
-  workspace, and what they sent carries no mark of it. A plain answer to one leaves the other's as they were.
+  workspace, and what they sent carries no mark of it. A plain answer to one leaves the other's as they were. One sent
+  before a run's steps said whether they hold something from inside counts as if it did, until it is deleted.
 - After looking inside, an outsider's run can't set a follow-up.
 - A phone app from before this can refuse such a request but not approve it. Its "Approve all" leaves one waiting, and
   hides it over the message field as if it were decided: its card in the conversation and the inbox still show it. The

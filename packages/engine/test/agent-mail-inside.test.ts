@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { and, desc, eq, schema } from "@agenteschat/db";
+import { and, desc, eq, schema, sql } from "@agenteschat/db";
 import {
   type ApprovalsLevel,
   addRunStep,
@@ -428,6 +428,20 @@ describe("once it may hold something from inside, its answer waits for a person,
       await reply(rui.ctx, rui.id, { bcc: ["eve@example.org"] });
       await decided(rui.ctx, "mail_own_reply");
       await w.f.db.update(agentRuns).set({ status: "done" });
+      return next(rui, { from: "lia@example.net" });
+    },
+    "an answer that left for another outsider with no request, before steps were marked": async () => {
+      const rui = await stranger({ from: "rui@example.net", cc: ["lia@example.net"] });
+      await lookedInside(rui.ctx);
+      await reply(rui.ctx, rui.id);
+      await decided(rui.ctx, "mail_own_reply");
+      // As an older server left it: a yes to the read was enough, and no step says what it holds.
+      await w.f.db.update(agentMailItems).set({ approvalId: null }).where(eq(agentMailItems.direction, "out"));
+      await w.f.db
+        .update(agentRunSteps)
+        .set({ data: sql`${agentRunSteps.data} - 'nothingInside'` })
+        .where(eq(agentRunSteps.runId, rui.ctx.runId));
+      await allDone();
       return next(rui, { from: "lia@example.net" });
     },
     "an answer a chat sent another outsider of its conversation, at never": async () => {
