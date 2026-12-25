@@ -142,20 +142,21 @@ const textWidth = (text: string, font: FontKey, size: number) =>
 /** Inline Markdown: **bold**, *italic* / _italic_, `code`, [text](url), ![alt](src) (its alt text). */
 function inlineRuns(text: string, base: FontKey = "F1"): Run[] {
   const runs: Run[] = [];
-  const re = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\))/g;
+  const re =
+    /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|(?<![\p{L}\p{M}\p{N}_])_[^_\s][^_]*_(?![\p{L}\p{M}\p{N}_])|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\))/gu;
   let last = 0;
   for (const m of text.matchAll(re)) {
     const token = m[0];
     const at = m.index ?? 0;
     if (at > last) runs.push({ text: text.slice(last, at), font: base });
-    if (token.startsWith("**")) runs.push({ text: token.slice(2, -2), font: "F2" });
+    if (token.startsWith("**")) runs.push(...inlineRuns(token.slice(2, -2), "F2"));
     else if (token.startsWith("`")) runs.push({ text: token.slice(1, -1), font: "F3" });
     else if (token.startsWith("!["))
       runs.push({ text: unescapeMarkdown(token.slice(2, token.indexOf("]("))), font: "F4" });
     else if (token.startsWith("[")) {
       const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
       runs.push({ text: link ? `${link[1]} (${link[2]})` : token, font: base });
-    } else runs.push({ text: token.slice(1, -1), font: "F4" });
+    } else runs.push(...inlineRuns(token.slice(1, -1), "F4"));
     last = at + token.length;
   }
   if (last < text.length) runs.push({ text: text.slice(last), font: base });

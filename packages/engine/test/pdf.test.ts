@@ -74,6 +74,24 @@ test("a valid PDF with Portuguese text, standard fonts (the fallback), and pages
   checkXref(many);
 });
 
+test("a link and code inside bold or italic read as they do outside; underscores inside words stay", () => {
+  const pdf = latin1(
+    markdownToPdf(
+      "**See [plan](https://example.com/a) run `bun` my_file_name até_já_é** then *open [notes](https://example.com/b)*",
+      { fonts: "standard" },
+    ),
+  );
+  const drawn = [...pdf.matchAll(/\/(F\d) \S+ Tf .*? Td \((.*?)\) Tj/g)].map((m) => [m[1], m[2]?.replaceAll("\\", "")]);
+  const said = (font: string) =>
+    drawn
+      .filter(([f]) => f === font)
+      .map(([, words]) => words)
+      .join("");
+  expect(said("F2")).toBe("See plan (https://example.com/a) run my_file_name até_já_é ");
+  expect(said("F3")).toBe("bun ");
+  expect(said("F4")).toBe("open notes (https://example.com/b)");
+});
+
 test("pictures on their own line are drawn as images; one not given shows its alt text", () => {
   const image = pdfImage(DOC_PICTURE);
   if (!image) throw new Error("fixture picture not decoded");

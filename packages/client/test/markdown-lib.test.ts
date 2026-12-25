@@ -161,6 +161,11 @@ test("a title's `code` and **bold**, the rest as typed: no link or mention, noth
     { text: "CI", mark: "bold" },
     { text: " de https://example.com @ana" },
   ]);
+  expect(codeAndBoldParts("**Run `bun test`, see [docs](https://example.com)**")).toEqual([
+    { text: "Run ", mark: "bold" },
+    { text: "bun test", mark: "code" },
+    { text: ", see [docs](https://example.com)", mark: "bold" },
+  ]);
   expect(codeAndBoldParts("um ` sozinho e **meio")).toEqual([{ text: "um ` sozinho e **meio" }]);
   expect(codeAndBoldParts("vazio: ``")).toEqual([{ text: "vazio: ``" }]);
   expect(codeAndBoldParts("")).toEqual([]);
