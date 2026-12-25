@@ -154,7 +154,7 @@ import { NO_INTERNET_NOTICE_JOB, noticeAgentsNoInternet } from "./no-internet-no
 import { notifyAudienceNarrowed, notifyMessage } from "./notification-producers";
 import { ORG_FILES_PURGE_ATTEMPTS, ORG_FILES_PURGE_JOB, USER_FILES_PURGE_JOB } from "./organizations";
 import { outOfOfficeIds } from "./out-of-office";
-import { enqueue, isHandback, type JobHandlers, type OutboxJob, PermanentJobError } from "./outbox";
+import { completeJob, enqueue, isHandback, type JobHandlers, type OutboxJob, PermanentJobError } from "./outbox";
 import { checkParkedRun, EARLY_CHECK_JOB, scheduleParkedChecks } from "./parked-asks";
 import { PARTNER_WAITLIST_CONTACT_JOB, savePartnerWaitlistContact } from "./partner-waitlist";
 import { notifyPersonLimit, PERSON_LIMIT_JOB } from "./person-usage";
@@ -1110,10 +1110,15 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       });
     },
     "context.feedback": async (job) => {
-      await applyReactionFeedback(deps.db, {
-        orgId: orgOf(job),
-        messageId: String(job.payload.messageId),
-        reaction: String(job.payload.reaction),
+      // Feedback and completion commit together: a retry must not apply the same reaction twice.
+      // The fenced completion also locks the row and refuses a superseded worker's claim.
+      await deps.db.transaction(async (tx) => {
+        if (!(await completeJob(tx, job))) return;
+        await applyReactionFeedback(tx, {
+          orgId: orgOf(job),
+          messageId: String(job.payload.messageId),
+          reaction: String(job.payload.reaction),
+        });
       });
     },
     "routine.run": async (job) => {
