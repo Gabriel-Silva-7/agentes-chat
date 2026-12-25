@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { ApiError, type Issue, type IssueWork } from "@agenteschat/client";
+import { ApiError, type Issue, type IssueActivity, type IssueWork } from "@agenteschat/client";
 import { browserTimezone } from "@agenteschat/client/lib/routines";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { splitCriteria } from "@/pages/IssuesPage";
@@ -737,6 +737,35 @@ describe("Issue detail", () => {
     await settle(4);
     await tab("Histórico");
     expect(screen().getByRole("region", { name: "Histórico" }).textContent).toContain("mudou o status para Em revisão");
+  });
+
+  test("the history of a merge: a GitHub account of nobody here by its name, and what keeps the task in review", async () => {
+    const api = createFakeApi(seedState());
+    const ada = { type: "agent" as const, id: ADA_ID };
+    const row = { kind: "event" as const, author: ada, text: "", createdAt: new Date().toISOString() };
+    api.issues.activity = async (): Promise<IssueActivity[]> => [
+      { ...row, id: "m1", textCode: "pr_merged", textParams: { number: "40", login: "octocat" } },
+      {
+        ...row,
+        id: "m2",
+        textCode: "pr_merged_open_criteria",
+        textParams: { number: "41", count: "1", status: "in_review" },
+      },
+      {
+        ...row,
+        id: "m3",
+        textCode: "pr_merged_open_steps",
+        textParams: { number: "42", count: "2", status: "in_review" },
+      },
+    ];
+    await go("issues/129", api);
+    await tab("Histórico");
+    const history = screen().getByRole("region", { name: "Histórico" }).textContent ?? "";
+    expect(history).toContain("octocat fez o merge do PR #40");
+    expect(history).toContain(
+      "Ada fez o merge do PR #41. Ainda há 1 critério em aberto, então a tarefa continua Em revisão",
+    );
+    expect(history).toContain("Ainda há 2 subtarefas em aberto");
   });
 
   test("the conversation (variant B): Conversa in the bar's ⋯ opens the thread panel beside the details, chat's own box", async () => {

@@ -11108,6 +11108,16 @@ export const en = {
       due_date_set: "set the due date to {{date}}",
       due_date_removed: "removed the due date",
       pr_linked: "linked PR #{{number}}",
+      pr_merged: "merged PR #{{number}}",
+      /** The merge didn't finish the task. `status`: In review, in the board's words. */
+      pr_merged_open: "merged PR #{{number}}. The work isn't finished, so the task stays {{status}}",
+      pr_merged_open_criteria_one:
+        "merged PR #{{number}}. {{count}} criterion is still open, so the task stays {{status}}",
+      pr_merged_open_criteria_other:
+        "merged PR #{{number}}. {{count}} criteria are still open, so the task stays {{status}}",
+      pr_merged_open_steps_one: "merged PR #{{number}}. {{count}} sub-task is still open, so the task stays {{status}}",
+      pr_merged_open_steps_other:
+        "merged PR #{{number}}. {{count}} sub-tasks are still open, so the task stays {{status}}",
       github_linked: "linked it to GitHub",
       github_unlinked: "removed the GitHub link",
       after_set: "set it to start after #{{number}}",

@@ -9,6 +9,7 @@ import { BRAIN_NAMES, type ComputerBrainKind, planName, SYSTEM_REFUSED } from ".
 import { kickSignInLine } from "./computer-queue";
 import { UNREADABLE_KEY } from "./errors";
 import { cutText, pgSafeJson } from "./format";
+import { queueTaskWorkEnded } from "./issue-work";
 import { recordRunFinished } from "./operator-events";
 import { runState } from "./run-state";
 import { markSetupUsed } from "./setup-checklist";
@@ -838,9 +839,12 @@ export async function transitionRun(
         );
     }
     // Failed or stopped, its requests no longer hold the agent's later actions on their cards (ADR 0182). A run that
-    // ends done settled its own on resuming (and woke the line there): no query on every reply.
+    // ends done settled its own on resuming (and woke the line there): no query for them on every reply.
     if (to !== "done") await wakeLineOfRun(db, row.id);
-    else await markSetupUsed(db, row.orgId, row.agentId);
+    else {
+      await markSetupUsed(db, row.orgId, row.agentId);
+      await queueTaskWorkEnded(db, row);
+    }
   }
   return row ?? null;
 }

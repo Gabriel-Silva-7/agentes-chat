@@ -5419,7 +5419,10 @@ export interface IssueActivity {
   event?: string;
   /** An `assigned` event: who was put on the task, or taken off it (`textCode` `unassigned`). */
   assignee?: Actor;
-  /** The event in the app's words: `issues.event.{textCode}` with `textParams`. */
+  /**
+   * The event in the app's words: `issues.event.{textCode}` with `textParams`. `textParams.login`: the GitHub account
+   * that did it, nobody's here: its name goes where the author's would.
+   */
   textCode?: string;
   textParams?: Record<string, string>;
   /** The system moved it on its own (the agent's runs, a linked PR). */

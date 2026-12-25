@@ -76,6 +76,7 @@ export function issueEventText(
   const p = a.textParams ?? {};
   const extra = {
     ...(p.status ? { status: t(`issues.status.${p.status}`, { defaultValue: p.status }) } : {}),
+    ...(p.count ? { count: Number(p.count) } : {}),
     ...(p.priority ? { priority: t(`issues.priority.${p.priority}`, { defaultValue: p.priority }) } : {}),
   };
   return t(`issues.event.${a.textCode}`, { ...p, ...extra, defaultValue: a.text });

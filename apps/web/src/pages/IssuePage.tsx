@@ -1024,7 +1024,8 @@ function History({ activity, loaded }: { activity: IssueActivity[]; loaded: bool
           <div key={a.id} className="issue-event ac-iconline small muted">
             <Icon name={a.event === "agent_asked" ? "agent" : "waiting"} size={16} />
             <span>
-              <b className="issue-event__who">{actors.name(a.author)}</b> {issueEventText(t, a, actors.name)}
+              <b className="issue-event__who">{a.textParams?.login ?? actors.name(a.author)}</b>{" "}
+              {issueEventText(t, a, actors.name)}
               {a.auto && (
                 <Chip icon="repeat" className="issue-event__auto" title={t("issues.autoHint")}>
                   {t("issues.auto")}

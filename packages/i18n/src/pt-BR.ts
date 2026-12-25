@@ -10734,6 +10734,16 @@ export const ptBR = {
       due_date_set: "definiu o prazo para {{date}}",
       due_date_removed: "removeu o prazo",
       pr_linked: "ligou o PR #{{number}}",
+      pr_merged: "fez o merge do PR #{{number}}",
+      pr_merged_open: "fez o merge do PR #{{number}}. O trabalho não terminou, então a tarefa continua {{status}}",
+      pr_merged_open_criteria_one:
+        "fez o merge do PR #{{number}}. Ainda há {{count}} critério em aberto, então a tarefa continua {{status}}",
+      pr_merged_open_criteria_other:
+        "fez o merge do PR #{{number}}. Ainda há {{count}} critérios em aberto, então a tarefa continua {{status}}",
+      pr_merged_open_steps_one:
+        "fez o merge do PR #{{number}}. Ainda há {{count}} subtarefa em aberto, então a tarefa continua {{status}}",
+      pr_merged_open_steps_other:
+        "fez o merge do PR #{{number}}. Ainda há {{count}} subtarefas em aberto, então a tarefa continua {{status}}",
       github_linked: "ligou ao GitHub",
       after_set: "pôs a tarefa para depois da #{{number}}",
       after_cleared: "tirou a ordem",

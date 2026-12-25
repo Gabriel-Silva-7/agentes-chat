@@ -24117,6 +24117,24 @@
   "issues.event.pr_linked": {
     "value": "linked PR #{{number}}"
   },
+  "issues.event.pr_merged": {
+    "value": "merged PR #{{number}}"
+  },
+  "issues.event.pr_merged_open": {
+    "value": "merged PR #{{number}}. The work isn't finished, so the task stays {{status}}"
+  },
+  "issues.event.pr_merged_open_criteria": {
+    "value": {
+      "one": "merged PR #{{number}}. {{count}} criterion is still open, so the task stays {{status}}",
+      "other": "merged PR #{{number}}. {{count}} criteria are still open, so the task stays {{status}}"
+    }
+  },
+  "issues.event.pr_merged_open_steps": {
+    "value": {
+      "one": "merged PR #{{number}}. {{count}} sub-task is still open, so the task stays {{status}}",
+      "other": "merged PR #{{number}}. {{count}} sub-tasks are still open, so the task stays {{status}}"
+    }
+  },
   "issues.event.github_linked": {
     "value": "linked it to GitHub"
   },

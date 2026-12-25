@@ -571,6 +571,7 @@ export async function insertRuns(f: Pick<Fixture, "db" | "org" | "agent" | "gene
       costNanoUsd: 1,
     })),
   );
+  return runs;
 }
 
 /** The operator's deletion hold lands on the workspace right after the next statement that deletes from `table`. */
