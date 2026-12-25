@@ -7,6 +7,7 @@ import { brainName } from "@agenteschat/client/lib/outages";
 import { playSound } from "@agenteschat/client/lib/sounds";
 import {
   linePlace,
+  pausedWithAll,
   programKey,
   type TaskProgram,
   type TaskWaitGroup,
@@ -146,6 +147,9 @@ export function useTaskStop() {
   return { stop, stopTask, askStop, dialog, stopping, said };
 }
 
+/** Paused (near its plan's limit, or with every other agent), or in line. */
+const waitIcon = (task: ManagedTask) => (task.wait?.code === "usage_pause" || pausedWithAll(task) ? "pause" : "clock");
+
 /**
  * A wait: what holds the task and what comes next, in as many lines as they take ("Pausada: plano a 99% da semana",
  * "Volta sáb às 18:00"). Amber only for what waits on you; someone else's ok or answer, a computer, a plan or a budget
@@ -160,7 +164,7 @@ function WaitState({ task, line = false }: { task: ManagedTask; line?: boolean }
   const yours = waitsOnYou(task);
   return (
     <WaitLeads task={task} className="tm-state ac-iconline" data-wait={yours || undefined}>
-      {yours ? <WaitMark /> : <Icon name={task.wait?.code === "usage_pause" ? "pause" : "clock"} size={14} />}
+      {yours ? <WaitMark /> : <Icon name={waitIcon(task)} size={14} />}
       <span className="tm-state__text">
         <b>{words.state}</b>
         {words.next && !line && <small>{words.next}</small>}
@@ -338,7 +342,7 @@ export function TaskMark({ task, besideFace = false }: { task: ManagedTask; besi
       ) : state === "waiting" && waitsOnYou(task) ? (
         <WaitMark />
       ) : (
-        <Icon name="clock" size={14} />
+        <Icon name={waitIcon(task)} size={14} />
       )}
     </span>
   );

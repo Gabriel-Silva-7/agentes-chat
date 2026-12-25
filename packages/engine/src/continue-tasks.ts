@@ -2,7 +2,7 @@ import { and, eq, inArray, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "./audit";
 import { forgetOrgReads } from "./cache";
 import { requireChannelAccess } from "./channels";
-import { continueRun } from "./continue-run";
+import { continueRun, withActionsRun } from "./continue-run";
 import { creditStops, routineMayRunAgain } from "./credit-stops";
 import { startOrJoinRun } from "./dispatch";
 import { ConflictError } from "./errors";
@@ -11,7 +11,7 @@ import { getMessage, insertMessage } from "./messages";
 import { type AnswerNowDeps, announceRestart, answerable, restartRuns } from "./no-ai";
 import { requireActiveMembership } from "./organizations";
 import { type AgentRun, addRunStep, replyThreadOf, wentOnSql } from "./runs";
-import { standingRefusal } from "./standing";
+import { assertAgentsOn, standingRefusal } from "./standing";
 import { runStretchOf } from "./stretch";
 import { continuePausedRuns } from "./usage-pause";
 
@@ -35,6 +35,7 @@ export async function continueTasks(
 ): Promise<{ continued: number }> {
   const { db } = deps;
   const membership = await requireActiveMembership(db, userId, orgId);
+  await assertAgentsOn(db, orgId);
   const waiting = new Set(await creditStops(db, orgId));
   const ids = runIds.filter((id) => waiting.has(id));
   const rest = runIds.filter((id) => !waiting.has(id));
@@ -99,7 +100,7 @@ async function goOnFrom(deps: AnswerNowDeps, userId: string, stopped: AgentRun):
     throw new ConflictError("This task can't be continued", "run.not_continuable");
   const [person] = await db.select({ name: users.name }).from(users).where(eq(users.id, userId));
   const asked = `${person?.name ?? "A person"} asked you to continue from where you stopped.`;
-  const transcript = continuedTranscript(carried, `[${asked}]`, true);
+  const transcript = continuedTranscript(await withActionsRun(db, carried), `[${asked}]`, true);
   transcript.request = carried.request ?? trigger.body;
   const run = await db.transaction(async (tx) => {
     const own = and(eq(agentRuns.orgId, stopped.orgId), eq(agentRuns.id, stopped.id));

@@ -14,6 +14,7 @@ import { and, eq, isNull, schema, sql } from "@agenteschat/db";
 import { usdToNanoUsd } from "@agenteschat/providers";
 import {
   applyVoiceEvents,
+  assertMayStart,
   brainSessionId,
   CALL_AI_JOB,
   type CallAgentAi,
@@ -32,12 +33,14 @@ import {
   isLockedTurn,
   leaveCall,
   lookAtCallAis,
+  type MachineCallOptions,
   MachineDroppedError,
   type MachineHub,
   MachineOfflineError,
   MachineRequestError,
   type MachineStatus,
   openDm,
+  pauseAgents,
   processOutbox,
   RIGHT_HAND,
   setPersonLimits,
@@ -150,7 +153,12 @@ async function world(
   const hub = {
     status: async () => ({ ...status }),
     wake: async (_: string, why: string) => void woken.push(why),
-    call: async (id: string, request: MachineRequest, opts: { signal?: AbortSignal } = {}) => {
+    call: async (
+      id: string,
+      request: MachineRequest,
+      opts: Pick<MachineCallOptions, "signal" | "whilePaused"> = {},
+    ) => {
+      await assertMayStart(fx.db, fx.org.id, request, opts);
       if (request.op === "brain.warm") {
         warms.push(request);
         return { open: request.voice?.end !== true, started: true };
@@ -1680,6 +1688,24 @@ test("the recap is written on the plan of an agent of the call, in one locked tu
     { agentId: w.agentId, billedTo: "plan", brainAccountId: OWNS, costNanoUsd: 0 },
   ]);
   expect(w.fx.provider.calls).toHaveLength(0);
+});
+
+test("a recap due while an admin has every agent paused is written all the same: no agent acts in it", async () => {
+  const w = await world();
+  w.run(async () => done(JSON.stringify(RECAP)));
+  const recap = await after(w);
+  await pauseAgents({ db: w.fx.db, pubsub: w.fx.pubsub }, w.fx.owner.id, w.fx.org.id);
+  expect(await recap.run()).toBeNull();
+  expect(await recap.card()).toMatchObject({ state: "posted", decisions: ["Ship on Friday"] });
+  expect(w.turns).toHaveLength(1);
+
+  const key = await world({ reply: () => ({ chunks: [JSON.stringify(RECAP)] }) });
+  await key.onKey();
+  const onKey = await after(key);
+  await pauseAgents({ db: key.fx.db, pubsub: key.fx.pubsub }, key.fx.owner.id, key.fx.org.id);
+  expect(await onKey.run()).toBeNull();
+  expect(await onKey.card()).toMatchObject({ state: "posted", decisions: ["Ship on Friday"] });
+  expect(key.fx.provider.calls).toHaveLength(1);
 });
 
 test("an answer that isn't the card's JSON is asked for once more; still not, the job tries again and then gives up", async () => {

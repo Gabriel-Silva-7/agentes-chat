@@ -8335,6 +8335,7 @@
         "no_ai_plan_tools": "AI planu próbowała użyć narzędzia spoza agentes.chat.",
         "person_limit": "Osoba, która prosiła, osiągnęła limit użycia w tym miesiącu.",
         "org_paused": "Agenci przestrzeni roboczej są wstrzymani.",
+        "org_agents_paused": "Administrator wstrzymał wszystkich agentów.",
         "org_suspended": "Przestrzeń robocza jest niedostępna.",
         "org_deleting": "Przestrzeń robocza jest usuwana.",
         "agent_paused": "Agent jest wstrzymany.",
@@ -21970,6 +21971,8 @@
       "approvalRuleAdded": "Zatwierdzono na stałe działanie agenta",
       "approvalRuleRemoved": "Przywrócono pytanie o zgodę dla działania agenta",
       "accentChanged": "Zmieniono kolor akcentu przestrzeni roboczej",
+      "agentsPaused": "Wstrzymano wszystkich agentów i rutyny",
+      "agentsResumed": "Wznowiono wszystkich agentów i rutyny",
       "publicLinkEnded": "Publiczny link do pliku został wyłączony",
       "publicLinkRestored": "Plik może znów mieć publiczny link",
       "routineScriptUndone": "Oddano rutynę jej agentowi",
@@ -25043,6 +25046,7 @@
     "createUnpaidOpen": "Otwórz {{name}}",
     "createInactive": "Masz już przestrzeń roboczą, która nie jest jeszcze aktywna, więc na razie nie możesz utworzyć kolejnej.",
     "agentPaused": "Ten agent jest na razie wstrzymany.",
+    "agentsPaused": "Administrator wstrzymał wszystkich agentów.",
     "onHold": "Ta przestrzeń robocza jest wstrzymana: {{reason}}",
     "suspendedFor": "Ta przestrzeń robocza jest zawieszona: {{reason}}",
     "bannerSub": "Agenci są wstrzymani.",
@@ -25801,6 +25805,13 @@
       "fromRoutine": "zaczęło się od rutyny {{name}}",
       "stopNote": "Jeśli to zatrzymasz, {{name}} się o tym dowie i nie poprosi ponownie sam z siebie."
     },
+    "pause": {
+      "button": "Wstrzymaj wszystkich agentów i rutyny",
+      "title": "Wszyscy agenci i rutyny są wstrzymani",
+      "by": "Wstrzymane przez: {{name}} · {{ago}}",
+      "byYou": "Wstrzymane przez ciebie · {{ago}}",
+      "resume": "Wznów"
+    },
     "columns": {
       "task": "Zadanie",
       "state": "Stan",
@@ -25821,6 +25832,7 @@
       "computerOffline": "Czeka na komputer",
       "plan": "Czeka na limit planu",
       "budget": "Czeka na budżet",
+      "paused": "Wstrzymane",
       "queued": "W kolejce",
       "stopping": "Zatrzymywanie…",
       "stopped": "Zatrzymane"

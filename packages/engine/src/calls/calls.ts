@@ -44,7 +44,7 @@ import { enqueue } from "../outbox";
 import { enqueueRingOver } from "../push";
 import { personLocale } from "../requester";
 import { isRightHand, RIGHT_HAND_AUTO, RIGHT_HAND_DEFAULTS } from "../right-hand";
-import { closedRefusal, standingRefusal } from "../standing";
+import { assertAgentsOn, closedRefusal, standingRefusal } from "../standing";
 import { officeGroups } from "./camera";
 import { callControls } from "./control";
 import { agentRingLine, leaveAgentWords, writeMissedLine } from "./missed-line";
@@ -1488,6 +1488,8 @@ export async function requireAgentCaller(
     .where(and(eq(agents.orgId, channel.orgId), eq(agents.id, agentId), isNull(agents.archivedAt)));
   if (!agent) throw new NotFoundError("Agent not found", "agent.not_found");
   if (!canTalkTo(agent, userId, speakerOf(membership))) throw await audienceError(db, agent, userId);
+  // Paused by an admin, it would sit there and answer nobody.
+  await assertAgentsOn(db, channel.orgId);
   if (channel.kind === "dm") {
     const refusal = noDmRefusal(membership, agent);
     if (refusal) throw refusal;

@@ -6384,6 +6384,18 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
                 if (runIds.includes(task.runId)) Object.assign(task, { status: "running", held: null, wait: null });
               return { continued: runIds.length };
             },
+            pauseAgents: async (orgId: string) => {
+              state.calls.push({ method: "working.pauseAgents", args: [orgId] });
+              const view = state.taskManager as TaskManagerView;
+              const { id = "", name = "" } = state.me?.user ?? {};
+              view.paused = { at: NOW.toISOString(), by: { userId: id, name } };
+              return { paused: view.paused };
+            },
+            resumeAgents: async (orgId: string) => {
+              state.calls.push({ method: "working.resumeAgents", args: [orgId] });
+              (state.taskManager as TaskManagerView).paused = null;
+              return { resumed: 0 };
+            },
           },
         }
       : {}),

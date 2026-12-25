@@ -143,11 +143,19 @@ import {
   ruleToCron,
   type ScheduleRule,
 } from "./rrule";
-import { runState } from "./run-state";
+import { AGENTS_PAUSED_WAIT, runState } from "./run-state";
 import { providerFailure, runErrorDetail, waitsForComputer } from "./runs";
 import { describeWhen, parseSchedule, readSchedule, type ScheduleParse } from "./schedule";
 import { localDateTimeOf, splitLocalDateTime } from "./schedule-reader";
-import { assertCanWork, closedRefusal, deletionPending, orgStanding, standingRefusal } from "./standing";
+import {
+  AgentsPausedError,
+  assertCanWork,
+  closedRefusal,
+  deletionPending,
+  operatorRefusal,
+  orgStanding,
+  standingRefusal,
+} from "./standing";
 import { maskCredentials } from "./tool-detail";
 import { alwaysAsks } from "./tools/gateway";
 import { OUTSIDE_REFUSAL } from "./tools/run-policy";
@@ -647,9 +655,13 @@ const OPEN_RUN = ["queued", "starting", "started"];
 const ENDED_RUN = new Set(["reported", "silent", "failed", "canceled", "superseded", "missed", "skipped"]);
 /** An agent run still working or waiting. */
 const AGENT_ACTIVE = new Set(["queued", "running", "waiting_approval", "waiting_input"]);
+/** Parked by an admin's pause of all agents, until Resume. */
+const agentPaused = (a: AgentRunInfo | undefined) =>
+  a?.status === "waiting_input" && a.waitingCode === AGENTS_PAUSED_WAIT;
 /** Waiting for a person (an approval, an answer). A wait for the plan or the budget resumes by itself: still running. */
 const agentWaiting = (a: AgentRunInfo | undefined) =>
-  a?.status === "waiting_approval" || (a?.status === "waiting_input" && !USAGE_WAIT_CODES.has(a.waitingCode ?? ""));
+  a?.status === "waiting_approval" ||
+  (a?.status === "waiting_input" && !USAGE_WAIT_CODES.has(a.waitingCode ?? "") && !agentPaused(a));
 /** Waiting for its computer (ADR 0032 §5), not for a person. */
 const agentAway = (a: AgentRunInfo | undefined) => a?.status === "waiting_input" && Boolean(a.waitingMachineId);
 /**
@@ -672,6 +684,7 @@ const endedAs = (status: string): RoutineRunStatus | null =>
 function runStatus(run: RunRow, agentRun: AgentRunInfo | undefined): RoutineRunStatus {
   if (run.status === "queued" || run.status === "starting") return "queued";
   if (run.status !== "started") return endedAs(run.status) ?? "running";
+  if (agentPaused(agentRun)) return "queued";
   // For a person (an approval, an answer) or for its computer.
   if (agentWaiting(agentRun) || usageWaiting(agentRun)) return "waiting";
   // Its agent run ended but the ledger isn't closed yet (the reaper closes it): its outcome already.
@@ -3012,10 +3025,13 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
   if (!routine || routine.deletedAt) return skip("deleted");
   // A widget's change request is a person's ask too: it runs while a person keeps that routine paused (ADR 0135 §6).
   if (!routine.active && run.trigger !== "manual" && !isWidgetChangeRun(run)) return skip("paused");
-  // Its workspace is on hold or suspended, or its agent held: the slot passes, the routine keeps its
-  // schedule (`standing.ts`).
-  const refusal = await standingRefusal(db, run.orgId, routine.agentId);
-  if (refusal) return skip(refusal.code.replace(".", "_"));
+  const target = targetOf(routine);
+  // Its workspace is on hold or suspended, its agent held, or an admin paused all agents: the slot passes, the routine
+  // keeps its schedule (`standing.ts`). A plain reminder is a person's own, no agent works on it: a pause of the agents
+  // doesn't hold it.
+  const reminder = target.type === "conversation" && target.reminder === true;
+  const refusal = await (reminder ? operatorRefusal : standingRefusal)(db, run.orgId, routine.agentId);
+  if (refusal) return skip(refusal instanceof AgentsPausedError ? "org_paused" : refusal.code.replace(".", "_"));
   const paused = async (reason: RoutinePausedReason) => {
     await pauseRoutine(deps, routine, reason);
     // A widget's routine says it on its widget (ADR 0135 §6).
@@ -3043,7 +3059,6 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
       await cancelRoutineAhead(deps, routine.orgId, routine.id, null);
     }
   };
-  const target = targetOf(routine);
   const ref = { orgId: routine.orgId, routineId: routine.id, routineRunId: run.id };
 
   if (target.type === "conversation" && target.reminder) {

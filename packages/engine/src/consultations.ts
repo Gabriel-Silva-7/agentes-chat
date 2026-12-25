@@ -63,7 +63,7 @@ import { personQuestionOf } from "./run-hold";
 import { stoppedToSend } from "./run-inbox";
 import { deliverNoticeToRun, resumeRunWithResult } from "./run-resume";
 import { inConversationRun } from "./run-scope";
-import { runState } from "./run-state";
+import { AGENTS_PAUSED_WAIT, runState } from "./run-state";
 import { tellAgentStopped } from "./run-stopped";
 import { type ArtifactLink, REPLY_FILES_MAX } from "./run-tools";
 import {
@@ -1273,7 +1273,9 @@ export async function handOffsFrom(
     parked: boolean | string | null;
   }>(
     await db.execute(sql`select c.id, c.kind, c.status, c.question, c.answer, a.handle, c.created_at, c.answered_at,
-        c.reported_at, t.status as target_status, t.waiting_machine_id,
+        -- Paused with every other agent it asks nobody anything: it hasn't gone on yet.
+        c.reported_at, case when coalesce(t.state, t.transcript)->'waitingForBrain'->>'code' = ${AGENTS_PAUSED_WAIT}
+          and t.status = 'waiting_input' then 'queued' else t.status::text end as target_status, t.waiting_machine_id,
         exists (select 1 from agent_consultations s where s.asker_run_id = t.id and s.status = 'open') as handed_on,
         (t.status = 'waiting_input' and coalesce(t.state, t.transcript) -> 'outage' is not null) as outage,
         (c.target_run_id is null and ${wakeWaitsSql(sql`c`)}) as parked
@@ -2443,7 +2445,7 @@ export function consultationWait(run: {
   outage?: boolean;
   /** Parked on its plan's limit or its budget (`usageWaitSql`). */
   usage?: "plan" | "budget" | null;
-  /** What it is parked on (`waitingForBrain.code`): `work_queue` is behind its own long work. */
+  /** What it is parked on (`waitingForBrain.code`): `work_queue` is behind its own long work, `agents_paused` with every other agent. */
   code?: string | null;
 }): ConsultationWait | null {
   if (run.status === "queued") return "queued";
@@ -2452,7 +2454,7 @@ export function consultationWait(run: {
     if (run.waitingMachineId) return "computer";
     if (run.outage) return "outage";
     if (run.usage) return run.usage;
-    return run.code === "work_queue" ? "queued" : "input";
+    return run.code === "work_queue" || run.code === AGENTS_PAUSED_WAIT ? "queued" : "input";
   }
   // Asking its computer from the line it still waits (`computerWaitOf`).
   if (run.status === "running" && run.waitingMachineId) return "computer";
@@ -3083,7 +3085,8 @@ function stuckOn(
       "waited_computer",
       target.computerOnline ? CONSULTATION_KNOWN_WAIT_MS : CONSULTATION_HUNG_MS,
     );
-  if (target.code === null) return null;
+  // Paused with every other agent, the one that asked included: nobody waits on it meanwhile.
+  if (target.code === null || target.code === AGENTS_PAUSED_WAIT) return null;
   if (target.code === "work_queue") return hung("it stayed behind its own long work", "waited_work");
   if (USAGE_WAIT_CODES.has(target.code)) {
     // A run deep in its plan's line resumes well past the reset (`waitForUsage`: 60 s apart), at its own `until`.

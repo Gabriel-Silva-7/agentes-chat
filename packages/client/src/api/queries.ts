@@ -129,6 +129,7 @@ import type {
   AgentSetup,
   AgentSkill,
   AgentStyle,
+  AgentsPause,
   AiStatus,
   ApiRule,
   AppNotification,
@@ -11100,6 +11101,28 @@ export function useContinueTasks(orgId: string) {
     mutationFn: (runIds: string[]) => {
       if (!api.working?.continueTasks) throw new Error("This server can't continue tasks yet");
       return api.working.continueTasks(orgId, runIds);
+    },
+    onSettled: () => {
+      readList(qc, `${orgId}:task-manager`, { queryKey: keys.taskManager(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.working(orgId) });
+    },
+  });
+}
+
+/** Pauses every agent and routine of the workspace, or lets them go on (administrators, ADR 0340). */
+export function usePauseAgents(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (pause: boolean): Promise<AgentsPause | null> => {
+      const working = api.working;
+      if (!working?.pauseAgents || !working.resumeAgents) throw new Error("This server can't pause the agents yet");
+      if (pause) return (await working.pauseAgents(orgId)).paused;
+      await working.resumeAgents(orgId);
+      return null;
+    },
+    onSuccess: (paused) => {
+      qc.setQueriesData<TaskManagerView>({ queryKey: keys.taskManager(orgId) }, (view) => view && { ...view, paused });
     },
     onSettled: () => {
       readList(qc, `${orgId}:task-manager`, { queryKey: keys.taskManager(orgId) });

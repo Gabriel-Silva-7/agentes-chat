@@ -124,7 +124,7 @@ import type { RoutineHookDeps } from "./routine-hooks";
 import type { RoutineDeps } from "./routines";
 import { deliverNoticeToRun } from "./run-resume";
 import { bodyCode } from "./run-tools";
-import { AgentHeldError, OrgDeletingError, OrgPausedError } from "./standing";
+import { AgentHeldError, AgentsPausedError, OrgDeletingError, OrgPausedError } from "./standing";
 import { CREATED_AGENT_ACTION, CREATED_TEAM_ACTION } from "./surfaces/config";
 import { undoTeam } from "./team-proposals";
 import { rankTools } from "./tools/directory";
@@ -3091,7 +3091,10 @@ export async function decideWorkspaceAction(
     }
     // A hold on the workspace or the agent refuses everyone alike and lifts: no reason to send the card on.
     const held =
-      error instanceof OrgPausedError || error instanceof OrgDeletingError || error instanceof AgentHeldError;
+      error instanceof OrgPausedError ||
+      error instanceof OrgDeletingError ||
+      error instanceof AgentHeldError ||
+      error instanceof AgentsPausedError;
     // What the refusal leaves on the card, still pending. What it names moved: the card as it is now. The screen's
     // own rule refused the person it was for (a role above theirs): from now on the card sends it on.
     const patch =

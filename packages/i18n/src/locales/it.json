@@ -8043,6 +8043,7 @@
         "no_ai_plan_tools": "L'IA del piano ha provato a usare uno strumento fuori da agentes.chat.",
         "person_limit": "Chi ha chiesto ha raggiunto il suo limite di utilizzo di questo mese.",
         "org_paused": "Gli agenti dello spazio di lavoro sono in pausa.",
+        "org_agents_paused": "Un admin ha messo in pausa tutti gli agenti.",
         "org_suspended": "Lo spazio di lavoro non è disponibile.",
         "org_deleting": "Lo spazio di lavoro è in fase di eliminazione.",
         "agent_paused": "L'agente è in pausa.",
@@ -21302,6 +21303,8 @@
       "approvalRuleAdded": "Ha approvato per sempre un'azione di un agente",
       "approvalRuleRemoved": "Ha fatto tornare a chiedere approvazione un'azione di un agente",
       "accentChanged": "Ha cambiato il colore di accento dello spazio di lavoro",
+      "agentsPaused": "Ha messo in pausa tutti gli agenti e le routine",
+      "agentsResumed": "Ha fatto riprendere tutti gli agenti e le routine",
       "publicLinkEnded": "Il link pubblico di un file è stato disattivato",
       "publicLinkRestored": "Un file può avere di nuovo un link pubblico",
       "routineScriptUndone": "Ha restituito una routine al suo agente",
@@ -24330,6 +24333,7 @@
     "createUnpaidOpen": "Apri {{name}}",
     "createInactive": "Hai già uno spazio di lavoro non ancora attivo, quindi per ora non puoi crearne un altro.",
     "agentPaused": "Questo agente per ora è in pausa.",
+    "agentsPaused": "Un admin ha messo in pausa tutti gli agenti.",
     "onHold": "Questo spazio di lavoro è sospeso temporaneamente: {{reason}}",
     "suspendedFor": "Questo spazio di lavoro è sospeso: {{reason}}",
     "bannerSub": "Gli agenti sono in pausa.",
@@ -25106,6 +25110,13 @@
       "fromRoutine": "iniziata dalla routine {{name}}",
       "stopNote": "Se la fermi, {{name}} lo saprà e non la chiederà di nuovo da solo."
     },
+    "pause": {
+      "button": "Metti in pausa tutti gli agenti e le routine",
+      "title": "Tutti gli agenti e le routine sono in pausa",
+      "by": "In pausa da {{name}} · {{ago}}",
+      "byYou": "Li hai messi in pausa · {{ago}}",
+      "resume": "Riprendi"
+    },
     "columns": {
       "task": "Attività",
       "state": "Stato",
@@ -25126,6 +25137,7 @@
       "computerOffline": "Aspetta il computer",
       "plan": "Aspetta il piano",
       "budget": "Aspetta il budget",
+      "paused": "In pausa",
       "queued": "In coda",
       "stopping": "Arresto in corso…",
       "stopped": "Fermata"

@@ -2993,6 +2993,8 @@ export interface Approval {
    * it faint with this reason, never hides it. Null or absent: offered where `approveAlways` is set.
    */
   approveAlwaysOff?: ApproveAlwaysOff | null;
+  /** Approved and not run yet, because an admin paused every agent: it runs once they go on. */
+  agentsPaused?: true;
   /** Approved ahead (`schedule_action`): when the routine's run does it by itself; null: it runs once approved. */
   runAt?: string | null;
   /** The routine whose run at `runAt` it is for. */
@@ -3668,7 +3670,15 @@ export interface WorkView {
   title: string;
   status: "queued" | "live" | "done" | "failed" | "canceled";
   /** While live: what its run does now. */
-  state: "working" | "waiting_approval" | "waiting_input" | "paused" | "waiting_computer" | "queued" | null;
+  state:
+    | "working"
+    | "waiting_approval"
+    | "waiting_input"
+    | "paused"
+    | "agents_paused"
+    | "waiting_computer"
+    | "queued"
+    | null;
   how: "agent" | "auto" | "handed";
   anchorMessageId: string;
   /** Where its updates are. */
@@ -3889,6 +3899,8 @@ export interface Run {
   threadId: string;
   trigger: string;
   status: string;
+  /** `waiting_input` because an admin paused every agent: it waits on nobody's answer (older servers: absent). */
+  paused?: boolean;
   error: string | null;
   /** The error as a code (`run.budget_exceeded`…) and its values, to say it in the person's language. */
   errorCode?: string;
@@ -7948,6 +7960,8 @@ export interface Mission {
   /** The `decision` finding's text: the one question left for the person (null: none). */
   openQuestion: string | null;
   status: MissionStatus;
+  /** In a list, active with nothing running: an admin paused every agent, so nobody works on it now. */
+  agentsPaused?: true;
   repoDir: string;
   resumeTasks: boolean;
   /** Autonomia: when the mission stops to ask a person before a command. */
@@ -9857,7 +9871,10 @@ export interface ManagedTask {
 
 /** What a task waits on, in the words the apps need to say why. */
 export interface TaskWait {
-  /** `usage_pause`, `plan_limit`, `budget`, `busy`, `work_queue`, or what keeps its computer away. */
+  /**
+   * `usage_pause`, `plan_limit`, `budget`, `busy`, `work_queue`, `agents_paused` (an admin paused every agent), or what
+   * keeps its computer away.
+   */
   code: string;
   /** Runs with the same key wait on the same plan or budget. */
   key: string | null;
@@ -9926,7 +9943,15 @@ export interface HiddenTasks {
   byAgent: Record<string, number>;
 }
 
+/** An admin's pause of every agent and routine: since when, and who (null: their account is gone). */
+export interface AgentsPause {
+  at: string;
+  by: { userId: string; name: string } | null;
+}
+
 export interface TaskManagerView {
+  /** Null while the agents work; absent on an older server, which can't pause them. */
+  paused?: AgentsPause | null;
   tasks: ManagedTask[];
   ended: EndedTask[];
   /**

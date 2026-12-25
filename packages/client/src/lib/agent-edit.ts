@@ -175,6 +175,10 @@ export function channelsAfter(
 
 /* ---------- Atividade ---------- */
 
+/** It waits on a person: paused with every other agent, it doesn't. */
+export const runWaits = (run: Pick<Run, "status" | "paused">) =>
+  run.status === "waiting_approval" || (run.status === "waiting_input" && !run.paused);
+
 export type RunFilter = "all" | "failed" | "waiting" | "routines";
 
 /**
@@ -197,7 +201,7 @@ export function runMatches(
   extra: { where: string; routine: boolean },
 ): boolean {
   if (filter === "failed" && run.status !== "failed") return false;
-  if (filter === "waiting" && run.status !== "waiting_approval" && run.status !== "waiting_input") return false;
+  if (filter === "waiting" && !runWaits(run)) return false;
   if (filter === "routines" && !extra.routine) return false;
   const q = query.trim().toLowerCase();
   return !q || `${run.what} ${extra.where}`.toLowerCase().includes(q);

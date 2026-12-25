@@ -7443,6 +7443,7 @@
         "no_ai_plan_tools": "요금제의 AI가 agentes.chat 밖의 도구를 쓰려고 했어요.",
         "person_limit": "요청한 사람이 이번 달 사용 한도에 도달했어요.",
         "org_paused": "워크스페이스의 에이전트가 일시 중지됐어요.",
+        "org_agents_paused": "관리자가 모든 에이전트를 일시 중지했어요.",
         "org_suspended": "워크스페이스를 사용할 수 없어요.",
         "org_deleting": "워크스페이스를 삭제하는 중이에요.",
         "agent_paused": "에이전트가 일시 중지됐어요.",
@@ -19907,6 +19908,8 @@
       "approvalRuleAdded": "에이전트의 작업을 앞으로 항상 승인하도록 했어요",
       "approvalRuleRemoved": "에이전트의 작업이 다시 승인을 요청하도록 했어요",
       "accentChanged": "워크스페이스의 강조 색상을 변경했어요",
+      "agentsPaused": "모든 에이전트와 루틴을 일시 중지했어요",
+      "agentsResumed": "모든 에이전트와 루틴을 재개했어요",
       "publicLinkEnded": "파일의 공개 링크가 중단되었어요",
       "publicLinkRestored": "파일에 다시 공개 링크를 만들 수 있어요",
       "routineScriptUndone": "루틴을 에이전트에게 돌려줬어요",
@@ -22795,6 +22798,7 @@
     "createUnpaidOpen": "{{name}} 열기",
     "createInactive": "아직 활성화되지 않은 워크스페이스가 있어서 지금은 새로 만들 수 없어요.",
     "agentPaused": "이 에이전트는 지금 일시 중지됐어요.",
+    "agentsPaused": "관리자가 모든 에이전트를 일시 중지했어요.",
     "onHold": "이 워크스페이스는 보류 중이에요: {{reason}}",
     "suspendedFor": "이 워크스페이스는 정지됐어요: {{reason}}",
     "bannerSub": "에이전트가 일시 중지됐어요.",
@@ -23468,6 +23472,13 @@
       "fromRoutine": "루틴 {{name}}에서 시작했어요",
       "stopNote": "멈추면 {{name}}에게 알려지고, 스스로 다시 요청하지 않아요."
     },
+    "pause": {
+      "button": "모든 에이전트와 루틴 일시 중지",
+      "title": "모든 에이전트와 루틴이 일시 중지됐어요",
+      "by": "{{name}}이(가) 일시 중지함 · {{ago}}",
+      "byYou": "내가 일시 중지함 · {{ago}}",
+      "resume": "재개"
+    },
     "columns": {
       "task": "작업",
       "state": "상태",
@@ -23488,6 +23499,7 @@
       "computerOffline": "컴퓨터 대기 중",
       "plan": "요금제 초기화 대기 중",
       "budget": "예산 초기화 대기 중",
+      "paused": "일시 중지됨",
       "queued": "대기 중",
       "stopping": "중지하는 중…",
       "stopped": "중지됨"

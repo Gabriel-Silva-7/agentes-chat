@@ -7445,6 +7445,7 @@
         "no_ai_plan_tools": "プランのAIがagentes.chatの外のツールを使おうとしました。",
         "person_limit": "依頼した人が今月の利用上限に達しました。",
         "org_paused": "ワークスペースのエージェントは一時停止中です。",
+        "org_agents_paused": "管理者がすべてのエージェントを一時停止しました。",
         "org_suspended": "ワークスペースは利用できません。",
         "org_deleting": "ワークスペースは削除中です。",
         "agent_paused": "エージェントは一時停止中です。",
@@ -19915,6 +19916,8 @@
       "approvalRuleAdded": "エージェントの操作を今後ずっと承認しました",
       "approvalRuleRemoved": "エージェントの操作で再び承認を求めるようにしました",
       "accentChanged": "ワークスペースのアクセントカラーを変更",
+      "agentsPaused": "すべてのエージェントとルーティンを一時停止",
+      "agentsResumed": "すべてのエージェントとルーティンを再開",
       "publicLinkEnded": "ファイルの公開リンクが停止されました",
       "publicLinkRestored": "ファイルに再び公開リンクを作成できるようになりました",
       "routineScriptUndone": "ルーティンをエージェントに戻しました",
@@ -22803,6 +22806,7 @@
     "createUnpaidOpen": "{{name}}を開く",
     "createInactive": "まだ有効になっていないワークスペースがすでにあるため、現在は別のワークスペースを作成できません。",
     "agentPaused": "このエージェントは現在一時停止中です。",
+    "agentsPaused": "管理者がすべてのエージェントを一時停止しました。",
     "onHold": "このワークスペースは保留中です: {{reason}}",
     "suspendedFor": "このワークスペースは停止されています: {{reason}}",
     "bannerSub": "エージェントは一時停止されています。",
@@ -23476,6 +23480,13 @@
       "fromRoutine": "ルーティン「{{name}}」から始まりました",
       "stopNote": "止めると{{name}}に伝わり、自分からは依頼し直しません。"
     },
+    "pause": {
+      "button": "すべてのエージェントとルーティンを一時停止",
+      "title": "すべてのエージェントとルーティンが一時停止中です",
+      "by": "{{name}}が一時停止 · {{ago}}",
+      "byYou": "あなたが一時停止 · {{ago}}",
+      "resume": "再開"
+    },
     "columns": {
       "task": "タスク",
       "state": "状態",
@@ -23496,6 +23507,7 @@
       "computerOffline": "コンピューター待ち",
       "plan": "プランのリセット待ち",
       "budget": "予算のリセット待ち",
+      "paused": "一時停止中",
       "queued": "待機中",
       "stopping": "停止しています…",
       "stopped": "停止"

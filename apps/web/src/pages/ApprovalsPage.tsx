@@ -1181,6 +1181,12 @@ function DecisionBar({
         </p>
       </div>
     );
+  if (p === "queued" && a.agentsPaused)
+    return (
+      <div className={cx("ap-bar", floating && "ap-bar--float")}>
+        <p className="ap-bar__text">{t("standing.agentsPaused")}</p>
+      </div>
+    );
   if (p === "running")
     return (
       <div className={cx("ap-bar", floating && "ap-bar--float")}>

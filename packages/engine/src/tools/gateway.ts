@@ -573,7 +573,7 @@ const shownOf = (tool: Pick<ToolDefinition, "external"> | null | undefined, text
  * An approved action already claimed (it runs at most once): what it returned, or, with nothing recorded
  * (it still runs elsewhere, or a restart or a dropped connection cut it), that it may not have finished.
  */
-const ranBefore = (approval: { result: unknown }): ToolOutput =>
+export const ranBefore = (approval: { result: unknown }): ToolOutput =>
   (approval.result as ToolOutput | null) ?? {
     content:
       "This approved action was already started and its result isn't recorded: it may still be running, or it was cut off before finishing. Check its state before doing it again.",

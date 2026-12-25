@@ -467,7 +467,14 @@ export async function resetWorkspace(
       select org_id, ${made.id}::uuid, user_id from ${organizationMembers} where org_id = ${orgId}::uuid`);
     await tx
       .update(organizations)
-      .set({ onboardingStep: "context", onboardedAt: null, resetRequestedAt: null, resetRequestedBy: null })
+      .set({
+        onboardingStep: "context",
+        onboardedAt: null,
+        resetRequestedAt: null,
+        resetRequestedBy: null,
+        agentsPausedAt: null,
+        agentsPausedByUserId: null,
+      })
       .where(eq(organizations.id, orgId));
     await recordAudit(tx, {
       orgId,

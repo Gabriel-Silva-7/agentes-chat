@@ -61,9 +61,10 @@ import {
 import { lodiFor, postFromLodi, saidOnce, setCardOnMessage } from "./right-hand-proactive";
 import { createRoutine, type RoutineDeps } from "./routines";
 import { localDate, nextOccurrence, type ScheduleRule } from "./rrule";
+import { AGENTS_PAUSED_WAIT } from "./run-state";
 import { runErrorDetail } from "./runs";
 import { userVisibleChannels } from "./search";
-import { openOrg } from "./standing";
+import { agentsOn, openOrg } from "./standing";
 import { channelReaderSql, taskSeenSql } from "./task-access";
 import { leadFromFacts, type WeekFacts, type WeekLeadWriter } from "./team-week-lead";
 import { listWaiting } from "./waiting";
@@ -835,7 +836,8 @@ export async function buildTeamDay(
             and r.created_at >= ${new Date(w.start.getTime() - DAY_REACH_MS).toISOString()}::timestamptz
             and ${ended} >= ${start}::timestamptz and ${ended} < ${end}::timestamptz)
           or (r.status = 'waiting_input'
-            and coalesce(coalesce(r.state, r.transcript)->'waitingForBrain'->>'code', 'work_queue') <> 'work_queue'
+            and coalesce(coalesce(r.state, r.transcript)->'waitingForBrain'->>'code', 'work_queue')
+              not in ('work_queue', ${AGENTS_PAUSED_WAIT})
             and coalesce(case when jsonb_typeof(coalesce(r.state, r.transcript)->'waitingForBrain'->'since') = 'number'
                 then (coalesce(r.state, r.transcript)->'waitingForBrain'->>'since')::numeric end,
               extract(epoch from r.updated_at) * 1000) <= ${w.end.getTime() - HELD_MS}))
@@ -1245,7 +1247,7 @@ export async function nearTeamWeeks(db: Database, now: Date): Promise<NearTeamWe
             ${weekly} and ${hoursSince(lodiPrefsSql.weekHour, tz)} <= ${window}
               and not ${queued(weekKeySql)} as week_near
           from organization_members m
-          join organizations on organizations.id = m.org_id and ${openOrg}
+          join organizations on organizations.id = m.org_id and ${openOrg} and ${agentsOn}
           left join organization_settings s on s.org_id = m.org_id
           cross join lateral (select ${zoneSql(sql`s.timezone`, sql`'UTC'`)} as tz,
             ${zoneSql(sql`m.timezone`, zoneSql(sql`s.timezone`, sql`'UTC'`))} as day_tz) z

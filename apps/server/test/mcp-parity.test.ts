@@ -407,6 +407,8 @@ const APPROVED_AHEAD =
 const AT_THE_DEVICE = "needs the person at the screen or the device";
 const WORK_DESTINATION = "the requester chooses where work continues on the progress card in chat (ADR 0121)";
 const WORKSPACE_SWITCH = "the workspace's own CAPTCHA switch and cancellation controls, not a general agent action";
+const AGENTS_PAUSE =
+  "an admin's own switch over every agent, pressed in the task manager: no program or agent stops or starts them all (ADR 0340)";
 const BILLING = "payment and plan changes stay on the billing pages; workspace_admin billing_link opens them";
 const CODING =
   "a connected coding app can read a task, but choosing a destination and directly steering its sessions stay in chat (ADR 0320)";
@@ -456,6 +458,8 @@ const APP_ONLY: Record<string, string> = {
   "POST /uploads/:uploadId/finish": "bytes from a device, in parts",
   "DELETE /uploads/:uploadId": "bytes from a device, in parts",
   "POST /runs/:runId/work-thread": WORK_DESTINATION,
+  "POST /agents-pause": AGENTS_PAUSE,
+  "DELETE /agents-pause": AGENTS_PAUSE,
   "POST /channels/:channelId/summary": OWN_SUMMARY,
   "PUT /captcha": WORKSPACE_SWITCH,
   "POST /captcha/:attemptId/cancel": WORKSPACE_SWITCH,

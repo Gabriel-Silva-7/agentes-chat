@@ -7752,6 +7752,7 @@
         "no_ai_plan_tools": "Die KI des Abos wollte ein Werkzeug außerhalb von agentes.chat nutzen.",
         "person_limit": "Die anfragende Person hat ihr Nutzungslimit für diesen Monat erreicht.",
         "org_paused": "Die Agenten des Workspace sind pausiert.",
+        "org_agents_paused": "Ein Admin hat alle Agenten pausiert.",
         "org_suspended": "Der Workspace ist nicht verfügbar.",
         "org_deleting": "Der Workspace wird gelöscht.",
         "agent_paused": "Der Agent ist pausiert.",
@@ -20628,6 +20629,8 @@
       "approvalRuleAdded": "Hat eine Aktion eines Agenten dauerhaft freigegeben",
       "approvalRuleRemoved": "Hat eine Aktion eines Agenten wieder freigabepflichtig gemacht",
       "accentChanged": "Hat die Akzentfarbe des Workspace geändert",
+      "agentsPaused": "Hat alle Agenten und Routinen pausiert",
+      "agentsResumed": "Hat alle Agenten und Routinen fortgesetzt",
       "publicLinkEnded": "Der öffentliche Link einer Datei wurde beendet",
       "publicLinkRestored": "Eine Datei kann wieder einen öffentlichen Link haben",
       "routineScriptUndone": "Hat eine Routine an ihren Agenten zurückgegeben",
@@ -23559,6 +23562,7 @@
     "createUnpaidOpen": "{{name}} öffnen",
     "createInactive": "Du hast schon einen Workspace, der noch nicht aktiv ist, daher kannst du vorerst keinen weiteren erstellen.",
     "agentPaused": "Dieser Agent ist vorerst pausiert.",
+    "agentsPaused": "Ein Admin hat alle Agenten pausiert.",
     "onHold": "Dieser Workspace ist angehalten: {{reason}}",
     "suspendedFor": "Dieser Workspace ist gesperrt: {{reason}}",
     "bannerSub": "Die Agenten sind pausiert.",
@@ -24253,6 +24257,13 @@
       "fromRoutine": "von der Routine {{name}} begonnen",
       "stopNote": "Wenn du sie stoppst, erfährt {{name}} das und fragt nicht von selbst noch einmal."
     },
+    "pause": {
+      "button": "Alle Agenten und Routinen pausieren",
+      "title": "Alle Agenten und Routinen sind pausiert",
+      "by": "Von {{name}} pausiert · {{ago}}",
+      "byYou": "Von dir pausiert · {{ago}}",
+      "resume": "Fortsetzen"
+    },
     "columns": {
       "task": "Aufgabe",
       "state": "Status",
@@ -24273,6 +24284,7 @@
       "computerOffline": "Wartet auf den Computer",
       "plan": "Wartet auf das Abo",
       "budget": "Wartet auf das Budget",
+      "paused": "Pausiert",
       "queued": "In der Warteschlange",
       "stopping": "Wird gestoppt…",
       "stopped": "Gestoppt"

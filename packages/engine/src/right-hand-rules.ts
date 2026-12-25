@@ -13,7 +13,7 @@ import { maySql } from "./permissions";
 import { personLocale } from "./requester";
 import { defineLodiLane } from "./right-hand-lane";
 import { lodiFor, lodiSwitches, postFromLodi, saidKey, saidOnce } from "./right-hand-proactive";
-import { openOrg } from "./standing";
+import { agentsOn, openOrg } from "./standing";
 
 /**
  * The right hand spreads the rules people give and settles the instructions that disagree (ADR 0177, addendum of
@@ -373,6 +373,7 @@ export async function enqueueInstructionConflicts(db: Database, now: Date): Prom
     .where(
       and(
         openOrg,
+        agentsOn,
         sql`coalesce(${schema.organizationSettings.teamWatch}, true)`,
         sql`not exists (select 1 from outbox ob where ob.dedupe_key = ${key})`,
       ),

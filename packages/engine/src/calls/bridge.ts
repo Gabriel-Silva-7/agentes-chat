@@ -51,7 +51,7 @@ import { isRightHand } from "../right-hand";
 import { toolMachineId } from "../right-hand-seats";
 import { ACTIVE_RUN_STATUSES } from "../run-inbox";
 import { NO_AI } from "../runs";
-import { accountInUse, assertCanWork } from "../standing";
+import { AgentsPausedError, accountInUse, assertCanWork } from "../standing";
 import { tellSurfaceMeeting } from "../surfaces/deliveries";
 import { untrustedBlock } from "../untrusted";
 import { agentRingNote, followAgentRing } from "./agent-rings";
@@ -122,6 +122,7 @@ import {
   notTheirs,
   ownVoiceReply,
   ownVoiceWarm,
+  pausedInCall,
   unableToAnswer,
 } from "./voice-ai";
 import { callWorkWait, callWorkWaits, ownZone, runWaitNow, waitLine, waitNote } from "./waits";
@@ -794,6 +795,8 @@ export async function voiceReply(
   const guested = guests.length > 0;
   if (guested && speaker && (await guestRefusal(deps.db, call, agent, speaker)))
     throw notTheirs(await personLocale(deps.db, speaker, input.lang ?? (await spokenLang(deps.db, call.id, speaker))));
+  const asker = outside ? outside.byUserId : speaker;
+  const localeOf = async () => personLocale(deps.db, asker, input.lang ?? (await spokenLang(deps.db, call.id, asker)));
   const since = new Date((seat.joinedAt ?? call.startedAt).getTime() - JOIN_GRACE_MS);
   const [placed, stage, control, off, zone, wait, chat] = await Promise.all([
     !guested && input.agentId === call.startedByAgentId ? agentRingNote(deps.db, call) : null,
@@ -804,7 +807,9 @@ export async function voiceReply(
     guested ? null : callWorkWait(deps.db, call, input.agentId),
     guested ? [] : callChat(deps.db, call, CHAT_NOTE_MESSAGES, CHAT_NOTE_CHARS, { since }),
     // The workspace's standing is checked by the gateway; an agent on hold is checked here.
-    assertCanWork(deps.db, call.orgId, input.agentId),
+    assertCanWork(deps.db, call.orgId, input.agentId).catch(async (error) => {
+      throw error instanceof AgentsPausedError ? pausedInCall(await localeOf(), outside !== null) : error;
+    }),
   ]);
   const screenOff =
     off?.why === "permission" || off?.why === "switch"
@@ -850,7 +855,6 @@ export async function voiceReply(
     return { messages: withScreen(spoken, screen, camera), tools: [SCREEN_TOOL] };
   };
   if (await callsOnOwnAi(deps, call.orgId)) {
-    const asker = outside ? outside.byUserId : speaker;
     await ownVoiceReply(
       deps,
       {
@@ -869,7 +873,7 @@ export async function voiceReply(
           ...(camera ? [{ name: `${camera.name}'s camera now`, mediaType: camera.mediaType, data: camera.data }] : []),
         ],
         onKey: (model) => ({ ...talk(modelProvider(model) === "anthropic"), maxTokens: input.maxTokens }),
-        locale: async () => personLocale(deps.db, asker, input.lang ?? (await spokenLang(deps.db, call.id, asker))),
+        locale: localeOf,
         ...(input.signal ? { signal: input.signal } : {}),
       },
       say,

@@ -1535,6 +1535,9 @@ describe("agent page rules", () => {
     const run = { status: "failed", what: "x" } as Run;
     expect(runMatches(run, "failed", "", { where: "#eng", routine: false })).toBe(true);
     expect(runMatches(run, "routines", "", { where: "#eng", routine: false })).toBe(false);
+    const asking = { ...run, status: "waiting_input" };
+    expect(runMatches(asking, "waiting", "", { where: "#eng", routine: false })).toBe(true);
+    expect(runMatches({ ...asking, paused: true }, "waiting", "", { where: "#eng", routine: false })).toBe(false);
     expect(runMatches(run, "all", "eng", { where: "#eng", routine: false })).toBe(true);
     expect(lineChanges("a\nb", "a\nc\nb")).toEqual({ changed: 0, added: 1, removed: 0 });
     // An edited line is one changed line, not one added and one removed.

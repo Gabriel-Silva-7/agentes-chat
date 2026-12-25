@@ -21,7 +21,7 @@ import { type RouterDeps, routeMessage } from "./router";
 import { inChannelRun } from "./run-scope";
 import { bodyCode } from "./run-tools";
 import { type AgentRun, NO_AI, replyThreadOf, runErrorDetail, workStep } from "./runs";
-import { assertCanWork, billingHold } from "./standing";
+import { assertAgentsOn, assertCanWork, billingHold } from "./standing";
 import { redactCredentials } from "./tool-detail";
 import { continueUsagePause, usagePauseCardOf } from "./usage-pause";
 import { withWikiLinks } from "./wiki-links";
@@ -629,6 +629,7 @@ export async function answerNow(
     : (await requireChannelAccess(deps.db, userId, orgId, message.channelId)).membership;
   // Refused here, first: a key saved earlier reads as ready, and the restarted run would only be refused again.
   await assertCanWork(deps.db, orgId);
+  await assertAgentsOn(deps.db, orgId);
   if (usage) return continueUsagePause(deps, userId, membership, message, usage);
   const card = noAiCardOf(message);
   if (card?.routineId) return runRoutineAgain(deps, userId, orgId, card);

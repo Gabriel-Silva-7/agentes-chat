@@ -14,6 +14,7 @@ import { deferEventRun } from "./routine-events";
 import { endRoutineRun, enqueueAiLook, ROUTINE_AI_WAIT_CLEAR_MS } from "./routine-ledger";
 import { routineThinker } from "./routine-model";
 import { endOpenRoutineRun, pauseRoutine, ROUTINE_CATCH_UP_MS, routineJobAlive } from "./routine-state";
+import { AGENTS_PAUSED_WAIT } from "./run-state";
 import { type AgentRun, waitsForComputer } from "./runs";
 
 const { agents, routines, routineRuns, agentRuns, agentRunSteps, machines } = schema;
@@ -319,8 +320,10 @@ export async function makeWayForRun(
       leaving.push({ rr, ar, code: usageCode === "budget" ? "waiting_budget" : "waiting_plan" });
       continue;
     }
-    // In line for room on an online computer: it keeps its place and this slot gives way.
-    if (ar.status === "waiting_input" && usageWait?.code === "busy") return blocked("previous_waiting");
+    // In line for room on an online computer, or to go on after a pause of all agents: it keeps its place and this slot
+    // gives way.
+    if (ar.status === "waiting_input" && (usageWait?.code === "busy" || usageWait?.code === AGENTS_PAUSED_WAIT))
+      return blocked("previous_waiting");
     if (ar.status === "waiting_input" && ar.waitingMachineId) {
       const code = waitsForComputer(usageWait?.code) ? "waiting_computer" : "waiting_ai";
       leaving.push({ rr, ar, code, stalledOn: ar.waitingMachineId, reason: usageWait?.code });

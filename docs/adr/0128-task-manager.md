@@ -169,3 +169,10 @@ finish", with no reason and no way on.
   counts as worked, since what the CLI did there by itself leaves no step. Long work goes on from its end; a routine's
   run as its "Run now".
 - A run that another went on from keeps a `context` step with `continuedRunId`, and is no task that ended.
+
+## Addendum (2026-12-25): pausing every agent
+
+An admin pauses every agent and routine from this page, and resumes them (ADR 0340). `paused` in the read says since
+when and who; null while they work, absent on an older server. Paused, that is the first row of what holds the work,
+with Resume for admins. A task it parked has `wait.code` `agents_paused` and reads "Paused"; its `held` is
+`computer_busy`, so an app that doesn't know the pause says it waits its turn, never that someone must answer.

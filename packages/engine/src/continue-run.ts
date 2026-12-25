@@ -1,5 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, type Database, eq, gte, inArray, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, gte, inArray, isNotNull, or, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "./audit";
 import { runBrainOf } from "./brains/select";
 import { canceledBy, mayContinueRun, runRequester, stillReads } from "./cancel";
@@ -19,9 +19,11 @@ import { ACTIVE_RUN_STATUSES, takeInbox } from "./run-inbox";
 import { placeAfter } from "./run-scope";
 import { runState } from "./run-state";
 import { addRunStep, continuableEnd, creditStopSql, INTERRUPTED_BY_RESTART, replyThreadOf } from "./runs";
+import { assertAgentsOn } from "./standing";
+import { ranBefore } from "./tools/gateway";
 import { announceWork, progressNoteText, reopenWork, updatesThreadOf } from "./works";
 
-const { agentRuns, agents, messages, channels, users } = schema;
+const { agentRuns, agents, approvals, messages, channels, users } = schema;
 
 /**
  * "Continuar" under a reply a person stopped (`POST …/runs/{runId}/continue`):
@@ -42,6 +44,7 @@ export async function continueRun(
 ): Promise<{ runId: string }> {
   const { db } = deps;
   const membership = await requireActiveMembership(db, userId, orgId);
+  await assertAgentsOn(db, orgId);
   const [row] = await db
     .select({
       run: agentRuns,
@@ -134,7 +137,7 @@ export async function continueRun(
     : `[${person?.name ?? "A person"} asked you to continue from where you stopped.]${
         work?.progressNote ? `\n\n${progressNoteText(work.progressNote)}` : ""
       }${cut ? cutText(cut) : ""}`;
-  const transcript = continuedTranscript(carried, line, Boolean(cut));
+  const transcript = continuedTranscript(await withActionsRun(db, carried), line, Boolean(cut));
   const request = carried.request ?? row.request;
   if (request) transcript.request = request;
   // What people passed on to the work that it never read before it stopped (`endWork`): the next run reads it first,
@@ -322,6 +325,30 @@ async function answerAnywayText(
   }).catch(() => anyway);
 }
 
+/**
+ * `t` with what its approved actions came to, read from their requests: one may still run as the person continues, and
+ * one whose worker died left nothing on the transcript. Without it the next run is told they never ran.
+ */
+export async function withActionsRun(db: Database, t: Transcript): Promise<Transcript> {
+  const open = (t.pending?.calls ?? []).flatMap((c) => (!c.result && c.approvalId ? [c.approvalId] : []));
+  if (!t.pending || open.length === 0) return t;
+  const ran = await db
+    .select({ id: approvals.id, result: approvals.result })
+    .from(approvals)
+    .where(and(inArray(approvals.id, open), or(isNotNull(approvals.executedAt), isNotNull(approvals.result))));
+  const calls = t.pending.calls.map((c) => {
+    const action = ran.find((a) => a.id === c.approvalId);
+    if (c.result || !action) return c;
+    const { content, isError } = ranBefore(action);
+    // Nothing recorded: it began, and nobody knows its end.
+    return {
+      ...c,
+      result: { content, isError: isError === true, ...(action.result ? {} : { cutShort: true as const }) },
+    };
+  });
+  return { ...t, pending: { calls } };
+}
+
 /** The stop-and-send message left the stopped run's inbox before the restart (handed on already). */
 class AlreadyHandedOn extends Error {}
 
@@ -370,6 +397,7 @@ export async function restartAfterStopAndSend(
   const line = `[${person?.name ?? "A person"} stopped you to say this:]\n\n${said.body}`;
   // It goes on where the stopped run answers, wherever the message that stopped it is (ADR 0214).
   const place = placeAfter(stopped, said);
+  const carried = await withActionsRun(db, transcript);
   const newRunId = Bun.randomUUIDv7();
   const created = await db
     .transaction(async (tx) => {
@@ -387,7 +415,7 @@ export async function restartAfterStopAndSend(
           // The person's message is its stretch (ADR 0089).
           hop: 1,
           stretchId: said.id,
-          transcript: continuedTranscript(transcript, line) as unknown as Record<string, unknown>,
+          transcript: continuedTranscript(carried, line) as unknown as Record<string, unknown>,
           issueId: stopped.issueId,
           brainSessionId: stopped.brainSessionId,
         })

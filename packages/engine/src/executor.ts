@@ -21,6 +21,7 @@ import {
   type Executor,
   eq,
   gt,
+  gte,
   inArray,
   isNull,
   ne,
@@ -68,6 +69,7 @@ import { announceAgentStatus, askRunStatus, soleStatusPick, startRunStatus, stat
 import { TECHNICAL_STYLE_LINE } from "./agent-style";
 import { type Agent, getAgentCached } from "./agents";
 import { agentsDmReads, readerOfRun } from "./agents-dm-reads";
+import { stillPaused, wakePausedRun } from "./agents-pause";
 import { reachFamily } from "./agents-reach";
 import { planKeyFallbackOn } from "./ai-accounts/fallback";
 import { insertPlanAsk, refusedFiring } from "./ai-accounts/plan-ask";
@@ -172,7 +174,10 @@ import { CALL_PERSON_TOOL } from "./calls/tool-names";
 import { callOfRun } from "./calls/tools";
 import { callWorkWaits } from "./calls/waits";
 import {
+  cancelTurnThere,
+  isPause,
   isShutdown,
+  pauseLocalRun,
   REROUTED,
   RUN_HEARTBEAT_MS,
   RUN_STALE_MS,
@@ -465,6 +470,7 @@ import { runRoutineScript, type ScriptFiring } from "./routine-scripts/run";
 import { PROPOSE_SCRIPT_TOOL, scriptOffer } from "./routine-scripts/tool";
 import {
   ACTIVE_RUN_STATUSES,
+  handOnMessages,
   personAmong,
   type ReleaseReason,
   releaseHeldInbox,
@@ -476,7 +482,7 @@ import {
   whileHeld,
 } from "./run-inbox";
 import { deliverNoticeToRun } from "./run-resume";
-import { runState } from "./run-state";
+import { AGENTS_PAUSED_WAIT, runState } from "./run-state";
 import { issueRunToolToken, revokeRunToolTokens } from "./run-tool-tokens";
 import {
   type ArtifactLink,
@@ -559,7 +565,7 @@ import {
   spillPlan,
   spillTarget,
 } from "./spill";
-import { billingHold, standingErrorDetail, standingRefusal } from "./standing";
+import { AgentsPausedError, billingHold, pauseRefusal, standingErrorDetail, standingRefusal } from "./standing";
 import { personAskedLately, rerootRun, runStretchOf } from "./stretch";
 import { isStuck, noteStep, STUCK_END_NOTE, STUCK_END_REPLY_NOTE, STUCK_NOTE, type StuckState } from "./stuck";
 import { type SurfaceViewRef, VIEWS_PER_REPLY } from "./surfaces/views";
@@ -1047,6 +1053,8 @@ export interface Transcript {
     chain?: number;
     /** Waiting for room: which gate held it this time (`roomGate`'s cause, or the computer's own memory). */
     room?: RoomWaitCause;
+    /** Parked by a pause of all agents before it began: nothing else is stored, and its claim starts from nothing. */
+    fresh?: true;
   };
   /**
    * Long work paused near a limit (ADR 0118): `paused` once it was (it stays long work), `cardId` its card,
@@ -1160,15 +1168,16 @@ export interface Transcript {
    * computer once it is back (its session resumes), told which tools already ran so none is repeated.
    * `prompt`: what the interrupted turn was asked; `drops`: how many times this run was cut off after its turn said or
    * did something; `early`: cut before that, with nothing to redo (`MAX_EARLY_COMPUTER_DROPS`); `cause`: `restart`
-   * when our server stopped in the middle of the turn, not the computer; `plan_limit` when the
-   * plan refused the rest of the turn, `crash` when its CLI stopped halfway (neither one of the computer's drops).
+   * when our server stopped in the middle of the turn, not the computer; `pause` when an admin paused every agent;
+   * `plan_limit` when the plan refused the rest of the turn, `crash` when its CLI stopped halfway (none of them one of
+   * the computer's drops).
    */
   interruptedTurn?: {
     prompt: string;
     executed: string[];
     drops: number;
     early?: number;
-    cause?: "restart" | "plan_limit" | "crash";
+    cause?: "restart" | "pause" | "plan_limit" | "crash";
   };
   /**
    * The run's one try to go on by itself is spent: its computer turn stopped with an error after tools ran and was sent
@@ -1228,10 +1237,12 @@ export interface Transcript {
       askedAt?: number;
       /** A mission tool's own wait (a blocking decision, a review): its id; the answer comes as `result`. */
       waitId?: string;
-      result?: { content: string; isError: boolean; images?: ToolImage[] };
+      /** `cutShort`: a stop came while it ran, and its error may hide work it did. */
+      result?: { content: string; isError: boolean; images?: ToolImage[]; cutShort?: true };
     }[];
   };
 }
+type PendingCall = NonNullable<Transcript["pending"]>["calls"][number];
 
 /**
  * A brain's `error` event (or a plan `limit`), thrown inside the engine so it
@@ -1312,7 +1323,7 @@ const PREWARM_PROBE_MS = 50;
 const PREWARM_MIN_LEAD_MS = 1000;
 
 /** Waits a call isn't told of (`longWaitOf`): its tile went on showing the agent at work. */
-const QUIET_WAITS: ReadonlySet<string> = new Set(["busy", "work_queue", "machine_dropped"]);
+const QUIET_WAITS: ReadonlySet<string> = new Set(["busy", "work_queue", "machine_dropped", AGENTS_PAUSED_WAIT]);
 
 /** How long a run whose computer dropped mid-turn waits quietly for it before saying it is unavailable. */
 export const COMPUTER_DROP_GRACE_MS = 2 * 60_000;
@@ -1351,6 +1362,8 @@ const TELLS_EVERY_START: ReadonlySet<BrainKind> = new Set(["claude_code", "grok"
 const CALLS_TOLD_PROTOCOL = 77;
 /** How often parked work asked out loud, ready to go on, looks whether the agent's other work for that call is over. */
 const CALL_TURN_RETRY_MS = 3_000;
+/** How often a run whose requests were all decided looks whether the turn that asked them is over. */
+const ASKING_TURN_RETRY_MS = 3_000;
 /**
  * The same for a run a person waits on (`roomPeople`): its turn may fit the runner's person floor or its open CLI's
  * any moment, and a newer runner's `room.freed` usually comes first anyway.
@@ -1375,14 +1388,19 @@ export function interruptedTurnPrompt(
   const why =
     t.cause === "restart"
       ? "the server restarted (a restart on our side, not your computer)"
-      : t.cause === "plan_limit"
-        ? "the plan's usage limit was reached"
-        : t.cause === "crash"
-          ? "your program stopped before finishing"
-          : "the computer disconnected";
+      : t.cause === "pause"
+        ? "an admin paused all the agents, and has let them go on now"
+        : t.cause === "plan_limit"
+          ? "the plan's usage limit was reached"
+          : t.cause === "crash"
+            ? "your program stopped before finishing"
+            : "the computer disconnected";
+  // Nobody restarted anything: a command under way was stopped where it was.
+  const check =
+    t.cause === "pause" ? " If a command of yours was running, check what it did before running it again." : "";
   const list = (lines: string[]) => lines.map((line) => `- ${line}`).join("\n");
   return [
-    `Your previous turn was cut off because ${why}.${done} Pick up where you left off and finish it. What you were asked:`,
+    `Your previous turn was cut off because ${why}.${done}${check} Pick up where you left off and finish it. What you were asked:`,
     t.prompt,
     cut?.heard.length ? `What they wrote while you worked on it, still to answer:\n\n${cut.heard.join("\n\n")}` : null,
     cut?.said.length
@@ -1506,12 +1524,28 @@ export const CUT_AT_OUTPUT_LIMIT =
 export const CONTINUE_AFTER_CUT =
   "Your output limit cut your reply off. Go on exactly where it stopped, without repeating anything or starting over.";
 
-/** The result of a call in a step cut by a server restart that never started. */
-const NOT_RUN_BY_RESTART =
-  "Interrupted by a server restart before it ran: nothing was done. Call it again if it's still needed.";
-/** Put before the error of a call still running when a server restart began: the restart may be what ended it. */
-const CUT_BY_RESTART =
-  "A server restart began while this call ran: it may have stopped partway, after doing part of its work. Check before running it again. What it returned:";
+/** What a computer's next turn is asked when its last one had ended and only what came in since is left. */
+const TURN_OVER =
+  "Your last turn ended. Go on with what came in since, without starting the request over. If nothing is left to do, end without text.";
+
+/** What cut a step short, as its calls' results say it. */
+const cutBy = (reason: unknown) =>
+  isPause(reason) ? "pause of all agents" : isShutdown(reason) ? "server restart" : "person's stop";
+/** The result of a call in a step cut by a server restart or a pause that never started. */
+const notRunBy = (reason: unknown) =>
+  `Interrupted by a ${cutBy(reason)} before it ran: nothing was done. Call it again if it's still needed.`;
+/** Put before the error of a call still running when a server restart or a pause began: that may be what ended it. */
+const cutShortBy = (reason: unknown) =>
+  `A ${cutBy(reason)} began while this call ran: it may have stopped partway, after doing part of its work. Check before running it again. What it returned:`;
+
+/** The result of a call that began, stopped before anything of its end was recorded. */
+const CUT_BEFORE_RESULT = "You were cut off before its result came: it may have run. Check before doing it again.";
+
+/** What a waiting call of a computer brain came to. Its call is in the brain's session, so this goes back as text. */
+const decidedLineOf = ({ name, result }: Pick<PendingCall, "name" | "result">) =>
+  `${name}${result?.isError && !result.cutShort ? " (not done)" : ""}: ${result?.content ?? ""}`;
+const decidedCallsText = (lines: string[]) =>
+  `What a person decided on your waiting call${lines.length > 1 ? "s" : ""}:\n${lines.join("\n")}`;
 
 /** `by`: the name of the person who refused it, when known. `stranger`: a stranger's email is behind the run. */
 const toolResultFor = (
@@ -1624,7 +1658,14 @@ export async function executeRun(deps: EngineDeps, runId: string, options: RunJo
       .set({ heartbeatAt: new Date() })
       .where(and(eq(agentRuns.id, runId), eq(agentRuns.status, "running")))
       .catch(() => undefined);
-  const heartbeat = setInterval(() => void beat(), RUN_HEARTBEAT_MS);
+  const heartbeat = setInterval(() => {
+    void beat();
+    // A pause whose event never got here, or one that came as this run was starting: seen at its next beat.
+    if (prof.run)
+      void pauseRefusal(deps.db, prof.run.orgId)
+        .then((paused) => paused && pauseLocalRun(runId))
+        .catch(() => undefined);
+  }, RUN_HEARTBEAT_MS);
   const steerGate = { close: () => {} };
   try {
     return await executeRunInner(deps, runId, options, prof, abort.signal, steerGate);
@@ -1887,8 +1928,22 @@ async function executeRunInner(
         return;
       }
       // Decided while the computer turn that asked still runs: its job resumes the run when that turn ends
-      // (`suspendedByBridge`), so the brain's session never takes two turns at once.
-      if (stored?.pending?.calls.some((c) => c.inTurn) && (await runJobElsewhere(db, run.id, options.jobId))) return;
+      // (`suspendedByBridge`), so the brain's session never takes two turns at once. The other job may instead be a
+      // second decision's, of a turn cut without that end (a pause, a server that stopped or died): each would leave
+      // the run to the other, so this one looks again.
+      if (stored?.pending?.calls.some((c) => c.inTurn) && (await runJobElsewhere(db, run.id, options.jobId))) {
+        // At the slot's edge and named by it: looks never run side by side, or they would go on deferring to each other.
+        const slot = Math.floor(Date.now() / ASKING_TURN_RETRY_MS) + 1;
+        await enqueue(db, {
+          orgId: run.orgId,
+          kind: "agent_run.execute",
+          payload: { runId },
+          dedupeKey: `agent_run.execute:${runId}:asking-turn:${slot}`,
+          runAt: new Date(slot * ASKING_TURN_RETRY_MS),
+          maxAttempts: 4,
+        });
+        return;
+      }
       // Its approved actions go in the order they were asked on their card: behind another run's request still
       // waiting or not done yet, it keeps waiting, and that request settling wakes it (`approval-order.ts`).
       const held = await heldBehind(db, run.id);
@@ -1942,6 +1997,8 @@ async function executeRunInner(
     }
   }
   // status is `running` here.
+  const waitBefore = (run.transcript as unknown as Transcript | null)?.waitingForBrain;
+  if (waitBefore?.fresh) run = { ...run, transcript: null };
   prof.mark("claim");
   noteRunTrigger(run);
   if (fresh && options.routerMs !== undefined) prof.before("router", options.routerMs);
@@ -2069,6 +2126,8 @@ async function executeRunInner(
   };
   /** What it wrote as it stops on a person, for the call. Never said out loud: a confidential message (ADR 0190). */
   const lastWords = (m: Pick<Message, "body" | "meta"> | null) => (m && !isConfidential(m.meta) ? m.body : null);
+  /** Parked by an admin's pause of all agents (`parkForPause`). */
+  let pausedByAdmin = false;
   /** `outage`: parked on a provider outage (`parkOutage`), the apps say the provider is down, not that it asks. */
   const finished = async (
     status: "done" | "failed" | "waiting_approval" | "waiting_input" | "canceled",
@@ -2186,7 +2245,8 @@ async function executeRunInner(
     // Paused on a decision (an approval, a secret, a mission's): what came in during this turn and wasn't
     // read gets a run of its own; nothing sent to the agent waits behind the decision. Before the consultation hook:
     // a hand-off among them is being worked on again, not waiting on a person (`reportHandOffs`).
-    if ((status === "waiting_approval" || status === "waiting_input") && !run.background)
+    // Paused with every other agent, it keeps its inbox: it reads that when it goes on (`parkForPause`).
+    if ((status === "waiting_approval" || status === "waiting_input") && !run.background && !pausedByAdmin)
       await releaseHeldInbox(db, deps.pubsub, run.id).catch(() => null);
     // It answered another agent's question (ADR 0034), or a task the right hand handed it: the asker hears it.
     if (channelRow && answersHandOffs(channelRow))
@@ -2428,11 +2488,119 @@ async function executeRunInner(
     await fail(PERSON_LIMIT);
   };
 
+  /**
+   * The turn its last worker left running on the computer isn't there any more: the run goes back to the sweep as it
+   * found it (its beat old, its tokens untouched), which knows now that nothing of it lives (`turnGone`) and resumes or
+   * ends it as a turn cut.
+   */
+  const turnGone = async () => {
+    await deferred;
+    const t = transcript as Transcript;
+    const { beat, handedBack } = t.reattach ?? {};
+    delete t.reattach;
+    await addRunStep(db, run, "context", { turnGone: true, ...(handedBack ? { handedBack } : {}) });
+    await db
+      .update(agentRuns)
+      .set({ transcript: storedTranscript(t), ...(beat ? { heartbeatAt: new Date(beat) } : {}), updatedAt: new Date() })
+      .where(and(eq(agentRuns.id, run.id), eq(agentRuns.status, "running")));
+  };
+  /**
+   * An admin paused every agent: the run waits as it stands, what it did and what it was about to read kept, until
+   * Resume queues it again (`resumeAgents`). Only the wait is written, never the transcript: a call of its cut turn may
+   * still be writing its end there.
+   */
+  const parkForPause = async (since: Date) => {
+    // Its turn still runs on the computer, left there by a worker that is gone: it ends there, and the sweep brings the
+    // run back here as a turn cut, told what it did.
+    if (transcript?.reattach) {
+      if (deps.pubsub) await cancelTurnThere({ db, pubsub: deps.pubsub }, run.orgId, run.id).catch(() => {});
+      return turnGone();
+    }
+    const wait: NonNullable<Transcript["waitingForBrain"]> = {
+      kind: brainOf(run.brain),
+      machineId: "",
+      code: AGENTS_PAUSED_WAIT,
+      waitId: Bun.randomUUIDv7(),
+      // Woken while the same pause holds (its computer back, its account changed), its clock goes on.
+      since:
+        waitBefore?.code === AGENTS_PAUSED_WAIT && (waitBefore.since ?? 0) >= since.getTime()
+          ? waitBefore.since
+          : Date.now(),
+      ...(transcript ? {} : { fresh: true as const }),
+    };
+    const moved = await db.transaction(async (tx) => {
+      const parked = await transitionRun(tx, run.id, "running", "waiting_input", { waitingMachineId: null });
+      if (parked)
+        await tx
+          .update(agentRuns)
+          .set({
+            transcript: sql`jsonb_set(coalesce(${agentRuns.transcript}, '{}'::jsonb), '{waitingForBrain}', ${JSON.stringify(wait)}::jsonb)`,
+          })
+          .where(eq(agentRuns.id, run.id));
+      return parked;
+    });
+    if (!moved) throw new PermanentJobError("run changed state while executing");
+    pausedByAdmin = true;
+    if (transcript) transcript.waitingForBrain = wait;
+    // What people wrote to it since the pause is answered like any other message of theirs: that all agents are paused.
+    if (!run.background && moved.pendingMessageIds.length > 0) {
+      const late = await db
+        .select({ id: messages.id })
+        .from(messages)
+        .where(
+          and(
+            eq(messages.orgId, run.orgId),
+            inArray(messages.id, moved.pendingMessageIds),
+            eq(messages.authorType, "person"),
+            gte(messages.createdAt, since),
+          ),
+        );
+      await handOnMessages(
+        db,
+        deps.pubsub,
+        moved,
+        late.map((m) => m.id),
+      ).catch(() => null);
+    }
+    await widgetRunWaitChanged({ db, pubsub: deps.pubsub }, run).catch(() => {});
+    // In line, for every app: nobody is asked anything, and it goes on by itself.
+    await publishChannelEvent(deps.pubsub, event("waiting_input", undefined, undefined, "queued"));
+    const leaves = lineMachine ?? transcript?.roomAsk?.machineId;
+    if (leaves) await publishQueueChanged(deps.pubsub, run.orgId, leaves);
+    await finished("waiting_input", undefined, undefined, "queued");
+    // Resumed between the look and the park, or this process heard of it late: it goes on now.
+    if (!(await stillPaused(db, run.orgId))) await wakePausedRun(db, run, wait.waitId as string);
+  };
+
   // A workspace on hold or suspended, or this agent held (`standing.ts`): the run ends here and says why,
   // before it starts anything.
   // A billing hold keeps a person's message for after the plan: the agent's card says so, and it can be answered then.
   // Background work and an agent's call have nobody's message to keep: they end saying why.
   const refusal = await standingRefusal(db, run.orgId, run.agentId);
+  // An admin paused every agent (`agents-pause.ts`): what was under way waits for Resume. What a person writes meanwhile
+  // is answered at once, as on a hold, and they send it again after: nothing of theirs waits without a word.
+  if (refusal instanceof AgentsPausedError) {
+    const meanwhile =
+      !run.transcript &&
+      !run.background &&
+      claimedTrigger?.authorType === "person" &&
+      claimedTrigger.createdAt >= refusal.since;
+    if (!meanwhile) return parkForPause(refusal.since);
+    // Written from an outside chat, which shows no receipt: it is said there in a message.
+    const { surfaceOfRun } = await import("./surfaces/deliveries");
+    if (await surfaceOfRun(db, run.orgId, run.id)) {
+      const locale = await lineLocale(db, run.orgId, claimedTrigger.authorUserId, run.id);
+      const said = await insertMessage(db, {
+        orgId: run.orgId,
+        channelId: run.channelId,
+        threadId: replyThreadId,
+        author: { type: "agent", agentId: run.agentId, runId: run.id, hop: run.hop },
+        body: serverText(locale, "standing.agentsPaused"),
+      });
+      await publishMessageCreated(deps.pubsub, messageView(said));
+    }
+    return fail(refusal.message);
+  }
   if (refusal) {
     const kept =
       !run.background &&
@@ -3991,239 +4159,22 @@ async function executeRunInner(
     return true;
   };
 
-  // Back from waiting for the computer: it is tried again below. Asking for room again ends no wait anyone reads.
-  const backFromComputerWait = Boolean(transcript.waitingForBrain);
-  if (backFromComputerWait) {
-    delete transcript.waitingForBrain;
-    await saveTranscript(db, transcript);
-    if (!askingForRoom) await widgetRunWaitChanged({ db, pubsub: deps.pubsub }, run).catch(() => {});
-  }
-  // Resuming after approvals: run what was approved, report what was refused.
-  if (transcript.pending) {
-    // Read before this resume adds steps: what its other runs here did since it paused (`whileHeld`).
-    const meanwhile = await whileHeld(db, run).catch(() => null);
-    const blocks: ContentBlock[] = [];
-    const bridgedLines: string[] = [];
-    const decided: string[] = [];
-    /** A person decided one of them (an approval, a question, a secret), not another agent's answer: ADR 0089. */
-    let byPerson = false;
-    /**
-     * Who decided, by user id, each with their name as the run reads it: not always the person who asked the agent
-     * (`decidedByLine` says whom its reply is for).
-     */
-    const deciders = new Map<string, string>();
-    /** Its answer leaves with no card, so it never learns who here decided. */
-    const stranger = strangerMail(await authority());
-    const addDecider = (userId: string, name: string) => {
-      if (!stranger && !deciders.has(userId)) deciders.set(userId, name);
-    };
-    /** Its requests withdrawn because their need was met here (`parked-asks.ts`): what each call reads instead. */
-    const moot = transcript.mootRequests ?? {};
-    /** Calls nobody decided: withdrawn as moot. Only those leave it free to stay quiet. */
-    let mootCalls = 0;
-    /** Its requests settled here: the agent's runs waiting behind them on their card go next (`wakeLine`). */
-    const settled: Approval[] = [];
-    /** An approved call started a wait: the run waits on it before going on. */
-    let waitsAgain = false;
-    const followUpQuestions: PauseRequests["questions"] = [];
-    for (const call of transcript.pending.calls) {
-      let result = call.result;
-      const mootText = moot[call.questionId ?? call.secretRequestId ?? call.waitId ?? call.approvalId ?? ""];
-      if (!result && call.secretRequestId) {
-        const [request] = await db.select().from(secretRequests).where(eq(secretRequests.id, call.secretRequestId));
-        if (request?.status === "delivered" || request?.status === "declined") {
-          byPerson = true;
-          // Only the person it was asked of can deliver or decline it.
-          addDecider(request.requestedForUserId, await deciderName(db, request.requestedForUserId, null));
-        }
-        result =
-          request?.status === "canceled" && mootText
-            ? { isError: false, content: mootText }
-            : { isError: false, ...secretResult(request, await savedKeyNames(db, request)) };
-        await addRunStep(db, run, "tool_result", {
-          toolUseId: call.toolUseId,
-          name: call.name,
-          isError: result.isError,
-          content: cutText(result.content, 4000),
-          data: { secretRequestId: call.secretRequestId },
-        });
-      } else if (!result && call.questionId) {
-        const [question] = await db.select().from(agentQuestions).where(eq(agentQuestions.id, call.questionId));
-        if (question?.status === "answered" || question?.status === "dismissed") {
-          byPerson = true;
-          if (question.answeredByUserId)
-            addDecider(question.answeredByUserId, await deciderName(db, question.answeredByUserId, null));
-        }
-        if (call.codingLaunch) {
-          const pending = call.codingLaunch;
-          // These grants were resolved for this resume, including changes to the agent's approval policy.
-          const mayLaunch = (id: string) =>
-            granted.some(
-              (tool) =>
-                tool.connectionId === id &&
-                codingToolBaseName(tool.name) === "start_coding_task" &&
-                (pending.approved || !isSensitive(tool)),
-            );
-          result = deps.connectors
-            ? await resumeCodingLaunch(
-                { db, pubsub: deps.pubsub, connectors: deps.connectors },
-                { ...ctx, toolUseId: call.toolUseId },
-                pending,
-                question,
-                mayLaunch,
-              )
-            : { isError: true, content: "The coding connection is unavailable. Do not retry." };
-          if (!result.isError && pending.posted)
-            absorbToolData(transcript, { mediaSent: true, saidNow: pending.posted });
-          delete call.codingLaunch;
-        } else {
-          result =
-            question?.status === "canceled" && mootText
-              ? { isError: false, content: mootText }
-              : { isError: false, ...questionResult(question, call.name) };
-        }
-        await addRunStep(db, run, "tool_result", {
-          toolUseId: call.toolUseId,
-          name: call.name,
-          isError: result.isError,
-          content: cutText(result.content, 4000),
-          data: { questionId: call.questionId },
-        });
-      } else if (!result && call.approvalId) {
-        const [approval] = await db.select().from(approvals).where(eq(approvals.id, call.approvalId));
-        const decider = approval?.decidedByUserId
-          ? await deciderName(db, approval.decidedByUserId, approval.decidedForUserId ?? null)
-          : undefined;
-        if (decider && approval?.decidedByUserId) {
-          byPerson = true;
-          addDecider(approval.decidedByUserId, decider);
-        }
-        if (approval) settled.push(approval);
-        // Approved before a request asked ahead of it on its card was refused or expired: it doesn't run.
-        const before = approval?.status === "approved" && !approval.executedAt ? await notRunAfter(db, approval) : null;
-        if (approval && before) {
-          result = { content: notRunText(before), isError: true };
-          const kept = await markNotRun(db, approval.id, before);
-          if (kept) await publishApproval({ db, pubsub: deps.pubsub }, kept, "approval.decided").catch(() => {});
-        } else if (approval?.status === "approved" && deps.tools) {
-          const output = await deps.tools.executeApproved(ctx, approval);
-          // A coding thread opened after approval can already be the visible reply, just as in the live tool loop.
-          if (!output.isError && output.data?.codingTaskId && output.data.mediaSent)
-            absorbToolData(transcript, output.data);
-          // The approvals screen shows it ran (and what came back).
-          const [ran] = await db.select().from(approvals).where(eq(approvals.id, approval.id));
-          if (ran) await publishApproval({ db, pubsub: deps.pubsub }, ran, "approval.decided").catch(() => {});
-          if (output.waitForAnswer?.kind === "coding") {
-            const { launch, ...question } = output.waitForAnswer;
-            delete call.approvalId;
-            call.questionId = Bun.randomUUIDv7();
-            call.codingLaunch = launch;
-            followUpQuestions.push({ id: call.questionId, toolUseId: call.toolUseId, ...question });
-            waitsAgain = true;
-            continue;
-          }
-          // An approved call that starts a wait (`browser_solve`'s attempt) is waited on as in the live tool loop.
-          const wait = !call.bridged && !output.isError ? waitOf(output.data) : null;
-          if (wait) {
-            call.waitId = wait.id;
-            waitsAgain = true;
-            continue;
-          }
-          result = { content: output.content, isError: output.isError === true };
-        } else if (approval?.status === "canceled" && mootText) {
-          // Replaced by its newer request (`supersedeApprovals`), or no longer asked (`releaseUnasked`): nothing was
-          // decided here.
-          result = { isError: false, content: mootText };
-        } else {
-          result = toolResultFor(approval, stranger ? undefined : decider, stranger);
-          if (approval?.status === "refused" && !call.bridged) {
-            transcript.refusedToolIds ??= [];
-            transcript.refusedToolIds.push(call.toolUseId);
-          }
-        }
-      }
-      // Kept on the call: when another call still waits, the run waits again and these aren't asked or run twice.
-      if (result) call.result = result;
-      const line = `${call.name}${result?.isError ? " (not done)" : ""}: ${result?.content ?? ""}`;
-      if (mootText && result?.content === mootText) mootCalls++;
-      // Cut in the middle: a result in an outside envelope keeps its end and closing marker. A moot one decided nothing.
-      else decided.push(truncateOutput(line, DECIDED_LINE_MAX));
-      // A computer brain's call (through the bridge): its tool_use is in the brain's session, so the
-      // result goes back as text in the resumed session.
-      if (call.bridged) {
-        bridgedLines.push(line);
-        continue;
-      }
-      blocks.push({
-        type: "tool_result",
-        toolUseId: call.toolUseId,
-        content: result?.content ?? "",
-        ...(result?.isError ? { isError: true } : {}),
-      });
-    }
-    await wakeLine(db, settled).catch(() => {});
-    if (waitsAgain) {
-      if (byPerson) transcript.answerOwed = true;
-      const pause = await db.transaction(async (tx) => {
-        const posted = await postPauseCards(tx, run, {
-          approvals: [],
-          questions: followUpQuestions,
-          secretRequestIds: [],
-        });
-        transcript.postedCount += posted.messages.length;
-        if (
-          !(await transitionRun(tx, run.id, "running", "waiting_input", { transcript: storedTranscript(transcript) }))
-        )
-          throw new PermanentJobError("run changed state while executing");
-        return posted;
-      });
-      await publishPauseCards(deps, run, pause);
-      await publishChannelEvent(deps.pubsub, event("waiting_input"));
-      await widgetRunWaitChanged({ db, pubsub: deps.pubsub }, run).catch(() => {});
-      await finished("waiting_input");
-      return;
-    }
-    if (blocks.length > 0) transcript.messages.push({ role: "user", content: blocks });
-    if (bridgedLines.length > 0) {
-      resumeText = `What a person decided on your waiting call${bridgedLines.length > 1 ? "s" : ""}:\n${bridgedLines.join("\n")}`;
-    }
-    // Where its reply lands: its conversation, or where a routine's background run reports (ADR 0053 §4), whose room
-    // nobody reads.
-    const replyChannelId =
-      (run.background && routineBriefOf(triggerMessage?.meta)?.deliverTo.channelId) || run.channelId;
-    const decidedLine = await decidedByLine(db, run.orgId, replyChannelId, deciders);
-    if (decidedLine) resumeText = resumeText ? `${resumeText}\n\n${decidedLine}` : decidedLine;
-    if (meanwhile) resumeText = resumeText ? `${resumeText}\n\n${meanwhile}` : meanwhile;
-    if (resumeText) appendUserText(transcript, resumeText);
-    // Someone decided or answered what it waited on: it answers them now, it can't pass anymore. Not when all it waited
-    // on was withdrawn as moot: nobody answered it, and what met the need may leave nothing to say.
-    if (mootCalls < transcript.pending.calls.length) transcript.answerOwed = true;
-    delete transcript.mootRequests;
-    transcript.decided = decided.join("\n");
-    // The last turn's verdict no longer holds a mission; a person's answer starts the extra turns over.
-    delete transcript.followThroughVerdict;
-    if (byPerson) delete transcript.continuation;
-    // As a person's message does (`oweAnswer`): what they decided may be what it lacked, unless it is already ending.
-    if (byPerson && transcript.stuck?.endAt === undefined) delete transcript.stuck;
-    delete transcript.pending;
-    await saveTranscript(db, transcript);
-    // What it starts from here counts from zero.
-    if (byPerson) await rerootRun(db, run, Bun.randomUUIDv7());
-  }
-
-  /** Whether a person canceled the run (this process heard it, or the row says so). */
-  /** True when a person canceled; a server shutdown instead hands the run back to the outbox (resumed elsewhere). */
-  const aborted = () => {
-    if (!signal.aborted) return false;
-    if (isShutdown(signal.reason)) throw new RunInterruptedError();
-    return true;
-  };
-  /** The server is shutting down: the step in progress ends cleanly, then the run is handed back. */
-  const shuttingDown = () => signal.aborted && isShutdown(signal.reason);
-  const isCanceled = async () => {
-    if (aborted()) return true;
+  /** The server is shutting down, or every agent was paused: the step ends cleanly, then the run is handed back. */
+  const handingBack = () => signal.aborted && (isShutdown(signal.reason) || isPause(signal.reason));
+  /** A person canceled it and this process heard so first (`rowCanceled` knows of one that came after a hand-back). */
+  const aborted = () => signal.aborted && !handingBack();
+  const rowCanceled = async () => {
     const [row] = await db.select({ status: agentRuns.status }).from(agentRuns).where(eq(agentRuns.id, run.id));
     return row?.status === "canceled";
+  };
+  /**
+   * Whether a person canceled the run (this process heard it, or the row says so). A server shutdown or a pause of all
+   * agents instead hands the run back to the outbox: resumed elsewhere, or parked at its next claim.
+   */
+  const isCanceled = async () => {
+    if (aborted() || (await rowCanceled())) return true;
+    if (handingBack()) throw new RunInterruptedError();
+    return false;
   };
   /**
    * The run was canceled (the row is already `canceled`): post what the agent
@@ -4358,6 +4309,239 @@ async function executeRunInner(
     // unless its workspace stopped it.
     if (!standingErrorDetail(row?.error ?? "")) await redispatchPending("canceled");
   };
+
+  // Back from waiting for the computer: it is tried again below. Asking for room again ends no wait anyone reads.
+  const backFromComputerWait = Boolean(transcript.waitingForBrain) && waitedOn !== AGENTS_PAUSED_WAIT;
+  if (transcript.waitingForBrain) {
+    delete transcript.waitingForBrain;
+    await saveTranscript(db, transcript);
+    if (!askingForRoom) await widgetRunWaitChanged({ db, pubsub: deps.pubsub }, run).catch(() => {});
+  }
+  // Resuming after approvals: run what was approved, report what was refused.
+  if (transcript.pending) {
+    // Read before this resume adds steps: what its other runs here did since it paused (`whileHeld`).
+    const meanwhile = await whileHeld(db, run).catch(() => null);
+    const blocks: ContentBlock[] = [];
+    const bridgedLines: string[] = [];
+    const decided: string[] = [];
+    /** A person decided one of them (an approval, a question, a secret), not another agent's answer: ADR 0089. */
+    let byPerson = false;
+    /**
+     * Who decided, by user id, each with their name as the run reads it: not always the person who asked the agent
+     * (`decidedByLine` says whom its reply is for).
+     */
+    const deciders = new Map<string, string>();
+    /** Its answer leaves with no card, so it never learns who here decided. */
+    const stranger = strangerMail(await authority());
+    const addDecider = (userId: string, name: string) => {
+      if (!stranger && !deciders.has(userId)) deciders.set(userId, name);
+    };
+    /** Its requests withdrawn because their need was met here (`parked-asks.ts`): what each call reads instead. */
+    const moot = transcript.mootRequests ?? {};
+    /** Calls nobody decided: withdrawn as moot. Only those leave it free to stay quiet. */
+    let mootCalls = 0;
+    /** Its requests settled here: the agent's runs waiting behind them on their card go next (`wakeLine`). */
+    const settled: Approval[] = [];
+    /** An approved call started a wait: the run waits on it before going on. */
+    let waitsAgain = false;
+    const followUpQuestions: PauseRequests["questions"] = [];
+    for (const call of transcript.pending.calls) {
+      // Paused, stopped or shut down while the one before it ran: this one doesn't start, and what ran is kept.
+      if (signal.aborted) {
+        await saveTranscript(db, transcript);
+        if (await isCanceled()) return stopCanceled("");
+      }
+      let result = call.result;
+      const mootText = moot[call.questionId ?? call.secretRequestId ?? call.waitId ?? call.approvalId ?? ""];
+      if (!result && call.secretRequestId) {
+        const [request] = await db.select().from(secretRequests).where(eq(secretRequests.id, call.secretRequestId));
+        if (request?.status === "delivered" || request?.status === "declined") {
+          byPerson = true;
+          // Only the person it was asked of can deliver or decline it.
+          addDecider(request.requestedForUserId, await deciderName(db, request.requestedForUserId, null));
+        }
+        result =
+          request?.status === "canceled" && mootText
+            ? { isError: false, content: mootText }
+            : { isError: false, ...secretResult(request, await savedKeyNames(db, request)) };
+        await addRunStep(db, run, "tool_result", {
+          toolUseId: call.toolUseId,
+          name: call.name,
+          isError: result.isError,
+          content: cutText(result.content, 4000),
+          data: { secretRequestId: call.secretRequestId },
+        });
+      } else if (!result && call.questionId) {
+        const [question] = await db.select().from(agentQuestions).where(eq(agentQuestions.id, call.questionId));
+        if (question?.status === "answered" || question?.status === "dismissed") {
+          byPerson = true;
+          if (question.answeredByUserId)
+            addDecider(question.answeredByUserId, await deciderName(db, question.answeredByUserId, null));
+        }
+        if (call.codingLaunch) {
+          const pending = call.codingLaunch;
+          // These grants were resolved for this resume, including changes to the agent's approval policy.
+          const mayLaunch = (id: string) =>
+            granted.some(
+              (tool) =>
+                tool.connectionId === id &&
+                codingToolBaseName(tool.name) === "start_coding_task" &&
+                (pending.approved || !isSensitive(tool)),
+            );
+          result = deps.connectors
+            ? await resumeCodingLaunch(
+                { db, pubsub: deps.pubsub, connectors: deps.connectors },
+                { ...ctx, toolUseId: call.toolUseId },
+                pending,
+                question,
+                mayLaunch,
+              )
+            : { isError: true, content: "The coding connection is unavailable. Do not retry." };
+          if (!result.isError && pending.posted)
+            absorbToolData(transcript, { mediaSent: true, saidNow: pending.posted });
+          delete call.codingLaunch;
+        } else {
+          result =
+            question?.status === "canceled" && mootText
+              ? { isError: false, content: mootText }
+              : { isError: false, ...questionResult(question, call.name) };
+        }
+        await addRunStep(db, run, "tool_result", {
+          toolUseId: call.toolUseId,
+          name: call.name,
+          isError: result.isError,
+          content: cutText(result.content, 4000),
+          data: { questionId: call.questionId },
+        });
+      } else if (!result && call.approvalId) {
+        const [approval] = await db.select().from(approvals).where(eq(approvals.id, call.approvalId));
+        const decider = approval?.decidedByUserId
+          ? await deciderName(db, approval.decidedByUserId, approval.decidedForUserId ?? null)
+          : undefined;
+        if (decider && approval?.decidedByUserId) {
+          byPerson = true;
+          addDecider(approval.decidedByUserId, decider);
+        }
+        if (approval) settled.push(approval);
+        // Approved before a request asked ahead of it on its card was refused or expired: it doesn't run.
+        const before = approval?.status === "approved" && !approval.executedAt ? await notRunAfter(db, approval) : null;
+        if (approval && before) {
+          result = { content: notRunText(before), isError: true };
+          const kept = await markNotRun(db, approval.id, before);
+          if (kept) await publishApproval({ db, pubsub: deps.pubsub }, kept, "approval.decided").catch(() => {});
+        } else if (approval?.status === "approved" && deps.tools) {
+          const output = await deps.tools.executeApproved(ctx, approval);
+          // A coding thread opened after approval can already be the visible reply, just as in the live tool loop.
+          if (!output.isError && output.data?.codingTaskId && output.data.mediaSent)
+            absorbToolData(transcript, output.data);
+          // The approvals screen shows it ran (and what came back).
+          const [ran] = await db.select().from(approvals).where(eq(approvals.id, approval.id));
+          if (ran) await publishApproval({ db, pubsub: deps.pubsub }, ran, "approval.decided").catch(() => {});
+          if (output.waitForAnswer?.kind === "coding") {
+            const { launch, ...question } = output.waitForAnswer;
+            delete call.approvalId;
+            call.questionId = Bun.randomUUIDv7();
+            call.codingLaunch = launch;
+            followUpQuestions.push({ id: call.questionId, toolUseId: call.toolUseId, ...question });
+            waitsAgain = true;
+            continue;
+          }
+          // An approved call that starts a wait (`browser_solve`'s attempt) is waited on as in the live tool loop.
+          const wait = !call.bridged && !output.isError ? waitOf(output.data) : null;
+          if (wait) {
+            call.waitId = wait.id;
+            waitsAgain = true;
+            continue;
+          }
+          const isError = output.isError === true;
+          // Begun before and its end never recorded (its server died): nobody knows whether it was done.
+          if (isError && ran?.executedAt && !ran.result) result = { content: output.content, isError, cutShort: true };
+          else if (isError && signal.aborted)
+            result = { content: `${cutShortBy(signal.reason)}\n${output.content}`, isError, cutShort: true };
+          else result = { content: output.content, isError };
+        } else if (approval?.status === "canceled" && mootText) {
+          // Replaced by its newer request (`supersedeApprovals`), or no longer asked (`releaseUnasked`): nothing was
+          // decided here.
+          result = { isError: false, content: mootText };
+        } else {
+          result = toolResultFor(approval, stranger ? undefined : decider, stranger);
+          if (approval?.status === "refused" && !call.bridged) {
+            transcript.refusedToolIds ??= [];
+            transcript.refusedToolIds.push(call.toolUseId);
+          }
+        }
+      }
+      // Kept on the call: when another call still waits, the run waits again and these aren't asked or run twice.
+      if (result) call.result = result;
+      const line = decidedLineOf(call);
+      if (mootText && result?.content === mootText) mootCalls++;
+      // Cut in the middle: a result in an outside envelope keeps its end and closing marker. A moot one decided nothing.
+      else decided.push(truncateOutput(line, DECIDED_LINE_MAX));
+      // A computer brain's call (through the bridge): its tool_use is in the brain's session, so the
+      // result goes back as text in the resumed session.
+      if (call.bridged) {
+        bridgedLines.push(line);
+        continue;
+      }
+      blocks.push({
+        type: "tool_result",
+        toolUseId: call.toolUseId,
+        content: result?.content ?? "",
+        ...(result?.isError ? { isError: true } : {}),
+      });
+    }
+    await wakeLine(db, settled).catch(() => {});
+    // Stopped while the last one ran: its result stays on its call, where Continue finds it (`continuedTranscript`).
+    // The signal keeps its first reason, so a stop that came after a pause or a server's stop is only on the row.
+    if (signal.aborted && (aborted() || (await rowCanceled()))) return stopCanceled("");
+    if (waitsAgain) {
+      if (byPerson) transcript.answerOwed = true;
+      const pause = await db.transaction(async (tx) => {
+        const posted = await postPauseCards(tx, run, {
+          approvals: [],
+          questions: followUpQuestions,
+          secretRequestIds: [],
+        });
+        transcript.postedCount += posted.messages.length;
+        if (
+          !(await transitionRun(tx, run.id, "running", "waiting_input", { transcript: storedTranscript(transcript) }))
+        )
+          throw new PermanentJobError("run changed state while executing");
+        return posted;
+      });
+      await publishPauseCards(deps, run, pause);
+      await publishChannelEvent(deps.pubsub, event("waiting_input"));
+      await widgetRunWaitChanged({ db, pubsub: deps.pubsub }, run).catch(() => {});
+      await finished("waiting_input");
+      return;
+    }
+    if (blocks.length > 0) transcript.messages.push({ role: "user", content: blocks });
+    if (bridgedLines.length > 0) {
+      resumeText = decidedCallsText(bridgedLines);
+    }
+    // Where its reply lands: its conversation, or where a routine's background run reports (ADR 0053 §4), whose room
+    // nobody reads.
+    const replyChannelId =
+      (run.background && routineBriefOf(triggerMessage?.meta)?.deliverTo.channelId) || run.channelId;
+    const decidedLine = await decidedByLine(db, run.orgId, replyChannelId, deciders);
+    if (decidedLine) resumeText = resumeText ? `${resumeText}\n\n${decidedLine}` : decidedLine;
+    if (meanwhile) resumeText = resumeText ? `${resumeText}\n\n${meanwhile}` : meanwhile;
+    if (resumeText) appendUserText(transcript, resumeText);
+    // Someone decided or answered what it waited on: it answers them now, it can't pass anymore. Not when all it waited
+    // on was withdrawn as moot: nobody answered it, and what met the need may leave nothing to say.
+    if (mootCalls < transcript.pending.calls.length) transcript.answerOwed = true;
+    delete transcript.mootRequests;
+    transcript.decided = decided.join("\n");
+    // The last turn's verdict no longer holds a mission; a person's answer starts the extra turns over.
+    delete transcript.followThroughVerdict;
+    if (byPerson) delete transcript.continuation;
+    // As a person's message does (`oweAnswer`): what they decided may be what it lacked, unless it is already ending.
+    if (byPerson && transcript.stuck?.endAt === undefined) delete transcript.stuck;
+    delete transcript.pending;
+    await saveTranscript(db, transcript);
+    // What it starts from here counts from zero.
+    if (byPerson) await rerootRun(db, run, Bun.randomUUIDv7());
+  }
 
   /**
    * A person's message to this agent read during the run (between steps or live): the run owes them an
@@ -4739,22 +4923,6 @@ async function executeRunInner(
   thinksAs(brainPlan.kind);
   let plan: BrainPlan = brainPlan;
   /**
-   * The turn its last worker left running on the computer isn't there any more: the run goes back to the sweep as it
-   * found it (its beat old, its tokens untouched), which knows now that nothing of it lives (`turnGone`) and resumes or
-   * ends it as a turn cut.
-   */
-  const turnGone = async () => {
-    await deferred;
-    const t = transcript as Transcript;
-    const { beat, handedBack } = t.reattach ?? {};
-    delete t.reattach;
-    await addRunStep(db, run, "context", { turnGone: true, ...(handedBack ? { handedBack } : {}) });
-    await db
-      .update(agentRuns)
-      .set({ transcript: storedTranscript(t), ...(beat ? { heartbeatAt: new Date(beat) } : {}), updatedAt: new Date() })
-      .where(and(eq(agentRuns.id, run.id), eq(agentRuns.status, "running")));
-  };
-  /**
    * This server stops while the turn runs on the computer, which goes on with it (`TurnLeftError`): the run goes back
    * to the queue as one whose turn the next worker takes over, its tokens untouched. Not when the run waits on a
    * person or was canceled meanwhile. Its beat is one the sweep takes at once, should the turn be gone by then.
@@ -4789,9 +4957,10 @@ async function executeRunInner(
     return [...new Set([...unansweredCalls(steps, true).map((c) => c.name), ...own])].filter((n) => !isSayNow(n));
   };
   /**
-   * This server stops and its cancel ended the turn on the computer (one that can't hand a turn over): sent again as a
-   * turn cut by a restart, told what ran in it and which calls nobody recorded an end of. The request itself again
-   * would be done twice. A turn that hadn't said or done anything goes again as it was.
+   * This server stops, or every agent was paused, and its cancel ended the turn on the computer (at a stop, one that
+   * can't hand a turn over): sent again as a turn cut, told what ran in it and which calls nobody recorded an end of.
+   * The request itself again would be done twice. A turn that hadn't said or done anything goes again as it was
+   * (`keepNextPrompt`).
    */
   const turnCutHere = async (cut: {
     prompt: string;
@@ -4803,20 +4972,29 @@ async function executeRunInner(
     // In this order: a call that ends between the two is in both, never in neither.
     const open = await openSince(cut.fromSeq, cut.open);
     const executed = (await executedSince(db, run.id, cut.fromSeq, cut.reported)).map((c) => c.label);
-    if (executed.length === 0 && open.length === 0 && !cut.said) return;
     const t = transcript as Transcript;
     const prev = t.interruptedTurn;
+    // Only some CLIs say a call as it starts: a pause that cuts any other may have cut one nobody heard of.
+    const paused = !isShutdown(signal.reason);
+    const blind = paused && !TELLS_EVERY_START.has(plan.kind);
+    if (executed.length === 0 && open.length === 0 && !cut.said && !blind) return;
+    nextPrompt = null;
     const prompt = prev?.prompt ?? cut.prompt;
     t.interruptedTurn = {
       prompt: open.length > 0 ? `${prompt}\n\n${outcomeUnknown(open)}` : prompt,
       executed: [...new Set([...(prev?.executed ?? []), ...executed])],
       drops: prev?.drops ?? 0,
       ...(prev?.early ? { early: prev.early } : {}),
-      cause: "restart",
+      cause: paused ? "pause" : "restart",
     };
     delete t.reattach;
     if (await saveWhileRunning(t))
-      await addRunStep(db, run, "error", { reason: "brain_dropped", code: "canceled", executed, serverStop: true });
+      await addRunStep(db, run, "error", {
+        reason: "brain_dropped",
+        code: "canceled",
+        executed,
+        ...(paused ? { paused: true } : { serverStop: true }),
+      });
   };
   /**
    * This claim's first turn already runs on the computer (`Transcript.reattach`): it is taken over, so nothing that
@@ -5002,6 +5180,24 @@ async function executeRunInner(
   // Read once: a later pause of this run resumes with its own text.
   delete transcript.continued;
   let computerTurns = 0;
+  /**
+   * Handed back between two turns, or in one that did nothing: the claim that goes on asks its computer what this one
+   * was about to (what a person decided, a reply not sent, a message it took), never the request again.
+   */
+  const keepNextPrompt = async () => {
+    const t = transcript as Transcript;
+    if (plan.kind === "model" || t.reattach) return;
+    const prompt = nextPrompt ?? (computerTurns > 0 && !t.interruptedTurn ? TURN_OVER : null);
+    if (!prompt) return;
+    t.continued = { prompt };
+    await saveWhileRunning(t);
+  };
+  /** Stopped before its computer was asked that: Continue asks it (`continuedTranscript`). */
+  const stopBetweenTurns = () => {
+    const t = transcript as Transcript;
+    if (plan.kind !== "model" && !t.reattach && nextPrompt) t.continued = { prompt: nextPrompt };
+    return stopCanceled("");
+  };
   /** The account a turn of this claim last ran with, marked used (a move changes it). */
   let touchedAccount: string | undefined;
   /** This run ranks first in its computer's line, a person waiting on it: every computer turn of the claim says so. */
@@ -7063,7 +7259,7 @@ async function executeRunInner(
       toolsOfTurn = null;
       turnSync.ms = 0;
       turnSync.since = null;
-      if (await isCanceled()) return stopCanceled("");
+      if (await isCanceled()) return stopBetweenTurns();
       closing = false;
       // An email of a member who has left since: what it read, and an answer to it, are for a member. What a person had
       // approved ran above. Before the inbox is read, so what waits there gets a run of its own.
@@ -7741,9 +7937,9 @@ async function executeRunInner(
         traceEnd = error instanceof BrainFailure ? error.code : "thrown";
         await deltas.flush();
         await deferred;
-        if (error instanceof BrainFailure && error.code === "turn_left" && shuttingDown() && turnPlan.session)
-          await turnLeft(turnPlan.session.machineId);
-        else if (shuttingDown() && turnPlan.kind !== "model") {
+        /** The turn on the computer ended here, not its work: what it did is kept for the claim that goes on with it. */
+        const cutHere = async () => {
+          if (turnPlan.kind === "model") return;
           await endTurnCalls(error);
           await turnCutHere({
             prompt,
@@ -7752,7 +7948,10 @@ async function executeRunInner(
             open: [...ownOpen.values()],
             said: deltas.text(),
           });
-        }
+        };
+        if (error instanceof BrainFailure && error.code === "turn_left" && handingBack() && turnPlan.session)
+          await turnLeft(turnPlan.session.machineId);
+        else if (handingBack()) await cutHere();
         // Canceled mid-stream: the gateway recorded the usage so far; keep the text so far.
         if (await isCanceled()) return stopCanceled(deltas.text(), deltas.answer());
         // Keep the sequence moving: a retried turn must not reuse numbers the app already saw (it drops them).
@@ -8076,6 +8275,10 @@ async function executeRunInner(
           if (cut) {
             // Held or suspended meanwhile: that is why its way out is cut, never "no internet".
             const paused = await standingRefusal(db, run.orgId, run.agentId);
+            if (paused instanceof AgentsPausedError) {
+              await cutHere();
+              throw new RunInterruptedError();
+            }
             if (paused) return fail(paused.message);
             const handled = await brainUnavailable(cut);
             if (handled === "fallback" || handled === "moved") continue;
@@ -8138,6 +8341,10 @@ async function executeRunInner(
         }
         // Held or suspended meanwhile: that is why, whatever the brain made of the refusal.
         const paused = await standingRefusal(db, run.orgId, run.agentId);
+        if (paused instanceof AgentsPausedError) {
+          await cutHere();
+          throw new RunInterruptedError();
+        }
         if (paused) return fail(paused.message);
         // The key standing in for the right hand's plan was refused before it answered: back to that plan.
         if (turnPlan.kind === "model" && error instanceof ProviderError && keyRefused(error)) {
@@ -8365,7 +8572,7 @@ async function executeRunInner(
 
       // Canceled while the model answered: its tool calls never run. A shutdown ends the step below instead: its
       // calls don't start and are saved as not run, a final answer is posted.
-      if (!shuttingDown() && aborted()) {
+      if (aborted()) {
         await saveTranscript(db, transcript);
         return stopCanceled("");
       }
@@ -8406,7 +8613,7 @@ async function executeRunInner(
       delete transcript.cutReply;
       if (result.stopReason === "tool_use" && toolUses.length > 0 && toolScope) {
         toolsOfTurn = run.turns;
-        const calls: NonNullable<Transcript["pending"]>["calls"] = [];
+        const calls: PendingCall[] = [];
         const waiting: Approval[] = [];
         const asks: PauseRequests["questions"] = [];
         const secretAsks: string[] = [];
@@ -8440,7 +8647,7 @@ async function executeRunInner(
             try {
               const outcome = await invokeWithChip(toolScope, use);
               // The shutdown aborted it while it ran: its error may hide work it already did.
-              return { use, outcome, cutShort: shuttingDown() };
+              return { use, outcome, cutShort: handingBack() };
             } catch (error) {
               return { use, error };
             }
@@ -8486,7 +8693,7 @@ async function executeRunInner(
                 toolUseId: use.id,
                 name: use.name,
                 result: {
-                  content: cutShort && isError ? `${CUT_BY_RESTART}\n${content}` : content,
+                  content: cutShort && isError ? `${cutShortBy(signal.reason)}\n${content}` : content,
                   isError: isError === true,
                   ...(images?.length ? { images } : {}),
                 },
@@ -8501,10 +8708,14 @@ async function executeRunInner(
         calls.sort((a, b) => calledAt(a.toolUseId) - calledAt(b.toolUseId));
         // The server is shutting down: the calls that never started say so, and the step ends as any other (its
         // results saved, its approvals and questions asked); the next instance takes the run from there.
-        if (shuttingDown()) {
+        if (handingBack()) {
           for (const use of toolUses) {
             if (!calls.some((c) => c.toolUseId === use.id))
-              calls.push({ toolUseId: use.id, name: use.name, result: { content: NOT_RUN_BY_RESTART, isError: true } });
+              calls.push({
+                toolUseId: use.id,
+                name: use.name,
+                result: { content: notRunBy(signal.reason), isError: true },
+              });
           }
         } else if (aborted()) {
           // The calls made are kept for the record; the run ends here.
@@ -8515,7 +8726,7 @@ async function executeRunInner(
               return {
                 type: "tool_result" as const,
                 toolUseId: use.id,
-                content: c?.result?.content ?? "Canceled by a person before it ran.",
+                content: c?.result?.content ?? (c?.waitId ? CUT_BEFORE_RESULT : "Canceled by a person before it ran."),
                 isError: !c?.result || c.result.isError,
               };
             }),
@@ -8535,7 +8746,7 @@ async function executeRunInner(
             })),
           });
           // Going in circles (`stuck.ts`): only a step that repeats is judged, and the next verdict needs new steps.
-          if (turnPlan.kind === "model" && transcript.stuck?.endAt === undefined && !shuttingDown()) {
+          if (turnPlan.kind === "model" && transcript.stuck?.endAt === undefined && !handingBack()) {
             const noted = noteStep(
               transcript.stuck,
               run.turns,
@@ -9441,6 +9652,12 @@ async function executeRunInner(
       return;
     }
   } catch (error) {
+    // Handed back, never failed: its last attempt isn't spent. A pause met outside a turn hands it back too.
+    if (error instanceof RunInterruptedError || error instanceof AgentsPausedError) {
+      if (await rowCanceled().catch(() => false)) return stopBetweenTurns();
+      await keepNextPrompt();
+      throw new RunInterruptedError();
+    }
     // A state change lost to a cancel (the final or suspend transition found `canceled`): end as canceled.
     if (await isCanceled().catch(() => false)) return stopCanceled("");
     // A value the database refuses fails every retry, and a last try has none left: the run fails now and says
@@ -10617,7 +10834,7 @@ const withFallback = (t: Transcript, meta: Record<string, unknown> | undefined) 
 
 /**
  * The conversation a "Continuar" run starts from: the stopped run's messages (what it wrote
- * before the stop is in them), calls it never ran closed as not run, and `line` from the person.
+ * before the stop is in them), its open calls closed with what they came to or as not run, and `line` from the person.
  * Everything in it was already shown, so nothing of it is posted again. `cut`: no person stopped it, it was cut off
  * while a call may have been running, so nothing says that call didn't happen.
  */
@@ -10647,22 +10864,34 @@ export function continuedTranscript(stopped: Transcript, line: string, cut = fal
     last?.role === "assistant" && typeof last.content !== "string"
       ? last.content.flatMap((b) => (b.type === "tool_use" ? [b.id] : []))
       : [];
+  const calls = stopped.pending?.calls ?? [];
   if (unanswered.length > 0) {
     t.messages.push({
       role: "user",
-      content: unanswered.map((toolUseId) => ({
-        type: "tool_result" as const,
-        toolUseId,
-        content: cut
-          ? "You were cut off before its result came: it may have run. Check before doing it again."
-          : "Not run: a person stopped you before it ran.",
-        isError: true,
-      })),
+      content: unanswered.map((toolUseId) => {
+        const call = calls.find((c) => c.toolUseId === toolUseId);
+        const { content, isError, images } = call?.result ?? {
+          // One that started a wait (`waitId`) did begin.
+          content: cut || call?.waitId ? CUT_BEFORE_RESULT : "Not run: a person stopped you before it ran.",
+          isError: true,
+        };
+        return {
+          type: "tool_result" as const,
+          toolUseId,
+          content,
+          ...(isError ? { isError } : {}),
+          ...(images ? { images } : {}),
+        };
+      }),
     });
   }
-  appendUserText(t, line);
+  // A computer brain's session knows its calls only as waiting: what they came to is said before the person's line.
+  const told = calls.filter((c) => c.bridged && c.result).map(decidedLineOf);
+  const prompt = told.length > 0 ? `${decidedCallsText(told)}\n\n${line}` : line;
+  appendUserText(t, prompt);
   t.postedUpTo = t.messages.length;
-  t.continued = { prompt: line };
+  // First what its computer was about to be asked as it was stopped (parked, or between two turns).
+  t.continued = { prompt: [stopped.continued?.prompt, prompt].filter(Boolean).join("\n\n") };
   return t;
 }
 

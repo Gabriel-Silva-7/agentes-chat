@@ -49,7 +49,7 @@ import { LEAD } from "./reply-policy";
 import { isRightHand, RIGHT_HAND_AUTO, RIGHT_HAND_ROUTING_ABOUT, rightHandReaches } from "./right-hand";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { type AgentRun, KEPT_ON_HOLD, NO_AI } from "./runs";
-import { billingHold, OrgDeletingError, standingRefusal } from "./standing";
+import { billingHold, OrgDeletingError, pauseRefusal, standingRefusal } from "./standing";
 import { isPersonalWorkspace } from "./workspace-mode";
 
 const {
@@ -867,7 +867,8 @@ export async function routeMessage(
   const started = performance.now();
   const { db } = deps;
   // A workspace on hold, suspended or being deleted asks no strategy (Jev bills the server): nobody answers there now.
-  const refusal = await standingRefusal(db, input.orgId);
+  // Nor one whose agents an admin paused: a message that names one is told so by its run.
+  const refusal = (await standingRefusal(db, input.orgId)) ?? (await pauseRefusal(db, input.orgId));
   const paused = {
     runs: [],
     skipped: refusal instanceof OrgDeletingError ? "org_deleting" : "org_paused",

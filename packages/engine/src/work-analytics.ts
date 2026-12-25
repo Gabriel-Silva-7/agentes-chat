@@ -29,6 +29,7 @@ const FAILURE_OF: Record<string, Failure> = {
   "run.credential_wrong_provider": "noAi",
   "run.agent_paused": "paused",
   "run.org_paused": "paused",
+  "run.org_agents_paused": "paused",
   "run.org_suspended": "paused",
   "run.org_deleting": "paused",
   "run.budget_exceeded": "paused",

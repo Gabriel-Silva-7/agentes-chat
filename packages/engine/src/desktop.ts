@@ -51,7 +51,7 @@ import { can, requireActiveMembership } from "./organizations";
 import { isRightHand, isRightHandId } from "./right-hand";
 import { SHARED_SEAT, seatName, seatOf, seatPlaceOf, toolMachineId, viewerScope, viewerSeat } from "./right-hand-seats";
 import { getSandboxSettings, SANDBOX_SCOPE } from "./sandbox";
-import { closedRefusal, OrgDeletingError, orgStanding, standingRefusal } from "./standing";
+import { closedRefusal, OrgDeletingError, operatorRefusal, orgStanding } from "./standing";
 import type { Stream, StreamBroker, StreamInput, StreamTarget } from "./streams";
 import { grantedScopeKeys, grantKey } from "./tools/scopes";
 
@@ -241,7 +241,7 @@ export async function authorizeStream(deps: StreamPolicyDeps, input: StreamInput
     ...(access.callId ? { callId: access.callId } : {}),
     ...(access.viaCall ? { viaCall: access.viaCall } : {}),
   };
-  if (input.request.kind === "desktop" && (await standingRefusal(deps.db, input.orgId, input.agentId))) {
+  if (input.request.kind === "desktop" && (await operatorRefusal(deps.db, input.orgId, input.agentId))) {
     return { ...opened, held: true };
   }
   return opened;
@@ -258,7 +258,7 @@ export async function reauthorizeStream(db: Database, stream: Stream, mode: Desk
   if ("refused" in access) return access;
   if (access.driven && access.driven !== stream.machineId) return refused(STREAM_CLOSE.forbidden, "forbidden");
   if (mode === "control") {
-    if (await standingRefusal(db, stream.orgId, stream.agentId)) return refused(STREAM_CLOSE.refused, "held");
+    if (await operatorRefusal(db, stream.orgId, stream.agentId)) return refused(STREAM_CLOSE.refused, "held");
     if (access.control) await touchControl(db, access.control, stream.userId, new Date(), true).catch(() => {});
   }
   stream.viaCall = access.viaCall;
@@ -441,7 +441,7 @@ export async function desktopStatus(
       viewers: 0,
       canControl: false,
       controlRefusal: none ? null : "role",
-      held: await standingRefusal(db, orgId, agentId).then((refusal) => refusal !== null),
+      held: await operatorRefusal(db, orgId, agentId).then((refusal) => refusal !== null),
       browserOnDesktop: false,
     };
   };
@@ -454,7 +454,7 @@ export async function desktopStatus(
       (d) => d.refusal,
       (): DriveRefusal => "not_allowed",
     ),
-    standingRefusal(db, orgId, agentId).then((refusal) => refusal !== null),
+    operatorRefusal(db, orgId, agentId).then((refusal) => refusal !== null),
     browserOnDesktop(db, orgId, agentId),
     agentUsesScreen(db, orgId, agentId, "desktop"),
   ]);

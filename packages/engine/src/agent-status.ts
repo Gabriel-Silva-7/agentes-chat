@@ -11,7 +11,7 @@ import { requirePermission } from "./organizations";
 import { type OutOfOffice, officeOf } from "./out-of-office";
 import { isRightHand, rightHandId } from "./right-hand";
 import { routineSeer } from "./routines";
-import { runState } from "./run-state";
+import { AGENTS_PAUSED_WAIT, runState } from "./run-state";
 import { outageParkedSql } from "./runs";
 import { toolGroupKey } from "./tools/directory";
 import type { ToolContext, ToolDefinition, ToolSource } from "./tools/types";
@@ -292,6 +292,8 @@ export async function loadAgentStatuses(
     .map((r) =>
       r.status === "running" && r.waitingMachineId ? { ...r, status: "waiting_input" as const, waitCode: "busy" } : r,
     )
+    // Paused with every other agent, it says nothing of this one: the task manager says who paused them.
+    .filter((r) => r.waitCode !== AGENTS_PAUSED_WAIT)
     // Parked on a sign-in's limit while its agent has room on another: it goes on there (`wakeLimitWaitsElsewhere`), so
     // it says nothing of the agent, which answers meanwhile. Nor does the right hand's: its plans are each person's, so
     // it still answers everyone else (its own plan at its limit is `office`'s).
@@ -323,7 +325,7 @@ export async function loadAgentStatuses(
       // Parked on a provider outage it waits on nobody: its line says the provider is down for as long as it is.
       status = waits.outage || ms - waits.updatedAt.getTime() < AGENT_WAIT_LINE_MS ? waitLine(waits) : null;
     }
-    const mine = works.get(a.id) ?? [];
+    const mine = (works.get(a.id) ?? []).filter((w) => w.state !== "agents_paused");
     // Precedence: its own words > its background works > a conversation run's line > what a run waits on.
     if (mine.length > 0 && stored?.line.by !== "self") status = workLine(mine, publicIds);
     const heavy =

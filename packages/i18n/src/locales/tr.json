@@ -7721,6 +7721,7 @@
         "no_ai_plan_tools": "Planın yapay zekâsı agentes.chat dışında bir araç kullanmaya çalıştı.",
         "person_limit": "İsteyen kişi bu ayki kullanım limitine ulaştı.",
         "org_paused": "Çalışma alanının ajanları duraklatıldı.",
+        "org_agents_paused": "Bir yönetici tüm ajanları duraklattı.",
         "org_suspended": "Çalışma alanı kullanılamıyor.",
         "org_deleting": "Çalışma alanı siliniyor.",
         "agent_paused": "Ajan duraklatıldı.",
@@ -20553,6 +20554,8 @@
       "approvalRuleAdded": "Bir ajanın işlemini kalıcı olarak onayladı",
       "approvalRuleRemoved": "Bir ajanın işleminin yeniden onay istemesini sağladı",
       "accentChanged": "Çalışma alanının vurgu rengini değiştirdi",
+      "agentsPaused": "Tüm ajanları ve rutinleri duraklattı",
+      "agentsResumed": "Tüm ajanları ve rutinleri sürdürdü",
       "publicLinkEnded": "Bir dosyanın herkese açık bağlantısı kapatıldı",
       "publicLinkRestored": "Bir dosyanın yeniden herkese açık bağlantısı olabilir",
       "routineScriptUndone": "Bir rutini ajanına geri verdi",
@@ -23478,6 +23481,7 @@
     "createUnpaidOpen": "{{name}} çalışma alanını aç",
     "createInactive": "Henüz etkin olmayan bir çalışma alanınız zaten var, bu yüzden şimdilik başka bir tane oluşturamazsınız.",
     "agentPaused": "Bu ajan şimdilik duraklatıldı.",
+    "agentsPaused": "Bir yönetici tüm ajanları duraklattı.",
     "onHold": "Bu çalışma alanı beklemede: {{reason}}",
     "suspendedFor": "Bu çalışma alanı askıya alındı: {{reason}}",
     "bannerSub": "Ajanlar duraklatıldı.",
@@ -24172,6 +24176,13 @@
       "fromRoutine": "{{name}} rutini başlattı",
       "stopNote": "Durdurursanız {{name}} bunu öğrenir ve kendiliğinden yeniden istemez."
     },
+    "pause": {
+      "button": "Tüm ajanları ve rutinleri duraklat",
+      "title": "Tüm ajanlar ve rutinler duraklatıldı",
+      "by": "{{name}} duraklattı · {{ago}}",
+      "byYou": "Siz duraklattınız · {{ago}}",
+      "resume": "Sürdür"
+    },
     "columns": {
       "task": "Görev",
       "state": "Durum",
@@ -24192,6 +24203,7 @@
       "computerOffline": "Bilgisayarı bekliyor",
       "plan": "Plan limitini bekliyor",
       "budget": "Bütçeyi bekliyor",
+      "paused": "Duraklatıldı",
       "queued": "Sırada",
       "stopping": "Durduruluyor…",
       "stopped": "Durduruldu"

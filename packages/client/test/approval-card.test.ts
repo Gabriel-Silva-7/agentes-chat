@@ -3,6 +3,7 @@ import { resources } from "@agenteschat/i18n";
 import i18next, { type TFunction } from "i18next";
 import type { Approval } from "../src/index";
 import {
+  approvalPhase,
   approveAllByAgent,
   approveAllScope,
   approveAlwaysAlso,
@@ -251,4 +252,11 @@ test("one to read first is approved with no other: not by Always approve on its 
   if (!first) throw new Error("no request");
   expect(approveAlwaysAlso(items, first)).toEqual(["b"]);
   expect(ids(digestGroups(items, NOW).routine)).toEqual(["a", "b"]);
+});
+
+test("approved while every agent is paused, a request waits its turn: neither running nor, later, done", () => {
+  const approved = ask("a", { status: "approved", decidedAt: new Date(NOW).toISOString() });
+  expect(approvalPhase(approved, NOW)).toBe("running");
+  const held = { ...approved, agentsPaused: true as const };
+  expect([NOW, NOW + 60 * 60_000].map((at) => approvalPhase(held, at))).toEqual(["queued", "queued"]);
 });

@@ -505,6 +505,20 @@ describe("tools", () => {
       tasks: unknown[];
     };
     expect(working.tasks.length).toBe(1);
+    // Paused with every other agent, it asks nothing.
+    await b(`/api/app/organizations/${orgId}/agents-pause`, { json: {} });
+    await t.db.update(schema.agentRuns).set({
+      status: "waiting_input",
+      transcript: { waitingForBrain: { code: "agents_paused", waitId: "w", fresh: true } },
+    });
+    for (const [scope, statuses] of [
+      ["sent", ["still_running"]],
+      ["working", []],
+    ] as const) {
+      const paused = (await callTool(t, app.access, "list_recent_tasks", { scope })).structuredContent as typeof recent;
+      expect(paused.tasks.map((x) => x.status)).toEqual([...statuses]);
+    }
+    await b(`/api/app/organizations/${orgId}/agents-pause`, { method: "DELETE" });
     await t.drain();
     recent = (await callTool(t, app.access, "list_recent_tasks", {})).structuredContent as typeof recent;
     expect(recent.tasks.map((x) => x.status)).toEqual(["done"]);

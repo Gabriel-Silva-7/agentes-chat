@@ -72,7 +72,8 @@ import { enqueue } from "./outbox";
 import { quietEnd, withMootRequest } from "./parked-asks";
 import { maySql, type RolePermission } from "./permissions";
 import { keysOfCall, RUN_CODE_TOOL, routineOwnsActions } from "./routine-keys";
-import { accountInUse } from "./standing";
+import { ACTIVE_RUN_STATUSES } from "./run-inbox";
+import { accountInUse, pauseRefusal } from "./standing";
 import { fileConversationReaderSql, taskReaderSql } from "./task-access";
 import { shownInput } from "./tool-detail";
 import { AHEAD_GRACE_MS, type Approval, isSensitive, readsSqlOnly, routineCall, unaskedAtNever } from "./tools/gateway";
@@ -179,6 +180,8 @@ export interface ApprovalView {
    * (`alwaysOffOf`, ADR 0273 addendum of 2026-12-16). Null: offered to you, or not yours to decide.
    */
   approveAlwaysOff: ApproveAlwaysOff | null;
+  /** Approved and not run yet, because an admin paused every agent: it runs once they go on. */
+  agentsPaused?: true;
   /** Approved ahead: when the routine's run does it by itself (`routineId`); null: it runs once approved. */
   runAt: string | null;
   routineId: string | null;
@@ -663,10 +666,13 @@ async function viewsOf(
   trail = false,
   viewer?: string,
 ) {
-  const [contexts, cardThreads, routine] = await Promise.all([
+  const toRun = (r: Approval) => r.status === "approved" && !r.executedAt && !r.result;
+  const waiting = rows.filter(toRun);
+  const [contexts, cardThreads, routine, paused] = await Promise.all([
     approvalContexts(db, rows, trail).catch(() => new Map<string, ApprovalContext>()),
     approvalCardThreads(db, rows).catch(() => new Map<string, string | null>()),
     routineIds(db, rows).catch(() => new Set<string>()),
+    heldByPause(db, waiting).catch(() => new Set<string>()),
   ]);
   return rows.map((r) => {
     const {
@@ -686,8 +692,32 @@ async function viewsOf(
       context.connectorAccount = own.account;
       if (view.title.startsWith(`${own.stored}: `)) view.title = own.label + view.title.slice(own.stored.length);
     }
-    return { ...view, threadId, ...context, ...(trail ? { trail: steps } : {}) };
+    return {
+      ...view,
+      threadId,
+      ...context,
+      ...(r.runId && paused.has(r.runId) && toRun(r) ? { agentsPaused: true as const } : {}),
+      ...(trail ? { trail: steps } : {}),
+    };
   });
+}
+
+/** The runs among those of `rows` that an admin's pause of all agents holds. One that ended does nothing after it. */
+async function heldByPause(db: Database, rows: Approval[]): Promise<Set<string>> {
+  const runIds = [...new Set(rows.flatMap((r) => r.runId ?? []))];
+  const orgId = rows[0]?.orgId;
+  if (!orgId || runIds.length === 0 || !(await pauseRefusal(db, orgId))) return new Set();
+  const live = await db
+    .select({ id: agentRuns.id })
+    .from(agentRuns)
+    .where(
+      and(
+        eq(agentRuns.orgId, orgId),
+        inArray(agentRuns.id, runIds),
+        inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
+      ),
+    );
+  return new Set(live.map((r) => r.id));
 }
 
 /** Top-level scalar inputs of an approved action ("pullNumber", "owner", "repo", "environment"…), short. */

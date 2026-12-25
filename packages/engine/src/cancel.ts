@@ -47,17 +47,27 @@ const { agentRuns, agents, approvals, agentQuestions, outbox, messages, channels
 /** Cross-instance: the worker running the run aborts it (LISTEN/NOTIFY with the Postgres pub/sub). */
 export const RUN_CANCEL_TOPIC = "system:run-cancel";
 
-/** Runs executing in this process, by id: canceling aborts the model stream, tools and code. */
-const active = new Map<string, AbortController>();
+/**
+ * Cross-instance: the worker running the run pauses it (`pauseLocalRun`). A topic of its own: a process of a version
+ * without the pause would read it as a stop.
+ */
+export const RUN_PAUSE_TOPIC = "system:run-pause";
+
+/**
+ * Runs executing in this process, by id: canceling aborts the model stream, tools and code. One controller a job: a
+ * second job of the same run (two decisions on one card) looks and leaves, and the first must still hear a stop.
+ */
+const active = new Map<string, Set<AbortController>>();
 
 export function registerRunAbort(runId: string) {
   const controller = new AbortController();
-  active.set(runId, controller);
+  active.set(runId, (active.get(runId) ?? new Set()).add(controller));
   return controller;
 }
 
 export function unregisterRunAbort(runId: string, controller: AbortController) {
-  if (active.get(runId) !== controller) return;
+  const mine = active.get(runId);
+  if (!mine?.delete(controller) || mine.size > 0) return;
   active.delete(runId);
   turns.delete(runId);
   missedInterrupts.delete(runId);
@@ -85,17 +95,15 @@ export async function withCallSignal<T>(runId: string, call: (signal: AbortSigna
 /** Aborts the run if it executes here, and its computer brain's tool calls served here. */
 export function abortLocalRun(runId: string) {
   for (const call of calls.get(runId) ?? []) call.abort(new Error("run canceled"));
-  const controller = active.get(runId);
-  if (!controller) return false;
-  controller.abort(new Error("run canceled"));
-  return true;
+  for (const controller of active.get(runId) ?? []) controller.abort(new Error("run canceled"));
+  return active.has(runId);
 }
 
 /**
  * Ends the run's turn on its computer through the process holding the socket, which still waits for it: with its worker
  * gone (a restart) and no other on it yet, nobody would hear `RUN_CANCEL_TOPIC`, and the turn would work on.
  */
-async function cancelTurnThere(deps: { db: Database; pubsub: PubSub }, orgId: string, runId: string) {
+export async function cancelTurnThere(deps: { db: Database; pubsub: PubSub }, orgId: string, runId: string) {
   const asked = await deps.db
     .select({ rpcId: machineRpc.id, replica: machines.connectedReplica })
     .from(machineRpc)
@@ -117,13 +125,30 @@ export const SHUTDOWN_REASON = "server_shutdown";
 export const isShutdown = (reason: unknown) => reason === SHUTDOWN_REASON;
 
 /**
- * Thrown inside a run interrupted by shutdown: the outbox hands its job back (`handback`), due at once and without
- * spending an attempt, and the next instance continues from the saved transcript.
+ * Abort reason when an admin pauses every agent (`agents-pause.ts`): the run is checkpointed as at a shutdown, and its
+ * job, handed back, parks it at the start of its next claim. Unlike at a shutdown, its turn on a computer ends.
+ */
+export const PAUSE_REASON = "agents_paused";
+export const isPause = (reason: unknown) => reason === PAUSE_REASON;
+
+/**
+ * Pauses the run if it executes here. Its computer brain's tool calls served here go on to their end, so each one is on
+ * record as done, and what the run did is never repeated when it goes on.
+ */
+export function pauseLocalRun(runId: string) {
+  const working = [...(active.get(runId) ?? [])].filter((controller) => !controller.signal.aborted);
+  for (const controller of working) controller.abort(PAUSE_REASON);
+  return working.length > 0;
+}
+
+/**
+ * Thrown inside a run interrupted by a shutdown or an admin's pause: the outbox hands its job back (`handback`), due at
+ * once and without spending an attempt, and the next claim continues from the saved transcript.
  */
 export class RunInterruptedError extends Error {
   readonly handback = true;
   constructor() {
-    super("run interrupted by a server shutdown; it resumes from its last checkpoint");
+    super("run interrupted by a server shutdown or a pause; it resumes from its last checkpoint");
     this.name = "RunInterruptedError";
   }
 }
@@ -139,7 +164,7 @@ export async function drainLocalRuns(ms: number, options: { graceMs?: number } =
   const deadline = Date.now() + ms;
   while (active.size > 0 && Date.now() < deadline) await Bun.sleep(100);
   const interrupted = [...active.keys()];
-  for (const controller of active.values()) controller.abort(SHUTDOWN_REASON);
+  for (const jobs of active.values()) for (const controller of jobs) controller.abort(SHUTDOWN_REASON);
   // Give them a moment to checkpoint and hand the job back.
   const grace = Date.now() + (options.graceMs ?? 5_000);
   while (active.size > 0 && Date.now() < grace) await Bun.sleep(50);
@@ -227,10 +252,13 @@ export async function interruptRun(pubsub: PubSub | undefined, runId: string, me
   if (pubsub) await pubsub.publish(RUN_INTERRUPT_TOPIC, { type: "run.interrupt", runId, messageId }).catch(() => {});
 }
 
-/** Each worker process listens, so a cancel (or an interrupt) reaches the instance that runs it. */
+/** Each worker process listens, so a cancel, a pause or an interrupt reaches the instance that runs it. */
 export function listenForRunCancels(pubsub: PubSub) {
   const offCancel = pubsub.subscribe(RUN_CANCEL_TOPIC, (event) => {
     if (typeof event.runId === "string") abortLocalRun(event.runId);
+  });
+  const offPause = pubsub.subscribe(RUN_PAUSE_TOPIC, (event) => {
+    if (typeof event.runId === "string") pauseLocalRun(event.runId);
   });
   const offInterrupt = pubsub.subscribe(RUN_INTERRUPT_TOPIC, (event) => {
     if (typeof event.runId === "string" && typeof event.messageId === "string")
@@ -238,6 +266,7 @@ export function listenForRunCancels(pubsub: PubSub) {
   });
   return () => {
     offCancel();
+    offPause();
     offInterrupt();
   };
 }

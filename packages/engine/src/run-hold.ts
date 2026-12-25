@@ -1,6 +1,7 @@
 import { and, type Executor, eq, inArray, schema } from "@agenteschat/db";
 import { isDeviceWaitId } from "./device-waits";
 import type { StoredTranscript } from "./run-resume";
+import { AGENTS_PAUSED_WAIT } from "./run-state";
 import type { AgentRun } from "./runs";
 
 const { agentConsultations, agentQuestions, agentRuns, browserHandoffs, users } = schema;
@@ -37,6 +38,9 @@ export async function holdsMessages(
   // Long work paused near a limit (ADR 0118): a person's message gets a quick run of its own, so the reserve left
   // goes to replies, not to the long job.
   if (t?.waitingForBrain?.code === "usage_pause") return true;
+  // Paused with every other agent: a person's message gets a run of its own, which says so at once. What the system
+  // brings (a timer, a finished command) waits in its inbox, one run a conversation however long the pause.
+  if (t?.waitingForBrain?.code === AGENTS_PAUSED_WAIT) return from != null;
   // Parked waiting for its computer: a message makes it look again (`steering.ts`).
   if (t?.waitingForBrain) return false;
   const calls = (t?.pending?.calls ?? []).filter((c) => !c.result);

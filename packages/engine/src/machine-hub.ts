@@ -151,7 +151,7 @@ import { recordDesktopStarted } from "./operator-events";
 import { enqueue } from "./outbox";
 import { isRightHand } from "./right-hand";
 import { RUN_TOOL_TOKEN_TTL_MS } from "./run-tool-tokens";
-import { assertCanWork, standingRefusal } from "./standing";
+import { assertCanWork, operatorRefusal, standingRefusal } from "./standing";
 import type { LeftCommand } from "./tools/types";
 import { within } from "./within";
 
@@ -237,6 +237,24 @@ export interface MachineCallOptions {
    * the call when this one is gone before the command ends (`leftCommand`).
    */
   answers?: ExecAnswers;
+  /** As `GatewayCall.whilePaused`, for a `brain.turn`. */
+  whilePaused?: boolean;
+}
+
+/**
+ * New work on a computer. An admin's pause of all agents stops only what thinks there: the rest is the people's too
+ * (a terminal, an agent's browser or screen they opened), and a paused agent's own calls are refused before this.
+ */
+export async function assertMayStart(
+  db: Database,
+  orgId: string,
+  request: MachineRequest,
+  { whilePaused }: Pick<MachineCallOptions, "whilePaused"> = {},
+) {
+  if (request.op === "brain.turn" || request.op === "task.start")
+    return assertCanWork(db, orgId, request.agent?.id, whilePaused);
+  const refusal = await operatorRefusal(db, orgId, request.agent?.id);
+  if (refusal) throw refusal;
 }
 
 export interface MachineStatus {
@@ -3099,7 +3117,7 @@ export function createMachineHub(deps: MachineHubDeps) {
         if (phoneOp && conn.protocol < phonesNeed) throw phonesTooOld(conn.name);
         if (isNewWork(request)) {
           // A workspace on hold or suspended, or a held agent, starts nothing (`standing.ts`).
-          if (conn.orgId) await assertCanWork(db, conn.orgId, request.agent?.id);
+          if (conn.orgId) await assertMayStart(db, conn.orgId, request, options);
           // Paused (ADR 0036 §6): nothing new starts; the row says until when, in whose time zone.
           if (pauseActive(conn.pause)) {
             const row = await getMachineById(db, machineId);
@@ -3118,7 +3136,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       }
       if (phoneOp && row.protocol < phonesNeed) throw phonesTooOld(row.name);
       if (isNewWork(request)) {
-        await assertCanWork(db, row.orgId, request.agent?.id);
+        await assertMayStart(db, row.orgId, request, options);
         await assertNotPaused(db, row);
       }
       const named = await outgoing(row.orgId, request, row.protocol, row.id);

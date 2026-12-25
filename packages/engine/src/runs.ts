@@ -11,7 +11,7 @@ import { UNREADABLE_KEY } from "./errors";
 import { cutText, pgSafeJson } from "./format";
 import { queueTaskWorkEnded } from "./issue-work";
 import { recordRunFinished } from "./operator-events";
-import { runState } from "./run-state";
+import { AGENTS_PAUSED_WAIT, runState } from "./run-state";
 import { markSetupUsed } from "./setup-checklist";
 import { BILLING_HOLDS, standingErrorDetail, standingText } from "./standing";
 import { cliErrorWords, redactCredentials } from "./tool-detail";
@@ -40,6 +40,14 @@ export function outageParkedOf(run: Pick<AgentRun, "status" | "waitingMachineId"
   return run.status === "waiting_input" && !run.waitingMachineId && Boolean(t?.outage) && !t?.waitingForBrain;
 }
 
+/** For a select over `agent_runs`: parked by an admin's pause of all agents (`agents-pause.ts`), until Resume. */
+export const pausedByAdminSql = sql<boolean>`(${agentRuns.status} = 'waiting_input'
+  and coalesce(${runState}->'waitingForBrain'->>'code' = ${AGENTS_PAUSED_WAIT}::text, false))`;
+
+/** `pausedByAdminSql` for a raw select over `agent_runs r`. */
+export const pausedRowSql = sql`(r.status = 'waiting_input'
+  and coalesce(coalesce(r.state, r.transcript)->'waitingForBrain'->>'code' = ${AGENTS_PAUSED_WAIT}::text, false))`;
+
 /**
  * For a select over `agent_runs`: it ended without answering, so its receipt reads "didn't reply": it passed and posted
  * nothing anywhere (the `passed` step is `silent`, `endQuietly`), or it was canceled before it started.
@@ -53,7 +61,8 @@ export const passedSql = sql<boolean>`((${agentRuns.status} = 'done' and ${agent
 
 /**
  * For a select over `agent_runs`: waiting for its computer, in line for room (`queued`) or for it to be back (`away`),
- * or long work waiting in the agent's line of work (`line`, ADR 0121): nobody is asked anything.
+ * or long work waiting in the agent's line of work (`line`, ADR 0121): nobody is asked anything. A run an admin's pause
+ * of all agents parked reads as in line too, a word every app has: it goes on by itself on Resume.
  */
 export const computerWaitSql = sql<
   "queued" | "away" | "line" | "offline" | "reconnecting" | null
@@ -63,6 +72,7 @@ export const computerWaitSql = sql<
   when ${runState}->'waitingForBrain' ? 'noInternet' then 'offline'
   when ${runState}->'waitingForBrain'->>'restart' = 'true' then 'reconnecting' else 'away' end)
   when ${agentRuns.status} = 'running' and ${agentRuns.waitingMachineId} is not null then 'queued'
+  when ${pausedByAdminSql} then 'queued'
   when ${agentRuns.status} = 'waiting_input' and ${runState}->'waitingForBrain'->>'code' = 'work_queue' then 'line' end)`;
 
 /**
@@ -730,6 +740,7 @@ export type SystemStopReason = (typeof SYSTEM_STOP_REASONS)[number];
 
 const WORKSPACE_STOPS: Record<string, SystemStopReason> = {
   "run.org_paused": "workspace_paused",
+  "run.org_agents_paused": "workspace_paused",
   "run.org_suspended": "workspace_suspended",
   "run.org_deleting": "workspace_deleting",
 };

@@ -31,6 +31,8 @@ import {
   inviteAgent,
   type MachineCaller,
   MachineOfflineError,
+  pauseAgents,
+  resumeAgents,
   runAuthorityById,
   sayRunAnswer,
   spokenPart,
@@ -1912,4 +1914,26 @@ test("what people write in the call's chat after the agent joined reaches its ne
   // Its own asks are notices nobody reads in the chat.
   expect(notes).not.toContain("asked you this out loud");
   await endCall(calls, call.id, "empty");
+});
+
+test("paused with every other agent, one in the call says so and no other is brought in; people's calls go on", async () => {
+  const { call } = await callWithAgent("asks-all-paused");
+  await pauseAgents(calls, f.owner.id, f.org.id);
+  try {
+    const messages = [{ role: "user" as const, content: "Are you there?" }];
+    const ask = { callId: call.id, agentId: f.agent.id, system: "You talk.", messages, maxTokens: 200, lang: "en" };
+    await expect(voiceReply(calls, ask, () => {})).rejects.toMatchObject({
+      code: "call.ai",
+      params: { say: "An admin paused all agents." },
+    });
+    await expect(inviteAgent(calls, f.owner.id, f.org.id, call.id, f.agent.id)).rejects.toMatchObject({
+      code: "org.agents_paused",
+    });
+    const room = await createChannel(f.db, f.owner.id, f.org.id, { name: "asks-people", visibility: "public" });
+    const people = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
+    await endCall(calls, people.call.id, "empty");
+  } finally {
+    await resumeAgents(calls, f.owner.id, f.org.id);
+    await endCall(calls, call.id, "empty");
+  }
 });

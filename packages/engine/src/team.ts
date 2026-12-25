@@ -1,4 +1,18 @@
-import { and, asc, type Database, desc, eq, gte, inArray, isNotNull, isNull, or, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  asc,
+  type Database,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  not,
+  or,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { agentAppLevels } from "./access";
 import { type AgentStatusView, lineInEnglish, loadAgentStatuses } from "./agent-status";
 import { type Agent, currentHandles, getAgent, handleOf } from "./agents";
@@ -35,6 +49,7 @@ import { PLUGIN_NAMES } from "./plugins/catalog";
 import { matchingPlugins, pluginMatchesFor } from "./plugins/context";
 import { personBehindCall, routineCreatorOfCall } from "./requester";
 import { isRightHand, personalBrain, personalModel } from "./right-hand";
+import { pausedByAdminSql } from "./runs";
 import { getSandboxSettings } from "./sandbox";
 import { SANDBOX_FILES_SCOPE, SANDBOX_SCOPE } from "./sandbox-scope";
 import { enabledSkills } from "./skills";
@@ -764,6 +779,7 @@ export async function getTeam(db: Database, actorId: string, orgId: string) {
               eq(agentRuns.orgId, orgId),
               inArray(agentRuns.agentId, ids),
               inArray(agentRuns.status, ["running", "waiting_approval", "waiting_input"]),
+              not(pausedByAdminSql),
             ),
           ),
         db

@@ -3515,6 +3515,13 @@
       "when": 1798231819576,
       "tag": "0542_message_versions",
       "breakpoints": true
+    },
+    {
+      "idx": 543,
+      "version": "7",
+      "when": 1798237075837,
+      "tag": "0543_agents_paused",
+      "breakpoints": true
     }
   ]
 }

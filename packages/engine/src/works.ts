@@ -45,7 +45,7 @@ import { personCanPost } from "./routine-state";
 import { personQuestionOf } from "./run-hold";
 import { ACTIVE_RUN_STATUSES, appendToWorkInbox, markPassedOn, passedOnTo } from "./run-inbox";
 import { deliverNoticeToRun } from "./run-resume";
-import { type RunRow, runColumns, runState } from "./run-state";
+import { AGENTS_PAUSED_WAIT, type RunRow, runColumns, runState } from "./run-state";
 import { type AgentRun, continuableEnd, isTerminal, personStopOf, replyThreadOf, runErrorDetail } from "./runs";
 import { runStretchOf } from "./stretch";
 import { surfaceOn } from "./surfaces/config";
@@ -293,8 +293,19 @@ export interface WorkView {
   channelId: string;
   title: string;
   status: WorkStatus;
-  /** While live, what its run does: works, waits on a person, its plan or its computer, or waits in line. */
-  state: "working" | "waiting_approval" | "waiting_input" | "paused" | "waiting_computer" | "queued" | null;
+  /**
+   * While live, what its run does: works, waits on a person, its plan (`paused`) or its computer, or waits in line;
+   * `agents_paused`: an admin paused every agent.
+   */
+  state:
+    | "working"
+    | "waiting_approval"
+    | "waiting_input"
+    | "paused"
+    | "agents_paused"
+    | "waiting_computer"
+    | "queued"
+    | null;
   how: "agent" | "auto" | "handed";
   anchorMessageId: string;
   /** Where to read updates. Null means the main timeline. */
@@ -591,11 +602,13 @@ export async function workViews(db: Executor, orgId: string, ids: string[]): Pro
         state =
           run.code === "work_queue"
             ? "queued"
-            : PAUSED_ON.has(run.code ?? "")
-              ? "paused"
-              : run.waitingMachineId || run.code
-                ? "waiting_computer"
-                : "waiting_input";
+            : run.code === AGENTS_PAUSED_WAIT
+              ? "agents_paused"
+              : PAUSED_ON.has(run.code ?? "")
+                ? "paused"
+                : run.waitingMachineId || run.code
+                  ? "waiting_computer"
+                  : "waiting_input";
       } else state = "working";
     }
     const mine = lines.filter((l) => l.agentId === w.agentId);

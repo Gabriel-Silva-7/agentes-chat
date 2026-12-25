@@ -34,6 +34,7 @@ import {
   type FakeState,
   fakeMachinesOf,
   LODI_ID,
+  meWithRole,
   ORG_ID,
   seedState,
   withRightHand,
@@ -2059,6 +2060,89 @@ describe("why a task waits", () => {
     const line = document.querySelector(".tm-waitline") as HTMLElement;
     expect(line.textContent).toContain("2 rotinas pausadas");
     expect(within(line).queryByRole("button")).toBeNull();
+  });
+});
+
+describe("pausing every agent", () => {
+  const pauseButton = () => screen().queryByRole("button", { name: "Pausar todos os agentes e rotinas" });
+  const resumeButton = () => screen().queryByRole("button", { name: /^Retomar/ });
+  const row = () => document.querySelector(".tm-causes .tm-cause") as HTMLElement;
+  const stopped = () =>
+    task({
+      runId: "r-long",
+      agentId: ATLAS_ID,
+      label: "Tarefa longa",
+      status: "waiting_input",
+      held: "computer_busy",
+      work: null,
+      wait: { ...NO_WAIT, code: "agents_paused" },
+      now: using("run_code", "consultas lentas"),
+      background: true,
+    });
+  const NO_WAIT: TaskWait = {
+    code: "",
+    key: null,
+    plan: null,
+    model: null,
+    scope: null,
+    percent: null,
+    window: null,
+    resetsAt: null,
+    canContinue: false,
+  };
+
+  test("an admin pauses them in one press and resumes from the first row of what waits", async () => {
+    const state = seedState({ taskManager: { ...busy(), paused: null } });
+    await open(state, "task-manager");
+    expect(resumeButton()).toBeNull();
+    await click(pauseButton() as HTMLElement);
+    expect(state.calls.some((c) => c.method === "working.pauseAgents")).toBe(true);
+    expect(document.querySelector("[role=dialog]")).toBeNull();
+    expect(row().textContent).toContain("Todos os agentes e rotinas estão pausados");
+    expect(row().textContent).toContain("Você pausou · ");
+    expect(pauseButton()).toBeNull();
+    await click(resumeButton() as HTMLElement);
+    expect(state.calls.some((c) => c.method === "working.resumeAgents")).toBe(true);
+    expect(pauseButton()).not.toBeNull();
+  });
+
+  test("a member reads who paused them and can neither pause nor resume", async () => {
+    const by = { userId: "u-joao", name: "João" };
+    const state = seedState({ taskManager: { ...busy(), paused: { at: ago(3), by } } });
+    meWithRole(state, []);
+    await open(state, "task-manager");
+    expect(row().textContent).toContain(`João pausou · ${keepWhole("há 3 min")}`);
+    expect(resumeButton()).toBeNull();
+    cleanup();
+    const working = seedState({ taskManager: { ...busy(), paused: null } });
+    meWithRole(working, []);
+    await open(working, "task-manager");
+    expect(pauseButton()).toBeNull();
+  });
+
+  test("with no task on, it is offered and shown all the same; an older server that can't, never", async () => {
+    const none = { tasks: [], ended: [], activity: {} };
+    await open(seedState({ taskManager: { ...none, paused: null } }), "task-manager");
+    expect(pauseButton()).not.toBeNull();
+    cleanup();
+    await open(seedState({ taskManager: { ...none, paused: { at: ago(3), by: null } } }), "task-manager");
+    expect(row().textContent).toContain(keepWhole("há 3 min"));
+    cleanup();
+    await open(seedState({ taskManager: busy() }), "task-manager");
+    expect(pauseButton()).toBeNull();
+  });
+
+  test("a paused task says Pausada, uses nothing now and isn't waiting for me", async () => {
+    await open(seedState({ taskManager: { ...busy(), tasks: [stopped()], paused: null } }), "task-manager");
+    const line = [...document.querySelectorAll<HTMLElement>(".tm-row")].find((r) =>
+      r.textContent?.includes("Tarefa longa"),
+    ) as HTMLElement;
+    expect(line.querySelector(".tm-cell--state")?.textContent).toBe("Pausada");
+    // The mark before its title, the only one a narrow screen has, is its state's.
+    const icon = (at: string) => line.querySelector(`${at} svg`)?.innerHTML;
+    expect(icon(".tm-mark")).toBe(icon(".tm-cell--state") as string);
+    expect(line.querySelector(".tm-cell--use")?.textContent).toBe("—");
+    expect(document.body.textContent).not.toContain("espera você");
   });
 });
 

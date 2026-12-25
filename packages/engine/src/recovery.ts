@@ -37,6 +37,7 @@ import {
   type AgentRun,
   addRunStep,
   INTERRUPTED_BY_RESTART,
+  pausedByAdminSql,
   replyThreadOf,
   runErrorDetail,
   shownStatusSql,
@@ -44,10 +45,12 @@ import {
 } from "./runs";
 import { linesSaid, withoutSaidNow } from "./say-now";
 import { cancelSecretRequests, publishSecret, syncSecretMessage } from "./secrets";
+import { agentsOn } from "./standing";
 import { USAGE_WAIT_CODES } from "./usage-pause";
 import { endWork } from "./works";
 
-const { agentRuns, agentRunSteps, outbox, channels, approvals, messages, machines, runToolTokens } = schema;
+const { agentRuns, agentRunSteps, outbox, channels, approvals, messages, machines, organizations, runToolTokens } =
+  schema;
 
 /** A run is resumed at most this many times after a dead worker; then it fails. */
 const MAX_RECOVERIES = 2;
@@ -203,9 +206,9 @@ export async function recoverStaleRuns(
     });
     out.requeued.push(run.id);
   }
-  // Waiting on its plan or budget past its time, or for room on a busy computer, with no job left to wake it (that job
-  // failed or was lost): it would wait forever, and Rotinas and the agent's status would say so. Woken now; still
-  // limited or busy, it parks again with a new job.
+  // Waiting on its plan or budget past its time, for room on a busy computer, or to go on after a pause of all agents
+  // that is over, with no job left to wake it (that job failed or was lost): it would wait forever, and Rotinas and the
+  // agent's status would say so. Woken now; still limited, busy or paused, it parks again with a new job.
   const overdue = await db
     .select({
       id: agentRuns.id,
@@ -224,6 +227,11 @@ export async function recoverStaleRuns(
           ),
           and(
             sql`${runState}->'waitingForBrain'->>'code' = 'busy'`,
+            sql`${agentRuns.updatedAt} < ${cutoff.toISOString()}::timestamptz`,
+          ),
+          and(
+            pausedByAdminSql,
+            sql`exists (select 1 from ${organizations} where ${organizations.id} = ${agentRuns.orgId} and ${agentsOn})`,
             sql`${agentRuns.updatedAt} < ${cutoff.toISOString()}::timestamptz`,
           ),
         ),

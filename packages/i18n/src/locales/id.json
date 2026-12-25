@@ -7466,6 +7466,7 @@
         "no_ai_plan_tools": "AI paket mencoba memakai alat di luar agentes.chat.",
         "person_limit": "Orang yang meminta sudah mencapai batas pemakaiannya bulan ini.",
         "org_paused": "Agen di ruang kerja ini sedang dijeda.",
+        "org_agents_paused": "Seorang admin menjeda semua agen.",
         "org_suspended": "Ruang kerja tidak tersedia.",
         "org_deleting": "Ruang kerja sedang dihapus.",
         "agent_paused": "Agen sedang dijeda.",
@@ -19970,6 +19971,8 @@
       "approvalRuleAdded": "Menyetujui tindakan agen untuk seterusnya",
       "approvalRuleRemoved": "Membuat tindakan agen kembali meminta persetujuan",
       "accentChanged": "Mengubah warna aksen ruang kerja",
+      "agentsPaused": "Menjeda semua agen dan rutinitas",
+      "agentsResumed": "Melanjutkan semua agen dan rutinitas",
       "publicLinkEnded": "Tautan publik sebuah file dihentikan",
       "publicLinkRestored": "Sebuah file bisa punya tautan publik lagi",
       "routineScriptUndone": "Mengembalikan rutinitas ke agennya",
@@ -22858,6 +22861,7 @@
     "createUnpaidOpen": "Buka {{name}}",
     "createInactive": "Kamu sudah punya ruang kerja yang belum aktif, jadi untuk sementara kamu tidak bisa membuat yang lain.",
     "agentPaused": "Agen ini sedang dijeda.",
+    "agentsPaused": "Seorang admin menjeda semua agen.",
     "onHold": "Ruang kerja ini ditangguhkan sementara: {{reason}}",
     "suspendedFor": "Ruang kerja ini dibekukan: {{reason}}",
     "bannerSub": "Agen sedang dijeda.",
@@ -23577,6 +23581,13 @@
       "fromRoutine": "dimulai oleh rutinitas {{name}}",
       "stopNote": "Kalau kamu menghentikannya, {{name}} diberi tahu dan tidak akan meminta lagi sendiri."
     },
+    "pause": {
+      "button": "Jeda semua agen dan rutinitas",
+      "title": "Semua agen dan rutinitas sedang dijeda",
+      "by": "Dijeda oleh {{name}} · {{ago}}",
+      "byYou": "Kamu menjedanya · {{ago}}",
+      "resume": "Lanjutkan"
+    },
     "columns": {
       "task": "Tugas",
       "state": "Status",
@@ -23597,6 +23608,7 @@
       "computerOffline": "Menunggu komputer",
       "plan": "Menunggu kuota paket",
       "budget": "Menunggu anggaran",
+      "paused": "Dijeda",
       "queued": "Dalam antrean",
       "stopping": "Menghentikan…",
       "stopped": "Dihentikan"

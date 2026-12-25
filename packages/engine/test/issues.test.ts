@@ -346,6 +346,16 @@ describe("issues", () => {
     const step = await createIssue(deps, actor, f.org.id, { title: "Step", parentIssueId: parent.id });
     await askAgentToImplement(deps, f.owner.id, f.org.id, step.id, f.agent.id);
     expect((await read()).downstream?.[0]).toMatchObject({ number: step.number, state: "running" });
+    // Waiting for an answer it says so, but not paused with every other agent.
+    const waits = (transcript: Record<string, unknown>) =>
+      f.db
+        .update(schema.agentRuns)
+        .set({ status: "waiting_input", transcript })
+        .where(eq(schema.agentRuns.issueId, step.id));
+    await waits({});
+    expect((await read()).downstream?.[0]?.state).toBe("waiting_input");
+    await waits({ waitingForBrain: { code: "agents_paused" } });
+    expect((await read()).downstream?.[0]?.state).toBe("running");
     await askAgentToImplement(deps, f.owner.id, f.org.id, parent.id, f.agent.id);
     expect((await read()).work?.state).toBe("running");
   });

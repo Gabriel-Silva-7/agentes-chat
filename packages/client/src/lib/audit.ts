@@ -97,6 +97,8 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
   if (row.action === OPERATOR_REPLIED) return t("audit.operatorReply.sentence", { who: operatorWho(t, row) });
   if (row.action === OPERATOR_DISCLOSED) return t("audit.operatorReview.sentence", { who: operatorWho(t, row) });
   if (row.action === "organization.accent_changed") return t("audit.change.accentChanged");
+  if (row.action === "organization.agents_paused") return t("audit.change.agentsPaused");
+  if (row.action === "organization.agents_resumed") return t("audit.change.agentsResumed");
   if (row.action === "drive.link_ended") return t("audit.change.publicLinkEnded");
   if (row.action === "drive.link_restored") return t("audit.change.publicLinkRestored");
   // A person sent a routine back to its agent, retiring its script (ADR 0317).

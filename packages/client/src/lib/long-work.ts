@@ -129,6 +129,7 @@ export function workLine(t: TFunction, w: WorkView, c: WorkLineContext): WorkLin
       result: null,
     };
   const waits: Partial<Record<NonNullable<WorkView["state"]>, string>> = {
+    agents_paused: "taskManager.state.paused",
     waiting_approval: approvalWaitsOn(w, c.meId) ? "work.line.waitingApprovalYou" : "work.line.waitingApproval",
     waiting_input: (asked?.requestedForUserId ? asked.requestedForUserId === c.meId : mine)
       ? "work.line.waitingAnswerYou"
@@ -184,6 +185,7 @@ export function handedLine(t: TFunction, w: WorkView, c: WorkLineContext): Hande
   }
   if (w.status === "canceled") return { ...out, state: say("work.handed.stopped"), facts: [took] };
   if (base.tone === "queued") return { ...out, state: say("work.handed.queued"), facts: [] };
+  if (w.state === "agents_paused") return { ...out, state: lowerFirst(base.text), facts: [took] };
   const mine = Boolean(c.meId && w.requestedByUserId === c.meId);
   const asked = w.state === "waiting_input" ? w.question : null;
   const forMe = asked?.requestedForUserId ? asked.requestedForUserId === c.meId : mine;

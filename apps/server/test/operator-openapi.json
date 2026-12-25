@@ -8169,9 +8169,13 @@
               },
               "deleting": {
                 "type": "boolean"
+              },
+              "agentsPaused": {
+                "type": "boolean",
+                "description": "An admin of the workspace paused every agent (ADR 0340)."
               }
             },
-            "required": ["standing", "billingHold", "deleting"],
+            "required": ["standing", "billingHold", "deleting", "agentsPaused"],
             "description": "As it is now."
           },
           "postedJob": {

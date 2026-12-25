@@ -10,6 +10,7 @@ import {
   waitsOnViewerIn,
   workStateOf,
 } from "./agent-work";
+import { agentsPauseOf } from "./agents-pause";
 import { ACCESS_COLUMNS, managesAgentSql, managesRoutinesOf, ownsAgent, ownsAgentSql } from "./audience";
 import { runAuthorityById } from "./authority";
 import type { ModelScope } from "./brains/select";
@@ -23,6 +24,7 @@ import { type ShownMaintenance, shownMaintenance } from "./machines";
 import { replyExcerpt } from "./messages";
 import { requireActiveMembership } from "./organizations";
 import { pendingIds } from "./recovery";
+import { AGENTS_PAUSED_WAIT } from "./run-state";
 import { canceledBySql, creditStopSql, personStopOf, replyThreadOf, shownStatusSql, wentOnSql } from "./runs";
 import { channelReaderSql } from "./task-access";
 import { mayContinuePause } from "./usage-pause";
@@ -73,7 +75,10 @@ export type TaskStatus = "queued" | "running" | "waiting_approval" | "waiting_in
 
 /** What a `waiting_input` run waits on, as its transcript has it (`waitingForBrain`), for the apps to say why. */
 export interface TaskWait {
-  /** The wait's code: `usage_pause`, `plan_limit`, `budget`, `busy`, `work_queue`, or what keeps its computer away. */
+  /**
+   * The wait's code: `usage_pause`, `plan_limit`, `budget`, `busy`, `work_queue`, `agents_paused` (an admin paused every
+   * agent), or what keeps its computer away.
+   */
   code: string;
   /** Runs with the same key wait on the same plan or budget (`usageWaitKey`). */
   key: string | null;
@@ -239,6 +244,8 @@ export interface HiddenTasks {
 }
 
 export interface TaskManagerView {
+  /** An admin paused every agent and routine: since when and who; null while they work. */
+  paused: { at: string; by: { userId: string; name: string } | null } | null;
   tasks: ManagedTask[];
   ended: EndedTask[];
   /**
@@ -648,7 +655,8 @@ function runsBelow(edges: Map<string, string[]>, runId: string) {
 function heldOf(r: Row): ManagedTask["held"] {
   const wait = parsed(r.wait);
   if (r.status !== "waiting_input" || !wait?.code) return null;
-  if (wait.code === "busy") return "computer_busy";
+  // Paused with every other agent (`wait.code` says so): in line, for apps that don't know the pause.
+  if (wait.code === "busy" || wait.code === AGENTS_PAUSED_WAIT) return "computer_busy";
   if (wait.code === "plan_limit") return "plan";
   if (wait.code === "budget") return "budget";
   if (wait.code === "usage_pause") return wait.source === "budget" ? "budget" : "plan";
@@ -750,16 +758,18 @@ export async function taskManager(
   const now = options.now ?? new Date();
   const since = options.since ?? new Date(now.getTime() - 24 * 3600_000);
   const stops = await creditStops(db, orgId);
-  const [active, ended, creditStopped, hidden, asks, followUps, canceledFollowUps, doneToday] = await Promise.all([
-    visibleRuns(db, userId, orgId, { active: true }),
-    visibleRuns(db, userId, orgId, { active: false, since }),
-    stops.length > 0 ? visibleRuns(db, userId, orgId, { active: false, ids: stops }) : [],
-    hiddenTasks(db, userId, orgId),
-    openAsks(db, orgId),
-    pendingReturns(db, userId, orgId),
-    canceledReturns(db, userId, orgId, since),
-    options.doneToday ? doneSince(db, userId, orgId, since) : undefined,
-  ]);
+  const [pause, active, ended, creditStopped, hidden, asks, followUps, canceledFollowUps, doneToday] =
+    await Promise.all([
+      agentsPauseOf(db, orgId),
+      visibleRuns(db, userId, orgId, { active: true }),
+      visibleRuns(db, userId, orgId, { active: false, since }),
+      stops.length > 0 ? visibleRuns(db, userId, orgId, { active: false, ids: stops }) : [],
+      hiddenTasks(db, userId, orgId),
+      openAsks(db, orgId),
+      pendingReturns(db, userId, orgId),
+      canceledReturns(db, userId, orgId, since),
+      options.doneToday ? doneSince(db, userId, orgId, since) : undefined,
+    ]);
   const delegations = await delegationsOf(db, userId, orgId, active);
   const { edges, waking } = asks;
   const on = new Set([...(await runsStillOn(db, orgId, [...edges.values()].flat())), ...waking]);
@@ -867,6 +877,7 @@ export async function taskManager(
   };
   const listed = new Set(ended.map((r) => r.id));
   return {
+    paused: pause && { at: pause.at.toISOString(), by: pause.by },
     tasks,
     ended: ended.map(endedTask),
     stoppedEarlier: creditStopped.filter((r) => !listed.has(r.id) && mayContinue(r)).map(endedTask),

@@ -7780,6 +7780,7 @@
         "no_ai_plan_tools": "De AI van het abonnement probeerde een tool buiten agentes.chat te gebruiken.",
         "person_limit": "Wie het vroeg, heeft de gebruikslimiet voor deze maand bereikt.",
         "org_paused": "De agents van de werkruimte zijn gepauzeerd.",
+        "org_agents_paused": "Een beheerder heeft alle agents gepauzeerd.",
         "org_suspended": "De werkruimte is niet beschikbaar.",
         "org_deleting": "De werkruimte wordt verwijderd.",
         "agent_paused": "De agent is gepauzeerd.",
@@ -20691,6 +20692,8 @@
       "approvalRuleAdded": "Heeft een actie van een agent voorgoed goedgekeurd",
       "approvalRuleRemoved": "Heeft een actie van een agent weer om goedkeuring laten vragen",
       "accentChanged": "Heeft de accentkleur van de werkruimte gewijzigd",
+      "agentsPaused": "Heeft alle agents en routines gepauzeerd",
+      "agentsResumed": "Heeft alle agents en routines hervat",
       "publicLinkEnded": "De openbare link van een bestand is beëindigd",
       "publicLinkRestored": "Een bestand kan weer een openbare link krijgen",
       "routineScriptUndone": "Heeft een routine teruggegeven aan de agent",
@@ -23677,6 +23680,7 @@
     "createUnpaidOpen": "{{name}} openen",
     "createInactive": "Je hebt al een werkruimte die nog niet actief is, dus je kunt voorlopig geen nieuwe maken.",
     "agentPaused": "Deze agent is voorlopig gepauzeerd.",
+    "agentsPaused": "Een beheerder heeft alle agents gepauzeerd.",
     "onHold": "Deze werkruimte staat in de wacht: {{reason}}",
     "suspendedFor": "Deze werkruimte is geschorst: {{reason}}",
     "bannerSub": "De agents zijn gepauzeerd.",
@@ -24431,6 +24435,13 @@
       "fromRoutine": "gestart door de routine {{name}}",
       "stopNote": "Als je hem stopt, hoort {{name}} dat en vraagt die het niet uit zichzelf opnieuw."
     },
+    "pause": {
+      "button": "Alle agents en routines pauzeren",
+      "title": "Alle agents en routines zijn gepauzeerd",
+      "by": "Gepauzeerd door {{name}} · {{ago}}",
+      "byYou": "Gepauzeerd door jou · {{ago}}",
+      "resume": "Hervatten"
+    },
     "columns": {
       "task": "Taak",
       "state": "Status",
@@ -24451,6 +24462,7 @@
       "computerOffline": "Wacht op de computer",
       "plan": "Wacht op het abonnement",
       "budget": "Wacht op het budget",
+      "paused": "Gepauzeerd",
       "queued": "In de wachtrij",
       "stopping": "Stoppen…",
       "stopped": "Gestopt"

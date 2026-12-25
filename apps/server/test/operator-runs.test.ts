@@ -978,7 +978,7 @@ test("why a message did or did not start a run", async () => {
       },
     ],
     routing: null,
-    workspace: { standing: "active", billingHold: null, deleting: false },
+    workspace: { standing: "active", billingHold: null, deleting: false, agentsPaused: false },
     postedJob: expect.objectContaining(job),
   });
 
@@ -1125,7 +1125,7 @@ test("what an explanation works out as things are now: holds, standing, and who 
   expect(await explain(reply)).toMatchObject({
     verdict: "not_routed",
     skipped: "workspace_paused",
-    workspace: { standing: "suspended", billingHold: null, deleting: false },
+    workspace: { standing: "suspended", billingHold: null, deleting: false, agentsPaused: false },
   });
   // A run that took a message says so itself, when the message doesn't (the router or an agent sent it there).
   await t.db.update(schema.messages).set({ meta: {} }).where(eq(schema.messages.id, sent.second));

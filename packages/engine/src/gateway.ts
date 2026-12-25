@@ -196,6 +196,8 @@ export interface GatewayCall {
   kind?: "agent" | "voice";
   /** Only the workspace's own keys: with none for the model, no AI, and never the platform's key. */
   ownKeyOnly?: boolean;
+  /** What no agent acts on goes on while an admin has every agent paused (ADR 0340): what is written of a call that ended. */
+  whilePaused?: boolean;
   outputSchema?: ModelRequest["outputSchema"];
 }
 
@@ -1178,7 +1180,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
 
     /** An agent's model call (runs). Streams deltas through `onDelta`. */
     async stream(call: GatewayCall): Promise<GatewayResult> {
-      await assertCanWork(db, call.orgId, call.agentId);
+      await assertCanWork(db, call.orgId, call.agentId, call.whilePaused);
       const row =
         call.agent && call.agent.id === call.agentId && call.agent.orgId === call.orgId
           ? call.agent

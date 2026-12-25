@@ -780,6 +780,7 @@ const Explained = z
           description: "A hold a billing service set: no plan yet, a failed payment, or a plan that ended.",
         }),
         deleting: z.boolean(),
+        agentsPaused: z.boolean().openapi({ description: "An admin of the workspace paused every agent (ADR 0340)." }),
       })
       .openapi({ description: "As it is now." }),
     postedJob: Job.nullable().openapi({

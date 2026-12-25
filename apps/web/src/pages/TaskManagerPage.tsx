@@ -1,9 +1,17 @@
-import type { CanceledReturn, ComputerSummary, EndedTask, ManagedTask, PendingReturn } from "@agenteschat/client";
-import { useCancelFollowUp, useContinueTasks, useTaskManager } from "@agenteschat/client";
+import type {
+  AgentsPause,
+  CanceledReturn,
+  ComputerSummary,
+  EndedTask,
+  ManagedTask,
+  PendingReturn,
+} from "@agenteschat/client";
+import { useCancelFollowUp, useContinueTasks, usePauseAgents, useTaskManager } from "@agenteschat/client";
 import { returnClock, returnWhen } from "@agenteschat/client/lib/agent-work";
 import { listsAgent } from "@agenteschat/client/lib/audience";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { dayLabel, daysBetween, formatLineTime } from "@agenteschat/client/lib/format";
+import { dayLabel, daysBetween, formatLineTime, keepWhole, timeAgo } from "@agenteschat/client/lib/format";
+import { can } from "@agenteschat/client/lib/permissions";
 import {
   type AgentTasks,
   agentCardLine,
@@ -46,6 +54,7 @@ import {
   type IconName,
   MenuItem,
   MoreMenu,
+  MorphRoom,
   PageHeader,
   PixelSpinner,
   PixelStop,
@@ -151,6 +160,8 @@ export function TaskManagerPage({
   const toast = useToast();
   const cancelReturn = useCancelFollowUp(org.id);
   const goOn = useContinueTasks(org.id);
+  const pauseAll = usePauseAgents(org.id);
+  const mayPause = can(org, "administrator");
   // The returns being canceled: their ⋯ waits on its spinner, then the row leaves.
   const [canceling, setCanceling] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -278,6 +289,20 @@ export function TaskManagerPage({
       </Button>
     ) : null;
 
+  // Undefined on an older server, which can't pause them.
+  const pauseTool = mayPause && view.data?.paused === null && (
+    <Button
+      size="sm"
+      variant="ghost"
+      icon="pause"
+      wrap
+      loading={pauseAll.isPending}
+      onClick={() => pauseAll.mutate(true)}
+    >
+      {t("taskManager.pause.button")}
+    </Button>
+  );
+
   const endedShown = (e: EndedTask) =>
     (!card || e.agentId === card) &&
     (!query || `${taskTitle(t, e)} ${nameOf(e.agentId)}`.toLocaleLowerCase().includes(query));
@@ -400,7 +425,21 @@ export function TaskManagerPage({
           }
         />
 
-        {view.data && <CapacityStrip causes={causes} lined={lined} computers={computers} onQueue={setQueueOf} />}
+        {view.data && (
+          // The list under it glides as a cause comes or goes: a press on Pause never makes it jump.
+          <MorphRoom pace="panel">
+            <CapacityStrip
+              paused={view.data.paused ?? null}
+              onResume={mayPause ? () => pauseAll.mutate(false) : null}
+              resuming={pauseAll.isPending}
+              now={now}
+              causes={causes}
+              lined={lined}
+              computers={computers}
+              onQueue={setQueueOf}
+            />
+          </MorphRoom>
+        )}
 
         {view.isLoading && <LoadingList count={4} avatar={false} />}
         {view.isError && !view.data && <ErrorState error={view.error} onRetry={() => void view.refetch()} />}
@@ -443,11 +482,12 @@ export function TaskManagerPage({
         )}
 
         {view.data && all.length === 0 && !hidden?.total && (
-          <EmptyState size="page" agent={look} mood="deal" title={t("taskManager.empty.title")}>
+          <EmptyState size="page" agent={look} mood="deal" title={t("taskManager.empty.title")} actions={pauseTool}>
             {t("taskManager.empty.body")}
           </EmptyState>
         )}
         {hidden?.total ? <p className="tm-none">{t("taskManager.hiddenLine", { count: hidden.total })}</p> : null}
+        {all.length === 0 && hidden?.total && pauseTool ? <div className="tm-tools">{pauseTool}</div> : null}
 
         {/* No task on: the returns still list, in the same table (and its width's rules). */}
         {view.data && all.length === 0 && returnsSection && (
@@ -461,8 +501,9 @@ export function TaskManagerPage({
             <div className="tm-tools">
               <h2>{heading}</h2>
               {/* A selected task's actions (each row's ⋯ has them too); nothing greyed out while none is. */}
-              {(selTask || stopTool) && (
+              {(selTask || stopTool || pauseTool) && (
                 <span className="tm-tools__acts">
+                  {pauseTool}
                   {selTask && (
                     <Button size="sm" variant="ghost" icon="list" onClick={() => setPanel(selTask.runId)}>
                       {t("taskManager.actions.steps")}
@@ -640,14 +681,24 @@ export function TaskManagerPage({
 
 /**
  * Over the cards, while work waits: what got done today and how much waits, then what holds it, one row a cause
- * (`causeWords`) with its count and its one way out. Hidden when nothing waits.
+ * (`causeWords`) with its count and its one way out. An admin's pause of every agent holds it all, so it comes first,
+ * whether or not a task waits. Hidden when nothing waits.
  */
 function CapacityStrip({
+  paused,
+  onResume,
+  resuming,
+  now,
   causes,
   lined,
   computers,
   onQueue,
 }: {
+  paused: AgentsPause | null;
+  /** Null for who may not let them go on. */
+  onResume: (() => void) | null;
+  resuming: boolean;
+  now: number;
   causes: WaitCause[];
   /** Computers with a line that aren't a cause already. */
   lined: ComputerSummary[];
@@ -655,10 +706,12 @@ function CapacityStrip({
   onQueue: (machineId: string) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const { org } = useOrg();
+  const { org, me } = useOrg();
   const navigate = useNavigate();
   const openTask = useOpenTask();
-  if (causes.length + lined.length === 0) return null;
+  const count = causes.length + lined.length + (paused ? 1 : 0);
+  if (count === 0) return null;
+  const ago = paused ? keepWhole(timeAgo(t, paused.at, now)) : "";
   const row = (cause: WaitCause) => {
     const first = cause.tasks[0] as ManagedTask;
     const words = causeWords(t, i18n.language, cause, computers);
@@ -688,9 +741,26 @@ function CapacityStrip({
   };
   return (
     <section className="tm-causes" aria-label={t("taskManager.capacity.label")}>
-      <GroupHeading title={t("taskManager.capacity.label")} count={causes.length + lined.length} />
+      <GroupHeading title={t("taskManager.capacity.label")} count={count} />
       <ul className="tm-computers__list ac-card">
         {[
+          ...(paused
+            ? [
+                {
+                  key: "paused",
+                  name: t("taskManager.pause.title"),
+                  fact: !paused.by
+                    ? ago
+                    : paused.by.userId === me.user.id
+                      ? t("taskManager.pause.byYou", { ago })
+                      : t("taskManager.pause.by", { name: paused.by.name, ago }),
+                  lead: <Icon name="pause" size={18} />,
+                  act: t("taskManager.pause.resume"),
+                  onAct: onResume,
+                  loading: resuming,
+                },
+              ]
+            : []),
           ...causes.map((cause) => ({ key: cause.key, ...row(cause) })),
           ...lined.map((c) => ({
             key: c.id,
@@ -710,11 +780,18 @@ function CapacityStrip({
                 <b>{r.name}</b>
                 {r.fact && <small>{r.fact}</small>}
               </Tip>
-              <Tip button look="ac-msg__tip tm-tip" tip={rowTip(r.name, [r.fact])}>
-                <Button variant="link" aria-label={`${r.act}: ${r.name}`} onClick={r.onAct}>
-                  {r.act}
-                </Button>
-              </Tip>
+              {r.onAct && (
+                <Tip button look="ac-msg__tip tm-tip" tip={rowTip(r.name, [r.fact])}>
+                  <Button
+                    variant="link"
+                    loading={"loading" in r && r.loading}
+                    aria-label={`${r.act}: ${r.name}`}
+                    onClick={r.onAct}
+                  >
+                    {r.act}
+                  </Button>
+                </Tip>
+              )}
             </li>
           );
         })}

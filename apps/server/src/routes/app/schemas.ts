@@ -989,9 +989,11 @@ export const WorkView = z
     title: z.string(),
     status: z.enum(["queued", "live", "done", "failed", "canceled"]),
     state: z
-      .enum(["working", "waiting_approval", "waiting_input", "paused", "waiting_computer", "queued"])
+      .enum(["working", "waiting_approval", "waiting_input", "paused", "agents_paused", "waiting_computer", "queued"])
       .nullable()
-      .openapi({ description: "While live: what its run does now." }),
+      .openapi({
+        description: "While live: what its run does now. `agents_paused`: an admin paused every agent (ADR 0340).",
+      }),
     how: z.enum(["agent", "auto", "handed"]).openapi({
       description: "`handed`: another agent handed it over; it reports where the person asked.",
     }),
