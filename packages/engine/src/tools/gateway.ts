@@ -1975,8 +1975,8 @@ export function createToolGateway(deps: {
       const stranger = strangerMail(authority);
       const step = { id: ctx.runId, orgId: ctx.orgId };
       // A mission task's call through the bridge has no run (ADR 0032): nothing to record steps on.
-      const record: typeof addRunStep = (db, run, kind, data) =>
-        ctx.runId ? addRunStep(db, run, kind, data) : Promise.resolve();
+      const record: typeof addRunStep = (db, run, kind, data, tokenId) =>
+        ctx.runId ? addRunStep(db, run, kind, data, tokenId) : Promise.resolve(true);
       let tool = unknownInDirectory ? undefined : (all.get(call.name) ?? directoryTool);
       const alias = tool && !tool.connectionId ? INPUT_ALIASES.get(tool.name) : undefined;
       if (alias) call = { ...call, input: alias(call.input) };
@@ -1986,7 +1986,7 @@ export function createToolGateway(deps: {
       const detail = toolDetail(call.name, call.input);
       const command = toolCommand(call.name, call.input);
       const widgetRead = widget && tool && !ctx.confidential ? widgetReadOf(tool) : null;
-      await record(ctx.db, step, "tool_call", {
+      const called = {
         ...(widgetRead ? { widgetRead } : {}),
         ...(expectedWidgetRead ? { widgetRepeat: true } : {}),
         // Read by `create_widget` in the same run: a widget fed only by this can't update by itself.
@@ -2014,7 +2014,8 @@ export function createToolGateway(deps: {
         ...(tool?.service ? { service: tool.service } : {}),
         ...(tool?.serviceIcon ? { serviceIcon: tool.serviceIcon } : {}),
         ...(tool?.ownerUserId ? { personal: true, personalOf: tool.ownerUserId } : {}),
-      });
+      };
+      const inTurn = await record(ctx.db, step, "tool_call", called, ctx.bridge?.tokenId);
       /** The rules ("Aprovar sempre") this call ran under instead of asking. */
       let approvedBy: string[] | null = null;
       /** What the call's line in the chat says of it: approved by a rule, whose person, a read-only SQL one or not. */
@@ -2139,6 +2140,12 @@ export function createToolGateway(deps: {
         };
       };
 
+      // Its turn ended while the call was on its way (its program stopped, a person stopped the run): the work may be
+      // going on already without knowing of it.
+      if (!inTurn) {
+        const content = "Not done: the turn this call came from has ended. Stop now.";
+        return finish({ content, isError: true, data: { code: "bridge.run_ended" } }, "refused");
+      }
       const unknown = { code: "tool.unknown" };
       // A sealed turn trying an old request id gets the same refusal whether a local request
       // still makes the tool available or not. Reveal nothing about cards in other conversations.

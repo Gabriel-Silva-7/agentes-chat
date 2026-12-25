@@ -21,7 +21,7 @@ import type { ToolContext } from "./tools/types";
 export const RUN_HEARTBEAT_MS = 20_000;
 export const RUN_STALE_MS = 2 * 60_000;
 
-const { agentRuns, agentRunSteps } = schema;
+const { agentRuns, agentRunSteps, runToolTokens } = schema;
 
 export type AgentRun = typeof agentRuns.$inferSelect;
 export type RunStatus = AgentRun["status"];
@@ -904,27 +904,48 @@ export async function runAtWork(db: Executor, runId: string): Promise<boolean> {
 /**
  * Appends a step to a run's trail (numbered in order). Two at once read the same last number, and the unique
  * `(run_id, seq)` would fail the whole run: the loser takes the next one.
+ *
+ * `tokenId`: the bridge token of the call this step records. False: it was revoked, the call's turn ended, and the call
+ * must not run. The token's row stays share-locked until the step is committed, so whoever revokes it and then reads
+ * the steps finds this one, or this call finds it revoked. A plain read in the same statement would let both miss: its
+ * snapshot is older than its commit.
  */
 export async function addRunStep(
   db: Executor,
   run: Pick<AgentRun, "id" | "orgId">,
   kind: StepKind,
   data: Record<string, unknown>,
-) {
+  tokenId?: string,
+): Promise<boolean> {
   const safe = pgSafeJson(data);
+  const next = sql`(select coalesce(max(${agentRunSteps.seq}), 0) + 1 from ${agentRunSteps} where ${agentRunSteps.runId} = ${run.id})`;
+  const token =
+    tokenId !== undefined
+      ? db.$with("token").as(
+          db
+            .select({ live: sql<boolean>`${runToolTokens.revokedAt} is null`.as("live") })
+            .from(runToolTokens)
+            .where(eq(runToolTokens.id, tokenId))
+            .for("share"),
+        )
+      : null;
   for (let i = 0; i < STEP_TRIES; i++) {
-    const added = await db
-      .insert(agentRunSteps)
-      .values({
-        orgId: run.orgId,
-        runId: run.id,
-        kind,
-        data: safe,
-        seq: sql`(select coalesce(max(${agentRunSteps.seq}), 0) + 1 from ${agentRunSteps} where ${agentRunSteps.runId} = ${run.id})`,
-      })
-      .onConflictDoNothing()
-      .returning({ id: agentRunSteps.id });
-    if (added.length > 0) return;
+    const step = { orgId: run.orgId, runId: run.id, kind, data: safe };
+    const [added] = token
+      ? await db
+          .with(token)
+          .insert(agentRunSteps)
+          // Read among the row's own values, so it is locked before the step is written: the other way round, a
+          // transaction that revoked it and adds a step of its own would wait on this one, and this one on it.
+          .values({ ...step, seq: sql`${next} + 0 * (select count(*) from ${token})::int` })
+          .onConflictDoNothing()
+          .returning({ live: sql<boolean>`coalesce((select ${token.live} from ${token}), false)` })
+      : await db
+          .insert(agentRunSteps)
+          .values({ ...step, seq: next })
+          .onConflictDoNothing()
+          .returning({ live: sql<boolean>`true` });
+    if (added) return added.live;
   }
   throw new Error(`No free step number on run ${run.id}`);
 }

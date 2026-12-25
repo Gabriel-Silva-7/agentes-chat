@@ -1151,20 +1151,23 @@ export interface Transcript {
    * `prompt`: what the interrupted turn was asked; `drops`: how many times this run was cut off after its turn said or
    * did something; `early`: cut before that, with nothing to redo (`MAX_EARLY_COMPUTER_DROPS`); `cause`: `restart`
    * when our server stopped in the middle of the turn, not the computer; `plan_limit` when the
-   * plan refused the rest of the turn (never one of the computer's drops).
+   * plan refused the rest of the turn, `crash` when its CLI stopped halfway (neither one of the computer's drops).
    */
   interruptedTurn?: {
     prompt: string;
     executed: string[];
     drops: number;
     early?: number;
-    cause?: "restart" | "plan_limit";
+    cause?: "restart" | "plan_limit" | "crash";
   };
   /**
-   * A routine's run whose computer turn stopped with an error after tools ran was sent on once in its session, as a
-   * dropped computer's turn is: a second such end fails it silently, as every background run's failure (ADR 0053 §5).
+   * The run's one try to go on by itself is spent: its computer turn stopped with an error after tools ran and was sent
+   * on in its session. A second such end posts what it did, with Continuar (a background run fails silently, ADR 0053
+   * §5). Any run's, not only a routine's: the name is the stored key.
    */
   routineResumed?: true;
+  /** What that stopped turn had said since its last call: posted if the turn sent on ends before it does anything. */
+  cutSaid?: string;
   /** What the computer brain's turn under way was asked: a turn cut by a crash is sent again with it. */
   turnPrompt?: string;
   /**
@@ -1327,6 +1330,13 @@ const RECOVERY_FAILURES: ReadonlySet<string> = new Set(["runner_error", "runner_
  * until it runs: long work (ADR 0121) wakes through agent turns, and a dropped turn could end it halfway.
  */
 export const COMPUTER_BUSY_RETRY_MS = 15_000;
+/**
+ * The CLIs whose runner says each call of their own as it starts (`tool_started`). With any other, nobody knows what a
+ * turn that stopped was in the middle of.
+ */
+const TELLS_EVERY_START: ReadonlySet<BrainKind> = new Set(["claude_code", "grok"]);
+/** From this protocol on every runner says those starts and its subagents at work (`tool_progress`): some at 76 don't. */
+const CALLS_TOLD_PROTOCOL = 77;
 /** How often parked work asked out loud, ready to go on, looks whether the agent's other work for that call is over. */
 const CALL_TURN_RETRY_MS = 3_000;
 /**
@@ -1355,7 +1365,9 @@ export function interruptedTurnPrompt(
       ? "the server restarted (a restart on our side, not your computer)"
       : t.cause === "plan_limit"
         ? "the plan's usage limit was reached"
-        : "the computer disconnected";
+        : t.cause === "crash"
+          ? "your program stopped before finishing"
+          : "the computer disconnected";
   const list = (lines: string[]) => lines.map((line) => `- ${line}`).join("\n");
   return [
     `Your previous turn was cut off because ${why}.${done} Pick up where you left off and finish it. What you were asked:`,
@@ -1363,6 +1375,9 @@ export function interruptedTurnPrompt(
     cut?.heard.length ? `What they wrote while you worked on it, still to answer:\n\n${cut.heard.join("\n\n")}` : null,
     cut?.said.length
       ? `What you told them on the way, still owed: do it now and report it in your reply.\n${list(cut.said)}`
+      : null,
+    cut?.posted.length
+      ? `Your answers already in the conversation, which people read. Never write them again, only what is still missing:\n${list(cut.posted)}`
       : null,
     cut?.results.length ? `What your calls returned before the cut:\n${list(cut.results)}` : null,
     extra,
@@ -3407,6 +3422,15 @@ async function executeRunInner(
       .update(agentRuns)
       .set({ transcript: storedTranscript(t), updatedAt: new Date(), ...worked() })
       .where(eq(agentRuns.id, run.id));
+  /** Saves it only while the run is running: never over the pending calls of a bridged pause. False: it isn't. */
+  const saveWhileRunning = async (t: Transcript) => {
+    const kept = await db
+      .update(agentRuns)
+      .set({ transcript: storedTranscript(t), updatedAt: new Date() })
+      .where(and(eq(agentRuns.id, run.id), eq(agentRuns.status, "running")))
+      .returning({ id: agentRuns.id });
+    return kept.length > 0;
+  };
 
   // What the bridge kept stays on the row until taken (`takeBridgeResult`); this copy never carries it.
   if (transcript) delete (transcript as unknown as Record<string, unknown>).bridgeEffects;
@@ -4694,10 +4718,30 @@ async function executeRunInner(
     const t = transcript as Transcript;
     const beat = new Date(Date.now() - RUN_STALE_MS - 1_000).toISOString();
     t.reattach = { machineId, beat, handedBack: true };
-    await db
-      .update(agentRuns)
-      .set({ transcript: storedTranscript(t), updatedAt: new Date() })
-      .where(and(eq(agentRuns.id, run.id), eq(agentRuns.status, "running")));
+    await saveWhileRunning(t);
+  };
+  /**
+   * A computer's turn is over and the work may go on without it: its tokens die before its calls are read, so one still
+   * on its way here is on record or refused (`addRunStep`). Not when the computer dropped: its runner may hold the turn
+   * still, and hands it over calling with the token it has.
+   */
+  const endTurnCalls = async (error: unknown) => {
+    if (error instanceof BrainFailure && error.code === "machine_offline") return;
+    await revokeRunToolTokens(db, { runId: run.id });
+  };
+  /** The calls since `fromSeq` nobody recorded an end of, with the CLI's own (`own`), which no step names. */
+  const openSince = async (fromSeq: number, own: Iterable<string>) => {
+    const steps = await db
+      .select({
+        kind: schema.agentRunSteps.kind,
+        data: schema.agentRunSteps.data,
+        at: schema.agentRunSteps.createdAt,
+      })
+      .from(schema.agentRunSteps)
+      .where(and(eq(schema.agentRunSteps.runId, run.id), sql`${schema.agentRunSteps.seq} > ${fromSeq}`))
+      .orderBy(desc(schema.agentRunSteps.seq))
+      .limit(500);
+    return [...new Set([...unansweredCalls(steps, true).map((c) => c.name), ...own])].filter((n) => !isSayNow(n));
   };
   /**
    * This server stops and its cancel ended the turn on the computer (one that can't hand a turn over): sent again as a
@@ -4711,18 +4755,9 @@ async function executeRunInner(
     open: string[];
     said: string;
   }) => {
+    // In this order: a call that ends between the two is in both, never in neither.
+    const open = await openSince(cut.fromSeq, cut.open);
     const executed = (await executedSince(db, run.id, cut.fromSeq, cut.reported)).map((c) => c.label);
-    const steps = await db
-      .select({
-        kind: schema.agentRunSteps.kind,
-        data: schema.agentRunSteps.data,
-        at: schema.agentRunSteps.createdAt,
-      })
-      .from(schema.agentRunSteps)
-      .where(and(eq(schema.agentRunSteps.runId, run.id), sql`${schema.agentRunSteps.seq} > ${cut.fromSeq}`))
-      .orderBy(desc(schema.agentRunSteps.seq))
-      .limit(500);
-    const open = [...new Set([...unansweredCalls(steps, true).map((c) => c.name), ...cut.open])];
     if (executed.length === 0 && open.length === 0 && !cut.said) return;
     const t = transcript as Transcript;
     const prev = t.interruptedTurn;
@@ -4735,12 +4770,7 @@ async function executeRunInner(
       cause: "restart",
     };
     delete t.reattach;
-    const kept = await db
-      .update(agentRuns)
-      .set({ transcript: storedTranscript(t), updatedAt: new Date() })
-      .where(and(eq(agentRuns.id, run.id), eq(agentRuns.status, "running")))
-      .returning({ id: agentRuns.id });
-    if (kept.length > 0)
+    if (await saveWhileRunning(t))
       await addRunStep(db, run, "error", { reason: "brain_dropped", code: "canceled", executed, serverStop: true });
   };
   /**
@@ -4884,6 +4914,7 @@ async function executeRunInner(
     t.messages.push({ role: "assistant", content: [{ type: "text", text: said }] });
     t.postedUpTo = t.messages.length;
     t.postedCount++;
+    delete t.cutSaid;
     // It is out: nothing failing from here on makes it go out again.
     try {
       const [view] = await withWikiLinks(db, run.orgId, [messageView(posted)]);
@@ -6168,9 +6199,9 @@ async function executeRunInner(
   };
 
   /**
-   * A computer brain failed mid-turn after tools already ran (ADR 0032 §5):
-   * nothing may redo them. What it said after its
-   * last call (`lastText`), and which tools it used, are posted
+   * A computer brain failed mid-turn after tools already ran (ADR 0032 §5) and can't go on by itself
+   * (`routineResumed`): nothing may redo them. What it said after its
+   * last call (`lastText`), which tools it used and which calls have no recorded end (`open`) are posted
    * (`meta.brainInterrupted`, the app adds the note in the person's
    * language) and the run ends there.
    */
@@ -6179,6 +6210,7 @@ async function executeRunInner(
     failure: { code: string; message: string },
     executed: string[],
     partial: string,
+    open: string[] = [],
   ) => {
     await deferred;
     const t = transcript as Transcript;
@@ -6191,7 +6223,9 @@ async function executeRunInner(
     const why = contextFull(failure.message)
       ? "what it read was too large for it to hold"
       : cliErrorWords(failure.message);
-    const note = `_${name} stopped before finishing (${why}). Already done, not repeated: ${executed.join(", ")}._`;
+    const did = executed.length > 0 ? ` Already done, not repeated: ${executed.join(", ")}.` : "";
+    const unknown = open.length > 0 ? ` No result recorded: ${open.join(", ")}.` : "";
+    const note = `_${name} stopped before finishing (${why}).${did}${unknown}_`;
     await addRunStep(db, run, "error", {
       reason: "brain_interrupted",
       code: failure.code,
@@ -6219,6 +6253,7 @@ async function executeRunInner(
           message: why,
           text: said,
           tools: executed,
+          ...(open.length > 0 ? { open } : {}),
           // Continuar goes on from here (`continueRun`); a handed work's asker and a long work's end have their own way on.
           ...(handed || run.workId ? {} : { continuable: true }),
         },
@@ -7202,6 +7237,13 @@ async function executeRunInner(
         if (admitted && !admitted.fromLine) await publishQueueChanged(deps.pubsub, run.orgId, admitted.machineId);
       }
       const turnPlan = plan;
+      /** Another server read this turn's start: a call it was told of may still run, and nobody says so again. */
+      const takenOver = taking;
+      /** Its runner as the turn begins: one updated meanwhile never said the calls that started before. */
+      const runnerThen =
+        TELLS_EVERY_START.has(plan.kind) && plan.session
+          ? deps.machines?.status(plan.session.machineId).catch(() => null)
+          : null;
       // Where this computer turn's steps start (the bridge records a step per tool it runs).
       const turnStepSeq =
         plan.kind === "model" ? 0 : taking ? await turnStartSeq(db, run.id) : await lastStepSeq(db, run.id);
@@ -7215,7 +7257,7 @@ async function executeRunInner(
       const sharing: Promise<void>[] = [];
       /** Its own calls whose step line went out as they started (`tool_started`), and when: not again as they end. */
       const stepTold = new Map<string, number>();
-      /** Its own calls started and not ended (`tool_started`), by id: what a cut turn was in the middle of. */
+      /** Its own calls started and not ended (`tool_started`), by id, but for reads: what a cut turn may have half done. */
       const ownOpen = new Map<string, string>();
       /** Its subagents and workflows still at work (`tool_progress` not ended), by the call that started them. */
       const working = new Set<string>();
@@ -7437,7 +7479,11 @@ async function executeRunInner(
             ...(deps.planLimitGraceMs !== undefined ? { limitGraceMs: deps.planLimitGraceMs } : {}),
             onStarted: (call) => {
               stepTold.set(call.id, Date.now());
-              if (!turnTools.some((t) => t.name === call.name)) ownOpen.set(call.id, call.name);
+              if (
+                !turnTools.some((t) => t.name === call.name) &&
+                !leavesNothing(call.name, isJsonObject(call.input) ? call.input : {})
+              )
+                ownOpen.set(call.id, call.name);
               ownStep(call);
             },
             // Only a command of its own streams this, never one of ours through the bridge.
@@ -7580,6 +7626,7 @@ async function executeRunInner(
           // A turn cut off by its computer is finished now, and one that found room ends that wait; its computer is
           // awake, so a later sleep's wait starts its own clock.
           delete transcript.interruptedTurn;
+          delete transcript.cutSaid;
           delete transcript.reattach;
           taking = false;
           delete transcript.roomWaitSince;
@@ -7619,7 +7666,8 @@ async function executeRunInner(
         await deferred;
         if (error instanceof BrainFailure && error.code === "turn_left" && shuttingDown() && turnPlan.session)
           await turnLeft(turnPlan.session.machineId);
-        else if (shuttingDown() && turnPlan.kind !== "model")
+        else if (shuttingDown() && turnPlan.kind !== "model") {
+          await endTurnCalls(error);
           await turnCutHere({
             prompt,
             fromSeq: turnStepSeq,
@@ -7627,6 +7675,7 @@ async function executeRunInner(
             open: [...ownOpen.values()],
             said: deltas.text(),
           });
+        }
         // Canceled mid-stream: the gateway recorded the usage so far; keep the text so far.
         if (await isCanceled()) return stopCanceled(deltas.text(), deltas.answer());
         // Keep the sequence moving: a retried turn must not reuse numbers the app already saw (it drops them).
@@ -7665,6 +7714,21 @@ async function executeRunInner(
           await interruptedTurn(turn, deltas.text());
           continue;
         }
+        /**
+         * A bridged call paused the run before the brain failed: the run waits for the person, with the
+         * pending calls the bridge wrote (no fallback, no failure; the decision resumes the session).
+         * `for share`: one pausing it at this moment (`suspendRunForTool`) is waited for.
+         */
+        const pausedByBridge = async () => {
+          const [row] = await db
+            .select({ status: agentRuns.status })
+            .from(agentRuns)
+            .where(eq(agentRuns.id, run.id))
+            .for("share");
+          if (row?.status !== "waiting_approval" && row?.status !== "waiting_input") return false;
+          await suspendedByBridge(row.status, deltas.lastText(), deltas.text() ? deltas : undefined);
+          return true;
+        };
         if (turnPlan.kind !== "model") {
           // What the bridge kept during this turn (cards, a reaction) is the engine's now.
           const bridged = await takeBridgeResult(db, run.id).catch(() => ({ effects: null, calls: 0 }));
@@ -7673,28 +7737,19 @@ async function executeRunInner(
           heardSaidNow(transcript, saidBefore);
           if (!callsCounted) transcript.executedCalls = (transcript.executedCalls ?? 0) + ownExecutedNow();
           transcript.executedCalls = (transcript.executedCalls ?? 0) + bridged.calls;
-          // A bridged call paused the run before the brain failed: the run waits for the person, with the
-          // pending calls the bridge wrote (no fallback, no failure; the decision resumes the session).
-          const [row] = await db.select({ status: agentRuns.status }).from(agentRuns).where(eq(agentRuns.id, run.id));
-          if (row?.status === "waiting_approval" || row?.status === "waiting_input") {
-            return suspendedByBridge(row.status, deltas.lastText(), deltas.text() ? deltas : undefined);
-          }
+          if (await pausedByBridge()) return;
           if (taking && error instanceof BrainFailure && error.code === "turn_gone") return turnGone();
         }
         // Taken over, then it failed as any turn does: whatever comes next starts a turn of its own.
         delete transcript.reattach;
         taking = false;
-        // Only while the run is running: never over the pending calls of a bridged pause.
-        await db
-          .update(agentRuns)
-          .set({ transcript: storedTranscript(transcript), updatedAt: new Date() })
-          .where(and(eq(agentRuns.id, run.id), eq(agentRuns.status, "running")))
-          .catch(() => {});
+        await saveWhileRunning(transcript).catch(() => {});
         // Tools already ran in this computer turn (their side effects happened; they aren't in the
         // transcript): no retried job may redo the turn from scratch,
-        // they would run them again. Post what the brain said and what it did instead, and end the run there.
+        // they would run them again. Its session goes on with it, once; else what the brain said and did is posted
+        // and the run ends there.
         if (turnPlan.kind !== "model") {
-          const executed = await executedSince(db, run.id, turnStepSeq, executedNow);
+          let executed = await executedSince(db, run.id, turnStepSeq, executedNow);
           // A full disk there fails every turn the same way, a wait for the computer included: only freeing space helps.
           if (error instanceof BrainFailure && saysDiskFull(error.message)) return fail(DISK_FULL);
           // The computer dropped mid-turn: the turn resumes there when it is back (its session keeps what it did).
@@ -7737,6 +7792,12 @@ async function executeRunInner(
             }
             if (platform) return fail(COMPUTER_RECOVERING);
           }
+          await endTurnCalls(error);
+          // One that paused the run since the look above. None can from here on: its token is dead.
+          if (await pausedByBridge()) return;
+          // In this order: a call that ends between the two is in both, never in neither.
+          const unended = await openSince(turnStepSeq, ownOpen.values());
+          executed = await executedSince(db, run.id, turnStepSeq, executedNow);
           // The sign-in or its endpoint refused the agent's model before anything ran (Codex's ChatGPT list, a model
           // the account can't use, one that doesn't exist there): the rest of the run goes on the CLI's default, once,
           // in a fresh session, the conversation so far in its first prompt (`modelUnavailable`).
@@ -7789,7 +7850,8 @@ async function executeRunInner(
             const fresh = Bun.randomUUIDv7();
             await db.update(agentRuns).set({ brainSessionId: fresh }).where(eq(agentRuns.id, run.id));
             if (!transcript.contextFull) {
-              cutTurnRan = [...new Set([...cutTurnRan, ...executed.map((c) => c.label)])];
+              const before = transcript.interruptedTurn?.executed ?? [];
+              cutTurnRan = [...new Set([...cutTurnRan, ...before, ...executed.map((c) => c.label)])];
               transcript.contextFull = [...new Set(await doneInRun())].slice(-60);
               delete transcript.interruptedTurn;
               plan = { ...plan, session: { ...plan.session, id: fresh, resume: false } };
@@ -7846,16 +7908,68 @@ async function executeRunInner(
           // The right hand's CLI killed at a tool of its own (ADR 0137 §4): nothing of that turn is posted, only its
           // DM's line (`brainUnavailable`), whatever it did through the bridge before.
           const killed = isRightHand(agent) && error instanceof BrainFailure && error.code === "tools_not_locked";
-          if (executed.length > 0 && !killed) {
+          const cut = transcript.interruptedTurn;
+          const cause = brainFailure?.cause;
+          // A computer or a sign-in that refuses isn't a crash: another try changes nothing.
+          const unavailable = error instanceof BrainFailure && UNAVAILABLE_CODES.has(error.code);
+          // With nothing finished, one of these (or a turn taken over, whose calls only another server was told of)
+          // keeps the request from being sent again as if nothing ran.
+          const open = unavailable && executed.length === 0 ? [] : unended;
+          // Sent on once already and stopped again before it did anything: its first turn's work still stands. A
+          // provider or a network that is down for now is waited out below instead.
+          const stoppedAgain =
+            transcript.routineResumed === true &&
+            cut !== undefined &&
+            error instanceof BrainFailure &&
+            !unavailable &&
+            cause !== "network" &&
+            cause !== "provider_transient";
+          const mayHaveRun = open.length > 0 || (takenOver && !unavailable);
+          if ((executed.length > 0 || mayHaveRun || stoppedAgain) && !killed) {
             const failure =
               error instanceof BrainFailure
                 ? { code: error.code, message: error.message }
                 : { code: "brain_failed", message: error instanceof Error ? error.message : String(error) };
-            const names = [...new Set(executed.map((c) => c.name))];
-            // Nobody asks a routine's run again: cut once, it goes on in its session like a dropped computer's turn
-            // (a runner still holding the turn hands it over, its calls wait meanwhile on `bridge.reconnecting`).
-            if (machineId && run.background && !transcript.routineResumed && (await routineOfRun(db, run))) {
+            const names = [
+              ...new Set([
+                ...(cut?.executed ?? []).map((label) => label.split(" (")[0] ?? label),
+                ...executed.map((c) => c.name),
+              ]),
+            ];
+            const mayGoOn =
+              plan.session &&
+              !transcript.routineResumed &&
+              !transcript.scriptAsked &&
+              !contextFull(failure.message) &&
+              !modelUnavailable({ message: failure.message, ...(cause ? { cause } : {}) });
+            /** No call may have taken effect with nobody knowing: none in flight, and `open` would name it. */
+            const allKnown =
+              mayGoOn &&
+              open.length === 0 &&
+              working.size === 0 &&
+              !takenOver &&
+              TELLS_EVERY_START.has(turnPlan.kind) &&
+              ((await runnerThen)?.protocol ?? 0) >= CALLS_TOLD_PROTOCOL;
+            // Cut once, it goes on in its session. Else a person decides, except for a routine's run, which nobody
+            // would ask again.
+            const goesOn =
+              mayGoOn && ((allKnown && !unavailable) || (run.background && (await routineOfRun(db, run)) !== null));
+            if (goesOn && plan.session) {
+              const asked = cut?.prompt ?? prompt;
               transcript.routineResumed = true;
+              transcript.cutSaid = deltas.lastText();
+              transcript.interruptedTurn = {
+                prompt: allKnown ? asked : `${asked}\n\n${outcomeUnknown(open)}`,
+                executed: [...new Set([...(cut?.executed ?? []), ...executed.map((c) => c.label)])],
+                drops: cut?.drops ?? 0,
+                ...(cut?.early ? { early: cut.early } : {}),
+                cause: "crash",
+              };
+              if (!(await saveWhileRunning(transcript))) {
+                if (await pausedByBridge()) return;
+                if (await isCanceled()) return stopCanceled(deltas.text(), deltas.answer());
+                throw new PermanentJobError("run changed state while executing");
+              }
               await addRunStep(db, run, "error", {
                 reason: "brain_interrupted",
                 code: failure.code,
@@ -7863,10 +7977,17 @@ async function executeRunInner(
                 executed: names,
                 resumed: true,
               });
-              const labels = executed.map((c) => c.label);
-              return waitForDroppedComputer(turnPlan.kind, machineId, prompt, labels, false, false);
+              plan = { ...plan, session: { ...plan.session, resume: true } };
+              nextPrompt = interruptedTurnPrompt(
+                transcript.interruptedTurn,
+                null,
+                await cutTurnContext(db, run).catch(() => null),
+              );
+              carried = nextPrompt;
+              continue;
             }
-            return interruptedAfterTools(turnPlan.kind, failure, names, deltas.lastText());
+            const said = deltas.lastText() || (executed.length === 0 ? (transcript.cutSaid ?? "") : "");
+            return interruptedAfterTools(turnPlan.kind, failure, names, said, open);
           }
         }
         // No internet for its computer (ADR 0237, amended 2026-12-10): the computer it borrows from carries nothing,
@@ -8025,6 +8146,12 @@ async function executeRunInner(
           const line = rateLimited(error) ? keyLineOf(thinker) : undefined;
           if (retryableOutage(error) && (await parkOutage(error, line))) return;
           options.failed?.(error);
+          // Sent on after a crash, and its provider never came back: what the turn before did is still to be told.
+          const cut = transcript.interruptedTurn;
+          if (turnPlan.kind !== "model" && error instanceof BrainFailure && transcript.routineResumed && cut) {
+            const names = [...new Set(cut.executed.map((label) => label.split(" (")[0] ?? label))];
+            return interruptedAfterTools(turnPlan.kind, error, names, transcript.cutSaid ?? "");
+          }
           if (error instanceof ProviderError || error instanceof BrainFailure)
             return fail(gaveUp(error, turnPlan.account));
           // Neither the provider's nor the computer's: the run's catch words it as ours.
@@ -9817,7 +9944,7 @@ async function turnStartSeq(db: Executor, runId: string): Promise<number> {
     .where(
       and(
         eq(schema.agentRunSteps.runId, runId),
-        sql`(${kind} = 'model_call' or (${kind} = 'error' and ${data}->>'reason' in ('recovered', 'brain_dropped', 'usage_wait')))`,
+        sql`(${kind} = 'model_call' or (${kind} = 'error' and ${data}->>'reason' in ('recovered', 'brain_dropped', 'brain_interrupted', 'usage_wait')))`,
       ),
     );
   return Number(row?.seq ?? 0);
@@ -9886,6 +10013,8 @@ function executedLabel(name: string, input: unknown): string {
 export interface CutTurnContext {
   said: string[];
   heard: string[];
+  /** Its answers people already read (`answerNow`), each cut to `CUT_RESULT_CHARS`. */
+  posted: string[];
   results: string[];
 }
 
@@ -9896,10 +10025,10 @@ const CUT_RESULT_CHARS = 300;
 /**
  * What the turns cut since the run's last finished one left, from its steps (a finished turn writes a `model_call`
  * step, a cut one never does, and one that paused for a person marks its own `paused`): its lines on the way
- * (`say_now`, the ones posted), the messages people sent that it read mid-turn (live steering) and what its calls
- * through the bridge returned. The session the turn comes back in may have kept none of it (its CLI died with the
- * turn), and a posted line is a promise people still wait on. A result from outside (a page, a mail) or of a
- * confidential thread is never written back into the prompt.
+ * (`say_now`, the ones posted, and one the cut left open: it may be out), the messages people sent that it read mid-turn (live steering), the answers it posted
+ * and what its calls through the bridge returned. The session the turn comes back in may have kept none of it (its CLI
+ * died with the turn), and a posted line is a promise people still wait on. A result from outside (a page, a mail) or
+ * of a confidential thread is never written back into the prompt.
  */
 async function cutTurnContext(db: Executor, run: Pick<AgentRun, "id" | "orgId" | "workId">): Promise<CutTurnContext> {
   const steps = schema.agentRunSteps;
@@ -9915,7 +10044,7 @@ async function cutTurnContext(db: Executor, run: Pick<AgentRun, "id" | "orgId" |
     .where(
       and(
         eq(steps.runId, run.id),
-        inArray(steps.kind, ["tool_call", "tool_result", "context"]),
+        inArray(steps.kind, ["tool_call", "tool_result", "context", "message"]),
         sql`${steps.seq} > ${Number(last?.seq ?? 0)}`,
       ),
     )
@@ -9924,10 +10053,20 @@ async function cutTurnContext(db: Executor, run: Pick<AgentRun, "id" | "orgId" |
   const said: string[] = [];
   const heardIds = new Set<string>();
   const results: string[] = [];
+  const posted: string[] = [];
+  const saying = new Map<string, string>();
   for (const { kind, data } of rows) {
     const id = typeof data.toolUseId === "string" ? data.toolUseId : null;
     if (kind === "tool_call") {
       if (id) inputs.set(id, data.input);
+      const line = isSayNow(String(data.name)) ? sayNowText((data.input as { text?: unknown } | null)?.text) : "";
+      if (id && line) saying.set(id, line);
+      continue;
+    }
+    if (id) saying.delete(id);
+    if (kind === "message") {
+      const message = typeof data.messageId === "string" ? await getMessage(db, run.orgId, data.messageId) : null;
+      if (message?.body) posted.push(cutMarked(message.body.replace(/\s+/g, " ").trim(), CUT_RESULT_CHARS));
       continue;
     }
     if (kind === "context") {
@@ -9949,7 +10088,12 @@ async function cutTurnContext(db: Executor, run: Pick<AgentRun, "id" | "orgId" |
   }
   const heard =
     heardIds.size > 0 ? await renderSteered(db, run.orgId, [...heardIds], { workId: run.workId ?? null }) : [];
-  return { said, heard: heard.map((m) => m.text), results: results.slice(-CUT_RESULTS_MAX) };
+  return {
+    said: [...said, ...saying.values()],
+    heard: heard.map((m) => m.text),
+    posted,
+    results: results.slice(-CUT_RESULTS_MAX),
+  };
 }
 
 /** Identity of a run for tool access from outside the model loop (the runner MCP bridge). */

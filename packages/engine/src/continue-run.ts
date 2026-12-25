@@ -6,6 +6,7 @@ import { canceledBy, mayStopRun, runRequester } from "./cancel";
 import { catchUpText } from "./catch-up";
 import { ANSWER_ANYWAY_MS, type ClosedNote } from "./catch-up-triage";
 import { settleHandedWorkTrace } from "./consultations";
+import { outcomeUnknown } from "./cut-turn";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
 import { publishChannelEvent } from "./events";
 import { continuedTranscript, type Transcript } from "./executor";
@@ -242,12 +243,13 @@ export async function continueRun(
  */
 function cutAnswerOf(meta: Record<string, unknown>) {
   for (const key of ["brainInterrupted", "interrupted"] as const) {
-    const end = meta[key] as { continuable?: unknown; text?: unknown; tools?: unknown } | undefined;
+    const end = meta[key] as { continuable?: unknown; text?: unknown; tools?: unknown; open?: unknown } | undefined;
     if (end?.continuable === true)
       return {
         key,
         text: typeof end.text === "string" ? end.text : "",
         tools: Array.isArray(end.tools) ? end.tools.filter((x): x is string => typeof x === "string") : [],
+        open: Array.isArray(end.open) ? end.open.filter((x): x is string => typeof x === "string") : [],
       };
   }
   return null;
@@ -259,6 +261,7 @@ function cutText(cut: NonNullable<ReturnType<typeof cutAnswerOf>>) {
   return [
     `\n\n[You were cut off by ${why}, before finishing.`,
     cut.tools.length ? ` Already run, don't repeat what they did: ${cut.tools.join(", ")}.` : "",
+    cut.open.length ? ` ${outcomeUnknown(cut.open)}` : "",
     cut.text ? " What you had written is below. People already read it: go on after it, don't write it again.]" : "]",
     cut.text ? `\n\n${cut.text}` : "",
   ].join("");
