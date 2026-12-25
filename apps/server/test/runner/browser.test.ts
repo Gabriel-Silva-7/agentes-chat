@@ -2445,6 +2445,81 @@ test.if(posix)(
   },
 );
 
+test.if(posix)(
+  "an upload aimed at a button that sends a form is refused before any press, by what it does",
+  async () => {
+    type El = { localName: string; type?: string; says?: string; form?: object; inside?: El[] };
+    /** What the pointer is over in the frame of another site (`F1`); the page itself holds only that frame. */
+    let over: El[] = [];
+    const root = (els: El[]): unknown => ({
+      querySelectorAll: (css: string) =>
+        css === ":hover"
+          ? els.map((e) => ({
+              ...e,
+              getAttribute: () => e.says ?? null,
+              shadowRoot: e.inside ? root(e.inside) : null,
+            }))
+          : [],
+    });
+    class HoverPage extends FakeSocket {
+      override send(data: string) {
+        const { id, method, params, sessionId } = JSON.parse(data);
+        if (method === "Target.setAutoAttach" && !sessionId) {
+          this.push({ method: "Target.attachedToTarget", params: { sessionId: "F1" } });
+        }
+        const seen = () =>
+          new Function("document", `return ${params.expression}`)(root(params.contextId === 2 ? over : []));
+        const results: Record<string, () => unknown> = {
+          "Page.getFrameTree": () => ({ frameTree: { frame: { id: sessionId ?? "top" } } }),
+          "Page.createIsolatedWorld": () => ({ executionContextId: params.frameId === "F1" ? 2 : 1 }),
+          "Runtime.evaluate": () => ({ result: { value: seen() } }),
+        };
+        queueMicrotask(() => this.push({ id, result: results[method]?.() ?? {} }));
+      }
+    }
+    const t = setup({
+      pickerMs: 20,
+      fetch: (async (url: string) =>
+        Response.json(
+          url.includes("/json/list") ? [{ id: "AB12", type: "page", url: "https://studio.example.com/" }] : [],
+        )) as unknown as typeof fetch,
+      connectPage: (url) => {
+        const p = new HoverPage(url);
+        queueMicrotask(() => p.onopen?.());
+        return p;
+      },
+    });
+    writeFileSync(path.join(await t.folder(), "clip.mp4"), "x");
+    await t.act("open", ["https://studio.example.com/"]);
+    t.page({
+      fail: { command: "upload", error: "CDP error (DOM.setFileInputFiles): Node is not a file input element" },
+      boxes: { "@e2": { x: 100, y: 200, width: 40, height: 20 } },
+      viewport: [1280, 800],
+    });
+    const pressed = async (...els: El[]) => {
+      over = els;
+      const before = t.logged().filter((l) => l.stdin.includes('"down"')).length;
+      const { error } = await t.act("upload", ["@e2", "clip.mp4"]);
+      const now = t.logged().filter((l) => l.stdin.includes('"down"')).length;
+      expect(error).toContain(now > before ? "didn't open a file picker" : "sends the page's form");
+      return now > before;
+    };
+    const form = {};
+    // Said outright, left unsaid in a form (a button's type is "submit" then), and with the pointer on its icon.
+    expect(await pressed({ localName: "button", type: "submit", says: "submit", form })).toBe(false);
+    expect(await pressed({ localName: "button", type: "submit", form }, { localName: "svg" })).toBe(false);
+    expect(await pressed({ localName: "input", type: "submit", says: "submit", form })).toBe(false);
+    expect(await pressed({ localName: "input", type: "image", says: "image", form })).toBe(false);
+    // Web components: one that says so, one with the button inside.
+    expect(await pressed({ localName: "x-button", says: "submit" })).toBe(false);
+    expect(await pressed({ localName: "x-send", inside: [{ localName: "button", type: "submit", form }] })).toBe(false);
+    // A button that only opens something, in a form or with none.
+    expect(await pressed({ localName: "button", type: "button", says: "button", form })).toBe(true);
+    expect(await pressed({ localName: "button", type: "submit" })).toBe(true);
+    expect(await pressed({ localName: "div" })).toBe(true);
+  },
+);
+
 test.if(posix)("the per-machine cap refuses one browser too many", async () => {
   const t = setup({ maxSessions: 1 });
   await t.act("open", ["https://a.example"]);

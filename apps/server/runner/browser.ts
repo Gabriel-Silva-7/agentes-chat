@@ -3539,7 +3539,7 @@ export class BrowserManager {
 
   /**
    * An `upload` aimed at a button that opens the system's file picker: the button is pressed as any click is, and the
-   * files go to the field the page asked them for (`uploadToPicker`).
+   * files go to the field the page asked them for (`uploadToPicker`). A button that sends a form is never pressed.
    */
   private async uploadByPicker(
     session: Session,
@@ -3556,25 +3556,25 @@ export class BrowserManager {
     const tab = chrome ? await this.activeTab(session, chrome, signal) : null;
     if (!chrome || !tab) return failed("That isn't a file field, and the page couldn't be reached to press it");
     const timeout = AbortSignal.timeout(timeoutMs);
-    let clicked: BrowserAnswer | undefined;
+    let pointed: BrowserAnswer | undefined;
     try {
       const sent = await uploadToPicker({
         wsUrl: `ws://127.0.0.1:${chrome.port}/devtools/page/${tab}`,
         connect: this.opts.connectPage ?? ((url) => new WebSocket(url) as unknown as StreamSocket),
         files,
-        click: async () => {
-          clicked =
-            (await this.humanly(session, "click", [target], timeoutMs, signal)) ??
-            (await this.run(session, ["click", target], { timeoutMs, ...(signal ? { signal } : {}) }));
+        point: async (command) => {
+          pointed =
+            (await this.humanly(session, command, [target], timeoutMs, signal)) ??
+            (await this.run(session, [command, target], { timeoutMs, ...(signal ? { signal } : {}) }));
           // Cut off during the press, the button would stay down under the person's pointer.
           if (signal?.aborted) await this.run(session, ["mouse", "up"], { timeoutMs: QUICK_TIMEOUT_MS });
-          return clicked.success;
+          return pointed.success;
         },
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
         ...(this.opts.pickerMs === undefined ? {} : { pickerMs: this.opts.pickerMs }),
       });
       if (sent) return { success: true, data: { files } };
-      return clicked?.success === false ? clicked : nothing;
+      return pointed?.success === false ? pointed : nothing;
     } catch (err) {
       return failed(err instanceof Error ? err.message : String(err));
     }
