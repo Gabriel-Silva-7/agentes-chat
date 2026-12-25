@@ -909,6 +909,14 @@ describe("routines that wait on a person's connection", () => {
       trigger: { type: "connector", connectionId: ms.id, event },
     });
     expect(made).toBe(1);
+    // Nor does anyone else say where it reports what it hears there.
+    await f.db
+      .insert(schema.channelMembers)
+      .values({ orgId: f.org.id, channelId: f.general.id, userId: walter.id })
+      .onConflictDoNothing();
+    await expect(
+      updateRoutine(deps, f.owner.id, f.org.id, routine.id, { target: { type: "channel", channelId: f.general.id } }),
+    ).rejects.toMatchObject({ code: "routine.act_take_over" });
     const copy = await duplicateRoutine(deps, f.owner.id, f.org.id, routine.id);
     expect(copy.active).toBe(false);
     await expect(updateRoutine(deps, f.owner.id, f.org.id, copy.id, { active: true })).rejects.toMatchObject({

@@ -112,6 +112,7 @@ import {
   routineTitle,
   routineTriggerOptions,
   routineZoneNote,
+  TELEGRAM_EVENT,
   timezoneName,
   zoneOf,
 } from "@agenteschat/client/lib/routines";
@@ -165,6 +166,7 @@ import { AgentAvatar } from "@/components/AgentAvatar";
 import { CancelAhead } from "@/components/ApprovalItem";
 import { AskAgentButton } from "@/components/AskAgentButton";
 import { useActors } from "@/components/actors";
+import { useOpenAppStore } from "@/components/app-store-context";
 import {
   type ConnectorTriggerDraft,
   ConnectorTriggerFields,
@@ -188,6 +190,8 @@ import { RoutineReachWarnings } from "@/components/RoutineReachWarnings";
 import { RoutineHabitPermission, RoutineScriptRecord, RunScriptLine } from "@/components/RoutineScript";
 import { RoutineTemplateSelect } from "@/components/RoutineTemplates";
 import { useStopRoutine } from "@/components/StopRoutineDialog";
+import { SurfaceMark } from "@/components/SurfaceLink";
+import { TELEGRAM_APP, TelegramTriggerNote, useTelegramLacks } from "@/components/TelegramTrigger";
 import { useComputerEdition, useNamesComputers } from "@/components/WorkspaceComputer";
 import { ZoneSelect } from "@/components/ZoneSelect";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -215,6 +219,7 @@ import "./issues.css";
 import "./calendar.css";
 import "./routines.css";
 
+/** The event list's choices. `TELEGRAM_EVENT` is a choice of "When" itself. */
 export const ROUTINE_EVENTS: RoutineEvent[] = [
   "sentry.issue_created",
   "github.pr_opened",
@@ -224,7 +229,6 @@ export const ROUTINE_EVENTS: RoutineEvent[] = [
   "issue.created",
   "issue.updated",
   "deploy.succeeded",
-  "telegram.message",
 ];
 
 /** An email routine whose mailbox needs reconnecting (or whose watch fails, or that MillionSend refused). */
@@ -232,6 +236,11 @@ const mailTrouble = (r: Routine) =>
   (r.trigger.type === "email" || r.trigger.type === "connector") && r.trigger.status && r.trigger.status !== "active"
     ? r.trigger.status
     : null;
+
+const hearsTelegram = (r: Routine | undefined) => r?.trigger.type === "event" && r.trigger.event === TELEGRAM_EVENT;
+
+/** What keeps a routine that waits on Telegram from starting. */
+const telegramTrouble = (r: Routine) => (r.active && r.trigger.type === "event" && r.trigger.lacks) || null;
 
 /** A run of it is at work: working, waiting for a person or its computer, or paused near its plan's limit. */
 const isAtWork = (r: Routine) =>
@@ -318,6 +327,7 @@ export function useWhen() {
     if (r.trigger.type === "email") return emailWhen(t, r, mailboxes.data);
     if (r.trigger.type === "connector") return connectorWhen(t, r);
     if (r.trigger.type === "webhook") return t("routines.webhook.when");
+    if (hearsTelegram(r)) return t("routines.form.start.telegram");
     const zone = r.trigger.type === "event" ? "" : r.trigger.timezone || "UTC";
     const zoneNote = routineZoneNote(zone, i18n.language);
     if (r.trigger.type === "schedule")
@@ -822,7 +832,7 @@ function FixButton({ routine: r, fix, size = "sm" }: { routine: Routine; fix: Ro
   );
 }
 
-const TRIGGER_ICON: Record<RoutineTriggerKind, IconName> = {
+const TRIGGER_ICON: Record<Exclude<RoutineTriggerKind, "telegram">, IconName> = {
   schedule: "repeat",
   event: "bolt",
   email: "mail",
@@ -983,7 +993,13 @@ function RoutineRow({
   const stoppable = isStoppable(r);
   // Trouble (a reason it paused, failures, waiting for a computer or a person) takes the next run's place.
   const showState = (!done && routineStateWords(r).tone === "waiting") || r.state === "usage_paused";
-  const trouble = mailTrouble(r);
+  const mail = mailTrouble(r);
+  const telegram = telegramTrouble(r);
+  const trouble = mail
+    ? t(mail === "error" ? "mail.routine.error" : "mail.routine.needsReconnect")
+    : telegram === "bot"
+      ? t("routines.form.noTelegram")
+      : telegram && t("mail.routine.connectorReadsNone", { ...agentGrammar(name), connector: "Telegram" });
   const line = nextLine(r, now);
   // Beside the other rows' times, a time says its day; what waits on something other than the clock has none.
   const next =
@@ -1051,7 +1067,7 @@ function RoutineRow({
         <span className="routine-row__next">
           {trouble && (
             <Chip icon="alert" tone="waiting">
-              {t(trouble === "error" ? "mail.routine.error" : "mail.routine.needsReconnect")}
+              {trouble}
             </Chip>
           )}
           {showState && <RoutineStateChip routine={r} />}
@@ -1183,6 +1199,7 @@ function RoutineDetails({
   const liveSwitch = r.canManage && !fired;
   const liveLabel = t(r.active ? "routines.state.active" : "routines.panel.state.paused");
   const liveHint = t(r.active ? "routines.panel.onAirLine" : "routines.panel.offAirLine");
+  const telegram = telegramTrouble(r);
   const showState = !liveSwitch || (r.state !== "active" && (r.state !== "paused" || Boolean(r.pausedReason)));
   // Its state chip already says paused or at work.
   const headNext = (r.active || fired) && !isRunning(r) ? nextText(r, now) : "";
@@ -1288,7 +1305,11 @@ function RoutineDetails({
               )}
               {headNext && (
                 <span className="ac-iconline">
-                  <Icon name={triggerIcon(r, isWidgetRoutine(r), reminder)} size={14} />
+                  {hearsTelegram(r) ? (
+                    <SurfaceMark id={TELEGRAM_APP} size={14} />
+                  ) : (
+                    <Icon name={triggerIcon(r, isWidgetRoutine(r), reminder)} size={14} />
+                  )}
                   <span>{headNext}</span>
                 </span>
               )}
@@ -1341,6 +1362,7 @@ function RoutineDetails({
                     {t(mailTrouble(r) === "error" ? "mail.routine.error" : "mail.routine.needsReconnect")}
                   </Chip>
                 )}
+                {telegram && <TelegramTriggerNote lacks={telegram} agentId={r.agentId} />}
                 {r.trigger.type === "email" || r.trigger.type === "connector" ? (
                   <p className="small muted">{t("mail.routine.every")}</p>
                 ) : r.trigger.type === "webhook" ? (
@@ -2475,8 +2497,22 @@ export function RoutineDialog({
   const [template, setTemplate] = useState<RoutineTemplateOption>();
   const [replacing, setReplacing] = useState<RoutineTemplateOption>();
   const [kind, setKind] = useState<RoutineTriggerKind>(
-    !routine || routine.trigger.type === "once" ? "schedule" : routine.trigger.type,
+    !routine || routine.trigger.type === "once"
+      ? "schedule"
+      : hearsTelegram(routine)
+        ? "telegram"
+        : routine.trigger.type,
   );
+  const theirs = routine !== undefined && routine.createdByUserId !== me.user.id;
+  const lacksNow = useTelegramLacks(org.id, agentId, { picked: kind === "telegram", theirs });
+  // Someone else's own bot isn't listed here: what their saved routine lacks is the server's word.
+  const telegramLacks =
+    theirs && routine.trigger.type === "event" && hearsTelegram(routine) ? (routine.trigger.lacks ?? null) : lacksNow;
+  const openStore = useOpenAppStore();
+  const pickKind = (next: RoutineTriggerKind) => {
+    setKind(next);
+    if (next === "telegram" && telegramLacks === "bot") openStore({ app: TELEGRAM_APP });
+  };
   // "Email no MillionSend" (ADR 0130): shown where the workspace connected MillionSend (or the routine uses it).
   const [connector, setConnector] = useState<ConnectorTriggerDraft>(() =>
     routine?.trigger.type === "connector"
@@ -2493,13 +2529,15 @@ export function RoutineDialog({
   // What the person typed, in any language: the server reads it (never the browser) and fills the picker.
   const [phrase, setPhrase] = useState(phraseOf(routine));
   const [event, setEvent] = useState<RoutineEvent>(
-    routine?.trigger.type === "event" ? routine.trigger.event : "sentry.issue_created",
+    routine?.trigger.type === "event" && !hearsTelegram(routine) ? routine.trigger.event : "sentry.issue_created",
   );
   // A GitHub pull request event's filters, and whether the typed runs-a-day is a number it takes.
   const [github, setGithub] = useState<GitHubRoutineFilter>(() =>
     githubFilterOf(routine?.trigger.type === "event" ? routine.trigger.github : null),
   );
   const [capOk, setCapOk] = useState(true);
+  const onEvent = kind === "event" || kind === "telegram";
+  const savedEvent = kind === "telegram" ? TELEGRAM_EVENT : event;
   const githubEvent = kind === "event" && isGitHubPrEvent(event);
   // Leaving the GitHub fields discards an invalid number. On returning they show the last valid limit.
   useEffect(() => {
@@ -2573,7 +2611,9 @@ export function RoutineDialog({
         ? Boolean(connector.connectionId)
         : kind === "email"
           ? Boolean(email.accountId)
-          : kind === "webhook" || preview.valid;
+          : kind === "telegram"
+            ? !telegramLacks
+            : kind === "webhook" || preview.valid;
   const emailTrigger = () => ({
     type: "email" as const,
     accountId: email.accountId,
@@ -2594,8 +2634,8 @@ export function RoutineDialog({
         ? { type: "webhook" }
         : kind === "email"
           ? emailTrigger()
-          : kind === "event"
-            ? { type: "event", event, ...(githubEvent ? { github } : {}) }
+          : onEvent
+            ? { type: "event", event: savedEvent, ...(githubEvent ? { github } : {}) }
             : once
               ? {
                   type: "once",
@@ -2631,9 +2671,9 @@ export function RoutineDialog({
                 folder: r.trigger.folder,
                 filter: cleanFilter(r.trigger.filter ?? {}),
               })
-          : kind === "event"
+          : onEvent
             ? r.trigger.type !== "event" ||
-              r.trigger.event !== event ||
+              r.trigger.event !== savedEvent ||
               (githubEvent && !sameGitHubFilter(github, githubFilterOf(r.trigger.github)))
             : r.trigger.type !== "schedule" ||
               (!cron && (!r.trigger.rule || JSON.stringify(toApiRule(rule)) !== savedRule));
@@ -2721,10 +2761,15 @@ export function RoutineDialog({
       wrap
       aria-label={t("routines.form.when")}
       value={kind}
-      onValueChange={setKind}
-      options={routineTriggerOptions(t, hasMail, hasMillionSend).map((option) => ({
+      onValueChange={pickKind}
+      options={routineTriggerOptions(t, hasMail, hasMillionSend, true).map((option) => ({
         ...option,
-        leading: <Icon name={TRIGGER_ICON[option.value]} size={16} tone="muted" />,
+        leading:
+          option.value === "telegram" ? (
+            <SurfaceMark id={TELEGRAM_APP} muted />
+          ) : (
+            <Icon name={TRIGGER_ICON[option.value]} size={16} tone="muted" />
+          ),
       }))}
     />
   );
@@ -2832,6 +2877,7 @@ export function RoutineDialog({
             {kind === "connector" && (
               <ConnectorTriggerFields value={connector} onChange={setConnector} agentId={agentId} />
             )}
+            {kind === "telegram" && telegramLacks && <TelegramTriggerNote lacks={telegramLacks} agentId={agentId} />}
             {kind === "webhook" &&
               (routine?.trigger.type === "webhook" ? (
                 <WebhookPanel routine={routine} runs={routine.recentRuns} />

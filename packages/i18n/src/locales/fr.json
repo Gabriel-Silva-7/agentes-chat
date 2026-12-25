@@ -10840,12 +10840,14 @@
       "start": {
         "schedule": "Selon un horaire",
         "event": "Quand un événement se produit",
-        "email": "À la réception d’un e-mail"
+        "email": "À la réception d’un e-mail",
+        "telegram": "À la réception d’un message Telegram"
       },
       "example": {
         "schedule": "Par exemple, tous les lundis à 9 h.",
         "event": "Par exemple, quand quelqu’un ouvre une pull request sur GitHub.",
         "email": "Filtrer par dossier, expéditeur ou objet.",
+        "telegram": "Une discussion privée avec votre bot, ou un message qui le mentionne.",
         "connector": "Filtrer par destinataire, expéditeur ou objet.",
         "webhook": "Un autre service envoie des données à l’URL de la routine."
       },
@@ -10857,6 +10859,7 @@
       "created": "Routine créée.",
       "required": "Dites ce que l'agent doit faire.",
       "noAgents": "Créez un agent avant de créer une routine.",
+      "noTelegram": "Connectez d'abord un bot Telegram.",
       "parseError": {
         "schedule_unreadable": "Impossible de lire la période. Essayez « toutes les 2 semaines le lundi à 9 h ».",
         "schedule_never": "Cet horaire n'arrive jamais.",
@@ -19350,7 +19353,7 @@
       "tooFrequent": "Une routine s'exécute au maximum toutes les 15 minutes. Choisissez un intervalle plus long.",
       "tooMany": "Cet agent a déjà 20 routines actives. Mettez-en une en pause ou supprimez-en une d'abord.",
       "creatorCannotPost": "La personne qui crée la routine doit être dans la conversation et pouvoir y publier.",
-      "actTakeOver": "Reprenez la routine avant de modifier ses instructions ou son agent.",
+      "actTakeOver": "Reprenez la routine avant de modifier cela.",
       "trustCreatorOnly": "Seule la personne qui a créé la routine peut activer « Vient d’un de nos systèmes ». Demandez-le-lui, ou reprenez d’abord la routine.",
       "takeOverNoAccess": "Rejoignez la conversation de la routine avant de la reprendre.",
       "agentNotInChannel": "Ajoutez d'abord l'agent à la conversation.",

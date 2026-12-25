@@ -11187,12 +11187,14 @@
       "start": {
         "schedule": "Zgodnie z harmonogramem",
         "event": "Gdy wystąpi zdarzenie",
-        "email": "Gdy nadejdzie e-mail"
+        "email": "Gdy nadejdzie e-mail",
+        "telegram": "Gdy nadejdzie wiadomość na Telegramie"
       },
       "example": {
         "schedule": "Na przykład w każdy poniedziałek o 9:00.",
         "event": "Na przykład gdy ktoś otworzy pull request w serwisie GitHub.",
         "email": "Filtruj według folderu, nadawcy lub tematu.",
+        "telegram": "Prywatny czat z Twoim botem albo wiadomość, która o nim wspomina.",
         "connector": "Filtruj według odbiorcy, nadawcy lub tematu.",
         "webhook": "Inna usługa wysyła dane na adres URL rutyny."
       },
@@ -11204,6 +11206,7 @@
       "created": "Rutyna utworzona.",
       "required": "Napisz, co agent ma zrobić.",
       "noAgents": "Utwórz agenta, zanim utworzysz rutynę.",
+      "noTelegram": "Najpierw podłącz bota Telegrama.",
       "parseError": {
         "schedule_unreadable": "Nie udało się odczytać okresu. Spróbuj „co 2 tygodnie w poniedziałek o 9:00”.",
         "schedule_never": "Ten harmonogram nigdy nie wypada.",
@@ -20009,7 +20012,7 @@
       "tooFrequent": "Rutyna uruchamia się najczęściej co 15 minut. Wybierz dłuższy odstęp.",
       "tooMany": "Ten agent ma już 20 aktywnych rutyn. Najpierw wstrzymaj lub usuń jedną.",
       "creatorCannotPost": "Osoba, która tworzy rutynę, musi być w rozmowie i móc w niej pisać.",
-      "actTakeOver": "Przejmij rutynę, zanim zmienisz jej instrukcje lub agenta.",
+      "actTakeOver": "Przejmij rutynę, zanim to zmienisz.",
       "trustCreatorOnly": "Tylko osoba, która utworzyła rutynę, może włączyć „Pochodzi z naszego systemu”. Poproś ją o to albo najpierw przejmij rutynę.",
       "takeOverNoAccess": "Dołącz do rozmowy rutyny, zanim ją przejmiesz.",
       "agentNotInChannel": "Najpierw dodaj agenta do rozmowy.",

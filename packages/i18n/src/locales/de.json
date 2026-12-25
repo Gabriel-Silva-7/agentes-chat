@@ -10494,12 +10494,14 @@
       "start": {
         "schedule": "Nach Zeitplan",
         "event": "Bei einem Ereignis",
-        "email": "Beim Eingang einer E-Mail"
+        "email": "Beim Eingang einer E-Mail",
+        "telegram": "Beim Eingang einer Telegram-Nachricht"
       },
       "example": {
         "schedule": "Zum Beispiel jeden Montag um 9 Uhr.",
         "event": "Zum Beispiel, wenn jemand einen Pull Request auf GitHub öffnet.",
         "email": "Nach Ordner, Absender oder Betreff filtern.",
+        "telegram": "Ein privater Chat mit deinem Bot oder eine Nachricht, die ihn erwähnt.",
         "connector": "Nach Empfänger, Absender oder Betreff filtern.",
         "webhook": "Ein anderer Dienst sendet Daten an die URL der Routine."
       },
@@ -10511,6 +10513,7 @@
       "created": "Routine erstellt.",
       "required": "Sag, was der Agent tun soll.",
       "noAgents": "Erstelle einen Agenten, bevor du eine Routine erstellst.",
+      "noTelegram": "Verbinde zuerst einen Telegram-Bot.",
       "parseError": {
         "schedule_unreadable": "Der Zeitraum ließ sich nicht lesen. Versuch „alle 2 Wochen montags um 9 Uhr“.",
         "schedule_never": "Dieser Zeitplan tritt nie ein.",
@@ -18729,7 +18732,7 @@
       "tooFrequent": "Eine Routine läuft höchstens alle 15 Minuten. Wähl ein längeres Intervall.",
       "tooMany": "Dieser Agent hat schon 20 aktive Routinen. Pausier oder lösch zuerst eine.",
       "creatorCannotPost": "Wer die Routine erstellt, muss in der Unterhaltung sein und dort posten dürfen.",
-      "actTakeOver": "Übernimm die Routine, bevor du ihre Anweisungen oder ihren Agent änderst.",
+      "actTakeOver": "Übernimm die Routine, bevor du das änderst.",
       "trustCreatorOnly": "Nur wer die Routine erstellt hat, kann „Kommt aus einem unserer Systeme“ einschalten. Bitte diese Person darum oder übernimm die Routine zuerst.",
       "takeOverNoAccess": "Tritt der Unterhaltung der Routine bei, bevor du sie übernimmst.",
       "agentNotInChannel": "Füg den Agent zuerst zur Unterhaltung hinzu.",

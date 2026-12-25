@@ -2,6 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { and, type Database, eq, gte, isNull, schema, sql } from "@agenteschat/db";
 import { type ArtifactDeps, fileBytesOf } from "../../artifacts";
 import { UUID } from "../../authority";
+import { hearsTelegramBot } from "../../connector-triggers";
 import { NotFoundError, TooManyError } from "../../errors";
 import { connectorBudgetLeft } from "../../limits";
 import { fireRoutineEvent } from "../../routines";
@@ -179,7 +180,7 @@ async function callsThisMonth(db: Database, connection: ConnectorConnection) {
 
 const { connectorConnections } = schema;
 
-/** The messages to the bot fire the routines listening to `telegram.message`, each once. */
+/** The messages to the bot fire the routines listening to `telegram.message` that may hear it, each once. */
 async function fireTelegramRoutines(
   db: Database,
   connection: ConnectorConnection,
@@ -199,7 +200,7 @@ async function fireTelegramRoutines(
         text: m.text,
         message_id: m.messageId,
       },
-      { dedupeKey: `telegram:${connection.id}:${m.updateId}` },
+      { dedupeKey: `telegram:${connection.id}:${m.updateId}`, hears: (r) => hearsTelegramBot(db, connection, r) },
     );
   }
   return fired;

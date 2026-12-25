@@ -349,7 +349,15 @@ const Routine = z
         description: z.string(),
         rule: ScheduleRuleSchema.nullable(),
       }),
-      z.object({ type: z.literal("event"), event: Event, github: GitHubFilterSchema.optional() }),
+      z.object({
+        type: z.literal("event"),
+        event: Event,
+        github: GitHubFilterSchema.optional(),
+        lacks: z.enum(["bot", "access"]).nullish().openapi({
+          description:
+            "`telegram.message`: what keeps it from starting. `bot`: its creator has no Telegram bot here. `access`: its agent can't read the bot's messages.",
+        }),
+      }),
       z.object({
         type: z.literal("once"),
         at: z.string(),

@@ -4096,11 +4096,13 @@ export function useConnectWithKey(orgId: string) {
       personal?: boolean;
       serverUrl?: string;
     }) => api.connectors.connectWithKey(orgId, input),
-    // A new connection is every agent's: their access trees change too, and so do the repositories GitHub reaches.
+    // A new connection is every agent's: their access trees change too, so do the repositories GitHub reaches and what
+    // a Telegram routine lacks.
     onSuccess: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: keys.connections(orgId) }),
         qc.invalidateQueries({ queryKey: keys.access(orgId) }),
+        qc.invalidateQueries({ queryKey: keys.routines(orgId) }),
         qc.invalidateQueries({ queryKey: keys.githubRepos(orgId) }),
       ]),
   });
@@ -4412,6 +4414,7 @@ export function useDisconnect(orgId: string) {
       void qc.invalidateQueries({ queryKey: keys.githubRepos(orgId) });
       // GitHub through the app alone goes with its installations.
       void qc.invalidateQueries({ queryKey: keys.githubApp(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.routines(orgId) });
       // Agents lose the scopes of that connection.
       void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === "org" && q.queryKey[4] === "scopes" });
     },
@@ -6199,8 +6202,12 @@ export const useCustomServers = (orgId: string, enabled = true, { others = false
   });
 };
 
-/** A personal account's agent IDs also live on the connection lists, including the one Lodi's receipt reads. */
+/**
+ * A personal account's agent IDs also live on the connection lists, including the one Lodi's receipt reads, and a
+ * Telegram routine says whether its agent reads the bot.
+ */
 export function refreshConnectionUsers(qc: QueryClient, orgId: string) {
+  void qc.invalidateQueries({ queryKey: keys.routines(orgId) });
   void qc.invalidateQueries({ queryKey: keys.connections(orgId) });
   void qc.invalidateQueries({ queryKey: keys.customServers(orgId) });
 }

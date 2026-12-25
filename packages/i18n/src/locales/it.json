@@ -10856,12 +10856,14 @@
       "start": {
         "schedule": "A un orario prestabilito",
         "event": "Quando si verifica un evento",
-        "email": "Quando arriva un’email"
+        "email": "Quando arriva un’email",
+        "telegram": "Quando arriva un messaggio Telegram"
       },
       "example": {
         "schedule": "Ad esempio, ogni lunedì alle 9:00.",
         "event": "Ad esempio, quando qualcuno apre una pull request su GitHub.",
         "email": "Filtra per cartella, mittente o oggetto.",
+        "telegram": "Una chat privata con il tuo bot, o un messaggio che lo menziona.",
         "connector": "Filtra per destinatario, mittente o oggetto.",
         "webhook": "Un altro servizio invia dati all’URL della routine."
       },
@@ -10873,6 +10875,7 @@
       "created": "Routine creata.",
       "required": "Indica cosa deve fare l'agente.",
       "noAgents": "Crea un agente prima di creare una routine.",
+      "noTelegram": "Prima collega un bot Telegram.",
       "parseError": {
         "schedule_unreadable": "Non sono riuscito a capire il periodo. Prova con “ogni 2 settimane il lunedì alle 9”.",
         "schedule_never": "Questo programma non si verifica mai.",
@@ -19373,7 +19376,7 @@
       "tooFrequent": "Una routine si esegue al massimo ogni 15 minuti. Scegli un intervallo più lungo.",
       "tooMany": "Questo agente ha già 20 routine attive. Prima mettine in pausa o eliminane una.",
       "creatorCannotPost": "Chi crea la routine deve essere nella conversazione e poterci scrivere.",
-      "actTakeOver": "Prendi in carico la routine prima di cambiarne istruzioni o agente.",
+      "actTakeOver": "Prendi in carico la routine prima di cambiare questo.",
       "trustCreatorOnly": "Solo chi ha creato la routine può attivare «Arriva da un nostro sistema». Chiedilo a quella persona, oppure prendi prima in carico la routine.",
       "takeOverNoAccess": "Entra nella conversazione della routine prima di prenderla in carico.",
       "agentNotInChannel": "Prima aggiungi l'agente alla conversazione.",

@@ -25371,6 +25371,9 @@
   "routines.form.start.email": {
     "value": "When an email arrives"
   },
+  "routines.form.start.telegram": {
+    "value": "When a Telegram message arrives"
+  },
   "routines.form.example.schedule": {
     "value": "For example, every Monday at 9 AM."
   },
@@ -25379,6 +25382,9 @@
   },
   "routines.form.example.email": {
     "value": "Filter by folder, sender or subject."
+  },
+  "routines.form.example.telegram": {
+    "value": "A private chat with your bot, or a message that mentions it."
   },
   "routines.form.example.connector": {
     "value": "Filter by recipient, sender or subject."
@@ -25409,6 +25415,9 @@
   },
   "routines.form.noAgents": {
     "value": "Create an agent before creating a routine."
+  },
+  "routines.form.noTelegram": {
+    "value": "Connect a Telegram bot first."
   },
   "routines.form.parseError.schedule_unreadable": {
     "value": "Couldn't read the period. Try “every 2 weeks on Monday at 9am”."
@@ -45592,7 +45601,7 @@
     "value": "Whoever creates the routine must be in the conversation and able to post there."
   },
   "errors.routine.actTakeOver": {
-    "value": "Take the routine over before changing its instructions or agent."
+    "value": "Take the routine over before changing this."
   },
   "errors.routine.trustCreatorOnly": {
     "value": "Only the routine's creator can turn on \"Comes from one of our systems\". Ask them, or take the routine over first."

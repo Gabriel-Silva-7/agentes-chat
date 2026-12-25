@@ -10533,12 +10533,14 @@
       "start": {
         "schedule": "Volgens een schema",
         "event": "Bij een gebeurtenis",
-        "email": "Bij ontvangst van een e-mail"
+        "email": "Bij ontvangst van een e-mail",
+        "telegram": "Bij ontvangst van een Telegram-bericht"
       },
       "example": {
         "schedule": "Bijvoorbeeld elke maandag om 9.00 uur.",
         "event": "Bijvoorbeeld wanneer iemand een pull request opent op GitHub.",
         "email": "Filter op map, afzender of onderwerp.",
+        "telegram": "Een privéchat met je bot, of een bericht waarin die wordt genoemd.",
         "connector": "Filter op ontvanger, afzender of onderwerp.",
         "webhook": "Een andere dienst stuurt gegevens naar de URL van de routine."
       },
@@ -10550,6 +10552,7 @@
       "created": "Routine gemaakt.",
       "required": "Zeg wat de agent moet doen.",
       "noAgents": "Maak een agent voordat je een routine maakt.",
+      "noTelegram": "Koppel eerst een Telegram-bot.",
       "parseError": {
         "schedule_unreadable": "Kon de periode niet lezen. Probeer “om de 2 weken op maandag om 9:00”.",
         "schedule_never": "Dit schema komt nooit voor.",
@@ -18792,7 +18795,7 @@
       "tooFrequent": "Een routine draait hooguit elke 15 minuten. Kies een langere tussentijd.",
       "tooMany": "Deze agent heeft al 20 actieve routines. Pauzeer of verwijder er eerst een.",
       "creatorCannotPost": "Wie de routine maakt, moet in het gesprek zitten en daar kunnen posten.",
-      "actTakeOver": "Neem de routine over voordat je de instructies of de agent wijzigt.",
+      "actTakeOver": "Neem de routine over voordat je dit wijzigt.",
       "trustCreatorOnly": "Alleen wie de routine heeft gemaakt, kan ‘Komt van een van onze systemen’ aanzetten. Vraag het die persoon, of neem de routine eerst over.",
       "takeOverNoAccess": "Ga in het gesprek van de routine zitten voordat je hem overneemt.",
       "agentNotInChannel": "Voeg de agent eerst toe aan het gesprek.",
