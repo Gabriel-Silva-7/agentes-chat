@@ -10678,6 +10678,12 @@ export const ptBR = {
     activity: "Atividade",
     noActivity: "Nada ainda.",
     discussion: "Discussão",
+    idle: {
+      chip_one: "Sem movimento há {{count}} dia",
+      chip_other: "Sem movimento há {{count}} dias",
+      count_one: "{{count}} sem movimento",
+      count_other: "{{count}} sem movimento",
+    },
     unreadElsewhere_one: "{{count}} tarefa com mensagens não lidas não aparece aqui.",
     unreadElsewhere_other: "{{count}} tarefas com mensagens não lidas não aparecem aqui.",
     conversation: {

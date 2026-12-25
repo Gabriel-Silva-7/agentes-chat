@@ -1,6 +1,7 @@
 import {
   askAgentToImplement,
   commentIssue,
+  countIdleIssues,
   createIssue,
   createIssueColumn,
   createIssueProject,
@@ -69,6 +70,10 @@ const ProjectId = z
   .uuid()
   .nullable()
   .openapi({ description: "The task's one project (`null`: none). An archived project takes no new task." });
+const ProjectFilter = z
+  .union([z.uuid(), z.literal("none")])
+  .optional()
+  .openapi({ description: "Only that project's tasks. `none`: the ones with no project." });
 const ProjectParams = OrgParams.extend({ projectId: z.uuid() });
 
 const ConversationRef = z.object({
@@ -171,6 +176,10 @@ const Issue = z
     conversation: Conversation.nullable().openapi({
       description: "Its conversation (ADR 0145), once opened or written: a thread the chat's routes read and post to.",
     }),
+    idleSince: z.string().nullable().openapi({
+      description:
+        "When it last changed, once nobody touched it for a month and nothing holds it (work on it, a sub-task, a merge).",
+    }),
     createdAt: z.string(),
     updatedAt: z.string(),
   })
@@ -236,10 +245,11 @@ export function issueRoutes(deps: AppDeps) {
           q: z.string().max(200).optional(),
           status: Status.optional(),
           parentIssueId: z.uuid().optional(),
-          projectId: z
-            .union([z.uuid(), z.literal("none")])
+          projectId: ProjectFilter,
+          idle: z
+            .stringbool()
             .optional()
-            .openapi({ description: "Only that project's tasks. `none`: the ones with no project." }),
+            .openapi({ description: "Only the ones nobody touched for a month (`idleSince`)." }),
         }),
       },
       responses: { 200: json(z.object({ issues: z.array(Issue) })), ...errors },
@@ -252,8 +262,26 @@ export function issueRoutes(deps: AppDeps) {
         status: query.status,
         parentIssueId: query.parentIssueId,
         projectId: query.projectId,
+        idle: query.idle,
       });
       return c.json({ issues: list }, 200);
+    },
+  );
+
+  // Before the route of one issue, whose id would take "idle".
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/issues/idle",
+      tags,
+      security,
+      summary: "How many issues you can see were left untouched for a month",
+      request: { params: OrgParams, query: z.object({ projectId: ProjectFilter }) },
+      responses: { 200: json(z.object({ count: z.number().int() })), ...errors },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      return c.json({ count: await countIdleIssues(db, c.get("user").id, orgId, c.req.valid("query").projectId) }, 200);
     },
   );
 

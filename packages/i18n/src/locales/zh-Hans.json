@@ -9558,6 +9558,10 @@
     "activity": "动态",
     "noActivity": "还没有内容。",
     "discussion": "讨论",
+    "idle": {
+      "chip_other": "{{count}} 天无变动",
+      "count_other": "{{count}} 个无变动"
+    },
     "unreadElsewhere_other": "有 {{count}} 个含未读消息的任务未在此处显示。",
     "conversation": {
       "button": "对话",

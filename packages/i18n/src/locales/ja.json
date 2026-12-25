@@ -9515,6 +9515,10 @@
     "activity": "アクティビティ",
     "noActivity": "まだ何もありません。",
     "discussion": "ディスカッション",
+    "idle": {
+      "chip_other": "{{count}}日間動きなし",
+      "count_other": "動きなし {{count}}"
+    },
     "unreadElsewhere_other": "未読メッセージのあるタスク{{count}}件は、ここに表示されていません。",
     "conversation": {
       "button": "会話",

@@ -10239,6 +10239,14 @@
     "activity": "Attività recenti",
     "noActivity": "Ancora niente.",
     "discussion": "Discussione",
+    "idle": {
+      "chip_one": "Senza attività da {{count}} giorno",
+      "chip_many": "Senza attività da {{count}} giorni",
+      "chip_other": "Senza attività da {{count}} giorni",
+      "count_one": "{{count}} senza attività",
+      "count_many": "{{count}} senza attività",
+      "count_other": "{{count}} senza attività"
+    },
     "unreadElsewhere_one": "{{count}} attività con messaggi non letti non compare qui.",
     "unreadElsewhere_many": "{{count}} attività con messaggi non letti non compaiono qui.",
     "unreadElsewhere_other": "{{count}} attività con messaggi non letti non compaiono qui.",

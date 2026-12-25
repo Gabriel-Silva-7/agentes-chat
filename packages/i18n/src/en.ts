@@ -11055,6 +11055,13 @@ export const en = {
     activity: "Activity",
     noActivity: "Nothing yet.",
     discussion: "Discussion",
+    /** An open task nobody touched for a month: beside who has it, and how many there are, in the page's counts. */
+    idle: {
+      chip_one: "Idle for {{count}} day",
+      chip_other: "Idle for {{count}} days",
+      count_one: "{{count}} idle",
+      count_other: "{{count}} idle",
+    },
     /** Over the board: tasks the sidebar's count stands for that the board doesn't show; a button for each follows. */
     unreadElsewhere_one: "{{count}} task with unread messages isn't shown here.",
     unreadElsewhere_other: "{{count}} tasks with unread messages aren't shown here.",

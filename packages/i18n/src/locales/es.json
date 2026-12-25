@@ -10173,6 +10173,14 @@
     "activity": "Actividad",
     "noActivity": "Nada todavía.",
     "discussion": "Conversación",
+    "idle": {
+      "chip_one": "Sin movimiento desde hace {{count}} día",
+      "chip_many": "Sin movimiento desde hace {{count}} días",
+      "chip_other": "Sin movimiento desde hace {{count}} días",
+      "count_one": "{{count}} sin movimiento",
+      "count_many": "{{count}} sin movimiento",
+      "count_other": "{{count}} sin movimiento"
+    },
     "unreadElsewhere_one": "{{count}} tarea con mensajes sin leer no aparece aquí.",
     "unreadElsewhere_many": "{{count}} tareas con mensajes sin leer no aparecen aquí.",
     "unreadElsewhere_other": "{{count}} tareas con mensajes sin leer no aparecen aquí.",

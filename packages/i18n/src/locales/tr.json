@@ -9832,6 +9832,12 @@
     "activity": "Etkinlik",
     "noActivity": "Henüz bir şey yok.",
     "discussion": "Tartışma",
+    "idle": {
+      "chip_one": "{{count}} gündür hareketsiz",
+      "chip_other": "{{count}} gündür hareketsiz",
+      "count_one": "{{count}} hareketsiz",
+      "count_other": "{{count}} hareketsiz"
+    },
     "unreadElsewhere_one": "Okunmamış mesajı olan {{count}} görev burada görünmüyor.",
     "unreadElsewhere_other": "Okunmamış mesajı olan {{count}} görev burada görünmüyor.",
     "conversation": {

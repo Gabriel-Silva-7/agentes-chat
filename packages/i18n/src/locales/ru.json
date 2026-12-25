@@ -10522,6 +10522,16 @@
     "activity": "Активность",
     "noActivity": "Пока ничего.",
     "discussion": "Обсуждение",
+    "idle": {
+      "chip_one": "Без изменений {{count}} день",
+      "chip_few": "Без изменений {{count}} дня",
+      "chip_many": "Без изменений {{count}} дней",
+      "chip_other": "Без изменений {{count}} дня",
+      "count_one": "без изменений: {{count}}",
+      "count_few": "без изменений: {{count}}",
+      "count_many": "без изменений: {{count}}",
+      "count_other": "без изменений: {{count}}"
+    },
     "unreadElsewhere_one": "{{count}} задача с непрочитанными сообщениями здесь не показана.",
     "unreadElsewhere_few": "{{count}} задачи с непрочитанными сообщениями здесь не показаны.",
     "unreadElsewhere_many": "{{count}} задач с непрочитанными сообщениями здесь не показаны.",

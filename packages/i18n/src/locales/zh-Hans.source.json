@@ -23961,6 +23961,18 @@
   "issues.discussion": {
     "value": "Discussion"
   },
+  "issues.idle.chip": {
+    "value": {
+      "one": "Idle for {{count}} day",
+      "other": "Idle for {{count}} days"
+    }
+  },
+  "issues.idle.count": {
+    "value": {
+      "one": "{{count}} idle",
+      "other": "{{count}} idle"
+    }
+  },
   "issues.unreadElsewhere": {
     "value": {
       "one": "{{count}} task with unread messages isn't shown here.",

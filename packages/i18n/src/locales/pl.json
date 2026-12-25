@@ -10560,6 +10560,16 @@
     "activity": "Aktywność",
     "noActivity": "Jeszcze nic.",
     "discussion": "Dyskusja",
+    "idle": {
+      "chip_one": "Bez zmian od {{count}} dnia",
+      "chip_few": "Bez zmian od {{count}} dni",
+      "chip_many": "Bez zmian od {{count}} dni",
+      "chip_other": "Bez zmian od {{count}} dnia",
+      "count_one": "bez zmian: {{count}}",
+      "count_few": "bez zmian: {{count}}",
+      "count_many": "bez zmian: {{count}}",
+      "count_other": "bez zmian: {{count}}"
+    },
     "unreadElsewhere_one": "{{count}} zadania z nieprzeczytanymi wiadomościami tu nie widać.",
     "unreadElsewhere_few": "{{count}} zadań z nieprzeczytanymi wiadomościami tu nie widać.",
     "unreadElsewhere_many": "{{count}} zadań z nieprzeczytanymi wiadomościami tu nie widać.",

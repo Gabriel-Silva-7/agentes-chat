@@ -5390,6 +5390,8 @@ export interface Issue {
   after?: { id: string; number: number; title: string | null; status: IssueStatus } | null;
   /** On the detail: its sub-issues. */
   subIssues?: { id: string; number: number; title: string; status: IssueStatus; assignees: Actor[] }[];
+  /** When it last changed, once nobody touched it for a month and nothing holds it. Absent on an older server. */
+  idleSince?: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -9512,6 +9512,10 @@
     "activity": "활동",
     "noActivity": "아직 아무것도 없어요.",
     "discussion": "토론",
+    "idle": {
+      "chip_other": "{{count}}일째 변동 없음",
+      "count_other": "변동 없음 {{count}}개"
+    },
     "unreadElsewhere_other": "읽지 않은 메시지가 있는 작업 {{count}}개가 여기에 보이지 않아요.",
     "conversation": {
       "button": "대화",

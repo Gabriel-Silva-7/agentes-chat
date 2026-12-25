@@ -10221,6 +10221,14 @@
     "activity": "Activité",
     "noActivity": "Rien pour l'instant.",
     "discussion": "Échanges",
+    "idle": {
+      "chip_one": "Sans activité depuis {{count}} jour",
+      "chip_many": "Sans activité depuis {{count}} jours",
+      "chip_other": "Sans activité depuis {{count}} jours",
+      "count_one": "{{count}} sans activité",
+      "count_many": "{{count}} sans activité",
+      "count_other": "{{count}} sans activité"
+    },
     "unreadElsewhere_one": "{{count}} tâche avec des messages non lus n'apparaît pas ici.",
     "unreadElsewhere_many": "{{count}} tâches avec des messages non lus n'apparaissent pas ici.",
     "unreadElsewhere_other": "{{count}} tâches avec des messages non lus n'apparaissent pas ici.",

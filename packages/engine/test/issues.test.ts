@@ -7,10 +7,12 @@ import {
   askAgentToImplement,
   buildRunContext,
   commentIssue,
+  countIdleIssues,
   createAgent,
   createAgentRuns,
   createChannel,
   createIssue,
+  createIssueProject,
   createIssueToolSource,
   createToolGateway,
   drainOutbox,
@@ -1084,6 +1086,176 @@ describe("issues", () => {
     expect((await read()).status).toBe("in_review");
     await settle(7);
     expect(await read()).toMatchObject({ status: "done", pullRequests: [{ state: "merged" }, { state: "merged" }] });
+  });
+
+  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
+  /** As if nothing changed on the task for this long. */
+  const leave = (id: string, days = 47) =>
+    f.db
+      .update(schema.issues)
+      .set({ updatedAt: daysAgo(days) })
+      .where(eq(schema.issues.id, id));
+  const idleSince = async (id: string) =>
+    (await getIssue(f.db, person(f.owner.id), f.org.id, { id })).idleSince?.slice(0, 10) ?? null;
+  const day = (days: number) => daysAgo(days).toISOString().slice(0, 10);
+
+  test("a task nobody touched for 30 days is idle until something changes or is said on it; a closed one never", async () => {
+    f = await setup();
+    const deps = { db: f.db, pubsub: f.pubsub };
+    const owner = person(f.owner.id);
+    const task = await createIssue(deps, owner, f.org.id, { title: "Photos for the help center" });
+    await leave(task.id, 29);
+    expect(await idleSince(task.id)).toBeNull();
+    await leave(task.id);
+    expect(await idleSince(task.id)).toBe(day(47));
+
+    // Said in its conversation, which leaves the task's own row as it was.
+    const at = await openTaskConversation(f.db, owner, f.org.id, task.id);
+    const said = await postPersonMessage(deps, f.owner.id, f.org.id, at.channelId, {
+      body: "Soon",
+      threadId: at.rootId,
+    });
+    await leave(task.id);
+    expect(await idleSince(task.id)).toBeNull();
+    await f.db
+      .update(schema.messages)
+      .set({ createdAt: daysAgo(35) })
+      .where(eq(schema.messages.id, said.id));
+    expect(await idleSince(task.id)).toBe(day(35));
+
+    await updateIssue(deps, owner, f.org.id, task.id, { priority: "high" });
+    expect(await idleSince(task.id)).toBeNull();
+    await updateIssue(deps, owner, f.org.id, task.id, { status: "done" });
+    await leave(task.id);
+    expect(await idleSince(task.id)).toBeNull();
+  });
+
+  test("a task something holds isn't idle: work on it, one it waits on, an open sub-task", async () => {
+    f = await setup();
+    const deps = { db: f.db, pubsub: f.pubsub };
+    const owner = person(f.owner.id);
+    const task = await createIssue(deps, owner, f.org.id, { title: "Compare hosting prices" });
+    const other = await createIssue(deps, owner, f.org.id, { title: "Ask for the quotes" });
+    const set = async (values: Partial<typeof schema.issues.$inferInsert>, id = task.id) => {
+      await f.db.update(schema.issues).set(values).where(eq(schema.issues.id, id));
+      await leave(task.id);
+      return (await idleSince(task.id)) !== null;
+    };
+    expect(await set({ blocked: { reason: "paused", since: daysAgo(47).toISOString() } })).toBe(false);
+    expect(await set({ blocked: null })).toBe(true);
+    expect(await set({ afterIssueId: other.id })).toBe(false);
+    expect(await set({ afterIssueId: null })).toBe(true);
+    expect(await set({ parentIssueId: task.id }, other.id)).toBe(false);
+    expect(await set({ status: "done" }, other.id)).toBe(true);
+
+    // An agent's: waiting on someone, then stopped halfway, which its card says on its own.
+    await updateIssue(deps, owner, f.org.id, task.id, { assignees: [{ type: "agent", id: f.agent.id }] });
+    await insertRuns(f, 1);
+    const run = (status: "waiting_input" | "failed") => f.db.update(schema.agentRuns).set({ status, issueId: task.id });
+    await run("waiting_input");
+    expect(await set({ status: "todo" })).toBe(false);
+    await run("failed");
+    expect(await set({ status: "todo" })).toBe(true);
+    expect(await set({ status: "in_progress" })).toBe(false);
+
+    // A run in its conversation, linked to no task yet, and background work.
+    const { channelId } = await openTaskConversation(f.db, owner, f.org.id, task.id);
+    await f.db.update(schema.agentRuns).set({ status: "running", issueId: null, channelId });
+    expect(await set({ status: "todo" })).toBe(false);
+    await f.db.update(schema.agentRuns).set({ status: "done" });
+    const work = (status: "live" | "done") => ({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      channelId: f.general.id,
+      anchorMessageId: crypto.randomUUID(),
+      ownThread: false,
+      title: "Compare hosting prices",
+      status,
+      how: "agent" as const,
+      lastUpdateAt: new Date(),
+      issueId: task.id,
+    });
+    await f.db.insert(schema.agentWorks).values(work("done"));
+    expect(await set({ status: "todo" })).toBe(true);
+    await f.db.insert(schema.agentWorks).values(work("live"));
+    expect(await set({ status: "todo" })).toBe(false);
+  });
+
+  test("what a merge left open holds a task in review, and a merge on another task is a change", async () => {
+    const { deps, owner, task, settle } = await inReview([7], { criteria: ["Docs"] });
+    await leave(task.id);
+    expect(await idleSince(task.id)).toBe(day(47));
+    await settle(7);
+    await leave(task.id);
+    expect(await idleSince(task.id)).toBeNull();
+    // What held it is resolved, which closes nothing by itself: it is in review with nobody on it.
+    await setCriterion(deps, owner, f.org.id, task.id, task.criteria[0]?.id ?? "", true);
+    await leave(task.id);
+    expect(await idleSince(task.id)).toBe(day(47));
+    await setCriterion(deps, owner, f.org.id, task.id, task.criteria[0]?.id ?? "", false);
+    await leave(task.id);
+    expect(await idleSince(task.id)).toBeNull();
+    // Moved by someone since: nothing of the merge holds it anymore.
+    await updateIssue(deps, owner, f.org.id, task.id, { status: "todo" });
+    await leave(task.id);
+    expect(await idleSince(task.id)).toBe(day(47));
+
+    const url = "https://github.com/acme/app/pull/8";
+    const other = await createIssue(deps, owner, f.org.id, { title: "Fix the signup" });
+    await updateIssue(deps, owner, f.org.id, other.id, { addPullRequest: { number: 8, url } });
+    await updateIssue(deps, owner, f.org.id, other.id, { status: "todo" });
+    await leave(other.id);
+    await settle(8);
+    expect(await idleSince(other.id)).toBeNull();
+  });
+
+  test("another open pull request holds a task a merge left in review, until it is closed too", async () => {
+    const { task, settle, read } = await inReview([7, 8]);
+    await settle(7);
+    await leave(task.id);
+    expect(await idleSince(task.id)).toBeNull();
+    await settle(8, "closed");
+    await leave(task.id);
+    expect((await read()).status).toBe("in_review");
+    expect(await idleSince(task.id)).toBe(day(47));
+    await settle(8, "open");
+    await leave(task.id);
+    expect(await idleSince(task.id)).toBeNull();
+  });
+
+  test("idle tasks are counted past the list's cap, in one project or all, and only the ones the person sees", async () => {
+    f = await setup();
+    const deps = { db: f.db, pubsub: f.pubsub };
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    const project = await createIssueProject(deps, f.owner.id, f.org.id, { name: "Site" });
+    const mine = await createIssue(deps, person(f.owner.id), f.org.id, {
+      title: "Only mine",
+      projectId: project.id,
+      audience: { mode: "people", userIds: [f.owner.id] },
+    });
+    await leave(mine.id, 90);
+    await createIssue(deps, person(f.owner.id), f.org.id, { title: "Fresh" });
+    await f.db.insert(schema.issues).values(
+      Array.from({ length: 205 }, (_, k) => ({
+        orgId: f.org.id,
+        number: 1_000 + k,
+        title: `Old ${k}`,
+        createdByType: "person",
+        createdById: f.owner.id,
+        updatedAt: daysAgo(60),
+      })),
+    );
+    expect(await listIssues(f.db, person(f.owner.id), f.org.id)).toHaveLength(200);
+    const idle = await listIssues(f.db, person(f.owner.id), f.org.id, { idle: true });
+    expect(idle).toHaveLength(206);
+    expect(idle.every((i) => i.idleSince)).toBe(true);
+    // Past its own cap too, the longest untouched are the ones it keeps.
+    const [oldest] = await listIssues(f.db, person(f.owner.id), f.org.id, { idle: true, limit: 1 });
+    expect(oldest?.title).toBe("Only mine");
+    expect(await countIdleIssues(f.db, f.owner.id, f.org.id)).toBe(206);
+    expect(await countIdleIssues(f.db, f.owner.id, f.org.id, project.id)).toBe(1);
+    expect(await countIdleIssues(f.db, f.owner.id, f.org.id, "none")).toBe(205);
+    expect(await countIdleIssues(f.db, bia.id, f.org.id)).toBe(205);
   });
 
   test("a deleted message makes no task", async () => {

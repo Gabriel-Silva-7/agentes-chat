@@ -136,6 +136,13 @@ export function cardState(i: Pick<Issue, "status" | "work" | "blocked">, live = 
   return live ? { kind: "running" } : null;
 }
 
+/**
+ * Days since anyone touched an idle task, for a screen to say when `cardState` has nothing to say of it. Null while it
+ * isn't idle.
+ */
+export const idleDays = (i: Pick<Issue, "idleSince">, now = Date.now()): number | null =>
+  i.idleSince ? Math.floor((now - Date.parse(i.idleSince)) / 86_400_000) : null;
+
 /** A waiting state calls on a person: the card wears its agent's sky. */
 export const cardWaits = (s: CardState | null) => s?.kind === "approval" || s?.kind === "question";
 

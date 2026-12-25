@@ -2034,8 +2034,10 @@ export interface ApiClient {
     ): Promise<SecretRequest>;
   };
   issues: {
-    /** `projectId`: only that project's tasks, or `none` for the ones with no project. */
-    list(orgId: string, filters?: { q?: string; projectId?: string }): Promise<Issue[]>;
+    /** `projectId`: only that project's tasks, or `none` for the ones with no project. `idle`: only the idle ones. */
+    list(orgId: string, filters?: { q?: string; projectId?: string; idle?: boolean }): Promise<Issue[]>;
+    /** How many tasks nobody touched for a month, those past the list's cap too. */
+    idleCount(orgId: string, projectId?: string): Promise<number>;
     get(orgId: string, number: number): Promise<Issue>;
     create(orgId: string, input: IssueInput): Promise<Issue>;
     update(orgId: string, id: string, patch: IssuePatch): Promise<Issue>;

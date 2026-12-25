@@ -9926,6 +9926,12 @@
     "activity": "Activiteit",
     "noActivity": "Nog niets.",
     "discussion": "Gesprek",
+    "idle": {
+      "chip_one": "{{count}} dag inactief",
+      "chip_other": "{{count}} dagen inactief",
+      "count_one": "{{count}} inactief",
+      "count_other": "{{count}} inactief"
+    },
     "unreadElsewhere_one": "{{count}} taak met ongelezen berichten staat hier niet.",
     "unreadElsewhere_other": "{{count}} taken met ongelezen berichten staan hier niet.",
     "conversation": {

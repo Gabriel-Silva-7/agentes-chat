@@ -71,6 +71,7 @@ import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { agentSearchChannels, enqueueIndex, registerDocumentBuilder } from "./search";
 import { AUDIENCE_MAX, type Audience, admitTaskAgents, fileConversationReaderSql, taskSeenSql } from "./task-access";
 import {
+  conversationMessageSql,
   ensureTaskConversation,
   type TaskConversationRef,
   type TaskConversationSummary,
@@ -153,6 +154,8 @@ export interface IssueView {
   backgroundWork: WorkView | null;
   /** Its conversation (ADR 0145), once someone wrote or opened it: replies, who took part, an agent at work. */
   conversation: TaskConversationSummary | null;
+  /** Nobody touched it for `IDLE_AFTER_DAYS` and nothing holds it (`idleSql`): when it last changed. */
+  idleSince: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -659,16 +662,56 @@ async function workOf(
   return out;
 }
 
+/** Days without a change after which an open task counts as idle. */
+export const IDLE_AFTER_DAYS = 30;
+
+/**
+ * Nobody touched the open task `alias` for `IDLE_AFTER_DAYS`: no change to it and nothing said in its conversation.
+ * One that something holds isn't idle: its work stopped on something, an agent of it at work or stopped halfway (its
+ * card says since when), an open sub-task or the task it waits on, or the criterion or the other pull request a merge
+ * left it in review for, while that is still open (`openOnTask`).
+ */
+function idleSql(alias: string): SQL {
+  const t = sql.raw(alias);
+  const cutoff = sql.raw(`now() - interval '${IDLE_AFTER_DAYS} days'`);
+  return sql`(${t}.status not in ('done', 'canceled') and ${t}.updated_at < ${cutoff} and ${t}.blocked is null
+    and not exists (select 1 from ${schema.messages} m where ${conversationMessageSql(t)} and m.created_at >= ${cutoff})
+    and not (${t}.status = 'in_progress' and exists (select 1 from ${issueAssignees} ia
+      where ia.issue_id = ${t}.id and ia.assignee_type = 'agent'))
+    and not exists (select 1 from ${agentRuns} r where r.org_id = ${t}.org_id
+      and r.status in ('queued', 'running', 'waiting_approval', 'waiting_input')
+      and (r.issue_id = ${t}.id or r.channel_id = ${t}.conversation_channel_id))
+    and not exists (select 1 from ${schema.agentWorks} w where w.org_id = ${t}.org_id and w.issue_id = ${t}.id
+      and w.status in ('queued', 'live'))
+    and not exists (select 1 from ${issues} o where o.org_id = ${t}.org_id and o.status not in ('done', 'canceled')
+      and (o.parent_issue_id = ${t}.id or o.id = ${t}.after_issue_id))
+    and not (${t}.status = 'in_review' and (${t}.criteria @> '[{"done":false}]'
+      or jsonb_path_exists(${t}.pull_requests, '$[*] ? (!exists(@.state))')) and ${heldAtMergeSql(sql`${t}.id`)}))`;
+}
+
+/** Which of these tasks are idle: nothing is asked of the database when none is old enough. */
+async function idleAmong(db: Database, rows: IssueRow[]): Promise<Set<string>> {
+  const cutoff = Date.now() - IDLE_AFTER_DAYS * 86_400_000;
+  const old = rows.filter((r) => OPEN_FOR_WORK.has(r.status) && r.updatedAt.getTime() < cutoff).map((r) => r.id);
+  if (old.length === 0) return new Set();
+  const idle = await db
+    .select({ id: issues.id })
+    .from(issues)
+    .where(and(inArray(issues.id, old), idleSql("issues")));
+  return new Set(idle.map((r) => r.id));
+}
+
 /** `reader`: who reads them, for what only they may get (`backgroundWorksOf`). */
 async function views(db: Database, rows: IssueRow[], reader?: string): Promise<IssueView[]> {
   const assignees = await assigneesOf(
     db,
     rows.map((r) => r.id),
   );
-  const [work, works, conversations] = await Promise.all([
+  const [work, works, conversations, idle] = await Promise.all([
     workOf(db, rows, assignees),
     backgroundWorksOf(db, rows, reader),
     taskConversationSummaries(db, rows),
+    idleAmong(db, rows),
   ]);
   const ids = [...new Set(rows.flatMap((r) => r.artifactIds))];
   const files = ids.length
@@ -720,6 +763,9 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
     blocked: r.blocked ?? null,
     backgroundWork: works.get(r.id) ?? null,
     conversation: conversations.get(r.id) ?? null,
+    idleSince: idle.has(r.id)
+      ? ([r.updatedAt.toISOString(), conversations.get(r.id)?.lastAt ?? ""].sort().at(-1) ?? null)
+      : null,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
   }));
@@ -1199,6 +1245,8 @@ export interface IssueFilters {
   parentIssueId?: string;
   /** Only that project's tasks; `none`: the ones with no project. */
   projectId?: string;
+  /** Only the idle ones (`idleSql`). */
+  idle?: boolean;
   limit?: number;
 }
 
@@ -1208,7 +1256,19 @@ const foldedTitle = (title: SQL) =>
 /** The most tasks one list reads. */
 const MAX_LISTED = 500;
 
-/** Issues the actor can see, open first then by most recent update. */
+const inProject = (projectId: string | undefined) =>
+  projectId === "none" ? isNull(issues.projectId) : projectId ? eq(issues.projectId, projectId) : undefined;
+
+/** How many idle tasks this person sees: counted here, since a capped list leaves out the oldest first. */
+export async function countIdleIssues(db: Database, userId: string, orgId: string, projectId?: string) {
+  await requireActiveMembership(db, userId, orgId);
+  return db.$count(
+    issues,
+    and(eq(issues.orgId, orgId), taskSeenSql("issues", sql`${userId}::text`), inProject(projectId), idleSql("issues")),
+  );
+}
+
+/** Issues the actor can see, open first then by most recent update; the idle ones by the longest untouched. */
 export async function listIssues(db: Database, actor: IssueActor, orgId: string, filters: IssueFilters = {}) {
   return views(db, (await visibleIssues(db, actor, orgId, filters)).rows, readerOf(actor));
 }
@@ -1233,7 +1293,7 @@ async function visibleIssues(
 ): Promise<{ rows: IssueRow[]; more: boolean }> {
   await requireOrgMember(db, actor, orgId);
   const q = filters.q?.trim();
-  const limit = Math.min(MAX_LISTED, filters.limit ?? 200);
+  const limit = Math.min(MAX_LISTED, filters.limit ?? (filters.idle ? MAX_LISTED : 200));
   const columns = filters.columnId ? await boardColumns(db, orgId) : [];
   const column = columns.find((c) => c.id === filters.columnId);
   if (filters.columnId && !column) throw new ValidationError("That column does not exist");
@@ -1254,11 +1314,8 @@ async function visibleIssues(
             )
           : undefined,
         filters.parentIssueId ? eq(issues.parentIssueId, filters.parentIssueId) : undefined,
-        filters.projectId === "none"
-          ? isNull(issues.projectId)
-          : filters.projectId
-            ? eq(issues.projectId, filters.projectId)
-            : undefined,
+        inProject(filters.projectId),
+        filters.idle ? idleSql("issues") : undefined,
         filters.assignee ? assignedSql("issues", filters.assignee.type, sql`${filters.assignee.id}`) : undefined,
         q
           ? or(
@@ -1275,7 +1332,11 @@ async function visibleIssues(
           : undefined,
       ),
     )
-    .orderBy(sql`${issues.status} in ('done', 'canceled')`, desc(issues.updatedAt), desc(issues.number))
+    .orderBy(
+      sql`${issues.status} in ('done', 'canceled')`,
+      filters.idle ? asc(issues.updatedAt) : desc(issues.updatedAt),
+      desc(issues.number),
+    )
     .limit(limit);
   const more = rows.length === limit;
   if (actor.type === "person") return { rows, more };
@@ -2020,21 +2081,14 @@ export async function openOnTask(
   return going ? { ...unfinished, going: true } : null;
 }
 
-/** A merge left this task in review for what was open on it, and nobody moved it since. */
-export async function heldAtMerge(db: Executor, issueId: string) {
-  const [last] = await db
-    .select({ event: issueActivity.event })
-    .from(issueActivity)
-    .where(
-      and(
-        eq(issueActivity.issueId, issueId),
-        or(eq(issueActivity.event, "status_changed"), sql`${issueActivity.event} like 'pr\\_merged%'`),
-      ),
-    )
-    .orderBy(desc(issueActivity.createdAt), desc(issueActivity.id))
-    .limit(1);
-  return Boolean(last?.event?.startsWith("pr_merged_open"));
-}
+/** A merge left the task `issueId` in review for what was open on it, and nobody moved it since. */
+const heldAtMergeSql = (issueId: SQL) => sql<boolean>`coalesce((
+  select a.event like 'pr\\_merged\\_open%' from ${issueActivity} a
+  where a.issue_id = ${issueId} and (a.event = 'status_changed' or a.event like 'pr\\_merged%')
+  order by a.created_at desc, a.id desc limit 1), false)`;
+
+export const heldAtMerge = async (db: Executor, issueId: string) =>
+  (await db.$count(issues, and(eq(issues.id, issueId), heldAtMergeSql(sql`${issueId}::uuid`)))) > 0;
 
 /**
  * Work on a task ended (a background work, or a run): a task a merge had left in review closes when nothing else is
@@ -2104,7 +2158,10 @@ export async function settleLinkedPull(
       const pullRequests = pullsOf(current).map((p) =>
         isIt(p) ? { ...p, state, at: pull.at || p.at } : p,
       ) as unknown as Record<string, unknown>[];
-      const set: Partial<typeof issues.$inferInsert> = { pullRequests };
+      const set: Partial<typeof issues.$inferInsert> = {
+        pullRequests,
+        ...(OPEN_FOR_WORK.has(current.status) ? { updatedAt: new Date() } : {}),
+      };
       if (state !== "merged" || !OPEN_FOR_WORK.has(current.status)) {
         await tx.update(issues).set(set).where(eq(issues.id, id));
         return null;
@@ -2125,7 +2182,6 @@ export async function settleLinkedPull(
         .update(issues)
         .set({
           ...set,
-          updatedAt: new Date(),
           ...(open ? {} : { status: "done" as const, blocked: null, columnId: null, boardRank: topRank() }),
         })
         .where(eq(issues.id, id))

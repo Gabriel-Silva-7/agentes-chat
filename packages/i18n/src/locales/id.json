@@ -9555,6 +9555,10 @@
     "activity": "Aktivitas",
     "noActivity": "Belum ada apa-apa.",
     "discussion": "Diskusi",
+    "idle": {
+      "chip_other": "Tidak aktif selama {{count}} hari",
+      "count_other": "{{count}} tidak aktif"
+    },
     "unreadElsewhere_other": "{{count}} tugas dengan pesan belum dibaca tidak tampil di sini.",
     "conversation": {
       "button": "Percakapan",

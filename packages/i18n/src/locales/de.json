@@ -9885,6 +9885,12 @@
     "activity": "Aktivität",
     "noActivity": "Noch nichts.",
     "discussion": "Diskussion",
+    "idle": {
+      "chip_one": "Seit {{count}} Tag inaktiv",
+      "chip_other": "Seit {{count}} Tagen inaktiv",
+      "count_one": "{{count}} inaktiv",
+      "count_other": "{{count}} inaktiv"
+    },
     "unreadElsewhere_one": "{{count}} Aufgabe mit ungelesenen Nachrichten wird hier nicht angezeigt.",
     "unreadElsewhere_other": "{{count}} Aufgaben mit ungelesenen Nachrichten werden hier nicht angezeigt.",
     "conversation": {
