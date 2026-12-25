@@ -1443,6 +1443,8 @@ export const machineHolds = pgTable(
     why: text().notNull(),
     pid: integer(),
     browser: boolean().notNull().default(false),
+    /** The command that starts its program again, credentials masked: the agent reads it after the computer restarts. */
+    restart: text(),
     until: timestamp({ withTimezone: true }),
     endedAt: timestamp({ withTimezone: true }),
     endReason: text().$type<"exited" | "expired" | "stopped_by_person" | "ended_by_agent" | "restarted">(),

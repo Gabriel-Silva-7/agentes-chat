@@ -120,6 +120,7 @@ import { cutText } from "./format";
 import type { GitHubAppAccess } from "./git/github-call";
 import { GITHUB_EVENT_JOB, type GitHubAppEvent, handleGitHubAppEvent } from "./git/github-events";
 import { GITHUB_ROUTINE_JOB, type GitHubPrEvent, handleGitHubRoutineEvent } from "./git/github-routines";
+import { wakeForRestartedHolds } from "./holds-restarted";
 import { FILE_JOIN_REQUEST_JOB, fileJoinRequest } from "./invite-requests";
 import { TASK_WORK_ENDED_JOB } from "./issue-work";
 import { announceTaskConversation, closeHeldTask, startWaitingTasks, TASK_AFTER_JOB } from "./issues";
@@ -134,6 +135,7 @@ import { runLiveActivityJob } from "./live-activity";
 import { LIVE_ACTIVITY_JOB } from "./live-activity-queue";
 import { wakeForAccessDecision } from "./machine-access";
 import { AUDIENCE_NARROWED_JOB } from "./machine-accounts";
+import { HOLDS_RESTARTED_JOB } from "./machine-holds";
 import type { MachineCaller } from "./machine-hub";
 import {
   checkCutTaskStart,
@@ -1419,6 +1421,14 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       // A slot on that computer is free: queued mission items may start (ADR 0044). The one walk of the
       // machine's queue per task end (also kicked for a resumed item queued with this job, its own id).
       await afterMachineTaskEnded(missions, String(job.payload.taskId)).catch(() => 0);
+    },
+    // An agent's programs ended with a restart of its computer (ADR 0176): it starts them again.
+    [HOLDS_RESTARTED_JOB]: async (job) => {
+      const ids = Array.isArray(job.payload.holdIds) ? job.payload.holdIds : [];
+      await wakeForRestartedHolds(deps, orgOf(job), {
+        agentId: String(job.payload.agentId),
+        holdIds: ids.filter((id): id is string => typeof id === "string"),
+      });
     },
     // The runner's connection had no room for a queued task's start (`TASK_BUSY_RETRY_MS`): its queue tries again.
     "machine.queue_retry": async (job) => {

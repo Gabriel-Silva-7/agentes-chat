@@ -270,6 +270,7 @@ export * from "./git/repos";
 export * from "./git/signature";
 export * from "./git/tools";
 export * from "./hand-off";
+export * from "./holds-restarted";
 export * from "./host-computer";
 export * from "./hosts";
 export * from "./id-refs";

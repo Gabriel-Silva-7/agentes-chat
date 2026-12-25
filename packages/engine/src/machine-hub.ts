@@ -1180,6 +1180,7 @@ export function createMachineHub(deps: MachineHubDeps) {
   async function accept(conn: MachineConnection, frame: Extract<RunnerFrame, { type: "hello" }>) {
     if (conn.machineId || conn.authing) return;
     conn.authing = true;
+    const heardAt = new Date();
     if (frame.protocol < MIN_RUNNER_PROTOCOL) {
       return refuse(
         conn,
@@ -1470,6 +1471,7 @@ export function createMachineHub(deps: MachineHubDeps) {
           { db, pubsub, call: frame.protocol >= KEEP_RUNNING_PROTOCOL ? holdCall : null },
           machine.id,
           frame.holds,
+          heardAt,
         ).catch((error) => deps.log?.warn("hold reconcile failed", { machineId: machine.id, error: String(error) })),
     );
     // Missions on this machine: queued messages and `.agentes/` files go out now (not in this frame's path).

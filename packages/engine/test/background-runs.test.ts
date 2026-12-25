@@ -26,6 +26,7 @@ import {
   LONG_JOB_KINDS,
   type MachineStatus,
   openDm,
+  openPersonAgentDm,
   postPauseCards,
   queueOnRun,
   type RoutineBrief,
@@ -38,6 +39,7 @@ import {
   STUCK_END_NOTE,
   STUCK_NOTE,
   type ToolSource,
+  wakeForRestartedHolds,
 } from "../src";
 import { deliverNotice } from "../src/delivery";
 import { personBehindCall, typedPersonBehindCall } from "../src/requester";
@@ -1024,4 +1026,39 @@ describe("the outbox", () => {
     f = await setup();
     expect(LONG_JOB_KINDS.filter((kind) => !f.handlers[kind])).toEqual([]);
   });
+});
+
+test("a program its run kept is started again, after a restart, where the routine reports; paused, in the owner's DM", async () => {
+  f = await setup({ machines: true });
+  const { run, routine } = await backgroundRun({ ownRoom: true });
+  await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, run.id));
+  await f.db.update(schema.agents).set({ ownerUserId: f.owner.id }).where(eq(schema.agents.id, f.agent.id));
+  const { machineId } = await pairMachine(f, f.owner.id, f.org.id);
+  await f.db.update(schema.machines).set({ online: true, lastSeenAt: new Date() });
+  const restarted = async (pid: number) => {
+    const [hold] = await f.db
+      .insert(schema.machineHolds)
+      .values({
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        machineId,
+        runId: run.id,
+        what: "Queue worker",
+        why: "handles orders as they come",
+        pid,
+        endedAt: new Date(),
+        endReason: "restarted",
+      })
+      .returning();
+    return wakeForRestartedHolds({ db: f.db }, f.org.id, { agentId: f.agent.id, holdIds: [hold?.id as string] });
+  };
+  const woke = await restarted(1);
+  expect(woke?.message.channelId).toBe(f.general.id);
+  expect(woke?.runs).toMatchObject([{ channelId: f.general.id, background: false }]);
+
+  await f.db.update(schema.routines).set({ active: false }).where(eq(schema.routines.id, routine.id));
+  const dm = await openPersonAgentDm(f.db, f.org.id, f.owner.id, f.agent.id);
+  const paused = await restarted(2);
+  expect(paused?.message.channelId).toBe(dm.id);
+  expect(paused?.runs).toHaveLength(1);
 });
