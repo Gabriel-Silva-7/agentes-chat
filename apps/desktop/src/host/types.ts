@@ -23,6 +23,7 @@ import type { Platform } from "../control/platform";
 import type { ServerList, ServerWorkspaces } from "../control/server";
 import type { ThisMacRequest } from "../control/this-mac";
 import type { TrayState } from "../control/tray";
+import type { UpdateMoment } from "../control/version";
 import type { CoverParts, ReportFacts } from "../report/report";
 
 /**
@@ -254,6 +255,12 @@ export interface Host {
    * there is nothing to install. Rejects with "cancelled" after `cancelUpdate`.
    */
   installUpdate(): Promise<boolean>;
+  /** What only the app's own side knows of whether it may update itself now (`quietMoment`). */
+  updateMoment(): Promise<UpdateMoment>;
+  /** Downloads the newer version for the app to install by itself; false when there is nothing it can install so. */
+  fetchUpdate(): Promise<boolean>;
+  /** Installs what `fetchUpdate` downloaded and reopens the app as it was, never in front; or drops it. */
+  finishUpdate(install: boolean): Promise<void>;
   /** Drops the download under way: nothing is installed until it is whole. */
   cancelUpdate(): Promise<void>;
   /** The download's bytes so far, and its size when the server says it. */
@@ -290,7 +297,7 @@ export interface Host {
   /**
    * "Run agentes.chat on this computer": sets it up, starts it, makes the owner, makes this computer its agents'
    * computer, turns reach on when asked, and opens the main window there, signed in. Rejects with the step that
-   * failed, or "cancelled" after `cancelLocalSetup`; each step's progress arrives at `onSetupStep`.
+   * failed, "foreign" or "otherApp" (whose data is in the folder), or "cancelled" after `cancelLocalSetup`; each step's progress arrives at `onSetupStep`.
    */
   installLocalServer(choice: LocalChoice): Promise<void>;
   /** Cancel while it is set up: what it started stops and the database it made goes, then it rejects. */
@@ -346,6 +353,11 @@ export interface Host {
    * of the app's own, empty until the first run sets it up there. The other folder isn't touched. The new folder.
    */
   newLocalFolder(): Promise<string>;
+  /**
+   * "Use this data": what another app left in the data folder is this app's from here on. The server starts on it when
+   * the app runs it here; after a setup that stopped on it, setting up again goes on with it.
+   */
+  keepLocalFolder(): Promise<void>;
   /** The server here's homes again, with new tokens for the organizations in `rotate`. */
   syncLocalHomes(rotate: string[]): Promise<void>;
   /** The system's Tailscale on this computer (cheap: the first run reads it every 2 s while it waits for it). */

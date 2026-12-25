@@ -7,6 +7,10 @@ import { type AppLocale, localeInfo } from "@agenteschat/i18n/locale";
  */
 export const cutText = (text: string, max: number) => text.slice(0, max).replace(/[\uD800-\uDBFF]$/, "");
 
+/** `cutText` for an item in a prompt that opens whole by its id: the cut says how, never passing for the whole. */
+export const cutExpandable = (text: string, max: number) =>
+  text.length > max ? `${cutText(text, max)}… [more with expand]` : text;
+
 /** `cutText` for text people read: a cut ends in "…", never passing for the whole. */
 export const cutMarked = (text: string, max: number) => (text.length > max ? `${cutText(text, max - 1)}…` : text);
 
@@ -49,6 +53,21 @@ export const plainWords = (s: string) =>
     .replace(/\p{M}/gu, "")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
+
+/**
+ * Whether `text` holds `quote` as whole sentences or lines of its own, in a row, as `plainWords` compares them: never as
+ * part of one, which may say the opposite ("don't call me"). A `@name` a line opens with may be left out.
+ */
+export function quotesWhole(text: string, quote: string): boolean {
+  // A match starts only where a run of marks does: tried from each mark of a long run, it takes quadratic time.
+  const sentences = (s: string) =>
+    s
+      .split(/(?<![.!?…])[.!?…]+["'”’»)\]]*(?=\s|$)|[。！？\n]/u)
+      .map((part) => plainWords(part.replace(/^[\s"'“‘«]*(?:@[\p{L}\p{N}_.-]+[\s,:]*)+/u, "")))
+      .filter(Boolean);
+  const said = sentences(quote);
+  return said.join("").length > 2 && `\n${sentences(text).join("\n")}\n`.includes(`\n${said.join("\n")}\n`);
+}
 
 /**
  * `text` without the lines that only say again what a card shows: a line that is one of `shown` (a question, its
@@ -199,6 +218,21 @@ const LANGUAGE_OF = new Map(
   Object.entries(LANGUAGE_WORDS).flatMap(([language, words]) => words.split(" ").map((w) => [w, language] as const)),
 );
 
+/** Code and quoted lines, which say nothing of the language a text is written in. */
+const CODE_AND_QUOTES = /```[\s\S]*?```|`[^`\n]*`|^>.*$/gm;
+const QUOTED = /["“”„«»「『][^"“”„«»「『」』\n]*["“”«»」』]/g;
+const OTHER_LETTER = /(?!\p{Script=Latin})\p{L}/gu;
+
+/** Whether `text` holds a letter of any script but Latin. */
+export const hasOtherScript = (text: string) => text.search(OTHER_LETTER) >= 0;
+
+/** Whether `text` is mostly in another script than Latin (Chinese, Russian, Arabic…), what it quotes left out. */
+export function mostlyOtherScript(text: string): boolean {
+  const prose = text.replace(CODE_AND_QUOTES, " ").replace(QUOTED, " ");
+  const other = prose.match(OTHER_LETTER)?.length ?? 0;
+  return other >= 20 && other > 2 * (prose.match(/\p{Script=Latin}/gu)?.length ?? 0);
+}
+
 /**
  * The language `text` is clearly written in (a key of `LANGUAGE_WORDS`), by the words of its prose: code, quotes,
  * addresses, paths, mentions and dotted or snake_case names never count. Null when unclear: fewer than four counted
@@ -206,7 +240,7 @@ const LANGUAGE_OF = new Map(
  */
 export function writtenLanguage(text: string): string | null {
   const prose = text
-    .replace(/```[\s\S]*?```|`[^`\n]*`|^>.*$/gm, " ")
+    .replace(CODE_AND_QUOTES, " ")
     .split(/\s+/)
     .filter((w) => !/[@#/_]|\w[.:]\w/.test(w))
     .join(" ")
@@ -374,6 +408,9 @@ export function dayAndTime(at: Date, timeZone: string, locale: AppLocale) {
   };
 }
 
+/** The start of the UTC day `now` is in: daily limits count from it. */
+export const utcDayStart = (now: Date) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+
 /** A `YYYY-MM-DD` day from 2000 to 2999 as the ms of its start in UTC, or null when it isn't a real day. */
 export function utcDayMs(day: string) {
   const ms = Date.parse(`${day}T00:00:00Z`);
@@ -398,6 +435,12 @@ export function getOrMake<K, V>(map: Map<K, V>, key: K, make: () => V): V {
   const made = make();
   map.set(key, made);
   return made;
+}
+
+export function groupBy<T>(rows: readonly T[], key: (row: T) => string) {
+  const groups = new Map<string, T[]>();
+  for (const r of rows) getOrMake(groups, key(r), () => []).push(r);
+  return groups;
 }
 
 /** Letters and digits without accents, as the apps make a handle from a name (`handleFrom` in packages/client). */
@@ -614,4 +657,39 @@ export function parseNumber(written: string): number | null {
   }
   const value = Number(n);
   return Number.isFinite(value) ? value : null;
+}
+
+/** `text` in pieces of at most `max` as `sizeOf` counts, cut between lines: a line longer than that is a piece alone. */
+export function splitLines(text: string, max: number, sizeOf: (s: string) => number = (s) => s.length): string[] {
+  const pieces: string[][] = [[]];
+  let size = 0;
+  for (const line of text.split("\n")) {
+    const n = sizeOf(line) + 1;
+    if (size > 0 && size + n > max) {
+      pieces.push([]);
+      size = 0;
+    }
+    pieces.at(-1)?.push(line);
+    size += n;
+  }
+  return pieces.map((lines) => lines.join("\n"));
+}
+
+/**
+ * What comes before the first line of only `---` and what comes after it; with no such line, all of it and nothing. A
+ * `---` inside a code block is the code's own.
+ */
+export function splitAtRule(text: string): [string, string] {
+  const line = /^[ \t]*-{3,}[ \t]*$/m.exec(text);
+  if (!line || text.slice(0, line.index).includes("```")) return [text.trim(), ""];
+  return [text.slice(0, line.index).trim(), text.slice(line.index + line[0].length).trim()];
+}
+
+/**
+ * Bytes from base64 as AIs and browsers send it, a `data:` address, lines or the URL-safe alphabet included; null when
+ * it is anything else.
+ */
+export function base64Bytes(text: string): Uint8Array | null {
+  const clean = text.replace(/^data:[^,]{0,200};base64,/, "").replace(/\s+/g, "");
+  return /^[A-Za-z0-9+/_-]*={0,2}$/.test(clean) ? new Uint8Array(Buffer.from(clean, "base64")) : null;
 }

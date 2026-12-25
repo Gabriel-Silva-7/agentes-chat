@@ -1,5 +1,5 @@
 import { type LiveRoom, useLivePeers } from "@agenteschat/client";
-import type { SlideView as SlideData } from "@agenteschat/live/slides";
+import { type SlideView as SlideData, slideText } from "@agenteschat/live/slides";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -188,7 +188,7 @@ function Show({
         <Text variant="body" style={{ color: DIM }}>
           {t("mobile.live.show.nothing")}
         </Text>
-        <Button variant="secondary" size="sm" label={t("live.slides.present.exit")} onPress={() => goBack()} />
+        <Button variant="secondary" size="sm" centered label={t("live.slides.present.exit")} onPress={() => goBack()} />
       </View>
     );
 
@@ -217,7 +217,13 @@ function Show({
             style={[styles.fill, styles.middle]}
             onPress={() => setChrome((v) => !v)}
             accessibilityRole="image"
-            accessibilityLabel={t("live.slides.stage.label", { n: i + 1, total: shown.length })}
+            // One place to press, which a screen reader says whole: the slide's words come from its content.
+            accessibilityLabel={[
+              t("live.slides.stage.label", { n: i + 1, total: shown.length }),
+              Math.abs(i - index) <= 1 ? slideText(slide) : "",
+            ]
+              .join("\n")
+              .trim()}
           >
             {Math.abs(i - index) <= 1 ? (
               <SlideView

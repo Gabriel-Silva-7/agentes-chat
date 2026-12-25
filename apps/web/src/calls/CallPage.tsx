@@ -15,6 +15,7 @@ import {
   PixelSpinner,
   ScrollArea,
 } from "@agenteschat/ui";
+import { useNavigate } from "@tanstack/react-router";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
@@ -27,17 +28,19 @@ import { type GripDock, PanelGrip } from "@/components/PanelGrip";
 import { ProfileTrigger } from "@/components/ProfileCard";
 import { useDirectory } from "@/hooks/useDirectory";
 import { nearerEsc } from "@/hooks/useEscClose";
+import { useKeyboardLock } from "@/hooks/useKeyboardLock";
 import { queryVisible } from "@/lib/activity-dom";
 import { lookOf } from "@/lib/look";
 import { usePageTitle } from "@/lib/page-title";
 import { STORAGE_KEYS } from "@/lib/storage";
 import { ChannelPage } from "@/pages/ChannelPage";
 import { useChannelRealtime } from "@/realtime/context";
+import { CallAiDetails, useCallAiWords } from "./CallAi";
 import { useCallState, useCalls } from "./CallProvider";
-import { CallClock, CallStage, useStageMembers } from "./CallStage";
+import { CallStage, CallTime, useCallSeats, useDriving, useStageMembers } from "./CallStage";
 import { CallName, useCallName, useTileMenu } from "./CallTile";
 import { ConversationCall } from "./ConversationCall";
-import { useConversationName, useIsDm, useOpenConversation } from "./conversation";
+import { useConversationName, useIsDm, useIsGuest, useOpenConversation } from "./conversation";
 import { askPopOut, popOutKind } from "./pop-out";
 import { RecordingBadge } from "./recording";
 
@@ -70,17 +73,10 @@ const CALL_SIDE_DOCK: GripDock = {
 };
 
 /** One person or agent in the call's people: face, name, their marks, and what can be done to them (the tile's menu). */
-function CallPerson({
-  member,
-  joining = false,
-  hand = false,
-}: {
-  member: CallMember;
-  joining?: boolean;
-  hand?: boolean;
-}) {
+function CallPerson({ member, hand = false }: { member: CallMember; hand?: boolean }) {
   const { t } = useTranslation();
   const calls = useCalls();
+  const joining = member.waits !== undefined;
   const meId = useOrg().me.user.id;
   const name = useCallName()(member.kind, member.id);
   const mine = member.kind === "person" && member.id === meId;
@@ -88,8 +84,9 @@ function CallPerson({
   const menu = useTileMenu(member, name, profile);
   const place = useCallState((s) => raisedHands(s.members).findIndex((m) => m.identity === member.identity) + 1);
   const agent = useDirectory(useOrg().org.id).anyAgent(member.id);
+  const aiWords = useCallAiWords();
   return (
-    <li className="call-person ac-mediarow" data-joining={joining || undefined}>
+    <li className="call-person ac-mediarow">
       <span ref={profile} className="ac-mediarow__face">
         <ProfileTrigger actor={{ type: member.kind, id: member.id }} label={t("profile.of", { name })}>
           <ActorAvatar
@@ -102,7 +99,26 @@ function CallPerson({
       </span>
       <span className="ac-mediarow__head">
         <b>{mine ? t("call.you") : <CallName kind={member.kind} id={member.id} />}</b>
-        {member.kind === "agent" && <span className="ac-mediarow__meta">{t("call.page.agent")}</span>}
+        {member.guest && <span className="ac-mediarow__meta">{t("call.guestMark")}</span>}
+        {member.waits ? (
+          <span className="ac-mediarow__meta">
+            {t(member.waits === "calling" ? "call.ringing" : "call.connecting")}
+          </span>
+        ) : member.kind === "agent" ? (
+          <span className="ac-mediarow__meta">
+            {member.ai ? (
+              <CallAiDetails agentId={member.id} name={name} ai={member.ai}>
+                {(label) => (
+                  <Button variant="link" wrap aria-label={label} aria-haspopup="dialog">
+                    {member.ai && aiWords(member.ai)}
+                  </Button>
+                )}
+              </CallAiDetails>
+            ) : (
+              t("call.page.agent")
+            )}
+          </span>
+        ) : null}
       </span>
       <span className="ac-mediarow__end">
         {hand &&
@@ -124,22 +140,13 @@ function CallPerson({
               label={place ? t("call.tile.handPlace", { name, place }) : t("call.tile.handRaised", { name })}
             />
           ))}
-        {(joining || member.reconnecting || isAtWork(member.activity)) && (
-          <PixelSpinner
-            size={14}
-            label={
-              joining
-                ? t("call.joiningSoon", { name })
-                : member.reconnecting
-                  ? t("call.reconnecting")
-                  : t("call.chip.thinking")
-            }
-          />
+        {(member.reconnecting || isAtWork(member.activity)) && (
+          <PixelSpinner size={14} label={t(member.reconnecting ? "call.reconnecting" : "call.chip.thinking")} />
         )}
         {member.kind === "person" && !member.micOn && !joining && (
           <Icon name="micOff" size={16} tone="faint" label={t("call.micOff")} />
         )}
-        {!joining && (
+        {menu && (
           <MoreMenu label={t("call.tile.actions", { name })} align="end">
             <MenuEntries entries={() => menu().filter((e) => e.kind !== "header")} />
           </MoreMenu>
@@ -149,7 +156,7 @@ function CallPerson({
   );
 }
 
-/** Who is in the call: raised hands first, in the order they went up, then everyone, agents on their way last. */
+/** Who is in the call: raised hands first, in the order they went up, then everyone, who is still being called last. */
 function CallPeople({ channelId }: { channelId: string }) {
   const { t } = useTranslation();
   const { members, joining } = useStageMembers(channelId);
@@ -167,13 +174,10 @@ function CallPeople({ channelId }: { channelId: string }) {
         </section>
       )}
       <section>
-        <GroupHeading level={3} title={t("call.page.inCall")} count={members.length + joining.length} />
+        <GroupHeading level={3} title={t("call.page.inCall")} count={members.length} />
         <ul className="call-people__list">
-          {members.map((m) => (
+          {[...members, ...joining].map((m) => (
             <CallPerson key={m.identity} member={m} />
-          ))}
-          {joining.map((m) => (
-            <CallPerson key={m.identity} member={m} joining />
           ))}
         </ul>
       </section>
@@ -229,8 +233,10 @@ export function CallPage({
   const calls = useCalls();
   const inCall = useCallState((s) => s.channelId === channelId && (s.callId !== null || s.status === "connecting"));
   const status = useCallState((s) => s.status);
+  const problem = useCallState((s) => s.problem);
   const startedAt = useCallState((s) => s.startedAt);
-  const { members, joining } = useStageMembers(channelId);
+  const count = useStageMembers(channelId).members.length;
+  const { ringing } = useCallSeats(channelId);
   // Left, ended or failed to start here: its conversation says so at its top, never a page with nothing on it.
   const left = useCallState(
     (s) =>
@@ -239,18 +245,22 @@ export function CallPage({
       s.status !== "connecting" &&
       (s.ended !== null || s.problem !== null),
   );
+  const guest = useIsGuest()(channelId);
   // The conversation's live events while in its call, whatever the column beside it shows: a chat opened later
   // knows what its agents are doing now (a step's card), which no later read can tell it.
-  useChannelRealtime(org.id, channelId, inCall);
+  useChannelRealtime(org.id, channelId, inCall && !guest);
   const channel = useChannels(org.id).data?.find((c) => c.id === channelId);
   const place = useConversationName()(channelId);
   const dm = useIsDm()(channelId);
   const title = dm ? t("call.withName", { name: place }) : place;
   // The tab reads as the conversation's own does: "#eng", or a DM's "Call with Ada".
-  usePageTitle(title ? [dm || isPersonal(org) ? title : `#${title}`] : null);
+  usePageTitle(title ? [dm || guest || isPersonal(org) ? title : `#${title}`] : null);
   const page = useRef<HTMLElement>(null);
   const [body, setBody] = useState<HTMLDivElement | null>(null);
   const full = useFullScreen(page);
+  const driving = useDriving(channelId) !== null;
+  // Full screen, Esc goes to the computer they are in control of: held, it leaves full screen.
+  useKeyboardLock(full.on && driving);
   const [side, setSide] = useState<Side | null>(() =>
     typeof window !== "undefined" && window.matchMedia?.(SIDE_OPEN).matches ? "chat" : null,
   );
@@ -266,22 +276,21 @@ export function CallPage({
   // Over: the profile beside it closes first, asking about what is unsaved in it, then the page goes.
   const beside = profile !== null;
   const openConversation = useOpenConversation();
+  const navigate = useNavigate();
   useEffect(() => {
     if (left) setProfileClose((n) => n + 1);
   }, [left]);
+  // A guest's has no conversation to go back to: the workspace's home, or this page while it says why they couldn't join.
+  const stays = guest && problem !== null;
   useEffect(() => {
-    if (left && !beside) openConversation(channelId, undefined, { replace: true });
-  }, [left, beside, channelId, openConversation]);
+    if (!left || beside || stays) return;
+    if (guest) void navigate({ to: "/org/$orgId", params: { orgId: org.id }, replace: true });
+    else openConversation(channelId, undefined, { replace: true });
+  }, [left, beside, stays, guest, channelId, openConversation, navigate, org.id]);
   const markShown = calls?.markShown;
   useEffect(() => markShown?.(channelId), [markShown, channelId]);
-  const count = members.length + joining.length;
-  const icon: IconName = dm
-    ? "call"
-    : channel?.voice
-      ? "volume"
-      : channel?.visibility === "private"
-        ? "lock"
-        : "channel";
+  const icon: IconName =
+    dm || guest ? "call" : channel?.voice ? "volume" : channel?.visibility === "private" ? "lock" : "channel";
   /** The page over the column closes first, asking about what is unsaved in it. */
   const show = (to: Side) => {
     setSide(to);
@@ -314,13 +323,13 @@ export function CallPage({
             {inCall && (
               <span className="call-page__facts">
                 {status === "connected" ? (
-                  <CallClock since={startedAt} />
+                  <CallTime channelId={channelId} since={startedAt} />
                 ) : (
                   <span className="call-clock" role="status">
                     {status === "reconnecting" ? t("call.reconnecting") : t("call.connecting")}
                   </span>
                 )}
-                {count > 0 && <span>{t("call.people", { count })}</span>}
+                {count > 0 && !ringing && <span>{t("call.people", { count })}</span>}
                 <RecordingBadge channelId={channelId} size="sm" />
               </span>
             )}
@@ -394,7 +403,7 @@ export function CallPage({
       <div ref={setBody} className="call-page__body">
         {inCall ? (
           <CallStage channelId={channelId} onMore={() => show("people")} />
-        ) : left && !beside ? null : (
+        ) : left && !beside && !stays ? null : (
           <div className="call-page__join">
             <ConversationCall channelId={channelId} voice />
           </div>
@@ -430,7 +439,9 @@ export function CallPage({
                   </h2>
                   <CloseButton onClick={() => setSide(null)} />
                 </header>
-                {side === "chat" ? (
+                {side === "chat" && guest ? (
+                  <p className="call-page__note">{t("call.guestChat")}</p>
+                ) : side === "chat" ? (
                   <div className="call-page__chat">
                     <ChannelPage
                       channelId={channelId}

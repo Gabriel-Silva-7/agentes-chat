@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
 import {
+  agentMailOf,
   ConfigError,
   envVars,
   loadConfig,
@@ -12,7 +13,7 @@ import {
   testConfig,
   unusedAnalyticsSettings,
 } from "./index";
-import { parseFirebaseServiceAccount, parsePemKey } from "./pem";
+import { parsePemKey, parseServiceAccount } from "./pem";
 
 const valid = {
   DATABASE_URL: "postgres://u:p@localhost:5432/db",
@@ -214,6 +215,44 @@ describe("loadConfig", () => {
     );
   });
 
+  test("agents' email: its four settings go together, and it may start with some workspaces", () => {
+    const mail = {
+      AGENT_MAIL_API_KEY: "test-key-not-real",
+      AGENT_MAIL_API_URL: "https://mail.example.com",
+      AGENT_MAIL_WEBHOOK_SECRET: "test-secret-not-real",
+      AGENT_MAIL_DOMAIN: "agents.example.com",
+    };
+    const on = loadConfig({ ...valid, ...mail });
+    expect(agentMailOf(on)).toEqual({
+      apiKey: "test-key-not-real",
+      baseUrl: "https://mail.example.com",
+      webhookSecret: "test-secret-not-real",
+      domain: "agents.example.com",
+      onlyOrgs: null,
+      ownDomainOrgs: [],
+    });
+    expect(redactConfig(on).AGENT_MAIL_API_KEY).toBe("********");
+    expect(redactConfig(on).AGENT_MAIL_WEBHOOK_SECRET).toBe("********");
+    expect(agentMailOf(loadConfig(valid))).toBeNull();
+    for (const name of Object.keys(mail)) {
+      expect(() => loadConfig({ ...valid, ...mail, [name]: undefined })).toThrow(new RegExp(`set ${name} too`));
+    }
+    for (const domain of ["Agents.example.com", "ada@agents.example.com", "https://agents.example.com"]) {
+      expect(() => loadConfig({ ...valid, ...mail, AGENT_MAIL_DOMAIN: domain })).toThrow(/AGENT_MAIL_DOMAIN/);
+    }
+
+    const [one, two] = ["0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b", "7eeb9517-aed7-40d7-ad65-500be42ed147"];
+    const some = loadConfig({ ...valid, ...mail, AGENT_MAIL_ONLY_ORGS: ` ${one.toUpperCase()}, ${two} ` });
+    expect(agentMailOf(some)?.onlyOrgs).toEqual([one, two]);
+    expect(() => loadConfig({ ...valid, ...mail, AGENT_MAIL_ONLY_ORGS: "acme" })).toThrow(/AGENT_MAIL_ONLY_ORGS/);
+    const own = (list: string) => loadConfig({ ...valid, ...mail, AGENT_MAIL_OWN_DOMAIN_ORGS: list });
+    expect(agentMailOf(own(` ${one.toUpperCase()}, ${two} `))?.ownDomainOrgs).toEqual([one, two]);
+    expect(agentMailOf(own("*"))?.ownDomainOrgs).toBeNull();
+    expect(() => own("acme")).toThrow(/AGENT_MAIL_OWN_DOMAIN_ORGS/);
+    // Alone it turns nothing on, and it is no half of a set.
+    expect(agentMailOf(loadConfig({ ...valid, AGENT_MAIL_ONLY_ORGS: one }))).toBeNull();
+  });
+
   test("calls: the voice service's address and both tokens go together, and the bridge token is its own", () => {
     const voice = {
       VOICE_SERVICE_URL: "http://voice.example.com:7890",
@@ -250,6 +289,50 @@ describe("loadConfig", () => {
     expect(loadConfig({ ...valid, ...reply, VOICE_REPLY_STYLE: "anthropic" }).VOICE_REPLY_STYLE).toBe("anthropic");
     expect(() => loadConfig({ ...valid, ...reply, VOICE_REPLY_STYLE: "other" })).toThrow();
     expect(() => loadConfig({ ...valid, VOICE_REPLY_STYLE: "anthropic" })).toThrow(/VOICE_REPLY_STYLE needs/);
+  });
+
+  test("the talker model: its id and prices together, on the reply model's endpoint", () => {
+    const reply = {
+      VOICE_REPLY_URL: "https://api.example.com",
+      VOICE_REPLY_API_KEY: "test-key-not-real",
+      VOICE_REPLY_MODEL: "small-model",
+      VOICE_REPLY_PRICES: "0.1,0.4",
+    };
+    const talk = { VOICE_TALK_MODEL: "strong-model", VOICE_TALK_PRICES: "2, 8, 0.2, 2.5" };
+    const on = loadConfig({ ...valid, ...reply, ...talk });
+    expect(on.VOICE_TALK_MODEL).toBe("strong-model");
+    expect(on.VOICE_TALK_PRICES).toEqual({ input: 2, output: 8, cacheRead: 0.2, cacheWrite: 2.5 });
+    expect(loadConfig({ ...valid, ...reply }).VOICE_TALK_MODEL).toBeUndefined();
+    expect(() => loadConfig({ ...valid, ...talk })).toThrow(/VOICE_TALK_MODEL needs/);
+    for (const key of Object.keys(talk))
+      expect(() => loadConfig({ ...valid, ...reply, ...talk, [key]: undefined })).toThrow(/go together/);
+    expect(() => loadConfig({ ...valid, ...reply, ...talk, VOICE_TALK_PRICES: "1" })).toThrow(/two prices/);
+  });
+
+  test.each([
+    ["the calendar people invite the assistant on", "MEETING_CALENDAR_ADDRESS", "MEETING_CALENDAR_KEY"],
+    ["the account it is in Google Meet with", "MEETING_GOOGLE_ADDRESS", "MEETING_GOOGLE_KEY"],
+  ] as const)("%s: its address and key go together, with a voice service", (_, address, key) => {
+    const voice = {
+      VOICE_SERVICE_URL: "http://voice.example.com:7890",
+      VOICE_SERVICE_TOKEN: "v".repeat(32),
+      VOICE_BRIDGE_TOKEN: "w".repeat(32),
+    };
+    const both = {
+      [address]: "Assistant@example.com",
+      [key]: JSON.stringify({
+        type: "service_account",
+        project_id: "example-project",
+        private_key: "-----BEGIN PRIVATE KEY-----\nnot-a-real-key\n-----END PRIVATE KEY-----\n",
+        client_email: "calendar@example-project.iam.gserviceaccount.com",
+      }),
+    };
+    const on = loadConfig({ ...valid, ...voice, ...both });
+    expect(on[address]).toBe("assistant@example.com");
+    expect(on[key]?.clientEmail).toBe("calendar@example-project.iam.gserviceaccount.com");
+    expect(redactConfig(on)[key]).toBe("********");
+    expect(() => loadConfig({ ...valid, ...voice, ...both, [key]: undefined })).toThrow(/go together/);
+    expect(() => loadConfig({ ...valid, ...both })).toThrow(/needs VOICE_SERVICE_URL/);
   });
 
   test("the chat surface bridge: its token needs a name and an address, the rest need the token, never an operator token", () => {
@@ -701,8 +784,8 @@ describe("FIREBASE_SERVICE_ACCOUNT", () => {
       privateKey: key,
       tokenUri: "https://oauth2.googleapis.com/token",
     };
-    expect(parseFirebaseServiceAccount(file)).toEqual(parsed);
-    expect(parseFirebaseServiceAccount(Buffer.from(file).toString("base64"))).toEqual(parsed);
+    expect(parseServiceAccount(file)).toEqual(parsed);
+    expect(parseServiceAccount(Buffer.from(file).toString("base64"))).toEqual(parsed);
     const config = loadConfig({ ...valid, FIREBASE_SERVICE_ACCOUNT: file });
     expect(config.FIREBASE_SERVICE_ACCOUNT).toEqual(parsed);
     expect(redactConfig(config).FIREBASE_SERVICE_ACCOUNT).toBe("********");
@@ -710,11 +793,11 @@ describe("FIREBASE_SERVICE_ACCOUNT", () => {
   });
 
   test("anything else fails the config without echoing the key", () => {
-    expect(() => parseFirebaseServiceAccount("not-json")).toThrow("service account's JSON key");
+    expect(() => parseServiceAccount("not-json")).toThrow("service account's JSON key");
     const userKey = JSON.stringify({ type: "authorized_user", private_key: key });
-    expect(() => parseFirebaseServiceAccount(userKey)).toThrow('"type": "service_account"');
+    expect(() => parseServiceAccount(userKey)).toThrow('"type": "service_account"');
     const noEmail = JSON.stringify({ type: "service_account", project_id: "p", private_key: key });
-    expect(() => parseFirebaseServiceAccount(noEmail)).toThrow("client_email");
+    expect(() => parseServiceAccount(noEmail)).toThrow("client_email");
     let message = "";
     try {
       loadConfig({ ...valid, FIREBASE_SERVICE_ACCOUNT: noEmail });

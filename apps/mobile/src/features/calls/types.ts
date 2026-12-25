@@ -1,4 +1,4 @@
-import type { CallIceServer as IceServer } from "@agenteschat/client";
+import type { CallAgentAi, CallIceServer as IceServer } from "@agenteschat/client";
 /**
  * The calls contract as the server answers it (`/api/app/organizations/{orgId}/calls/*`, ADR 0297). Kept here until the
  * shared client carries it; the shapes are the server's, field for field.
@@ -23,6 +23,8 @@ export interface CallParticipant extends CallMedia {
   id: string;
   state: ParticipantState;
   voice: VoiceState | null;
+  /** When they were first in the call; null while they weren't yet. Absent from an older server. */
+  joinedAt?: string | null;
   /** Agents only: its office group (shared offices on camera); null or absent keeps its own room. */
   office?: string | null;
   /**
@@ -30,6 +32,12 @@ export interface CallParticipant extends CallMedia {
    * server.
    */
   screenAsked?: boolean;
+  /** Agents only: the person in control of its computer from this call (null: nobody). Absent from an older server. */
+  controlledBy?: string | null;
+  /** Agents only: why its AI can't answer now (null: it can). Absent from an older server. */
+  ai?: CallAgentAi | null;
+  /** People only: brought into this direct call without being in its conversation, for everyone in the call to see. */
+  guest?: true;
 }
 
 export interface CallView {
@@ -38,6 +46,8 @@ export interface CallView {
   kind: CallKind;
   state: "live" | "ended";
   startedAt: string;
+  /** Who placed it; null: nobody does. Absent from an older server. */
+  startedBy?: { kind: "person" | "agent"; id: string } | null;
   endedAt: string | null;
   endReason: string | null;
   participants: CallParticipant[];
@@ -45,6 +55,10 @@ export interface CallView {
   work?: CallWork | null;
   /** The recording running on it (`recording.ts`); absent from a server that doesn't record calls. */
   recording?: { id: string; startedAt: string | null; state: "starting" | "recording" } | null;
+  /** The call is this outside meeting, which people only watch; null, or absent from an older server: none. */
+  meetingId?: string | null;
+  /** I am a guest in it: in this call while it is live, and never in its direct conversation, which I can't open. */
+  guest?: true;
 }
 
 export interface CallWork {
@@ -100,6 +114,8 @@ export interface TranscriptItem {
   text: string;
   /** `cut`: a line cut short by someone talking; `hand`, `hand_down`: a raised hand, no words. */
   mark?: "cut" | "hand" | "hand_down" | null;
+  /** In an outside meeting, the name it showed as this was said; absent: nobody could tell who spoke. */
+  name?: string;
 }
 
 export type CallLook = "calm" | "natural" | "expressive";
@@ -130,6 +146,12 @@ export interface CallRecapCard {
   words: number;
   /** writing: posted as the call ended, still being summed up; failed: it couldn't be, the transcript stays. */
   state: "writing" | "posted" | "tasks_made" | "failed";
+  /** Why no agent's AI could write it, and whose (`agentId`). While `writing`: it is tried again later. */
+  ai?: CallAgentAi & { agentId: string };
+  /** Of a meeting held elsewhere, with people from outside. */
+  outside?: boolean;
+  /** Its people who aren't of the workspace, by the name it showed. */
+  outsiders?: { name: string }[];
 }
 
 /**

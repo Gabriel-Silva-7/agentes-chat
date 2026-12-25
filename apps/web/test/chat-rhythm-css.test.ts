@@ -91,7 +91,7 @@ test("a card under a message stands the card gap off it, in its row or in one of
   // The agent's own long work under its "Vou cuidar disso" is one of them.
   expect(
     gapped(
-      ".ac-msg__text,.ac-msg-media)~:is(.rq,.mi-card,.iw-card,.brw-ac,.work-slot)",
+      ".ac-msg__text,.ac-msg-media)~:is(.rq,.rq-open,.mi-card,.iw-card,.brw-ac,.work-slot)",
       "margin-top",
       "var(--msg-card-gap)",
     ),
@@ -127,7 +127,7 @@ test("two tinted rows of a turn meet and never overlap", () => {
 
 test("a message's body sets what stands between its parts, and no part sets it for itself", () => {
   expect(last(".ac-msg .ac-msg__body>*", "margin-block")).toBe("0");
-  const gap = rules(css).find((r) => r.selectors.some((s) => s.includes(".ac-msg__body>:not(") && s.includes("~")));
+  const gap = rules(css).find((r) => r.selectors.some((s) => s.includes(".ac-msg__body>:nth-child(n")));
   expect(gap?.declarations).toContainEqual(["margin-top", "var(--msg-part-gap)"]);
   const own = rules(css)
     .filter((r) => r.declarations.some(setsVertical))

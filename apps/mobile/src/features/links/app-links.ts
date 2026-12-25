@@ -1,4 +1,5 @@
 import type { ApiClient, MessageCard } from "@agenteschat/client";
+import { emailFolder } from "@agenteschat/client/lib/agent-email";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { isSurfaceLinkResult } from "@agenteschat/client/lib/surface-links";
 import { liveActivityTargetOf } from "../live-activity/props";
@@ -82,6 +83,9 @@ function queryOf(query: string): Record<string, string> {
   return out;
 }
 
+/** The folder an email conversation was opened from, when its link says one. */
+const mailFolder = (q: Record<string, string>) => (emailFolder(q.folder) ? `&folder=${q.folder}` : "");
+
 /** Inside a workspace (`/org/<id>/…`): the app's screen, or null when the app has none. */
 function workspaceScreen(rest: string[], q: Record<string, string>): Record<string, string | null> | string | null {
   const [page = "", id, sub] = rest;
@@ -112,6 +116,9 @@ function workspaceScreen(rest: string[], q: Record<string, string>): Record<stri
       if (id === "new") return "/new-agent";
       if (!isSafeId(id)) return null;
       if (!sub && q.tab === "usage") return `/agent-usage/${id}`;
+      // Its email, or one conversation of it (`mail`, ADR 0333).
+      if (!sub && q.tab === "email")
+        return isSafeId(q.mail) ? `/agent-email-thread/${id}?thread=${q.mail}${mailFolder(q)}` : `/agent-email/${id}`;
       return sub === "memory" ? `/memory?agent=${id}` : `/agent/${id}`;
     case "approvals":
       return open ? `/approval/${open}` : "/activity";
@@ -155,7 +162,7 @@ function workspaceScreen(rest: string[], q: Record<string, string>): Record<stri
         if (q.tab === "usage") return "/usage";
         if (q.tab === "agents" || q.tab === "people") return `/usage?view=${q.tab}`;
       }
-      // A join request's Approve/Deny in its email: that request, on top of the requests (Convites on the web now).
+      // A join request's Approve/Refuse in its email: that request, on top of the requests (Convites on the web now).
       if ((id === "members" || id === "invites") && isSafeId(q.request)) return `/join-requests?request=${q.request}`;
       // A surface's link sheet, open: the chat app's (`asked`: from a link request's email, which says when it ran out,
       // and its old address on Notificações too), or the one a surface's sign-in page sent the person back to.

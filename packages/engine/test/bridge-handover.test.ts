@@ -7,19 +7,25 @@ import {
   type PubSub,
   type RealtimeEvent,
 } from "@agenteschat/adapters";
-import { type Database, eq, schema } from "@agenteschat/db";
+import { and, type Database, eq, schema, sql } from "@agenteschat/db";
 import {
+  cancelRun,
   createEgressFetch,
   createEgressRelay,
   createMachineHub,
   createMissionHooks,
+  createSandboxToolSource,
+  createToolGateway,
+  drainLocalRuns,
   grantScopes,
   issueRunToolToken,
   LIVE_OUTPUT_CHARS,
   type MachineHub,
   type MachineMissionHooks,
   postPersonMessage,
+  setAgentComputerTarget,
 } from "../src";
+import { addRunStep } from "../src/runs";
 import { type Fixture, setup } from "./fixtures";
 import { type FakeRunnerOptions, fakeRunner, pairMachine, RUNNER } from "./machine-fixtures";
 import { fakeSocket, until } from "./stream-fixtures";
@@ -165,20 +171,27 @@ const pair = () =>
   pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, { name: "Build box", ...RUNNER, exec: true });
 
 /** `hub` asks for a turn whose tools use `token`; back once the runner has it. */
-async function turnFrom(hub: MachineHub, machineId: string, runner: Bridge, token = TOKEN) {
+async function turnFrom(
+  hub: MachineHub,
+  machineId: string,
+  runner: Bridge,
+  token = TOKEN,
+  { runId = crypto.randomUUID() as string, reattach = false } = {},
+) {
   const asked = () => runner.sent.filter((s) => s.type === "request" && s.op === "brain.turn").length;
   const before = asked();
   turns.push(
     hub
       .call(machineId, {
         op: "brain.turn",
-        runId: crypto.randomUUID(),
+        runId,
         kind: "claude_code",
         session: { id: crypto.randomUUID(), resume: true },
         cwd: "",
         system: "",
         prompt: "hi",
         mcp: { token },
+        ...(reattach ? { reattach } : {}),
       })
       .catch(() => undefined),
   );
@@ -186,6 +199,22 @@ async function turnFrom(hub: MachineHub, machineId: string, runner: Bridge, toke
 }
 
 describe("a turn's tools are served by the process running it (ADR 0032)", () => {
+  test("a turn taken over from a worker that is gone: the new worker serves the calls it makes with its first token", async () => {
+    f = await setup({ machines: true });
+    const seen: string[] = [];
+    const socket = hubOn("socket", served("socket", seen));
+    const gone = hubOn("gone", served("gone", seen));
+    const next = hubOn("next", served("next", seen));
+    const paired = await pair();
+    const runner = bridge(socket);
+    await runner.hello(paired.token);
+    await turnFrom(gone, paired.machineId, runner, TOKEN, { runId: "run" });
+    await runner.call("before");
+    await turnFrom(next, paired.machineId, runner, `agr_${"n".repeat(43)}`, { runId: "run", reattach: true });
+    await runner.call("after");
+    expect(seen).toEqual(["gone:before", "next:after"]);
+  });
+
   test("its lists and calls go through the real tools there; the socket's process spends a statement or none", async () => {
     const gh = fakeGithub();
     f = await setup({ machines: true, toolSources: [gh.source], reply: () => ({ chunks: ["ok"] }) });
@@ -509,6 +538,292 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
     expect(seen).toEqual(["worker:call-1"]);
   });
 
+  /**
+   * A `run_code` still running on the computer when its worker dies: `end` ends the command. The socket's process has
+   * the same tools, as every process does.
+   */
+  async function leftRunning(input: Record<string, unknown> = {}) {
+    f = await setup({ machines: true });
+    const paired = await pair();
+    await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "sandbox:run" }]);
+    await setAgentComputerTarget({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.agent.id, paired.machineId);
+    const life = { dead: false };
+    const process = (name: string, db = f.db, pubsub = wire(), mcpRepeatWaitMs?: number) => {
+      const hub = hubOn(name, {}, pubsub, db, mcpRepeatWaitMs);
+      const artifacts = { ...f.artifactDeps, db, pubsub };
+      const sandbox = { db, machines: { hub }, artifacts, skills: { blobs: artifacts.blobs } };
+      const tools = createToolGateway({
+        sources: [createSandboxToolSource(sandbox)],
+      });
+      hub.setMissionHooks(createMissionHooks({ db, pubsub, tools } as Parameters<typeof createMissionHooks>[0]));
+      return hub;
+    };
+    const mortal = new Proxy(f.db, {
+      get(target, prop) {
+        if (life.dead) throw new Error("this process is dead");
+        const value = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const socket = process("socket");
+    const worker = process("worker", mortal, wire({ out: () => !life.dead, heard: () => !life.dead }));
+    const msg = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "hi",
+    });
+    const [run] = await f.db
+      .insert(schema.agentRuns)
+      .values({
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        channelId: f.general.id,
+        threadRootId: msg.id,
+        triggerMessageId: msg.id,
+        trigger: "mention",
+        hop: 1,
+        status: "running",
+        startedAt: new Date(),
+      })
+      .returning();
+    const runId = run?.id as string;
+    const token = await issueRunToolToken(f.db, {
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      machineId: paired.machineId,
+      runId,
+    });
+    const runner = bridge(socket, { exec: () => "hang" });
+    await runner.hello(paired.token);
+    await turnFrom(worker, paired.machineId, runner, token, { runId });
+    const execs = () =>
+      runner.sent.filter((s) => s.type === "request" && s.op === "exec") as { id: string; answers?: unknown }[];
+    const run_code = (on = runner) =>
+      on.callFrame("call-1", { language: "bash", code: "make release", ...input }, token, "run_code");
+    await run_code();
+    await until(() => execs().length === 1, "the command on the computer");
+    const steps = async (kind: string) =>
+      (await f.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.runId, runId))).filter(
+        (s) => s.kind === kind,
+      );
+    const end = (stdout: string) =>
+      runner.frame({
+        type: "result",
+        id: execs()[0]?.id,
+        ok: true,
+        data: { exitCode: 0, stdout, stderr: "", timedOut: false },
+      });
+    /** Makes the command and its call `ms` older, then has a process clean old rows up. */
+    const age = async (ms: number) => {
+      const createdAt = new Date(Date.now() - ms);
+      const command = and(
+        eq(schema.machineRpc.machineId, paired.machineId),
+        sql`${schema.machineRpc.request}->'answers'->>'callId' = 'call-1'`,
+      );
+      const { machineMcpCalls: calls } = schema;
+      expect(await f.db.update(schema.machineRpc).set({ createdAt }).where(command).returning()).toHaveLength(1);
+      expect(await f.db.update(calls).set({ createdAt }).where(eq(calls.callId, "call-1")).returning()).toHaveLength(1);
+      const kept = { orgId: f.org.id, machineId: paired.machineId, result: { ok: true, text: "old" } };
+      await f.db.insert(calls).values({ ...kept, callId: "answered-before", createdAt });
+      await runner.call("another", {}, `${TOKEN}9`);
+      const answered = () => f.db.select().from(calls).where(eq(calls.callId, "answered-before"));
+      for (const since = Date.now(); (await answered()).length > 0; await Bun.sleep(10))
+        if (Date.now() - since > 5_000) throw new Error("no process cleaned old rows up");
+    };
+    /** The process holding the socket restarts: the computer dials the next one. */
+    const restarted = async () => {
+      await socket.stop();
+      const hub = process("socket-2", f.db, wire(), 2_500);
+      const dial = async () => {
+        const next = bridge(hub, { exec: () => "hang" });
+        await next.hello(paired.token);
+        return next;
+      };
+      return { ...(await dial()), dial };
+    };
+    return { runId, life, worker, runner, execs, run_code, steps, end, age, restarted };
+  }
+
+  test.each(["killed", "stopped"])(
+    "before: a process %s with a command running cut its call off; now the call gets the command's end, run once",
+    async (how) => {
+      const { life, worker, runner, execs, run_code, steps, end } = await leftRunning();
+      expect(execs()[0]).not.toHaveProperty("answers");
+      if (how === "stopped") {
+        await worker.stop();
+        await worker.drain(300);
+      }
+      life.dead = true;
+      try {
+        // Past the time a call of a gone process is given up on, with the command still running.
+        await Bun.sleep(1_500);
+        expect(runner.answers("call-1")).toEqual([]);
+        await end("released 1.2");
+        const answer = await runner.answer("call-1");
+        expect(answer).toMatchObject({ ok: true, text: expect.stringContaining("released 1.2") });
+        expect(await steps("tool_result")).toEqual([
+          expect.objectContaining({
+            data: expect.objectContaining({
+              toolUseId: "call-1",
+              name: "run_code",
+              isError: false,
+              content: expect.stringContaining("released 1.2"),
+            }),
+          }),
+        ]);
+        const audited = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "machine.exec"));
+        expect(audited.map((a) => a.details)).toEqual([expect.objectContaining({ command: "bash: make release" })]);
+        // Its copy (the link dropped with the answer on its way) reads the same answer: nothing runs again.
+        await run_code();
+        expect(await runner.answer("call-1", 2)).toMatchObject({ ok: true, text: (answer as { text: string }).text });
+        expect(execs()).toHaveLength(1);
+        expect(await steps("tool_call")).toHaveLength(1);
+      } finally {
+        life.dead = false;
+      }
+    },
+  );
+
+  // 15 minutes: past what an answer is kept for. An hour and 2 s: past what an ordinary request's row is, and within the
+  // longest command's time.
+  test.each([
+    [15 * 60_000, "killed"],
+    [3_602_000, "killed"],
+    [3_602_000, "alive"],
+  ])(
+    "before: a command %d ms old lost its result; now its call gets it (its process %s), run once",
+    async (ms, how) => {
+      const { life, runner, execs, run_code, steps, end, age } = await leftRunning({ timeout_seconds: 3600 });
+      await age(ms);
+      life.dead = how === "killed";
+      try {
+        await Bun.sleep(1_500);
+        expect(runner.answers("call-1")).toEqual([]);
+        await end("released 1.2");
+        expect(await runner.answer("call-1")).toMatchObject({
+          ok: true,
+          text: expect.stringContaining("released 1.2"),
+        });
+        expect(await steps("tool_result")).toEqual([
+          expect.objectContaining({
+            data: expect.objectContaining({ isError: false, content: expect.stringContaining("released 1.2") }),
+          }),
+        ]);
+        // A copy is given the same answer, kept from when it was given and not from when the call was made.
+        const { machineMcpCalls: calls } = schema;
+        const [row] = await f.db.select().from(calls).where(eq(calls.callId, "call-1"));
+        expect(Date.now() - (row?.createdAt.getTime() ?? 0)).toBeLessThan(60_000);
+        await run_code();
+        expect(await runner.answer("call-1", 2)).toMatchObject({
+          ok: true,
+          text: expect.stringContaining("released 1.2"),
+        });
+        expect(execs()).toHaveLength(1);
+      } finally {
+        life.dead = false;
+      }
+    },
+  );
+
+  test.each(["alive", "killed too, once it had asked again"])(
+    "before: the socket's process restarted and the call sent again was cut off, its command still running; now it gets its end (the process asking %s)",
+    async (how) => {
+      const { life, run_code, steps, restarted } = await leftRunning();
+      const next = await restarted();
+      await run_code(next);
+      const again = () =>
+        next.sent.filter((s) => s.type === "request" && s.op === "exec") as { id: string; reattach?: unknown }[];
+      await until(() => again().length === 1, "the command taken over");
+      expect(again()[0]).toMatchObject({ reattach: true });
+      life.dead = how !== "alive";
+      try {
+        // Past what a copy waits for an answer to land.
+        await Bun.sleep(3_000);
+        expect(next.answers("call-1")).toEqual([]);
+        await next.frame({
+          type: "result",
+          id: again()[0]?.id,
+          ok: true,
+          data: { exitCode: 0, stdout: "released 1.2", stderr: "", timedOut: false },
+        });
+        const { ok, text } = (await next.answer("call-1")) as { ok: boolean; text: string };
+        expect([ok, text]).toEqual([true, expect.stringContaining("released 1.2")]);
+        // As long as it ran, not only since it was taken over (3 s).
+        expect(text).toMatch(/exit code 0 \([4-9] s\)/);
+        expect(await steps("tool_result")).toHaveLength(1);
+        expect(again()).toHaveLength(1);
+      } finally {
+        life.dead = false;
+      }
+    },
+    15_000,
+  );
+
+  test("before: a second drop while the call sent again waited cut it off; now it waits for the command taken over once more", async () => {
+    const { run_code, restarted } = await leftRunning();
+    const second = await restarted();
+    await run_code(second);
+    const asks = (on: Pick<Bridge, "sent">) =>
+      on.sent.filter((s) => s.type === "request" && s.op === "exec") as { id: string; reattach?: unknown }[];
+    await until(() => asks(second).length === 1, "the command taken over");
+    // Past what a copy waits for an answer to land: it waits for the command by now.
+    await Bun.sleep(3_000);
+    const third = await second.dial();
+    await run_code(third);
+    await until(() => asks(third).length === 1, "the command taken over again");
+    // Past what it looks for a newer ask after the drop: it waits for the one this link serves.
+    await Bun.sleep(7_000);
+    expect(third.answers("call-1")).toEqual([]);
+    await third.frame({
+      type: "result",
+      id: asks(third)[0]?.id,
+      ok: true,
+      data: { exitCode: 0, stdout: "released 1.2", stderr: "", timedOut: false },
+    });
+    expect(await third.answer("call-1")).toMatchObject({ ok: true, text: expect.stringContaining("released 1.2") });
+  }, 25_000);
+
+  test("both processes killed with a command running: its copy is cut off, not kept waiting for a row nobody serves", async () => {
+    const { life, run_code, restarted, runner } = await leftRunning({ timeout_seconds: 3600 });
+    // The socket's process went without a word: its row still says the command is being served.
+    life.dead = true;
+    try {
+      const next = await restarted();
+      await f.db.update(schema.machineRpc).set({ status: "running", reply: null, repliedAt: null });
+      await run_code(next);
+      await Bun.sleep(2_500);
+      expect(await next.answer("call-1")).toMatchObject({ ok: false, error: { code: "bridge.cut_off" } });
+      expect(runner.answers("call-1")).toEqual([]);
+    } finally {
+      life.dead = false;
+    }
+  }, 15_000);
+
+  test("a person stops the run: its command is stopped on the computer; a server shutting down leaves it running", async () => {
+    const { runId, runner, execs, steps } = await leftRunning();
+    const stops = () => runner.sent.filter((s) => s.type === "cancel" && s.id === execs()[0]?.id);
+    await drainLocalRuns(0, { graceMs: 0 });
+    await Bun.sleep(200);
+    expect(stops()).toEqual([]);
+    await cancelRun({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, runId);
+    await until(() => stops().length === 1, "the command told to stop");
+    const data = { exitCode: 137, stdout: "", stderr: "", timedOut: false, canceled: { killed: true } };
+    await runner.frame({ type: "result", id: execs()[0]?.id, ok: true, data });
+    await until(async () => (await steps("tool_result")).length === 1, "the call's end");
+    expect((await steps("tool_result"))[0]?.data).toMatchObject({
+      content: expect.stringContaining("canceled by a person"),
+    });
+  });
+
+  test("the process asking is alive: it answers its command's call itself, once", async () => {
+    const { runner, execs, steps, end } = await leftRunning();
+    await Bun.sleep(1_000);
+    await end("released 1.2");
+    expect(await runner.answer("call-1")).toMatchObject({ ok: true, text: expect.stringContaining("released 1.2") });
+    await Bun.sleep(500);
+    expect(runner.answers("call-1")).toHaveLength(1);
+    expect(await steps("tool_result")).toHaveLength(1);
+    expect(execs()).toHaveLength(1);
+  });
+
   test("its last word lost: the stored answer is read all the same", async () => {
     f = await setup({ machines: true });
     const seen: string[] = [];
@@ -553,6 +868,34 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
     expect(seen).toEqual(["worker:call-1"]);
   });
 
+  test("a call served here as its link is handed over: the copy the computer sends to the next process gets its answer", async () => {
+    f = await setup({ machines: true });
+    const seen: string[] = [];
+    const finish = Promise.withResolvers<void>();
+    const held: Hook = async () => {
+      await finish.promise;
+      return { ok: true, text: "once" };
+    };
+    const stopping = hubOn("stopping", served("stopping", seen, held));
+    const next = hubOn("next", served("next", seen), wire(), f.db, 5_000);
+    const paired = await pair();
+    const first = bridge(stopping);
+    await first.hello(paired.token);
+    await first.callFrame("call-1");
+    await until(() => seen.length === 1, "the call");
+    // It is the computer's to ask again, so it holds nothing back.
+    await stopping.handOverLinks(5_000);
+    expect(first.closed()).toMatchObject({ code: 1012 });
+    await stopping.stop();
+    const second = bridge(next);
+    await second.hello(paired.token);
+    await second.callFrame("call-1");
+    await Bun.sleep(50);
+    finish.resolve();
+    expect(await second.answer("call-1")).toMatchObject({ ok: true, text: "once" });
+    expect(seen).toEqual(["stopping:call-1"]);
+  });
+
   test("served here: a turn of this process's own, a token of no turn, a turn asked by an older version", async () => {
     f = await setup({ machines: true });
     const seen: string[] = [];
@@ -573,6 +916,78 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
     }
     expect(seen).toHaveLength(6);
     expect(asks).not.toContain("mcp.ask");
+  });
+
+  describe("how a turn ended with nobody left to hear it (`savedTurn`)", () => {
+    const final = { type: "done", text: "All done." };
+    /** A turn asked for by a process that is gone, ended on the computer after that: `end` says how. */
+    async function endedAlone() {
+      f = await setup({ machines: true });
+      const socket = hubOn("socket", {});
+      const next = hubOn("next", {});
+      const paired = await pair();
+      const runner = bridge(socket);
+      await runner.hello(paired.token);
+      const msg = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+        body: "hi",
+      });
+      const [run] = await f.db
+        .insert(schema.agentRuns)
+        .values({
+          orgId: f.org.id,
+          agentId: f.agent.id,
+          channelId: f.general.id,
+          threadRootId: msg.id,
+          triggerMessageId: msg.id,
+          trigger: "mention",
+          hop: 1,
+          status: "running",
+          startedAt: new Date(),
+        })
+        .returning();
+      const runId = run?.id as string;
+      const turn = async (token: string, reattach = false) => {
+        await turnFrom(hubOn(`worker-${token}`, {}), paired.machineId, runner, TOKEN, { runId, reattach });
+        const asked = runner.sent.filter((s) => s.type === "request" && s.op === "brain.turn").at(-1) as { id: string };
+        return (answer: Record<string, unknown>) => runner.frame({ type: "result", id: asked.id, ...answer });
+      };
+      const saved = (waitMs?: number) => next.savedTurn?.(paired.machineId, runId, waitMs);
+      const ended = (count: number) =>
+        until(
+          async () =>
+            (await f.db.select().from(schema.machineRpc)).filter((r) => r.repliedAt !== null).length === count,
+          "the end in its row",
+        );
+      return { runId, turn, saved, ended };
+    }
+
+    test("its answer is there for the next process, waited for while it is being written, until a turn's end is recorded", async () => {
+      const { runId, turn, saved, ended } = await endedAlone();
+      const end = await turn("a");
+      expect(await saved()).toBeNull();
+      const soon = saved(5_000);
+      await Bun.sleep(100);
+      await end({ ok: true, data: { runId, final } });
+      expect(await soon).toEqual({ runId, final } as never);
+      // The take-over that found nothing there changes nothing.
+      const gone = await turn("b", true);
+      await gone({ ok: false, error: { code: "not_found", message: "The turn stopped on the computer" } });
+      await ended(2);
+      expect(await saved()).toEqual({ runId, final } as never);
+      await addRunStep(f.db, { id: runId, orgId: f.org.id }, "model_call", {});
+      expect(await saved()).toBeNull();
+    });
+
+    test("never an earlier turn's answer, nor a failed one", async () => {
+      const { runId, turn, saved, ended } = await endedAlone();
+      await (await turn("a"))({ ok: true, data: { runId, final } });
+      await ended(1);
+      const second = await turn("b");
+      expect(await saved(50)).toBeNull();
+      await second({ ok: true, data: { runId, final: { type: "error", code: "canceled", message: "canceled" } } });
+      await ended(2);
+      expect(await saved()).toBeNull();
+    });
   });
 
   test("a command's live output reaches the process that asked for it", async () => {

@@ -88,6 +88,8 @@ export const SCENARIOS: readonly Scenario[] = ["first", "windows", "linux", "clo
 /** The fake server here's options (`?phase=`, `?reach=1`, …, see above). */
 export interface HereOptions {
   phase?: LocalPhase;
+  /** With `foreign`: another app's data, which the person may use. */
+  keepable?: boolean;
   reach?: boolean;
   back?: string | null;
   run?: boolean;
@@ -98,8 +100,11 @@ export interface HereOptions {
   installed?: "terminal";
   claim?: boolean;
   serving?: boolean;
-  /** The step that fails, or `foreign`: another app's database in the data folder (the database step). */
-  fail?: SetupStep | "foreign";
+  /**
+   * The step that fails, or whose data is in the folder (the database step): `foreign`, a database another build
+   * migrated; `otherApp`, another app's data, which the person may use.
+   */
+  fail?: SetupStep | "foreign" | "otherApp";
   /** Why reach didn't turn on (`?reason=`; HTTPS off by default). */
   reason?: ServeProblem["reason"];
   hold?: SetupStep;
@@ -298,6 +303,7 @@ export function createFakeHost(
           run: running,
           owner: here.owner !== false,
           phase: running ? (here.phase ?? "running") : "off",
+          keepable: !!here.keepable,
           url: LOCAL_URL,
           localUrl: running ? LOCAL_URL : null,
           publicUrl: here.reach ? peopleOf(savedWay) : null,
@@ -767,6 +773,10 @@ export function createFakeHost(
           reject("cancelled");
         };
       }),
+    // Someone is at the computer.
+    updateMoment: async () => ({ idleSecs: 0, cuts: false, unopened: false, busy: false, serverHere: local.run }),
+    fetchUpdate: async () => false,
+    finishUpdate: async () => {},
     cancelUpdate: async () => dropUpdate?.(),
     onUpdateProgress: (cb) => {
       progressListeners.add(cb);
@@ -869,9 +879,9 @@ export function createFakeHost(
           say({ step, state: "warn", reason });
           continue;
         }
-        if (here.fail === "foreign" && step === "database") {
+        if ((here.fail === "foreign" || here.fail === "otherApp") && step === "database") {
           say({ step, state: "failed" });
-          throw "foreign";
+          throw here.fail;
         }
         if (here.fail === step) {
           say({ step, state: "failed" });
@@ -1014,6 +1024,10 @@ export function createFakeHost(
       const dir = "/Users/voce/Library/Application Support/chat.agentes.desktop/server";
       setLocal({ ...NO_SERVER, bundled: true, dir, systemName: "Ana Souza" });
       return dir;
+    },
+    keepLocalFolder: async () => {
+      here.fail = undefined;
+      if (local.run) await host.startLocalServer();
     },
     syncLocalHomes: async () => {},
     onLocalReach: (cb) => {

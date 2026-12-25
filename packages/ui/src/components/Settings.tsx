@@ -115,6 +115,12 @@ export type SettingRowProps = SettingRowHelp & {
   id?: string;
   /** A face or a maker's logo before the title. Never an icon tile. */
   lead?: ReactNode;
+  /**
+   * A tile (36) the row's words stand beside, for a card whose rows are things of their own (an agent's apps): every
+   * row of it takes one, so names share an edge and rows a height, with a `status` or without. In a narrow card the
+   * value starts the quiet line under the title. Never with a `lead` or an `under` too.
+   */
+  mark?: ReactNode;
   /** Why the control is off, what it waits on, what the row opens to: stays in sight under the title. */
   status?: ReactNode;
   /** A value before the control (the plan a row uses, a card's day and hour, who a switch is for). */
@@ -158,6 +164,7 @@ export function SettingRow({
   hint,
   sub,
   lead,
+  mark,
   status,
   value,
   htmlFor,
@@ -213,6 +220,7 @@ export function SettingRow({
   );
   const body = (
     <>
+      {mark != null && <span className="ac-setrow__mark">{mark}</span>}
       <span className="ac-setrow__text">
         {lead != null ? (
           // The face or logo and the title share one line; what goes under the title starts at the face's edge.
@@ -242,6 +250,7 @@ export function SettingRow({
   const classes = cx(
     "ac-setrow",
     lead != null && "ac-setrow--lead",
+    mark != null && "ac-setrow--mark",
     toggle && "ac-setrow--toggle",
     onOpen && "ac-setrow--open",
     nested && "ac-setrow--nested",
@@ -260,8 +269,8 @@ export function SettingRow({
 /**
  * Settings rows in a card: hairlines between them, each the card's full width, so a row's hover reaches the card's
  * edges. Under a card's head the rows start below it; over its foot the last ends on the foot's hairline. `dialog`:
- * no card, in a dialog's body after its fields: the rows on the dialog's inset and its full width, the last on the
- * dialog's bottom edge.
+ * no card, in a dialog's body after its fields or in its list: the rows on the dialog's inset and its full width, the
+ * last on a body's bottom edge.
  */
 export function SettingRows({
   className,

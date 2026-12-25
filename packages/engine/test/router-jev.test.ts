@@ -15,6 +15,7 @@ import {
   DEFAULT_PICKS_PER_HOUR,
   DEFAULT_ROUTER_POLICY,
   drainOutbox,
+  GO_AHEAD,
   insertMessage,
   JevOffError,
   jevCostNanoUsd,
@@ -201,7 +202,9 @@ describe("Jev's questions", () => {
 
   test("insisting that nobody answered is a yes to 'should any agent reply?'", async () => {
     const { jev } = await socialOf(undefined);
-    const questions = jev.requests[0]?.body.questions as { needs_agent: { instructions: string } };
+    const questions = jev.requests[0]?.body.questions as Record<"needs_agent" | "social", { instructions: string }>;
+    // Both hear an ok that answers an agent's offer as a go-ahead.
+    for (const q of [questions.needs_agent, questions.social]) expect(q.instructions).toContain(GO_AHEAD);
     expect(questions.needs_agent.instructions).toContain(
       'Also yes when the person insists or complains that nobody answered ("alô???", "ninguém vai responder?", a greeting again after nobody answered the first)',
     );
@@ -1208,6 +1211,47 @@ describe("a message for the agents always gets one (R5)", () => {
     // The same words with no colleague before them are for the agents: the best placed answers.
     expect((await r.talk([], "consigo sim", low(0.3), "bruno")).selected).toEqual([r.caio.id]);
     expect((await r.talk([], "boa tarde bruno", low(0.3))).selected).toEqual([]);
+  });
+
+  test("an answer to a colleague minutes after a talk with an agent: that agent needs the normal bar", async () => {
+    const r = await room();
+    const jev =
+      (caio: number, needs: number, ada = 0.1) =>
+      () => ({ nouls: { "@caio": caio, "@ada": ada }, needs });
+    const talk: Line[] = [
+      ["ana", "caio, sobe a correção do login", 4, [r.caio.id]],
+      [{ id: r.caio.id }, "Subi, está no ar.", 3],
+    ];
+    const colleague: Line = ["bruno", "o convite do evento ficou pronto, posso imprimir?", 1];
+    const words = "pode imprimir";
+
+    const toBruno = await r.talk([...talk, colleague], words, jev(0.4, 0.35));
+    expect(toBruno).toMatchObject({ selected: [], runs: [] });
+    expect(toBruno.reacted).toBeUndefined();
+    // Nor does it take a short message the step gives another agent.
+    expect((await r.talk([...talk, colleague], words, jev(0.35, 0.7, 0.6))).selected).toEqual([r.ada.id]);
+    // Nor when the step says an agent is needed and scores every one under the bar: the best placed one answers.
+    const needed = await r.talk([...talk, colleague], words, jev(0.1, 0.6, 0.45));
+    expect(needed.selected).toEqual([r.ada.id]);
+    expect(needed.decision?.reason).toStartWith("default; best");
+    // Nor when no step could read it.
+    expect((await r.talk([...talk, colleague], words, () => new Error("down"))).selected).toEqual([]);
+
+    // The same words right after the agent's own message are for it.
+    expect((await r.talk(talk, words, jev(0.4, 0.35))).selected).toEqual([r.caio.id]);
+    // So is a message that names it, or two people taking turns with it, at a good score.
+    expect((await r.talk([...talk, colleague], "caio, pode imprimir", jev(0.4, 0.35))).selected).toEqual([r.caio.id]);
+    // Naming it still counts when their talk is older than continuity's window.
+    const olderTalk: Line[] = [
+      ["ana", "caio, sobe a correção do login", 20, [r.caio.id]],
+      [{ id: r.caio.id }, "Subi, está no ar.", 19],
+    ];
+    expect((await r.talk([...olderTalk, colleague], "caio, pode imprimir", jev(0.1, 0.6, 0.45))).selected).toEqual([
+      r.caio.id,
+    ]);
+    const turns = await r.talk([...talk, ["bruno", "caio, e o cadastro?", 1]], "e a tela de senha?", jev(0.55, 0.6));
+    expect(turns.selected).toEqual([r.caio.id]);
+    expect(turns.decision?.reason).toStartWith("follow-up");
   });
 
   test("'vocês viram o erro?' right after a colleague: nobody, unless Jev hears it said to every agent", async () => {

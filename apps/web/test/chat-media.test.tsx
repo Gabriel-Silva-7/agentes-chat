@@ -236,14 +236,14 @@ describe("GIFs and stickers in the conversation", () => {
     );
   });
 
-  test("a GIF the server no longer serves leaves its title and the mark, no broken picture", async () => {
+  test("a GIF the server no longer serves says so with its title, no broken picture", async () => {
     await open(withMedia());
     await act(async () => fireEvent.error(within(row("m-gif")).getByRole("img", { name: "GIF: party cat" })));
-    const card = within(row("m-gif")).getByRole("img", { name: "GIF: party cat" });
+    const card = within(row("m-gif")).getByRole("img", { name: "GIF não está mais disponível. GIF: party cat" });
     expect(card.tagName).toBe("SPAN");
     expect(card.querySelector("img")).toBeNull();
     expect(card.textContent).toContain("party cat");
-    expect(card.querySelector(".ac-gif__mark")?.textContent).toBe("GIF");
+    expect(card.querySelector(".ac-gif__gone")?.textContent).toBe("GIF não está mais disponível");
   });
 
   test("an agent's sticker after its reply: no words, a reaction, never the reply's feedback", async () => {
@@ -595,4 +595,30 @@ describe("a message with many files", () => {
       undo();
     }
   });
+});
+
+test("in Bolhas a picture alone keeps a bubble's anatomy: the name over it, the face in its column beside it", async () => {
+  const state = withChatPrefs(seedState(), { channelStyle: "bubbles" });
+  const api = createFakeApi(state);
+  const id = (await api.artifacts.upload(ORG_ID, new File([new Uint8Array([1])], "vista.png", { type: "image/png" })))
+    .id;
+  state.messages.push({
+    id: "m-picture",
+    channelId: ENG_ID,
+    threadId: null,
+    author: { type: "person" as const, id: "u-joao" },
+    body: "",
+    mentionedAgentIds: [],
+    agentRunId: null,
+    meta: { artifacts: [{ id, version: 1 }] },
+    createdAt: minutesAgo(1),
+  });
+  await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+  await settle(10);
+  const picture = row("m-picture");
+  expect(picture.dataset.run).toBe("solo");
+  expect(picture.hasAttribute("data-bubble-face")).toBe(true);
+  expect(picture.querySelector(".ac-msg__bubble-head .ac-msg__name")?.textContent).toBe("João");
+  expect(picture.querySelector(".ac-msg__bubble-head .ac-msg__avatar")).toBeNull();
+  expect(picture.querySelectorAll(".ac-msg__bubble-face")).toHaveLength(1);
 });

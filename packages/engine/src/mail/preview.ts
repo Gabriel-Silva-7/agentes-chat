@@ -32,12 +32,14 @@ const HEADERS = {
 
 /** Header lines, a blank line, then the text (already cut by the caller). */
 export function mailDetail(p: MailPreview) {
-  const line = (key: string, value: string) => `${key}: ${oneLine(value, 500)}`;
+  const line = (key: string, value: string, max = 500) => `${key}: ${oneLine(value, max)}`;
+  /** Each address whole: who gets it is part of what is approved. */
+  const people = (key: string, all: string[]) => line(key, all.join(", "), Number.POSITIVE_INFINITY);
   return [
     line(HEADERS.from, p.from),
-    line(HEADERS.to, p.to.join(", ")),
-    ...(p.cc.length > 0 ? [line(HEADERS.cc, p.cc.join(", "))] : []),
-    ...(p.bcc.length > 0 ? [line(HEADERS.bcc, p.bcc.join(", "))] : []),
+    people(HEADERS.to, p.to),
+    ...(p.cc.length > 0 ? [people(HEADERS.cc, p.cc)] : []),
+    ...(p.bcc.length > 0 ? [people(HEADERS.bcc, p.bcc)] : []),
     line(HEADERS.subject, p.subject),
     ...(p.original ? [line(HEADERS.originalSubject, p.original.subject)] : []),
     ...(p.original?.from ? [line(HEADERS.originalFrom, p.original.from)] : []),

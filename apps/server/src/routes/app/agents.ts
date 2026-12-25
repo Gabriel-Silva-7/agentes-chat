@@ -1,10 +1,12 @@
 import {
   type AgentBrainSummary,
+  type AgentEmailLine,
   type Agent as AgentRow,
   type AudienceInput,
   adjustTeamAgent,
   agentBrainLines,
   agentBudgetsThisMonth,
+  agentEmails,
   agentRights,
   agentStatuses,
   agentView,
@@ -17,6 +19,7 @@ import {
   audienceMailLoss,
   audienceOf,
   budgetPercent,
+  COPY_LEFT,
   cameraScenes,
   cancelUsageQueue,
   canTalkTo,
@@ -39,6 +42,7 @@ import {
   deleteCredential,
   denyAgentProposal,
   denyTeam,
+  duplicateAgent,
   type EndpointNet,
   editAgent,
   editorsOf,
@@ -85,6 +89,7 @@ import {
   speakerOf,
   summaryModelReady,
   TEAM_TEMPLATES,
+  tellPace,
   unarchiveAgent,
   undoTeam,
   updateAgentGroup,
@@ -97,6 +102,7 @@ import { contextWindowOf, nanoUsdToUsd, pricesAt, usdToNanoUsd } from "@agentesc
 import { learnedPlanModels } from "@agenteschat/providers/plans";
 import { isCameraScene } from "@agenteschat/ui/camera/catalog";
 import { createRoute, z } from "@hono/zod-openapi";
+import { CallPace } from "./call-schemas";
 import {
   type AppDeps,
   aiCheckOf,
@@ -161,20 +167,21 @@ export const endpointChecks = (deps: AppDeps, userId: string, orgId: string, cre
 /** `GET …/agents` as this person reads it: the recording view draws the same tiles from it. */
 export async function agentList(db: AppDeps["db"], actor: string, orgId: string) {
   const list = await listAgents(db, actor, orgId);
-  const [seesCost, budgets, brains, viewer, old, rooms] = await Promise.all([
+  const [seesCost, budgets, brains, viewer, old, rooms, emails] = await Promise.all([
     canViewCost(db, actor, orgId),
     agentBudgetsThisMonth(db, orgId),
     agentBrainLines(db, actor, orgId, list),
     getMembership(db, actor, orgId),
     oldHandlesByAgent(db, orgId),
     cameraScenes(db, orgId),
+    agentEmails(db, orgId),
   ]);
   const percent = (id: string) => {
     const b = budgets.get(id);
     return b ? budgetPercent(b.spentNanoUsd, b.budgetNanoUsd) : 0;
   };
   return list.map((a) => ({
-    ...toAgent(a, actor, seesCost, percent(a.id), brains.get(a.id), viewer),
+    ...toAgent(a, actor, seesCost, percent(a.id), brains.get(a.id), viewer, emails),
     cameraScene: rooms.get(a.id) ?? null,
     previousHandles: old.get(a.id) ?? [],
   }));
@@ -189,10 +196,14 @@ const toAgent = (
   brain: AgentBrainSummary | undefined,
   /** The viewer's membership: the audience rule (ADR 0085) and whether they see how it works. */
   viewer: Membership | null,
+  /** The agents' own addresses (`agentEmails`): who sees the agent sees its own. */
+  emails: ReadonlyMap<string, AgentEmailLine>,
 ) => {
   const v = agentView(a);
   const { monthlyBudgetNanoUsd, ...rest } = v;
   const seesDetails = seesAgentDetails(a, viewerId, viewer);
+  const listed = listsAgentTo(a, viewerId, viewer);
+  const email = listed ? emails.get(a.id) : undefined;
   return {
     ...rest,
     instructions: seesDetails ? rest.instructions : "",
@@ -209,7 +220,8 @@ const toAgent = (
     ...agentRights(a, viewerId, viewer),
     editors: seesDetails ? editorsOf(a) : { userIds: [], roleIds: [] },
     factsOnly: seesAgentFactsOnly(a, viewerId, viewer),
-    listed: listsAgentTo(a, viewerId, viewer),
+    listed,
+    ...(email ? { email } : {}),
   };
 };
 
@@ -254,6 +266,10 @@ const AgentFields = z.object({
   }),
   callLook: z.enum(["calm", "natural", "expressive"]).optional().openapi({
     description: "How lively its face is in calls (ADR 0298). Who edits its instructions may change it.",
+  }),
+  callPace: CallPace.optional().openapi({
+    description:
+      "How fast it speaks in calls (ADR 0298). A call it is in now hears it from its next sentence. Who edits its instructions may change it.",
   }),
   cameraScene: z.string().max(64).refine(isCameraScene, "Not a camera room").nullable().optional().openapi({
     description:
@@ -1202,6 +1218,17 @@ export function agentRoutes(deps: AppDeps) {
     },
   );
 
+  /** A new agent as the person who made it reads it, once the computer it was born on lists its agents again. */
+  const madeAgent = async (agent: AgentRow, userId: string) => {
+    if (agent.machineId) await publishMachineAgentsChanged(adapters.pubsub, agent.orgId);
+    const [seesCost, viewer, emails] = await Promise.all([
+      canViewCost(db, userId, agent.orgId),
+      getMembership(db, userId, agent.orgId),
+      agentEmails(db, agent.orgId, agent.id),
+    ]);
+    return toAgent(agent, userId, seesCost, undefined, undefined, viewer, emails);
+  };
+
   app.openapi(
     createRoute({
       method: "post",
@@ -1220,6 +1247,10 @@ export function agentRoutes(deps: AppDeps) {
             autonomy: CommandApproval.optional().openapi({
               description:
                 "The Autonomia it starts with (ADR 0094, the last setup's). Default: low_risk_auto. Whoever may create it may set it: an admin, or its owner (without Manage agents, only your own agent).",
+            }),
+            email: z.boolean().optional().openapi({
+              description:
+                "Whether its own email address starts on. Off keeps the address for it. Default: the workspace's `newAgents` (`GET …/email`). Ignored where agents have no email.",
             }),
             setup: z
               .object({
@@ -1281,11 +1312,7 @@ export function agentRoutes(deps: AppDeps) {
       const agent = proposal
         ? await createAgentFromProposal({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, proposal, make)
         : await make();
-      // Born on the workspace's own computer: it lists its agents again.
-      if (agent.machineId) await publishMachineAgentsChanged(adapters.pubsub, orgId);
-      const userId = c.get("user").id;
-      const [seesCost, viewer] = await Promise.all([canViewCost(db, userId, orgId), getMembership(db, userId, orgId)]);
-      return c.json(toAgent(agent, userId, seesCost, undefined, undefined, viewer), 201);
+      return c.json(await madeAgent(agent, c.get("user").id), 201);
     },
   );
 
@@ -1383,6 +1410,7 @@ export function agentRoutes(deps: AppDeps) {
             undefined,
             undefined,
             await getMembership(db, userId, orgId),
+            await agentEmails(db, orgId, made.agent.id),
           ),
           proposal: made.proposal,
           ai: made.ai,
@@ -1796,6 +1824,8 @@ export function agentRoutes(deps: AppDeps) {
         editors,
         appearance,
       });
+      const calls = deps.extras?.calls;
+      if (calls && rest.callPace) await tellPace(calls, { orgId, agentId, pace: rest.callPace });
       // Its computer shows its name and look (the desktop app, ADR 0036) and names its folder by its handle, and a new
       // owner may take its plan away.
       if (
@@ -1805,16 +1835,17 @@ export function agentRoutes(deps: AppDeps) {
         await publishMachineAgentsChanged(adapters.pubsub, orgId);
       }
       const aiBefore = was ? aiBeforeOwnerChange(was, agent) : null;
-      const [seesCost, brains, viewer, old, rooms] = await Promise.all([
+      const [seesCost, brains, viewer, old, rooms, emails] = await Promise.all([
         canViewCost(db, actor, orgId),
         agentBrainLines(db, actor, orgId, [agent]),
         getMembership(db, actor, orgId),
         oldHandlesByAgent(db, orgId),
         cameraScenes(db, orgId),
+        agentEmails(db, orgId, agent.id),
       ]);
       return c.json(
         {
-          ...toAgent(agent, actor, seesCost, undefined, brains.get(agent.id), viewer),
+          ...toAgent(agent, actor, seesCost, undefined, brains.get(agent.id), viewer, emails),
           cameraScene: rooms.get(agent.id) ?? null,
           previousHandles: old.get(agent.id) ?? [],
           ...(aiBefore ? { aiBefore } : {}),
@@ -1872,14 +1903,15 @@ export function agentRoutes(deps: AppDeps) {
     await publishAgentsChanged(adapters.pubsub, orgId);
     const agent = await getAgent(db, orgId, agentId);
     if (!agent) throw new NotFoundError("Agent not found");
-    const [seesCost, brains, viewer, old] = await Promise.all([
+    const [seesCost, brains, viewer, old, emails] = await Promise.all([
       canViewCost(db, actor, orgId),
       agentBrainLines(db, actor, orgId, [agent]),
       getMembership(db, actor, orgId),
       oldHandlesByAgent(db, orgId),
+      agentEmails(db, orgId, agent.id),
     ]);
     return {
-      ...toAgent(agent, actor, seesCost, undefined, brains.get(agent.id), viewer),
+      ...toAgent(agent, actor, seesCost, undefined, brains.get(agent.id), viewer, emails),
       previousHandles: old.get(agent.id) ?? [],
     };
   }
@@ -1940,6 +1972,26 @@ export function agentRoutes(deps: AppDeps) {
       await archiveAgent(db, actor, orgId, agentId, adapters.pubsub);
       await publishMachineAgentsChanged(adapters.pubsub, orgId);
       return c.body(null, 204);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/agents/{agentId}/duplicate",
+      tags,
+      security,
+      summary:
+        "Duplicate an agent (its owner or who manages it, and may create agents): a new agent with its settings, never its memories, chats, channels, routines or files. What you may not give stays out of the copy, named in `left` (`ai`: the copy thinks through the API)",
+      request: { params: AgentParams, body: body(AgentFields.pick({ name: true })) },
+      responses: { 201: json(z.object({ agent: Agent, left: z.array(z.enum(COPY_LEFT)) }), "Created"), ...errors },
+    }),
+    async (c) => {
+      const { orgId, agentId } = c.req.valid("param");
+      const userId = c.get("user").id;
+      const { name } = c.req.valid("json");
+      const { agent, left } = await duplicateAgent({ db, pubsub: adapters.pubsub }, userId, orgId, agentId, { name });
+      return c.json({ agent: await madeAgent(agent, userId), left }, 201);
     },
   );
 

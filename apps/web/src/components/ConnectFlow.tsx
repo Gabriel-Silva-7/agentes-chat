@@ -30,12 +30,14 @@ import {
   connectedItems,
   connectedSummary,
   connectionActs,
+  connectionReplaced,
   fromConnection,
   fromServer,
   itemName,
   orgAccessChange,
   outcomeText,
   personalAllowed,
+  replacesText,
 } from "@agenteschat/client/lib/connected";
 import { MCP_ICON, MCP_MARK, signInUnreachable, whoCanUseText } from "@agenteschat/client/lib/connector-use";
 import {
@@ -44,6 +46,7 @@ import {
   KEY_GUIDES,
   type KeyGuideId,
   keyGuideOf,
+  keyPageOf,
   sameServer,
 } from "@agenteschat/client/lib/custom-tools";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
@@ -64,6 +67,7 @@ import {
   savedHeadersUnreadable,
 } from "@agenteschat/client/lib/request-headers";
 import { connectorBrand, connectorDescription, connectorName } from "@agenteschat/client/lib/scopes";
+import { siteHost } from "@agenteschat/client/lib/secret-requests";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   Alert,
@@ -74,6 +78,7 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
+  Disclosure,
   Field,
   HintLine,
   Icon,
@@ -86,24 +91,25 @@ import {
 import { useRouterState } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { brandCover } from "@/components/BrandArt";
 import { asksWho, ConnectedWho, ConnectorDialog, connectionLook, HeaderNames } from "@/components/ConnectorDialog";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { offerTaken, useRoutineOffer, useStartRoutine } from "@/components/ConnectRoutine";
 import { useConnectHere } from "@/components/connect-here";
 import { FlowTitle } from "@/components/FlowTitle";
-import { useStepText } from "@/components/Loading";
+import { ErrorState, useStepText } from "@/components/Loading";
 import { CommandBlock } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
 import { KindTag } from "@/components/plugins/plugin-store";
 import { ViaComputer } from "@/components/ViaComputer";
 import { useDirectory } from "@/hooks/useDirectory";
+import { Trans } from "@/i18n/Trans";
 import { inDesktopApp, oauthReturnPath } from "@/lib/desktop";
 import { forgetGithubOrgs, keepGithubOrgs, readGithubOrgs } from "@/lib/github-orgs";
 import { inlineWords } from "@/lib/markdown";
 import { navigateAway } from "@/lib/navigate";
-import { rememberSignIn, takeUnfinishedSignIn } from "@/lib/relay-retry";
+import { keepGiveTo, rememberSignIn, takeGiveTo, takeUnfinishedSignIn } from "@/lib/relay-retry";
 import { useToast } from "@/lib/toast";
 import "./connectors.css";
 
@@ -128,8 +134,8 @@ export function codingConnectFlow(t: TFunction, provider: CodingProvider): FlowS
 /**
  * Connecting a service asks nothing (ADR 0016 addendum of 2026-12-10): the app takes the common case and goes straight
  * to the service's page. The team's when the person manages connectors, else their own; signed in on the service's
- * page; every agent uses it, sensitive actions ask; the app's routine on. Back from there, a team connection asks who
- * uses it, every agent checked; then one notice says it connected and who uses it, with "Ajustar", which opens the
+ * page; every agent uses it, or the ones picked before (`giveTo`), sensitive actions ask; the app's routine on. Back
+ * from there, a team connection nobody picked agents for asks who uses it, every agent checked; then one notice says it connected and who uses it, with "Ajustar", which opens the
  * connection's dialog, where each of those is changed.
  */
 export type FlowState =
@@ -151,13 +157,15 @@ export type FlowState =
       account?: boolean;
       personal?: boolean;
       teamServer?: TeamServer;
+      /** The agents picked before connecting (`[]`: none), when not every one. */
+      giveTo?: string[];
       /** A package requires a separate personal sign-in for the agents named on its card. */
       initialAgentIds?: string[];
       dialog?: boolean;
       viaComputer?: boolean;
     }
   /** Connected: who uses it (a team connection), then a notice says it (with "Ajustar") and the app's routine starts. */
-  | { step: "done"; item: ConnectedItem }
+  | { step: "done"; item: ConnectedItem; giveTo?: string[] }
   /** A connection's dialog (`page`: who uses it, or what they can do). */
   | { step: "open"; item: ConnectedItem; page?: "who" | "tools" };
 
@@ -186,6 +194,7 @@ export function ConnectFlow({
       <Finish
         key={flow.item.id}
         item={flow.item}
+        giveTo={flow.giveTo}
         onAdjust={() => onChange({ step: "open", item: flow.item })}
         onClose={onClose}
       />
@@ -211,11 +220,12 @@ export function ConnectFlow({
       initialUrl={flow.url}
       teamServer={flow.teamServer}
       initialAgentIds={flow.initialAgentIds}
+      giveTo={flow.giveTo}
       accountOnly={flow.account === true}
       startPersonal={flow.personal}
       form={flow.dialog === true}
       viaComputer={flow.viaComputer === true}
-      onConnected={(item) => (flow.initialAgentIds ? onClose() : onChange({ step: "done", item }))}
+      onConnected={(item) => (flow.initialAgentIds ? onClose() : onChange({ step: "done", item, giveTo: flow.giveTo }))}
       onClose={onClose}
     />
   );
@@ -224,14 +234,32 @@ export function ConnectFlow({
 /**
  * How connecting ends: a team connection the person may give agents asks who uses it first (`ConnectedWho`), each agent
  * checked as connecting left it; then the notice. The onboarding's agent step connects for its one agent and asks
- * nothing.
+ * nothing, and neither does an app whose agents were picked before connecting (`giveTo`).
  */
-function Finish({ item, onAdjust, onClose }: { item: ConnectedItem; onAdjust: () => void; onClose: () => void }) {
+function Finish({
+  item,
+  giveTo,
+  onAdjust,
+  onClose,
+}: {
+  item: ConnectedItem;
+  giveTo?: string[];
+  onAdjust: () => void;
+  onClose: () => void;
+}) {
   const { org, me } = useOrg();
+  const agents = useAgents(org.id);
   const here = useConnectHere();
   const [chosen, setChosen] = useState<{ agents: Agent[]; total: number } | null | undefined>(
     here.agentId || here.firstRunLater || !asksWho(item, me.user.id, can(org, "manage_connectors")) ? null : undefined,
   );
+  if (giveTo) {
+    if (agents.isPending) return null;
+    // A connection of the person's own goes on for their own agents alone.
+    const list = (agents.data ?? []).filter((a) => !item.ownerUserId || a.ownerUserId === item.ownerUserId);
+    const given = { agents: list.filter((a) => giveTo.includes(a.id)), total: list.length };
+    return <Connected item={item} chosen={given} onAdjust={onAdjust} onClose={onClose} />;
+  }
   if (chosen === undefined) return <ConnectedWho item={item} onDone={setChosen} />;
   return <Connected item={item} chosen={chosen} onAdjust={onAdjust} onClose={onClose} />;
 }
@@ -271,7 +299,8 @@ function Connected({
     const plain = item.toolsError
       ? t("connectors.noToolsNow")
       : item.ownerUserId
-        ? t("connectors.personal.done")
+        ? // Their own agents alone get it: with none of them picked, nobody has it.
+          t(chosen?.agents.length === 0 ? "connectFlow.done.nobody" : "connectors.personal.done")
         : connectedSummary(t, item, who ?? undefined);
     const say = (detail: string) =>
       toast.show(
@@ -326,6 +355,7 @@ function useSignInLeftOffer(onChange: (flow: FlowState) => void) {
           url: access || !def ? left.serverUrl : undefined,
           viaComputer: true,
           ...(access ? { personal: true, initialAgentIds: access.agentIds } : {}),
+          giveTo: left.giveTo,
         }),
     });
   };
@@ -359,6 +389,7 @@ function ConnectStep({
   initialUrl,
   teamServer,
   initialAgentIds,
+  giveTo,
   accountOnly,
   startPersonal,
   form,
@@ -373,6 +404,7 @@ function ConnectStep({
   initialUrl?: string;
   teamServer?: TeamServer;
   initialAgentIds?: string[];
+  giveTo?: string[];
   accountOnly?: boolean;
   startPersonal?: boolean;
   form: boolean;
@@ -417,6 +449,8 @@ function ConnectStep({
   /** Signing in through the desktop app (ADR 0299): asked for, or the sign-in that came back that way. */
   const [computer, setComputer] = useState(viaComputer);
   const [relay, setRelay] = useState<{ authorizeUrl: string; pendingId: string } | null>(null);
+  /** The account a sign-in through the computer ended on, until the lists that have it are read. */
+  const [landed, setLanded] = useState<{ id: string; outcome: ConnectOutcome } | null>(null);
   // Reconectar: the headers the account has, by name. They stay unless new ones are typed or "Remover" drops them.
   const savedHeaders = (mode === "reconnect" && item?.server?.headerNames) || [];
   const [headerRows, setHeaderRows] = useState<HeaderRow[]>(savedHeaders.length > 0 ? [] : [BLANK_HEADER]);
@@ -456,7 +490,8 @@ function ConnectStep({
     !!initialAgentIds || (mode ? Boolean(item?.ownerUserId) : !teamOnly && (scope === "personal" || !admin));
   // Only who may add the team's has a choice: anyone else's is their own.
   const forWhom = !initialAgentIds && !mode && !teamOnly && admin && members > 1;
-  const mine = initialAgentIds ? { personal: true, initialAgentIds } : personal ? { personal: true } : {};
+  const agentsFor = initialAgentIds ?? giveTo;
+  const mine = { ...(personal ? { personal: true } : {}), ...(agentsFor ? { initialAgentIds: agentsFor } : {}) };
   // The accounts this one joins or replaces: the person's own for a personal one, else the team's.
   const sameOwner = (owner: string | null | undefined) => (personal ? owner === me.user.id : !owner);
   // The app is the workspace's GitHub: a person's own account is always a sign-in.
@@ -476,12 +511,8 @@ function ConnectStep({
     (servers.data ?? []).filter((s) => sameServer(s.serverUrl, serverUrl) && sameOwner(s.ownerUserId)),
     sent,
   );
-  const again = useHeldWhile(
-    byAddress
-      ? accounts.length > 0
-      : (connections.data ?? []).some((c) => c.connector === def?.id && !c.revokedAt && sameOwner(c.ownerUserId)),
-    sent,
-  );
+  const current = useHeldWhile(connectionReplaced(connections.data, def?.id, personal ? me.user.id : null), sent);
+  const again = byAddress ? accounts.length > 0 : current !== null;
   const replacing = mode === "reconnect" || (!byAddress && again);
   const connectionId = mode === "reconnect" && item?.custom ? item.id : undefined;
   const unchecked = byAddress && accountUnchecked(accounts);
@@ -523,8 +554,22 @@ function ConnectStep({
   // closed after: a caller forgets where to come back to when its flow closes.
   const leave = (to: string) => {
     if (!open) toast.show(t("connectorUse.opening", { name: brand }), "neutral");
+    keepGiveTo(def?.id, giveTo);
     navigateAway(to);
   };
+  const landing = useRef(() => {});
+  landing.current = () => {
+    const next = connectedItems(connections.data ?? [], servers.data ?? [], catalog.data?.connectors ?? []).find(
+      (i) => i.id === landed?.id,
+    );
+    if (next && landed && !initialAgentIds) return done(next, landed.outcome);
+    toast.show(t("connectors.connectedToast", { name: brand || host }), "success");
+    onClose();
+  };
+  const reading = connections.isFetching || servers.isFetching;
+  useEffect(() => {
+    if (landed && !reading) landing.current();
+  }, [landed, reading]);
   /** The service's page: here, or through the desktop app, whose dialog then stays (`ViaComputer`). */
   const signIn = (start: OAuthStart, left?: { serverUrl: string; defId?: string }) => {
     if (start.via === "computer" && start.pendingId) {
@@ -542,6 +587,7 @@ function ConnectStep({
         ...left,
         name: brand || host,
         ...(initialAgentIds ? { packageAccess: { orgId: org.id, userId: me.user.id, agentIds: initialAgentIds } } : {}),
+        giveTo,
       });
     leave(start.authorizeUrl);
   };
@@ -676,6 +722,7 @@ function ConnectStep({
           setRelay(null);
           byAddressResult({ status: "needs_key", reason: "not_approved" });
         }}
+        onConnected={(id, outcome) => setLanded({ id, outcome })}
         onClose={onClose}
       />
     );
@@ -736,6 +783,7 @@ function ConnectStep({
   const preset = catalog.data?.connectors.find((c) => c.kind === "remote_mcp" && sameServer(c.serverUrl, serverUrl));
   const guide = preset?.id === "meta-ads" ? t("connectFlow.ownClient.guide.metaAds") : null;
   const keyGuide = keyGuideOf(preset?.id);
+  const keyPage = keyPageOf(def?.id ?? preset?.id, typedAddress);
   const keyForm = (
     <form
       className="cflow__key"
@@ -781,6 +829,12 @@ function ConnectStep({
           onChange={(e) => setApiKey(e.target.value)}
         />
       </Field>
+      {keyPage && (
+        <a className="ac-link small mail-howto__link" href={keyPage} target="_blank" rel="noreferrer noopener">
+          <Icon name="external" size={14} />
+          {t("secret.items.help", { host: siteHost(keyPage) })}
+        </a>
+      )}
     </form>
   );
   const ownFields =
@@ -861,7 +915,9 @@ function ConnectStep({
           ? `${connectorDescription(t, def)}${canOAuth && !appOffered ? ` ${t("connectFlow.oauthHelp", { name: connectorBrand(def) })}` : ""}`
           : fixed;
   const replaceNote = replacing
-    ? t(unchecked ? "connectFlow.replaceUnchecked" : "connectFlow.replace")
+    ? unchecked
+      ? t("connectFlow.replaceUnchecked")
+      : replacesText(t, (item?.server ?? current)?.accountLabel)
     : again && unchecked
       ? t("connectFlow.newAccountUnchecked")
       : null;
@@ -926,89 +982,100 @@ function ConnectStep({
           )}
           {closed ? <Alert tone="neutral">{inlineWords(closed)}</Alert> : !viaApp && !wayInAdvanced && wayFields}
           {replaceNote && <p className="small muted">{replaceNote}</p>}
-          {hasAdvanced && advanced && (
-            <section className="cflow-adv" aria-label={t("connectorUse.advanced")}>
-              {!asked && (nameField || forWhom) && (
-                <div className="cflow-adv__pair">
-                  {nameField && (
-                    <Field label={t("connectFlow.name")} id="cflow-name" example={t("connectorUse.nameFromServer")}>
-                      <Input
-                        value={label}
-                        onChange={(e) => setLabel(e.target.value)}
-                        placeholder={t("connectFlow.namePlaceholder")}
+          {hasAdvanced && (
+            <Disclosure
+              summary={t("connectorUse.advanced")}
+              className="cflow__more"
+              open={advanced}
+              onOpenChange={setAdvanced}
+            >
+              {/* Closed, the chosen way's fields stand on their own over it (`wayInAdvanced`): never drawn twice. */}
+              {advanced && (
+                <div className="cflow-adv">
+                  {!asked && (nameField || forWhom) && (
+                    <div className="cflow-adv__pair">
+                      {nameField && (
+                        <Field
+                          label={t("connectFlow.name")}
+                          id="cflow-name"
+                          hint={{
+                            name: t("common.about", { label: t("connectFlow.name") }),
+                            text: t("connectorUse.nameFromServer"),
+                          }}
+                        >
+                          <Input
+                            value={label}
+                            onChange={(e) => setLabel(e.target.value)}
+                            placeholder={t("connectFlow.namePlaceholder")}
+                          />
+                        </Field>
+                      )}
+                      {forWhom && (
+                        <Field label={t("connectors.personal.forWhom")} group>
+                          <Segmented<"personal" | "team">
+                            block
+                            label={t("connectors.personal.forWhom")}
+                            value={personal ? "personal" : "team"}
+                            onValueChange={setScope}
+                            options={[
+                              { value: "team", label: t(modeKey(org, "vault.tab.team")) },
+                              { value: "personal", label: t("vault.tab.personal") },
+                            ]}
+                          />
+                        </Field>
+                      )}
+                    </div>
+                  )}
+                  {ways.length > 1 && !asked && (
+                    <Field label={t("connectorUse.howIn")} group>
+                      <Segmented<Way>
+                        block
+                        label={t("connectorUse.howIn")}
+                        value={canKey && way === "key" ? "key" : way === "own" ? "own" : "auto"}
+                        onValueChange={(next) => {
+                          setWay(next);
+                          if (next === "own" && !ownReady) document.getElementById("cflow-url")?.focus();
+                        }}
+                        options={ways.map((w) => ({ value: w, label: t(`connectorUse.how.${w}`) }))}
                       />
                     </Field>
                   )}
-                  {forWhom && (
-                    <Field label={t("connectors.personal.forWhom")} group>
-                      <Segmented<"personal" | "team">
-                        block
-                        label={t("connectors.personal.forWhom")}
-                        value={personal ? "personal" : "team"}
-                        onValueChange={setScope}
-                        options={[
-                          { value: "team", label: t(modeKey(org, "vault.tab.team")) },
-                          { value: "personal", label: t("connectorUse.forMe") },
-                        ]}
+                  {wayInAdvanced && wayFields}
+                  {canHeaders && (
+                    <Field
+                      label={t("connectFlow.headers.title")}
+                      hint={{
+                        name: t("common.about", { label: t("connectFlow.headers.title") }),
+                        text: t("connectFlow.headers.help"),
+                      }}
+                      group
+                    >
+                      <HeaderRows
+                        rows={headerRows}
+                        saved={savedHeaders}
+                        dropSaved={dropSaved}
+                        refused={refused}
+                        unreadable={unreadable}
+                        onChange={(rows, drop) => {
+                          setHeaderRows(rows);
+                          setDropSaved(drop);
+                          setRefused(null);
+                        }}
                       />
                     </Field>
                   )}
                 </div>
               )}
-              {ways.length > 1 && !asked && (
-                <Field label={t("connectorUse.howIn")} group>
-                  <Segmented<Way>
-                    block
-                    label={t("connectorUse.howIn")}
-                    value={canKey && way === "key" ? "key" : way === "own" ? "own" : "auto"}
-                    onValueChange={(next) => {
-                      setWay(next);
-                      if (next === "own" && !ownReady) document.getElementById("cflow-url")?.focus();
-                    }}
-                    options={ways.map((w) => ({ value: w, label: t(`connectorUse.how.${w}`) }))}
-                  />
-                </Field>
-              )}
-              {wayInAdvanced && wayFields}
-              {canHeaders && (
-                <Field label={t("connectFlow.headers.title")} group>
-                  <HeaderRows
-                    rows={headerRows}
-                    saved={savedHeaders}
-                    dropSaved={dropSaved}
-                    refused={refused}
-                    unreadable={unreadable}
-                    onChange={(rows, drop) => {
-                      setHeaderRows(rows);
-                      setDropSaved(drop);
-                      setRefused(null);
-                    }}
-                  />
-                </Field>
-              )}
-            </section>
+            </Disclosure>
           )}
         </DialogBody>
       </Locked>
       <DialogFooter
         bar
         busyNote={connect.isPending ? steps : undefined}
-        note={
-          viaApp ? (
-            t("connectFlow.github.appNote")
-          ) : hasAdvanced ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              icon="settings"
-              aria-expanded={advanced}
-              onClick={() => setAdvanced((o) => !o)}
-            >
-              {t(advanced ? "connectorUse.advancedHide" : "connectorUse.advanced")}
-            </Button>
-          ) : undefined
-        }
+        note={viaApp ? t("connectFlow.github.appNote") : undefined}
       >
+        {!closed && <Button onClick={onClose}>{t("common.cancel")}</Button>}
         {closed ? (
           <Button onClick={onClose}>{t("common.close")}</Button>
         ) : viaApp ? (
@@ -1082,6 +1149,7 @@ function OwnClient({
   const [secret, setSecret] = useState("");
   const [scopes, setScopes] = useState("");
   const [touched, setTouched] = useState(false);
+  const [removing, setRemoving] = useState(false);
   useEffect(() => {
     if (!saved) return;
     setClientId(saved.clientId);
@@ -1092,7 +1160,7 @@ function OwnClient({
       <div className="cflow__key">
         {alert}
         {own.current.error ? (
-          <Alert tone="neutral">{errorText(t, own.current.error, i18n.language)}</Alert>
+          <ErrorState error={own.current.error} onRetry={() => void own.current.refetch()} />
         ) : (
           <Skeleton height={120} />
         )}
@@ -1176,9 +1244,23 @@ function OwnClient({
       </Field>
       {saved && (
         <div className="ac-acts">
+          <Button variant="ghost" disabled={disabled || own.remove.isPending} onClick={() => setRemoving(true)}>
+            {t("connectFlow.ownClient.remove")}
+          </Button>
+        </div>
+      )}
+      <Dialog
+        open={removing}
+        onOpenChange={setRemoving}
+        title={t("connectFlow.ownClient.removeAsk.title")}
+        description={t("connectFlow.ownClient.removeAsk.text")}
+        size="sm"
+      >
+        <DialogFooter>
+          <Button onClick={() => setRemoving(false)}>{t("common.cancel")}</Button>
           <Button
-            variant="ghost"
-            disabled={disabled || own.remove.isPending}
+            variant="danger"
+            loading={own.remove.isPending}
             onClick={() =>
               own.remove.mutate(issuer, {
                 onSuccess: () => {
@@ -1187,13 +1269,14 @@ function OwnClient({
                   toast.show(t("connectFlow.ownClient.removed"));
                 },
                 onError: (error) => toast.show(errorText(t, error, i18n.language), "error"),
+                onSettled: () => setRemoving(false),
               })
             }
           >
             {t("connectFlow.ownClient.remove")}
           </Button>
-        </div>
-      )}
+        </DialogFooter>
+      </Dialog>
     </form>
   );
 }
@@ -1243,7 +1326,6 @@ function HeaderRows({
     );
   return (
     <div ref={box} className="cflow__headers">
-      <p className="small muted">{t("connectFlow.headers.help")}</p>
       {saved.length > 0 && (
         <p className="small">
           {line.says === "unreadable" && unreadable ? (
@@ -1530,7 +1612,8 @@ export function useConnectorReturn({
     const done = outcome === "reconnected" || outcome === "same_account" ? outcome : "connected";
     const mayChange = Boolean(item && connectionActs(item, me.user.id, admin).change);
     if (item?.ownerUserId) onPersonal?.();
-    if (item && mayChange && done === "connected") onFlow({ step: "done", item });
+    const giveTo = takeGiveTo(item?.def?.id);
+    if (item && mayChange && done === "connected") onFlow({ step: "done", item, giveTo });
     else if (item && connected) toast.show(outcomeText(t, done, item));
     if (item?.def?.id === "github" && admin && done === "reconnected")
       onFlow({ step: 0, def: item.def, mode: "reconnect", item, dialog: true });

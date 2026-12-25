@@ -79,7 +79,15 @@ import { agentWorkspace } from "../../runner/paths";
 import { withRateLimit } from "../../runner/plan-usage";
 import { claudeSessionFile } from "../../runner/tasks";
 import { runnerVault } from "../../runner/vault";
-import { errorCode, removeDirs, tempDir, waitFor } from "./helpers";
+import {
+  errorCode,
+  LINUX_ARGUMENT_BYTES,
+  LONG_INSTRUCTIONS,
+  longestArgument,
+  removeDirs,
+  tempDir,
+  waitFor,
+} from "./helpers";
 
 const dirs: string[] = [];
 const managers: BrainManager[] = [];
@@ -259,8 +267,14 @@ test("hello: Claude Code's own models, as its stream-json initialize lists them"
   ]);
   // The server keeps both CLIs' lists now (an older server dropped them).
   expect(
-    parseExecutors({ claude: { version: "2.1", models }, codex: { version: "0.180", models: [{ id: "gpt-9" }] } }),
-  ).toEqual({ claude: { version: "2.1", models }, codex: { version: "0.180", models: [{ id: "gpt-9" }] } });
+    parseExecutors({
+      claude: { version: "2.1", models },
+      codex: { version: "0.180", models: [{ id: "gpt-9", efforts: ["high", "max"] }] },
+    }),
+  ).toEqual({
+    claude: { version: "2.1", models },
+    codex: { version: "0.180", models: [{ id: "gpt-9", efforts: ["high", "max"] }] },
+  });
 });
 
 test.if(posix)("the computer's own sign-in: its tier read through a link, as Claude Code reads it", async () => {
@@ -1812,6 +1826,17 @@ test.if(posix)("a turn in one of its checkouts keeps the agent's whole folder (-
   expect(r.final).toMatchObject({ type: "done" });
   const args = spawns()[0]?.args ?? [];
   expect(args[args.indexOf("--add-dir") + 1]).toBe(folder);
+});
+
+test.if(posix)("a folder granted to the agent is one of its folders for the command check too", async () => {
+  const { spawns, turn, ws } = setup();
+  const folder = await agentWorkspace(ws, AGENT);
+  const shared = tempDir("brain-shared-");
+  dirs.push(shared);
+  await turn(1, "hi", {}, undefined, { grants: [shared] });
+  const args = spawns()[0]?.args ?? [];
+  const config = JSON.parse(readFileSync(args[args.indexOf("--mcp-config") + 1] as string, "utf8"));
+  expect(config.mcpServers.agentes.env.AGENTES_MCP_FOLDERS.split(path.delimiter)).toEqual([folder, shared]);
 });
 
 test.if(posix)(
@@ -4147,6 +4172,24 @@ test.if(posix)(
 );
 
 test.if(posix)(
+  "the same permissions with their fields in another order go on with the open process; other ones start a new one",
+  async () => {
+    const { spawns, turn } = setup();
+    const on = (permissions: BrainTurnRequest["permissions"], resume = true) => ({
+      system: "S1",
+      permissions,
+      session: { id: SESSION(1), resume },
+    });
+    await turn(1, "hi", on({ mode: "work", branchPrefix: "agentes/ada/", asks: "never" }, false));
+    const same = await turn(2, "again", on({ asks: "never", mode: "work", branchPrefix: "agentes/ada/" }));
+    expect(same.final).toMatchObject({ type: "done", timings: { warm: true } });
+    expect(spawns()).toHaveLength(1);
+    const other = await turn(3, "more", on({ asks: "always", mode: "work", branchPrefix: "agentes/ada/" }));
+    expect(other.final).toMatchObject({ type: "done", timings: { cold: "settings", changed: ["perm"] } });
+  },
+);
+
+test.if(posix)(
   "brain.warm guesses from the agent's last kept turn, not from a background turn's own text",
   async () => {
     const { m, ws, spawns, turn } = setup();
@@ -4399,3 +4442,12 @@ test.if(posix)(
     }
   },
 );
+
+test.if(posix)("200 KB of instructions reach Claude Code whole, in its file, never in an argument", async () => {
+  const { spawns, turn } = setup();
+  const { final } = await turn(1, "first", { system: LONG_INSTRUCTIONS });
+  expect(final).toMatchObject({ type: "done", text: "echo 1: first" });
+  const [started] = spawns();
+  expect(longestArgument(started?.args)).toBeLessThan(LINUX_ARGUMENT_BYTES);
+  expect(started?.system).toContain(LONG_INSTRUCTIONS);
+});

@@ -15,7 +15,7 @@ import { ownerNameOf, ownsAgentAs } from "./agent-owner";
 import { engineOfBrain } from "./brain";
 import { firstName, joinNames } from "./format";
 import { agentGrammar } from "./grammar";
-import { can } from "./permissions";
+import { can, makesAgents } from "./permissions";
 import { isRightHand } from "./right-hand";
 import { isEveryone, sortRoles } from "./roles";
 import { modeKey } from "./workspace-mode";
@@ -293,6 +293,10 @@ export const managesAgent = (agent: { canManage?: boolean } | null | undefined) 
 /** Whether I edit how the agent works (the server's `canEdit`): its instructions, role, skills and routines. */
 export const editsAgent = (agent: { canEdit?: boolean } | null | undefined) => agent?.canEdit === true;
 
+/** Whether I read the agent's email and set who may write to it: it has an address, and I edit it. */
+export const readsAgentEmail = (agent: { email?: unknown; canEdit?: boolean } | null | undefined) =>
+  Boolean(agent?.email) && editsAgent(agent);
+
 /** Whether I set up and change the agent's routines (the server's `canManageRoutines`). */
 export const managesRoutinesOf = (agent: { canManageRoutines?: boolean } | null | undefined) =>
   agent?.canManageRoutines === true;
@@ -314,6 +318,14 @@ export const canEditAudience = (
   myUserId: string,
   myRoleIds: readonly string[] = [],
 ) => managesAgent(agent) || ownsAgentAs(agent, myUserId, myRoleIds);
+
+/** Whether I may duplicate the agent (the server's `duplicateAgent`): I create agents, and own or manage this one. */
+export const duplicatesAgent = (
+  org: Parameters<typeof makesAgents>[0],
+  agent: Pick<Agent, "builtin" | "canManage" | "ownerUserId" | "ownerRoleId">,
+  myUserId: string,
+  myRoleIds: readonly string[] = [],
+) => makesAgents(org) && !isRightHand(agent) && (managesAgent(agent) || ownsAgentAs(agent, myUserId, myRoleIds));
 
 /** What a save sends: the people and roles only when it answers some people. */
 export const audiencePatch = (a: AgentAudience): AgentAudience => ({

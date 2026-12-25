@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import config from "../app.config";
+import { OP, PATH } from "../src/agent/drawing-numbers";
 
 // The config plugins are plain CommonJS (expo prebuild loads them); their pure parts are tested here.
 const profile = require("../plugins/with-android-baseline-profile") as {
@@ -233,6 +234,25 @@ describe("the native build's config", () => {
     for (const file of font[1].fonts) expect(existsSync(join(ROOT, file))).toBe(true);
   });
 
+  test("only the preview app asks for full screen over the lock screen, which Google Play wants declared first", async () => {
+    const FULL_SCREEN = "android.permission.USE_FULL_SCREEN_INTENT";
+    const of = async (variant: string) => {
+      const was = process.env.APP_VARIANT;
+      process.env.APP_VARIANT = variant;
+      try {
+        const built = (await import(`../app.config.ts?${variant}`)) as { default: typeof config };
+        const { permissions = [], blockedPermissions = [] } = built.default({ config: {} } as never).android ?? {};
+        return { asks: permissions, kept: blockedPermissions.includes(FULL_SCREEN) ? "out" : "in" };
+      } finally {
+        if (was === undefined) delete process.env.APP_VARIANT;
+        else process.env.APP_VARIANT = was;
+      }
+    };
+    expect(await of("preview")).toEqual({ asks: [FULL_SCREEN], kept: "in" });
+    // Whatever a library's own manifest asks for.
+    expect(await of("production")).toEqual({ asks: [], kept: "out" });
+  });
+
   test("calls: the call library's plugin, and Android's call service module", () => {
     const pkg = require("../package.json") as { dependencies: Record<string, string> };
     const plugin = pluginNames.find((name) => name.endsWith("/react-native-expo-plugin"));
@@ -242,9 +262,31 @@ describe("the native build's config", () => {
     expect(module.platforms).toEqual(["android"]);
   });
 
+  test("the agents Android draws itself: its drawer knows every command by the number the app writes", () => {
+    const drawer = readFileSync(
+      join(ROOT, "modules/app-perf/android/src/main/java/chat/agentes/appperf/Drawing.kt"),
+      "utf8",
+    );
+    const codes = Object.fromEntries(
+      [...drawer.matchAll(/const val ([A-Z]+) = (-?\d+)/g)].map(([, name = "", value]) => [name, Number(value)]),
+    );
+    const paths = {
+      MOVE: PATH.M,
+      LINE: PATH.L,
+      CUBIC: PATH.C,
+      QUAD: PATH.Q,
+      CLOSE: PATH.Z,
+      ROUND: PATH.RR,
+      ARC: PATH.A,
+    };
+    const ops = Object.fromEntries(Object.entries(OP).map(([name, code]) => [name.toUpperCase(), code]));
+    // What it doesn't draw is there by its own name: the numbers a drawing opens with, and no clip in force.
+    expect(codes).toEqual({ ...ops, ...paths, HEADER: 3, NONE: -1 });
+  });
+
   test("Reanimated's static flags: Android's synchronous props on, iOS's off", () => {
-    const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
-    const staticFlags = pkg.reanimated.staticFeatureFlags as Record<string, boolean>;
+    const pkg = require("../package.json") as { reanimated: { staticFeatureFlags: Record<string, boolean> } };
+    const { staticFeatureFlags: staticFlags } = pkg.reanimated;
     expect(staticFlags.ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS).toBe(true);
     expect(staticFlags.USE_COMMIT_HOOK_ONLY_FOR_REACT_COMMITS).toBe(true);
     // iOS's synchronous props flicker on some views; leaving it unset keeps Reanimated's default (off).

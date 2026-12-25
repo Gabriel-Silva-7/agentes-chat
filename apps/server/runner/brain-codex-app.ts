@@ -30,8 +30,8 @@ import {
   codexBridgeOverrides,
   codexCommandCall,
   codexContextOverride,
-  codexEffort,
   codexFileChangeCall,
+  codexHomeOf,
   codexProblem,
   codexSandbox,
   codexThreadKey,
@@ -41,6 +41,7 @@ import {
   unwrapShell,
 } from "./brain-codex";
 import { exitWithin, type IdleCli, YIELD_EXIT_MS } from "./brain-route";
+import { CodexPluginWatch, openPlugins } from "./codex-plugins";
 import { type CodexWindowsSandbox, codexLaunch, codexWindowsConfig } from "./codex-windows";
 import { ConsoleDecoder } from "./console-text";
 import { killTree } from "./exec";
@@ -72,7 +73,9 @@ import type { Spawn } from "./scope-gate";
  *   our MCP bridge; no network) and the same env (the agent's secrets,
  *   `CODEX_HOME` = the turn's account). A change of folder, roots, account,
  *   secrets or permission profile starts it again; a background turn
- *   (`keepAlive: false`) closes it when it ends.
+ *   (`keepAlive: false`) closes it when it ends. Either close waits for the
+ *   account's plugins Codex is still downloading (`codex-plugins.ts`), which
+ *   the next process would download again from zero.
  * - `initialize` + `initialized`, then the session's Codex thread:
  *   `thread/resume` of the stored id (the threads file exec keeps too), else
  *   `thread/start` with the instructions (`developerInstructions`), always
@@ -127,6 +130,8 @@ import type { Spawn } from "./scope-gate";
 export const CODEX_APP_MIN_VERSION = "0.163.0";
 export const CODEX_APP_IDLE_MS = 10 * 60_000;
 export const CODEX_APP_MAX_PROCESSES = 3;
+/** How often a process that is only waiting for its plugins' downloads is looked at. */
+const PLUGINS_CHECK_MS = 5000;
 /** Text deltas are sent at most this often (batched), as Claude Code's. */
 export const CODEX_APP_DELTA_MS = 50;
 const START_TIMEOUT_MS = 20_000;
@@ -672,7 +677,7 @@ export class CodexAppMapper {
       case "imageGeneration":
         return { events: codexImageEvents(item, id, this.opts.folder, (t) => this.clean(t)) };
       case "webSearch":
-        return { events: [codexWebSearchCall(id, this.clean(str(item.query)))] };
+        return { events: [codexWebSearchCall({ ...item, id }, (t) => this.clean(t))] };
       default:
         // Our bridge's calls (`mcpToolCall`) aren't repeated (the engine ran them); the rest isn't a tool call.
         return { events: [] };
@@ -890,6 +895,10 @@ interface AppLive {
   idleTimer: ReturnType<typeof setTimeout> | null;
   /** The bridge entry between turns (no run: its calls are refused quietly). */
   bridge: McpTaskInfo | null;
+  /** The account's plugins it may still be downloading. */
+  plugins: CodexPluginWatch;
+  /** Nothing needs it any more: it closes once its plugins are down, unless a turn comes first. */
+  retiring: boolean;
   /** The turn in progress: messages for it mid-turn. */
   turn: { runId: string; steer(messages: SteerMessage[]): Promise<BrainSteerReply> } | null;
 }
@@ -909,6 +918,8 @@ export interface CodexAppServersOptions {
   /** Tests: the delta batching and how long `initialize` may take. */
   deltaMs?: number;
   startTimeoutMs?: number;
+  /** Tests: how often a process waiting for its plugins is looked at, and how long they may take. */
+  plugins?: { checkMs?: number; startMs?: number; eachMs?: number };
   /**
    * How an approval reaches the server (`permission_prompt` for the turn's run). Default: the daemon's MCP
    * endpoint, as the process's own bridge (its id and local token). Tests: a fake server.
@@ -1094,15 +1105,22 @@ export class CodexAppServers implements CodexAppRunner {
       if (!started) return false;
       live = started;
     }
-    const out = await this.onLive(live, input, opts, warm);
+    let refused = false;
+    const emit = (e: CodexBrainEvent) => {
+      if (e.type === "error" && e.code === "not_logged_in") refused = true;
+      opts.emit(e);
+    };
+    const out = await this.onLive(live, input, { ...opts, emit }, warm);
     if (out.died) {
       this.log(`codex app-server for ${input.sessionId.slice(0, 8)} died mid-turn; running it with exec`);
       this.drop(live);
       return false;
     }
     // Canceled, a steered message it never read (Codex might still act on it unheard), or a background
-    // turn (nothing stays alive for it): the process goes.
-    if (out.canceled || out.unread?.length || input.keepAlive === false) this.drop(live);
+    // turn (nothing stays alive for it): the process goes. So does one whose sign-in was refused: it holds that
+    // sign-in in memory, and reads its folder again only for the same ChatGPT account, so a new one needs a new process.
+    if (out.canceled || out.unread?.length || refused) this.drop(live);
+    else if (input.keepAlive === false) this.retire(live);
     return true;
   }
 
@@ -1142,6 +1160,13 @@ export class CodexAppServers implements CodexAppRunner {
       this.log(`codex app-server didn't start: ${launch.error}`);
       return null;
     }
+    if (input.account) openPlugins(input.account.home);
+    const plugins = new CodexPluginWatch({
+      home: codexHomeOf(input.account),
+      account: !!input.account,
+      log: this.log,
+      ...this.opts.plugins,
+    });
     let client: CodexAppClient;
     try {
       client = new CodexAppClient(launch.file, launch.args, {
@@ -1175,6 +1200,11 @@ export class CodexAppServers implements CodexAppRunner {
         this.opts.startTimeoutMs ?? START_TIMEOUT_MS,
       );
       client.notify("initialized");
+      // Now and only now: Codex answers from the list it has just begun to download by. Later it could begin again.
+      client.request("plugin/installed", {}).then(
+        (r) => plugins.listed(r),
+        () => plugins.listed(null),
+      );
     } catch (err) {
       const tail = client.stderr.trim().split(/\r?\n/).slice(-2).join(" ");
       this.log(
@@ -1214,6 +1244,8 @@ export class CodexAppServers implements CodexAppRunner {
       idleSince: awakeClock.read(),
       idleTimer: null,
       bridge,
+      plugins,
+      retiring: false,
       turn: null,
     };
     this.live.set(key, live);
@@ -1236,6 +1268,7 @@ export class CodexAppServers implements CodexAppRunner {
     warm: boolean,
   ): Promise<AppOutcome> {
     live.busy = true;
+    live.retiring = false;
     if (live.idleTimer) clearTimeout(live.idleTimer);
     live.idleTimer = null;
     // The bridge relays for this run now, with its server token.
@@ -1332,7 +1365,7 @@ export class CodexAppServers implements CodexAppRunner {
     });
     const overrides = {
       ...(input.model ? { model: input.model } : {}),
-      ...(isBrainEffort(input.effort) ? { effort: codexEffort(input.effort) } : {}),
+      ...(isBrainEffort(input.effort) ? { effort: input.effort } : {}),
       serviceTier: input.speed === "fast" ? "fast" : null,
     };
     return new Promise<AppOutcome>((resolve) => {
@@ -1701,8 +1734,25 @@ export class CodexAppServers implements CodexAppRunner {
       const left = (this.opts.idleMs ?? CODEX_APP_IDLE_MS) - (awakeClock.read() - live.idleSince);
       if (left > 0) return this.checkIdle(live, left);
       this.log(`codex app-server for ${live.sessionId.slice(0, 8)} idle; closing`);
-      this.drop(live);
+      this.retire(live);
     }, waitMs);
+    live.idleTimer.unref?.();
+  }
+
+  /**
+   * Closes it, once the account's plugins it is downloading are down or had their time. Meanwhile it is an idle
+   * process as any other: a turn of its session uses it, and it is the first to go for the cap, for memory or for a
+   * person's route.
+   */
+  private retire(live: AppLive) {
+    if (live.busy || this.live.get(live.key) !== live) return;
+    if (!live.plugins.pending()) return this.drop(live);
+    live.retiring = true;
+    if (live.idleTimer) clearTimeout(live.idleTimer);
+    live.idleTimer = setTimeout(() => {
+      live.idleTimer = null;
+      this.retire(live);
+    }, this.opts.plugins?.checkMs ?? PLUGINS_CHECK_MS);
     live.idleTimer.unref?.();
   }
 
@@ -1715,12 +1765,15 @@ export class CodexAppServers implements CodexAppRunner {
     return [...this.live.values()].filter((l) => l.agentId === agentId && !l.client.exited).length;
   }
 
-  /** No agent: any agent's. A queued turn's process (its chain) is skipped too: it is about to be used. */
+  /**
+   * One that only waits for its plugins goes first. No agent: any agent's. A queued turn's process (its chain) is
+   * skipped too: it is about to be used.
+   */
   private lruIdle(agentId?: string): AppLive | undefined {
     let lru: AppLive | undefined;
     for (const l of this.live.values()) {
       if (l.busy || (agentId !== undefined ? l.agentId !== agentId : this.chains.has(l.key))) continue;
-      if (!lru || l.lastUsed < lru.lastUsed) lru = l;
+      if (!lru || (l.retiring !== lru.retiring ? l.retiring : l.lastUsed < lru.lastUsed)) lru = l;
     }
     return lru;
   }
@@ -1760,6 +1813,8 @@ export class CodexAppServers implements CodexAppRunner {
     if (this.live.get(live.key) === live) this.live.delete(live.key);
     this.opts.runs.delete(live.id);
     live.bridge = null;
+    // The plugins that had their time and failed are noted now; the ones cut short are not a failure.
+    if (!this.closed) live.plugins.pending();
     live.client.close();
   }
 

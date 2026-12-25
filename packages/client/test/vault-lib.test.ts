@@ -2,10 +2,12 @@ import { describe, expect, test } from "bun:test";
 import type { VaultItem } from "../src";
 import {
   canMoveVaultItem,
+  defaultAccess,
   ENV_MAX_KEYS,
   envImportInput,
   envReview,
   isReservedKeyName,
+  ownKeyFirst,
   parseEnvFile,
   savedKeyNames,
   VAULT_KEY_NAME,
@@ -164,6 +166,18 @@ const item = (patch: Partial<VaultItem>): VaultItem =>
     ...patch,
   }) as VaultItem;
 
+test("a person's own key goes before the team's of the same name, only while agents can use both", () => {
+  const access = { everyone: true, roleIds: [], userIds: [], allAgents: true, agentIds: [] };
+  const team = item({ id: "team", keyName: "ACME_API_KEY", hasSecret: true, missing: false, access });
+  const own: VaultItem = { ...team, id: "own", scope: "personal" };
+  expect(ownKeyFirst(team, [team, own])).toBe(true);
+  expect(ownKeyFirst(own, [team, own])).toBe(true);
+  expect(ownKeyFirst(team, [team, { ...team, id: "team-2" }])).toBe(false);
+  expect(ownKeyFirst(team, [team, { ...own, keyName: "OTHER_KEY" }])).toBe(false);
+  expect(ownKeyFirst(team, [team, { ...own, access: { ...access, allAgents: false } }])).toBe(false);
+  expect(ownKeyFirst(item({ kind: "login" }), [team, own])).toBe(false);
+});
+
 describe("the review list", () => {
   const items = [
     item({ keyName: "TEAM_KEY" }),
@@ -204,6 +218,12 @@ describe("the review list", () => {
     ]);
     expect(ENV_MAX_KEYS).toBe(200);
   });
+});
+
+test("a new item starts with every agent: a team one seen by everyone, a personal one by its owner alone", () => {
+  const all = { roleIds: [], userIds: [], allAgents: true, agentIds: [] };
+  expect(defaultAccess("team")).toEqual({ ...all, everyone: true });
+  expect(defaultAccess("personal")).toEqual({ ...all, everyone: false });
 });
 
 describe("canMoveVaultItem", () => {

@@ -22,7 +22,8 @@ import { nanoUsdToUsd } from "@agenteschat/providers";
 import { z } from "zod";
 import { accountDisplayName, accountNameColumns } from "./ai-accounts/name";
 import type { AccountAudienceMode } from "./ai-accounts/serves";
-import { notifiedIds } from "./approvals";
+import { approvalTitleIn } from "./approval-wording";
+import { listApprovals, notifiedIds } from "./approvals";
 import { agentOwnerIds } from "./audience";
 import { type BrainKind, isComputerBrain, planName } from "./brains/types";
 import { confidentialRoots } from "./confidential";
@@ -49,6 +50,7 @@ import type { FirstAgentOption } from "./first-agents";
 import { dayAndTime } from "./format";
 import { adminIds } from "./gateway";
 import { publicHostAddress, type ResolveHost, resolveHostDns } from "./net-guard";
+import { noticeCategoryOn, noticePrefsOf } from "./notice-prefs";
 import type { MemberRole } from "./organizations";
 import { enqueue, type OutboxJob, PermanentJobError } from "./outbox";
 import { billingHold } from "./standing";
@@ -147,7 +149,7 @@ export type EmailTemplate =
   | { kind: "invite_request"; locale?: EmailLocale; orgName: string; email: string; url: string; personal?: true }
   /**
    * Someone asks to join through the workspace's invitation link (ADR 0068), to its owners and admins at most
-   * once an hour. Approve and Deny open the request in the app: a link in an email never acts by itself, because
+   * once an hour. Approve and Refuse open the request in the app: a link in an email never acts by itself, because
    * mail scanners open every link. The note the person typed never goes out.
    */
   | {
@@ -234,9 +236,17 @@ export type EmailTemplate =
   | { kind: "email_changed"; locale: EmailLocale; email: string; newEmail: string; url: string }
   /**
    * A GitHub account, `login`, was linked to the account at `at` (ISO), shown in the reader's `timeZone`: `url` is "This
-   * wasn't me", a page whose button unlinks it for 7 days (`GITHUB_UNDO_MS`).
+   * wasn't me", a page whose button unlinks it for 7 days (`GITHUB_UNDO_MS`). Or a Google account, `login` its address,
+   * was connected for the person to be known by in meetings.
    */
-  | { kind: "github_linked"; locale: EmailLocale; login: string; at: string; timeZone: string; url: string }
+  | {
+      kind: "github_linked" | "google_linked";
+      locale: EmailLocale;
+      login: string;
+      at: string;
+      timeZone: string;
+      url: string;
+    }
   /**
    * An outside chat surface was linked to the account (ADR 0187): `display` is how the surface shows the sender, `url`
    * the undo page that unlinks it, for 7 days.
@@ -279,7 +289,7 @@ export type EmailTemplate =
    * nothing was linked, and an admin can change it. `url`: the app.
    */
   | ({ kind: "surface_unavailable"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
-  /** The surface unlinked the account because the sender's identity there changed. `url`: the server, for the pictures. */
+  /** The surface unlinked the account because the sender's identity there changed. `url`: the app's linked accounts. */
   | ({ kind: "surface_unlinked"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
   /**
    * Double opt-in for the landing page's waiting list, in the language they
@@ -883,7 +893,7 @@ function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): Email
       const c = inMode(w.digest, t.personal);
       const org = inertText(t.orgName);
       const n = t.items.length;
-      const shown = t.items.slice(0, 10);
+      const shown = t.items.slice(0, DIGEST_SHOWN);
       return doc(
         c.subject(n),
         c.preheader,
@@ -1012,14 +1022,14 @@ function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): Email
         return doc(
           c.subjectReset(t.code),
           c.preheader,
-          c.headline,
+          c.headline.reset,
           [{ p: c.reset(org) }, { code: t.code }, { small: help }],
           c.whyReset(org),
         );
       return doc(
         org === null ? c.subjectAccount(t.code) : c.subjectWorkspace(t.code),
         c.preheader,
-        c.headline,
+        org === null ? c.headline.account : c.headline.workspace,
         [{ p: org === null ? c.account(inertText(t.email)) : c.workspace(org) }, { code: t.code }, { small: help }],
         org === null ? c.whyAccount : c.whyWorkspace(org),
       );
@@ -1077,8 +1087,9 @@ function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): Email
         c.why,
       );
     }
-    case "github_linked": {
-      const c = w.githubLinked;
+    case "github_linked":
+    case "google_linked": {
+      const c = { ...w.githubLinked, ...(t.kind === "google_linked" ? w.googleLinked : {}) };
       const { day, time } = dayAndTime(new Date(t.at), t.timeZone, lang);
       return doc(
         c.subject,
@@ -1147,7 +1158,7 @@ function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): Email
       return doc(
         w.joinCode.subject(t.code),
         c.preheader,
-        w.joinCode.headline,
+        c.headline,
         [{ p: c.body(t.surface, inertSender(t.display)) }, { code: t.code }, { small: c.small }],
         c.why(t.surface),
       );
@@ -1175,7 +1186,12 @@ function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): Email
         c.subject(t.surface),
         c.preheader,
         c.headline(t.surface),
-        [{ p: c.body(t.surface, inertSender(t.display)) }, { small: c.small }],
+        [
+          { p: c.body(t.surface, inertSender(t.display)) },
+          { p: c.next },
+          { button: c.button, url: t.url },
+          fallback(t.url),
+        ],
         c.why(t.surface),
         { crew: surfaceCrew(t.assistant), phone: { alt: c.picture, on: false } },
       );
@@ -2011,10 +2027,13 @@ export async function queueAccountOpenedEmail(
   });
 }
 
+/** The requests an approvals email lists; it counts the rest. */
+const DIGEST_SHOWN = 10;
+
 /**
  * Worker: approvals pending longer than `afterHours` get one digest email per
  * person told about them (`notifiedIds`: the agent's owner, else the admins), and are marked so nobody is
- * emailed twice about the same request.
+ * emailed twice about the same request. Who turned that email off in this workspace (`waitingEmail`) gets none.
  */
 export async function queueApprovalDigests(db: Database, publicUrl: string, afterHours: number, now = new Date()) {
   const due = await db
@@ -2046,41 +2065,56 @@ export async function queueApprovalDigests(db: Database, publicUrl: string, afte
     const people = new Map(
       (byUser.size
         ? await db
-            .select({ id: users.id, email: users.email, locale: users.locale })
+            .select({
+              id: users.id,
+              email: users.email,
+              locale: users.locale,
+              prefs: schema.organizationMembers.noticePrefs,
+            })
             .from(users)
+            .innerJoin(
+              schema.organizationMembers,
+              and(eq(schema.organizationMembers.orgId, orgId), eq(schema.organizationMembers.userId, users.id)),
+            )
             .where(inArray(users.id, [...byUser.keys()]))
         : []
       ).map((u) => [u.id, u]),
     );
+    const mails: Parameters<typeof queueEmail>[1][] = [];
+    for (const [userId, items] of byUser) {
+      const person = people.get(userId);
+      if (!person || !noticeCategoryOn(noticePrefsOf(person.prefs), "waitingEmail")) continue;
+      const locale = emailLocale(person.locale);
+      // Each request as its card says it to this person; one that can't be read as them keeps its stored title.
+      const ids = items.slice(0, DIGEST_SHOWN).map((i) => i.id);
+      const views = await listApprovals(db, userId, orgId, { ids }).catch(() => []);
+      const asked = new Map(views.map((a) => [a.id, approvalTitleIn(locale, a)]));
+      mails.push({
+        orgId,
+        key: `approval-digest:${userId}:${items
+          .map((i) => i.id)
+          .sort()
+          .join(",")
+          .slice(0, 200)}`,
+        to: [person.email],
+        template: {
+          kind: "approval_digest",
+          locale,
+          orgName: org?.name ?? "",
+          items: items.map((i) => ({
+            agentName: agentOf.get(i.agentId)?.name ?? "",
+            agentColor: agentOf.get(i.agentId)?.appearance?.color,
+            title: sealed.has(i.threadRootId) ? "" : (asked.get(i.id) ?? i.title),
+            ageHours: (now.getTime() - i.createdAt.getTime()) / 3600_000,
+          })),
+          // One request: the button opens it.
+          url: `${publicUrl.replace(/\/$/, "")}/org/${orgId}/approvals${items.length === 1 ? `?open=${items[0]?.id}` : ""}`,
+          ...mode,
+        },
+      });
+    }
     await db.transaction(async (tx) => {
-      for (const [userId, items] of byUser) {
-        const person = people.get(userId);
-        if (!person) continue;
-        await queueEmail(tx, {
-          orgId,
-          key: `approval-digest:${userId}:${items
-            .map((i) => i.id)
-            .sort()
-            .join(",")
-            .slice(0, 200)}`,
-          to: [person.email],
-          template: {
-            kind: "approval_digest",
-            locale: emailLocale(person.locale),
-            orgName: org?.name ?? "",
-            items: items.map((i) => ({
-              agentName: agentOf.get(i.agentId)?.name ?? "",
-              agentColor: agentOf.get(i.agentId)?.appearance?.color,
-              title: sealed.has(i.threadRootId) ? "" : i.title,
-              ageHours: (now.getTime() - i.createdAt.getTime()) / 3600_000,
-            })),
-            // One request: the button opens it.
-            url: `${publicUrl.replace(/\/$/, "")}/org/${orgId}/approvals${items.length === 1 ? `?open=${items[0]?.id}` : ""}`,
-            ...mode,
-          },
-        });
-        queued++;
-      }
+      for (const mail of mails) await queueEmail(tx, mail);
       await tx
         .update(approvals)
         .set({ remindedAt: now })
@@ -2091,6 +2125,7 @@ export async function queueApprovalDigests(db: Database, publicUrl: string, afte
           ),
         );
     });
+    queued += mails.length;
   }
   return queued;
 }

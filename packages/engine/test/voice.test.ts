@@ -141,11 +141,17 @@ describe("agents use the recording itself", () => {
     f = await setup();
     const { clipId, message } = await posted(voiceDeps([engine("faz um vídeo com a minha voz")]));
     expect(attachedLine({ meta: message?.meta ?? {} })).toContain(`voice clip ${clipId}`);
+    // Written by speech to text: the agent is told, and not of a take with no words heard.
+    expect(attachedLine({ meta: message?.meta ?? {} })).toContain("a name may be misheard");
+    const take = { clipId, durationMs: 4200, peaks: [] };
+    expect(attachedLine({ meta: { voice: { ...take, noWords: true } } })).not.toContain("misheard");
     expect(await f.db.select().from(schema.artifacts)).toEqual([]);
     const agent = agentIn(f.general.id);
     const file = await fileBytesOf(f.artifactDeps, agent, f.org.id, clipId);
     expect(file).toMatchObject({ contentType: "audio/mp4", bytes: new Uint8Array([1, 2, 3, 4]) });
     expect(file.name).toMatch(/^voice-message-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}\.m4a$/);
+    expect((await fileBytesOf(f.artifactDeps, agent, f.org.id, `${clipId}.m4a`)).name).toBe(file.name);
+    await expect(fileBytesOf(f.artifactDeps, agent, f.org.id, clipId, 3)).rejects.toThrow("too large");
     expect(await storedFileOfArtifact(f.artifactDeps, agent, f.org.id, clipId)).toMatchObject({ size: 4 });
     // A link this server signed for a vendor (ADR 0170 §4) opens it too.
     expect(await storedFileById(f.artifactDeps, f.org.id, clipId)).toMatchObject({ contentType: "audio/mp4", size: 4 });

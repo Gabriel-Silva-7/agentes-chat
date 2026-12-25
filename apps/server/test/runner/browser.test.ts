@@ -98,8 +98,9 @@ interface Logged {
  * itself (`close`, what its DevTools' `Browser.close` does). What it finds in
  * its profile as it starts follows Chrome's own rules, as measured on Chrome for Testing 155: the cookies of the
  * sites' sessions (`session`) stay only with `--restore-last-session`, and with it the tabs it saved come back
- * beside the page it starts on. The profile's `Default/cookies.json` and `Default/Sessions/tabs.json` stand for
- * what Chrome keeps there.
+ * beside the page it starts on. The profile's `Default/cookies.json` and a `tabs.json` in `Default/Sessions` and
+ * `Default/Sessions_Encrypted` (Chrome 159 writes both, and either brings the tabs back) stand for what Chrome keeps
+ * there.
  */
 interface FakeChrome {
   exe: string;
@@ -117,14 +118,24 @@ interface FakeChrome {
   tabs: string[];
 }
 
+const TAB_FOLDERS = ["Sessions", "Sessions_Encrypted"];
+
+/** The tabs Chrome saved itself, in each folder it keeps them in. */
+function saveTabs(profile: string, tabs: string[]) {
+  for (const folder of TAB_FOLDERS) {
+    mkdirSync(path.join(profile, "Default", folder), { recursive: true });
+    writeFileSync(path.join(profile, "Default", folder, "tabs.json"), JSON.stringify(tabs));
+  }
+}
+
 function chromeStartsWith(profile: string, args: string[]) {
   const restore = args.includes("--restore-last-session");
   const jar = path.join(profile, "Default", "cookies.json");
   const all = existsSync(jar) ? (JSON.parse(readFileSync(jar, "utf8")) as { name: string; session?: boolean }[]) : [];
   const kept = restore ? all : all.filter((c) => !c.session);
   if (existsSync(jar)) writeFileSync(jar, JSON.stringify(kept));
-  const saved = path.join(profile, "Default", "Sessions", "tabs.json");
-  const restored = restore && existsSync(saved) ? (JSON.parse(readFileSync(saved, "utf8")) as string[]) : [];
+  const saved = TAB_FOLDERS.map((f) => path.join(profile, "Default", f, "tabs.json")).find((f) => existsSync(f));
+  const restored = restore && saved ? (JSON.parse(readFileSync(saved, "utf8")) as string[]) : [];
   return { cookies: kept.map((c) => c.name), tabs: [...restored, args.at(-1) ?? ""] };
 }
 
@@ -818,6 +829,10 @@ test.if(posix)("an action, what it waits for and the look after it start one pro
     const surface = browserSurface({ link });
     await surface.perform({ kind: "press", key: "ArrowRight", count: 5, intervalMs: 50 }, { settle: true });
     expect(t.ran().filter((c) => c === "press GAME")).toHaveLength(5);
+    // Different keys in a row too.
+    const then = Array(9).fill({ key: "ArrowLeft", afterMs: 100 });
+    await surface.perform({ kind: "press", key: "ArrowUp", then }, { settle: true });
+    expect(t.ran().filter((c) => c === "press GAME")).toHaveLength(15);
     await surface.perform({ kind: "open", url: "https://game.example/2" }, { settle: true });
   } finally {
     t.stop();
@@ -975,6 +990,69 @@ test("fill clicks the field, selects it and types over it with a person's gaps; 
       .at(-1)?.stdin ?? "[]",
   ) as string[][];
   expect(asGiven).toEqual([["fill", "@e2", "oi"]]);
+});
+
+describe("several keys sent as one burst", () => {
+  /** Ten arrow keys going in at `keyMs` each, as the server's browser tools send them. */
+  const burst = async (keyMs: number, request: { allowedDomains?: string[]; signal?: AbortSignal } = {}) => {
+    const t = setup();
+    await t.act("open", ["https://game.example/"]);
+    t.page({ keyMs, pressTo: { key: "ArrowDown", url: "https://other.example/" } });
+    const folder = await t.folder();
+    const { signal, ...rest } = request;
+    const link: BrowserLink = {
+      act: () => Promise.reject(new Error("a batch is enough")),
+      batch: async (commands) =>
+        (await t.manager.batch(dev, folder, { op: "browser.batch", commands, ...rest }, signal)).answers.map((a) =>
+          a.success ? { ok: true, data: a.data } : { ok: false, text: a.error ?? "" },
+        ),
+      capture: async () => null,
+    };
+    const judge = { name: "none", ask: () => Promise.reject(new Error("no judge here")) };
+    const keys = (names: string[]) =>
+      runPlan(
+        { judge, orgId: "o", surface: browserSurface({ link, bursts: true }), scope: "s" },
+        names.map((key) => ({ do: "press" as const, key })),
+      );
+    const file = path.join(t.home, "ab-state.json.keys");
+    const pressed = () => (existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : []);
+    return { t, keys, pressed };
+  };
+  const TEN = Array<string>(10).fill("ArrowUp");
+
+  test("a person taking control stops it between two keys", async () => {
+    const { t, keys, pressed } = await burst(150);
+    const going = keys(TEN);
+    await waitFor(() => pressed().length === 3);
+    t.manager.setHandoff(dev.id, { status: "active", controller: "Maria" });
+    const report = await going;
+    expect(report.stopped?.reason).toContain("A person took control of your browser");
+    await Bun.sleep(500);
+    // One more at most: the key under way as they took it.
+    expect(pressed().length).toBeLessThanOrEqual(4);
+  });
+
+  test("a stop of the agent's run stops it between two keys", async () => {
+    const stop = new AbortController();
+    const { keys, pressed } = await burst(150, { signal: stop.signal });
+    const going = keys(TEN);
+    await waitFor(() => pressed().length === 3);
+    stop.abort();
+    expect((await going).stopped).toBeDefined();
+    await Bun.sleep(500);
+    expect(pressed().length).toBeLessThanOrEqual(4);
+  });
+
+  test("a key that leaves the agent's sites is the last one, and the page goes back", async () => {
+    const { t, keys, pressed } = await burst(1, { allowedDomains: ["game.example"] });
+    const report = await keys(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+    expect(pressed()).toEqual(["ArrowUp", "ArrowDown"]);
+    expect(report.stopped).toMatchObject({
+      index: 1,
+      reason: "The page went to other.example, outside the sites this agent may use; it went back",
+    });
+    expect(JSON.parse(readFileSync(path.join(t.home, "ab-state.json"), "utf8")).url).toBe("https://game.example/");
+  });
 });
 
 describe("a person takes control while the agent's pointer and keys are going", () => {
@@ -1469,9 +1547,12 @@ test("a normal Chrome user agent for the platform, and the whole launch line per
   expect(args.at(-1)).toBe("about:blank");
   // Headless: our user agent, as "HeadlessChrome" would be refused. Headed (the agent's desktop): Chrome's own.
   expect(args).toContain("--headless=new");
+  // Nobody hears a headless page, and it would play on the speakers of the person whose computer this is.
+  expect(args).toContain("--mute-audio");
   expect(args.some((a) => a.startsWith("--user-agent=") && a.includes("Chrome/155.0.0.0"))).toBe(true);
   const headed = chromeLaunchArgs(version, "/p", "linux", null, true);
   expect(headed).not.toContain("--headless=new");
+  expect(headed).not.toContain("--mute-audio");
   expect(headed.some((a) => a.startsWith("--user-agent"))).toBe(false);
   // The automation flag's bar hidden; no flag only Chrome for Testing knew, nothing starting Google's updater.
   expect(headed).toContain("--test-type");
@@ -2720,14 +2801,10 @@ test.if(posix)(
     await t.act("open", ["https://shop.example.com/login"]);
     const profile = t.chromes[0]?.profile ?? "";
     // Signed in without "remember me": a session cookie. Chrome saved its tabs meanwhile too.
-    mkdirSync(path.join(profile, "Default", "Sessions"), { recursive: true });
+    saveTabs(profile, ["https://shop.example.com/cart", "https://shop.example.com/orders"]);
     writeFileSync(
       path.join(profile, "Default", "cookies.json"),
       JSON.stringify([{ name: "shop_session", session: true }, { name: "shop_prefs" }]),
-    );
-    writeFileSync(
-      path.join(profile, "Default", "Sessions", "tabs.json"),
-      JSON.stringify(["https://shop.example.com/cart", "https://shop.example.com/orders"]),
     );
     now += 61_000;
     await t.manager.sweep();
@@ -4459,8 +4536,7 @@ test.if(posix)(
       chromes.started[0]?.close();
       await Bun.sleep(20);
       const profile = chromes.started[0]?.profile ?? "";
-      mkdirSync(path.join(profile, "Default", "Sessions"), { recursive: true });
-      writeFileSync(path.join(profile, "Default", "Sessions", "tabs.json"), JSON.stringify(["https://pile.example/"]));
+      saveTabs(profile, ["https://pile.example/"]);
 
       boot = "boot-b";
       await t.act("open", ["https://shop.example.com/cart"]);

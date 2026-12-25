@@ -229,9 +229,13 @@ export const askersOf = (n: Pick<AppNotification, "count" | "latest">) => ({
   total: n.count,
 });
 
+/** The `name` of `workspaceHeadline`'s words: the held agent's, the computer's, or the email domain itself. */
+export const headlineName = (n: Pick<AppNotification, "kind" | "source" | "latest">) =>
+  n.kind === "mail_domain" ? n.latest.title : n.source.label;
+
 /**
  * What the workspace itself tells, with nobody behind it (its computer is ready, its standing changed, one of its
- * agents was held): its headline's key, the held agent's name as `name` (`source.label`); null for what someone did.
+ * agents was held): its headline's key, what `headlineName` gives as `name`; null for what someone did.
  */
 export function workspaceHeadline(n: Pick<AppNotification, "kind" | "latest">) {
   if (n.kind === "computer_ready") return "computerSetup.notification.ready" as const;
@@ -243,6 +247,14 @@ export function workspaceHeadline(n: Pick<AppNotification, "kind" | "latest">) {
     return n.latest.reason === "lent_offline" || n.latest.reason === "lent_stalled"
       ? (`machines.noInternetNotice.${n.latest.reason}` as const)
       : ("machines.noInternetNotice.own" as const);
+  if (n.kind === "mail_paused")
+    return n.latest.reason === "complaint"
+      ? ("agentEmail.pausedNotice.complaint" as const)
+      : ("agentEmail.pausedNotice.bounce" as const);
+  if (n.kind === "mail_domain")
+    return n.latest.reason === "given_up"
+      ? ("agentEmail.domainNotice.givenUp" as const)
+      : ("agentEmail.domainNotice.broken" as const);
   if (n.kind === "computer_down") return "machines.outage.down" as const;
   if (n.kind === "computer_back") return "machines.outage.back" as const;
   if (n.kind === "skill_update") {
@@ -379,7 +391,7 @@ const PLAN_CAUSES = new Set(["not_logged_in", "plan_limit"]);
 
 /**
  * A `run_failed` row standing for several agents (failures of one cause close together, ADR 0097): the runs, how many
- * agents and the cause in words when it has some ("the Claude account was disconnected"). Null for a lone failure,
+ * agents and the cause in words when it has some ("the Claude account was signed out"). Null for a lone failure,
  * which reads as it always did.
  */
 export function runFailedGroupOf(n: Pick<AppNotification, "kind" | "latest">) {
@@ -441,7 +453,11 @@ export type OpenTarget =
   | { to: "/org/$orgId/threads/$threadId"; params: { threadId: string }; search?: { m: string } }
   | { to: "/org/$orgId/c/$channelId"; params: { channelId: string }; search?: { m: string } }
   | { to: "/org/$orgId/dm/agent/$agentId"; params: { agentId: string }; search?: { m: string } }
-  | { to: "/org/$orgId/agents/$agentId"; params: { agentId: string }; search?: { sec: "brain"; brain?: "model" } }
+  | {
+      to: "/org/$orgId/agents/$agentId";
+      params: { agentId: string };
+      search?: { sec: "brain" | "audience"; brain?: "model" };
+    }
   | { to: "/org/$orgId/dm/person/$userId"; params: { userId: string }; search?: { m: string } }
   | { to: "/org/$orgId/issues/$number"; params: { number: string }; search?: { m: string } }
   | { to: "/org/$orgId/drive/$fileId"; params: { fileId: string }; search?: { m: string } }
@@ -464,7 +480,8 @@ export type OpenTarget =
           | "approvals"
           | "right_hand"
           | "storage"
-          | "voice";
+          | "voice"
+          | "email";
       };
     }
   | { to: "/org/$orgId/home"; search?: { widget: string } }
@@ -519,6 +536,9 @@ export function openTarget(n: AppNotification): OpenTarget | null {
     return { to: "/org/$orgId/notifications", search: { filter: "proposals" } };
   // A sign-in on another device: Your account, where a new password ends every other session.
   if (n.kind === "new_sign_in") return { to: "/org/$orgId/settings/$section", params: { section: "account" } };
+  // The agents can't send email, or the workspace's own domain went: Settings, Workspace, Agents' email says why and what to do.
+  if (n.kind === "mail_paused" || n.kind === "mail_domain")
+    return { to: "/org/$orgId/settings/$section", params: { section: "email" } };
   // Who approves for whom (ADR 0139) is set, seen and declined in Configurações › Avançado › Aprovações.
   if (n.kind === "approval_cover") return { to: "/org/$orgId/settings/$section", params: { section: "approvals" } };
   // What the right hand does without asking is on its own page, which its old settings address opens.
@@ -606,8 +626,13 @@ export function openTarget(n: AppNotification): OpenTarget | null {
       params: { agentId: s.agentId },
       search: { sec: "brain", brain: "model" },
     };
-  // Someone gave an agent the person's plan: IA e uso, where their plans and the agents on them are.
-  if (n.kind === "plan_lent" || n.kind === "plan_serves") return aiAndUsage({ tab: "accounts" });
+  // Only its owner talks to the agent now that someone else's plan left it: its page, on "Quem pode falar".
+  if (n.kind === "audience_narrowed" && s.agentId)
+    return { to: "/org/$orgId/agents/$agentId", params: { agentId: s.agentId }, search: { sec: "audience" } };
+  // Someone gave an agent the person's plan, or it is almost at its limit: IA e uso, where their plans and the agents
+  // on them are.
+  if (n.kind === "plan_lent" || n.kind === "plan_serves" || n.kind === "plan_near_limit")
+    return aiAndUsage({ tab: "accounts" });
   // An update of a skill from its link: the skill, in Skills.
   if (n.kind === "skill_update")
     return {

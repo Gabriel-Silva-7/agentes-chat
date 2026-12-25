@@ -94,8 +94,12 @@ const SCREEN_LAYERS: LayerSpec[] = [
   { rid: "f", scaleResolutionDownBy: 1, maxBitrate: 2_500_000 },
 ];
 
-/** The layer a video element needs: full on the stage, half in the grid, quarter in small tiles. */
+/**
+ * The layer a video element needs: full on the stage, half in the grid, quarter in small tiles. One zoomed in
+ * (`data-zoomed`, `ZoomScreen`) needs the full one whatever its box: a transform doesn't change its size.
+ */
 const layerFor = (el: HTMLVideoElement) => {
+  if (el.dataset.zoomed !== undefined) return "f";
   const width = el.clientWidth || el.getBoundingClientRect().width;
   return width >= 640 ? "f" : width >= 200 || width === 0 ? "h" : "q";
 };
@@ -129,6 +133,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
   /** "Mute for me": how loud each one plays on this device, kept for a voice that comes back. */
   const volumes = new Map<string, number>();
   let { input, output, noise } = savedAudio();
+  if (options.rawSound) noise = "off";
   /** The newest peer connection, for the round trip. */
   let pc: RTCPeerConnection | null = null;
   let ctx: AudioContext | null = null;
@@ -319,10 +324,10 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     let raw: MediaStreamTrack;
     let fellBack = false;
     try {
-      raw = await (early ?? openMicTrack(input, noise, signal));
+      raw = await (early ?? openMicTrack(input, noise, signal, options.rawSound));
     } catch (error) {
       if (!input || error instanceof CallMediaError) throw error;
-      raw = await openMicTrack(null, noise, signal);
+      raw = await openMicTrack(null, noise, signal, options.rawSound);
       fellBack = true;
     }
     let f: NoiseFilter | null = null;
@@ -628,7 +633,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     else for (const v of views.get(key) ?? []) v.show();
   });
   s.onStatus((status) => {
-    if (status === "ended" || status === "moved") {
+    if (status === "ended" || status === "moved" || status === "removed") {
       if (leaving) return;
       cleanup();
     }
@@ -755,16 +760,16 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
       views.set(key, set);
       view.show();
       want();
-      const resize =
-        typeof ResizeObserver === "function"
-          ? new ResizeObserver(() => {
-              const layer = layerFor(el);
-              if (layer === view.layer) return;
-              view.layer = layer;
-              want();
-            })
-          : null;
+      const relayer = () => {
+        const layer = layerFor(el);
+        if (layer === view.layer) return;
+        view.layer = layer;
+        want();
+      };
+      const resize = typeof ResizeObserver === "function" ? new ResizeObserver(relayer) : null;
       resize?.observe(el);
+      const zoom = new MutationObserver(relayer);
+      zoom.observe(el, { attributeFilter: ["data-zoomed"] });
       const offUnseen =
         mine || source === "plain"
           ? null
@@ -775,6 +780,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
             });
       return () => {
         resize?.disconnect();
+        zoom.disconnect();
         offUnseen?.();
         set.delete(view);
         if (!set.size) views.delete(key);
