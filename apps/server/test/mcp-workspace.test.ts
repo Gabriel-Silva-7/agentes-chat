@@ -597,3 +597,30 @@ async function addPrivateEvent(orgId: string) {
     .returning();
   return row?.id ?? "";
 }
+
+test("the audit read and its route leave a computer's details out for who holds only view_audit", async () => {
+  const { owner, app, api, orgId } = await start();
+  const lia = await joinByInvitation(t, owner, orgId, "lia@example.com");
+  const { members } = (await (await api(owner)("/members")).json()) as { members: { userId: string; email: string }[] };
+  const liaId = members.find((m) => m.email === "lia@example.com")?.userId;
+  const { id: role } = (await (
+    await api(owner)("/roles", { json: { name: "Auditors", permissions: ["view_audit"] } })
+  ).json()) as { id: string };
+  expect((await api(owner)(`/members/${liaId}/roles`, { method: "PUT", json: { roleIds: [role] } })).status).toBe(200);
+  await pairComputer(
+    t,
+    api(owner),
+    { hostname: "ana-box", os: "linux", arch: "x64", version: "0.1.0" },
+    { name: "Build server", ip: "203.0.113.44" },
+  );
+  const liaApp = await connectApp(t, lia, orgId, { access: "read", scope: "read" });
+
+  const connected = (json: Json) =>
+    (json.audit ?? json).rows.find((r: Json) => r.action === "machine.connected").details;
+  const theirs = { name: "Build server" };
+  const full = { ...theirs, hostname: "ana-box", os: "linux", arch: "x64", ip: "203.0.113.44" };
+  expect(connected(await (await api(owner)("/audit")).json())).toEqual(full);
+  expect(connected(await (await api(lia)("/audit")).json())).toEqual(theirs);
+  expect(connected(await read(app.access, "audit"))).toEqual(full);
+  expect(connected(await read(liaApp.access, "audit"))).toEqual(theirs);
+});

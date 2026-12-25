@@ -535,6 +535,11 @@ describe("hostConnecting: the server's own computer added with a new workspace",
     expect(hostConnecting(offline, old, NOW)).toBe(false);
     expect(hostConnecting(offline, undefined, NOW)).toBe(false);
   });
+
+  test("a last seen kept from who may not read it isn't one that never connected", () => {
+    expect(hostConnecting(offline, { ...host, protocol: 1 }, NOW)).toBe(true);
+    expect(hostConnecting(offline, { ...host, protocol: 126 }, NOW)).toBe(false);
+  });
 });
 
 describe("withHomeComputer: a self-hosted agent with no computer signs its plan in on one the person may give it", () => {

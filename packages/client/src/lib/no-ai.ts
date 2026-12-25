@@ -831,18 +831,24 @@ export const gateRechecks = (gate: PlanGate, edition: Edition | null) =>
  */
 export const HOST_CONNECT_WAIT_MS = 5 * 60_000;
 
+type HostRow = Pick<Machine, "kind" | "lastSeenAt" | "protocol" | "createdAt">;
+
 /**
  * The server's own computer (ADR 0060 §3), added with a new workspace and not connected yet: its row exists before the
  * runner here gets its token, so a plan's panel says it is connecting, with its steps waiting, instead of offline.
  */
-export const hostConnecting = (
-  gate: PlanGate,
-  machine: Pick<Machine, "kind" | "lastSeenAt" | "createdAt"> | null | undefined,
-  now = Date.now(),
-) => gate.state === "offline" && hostJoining(machine, now);
+export const hostConnecting = (gate: PlanGate, machine: HostRow | null | undefined, now = Date.now()) =>
+  gate.state === "offline" && hostJoining(machine, now);
 
-const hostJoining = (machine: Pick<Machine, "kind" | "lastSeenAt" | "createdAt"> | null | undefined, now: number) =>
-  machine?.kind === "host" && machine.lastSeenAt === null && now - Date.parse(machine.createdAt) < HOST_CONNECT_WAIT_MS;
+/**
+ * Never connected: `lastSeenAt` is null too for who may not read it (ADR 0025), so the row must also have the protocol
+ * it was made with, 1, which no runner that serves a host says.
+ */
+const hostJoining = (machine: HostRow | null | undefined, now: number) =>
+  machine?.kind === "host" &&
+  machine.lastSeenAt === null &&
+  (machine.protocol ?? 1) === 1 &&
+  now - Date.parse(machine.createdAt) < HOST_CONNECT_WAIT_MS;
 
 /**
  * A self-hosted agent with no computer, as its plan's panel reads it: on a computer of the workspace the person may
@@ -853,7 +859,7 @@ const hostJoining = (machine: Pick<Machine, "kind" | "lastSeenAt" | "createdAt">
 export function withHomeComputer(
   brain: AgentBrain | undefined,
   computers: readonly AiComputer[] | undefined,
-  machines: readonly Pick<Machine, "id" | "kind" | "lastSeenAt" | "createdAt">[] | undefined,
+  machines: readonly (HostRow & Pick<Machine, "id">)[] | undefined,
   edition: Edition | null,
   now = Date.now(),
 ): AgentBrain | undefined {

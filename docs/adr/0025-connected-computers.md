@@ -220,3 +220,39 @@ short. Nothing queues and nothing is capped: with the processor free, agents run
   is left as it is.
 - **System mode is out**: a server's agents already share the processor by slice (`agentLimits`), and nobody sits at it.
 - **No setting**: on for every such computer.
+
+## Amendment (2026-12-25): a computer's details are for who manages it
+
+Every member still sees each computer: its name, drawing (`os`, `formFactor`), owner, state, who may use it and its
+room for tasks. The rest goes only to whoever connected it and whoever holds `configure`: host name, architecture,
+model, system version, processor, memory, toolchains, the OS permissions it waits on, its runner's, browser's and Codex
+sandbox's facts, and when it was last seen; the same for the model, version and last seen of the phones it reaches. The
+server leaves them out of `GET …/machines` and `GET …/devices` (`withoutDetails`), so no app has to hide them; the
+fields stay, empty or null, for the apps already installed.
+
+- The workspace's own computer is left as it was: nobody owns it, and its size is the plan's.
+- An agent still picks a computer by its tools: `computer_status` (`listDevices` with `forAgent`) says the details of a
+  computer or phone the person it works for may use, so it can name them. Of any other it says what that person reads
+  in the apps.
+- Where work waits on a computer or phone that is away, those the wait concerns still read since when: the card in the
+  conversation where an agent waits for it (`meta.deviceWait`, never on one that waits for its owner's yes), the notice
+  of a task it was running, the outages of whoever may move an agent that thinks there (`offlineSince`), and the check
+  of an agent's setup, for who may see that setup.
+- Whoever may use only a phone of a computer isn't told when the computer was last seen: not by `computer_status`, nor
+  by a phone tool that finds the computer offline. A card that waits for the phone says when the phone was.
+- The activity log keeps, for good, what a computer said as it connected: host name, system, processor, IP address and
+  approximate location (`machine.connected`, `machine.reconnected`), host name and system (`machine.paired`), host
+  name and IP address of one refused (`device.join_denied`); and the system and IP address of a device a person signed
+  in on from another (`auth.signed_in_other_device`). `view_audit` alone reads those rows without them: they are for
+  whoever holds `configure`, the row's actor and the computer's owner. `listAudit` leaves them out as it reads, so the
+  rows from before are covered, on the log's page and in the `audit` read of a connected app or an outside agent. The
+  row of an agent's refused call still quotes the answer the agent got, which may say since when a computer is offline.
+- A problem report about a computer (a self-hosted server's "Send a report") still carries what finds the fault: its
+  architecture, runner version, last seen and scrubbed runner log. Whoever hits the problem reads them in the preview
+  before sending.
+- Whoever may run commands on a computer still reads which coding app is on it (ADR 0320), since the connectors
+  page names the computer the app opens on.
+- `cliFetch` and `cliFetchable` stay everyone's: an agent's owner waits on that fetch, or asks for the program, on
+  someone else's computer, and `machine.updated` already says it to every member.
+- The iPhone guide lists only the Macs the person may manage: its first steps read the Mac's Xcode and Apple Account,
+  and the iPhone becomes the Mac's owner's.
