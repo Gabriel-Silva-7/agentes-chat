@@ -275,14 +275,22 @@ export const codexInstructions = (system: string | undefined, chat?: boolean, to
  * The runtime kill of a `chat` turn: an item that is neither the model's words, a warning nor a call to our bridge
  * (a command, a file change, a web search, a sub-agent, `exec`'s own…) is a breach, at its first event
  * (`item.started` comes before a command runs). Null for anything else. Without a `bridge` no tool is ours.
+ * From Codex 0.178.0 a call with no item of its own (`view_image`, `sleep`, one refused or cut before it ran) comes as a
+ * bare `tool_call` with its name in `tool`: the line says it, or nobody can tell which tool it was.
  */
 export function codexChatBreach(ev: Record<string, unknown>, bridge = true): string | null {
   if (ev.type !== "item.started" && ev.type !== "item.updated" && ev.type !== "item.completed") return null;
   const item = (ev.item ?? {}) as Record<string, unknown>;
   // `error`: a warning Codex reports as an item (a retry, a config note), no tool.
   if (item.type === "agent_message" || item.type === "reasoning" || item.type === "error") return null;
+  // A result handed to the thread as input, no call (0.178.0): the model's own calls come as their own items. A
+  // `hook_prompt` still stops the turn: hooks are off here, so one means a hook ran on the computer.
+  if (item.type === "function_call_output") return null;
   if (bridge && item.type === "mcp_tool_call" && item.server === CODEX_MCP_SERVER) return null;
-  const what = typeof item.type === "string" ? item.type.slice(0, 64) : "unknown";
+  const type = typeof item.type === "string" ? item.type.slice(0, 64) : "unknown";
+  // The model writes this name: only what a tool's name is made of, cut.
+  const tool = typeof item.tool === "string" ? item.tool.replace(/[^\w.:/-]+/g, "").slice(0, 64) : "";
+  const what = tool ? `${type}: ${tool}` : type;
   return `Codex used a tool${bridge ? " of its own" : ""} (${what}), so the turn stopped.`;
 }
 
