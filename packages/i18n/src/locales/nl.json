@@ -21802,9 +21802,8 @@
       "provider_timeout": "Geen tijdig antwoord van {{provider}}.",
       "provider_unreachable": "De verbinding van onze server met {{provider}} is mislukt."
     },
-    "continueInThread": "Doorgaan in een thread",
-    "continueInThisThread": "Doorgaan in deze thread",
-    "backToMain": "Doorgaan in de hoofdchat",
+    "postInThread": "Voortgang in een thread plaatsen",
+    "postInMain": "Voortgang in de chat plaatsen",
     "moveFailed": "Deze taak kan nu niet worden verplaatst.",
     "viewQuestion": "Vraag bekijken",
     "viewApproval": "Verzoek bekijken",

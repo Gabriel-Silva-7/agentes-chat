@@ -53075,14 +53075,11 @@
   "work.failure.provider_unreachable": {
     "value": "The connection from our server to {{provider}} failed."
   },
-  "work.continueInThread": {
-    "value": "Continue in a thread"
+  "work.postInThread": {
+    "value": "Post updates in a thread"
   },
-  "work.continueInThisThread": {
-    "value": "Continue in this thread"
-  },
-  "work.backToMain": {
-    "value": "Continue in the main chat"
+  "work.postInMain": {
+    "value": "Post updates in the chat"
   },
   "work.moveFailed": {
     "value": "This task can't be moved right now."

@@ -22423,9 +22423,8 @@
       "provider_timeout": "Pas de réponse de {{provider}} à temps.",
       "provider_unreachable": "La connexion de notre serveur à {{provider}} a échoué."
     },
-    "continueInThread": "Continuer dans un fil",
-    "continueInThisThread": "Continuer dans ce fil",
-    "backToMain": "Continuer dans la discussion principale",
+    "postInThread": "Publier l’avancement dans un fil",
+    "postInMain": "Publier l’avancement dans la discussion",
     "moveFailed": "Impossible de déplacer cette tâche pour le moment.",
     "viewQuestion": "Voir la question",
     "viewApproval": "Voir la demande",

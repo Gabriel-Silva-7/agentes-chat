@@ -23139,9 +23139,8 @@
       "provider_timeout": "Brak odpowiedzi od {{provider}} na czas.",
       "provider_unreachable": "Połączenie naszego serwera z {{provider}} się nie powiodło."
     },
-    "continueInThread": "Kontynuuj w wątku",
-    "continueInThisThread": "Kontynuuj w tym wątku",
-    "backToMain": "Kontynuuj na czacie głównym",
+    "postInThread": "Publikuj postępy w wątku",
+    "postInMain": "Publikuj postępy na czacie",
     "moveFailed": "Nie można teraz przenieść tego zadania.",
     "viewQuestion": "Zobacz pytanie",
     "viewApproval": "Zobacz prośbę",

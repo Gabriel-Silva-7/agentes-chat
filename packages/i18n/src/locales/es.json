@@ -22349,9 +22349,8 @@
       "provider_timeout": "Sin respuesta de {{provider}} a tiempo.",
       "provider_unreachable": "Falló la conexión de nuestro servidor con {{provider}}."
     },
-    "continueInThread": "Continuar en un hilo",
-    "continueInThisThread": "Continuar en este hilo",
-    "backToMain": "Continuar en el chat principal",
+    "postInThread": "Publicar el avance en un hilo",
+    "postInMain": "Publicar el avance en el chat",
     "moveFailed": "No se puede mover esta tarea ahora.",
     "viewQuestion": "Ver la pregunta",
     "viewApproval": "Ver la solicitud",

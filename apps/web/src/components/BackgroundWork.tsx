@@ -32,7 +32,7 @@ import { type RoutineRunRef, routineRunLine, routineRunsOf } from "@agenteschat/
 import { isRunAtWork } from "@agenteschat/client/lib/routine-view";
 import { talkStateOfWork } from "@agenteschat/client/lib/talk-line";
 import { workNow } from "@agenteschat/client/lib/work";
-import { Button, Icon, WorkLine, WorkLineAction, WorkPlan } from "@agenteschat/ui";
+import { Button, Icon, MenuItem, MoreMenu, WorkLine, WorkLineAction, WorkPlan } from "@agenteschat/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useContext, useState } from "react";
@@ -239,7 +239,7 @@ function AnchorLine({
   const movedAway = !inThread && inWorkThread(work);
   const destinationChange =
     !readOnly && actions?.canMoveWork && (inThread ? actions.openMain : actions.openThread)
-      ? workThreadAction(work, me.user.id, inThread, threaded)
+      ? workThreadAction(work, me.user.id, inThread)
       : null;
   const changePlace = async () => {
     if (!destinationChange || move.isPending) return;
@@ -278,11 +278,6 @@ function AnchorLine({
           {t("work.openThread")}
         </WorkLineAction>
       ),
-    destinationChange && (
-      <WorkLineAction key="move" disabled={move.isPending || stop.isPending} onClick={changePlace}>
-        {t(destinationChange.label)}
-      </WorkLineAction>
-    ),
     view.task && (
       <WorkLineAction
         key="task"
@@ -318,6 +313,16 @@ function AnchorLine({
       state={upperFirst(state.state, i18n.language)}
       facts={facts}
       ways={ways}
+      // Where it posts is a setting of the job, seldom changed: in the menu, never beside the ways in.
+      menu={
+        destinationChange && (
+          <MoreMenu loading={move.isPending} disabled={move.isPending || stop.isPending}>
+            <MenuItem icon={destinationChange.inThread ? "thread" : "comment"} onSelect={() => void changePlace()}>
+              {t(destinationChange.label)}
+            </MenuItem>
+          </MoreMenu>
+        )
+      }
       stop={
         view.stop
           ? {
@@ -381,6 +386,7 @@ function WorkCard({
   state,
   facts,
   ways,
+  menu,
   stop,
   detail,
 }: {
@@ -389,33 +395,37 @@ function WorkCard({
   state: string;
   facts: string;
   ways: ReactNode[];
+  menu?: ReactNode;
   stop: { label: string; title: string; stopping: boolean; onStop: () => void } | null;
   detail?: ReactNode;
 }) {
   return (
     <div className="work-slot work-card ac-msgcard ac-msgcard--bubble" data-tone={tone} role="status">
-      <div className="work-card__body">
-        <p className="work-card__title">{title}</p>
-        <p className="work-card__state">
-          <span>
-            <span className="work-card__label">{state}</span>
-            {facts && <span className="work-card__facts">{` · ${facts}`}</span>}
+      <div>
+        {(menu || stop) && (
+          <span className="work-card__tools">
+            {menu}
+            {stop && (
+              <StopTaskButton
+                compact
+                label={stop.label}
+                title={stop.title}
+                stopping={stop.stopping}
+                onClick={stop.onStop}
+              />
+            )}
           </span>
-          {ways.length > 0 && <span className="work-card__ways">{ways}</span>}
-        </p>
-        {detail}
+        )}
+        <p className="work-card__title">{title}</p>
       </div>
-      {stop && (
-        <span className="work-card__stop">
-          <StopTaskButton
-            compact
-            label={stop.label}
-            title={stop.title}
-            stopping={stop.stopping}
-            onClick={stop.onStop}
-          />
+      <p className="work-card__state">
+        <span>
+          <span className="work-card__label">{state}</span>
+          {facts && <span className="work-card__facts">{` · ${facts}`}</span>}
         </span>
-      )}
+        {ways.length > 0 && <span className="work-card__ways">{ways}</span>}
+      </p>
+      {detail}
     </div>
   );
 }

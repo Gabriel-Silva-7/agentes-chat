@@ -21664,9 +21664,8 @@
       "provider_timeout": "{{provider}} zamanında yanıt vermedi.",
       "provider_unreachable": "Sunucumuzun {{provider}} bağlantısı başarısız oldu."
     },
-    "continueInThread": "Bir ileti dizisinde devam et",
-    "continueInThisThread": "Bu ileti dizisinde devam et",
-    "backToMain": "Ana sohbette devam et",
+    "postInThread": "Gelişmeleri ileti dizisinde paylaş",
+    "postInMain": "Gelişmeleri sohbette paylaş",
     "moveFailed": "Bu görev şu anda taşınamıyor.",
     "viewQuestion": "Soruyu gör",
     "viewApproval": "İsteği gör",

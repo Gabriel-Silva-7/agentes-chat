@@ -21745,9 +21745,8 @@
       "provider_timeout": "Keine rechtzeitige Antwort von {{provider}}.",
       "provider_unreachable": "Die Verbindung von unserem Server zu {{provider}} ist fehlgeschlagen."
     },
-    "continueInThread": "In einem Thread fortfahren",
-    "continueInThisThread": "In diesem Thread fortfahren",
-    "backToMain": "Im Hauptchat fortfahren",
+    "postInThread": "Fortschritt in einem Thread posten",
+    "postInMain": "Fortschritt im Chat posten",
     "moveFailed": "Diese Aufgabe lässt sich gerade nicht verschieben.",
     "viewQuestion": "Frage ansehen",
     "viewApproval": "Anfrage ansehen",
