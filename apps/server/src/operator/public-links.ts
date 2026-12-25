@@ -9,10 +9,13 @@ const tags = ["Operator"];
 const errors = {
   400: errorResponse("Invalid request"),
   401: errorResponse("Missing or wrong token"),
-  404: errorResponse("No public link with this code"),
+  404: errorResponse("No such public link"),
 };
 
-const Link = word().openapi({ description: "The link's code, or any of its addresses whole." });
+const Link = word().openapi({
+  description:
+    "The link's code, any of its addresses whole, or its file's id: the link that file has now, when the one reported was replaced.",
+});
 
 const PublicLink = z
   .object({
@@ -48,7 +51,7 @@ export function registerOperatorPublicLinks(api: OpenAPIHono, { db }: OperatorDe
     }),
     async (c) => {
       const row = await findPublicLink(db, c.req.valid("query").link);
-      return row ? c.json(linkJson(row), 200) : apiError(c, 404, "not_found", "No public link with this code");
+      return row ? c.json(linkJson(row), 200) : apiError(c, 404, "not_found", "No such public link");
     },
   );
 
@@ -78,7 +81,7 @@ export function registerOperatorPublicLinks(api: OpenAPIHono, { db }: OperatorDe
     async (c) => {
       const { link, ended, reason } = c.req.valid("json");
       const row = await setPublicLinkEnded(db, link, { ended, reason: reason ?? null });
-      return row ? c.json(linkJson(row), 200) : apiError(c, 404, "not_found", "No public link with this code");
+      return row ? c.json(linkJson(row), 200) : apiError(c, 404, "not_found", "No such public link");
     },
   );
 }

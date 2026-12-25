@@ -11291,10 +11291,10 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 320,
-              "description": "The link's code, or any of its addresses whole."
+              "description": "The link's code, any of its addresses whole, or its file's id: the link that file has now, when the one reported was replaced."
             },
             "required": true,
-            "description": "The link's code, or any of its addresses whole.",
+            "description": "The link's code, any of its addresses whole, or its file's id: the link that file has now, when the one reported was replaced.",
             "name": "link",
             "in": "query"
           }
@@ -11331,7 +11331,7 @@
             }
           },
           "404": {
-            "description": "No public link with this code",
+            "description": "No such public link",
             "content": {
               "application/json": {
                 "schema": {
@@ -11357,7 +11357,7 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 320,
-                    "description": "The link's code, or any of its addresses whole."
+                    "description": "The link's code, any of its addresses whole, or its file's id: the link that file has now, when the one reported was replaced."
                   },
                   "ended": {
                     "type": "boolean"
@@ -11406,7 +11406,7 @@
             }
           },
           "404": {
-            "description": "No public link with this code",
+            "description": "No such public link",
             "content": {
               "application/json": {
                 "schema": {
