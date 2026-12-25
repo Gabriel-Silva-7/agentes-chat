@@ -395,6 +395,77 @@ describe("an approval's title", () => {
     expect(approvalTraits(theirs)).toEqual(["irreversible"]);
   });
 
+  test("a Google Drive replace or trash names its file, or its folder, as the server read it", () => {
+    const own = (tool: string, first = "", over: Record<string, unknown> = {}) => ({
+      tool: `google_drive_${tool}`,
+      scope: "custom:abc:approval",
+      title: `Google Drive: ${tool.replaceAll("_", " ")}`,
+      detail: `${first}${tool} · file_id=1AbC · fields=a\nb`,
+      params: { file_id: "1AbC" },
+      email: null,
+      connector: "custom",
+      ...over,
+    });
+    expect(approvalTitle(pt, own("trash_file", "Lista · v2.xlsx\n"))).toBe("Mover Lista · v2.xlsx para a lixeira");
+    // A name that starts with a word of the tool's own is still the file's.
+    expect(approvalTitle(en, own("trash_file", "file · v2.xlsx\n"))).toBe("Move file · v2.xlsx to the trash");
+    expect(approvalTitle(en, own("trash_file", "Drafts/\n"))).toBe("Move the folder Drafts to the trash");
+    expect(approvalTitle(en, own("untrash_file", "Drafts/\n"))).toBe("Restore Drafts from the trash");
+    // No name read: what the call does, never a line of its values as a name, nor a file where it may be a folder.
+    expect(approvalTitle(en, own("upload_update_file"))).toBe("Replace file");
+    expect(approvalTitle(en, own("trash_file"))).toBe("Move to trash");
+    expect(approvalTitle(en, own("untrash_file"))).toBe("Restore from the trash");
+    // A name the title cuts is whole in the details, beside the id that runs.
+    const long = `${"Price list ".repeat(10)}v2.xlsx`;
+    expect(approvalValues(own("trash_file", `${long}\n`), { long: true })).toEqual([
+      ["File", long],
+      ["File id", "1AbC"],
+    ]);
+  });
+
+  test("a Google Drive replace names both files, each by itself where only one could be read", () => {
+    const FILE = "01a2ac23-0854-4c5e-9d1b-6f0c5b7a1e42";
+    const replace = (names: string, file = `file ${FILE}`) => ({
+      tool: "google_drive_upload_update_file",
+      scope: "custom:abc:approval",
+      title: "Google Drive: Upload update file",
+      detail: `${names}upload_update_file · fileId=1AbC · file_to_upload=${file}`,
+      params: { fileId: "1AbC", file_to_upload: file },
+      email: null,
+      connector: "custom",
+    });
+    const both = replace("Price list.xlsx\nprices-october.xlsx\n");
+    expect(approvalTitle(en, both)).toBe("Replace Price list.xlsx with prices-october.xlsx");
+    expect(approvalTitle(pt, both)).toBe("Substituir Price list.xlsx por prices-october.xlsx");
+    expect(approvalTitle(en, replace("Price list.xlsx\n\n"))).toBe("Replace Price list.xlsx");
+    expect(approvalTitle(en, replace("\nprices-october.xlsx\n"))).toBe("Replace a file with prices-october.xlsx");
+    expect(approvalTitle(en, replace(""))).toBe("Replace file");
+    for (const code of LOCALE_CODES) {
+      const title = approvalTitle(serverTranslator(code) as unknown as TFunction, both);
+      expect([code, title.includes("Price list.xlsx"), title.includes("prices-october.xlsx")]).toEqual([
+        code,
+        true,
+        true,
+      ]);
+    }
+
+    // The details say each name whole; a card leaves to its title the file that goes in, whose id says nothing.
+    const long = (n: number) => `${"Price list ".repeat(10)}v${n}.xlsx`;
+    const cut = replace(`${long(1)}\n${long(2)}\n`, FILE);
+    expect(approvalTitle(en, cut).length).toBeLessThanOrEqual(120);
+    expect(approvalValues(cut, { long: true })).toEqual([
+      ["File", long(1)],
+      ["File id", "1AbC"],
+      ["File to upload", long(2)],
+    ]);
+    expect(approvalValues(both)).toEqual([["File id", "1AbC"]]);
+    // Not read: its id, as the call has it.
+    expect(approvalValues(replace("Price list.xlsx\n\n"), { long: true })).toContainEqual([
+      "File to upload",
+      `file ${FILE}`,
+    ]);
+  });
+
   test("the server words a title as the apps do, in every language (a push, a line on an outside chat)", () => {
     const requests = [
       { tool: "send_dm", title: "Message bea", params: { person: "bea" }, email: null, connector: null },

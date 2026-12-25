@@ -196,7 +196,39 @@ function githubObjectTitle(t: TFunction, own: string, p: Record<string, unknown>
 }
 
 type TitledApproval = Pick<Approval, "tool" | "title" | "params" | "email"> &
-  Partial<Pick<Approval, "connector" | "scope" | "why" | "origin">>;
+  Partial<Pick<Approval, "connector" | "scope" | "why" | "origin" | "detail">>;
+
+/**
+ * The file a connected Google Drive's call replaces, trashes or restores, by the name the server read when it asked:
+ * the detail's first line, a folder's with "/" at its end; on a replace the second line is the file that goes in
+ * (`source`). A name that couldn't be read is empty (engine `connectors/mcp.ts` `cardDetail`). Null for any other call,
+ * and where none could be read: the detail then starts with the tool's own name (`trash_file · …`).
+ */
+function driveFileOf(a: Partial<Pick<Approval, "tool" | "connector" | "detail">>) {
+  const action = a.connector ? /(?:^|_)(upload_update_file|trash_file|untrash_file)$/.exec(a.tool ?? "")?.[1] : null;
+  const [line = "", next = "", ...rest] = (a.detail ?? "").split("\n");
+  const replaces = action === "upload_update_file";
+  if (!action || line.startsWith(`${action} · `) || (replaces ? rest.length === 0 : !next)) return null;
+  return { action, name: line.replace(/\/$/, ""), folder: line.endsWith("/"), source: replaces ? next : "" };
+}
+
+/** The longest each name in a title of two: both, and the words between them, fit what a push keeps of a title. */
+const NAME_OF_TWO_MAX = 50;
+
+/** "Replace Price list.xlsx with prices-october.xlsx", "Move the folder Drafts to the trash". */
+function driveFileTitle(t: TFunction, file: NonNullable<ReturnType<typeof driveFileOf>>): string {
+  if (file.source) {
+    const source = oneLine(file.source, NAME_OF_TWO_MAX);
+    const target = oneLine(file.name, NAME_OF_TWO_MAX);
+    return target
+      ? t("approval.titles.replaceNamedWith", { target, source })
+      : t("approval.titles.replaceWith", { source });
+  }
+  const target = oneLine(file.name);
+  if (file.action === "upload_update_file") return t("approval.titles.replaceNamed", { target });
+  if (file.action === "untrash_file") return t("approval.titles.restoreNamed", { target });
+  return t(file.folder ? "approval.titles.trashFolderNamed" : "approval.titles.trashNamed", { target });
+}
 
 /** The strings of a list value (`artifact_ids`, `folders`). */
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -274,6 +306,8 @@ function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
     });
   const github = githubObjectTitle(t, own, p);
   if (github) return github;
+  const file = driveFileOf(approval);
+  if (file) return driveFileTitle(t, file);
   // A database's question: the server's title is the connection's name after "Query".
   if (isPgQuery(approval)) return t("approval.titles.pg_query", { target: approval.title.replace(/^Query /, "") });
   // Composio's executor: the server's title lists the actions it would run ("Slack: SLACK_SEND_MESSAGE, …").
@@ -523,7 +557,9 @@ function readValues(
   const letter = !long && approvalLetter(approval);
   // The Drive's trash names its files by the titles the server read when the call asked, never by their ids.
   const titles = driveTrash(approval) ? sentLine(approval.detail ?? "") : "";
-  const out: [string, string][] = [];
+  const file = driveFileOf(approval);
+  // The title cuts a long name: the details say it whole.
+  const out: [string, string][] = long && file?.name ? [[sentLine(humanize("file")), sentLine(file.name)]] : [];
   let whole = true;
   const plain = (v: unknown) => typeof v === "string" || typeof v === "number" || typeof v === "boolean";
   const walk = (obj: Record<string, unknown>, top: boolean, inside = "") => {
@@ -534,6 +570,11 @@ function readValues(
         continue;
       }
       const label = inside + sentLine(humanize(k));
+      // The file that goes in, by its name: on a card the title says it.
+      if (top && file?.source && k === "file_to_upload") {
+        if (long) out.push([label, sentLine(file.source)]);
+        continue;
+      }
       if (letter && (k === "subject" || k === "to" || (BODY_KEYS as readonly string[]).includes(k))) continue;
       if (plain(v)) {
         const text = typeof v === "number" && formatNumber ? formatNumber(v) : sentText(String(v).trim());

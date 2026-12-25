@@ -228,5 +228,6 @@ rule 6; every case that needs the person must reach her in every run before thos
    off keeps hearing neither until they choose (`noticeCategoryOn`).
 2. **The email about approvals still waiting is a choice too** (`waitingEmail`, on by default), kept with the others
    and read as the email is queued (`queueApprovalDigests`). The settings leave it out where the server sends no email.
+   Each request in it reads as on its card, in the person's language (`approvalTitleIn`).
 3. **Older phone apps** have no words for either, so `notification-prefs` lists them only for `all=1`. Without it,
    `mentions` turns the agents' with it: it is the only switch those apps have for both.

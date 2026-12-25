@@ -15455,6 +15455,24 @@
   "approval.titles.deleteNamed": {
     "value": "Delete {{target}}"
   },
+  "approval.titles.replaceNamed": {
+    "value": "Replace {{target}}"
+  },
+  "approval.titles.replaceNamedWith": {
+    "value": "Replace {{target}} with {{source}}"
+  },
+  "approval.titles.replaceWith": {
+    "value": "Replace a file with {{source}}"
+  },
+  "approval.titles.trashNamed": {
+    "value": "Move {{target}} to the trash"
+  },
+  "approval.titles.trashFolderNamed": {
+    "value": "Move the folder {{target}} to the trash"
+  },
+  "approval.titles.restoreNamed": {
+    "value": "Restore {{target}} from the trash"
+  },
   "approval.titles.vault_make_password": {
     "value": "Make a password"
   },
@@ -40922,6 +40940,15 @@
   },
   "toolNames.label.move_file_or_folder": {
     "value": "Move file"
+  },
+  "toolNames.label.upload_update_file": {
+    "value": "Replace file"
+  },
+  "toolNames.label.trash_file": {
+    "value": "Move to trash"
+  },
+  "toolNames.label.untrash_file": {
+    "value": "Restore from the trash"
   },
   "toolNames.label.copy_item": {
     "value": "Copy file"

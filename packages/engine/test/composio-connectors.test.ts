@@ -27,8 +27,10 @@ import {
   connectCustomServer,
   connectorListing,
   createAgent,
+  createChannel,
   createConnectorToolSource,
   createFileArtifact,
+  createScheduleToolSource,
   createToolGateway,
   ForbiddenError,
   handleComposioWebhook,
@@ -41,11 +43,13 @@ import {
   pendingConnectors,
   postPersonMessage,
   reconcileComposioConnectors,
+  refreshCustomServer,
   revokeConnection,
   saveCustomTools,
   syncCustomTools,
   type ToolContext,
   type UnlistedWhy,
+  updateAgent,
   ValidationError,
   withComposio,
 } from "../src";
@@ -95,11 +99,35 @@ async function world(options: { cap?: number } = {}) {
     },
     tool("GOOGLEDRIVE_CREATE_FOLDER"),
     tool("GOOGLEDRIVE_MOVE_FILE"),
+    {
+      slug: "GOOGLEDRIVE_UPLOAD_UPDATE_FILE",
+      description: "GOOGLEDRIVE_UPLOAD_UPDATE_FILE (fake)",
+      inputSchema: {
+        type: "object",
+        properties: {
+          fileId: { type: "string" },
+          addParents: { type: "string" },
+          removeParents: { type: "string" },
+          file_to_upload: {
+            type: "object",
+            file_uploadable: true,
+            properties: { name: { type: "string" }, mimetype: { type: "string" }, s3key: { type: "string" } },
+            required: ["name", "mimetype", "s3key"],
+          },
+        },
+        required: ["fileId", "file_to_upload"],
+      },
+      tags: ["updateHint"],
+    },
+    tool("GOOGLEDRIVE_TRASH_FILE", ["updateHint", "idempotentHint"]),
+    tool("GOOGLEDRIVE_UNTRASH_FILE", ["updateHint"]),
     tool("GOOGLEDRIVE_CREATE_COMMENT"),
     // It shares: it asks whatever Composio says (the entry's `ask`).
     tool("GOOGLEDRIVE_CREATE_PERMISSION", ["readOnlyHint"]),
-    // Not one of the entry's actions: never listed.
+    // Not the entry's actions: never listed.
     tool("GOOGLEDRIVE_EMPTY_TRASH", ["destructiveHint"]),
+    tool("GOOGLEDRIVE_UPDATE_FILE_PUT", ["updateHint"]),
+    tool("GOOGLEDRIVE_GOOGLE_DRIVE_DELETE_FOLDER_OR_FILE_ACTION", ["destructiveHint", "idempotentHint"]),
   ]);
   const signedIn = { email: "ana@acme.com" };
   fake.answer("GOOGLEDRIVE_GET_ABOUT", () => ({ user: { emailAddress: signedIn.email, displayName: "Ana" } }));
@@ -447,6 +475,10 @@ describe("connecting through Composio", () => {
     expect(level.create_folder).toEqual(["write", false]);
     // Composio said it only reads; it shares, so it asks.
     expect(level.create_permission).toEqual(["approval", true]);
+    // Replacing a file's content, the trash and the way back ask.
+    expect(level.upload_update_file).toEqual(["approval", true]);
+    expect(level.trash_file).toEqual(["approval", true]);
+    expect(level.untrash_file).toEqual(["approval", true]);
     // Tools are listed once per pinned version, whatever the accounts.
     expect(w.fake.state.toolLists).toEqual([`googledrive@${VERSION}`]);
   });
@@ -680,6 +712,143 @@ describe("tools through Composio", () => {
     if (path.type !== "result") throw new Error(`expected a result, got ${path.type}`);
     expect(path.output).toMatchObject({ isError: true, content: expect.stringContaining("upload_file") });
     expect(w.fake.state.uploads).toHaveLength(1);
+  });
+
+  test("replacing a Drive file and the trash follow the agent's approval setting", async () => {
+    const w = await world();
+    await w.connect("ana@acme.com");
+    const gateway = createToolGateway({
+      sources: [createConnectorToolSource({ ...w.deps, artifacts: f.artifactDeps })],
+    });
+    const file = await createFileArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
+      title: "Price list",
+      name: "prices.xlsx",
+      bytes: new Uint8Array([0x50, 0x4b, 0x03, 0x04]),
+      channelId: f.general.id,
+    });
+    const calls: [string, Record<string, unknown>][] = [
+      ["google_drive_upload_update_file", { fileId: "g1", file_to_upload: `file ${file.id}`, why: WHY }],
+      ["google_drive_trash_file", { file_id: "g2", why: WHY }],
+      ["google_drive_untrash_file", { file_id: "g2", why: WHY }],
+    ];
+    const outcomes = async () => {
+      const ctx = await runOf(f);
+      const types: string[] = [];
+      for (const [name, input] of calls) types.push((await call(gateway, ctx, name, input)).type);
+      return types;
+    };
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "risky" });
+    expect(await outcomes()).toEqual(["approval", "approval", "approval"]);
+    expect(w.fake.state.uploads).toEqual([]);
+
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "never" });
+    expect(await outcomes()).toEqual(["result", "result", "result"]);
+    expect(w.fake.state.executions.slice(-3)).toMatchObject([
+      { slug: "GOOGLEDRIVE_UPLOAD_UPDATE_FILE", args: { fileId: "g1", file_to_upload: { name: "prices.xlsx" } } },
+      { slug: "GOOGLEDRIVE_TRASH_FILE" },
+      { slug: "GOOGLEDRIVE_UNTRASH_FILE" },
+    ]);
+  });
+
+  test("a replace can't move the file: its folders are no arguments of an agent's, and a call with one is refused", async () => {
+    const w = await world();
+    await w.connect("ana@acme.com");
+    const source = createConnectorToolSource({ ...w.deps, artifacts: f.artifactDeps });
+    const ctx = await runOf(f);
+    const tools = new Map((await source.tools(ctx)).map((t) => [t.name, t.inputSchema]));
+    const replace = tools.get("google_drive_upload_update_file");
+    expect(Object.keys(replace?.properties as object)).toEqual(["fileId", "file_to_upload"]);
+    expect(replace?.required).toEqual(["fileId", "file_to_upload"]);
+    // Any other action keeps what Composio says it takes.
+    expect(tools.get("google_drive_move_file")).toEqual(tool("GOOGLEDRIVE_MOVE_FILE").inputSchema);
+
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "never" });
+    const gateway = createToolGateway({ sources: [source] });
+    for (const extra of [{ addParents: "p9" }, { removeParents: "p1" }]) {
+      const input = { fileId: "g1", file_to_upload: "file x", why: WHY, ...extra };
+      const refused = await call(gateway, await runOf(f), "google_drive_upload_update_file", input);
+      expect(refused).toMatchObject({ type: "result", output: { isError: true } });
+      expect(JSON.stringify(refused)).toContain(`input.${Object.keys(extra)[0]}: not allowed`);
+    }
+    expect(w.fake.state.executions.filter((e) => e.slug === "GOOGLEDRIVE_UPLOAD_UPDATE_FILE")).toEqual([]);
+  });
+
+  test("a card that replaces or trashes a Drive file names it, and still asks when its name can't be read", async () => {
+    const w = await world();
+    await w.connect("ana@acme.com");
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "risky" });
+    const gateway = createToolGateway({
+      sources: [
+        createConnectorToolSource({ ...w.deps, artifacts: f.artifactDeps }),
+        createScheduleToolSource({ pubsub: f.pubsub, context: f.context }),
+      ],
+    });
+    const detailOf = async (name: string, input: Record<string, unknown>) => {
+      const asked = await call(gateway, await runOf(f), name, { ...input, why: WHY });
+      if (asked.type !== "approval") throw new Error(`expected a card, got ${asked.type}`);
+      return asked.approval.detail;
+    };
+    const names: Record<string, object> = {
+      g1: { name: "Price list.xlsx", mimeType: "text/csv" },
+      g2: { response_data: { name: "Old\ndrafts", mimeType: "application/vnd.google-apps.folder" } },
+    };
+    w.fake.answer("GOOGLEDRIVE_GET_FILE_METADATA", (args: Record<string, unknown>) => names[String(args.fileId)] ?? {});
+    const fileOf = async (title: string, channelId: string) =>
+      (
+        await createFileArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
+          title,
+          name: "prices.xlsx",
+          bytes: new Uint8Array([0x50, 0x4b, 0x03, 0x04]),
+          channelId,
+        })
+      ).id;
+    // A replace names both: Google's file, then the workspace's that goes in, as the agent reads it.
+    const goesIn = await fileOf("prices-\noctober.xlsx", f.general.id);
+    const replace = (fileId: string, file: string) =>
+      detailOf("google_drive_upload_update_file", { fileId, file_to_upload: file });
+    expect(await replace("g1", `file ${goesIn}`)).toBe(
+      `Price list.xlsx\nprices- october.xlsx\nupload_update_file · fileId=g1 · file_to_upload=file ${goesIn}`,
+    );
+    // One it can't read, or that is no file: never named, and the card asks.
+    const board = await createChannel(f.db, f.owner.id, f.org.id, { name: "board", visibility: "private" });
+    const unread = await fileOf("Salaries.xlsx", board.id);
+    for (const file of [unread, crypto.randomUUID(), "file x"])
+      expect(await replace("g1", file)).toStartWith("Price list.xlsx\n\nupload_update_file · fileId=g1");
+    // Google's can't be read: the one that goes in still shows. Neither: only the call.
+    expect(await replace("gone", goesIn)).toStartWith("\nprices- october.xlsx\nupload_update_file · fileId=gone");
+    expect(await replace("gone", unread)).toStartWith("upload_update_file · fileId=gone");
+    expect(await detailOf("google_drive_trash_file", { file_id: "g2" })).toStartWith(
+      "Old drafts/\ntrash_file · file_id=g2",
+    );
+    expect(await detailOf("google_drive_untrash_file", { file_id: "g2" })).toStartWith("Old drafts/\nuntrash_file · ");
+    // One prepared for later says it too.
+    const later = {
+      tool: "google_drive_trash_file",
+      arguments: { file_id: "g1" },
+      when: new Date(Date.now() + 7_200_000).toISOString(),
+      title: "Tidy the folder",
+    };
+    expect(await detailOf("schedule_action", later)).toStartWith("Price list.xlsx\ntrash_file · file_id=g1");
+    // The id the call runs with is the one read, whatever else its input names.
+    expect(await detailOf("google_drive_trash_file", { file_id: "gone", fileId: "g1" })).toStartWith("trash_file · ");
+    w.fake.answer("GOOGLEDRIVE_GET_FILE_METADATA", new ComposioActionError("File not found", false));
+    expect(await detailOf("google_drive_trash_file", { file_id: "g3" })).toStartWith("trash_file · file_id=g3");
+  });
+
+  test("an action added to an entry reaches a connection made before it by reading its tools again", async () => {
+    const w = await world();
+    const { connection } = await w.connect("ana@acme.com");
+    const added = and(eq(schema.customTools.connectionId, connection.id), eq(schema.customTools.name, "trash_file"));
+    await f.db.delete(schema.customTools).where(added);
+    const links = w.fake.state.links.length;
+    const names = async () => {
+      const source = createConnectorToolSource({ ...w.deps, artifacts: f.artifactDeps });
+      return (await source.tools(await runOf(f))).map((t) => t.name);
+    };
+    expect(await names()).not.toContain("google_drive_trash_file");
+    await refreshCustomServer(w.deps, f.owner.id, f.org.id, connection.id);
+    expect(await names()).toContain("google_drive_trash_file");
+    expect(w.fake.state.links).toHaveLength(links);
   });
 
   test("a link anywhere in a file, under any key, is fetched only off our own network", async () => {

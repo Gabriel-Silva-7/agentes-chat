@@ -111,6 +111,13 @@ export function withDriveFileArgs(schema: Record<string, unknown>): Record<strin
   return { ...schema, properties };
 }
 
+/** An action's schema without the arguments its entry leaves out (`ComposioWay.without`), which a call can't send. */
+function withoutArgs(schema: Record<string, unknown>, out: readonly string[] = []): Record<string, unknown> {
+  if (out.length === 0 || !isRecord(schema.properties)) return schema;
+  const kept = Object.entries(schema.properties).filter(([name]) => !out.includes(name));
+  return { ...schema, properties: Object.fromEntries(kept), additionalProperties: false };
+}
+
 /**
  * An action as an MCP tool: our name for it, and Composio's hints read by our rules. It reads only when Composio says
  * so and nothing in it sends, deletes, pays or shares; it asks whenever Composio says it destroys (a post aside,
@@ -124,7 +131,7 @@ export function composioMcpTool(way: ComposioWay, tool: ComposioTool): McpTool {
   return {
     name: composioToolName(way, tool.slug),
     description: tool.description,
-    inputSchema: withDriveFileArgs(tool.inputSchema),
+    inputSchema: withDriveFileArgs(withoutArgs(tool.inputSchema, way.without?.[tool.slug])),
     readOnlyHint: !asks && tool.tags.includes("readOnlyHint") ? true : null,
     destructiveHint: asks ? true : null,
   };
