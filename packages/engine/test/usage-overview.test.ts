@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import type { PlanUsage } from "@agenteschat/adapters";
 import { and, eq, inArray, schema } from "@agenteschat/db";
+import { customModelId } from "@agenteschat/providers";
 import {
   budgetPeriodOf,
   createAgent,
@@ -203,6 +204,52 @@ test("a model only a plan lists has that plan's name and maker; one a brain didn
     ["minimax-m3", "MiniMax M3", "minimax"],
     ["opencode", null, "claude_code"],
   ]);
+});
+
+test("known custom deployments share the CLI and API model bucket while unknowns keep their own connection", async () => {
+  const { atlas, spend } = await scene();
+  const model = "claude-sonnet-5-5";
+  await spend(atlas.id, null, `${model}[1m]`, 4_000);
+  const [firstCall] = await f.db
+    .select({ runId: schema.usageRecords.runId })
+    .from(schema.usageRecords)
+    .where(eq(schema.usageRecords.agentId, atlas.id));
+  await spend(atlas.id, null, "claude-sonnet-5", 1_500);
+  await apiCall(atlas.id, 2_000, 0.01);
+  const keys = [crypto.randomUUID(), crypto.randomUUID()];
+  const unknowns = keys.map((id) => customModelId(id, "claude-sonnet-999"));
+  await f.db.insert(schema.usageRecords).values(
+    [...keys.map((id) => customModelId(id, model)), ...unknowns].map((id) => ({
+      orgId: f.org.id,
+      agentId: atlas.id,
+      runId: firstCall?.runId,
+      kind: "agent" as const,
+      provider: "custom",
+      model: id,
+      requestedModel: id,
+      inputTokens: 1_000,
+      outputTokens: 0,
+      costNanoUsd: 0,
+    })),
+  );
+  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id);
+  expect(view.models).toHaveLength(4);
+  expect(view.models[0]).toMatchObject({
+    key: model,
+    label: "Claude Sonnet 5.5",
+    provider: "anthropic",
+    tokens: 8_000,
+    responses: 1,
+  });
+  expect(view.models[0]?.usd).toBeCloseTo(0.018, 6);
+  expect(view.models.find((m) => m.key === "claude-sonnet-5")?.tokens).toBe(1_500);
+  expect(view.models.filter((m) => unknowns.includes(m.key))).toMatchObject([
+    { tokens: 1_000, responses: 1 },
+    { tokens: 1_000, responses: 1 },
+  ]);
+  expect(view.days.at(-1)?.tokens[model]).toBe(8_000);
+  expect(view.models.reduce((sum, m) => sum + m.tokens, 0)).toBe(view.tokens);
+  expect(view.billedUsd).toBe(0.01);
 });
 
 test("the answer: the plan the agents think with, lasting until it renews or not, and the other accounts in use", async () => {

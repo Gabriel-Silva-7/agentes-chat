@@ -20,7 +20,7 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
-import { catalogModelOf, modelInfo, nanoUsdToUsd } from "@agenteschat/providers";
+import { catalogModelOf, MODEL_CATALOG, modelInfo, nanoUsdToUsd, parseCustomModel } from "@agenteschat/providers";
 import { planModelById, planModelMaker } from "@agenteschat/providers/plans";
 import { agentAiStates } from "./ai-status";
 import { agentIdsWithDetails } from "./audience";
@@ -554,17 +554,27 @@ type Hours = Map<string, number[]>;
 
 /**
  * The runs that called a model in the rows of `where`, by the weekday and hour of their first call there on `zone`'s
- * clock: all of them, and each agent's, model's (as its rows name it) and account's (`ROW_KEY`). A run counts once in
- * each; one that used two models counts in both.
+ * clock: all of them, and each agent's, model's and account's (`ROW_KEY`). A run counts once in
+ * each; one that used two models counts in both. Model aliases merge before finding the first call.
  */
-async function runHours(db: Database, where: SQL | undefined, zone: string) {
+async function runHours(db: Database, where: SQL | undefined, zone: string, usage: readonly UsageRow[]) {
+  const aliases = new Map<string, { provider: string; model: string; key: string }>();
+  for (const row of usage) {
+    const { kind: provider, model } = row;
+    if (!model) continue;
+    const key = modelKeyOf(row);
+    if (key !== model) aliases.set(JSON.stringify([provider, model]), { provider, model, key });
+  }
   const known = (await knownZoneNames(db)).includes(zone.toLowerCase()) ? zone : "UTC";
   const rows = rowsOf<{ cut: "all" | "agent" | "source" | "model"; id: string; slot: number; n: number }>(
     await db.execute(sql`
       with calls as (
         select ${usageRecords.runId} as run_id, ${usageRecords.agentId} as agent_id, ${ROW_KEY} as source,
-          coalesce(${usageRecords.model}, ${usageRecords.provider}) as model, ${usageRecords.createdAt} as at
-        from ${usageRecords} where ${where} and ${usageRecords.runId} is not null
+          coalesce(alias.key, ${usageRecords.model}, ${usageRecords.provider}) as model, ${usageRecords.createdAt} as at
+        from ${usageRecords}
+        left join jsonb_to_recordset(${JSON.stringify([...aliases.values()])}::jsonb) as alias(provider text, model text, key text)
+          on alias.provider = ${usageRecords.provider} and alias.model = ${usageRecords.model}
+        where ${where} and ${usageRecords.runId} is not null
       ), runs as (
         select case when grouping(agent_id) = 0 then 'agent' when grouping(source) = 0 then 'source'
             when grouping(model) = 0 then 'model' else 'all' end as cut,
@@ -582,11 +592,9 @@ async function runHours(db: Database, where: SQL | undefined, zone: string) {
     model: new Map(),
   };
   for (const r of rows) {
-    // Two spellings of one model are one model.
-    const id = r.cut === "model" ? (catalogModelOf(r.id) ?? r.id) : r.id;
-    const hours = cuts[r.cut].get(id) ?? new Array<number>(WEEK_HOURS).fill(0);
+    const hours = cuts[r.cut].get(r.id) ?? new Array<number>(WEEK_HOURS).fill(0);
     hours[r.slot] = (hours[r.slot] ?? 0) + r.n;
-    cuts[r.cut].set(id, hours);
+    cuts[r.cut].set(r.id, hours);
   }
   return cuts;
 }
@@ -744,6 +752,14 @@ async function ownAiOf(db: Database, orgId: string): Promise<{ key: string; agen
  */
 const makerOf = (model: string, kind: string) => modelInfo(model)?.provider ?? planModelMaker(model) ?? kind;
 
+/** The connection in a custom id is irrelevant for a catalog match. Keep unknown deployments scoped to their key. */
+function modelKeyOf({ model, kind }: UsageRow) {
+  const deployment = kind === "custom" && model ? parseCustomModel(model)?.model : undefined;
+  if (!deployment) return catalogModelOf(model) ?? model ?? kind;
+  const catalogId = catalogModelOf(deployment);
+  return catalogId && Object.hasOwn(MODEL_CATALOG, catalogId) ? catalogId : (model ?? kind);
+}
+
 export async function orgUsageOverview(
   db: Database,
   userId: string,
@@ -770,12 +786,13 @@ export async function orgUsageOverview(
       sql`${usageRecords.provider} <> ${WEB_USAGE_PROVIDER}`,
       ...(only ? [only] : []),
     );
+  const usage = readUsageRows(db, orgId, new Date(span.from), { until: new Date(span.until) });
   const [ctx, money, rows, everyone, answered, ownAi] = await Promise.all([
     loadUsageContext(db, orgId),
     canViewCost(db, userId, orgId),
-    readUsageRows(db, orgId, new Date(span.from), { until: new Date(span.until) }),
-    // When the runs that called a model started; one account's are read below, once its logins are known.
-    account === null ? runHours(db, counted(span), zone) : NO_HOURS,
+    usage,
+    // Run counts use the same model aliases as the token totals. One account's counts wait for its logins below.
+    account === null ? usage.then((rows) => runHours(db, counted(span), zone, rows)) : NO_HOURS,
     // Every account's runs still, in one account's view.
     account === null
       ? []
@@ -844,7 +861,7 @@ export async function orgUsageOverview(
     account !== null && !chosen
       ? [NO_HOURS, [{ n: "0" }]]
       : await Promise.all([
-          account === null ? everyone : runHours(db, counted(span, only), zone),
+          account === null ? everyone : runHours(db, counted(span, only), zone, viewRows),
           db
             .select({
               n: sql<string>`coalesce(sum(${usageRecords.inputTokens}::bigint + ${usageRecords.outputTokens} + ${usageRecords.cacheReadTokens} + ${usageRecords.cacheWriteTokens}), 0)`,
@@ -863,7 +880,7 @@ export async function orgUsageOverview(
   for (const r of viewRows) {
     add(total, r);
     if (!r.plan) billed += r.costNano;
-    const key = catalogModelOf(r.model) ?? r.model ?? r.kind;
+    const key = modelKeyOf(r);
     const model = models.get(key) ?? { ...sumOf(), provider: makerOf(key, r.kind), agents: new Map() };
     add(model, r);
     const visible = !seen || seen.has(r.agentId);
