@@ -2364,6 +2364,87 @@ test.if(posix)("uploads and screenshots stay in the agent's folder", async () =>
   expect(await errorCode(() => t.act("screenshot", ["/tmp/out.png"]))).toBe("outside_workspace");
 });
 
+test.if(posix)(
+  "an upload aimed at a button that opens the file picker goes to the field the page asked with",
+  async () => {
+    /** Holds one frame of another site (`F1`). */
+    class PickerPage extends FakeSocket {
+      calls: [string, string | undefined, Record<string, unknown>][] = [];
+      override send(data: string) {
+        const msg = JSON.parse(data) as {
+          id: number;
+          method: string;
+          params: Record<string, unknown>;
+          sessionId?: string;
+        };
+        this.calls.push([msg.method, msg.sessionId, msg.params]);
+        if (msg.method === "Target.setAutoAttach" && !msg.sessionId) {
+          this.push({ method: "Target.attachedToTarget", params: { sessionId: "F1" } });
+        }
+        queueMicrotask(() => this.push({ id: msg.id, result: {} }));
+      }
+    }
+    const pages: PickerPage[] = [];
+    const t = setup({
+      pickerMs: 1000,
+      fetch: (async (url: string) =>
+        Response.json(
+          url.includes("/json/list") ? [{ id: "AB12", type: "page", url: "https://studio.example.com/" }] : [],
+        )) as unknown as typeof fetch,
+      connectPage: (url) => {
+        const p = new PickerPage(url);
+        pages.push(p);
+        queueMicrotask(() => p.onopen?.());
+        return p;
+      },
+    });
+    const clip = path.join(await t.folder(), "clip.mp4");
+    writeFileSync(clip, "x");
+    const clicks = () => t.logged().filter((l) => l.stdin.includes('"down"')).length;
+    await t.act("open", ["https://studio.example.com/"]);
+
+    // A file field: `agent-browser` fills it, and nothing is pressed.
+    expect(await t.act("upload", ["@e2", "clip.mp4"])).toMatchObject({ success: true });
+    expect(pages).toHaveLength(0);
+
+    t.page({
+      fail: { command: "upload", error: "CDP error (DOM.setFileInputFiles): Node is not a file input element" },
+      boxes: { "@e2": { x: 100, y: 200, width: 40, height: 20 } },
+      viewport: [1280, 800],
+    });
+    const answer = t.act("upload", ["@e2", "clip.mp4"]);
+    await Promise.race([answer, waitFor(() => clicks() === 1)]);
+    const tab = pages[0];
+    // The page and its frame both hold the picker back before the press.
+    expect(tab?.calls.filter(([m]) => m === "Page.setInterceptFileChooserDialog").map(([, s]) => s)).toEqual([
+      undefined,
+      "F1",
+    ]);
+    tab?.push({
+      method: "Page.fileChooserOpened",
+      sessionId: "F1",
+      params: { backendNodeId: 7, mode: "selectSingle" },
+    });
+    expect(await answer).toMatchObject({ success: true, data: { files: [clip] } });
+    expect(tab?.calls.at(-1)).toEqual(["DOM.setFileInputFiles", "F1", { files: [clip], backendNodeId: 7 }]);
+    expect(tab?.closed).toBe(true);
+
+    // Pressed, and the page asks for no file: said so, and nothing is sent.
+    expect(await t.act("upload", ["@e2", "clip.mp4"])).toMatchObject({
+      success: false,
+      error: expect.stringContaining("didn't open a file picker"),
+    });
+    expect(clicks()).toBe(2);
+    expect(pages[1]?.calls.some(([m]) => m === "DOM.setFileInputFiles")).toBe(false);
+    expect(pages[1]?.closed).toBe(true);
+
+    // Any other failure is the upload's own, and presses nothing.
+    t.page({ fail: { command: "upload", error: "Unknown ref: e2" } });
+    expect(await t.act("upload", ["@e2", "clip.mp4"])).toMatchObject({ success: false, error: "Unknown ref: e2" });
+    expect(clicks()).toBe(2);
+  },
+);
+
 test.if(posix)("the per-machine cap refuses one browser too many", async () => {
   const t = setup({ maxSessions: 1 });
   await t.act("open", ["https://a.example"]);
