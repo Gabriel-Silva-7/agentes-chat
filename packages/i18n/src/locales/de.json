@@ -8039,6 +8039,7 @@
     "leftOutBy_female": "Verworfen von {{name}}",
     "leftOut": "Verworfen",
     "reviewLine": {
+      "noReviewLegacy": "Die Änderung konnte zu diesem Zeitpunkt nicht geprüft werden.",
       "noAnswer": "Die Prüfung hat dazu keine Antwort gegeben.",
       "leftOut": "Die Prüfung sah keinen Grund, es jetzt anzuwenden.",
       "ruleRefused": "Die Regel, die es hinzufügen würde, wurde von den Inhaltsprüfungen abgelehnt.",

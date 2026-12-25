@@ -8348,6 +8348,7 @@
     "leftOutBy_female": "Scartato da {{name}}",
     "leftOut": "Scartato",
     "reviewLine": {
+      "noReviewLegacy": "Non è stato possibile verificare la modifica in quel momento.",
       "noAnswer": "La valutazione non ha dato una risposta su questo.",
       "leftOut": "La valutazione non ha visto motivi per applicarlo ora.",
       "ruleRefused": "La regola che aggiungerebbe è stata rifiutata dai controlli sui contenuti.",

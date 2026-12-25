@@ -8645,6 +8645,7 @@
     "leftOutBy_female": "Pominęła {{name}}",
     "leftOut": "Pominięte",
     "reviewLine": {
+      "noReviewLegacy": "Nie udało się wtedy sprawdzić tej zmiany.",
       "noAnswer": "Ocena nie dała w tej sprawie odpowiedzi.",
       "leftOut": "Ocena nie znalazła powodu, by zastosować to teraz.",
       "ruleRefused": "Reguła, którą by to dodało, została odrzucona przez kontrole treści.",

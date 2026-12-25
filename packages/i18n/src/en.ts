@@ -9181,6 +9181,7 @@ export const en = {
      * refused or didn't fit, nobody may make the change, or it couldn't be made as proposed.
      */
     reviewLine: {
+      noReviewLegacy: "The change couldn't be reviewed at the time.",
       noAnswer: "The review gave no answer about it.",
       leftOut: "The review saw no reason to apply it now.",
       ruleRefused: "The rule it would add was refused by the content checks.",

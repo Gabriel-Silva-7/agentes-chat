@@ -8337,6 +8337,7 @@
     "leftOutBy_female": "Écarté par {{name}}",
     "leftOut": "Écarté",
     "reviewLine": {
+      "noReviewLegacy": "La modification n’a pas pu être examinée à ce moment-là.",
       "noAnswer": "L'examen n'a donné aucune réponse à ce sujet.",
       "leftOut": "L'examen n'a vu aucune raison de l'appliquer maintenant.",
       "ruleRefused": "La règle qu'il ajouterait a été refusée par les vérifications de contenu.",

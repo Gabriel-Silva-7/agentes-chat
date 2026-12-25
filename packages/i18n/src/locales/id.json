@@ -7740,6 +7740,7 @@
     "leftOutBy_female": "Tidak diterapkan oleh {{name}}",
     "leftOut": "Tidak diterapkan",
     "reviewLine": {
+      "noReviewLegacy": "Perubahan ini tidak dapat ditinjau saat itu.",
       "noAnswer": "Peninjauan tidak memberi jawaban soal ini.",
       "leftOut": "Peninjauan tidak melihat alasan untuk menerapkannya sekarang.",
       "ruleRefused": "Aturan yang akan ditambahkannya ditolak oleh pemeriksaan konten.",

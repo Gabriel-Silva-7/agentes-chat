@@ -19811,6 +19811,9 @@
   "proposals.leftOut": {
     "value": "Left out"
   },
+  "proposals.reviewLine.noReviewLegacy": {
+    "value": "The change couldn't be reviewed at the time."
+  },
   "proposals.reviewLine.noAnswer": {
     "value": "The review gave no answer about it."
   },

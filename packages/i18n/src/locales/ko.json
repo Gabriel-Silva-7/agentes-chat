@@ -7714,6 +7714,7 @@
     "leftOutBy_female": "{{name}}이(가) 적용하지 않음",
     "leftOut": "적용 안 됨",
     "reviewLine": {
+      "noReviewLegacy": "당시에는 변경 사항을 검토할 수 없었습니다.",
       "noAnswer": "검토에서 이에 대한 답이 없었어요.",
       "leftOut": "검토 결과 지금 적용할 이유가 없었어요.",
       "ruleRefused": "추가될 규칙이 콘텐츠 검사에서 거부됐어요.",

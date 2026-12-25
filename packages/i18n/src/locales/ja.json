@@ -7716,6 +7716,7 @@
     "leftOutBy_female": "{{name}}が見送り",
     "leftOut": "見送り",
     "reviewLine": {
+      "noReviewLegacy": "その時点では変更内容を確認できませんでした。",
       "noAnswer": "確認からこの件についての回答がありませんでした。",
       "leftOut": "確認の結果、今は適用する理由がないと判断されました。",
       "ruleRefused": "追加されるはずのルールは、内容のチェックで拒否されました。",
