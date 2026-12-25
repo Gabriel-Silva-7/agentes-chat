@@ -2301,11 +2301,11 @@ export interface ApiClient {
       slug: string,
       access: Partial<WikiAccess> & Pick<WikiAccess, "audience">,
     ): Promise<WikiPage>;
-    /** A folder's audience, and the closest limited folder above it. */
+    /** A folder's audience, the closest limited folder above it and the agent that wrote most of its pages. */
     folderAudience(
       orgId: string,
       folder: string,
-    ): Promise<{ own: WikiFolderAudience | null; above: WikiFolderAudience | null }>;
+    ): Promise<{ own: WikiFolderAudience | null; above: WikiFolderAudience | null; writerAgentId?: string | null }>;
     /** Reaches the pages in it and its subfolders, and the pages that land in it later. */
     setFolderAudience(orgId: string, folder: string, access: WikiAccess): Promise<{ folder: string; pages: number }>;
     /** To the trash (restored from the Lixeira for 30 days). */

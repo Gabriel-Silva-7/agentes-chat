@@ -2229,6 +2229,34 @@ export async function setWikiPageAudience(
   return view;
 }
 
+/**
+ * The active agent that wrote text in more than half of the live pages `userId` sees in `folder` and its subfolders, if
+ * there is one. A rename, a move, new tags and the links another page's rename rewrites are versions too, but not text.
+ */
+export async function getWikiFolderWriter(db: Database, userId: string, orgId: string, folder: string) {
+  const live = and(
+    eq(wikiPages.orgId, orgId),
+    isNull(wikiPages.deletedAt),
+    inFolder(cleanFolder(folder)),
+    visibleTo({ type: "person", userId }),
+  );
+  const v = wikiPageVersions;
+  const wroteText = sql`${v.note} not like 'link updated: "%' and ${v.body} is distinct from (
+    select prev.body from wiki_page_versions prev where prev.page_id = ${v.pageId} and prev.version = ${v.version} - 1)`;
+  const pages = sql<number>`count(distinct ${v.pageId})`;
+  const [row] = await db
+    .select({ id: agents.id })
+    .from(v)
+    .innerJoin(wikiPages, eq(wikiPages.id, v.pageId))
+    .innerJoin(agents, eq(sql`${agents.id}::text`, v.authorId))
+    .where(and(live, eq(v.authorType, "agent"), eq(agents.orgId, orgId), isNull(agents.archivedAt), wroteText))
+    .groupBy(agents.id)
+    .having(sql`${pages} * 2 > (${db.select({ n: sql`count(*)` }).from(wikiPages).where(live)})`)
+    .orderBy(desc(pages), agents.id)
+    .limit(1);
+  return row?.id ?? null;
+}
+
 /** The audience set on `folder` itself, and the closest one above it (for the dialog). */
 export async function getWikiFolderAudience(db: Database, userId: string, orgId: string, folder: string) {
   const membership = await requireAudienceChooser(db, userId, orgId);
