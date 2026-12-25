@@ -30,7 +30,7 @@ import { ConsoleDecoder } from "./console-text";
 import { RunnerError } from "./errors";
 import { killTree } from "./exec";
 import { cliSpawn, envValue, OPENCODE_BIN } from "./executors";
-import { CODEX_MCP_ENV, CODEX_MCP_SERVER, redactDeep } from "./mcp";
+import { CODEX_MCP_ENV, redactDeep } from "./mcp";
 import { resolveForAgent } from "./paths";
 import type { Spawn } from "./scope-gate";
 import { agentSecrets } from "./secrets";
@@ -157,8 +157,10 @@ export const opencodeHomePlanted = (home: string) =>
 /** The env name an account's key reaches the `opencode` provider through. */
 export const OPENCODE_KEY_ENV = "OPENCODE_API_KEY";
 
+export const OPENCODE_MCP_SERVER = "ag";
+
 /** Our bridge's tools as OpenCode names them (`<server>_<tool>`). */
-const BRIDGE_PREFIX = `${CODEX_MCP_SERVER}_`;
+const BRIDGE_PREFIX = `${OPENCODE_MCP_SERVER}_`;
 
 /**
  * OpenCode's permissions for a profile (ADR 0053 §3): `plan` reads only; nothing reaches outside the turn's folder.
@@ -220,15 +222,17 @@ export type AcpMcpServer =
 export function opencodeBridge(input: {
   runId: string;
   token: string;
+  name?: string;
   url?: string;
   command?: string[];
   socketPath?: string;
   runnerHome: string;
 }): AcpMcpServer {
+  const name = input.name ?? OPENCODE_MCP_SERVER;
   if (input.url) {
     return {
       type: "http",
-      name: CODEX_MCP_SERVER,
+      name,
       url: input.url,
       headers: [{ name: "Authorization", value: `Bearer ${input.token}` }],
     };
@@ -236,7 +240,7 @@ export function opencodeBridge(input: {
   const [command = "agentes-runner", ...args] = input.command ?? [];
   const [tokenEnv, socketEnv, homeEnv] = CODEX_MCP_ENV;
   return {
-    name: CODEX_MCP_SERVER,
+    name,
     command,
     args: [...args, "mcp", "--run", input.runId],
     env: [
@@ -497,9 +501,9 @@ export interface OpencodeTurnOptions {
   exitGraceMs?: number;
 }
 
-/** The session key: per account and folder (a resumed OpenCode session keeps the folder it started in). */
+/** The session key: per account, folder and bridge name (a session keeps the folder and tool names it started with). */
 export const opencodeSessionKey = (sessionId: string, account: string | undefined, cwd: string) =>
-  `${codexThreadKey(sessionId, account)}|${cwd}`;
+  `${codexThreadKey(sessionId, account)}|${cwd}|${OPENCODE_MCP_SERVER}`;
 
 /** The env one turn's `opencode acp` runs with (see the header). */
 export function opencodeTurnEnv(input: {
