@@ -1,5 +1,5 @@
 import { providerAppealUrl } from "@agenteschat/adapters";
-import { and, type Executor, eq, isNull, notInArray, type SQL, schema, sql } from "@agenteschat/db";
+import { and, type Executor, eq, inArray, isNull, notInArray, or, type SQL, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { PROVIDERS, type ProviderCause, ProviderError, providerCause } from "@agenteschat/providers";
@@ -13,7 +13,7 @@ import { queueTaskWorkEnded } from "./issue-work";
 import { recordRunFinished } from "./operator-events";
 import { runState } from "./run-state";
 import { markSetupUsed } from "./setup-checklist";
-import { standingErrorDetail } from "./standing";
+import { BILLING_HOLDS, standingErrorDetail, standingText } from "./standing";
 import { cliErrorWords, redactCredentials } from "./tool-detail";
 import type { ToolContext } from "./tools/types";
 
@@ -500,6 +500,49 @@ export const noAiWhySql = sql<{ code?: string; model?: string } | null>`(case wh
   (select ${agentRunSteps.data} from ${agentRunSteps} where ${agentRunSteps.runId} = agent_runs.id
   and ${agentRunSteps.kind} = 'error' and ${agentRunSteps.data}->>'reason' = 'no_ai'
   order by ${agentRunSteps.seq} desc limit 1) end)`;
+
+/**
+ * A failed run the money behind it stopped: its provider's account has no credit left, or the workspace's plan does (a
+ * billing hold, a kept message's `plan_hold` included). Built on each call: this file and `standing.ts` import each
+ * other's neighbours.
+ */
+export const creditStopSql = () =>
+  sql<boolean>`coalesce(agent_runs.status = 'failed' and (agent_runs.error like 'provider_error: no_credit@%'
+    or agent_runs.error like 'gave_up: no_credit@%'
+    or agent_runs.error in (${sql.join(
+      BILLING_HOLDS.map((reason) => sql`${standingText({ state: "hold", notice: "shown", reason })}`),
+      sql`, `,
+    )})
+    or ${noAiWhySql}->>'code' = 'plan_hold'), false)`;
+
+/**
+ * A `no_ai` run that resumed (after an approval or a question) or met a signed-out tool in a later turn may
+ * have done things; starting it over would do them again, and deleting it would take its approvals,
+ * questions and steps with it.
+ */
+const WORK_STEPS = ["tool_call", "message", "approval"] as const;
+
+/**
+ * A tool call that only looked: a tool directory's search, or one of our own read tools. There is no read-only mark on
+ * a tool, so these are named; anything else (a connected app's tool, a computer's command, a write) may have changed
+ * something.
+ */
+const LOOKED_ONLY = sql`coalesce(${agentRunSteps.data}->>'name' like '%find_tools' or (${agentRunSteps.data}->'builtIn' = 'true'::jsonb
+  and ${agentRunSteps.data}->>'name' ~ ${"^(web_search|web_fetch|read_\\w+|list_\\w+|search_\\w+|notebook_read|load_skill|set_status|say_now)$"}), false)`;
+
+/** SQL: a step that did something. `lookedCounts`: so does a call that only looked. */
+export const workStep = (lookedCounts: boolean) =>
+  lookedCounts
+    ? inArray(agentRunSteps.kind, [...WORK_STEPS])
+    : or(
+        inArray(agentRunSteps.kind, ["message", "approval"]),
+        and(eq(agentRunSteps.kind, "tool_call"), sql`not ${LOOKED_ONLY}`),
+      );
+
+/** The step a failed run keeps once another run went on from it: the task manager stops listing it. */
+export const wentOnSql = (runId: SQL) =>
+  sql`exists (select 1 from ${agentRunSteps} go where go.run_id = ${runId} and go.kind = 'context'
+    and go.data->>'continuedRunId' is not null)`;
 
 /**
  * The stable code (and params) of a run's stored `error`, for the app to

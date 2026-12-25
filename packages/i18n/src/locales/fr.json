@@ -4762,6 +4762,8 @@
     "resumed": "{{agent}} a repris le travail",
     "ended": "Ce travail s'est terminé avant de reprendre",
     "canceled": "Annulé. Ça ne s'exécutera pas quand la limite se renouvellera.",
+    "tryNow": "Réessayer maintenant",
+    "trying": "Nouvelle tentative en cours",
     "dontRun": "Ne pas exécuter",
     "dontRunThese": "Ne pas exécuter ces {{count}}",
     "dontRunHint": "Annuler, rien ne s'exécutera quand la limite se renouvellera",
@@ -4995,6 +4997,7 @@
       "updated": "A modifié {{fields}} de la routine <b>{{name}}</b>",
       "updated_paused": "A mis en pause la routine <b>{{name}}</b>",
       "updated_resumed": "A relancé la routine <b>{{name}}</b>",
+      "updated_ended": "A terminé la routine <b>{{name}}</b> : son objectif est atteint",
       "deleted": "A supprimé la routine <b>{{name}}</b>"
     },
     "channel": {
@@ -8337,6 +8340,7 @@
     "leftOutBy_female": "Écarté par {{name}}",
     "leftOut": "Écarté",
     "reviewLine": {
+      "noReviewLegacy": "La modification n’a pas pu être examinée à ce moment-là.",
       "noAnswer": "L'examen n'a donné aucune réponse à ce sujet.",
       "leftOut": "L'examen n'a vu aucune raison de l'appliquer maintenant.",
       "ruleRefused": "La règle qu'il ajouterait a été refusée par les vérifications de contenu.",
@@ -10082,6 +10086,7 @@
     "work": {
       "label": "Travail de {{name}}",
       "label_female": "Travail de {{name}}",
+      "downstream": "Travail délégué",
       "runningTitle": "{{name}} y travaille",
       "runningTitle_female": "{{name}} y travaille",
       "waitingTitle": "{{name}} vous attend",
@@ -10921,7 +10926,8 @@
       "agent_archived": "En pause : l'agent a été archivé",
       "agent_not_in_channel": "En pause : l'agent n'est plus dans le canal",
       "audience": "En pause : la personne qui l'a créée ne peut plus parler à l'agent",
-      "failing": "En pause : elle a échoué 5 fois de suite"
+      "failing": "En pause : elle a échoué 5 fois de suite",
+      "done": "Terminée : son objectif est atteint"
     },
     "fix": {
       "add_agent": "Ajouter l'agent au canal",
@@ -19399,7 +19405,8 @@
       "notRestartable": "Cette réponse avait déjà commencé, elle ne peut donc pas repartir de zéro. Renvoyez votre message.",
       "notRestartableVoice": "Cette réponse avait déjà commencé, elle ne peut donc pas repartir de zéro. Enregistrez à nouveau votre message.",
       "cancelForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent l'arrêter.",
-      "answerForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent faire cela."
+      "answerForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent faire cela.",
+      "retryMayCharge": "Réessayer maintenant pourrait consommer l'usage payant du titulaire de l'abonnement. Le travail reprendra à la réinitialisation de la limite."
     },
     "artifact": {
       "fileTooLarge": "Le fichier dépasse {{max}}, la limite par fichier.",
@@ -22419,9 +22426,8 @@
       "provider_timeout": "Pas de réponse de {{provider}} à temps.",
       "provider_unreachable": "La connexion de notre serveur à {{provider}} a échoué."
     },
-    "continueInThread": "Continuer dans un fil",
-    "continueInThisThread": "Continuer dans ce fil",
-    "backToMain": "Continuer dans la discussion principale",
+    "postInThread": "Publier l’avancement dans un fil",
+    "postInMain": "Publier l’avancement dans la discussion",
     "moveFailed": "Impossible de déplacer cette tâche pour le moment.",
     "viewQuestion": "Voir la question",
     "viewApproval": "Voir la demande",
@@ -25134,6 +25140,7 @@
       "stopped": "Vous l'avez arrêtée",
       "stoppedBy": "{{name}} l'a arrêtée",
       "failed": "N'a pas abouti",
+      "noCredit": "Arrêtée, plus de crédit",
       "returnCanceled": "Suivi annulé",
       "returnCanceledYou": "Vous avez annulé le suivi",
       "returnCanceledBy": "Suivi annulé par {{name}}"

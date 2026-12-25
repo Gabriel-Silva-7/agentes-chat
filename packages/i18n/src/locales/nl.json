@@ -4604,6 +4604,8 @@
     "resumed": "{{agent}} heeft het werk weer opgepakt",
     "ended": "Dit werk is beëindigd voordat het werd opgepakt",
     "canceled": "Geannuleerd. Het draait niet als de limiet opnieuw begint.",
+    "tryNow": "Nu proberen",
+    "trying": "Wordt nu geprobeerd",
     "dontRun": "Niet uitvoeren",
     "dontRunThese": "Deze {{count}} niet uitvoeren",
     "dontRunHint": "Annuleren: er draait niets als de limiet opnieuw begint",
@@ -4829,6 +4831,7 @@
       "updated": "{{fields}} van routine <b>{{name}}</b> gewijzigd",
       "updated_paused": "Routine <b>{{name}}</b> gepauzeerd",
       "updated_resumed": "Routine <b>{{name}}</b> hervat",
+      "updated_ended": "Routine <b>{{name}}</b> beëindigd: het doel is bereikt",
       "deleted": "Routine <b>{{name}}</b> verwijderd"
     },
     "channel": {
@@ -8075,6 +8078,7 @@
     "leftOutBy_female": "Niet toegepast door {{name}}",
     "leftOut": "Niet toegepast",
     "reviewLine": {
+      "noReviewLegacy": "De wijziging kon op dat moment niet worden beoordeeld.",
       "noAnswer": "De beoordeling gaf hierover geen antwoord.",
       "leftOut": "De beoordeling zag geen reden om het nu toe te passen.",
       "ruleRefused": "De regel die het zou toevoegen, werd door de inhoudscontroles geweigerd.",
@@ -9787,6 +9791,7 @@
     "work": {
       "label": "Werk van {{name}}",
       "label_female": "Werk van {{name}}",
+      "downstream": "Gedelegeerd werk",
       "runningTitle": "{{name}} werkt eraan",
       "runningTitle_female": "{{name}} werkt eraan",
       "waitingTitle": "{{name}} wacht op jou",
@@ -10608,7 +10613,8 @@
       "agent_archived": "Gepauzeerd: de agent is gearchiveerd",
       "agent_not_in_channel": "Gepauzeerd: de agent zit niet meer in het kanaal",
       "audience": "Gepauzeerd: wie hem maakte, kan niet meer met de agent praten",
-      "failing": "Gepauzeerd: het werkte 5 keer op rij niet"
+      "failing": "Gepauzeerd: het werkte 5 keer op rij niet",
+      "done": "Beëindigd: het doel is bereikt"
     },
     "fix": {
       "add_agent": "De agent aan het kanaal toevoegen",
@@ -18837,7 +18843,8 @@
       "notRestartable": "Dit antwoord was al begonnen, dus het kan niet opnieuw beginnen. Stuur je bericht opnieuw.",
       "notRestartableVoice": "Dit antwoord was al begonnen, dus het kan niet opnieuw beginnen. Neem je bericht opnieuw op.",
       "cancelForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan het stoppen.",
-      "answerForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan dit doen."
+      "answerForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan dit doen.",
+      "retryMayCharge": "Nu proberen kan betaald gebruik van de eigenaar van het abonnement kosten. Het werk gaat verder als de limiet is gereset."
     },
     "artifact": {
       "fileTooLarge": "Het bestand is groter dan {{max}}, de limiet per bestand.",
@@ -21798,9 +21805,8 @@
       "provider_timeout": "Geen tijdig antwoord van {{provider}}.",
       "provider_unreachable": "De verbinding van onze server met {{provider}} is mislukt."
     },
-    "continueInThread": "Doorgaan in een thread",
-    "continueInThisThread": "Doorgaan in deze thread",
-    "backToMain": "Doorgaan in de hoofdchat",
+    "postInThread": "Voortgang in een thread plaatsen",
+    "postInMain": "Voortgang in de chat plaatsen",
     "moveFailed": "Deze taak kan nu niet worden verplaatst.",
     "viewQuestion": "Vraag bekijken",
     "viewApproval": "Verzoek bekijken",
@@ -24475,6 +24481,7 @@
       "stopped": "Door jou gestopt",
       "stoppedBy": "Door {{name}} gestopt",
       "failed": "Niet afgemaakt",
+      "noCredit": "Gestopt, tegoed op",
       "returnCanceled": "Opvolging geannuleerd",
       "returnCanceledYou": "Je hebt de opvolging geannuleerd",
       "returnCanceledBy": "Opvolging geannuleerd door {{name}}"

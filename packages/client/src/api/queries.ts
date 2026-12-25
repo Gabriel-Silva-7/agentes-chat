@@ -5056,6 +5056,16 @@ export function useCancelUsageQueue(orgId: string, agentId: string) {
   });
 }
 
+/** "Try now" on a plan limit's note: what the agent has waiting there asks the plan again. */
+export function useRetryUsageQueue(orgId: string, agentId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.agents.retryUsageQueue(orgId, agentId),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.agentStatus(orgId) }),
+  });
+}
+
 /**
  * Each agent's presence and line (ADR 0084). Refetched on `agent.status`, and every 2 minutes while the realtime
  * socket is open (30 s while it isn't): presence also follows time (`agentStatusQuery`).
@@ -7238,7 +7248,12 @@ export const useIssue = (orgId: string, number: number, enabled = true) => {
     enabled,
     queryKey: keys.issue(orgId, number),
     queryFn: () => api.issues.get(orgId, number),
-    refetchInterval: (query) => (query.state.data?.work && query.state.data.work.state !== "stalled" ? 10_000 : false),
+    refetchInterval: (query) =>
+      query.state.data?.work && query.state.data.work.state !== "stalled"
+        ? 10_000
+        : query.state.data?.downstream?.length
+          ? 30_000
+          : false,
   });
 };
 
@@ -10862,7 +10877,7 @@ export function useStopTasks(orgId: string) {
   });
 }
 
-/** Continuar agora on runs paused near a limit (the task manager's line over them). */
+/** Continues runs paused near a limit (the task manager's line over them) or stopped for lack of credit. */
 export function useContinueTasks(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();

@@ -663,6 +663,8 @@ export function buildEngine(o: EngineOptions) {
         judge: context.judge,
         tools: () => tools,
         gif: createAgentGifPoster(adapters.gifs),
+        artifacts,
+        routines: actionServices.routines,
       }),
       // A routine's agent writes its work as a script, proved against its own firings (ADR 0317).
       createRoutineScriptToolSource({ tools: () => tools, judge: context.judge }),

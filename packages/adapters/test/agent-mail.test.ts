@@ -553,6 +553,24 @@ describe("drafts", () => {
     expect(ms.sent).toHaveLength(1);
   });
 
+  test("its files go as base64, also on the unsent draft it takes over, whose own leave", async () => {
+    const { ms, mail, answer, inboxId, threadId, emailId } = await setup();
+    const file = (name: string) => ({
+      filename: name,
+      contentType: "text/plain",
+      data: new TextEncoder().encode(name),
+    });
+    const wire = (name: string) => ({ filename: name, content_type: "text/plain", content: btoa(name) });
+    const first = await mail.createDraft({ inboxId, ...content, attachments: [file("a.txt")] });
+    await mail.sendDraft({ inboxId, draftId: first.draftId, key: "1" });
+    ms.state.holdReplies = ["private_code"];
+    await mail.reply({ ...answer, text: "Old words", key: "old" });
+    const answers = { threadId, emailId };
+    const next = await mail.createDraft({ inboxId, ...content, answers, attachments: [file("b.txt"), file("c.txt")] });
+    await mail.sendDraft({ inboxId, draftId: next.draftId, key: "2" });
+    expect(ms.sent.map((s) => s.attachments)).toEqual([[wire("a.txt")], [wire("b.txt"), wire("c.txt")]]);
+  });
+
   test("the unsent draft that already answers an email gets this one's words and recipients", async () => {
     const { ms, mail, answer, inboxId, threadId, emailId } = await setup();
     ms.state.holdReplies = ["private_code"];

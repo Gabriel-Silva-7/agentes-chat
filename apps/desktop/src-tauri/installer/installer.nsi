@@ -899,6 +899,10 @@ Section Install
     Call WaitForFile
   {{/each}}
 
+  ; agentes.chat: the web app's files carry their content in their names, so the version here would leave its own beside the
+  ; new ones at every update, and the uninstaller would not know them. Every file to replace can be written by now.
+  RMDir /r "$INSTDIR\web"
+
   ; agentes.chat: one line while the files are copied, not each file's name.
   SetDetailsPrint textonly
   DetailPrint "$(copyingFiles)"

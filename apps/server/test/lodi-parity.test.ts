@@ -634,6 +634,7 @@ const LODI: Record<string, string> = {
   "PUT /agent-lines": "propose_settings_change",
   "PUT /agents/:agentId/skills": "propose_settings_change",
   "POST /agents/:agentId/usage-queue/cancel": `${ACTION}stop_work`,
+  "POST /agents/:agentId/usage-queue/retry": `${ACTION}continue_work`,
   "POST /runs/:runId/cancel": `${ACTION}stop_work`,
   "POST /runs/:runId/continue": `${ACTION}continue_work`,
   "POST /task-manager/continue": `${ACTION}continue_work`,

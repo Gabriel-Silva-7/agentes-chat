@@ -299,6 +299,11 @@ describe("a routine's state and its one-tap fix", () => {
     expect(
       routineStateWords(state({ state: "paused", active: false, pausedReason: "agent_not_in_channel" })),
     ).toMatchObject({ key: "routines.pausedReason.agent_not_in_channel", tone: "waiting" });
+    // Its agent ended it: nothing is wrong, so nothing asks for attention.
+    expect(routineStateWords(state({ state: "paused", active: false, pausedReason: "done" }))).toMatchObject({
+      key: "routines.pausedReason.done",
+      tone: "neutral",
+    });
     // Paused by a person, or for a reason the app doesn't know: a plain pause.
     expect(routineStateWords(state({ state: "paused", active: false }))).toMatchObject({
       key: "routines.state.paused",

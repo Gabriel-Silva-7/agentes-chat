@@ -940,3 +940,30 @@ test("sending on hold and a domain that broke are in the inbox by name, and open
   await click(button("Open"));
   expect(router.state.location.pathname).toContain("/settings/email");
 });
+
+test("a file the agent attached opens from its name for who sees it in the Drive; a received one is only named", async () => {
+  await open(TAB, {
+    change: (mail) => {
+      const out = mail.conversations.get("quote")?.items.find((i) => i.direction === "out");
+      if (!out) throw new Error("no sample");
+      out.attachments = [{ id: "not-mine", version: 1, name: "salaries.xlsx", size: 5 }];
+    },
+  });
+  await click(button(/Quote for 40 desk chairs/));
+  expect(shown()).toContain("salaries.xlsx");
+  expect(screen().queryByRole("button", { name: "salaries.xlsx" })).toBeNull();
+  cleanup();
+  await open(TAB, {
+    change: (mail, state) => {
+      const out = mail.conversations.get("quote")?.items.find((i) => i.direction === "out");
+      if (!out) throw new Error("no sample");
+      void state.drive?.upload(ORG_ID, new File(["Tea 4"], "prices.txt", { type: "text/plain" })).then(({ id }) => {
+        out.attachments = [{ id, version: 1, name: "prices.txt", size: 5 }];
+      });
+    },
+  });
+  await click(button(/Quote for 40 desk chairs/));
+  expect(screen().queryByRole("button", { name: "quote-1042.pdf" })).toBeNull();
+  await click(button("prices.txt"));
+  expect(screen().getAllByRole("dialog").at(-1)?.textContent).toContain("Tea 4");
+});

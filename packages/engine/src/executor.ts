@@ -123,6 +123,7 @@ import {
   forgetModelLimit,
   forgetPlanLimit,
   type ModelScope,
+  mayAskPlanAgain,
   movedSession,
   NO_AI_CODES,
   NO_INTERNET_CODES,
@@ -381,7 +382,7 @@ import { computerBackSoon, type MachineCaller } from "./machine-hub";
 import { TASK_OFFLINE_GRACE_MS } from "./machine-tasks";
 import { wakeForRuns } from "./machine-wake";
 import { getMachine, platformRecovering, reconnectEnds, reconnectedWithin } from "./machines";
-import { ownTypedSql } from "./message-origin";
+import { asksAsPersonSql } from "./message-origin";
 import { PLACE_KEPT_MS } from "./message-place";
 import {
   getMessage,
@@ -594,6 +595,7 @@ import { slowMarks, type TurnTrace, turnRecorder } from "./turn-trace";
 import {
   budgetUsedPercent,
   continuesPastPlan,
+  dropPlanAsks,
   isLongWork,
   joinUsageNote,
   LINE_SAFETY_MS,
@@ -1054,8 +1056,10 @@ export interface Transcript {
   /**
    * Since when (ms) this run waits on usage, across its re-parks, and how far along the re-checks of an unknown
    * reset it is (`LIMIT_LADDER_MS`); `noticed`: its owner heard that the reset is still unknown. Gone once a turn runs.
+   * `asked`: a person asked it to try its plan again now (`resumePlanWaits`), whatever the plan's stored reading says.
+   * On the run, not its job, so it outlives a wait for room or for its computer; gone once its plan refuses.
    */
-  usageWait?: { since: number; step: number; noticed?: boolean; parkedAt?: number; resetsAt?: string };
+  usageWait?: { since: number; step: number; noticed?: boolean; parkedAt?: number; asked?: true };
   /**
    * The provider failed every attempt with a retryable error (I5): the run is parked on `OUTAGE_PARK`'s ladder
    * (`waitId`: the job that resumes it, at `at`) since `since` (ms), `n` times so far. Cleared by the next model call
@@ -1193,6 +1197,8 @@ export interface Transcript {
    * (the model brain reads it at the end of `messages`). Taken by the first turn.
    */
   continued?: { prompt: string };
+  /** It goes on from another run's conversation, which had worked before this one's first step (`didWork`). */
+  goesOn?: true;
   /** The GitHub repository this run last worked in (`owner/name`), for "Trabalhando em" and Atividade. */
   repo?: string;
   /** A GitHub repository the run was refused (not in the agent's list): Atividade offers to add it. */
@@ -4469,6 +4475,7 @@ async function executeRunInner(
       codeSession: ctx.codeSession ?? null,
       routineModel,
       noKey,
+      askedNow: kept.usageWait?.asked,
     });
   brainPlan = await planOfRun(transcript, transcript.standInRefused === true);
   /** The key stands in from this claim's start, and answered no turn of this run yet (`backToOwnBrain`). */
@@ -4511,10 +4518,19 @@ async function executeRunInner(
   // (the one there isn't on its disk), the conversation so far in its first prompt.
   const spilled = transcript.spill;
   const homeSession = brainPlan.kind !== "model" ? brainPlan.session : undefined;
+  /**
+   * The plan on its own computer, for a run that spilled over in an earlier claim (it waited for room there) and has
+   * no turn there yet: that computer still may turn out unable to think for it (`brainUnavailable`).
+   */
+  let spilledFrom: BrainPlan | null = null;
   if (spilled && homeSession) {
     const there = await spillPlan(deps, agent, brainPlan, spilled.to, homeSession);
-    if (there) brainPlan = there;
-    else {
+    if (there) {
+      // Another session: the run's own id is the one it opens on the computer that helps.
+      if (run.turns === 0 && !homeSession.resume)
+        spilledFrom = { ...brainPlan, session: { ...homeSession, id: Bun.randomUUIDv7() } };
+      brainPlan = there;
+    } else {
       const fresh = Bun.randomUUIDv7();
       await db.update(agentRuns).set({ brainSessionId: fresh }).where(eq(agentRuns.id, run.id));
       brainPlan = { ...brainPlan, session: { ...homeSession, id: fresh, resume: false } };
@@ -4538,6 +4554,7 @@ async function executeRunInner(
             moved.to,
             isRightHand(agent) ? await rightHandPerson(db, agent, run) : null,
             isRightHand(agent) ? null : await runAsker(db, agent, run),
+            transcript.usageWait?.asked,
           )
         : null;
     const cut = transcript.interruptedTurn;
@@ -4649,6 +4666,14 @@ async function executeRunInner(
     if (autoBrain) {
       const model = autoPlanModel(brainPlan.account?.provider, brainPlan.model, brainPlan.usage);
       if (model) brainPlan = { ...brainPlan, model };
+    }
+    // Back on its own computer it thinks with the same choice, mapped onto the plan there.
+    if (spilledFrom) {
+      spilledFrom = withAuto(agent, spilledFrom, applied).plan;
+      const model = autoBrain
+        ? autoPlanModel(spilledFrom.account?.provider, spilledFrom.model, spilledFrom.usage)
+        : null;
+      if (model) spilledFrom = { ...spilledFrom, model };
     }
     if (!kept) {
       t.autoModel = { ...choice, ...(applied.apiModel ? { apiModel: applied.apiModel } : {}) };
@@ -5431,8 +5456,8 @@ async function executeRunInner(
     await db.update(agentRuns).set({ brainSessionId: t.freshSession }).where(eq(agentRuns.id, run.id));
   };
 
-  /** The plan on its own computer, while this claim's fresh turn thinks on another one (`spillOver`). */
-  let spillHome: BrainPlan | null = null;
+  /** The plan on its own computer, while its fresh turn thinks on another one (`spillOver`, in this claim or before). */
+  let spillHome: BrainPlan | null = spilledFrom;
   /**
    * Devices as extra capacity (ADR 0233): the run's fresh turn thinks on another computer that helps, while its own is
    * full (`cause` "full") or away ("away"). Replies, agents' asks, routines and long work at its start; never a
@@ -5593,6 +5618,15 @@ async function executeRunInner(
         await db.update(agentRuns).set({ brainSessionId: plan.session.id }).where(eq(agentRuns.id, run.id));
       later(() => addRunStep(db, run, "context", { spillBack: { from: refused, code: u.code } }));
       return "moved";
+    }
+    // Asked for past its reading and still at its limit: the ones asked for with it follow that, whatever this one does next.
+    if (u.code === "plan_limit" && t.usageWait?.asked) {
+      delete t.usageWait.asked;
+      const machineId = plan.session?.machineId ?? agent.machineId ?? "";
+      const key = usageWaitKey({ code: "plan_limit", machineId, kind: from, accountId: plan.account?.id });
+      // The right hand's start on each person's own plan.
+      const startsOn = t.accountMove || isRightHand(agent) ? null : run.agentId;
+      await dropPlanAsks(db, run.orgId, key, u.scope ? (plan.model ?? "") : null, startsOn);
     }
     // The account's limit (not one model's), or it is signed out or held by its provider: the next account in the order takes the turn, the
     // right hand's too. An agent pinned to its account waits for it (`nextAccountPlan`). A sign-in a turn found ended
@@ -6448,6 +6482,7 @@ async function executeRunInner(
     const paused = u.code === "usage_pause";
     const machineId = plan.session?.machineId ?? agent.machineId ?? "";
     const wait = t.usageWait ?? { since: now, step: 0 };
+    delete wait.asked;
     const key = budget
       ? usageWaitKey({ code: "budget", agentId: agent.id })
       : usageWaitKey({ code: "plan_limit", machineId, kind: plan.kind, accountId: plan.account?.id });
@@ -6504,10 +6539,7 @@ async function executeRunInner(
     // park after it a first one, open to the next look a minute later.
     const woken = Date.parse(waitedUntil ?? "") > now;
     const steady = woken && wait.parkedAt !== undefined && (waitedSteady || now - wait.parkedAt < REPARK_STEADY_MS);
-    const sameNote = steady && wait.resetsAt === resetsAt;
     wait.parkedAt = now;
-    if (resetsAt) wait.resetsAt = resetsAt;
-    else delete wait.resetsAt;
     t.usageWait = wait;
     const cut = t.interruptedTurn?.cause === "plan_limit";
     const name = planName(plan.kind, plan.account?.provider);
@@ -6593,9 +6625,9 @@ async function executeRunInner(
           return m;
         })
       : null;
-    // Parked again on the same wait, with no new note: its old one offers "Don't run it" again, with the new reset.
-    if (!note && !sameNote)
-      await usageWaitNoteEnded(deps, run, false, u.pause ? undefined : (resetsAt ?? null)).catch(() => {});
+    // Parked again on the same wait, with no new note: its old one, ended as the run went back to work, waits again,
+    // with the new reset.
+    if (!note) await usageWaitNoteEnded(deps, run, false, u.pause ? undefined : (resetsAt ?? null)).catch(() => {});
     t.postedUpTo = t.messages.length;
     if (!u.soon) t.brainNotice = u.code;
     delete t.roomWaitSince;
@@ -6852,6 +6884,11 @@ async function executeRunInner(
   // No count of model calls ends a run: it goes on while it makes progress. Found stuck again (`stuck.ts`) it ends at
   // `stuck.endAt`, after a couple of calls to say where it stands.
   let maxTurns = transcript.stuck?.endAt ?? Number.POSITIVE_INFINITY;
+  let askedPastFull =
+    transcript.usageWait?.asked === true &&
+    plan.kind !== "model" &&
+    storedPlanLimit(plan.usage) !== null &&
+    mayAskPlanAgain(plan.kind, plan.usage, await mayPay(await longNow()));
   let firstTurn = true;
   // Live steering (`live-steer.ts`): while a computer turn is in flight, a person's message goes to it
   // (read at its next tool boundary) instead of waiting for the turn's end; any other time, it waits.
@@ -7021,7 +7058,9 @@ async function executeRunInner(
       if (!taking && run.workId && (await workQueued(db, run.workId))) return parkInWorkQueue();
       if (run.workId && plan.kind === "model" && Date.now() - claimedAt > WORK_JOB_YIELD_MS) return yieldWorkJob();
       // Long work near its limit parks here, between steps: nothing is in flight and the next step reads on.
-      const pause = taking ? null : await longWorkPause();
+      // Asked for past a reading that says the plan is full, its first turn goes: that reading would only pause it again.
+      const pause = taking || askedPastFull ? null : await longWorkPause();
+      askedPastFull = false;
       // At the plan's pause line long work goes on with the next account under it: it pauses on the last one. A free
       // account comes before its owner's paid extra usage too.
       const nextAccount =
@@ -10532,6 +10571,7 @@ const withFallback = (t: Transcript, meta: Record<string, unknown> | undefined) 
  */
 export function continuedTranscript(stopped: Transcript, line: string, cut = false): Transcript {
   const t: Transcript = {
+    goesOn: true,
     system: stopped.system,
     messages: structuredClone(stopped.messages),
     ...(stopped.savedTools ? { savedTools: structuredClone(stopped.savedTools) } : {}),
@@ -10706,7 +10746,11 @@ async function lastPersonAmong(
   if (ids.length === 0) return null;
   const quoted = sql`${messages.meta} #>> '{replyTo,author,type}'`;
   const [row] = await db
-    .select({ userId: messages.authorUserId, messageId: messages.id, typed: ownTypedSql() })
+    .select({
+      userId: messages.authorUserId,
+      messageId: messages.id,
+      typed: asksAsPersonSql(),
+    })
     .from(messages)
     .where(
       and(

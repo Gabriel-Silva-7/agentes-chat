@@ -4582,6 +4582,8 @@
     "resumed": "{{agent}} işe yeniden başladı",
     "ended": "Bu iş, yeniden başlamadan önce sona erdi",
     "canceled": "İptal edildi. Sınır sıfırlanınca çalışmayacak.",
+    "tryNow": "Şimdi dene",
+    "trying": "Şimdi deneniyor",
     "dontRun": "Çalıştırma",
     "dontRunThese": "Bu {{count}} tanesini çalıştırma",
     "dontRunHint": "İptal edin, sınır sıfırlanınca hiçbir şey çalışmaz",
@@ -4806,6 +4808,7 @@
       "updated": "<b>{{name}}</b> rutininde {{fields}} değiştirdim",
       "updated_paused": "<b>{{name}}</b> rutinini duraklattım",
       "updated_resumed": "<b>{{name}}</b> rutinini sürdürdüm",
+      "updated_ended": "<b>{{name}}</b> rutinini sonlandırdım: amacına ulaştı",
       "deleted": "<b>{{name}}</b> rutinini sildim"
     },
     "channel": {
@@ -7998,6 +8001,7 @@
     "leftOutBy_female": "{{name}} uygulamadı",
     "leftOut": "Uygulanmadı",
     "reviewLine": {
+      "noReviewLegacy": "Değişiklik o sırada incelenemedi.",
       "noAnswer": "İnceleme bu konuda yanıt vermedi.",
       "leftOut": "İnceleme bunu şimdi uygulamak için bir neden görmedi.",
       "ruleRefused": "Ekleyeceği kural içerik denetimleri tarafından reddedildi.",
@@ -9700,6 +9704,7 @@
     },
     "work": {
       "label": "{{name}} çalışması",
+      "downstream": "Devredilen işler",
       "runningTitle": "{{name}} bunun üzerinde çalışıyor",
       "waitingTitle": "{{name}} sizi bekliyor",
       "finishedTitle": "{{name}} bitirdi",
@@ -10514,7 +10519,8 @@
       "agent_archived": "Duraklatıldı: ajan arşivlendi",
       "agent_not_in_channel": "Duraklatıldı: ajan artık kanalda değil",
       "audience": "Duraklatıldı: oluşturan kişi artık ajanla konuşamıyor",
-      "failing": "Duraklatıldı: art arda 5 kez çalışmadı"
+      "failing": "Duraklatıldı: art arda 5 kez çalışmadı",
+      "done": "Sona erdi: amacına ulaştı"
     },
     "fix": {
       "add_agent": "Ajanı kanala ekle",
@@ -18699,7 +18705,8 @@
       "notRestartable": "Bu yanıt zaten başlamıştı, yeniden başlayamaz. Mesajınızı tekrar gönderin.",
       "notRestartableVoice": "Bu yanıt zaten başlamıştı, yeniden başlayamaz. Mesajınızı tekrar kaydedin.",
       "cancelForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici durdurabilir.",
-      "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir."
+      "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir.",
+      "retryMayCharge": "Şimdi denemek plan sahibinin ücretli kullanımından harcayabilir. İş, limit sıfırlanınca devam eder."
     },
     "artifact": {
       "fileTooLarge": "Dosya, dosya başına sınır olan {{max}} değerini aşıyor.",
@@ -21660,9 +21667,8 @@
       "provider_timeout": "{{provider}} zamanında yanıt vermedi.",
       "provider_unreachable": "Sunucumuzun {{provider}} bağlantısı başarısız oldu."
     },
-    "continueInThread": "Bir ileti dizisinde devam et",
-    "continueInThisThread": "Bu ileti dizisinde devam et",
-    "backToMain": "Ana sohbette devam et",
+    "postInThread": "Gelişmeleri ileti dizisinde paylaş",
+    "postInMain": "Gelişmeleri sohbette paylaş",
     "moveFailed": "Bu görev şu anda taşınamıyor.",
     "viewQuestion": "Soruyu gör",
     "viewApproval": "İsteği gör",
@@ -24216,6 +24222,7 @@
       "stopped": "Siz durdurdunuz",
       "stoppedBy": "{{name}} durdurdu",
       "failed": "Bitirilemedi",
+      "noCredit": "Durdu, kredi bitti",
       "returnCanceled": "Takip iptal edildi",
       "returnCanceledYou": "Takibi iptal ettiniz",
       "returnCanceledBy": "Takibi {{name}} iptal etti"

@@ -421,7 +421,7 @@ describe("artifact viewer", () => {
       ORG_ID,
       new File(['{"ok":true}'], "dados.json", { type: "application/json" }),
     );
-    const bin = await api.artifacts.upload(ORG_ID, new File([new Uint8Array([1, 2, 3])], "dados.bin"));
+    const bin = await api.artifacts.upload(ORG_ID, new File([new Uint8Array([0, 1, 2, 3])], "dados.bin"));
     await renderApp(`/org/${ORG_ID}/drive?artifact=${html.id}`, { api });
     await settle(8);
     const dialog = screen().getByRole("dialog", { name: "materia.html" });

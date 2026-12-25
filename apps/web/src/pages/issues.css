@@ -2385,3 +2385,14 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
     flex: 1;
   }
 }
+
+.issue-handoffs .issue-subl li a > :first-child {
+  align-self: flex-start;
+}
+.issue-handoffs .issue-work__text small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}

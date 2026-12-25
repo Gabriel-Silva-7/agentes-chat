@@ -4931,6 +4931,8 @@
     "resumed": "{{agent}} wraca do pracy",
     "ended": "Ta praca zakończyła się przed wznowieniem",
     "canceled": "Anulowano. Nie uruchomi się, gdy limit się odnowi.",
+    "tryNow": "Spróbuj teraz",
+    "trying": "Trwa próba",
     "dontRun": "Nie uruchamiaj",
     "dontRunThese": "Nie uruchamiaj tych {{count}}",
     "dontRunHint": "Anuluj: nic się nie uruchomi, gdy limit się odnowi",
@@ -5169,6 +5171,7 @@
       "updated": "Zmieniono {{fields}} w rutynie <b>{{name}}</b>",
       "updated_paused": "Wstrzymano rutynę <b>{{name}}</b>",
       "updated_resumed": "Wznowiono rutynę <b>{{name}}</b>",
+      "updated_ended": "Zakończono rutynę <b>{{name}}</b>: jej cel został osiągnięty",
       "deleted": "Usunięto rutynę <b>{{name}}</b>"
     },
     "channel": {
@@ -8645,6 +8648,7 @@
     "leftOutBy_female": "Pominęła {{name}}",
     "leftOut": "Pominięte",
     "reviewLine": {
+      "noReviewLegacy": "Nie udało się wtedy sprawdzić tej zmiany.",
       "noAnswer": "Ocena nie dała w tej sprawie odpowiedzi.",
       "leftOut": "Ocena nie znalazła powodu, by zastosować to teraz.",
       "ruleRefused": "Reguła, którą by to dodało, została odrzucona przez kontrole treści.",
@@ -10427,6 +10431,7 @@
     },
     "work": {
       "label": "Praca: {{name}}",
+      "downstream": "Delegowane zadania",
       "runningTitle": "{{name}} nad tym pracuje",
       "waitingTitle": "{{name}} czeka na ciebie",
       "finishedTitle": "{{name}}: zrobione",
@@ -11275,7 +11280,8 @@
       "agent_archived": "Wstrzymana: agent został zarchiwizowany",
       "agent_not_in_channel": "Wstrzymana: agenta nie ma już na kanale",
       "audience": "Wstrzymana: twórca nie może już rozmawiać z agentem",
-      "failing": "Wstrzymana: 5 razy z rzędu nie zadziałała"
+      "failing": "Wstrzymana: 5 razy z rzędu nie zadziałała",
+      "done": "Zakończona: jej cel został osiągnięty"
     },
     "fix": {
       "add_agent": "Dodaj agenta do kanału",
@@ -20063,7 +20069,8 @@
       "notRestartable": "Ta odpowiedź już się zaczęła, więc nie może zacząć się od nowa. Wyślij swoją wiadomość ponownie.",
       "notRestartableVoice": "Ta odpowiedź już się zaczęła, więc nie może zacząć się od nowa. Nagraj swoją wiadomość ponownie.",
       "cancelForbidden": "Zatrzymać może tylko osoba, która prosiła, właściciel agenta albo administrator.",
-      "answerForbidden": "Może to zrobić tylko osoba, która prosiła, właściciel agenta albo administrator."
+      "answerForbidden": "Może to zrobić tylko osoba, która prosiła, właściciel agenta albo administrator.",
+      "retryMayCharge": "Próba teraz mogłaby zużyć płatne użycie właściciela planu. Praca zostanie wznowiona po zresetowaniu limitu."
     },
     "artifact": {
       "fileTooLarge": "Plik przekracza {{max}}, czyli limit na plik.",
@@ -23135,9 +23142,8 @@
       "provider_timeout": "Brak odpowiedzi od {{provider}} na czas.",
       "provider_unreachable": "Połączenie naszego serwera z {{provider}} się nie powiodło."
     },
-    "continueInThread": "Kontynuuj w wątku",
-    "continueInThisThread": "Kontynuuj w tym wątku",
-    "backToMain": "Kontynuuj na czacie głównym",
+    "postInThread": "Publikuj postępy w wątku",
+    "postInMain": "Publikuj postępy na czacie",
     "moveFailed": "Nie można teraz przenieść tego zadania.",
     "viewQuestion": "Zobacz pytanie",
     "viewApproval": "Zobacz prośbę",
@@ -25851,6 +25857,7 @@
       "stopped": "Zatrzymane przez ciebie",
       "stoppedBy": "Zatrzymane przez: {{name}}",
       "failed": "Nie udało się skończyć",
+      "noCredit": "Przerwane, brak środków",
       "returnCanceled": "Follow-up anulowany",
       "returnCanceledYou": "Anulowano follow-up",
       "returnCanceledBy": "Follow-up anulowany przez: {{name}}"

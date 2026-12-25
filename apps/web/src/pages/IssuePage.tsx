@@ -730,6 +730,46 @@ function WorkBox({ issue: i }: { issue: Issue }) {
   const w = i.work;
   const { askStop, dialog: stopDialog } = useStopRoutine(w?.state === "stalled" ? null : w?.runId);
   const handed = i.backgroundWork?.how === "handed" ? i.backgroundWork : null;
+  if (!w && i.downstream?.length) {
+    return (
+      <section className="issue-work issue-handoffs">
+        <b>{t("issues.work.downstream")}</b>
+        <ul className="issue-subl">
+          {i.downstream.map((d) => {
+            const name = actors.name({ type: "agent", id: d.agentId });
+            const status =
+              d.state === "in_review"
+                ? t("issues.status.in_review")
+                : d.state === "waiting_approval"
+                  ? t("issues.work.waitingApproval")
+                  : d.state === "waiting_input"
+                    ? t("issues.work.waitingInput")
+                    : t("threads.status.working");
+            return (
+              <li key={d.number}>
+                <Link
+                  to="/org/$orgId/issues/$number"
+                  params={{ orgId: org.id, number: String(d.number) }}
+                  className="ac-iconline"
+                >
+                  <AgentAvatar agentId={d.agentId} name={name} size="sm" />
+                  <span className="issue-work__text">
+                    <b>
+                      {name} · {status}
+                    </b>
+                    <small>
+                      #{d.number} {d.title}
+                    </small>
+                  </span>
+                  <Icon name="chevronRight" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    );
+  }
   if (!w) return handed && handedFinished(i) ? <HandedDoneBox issue={i} work={handed} /> : null;
   const name = actors.name({ type: "agent", id: w.agentId });
   const g = agentGrammar(name);

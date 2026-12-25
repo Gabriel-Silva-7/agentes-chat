@@ -34,7 +34,7 @@ import { cutMarked, cutText, untilClock } from "./format";
 import { linkIssueToWork, setWorkIssueState } from "./issues";
 import { deliverLive, renderSteered } from "./live-steer";
 import { messageLink } from "./message-links";
-import { ownTyped } from "./message-origin";
+import { asksAsPerson } from "./message-origin";
 import { insertMessage, type Message, messageView, replyExcerpt, workRequest } from "./messages";
 import { missionOfThread } from "./missions";
 import { WITHDRAW_REQUEST_TOOL } from "./open-requests";
@@ -1797,7 +1797,7 @@ export async function followUpWork(
               ...(input.stopped ? { stopped: "1" } : {}),
               ...(home ? {} : { away: "1" }),
               // Not all typed in our apps (ADR 0250): the run it wakes answers them, never learns from them as theirs.
-              ...(theirs.every(ownTyped) ? {} : { relayed: "1" }),
+              ...(theirs.every(asksAsPerson) ? {} : { relayed: "1" }),
               // All sent by an AI app of theirs: the answer is that app's to read (`appBehindRun`), no news for them.
               ...(theirs.every((a) => sentViaApp(a.meta)) ? { viaApp: "1" } : {}),
             },

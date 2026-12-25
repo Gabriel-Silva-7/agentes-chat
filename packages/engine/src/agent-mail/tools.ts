@@ -1,4 +1,11 @@
-import { AgentMailError, FileTooLargeError, MailAuthError, MailError, type PubSub } from "@agenteschat/adapters";
+import {
+  AGENT_MAIL_FILES_MAX_BYTES,
+  AgentMailError,
+  FileTooLargeError,
+  MailAuthError,
+  MailError,
+  type PubSub,
+} from "@agenteschat/adapters";
 import { and, desc, type Executor, eq, gte, ne, or, type SQL, schema, sql } from "@agenteschat/db";
 import type { ArtifactDeps } from "../artifacts";
 import {
@@ -15,7 +22,8 @@ import { sha256 } from "../crypto";
 import { plainLines, stripInvisible } from "../email/inert";
 import { publishListChanged } from "../events";
 import { saveMailAttachment } from "../mail/attachment";
-import { mailDetail, withoutReplyPrefix } from "../mail/preview";
+import { cardFiles, fileIdsArg, fileIdsOf, filesToAttach, withFilesWords } from "../mail/files";
+import { type MailPreviewFile, mailDetail, withoutReplyPrefix } from "../mail/preview";
 import { isEmailAddress, oneLine } from "../mail/text";
 import { runReadOutsideById } from "../outside";
 import { approvalsLevelOf } from "../tools/run-policy";
@@ -116,7 +124,8 @@ function shown(item: AgentMailItem, max: number, start = 0): string {
   if (item.direction === "in") return untrustedBlock("email", mailLines(item, max, start), max * 2 + 1000);
   const to = [...item.toAddresses, ...item.ccAddresses].join(", ");
   const state = item.state === "failed" ? "not sent" : item.state;
-  return `You wrote to ${to} (${state}, ${item.at.toISOString()})\nSubject: ${oneLine(item.subject ?? "", 500)}\n\n${mailPart(item, max, start)}`;
+  const files = item.attachments.map(({ name }) => oneLine(name)).join("; ");
+  return `You wrote to ${to} (${state}, ${item.at.toISOString()})\nSubject: ${oneLine(item.subject ?? "", 500)}${files && `\nAttachments: ${files}`}\n\n${mailPart(item, max, start)}`;
 }
 
 /** Whether every one of `recipients` is a colleague, or got an email of this agent that a person approved. */
@@ -339,9 +348,12 @@ function ownMailTools(o: {
   // ── Sending ──────────────────────────────────────────────────────────────
 
   /** What each call checked would send, for its card. */
-  const planned = new Map<string, Planned>();
-  const callOf = ({ email_id, to, cc, bcc, subject, body }: Record<string, unknown>) =>
-    JSON.stringify([email_id, to, cc, bcc, subject, body]);
+  const planned = new Map<string, Planned & { files: MailPreviewFile[] }>();
+  const callOf = ({ email_id, to, cc, bcc, subject, body, file_ids }: Record<string, unknown>) =>
+    JSON.stringify([email_id, to, cc, bcc, subject, body, file_ids]);
+  /** What it attaches; a string: why it can't. Whoever is outside hears nothing of a file they name. */
+  const toAttach = (input: Record<string, unknown>, ctx: ToolContext) =>
+    files ? filesToAttach(files, ctx, input, AGENT_MAIL_FILES_MAX_BYTES, stranger) : [];
 
   const plan = async (verb: "send" | "reply", input: Record<string, unknown>): Promise<Planned | string> => {
     const rest = {
@@ -400,23 +412,28 @@ function ownMailTools(o: {
         return refuse(ANSWERED_SINCE);
       const threadId = answers?.threadId;
       if (threadId) {
-        if (await saysTheSame(ctx.db, threadId, email.to[0] ?? "", email.text))
+        if (await saysTheSame(ctx.db, threadId, email.to[0] ?? "", email.text, fileIdsOf(input)))
           return refuse("You just sent these same words in this conversation. Don't repeat them.");
         // Where nothing asks a person, waiting is the only brake.
         const alone = !ctx.approved && !stranger && authority?.kind !== "person";
         if (alone && (await answersTooFast(ctx.db, threadId, now)) && (await level(ctx)) === "never")
           return refuse(TOO_FAST);
       }
-      planned.set(callOf(input), email);
+      // Once approved, `execute` holds them to what the card named.
+      const attached = ctx.approved ? [] : await toAttach(input, ctx);
+      if (typeof attached === "string") return refuse(attached);
+      planned.set(callOf(input), { ...email, files: cardFiles(attached) });
       return { ok: true };
     };
 
   /**
    * What goes out with nobody asked: an answer to who wrote, or a person's own request to someone they know. A
-   * stranger's run is asked first whether it may hold something from inside (`holdsInside`, by the gateway).
+   * stranger's run is asked first whether it may hold something from inside (`holdsInside`, by the gateway). Never an
+   * email with files: what is in them shows in no word of it, so a person sees which ones leave.
    */
   const asksNobody = (verb: "send" | "reply") => async (input: Record<string, unknown>) => {
     const { ctx } = reader;
+    if (fileIdsOf(input).length > 0) return false;
     if ((await level(ctx)) === "always") return false;
     const email = await plan(verb, input);
     if (typeof email === "string") return false;
@@ -444,7 +461,7 @@ function ownMailTools(o: {
     const subject = email?.subject ?? str(input.subject);
     const original = email?.answers;
     return {
-      title: `${verb === "reply" ? "Reply by email to" : "Send email to"} ${to}: "${oneLine(subject, 120)}"`,
+      title: `${verb === "reply" ? "Reply by email to" : "Send email to"} ${to}: "${oneLine(subject, 120)}"${withFilesWords(email?.files ?? [])}`,
       detail: mailDetail({
         from: email?.from ?? address.address,
         to: email?.to ?? list(input.to),
@@ -453,6 +470,7 @@ function ownMailTools(o: {
         subject,
         body: email?.text ?? signed(str(input.body), names.agent, names.workspace),
         original: original ? { subject: original.subject ?? "", from: original.fromAddress } : null,
+        files: email?.files ?? [],
       }),
     };
   };
@@ -471,6 +489,7 @@ function ownMailTools(o: {
         approvalId: ctx.approvalId,
       },
       email,
+      () => toAttach(input, ctx),
     );
     if (result.state !== "refused") await publishListChanged(o.pubsub, ctx.orgId, "email");
     return said(result, email);
@@ -484,17 +503,25 @@ function ownMailTools(o: {
     describe: describe(verb),
     execute: execute(verb),
   });
+  const attachable = files ? { file_ids: fileIdsArg(AGENT_MAIL_FILES_MAX_BYTES) } : {};
   const reply = make(
     "reply",
     `Answer one email that reached your own address. It goes to whoever wrote it, from the address they wrote to.${o.closed}`,
-    { email_id: ID, body: BODY, cc: PEOPLE, bcc: PEOPLE },
+    { email_id: ID, body: BODY, cc: PEOPLE, bcc: PEOPLE, ...attachable },
     ["email_id", "body"],
     sender("reply"),
   );
   const send = make(
     "send",
     `Write a new email from your own address. To answer one, use mail_own_reply.${o.closed}`,
-    { to: PEOPLE, cc: PEOPLE, bcc: PEOPLE, subject: { type: "string", minLength: 1, maxLength: 500 }, body: BODY },
+    {
+      to: PEOPLE,
+      cc: PEOPLE,
+      bcc: PEOPLE,
+      subject: { type: "string", minLength: 1, maxLength: 500 },
+      body: BODY,
+      ...attachable,
+    },
     ["to", "subject", "body"],
     sender("send"),
   );

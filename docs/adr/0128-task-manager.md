@@ -136,3 +136,36 @@ it:
 - **Its tip names who**, one line each in the agents' list's words ("Atlas · Trabalhando · 30 min"): who waits on you
   first, then who works, longest at it first, then how many things wait on you when some are not an agent's. Screen
   readers keep the counts. Faces stay in its list.
+
+## Addendum (2026-12-25): what a lack of credit stopped goes on from here
+
+Paying or adding credit made new work run, but the tasks that had failed meanwhile stayed in "Ended today" as "Couldn't
+finish", with no reason and no way on.
+
+- **What counts** (`creditStopSql`): the provider's account has no credit (`no_credit@…`), the workspace is on a billing
+  hold (`payment`, `unpaid`, `ended`), or the hold kept a person's message (`no_ai` with `plan_hold`). A plan's limit
+  and an agent's budget wait and go on by themselves; they never get here.
+- **The row** of the same list says "Stopped, no credit" and has Continue in place of its time, for who may; the list's
+  heading has "Continue all" for two or more, and the list opens by itself while something in it can go on. A row from
+  a day before says the day.
+- **Nothing restarts by itself**: the credit coming back starts nothing, so nothing is spent unasked.
+- **For seven days** (`CREDIT_STOP_MS`), the latest 50 a person sees. `ended` stays bounded by `since`; `stoppedEarlier` holds the ones
+  from before it that the caller may continue, so an older app never lists them as today's. With one of them listed the
+  heading is "Ended".
+- **Not offered** (`creditStops`), though the row says why it stopped: what something already made up for (its agent's
+  later turn that ended well in that thread, the same words sent again by the same person in the same place, its
+  routine's later firing), one whose message was deleted, whose agent is archived or whose task is finished, a mission's
+  turn, and work an agent asked another (the one that asked was told it failed and went on).
+- **A routine's run** is offered only when it had done nothing, since "Run now" starts it over: not one that reported,
+  called a tool that may have changed something, or thought in a CLI's session. Nor one an event started (the event isn't
+  kept for a second run).
+- **Continue** (`continueTasks`, the same `POST …/task-manager/continue`): each run on its own, the oldest first, so a
+  later ask of the same conversation joins it. One that did nothing starts again on its message, as "Answer now" (ADR
+  0061). One that had worked goes on in a new run from its conversation, as Continue does (ADR 0121): the new run takes
+  the message that asked, so its receipt, who is behind it and where it answers don't change, and the stopped run stays
+  with its steps on a line only its agent reads (`failed` stays final, ADR 0008). That new run counts as worked from its
+  start, here and in "Answer now": stopped again before its first step, it goes on again instead of starting over. One
+  that thought in a CLI's session
+  counts as worked, since what the CLI did there by itself leaves no step. Long work goes on from its end; a routine's
+  run as its "Run now".
+- A run that another went on from keeps a `context` step with `continuedRunId`, and is no task that ended.

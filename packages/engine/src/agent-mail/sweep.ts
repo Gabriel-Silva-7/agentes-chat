@@ -16,6 +16,7 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
+import type { ArtifactDeps } from "../artifacts";
 import { publishListChanged } from "../events";
 import { type EnqueueInput, enqueueBatch } from "../outbox";
 import { claimSweep } from "../server-tasks";
@@ -24,7 +25,7 @@ import { type AgentAddress, agentMailServer, FIRST_ID, giveAddress, provisionAga
 import { AGENT_MAIL_RECEIVED_JOB, BY_PERSON } from "./ingest";
 import { mailJobError } from "./jobs";
 import { HELD_LOOKED_AT_MS } from "./limits";
-import { deliver } from "./send";
+import { deliver, readAgain } from "./send";
 import { setSentStatus } from "./status";
 
 const { agentAddresses, agentMailDomains, agentMailItems, organizations } = schema;
@@ -165,7 +166,11 @@ async function throwOnceAnHour(db: Database, failure: unknown) {
 }
 
 /** Goes on with emails that couldn't leave when they were written. Returns how many it tried. */
-export async function finishSends(db: Database, now = new Date(), pubsub?: PubSub): Promise<number> {
+export async function finishSends(
+  db: Database,
+  now = new Date(),
+  { pubsub, artifacts }: { pubsub?: PubSub; artifacts?: ArtifactDeps } = {},
+): Promise<number> {
   const started = Date.now();
   const waiting = (at: Date) =>
     and(
@@ -193,7 +198,7 @@ export async function finishSends(db: Database, now = new Date(), pubsub?: PubSu
       .returning();
     if (!item) continue;
     tried++;
-    await deliver(db, item, at).then(
+    await deliver(db, item, readAgain(artifacts), at).then(
       () => publishListChanged(pubsub, item.orgId, "email"),
       (error) => failures.push(error),
     );

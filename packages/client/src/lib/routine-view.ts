@@ -362,6 +362,7 @@ const PAUSED_REASONS = [
   "agent_not_in_channel",
   "audience",
   "failing",
+  "done",
 ] as const;
 
 /**
@@ -433,7 +434,13 @@ export function routineStateWords(
     case "paused": {
       const reason = (PAUSED_REASONS as readonly string[]).includes(r.pausedReason ?? "") ? r.pausedReason : null;
       return reason
-        ? { key: `routines.pausedReason.${reason}`, values: {}, icon: "pause", tone: "waiting" }
+        ? // One that ended because it was done asks nothing of anyone.
+          {
+            key: `routines.pausedReason.${reason}`,
+            values: {},
+            icon: "pause",
+            tone: reason === "done" ? "neutral" : "waiting",
+          }
         : { key: "routines.state.paused", values: {}, icon: "pause", tone: "neutral" };
     }
     default:

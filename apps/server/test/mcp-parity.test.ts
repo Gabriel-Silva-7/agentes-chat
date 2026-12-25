@@ -36,6 +36,7 @@ const COVERED: Record<string, string> = {
   "DELETE /agents/:agentId": "agent_lifecycle.archive",
   "POST /agents/:agentId/archive": "agent_lifecycle.archive",
   "POST /agents/:agentId/usage-queue/cancel": "agent_lifecycle.cancel_usage_queue",
+  "POST /agents/:agentId/usage-queue/retry": "agent_lifecycle.retry_usage_queue",
   "PATCH /agents/:agentId/setup": "agent_lifecycle.close_setup",
   "POST /runs/:runId/continue": "agent_lifecycle.continue_run",
   "POST /agent-setup": "agent_lifecycle.copy_setup",

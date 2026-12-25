@@ -140,6 +140,8 @@ describe("receipt sentence values", () => {
       params: { name: "Daily", fields: ["active"], active: false },
     });
     expect(actionTextValues(paused, t)).toMatchObject({ name: "Daily", context: "paused" });
+    const ended = { ...paused, params: { ...paused.params, ended: true } };
+    expect(actionTextValues(ended, t)).toMatchObject({ name: "Daily", context: "ended" });
     const added = action({
       kind: "channel.agent_added",
       target: { type: "channel", id: "c", title: "tech" },

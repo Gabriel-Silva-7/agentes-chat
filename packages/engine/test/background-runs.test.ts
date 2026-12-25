@@ -642,7 +642,10 @@ describe("what a run owes", () => {
     expect(await agentMessages()).toEqual([]);
   });
 
-  test("a person writes into it while it works: it owes them an answer and acts for them", async () => {
+  test.each([
+    ["writes into it", {}],
+    ["picks on a routine's card", { readOutside: true, choiceReply: { id: "card" } }],
+  ])("a person %s while it works: it owes them an answer and acts for them", async (_how, meta) => {
     let notice = "";
     f = await setup({
       toolSources: [
@@ -655,6 +658,7 @@ describe("what a run owes", () => {
               threadId: notice,
               author: { type: "person", userId: f.owner.id },
               body: "e o staging?",
+              meta,
             });
             await queueOnRun(ctx.db, ctx.runId, m.id);
           },

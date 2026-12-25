@@ -42,7 +42,8 @@ removes the old one's container.
 5. **Email** for invitations and password resets, optional: an SMTP server or a Resend-compatible
    API.
 6. **The agents' computer:** this machine, by default where it can be (Linux as root with systemd built
-   with `BPF_FRAMEWORK`, apt-get and 4 GB of memory or more, each agent a user of its own with a screen; on
+   with `BPF_FRAMEWORK` and apt-get, each agent a user of its own with a screen; under 4 GB of memory, no
+   screens or browsers, which an AI plan's sign-in doesn't need; on
    Linux without `BPF_FRAMEWORK`, such as Ubuntu, simple mode: every agent as one user, `agentes`, without
    sudo; a Mac, agents working as you with a browser, Claude Code and Codex, commands on unless you say no).
    On Linux, one choice installs all missing programs by default. You can also pick them individually or

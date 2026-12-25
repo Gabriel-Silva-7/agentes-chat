@@ -1,7 +1,7 @@
 import { and, desc, type Executor, eq, inArray, isNull, or, schema, sql } from "@agenteschat/db";
 import { type AuthorityRun, fedByRoutine, type RunAuthority, runAuthority, transcriptKeys } from "./authority";
 import { caches, cachesEnabled } from "./cache";
-import { ownTypedSql } from "./message-origin";
+import { cardReplyOf, ownBodySql, ownTypedSql } from "./message-origin";
 import { postedBySql } from "./message-place";
 
 const { agentRuns, agentRunSteps, messages, routineRuns } = schema;
@@ -19,11 +19,13 @@ const CONVERSATION_WINDOW = 30;
 
 /**
  * A message that carries outside content: all of it (`meta.readOutside`), or someone else's words beside the person's
- * own (`meta.outsideContext`, the posts a message from a surface replied to or quoted, ADR 0322).
+ * own (`meta.outsideContext`, the posts a message from a surface replied to or quoted, ADR 0322;
+ * `meta.choiceReply.outside`, the question of the card it answers).
  */
 export const carriesOutside = (meta: Record<string, unknown>) =>
-  meta.readOutside === true || meta.outsideContext !== undefined;
-const carriesOutsideSql = (meta: unknown) => sql`(${meta}->>'readOutside' = 'true' or ${meta} ? 'outsideContext')`;
+  meta.readOutside === true || meta.outsideContext !== undefined || cardReplyOf(meta)?.outside === true;
+const carriesOutsideSql = (meta: unknown) => sql`(${meta}->>'readOutside' = 'true' or ${meta} ? 'outsideContext'
+  or coalesce(${meta}->'choiceReply'->>'outside', '') = 'true')`;
 
 /**
  * What a run read before it started, fixed for the run: a routine's reading feeds it, or its conversation relays
@@ -277,7 +279,7 @@ const PERSON_WORDS_LIMIT = 200;
  * What people wrote in a conversation (its thread and the channel's top level), newest first, joined: an address,
  * handle or credential found here was written by a person, not read from outside. Only what they typed in our apps
  * counts (`ownTyped`, ADR 0250): a message posted with a token, sent through an AI app (ADR 0119) or bridged in is left
- * out.
+ * out, and so are the questions of the cards they answered (`ownBodySql`).
  */
 export async function personWords(
   db: Executor,
@@ -286,7 +288,7 @@ export async function personWords(
   threadId: string | null,
 ): Promise<string> {
   const rows = await db
-    .select({ body: messages.body })
+    .select({ body: ownBodySql() })
     .from(messages)
     .where(
       and(

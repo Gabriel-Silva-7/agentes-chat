@@ -4417,6 +4417,8 @@
     "resumed": "{{agent}}が作業を再開しました",
     "ended": "この作業は再開前に終了しました",
     "canceled": "キャンセルしました。上限がリセットされても実行されません。",
+    "tryNow": "今すぐ試す",
+    "trying": "試しています",
     "dontRun": "実行しない",
     "dontRunThese": "この{{count}}件を実行しない",
     "dontRunHint": "キャンセルします。上限がリセットされても何も実行されません",
@@ -4636,6 +4638,7 @@
       "updated": "ルーティン<b>{{name}}</b>の{{fields}}を変更しました",
       "updated_paused": "ルーティン<b>{{name}}</b>を一時停止しました",
       "updated_resumed": "ルーティン<b>{{name}}</b>を再開しました",
+      "updated_ended": "ルーティン<b>{{name}}</b>を終了しました: 目的を達成しました",
       "deleted": "ルーティン<b>{{name}}</b>を削除しました"
     },
     "channel": {
@@ -7716,6 +7719,7 @@
     "leftOutBy_female": "{{name}}が見送り",
     "leftOut": "見送り",
     "reviewLine": {
+      "noReviewLegacy": "その時点では変更内容を確認できませんでした。",
       "noAnswer": "確認からこの件についての回答がありませんでした。",
       "leftOut": "確認の結果、今は適用する理由がないと判断されました。",
       "ruleRefused": "追加されるはずのルールは、内容のチェックで拒否されました。",
@@ -9383,6 +9387,7 @@
     },
     "work": {
       "label": "{{name}}の作業",
+      "downstream": "委任した作業",
       "runningTitle": "{{name}}が作業中です",
       "waitingTitle": "{{name}}があなたを待っています",
       "finishedTitle": "{{name}}が完了しました",
@@ -10183,7 +10188,8 @@
       "agent_archived": "一時停止: エージェントがアーカイブされました",
       "agent_not_in_channel": "一時停止: エージェントがチャンネルにいなくなりました",
       "audience": "一時停止: 作成した人がエージェントに話しかけられなくなりました",
-      "failing": "一時停止: 5回連続で失敗しました"
+      "failing": "一時停止: 5回連続で失敗しました",
+      "done": "終了: 目的を達成しました"
     },
     "fix": {
       "add_agent": "エージェントをチャンネルに追加",
@@ -18087,7 +18093,8 @@
       "notRestartable": "この回答はすでに始まっていたため、やり直せません。メッセージをもう一度送ってください。",
       "notRestartableVoice": "この回答はすでに始まっていたため、やり直せません。メッセージをもう一度録音してください。",
       "cancelForbidden": "止められるのは、依頼した人、エージェントのオーナー、または管理者だけです。",
-      "answerForbidden": "これができるのは、依頼した人、エージェントのオーナー、または管理者だけです。"
+      "answerForbidden": "これができるのは、依頼した人、エージェントのオーナー、または管理者だけです。",
+      "retryMayCharge": "今試すと、プランの持ち主の有料利用分を使う可能性があります。作業は上限がリセットされると再開します。"
     },
     "artifact": {
       "fileTooLarge": "ファイルが1ファイルあたりの上限{{max}}を超えています。",
@@ -20999,9 +21006,8 @@
       "provider_timeout": "{{provider}}から時間内に応答がありませんでした。",
       "provider_unreachable": "こちらのサーバーから{{provider}}への接続に失敗しました。"
     },
-    "continueInThread": "スレッドで続ける",
-    "continueInThisThread": "このスレッドで続ける",
-    "backToMain": "メインチャットで続ける",
+    "postInThread": "進捗をスレッドに投稿",
+    "postInMain": "進捗をチャットに投稿",
     "moveFailed": "現在、このタスクは移動できません。",
     "viewQuestion": "質問を見る",
     "viewApproval": "リクエストを見る",
@@ -23517,6 +23523,7 @@
       "stopped": "あなたが停止",
       "stoppedBy": "{{name}}が停止",
       "failed": "完了できませんでした",
+      "noCredit": "クレジット切れで停止",
       "returnCanceled": "フォローアップを取り消し済み",
       "returnCanceledYou": "あなたがフォローアップを取り消しました",
       "returnCanceledBy": "{{name}}がフォローアップを取り消しました"

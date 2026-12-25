@@ -11220,6 +11220,12 @@
   "usageCard.canceled": {
     "value": "Canceled. It won't run when the limit is back."
   },
+  "usageCard.tryNow": {
+    "value": "Try now"
+  },
+  "usageCard.trying": {
+    "value": "Trying now"
+  },
   "usageCard.dontRun": {
     "value": "Don't run it"
   },
@@ -11762,6 +11768,9 @@
   },
   "agentActions.routine.updated_resumed": {
     "value": "Resumed the routine <b>{{name}}</b>"
+  },
+  "agentActions.routine.updated_ended": {
+    "value": "Ended the routine <b>{{name}}</b>: its goal is met"
   },
   "agentActions.routine.deleted": {
     "value": "Deleted the routine <b>{{name}}</b>"
@@ -19811,6 +19820,9 @@
   "proposals.leftOut": {
     "value": "Left out"
   },
+  "proposals.reviewLine.noReviewLegacy": {
+    "value": "The change couldn't be reviewed at the time."
+  },
   "proposals.reviewLine.noAnswer": {
     "value": "The review gave no answer about it."
   },
@@ -23636,6 +23648,9 @@
   "issues.work.label": {
     "value": "{{name}}'s work"
   },
+  "issues.work.downstream": {
+    "value": "Delegated work"
+  },
   "issues.work.runningTitle": {
     "value": "{{name}} is working on it"
   },
@@ -25574,6 +25589,9 @@
   },
   "routines.pausedReason.failing": {
     "value": "Paused: it didn't work 5 times in a row"
+  },
+  "routines.pausedReason.done": {
+    "value": "Ended: its goal is met"
   },
   "routines.fix.add_agent": {
     "value": "Add the agent to the channel"
@@ -45723,6 +45741,9 @@
   "errors.run.answerForbidden": {
     "value": "Only whoever asked, the agent's owner or an admin can do this."
   },
+  "errors.run.retryMayCharge": {
+    "value": "Trying now could use the plan owner's paid usage. The work goes on when the limit resets."
+  },
   "errors.artifact.fileTooLarge": {
     "value": "The file is over {{max}}, the limit per file."
   },
@@ -53063,14 +53084,11 @@
   "work.failure.provider_unreachable": {
     "value": "The connection from our server to {{provider}} failed."
   },
-  "work.continueInThread": {
-    "value": "Continue in a thread"
+  "work.postInThread": {
+    "value": "Post updates in a thread"
   },
-  "work.continueInThisThread": {
-    "value": "Continue in this thread"
-  },
-  "work.backToMain": {
-    "value": "Continue in the main chat"
+  "work.postInMain": {
+    "value": "Post updates in the chat"
   },
   "work.moveFailed": {
     "value": "This task can't be moved right now."
@@ -59062,6 +59080,9 @@
   },
   "taskManager.ended.failed": {
     "value": "Couldn't finish"
+  },
+  "taskManager.ended.noCredit": {
+    "value": "Stopped, no credit"
   },
   "taskManager.ended.returnCanceled": {
     "value": "Follow-up canceled"

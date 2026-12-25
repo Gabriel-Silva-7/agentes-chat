@@ -23,7 +23,7 @@ import { caches } from "./cache";
 import { requireChannelAccess } from "./channels";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishOrgEvent } from "./events";
-import { cutText } from "./format";
+import { cutText, withoutEmbedded } from "./format";
 import { getMessage } from "./messages";
 import { can, type Membership, requireActiveMembership } from "./organizations";
 import { maySql } from "./permissions";
@@ -631,11 +631,13 @@ async function summaries(db: Executor, rows: PageRow[]): Promise<WikiPageSummary
   }));
 }
 
+/** What of a page's words an excerpt is taken from: its patterns read a long run of "[" again from each one. */
+const EXCERPT_FROM = 8_000;
+
 /** About 220 characters of plain text from the start of a page (a leading `# Title` is skipped). */
 export function plainExcerpt(body: string, title = "", max = 220) {
-  const text = body
-    .replace(/^---\n[\s\S]*?\n---\n?/, "")
-    .replace(/```[\s\S]*?```/g, " ")
+  const text = withoutEmbedded(body.replace(/^---\n[\s\S]*?\n---\n?/, "").replace(/```[\s\S]*?```/g, " "))
+    .slice(0, EXCERPT_FROM)
     .replace(new RegExp(`^#\\s+${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "m"), "")
     .replace(/!\[\[[^\]\n]*\]\]/g, " ")
     .replace(/\[\[([^\]|\n]+)\|([^\]\n]+)\]\]/g, "$2")

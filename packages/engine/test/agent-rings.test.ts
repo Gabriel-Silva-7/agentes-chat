@@ -327,6 +327,10 @@ test("words nobody typed to the agent call nobody, and nothing is left: forwarde
   const words = "ring me about the audit";
   const say = (more: { askedWords?: string } = {}) => call(run, caio, { askedWords: words, ...more });
   expect(await say()).toEqual(refused);
+  await writes(caio, caio.dm.id, "Ring me about the audit? no", {
+    choiceReply: { answers: [{ question: "Ring me about the audit?", answer: "no" }] },
+  });
+  expect(await say()).toEqual(refused);
   await writes(caio, caio.dm.id, "Ring me about the audit", { readOutside: true });
   await writes(dora, f.general.id, "Ring me about the audit");
   await post(caio.dm.id, {

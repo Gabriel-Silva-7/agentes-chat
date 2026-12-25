@@ -2,6 +2,7 @@ import { and, eq, gte, inArray, schema, sql } from "@agenteschat/db";
 import { type ArtifactDeps, fileBytesOf } from "./artifacts";
 import { recordAudit } from "./audit";
 import { SENT_DOCUMENT_HINT } from "./connectors/native/types";
+import { ownBodySql } from "./message-origin";
 import { replyThreadOf } from "./runs";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 
@@ -56,7 +57,7 @@ async function addressFrom(ctx: ToolContext, url: string): Promise<{ app: string
     }
   }
   const wrote = await ctx.db
-    .select({ body: schema.messages.body })
+    .select({ body: ownBodySql() })
     .from(schema.messages)
     .where(
       and(

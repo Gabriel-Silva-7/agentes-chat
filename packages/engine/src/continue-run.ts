@@ -18,7 +18,7 @@ import { personCanPost } from "./routine-state";
 import { ACTIVE_RUN_STATUSES, takeInbox } from "./run-inbox";
 import { placeAfter } from "./run-scope";
 import { runState } from "./run-state";
-import { continuableEnd, INTERRUPTED_BY_RESTART, replyThreadOf } from "./runs";
+import { addRunStep, continuableEnd, creditStopSql, INTERRUPTED_BY_RESTART, replyThreadOf } from "./runs";
 import { announceWork, progressNoteText, reopenWork, updatesThreadOf } from "./works";
 
 const { agentRuns, agents, messages, channels, users } = schema;
@@ -28,7 +28,7 @@ const { agentRuns, agents, messages, channels, users } = schema;
  * a new run of the same agent, in the same conversation, picks up from the
  * stopped run's conversation plus "[Ana asked you to continue from where you
  * stopped.]". Same people as stopping it (`mayStopRun`). Only a run a person
- * stopped while it ran, long work its AI provider cut off (its end home has
+ * stopped while it ran, long work its AI provider or a lack of credit cut off (its end home has
  * `meta.workEnd`), or an answer cut off midway (`cutAnswerOf`); that reply is the new run's trigger, so it continues once,
  * and never while the agent already works in that conversation. The reply gets
  * `continuedRunId` in that meta (`meta.canceled`, `workEnd`…) and the
@@ -50,6 +50,7 @@ export async function continueRun(
       requester: runRequester,
       request: messages.body,
       channelKind: channels.kind,
+      creditStop: creditStopSql(),
     })
     .from(agentRuns)
     .innerJoin(agents, eq(agents.id, agentRuns.agentId))
@@ -89,7 +90,7 @@ export async function continueRun(
   const reply = await getMessage(db, orgId, replyId);
   // How it ended decides, as at a work's end (`continuableEnd`); a catch-up the check skipped is answered anyway.
   const cut = cutOff && reply?.agentRunId === stopped.id ? cutAnswerOf(reply.meta) : null;
-  if (!reply || (!skipped && !cut && !continuableEnd(stopped))) throw notContinuable();
+  if (!reply || (!skipped && !cut && !row.creditStop && !continuableEnd(stopped))) throw notContinuable();
   // Each continuation reuses the work. After it finishes, resultMessageId points to a different run.
   // A delayed retry of Continue must never revive the old failure from that newer report.
   if (providerCut && (reply.agentRunId !== stopped.id || work?.status !== "failed")) throw notContinuable();
@@ -180,6 +181,7 @@ export async function continueRun(
       .returning({ id: agentRuns.id });
     if (!inserted) return false;
     if (work) await reopenWork(tx, work);
+    if (providerCut) await addRunStep(tx, stopped, "context", { continuedRunId: newRunId });
     // A skipped note says who asked for the answer, in its own words ("Ana pediu para eu responder mesmo assim").
     const mark = JSON.stringify({
       continuedRunId: newRunId,

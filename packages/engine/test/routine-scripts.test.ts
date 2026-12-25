@@ -98,8 +98,8 @@ interface Plan {
   answerHandsOff?: string;
   /** Its own report; none: it finds nothing new. */
   news?: string;
-  /** It hands its report off with `wake_me`: a note to itself, to act in the conversation. */
-  wake?: boolean;
+  /** What its report does besides posting: `wake_me`, a choice card, the end of the routine. */
+  more?: Record<string, unknown>;
   /** It hands its report off first, then proposes its scripts. */
   reportFirst?: boolean;
 }
@@ -186,9 +186,9 @@ async function scripted(input: Partial<RoutineInput> = {}, allowed = true, issue
       }
       const handOff = (message: string) => ({
         chunks: [],
-        toolUses: [{ name: "hand_off", input: { message, ...(plan.wake ? { wake_me: true } : {}) } }],
+        toolUses: [{ name: "hand_off", input: { message, ...plan.more } }],
       });
-      const posted = /Posted\.|Handed off:/.test(JSON.stringify(req.messages));
+      const posted = /Posted[. ]|Handed off:/.test(JSON.stringify(req.messages));
       if (plan.reportFirst && plan.news && !posted) return handOff(plan.news);
       if (posted && !plan.reportFirst) return { chunks: ["Feito."] };
       const code = plan.propose?.[proposalsIn(req)];
@@ -809,7 +809,7 @@ test("an agent whose words were delivered for it proves nothing; one that woke i
 
   // It woke itself to act where its script would only have posted.
   s.page.body = priced("130,00");
-  plan = { news: "O preço do Pro mudou: revise as propostas abertas com o time.", wake: true };
+  plan = { news: "O preço do Pro mudou: revise as propostas abertas com o time.", more: { wake_me: true } };
   judged = 1;
   const woke = await s.fire();
   expect(woke.status).toBe("reported");
@@ -817,6 +817,23 @@ test("an agent whose words were delivered for it proves nothing; one that woke i
   expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "disagreed" });
   expect(reportJudgments()).toHaveLength(0);
 });
+
+const CARD = {
+  title: "Preço",
+  questions: [{ question: "Aviso os clientes?", options: [{ label: "Sim" }, { label: "Não" }] }],
+};
+for (const more of [{ choices: CARD }, { end_routine: true }]) {
+  test(`a firing whose report did what no script can (${Object.keys(more)}) sends the routine back to its agent`, async () => {
+    const s = await scripted();
+    await s.write();
+    s.page.body = priced("120,00");
+    judged = 1;
+    plan = { news: "O plano Pro agora custa R$ 120,00.", more };
+    const run = await s.fire();
+    expect(run.script).toMatchObject({ mode: "shadow", outcome: "report", verdict: "disagreed" });
+    expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "disagreed" });
+  });
+}
 
 test("a trial's report must say what its agent posted on that firing, its empty memory aside", async () => {
   const s = await scripted();

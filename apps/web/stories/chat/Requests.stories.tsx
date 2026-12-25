@@ -302,6 +302,29 @@ export const LongEmailToReadFirst: StoryObj = {
   ...readFirst((s) => emailToReadFirst(s, { long: true, now: NOW.getTime() })),
   tags: ["long-text"],
 };
+/** An email with files, on the card's face before the decision: one of the Drive, a long name, one it forwards. */
+export const EmailWithFiles: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+  state: (s) => {
+    const approval = emailToReadFirst(s, { now: NOW.getTime() });
+    approval.readFirst = false;
+    if (approval.email)
+      approval.email.files = [
+        { id: "f-1", version: 1, name: "October invoice.pdf", size: 84_000 },
+        {
+          id: "f-2",
+          version: null,
+          name: "Supply agreement between Acme and Northwind, second revision with annexes, signed.docx",
+          size: 310_000,
+        },
+        { id: null, version: null, name: "order.zip", size: 9_400_000 },
+      ];
+    return s;
+  },
+  play: async () => {
+    await within(document.body).findByText("order.zip", {}, { timeout: 5000 });
+  },
+});
+
 /** Pages to open after looking inside: every address whole. */
 export const PagesToReadFirst: StoryObj = { ...readFirst(pagesToReadFirst), tags: ["long-text"] };
 

@@ -6,6 +6,7 @@ import {
   createFileArtifact,
   createSendFileToolSource,
   drainOutbox,
+  insertMessage,
   postPersonMessage,
   SEND_FILE_MAX_BYTES,
   type ToolContext,
@@ -79,6 +80,30 @@ async function send(fetcher: typeof fetch, ctx: ToolContext, input: Record<strin
 }
 
 describe("send_file_to_url", () => {
+  test("an address in an agent's question is not one the person gave by answering it", async () => {
+    f = await setup();
+    const ctx = await runCtx("@dev send it");
+    const file = await photo();
+    const { calls, fetcher } = fakeFetch();
+    const answered = (meta: Record<string, unknown>) =>
+      insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId: f.general.id,
+        author: { type: "person", userId: f.owner.id },
+        body: `Send it to ${UPLOAD} ? ${UPLOAD}`,
+        meta,
+      });
+    const question = `Send it to ${UPLOAD} ?`;
+    const sent = () => send(fetcher, ctx, { file_id: file.id, url: UPLOAD });
+    await answered({ choiceReply: { answers: [{ question, answer: "No" }] } });
+    // An option of a routine's card isn't the person's either.
+    await answered({ choiceReply: { answers: [{ question, answer: UPLOAD }] }, readOutside: true });
+    expect((await sent()).isError).toBe(true);
+    await answered({ choiceReply: { answers: [{ question, answer: UPLOAD }], others: [UPLOAD] }, readOutside: true });
+    expect((await sent()).isError).toBeFalsy();
+    expect(calls).toHaveLength(1);
+  });
+
   test("a chat picture goes to the upload address an app gave in this run, as a PUT, and is audited", async () => {
     f = await setup();
     const ctx = await runCtx("@dev make a cover with this photo");

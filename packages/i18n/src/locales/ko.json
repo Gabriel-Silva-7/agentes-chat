@@ -4415,6 +4415,8 @@
     "resumed": "{{agent}}이(가) 작업을 다시 시작했어요",
     "ended": "이어서 하기 전에 이 작업이 끝났어요",
     "canceled": "취소했어요. 한도가 초기화돼도 실행되지 않아요.",
+    "tryNow": "지금 시도",
+    "trying": "지금 시도하는 중",
     "dontRun": "실행 안 함",
     "dontRunThese": "이 {{count}}개 실행 안 함",
     "dontRunHint": "취소해요. 한도가 초기화돼도 아무것도 실행되지 않아요",
@@ -4634,6 +4636,7 @@
       "updated": "루틴 <b>{{name}}</b>의 {{fields}}을(를) 변경했어요",
       "updated_paused": "루틴 <b>{{name}}</b>을(를) 일시 중지했어요",
       "updated_resumed": "루틴 <b>{{name}}</b>을(를) 재개했어요",
+      "updated_ended": "루틴 <b>{{name}}</b>을(를) 종료했어요: 목표를 달성했어요",
       "deleted": "루틴 <b>{{name}}</b>을(를) 삭제했어요"
     },
     "channel": {
@@ -7714,6 +7717,7 @@
     "leftOutBy_female": "{{name}}이(가) 적용하지 않음",
     "leftOut": "적용 안 됨",
     "reviewLine": {
+      "noReviewLegacy": "당시에는 변경 사항을 검토할 수 없었습니다.",
       "noAnswer": "검토에서 이에 대한 답이 없었어요.",
       "leftOut": "검토 결과 지금 적용할 이유가 없었어요.",
       "ruleRefused": "추가될 규칙이 콘텐츠 검사에서 거부됐어요.",
@@ -9380,6 +9384,7 @@
     },
     "work": {
       "label": "{{name}}의 작업",
+      "downstream": "위임한 작업",
       "runningTitle": "{{name}}이(가) 작업 중이에요",
       "waitingTitle": "{{name}}이(가) 나를 기다리고 있어요",
       "finishedTitle": "{{name}}이(가) 마쳤어요",
@@ -10180,7 +10185,8 @@
       "agent_archived": "일시 중지됨: 에이전트가 보관됐어요",
       "agent_not_in_channel": "일시 중지됨: 에이전트가 더 이상 채널에 없어요",
       "audience": "일시 중지됨: 만든 사람이 더 이상 에이전트와 대화할 수 없어요",
-      "failing": "일시 중지됨: 5번 연속으로 실패했어요"
+      "failing": "일시 중지됨: 5번 연속으로 실패했어요",
+      "done": "종료됨: 목표를 달성했어요"
     },
     "fix": {
       "add_agent": "채널에 에이전트 추가",
@@ -18081,7 +18087,8 @@
       "notRestartable": "이 답변은 이미 시작돼서 처음부터 다시 할 수 없어요. 메시지를 다시 보내세요.",
       "notRestartableVoice": "이 답변은 이미 시작돼서 처음부터 다시 할 수 없어요. 메시지를 다시 녹음하세요.",
       "cancelForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 멈출 수 있어요.",
-      "answerForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 할 수 있어요."
+      "answerForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 할 수 있어요.",
+      "retryMayCharge": "지금 시도하면 요금제 소유자의 유료 사용량을 쓸 수 있어요. 한도가 초기화되면 작업을 이어서 해요."
     },
     "artifact": {
       "fileTooLarge": "파일이 파일당 한도인 {{max}}를 넘어요.",
@@ -20991,9 +20998,8 @@
       "provider_timeout": "{{provider}}에서 제때 응답이 없었어요.",
       "provider_unreachable": "저희 서버와 {{provider}}의 연결이 실패했어요."
     },
-    "continueInThread": "스레드에서 계속하기",
-    "continueInThisThread": "이 스레드에서 계속하기",
-    "backToMain": "메인 채팅에서 계속하기",
+    "postInThread": "진행 상황을 스레드에 올리기",
+    "postInMain": "진행 상황을 채팅에 올리기",
     "moveFailed": "지금은 이 작업을 옮길 수 없습니다.",
     "viewQuestion": "질문 보기",
     "viewApproval": "요청 보기",
@@ -23509,6 +23515,7 @@
       "stopped": "내가 중지함",
       "stoppedBy": "{{name}}이(가) 중지함",
       "failed": "끝내지 못함",
+      "noCredit": "크레딧 부족으로 멈춤",
       "returnCanceled": "후속 확인 취소됨",
       "returnCanceledYou": "내가 후속 확인을 취소함",
       "returnCanceledBy": "{{name}}이(가) 후속 확인을 취소함"

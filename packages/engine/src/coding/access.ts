@@ -25,7 +25,7 @@ import { activeConnection, activeService } from "../connectors/transport";
 import { ForbiddenError, ValidationError } from "../errors";
 import type { GitHubAppAccess } from "../git/github-call";
 import type { MachineCaller } from "../machine-hub";
-import { ownTyped } from "../message-origin";
+import { ownBody, ownTyped } from "../message-origin";
 import { getMessage } from "../messages";
 import { codeRunning } from "../sandbox";
 import { assertCanWork } from "../standing";
@@ -172,7 +172,7 @@ export async function codingOptions(deps: CodingDeps, ctx: ToolContext, userId: 
     request.authorUserId === userId &&
     !request.deletedAt &&
     ownTyped(request)
-      ? requestedApp([request.body])
+      ? requestedApp([ownBody(request)])
       : undefined;
   const candidates = connections.flatMap(({ id, label, providers }) =>
     providers.map((provider) => ({ provider, targetId: id, label })),

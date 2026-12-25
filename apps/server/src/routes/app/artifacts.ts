@@ -1103,7 +1103,7 @@ export function artifactRoutes(deps: AppDeps) {
       summary:
         "Answer a choice card: one option per question, or a written answer, sent to its agent as the person's own message",
       description:
-        'Once: the first answer in wins (409 `choices.answered` after that). A question answered in words ("Outra resposta") takes the pick one past its last option and the text at its place in `others`.',
+        'Once: the first answer in wins (409 `choices.answered` after that); 403 to someone the agent does not answer. A question answered in words ("Outra resposta") takes the pick one past its last option and the text at its place in `others`.',
       request: {
         params: ArtifactParams,
         body: body(

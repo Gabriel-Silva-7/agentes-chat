@@ -105,6 +105,13 @@ describe("previewing an uploaded Office file", () => {
     const doc = await upload("plan.docx", docxDocument());
     const html = await officePreview(f.artifactDeps, owner(), f.org.id, doc.id);
     expect(html.kind === "document" && html.html.startsWith("<h1>Plano &amp; metas</h1>")).toBe(true);
+    // A file with no view of its own is read out as a page, and has no editable copy.
+    const letter = await upload("letter.rtf", new TextEncoder().encode("{\\rtf1 Dear Ana}"));
+    const page = await officePreview(f.artifactDeps, owner(), f.org.id, letter.id);
+    expect(page.kind === "document" && page.html).toContain("<p>Dear Ana</p>");
+    await expect(openAsLive(f.artifactDeps, owner(), f.org.id, letter.id)).rejects.toMatchObject({
+      code: "office.unsupported",
+    });
     const text = await upload("notes.txt", new TextEncoder().encode("hello"));
     await expect(officePreview(f.artifactDeps, owner(), f.org.id, text.id)).rejects.toMatchObject({
       code: "office.unsupported",

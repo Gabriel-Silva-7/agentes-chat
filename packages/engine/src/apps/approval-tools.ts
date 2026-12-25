@@ -60,7 +60,7 @@ const ACTIONS = [
 export function registerApprovalTools(deps: AppsToolDeps, p: AppPrincipal, tool: RegisterTool) {
   const base = `${appsUrls(deps.publicUrl).issuer}/org/${p.orgId}`;
   const w = appWrites(deps, p);
-  const ev = { db: deps.db, pubsub: deps.pubsub };
+  const ev = { db: deps.db, pubsub: deps.pubsub, services: { routines: deps.routines } };
   /** An approval as data, its words written by the agent fenced as content. */
   const approvalOut = (a: ApprovalView) => ({
     id: a.id,
@@ -70,6 +70,7 @@ export function registerApprovalTools(deps: AppsToolDeps, p: AppPrincipal, tool:
     title: a.title,
     untrusted_text: cleanUntrusted([a.why, a.detail].filter(Boolean).join("\n\n"), 4_000).text,
     params: a.params,
+    ...(a.email?.files && { files: a.email.files.map((file) => cleanUntrusted(file.name, 300).text) }),
     connector: a.connector,
     can_decide: a.canDecide,
     read_first: a.readFirst,
@@ -187,6 +188,7 @@ export function registerApprovalTools(deps: AppsToolDeps, p: AppPrincipal, tool:
                           decision,
                           reason: args.reason,
                           app: p.app.name,
+                          files: true,
                         }),
                       ],
                       skipped: [] as string[],
@@ -196,6 +198,7 @@ export function registerApprovalTools(deps: AppsToolDeps, p: AppPrincipal, tool:
                       decision,
                       reason: args.reason,
                       app: p.app.name,
+                      files: true,
                     });
               deps.wakeWorkers?.();
               return {
@@ -215,6 +218,7 @@ export function registerApprovalTools(deps: AppsToolDeps, p: AppPrincipal, tool:
                 always: true,
                 reason: args.reason,
                 app: p.app.name,
+                files: true,
               });
               deps.wakeWorkers?.();
               return approvalOut(view);

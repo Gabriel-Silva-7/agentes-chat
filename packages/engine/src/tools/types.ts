@@ -340,8 +340,13 @@ export interface ToolDefinition {
    * connected app's own tools, never on one that runs anything its input says (a code workbench, a raw request).
    */
   ahead?: boolean;
-  /** Human summary of a call, for approval cards. */
-  describe?(input: Record<string, unknown>): { title: string; detail?: string };
+  /** Human summary of a call, for approval cards. `whole`: for one to read first, so nothing of it is left out. */
+  describe?(input: Record<string, unknown>, whole?: boolean): { title: string; detail?: string };
+  /**
+   * Its detail is an email the cards draw as plain text, and keeps itself short: stored word for word, since the card's
+   * cut (`APPROVAL_DETAIL_CHARS`) would take what has to be read.
+   */
+  wholeDetail?: true;
   /**
    * What a call's card names that only the workspace knows (the files it takes, by title), read when it asks: the
    * card's detail in place of `describe`'s.

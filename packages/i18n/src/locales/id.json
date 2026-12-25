@@ -4433,6 +4433,8 @@
     "resumed": "{{agent}} melanjutkan pekerjaannya lagi",
     "ended": "Pekerjaan ini berakhir sebelum sempat dilanjutkan",
     "canceled": "Dibatalkan. Tidak akan berjalan saat batasnya diatur ulang.",
+    "tryNow": "Coba sekarang",
+    "trying": "Sedang mencoba",
     "dontRun": "Jangan jalankan",
     "dontRunThese": "Jangan jalankan {{count}} ini",
     "dontRunHint": "Batalkan: tidak ada yang berjalan saat batasnya diatur ulang",
@@ -4653,6 +4655,7 @@
       "updated": "Mengubah {{fields}} di rutinitas <b>{{name}}</b>",
       "updated_paused": "Menjeda rutinitas <b>{{name}}</b>",
       "updated_resumed": "Melanjutkan rutinitas <b>{{name}}</b>",
+      "updated_ended": "Mengakhiri rutinitas <b>{{name}}</b>: tujuannya sudah tercapai",
       "deleted": "Menghapus rutinitas <b>{{name}}</b>"
     },
     "channel": {
@@ -7740,6 +7743,7 @@
     "leftOutBy_female": "Tidak diterapkan oleh {{name}}",
     "leftOut": "Tidak diterapkan",
     "reviewLine": {
+      "noReviewLegacy": "Perubahan ini tidak dapat ditinjau saat itu.",
       "noAnswer": "Peninjauan tidak memberi jawaban soal ini.",
       "leftOut": "Peninjauan tidak melihat alasan untuk menerapkannya sekarang.",
       "ruleRefused": "Aturan yang akan ditambahkannya ditolak oleh pemeriksaan konten.",
@@ -9416,6 +9420,7 @@
     "work": {
       "label": "Pekerjaan {{name}}",
       "label_female": "Pekerjaan {{name}}",
+      "downstream": "Pekerjaan yang didelegasikan",
       "runningTitle": "{{name}} sedang mengerjakannya",
       "runningTitle_female": "{{name}} sedang mengerjakannya",
       "waitingTitle": "{{name}} sedang menunggumu",
@@ -10223,7 +10228,8 @@
       "agent_archived": "Dijeda: agennya diarsipkan",
       "agent_not_in_channel": "Dijeda: agennya sudah tidak ada di kanal",
       "audience": "Dijeda: pembuatnya sudah tidak bisa bicara dengan agen",
-      "failing": "Dijeda: gagal 5 kali berturut-turut"
+      "failing": "Dijeda: gagal 5 kali berturut-turut",
+      "done": "Berakhir: tujuannya sudah tercapai"
     },
     "fix": {
       "add_agent": "Tambahkan agen ke kanal",
@@ -18142,7 +18148,8 @@
       "notRestartable": "Jawaban ini sudah dimulai, jadi tidak bisa diulang dari awal. Kirim lagi pesanmu.",
       "notRestartableVoice": "Jawaban ini sudah dimulai, jadi tidak bisa diulang dari awal. Rekam lagi pesanmu.",
       "cancelForbidden": "Hanya orang yang meminta, pemilik agen, atau Admin yang bisa menghentikannya.",
-      "answerForbidden": "Hanya orang yang meminta, pemilik agen, atau Admin yang bisa melakukan ini."
+      "answerForbidden": "Hanya orang yang meminta, pemilik agen, atau Admin yang bisa melakukan ini.",
+      "retryMayCharge": "Mencoba sekarang bisa memakai pemakaian berbayar milik pemilik paket. Pekerjaan berlanjut saat batasnya direset."
     },
     "artifact": {
       "fileTooLarge": "File melebihi {{max}}, batas per file.",
@@ -21054,9 +21061,8 @@
       "provider_timeout": "Tidak ada jawaban dari {{provider}} tepat waktu.",
       "provider_unreachable": "Koneksi dari server kami ke {{provider}} gagal."
     },
-    "continueInThread": "Lanjutkan di utas",
-    "continueInThisThread": "Lanjutkan di utas ini",
-    "backToMain": "Lanjutkan di obrolan utama",
+    "postInThread": "Kirim perkembangan di utas",
+    "postInMain": "Kirim perkembangan di obrolan",
     "moveFailed": "Tugas ini belum bisa dipindahkan.",
     "viewQuestion": "Lihat pertanyaan",
     "viewApproval": "Lihat permintaan",
@@ -23618,6 +23624,7 @@
       "stopped": "Kamu menghentikannya",
       "stoppedBy": "Dihentikan oleh {{name}}",
       "failed": "Tidak bisa selesai",
+      "noCredit": "Berhenti, saldo habis",
       "returnCanceled": "Tindak lanjut dibatalkan",
       "returnCanceledYou": "Kamu membatalkan tindak lanjut",
       "returnCanceledBy": "Tindak lanjut dibatalkan oleh {{name}}"
