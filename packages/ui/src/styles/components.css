@@ -111,7 +111,8 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
  * `--scroll-thumb: transparent` on a box hides its thumb. It doesn't inherit: inherited, each hover or Tab that changed
  * it on a long scroller restyled everything inside. The thumb asks its box for it (`@container style()`), as an
  * `inherit` there would restyle every child too. An engine without that question (the ones with view transitions have
- * it, but Firefox) keeps it inherited.
+ * it, but Firefox) keeps it inherited. WebKit has it, but answers by restyling everything inside the box: there a rule
+ * that sets the token clear also names the box's thumb (`@supports (hanging-punctuation: first)`, WebKit's alone).
  */
 @supports selector(::-webkit-scrollbar) and (view-transition-name: none) {
   @property --scroll-thumb {
@@ -162,9 +163,11 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
     border-radius: var(--radius-full);
     background: var(--scroll-thumb, var(--scroll-thumb-rest)) padding-box;
   }
-  @container style(--scroll-thumb: transparent) {
-    ::-webkit-scrollbar-thumb {
-      background-color: transparent;
+  @supports not (hanging-punctuation: first) {
+    @container style(--scroll-thumb: transparent) {
+      ::-webkit-scrollbar-thumb {
+        background-color: transparent;
+      }
     }
   }
   ::-webkit-scrollbar-thumb:vertical {
@@ -189,9 +192,11 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
    the thumb of what scrolls inside is clear with it. The token doesn't inherit, so each such box is named, here or in
    the app (the geometry check's `scrollthumb` finds one that isn't). A question to the column, not a selector under its
    `:hover`: a hover restyles whatever any `:hover` rule could reach below, half a conversation. */
-@container scroll-column style(--scroll-thumb: transparent) {
-  :is(pre, textarea, .ac-approval__detail, .ac-diff, .ac-menu, .ac-tabpanel, .ac-tools__io) {
-    --scroll-thumb: transparent;
+@supports not (hanging-punctuation: first) {
+  @container scroll-column style(--scroll-thumb: transparent) {
+    :is(pre, textarea, .ac-approval__detail, .ac-diff, .ac-menu, .ac-tabpanel, .ac-tools__io) {
+      --scroll-thumb: transparent;
+    }
   }
 }
 
@@ -996,6 +1001,13 @@ textarea.ac-input--grow {
 /* Its thumb shows on hover or while typing, as a scrolling column's (through the token: see the columns' rule). */
 textarea.ac-input:not(:hover, :focus-visible) {
   --scroll-thumb: transparent;
+}
+@supports (hanging-punctuation: first) {
+  @media (hover: hover) and (pointer: fine) {
+    textarea.ac-input:not(:hover, :focus-visible)::-webkit-scrollbar-thumb {
+      background-color: transparent;
+    }
+  }
 }
 /* Under a field with a limit (`LimitLine`): its own line in any parent, the counter quiet at the field's end. */
 .ac-limit {

@@ -605,38 +605,147 @@ p {
   .cal-week__scroll,
   .onb
 ):not(:hover, :has(:focus-visible)) {
-  container-name: scroll-column;
   --scroll-thumb: transparent;
 }
 /* What scrolls inside such a column shows its thumb with the column's (the kit names its own parts and every `pre` and
    `textarea`, components.css). */
-@container scroll-column style(--scroll-thumb: transparent) {
+@supports not (hanging-punctuation: first) {
   :is(
-    .ap-exact__rows dd,
-    .artifact-diagram,
-    .artifact-table,
-    .artifact-viewer__versions,
-    .brw-log,
-    .brw-mf__hist ol,
-    .code-card__preview,
-    .ib-list,
-    .ib-read,
-    .md__table,
-    .md__table-scroll,
-    .newag__pv-body,
-    .onb-ask__text,
-    .people-picker__results,
-    .pu-table-card,
-    .rq--docked,
-    .sk-edit__page,
-    .spec-block__table,
-    .table-card__scroll,
-    .team-tree,
-    .wiki-editor__preview,
-    .wiki-history__list,
-    .wiki-scene__panel
-  ) {
-    --scroll-thumb: transparent;
+    .sidebar__scroll,
+    .shell__main:not(.shell__main--chat),
+    .channel__messages,
+    .shell__main .page-split > *,
+    .issues-col > .issues-col__cards,
+    .side-col__scroll,
+    .thread-panel__page,
+    .wiki-nav,
+    .wiki__center,
+    .cal-list,
+    .cal-week__scroll,
+    .onb
+  ):not(:hover, :has(:focus-visible)) {
+    container-name: scroll-column;
+  }
+  @container scroll-column style(--scroll-thumb: transparent) {
+    :is(
+        .ap-exact__rows dd,
+        .artifact-diagram,
+        .artifact-table,
+        .artifact-viewer__versions,
+        .brw-log,
+        .brw-mf__hist ol,
+        .code-card__preview,
+        .ib-list,
+        .ib-read,
+        .md__table,
+        .md__table-scroll,
+        .newag__pv-body,
+        .onb-ask__text,
+        .people-picker__results,
+        .pu-table-card,
+        .rq--docked,
+        .sk-edit__page,
+        .spec-block__table,
+        .table-card__scroll,
+        .team-tree,
+        .wiki-editor__preview,
+        .wiki-history__list,
+        .wiki-scene__panel
+      ) {
+      --scroll-thumb: transparent;
+    }
+  }
+}
+/* WebKit (Safari, the desktop app; it alone has `hanging-punctuation`) restyles everything inside a box whose container
+   name changes, or whose token any `style()` asks for: a whole conversation each time the pointer entered or left it.
+   There the thumbs are named themselves, the kit's scrollers with the app's. */
+@supports (hanging-punctuation: first) {
+  @media (hover: hover) and (pointer: fine) {
+    :is(
+        .sidebar__scroll,
+        .shell__main:not(.shell__main--chat),
+        .channel__messages,
+        .shell__main .page-split > *,
+        .issues-col > .issues-col__cards,
+        .side-col__scroll,
+        .thread-panel__page,
+        .wiki-nav,
+        .wiki__center,
+        .cal-list,
+        .cal-week__scroll,
+        .onb
+      ):not(:hover, :has(:focus-visible))::-webkit-scrollbar-thumb {
+      background-color: transparent;
+    }
+    /* The second rule draws nothing. WebKit leaves a thumb as it was when the first is all that changed for it, and looks
+       at the box again when a `:hover` rule from outside names it. */
+    :is(
+        pre,
+        textarea,
+        .ac-approval__detail,
+        .ac-diff,
+        .ac-menu,
+        .ac-tabpanel,
+        .ac-tools__io,
+        .ap-exact__rows dd,
+        .artifact-diagram,
+        .artifact-table,
+        .artifact-viewer__versions,
+        .brw-log,
+        .brw-mf__hist ol,
+        .code-card__preview,
+        .ib-list,
+        .ib-read,
+        .md__table,
+        .md__table-scroll,
+        .newag__pv-body,
+        .onb-ask__text,
+        .people-picker__results,
+        .pu-table-card,
+        .rq--docked,
+        .sk-edit__page,
+        .spec-block__table,
+        .table-card__scroll,
+        .team-tree,
+        .wiki-editor__preview,
+        .wiki-history__list,
+        .wiki-scene__panel
+      ) {
+      :is(
+          .sidebar__scroll,
+          .shell__main:not(.shell__main--chat),
+          .channel__messages,
+          .shell__main .page-split > *,
+          .issues-col > .issues-col__cards,
+          .side-col__scroll,
+          .thread-panel__page,
+          .wiki-nav,
+          .wiki__center,
+          .cal-list,
+          .cal-week__scroll,
+          .onb
+        ):not(:hover, :has(:focus-visible))
+        &::-webkit-scrollbar-thumb {
+        background-color: transparent;
+      }
+      :is(
+          .sidebar__scroll,
+          .shell__main:not(.shell__main--chat),
+          .channel__messages,
+          .shell__main .page-split > *,
+          .issues-col > .issues-col__cards,
+          .side-col__scroll,
+          .thread-panel__page,
+          .wiki-nav,
+          .wiki__center,
+          .cal-list,
+          .cal-week__scroll,
+          .onb
+        ):is(:hover, :has(:focus-visible))
+        & {
+        --column-lit: 1;
+      }
+    }
   }
 }
 /* The list's rows stand as far from the sidebar's right edge as from its left, scrolling or not. The kit's 8px
@@ -11909,7 +12018,9 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
   /* Hidden, they don't catch the pointer: a drag over another row's end lands before/after it, not in its part. */
   pointer-events: none;
 }
-.sidebar__row[data-acts]:is(:hover, :focus-within, :has([data-state="open"])) > .sidebar__row-acts {
+.sidebar__row[data-acts]:hover > .sidebar__row-acts,
+.sidebar__row[data-acts]:focus-within > .sidebar__row-acts,
+.sidebar__row[data-acts]:has([data-state="open"]) > .sidebar__row-acts {
   opacity: 1;
   pointer-events: auto;
 }
