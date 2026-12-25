@@ -84,6 +84,8 @@ export interface ModelFile {
   images?: ToolImage[];
   /** One sentence on what was shown, or why it can't be and the way out. */
   note: string;
+  /** A PDF shown as itself: its own text too, whole, for a reader that may take no PDFs (`openedFile` of an AI app). */
+  pdfText?: string;
   /** An audio file, which may be one inside the file asked for: its words come from the speech service. */
   audio?: ReadFile;
   /** It holds files `inside` can open. */
@@ -109,6 +111,13 @@ const DOCUMENT_EXTENSIONS = new Set(
 );
 const OLD_OFFICE: Record<string, string> = { doc: "docx", xls: "xlsx", ppt: "pptx" };
 const WITH_COMPUTER = "With a computer, import_file copies it there to open with your own tools.";
+
+/** A note as a connected AI app reads it: it opens files with `read_workspace` and has none of the agents' own tools. */
+export const noteForApp = (note: string) =>
+  note
+    .replace(/ With a computer, import_file [^.]{0,300}\./g, "")
+    .replace(/: review_media .{0,600}? Without a computer, tell/, " here. Tell")
+    .replace("call read_artifact with this file's id", "read it again with the same id");
 
 /** The type a file's name and declared type say (`.ts` declared `video/mp2t` is code, not video). */
 export const isAudioFile = (name: string, contentType: string) =>
@@ -422,7 +431,11 @@ async function openPdf(file: ReadFile, read: ModelFile): Promise<ModelFile> {
   const pdf = read.images?.[0];
   if (pdf) {
     const body = unread ? `${text}\n[${unread.trim()}]` : text;
-    return { ...read, images: [{ ...pdf, text: untrustedBlock(`file ${file.name}`, body, MODEL_PDF_TEXT_CHARS) }] };
+    return {
+      ...read,
+      images: [{ ...pdf, text: untrustedBlock(`file ${file.name}`, body, MODEL_PDF_TEXT_CHARS) }],
+      pdfText: body,
+    };
   }
   return {
     text,

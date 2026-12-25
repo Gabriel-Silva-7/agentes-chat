@@ -94,7 +94,11 @@ export const num = (min: number, max = Number.MAX_SAFE_INTEGER) =>
 /** At most `max` items. */
 export const list = <T extends z.ZodType>(item: T, max: number) =>
   z.array(item).refine((v) => v.length <= max, `At most ${max} items`);
-export const ID = z.string().refine((v) => z.uuid().safeParse(v).success, "Not an id");
+/** In the case the database writes one: an id is also compared as text, where capitals would be another id. */
+export const ID = z
+  .string()
+  .toLowerCase()
+  .refine((v) => z.uuid().safeParse(v).success, "Not an id");
 export const IDS = list(ID, 200);
 /** The same key on the same connection acts once within 7 days (`once`, `madeWith`). */
 export const KEY = text(64, 1).optional();

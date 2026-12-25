@@ -49920,7 +49920,7 @@
     "value": "Read and send tasks to agents"
   },
   "apps.consent.writeHelp": {
-    "value": "Sends messages as you and reads the replies."
+    "value": "Sends messages and files as you and reads the replies."
   },
   "apps.consent.manage": {
     "value": "Everything you can do"
@@ -49932,7 +49932,7 @@
     "value": "Read only"
   },
   "apps.consent.readHelp": {
-    "value": "Sees agents, channels, wiki pages and replies, without sending anything."
+    "value": "Sees agents, channels, wiki pages, files and replies, without sending anything."
   },
   "apps.consent.never": {
     "value": "It can never do more than you can."
@@ -50286,7 +50286,7 @@
     "value": "Connected {{app}}"
   },
   "audit.change.apps.scopes_changed": {
-    "value": "Let {{app}} send tasks"
+    "value": "Gave {{app}} more access"
   },
   "audit.change.apps.disconnected": {
     "value": "Disconnected {{app}}"

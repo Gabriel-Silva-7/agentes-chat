@@ -20,6 +20,7 @@ import {
   updateCalendarEvent,
 } from "../calendar";
 import { getCodingTask } from "../coding/tasks";
+import { confidentialFiles } from "../confidential";
 import { listDatabaseConnections, listDatabaseTables } from "../databases/connections";
 import { listDevices } from "../devices";
 import { listFolders } from "../drive-folders";
@@ -54,9 +55,21 @@ import { cancelReminder, createReminderFromApp, listMyReminders } from "../routi
 import { getSandboxSettings } from "../sandbox";
 import { describeHits, searchForUser } from "../search";
 import { canViewCost, usageSummary } from "../usage";
+import { openedFile, refuseConfidentialFile, SHOWN, withoutConfidential } from "./files";
 import type { AppPrincipal } from "./grants";
 import { type AppsToolDeps, cleanUntrusted, page, type RegisterTool } from "./tools";
-import { appWrites, areaInput, asData, confirmed, fieldsOf, givenFields, needArgs, needKey, services } from "./writes";
+import {
+  appWrites,
+  areaInput,
+  asData,
+  confirmed,
+  fieldsOf,
+  givenFields,
+  needArgs,
+  needKey,
+  services,
+  text,
+} from "./writes";
 
 /**
  * The workspace's reads, its search and its tasks on `/mcp` (ADR 0119 addendum on parity): each read with the same
@@ -288,7 +301,7 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
     {
       scope: "read",
       title: "Read the workspace",
-      description: `Reads what ${p.personName} sees. Lists take limit and cursor, long files cursor. task, task_activity, file, file_versions and database_tables take id. coding_task takes read_conversation's coding_task_id as id, and gives its progress, result, PR, checks and thread_id. calendar takes from and to (else the next 7 days).`,
+      description: `Reads what ${p.personName} sees. Lists take limit and cursor, long files cursor. task, task_activity, file, file_versions and database_tables take id. file opens any file; inside: a path in an archive, email or document. coding_task takes read_conversation's coding_task_id as id, and gives its progress, result, PR, checks and thread_id. calendar takes from and to (else the next 7 days).`,
       input: z
         .object({
           what: z.enum(READS),
@@ -299,6 +312,7 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
           to: z.string().max(40).optional(),
           limit: z.number().int().min(1).max(100).optional(),
           cursor: z.string().max(200).optional(),
+          inside: text(1000).optional(),
         })
         .strict(),
       readOnly: true,
@@ -334,20 +348,30 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
           const to = args.to ?? new Date(Date.parse(from) + 7 * DAY_MS || 0).toISOString();
           return one(await calendarRange(calendar(), p.userId, p.orgId, from, to));
         }
-        case "files":
-          return listed(await listArtifacts(deps.db, person, p.orgId, { q: args.query, limit: 500 }), args, key);
+        case "files": {
+          const files = await listArtifacts(deps.db, person, p.orgId, { q: args.query, limit: 500 });
+          return listed(await withoutConfidential(deps, p, files), args, key);
+        }
         case "file": {
           const file = await getArtifact(svc().artifacts(), person, p.orgId, needArgs(args, "file", "id").id);
-          return { ...fileOut(file, args.cursor), url: fileLink(p.orgId, file.id) };
+          const opened = await openedFile(deps, p, file, args.inside, args.cursor);
+          return {
+            ...fileOut(opened.file, args.cursor),
+            ...(opened.note ? { note: opened.note } : {}),
+            url: fileLink(p.orgId, file.id),
+            // Shown once, with the first part of its text.
+            ...(Number(args.cursor ?? 0) === 0 ? { [SHOWN]: opened.shown } : {}),
+          };
         }
-        case "file_versions":
-          return one(
-            await listArtifactVersions(svc().artifacts(), person, p.orgId, needArgs(args, "file_versions", "id").id),
-          );
+        case "file_versions": {
+          const { id } = needArgs(args, "file_versions", "id");
+          await refuseConfidentialFile(deps, p, id);
+          return one(await listArtifactVersions(svc().artifacts(), person, p.orgId, id));
+        }
         case "folders":
           return one(await listFolders(deps.db, person, p.orgId));
         case "trash":
-          return one(await listDeletedArtifacts(deps.db, p.userId, p.orgId));
+          return one(await withoutConfidential(deps, p, await listDeletedArtifacts(deps.db, p.userId, p.orgId)));
         case "members": {
           await requirePermission(deps.db, p.userId, p.orgId, "read");
           // Status and availability go out only where a hidden person reads as offline, as in the app's list.
@@ -457,7 +481,14 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
         kinds: args.kinds,
         limit: args.limit ?? 20,
       });
-      return { hits: asData(await describeHits(deps.db, p.orgId, found)) };
+      // Asked now, not when a file is indexed: its thread may have become confidential since.
+      const sealed = await confidentialFiles(
+        deps.db,
+        p.orgId,
+        found.filter((h) => h.kind === "file").map((h) => h.sourceId),
+      );
+      const hits = found.filter((h) => !(h.kind === "file" && sealed.has(h.sourceId)));
+      return { hits: asData(await describeHits(deps.db, p.orgId, hits)) };
     },
   );
 

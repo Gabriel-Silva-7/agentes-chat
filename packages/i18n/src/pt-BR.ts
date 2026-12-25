@@ -21430,11 +21430,11 @@ export const ptBR = {
       workspace: "Workspace",
       paused: "{{name}} (pausado)",
       write: "Ler e mandar tarefas aos agentes",
-      writeHelp: "Manda mensagens em seu nome e lê as respostas.",
+      writeHelp: "Manda mensagens e arquivos em seu nome e lê as respostas.",
       manage: "Tudo o que você pode fazer",
       manageHelp: "Também muda agentes, rotinas, canais e configurações por você, só onde as suas permissões deixam.",
       read: "Só ler",
-      readHelp: "Vê agentes, canais, páginas da wiki e respostas, sem mandar nada.",
+      readHelp: "Vê agentes, canais, páginas da wiki, arquivos e respostas, sem mandar nada.",
       never: "Ele nunca pode fazer mais do que você.",
       neverLine:
         "Nunca mais do que você mesmo pode fazer: não decide uma aprovação que você não poderia decidir, não muda o que as suas permissões não deixam e não vê o que você não vê.",
@@ -21595,7 +21595,7 @@ export const ptBR = {
       },
       apps: {
         connected: "Conectou o {{app}}",
-        scopes_changed: "Deixou o {{app}} mandar tarefas",
+        scopes_changed: "Deu mais acesso ao {{app}}",
         disconnected: "Desconectou o {{app}}",
         token_created: "Criou o token pessoal {{app}}",
         token_revoked: "Revogou o token pessoal {{app}}",
