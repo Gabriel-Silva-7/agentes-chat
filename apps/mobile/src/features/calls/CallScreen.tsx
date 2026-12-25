@@ -50,8 +50,9 @@ import { pickOne, showActionSheet } from "../shared/PickerSheet";
 import { usePersonPhoto } from "../shared/photo";
 import { usePickerShown } from "../shared/sheet-up";
 import { CallAiCard, useCallAiBefore } from "./CallAi";
+import { CallElsewhere } from "./CallElsewhere";
 import { CallWorkView, useStageWork } from "./CallWork";
-import { useCallPlace, useCallRing, useJoinCall, useStartCall } from "./entry";
+import { useCallElsewhere, useCallPlace, useCallRing, useJoinCall, useStartCall } from "./entry";
 import {
   callClock,
   callDropOf,
@@ -81,6 +82,8 @@ import {
   type CallSession,
   flipCamera,
   forgetCall,
+  hereInCall,
+  holdCallInFront,
   leaveCall,
   markActive,
   myHand,
@@ -117,7 +120,10 @@ export function CallScreen({ callId, answer = false }: { callId: string; answer?
   const orgId = useOrgId();
   // Another workspace's ring: this one has no such call to ask about.
   const there = (useRing(callId)?.orgId ?? orgId) !== orgId;
-  const call = useCall(there ? null : callId);
+  const elsewhere = useCallElsewhere(mine);
+  // Opened there it goes to the call's own; left up as the app goes elsewhere, it never takes it back.
+  const [goes] = useState(elsewhere);
+  const call = useCall(there || elsewhere ? null : callId);
   const { ring, rings, called } = useCallRing(callId, call);
   /** It rang here last: once that stops it goes, never turning into "Join". */
   const rang = useRef(false);
@@ -132,9 +138,11 @@ export function CallScreen({ callId, answer = false }: { callId: string; answer?
   // A menu or a list over the call: the stage's faces and skies hold still under it, so the sheet slides in smoothly.
   const sheetUp = usePickerShown();
   useEffect(() => () => forgetCall(), []);
+  useEffect(() => hereInCall(callId), [callId]);
   if (mine && mine.status !== "ended") {
     rang.current = false;
     answers.current = false;
+    if (elsewhere) return <CallElsewhere session={mine} goes={goes} />;
     return (
       <LivePause paused={sheetUp}>
         {/* The right hand's screen in here is the place its work in this conversation is on. */}
@@ -158,7 +166,7 @@ export function CallScreen({ callId, answer = false }: { callId: string; answer?
     };
     return <Ring ring={ring} over={!rings} there={there} answer={answers.current} onOver={close} />;
   }
-  if (mine) return <Ended session={mine} call={call.data} />;
+  if (mine) return <Ended session={mine} call={call.data} elsewhere={elsewhere} />;
   if (call.isPending) return <SheetSurface>{null}</SheetSurface>;
   // Not mine to see (any more): a guest taken out while it rang, or whose call ended. The last answer stays in the cache.
   if (call.isError && rejoinIsOver(call.error)) return <Ended session={null} call={undefined} />;
@@ -395,7 +403,16 @@ function Join({ call }: { call: CallView }) {
   );
 }
 
-function Ended({ session, call }: { session: CallSession | null; call: CallView | undefined }) {
+/** `elsewhere`: the call was of another workspace or account than the one on screen, which can't join or start it. */
+function Ended({
+  session,
+  call,
+  elsewhere = false,
+}: {
+  session: CallSession | null;
+  call: CallView | undefined;
+  elsewhere?: boolean;
+}) {
   const { t } = useTranslation();
   const { join, pending: joining } = useJoinCall();
   const { start, pending: starting } = useStartCall();
@@ -442,7 +459,7 @@ function Ended({ session, call }: { session: CallSession | null; call: CallView 
                     : t("mobile.phoneCall.endedOther")}
           </Text>
         )}
-        {(moved || failed || noAnswer) && session && (
+        {(moved || failed || noAnswer) && session && !elsewhere && (
           <Button
             variant="primary"
             wide
@@ -481,6 +498,8 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
   useRecordingJoinNotice(session, call);
   const recording = liveRecordingOf(call);
   const [box, setBox] = useState({ width: 0, height: 0 });
+  const focused = useIsFocused();
+  useEffect(() => (focused ? holdCallInFront(session.callId) : undefined), [focused, session.callId]);
   const cantAnswer = useCallAiBefore();
   const [tipFor, setTipFor] = useState<string | null>(null);
   /** The open explanation is of its voice time, on a tile whose AI can't answer either. */
