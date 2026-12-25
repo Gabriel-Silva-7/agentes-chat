@@ -9787,6 +9787,7 @@
     "work": {
       "label": "Werk van {{name}}",
       "label_female": "Werk van {{name}}",
+      "downstream": "Gedelegeerd werk",
       "runningTitle": "{{name}} werkt eraan",
       "runningTitle_female": "{{name}} werkt eraan",
       "waitingTitle": "{{name}} wacht op jou",

@@ -146,6 +146,13 @@ export interface IssueView {
   /** The GitHub issue or pull request it is about: only a link, nothing syncs. */
   githubUrl: string | null;
   artifacts: { id: string; title: string; createdBy: WorkActor }[];
+  /** Visible open work linked to this task by a handoff or a child assignment. */
+  downstream?: {
+    number: number;
+    title: string;
+    agentId: string;
+    state: "running" | "waiting_approval" | "waiting_input" | "in_review";
+  }[];
   /** An assigned agent's work on it, from its runs (null: only people have it, nobody, or it is closed). */
   work: IssueWork | null;
   /** Long work stopped on something (ADR 0121 §4): a badge, the card stays in its stage. */
@@ -662,6 +669,49 @@ async function workOf(
   return out;
 }
 
+/** Only a visible handoff from this exact task conversation or an explicit subtask counts.
+ * An open status alone is insufficient for execution. Review is a separate, non-running state. */
+async function downstreamOf(db: Database, rows: IssueRow[], work: Map<string, IssueWork>, reader?: string) {
+  type Item = NonNullable<IssueView["downstream"]>[number];
+  const out = new Map<string, Item[]>();
+  const parents = rows.filter((r) => work.get(r.id)?.state === "stalled" && !work.get(r.id)?.reason && !r.blocked);
+  if (!reader || !parents.length) return out;
+  const ids = parents.map((p) => p.id);
+  const links = rowsOf<Item & { parent: string }>(
+    await db.execute(sql`
+    with parents as (
+      select id, org_id, conversation_channel_id from issues where id = any(${`{${ids.join(",")}}`}::uuid[])
+    ), links as (
+      select p.id as parent, c.id as child from parents p join issues c on c.parent_issue_id=p.id and c.org_id=p.org_id
+      union
+      select p.id, w.issue_id from parents p join agent_works w on w.org_id=p.org_id and w.channel_id=p.conversation_channel_id
+        and w.how='handed' and w.issue_id is not null and w.status in ('live','queued','done')
+    )
+    select l.parent, c.number, c.title, owner.assignee_id as "agentId",
+      case when owner.status in ('waiting_input','waiting_approval') then owner.status::text
+        when owner.status is not null then 'running' else 'in_review' end as state
+    from links l join issues c on c.id=l.child
+    join lateral (
+      select ia.assignee_id, r.status from issue_assignees ia
+      left join agent_runs r on r.issue_id=ia.issue_id and r.agent_id::text=ia.assignee_id
+        and r.status in ('running','queued','waiting_input','waiting_approval')
+      where ia.issue_id=c.id and ia.assignee_type='agent'
+      order by r.created_at desc nulls last, ia.position, ia.assignee_id limit 1
+    ) owner on true
+    where c.org_id=${parents[0]?.orgId}::uuid and c.id<>l.parent and c.blocked is null
+      and (c.status='in_review' or (c.status in ('in_progress','todo') and owner.status is not null))
+      and ${taskSeenSql("c", sql`${reader}::text`)}
+    order by c.number
+  `),
+  );
+  for (const { parent, ...link } of links) {
+    const items = out.get(parent) ?? [];
+    items.push(link);
+    out.set(parent, items);
+  }
+  return out;
+}
+
 /** Days without a change after which an open task counts as idle. */
 export const IDLE_AFTER_DAYS = 30;
 
@@ -723,7 +773,7 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
   const byId = new Map(files.map((f) => [f.id, f]));
   const orgId = rows[0]?.orgId;
   const afterIds = [...new Set(rows.flatMap((r) => (r.afterIssueId ? [r.afterIssueId] : [])))];
-  const [columns, tied, projects, waitedOn] = await Promise.all([
+  const [columns, tied, projects, waitedOn, downstream] = await Promise.all([
     orgId ? boardColumns(db, orgId) : [],
     tiedPeople(db, rows),
     projectsById(
@@ -731,6 +781,7 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
       rows.map((r) => r.projectId),
     ),
     afterIds.length ? db.select().from(issues).where(inArray(issues.id, afterIds)) : [],
+    downstreamOf(db, rows, work, reader),
   ]);
   const afterById = new Map(waitedOn.map((a) => [a.id, a]));
   return rows.map((r) => ({
@@ -759,7 +810,8 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
       const f = byId.get(id);
       return f ? [{ id: f.id, title: f.title, createdBy: { type: f.type as WorkActor["type"], id: f.by } }] : [];
     }),
-    work: work.get(r.id) ?? null,
+    work: downstream.has(r.id) ? null : (work.get(r.id) ?? null),
+    ...(downstream.has(r.id) ? { downstream: downstream.get(r.id) } : {}),
     blocked: r.blocked ?? null,
     backgroundWork: works.get(r.id) ?? null,
     conversation: conversations.get(r.id) ?? null,

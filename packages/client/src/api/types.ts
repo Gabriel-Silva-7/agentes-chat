@@ -5380,6 +5380,13 @@ export interface Issue {
   /** The GitHub issue or pull request it is about: only a link, nothing syncs. */
   githubUrl: string | null;
   artifacts: { id: string; title: string; createdBy: Actor }[];
+  /** Visible open work linked to this task by a handoff or a child assignment. */
+  downstream?: {
+    number: number;
+    title: string;
+    agentId: string;
+    state: "running" | "waiting_approval" | "waiting_input" | "in_review";
+  }[];
   work?: IssueWork | null;
   /** Background work stopped on something (ADR 0121): a badge, the card stays in its stage. */
   blocked?: { reason: string; since: string; text?: string } | null;

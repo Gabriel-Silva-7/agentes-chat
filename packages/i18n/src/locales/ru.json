@@ -10381,6 +10381,7 @@
     "work": {
       "label": "Работа {{name}}",
       "label_female": "Работа {{name}}",
+      "downstream": "Делегированные задачи",
       "runningTitle": "{{name}} работает над этим",
       "runningTitle_female": "{{name}} работает над этим",
       "waitingTitle": "{{name}} ждёт вас",

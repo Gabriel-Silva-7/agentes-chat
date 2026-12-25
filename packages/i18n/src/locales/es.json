@@ -10034,6 +10034,7 @@
     "work": {
       "label": "Trabajo de {{name}}",
       "label_female": "Trabajo de {{name}}",
+      "downstream": "Trabajo delegado",
       "runningTitle": "{{name}} está trabajando en ella",
       "runningTitle_female": "{{name}} está trabajando en ella",
       "waitingTitle": "{{name}} te está esperando",

@@ -9419,6 +9419,7 @@
     "work": {
       "label": "{{name}} 的工作",
       "label_female": "{{name}} 的工作",
+      "downstream": "已委派的工作",
       "runningTitle": "{{name}} 正在处理",
       "runningTitle_female": "{{name}} 正在处理",
       "waitingTitle": "{{name}} 在等你",

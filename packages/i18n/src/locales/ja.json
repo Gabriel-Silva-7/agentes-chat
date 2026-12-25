@@ -9383,6 +9383,7 @@
     },
     "work": {
       "label": "{{name}}の作業",
+      "downstream": "委任した作業",
       "runningTitle": "{{name}}が作業中です",
       "waitingTitle": "{{name}}があなたを待っています",
       "finishedTitle": "{{name}}が完了しました",

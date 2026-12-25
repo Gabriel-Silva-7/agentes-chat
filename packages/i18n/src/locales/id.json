@@ -9416,6 +9416,7 @@
     "work": {
       "label": "Pekerjaan {{name}}",
       "label_female": "Pekerjaan {{name}}",
+      "downstream": "Pekerjaan yang didelegasikan",
       "runningTitle": "{{name}} sedang mengerjakannya",
       "runningTitle_female": "{{name}} sedang mengerjakannya",
       "waitingTitle": "{{name}} sedang menunggumu",

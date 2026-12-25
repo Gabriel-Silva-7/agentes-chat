@@ -23636,6 +23636,9 @@
   "issues.work.label": {
     "value": "{{name}}'s work"
   },
+  "issues.work.downstream": {
+    "value": "Delegated work"
+  },
   "issues.work.runningTitle": {
     "value": "{{name}} is working on it"
   },
