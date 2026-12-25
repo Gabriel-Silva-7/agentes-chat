@@ -7155,9 +7155,6 @@
       "more": "Lainnya",
       "advanced": "Lanjutan"
     },
-    "advanced": {
-      "tools": "Alat dan aturan"
-    },
     "ficha": {
       "with": "Dengan siapa {{name}} bekerja",
       "computer": "Komputer"
@@ -7284,18 +7281,11 @@
       "diff": "Yang berubah di instruksi"
     },
     "access": {
-      "search": "Cari aplikasi atau area",
-      "filter": "Filter",
-      "filters": {
-        "all": "Semua",
-        "on": "Dengan akses",
-        "ask": "Minta persetujuan"
-      },
+      "asksBefore_other": "Bertanya sebelum {{count}} tindakan",
+      "approves_other": "Menjalankan {{count}} tindakan tanpa bertanya",
       "setAll": "Ubah semua",
       "connectorsPersonal": "Aplikasimu",
-      "builtin": "Bawaan agentes",
-      "noneHere": "Tidak ada apa pun di filter ini",
-      "fineTune": "Pengaturan detail, per alat, ada di Aplikasi. Di sini satu level per aplikasi.",
+      "builtin": "Alat bawaan",
       "always": {
         "title": "Selalu disetujui",
         "help": "Berjalan tanpa bertanya, dengan nilai apa pun.",
@@ -17310,9 +17300,7 @@
       "seconds_other": "{{count}} detik"
     },
     "agent": {
-      "title": "Database",
       "levelText": "Menjalankan query ke tabel yang diizinkan aturan, hanya baca.",
-      "rulesOf": "Aturan di {{name}}",
       "saved": "Akses database {{name}} tersimpan.",
       "allDatabases": "Semua database {{name}}",
       "someDatabases_other": "{{count}} database {{name}}"
@@ -17478,23 +17466,16 @@
       "saved": "Alamat {{address}} tersimpan."
     },
     "agent": {
-      "title": "Email",
-      "none": "{{org}} belum menghubungkan email apa pun.",
       "canDelete": "Boleh menghapus email",
       "canDeleteHelp": "Meski aktif, setiap penghapusan perlu persetujuan, kecuali agen tidak pernah bertanya.",
       "rules": "Aturan",
-      "rulesOf": "Aturan untuk {{address}}",
-      "rulesCount_other": "{{count}} aturan",
       "save": "Simpan",
       "saved": "Email {{name}} tersimpan.",
-      "unsaved": "Ada perubahan yang belum disimpan",
       "warning": "Membaca email dari siapa pun dan mengirim tanpa bertanya: email berbahaya bisa mencoba mengelabui agen.",
-      "pending": "Belum selesai terhubung.",
       "needsReconnect": "Agen tidak bisa memakainya sampai dihubungkan ulang.",
       "ownerOnly": "Hanya {{name}} yang memberi akses ke kotak surat ini.",
       "ownerOnlyUnknown": "Hanya orang yang menghubungkan kotak surat ini yang bisa memberi akses.",
       "onlyYou": "{{name}} memakai kotak surat ini hanya untuk Anda, di DM Anda.",
-      "onlyYouAll": "{{name}} memakai kotak suratmu hanya untukmu, di DM-mu.",
       "remove": "Cabut akses",
       "removed": "{{name}} tidak lagi punya akses ke {{address}}.",
       "saveError": {
@@ -19942,6 +19923,8 @@
     },
     "change": {
       "mergedWithoutAsking": "Merge di {{repo}} tanpa bertanya",
+      "approvalRuleAdded": "Menyetujui tindakan agen untuk seterusnya",
+      "approvalRuleRemoved": "Membuat tindakan agen kembali meminta persetujuan",
       "accentChanged": "Mengubah warna aksen ruang kerja",
       "routineScriptUndone": "Mengembalikan rutinitas ke agennya",
       "pattern": "{{verb}} {{area}}",

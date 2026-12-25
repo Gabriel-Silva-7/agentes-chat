@@ -33,8 +33,20 @@ export interface ConnectorTool {
    * `Co-Authored-By` and the person's credit when given.
    */
   sign?: { field: "body" | "message" | "commit_message"; always?: true };
-  /** A sensitive tool of ours that asks every time: no "Aprovar sempre" (it spends money or lets people in). */
+  /**
+   * A sensitive tool of ours that spends money or lets people in. "Aprovar sempre" is offered on it as on every tool
+   * that asks (ADR 0173 §11), but its rule is kept by the tool's listed name (`rememberedVerb`).
+   */
   askAlways?: true;
+}
+
+/**
+ * The name "Aprovar sempre" keeps a tool of our own connectors by (`ToolDefinition.rememberAs`), so its rules outlive a
+ * renamed connection. Undefined: by the name the tool is listed as, as every other catalog tool.
+ */
+export function rememberedVerb(def: Pick<ConnectorDefinition, "native" | "tools">, verb: string): string | undefined {
+  const tool = def.tools[verb];
+  return def.native && tool?.sensitive && !tool.askAlways ? verb : undefined;
 }
 
 /** Catalog groups (the app translates them, `connectors.category.*`): development, product, docs, data (analytics), payments, sales, support, marketing, automation, social. */

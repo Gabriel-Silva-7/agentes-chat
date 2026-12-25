@@ -7394,9 +7394,6 @@
       "more": "Diğer",
       "advanced": "Gelişmiş"
     },
-    "advanced": {
-      "tools": "Araçlar ve kurallar"
-    },
     "ficha": {
       "with": "{{name}} kimlerle çalışıyor",
       "computer": "Bilgisayar"
@@ -7531,18 +7528,13 @@
       "diff": "Talimatlarda neler değişti"
     },
     "access": {
-      "search": "Uygulama veya alan ara",
-      "filter": "Filtrele",
-      "filters": {
-        "all": "Tümü",
-        "on": "Erişimi olan",
-        "ask": "Onay isteyen"
-      },
+      "asksBefore_one": "{{count}} işlemden önce sorar",
+      "asksBefore_other": "{{count}} işlemden önce sorar",
+      "approves_one": "{{count}} işlemi sormadan yapar",
+      "approves_other": "{{count}} işlemi sormadan yapar",
       "setAll": "Tümünü değiştir",
       "connectorsPersonal": "Uygulamalarınız",
-      "builtin": "agentes içinde yerleşik",
-      "noneHere": "Bu filtrede bir şey yok",
-      "fineTune": "Araç araç ince ayar Uygulamalar bölümünde yapılır. Burada uygulama başına tek düzey var.",
+      "builtin": "Yerleşik araçlar",
       "always": {
         "title": "Her zaman onaylı",
         "help": "Hangi değerlerle olursa olsun sormadan çalışır.",
@@ -17853,9 +17845,7 @@
       "seconds_other": "{{count}} saniye"
     },
     "agent": {
-      "title": "Veritabanları",
       "levelText": "Kuralların izin verdiği tabloları salt okunur olarak sorgular.",
-      "rulesOf": "{{name}} kuralları",
       "saved": "{{name}} için veritabanı erişimi kaydedildi.",
       "allDatabases": "{{name}} içindeki tüm veritabanları",
       "someDatabases_one": "{{name}} içinde {{count}} veritabanı",
@@ -18022,24 +18012,16 @@
       "saved": "{{address}} adresleri kaydedildi."
     },
     "agent": {
-      "title": "E-posta",
-      "none": "{{org}} henüz hiç e-posta bağlamadı.",
       "canDelete": "E-posta silebilir",
       "canDeleteHelp": "Açıkken bile, ajan hiç sormayacak şekilde ayarlı değilse her silme onay ister.",
       "rules": "Kurallar",
-      "rulesOf": "Kurallar: {{address}}",
-      "rulesCount_one": "{{count}} kural",
-      "rulesCount_other": "{{count}} kural",
       "save": "Kaydet",
       "saved": "E-posta ayarları kaydedildi: {{name}}.",
-      "unsaved": "Kaydedilmemiş değişiklikler",
       "warning": "Herkesten gelen e-postayı okur ve sormadan gönderir: kötü niyetli bir e-posta ajanı kandırmaya çalışabilir.",
-      "pending": "Bağlanması henüz bitmedi.",
       "needsReconnect": "Yeniden bağlanana kadar ajanlar kullanamaz.",
       "ownerOnly": "Bu posta kutusuna erişimi yalnızca {{name}} verir.",
       "ownerOnlyUnknown": "Erişimi yalnızca bu posta kutusunu bağlayan kişi verebilir.",
       "onlyYou": "{{name}} bu posta kutusunu yalnızca senin için, DM'inde kullanır.",
-      "onlyYouAll": "{{name}}, posta kutularınızı yalnızca sizin için, DM'inizde kullanır.",
       "remove": "Erişimi kaldır",
       "removed": "{{name}} artık {{address}} adresine erişemiyor.",
       "saveError": {
@@ -20524,6 +20506,8 @@
     },
     "change": {
       "mergedWithoutAsking": "{{repo}} içinde sormadan birleştirdi",
+      "approvalRuleAdded": "Bir ajanın işlemini kalıcı olarak onayladı",
+      "approvalRuleRemoved": "Bir ajanın işleminin yeniden onay istemesini sağladı",
       "accentChanged": "Çalışma alanının vurgu rengini değiştirdi",
       "routineScriptUndone": "Bir rutini ajanına geri verdi",
       "pattern": "{{verb}}: {{area}}",

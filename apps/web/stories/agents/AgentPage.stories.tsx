@@ -2,6 +2,7 @@ import type { AgentSignedOut, ApiClient } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { type FakeState, fakeAgentEmailOf, LODI_ID, seedDm, withRightHand } from "../../test/fake-api";
+import { giveAdaApps } from "../../test/fakes/agent-apps";
 import { EMAIL_HEALTH, type FakeAgentEmail } from "../../test/fakes/agent-email";
 import { sampleAgentEmail } from "../../test/fakes/agent-email-sample";
 import { ADA_ID, ORG_ID, screen } from "../app";
@@ -18,6 +19,10 @@ const meta = {
         "pages/agent/OverviewTab.tsx",
         "pages/agent/InstructionsTab.tsx",
         "pages/agent/AccessTab.tsx",
+        "pages/agent/AppDialog.tsx",
+        "pages/agent/MailAccess.tsx",
+        "pages/agent/DatabaseAccess.tsx",
+        "pages/agent/ToolServersRow.tsx",
         "pages/agent/SkillsTab.tsx",
         "pages/agent/EmailTab.tsx",
         "pages/agent/EmailThread.tsx",
@@ -63,6 +68,13 @@ const click = async (name: string | RegExp) => {
   await userEvent.click(buttons.at(-1) as HTMLElement);
 };
 
+/** A row of her Apps tab, by its name: its dialog opens. */
+const openRow = async (name: string) => {
+  await click(new RegExp(`^${name.replaceAll(".", "\\.")}`));
+  await expect(await body().findByRole("dialog", {}, { timeout: 5000 })).toBeVisible();
+};
+const apps = (kind: Parameters<typeof giveAdaApps>[1]) => (api: ApiClient) => giveAdaApps(api, kind);
+
 export const Overview: StoryObj = screen(page(), {
   play: async () => {
     await expect((await body().findAllByRole("tab", { name: /Overview/ }))[0]).toBeVisible();
@@ -70,7 +82,69 @@ export const Overview: StoryObj = screen(page(), {
 });
 
 export const Instructions: StoryObj = screen(page("?tab=instructions"));
+/** Nothing given to her yet: the workspace's apps are one press away. */
 export const ToolsAndAccess: StoryObj = screen(page("?tab=access"));
+/** Several apps to give and none given: all of them at once from the head, or one at a time. */
+export const AppsNoneInUse: StoryObj = screen(page("?tab=access"), { prepare: apps("none") });
+/** Four apps, a mailbox and a database on the same rows, then Approvals and the built-in tools. */
+export const AppsInUse: StoryObj = { ...screen(page("?tab=access"), { prepare: apps("normal") }), tags: ["narrow"] };
+/** Slack's own dialog: its level, and a switch for each action that asks. */
+export const AppDialog: StoryObj = {
+  ...screen(page("?tab=access"), { prepare: apps("normal"), play: async () => openRow("Slack") }),
+  tags: ["narrow"],
+};
+/** A mailbox's: its level and rules, saved together. */
+export const AppDialogMailbox: StoryObj = screen(page("?tab=access"), {
+  prepare: apps("normal"),
+  play: async () => openRow("ada@example.com"),
+});
+/** A database's: no access or read, and its rules. */
+export const AppDialogDatabase: StoryObj = screen(page("?tab=access"), {
+  prepare: apps("normal"),
+  play: async () => openRow("Production"),
+});
+/** On a person's computer: the tool servers there are one more row, and its dialog has what she uses of them. */
+export const ToolServersDialog: StoryObj = screen(page("?tab=access"), {
+  prepare: (api) => {
+    api.sandbox.computer = async () => ({
+      target: { kind: "machine", machineId: "m1", name: "Mac mini", online: true },
+      ownMcp: {
+        on: true,
+        blocked: null,
+        canAdd: true,
+        vaultKeys: ["NOTES_API_TOKEN"],
+        plan: null,
+        servers: [
+          {
+            name: "notes",
+            type: "stdio",
+            on: true,
+            keys: [],
+            auto: ["NOTES_API_TOKEN"],
+            missing: [],
+            hidden: [],
+            tools: ["search", "delete_all"],
+          },
+          { name: "tracker", type: "http", on: false, keys: [], auto: [], missing: [], hidden: [] },
+        ],
+      },
+    });
+  },
+  play: async () => openRow("Tool servers on Mac mini"),
+});
+/** Thirty apps with names long, short and unbreakable. */
+export const AppsWorstCase: StoryObj = {
+  ...screen(page("?tab=access"), { prepare: apps("worst") }),
+  tags: ["narrow"],
+};
+/** Forty actions that ask, in the app with the longest name. */
+export const AppDialogWorstCase: StoryObj = {
+  ...screen(page("?tab=access"), {
+    prepare: apps("worst"),
+    play: async () => openRow("Financial reporting and quarterly consolidation, Southern Europe"),
+  }),
+  tags: ["narrow"],
+};
 /** Drive at Read and write: its ⓘ says what that gives her, deleting files included. */
 export const ToolsAndAccessDrive: StoryObj = screen(page("?tab=access"), {
   prepare: (api) =>
@@ -84,6 +158,7 @@ export const ToolsAndAccessDrive: StoryObj = screen(page("?tab=access"), {
       tools: { allow: [], deny: [] },
     }),
   play: async () => {
+    await openRow("Built-in tools");
     await click("About Drive");
     await expect(await body().findByRole("tooltip", undefined, { timeout: 5000 })).toHaveTextContent(
       "Reads, creates, edits, organizes and deletes Drive files.",
@@ -183,17 +258,10 @@ export const RightHandInstructions: StoryObj = screen(page("?tab=instructions", 
   state: (state) => withRightHand(state),
 });
 
-/** A personal workspace's page: the same tabs as a team's; its Apps keep the built-in tools and rules under one fold. */
+/** A personal workspace's page: the same tabs as a team's. */
 export const PersonalWorkspace: StoryObj = screen(page(), { state: personal });
 export const PersonalSettings: StoryObj = screen(page("?tab=settings&sec=owner"), { state: personal });
 export const PersonalApps: StoryObj = screen(page("?tab=access"), { state: personal });
-export const PersonalAppsTools: StoryObj = screen(page("?tab=access"), {
-  state: personal,
-  play: async () => {
-    await userEvent.click(await body().findByText("Tools and rules", {}, { timeout: 5000 }));
-    await expect(await body().findByText("Built into agentes", {}, { timeout: 5000 })).toBeVisible();
-  },
-});
 
 /** Someone who neither owns nor manages the agent: the public card, with its ask for access. */
 export const AsMember: StoryObj = screen(page(), { state: asMember });

@@ -7425,9 +7425,6 @@
       "more": "Mehr",
       "advanced": "Erweitert"
     },
-    "advanced": {
-      "tools": "Werkzeuge und Regeln"
-    },
     "ficha": {
       "with": "Mit wem {{name}} arbeitet",
       "computer": "Computer"
@@ -7562,18 +7559,13 @@
       "diff": "Was sich an den Anweisungen geändert hat"
     },
     "access": {
-      "search": "App oder Bereich suchen",
-      "filter": "Filtern",
-      "filters": {
-        "all": "Alle",
-        "on": "Mit Zugriff",
-        "ask": "Fragt nach Freigabe"
-      },
+      "asksBefore_one": "Fragt vor {{count}} Aktion",
+      "asksBefore_other": "Fragt vor {{count}} Aktionen",
+      "approves_one": "Führt {{count}} Aktion ohne Nachfrage aus",
+      "approves_other": "Führt {{count}} Aktionen ohne Nachfrage aus",
       "setAll": "Alle ändern",
       "connectorsPersonal": "Deine Apps",
-      "builtin": "In agentes integriert",
-      "noneHere": "Nichts in diesem Filter",
-      "fineTune": "Die Feinabstimmung pro Tool gibt es unter Apps. Hier ist es eine Stufe pro App.",
+      "builtin": "Integrierte Tools",
       "always": {
         "title": "Immer freigegeben",
         "help": "Läuft ohne Nachfrage, mit beliebigen Werten.",
@@ -17928,9 +17920,7 @@
       "seconds_other": "{{count}} Sekunden"
     },
     "agent": {
-      "title": "Datenbanken",
       "levelText": "Fragt die Tabellen ab, die die Regeln erlauben, nur lesend.",
-      "rulesOf": "Regeln in {{name}}",
       "saved": "Datenbankzugriff von {{name}} gespeichert.",
       "allDatabases": "Alle Datenbanken von {{name}}",
       "someDatabases_one": "{{count}} Datenbank von {{name}}",
@@ -18097,24 +18087,16 @@
       "saved": "Adressen von {{address}} gespeichert."
     },
     "agent": {
-      "title": "E-Mail",
-      "none": "{{org}} hat noch keine E-Mail verbunden.",
       "canDelete": "Darf E-Mails löschen",
       "canDeleteHelp": "Auch wenn das an ist, fragt jedes Löschen nach Freigabe, außer der Agent fragt nie.",
       "rules": "Regeln",
-      "rulesOf": "Regeln für {{address}}",
-      "rulesCount_one": "{{count}} Regel",
-      "rulesCount_other": "{{count}} Regeln",
       "save": "Speichern",
       "saved": "E-Mail von {{name}} gespeichert.",
-      "unsaved": "Ungespeicherte Änderungen",
       "warning": "Liest E-Mails von allen und sendet ohne Nachfrage: Eine bösartige E-Mail könnte versuchen, den Agenten zu täuschen.",
-      "pending": "Die Verbindung ist noch nicht fertig.",
       "needsReconnect": "Agenten können es erst nutzen, wenn es neu verbunden ist.",
       "ownerOnly": "Nur {{name}} gibt Zugriff auf dieses Postfach.",
       "ownerOnlyUnknown": "Nur die Person, die dieses Postfach verbunden hat, kann Zugriff geben.",
       "onlyYou": "{{name}} nutzt dieses Postfach nur für dich, in deiner DM.",
-      "onlyYouAll": "{{name}} nutzt deine Postfächer nur für dich, in deiner DM.",
       "remove": "Zugriff entfernen",
       "removed": "{{name}} hat keinen Zugriff mehr auf {{address}}.",
       "saveError": {
@@ -20599,6 +20581,8 @@
     },
     "change": {
       "mergedWithoutAsking": "In {{repo}} ohne Nachfrage gemergt",
+      "approvalRuleAdded": "Hat eine Aktion eines Agenten dauerhaft freigegeben",
+      "approvalRuleRemoved": "Hat eine Aktion eines Agenten wieder freigabepflichtig gemacht",
       "accentChanged": "Hat die Akzentfarbe des Workspace geändert",
       "routineScriptUndone": "Hat eine Routine an ihren Agenten zurückgegeben",
       "pattern": "{{verb}}: {{area}}",

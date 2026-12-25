@@ -7134,9 +7134,6 @@
       "more": "その他",
       "advanced": "詳細"
     },
-    "advanced": {
-      "tools": "ツールとルール"
-    },
     "ficha": {
       "with": "{{name}}と一緒に働く人",
       "computer": "コンピューター"
@@ -7263,18 +7260,11 @@
       "diff": "指示の変更点"
     },
     "access": {
-      "search": "アプリまたはエリアを検索",
-      "filter": "絞り込み",
-      "filters": {
-        "all": "すべて",
-        "on": "アクセスあり",
-        "ask": "承認が必要"
-      },
+      "asksBefore_other": "{{count}}件の操作の前に確認します",
+      "approves_other": "{{count}}件の操作を確認なしで実行します",
       "setAll": "すべて変更",
       "connectorsPersonal": "あなたのアプリ",
-      "builtin": "agentesに組み込み",
-      "noneHere": "この絞り込みに該当するものはありません",
-      "fineTune": "ツールごとの細かい設定は設定 › アプリで行います。ここではアプリごとに1つのレベルです。",
+      "builtin": "組み込みツール",
       "always": {
         "title": "常に承認",
         "help": "値にかかわらず、確認なしで実行します。",
@@ -17255,9 +17245,7 @@
       "seconds_other": "{{count}}秒"
     },
     "agent": {
-      "title": "データベース",
       "levelText": "ルールで許可されたテーブルを、読み取り専用でクエリします。",
-      "rulesOf": "{{name}}のルール",
       "saved": "{{name}}のデータベースアクセスを保存しました。",
       "allDatabases": "{{name}} のすべてのデータベース",
       "someDatabases_other": "{{name}} の {{count}} 個のデータベース"
@@ -17423,23 +17411,16 @@
       "saved": "{{address}}のアドレスを保存しました。"
     },
     "agent": {
-      "title": "メール",
-      "none": "{{org}}はまだメールを接続していません。",
       "canDelete": "メールを削除できる",
       "canDeleteHelp": "オンでも、エージェントが「確認しない」でなければ削除のたびに承認を求めます。",
       "rules": "ルール",
-      "rulesOf": "{{address}}のルール",
-      "rulesCount_other": "ルール{{count}}件",
       "save": "保存",
       "saved": "{{name}}のメール設定を保存しました。",
-      "unsaved": "未保存の変更",
       "warning": "誰からのメールでも読み、確認なしで送信します。悪意のあるメールがエージェントをだまそうとする可能性があります。",
-      "pending": "まだ接続が完了していません。",
       "needsReconnect": "再接続するまでエージェントは使えません。",
       "ownerOnly": "このメールボックスへのアクセスを許可できるのは{{name}}だけです。",
       "ownerOnlyUnknown": "アクセスを許可できるのは、このメールボックスを接続した人だけです。",
       "onlyYou": "{{name}}がこのメールボックスを使うのは、あなたのDMで、あなたのためだけです。",
-      "onlyYouAll": "{{name}}があなたのメールボックスを使うのは、あなたのDMで、あなたのためだけです。",
       "remove": "アクセスを削除",
       "removed": "{{name}}は{{address}}にアクセスできなくなりました。",
       "saveError": {
@@ -19887,6 +19868,8 @@
     },
     "change": {
       "mergedWithoutAsking": "{{repo}}で確認なしでマージしました",
+      "approvalRuleAdded": "エージェントの操作を今後ずっと承認しました",
+      "approvalRuleRemoved": "エージェントの操作で再び承認を求めるようにしました",
       "accentChanged": "ワークスペースのアクセントカラーを変更",
       "routineScriptUndone": "ルーティンをエージェントに戻しました",
       "pattern": "{{verb}}: {{area}}",

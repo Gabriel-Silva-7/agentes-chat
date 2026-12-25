@@ -200,7 +200,8 @@ WhatsApp connect through Composio's own apps, in another change.
 4. **Tools and what asks.** Product rule: ordinary writes, publishing included, run on their own for an agent that has
    the write scope; what destroys or grants access asks a person, and money too. Grants work as for any connection
    (every agent gets `connector:*` on a first connection; levels per agent on its page). "Aprovar sempre" is offered on
-   deletes and moderation, never on spend or access. A routine's writes keep ADR 0053's rule (its creator's own
+   deletes and moderation, never on spend or access. *Amended 2026-12-25:* on every tool that asks, since ADR 0173 §11,
+   from its card and from the agent's page; the "every time" below is what asks until someone does. A routine's writes keep ADR 0053's rule (its creator's own
    actions). Reads end in `.read`, so the run policy reads them as reads.
 
    | Service | Scope (`id:`) | Tools | Asks |

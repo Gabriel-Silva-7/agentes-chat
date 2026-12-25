@@ -7132,9 +7132,6 @@
       "more": "더 보기",
       "advanced": "고급"
     },
-    "advanced": {
-      "tools": "도구와 규칙"
-    },
     "ficha": {
       "with": "{{name}}와(과) 함께 일하는 사람",
       "computer": "컴퓨터"
@@ -7261,18 +7258,11 @@
       "diff": "지침 변경 내용"
     },
     "access": {
-      "search": "앱이나 영역 검색",
-      "filter": "필터",
-      "filters": {
-        "all": "전체",
-        "on": "접근 가능",
-        "ask": "승인 요청"
-      },
+      "asksBefore_other": "작업 {{count}}개 전에 물어봐요",
+      "approves_other": "작업 {{count}}개를 묻지 않고 실행해요",
       "setAll": "모두 변경",
       "connectorsPersonal": "내 앱",
-      "builtin": "agentes 기본 제공",
-      "noneHere": "이 필터에 해당하는 항목이 없어요",
-      "fineTune": "도구별 세부 설정은 설정 › 앱에서 해요. 여기서는 앱마다 한 가지 수준이에요.",
+      "builtin": "기본 제공 도구",
       "always": {
         "title": "항상 승인됨",
         "help": "어떤 값이든 묻지 않고 실행해요.",
@@ -17249,9 +17239,7 @@
       "seconds_other": "{{count}}초"
     },
     "agent": {
-      "title": "데이터베이스",
       "levelText": "규칙이 허용하는 테이블을 읽기 전용으로 조회해요.",
-      "rulesOf": "{{name}}의 규칙",
       "saved": "{{name}}의 데이터베이스 접근 권한을 저장했어요.",
       "allDatabases": "{{name}}의 모든 데이터베이스",
       "someDatabases_other": "{{name}}의 데이터베이스 {{count}}개"
@@ -17417,23 +17405,16 @@
       "saved": "{{address}}의 주소를 저장했어요."
     },
     "agent": {
-      "title": "이메일",
-      "none": "{{org}}에 아직 연결된 이메일이 없어요.",
       "canDelete": "이메일 삭제 가능",
       "canDeleteHelp": "켜 두어도 에이전트가 묻지 않기로 설정되지 않았다면 삭제할 때마다 승인을 요청해요.",
       "rules": "규칙",
-      "rulesOf": "{{address}}의 규칙",
-      "rulesCount_other": "규칙 {{count}}개",
       "save": "저장",
       "saved": "{{name}}의 이메일 설정을 저장했어요.",
-      "unsaved": "저장하지 않은 변경 사항",
       "warning": "누구의 이메일이든 읽고 묻지 않고 보내요. 악의적인 이메일이 에이전트를 속이려 할 수 있어요.",
-      "pending": "아직 연결이 끝나지 않았어요.",
       "needsReconnect": "다시 연결하기 전까지 에이전트가 사용할 수 없어요.",
       "ownerOnly": "이 메일함의 접근 권한은 {{name}} 님만 줄 수 있어요.",
       "ownerOnlyUnknown": "접근 권한은 이 메일함을 연결한 사람만 줄 수 있어요.",
       "onlyYou": "{{name}}은(는) 이 메일함을 당신의 DM에서 당신을 위해서만 써요.",
-      "onlyYouAll": "{{name}}은(는) 당신의 메일함을 당신의 DM에서 당신을 위해서만 써요.",
       "remove": "접근 권한 삭제",
       "removed": "{{name}}은(는) 이제 {{address}}에 접근할 수 없어요.",
       "saveError": {
@@ -19879,6 +19860,8 @@
     },
     "change": {
       "mergedWithoutAsking": "{{repo}}에서 묻지 않고 병합했어요",
+      "approvalRuleAdded": "에이전트의 작업을 앞으로 항상 승인하도록 했어요",
+      "approvalRuleRemoved": "에이전트의 작업이 다시 승인을 요청하도록 했어요",
       "accentChanged": "워크스페이스의 강조 색상을 변경했어요",
       "routineScriptUndone": "루틴을 에이전트에게 돌려줬어요",
       "pattern": "{{area}} {{verb}}",

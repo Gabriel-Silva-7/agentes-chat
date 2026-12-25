@@ -300,7 +300,8 @@ describe("Configurações → Agentes e acesso: the agents, each with the apps i
     await pick("GitHub", "Ler e escrever");
     await pick("Linear", "Ler e escrever");
     await pick("Notion", "Ler e escrever");
-    // Each shows as picked before the server answers.
+    // Each shows as picked, the last one from the next turn on (the pending saves are read on a timer).
+    await settle(1);
     expect(["GitHub", "Linear", "Notion"].map(levelNow)).toEqual(Array(3).fill("Ler e escrever"));
     await settle(12);
     expect(["GitHub", "Linear", "Notion"].map(levelNow)).toEqual(Array(3).fill("Ler e escrever"));
@@ -326,10 +327,10 @@ describe("Configurações → Agentes e acesso: the agents, each with the apps i
     const state = seedState();
     await goAccess(state);
     const atlas = await openAgent(/^Atlas/);
-    const fold = atlas.getByText("Nativos do agentes").closest("details") as HTMLDetailsElement;
+    const fold = atlas.getByText("Ferramentas nativas").closest("details") as HTMLDetailsElement;
     const head = () => fold.querySelector("summary")?.textContent;
-    expect([fold.open, head()]).toEqual([false, "Nativos do agentes 2 de 5 ligados"]);
-    await click(atlas.getByText("Nativos do agentes"));
+    expect([fold.open, head()]).toEqual([false, "Ferramentas nativas 2 de 5 ligados"]);
+    await click(atlas.getByText("Ferramentas nativas"));
     await settle(2);
     expect(fold.open).toBe(true);
     const areas = within(atlas.getByRole("list", { name: "Nativos" })).getAllByRole("radiogroup");
@@ -342,7 +343,7 @@ describe("Configurações → Agentes e acesso: the agents, each with the apps i
     expect(saves(state).at(-1)?.args[1]).toBe(ATLAS_ID);
     expect(lastSaved(state).scopes).toContainEqual(builtin("drive:write"));
     expect(screen().getByText("Atlas em Drive: Ler e escrever")).toBeTruthy();
-    expect(head()).toBe("Nativos do agentes 3 de 5 ligados");
+    expect(head()).toBe("Ferramentas nativas 3 de 5 ligados");
   });
 
   test("running code says what its level leaves an agent that thinks with a coding program, and nothing on a model's", async () => {

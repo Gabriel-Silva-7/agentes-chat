@@ -401,6 +401,8 @@ const COVERED: Record<string, string> = {
 const AGENT_PACKAGES = "only the sender can decide on the package in Lodi's preview (ADR 0301)";
 const ANALYTICS = "the person's consent to the app's own analytics, given in the app";
 const APPS_AND_TOKENS = "an app could mint itself more access or outlive its revocation";
+const APPROVED_AHEAD =
+  "an app approves for good what an agent asked for; before anything was asked, that is the person's own press in the app";
 const AT_THE_DEVICE = "needs the person at the screen or the device";
 const WORK_DESTINATION = "the requester chooses where work continues on the progress card in chat (ADR 0121)";
 const WORKSPACE_SWITCH = "the workspace's own CAPTCHA switch and cancellation controls, not a general agent action";
@@ -476,6 +478,7 @@ const APP_ONLY: Record<string, string> = {
   "POST /tokens": APPS_AND_TOKENS,
   "DELETE /tokens/:grantId": APPS_AND_TOKENS,
   // CODING
+  "POST /agents/:agentId/approval-rules": APPROVED_AHEAD,
   "PUT /agents/:agentId/coding": CODING,
   "POST /agents/:agentId/coding/projects": CODING,
   "POST /coding-tasks/:id": CODING,

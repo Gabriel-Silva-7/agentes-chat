@@ -3989,6 +3989,16 @@ export const useApprovalRules = (orgId: string, agentId: string) => {
   });
 };
 
+/** "Aprovar sempre" from the agent's page; pending until the rules read back have it. */
+export function useAddApprovalRule(orgId: string, agentId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { connectionId: string; tool: string }) => api.approvals.addRule(orgId, agentId, input),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.approvalRules(orgId, agentId) }),
+  });
+}
+
 export function useRemoveApprovalRule(orgId: string, agentId: string) {
   const api = useApi();
   const qc = useQueryClient();

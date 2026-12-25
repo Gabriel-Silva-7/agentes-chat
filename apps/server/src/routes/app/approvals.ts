@@ -1,6 +1,7 @@
 import {
   APPROVAL_REASON_MAX,
   APPROVE_ALWAYS_OFF,
+  addAgentRule,
   COVER_MODES,
   cancelAheadApproval,
   decideApproval,
@@ -600,11 +601,33 @@ export function approvalRoutes(deps: AppDeps) {
 
   app.openapi(
     createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/agents/{agentId}/approval-rules",
+      tags,
+      security,
+      summary: "Approve one tool of a connected app for good, before it asks (admins and the agent's owner)",
+      description:
+        "`tool` is the `rule` of a tool in the agent's access tree. On a personal connection only its person may (403 otherwise); 409 `approval.always_unavailable` for any other tool, and while the agent always or never asks. Requests already waiting stay.",
+      request: {
+        params: AgentParams,
+        body: body(z.object({ connectionId: z.uuid(), tool: z.string().min(1).max(200) })),
+      },
+      responses: { ...noContent, ...errors },
+    }),
+    async (c) => {
+      const { orgId, agentId } = c.req.valid("param");
+      await addAgentRule(db, c.get("user").id, orgId, agentId, c.req.valid("json"));
+      return c.body(null, 204);
+    },
+  );
+
+  app.openapi(
+    createRoute({
       method: "delete",
       path: "/organizations/{orgId}/agents/{agentId}/approval-rules/{ruleId}",
       tags,
       security,
-      summary: "The agent asks again for this kind (admins and the agent's owner)",
+      summary: "The agent asks again for this kind (admins, the agent's owner, a personal connection's person)",
       request: { params: AgentParams.extend({ ruleId: z.uuid() }) },
       responses: { ...noContent, ...errors },
     }),

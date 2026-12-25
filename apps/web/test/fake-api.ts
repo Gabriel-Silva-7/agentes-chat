@@ -5018,6 +5018,21 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("approvals.rules", orgId, agentId);
         return structuredClone(state.approvalRules?.[agentId] ?? []);
       },
+      addRule: async (orgId, agentId, input) => {
+        log("approvals.addRule", orgId, agentId, input);
+        const mine = state.approvalRules?.[agentId] ?? [];
+        mine.push({
+          id: id("rule"),
+          connectionId: input.connectionId,
+          server: "",
+          tool: input.tool,
+          toolLabel: input.tool,
+          action: "",
+          createdByUserId: state.me?.user.id ?? null,
+          createdAt: new Date().toISOString(),
+        });
+        state.approvalRules = { ...state.approvalRules, [agentId]: mine };
+      },
       removeRule: async (orgId, agentId, ruleId) => {
         log("approvals.removeRule", orgId, agentId, ruleId);
         const list = state.approvalRules?.[agentId] ?? [];

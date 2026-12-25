@@ -133,3 +133,11 @@ Product decision: agents stay autonomous, with no count of model calls and no li
 ## Addendum (2026-12-23): the agent takes back its own request
 
 `withdraw_request` takes back an approval too, where before only a decision or its expiry ended one: the person changed their mind and its card went on asking. Only the agent's own, still undecided, asked in the same conversation (`requestHere`, as for its questions). It is canceled, never decided: the action doesn't run, the audit names no person, and the run that waited reads that it withdrew it (`withdrawApproval`). A person deciding at the same moment wins.
+
+## Addendum (2026-12-25): "Aprovar sempre" from the agent's page, before it asks
+
+A rule could only be kept by answering a request, and the page's list of rules stood apart from the app each was about.
+
+- **`POST …/agents/{agentId}/approval-rules`** `{ connectionId, tool }` keeps the rule a card would keep for one tool of a connected app (`addAgentRule`), for who decides the agent's approvals. On a personal connection only its person may, as on its card, and that person may take it back too. Only at `risky`, the level that reads rules (409 `approval.always_unavailable` otherwise). The agent's row is locked while its owner and level are checked and the rule goes in, as in a decision, so a handover running then waits and drops it. Audited as `agent.approval_rule_added`. Requests already waiting stay: nobody read them.
+- **The name is the gateway's.** Each tool of the access tree that asks carries `rule`, what `rememberKinds` keeps it by (`rememberAs`, else its listed name; `rememberedVerb` for our own connectors). A tool that runs other actions has none: each is kept from its own card.
+- **On the page** a rule lives with its app: the app's dialog has a switch for each action that asks (at `always` only its name: no rule is read) and one, on, for every rule kept from a card; the commands on the agent's computer are with its built-in tools. This replaces the "Aprovado sempre" card on the web (the phone still lists them on the profile). What a screen says asks leaves out what a rule covers (`asksAt`).

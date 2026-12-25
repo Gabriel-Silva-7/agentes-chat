@@ -83,6 +83,10 @@ export const prefixService = (toolPrefix: string) => toolPrefix.replace(/_\d+$/,
 export const toolPrefixOfConnection = (c: Pick<ConnectorConnection, "connector" | "label" | "toolPrefix">) =>
   c.toolPrefix ?? (isCustom(c) ? toolPrefixOf(c.label) : c.connector);
 
+/** The same for a connector of our own: `meta-ads_…` would read as two words to the model, so underscores only. */
+export const nativeToolPrefix = (c: Parameters<typeof toolPrefixOfConnection>[0]) =>
+  toolPrefixOfConnection(c).replace(/-/g, "_");
+
 /**
  * The first of `base`, `base_2`, `base_3`… that no live connection of the workspace starts its tools with. The id of a
  * catalog connector this server offers is kept for it (`own`: that connector's own connection), so tool names never

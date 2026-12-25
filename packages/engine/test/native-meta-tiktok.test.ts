@@ -2,11 +2,13 @@ import { afterEach, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import { eq, schema } from "@agenteschat/db";
 import {
+  addAgentRule,
   type ConnectorDeps,
   completeOAuth,
   connectorMediaLinks,
   createFileArtifact,
   createNativeConnectorToolSource,
+  getAgentAccess,
   handleMetaCallback,
   openConnectorMedia,
   refreshNativeTokens,
@@ -212,6 +214,18 @@ test("Meta Ads: Login for Business by its configuration; created paused; spend a
   expect(byName.get("meta_ads_activate")?.rememberAs).toBeUndefined();
   expect(byName.get("meta_ads_set_budget")?.rememberAs).toBeUndefined();
   expect(byName.get("meta_ads_archive")?.rememberAs).toBe("archive");
+  // Approved for good on the agent's page, by the name the gateway reads for each: the next call has no card.
+  const tree = await getAgentAccess(f.db, f.owner.id, f.org.id, f.agent.id);
+  const asks = tree.connectors.flatMap((c) => c.scopes.flatMap((s) => s.tools)).filter((t) => t.sensitive);
+  expect(asks.length).toBeGreaterThan(0);
+  for (const { name, rule } of asks) {
+    const built = byName.get(`meta_ads_${name}`);
+    expect(rule).toBe(built?.rememberAs ?? built?.name ?? "");
+  }
+  const connectionId = connection.id;
+  expect((await call(ctx, "meta_ads_archive", { id: "123", why })).type).toBe("approval");
+  await addAgentRule(f.db, f.owner.id, f.org.id, f.agent.id, { connectionId, tool: "archive" });
+  expect((await call(ctx, "meta_ads_archive", { id: "124", why })).type).toBe("result");
 });
 
 test("Meta's deauthorize callback drops that account's connections; an unsigned one is nobody", async () => {

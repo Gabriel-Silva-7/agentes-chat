@@ -6141,6 +6141,11 @@ export interface AccessTool {
   scope: string;
   /** Always asks a person, whatever the grant. */
   sensitive: boolean;
+  /**
+   * What an "Aprovar sempre" rule keeps it by (`ApprovalRule.tool`), and what `approvals.addRule` takes. Absent: it never
+   * asks, each action it runs is approved on its own card, or the server is older.
+   */
+  rule?: string;
   state: AccessState;
 }
 

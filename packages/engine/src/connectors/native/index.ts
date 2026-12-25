@@ -8,7 +8,7 @@ import { connectorBudgetLeft } from "../../limits";
 import { fireRoutineEvent } from "../../routines";
 import { replyThreadOf } from "../../runs";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../../tools/types";
-import { CONNECTOR_CATALOG, connectorScope, fillTitle } from "../catalog";
+import { CONNECTOR_CATALOG, connectorScope, fillTitle, rememberedVerb } from "../catalog";
 import {
   activeConnections,
   type ConnectorConnection,
@@ -16,8 +16,8 @@ import {
   connectionSecret,
   dropVendorAccount,
   markToReconnect,
+  nativeToolPrefix,
   openConnectionSecret,
-  toolPrefixOfConnection,
 } from "../connections";
 import { exposedToolName } from "../mcp";
 import { auditLabel, personalTool, usableConnections } from "../personal";
@@ -45,7 +45,8 @@ export async function nativeFailure(
 /**
  * The tools of our own connectors (ADR 0170), one set per live connection of a `native` catalog entry, built as the
  * git tools are: the connection's scope, label and prefix, usage `via: "native"`, the catalog's `sensitive` and
- * approval title. "Aprovar sempre" is offered on a sensitive tool unless its catalog entry says `askAlways`.
+ * approval title. "Aprovar sempre" is offered on every sensitive tool, its rule kept by `rememberedVerb`'s name, else by
+ * the listed one.
  */
 export function createNativeConnectorToolSource(
   deps: ConnectorDeps & {
@@ -70,12 +71,12 @@ export function createNativeConnectorToolSource(
         const def = CONNECTOR_CATALOG[connection.connector];
         const service = NATIVE_SERVICES[connection.connector];
         if (!def || !service) return [];
-        // `meta-ads_…` would read as two words to the model: tool names take underscores only.
-        const prefix = toolPrefixOfConnection(connection).replace(/-/g, "_");
+        const prefix = nativeToolPrefix(connection);
         const named = auditLabel(connection);
         return Object.entries(service.tools).flatMap(([verb, tool]) => {
           const mapped = def.tools[verb];
           if (!mapped) return [];
+          const rememberAs = rememberedVerb(def, verb);
           const built: ToolDefinition = {
             name: exposedToolName(prefix, verb),
             description: `[${named}${connection.accountLabel ? ` ${connection.accountLabel}` : ""}] ${tool.description}`,
@@ -92,7 +93,7 @@ export function createNativeConnectorToolSource(
             service: def.id,
             toolPrefix: prefix,
             sensitive: mapped.sensitive === true,
-            ...(mapped.sensitive && !mapped.askAlways ? { rememberAs: verb } : {}),
+            ...(rememberAs ? { rememberAs } : {}),
             ahead: true,
             ...(tool.external ? { external: true } : {}),
             describe: (input) => ({

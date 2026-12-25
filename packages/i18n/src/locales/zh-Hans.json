@@ -7160,9 +7160,6 @@
       "more": "更多",
       "advanced": "高级"
     },
-    "advanced": {
-      "tools": "工具和规则"
-    },
     "ficha": {
       "with": "{{name}} 与谁合作",
       "computer": "电脑"
@@ -7293,18 +7290,11 @@
       "diff": "指令的改动"
     },
     "access": {
-      "search": "搜索应用或领域",
-      "filter": "筛选",
-      "filters": {
-        "all": "全部",
-        "on": "有权限",
-        "ask": "需要审批"
-      },
+      "asksBefore_other": "执行 {{count}} 项操作前会询问",
+      "approves_other": "无需询问即可执行 {{count}} 项操作",
       "setAll": "全部更改",
       "connectorsPersonal": "你的应用",
-      "builtin": "agentes 内置",
-      "noneHere": "此筛选下没有内容",
-      "fineTune": "逐个工具的精细设置在 设置 › 应用 中进行。这里是每个应用一个级别。",
+      "builtin": "内置工具",
       "always": {
         "title": "始终批准",
         "help": "无论参数如何，都无需询问直接运行。",
@@ -17322,9 +17312,7 @@
       "seconds_other": "{{count}} 秒"
     },
     "agent": {
-      "title": "数据库",
       "levelText": "在规则允许的范围内查询数据表，只读。",
-      "rulesOf": "{{name}} 中的规则",
       "saved": "已保存 {{name}} 的数据库访问权限。",
       "allDatabases": "{{name}} 的所有数据库",
       "someDatabases_other": "{{name}} 的 {{count}} 个数据库"
@@ -17490,23 +17478,16 @@
       "saved": "{{address}} 的地址已保存。"
     },
     "agent": {
-      "title": "邮箱",
-      "none": "{{org}} 还没有连接任何邮箱。",
       "canDelete": "可以删除邮件",
       "canDeleteHelp": "即使开启，除非智能体设为从不询问，否则每次删除都需要审批。",
       "rules": "规则",
-      "rulesOf": "{{address}} 的规则",
-      "rulesCount_other": "{{count}} 条规则",
       "save": "保存",
       "saved": "{{name}} 的邮箱设置已保存。",
-      "unsaved": "有未保存的更改",
       "warning": "会读取任何人的邮件，并且发送时不经询问：恶意邮件可能试图欺骗智能体。",
-      "pending": "还没有完成连接。",
       "needsReconnect": "重新连接之前，智能体无法使用它。",
       "ownerOnly": "只有 {{name}} 可以授予这个邮箱的访问权限。",
       "ownerOnlyUnknown": "只有连接这个邮箱的人可以授予访问权限。",
       "onlyYou": "{{name}} 只在你的私信里为你使用这个邮箱。",
-      "onlyYouAll": "{{name}} 只在你的私信里为你使用你的邮箱。",
       "remove": "移除访问权限",
       "removed": "{{name}} 不再能访问 {{address}}。",
       "saveError": {
@@ -19954,6 +19935,8 @@
     },
     "change": {
       "mergedWithoutAsking": "未经询问在 {{repo}} 中合并",
+      "approvalRuleAdded": "始终批准了智能体的一项操作",
+      "approvalRuleRemoved": "让智能体的一项操作重新请求批准",
       "accentChanged": "更改了工作区的强调色",
       "routineScriptUndone": "把一个例行工作交回给了它的智能体",
       "pattern": "{{verb}}{{area}}",

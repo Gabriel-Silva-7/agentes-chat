@@ -192,7 +192,7 @@ describe("Criar agente: steps", () => {
     expect(metaOf("Painel de vendas e atendimento da filial sul")).toBe(HOST);
     expect(metaOf("GitHub")).toBeNull();
     // Never on a line of its own under the logo.
-    for (const row of rows) expect(row.querySelector(".ac-mediarow__body")?.textContent).not.toContain(HOST);
+    for (const row of rows) expect(row.querySelector(".ac-mediarow__body")?.textContent ?? "").not.toContain(HOST);
   });
 
   test("a role is required; picking one fills the rest (name, @, look, instructions, levels, channels, model)", async () => {
