@@ -69,6 +69,8 @@ const planNotSharedText = (owner: string) =>
   `I think with ${owner}'s plan, which answers only ${owner}. ${owner} or an admin can turn on "Answers other people" on my page, or connect your own plan and I'll answer.`;
 /** `cli_failed` with what the plan's CLI said (`NoAiCard.why`). */
 const cliFailedText = (why: string) => `I can't answer now: my plan's AI stopped with an error (${why}).`;
+/** `plan_tools` with the tool the plan's AI reached for (`NoAiCard.why`). */
+const planToolsText = (why: string) => `I stopped: my plan's AI tried to use a tool outside agentes.chat (${why}).`;
 
 /**
  * `plan_hold`: no word on its AI: a billing hold stopped the run, and the card keeps the message for after the plan.
@@ -92,7 +94,10 @@ export interface NoAiCard extends ConnectIntent {
   computer?: string;
   /** With `model_limit`, `model_region` and `model_off`: the model's name the line says ("Kimi K2"). */
   model?: string;
-  /** With `cli_failed`: what the plan's CLI said (`cliWords`), the cause the line names. */
+  /**
+   * The cause the line names. With `cli_failed`: what the plan's CLI said (`cliWords`). With `plan_tools`: the tool it
+   * reached for (`stoppedForTools`).
+   */
   why?: string;
   /**
    * With `plans_not_yours`: whose the workspace's plans are, and what they are ("Claude"). With `plan_not_shared`:
@@ -215,7 +220,7 @@ export async function postNoAiCard(
       ...(own ? { own } : {}),
       ...(computer ? { computer } : {}),
       ...(model ? { model } : {}),
-      ...(why && reason === "cli_failed" ? { why } : {}),
+      ...(why && (reason === "cli_failed" || reason === "plan_tools") ? { why } : {}),
       ...(reason === "plans_not_yours" && notYours?.owner ? { owner: notYours.owner, plan: notYours.plan } : {}),
       ...(planOwner ? { owner: planOwner } : {}),
       ...intent,
@@ -230,7 +235,7 @@ export async function postNoAiCard(
       body: own
         ? noAiNotSignedInText(own, computer)
         : noAi.why
-          ? cliFailedText(noAi.why)
+          ? (reason === "plan_tools" ? planToolsText : cliFailedText)(noAi.why)
           : planOwner
             ? planNotSharedText(planOwner)
             : (REASON_TEXT[reason] ?? (reason === "not_signed_in" ? NO_AI_SIGNED_OUT_TEXT : NO_AI_TEXT)),

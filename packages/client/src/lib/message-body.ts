@@ -174,8 +174,11 @@ export function serverBody(t: TFunction, body: string, meta: Meta, locale?: stri
       noAi.reason === "account_on_hold")
       ? `no_ai_${noAi.reason}`
       : null;
-  // The plan's CLI failed: the line says what it said.
-  const cliSaid = noAi?.reason === "cli_failed" && typeof noAi.why === "string" && noAi.why ? noAi.why : null;
+  // The plan's CLI failed: the line says what it said. A guard stopped it: the tool it reached for.
+  const cause =
+    (noAi?.reason === "cli_failed" || noAi?.reason === "plan_tools") && typeof noAi.why === "string" && noAi.why
+      ? noAi.why
+      : null;
   const own =
     signedOut &&
     (noAi?.own === "codex" ||
@@ -273,7 +276,7 @@ export function serverBody(t: TFunction, body: string, meta: Meta, locale?: stri
     : signedOut
       ? "no_ai_signed_out"
       : planLine
-        ? `${planLine}${cliSaid ? "Why" : ""}`
+        ? `${planLine}${cause ? "Why" : ""}`
         : anon
           ? "secret_requestAnon"
           : code;
@@ -292,7 +295,7 @@ export function serverBody(t: TFunction, body: string, meta: Meta, locale?: stri
     ...params,
     ...model,
     ...notYours,
-    ...(cliSaid ? { why: cliSaid } : {}),
+    ...(cause ? { why: cause } : {}),
     defaultValue: body,
   });
 }

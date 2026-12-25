@@ -4237,6 +4237,7 @@ export const ptBR = {
       runner_outdated:
         "{{name}} não consegue responder agora: o programa no computador do plano precisa ser atualizado.",
       plan_tools: "{{name}} parou: a IA do plano tentou usar uma ferramenta fora do agentes.chat.",
+      plan_toolsWhy: "{{name}} parou: a IA do plano tentou usar uma ferramenta fora do agentes.chat ({{why}}).",
       /** `model`: the model whose own limit it is (not the plan's); the plan's other models still work. */
       model_limit:
         "{{name}} não consegue responder agora: o {{model}} chegou ao limite dele no plano. Os outros modelos do plano continuam funcionando.",
@@ -23668,6 +23669,7 @@ export const ptBR = {
       no_ai_runner_outdated:
         "Agora não consigo responder: o programa no computador do meu plano precisa ser atualizado.",
       no_ai_plan_tools: "Parei: a IA do meu plano tentou usar uma ferramenta fora do agentes.chat.",
+      no_ai_plan_toolsWhy: "Parei: a IA do meu plano tentou usar uma ferramenta fora do agentes.chat ({{why}}).",
       no_ai_model_limit: "Agora não consigo responder: o {{model}} chegou ao limite dele no meu plano.",
       no_ai_model_region:
         "Não consigo responder: o {{model}} precisa da região Global ligada no OpenCode (Settings\u00a0›\u00a0Privacy).",

@@ -362,6 +362,27 @@ export function cliWords(failure: CliFailure): string {
   return "brain" in of ? of.words || (of.ended ?? "") : (of.provider.said ?? "");
 }
 
+/** "Codex used a tool of its own (tool_call: view_image), so…": what a guard's stop (`tools_not_locked`) names. */
+const STOPPED_FOR = /\btools?(?: of its own)?(?: here)? \((.*)\)(?:, so the turn stopped|\s*$)/s;
+
+/**
+ * The tools a guard's stop names, for the line a person reads: at most three, each cut to what a tool's name is made
+ * of (the model writes it). Empty when the runner's words name none: an older runner's bare `tool_call` is an item's
+ * type, not a tool.
+ */
+export function stoppedForTools(message: string): string {
+  const names = (STOPPED_FOR.exec(message)?.[1] ?? "").split(", ").map((said) =>
+    said
+      .replace(/^(?:\w+: |MCP )/, "")
+      .replace(/[^\w.:/-]+/g, "")
+      .slice(0, 64),
+  );
+  return names
+    .filter((n) => n && n !== "tool_call" && n !== "unknown")
+    .slice(0, 3)
+    .join(", ");
+}
+
 /**
  * A CLI's failure as its run stores it (`runErrorDetail` reads it back): the provider's as a key's
  * (`provider_error: cause@Claude: …`, `gave_up: …` after the outage's waits), else `cli_failed: Claude Code: what it

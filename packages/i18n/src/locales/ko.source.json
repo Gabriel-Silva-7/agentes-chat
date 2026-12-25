@@ -9605,6 +9605,9 @@
   "noAi.rightHand.plan_tools": {
     "value": "{{name}} stopped: the plan's AI tried to use a tool outside agentes.chat."
   },
+  "noAi.rightHand.plan_toolsWhy": {
+    "value": "{{name}} stopped: the plan's AI tried to use a tool outside agentes.chat ({{why}})."
+  },
   "noAi.rightHand.model_limit": {
     "value": "{{name}} can't answer now: {{model}} reached its own limit on the plan. The plan's other models still work."
   },
@@ -55023,6 +55026,9 @@
   },
   "chat.body.no_ai_plan_tools": {
     "value": "I stopped: my plan's AI tried to use a tool outside agentes.chat."
+  },
+  "chat.body.no_ai_plan_toolsWhy": {
+    "value": "I stopped: my plan's AI tried to use a tool outside agentes.chat ({{why}})."
   },
   "chat.body.no_ai_model_limit": {
     "value": "I can't answer now: {{model}} reached its own limit on my plan."

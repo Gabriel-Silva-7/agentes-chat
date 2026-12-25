@@ -32,6 +32,7 @@ import {
   withoutSignIns,
 } from "./accounts";
 import { CODEX_EXEC_NO_ANALYTICS, CODEX_ROUTE_OFF } from "./brain-route";
+import { codexRefused, endedBareCall, ourBareCalls } from "./codex-refused";
 import {
   type CodexWindowsSandbox,
   codexLaunch,
@@ -1193,6 +1194,7 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
   });
   if ("error" in launch) return fail(launch.missing ? "codex_missing" : "codex_failed", launch.error);
   let child: ChildProcess;
+  const startedAt = Date.now();
   try {
     child = (opts.spawn ?? spawn)(launch.file, launch.args, {
       cwd: input.cwd,
@@ -1218,21 +1220,52 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
   const lines = createInterface({ input: child.stdout as NonNullable<ChildProcess["stdout"]> });
   // A `chat` turn that used a tool of Codex's own ends there: nothing after it is passed on.
   let breach: string | null = null;
+  const stop = (why: string) => {
+    breach = why;
+    killTree(child, "SIGKILL");
+  };
+  const pass = (line: string) => {
+    for (const event of mapper.line(line)) opts.emit(event);
+    if (mapper.thread) opts.threads.set(threadKey, mapper.thread);
+  };
+  // A call that never ran doesn't end it (`codex-refused.ts`). While Codex's record of one is looked up, the lines after
+  // it are still checked, and passed on once it is found. A spoken turn has no bridge and keeps no record.
+  const ours = ourBareCalls(input.mcp.tools);
+  const bareCalls = new Map<string, number>();
+  const lookups = new Set<Promise<void>>();
+  let held: string[] = [];
+  const neverRan = (ev: Record<string, unknown>, why: string): boolean => {
+    const tool = input.spoken ? null : endedBareCall(ev);
+    if (tool === null) return false;
+    if (ours.has(tool)) return true;
+    const count = (bareCalls.get(tool) ?? 0) + 1;
+    bareCalls.set(tool, count);
+    const home = envValue(env, "CODEX_HOME", platform) || path.join(homedir(), ".codex");
+    const lookup = codexRefused({ home, thread: mapper.thread, since: startedAt }, tool, count).then((refused) => {
+      lookups.delete(lookup);
+      if (breach) return;
+      if (!refused) return stop(why);
+      if (lookups.size) return;
+      const waiting = held;
+      held = [];
+      for (const line of waiting) pass(line);
+    });
+    lookups.add(lookup);
+    return true;
+  };
   (lines as unknown as EventEmitter).on("line", (line: string) => {
     if (breach) return;
     if (input.chat) {
       try {
-        breach = codexChatBreach(JSON.parse(line) as Record<string, unknown>, !input.spoken);
+        const ev = JSON.parse(line) as Record<string, unknown>;
+        const why = codexChatBreach(ev, !input.spoken);
+        if (why && !neverRan(ev, why)) return stop(why);
       } catch {
-        breach = null;
-      }
-      if (breach) {
-        killTree(child, "SIGKILL");
-        return;
+        // Not an event.
       }
     }
-    for (const event of mapper.line(line)) opts.emit(event);
-    if (mapper.thread) opts.threads.set(threadKey, mapper.thread);
+    if (lookups.size) held.push(line);
+    else pass(line);
   });
   child.stdin?.on("error", () => {});
   const fresh = thread ? undefined : input.promptFresh;
@@ -1268,6 +1301,7 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
   opts.signal.removeEventListener("abort", abort);
   if (killTimer) clearTimeout(killTimer);
   lines.close();
+  await Promise.all(lookups);
 
   let last: string | undefined;
   try {
