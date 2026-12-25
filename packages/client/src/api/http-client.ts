@@ -1404,6 +1404,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         if (input.note) form.append("note", input.note);
         return files.upload<ImportedFile>(`${org(orgId)}/imports/files`, form);
       },
+      exportZip: async (orgId) => {
+        const path = `${org(orgId)}/export/zip`;
+        return { ...(await request<{ name: string }>(`${path}?check=1`)), url: `${base}${path}` };
+      },
       exportUrl: (orgId) => `${base}${org(orgId)}/export`,
     },
     firstAgents: {

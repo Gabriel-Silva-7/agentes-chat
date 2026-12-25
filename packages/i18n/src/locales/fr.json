@@ -1126,7 +1126,7 @@
           "download": "Téléchargez le fichier de l'autre espace de travail",
           "where": "Là-bas, dans Paramètres › Importer et exporter › Télécharger le fichier.",
           "open": "Ouvrir {{org}} dans un nouvel onglet",
-          "drop": "Déposez le .json ici"
+          "drop": "Déposez-le ici"
         },
         "lead": "Votre assistant lit {{app}} sur cet ordinateur et écrit un fichier à l'endroit de votre choix. Vous vérifiez tout avant que rien ne soit créé.",
         "leadCommand": "La commande lit {{app}} sur cet ordinateur et écrit un fichier à l'endroit de votre choix. Vous vérifiez tout avant que rien ne soit créé.",
@@ -1200,7 +1200,7 @@
         "hermes": "Dans un terminal, lancez `hermes profile export` avec le nom du profil et déposez le .tar.gz ici. Ou faites glisser le dossier `~/.hermes` pour amener tous les profils.",
         "openclaw": "Faites glisser tout le dossier `~/.openclaw` (il amène tous les agents) ou un seul workspace. Sur Mac, ⌘⇧. affiche les dossiers cachés dans le sélecteur de fichiers.",
         "paperclip": "Faites glisser le dossier du paquet (celui qui contient COMPANY.md), déposez-en un .zip ou collez son lien GitHub.",
-        "agenteschat": "Dans l'autre espace de travail : Paramètres → Importer et exporter → Télécharger le fichier. Puis déposez le .json ici."
+        "agenteschat": "Dans l'autre espace de travail : Paramètres → Importer et exporter → Télécharger le fichier. Puis déposez-le ici."
       },
       "request": {
         "grok-bot": {
@@ -21704,6 +21704,8 @@
       "title": "Importer",
       "exportTitle": "Exporter",
       "download": "Télécharger le fichier",
+      "holdsLine": "Inclut le wiki et les fichiers. Jamais de clés, mots de passe, connexions ou conversations.",
+      "missingFiles": "Ces fichiers n'ont pas pu être lus dans le stockage. Ils ne sont donc pas dans ce .zip :",
       "neverLine": "N'inclut jamais de clés, mots de passe, connexions ou conversations.",
       "whatsIn": "Ce que contient le fichier"
     },
@@ -24340,7 +24342,7 @@
       "connectors": "Les applications et les boîtes mail sont déconnectées"
     },
     "undo": "N'importe quel propriétaire peut le restaurer jusqu'au {{date}} à {{time}}. Ensuite, impossible de revenir en arrière.",
-    "export": "Vous voulez garder ses agents ? <export>Exportez-les d'abord</export>. Le fichier contient les agents, les compétences et les routines, pas les conversations ni les fichiers.",
+    "export": "Vous voulez garder ses agents ? <export>Exportez-les d'abord</export>. Le fichier contient les agents, les compétences, les routines, les pages du wiki et les fichiers partagés, pas les conversations.",
     "bucket": "Les fichiers de votre propre stockage y restent.",
     "github": "L'app GitHub reste installée sur GitHub. Supprimez-la là-bas.",
     "plan": "Son abonnement n'est plus renouvelé. Rien n'est remboursé.",

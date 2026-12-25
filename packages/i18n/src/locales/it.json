@@ -1126,7 +1126,7 @@
           "download": "Scarica il file dell'altro spazio di lavoro",
           "where": "Lì, in Impostazioni › Importa ed esporta › Scarica il file.",
           "open": "Apri {{org}} in una nuova scheda",
-          "drop": "Trascina qui il .json"
+          "drop": "Trascinalo qui"
         },
         "lead": "Il tuo assistente legge {{app}} su questo computer e scrive un file dove scegli tu. Controlli tutto prima che venga creato qualcosa.",
         "leadCommand": "Il comando legge {{app}} su questo computer e scrive un file dove scegli tu. Controlli tutto prima che venga creato qualcosa.",
@@ -1200,7 +1200,7 @@
         "hermes": "In un terminale, esegui `hermes profile export` con il nome del profilo e trascina qui il .tar.gz. Oppure trascina la cartella `~/.hermes` per portare tutti i profili.",
         "openclaw": "Trascina l'intera cartella `~/.openclaw` (porta tutti gli agenti) o solo uno spazio di lavoro. Su Mac, ⌘⇧. mostra le cartelle nascoste nella finestra di scelta file.",
         "paperclip": "Trascina la cartella del pacchetto (quella con COMPANY.md), rilascia un suo .zip o incolla il suo link GitHub.",
-        "agenteschat": "Nell'altro spazio di lavoro: Impostazioni → Importa ed esporta → Scarica il file. Poi trascina qui il .json."
+        "agenteschat": "Nell'altro spazio di lavoro: Impostazioni → Importa ed esporta → Scarica il file. Poi trascinalo qui."
       },
       "request": {
         "grok-bot": {
@@ -21727,6 +21727,8 @@
       "title": "Importa",
       "exportTitle": "Esporta",
       "download": "Scarica il file",
+      "holdsLine": "Include la wiki e i file. Mai chiavi, password, accessi o conversazioni.",
+      "missingFiles": "Non è stato possibile leggere questi file dallo spazio di archiviazione, quindi non sono in questo .zip:",
       "neverLine": "Non include mai chiavi, password, accessi o conversazioni.",
       "whatsIn": "Cosa c'è nel file"
     },
@@ -24358,7 +24360,7 @@
       "connectors": "App e caselle di posta vengono scollegate"
     },
     "undo": "Qualsiasi Proprietario può ripristinarlo fino al {{date}} alle {{time}}. Dopo, non si torna indietro.",
-    "export": "Vuoi tenere i suoi agenti? <export>Prima esportali</export>. Il file contiene agenti, skill e routine, non conversazioni né file.",
+    "export": "Vuoi tenere i suoi agenti? <export>Prima esportali</export>. Il file contiene agenti, skill, routine, pagine della wiki e file condivisi, non conversazioni.",
     "bucket": "I file nel tuo storage restano lì.",
     "github": "L'app GitHub resta installata su GitHub. Rimuovila da lì.",
     "plan": "Il suo piano non si rinnova più. Nulla viene rimborsato.",

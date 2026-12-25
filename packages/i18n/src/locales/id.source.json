@@ -2643,7 +2643,7 @@
     "value": "Open {{org}} in a new tab"
   },
   "onboarding.import.sheet.workspace.drop": {
-    "value": "Drop the .json here"
+    "value": "Drop it here"
   },
   "onboarding.import.sheet.lead": {
     "value": "Your assistant reads {{app}} on this computer and writes a file where you choose. You check everything before anything is made."
@@ -2817,7 +2817,7 @@
     "value": "Drag the package folder (the one with COMPANY.md), drop a .zip of it or paste its GitHub link."
   },
   "onboarding.import.where.agenteschat": {
-    "value": "In the other workspace: Settings → Import and export → Download the file. Then drop the .json here."
+    "value": "In the other workspace: Settings → Import and export → Download the file. Then drop it here."
   },
   "onboarding.import.request.grok-bot.title": {
     "value": "Ask your bot to export"
@@ -51419,6 +51419,12 @@
   "settings.import.download": {
     "value": "Download the file"
   },
+  "settings.import.holdsLine": {
+    "value": "Includes the wiki and files. Never keys, passwords, logins or conversations."
+  },
+  "settings.import.missingFiles": {
+    "value": "These files couldn't be read from storage, so they aren't in this .zip:"
+  },
   "settings.import.neverLine": {
     "value": "Never includes keys, passwords, logins or conversations."
   },
@@ -57383,7 +57389,7 @@
     "value": "Any owner can restore it until {{date}} at {{time}}. After that, there's no undo."
   },
   "deleteOrg.export": {
-    "value": "Want to keep its agents? <export>Export them first</export>. The file has agents, skills and routines, not conversations or files."
+    "value": "Want to keep its agents? <export>Export them first</export>. The file has agents, skills, routines, wiki pages and shared files, not conversations."
   },
   "deleteOrg.bucket": {
     "value": "Files in your own storage stay there."

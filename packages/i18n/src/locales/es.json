@@ -1126,7 +1126,7 @@
           "download": "Descarga el archivo del otro espacio de trabajo",
           "where": "Allí, en Configuración › Importar y exportar › Descargar el archivo.",
           "open": "Abrir {{org}} en una pestaña nueva",
-          "drop": "Suelta aquí el .json"
+          "drop": "Suéltalo aquí"
         },
         "lead": "Tu asistente lee {{app}} en esta computadora y guarda un archivo donde elijas. Revisas todo antes de que se cree nada.",
         "leadCommand": "El comando lee {{app}} en esta computadora y guarda un archivo donde elijas. Revisas todo antes de que se cree nada.",
@@ -1200,7 +1200,7 @@
         "hermes": "En una terminal, ejecuta `hermes profile export` con el nombre del perfil y suelta aquí el .tar.gz. O arrastra la carpeta `~/.hermes` para traer todos los perfiles.",
         "openclaw": "Arrastra la carpeta `~/.openclaw` completa (trae todos los agentes) o solo un espacio de trabajo. En una Mac, ⌘⇧. muestra las carpetas ocultas en el selector de archivos.",
         "paperclip": "Arrastra la carpeta del paquete (la que tiene COMPANY.md), suelta un .zip de ella o pega su enlace de GitHub.",
-        "agenteschat": "En el otro espacio de trabajo: Configuración → Importar y exportar → Descargar el archivo. Luego suelta aquí el .json."
+        "agenteschat": "En el otro espacio de trabajo: Configuración → Importar y exportar → Descargar el archivo. Luego suéltalo aquí."
       },
       "request": {
         "grok-bot": {
@@ -21630,6 +21630,8 @@
       "title": "Importar",
       "exportTitle": "Exportar",
       "download": "Descargar el archivo",
+      "holdsLine": "Incluye la wiki y los archivos. Nunca claves, contraseñas, sesiones ni conversaciones.",
+      "missingFiles": "No se pudieron leer estos archivos del almacenamiento, así que no están en este .zip:",
       "neverLine": "Nunca incluye claves, contraseñas, sesiones ni conversaciones.",
       "whatsIn": "Qué hay en el archivo"
     },
@@ -24205,7 +24207,7 @@
       "connectors": "Las aplicaciones y los buzones se desconectan"
     },
     "undo": "Cualquier propietario puede restaurarlo hasta el {{date}} a las {{time}}. Después, ya no se puede deshacer.",
-    "export": "¿Quieres conservar sus agentes? <export>Expórtalos primero</export>. El archivo tiene agentes, habilidades y rutinas, no conversaciones ni archivos.",
+    "export": "¿Quieres conservar sus agentes? <export>Expórtalos primero</export>. El archivo tiene agentes, habilidades, rutinas, páginas de la wiki y archivos compartidos, no conversaciones.",
     "bucket": "Los archivos en tu propio almacenamiento se quedan ahí.",
     "github": "La app de GitHub sigue instalada en GitHub. Quítala allí.",
     "plan": "Su plan deja de renovarse. No se reembolsa nada.",

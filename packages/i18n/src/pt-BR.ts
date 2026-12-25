@@ -1163,7 +1163,7 @@ export const ptBR = {
           download: "Baixe o arquivo do outro workspace",
           where: "Lá, em Configurações\u00a0›\u00a0Importar e exportar\u00a0›\u00a0Baixar o arquivo.",
           open: "Abrir {{org}} numa aba nova",
-          drop: "Solte aqui o .json",
+          drop: "Solte aqui",
         },
         lead: "O seu assistente lê o {{app}} neste computador e grava um arquivo onde você escolher. Você confere tudo antes de criar.",
         leadCommand:
@@ -1227,7 +1227,7 @@ export const ptBR = {
           "Arraste a pasta `~/.openclaw` inteira (ela traz todos os agentes) ou só um workspace. No Mac, ⌘⇧. mostra as pastas ocultas na janela de escolher.",
         paperclip: "Arraste a pasta do pacote (a que tem o COMPANY.md), solte um .zip dela ou cole o link do GitHub.",
         agenteschat:
-          "No outro workspace: Configurações → Importar e exportar → Baixar o arquivo. Depois é só soltar o .json aqui.",
+          "No outro workspace: Configurações → Importar e exportar → Baixar o arquivo. Depois é só soltar aqui.",
       },
       request: {
         "grok-bot": {
@@ -22050,6 +22050,8 @@ export const ptBR = {
       title: "Importar",
       exportTitle: "Exportar",
       download: "Baixar o arquivo",
+      holdsLine: "Leva a wiki e os arquivos. Nunca chaves, senhas, logins nem conversas.",
+      missingFiles: "Não deu para ler estes arquivos no armazenamento, então eles não estão neste .zip:",
       neverLine: "Nunca leva chaves, senhas, logins nem conversas.",
       whatsIn: "O que vai no arquivo",
     },
@@ -24900,7 +24902,7 @@ export const ptBR = {
     undo: "Qualquer dono pode restaurar até {{date}} às {{time}}. Depois disso, não tem volta.",
     /** `<export>` is the link that downloads the export. */
     export:
-      "Quer guardar os agentes? <export>Exporte antes</export>. O arquivo tem agentes, skills e rotinas, sem conversas nem arquivos.",
+      "Quer guardar os agentes? <export>Exporte antes</export>. O arquivo tem agentes, skills, rotinas, páginas da wiki e arquivos compartilhados, sem conversas.",
     bucket: "Os arquivos no seu próprio armazenamento continuam lá.",
     github: "O app do GitHub continua instalado lá. Remova pelo GitHub.",
     plan: "O plano dele para de renovar. Nada é reembolsado.",

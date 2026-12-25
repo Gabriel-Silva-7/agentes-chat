@@ -8,7 +8,6 @@ import {
   answerChoices,
   artifactDownload,
   artifactFile,
-  attachmentDisposition,
   BLOCK_REPLY_CHARS,
   BLOCK_STATE_KEYS,
   countArtifacts,
@@ -58,6 +57,7 @@ import { etagMatches, rangedResponse, storedResponse } from "../../http/byte-ran
 import { apiError, errorResponse } from "../../http/errors";
 import {
   type AppDeps,
+  attachmentHeaders,
   body,
   createAppRouter,
   errors,
@@ -67,6 +67,7 @@ import {
   OrgParams,
   requireSession,
   security,
+  zipHeaders,
 } from "./context";
 import { exportLive, exportsLive } from "./live-engine";
 
@@ -395,14 +396,6 @@ const LIVE_EXPORTS = ["xlsx", "csv", "pptx", "pdf"] as const;
 const ZIPS_PER_HOUR = { limit: 20, windowMs: 3600_000 };
 /** How long the bucket's link a download is sent to lives. */
 const FILE_LINK_TTL_SECONDS = 3600;
-
-/** A download's headers: always an attachment, never sniffed as another type, never run as a page. */
-const attachmentHeaders = (file: { contentType: string; filename: string }) => ({
-  "content-type": file.contentType,
-  "content-disposition": attachmentDisposition(file.filename),
-  "x-content-type-options": "nosniff",
-  "content-security-policy": "sandbox",
-});
 
 /**
  * A version's stored bytes. A download (a navigation) goes to the bucket's signed link. Everything else gets the
@@ -1408,10 +1401,7 @@ export function artifactRoutes(deps: AppDeps) {
       }
       const { entries, ...zip } = await driveZip(artifacts(), userId, orgId, { files, folders });
       if (check) return c.json(zip, 200);
-      return c.body(zipStream(entries()), 200, {
-        ...attachmentHeaders({ contentType: "application/zip", filename: zip.name }),
-        "cache-control": "private, no-store, no-transform",
-      });
+      return c.body(zipStream(entries()), 200, zipHeaders(zip.name));
     },
   );
 

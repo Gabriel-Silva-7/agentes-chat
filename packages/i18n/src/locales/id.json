@@ -1086,7 +1086,7 @@
           "download": "Unduh file dari ruang kerja lain",
           "where": "Di sana, di Pengaturan › Impor dan ekspor › Unduh file.",
           "open": "Buka {{org}} di tab baru",
-          "drop": "Letakkan .json di sini"
+          "drop": "Letakkan di sini"
         },
         "lead": "Asistenmu membaca {{app}} di komputer ini dan menulis file di tempat yang kamu pilih. Kamu memeriksa semuanya sebelum apa pun dibuat.",
         "leadCommand": "Perintah ini membaca {{app}} di komputer ini dan menulis file di tempat yang kamu pilih. Kamu memeriksa semuanya sebelum apa pun dibuat.",
@@ -1138,7 +1138,7 @@
         "hermes": "Di terminal, jalankan `hermes profile export` dengan nama profilnya lalu letakkan .tar.gz di sini. Atau seret folder `~/.hermes` untuk membawa semua profil.",
         "openclaw": "Seret seluruh folder `~/.openclaw` (membawa semua agen) atau satu ruang kerja saja. Di Mac, ⌘⇧. menampilkan folder tersembunyi di pemilih file.",
         "paperclip": "Seret folder paket (yang berisi COMPANY.md), letakkan .zip-nya, atau tempel tautan GitHub-nya.",
-        "agenteschat": "Di ruang kerja lain: Pengaturan → Impor dan ekspor → Unduh file. Lalu letakkan .json di sini."
+        "agenteschat": "Di ruang kerja lain: Pengaturan → Impor dan ekspor → Unduh file. Lalu letakkan di sini."
       },
       "request": {
         "grok-bot": {
@@ -20385,6 +20385,8 @@
       "title": "Impor",
       "exportTitle": "Ekspor",
       "download": "Unduh file",
+      "holdsLine": "Menyertakan wiki dan file. Tidak pernah kunci, kata sandi, login, atau percakapan.",
+      "missingFiles": "File-file ini tidak bisa dibaca dari penyimpanan, jadi tidak ada di .zip ini:",
       "neverLine": "Tidak pernah menyertakan kunci, kata sandi, login, atau percakapan.",
       "whatsIn": "Isi file ini"
     },
@@ -22888,7 +22890,7 @@
       "connectors": "Aplikasi dan kotak surat diputuskan"
     },
     "undo": "Pemilik mana pun bisa memulihkannya sampai {{date}} pukul {{time}}. Setelah itu, tidak bisa dibatalkan.",
-    "export": "Mau menyimpan agennya? <export>Ekspor dulu</export>. File-nya berisi agen, skill, dan rutinitas, bukan percakapan atau file.",
+    "export": "Mau menyimpan agennya? <export>Ekspor dulu</export>. File-nya berisi agen, skill, rutinitas, halaman wiki, dan file yang dibagikan, bukan percakapan.",
     "bucket": "File di penyimpananmu sendiri tetap ada di sana.",
     "github": "Aplikasi GitHub tetap terpasang di GitHub. Hapus di sana.",
     "plan": "Paketnya berhenti diperpanjang. Tidak ada pengembalian dana.",

@@ -422,6 +422,13 @@ describe("HTTP client: drive, storage, issues, routines, calendar, custom MCP, i
     expect(calls).toHaveLength(1);
   });
 
+  test("the workspace's zip is asked about first and comes with its address", async () => {
+    const path = `${org}/export/zip`;
+    const body = { name: "agentes-chat-2026-12-25.zip" };
+    const { fetch } = fakeFetch({ [`${path}?check=1`]: { status: 200, body } });
+    expect(await createHttpApi({ fetch }).imports.exportZip("o1")).toEqual({ ...body, url: path });
+  });
+
   test("connected computers: the device code, desktop release and access reduce (ADR 0036)", async () => {
     const access = { folders: [], tools: { claude: true, codex: false, commands: false } };
     const release = {

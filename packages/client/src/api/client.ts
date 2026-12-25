@@ -1248,7 +1248,12 @@ export interface ApiClient {
      * folder is never overwritten (`exists`); a credential store is refused (`import.secret_file`).
      */
     copyFile(orgId: string, input: ImportFileInput): Promise<ImportedFile>;
-    /** Same-origin URL that downloads this workspace as a bundle (`.json`). */
+    /**
+     * This workspace as a zip (its bundle, the wiki and the Drive): asks whether it can be downloaded (429
+     * `rate_limited`) and gives the address that does.
+     */
+    exportZip(orgId: string): Promise<{ url: string; name: string }>;
+    /** Same-origin URL that downloads this workspace as a bundle (`.json`), with no wiki and no files. */
     exportUrl(orgId: string): string;
   };
   /**

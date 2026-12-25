@@ -12,6 +12,7 @@ import { useApi } from "@/api/context";
 import { MenuEntries } from "@/components/DesktopMenus";
 import { goToTarget } from "@/components/NotificationOpen";
 import { useOrg } from "@/components/org-context";
+import { useZipDownload } from "@/hooks/useZipDownload";
 import type { MenuEntry } from "@/lib/context-menu";
 import { useToast } from "@/lib/toast";
 import { fileSaver } from "./fileSaver";
@@ -153,19 +154,10 @@ export function useArtifactDownload() {
       fileName(a.title, content ?? { kind: a.kind }).replace(/\.[a-z0-9]+$/i, `.${format}`),
     );
   };
-  /** Folders, with all inside them, and files as one zip, asked about first so a refusal is said here. */
-  const [zipping, setZipping] = useState(false);
-  const saveZip = async (picked: { files?: string[]; folders?: string[] }) => {
-    setZipping(true);
-    try {
-      const zip = await api.artifacts.zip(org.id, picked);
-      toast.show(t("artifacts.downloading"), "info", undefined, undefined, "download");
-      fileSaver.save(zip.url, zip.name);
-    } catch (err) {
-      toast.show(errorText(t, err), "error");
-    }
-    setZipping(false);
-  };
+  /** Folders, with all inside them, and files as one zip. */
+  const zip = useZipDownload();
+  const saveZip = (picked: { files?: string[]; folders?: string[] }) =>
+    zip.save(() => api.artifacts.zip(org.id, picked));
   /** What a kind can be saved as ("Original" for all but tables, whose original is the CSV). */
   const formats = (kind: ArtifactKind): { key: string; format?: DownloadFormat; icon: IconName; label: string }[] => [
     // A document (a live file, ADR 0200): Word, its Markdown, or a PDF.
@@ -197,7 +189,7 @@ export function useArtifactDownload() {
       ? [{ key: "original", icon: "download" as const, label: t("artifacts.formatOriginal") }]
       : []),
   ];
-  return { save, saveZip, zipping, formats };
+  return { save, saveZip, zipping: zip.busy, formats };
 }
 
 /**

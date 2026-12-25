@@ -1146,7 +1146,7 @@
           "download": "Pobierz plik z drugiej przestrzeni roboczej",
           "where": "Tam: Ustawienia › Import i eksport › Pobierz plik.",
           "open": "Otwórz {{org}} w nowej karcie",
-          "drop": "Upuść tutaj plik .json"
+          "drop": "Upuść go tutaj"
         },
         "lead": "Twój asystent odczytuje {{app}} na tym komputerze i zapisuje plik tam, gdzie wybierzesz. Sprawdzasz wszystko, zanim cokolwiek powstanie.",
         "leadCommand": "Polecenie odczytuje {{app}} na tym komputerze i zapisuje plik tam, gdzie wybierzesz. Sprawdzasz wszystko, zanim cokolwiek powstanie.",
@@ -1231,7 +1231,7 @@
         "hermes": "W terminalu uruchom `hermes profile export` z nazwą profilu i upuść tutaj plik .tar.gz. Albo przeciągnij folder `~/.hermes`, żeby przenieść wszystkie profile.",
         "openclaw": "Przeciągnij cały folder `~/.openclaw` (przenosi wszystkich agentów) albo tylko jedną przestrzeń roboczą. Na Macu ⌘⇧. pokazuje ukryte foldery w oknie wyboru plików.",
         "paperclip": "Przeciągnij folder pakietu (ten z COMPANY.md), upuść jego plik .zip albo wklej link do GitHub.",
-        "agenteschat": "W drugiej przestrzeni roboczej: Ustawienia → Import i eksport → Pobierz plik. Potem upuść tutaj plik .json."
+        "agenteschat": "W drugiej przestrzeni roboczej: Ustawienia → Import i eksport → Pobierz plik. Potem upuść go tutaj."
       },
       "request": {
         "grok-bot": {
@@ -22400,6 +22400,8 @@
       "title": "Import",
       "exportTitle": "Eksport",
       "download": "Pobierz plik",
+      "holdsLine": "Zawiera wiki i pliki. Nigdy kluczy, haseł, logowań ani rozmów.",
+      "missingFiles": "Nie udało się odczytać tych plików z magazynu, więc nie ma ich w tym pliku .zip:",
       "neverLine": "Nigdy nie zawiera kluczy, haseł, logowań ani rozmów.",
       "whatsIn": "Co jest w pliku"
     },
@@ -25070,7 +25072,7 @@
       "connectors": "Aplikacje i skrzynki pocztowe zostaną odłączone"
     },
     "undo": "Każdy właściciel może ją przywrócić do {{date}}, godz. {{time}}. Potem nie da się tego cofnąć.",
-    "export": "Chcesz zachować jej agentów? <export>Najpierw ich wyeksportuj</export>. Plik zawiera agentów, umiejętności i rutyny, ale nie rozmowy ani pliki.",
+    "export": "Chcesz zachować jej agentów? <export>Najpierw ich wyeksportuj</export>. Plik zawiera agentów, umiejętności, rutyny, strony wiki i udostępnione pliki, ale nie rozmowy.",
     "bucket": "Pliki w twoim własnym magazynie tam zostaną.",
     "github": "Aplikacja GitHub zostaje zainstalowana na GitHub. Usuń ją tam.",
     "plan": "Jej plan nie będzie odnawiany. Nic nie zostanie zwrócone.",

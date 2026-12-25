@@ -963,6 +963,8 @@ export interface FakeState {
   deletionPlan?: AccountDeletionPlan;
   /** Make `orgs.deleteWorkspace` and `account.delete` fail with this error (`reauth.code_wrong`…). */
   deletionError?: ApiError;
+  /** What asking for the workspace's zip answers, refused. */
+  exportError?: ApiError;
   /** Make `orgs.deletionCode` and `account.deletionCode` fail with this error (`reauth.code_wait`…). */
   codeError?: ApiError;
   /** Make `account.addPassword` fail with this error (`reauth.sign_in`…). */
@@ -4327,6 +4329,11 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         return sources;
       },
       exportUrl: (orgId) => `/api/app/organizations/${orgId}/export`,
+      exportZip: async (orgId) => {
+        log("imports.exportZip", orgId);
+        if (state.exportError) throw state.exportError;
+        return { url: `/api/app/organizations/${orgId}/export/zip`, name: "agentes-chat-2026-12-25.zip" };
+      },
       // Like the backend: `<agent's name>/<path>` in the Drive, never over a name already there, never a key file.
       copyFile: async (orgId, { file, ...input }) => {
         log("imports.copyFile", orgId, input);
