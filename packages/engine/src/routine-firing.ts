@@ -239,6 +239,9 @@ export async function makeWayForRun(
     await deferEventRun(deps, run);
     return "gathered";
   };
+  // The waiting runs that give way, ended only once nothing in line blocks this slot: ended for a slot that is then
+  // skipped, a run by hand would take its answer with it.
+  const leaving: { rr: RunRow; ar: AgentRunRow; code: string; stalledOn?: string; reason?: string }[] = [];
   // A run a person started by hand still owes its answer: the one it gives way to answers for it (a widget's refresh
   // says nothing in a conversation). Kept on the row, so it passes on again if that one gives way too.
   const giveWay = async (rr: RunRow, ar: AgentRunRow, code: string) => {
@@ -279,15 +282,14 @@ export async function makeWayForRun(
       ar.status === "waiting_input" &&
       (usageCode === "plan_limit" || usageCode === "plan" || usageCode === "budget")
     ) {
-      await giveWay(rr, ar, usageCode === "budget" ? "waiting_budget" : "waiting_plan");
+      leaving.push({ rr, ar, code: usageCode === "budget" ? "waiting_budget" : "waiting_plan" });
       continue;
     }
     // In line for room on an online computer: it keeps its place and this slot gives way.
     if (ar.status === "waiting_input" && usageWait?.code === "busy") return blocked("previous_waiting");
     if (ar.status === "waiting_input" && ar.waitingMachineId) {
       const code = waitsForComputer(usageWait?.code) ? "waiting_computer" : "waiting_ai";
-      await giveWay(rr, ar, code);
-      await stalled(deps, routine.id, routine.orgId, ar.waitingMachineId, usageWait?.code);
+      leaving.push({ rr, ar, code, stalledOn: ar.waitingMachineId, reason: usageWait?.code });
       continue;
     }
     // Waiting on its plan's owner (`insertPlanAsk`): it keeps its place until they answer or the ask expires, else a
@@ -301,10 +303,14 @@ export async function makeWayForRun(
       .orderBy(desc(routineRuns.at))
       .limit(1);
     if (previousSlot && ar.updatedAt.getTime() < previousSlot.at.getTime()) {
-      await giveWay(rr, ar, "superseded");
+      leaving.push({ rr, ar, code: "superseded" });
       continue;
     }
     return blocked("previous_waiting");
+  }
+  for (const { rr, ar, code, stalledOn, reason } of leaving) {
+    await giveWay(rr, ar, code);
+    if (stalledOn) await stalled(deps, routine.id, routine.orgId, stalledOn, reason);
   }
   return null;
 }
