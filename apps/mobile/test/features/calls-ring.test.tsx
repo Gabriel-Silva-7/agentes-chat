@@ -29,6 +29,17 @@ mock.module("../../src/features/calls/call-service", () => ({
   startCallService: () => undefined,
   stopCallService: () => undefined,
 }));
+/** What the app told the system's own ring (Android), and how that one tells the app a ring ended. */
+let told: string[] = [];
+let ringEnded: (ring: { ringId: string; callId: string; orgId: string }) => void = () => undefined;
+mock.module("../../src/features/calls/system-ring", () => ({
+  ringIsHere: (id: string) => void told.push(`here ${id}`),
+  ringIsOver: (id: string) => void told.push(`over ${id}`),
+  onRingOver: (hear: typeof ringEnded) => {
+    ringEnded = hear;
+    return () => undefined;
+  },
+}));
 mock.module("expo-audio", () => ({
   setAudioModeAsync: async () => undefined,
   requestRecordingPermissionsAsync: async () => ({ granted: true }),
@@ -117,6 +128,7 @@ function Form() {
 
 beforeEach(() => {
   asked = [];
+  told = [];
   now = { rings: [], over: null };
   myState = "ringing";
   sounds = [];
@@ -566,4 +578,49 @@ test("back with two rings up, each is asked about: neither rings on after its en
   expect([isRinging(under), isRinging(front)]).toEqual([false, false]);
   await pass(620);
   expect(words()).toBe("Home");
+});
+
+test("the system's ring gives way as the screen sounds, and ends for good at the first press of Decline or Answer", async () => {
+  await open();
+  const declined = ring();
+  await says(declined);
+  // Its screen sounds: the notification goes, the ring doesn't.
+  expect(told).toEqual([`here ${declined.ringId}`]);
+  let done: () => void = () => undefined;
+  api.decline = () => new Promise<void>((r) => (done = r));
+  await press("Decline");
+  // Not once the server knows: the app may go behind meanwhile, and would ring again.
+  expect(told.at(-1)).toBe(`over ${declined.ringId}`);
+  await act(async () => done());
+  await pass(620);
+
+  told = [];
+  const answered = ring({ orgId: ORG_ID, channelId: "dm-1" });
+  await says(answered);
+  token = () => new Promise(() => undefined);
+  await press("Answer");
+  expect(told).toEqual([`here ${answered.ringId}`, `over ${answered.ringId}`]);
+});
+
+test("away, the ring isn't the screen's; back in front it is again", async () => {
+  await open();
+  const r = ring();
+  await says(r);
+  told = [];
+  await moveTo({ app: "background" });
+  expect(told).toEqual([]);
+  await moveTo({ app: "active" });
+  expect(told).toEqual([`here ${r.ringId}`]);
+});
+
+test("a ring whose end came as a push, or that was answered over the lock screen, closes here", async () => {
+  await open();
+  const r = ring();
+  await says(r);
+  expect(controls()).toEqual(RINGING);
+  await act(async () => ringEnded({ ringId: r.ringId, callId: r.callId, orgId: r.orgId }));
+  await pass();
+  expect(words()).toBe("Home");
+  await says(r);
+  expect(opened()).toHaveLength(1);
 });

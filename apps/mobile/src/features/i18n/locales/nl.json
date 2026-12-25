@@ -3417,6 +3417,8 @@
     "voiceNoteWaits": "Spraakberichten wachten tot het gesprek klaar is",
     "channel": "Gesprekken",
     "channelDescription": "Iemand belt je",
+    "fullScreen": "Oproepen op volledig scherm",
+    "fullScreenHint": "Je telefoon toont oproepen als banner. Sta volledig scherm toe om ze op het vergrendelscherm te zien.",
     "recap": {
       "title": "Samenvatting van het gesprek",
       "outside": "Externe vergadering",

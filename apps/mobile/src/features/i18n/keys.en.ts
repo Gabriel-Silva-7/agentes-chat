@@ -3833,6 +3833,9 @@ export const featureKeysEn = {
     voiceNoteWaits: "Voice messages wait until the call ends",
     channel: "Calls",
     channelDescription: "Someone calling you",
+    /** Notifications, where Android withholds full screen from the app: opens the phone's own switch for it. */
+    fullScreen: "Full-screen calls",
+    fullScreenHint: "Your phone shows calls as a banner. Allow full screen to see them over the lock screen.",
     recap: {
       title: "Call recap",
       /** Among a recap's facts: people from outside the workspace were in it. */

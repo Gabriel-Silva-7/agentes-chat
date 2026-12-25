@@ -3417,6 +3417,8 @@
     "voiceNoteWaits": "Sesli mesajlar arama bitene kadar bekler",
     "channel": "Aramalar",
     "channelDescription": "Biri seni arıyor",
+    "fullScreen": "Tam ekran aramalar",
+    "fullScreenHint": "Telefonunuz aramaları banner olarak gösteriyor. Kilit ekranında görmek için tam ekrana izin verin.",
     "recap": {
       "title": "Arama özeti",
       "outside": "Dış toplantı",

@@ -3272,6 +3272,8 @@
     "voiceNoteWaits": "ボイスメッセージは通話が終わるまで待機します",
     "channel": "通話",
     "channelDescription": "あなたへの着信",
+    "fullScreen": "通話の全画面表示",
+    "fullScreenHint": "着信はバナーで表示されています。全画面表示を許可すると、ロック画面にも表示されます。",
     "recap": {
       "title": "通話のまとめ",
       "outside": "外部の会議",

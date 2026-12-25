@@ -8263,6 +8263,12 @@
   "phoneCall.channelDescription": {
     "value": "Someone calling you"
   },
+  "phoneCall.fullScreen": {
+    "value": "Full-screen calls"
+  },
+  "phoneCall.fullScreenHint": {
+    "value": "Your phone shows calls as a banner. Allow full screen to see them over the lock screen."
+  },
   "phoneCall.recap.title": {
     "value": "Call recap"
   },

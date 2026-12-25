@@ -3272,6 +3272,8 @@
     "voiceNoteWaits": "음성 메시지는 통화가 끝날 때까지 기다립니다",
     "channel": "통화",
     "channelDescription": "나에게 걸려 온 전화",
+    "fullScreen": "통화 전체 화면 표시",
+    "fullScreenHint": "지금은 전화가 배너로 표시됩니다. 전체 화면을 허용하면 잠금 화면에서도 볼 수 있습니다.",
     "recap": {
       "title": "통화 요약",
       "outside": "외부 회의",

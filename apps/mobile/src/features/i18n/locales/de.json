@@ -3417,6 +3417,8 @@
     "voiceNoteWaits": "Sprachnachrichten warten, bis der Anruf endet",
     "channel": "Anrufe",
     "channelDescription": "Jemand ruft dich an",
+    "fullScreen": "Anrufe im Vollbild",
+    "fullScreenHint": "Dein Handy zeigt Anrufe als Banner. Erlaube den Vollbildmodus, um sie auf dem Sperrbildschirm zu sehen.",
     "recap": {
       "title": "Zusammenfassung des Anrufs",
       "outside": "Externes Meeting",

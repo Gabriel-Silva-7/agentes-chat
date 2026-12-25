@@ -57,6 +57,7 @@ import {
   useRing,
 } from "./rings";
 import { callLeft, callNow, joinCall, noteOngoing, ringBackWhile, useCallSession, useInCall } from "./session";
+import { onRingOver } from "./system-ring";
 import type { CallView } from "./types";
 
 /**
@@ -432,6 +433,8 @@ export function useCallRings() {
   const orgId = useOrgId();
   const qc = useQueryClient();
   const inCall = useInCall();
+  // Its end came as a push, or it was answered over the lock screen: the live connection may be dead, or the app behind.
+  useEffect(() => onRingOver(endRing), []);
   useEffect(() => {
     setInCallOn(inCall ? orgId : null);
     return () => setInCallOn(null);

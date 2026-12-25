@@ -13,12 +13,14 @@ import {
 import { type AppLocale, readyLocales } from "@agenteschat/i18n/locale";
 import type { SoundStyle } from "@agenteschat/ui/sfx";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, Platform, StyleSheet, View } from "react-native";
+import { fullScreenHeld, openFullScreenSettings } from "@/features/calls/system-ring";
 import { setLiveActivityOn, useLiveActivityOn } from "@/features/live-activity/switch";
 import { pushPermission, unregisterPush } from "@/lib/push";
 import { readValue, STORED } from "@/lib/storage";
+import { useAppActive } from "@/lib/useAppActive";
 import { deviceLocale, readLocaleState, rememberLocale, setLocale } from "@/providers/i18n";
 import { useOrg } from "@/providers/org";
 import { usePush } from "@/providers/push";
@@ -109,6 +111,9 @@ export function NotificationsPage() {
   const prefs = useNoticePrefs(orgId);
   const set = useSetNoticePref(orgId);
   const on = push.on ?? false;
+  // Asked again as the person comes back from the phone's settings.
+  const active = useAppActive();
+  const heldBack = useMemo(() => active && fullScreenHeld(), [active]);
   return (
     <Page title={t("mobile.me.notifications")}>
       <View style={styles.gap} />
@@ -131,6 +136,16 @@ export function NotificationsPage() {
             }}
             toggle={liveActivityOn}
             onPress={() => setLiveActivityOn(!liveActivityOn)}
+          />
+        ) : null}
+        {heldBack ? (
+          <GroupedRow
+            label={t("mobile.phoneCall.fullScreen")}
+            hint={{
+              name: t("common.about", { label: t("mobile.phoneCall.fullScreen") }),
+              text: t("mobile.phoneCall.fullScreenHint"),
+            }}
+            onPress={openFullScreenSettings}
           />
         ) : null}
       </GroupedList>

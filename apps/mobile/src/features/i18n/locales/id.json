@@ -3272,6 +3272,8 @@
     "voiceNoteWaits": "Pesan suara menunggu sampai panggilan berakhir",
     "channel": "Panggilan",
     "channelDescription": "Seseorang memanggil Anda",
+    "fullScreen": "Panggilan layar penuh",
+    "fullScreenHint": "Ponselmu menampilkan panggilan sebagai banner. Izinkan layar penuh agar terlihat di layar kunci.",
     "recap": {
       "title": "Ringkasan panggilan",
       "outside": "Rapat luar",

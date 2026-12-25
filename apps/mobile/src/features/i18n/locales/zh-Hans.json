@@ -3272,6 +3272,8 @@
     "voiceNoteWaits": "语音消息会等到通话结束",
     "channel": "通话",
     "channelDescription": "有人给你打电话",
+    "fullScreen": "全屏显示来电",
+    "fullScreenHint": "手机现在以横幅显示来电。允许全屏后，可在锁屏上看到来电。",
     "recap": {
       "title": "通话纪要",
       "outside": "外部会议",

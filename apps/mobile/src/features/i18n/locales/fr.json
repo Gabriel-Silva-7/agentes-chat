@@ -3552,6 +3552,8 @@
     "voiceNoteWaits": "Les messages vocaux attendent la fin de l'appel",
     "channel": "Appels",
     "channelDescription": "Quelqu'un vous appelle",
+    "fullScreen": "Appels en plein écran",
+    "fullScreenHint": "Votre téléphone affiche les appels dans une bannière. Autorisez le plein écran pour les voir sur l'écran de verrouillage.",
     "recap": {
       "title": "Compte rendu de l'appel",
       "outside": "Réunion externe",

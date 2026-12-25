@@ -3580,6 +3580,9 @@ export const featureKeysPtBR = {
     voiceNoteWaits: "As mensagens de voz esperam a chamada terminar",
     channel: "Chamadas",
     channelDescription: "Alguém ligando para você",
+    fullScreen: "Chamadas em tela cheia",
+    fullScreenHint:
+      "Seu celular mostra as chamadas num aviso no topo. Permita a tela cheia para vê-las na tela de bloqueio.",
     recap: {
       title: "Resumo da chamada",
       outside: "Reunião de fora",

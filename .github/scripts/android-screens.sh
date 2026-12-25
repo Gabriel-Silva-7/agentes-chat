@@ -2,7 +2,8 @@
 # Pictures of the phone app's preview screens on the Android emulator (android.yml, `screens`), with nobody at the
 # screen: each link of $TOURS is opened with an intent, the screen walks itself and says each step in the log
 # (`[perf] previewStep "<name>"`, src/lib/perf-bench.ts), and a picture is taken after each, in the light and the dark
-# theme. Steps named `f-…` are frames of a change, taken at once.
+# theme. Steps named `f-…` are frames of a change, taken at once. `rings` among them is no link: it is the walk of a
+# call that rings with the app closed (android-rings.sh).
 set -uo pipefail
 apk="$1"
 out="$2"
@@ -25,6 +26,10 @@ for look in light dark; do
   if [ "$look" = dark ]; then adb shell cmd uimode night yes; else adb shell cmd uimode night no; fi
   sleep 2
   for tour in $TOURS; do
+    if [ "$tour" = rings ]; then
+      bash "$(dirname "$0")/android-rings.sh" "$out" "$pkg" "$look"
+      continue
+    fi
     label="$look-$(echo "$tour" | tr -cd 'A-Za-z0-9')"
     adb shell am force-stop "$pkg"
     adb logcat -c

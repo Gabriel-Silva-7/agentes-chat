@@ -14,6 +14,8 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.concurrent.thread
 import kotlin.math.min
 
 /**
@@ -32,6 +34,22 @@ internal object Faces {
   private const val TIMEOUT_MS = 5_000
 
   fun directory(context: Context) = File(context.filesDir, FOLDER)
+
+  /** How long a call that rings waits for its caller's photo. */
+  private const val SOON_MS = 1_500L
+  private val photos = ConcurrentHashMap<String, Bitmap>()
+
+  /** Gives this caller's photo a moment to arrive, for `kept`: a ring never waits for a slow one. */
+  fun soon(context: Context, from: Sender) {
+    val address = from.photo ?: return
+    if (photos.containsKey(address) || saved(context, from.id) != null) return
+    photos.clear()
+    thread { fetched(address)?.let { photos[address] = it } }.join(SOON_MS)
+  }
+
+  /** Their face with nothing fetched: the saved one, the photo `soon` brought, else their initial. */
+  fun kept(context: Context, from: Sender): Bitmap =
+    round(saved(context, from.id) ?: from.photo?.let { photos[it] } ?: initial(from.name))
 
   fun of(context: Context, from: Sender): Bitmap {
     val square = saved(context, from.id) ?: from.photo?.let { fetched(it) } ?: initial(from.name)

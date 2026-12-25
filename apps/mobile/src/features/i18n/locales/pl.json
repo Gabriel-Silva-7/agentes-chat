@@ -3707,6 +3707,8 @@
     "voiceNoteWaits": "Wiadomości głosowe poczekają do końca rozmowy",
     "channel": "Rozmowy",
     "channelDescription": "Ktoś do ciebie dzwoni",
+    "fullScreen": "Połączenia na pełnym ekranie",
+    "fullScreenHint": "Telefon pokazuje połączenia jako baner. Zezwól na pełny ekran, aby widzieć je na ekranie blokady.",
     "recap": {
       "title": "Podsumowanie rozmowy",
       "outside": "Spotkanie zewnętrzne",

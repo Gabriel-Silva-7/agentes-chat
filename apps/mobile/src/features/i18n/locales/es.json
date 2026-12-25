@@ -3552,6 +3552,8 @@
     "voiceNoteWaits": "Los mensajes de voz esperan a que termine la llamada",
     "channel": "Llamadas",
     "channelDescription": "Alguien te está llamando",
+    "fullScreen": "Llamadas a pantalla completa",
+    "fullScreenHint": "Tu teléfono muestra las llamadas como un aviso arriba. Permite la pantalla completa para verlas sobre la pantalla de bloqueo.",
     "recap": {
       "title": "Resumen de la llamada",
       "outside": "Reunión externa",

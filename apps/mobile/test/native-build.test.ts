@@ -234,6 +234,22 @@ describe("the native build's config", () => {
     for (const file of font[1].fonts) expect(existsSync(join(ROOT, file))).toBe(true);
   });
 
+  test("only the preview app asks for full screen over the lock screen, which Google Play wants declared first", async () => {
+    const asks = async (variant: string) => {
+      const was = process.env.APP_VARIANT;
+      process.env.APP_VARIANT = variant;
+      try {
+        const built = (await import(`../app.config.ts?${variant}`)) as { default: typeof config };
+        return built.default({ config: {} } as never).android?.permissions ?? [];
+      } finally {
+        if (was === undefined) delete process.env.APP_VARIANT;
+        else process.env.APP_VARIANT = was;
+      }
+    };
+    expect(await asks("preview")).toEqual(["android.permission.USE_FULL_SCREEN_INTENT"]);
+    expect(await asks("production")).toEqual([]);
+  });
+
   test("calls: the call library's plugin, and Android's call service module", () => {
     const pkg = require("../package.json") as { dependencies: Record<string, string> };
     const plugin = pluginNames.find((name) => name.endsWith("/react-native-expo-plugin"));
