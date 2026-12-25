@@ -50,6 +50,7 @@ const COVERED: Record<string, string> = {
   "PATCH /context-items/:itemId": "agent_lifecycle.memory_edit",
   "PATCH /memories/:memoryId": "agent_lifecycle.memory_edit",
   "PUT /agents/:agentId/notebook": "agent_lifecycle.notebook",
+  "POST /agents/:agentId/duplicate": "agent_lifecycle.duplicate",
   "PUT /agent-lines": "agent_lifecycle.reports_to",
   "POST /agents/:agentId/setup/:step": "agent_lifecycle.setup_step",
   "POST /runs/:runId/cancel": "agent_lifecycle.stop_run",

@@ -1840,6 +1840,12 @@ export type AgentProposalDecision = Pick<
   "state" | "agentId" | "decidedByUserId" | "decidedAt" | "applied" | "routineId" | "askedAt"
 >;
 
+/** `POST …/agents/{agentId}/duplicate`. `left`: what the copy goes without (`ai`: it thinks through the API). */
+export interface AgentCopy {
+  agent: Agent;
+  left: ("group" | "reports_to" | "mailbox" | "database" | "computer" | "ai")[];
+}
+
 /** `GET …/agent-proposals/{messageId}`: the card, where it is and what the viewer may do. */
 export interface AgentProposal extends AgentProposalCard {
   messageId: string;

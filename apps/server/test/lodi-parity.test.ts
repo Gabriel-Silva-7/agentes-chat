@@ -425,6 +425,7 @@ const LODI_GAPS: Record<string, string> = {
   "DELETE /agents/:agentId/approval-rules/:ruleId": AGENT_PAGE,
   "POST /agent-setup": AGENT_PAGE,
   "POST /agents": AGENT_PAGE,
+  "POST /agents/:agentId/duplicate": AGENT_PAGE,
   "POST /agents/:agentId/audience/mail-loss": AGENT_PAGE,
   "DELETE /agents/:agentId/holds/:holdId": AGENT_PAGE,
   "PUT /agents/:agentId/notebook": AGENT_PAGE,

@@ -7234,6 +7234,8 @@
       "of": "共 {{amount}}",
       "budget": "每月预算"
     },
+    "duplicate": "创建 {{name}} 的副本",
+    "duplicateLeft": "副本未包含：{{what}}。",
     "copyHandle": "复制 @{{handle}}",
     "copied": "已复制 @{{handle}}。",
     "facts": {

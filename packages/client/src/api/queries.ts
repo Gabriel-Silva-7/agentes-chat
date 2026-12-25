@@ -1469,6 +1469,22 @@ export function useCreateAgent(orgId: string) {
   });
 }
 
+/** "Duplicar": the copy joins the list at once, so its page opens on it. */
+export function useDuplicateAgent(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ agentId, name }: { agentId: string; name: string }) => api.agents.duplicate(orgId, agentId, name),
+    onSuccess: ({ agent: copy }) => {
+      qc.setQueryData<Agent[]>(keys.agents(orgId), (list) =>
+        list?.some((a) => a.id === copy.id) ? list : list && [...list, copy],
+      );
+      for (const key of [keys.agents(orgId), keys.team(orgId), keys.overview(orgId)])
+        void qc.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
 /** An agent's proposal of a new agent (ADR 0081), by its card's message; `null` id: none. */
 export function useAgentProposal(orgId: string, messageId: string | null) {
   const api = useApi();

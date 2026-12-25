@@ -4,6 +4,7 @@ import { matchesName } from "@agenteschat/tokens/names";
 import { z } from "zod";
 import { connectionLevel, getAgentAccess, setAgentAccess, setConnectionLevel } from "../access";
 import { deleteAgent } from "../agent-deletion";
+import { duplicateAgent } from "../agent-duplicate";
 import {
   createAgentGroup,
   deleteAgentGroup,
@@ -178,6 +179,7 @@ const LIFECYCLE = [
   "archive",
   "unarchive",
   "delete",
+  "duplicate",
   "copy_setup",
   "cancel_usage_queue",
   "setup_step",
@@ -751,7 +753,7 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
       scope: "manage",
       title: "Archive, delete and run agents",
       description:
-        "Agents' lifecycle, setup, runs, proposals, teams, departments and memory. delete: agent, confirm_name; copy_setup: agents, brain; setup_step: agent, step; stop_run, continue_run: run_id; *_proposal, *_team: message_id; use_team_template: template_id; department_*: name or department_id (+ into to merge); reports_to: agent, reports_to; memory_*: item_id; notebook: agent, page, text; others: agent. archive, department_delete/merge, memory_delete and undo_team need confirm: true.",
+        "Agents' lifecycle, setup, runs, proposals, teams, departments and memory. delete: agent, confirm_name; duplicate: agent, name; copy_setup: agents, brain; setup_step: agent, step; *_run: run_id; *_proposal, *_team: message_id; use_team_template: template_id; department_*: name or department_id (+ into to merge); reports_to: agent, reports_to; memory_*: item_id; notebook: agent, page, text; others: agent. archive, department_delete/merge, memory_delete and undo_team need confirm: true.",
       input: z
         .object({
           action: z.enum(LIFECYCLE),
@@ -791,7 +793,7 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
       const confirmed = () => {
         if (args.confirm !== true) throw new ValidationError(`${a} needs confirm: true.`);
       };
-      const keyed = ["create_from_proposal", "use_team_template", "create_team", "department_create"];
+      const keyed = ["create_from_proposal", "use_team_template", "create_team", "department_create", "duplicate"];
       if (keyed.includes(a) && !args.idempotency_key) throw new ValidationError(`${a} needs idempotency_key.`);
       const teamDeps = { ...ev, gateway: deps.context?.gateway };
       const done = (id: string | null, out: Record<string, unknown>): Done => ({
@@ -828,6 +830,14 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
               agent.id,
             );
             return done(agent.id, { deleted: agent.id });
+          }
+          case "duplicate": {
+            const from = await agentOf();
+            const { agent: made, left } = await duplicateAgent(ev, p.userId, p.orgId, from.id, {
+              name: need(a, "name", args.name),
+            });
+            if (made.machineId) await publishMachineAgentsChanged(deps.pubsub, p.orgId);
+            return done(made.id, { agent: agentOut(made, false), left });
           }
           case "copy_setup": {
             const ids = await Promise.all(need(a, "agents", args.agents).map(async (r) => (await w.agentByRef(r)).id));

@@ -18482,6 +18482,12 @@
   "agentPage.stats.budget": {
     "value": "Monthly budget"
   },
+  "agentPage.duplicate": {
+    "value": "Duplicate {{name}}"
+  },
+  "agentPage.duplicateLeft": {
+    "value": "Left out of the copy: {{what}}."
+  },
   "agentPage.copyHandle": {
     "value": "Copy @{{handle}}"
   },

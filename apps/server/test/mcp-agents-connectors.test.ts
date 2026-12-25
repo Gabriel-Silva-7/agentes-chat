@@ -247,6 +247,21 @@ describe("agents", () => {
     expect(gone?.deletedAt).not.toBeNull();
   });
 
+  test("duplicate: the same copy the route makes, and a retry with its key makes no second one", async () => {
+    const { b, agentId, call, api } = await setup();
+    const route = await api(b, `/agents/${agentId}/duplicate`, { method: "POST", json: { name: "Dev (copy)" } });
+    expect(route.status).toBe(201);
+    expect(await route.json()).toMatchObject({
+      agent: { name: "Dev (copy)", handle: "dev-2", canManage: true },
+      left: [],
+    });
+    const args = { action: "duplicate", agent: agentId, name: "Dev two", idempotency_key: "copy-dev-0001" };
+    expect((await call("agent_lifecycle", args)).isError).toBeFalsy();
+    expect((await call("agent_lifecycle", args)).isError).toBeFalsy();
+    const rows = await t.db.select().from(schema.agents).where(eq(schema.agents.name, "Dev two"));
+    expect(rows.map((r) => r.handle)).toEqual(["dev-3"]);
+  });
+
   test("agent_access: its owner may narrow what it uses, not widen it, as on the route", async () => {
     const { b, orgId, agentId, api } = await setup();
     const member = await joinByInvitation(t, b, orgId, "member@example.com");

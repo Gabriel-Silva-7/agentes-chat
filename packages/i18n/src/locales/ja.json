@@ -7205,6 +7205,8 @@
       "of": "/ {{amount}}",
       "budget": "月間予算"
     },
+    "duplicate": "{{name}}を複製",
+    "duplicateLeft": "複製に含まれないもの: {{what}}",
     "copyHandle": "@{{handle}}をコピー",
     "copied": "@{{handle}}をコピーしました。",
     "facts": {

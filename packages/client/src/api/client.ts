@@ -75,6 +75,7 @@ import type {
   AgentBrowserSettings,
   AgentChannel,
   AgentComputer,
+  AgentCopy,
   AgentDatabase,
   AgentDatabaseInput,
   AgentDetail,
@@ -1042,6 +1043,11 @@ export interface ApiClient {
       input: { agentId: string; fromChannelId: string | null; toChannelId: string; reason: string },
     ): Promise<{ channelId: string; messageId: string; rightHandId: string }>;
     create(orgId: string, input: AgentInput): Promise<Agent>;
+    /**
+     * A new agent with its settings, skills and apps, never its memories, chats, channels, routines or files
+     * (`duplicatesAgent`). `left`: what the source has and the person may not give, kept out of the copy.
+     */
+    duplicate(orgId: string, agentId: string, name: string): Promise<AgentCopy>;
     /** An agent's proposal of a new agent, by its card's message (ADR 0081). */
     proposal(orgId: string, messageId: string): Promise<AgentProposal>;
     /**

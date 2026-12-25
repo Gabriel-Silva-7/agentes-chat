@@ -7502,6 +7502,8 @@
       "of": "von {{amount}}",
       "budget": "Monatsbudget"
     },
+    "duplicate": "{{name}} duplizieren",
+    "duplicateLeft": "Nicht in der Kopie: {{what}}.",
     "copyHandle": "@{{handle}} kopieren",
     "copied": "@{{handle}} kopiert.",
     "facts": {
