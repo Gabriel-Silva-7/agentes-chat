@@ -1,5 +1,5 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
@@ -1118,6 +1118,103 @@ test("access requests: pending until the person answers on the machine; the answ
   expect(s.of("access.changed").at(-1)).toMatchObject({ access: { folders: [sharedGrant(), { path: other }] } });
   // Terminal mode would print the command; the app gets the event instead (both kept in sync).
   expect(lines.some((l) => l.includes(`agentes-runner folders allow ${other} --agent dev`))).toBe(true);
+});
+
+test("a Mac without the app asks in a window: one at a time, the answer is the person's, no answer stays pending", async () => {
+  const { home } = pairedHome();
+  const [first, second, third, target, links] = ["one-", "two-", "three-", "real-", "links-"].map((n) =>
+    tempDir(n),
+  ) as [string, string, string, string, string];
+  dirs.push(first, second, third, target, links);
+  const link = path.join(links, "link");
+  symlinkSync(target, link);
+  const shown: { path: string; answer: (a: "granted" | "denied" | null) => void; signal: AbortSignal }[] = [];
+  const c = control(home, {
+    askFolder: (q, signal) => new Promise((answer) => shown.push({ path: q.path, answer, signal })),
+  });
+  const s = await c.connect();
+  s.frame({ type: "agents", agents: [AGENT] });
+  const ask = (n: number, p: string) =>
+    s.frame({
+      type: "request",
+      id: `a${n}`,
+      op: "access.request",
+      requestId: `req-0000000${n}`,
+      path: p,
+      reason: "",
+      agent: AGENT,
+    });
+  const decided = () => s.of("access.decided").map((d) => [d.requestId, d.decision]);
+  const folders = () => ((stored(home).access as { folders: { path: string }[] })?.folders ?? []).map((f) => f.path);
+
+  ask(1, first);
+  ask(2, second);
+  ask(3, second);
+  await waitFor(() => c.events("access.requested").length === 3);
+  expect(shown.map((w) => w.path)).toEqual([realpathSync(first)]);
+  shown[0]?.answer("granted");
+  await waitFor(() => shown.length === 2);
+  expect(folders()).toEqual([realpathSync(first)]);
+
+  // One no answers the same request made again meanwhile.
+  shown[1]?.answer("denied");
+  await waitFor(() => decided().length === 3);
+  expect(decided()).toEqual([
+    ["req-00000001", "granted"],
+    ["req-00000002", "denied"],
+    ["req-00000003", "denied"],
+  ]);
+
+  // The window names the real folder, and a link moved while it is open is not allowed.
+  ask(4, link);
+  await waitFor(() => shown.length === 3);
+  expect(shown[2]?.path).toBe(realpathSync(target));
+  rmSync(link);
+  symlinkSync(second, link);
+  shown[2]?.answer("granted");
+  await Bun.sleep(20);
+  expect(folders()).toEqual([realpathSync(first)]);
+
+  // Closed without an answer: pending. Answered with the command: its window goes.
+  ask(5, third);
+  await waitFor(() => shown.length === 4);
+  await c.data({ type: "access.answer", requestId: "req-00000005", decision: "granted", scope: "agent" });
+  expect(shown[3]?.signal.aborted).toBe(true);
+  shown[3]?.answer(null);
+  expect(decided()).toHaveLength(4);
+});
+
+test("a folder window nobody answered: once for the same request made twice, and again after the runner restarts", async () => {
+  const { home } = pairedHome();
+  const folder = tempDir("wait-");
+  dirs.push(folder);
+  const before: ((a: null) => void)[] = [];
+  const c = control(home, { askFolder: () => new Promise((answer) => before.push(answer)) });
+  const s = await c.connect();
+  s.frame({ type: "agents", agents: [AGENT] });
+  for (const n of [1, 2])
+    s.frame({
+      type: "request",
+      id: `a${n}`,
+      op: "access.request",
+      requestId: `req-0000000${n}`,
+      path: folder,
+      reason: "",
+      agent: AGENT,
+    });
+  await waitFor(() => c.events("access.requested").length === 2);
+  before[0]?.(null);
+  await Bun.sleep(20);
+  expect(before).toHaveLength(1);
+  expect(s.of("access.decided")).toEqual([]);
+  await c.data({ type: "shutdown" });
+
+  let after = 0;
+  const next = control(home, { askFolder: async () => (++after ? "granted" : null) });
+  const s2 = await next.connect();
+  await waitFor(() => s2.of("access.decided").length === 2);
+  expect(after).toBe(1);
+  expect(s2.of("access.decided").map((d) => d.decision)).toEqual(["granted", "granted"]);
 });
 
 test("a folder past the cap can't be allowed from a request: it says why and the request stays pending", async () => {

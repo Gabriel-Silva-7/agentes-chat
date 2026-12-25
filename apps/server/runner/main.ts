@@ -6,7 +6,7 @@
  *   bun build --compile --target=bun-darwin-arm64 apps/server/runner/main.ts --outfile agentes-runner
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -74,6 +74,7 @@ import {
 } from "./desktop-session";
 import { localSources, runDoctor } from "./doctor";
 import { RUNNER_VERSION } from "./errors";
+import { askFolderOnMac } from "./folder-ask";
 import { defaultHostState, HostComputer, readTokenFile, runnerChild } from "./host";
 import { writeJson } from "./json-file";
 import { hasBunTerminal, runningCompiled, thisRunner } from "./launch";
@@ -296,9 +297,11 @@ function storedOrNull(home = runnerHome()): StoredConfig | null {
 /**
  * Whether this home is the server's own computer (`agentes-runner host`): its top-level config is the machine's
  * (`mode: "system"`), never a connection's, so it has no token — the connections are the organizations', one per home
- * (`hostOrgHomes`). A runner of someone's own is a system-mode home too, and always paired: its token is here.
+ * (`hostOrgHomes`). On a Mac the service runs as the person, in `<home>/host`, and leaves no top-level config.
+ * A runner of someone's own is a system-mode home too, and always paired: its token is here.
  */
-const isHostComputer = (stored: StoredConfig | null) => stored?.mode === "system" && !stored.token;
+const isHostComputer = (stored: StoredConfig | null, home = runnerHome()) =>
+  stored ? stored.mode === "system" && !stored.token : existsSync(path.join(home, "host", "orgs"));
 
 /**
  * The device-code connection from a terminal (ADR 0036 §5): prints a code and a link, waits for the site.
@@ -493,6 +496,8 @@ async function start(): Promise<number> {
     mode: "start",
     log,
     print: (line) => console.log(line),
+    // Its person's own session: a system service has no screen, and asks with the command alone.
+    ...(process.platform === "darwin" && config.mode !== "system" ? { askFolder: askFolderOnMac } : {}),
     cliCopies: true,
     // Not on a computer with no browser (the installer's `--no-browser`: too small for one, so for a screen too).
     installDesktops: () => findChrome() !== null,
@@ -962,7 +967,8 @@ function status(): number {
   // The version worth reporting is the one of the runner serving this home, which keeps in the lock what it puts
   // in its `hello`. This command may be another install's shim: its own constant is only the answer when no runner
   // reports one, and then the line says whose version it is.
-  const holder = readLock(home);
+  // The setup's service on a Mac holds the lock of `<home>/host`, where its connections are.
+  const holder = readLock(home) ?? (orgs.length ? readLock(path.join(home, "host")) : null);
   const running = holder && pidAlive(holder.pid) ? holder : null;
   const version = running?.version ?? RUNNER_VERSION;
   const protocol = running?.protocol ?? MACHINE_PROTOCOL_VERSION;
