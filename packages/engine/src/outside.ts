@@ -1,6 +1,7 @@
 import { and, desc, type Executor, eq, inArray, isNull, or, schema, sql } from "@agenteschat/db";
 import { type AuthorityRun, fedByRoutine, type RunAuthority, runAuthority, transcriptKeys } from "./authority";
 import { caches, cachesEnabled } from "./cache";
+import { forwardedOf } from "./forwarded";
 import { cardReplyOf, ownBodySql, ownTypedSql } from "./message-origin";
 import { postedBySql } from "./message-place";
 
@@ -20,12 +21,17 @@ const CONVERSATION_WINDOW = 30;
 /**
  * A message that carries outside content: all of it (`meta.readOutside`), or someone else's words beside the person's
  * own (`meta.outsideContext`, the posts a message from a surface replied to or quoted, ADR 0322;
- * `meta.choiceReply.outside`, the question of the card it answers).
+ * `meta.choiceReply.outside`, the question of the card it answers; `meta.forwarded`, a message passed on that carried
+ * some, ADR 0337).
  */
 export const carriesOutside = (meta: Record<string, unknown>) =>
-  meta.readOutside === true || meta.outsideContext !== undefined || cardReplyOf(meta)?.outside === true;
+  meta.readOutside === true ||
+  meta.outsideContext !== undefined ||
+  cardReplyOf(meta)?.outside === true ||
+  forwardedOf(meta)?.outside === true;
 const carriesOutsideSql = (meta: unknown) => sql`(${meta}->>'readOutside' = 'true' or ${meta} ? 'outsideContext'
-  or coalesce(${meta}->'choiceReply'->>'outside', '') = 'true')`;
+  or coalesce(${meta}->'choiceReply'->>'outside', '') = 'true'
+  or coalesce(${meta}->'forwarded'->>'outside', '') = 'true')`;
 
 /**
  * What a run read before it started, fixed for the run: a routine's reading feeds it, or its conversation relays

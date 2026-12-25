@@ -17,7 +17,7 @@ import type {
 } from "../api/types";
 import { agentGrammar } from "./grammar";
 import { plainLine } from "./markdown";
-import { isVoiceMeta, voiceLength, voiceOf, voiceWord } from "./voice";
+import { isVoiceMeta, listedText, voiceLength, voiceOf, voiceWord } from "./voice";
 
 /**
  * GIFs and stickers in chat (ADR 0091), the half the web and the phone app share: what a message's `meta.media`
@@ -204,7 +204,10 @@ export function textOrMedia(t: TFunction, body: string, meta: Meta): string {
   const typed = voiceOf(meta)?.text;
   if (typed) return typed;
   if (isVoiceMeta(meta)) return voiceWord(t, voiceLength(meta));
-  if (body.trim()) return body;
+  const words = listedText(body, meta);
+  if (words.trim()) return words;
+  // Only a voice message passed on (ADR 0337): its name, as its own row says.
+  if ((meta?.forwarded as { voice?: unknown } | undefined)?.voice === true) return voiceWord(t);
   const kind = messageMediaOf(meta)?.kind ?? mediaKindOf(meta?.media);
   return kind ? mediaWord(t, kind) : body;
 }

@@ -1,5 +1,6 @@
 import { cutAtWord } from "@agenteschat/adapters/redact";
 import { plainLine } from "@agenteschat/ui/markdown";
+import { forwardedOf } from "./forwarded";
 import { appAuthorOf } from "./integrations/author";
 import { type MessageMedia, mediaOf } from "./media";
 
@@ -51,12 +52,16 @@ export function voiceOf(meta: Record<string, unknown> | null | undefined): Messa
  * reply, another agent's own answer), else nothing, as the chat's `noticeView` does. What happened on GitHub lists as
  * its line with who wrote it (the apps word it by `previewMeta`): the words alone, under the agent's name, would read
  * as the agent's.
+ * A message that only passes another on (`meta.forwarded`, ADR 0337) lists by the words it passes on.
  */
 export const readableBody = (body: string, meta: Record<string, unknown> | null | undefined) => {
   const voice = voiceOf(meta);
   if (voice) return voice.text ?? "";
   const notice = meta?.notice as { kind?: unknown; refs?: { answer?: unknown } } | undefined;
-  if (!notice || typeof notice !== "object") return body;
+  if (!notice || typeof notice !== "object") {
+    const passed = body.trim() ? null : forwardedOf(meta);
+    return passed ? (passed.voice ? "" : passed.body) : body;
+  }
   if (notice.kind === "routine_handoff" || notice.kind === "talker_reply" || notice.kind === "github_event")
     return body;
   return notice.kind === "consult_reply" && typeof notice.refs?.answer === "string" ? notice.refs.answer : "";

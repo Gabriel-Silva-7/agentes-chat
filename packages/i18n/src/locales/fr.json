@@ -19245,6 +19245,9 @@
       "titleNoLetters": "Un titre doit contenir des lettres ou des chiffres.",
       "lockAdminsOnly": "Seuls les admins verrouillent les pages."
     },
+    "forwardGone": "Ce message n'est plus là, ou vous ne pouvez pas le voir.",
+    "forwardConfidential": "Les messages confidentiels ne peuvent pas être transférés.",
+    "forwardNothing": "Ce message n'a rien à transférer.",
     "replyGone": "Le message auquel vous répondiez n'est plus là.",
     "media": {
       "off": "Les GIF et les stickers sont désactivés dans cet espace de travail.",
@@ -22041,6 +22044,20 @@
       "cached": "{{percent}} de ce que les modèles ont lu venait du cache."
     },
     "empty": "Aucune utilisation de l'IA sur cette période."
+  },
+  "forward": {
+    "action": "Transférer",
+    "title": "Transférer le message",
+    "from": "Transféré de <who/>",
+    "search": "Personne, agent ou canal",
+    "to": "Où il va",
+    "comment": "Écrire un commentaire",
+    "most": "Jusqu'à {{count}} conversations à la fois.",
+    "sentTo": "Transféré à {{names}}",
+    "sentToMany_one": "Transféré à {{count}} conversation",
+    "sentToMany_many": "Transféré à {{count}} de conversations",
+    "sentToMany_other": "Transféré à {{count}} conversations",
+    "failed": "Non transféré à {{names}}. {{reason}}"
   },
   "usageShare": {
     "title": "Partager",

@@ -111,6 +111,7 @@ export const MATERIAL_NAMES: Record<IconName, string | null> = {
   members: "group",
   person: "person",
   replyTo: "reply",
+  forward: "forward",
   swap: "swap_horiz",
   updown: "unfold_more",
   grip: "drag_handle",

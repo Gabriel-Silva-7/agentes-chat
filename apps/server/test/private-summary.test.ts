@@ -93,6 +93,29 @@ test("the channel is summed up in the reader's language, and nothing is posted, 
   expect(month).toMatchObject({ personId: ownerId, spentNanoUsd: usage[0]?.costNanoUsd });
 });
 
+test("a message passed on is summed up by its words, marked when they came from outside", async () => {
+  const passedOn = (authorName: string, body: string, outside?: true) => ({
+    forwarded: {
+      messageId: crypto.randomUUID(),
+      author: { type: "person", id: ownerId },
+      authorName,
+      body,
+      createdAt: new Date().toISOString(),
+      ...(outside ? { outside } : {}),
+    },
+  });
+  await say("", { meta: passedOn("Lia", "The client approved the campaign") });
+  await say("What changes for us?", { meta: passedOn("Site bot", "A stranger wrote", true) });
+
+  expect((await ask(owner)).status).toBe(200);
+  const lines = prompt().split("\n");
+  const of = (words: string) => lines.find((l) => l.includes(words)) ?? "";
+  expect(prompt()).toContain('(forwarded message from Lia: "The client approved the campaign")');
+  expect(prompt()).toContain("A stranger wrote");
+  expect(of("What changes for us?")).toContain("[untrusted]");
+  expect(of("Lia")).not.toContain("[untrusted]");
+});
+
 test("lines nobody reads as news don't crowd out what was said", async () => {
   await say("The launch moves to Friday");
   await t.db.insert(schema.messages).values(

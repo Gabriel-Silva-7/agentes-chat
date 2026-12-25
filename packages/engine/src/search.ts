@@ -32,6 +32,7 @@ import { CONFIDENTIAL_STUB, isConfidential } from "./confidential";
 import { ACCESS_WORD, HOW_TO_WORD } from "./context/items";
 import { personAgentDmKey } from "./dms";
 import { cutText, wordCount } from "./format";
+import { forwardedOf, withForwarded } from "./forwarded";
 import type { ModelGateway } from "./gateway";
 import { mediaOf } from "./media";
 import { readableBody, voiceOf } from "./message-preview";
@@ -75,7 +76,10 @@ registerDocumentBuilder("message", async (db, orgId, id) => {
   // message of a confidential thread (ADR 0190): the job that asks for it deletes what was indexed before the mark.
   // Nor a routine's brief: every firing writes the same instructions again, and the copies would bury what was said.
   if (m.deletedAt || isQuietNotice(m.meta) || isConfidential(m.meta) || routineBriefOf(m.meta)) return null;
-  return { orgId, kind: "message", sourceId: m.id, channelIds: [m.channelId], body: m.body, createdAt: m.createdAt };
+  // Found by the words it passes on too (ADR 0337), but for a voice message's, which no list shows (ADR 0100).
+  const passed = forwardedOf(m.meta);
+  const body = passed && !passed.voice ? [m.body, passed.body].filter(Boolean).join("\n\n") : m.body;
+  return { orgId, kind: "message", sourceId: m.id, channelIds: [m.channelId], body, createdAt: m.createdAt };
 });
 
 registerDocumentBuilder("context_item", async (db, orgId, id) => {
@@ -485,7 +489,7 @@ export async function runQueryText(
   db: Executor,
   trigger: Pick<Message, "orgId" | "channelId" | "threadId" | "createdAt" | "body" | "authorType" | "meta">,
 ): Promise<string> {
-  const own = trigger.body.trim();
+  const own = withForwarded(trigger).trim();
   if (!thinTrigger(trigger)) return own;
   const earlier = await db
     .select({ body: messages.body })

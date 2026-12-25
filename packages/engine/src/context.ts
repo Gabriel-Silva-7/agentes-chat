@@ -63,6 +63,7 @@ import { DESCRIPTIONS_ARE_DATA, describedAs, deviceRoster, osName, switchesOff }
 import { isAgentOnlyDm, personAgentDmKey } from "./dms";
 import { returnsBrief } from "./follow-through";
 import { ago, cutText, stringsOf } from "./format";
+import { forwardedNote } from "./forwarded";
 import { githubRoutineEventText, isGitHubPrEvent } from "./git/github-routines";
 import { type AppAuthor, appAuthorOf } from "./integrations/author";
 import { issueWorkBrief, issueWorkOf } from "./issue-work";
@@ -3816,6 +3817,7 @@ export function toTurns(
       undoNotes(m.meta),
       own ? "" : hiddenKeyNote(m.meta),
       own ? "" : outsideContextNote(m.meta, oldIds.has(m.id) ? { cutFor: m.id } : {}),
+      own ? "" : forwardedNote(m, oldIds.has(m.id) ? { cutFor: m.id } : {}),
     ]
       .filter(Boolean)
       .join("\n");

@@ -158,6 +158,7 @@ import {
 import { everyoneWord, isEveryoneMention, mentionsReader, offersEveryone } from "@agenteschat/client/lib/everyone";
 import { contactOfferFor, feedbackOfferFor } from "@agenteschat/client/lib/feedback-offer";
 import { dayLabel, formatFullDate, formatTime } from "@agenteschat/client/lib/format";
+import { forwardedOf } from "@agenteschat/client/lib/forward";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { useHeldWhile } from "@agenteschat/client/lib/hold";
 import { issueTakenOf, issueWorkOf, taskConversationOf } from "@agenteschat/client/lib/issues";
@@ -233,7 +234,7 @@ import { closedByItself, hiddenByThreads, rangeCandidates, threadStartOf } from 
 import { buildTimeline, lastPostedId, mergeTimeline, type TimelineItem } from "@agenteschat/client/lib/timeline";
 import { usageWaitOf } from "@agenteschat/client/lib/usage-pause";
 import { appAuthor, appVia, askedBy, surfaceVia } from "@agenteschat/client/lib/via";
-import { listedText, micShown, voiceOf } from "@agenteschat/client/lib/voice";
+import { micShown, ownText, voiceOf } from "@agenteschat/client/lib/voice";
 import { type ConversationWait, waitingOpen } from "@agenteschat/client/lib/waiting";
 import { barApp, barStep, makingImage, splitCanceled, type ToolLine } from "@agenteschat/client/lib/work";
 import { CodeConversation, useShowsWork } from "@agenteschat/client/lib/work-context";
@@ -334,6 +335,7 @@ import { tokenizeBody } from "@/chat/body";
 import { ChatMedia } from "@/chat/ChatMedia";
 import { ChatVoice, voicePlays } from "@/chat/ChatVoice";
 import { ClippedBody } from "@/chat/ClippedBody";
+import { ForwardedBlock, ForwardedFrom } from "@/chat/Forwarded";
 import { LinkPreviews } from "@/chat/LinkPreviews";
 import { LongDraftNotice } from "@/chat/LongDraftNotice";
 import { useConversationLook, useConversationWallpaper } from "@/chat/look";
@@ -5721,7 +5723,7 @@ export const TimelineMessage = memo(function TimelineMessage({
     [t, m.body, m.meta, i18n.language],
   );
   // A voice message's own text is what was typed beside its recording: its words are in the player.
-  const said = reminderBody(listedText(stopped.body, m.meta), m.meta);
+  const said = reminderBody(ownText(stopped.body, m.meta), m.meta);
   // A long work's anchor once it's over: no promise left, and dimmed (its line says how it ended).
   const body = m.longWork ? workAnchorBody(said, m.longWork) : said;
   const workOver = Boolean(m.longWork && workIsOver(m.longWork));
@@ -5844,6 +5846,10 @@ export const TimelineMessage = memo(function TimelineMessage({
   // "Responder": the message this one quotes.
   const quoted = useMemo(() => replyOf(m.meta) ?? replyContext ?? null, [m.meta, replyContext]);
   const outside = useMemo(() => outsideQuotesOf(m.meta), [m.meta]);
+  // A message passed on from elsewhere (ADR 0337): its words in a block of its own under the sender's, and with none
+  // (a picture alone) only whose it was, where a quote goes.
+  const passedOn = useMemo(() => forwardedOf(m.meta), [m.meta]);
+  const passedWords = passedOn?.body.trim() ? passedOn : null;
   // About part of a live file (ADR 0199): its line in the same place, opening that part in the file.
   const liveRef = useMemo(() => messageLiveRef(m), [m]);
   // A mission's cards (ADR 0029): the plan, a decision, a review; a report says where it ran.
@@ -5988,7 +5994,7 @@ export const TimelineMessage = memo(function TimelineMessage({
       !(question && body.trim() === question.text.trim()) &&
       !(voice && !body.trim()) &&
       !choiceReply &&
-      Boolean(body.trim() || (!card && !stopped.canceled && artifacts.length === 0 && !media));
+      Boolean(body.trim() || (!card && !stopped.canceled && artifacts.length === 0 && !media && !passedOn));
   // A routine's or a reminder's message says so on its name's line, in every look (ADR 0273, addendum of 2026-12-14,
   // second round): its words stay the message's alone.
   const reminding = reminder ? reminderOf(m.meta) : null;
@@ -6060,12 +6066,25 @@ export const TimelineMessage = memo(function TimelineMessage({
   // In bubbles it is a bubble of its own, named over it as any. A grouped row and Compact keep their own times.
   const rowLook = helpingLook ?? look;
   const captioned =
-    headLook === "bubbles" && bodyShown && !quoted && !media && !voice && !choiceReply && hasMediaCaption(fileCards);
+    headLook === "bubbles" &&
+    bodyShown &&
+    !passedOn &&
+    !quoted &&
+    !media &&
+    !voice &&
+    !choiceReply &&
+    hasMediaCaption(fileCards);
   const caption = captioned ? (own ? "end" : "start") : undefined;
   const attachments = fileCards.length > 0 && <MessageFileCards refs={fileCards} caption={caption} />;
   // Sent with no words, a picture or a file holds the time a bubble would.
   const timeUnder =
-    !live && !bodyShown && !voice && !laterBubble && changes.length === 0 && Boolean(media || attachments);
+    !live &&
+    !bodyShown &&
+    !passedWords &&
+    !voice &&
+    !laterBubble &&
+    changes.length === 0 &&
+    Boolean(media || attachments);
   // A run of rows shares its app (`sameByline`): its "via" line stands once, where the run's time is seen. Under the
   // last bubble, or my last row in Confortável, else on the first row's head.
   const footsRun = rowLook?.style === "bubbles" || (own && (rowLook?.style ?? "comfortable") === "comfortable");
@@ -6129,7 +6148,7 @@ export const TimelineMessage = memo(function TimelineMessage({
         grouped={grouped && !waiting && !over}
         own={own}
         run={run}
-        bare={waiting || (!bodyShown && !voiceInBubble)}
+        bare={waiting || (!bodyShown && !passedWords && !voiceInBubble)}
         timeUnder={timeUnder}
         bubbleTail={changes.length > 0 || laterBubble}
         quote={
@@ -6293,7 +6312,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               {workFirst && savedWork}
               {routine && report && reportOpen && <RoutineReport text={report} />}
               {captioned && attachments}
-              {(bodyShown || voiceInBubble) && (
+              {(bodyShown || passedWords || voiceInBubble) && (
                 <MessageText
                   key="body"
                   data-quiet={workOver || undefined}
@@ -6330,9 +6349,17 @@ export const TimelineMessage = memo(function TimelineMessage({
                       )}
                     </ClippedBody>
                   )}
+                  {passedWords && <ForwardedBlock id={m.id} forwarded={passedWords} own={own} />}
                   {codingAction}
                   {voiceInBubble && <ChatVoice message={m} voice={voice} bubble />}
                 </MessageText>
+              )}
+              {/* A picture or a file passed on: whose it was, right over it, under who sent it here. */}
+              {passedOn && !passedWords && (
+                <ForwardedFrom
+                  forwarded={passedOn}
+                  className={cx("fwd__head fwd__over", bodyShown && "fwd__over--under")}
+                />
               )}
               {choiceReply && <ChoiceReply body={body} meta={m.meta} />}
               {media && <ChatMedia media={media} />}

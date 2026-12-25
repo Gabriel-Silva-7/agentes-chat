@@ -19,6 +19,7 @@ import { requireChannelAccess } from "../channels";
 import { confidentialRoots, isConfidential, threadIsConfidential } from "../confidential";
 import { ConflictError } from "../errors";
 import { cutText, cutTextEnd, languageName } from "../format";
+import { forwardedOf, withForwarded } from "../forwarded";
 import type { ModelGateway } from "../gateway";
 import type { IntentWriter } from "../intent-line";
 import { createLlmJudge, type Judge } from "../judge";
@@ -123,11 +124,11 @@ export async function summaryModelReady(
  * Content from outside the org (webhooks, system notices) is untrusted, and so is an agent's message
  * relaying what it read outside (`meta.readOutside`, ADR 0117), and a person's message they didn't type in our apps
  * (`ownTyped`, ADR 0250: a token's, an AI app's, a bridge's) or that repeats the question of a card written after
- * reading outside: memory built from it stays low trust.
+ * reading outside, or that passes on text from outside (ADR 0337): memory built from it stays low trust.
  */
 export const isTrustedMessage = (m: Pick<Message, "authorType" | "origin"> & { meta?: Message["meta"] | null }) =>
   m.authorType === "person"
-    ? ownTyped(m) && !cardReplyOf(m.meta)?.outside
+    ? ownTyped(m) && !cardReplyOf(m.meta)?.outside && !forwardedOf(m.meta)?.outside
     : m.authorType === "agent" && m.meta?.readOutside !== true;
 
 export interface ThreadView {
@@ -315,11 +316,12 @@ const excerpt = (line: string, limit: number) =>
     ? line
     : `${cutText(line, Math.floor(limit * 0.65))} […] ${cutTextEnd(line, Math.ceil(limit * 0.35) - 5)}`;
 
-/** A message as a summary reads it: its words and its files' names. */
+/** A message as a summary reads it: its words, the ones it passes on (ADR 0337) and its files' names. */
 function contentOf(m: Message): string {
   const voice = voiceOf(m.meta);
   // The body then holds a note to agents about the recording, not what the person said.
-  const words = voice?.noWords ? `${voice.text ?? ""}\n[a voice message, its words unknown]`.trim() : m.body;
+  const own = voice?.noWords ? `${voice.text ?? ""}\n[a voice message, its words unknown]`.trim() : m.body;
+  const words = withForwarded({ body: own, meta: m.meta });
   const files = fileNamesOf(m.meta);
   return files.length > 0 ? `${words}\n[files: ${files.join(", ")}]`.trim() : words;
 }

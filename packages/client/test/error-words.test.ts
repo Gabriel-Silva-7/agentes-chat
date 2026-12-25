@@ -646,6 +646,7 @@ const PLAIN_LINE = new Set([
   "integration.color",
   "integration.no_webhook",
   "message.empty",
+  "message.forward_thread",
   "rate_limited",
   // A code session (ADR 0215): the apps start one only with words in the field and rename one only to a name, build
   // its git and file requests themselves, never offer removing who must stay, and retry only a failed worktree.

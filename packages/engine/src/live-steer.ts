@@ -6,6 +6,7 @@ import type { SteerMessage, SteerReply } from "./brains/types";
 import { confidentialThread, isConfidential, stubOf, thinksAsThread, unsealed } from "./confidential";
 import { appWho, attachedLine, taskNotice } from "./context";
 import { publishChannelEvent } from "./events";
+import { forwardedNote } from "./forwarded";
 import { ACTIVE_RUN_STATUSES, BOUNDARY_IN_FLIGHT, releaseInbox, returnInFlight, stoppedToSend } from "./run-inbox";
 import { type RunRow, runColumns } from "./run-state";
 import { type AgentRun, addRunStep } from "./runs";
@@ -215,7 +216,8 @@ export async function renderSteered(
         ? `[${name}]: ${body}`
         : `${NEW_MESSAGE_LEAD}${name}, while you were working]: ${body}`;
     const notice = taskNotice({ body: m.body, meta: m.meta }, true, false, true);
-    const posts = notice ? "" : outsideContextNote(m.meta, options.wholePosts ? {} : { cutFor: m.id });
+    const cut = options.wholePosts ? {} : { cutFor: m.id };
+    const posts = notice ? "" : [outsideContextNote(m.meta, cut), forwardedNote(m, cut)].filter(Boolean).join("\n");
     const after = passedOn ? `\n${PASSED_ON_NOTE}` : m.id === askAfter ? `\n${SAY_HOW_YOU_TAKE_IT}` : "";
     // A background task that ended while it worked: the notice with its result, as news for a run already at work.
     const said = notice ?? `${line}${attachedLine(m)}`;

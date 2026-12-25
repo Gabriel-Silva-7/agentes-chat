@@ -18000,6 +18000,9 @@
       "titleNoLetters": "标题需要包含字母或数字。",
       "lockAdminsOnly": "只有管理员可以锁定页面。"
     },
+    "forwardGone": "这条消息已不存在，或者你无法查看。",
+    "forwardConfidential": "机密消息无法转发。",
+    "forwardNothing": "这条消息没有可转发的内容。",
     "replyGone": "你正在回复的消息已不存在。",
     "media": {
       "off": "此工作区已关闭 GIF 和贴纸。",
@@ -20712,6 +20715,18 @@
       "cached": "模型读取的内容有 {{percent}} 来自缓存。"
     },
     "empty": "这段时间没有使用 AI。"
+  },
+  "forward": {
+    "action": "转发",
+    "title": "转发消息",
+    "from": "转发自 <who/>",
+    "search": "成员、智能体或频道",
+    "to": "发送到",
+    "comment": "写评论",
+    "most": "一次最多 {{count}} 个对话。",
+    "sentTo": "已转发给 {{names}}",
+    "sentToMany_other": "已转发到 {{count}} 个对话",
+    "failed": "未能转发给 {{names}}。{{reason}}"
   },
   "usageShare": {
     "title": "分享",

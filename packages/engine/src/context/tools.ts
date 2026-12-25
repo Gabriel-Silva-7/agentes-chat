@@ -35,6 +35,7 @@ import { agentsDmsOf, consultationOrigin } from "../consultations";
 import { personAgentDmKey } from "../dms";
 import type { MemoryUpdate } from "../events";
 import { cutExpandable, cutMarked, cutText } from "../format";
+import { forwardedNote } from "../forwarded";
 import { type DescribedMessage, describeMessages, messageIdOf } from "../message-links";
 import { announceMessageMemories } from "../message-memories";
 import { ownBodySql, ownTyped, ownTypedSql } from "../message-origin";
@@ -573,7 +574,9 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           if (only === "") return nothingToExpand;
           const body = message.meta?.readOutside === true ? neutralizeUntrusted(message.body) : message.body;
           // The posts first, cut to their starts: the result's own limit then falls on the body, never inside one.
-          const content = only ?? [outsideContextNote(message.meta, { cutFor: id }), body].filter(Boolean).join("\n");
+          const content =
+            only ??
+            [outsideContextNote(message.meta, { cutFor: id }), body, forwardedNote(message)].filter(Boolean).join("\n");
           return {
             content: `${from([message.channelId])}${content}`,
             ...(carriesOutside(message.meta) ? { outside: true as const } : {}),

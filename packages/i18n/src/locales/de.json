@@ -18620,6 +18620,9 @@
       "titleNoLetters": "Ein Titel braucht Buchstaben oder Zahlen.",
       "lockAdminsOnly": "Nur Admins sperren Seiten."
     },
+    "forwardGone": "Diese Nachricht ist nicht mehr da, oder du kannst sie nicht sehen.",
+    "forwardConfidential": "Vertrauliche Nachrichten können nicht weitergeleitet werden.",
+    "forwardNothing": "In dieser Nachricht gibt es nichts zum Weiterleiten.",
     "replyGone": "Die Nachricht, auf die du geantwortet hast, ist nicht mehr da.",
     "media": {
       "off": "GIFs und Sticker sind in diesem Workspace ausgeschaltet.",
@@ -21374,6 +21377,19 @@
       "cached": "{{percent}} von dem, was die Modelle gelesen haben, kam aus dem Cache."
     },
     "empty": "Keine KI-Nutzung in diesem Zeitraum."
+  },
+  "forward": {
+    "action": "Weiterleiten",
+    "title": "Nachricht weiterleiten",
+    "from": "Weitergeleitet von <who/>",
+    "search": "Person, Agent oder Kanal",
+    "to": "Wohin sie geht",
+    "comment": "Kommentar schreiben",
+    "most": "Bis zu {{count}} Unterhaltungen auf einmal.",
+    "sentTo": "Weitergeleitet an {{names}}",
+    "sentToMany_one": "An {{count}} Unterhaltung weitergeleitet",
+    "sentToMany_other": "An {{count}} Unterhaltungen weitergeleitet",
+    "failed": "Nicht weitergeleitet an {{names}}. {{reason}}"
   },
   "usageShare": {
     "title": "Teilen",

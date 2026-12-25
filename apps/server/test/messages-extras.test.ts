@@ -76,6 +76,32 @@ test("quote reply over HTTP: meta.replyTo from the server, other channels refuse
   expect(list.messages.find((m) => m.id === original.id)?.reactions).toMatchObject([{ reaction: "🎉", count: 1 }]);
 });
 
+test("forwarding over HTTP: the message as the server has it, with the comment apart; an unknown one is refused", async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId, channelId } = await seedOrg(owner);
+  const api = (path: string, init?: Parameters<typeof owner>[1]) =>
+    owner(`/api/app/organizations/${orgId}${path}`, init);
+  const post = (channel: string, json: Record<string, unknown>) => api(`/channels/${channel}/messages`, { json });
+  const original = (await (await post(channelId, { body: "o build quebrou" })).json()) as { id: string };
+  const other = (await (await api("/channels", { json: { name: "random" } })).json()) as { id: string };
+
+  const res = await post(other.id, {
+    body: "vejam",
+    forward: original.id,
+    meta: { forwarded: { body: "forjado" } },
+  });
+  expect(res.status).toBe(201);
+  const sent = (await res.json()) as { body: string; meta: { forwarded?: Record<string, unknown> } };
+  expect(sent.body).toBe("vejam");
+  expect(sent.meta.forwarded).toMatchObject({ messageId: original.id, body: "o build quebrou" });
+  expect((await post(other.id, { body: "", forward: original.id })).status).toBe(201);
+
+  const unknown = await post(other.id, { body: "", forward: crypto.randomUUID() });
+  expect(unknown.status).toBe(404);
+  expect(((await unknown.json()) as { error: { code: string } }).error.code).toBe("message.forward_not_found");
+});
+
 test("a reply says who paid: a plan by its safe name and owner, or the workspace's key, never an email", async () => {
   const owner = browser(t);
   await signUp(owner, "owner@example.com");

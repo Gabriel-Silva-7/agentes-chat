@@ -4874,6 +4874,24 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             excerpt: quoted.body.replace(/\s+/g, " ").trim().slice(0, 200),
           };
         }
+        // Like the server (ADR 0337): the other message's words with who wrote it, its files and its picture.
+        if (input.forward) {
+          const passed = state.messages.find((m) => m.id === input.forward);
+          if (!passed) throw new ApiError(404, "message.forward_not_found", "Message not found");
+          const carried = passed.body.trim() ? undefined : passed.meta?.forwarded;
+          meta.forwarded = carried ?? {
+            messageId: passed.id,
+            author: passed.author,
+            authorName:
+              passed.author.type === "agent"
+                ? (state.agents.find((a) => a.id === passed.author.id)?.name ?? "")
+                : (state.members.find((m) => m.userId === passed.author.id)?.name ?? ""),
+            body: passed.body,
+            createdAt: passed.createdAt,
+          };
+          if (passed.meta?.artifacts) meta.artifacts = structuredClone(passed.meta.artifacts);
+          if (passed.meta?.media) meta.media = structuredClone(passed.meta.media);
+        }
         if (input.attachments?.length) meta.artifacts = input.attachments.map((a) => ({ id: a, version: 1 }));
         // Like the server (ADR 0091): a GIF looked up again (its size and title are the provider's), a sticker as sent.
         const media = input.media;

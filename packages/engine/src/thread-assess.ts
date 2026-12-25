@@ -3,6 +3,7 @@ import { isConfidential } from "./confidential";
 import { getChannelCached } from "./context";
 import { type ContextDeps, isTrustedMessage, resolveSummaryModel } from "./context/summaries";
 import { publishChannelEvent } from "./events";
+import { withForwarded } from "./forwarded";
 import { mediaOf } from "./media";
 import { replyExcerpt } from "./messages";
 import { neutralizeUntrusted } from "./untrusted";
@@ -158,7 +159,7 @@ async function conversationLines(db: ContextDeps["db"], orgId: string, root: Row
   // A GIF or a sticker alone says what it was (never a GIF's title: outside text, ADR 0091).
   const said = (m: Row) => {
     const kind = mediaOf(m.meta)?.kind;
-    return replyExcerpt(m.body, ASSESS_EXCERPT) || (kind ? MEDIA_WORDS[kind] : "");
+    return replyExcerpt(withForwarded(m), ASSESS_EXCERPT) || (kind ? MEDIA_WORDS[kind] : "");
   };
   const line = (m: Row) =>
     `${m.id === askId ? "[the ask] " : ""}${isTrustedMessage(m) ? "" : "[untrusted] "}[${author(m)}]: ${neutralizeUntrusted(said(m))}`;

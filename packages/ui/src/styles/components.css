@@ -9851,6 +9851,20 @@ article.ac-msg[data-bubble-face][data-bare]:is([data-run="end"], [data-run="solo
   visibility: hidden;
   user-select: none;
 }
+/* Words with something under them in the bubble (a message passed on) keep no room for the time: it goes under that. */
+.ac-msg__text[data-stamp]
+  > .md:has(
+    ~ :not(.msg-clip__foot[hidden], .ac-msg__in-time, .ac-msg__bubble-face, .ac-msg__aside, .ac-visually-hidden)
+  )
+  > :is(p, ul, ol)::after,
+.ac-msg__text[data-stamp]
+  > .md:has(
+    ~ :not(.msg-clip__foot[hidden], .ac-msg__in-time, .ac-msg__bubble-face, .ac-msg__aside, .ac-visually-hidden)
+  )
+  > :is(ul, ol)
+  > li::after {
+  content: none;
+}
 .ac-msg__text[data-stamp]:has(> .ac-msg__in-time .ac-receipt__check) {
   --stamp-marks: calc(var(--space-1) + var(--space-4));
 }

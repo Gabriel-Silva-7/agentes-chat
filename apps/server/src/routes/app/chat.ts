@@ -743,7 +743,7 @@ export function chatRoutes(deps: AppDeps) {
               .string()
               .max(MAX_MESSAGE_LENGTH * 10)
               .openapi({
-                description: `Markdown, up to ${MAX_MESSAGE_LENGTH} characters (400 \`message.too_long\` with \`params.length\` and \`params.max\`). May be empty only when \`attachments\` has files or \`media\` is set.`,
+                description: `Markdown, up to ${MAX_MESSAGE_LENGTH} characters (400 \`message.too_long\` with \`params.length\` and \`params.max\`). May be empty only when \`attachments\` has files or \`media\` or \`forward\` is set.`,
               }),
             threadId: z.uuid().nullable().optional(),
             replyTo: z.uuid().nullable().optional().openapi({
@@ -797,6 +797,10 @@ export function chatRoutes(deps: AppDeps) {
               .openapi({
                 description: `"Citar": the passages quoted in \`body\` as Markdown quote lines, in order, each with its source: \`messageId\` (a message of this channel and, from a thread, of that thread, as \`replyTo\`) or \`artifactId\` (this conversation's own file, ADR 0199, or a file of this channel: a panel, a document or a page a message here carries). Stored as \`meta.quotes\` ({ text, source: { kind: "message", messageId, threadId, author, authorName } | { kind: "file", artifactId, title } }), up to ${MAX_MESSAGE_QUOTES}, ${QUOTE_TEXT_CHARS} characters each; a passage its message doesn't hold, or a source that can't be quoted here, is left out (its words stay in \`body\`). A message quoting only one agent's words is for that agent, as a quote reply is.`,
               }),
+            forward: z.uuid().optional().openapi({
+              description:
+                "Forward a message (ADR 0337): any message you can read, passed on to this conversation with `body` as your own comment, which may be empty. Not with `threadId` (400 `message.forward_thread`). Stored as `meta.forwarded` ({ messageId, author, authorName, body, createdAt, outside?, voice? }), the message as it is now; its GIF or sticker becomes `meta.media` and its files join `meta.artifacts`, copied here when people here couldn't open them (a copy is at most 256 MB). 404 `message.forward_not_found`, 403 `message.forward_confidential`, 400 `message.forward_nothing` (a line the server wrote, or nothing left to pass on).",
+            }),
             codingRefs: z
               .array(
                 z.object({
@@ -845,7 +849,7 @@ export function chatRoutes(deps: AppDeps) {
             judge: deps.extras?.context?.judge,
             talker: deps.extras?.talker,
             gifs: adapters.gifs,
-            packageFiles: deps.extras?.artifacts,
+            files: deps.extras?.artifacts,
           },
           user.id,
           orgId,

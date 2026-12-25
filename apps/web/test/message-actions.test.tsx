@@ -95,6 +95,7 @@ describe("message action bars", () => {
       "❤️",
       "Adicionar reação",
       "Responder",
+      "Encaminhar",
       "Copiar texto",
       "Copiar link da mensagem",
       "Fixar mensagem",
@@ -327,6 +328,7 @@ describe("message action bars", () => {
       // What the bar and its "…" have, as the desktop app's right click lists it.
       expect(items(menu)).toEqual([
         "Responder",
+        "Encaminhar",
         "Copiar texto",
         "Copiar link da mensagem",
         "Fixar mensagem",
@@ -345,6 +347,7 @@ describe("message action bars", () => {
       // No words: nothing to copy or to save, as on the phone app.
       expect(items(screen().getByRole("menu", { name: "Ações da mensagem de João" }))).toEqual([
         "Responder",
+        "Encaminhar",
         "Copiar link da mensagem",
         "Fixar mensagem",
       ]);
@@ -354,6 +357,7 @@ describe("message action bars", () => {
       const agent = screen().getByRole("menu", { name: "Ações da mensagem de Ada" });
       expect(items(agent)).toEqual([
         "Responder",
+        "Encaminhar",
         "Não ajudou",
         "Corrigir resposta",
         "Copiar texto",

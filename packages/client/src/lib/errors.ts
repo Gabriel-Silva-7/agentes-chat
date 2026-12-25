@@ -575,6 +575,9 @@ const KNOWN = {
   // GIFs and stickers (ADR 0091): off in the workspace (or no GIF search on this server), a GIF gone, or the GIF
   // search not answering.
   "message.reply_not_found": "errors.replyGone",
+  "message.forward_not_found": "errors.forwardGone",
+  "message.forward_confidential": "errors.forwardConfidential",
+  "message.forward_nothing": "errors.forwardNothing",
   "message.media_off": "errors.media.off",
   "message.media_not_found": "errors.media.notFound",
   "gifs.off": "errors.media.gifsOff",

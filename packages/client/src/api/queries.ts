@@ -55,6 +55,7 @@ import {
   withServerTries,
 } from "../lib/errors";
 import { MAX_UPLOAD_BYTES } from "../lib/files";
+import type { ForwardPlace } from "../lib/forward";
 import { ISSUES_VIEW_DEFAULT, type IssuesViewChange, withIssuesView } from "../lib/issues-view";
 import { CLI_INSTALL_POLL_MS, LoginReadError, loginReadPasses } from "../lib/machines";
 import { GIF_PAGE, isMediaAfterReply, messageMediaOf, postedMedia } from "../lib/media";
@@ -2793,6 +2794,40 @@ export function useSendDm(orgId: string) {
     onSuccess: (message) => {
       cacheMessage(qc, orgId, message);
       void qc.invalidateQueries({ queryKey: keys.dms(orgId) });
+    },
+  });
+}
+
+/**
+ * "Encaminhar" (ADR 0337): `message` to each of `to`, with `body` as the person's comment. Each goes on its own, so one
+ * refused stops none: `sent` and `failed` say which. `attempt` names this forward: the same one again (a retry of what
+ * failed) never writes a message twice.
+ */
+export function useForwardMessage(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    meta: { silent: true },
+    mutationFn: async (input: { message: Message; to: ForwardPlace[]; body: string; attempt: string }) => {
+      const sent: { place: ForwardPlace; message: Message }[] = [];
+      const failed: { place: ForwardPlace; error: unknown }[] = [];
+      // One after the other: a file copied to each is whole in the server's memory.
+      for (const place of input.to) {
+        try {
+          const target = place.kind === "agent" ? { agentId: place.id } : { userId: place.id };
+          const channelId = place.channelId ?? (await api.dms.open(orgId, target)).channelId;
+          const clientId = `f-${input.attempt.slice(0, 13)}-${place.id}`;
+          const message = await withServerTries(() =>
+            api.chat.post(orgId, channelId, { body: input.body, clientId, forward: input.message.id }),
+          );
+          cacheMessage(qc, orgId, message);
+          sent.push({ place, message });
+        } catch (error) {
+          failed.push({ place, error });
+        }
+      }
+      if (sent.some((s) => !s.place.channelId)) void qc.invalidateQueries({ queryKey: keys.dms(orgId) });
+      return { sent, failed };
     },
   });
 }

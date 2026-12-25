@@ -17988,6 +17988,9 @@
       "titleNoLetters": "Judul harus berisi huruf atau angka.",
       "lockAdminsOnly": "Hanya Admin yang bisa mengunci halaman."
     },
+    "forwardGone": "Pesan ini sudah tidak ada, atau kamu tidak bisa melihatnya.",
+    "forwardConfidential": "Pesan rahasia tidak bisa diteruskan.",
+    "forwardNothing": "Tidak ada yang bisa diteruskan dari pesan ini.",
     "replyGone": "Pesan yang kamu balas sudah tidak ada.",
     "media": {
       "off": "GIF dan stiker dinonaktifkan di ruang kerja ini.",
@@ -20700,6 +20703,18 @@
       "cached": "{{percent}} dari yang dibaca model berasal dari cache."
     },
     "empty": "Tidak ada penggunaan AI di periode ini."
+  },
+  "forward": {
+    "action": "Teruskan",
+    "title": "Teruskan pesan",
+    "from": "Diteruskan dari <who/>",
+    "search": "Orang, agen, atau kanal",
+    "to": "Tujuan",
+    "comment": "Tulis komentar",
+    "most": "Maksimal {{count}} percakapan sekaligus.",
+    "sentTo": "Diteruskan ke {{names}}",
+    "sentToMany_other": "Diteruskan ke {{count}} percakapan",
+    "failed": "Tidak diteruskan ke {{names}}. {{reason}}"
   },
   "usageShare": {
     "title": "Bagikan",

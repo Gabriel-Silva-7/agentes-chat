@@ -1387,6 +1387,12 @@ export interface ApiClient {
         liveRef?: LiveRefInput;
         /** "Citar": the passages quoted in `body`, in order, each with its message or file. Stored as `meta.quotes`. */
         quotes?: { text: string; messageId?: string; artifactId?: string }[];
+        /**
+         * "Encaminhar" (ADR 0337): a message I can read, passed on here with `body` as my comment (may be empty). The
+         * server stores `meta.forwarded` and brings its files. 404 `message.forward_not_found`, 403
+         * `message.forward_confidential`, 400 `message.forward_nothing`.
+         */
+        forward?: string;
         /** Coding sessions of mine `body` names as `#handle`. The server stores the ones it links in `meta.codingRefs`. */
         codingRefs?: { handle: string; connectionId: string; sessionId: string }[];
       },

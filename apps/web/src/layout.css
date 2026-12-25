@@ -6605,7 +6605,7 @@ html:not([data-pointer]) .msg-quote:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
-.msg-quote .ac-avatar {
+:is(.msg-quote, .fwd-from) .ac-avatar {
   flex: none;
   width: 16px;
   height: 16px;

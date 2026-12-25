@@ -19171,6 +19171,9 @@
       "titleNoLetters": "Un título necesita letras o números.",
       "lockAdminsOnly": "Solo los admins bloquean páginas."
     },
+    "forwardGone": "Este mensaje ya no está ahí o no puedes verlo.",
+    "forwardConfidential": "Los mensajes confidenciales no se pueden reenviar.",
+    "forwardNothing": "Este mensaje no tiene nada que reenviar.",
     "replyGone": "El mensaje al que respondías ya no está aquí.",
     "media": {
       "off": "Los GIF y stickers están desactivados en este espacio de trabajo.",
@@ -21967,6 +21970,20 @@
       "cached": "{{percent}} de lo que leyeron los modelos vino de la caché."
     },
     "empty": "Sin uso de IA en este período."
+  },
+  "forward": {
+    "action": "Reenviar",
+    "title": "Reenviar mensaje",
+    "from": "Reenviado de <who/>",
+    "search": "Persona, agente o canal",
+    "to": "A dónde va",
+    "comment": "Escribe un comentario",
+    "most": "Hasta {{count}} conversaciones a la vez.",
+    "sentTo": "Reenviado a {{names}}",
+    "sentToMany_one": "Reenviado a {{count}} conversación",
+    "sentToMany_many": "Reenviado a {{count}} de conversaciones",
+    "sentToMany_other": "Reenviado a {{count}} conversaciones",
+    "failed": "No se reenvió a {{names}}. {{reason}}"
   },
   "usageShare": {
     "title": "Compartir",

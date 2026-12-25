@@ -1,0 +1,46 @@
+/* A message passed on (Forwarded.tsx): a well inside the bubble or the row that brings it, under the sender's words. */
+.fwd {
+  padding: var(--space-3);
+  border-radius: var(--radius-item);
+  background: var(--msg-well);
+}
+.fwd--own {
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+}
+/* Under words; first in its bubble it stands at the top. */
+:not(:empty) + .msg-clip__foot + .fwd {
+  margin-top: var(--space-2);
+}
+.fwd-from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-1);
+}
+.fwd-from > svg {
+  flex: none;
+}
+.fwd__head {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--muted);
+}
+/* Over a picture or a file passed on, on the words' edge (a bubble's, in Bolhas). */
+.fwd__over {
+  padding-inline: var(--bubble-x, 0);
+}
+.fwd__over--under {
+  margin-top: var(--space-2);
+}
+.fwd-from__who {
+  display: inline-flex;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.fwd-from__name {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--ink2);
+  overflow-wrap: break-word;
+}

@@ -17927,6 +17927,9 @@
       "titleNoLetters": "제목에는 글자나 숫자가 있어야 해요.",
       "lockAdminsOnly": "관리자만 페이지를 잠글 수 있어요."
     },
+    "forwardGone": "이 메시지가 더 이상 없거나 볼 수 없어요.",
+    "forwardConfidential": "기밀 메시지는 전달할 수 없어요.",
+    "forwardNothing": "이 메시지에는 전달할 내용이 없어요.",
     "replyGone": "답장하려던 메시지가 더 이상 없습니다.",
     "media": {
       "off": "이 워크스페이스에서는 GIF와 스티커가 꺼져 있어요.",
@@ -20637,6 +20640,18 @@
       "cached": "모델이 읽은 것의 {{percent}}가 캐시에서 나왔습니다."
     },
     "empty": "이 기간에는 AI를 쓰지 않았어요."
+  },
+  "forward": {
+    "action": "전달",
+    "title": "메시지 전달",
+    "from": "전달된 메시지: <who/>",
+    "search": "사람, 에이전트 또는 채널",
+    "to": "전달할 곳",
+    "comment": "댓글 쓰기",
+    "most": "한 번에 대화 {{count}}개까지 전달할 수 있어요.",
+    "sentTo": "전달 완료: {{names}}",
+    "sentToMany_other": "대화 {{count}}개에 전달했어요",
+    "failed": "전달하지 못함: {{names}}. {{reason}}"
   },
   "usageShare": {
     "title": "공유",

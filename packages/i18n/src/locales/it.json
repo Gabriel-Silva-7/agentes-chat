@@ -19268,6 +19268,9 @@
       "titleNoLetters": "Un titolo deve contenere lettere o numeri.",
       "lockAdminsOnly": "Solo gli admin bloccano le pagine."
     },
+    "forwardGone": "Questo messaggio non c'è più, oppure non puoi vederlo.",
+    "forwardConfidential": "I messaggi riservati non si possono inoltrare.",
+    "forwardNothing": "Questo messaggio non ha niente da inoltrare.",
     "replyGone": "Il messaggio a cui stavi rispondendo non c'è più.",
     "media": {
       "off": "GIF e sticker sono disattivati in questo spazio di lavoro.",
@@ -22064,6 +22067,20 @@
       "cached": "{{percent}} di ciò che i modelli hanno letto veniva dalla cache."
     },
     "empty": "Nessun uso dell'IA in questo periodo."
+  },
+  "forward": {
+    "action": "Inoltra",
+    "title": "Inoltra messaggio",
+    "from": "Inoltrato da <who/>",
+    "search": "Persona, agente o canale",
+    "to": "Dove va",
+    "comment": "Scrivi un commento",
+    "most": "Fino a {{count}} conversazioni alla volta.",
+    "sentTo": "Inoltrato a {{names}}",
+    "sentToMany_one": "Inoltrato a {{count}} conversazione",
+    "sentToMany_many": "Inoltrato a {{count}} di conversazioni",
+    "sentToMany_other": "Inoltrato a {{count}} conversazioni",
+    "failed": "Non inoltrato a {{names}}. {{reason}}"
   },
   "usageShare": {
     "title": "Condividi",

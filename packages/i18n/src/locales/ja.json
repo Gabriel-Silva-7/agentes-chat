@@ -17933,6 +17933,9 @@
       "titleNoLetters": "タイトルには文字か数字が必要です。",
       "lockAdminsOnly": "ページをロックできるのは管理者だけです。"
     },
+    "forwardGone": "このメッセージはもうないか、表示する権限がありません。",
+    "forwardConfidential": "機密メッセージは転送できません。",
+    "forwardNothing": "このメッセージには転送できる内容がありません。",
     "replyGone": "返信先のメッセージはもうありません。",
     "media": {
       "off": "このワークスペースではGIFとステッカーがオフになっています。",
@@ -20645,6 +20648,18 @@
       "cached": "モデルが読んだ内容の{{percent}}はキャッシュからです。"
     },
     "empty": "この期間のAI利用はありません。"
+  },
+  "forward": {
+    "action": "転送",
+    "title": "メッセージを転送",
+    "from": "<who/> から転送",
+    "search": "メンバー、エージェント、チャンネル",
+    "to": "転送先",
+    "comment": "コメントを書く",
+    "most": "一度に転送できるのは {{count}} 件の会話までです。",
+    "sentTo": "{{names}} に転送しました",
+    "sentToMany_other": "{{count}} 件の会話に転送しました",
+    "failed": "{{names}} には転送できませんでした。{{reason}}"
   },
   "usageShare": {
     "title": "共有",

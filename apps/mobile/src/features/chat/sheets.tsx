@@ -27,6 +27,7 @@ import {
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatInt } from "@agenteschat/client/lib/format";
+import { canForward } from "@agenteschat/client/lib/forward";
 import { type WorkMove, workThreadAction } from "@agenteschat/client/lib/long-work";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { summaryParts } from "@agenteschat/client/lib/missions";
@@ -63,6 +64,7 @@ import { useMovesChannel } from "../channel-sectors/menus";
 import { askThreadWork } from "../chats/thread-work";
 import { type CodingRoot, codingSessionHref } from "../coding/logic";
 import { setPinDraft } from "../dashboards/logic";
+import { setForwarding } from "../forward/draft";
 import { chatHref } from "../links/logic";
 import { messageTalkFile } from "../live-files/talk/hooks";
 import { AgentFace } from "../shared/Face";
@@ -214,6 +216,22 @@ export function messageActionsOf(
           },
         ]
       : []),
+    ...(canForward(m)
+      ? [
+          {
+            key: "forward",
+            icon: "forward" as const,
+            symbol: "arrowshape.turn.up.right" as const,
+            label: t("forward.action"),
+            // Its sheet opens once the menu is gone.
+            onPress: () =>
+              close(() => {
+                setForwarding(m);
+                router.push("/forward");
+              }),
+          },
+        ]
+      : []),
     // A message whose talk is its file's comments starts no thread: "Responder" opens them (ADR 0199). One it
     // started earlier stays open from here, the phone's only way back to it.
     ...(!inThread && !m.local && (thread || !messageTalkFile(qc, orgId, m))
@@ -241,7 +259,8 @@ export function messageActionsOf(
             label: t("mobile.chat.copy"),
             onPress: () => {
               close();
-              copy(m.body, t("mobile.chat.copied"));
+              // Of one that only passes another on (ADR 0337), that one's words.
+              copy(m.body.trim() ? m.body : listedText(m.body, m.meta), t("mobile.chat.copied"));
             },
           },
         ]

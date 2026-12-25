@@ -18683,6 +18683,9 @@
       "titleNoLetters": "Een titel heeft letters of cijfers nodig.",
       "lockAdminsOnly": "Alleen beheerders vergrendelen pagina's."
     },
+    "forwardGone": "Dit bericht is er niet meer, of je kunt het niet zien.",
+    "forwardConfidential": "Vertrouwelijke berichten kun je niet doorsturen.",
+    "forwardNothing": "Er is niets in dit bericht om door te sturen.",
     "replyGone": "Het bericht waarop je reageerde is er niet meer.",
     "media": {
       "off": "GIF's en stickers staan uit in deze werkruimte.",
@@ -21437,6 +21440,19 @@
       "cached": "{{percent}} van wat de modellen lazen kwam uit de cache."
     },
     "empty": "Geen AI-gebruik in deze periode."
+  },
+  "forward": {
+    "action": "Doorsturen",
+    "title": "Bericht doorsturen",
+    "from": "Doorgestuurd van <who/>",
+    "search": "Persoon, agent of kanaal",
+    "to": "Waar het heen gaat",
+    "comment": "Schrijf een opmerking",
+    "most": "Maximaal {{count}} gesprekken tegelijk.",
+    "sentTo": "Doorgestuurd naar {{names}}",
+    "sentToMany_one": "Doorgestuurd naar {{count}} gesprek",
+    "sentToMany_other": "Doorgestuurd naar {{count}} gesprekken",
+    "failed": "Niet doorgestuurd naar {{names}}. {{reason}}"
   },
   "usageShare": {
     "title": "Delen",
