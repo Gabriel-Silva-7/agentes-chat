@@ -114,6 +114,48 @@ export const NewEvent: StoryObj = screen(path, {
   },
 });
 
+/** A reminder an agent wrote as a page of notes: two lines in the schedule, whole in its card. */
+export const LongReminder: StoryObj = {
+  ...screen(path, {
+    prepare: (api) => {
+      api.calendar.range = async () => ({
+        events: [],
+        reminders: [
+          {
+            id: "rem-notes",
+            message: [
+              "Compare this month's report with the last one and write what changed.",
+              "The template is at https://example.com/reports/monthly",
+              "",
+              "1. Note the total of each category.",
+              "2. Mark whatever rose more than ten percent, with the likely cause.",
+              "3. Write five lines for the team, no table.",
+              "",
+              "If the report isn't ready yet, ask in the channel who has it and set another reminder for the next morning.",
+            ].join("\n"),
+            at: "2026-10-15T12:00:00.000Z",
+            forUserId: "u-walter",
+            channelId: ENG_ID,
+            threadId: null,
+            agentId: ADA_ID,
+            createdBy: "u-walter",
+            canCancel: true,
+          },
+        ],
+        routines: [],
+        deadlines: [],
+        proposals: [],
+      });
+    },
+    play: async () => {
+      const [entry] = await page().findAllByText(/^Compare this month's report/, {}, { timeout: 5000 });
+      await userEvent.click(entry as HTMLElement);
+      await expect(await page().findByRole("link", { name: /example\.com/ }, { timeout: 5000 })).toBeVisible();
+    },
+  }),
+  tags: ["narrow"],
+};
+
 /** Monday's standup opened. */
 export const EventCard: StoryObj = screen(`${path}?day=2026-10-12`, {
   play: async () => {

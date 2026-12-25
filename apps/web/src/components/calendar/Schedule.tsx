@@ -158,7 +158,9 @@ function ProposalRow({
                 {proposal.title}
               </span>
             </span>
-            <span className="cal-list__where">{t("calendar.proposedBy", { name: actors.name(agent) })}</span>
+            <span className="cal-list__where">
+              <span dir="auto">{t("calendar.proposedBy", { name: actors.name(agent) })}</span>
+            </span>
           </Button>
         }
       >

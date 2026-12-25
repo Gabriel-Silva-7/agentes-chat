@@ -35,6 +35,7 @@ import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { actorKey, useActors } from "@/components/actors";
 import { useOrg } from "@/components/org-context";
+import { inlineWords } from "@/lib/markdown";
 import { fromApiRule, ruleSentence } from "@/lib/recurrence";
 import { JoinButton } from "./JoinButton";
 import { Mark, useCallPeople, usePlace } from "./Mark";
@@ -109,10 +110,15 @@ function Faces({ label, who, answers }: { label: string; who: Actor[]; answers?:
   );
 }
 
-function CardHead({ title, menu }: { title: string; menu?: ReactNode }) {
+/** More than a few lines in the card. */
+const isLong = (text: string) => text.length > 160 || text.split("\n").length > 3;
+
+function CardHead({ title, long, menu }: { title: ReactNode; long?: boolean; menu?: ReactNode }) {
   return (
     <div className="cal-card__head">
-      <h3 dir="auto">{title}</h3>
+      <h3 dir="auto" data-long={long || undefined}>
+        {title}
+      </h3>
       {menu && <MoreMenu className="cal-card__more">{menu}</MoreMenu>}
     </div>
   );
@@ -183,7 +189,7 @@ export function EventCard({
   const { description } = event;
   const notes = description && (
     <p className="cal-card__notes" dir="auto">
-      {description}
+      {inlineWords(description)}
     </p>
   );
   const under = [
@@ -233,11 +239,7 @@ export function EventCard({
       )}
       {description && (
         <CardRow icon="note">
-          {description.length > 160 || description.split("\n").length > 3 ? (
-            <Disclosure summary={t("calendar.form.description")}>{notes}</Disclosure>
-          ) : (
-            notes
-          )}
+          {isLong(description) ? <Disclosure summary={t("calendar.form.description")}>{notes}</Disclosure> : notes}
         </CardRow>
       )}
       {(agents.length > 0 || goes || (lodi.offered && editable && !over)) && (
@@ -356,7 +358,8 @@ export function ItemCard({ item, now, onCancel }: { item: CalItem; now: Date; on
   return (
     <section className="cal-card" aria-label={item.title}>
       <CardHead
-        title={task ? t("calendar.deadline", { number: item.issueNumber, title: item.title }) : item.title}
+        title={task ? t("calendar.deadline", { number: item.issueNumber, title: item.title }) : inlineWords(item.title)}
+        long={!task && isLong(item.title)}
         menu={
           onCancel && (
             <MenuItem icon="trash" onSelect={onCancel}>
