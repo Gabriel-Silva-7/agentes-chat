@@ -12,6 +12,7 @@ import {
   UUID,
 } from "../authority";
 import { sha256 } from "../crypto";
+import { plainLines, stripInvisible } from "../email/inert";
 import { saveMailAttachment } from "../mail/attachment";
 import { mailDetail, withoutReplyPrefix } from "../mail/preview";
 import { isEmailAddress, oneLine } from "../mail/text";
@@ -341,7 +342,7 @@ function ownMailTools(o: {
         addressId: address.id,
         from: address.address,
         to: list(input.to),
-        subject: oneLine(str(input.subject), 500),
+        subject: oneLine(stripInvisible(str(input.subject)), 500),
         answers: null,
         ...rest,
       };
@@ -370,9 +371,9 @@ function ownMailTools(o: {
       const email = await plan(verb, input);
       if (typeof email === "string") return refuse(email);
       const recipients = everyone(email);
-      if (!str(input.body).trim()) return refuse("Write the email in body.");
+      if (!plainLines(str(input.body)).trim()) return refuse("Write the email in body.");
       if (email.to.length === 0) return refuse("Give at least one address in to.");
-      const invalid = recipients.find((a) => !isEmailAddress(a));
+      const invalid = recipients.find((a) => !isEmailAddress(a) || stripInvisible(a) !== a);
       if (invalid) return refuse(`"${oneLine(invalid, 80)}" is not an email address.`);
       if (recipients.length > RECIPIENTS_MAX) return refuse(`An email goes to at most ${RECIPIENTS_MAX} people.`);
       // It may have joined the run of somebody who is still here, which `senderLeft` says nothing of.
@@ -383,7 +384,7 @@ function ownMailTools(o: {
       if (stopped) return refuse(stopped.message);
       const limit = await sendLimitReached(ctx.db, ctx, recipients, now);
       if (limit) return refuse(limit);
-      if (ctx.approvalId && answers && (await answeredSince(ctx.db, ctx.approvalId, answers)))
+      if (ctx.approvalId && answers && (await answeredSince(ctx.db, ctx.approvalId, answers, stranger)))
         return refuse(ANSWERED_SINCE);
       const threadId = answers?.threadId;
       if (threadId) {
@@ -398,7 +399,10 @@ function ownMailTools(o: {
       return { ok: true };
     };
 
-  /** What goes out with nobody asked: an answer to who wrote, or a person's own request to someone they know. */
+  /**
+   * What goes out with nobody asked: an answer to who wrote, or a person's own request to someone they know. A
+   * stranger's run is asked first whether it may hold something from inside (`holdsInside`, by the gateway).
+   */
   const asksNobody = (verb: "send" | "reply") => async (input: Record<string, unknown>) => {
     const { ctx } = reader;
     if ((await level(ctx)) === "always") return false;

@@ -1493,12 +1493,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       list: async (orgId, filter = {}) =>
         (await request<{ approvals: Approval[] }>(`${org(orgId)}/approvals`, { query: filter })).approvals,
       get: (orgId, id) => request<Approval>(`${org(orgId)}/approvals/${enc(id)}`),
-      approve: (orgId, id, reason, always, via) =>
+      approve: (orgId, id, reason, always, via, read) =>
         request<Approval>(`${org(orgId)}/approvals/${enc(id)}/approve`, {
           json: {
             ...(reason ? { reason } : {}),
             ...(always === "everyone" ? { everyone: true } : always ? { always: true } : {}),
             ...(via ? { via } : {}),
+            ...(read ? { read: true } : {}),
           },
         }),
       refuse: (orgId, id, reason, via) =>

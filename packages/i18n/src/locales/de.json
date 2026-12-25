@@ -4334,6 +4334,7 @@
       "undeliverable": "Antworten an diese Adresse kommen immer zurück",
       "senderLeft": "Der Absender hat {{org}} verlassen",
       "noApproval": "Niemand hat die Antwort rechtzeitig freigegeben",
+      "refused": "Die Antwort wurde abgelehnt",
       "notSent": "Die freigegebene Antwort konnte nicht gesendet werden",
       "notNeeded": "Keine Antwort nötig"
     },
@@ -4393,8 +4394,8 @@
       "listLabel": "Wer auf der Liste steht",
       "whoHelp": "Spam und verdächtige E-Mails werden zurückgehalten, bevor {{name}} sie liest.",
       "asks": {
-        "risky": "Antwortet selbstständig allen, die geschrieben haben. Fragt dich, bevor eine E-Mail an jemand Neuen geht.",
-        "never": "Schreibt allen, ohne zu fragen. Wenn die E-Mail eines Fremden die Arbeit auslöst, wirst du vor jedem weiteren Schritt gefragt, nur nicht vor der Antwort.",
+        "risky": "Antwortet selbstständig. Fragt dich vor einer Antwort an Fremde, die etwas aus dem Workspace verwendet, und bevor eine E-Mail an jemand Neuen geht.",
+        "never": "Schreibt allen, ohne zu fragen. Wenn die E-Mail eines Fremden die Arbeit auslöst, wirst du trotzdem vor einer Antwort gefragt, die etwas aus dem Workspace verwendet, und vor jedem weiteren Schritt.",
         "always": "Fragt dich vor jeder E-Mail."
       },
       "strangers": "Antworten an Fremde können nutzen, was in den Anweisungen von {{name}} und in der Beschreibung von {{org}} steht.",
@@ -6071,8 +6072,11 @@
     "trigger": {
       "from": "Antwort auf {{name}}",
       "plain": "Antwort auf eine Nachricht",
-      "open": "In der Unterhaltung öffnen"
+      "open": "In der Unterhaltung öffnen",
+      "email": "{{from}} schrieb"
     },
+    "readIt": "Lesen",
+    "mayHoldInside": "Das kann Internes aus {{org}} enthalten. Lies es, bevor du es freigibst.",
     "command": "Befehl",
     "commandIn": "Befehl in {{language}}",
     "notNow": "Nicht jetzt",
@@ -6215,7 +6219,6 @@
     "asksYou": "<b>{{name}}</b> bittet um deine Freigabe",
     "asksAny": "<b>{{name}}</b> bittet um eine Freigabe",
     "openIn": "In {{service}} öffnen",
-    "answersTo": "Was dabei gefunden wird, kann in die Antwort an {{address}} einfließen, die ohne erneute Nachfrage gesendet wird.",
     "from": "von {{mailbox}}",
     "nextTime": "Nächstes Mal",
     "ahead": {
@@ -6720,6 +6723,7 @@
     "refuseLabel": "Warum nicht?",
     "refusePlaceholder": "Optional",
     "refuseLearn": "Wird zu einer Lektion im Gedächtnis von {{name}}",
+    "refuseEmailHelp": "{{name}} schreibt es neu und fragt dich. Ohne Notiz wird nichts gesendet.",
     "back": "Zurück",
     "refuseConfirm": "Ablehnen und begründen",
     "refused": "Abgelehnt. {{name}} weiß, warum.",

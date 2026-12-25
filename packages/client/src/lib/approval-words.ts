@@ -15,7 +15,7 @@ import {
 import { humanize } from "./custom-tools";
 import { formatShortDate, formatTime, isUuid, lowerFirst, relativeDay } from "./format";
 import { agentGrammar } from "./grammar";
-import { sentLine, sentText, visibleText } from "./text";
+import { sentLine, sentText } from "./text";
 import { catalogLabel, labelIsName, toolKey } from "./tool-labels";
 import { firstVerb, nameWords, partsOf, toolName } from "./tool-review";
 
@@ -701,12 +701,18 @@ export function approveAlwaysOffWhy(
 }
 
 /**
- * On a read an outsider's email asked for, while it waits: that a yes lets what it finds into the answer to them. Null on
- * any other request.
+ * What a no does with its note, said under it: a lesson for the agent; on an email of the agent's own that teaches
+ * nothing (`Approval.learns`), another version, or none without a note. Null: nothing to say.
  */
-export function approvalAnswersTo(t: TFunction, a: Pick<Approval, "origin" | "status">): string | null {
-  const to = a.status === "pending" && a.origin?.kind === "unattended" ? a.origin.answersTo : undefined;
-  return to ? t("approval.answersTo", { address: visibleText(to) }) : null;
+export function refuseHelp(
+  t: TFunction,
+  a: Pick<Approval, "tool" | "connector" | "learns">,
+  agentName: string,
+): string | null {
+  if (a.learns !== false) return t("approvals.refuseLearn", agentGrammar(agentName));
+  return !a.connector && a.tool.startsWith("mail_own_")
+    ? t("approvals.refuseEmailHelp", agentGrammar(agentName))
+    : null;
 }
 
 /** Where a rule applies, for its list: the connection's name, or the agent's computer for a command. */

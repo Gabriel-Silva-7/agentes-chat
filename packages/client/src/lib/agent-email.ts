@@ -32,6 +32,7 @@ const UNANSWERED = {
   undeliverable: "undeliverable",
   sender_left: "senderLeft",
   expired: "noApproval",
+  refused: "refused",
   not_sent: "notSent",
   not_needed: "notNeeded",
 } as const;

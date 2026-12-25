@@ -26,7 +26,7 @@
 }
 .email-letter__head dt {
   font-size: var(--text-xs);
-  color: var(--faint);
+  color: var(--muted);
 }
 /* The subject first, the whole width, in bold: it needs no label. */
 .email-letter__row:has(.email-letter__subject) {
@@ -50,6 +50,10 @@
 .email-letter__head b {
   color: var(--ink);
   font-weight: 600;
+}
+/* Whole on a line where it fits: the next line before a break inside it. */
+.email-letter__part {
+  display: inline-block;
 }
 .email-letter__muted {
   color: var(--muted);

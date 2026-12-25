@@ -4918,8 +4918,10 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         if (!a) throw new ApiError(404, "not_found", "Approval not found");
         return offNow(structuredClone(a));
       },
-      approve: async (orgId, approvalId, reason, always, via) => {
+      approve: async (orgId, approvalId, reason, always, via, read) => {
         if (via) log("via", via);
+        if (state.approvals.find((x) => x.id === approvalId)?.readFirst && !read)
+          throw new ApiError(409, "approval.read_first", "Open this request in agentes.chat and read all of it");
         if (!always) return decide(orgId, approvalId, "approved", reason);
         const a = state.approvals.find((x) => x.id === approvalId);
         const kind = a?.approveAlways;
@@ -4978,7 +4980,12 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         const skipped: string[] = [];
         for (const approvalId of input.ids) {
           const a = state.approvals.find((x) => x.id === approvalId);
-          if (a?.status !== "pending" || !a.canDecide || (input.only === "routine" && !a.routine))
+          if (
+            a?.status !== "pending" ||
+            !a.canDecide ||
+            (input.only === "routine" && !a.routine) ||
+            (input.decision === "approve" && a.readFirst)
+          )
             skipped.push(approvalId);
           else {
             Object.assign(a, {

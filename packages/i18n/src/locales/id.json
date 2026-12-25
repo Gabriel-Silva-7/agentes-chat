@@ -4168,6 +4168,7 @@
       "undeliverable": "Balasan ke alamat ini selalu kembali",
       "senderLeft": "Pengirimnya sudah keluar dari {{org}}",
       "noApproval": "Tidak ada yang menyetujui balasannya tepat waktu",
+      "refused": "Balasannya ditolak",
       "notSent": "Balasan yang disetujui tidak bisa dikirim",
       "notNeeded": "Tidak perlu dijawab"
     },
@@ -4227,8 +4228,8 @@
       "listLabel": "Siapa yang ada di daftar",
       "whoHelp": "Spam dan email mencurigakan ditahan sebelum {{name}} membacanya.",
       "asks": {
-        "risky": "Menjawab sendiri siapa pun yang menulis. Bertanya kepadamu sebelum menulis ke orang baru.",
-        "never": "Menulis ke siapa saja tanpa bertanya. Jika email orang asing yang memulai pekerjaan, kamu ditanya sebelum apa pun selain jawabannya.",
+        "risky": "Menjawab sendiri. Bertanya kepadamu sebelum jawaban untuk orang asing yang memakai sesuatu dari dalam ruang kerja, dan sebelum menulis ke orang baru.",
+        "never": "Menulis ke siapa saja tanpa bertanya. Jika email orang asing yang memulai pekerjaan, kamu tetap ditanya sebelum jawaban yang memakai sesuatu dari dalam ruang kerja, dan sebelum hal lain apa pun.",
         "always": "Bertanya kepadamu sebelum setiap email."
       },
       "strangers": "Jawaban untuk orang asing bisa memakai isi instruksi {{name}} dan deskripsi {{org}}.",
@@ -5858,8 +5859,11 @@
     "trigger": {
       "from": "Membalas {{name}}",
       "plain": "Membalas sebuah pesan",
-      "open": "Buka di percakapan"
+      "open": "Buka di percakapan",
+      "email": "{{from}} menulis"
     },
+    "readIt": "Baca",
+    "mayHoldInside": "Ini mungkin memakai sesuatu dari dalam {{org}}. Baca dulu sebelum menyetujui.",
     "command": "Perintah",
     "commandIn": "Perintah {{language}}",
     "notNow": "Jangan sekarang",
@@ -5996,7 +6000,6 @@
     "asksYou": "<b>{{name}}</b> meminta persetujuanmu",
     "asksAny": "<b>{{name}}</b> meminta persetujuan",
     "openIn": "Buka di {{service}}",
-    "answersTo": "Yang ditemukan bisa masuk ke balasan untuk {{address}}, yang dikirim tanpa bertanya lagi.",
     "from": "dari {{mailbox}}",
     "nextTime": "Lain kali",
     "ahead": {
@@ -6465,6 +6468,7 @@
     "refuseLabel": "Kenapa tidak?",
     "refusePlaceholder": "Opsional",
     "refuseLearn": "Menjadi pelajaran di memori {{name}}",
+    "refuseEmailHelp": "{{name}} menulisnya lagi dan bertanya kepadamu. Tanpa catatan, tidak ada yang dikirim.",
     "back": "Kembali",
     "refuseConfirm": "Tolak dan beri tahu",
     "refused": "Ditolak. {{name}} tahu alasannya.",

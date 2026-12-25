@@ -1,6 +1,6 @@
 import type { ApprovalEmail } from "@agenteschat/client";
 import { Icon } from "@agenteschat/ui";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useReveal } from "@/hooks/useReveal";
 import { Trans } from "@/i18n/Trans";
@@ -38,7 +38,18 @@ export function EmailLetter({ email, full }: { email: ApprovalEmail; full?: bool
             <div key={label} className="email-letter__row">
               <dt>{label}</dt>
               <dd>
-                <b>{list.join(", ")}</b>
+                <b>
+                  {list.map((address, i) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: the email's recipients, in its order
+                    <Fragment key={i}>
+                      {i > 0 && " "}
+                      <span className="email-letter__part">
+                        {address}
+                        {i < list.length - 1 && ","}
+                      </span>
+                    </Fragment>
+                  ))}
+                </b>
               </dd>
             </div>
           ) : null,

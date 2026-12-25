@@ -16,10 +16,12 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
+import { earlierEmails } from "./agent-mail/inside";
 import { readsOfRun } from "./agents-dm-reads";
 import { scalarParams } from "./approvals";
-import { runAuthorityById, strangerMail } from "./authority";
+import { mailFed, runAuthorityById, strangerMail } from "./authority";
 import { callAskBehind } from "./calls/asked";
+import { getChannelCached } from "./context";
 import { mayJoin, type RunTrigger, startOrJoinRun, writerFor } from "./dispatch";
 import { isAgentOnlyDm } from "./dms";
 import { publishChannelEvent } from "./events";
@@ -27,6 +29,7 @@ import { cutText } from "./format";
 import type { Message } from "./messages";
 import { callAskOf } from "./notices";
 import { stripSentinel } from "./reply-policy";
+import { isMailRoomKey } from "./routine-brief";
 import { holdsMessages } from "./run-hold";
 import type { StoredTranscript } from "./run-resume";
 import { inChannelRun } from "./run-scope";
@@ -562,12 +565,17 @@ export async function heldHereIds(
  * meanwhile gets a run of its own: it must know what is already asked, so it neither asks for it again nor
  * restates it; and the held run, once it resumes, must know what its sibling asked meanwhile. The
  * conversation is the one `startOrJoinRun` finds a run by: its thread (a run asked in the main timeline
- * also answers the replies under its trigger), plus the main timeline for a run asked there.
+ * also answers the replies under its trigger), plus the main timeline for a run asked there. In an email's room, a
+ * stranger's run hears only which of their emails have no answer (`earlierEmails`).
  */
 export async function heldHere(
   db: Executor,
   run: Pick<AgentRun, "id" | "orgId" | "agentId" | "channelId" | "threadRootId" | "triggerMessageId" | "replyInThread">,
 ): Promise<string | null> {
+  if (isMailRoomKey((await getChannelCached(db as Database, run.orgId, run.channelId))?.dmKey)) {
+    const authority = await runAuthorityById(db, run.orgId, run.id);
+    if (mailFed(authority) && strangerMail(authority)) return earlierEmails(db, run, authority.mail);
+  }
   const held = await db
     .select({ title: approvals.title, params: approvals.params, status: approvals.status, runId: approvals.runId })
     .from(approvals)

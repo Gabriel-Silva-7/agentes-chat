@@ -3,7 +3,13 @@ import { and, type Database, type Executor, eq, inArray, isNull, type SQL, schem
 import { linkRunActions, publishMessageActions } from "./agent-actions";
 import { announceAgentStatus, followWork } from "./agent-status";
 import { PLAN_ANSWER_TOOL } from "./ai-accounts/reply";
-import { openApprovalCard, publishApproval, replacedApprovals, supersedeApprovals } from "./approvals";
+import {
+  approvalOriginOf,
+  openApprovalCard,
+  publishApproval,
+  replacedApprovals,
+  supersedeApprovals,
+} from "./approvals";
 import { authorityOfRun } from "./authority";
 import type { BrainTool, ToolResult } from "./brains/types";
 import { withCallSignal } from "./cancel";
@@ -1286,7 +1292,7 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
       ...bodyCode("approval_request", { title: approval.title }),
       approvalId: approval.id,
       ...(approval.why ? { why: approval.why } : {}),
-      ...(approval.origin ? { origin: approval.origin } : {}),
+      ...(approval.origin ? { origin: approvalOriginOf(approval.origin) } : {}),
     };
     const elsewhere = !brief && approval.channelId !== run.channelId;
     const placed = elsewhere ? await cardOrigin(tx, run.orgId, run.id, run.channelId) : null;

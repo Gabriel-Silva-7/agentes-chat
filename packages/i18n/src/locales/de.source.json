@@ -10545,6 +10545,9 @@
   "agentEmail.reason.noApproval": {
     "value": "Nobody approved the answer in time"
   },
+  "agentEmail.reason.refused": {
+    "value": "The answer was refused"
+  },
   "agentEmail.reason.notSent": {
     "value": "The approved answer couldn't be sent"
   },
@@ -10696,10 +10699,10 @@
     "value": "Spam and suspicious email are held back before {{name}} reads them."
   },
   "agentEmail.dialog.asks.risky": {
-    "value": "Answers whoever wrote to it by itself. Asks you before writing to someone new."
+    "value": "Answers by itself. Asks you before an answer to a stranger that uses something from inside the workspace, and before writing to someone new."
   },
   "agentEmail.dialog.asks.never": {
-    "value": "Writes to anyone without asking. When a stranger's email starts the work, it asks you before anything but the answer."
+    "value": "Writes to anyone without asking. When a stranger's email starts the work, it still asks you before an answer that uses something from inside the workspace, and before anything else it does."
   },
   "agentEmail.dialog.asks.always": {
     "value": "Asks you before every email."
@@ -14840,6 +14843,15 @@
   "approval.trigger.open": {
     "value": "Open in conversation"
   },
+  "approval.trigger.email": {
+    "value": "{{from}} wrote"
+  },
+  "approval.readIt": {
+    "value": "Read it"
+  },
+  "approval.mayHoldInside": {
+    "value": "This may use something from inside {{org}}. Read it before you approve."
+  },
   "approval.command": {
     "value": "Command"
   },
@@ -15217,9 +15229,6 @@
   },
   "approval.openIn": {
     "value": "Open in {{service}}"
-  },
-  "approval.answersTo": {
-    "value": "What this finds can go into the answer to {{address}}, which is sent without asking again."
   },
   "approval.from": {
     "value": "from {{mailbox}}"
@@ -16468,6 +16477,9 @@
   },
   "approvals.refuseLearn": {
     "value": "Becomes a lesson in {{name}}'s memory"
+  },
+  "approvals.refuseEmailHelp": {
+    "value": "{{name}} writes it again and asks you. With no note, nothing is sent."
   },
   "approvals.back": {
     "value": "Back"

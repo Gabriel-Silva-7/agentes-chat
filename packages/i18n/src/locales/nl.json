@@ -4332,6 +4332,7 @@
       "undeliverable": "Antwoorden aan dit adres komen steeds terug",
       "senderLeft": "De afzender heeft {{org}} verlaten",
       "noApproval": "Niemand keurde het antwoord op tijd goed",
+      "refused": "Het antwoord is geweigerd",
       "notSent": "Het goedgekeurde antwoord kon niet worden verstuurd",
       "notNeeded": "Geen antwoord nodig"
     },
@@ -4391,8 +4392,8 @@
       "listLabel": "Wie op de lijst staat",
       "whoHelp": "Spam en verdachte e-mail worden tegengehouden voordat {{name}} ze leest.",
       "asks": {
-        "risky": "Antwoordt zelfstandig wie heeft gemaild. Vraagt het jou voordat er een e-mail naar iemand nieuws gaat.",
-        "never": "Mailt iedereen zonder te vragen. Als de e-mail van een onbekende het werk start, vraagt het jou eerst toestemming voor alles behalve het antwoord zelf.",
+        "risky": "Antwoordt zelfstandig. Vraagt het jou eerst bij een antwoord aan een onbekende dat iets interns uit de werkruimte gebruikt, en voordat er een e-mail naar iemand nieuws gaat.",
+        "never": "Mailt iedereen zonder te vragen. Als de e-mail van een onbekende het werk start, vraagt het jou toch eerst bij een antwoord dat iets interns uit de werkruimte gebruikt, en bij al het andere.",
         "always": "Vraagt het jou voor elke e-mail."
       },
       "strangers": "Antwoorden aan onbekenden kunnen gebruiken wat in de instructies van {{name}} en de beschrijving van {{org}} staat.",
@@ -6066,8 +6067,11 @@
     "trigger": {
       "from": "Antwoord op {{name}}",
       "plain": "Antwoord op een bericht",
-      "open": "Openen in het gesprek"
+      "open": "Openen in het gesprek",
+      "email": "{{from}} schreef"
     },
+    "readIt": "Lezen",
+    "mayHoldInside": "Hier kan iets interns van {{org}} in staan. Lees het voordat je het goedkeurt.",
     "command": "Opdracht",
     "commandIn": "Opdracht in {{language}}",
     "notNow": "Niet nu",
@@ -6211,7 +6215,6 @@
     "asksYou": "<b>{{name}}</b> vraagt om je goedkeuring",
     "asksAny": "<b>{{name}}</b> vraagt om goedkeuring",
     "openIn": "Openen in {{service}}",
-    "answersTo": "Wat dit oplevert, kan in het antwoord aan {{address}} komen, dat zonder opnieuw te vragen wordt verstuurd.",
     "from": "vanaf {{mailbox}}",
     "nextTime": "Volgende keer",
     "ahead": {
@@ -6720,6 +6723,7 @@
     "refusePlaceholder": "Optioneel",
     "refuseLearn": "Wordt een les in het geheugen van {{name}}",
     "refuseLearn_female": "Wordt een les in het geheugen van {{name}}",
+    "refuseEmailHelp": "{{name}} schrijft het opnieuw en vraagt het jou. Zonder notitie wordt er niets verstuurd.",
     "back": "Terug",
     "refuseConfirm": "Weigeren en uitleggen",
     "refused": "Geweigerd. {{name}} weet waarom.",

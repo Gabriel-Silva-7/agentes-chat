@@ -4492,6 +4492,7 @@
       "undeliverable": "Le risposte a questo indirizzo tornano sempre indietro",
       "senderLeft": "Chi l'ha inviata ha lasciato {{org}}",
       "noApproval": "Nessuno ha approvato la risposta in tempo",
+      "refused": "La risposta è stata rifiutata",
       "notSent": "La risposta approvata non è potuta partire",
       "notNeeded": "Non serviva una risposta"
     },
@@ -4551,8 +4552,8 @@
       "listLabel": "Chi è nella lista",
       "whoHelp": "Lo spam e le email sospette vengono trattenuti prima che {{name}} li legga.",
       "asks": {
-        "risky": "Risponde in autonomia a chi gli scrive. Ti chiede prima di scrivere a qualcuno di nuovo.",
-        "never": "Scrive a chiunque senza chiedere. Quando è l'email di uno sconosciuto ad avviare il lavoro, ti chiede prima di fare altro oltre alla risposta.",
+        "risky": "Risponde in autonomia. Ti chiede prima di una risposta a uno sconosciuto che usa qualcosa di interno allo spazio di lavoro, e prima di scrivere a qualcuno di nuovo.",
+        "never": "Scrive a chiunque senza chiedere. Quando è l'email di uno sconosciuto ad avviare il lavoro, ti chiede comunque prima di una risposta che usa qualcosa di interno allo spazio di lavoro, e prima di qualsiasi altra cosa.",
         "always": "Ti chiede prima di ogni email."
       },
       "strangers": "Le risposte agli sconosciuti possono usare ciò che c'è nelle istruzioni di {{name}} e nella descrizione di {{org}}.",
@@ -6252,8 +6253,11 @@
     "trigger": {
       "from": "In risposta a {{name}}",
       "plain": "In risposta a un messaggio",
-      "open": "Apri nella conversazione"
+      "open": "Apri nella conversazione",
+      "email": "{{from}} ha scritto"
     },
+    "readIt": "Leggi",
+    "mayHoldInside": "Potrebbe usare qualcosa di interno a {{org}}. Leggi prima di approvare.",
     "command": "Comando",
     "commandIn": "Comando in {{language}}",
     "notNow": "Non ora",
@@ -6402,7 +6406,6 @@
     "asksYou": "<b>{{name}}</b> chiede la tua approvazione",
     "asksAny": "<b>{{name}}</b> chiede un'approvazione",
     "openIn": "Apri in {{service}}",
-    "answersTo": "Quello che viene trovato può finire nella risposta a {{address}}, inviata senza chiedere di nuovo.",
     "from": "da {{mailbox}}",
     "nextTime": "La prossima volta",
     "ahead": {
@@ -6949,6 +6952,7 @@
     "refusePlaceholder": "Facoltativo",
     "refuseLearn": "Diventa una lezione nella memoria di {{name}}",
     "refuseLearn_female": "Diventa una lezione nella memoria di {{name}}",
+    "refuseEmailHelp": "{{name}} riscrive la risposta e ti chiede. Senza una nota, non viene inviato nulla.",
     "back": "Indietro",
     "refuseConfirm": "Rifiuta e spiega",
     "refused": "Rifiutata. {{name}} sa perché.",

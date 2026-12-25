@@ -221,12 +221,14 @@ describe("an agent's email", () => {
     await ended("Refused", { status: "refused" });
     await ended("Something else", { ...failed, tool: "send_email" });
     await ended("Written again", failed, [{ text: "Here it is." }]);
+    await ended("Answered after a no", { status: "refused" }, [{ text: "Here it is." }]);
     expect(states(await listAgentEmail(f.db, f.owner.id, f.org.id, f.agent.id))).toEqual({
       "Too late": ["not_answered", "expired"],
       Stopped: ["not_answered", "not_sent"],
-      Refused: [null, null],
+      Refused: ["not_answered", "refused"],
       "Something else": [null, null],
       "Written again": [null, null],
+      "Answered after a no": [null, null],
     });
   });
 

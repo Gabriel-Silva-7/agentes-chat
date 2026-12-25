@@ -68,10 +68,11 @@ export function registerApprovalTools(deps: AppsToolDeps, p: AppPrincipal, tool:
     status: a.status,
     tool: a.tool,
     title: a.title,
-    untrusted_text: cleanUntrusted([a.detail, a.why].filter(Boolean).join("\n\n"), 4_000).text,
+    untrusted_text: cleanUntrusted([a.why, a.detail].filter(Boolean).join("\n\n"), 4_000).text,
     params: a.params,
     connector: a.connector,
     can_decide: a.canDecide,
+    read_first: a.readFirst,
     approve_always: a.approveAlways !== null,
     decided_by_user_id: a.decidedByUserId,
     decided_at: a.decidedAt,
@@ -197,7 +198,15 @@ export function registerApprovalTools(deps: AppsToolDeps, p: AppPrincipal, tool:
                       app: p.app.name,
                     });
               deps.wakeWorkers?.();
-              return { approvals: r.approvals.map(approvalOut), skipped: r.skipped };
+              return {
+                approvals: r.approvals.map(approvalOut),
+                skipped: r.skipped,
+                ...(a === "approve" &&
+                  r.skipped.length > 0 && {
+                    skipped_note:
+                      "Not approved. One with read_first is approved only in agentes.chat: the person opens it there and reads all of it. Any other was decided already or isn't this person's to decide.",
+                  }),
+              };
             }
             case "approve_for_good": {
               const id = need(a, "approval_id", args.approval_id ?? args.approval_ids?.[0]);

@@ -567,6 +567,8 @@ test("a provider refused this server's own OAuth app: what's wrong and who fixes
 const PLAIN_LINE = new Set([
   // An agent's own email (ADR 0333): the apps show it only to who edits the agent (`canEdit`).
   "agent_mail.not_allowed",
+  // A yes to a request that has to be read first, from where it wasn't shown whole: the apps only offer it where it was.
+  "approval.read_first",
   // An agent's card refused by its values: the server's sentence in English, `errors.said.card` in any other language.
   "card.not_applicable",
   // A right hand's catalog action on a server that didn't pass it what its screen needs: only the agent reads it, and

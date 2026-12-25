@@ -183,7 +183,7 @@ const ROUTINE_REACH = new Set(["post_message", "send_dm", "ask_agent", "tell_age
  * What a run an integration app's message started reads without asking (ADR 0252): the web holds nothing of ours. A
  * run a webhook's calls feed asks for these instead (`fedByWebhook`): a fetched address can carry out what it read.
  */
-const PUBLIC_READS = new Set(["web_search", "web_fetch", "image_search"]);
+export const PUBLIC_READS: ReadonlySet<string> = new Set(["web_search", "web_fetch", "image_search"]);
 
 /** What an app's run reads unasked: the web, and the help pages, which are public and fetch nothing. */
 const APP_READS = new Set([...PUBLIC_READS, "product_help"]);
@@ -195,6 +195,27 @@ const OWN_MAIL = new Set([...OWN_MAIL_READS, "mail_own_reply", "mail_own_send"])
 
 /** A tool of the agent's own mailbox. By provenance too: a connected app's tool may carry the same name. */
 export const isOwnMail = (tool: PolicyTool): boolean => !tool.connectionId && OWN_MAIL.has(tool.name);
+
+/**
+ * Our own tools whose answer holds nothing from inside the workspace, by name: the web and the help pages, the run's own
+ * email conversation, and what only moves its own work. What a stranger's run got from any other counts as inside
+ * (`holdsInside`), a tool added later too, until it is put here.
+ */
+export const NOTHING_INSIDE: ReadonlySet<string> = new Set([
+  ...APP_READS,
+  ...OWN_MAIL,
+  "follow_up",
+  "cancel_follow_up",
+  "work_in_background",
+  "post_update",
+  // A bare yes says nothing: a note a person adds is looked at apart.
+  "request_approval",
+  "pass",
+]);
+
+/** Whether what a call of `tool` answered holds nothing from inside, the tool directory's own answers included. */
+export const saysNothingInside = (tool: PolicyTool): boolean =>
+  !tool.connectionId && (NOTHING_INSIDE.has(tool.name) || directoryRole(tool as ToolDefinition) !== undefined);
 
 /** Speaks in the run's own conversation, by name. */
 const HERE = new Set([
@@ -473,6 +494,9 @@ export const REFUSALS = {
   mailHere: "Nobody reads this conversation. Answer with mail_own_reply, or call request_approval.",
   mailElsewhere:
     "An email started this, so you can't manage routines or reminders, propose events, change channels, ask for secrets or permissions, start work for others, or use this tool. If it needs doing, call request_approval: a person decides.",
+  mailInsideFollowUp:
+    "You looked inside the workspace for this email, so you can't come back to it later by yourself. Answer now with what you have, or call request_approval if a person must decide something.",
+  mailInsideText: "Write it with plain characters and single spaces.",
   mailSenderLeft: "Whoever wrote this email is no longer in the workspace: nothing more is done for it. End your turn.",
   handOffOnly: "Only background work (a routine's run) hands off: just reply.",
   missionOnly:
@@ -704,20 +728,6 @@ const WIDGET_COMMANDS = new Set(["run_code", "run_skill_script"]);
  * computer or put a card in front of a person: a refresh changes nothing and never posts.
  */
 const WIDGET_SCREEN_READS = new Set(["desktop_read", "desktop_screenshot", "apps_list", "apps_read"]);
-/** The browser's tools that only look and answer with what its page shows, by name. */
-const PAGE_READS = new Set([
-  "browser_open",
-  "browser_back",
-  "browser_tabs",
-  "browser_read",
-  "browser_scroll",
-  "browser_wait",
-  "browser_screenshot",
-]);
-/** Whether a call only finds something out: a read, or a look at a page or a screen, which count as `internal`. */
-export const onlyLooks = (tool: PolicyTool): boolean =>
-  toolKind(tool).kind === "read" ||
-  (!tool.connectionId && (PAGE_READS.has(tool.name) || WIDGET_SCREEN_READS.has(tool.name)));
 const widgetCommand = (tool: PolicyTool) => runsCode(tool) && WIDGET_COMMANDS.has(tool.name);
 
 /**
@@ -766,13 +776,8 @@ export function widgetUpFront(tool: PolicyTool): boolean {
   return tool.name === "web_search" || tool.name === "web_fetch" || (tool.name === "run_code" && runsCode(tool));
 }
 
-/**
- * Where an approval asked while nobody watched comes from (`approvals.origin`): the card and notification say so.
- * `answersTo`: on a read a stranger's email asked for, who gets the run's answer, which leaves with nobody asked again.
- */
-export type ApprovalOrigin =
-  | { kind: "routine"; routineId: string; routineName: string }
-  | { kind: "unattended"; answersTo?: string };
+/** Where an approval asked while nobody watched comes from (`approvals.origin`): the card and notification say so. */
+export type ApprovalOrigin = { kind: "routine"; routineId: string; routineName: string } | { kind: "unattended" };
 
 /** Approvals asked while nobody watched say so (`approvals.origin`); null when a person was behind the run. */
 export function approvalOrigin(authority: RunAuthority): ApprovalOrigin | null {

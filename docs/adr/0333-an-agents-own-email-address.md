@@ -54,18 +54,32 @@ address is on for every agent.
 7. **An outsider's run asks for everything but its own conversation**, whatever the approvals level. It reads the
    conversation and its files, searches the web, and answers whoever wrote. Opening a web page asks as well in a run
    that reads what somebody here wrote, since an address can carry it out. Any other read, any other recipient and
-   any other action posts a card. A yes to a read lets what it finds into an answer nobody is asked about again, so the
-   card of a read names who gets that answer. At "never" too: "never ask" is what a person decided about their own requests, and a
+   any other action posts a card. At "never" too: "never ask" is what a person decided about their own requests, and a
    stranger's are not theirs. A webhook's or an integration app's run at "never" stays refused, as in ADR 0173.
+   Once an outsider's run holds anything from inside, nothing leaves without a person who was shown all of it: its
+   answer opens a card with the finished email, and a web page or a search asks too. Such a request can't be approved
+   together with others, from an outside chat's page or through an AI app. An answer that used nothing from inside
+   leaves by itself, except at "always". A run holds something from inside unless everything it was given is proven not
+   to be: a tool added later counts as inside until it is put on the list. An email of the workspace's counts unless
+   everybody outside who takes part in the conversation got it: what one of them told the agent to do could lead out
+   what another was told, or what a member wrote to the agent alone. The workspace's are a member's or a colleague
+   agent's, in a run for one of them also an outside collaborator's, and what the agent wrote after a yes or in a run
+   that isn't proven to be an outsider's, in every conversation of the provider's thread, which is deleted as one.
+   Whether the run read it is not asked, but for the workspace's own words in an outsider's run, which is never given
+   them. So a conversation where everybody is on every email is answered by itself.
 8. **Its prompt is built from a short list**: the rules, the workspace's name and description, the agent's role and
    instructions, where it is, the language of whoever gets its cards (never who they are), and the conversation. An
    agent with no role and no instructions is told so, or it takes its colleagues' jobs as its own. ADR 0252 keeps the team's memory in an integration app's prompt.
    Here the answer leaves with no card and anyone can ask, so whatever the prompt holds can be asked out of it. The
    agent's email settings tell people that its instructions and the workspace's description can show in an answer.
+   What the agent wrote in the room is not in it, nor what its cards ask for, and no other run's computer session is
+   taken up. It is told which earlier emails of the writer have no answer and whether that waits, was refused or ran
+   out. That one bit for each email is accepted.
 9. **A member's run reads freely.** What it sends or changes asks at "risky" and "always", and not at "never". The rest
    is as strict as an outsider's: a locked turn, none of the owner's own servers, no saved credential. A colleague's
    email often carries somebody else's words.
-10. **Cards go to a person's direct conversation with the agent**, since nobody can open the room.
+10. **Cards go to a person's direct conversation with the agent**, since nobody can open the room. The card of an email
+    shows all of it and the email it answers, and waits 72 hours in an outsider's run.
 11. **Email held back is never read by an agent.** Its sender, subject and reason are stored and shown. Its text is
     not stored.
 12. **We only count on ids from the webhook.** It is signed, the job reads the email again, and a catch-up asks for
@@ -73,7 +87,9 @@ address is on for every agent.
 13. **A send happens once.** The email is a row before it leaves, its idempotency key comes from that row, and the
     same key goes with every attempt. A call the model makes again has an id of its own, so a run is refused an email
     it already sent, word for word. One cut off by a restart, or by its job failing, may word its answer again: it is
-    told once what had left. A yes to an answer that comes after a later email of theirs was answered sends nothing.
+    told once what had left. A yes to an answer sends nothing when a later email of theirs got an answer since: any
+    answer in a member's run, and in an outsider's one that may say something from inside, because a person approved it
+    or another run than the one given that email sent it.
 14. **Limits are ours**: emails and new recipients a day, runs outsiders start (outside collaborators too, each email on
     the day it arrived), answers in one conversation, and a pause
     of the workspace's sending, never of its receiving, when too large a share of its email bounces or is marked as
@@ -129,6 +145,15 @@ address is on for every agent.
   stay readable on the agent's other address, and nobody can go on with them. After 30 days without its records the
   server removes it the same way: whoever has the name by then may be somebody else, whom the one here would keep out.
   Who configures the workspace is told when it breaks and when it is let go.
+- In a conversation with two outsiders, an email to one of them makes later answers to the other ask when a person
+  approved it, or when a chat, a member's email or a follow-up had the agent write it: those runs may read the
+  workspace, and what they sent carries no mark of it. A plain answer to one leaves the other's as they were.
+- After looking inside, an outsider's run can't set a follow-up.
+- A phone app from before this can refuse such a request but not approve it. Its "Approve all" leaves one waiting, and
+  hides it over the message field as if it were decided: its card in the conversation and the inbox still show it. The
+  watch offers no decision on one: it says to answer on the iPhone.
+- Reads that ask nobody ship only after the version that holds the answers is the only one running: an older process
+  would let the answer go.
 - Migration 0533 adds to `agent_mail_items` who an email answers, whose account it is of, whether it is the workspace's
   own and where its sender wants answers.
 - Migration 0536 adds `flags` to `agent_mail_items`: what the screening saw in an email. Emails from before it have none.
@@ -142,5 +167,7 @@ address is on for every agent.
   one forgotten would show or share an agent's email.
 - **One inbox for the whole domain, sorted here**: one leaked or misfiled email crosses workspaces, and the provider
   could not check a sender or hold an email for one agent alone.
+- **A mark on the conversation once something from inside was read**: simpler to check, but every later plain answer in
+  it would ask.
 - **A new conversation through the provider's plain send**: an inbox that may only reply refuses it, with no draft
   left behind. Creating a draft and sending it is the way that works, and it puts the decision in our rules.

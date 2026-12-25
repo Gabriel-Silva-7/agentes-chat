@@ -51,6 +51,7 @@ describe("why an email was held back or got no answer", () => {
       "limit",
       "sender_left",
       "expired",
+      "refused",
       "not_sent",
       "not_needed",
     ];

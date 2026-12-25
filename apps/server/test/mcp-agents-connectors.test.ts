@@ -505,6 +505,33 @@ describe("approvals", () => {
     expect(JSON.stringify(changed)).not.toContain(WHY);
   });
 
+  test("one that has to be read first is refused through an app, with where to decide it", async () => {
+    const { ask, call } = await helpDesk();
+    const [first] = await ask("@dev close 1");
+    expect(first).toMatchObject({ read_first: false });
+    await t.db
+      .update(schema.approvals)
+      .set({ origin: { kind: "unattended", stranger: true, inside: true }, detail: "A long email. ".repeat(500) });
+    const pending = data(await call("read_approvals", {})) as { approvals: unknown[] };
+    // Why it asks is told however long what it would send is.
+    expect(pending.approvals).toMatchObject([
+      { id: first?.id, read_first: true, untrusted_text: expect.stringContaining(WHY) },
+    ]);
+    for (const action of [
+      { action: "approve", approval_ids: [first?.id] },
+      { action: "approve_for_good", approval_id: first?.id },
+    ]) {
+      const refused = await call("approvals", action);
+      expect(refused.isError).toBe(true);
+      expect(JSON.stringify(refused)).toContain("Open this request in agentes.chat and read all of it to approve it");
+    }
+    const other = (await ask("@dev close 2")).find((a) => a.id !== first?.id);
+    const both = data(await call("approvals", { action: "approve", approval_ids: [first?.id, other?.id] }));
+    expect(both).toMatchObject({ approvals: [{ id: other?.id }], skipped: [first?.id] });
+    expect(both).toMatchObject({ skipped_note: expect.stringContaining("approved only in agentes.chat") });
+    expect((await call("approvals", { action: "refuse", approval_ids: [first?.id] })).isError).toBeFalsy();
+  });
+
   test("approve_for_good makes a rule the next call runs by; remove_rule takes it away", async () => {
     const { agentId, ask, call } = await helpDesk();
     const [first] = await ask("@dev close 1");

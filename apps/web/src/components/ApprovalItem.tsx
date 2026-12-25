@@ -12,7 +12,6 @@ import {
 } from "@agenteschat/client/lib/approval-kind";
 import {
   alwaysRoutineName,
-  approvalAnswersTo,
   approvalTitle,
   approveAlwaysHint,
   approveAlwaysLabel,
@@ -30,7 +29,6 @@ import { useTranslation } from "react-i18next";
 import { useWhenAsksChoice } from "@/components/ApprovalsLevelDialog";
 import { OpenDetailsContext } from "@/components/details-link";
 import { prepareBurst } from "@/components/Sky";
-import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
 import { useOpenAgentPanel } from "./agent-panel-context";
 import { useOrg } from "./org-context";
@@ -253,22 +251,11 @@ export function ApprovalGroupMore({
   );
 }
 
-/**
- * What a yes covers besides the action, on its card and in its details: the later run of one prepared ahead, and when,
- * or the answer to someone outside that what it finds can go into.
- */
+/** A request for an action prepared ahead: that approving covers a later run, and when (its card, its details). */
 export function AheadLine({ approval, className }: { approval: Approval; className: string }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const zone = useRoutineZone(org.id, approval.routineId);
-  const answers = approvalAnswersTo(t, approval);
-  if (answers)
-    return (
-      <p className={cx(className, "ac-iconline")}>
-        <Icon name="external" size={16} />
-        <span>{softBreaks(answers, "@.")}</span>
-      </p>
-    );
   if (aheadPhase(approval) !== "asking" || !approval.runAt) return null;
   return (
     <p className={cx(className, "ac-iconline")}>

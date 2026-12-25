@@ -93,13 +93,23 @@ export async function cleanAgentMail(db: Database, now = new Date()): Promise<nu
           and ${inArray(sql`r.status`, [...ACTIVE_RUN_STATUSES])})`,
       ),
     );
+  const keptSince = daysBefore(now, MAIL_KEPT_DAYS);
   let deleted = 0;
   for (;;) {
     const old = await db.transaction(async (tx) => {
       const threads = await tx
         .select({ id: agentMailThreads.id, roomId: agentMailThreads.roomId })
         .from(agentMailThreads)
-        .where(lt(agentMailThreads.lastAt, daysBefore(now, MAIL_KEPT_DAYS)))
+        .where(
+          and(
+            lt(agentMailThreads.lastAt, keptSince),
+            // The provider's thread goes as one: the room of a conversation still at work may hold what another one
+            // was told, and only its row says who got it (`holdsInside`).
+            sql`not exists (select 1 from agent_mail_threads o where o.agent_id = ${agentMailThreads.agentId}
+              and o.provider_thread_id = ${agentMailThreads.providerThreadId}
+              and o.last_at >= ${keptSince.toISOString()}::timestamptz)`,
+          ),
+        )
         .limit(THREADS_PER_TURN)
         .for("update");
       if (threads.length === 0) return 0;
@@ -120,7 +130,7 @@ export async function cleanAgentMail(db: Database, now = new Date()): Promise<nu
       and(
         isNull(agentMailItems.threadId),
         or(
-          lt(agentMailItems.at, daysBefore(now, MAIL_KEPT_DAYS)),
+          lt(agentMailItems.at, keptSince),
           and(isNull(agentMailItems.addressId), lt(agentMailItems.at, daysBefore(now, SENT_KEPT_DAYS))),
         ),
       ),

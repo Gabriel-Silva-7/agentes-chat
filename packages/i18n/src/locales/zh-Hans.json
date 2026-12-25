@@ -4153,6 +4153,7 @@
       "undeliverable": "发往此地址的回复一直被退回",
       "senderLeft": "发件人已离开 {{org}}",
       "noApproval": "没有人及时批准回复",
+      "refused": "回复被拒绝了",
       "notSent": "已批准的回复未能发出",
       "notNeeded": "无需回复"
     },
@@ -4212,8 +4213,8 @@
       "listLabel": "名单中的人",
       "whoHelp": "垃圾邮件和可疑邮件会在 {{name}} 读到之前被拦下。",
       "asks": {
-        "risky": "自行回复来信的人。给新的人写信前会先问你。",
-        "never": "给任何人写信都不询问。如果工作由陌生人的邮件引起，除了回复之外的事都会先问你。",
+        "risky": "自行回复。给陌生人的回复用到工作区内部信息时会先问你，给新的人写信前也会先问你。",
+        "never": "给任何人写信都不询问。如果工作由陌生人的邮件引起，用到工作区内部信息的回复以及其他任何操作，仍会先问你。",
         "always": "每封邮件发出前都会问你。"
       },
       "strangers": "给陌生人的回复可能会用到 {{name}} 的指令和 {{org}} 的描述中的内容。",
@@ -5839,8 +5840,11 @@
     "trigger": {
       "from": "回复 {{name}}",
       "plain": "回复一条消息",
-      "open": "在对话中打开"
+      "open": "在对话中打开",
+      "email": "来自 {{from}} 的邮件"
     },
+    "readIt": "阅读",
+    "mayHoldInside": "这里可能用到了 {{org}} 的内部信息。请先阅读再批准。",
     "command": "命令",
     "commandIn": "{{language}} 命令",
     "notNow": "暂不",
@@ -5978,7 +5982,6 @@
     "asksYou": "<b>{{name}}</b> 请求你的审批",
     "asksAny": "<b>{{name}}</b> 请求审批",
     "openIn": "在 {{service}} 中打开",
-    "answersTo": "查到的内容可能会写进给 {{address}} 的回复，回复会直接发送，不再询问。",
     "from": "来自 {{mailbox}}",
     "nextTime": "下次",
     "ahead": {
@@ -6447,6 +6450,7 @@
     "refusePlaceholder": "可选",
     "refuseLearn": "会成为 {{name}} 记忆中的一条经验",
     "refuseLearn_female": "会成为 {{name}} 记忆中的一条经验",
+    "refuseEmailHelp": "{{name}} 会重写并再次问你。不写备注则不会发送任何内容。",
     "back": "返回",
     "refuseConfirm": "拒绝并说明",
     "refused": "已拒绝。{{name}} 知道原因了。",

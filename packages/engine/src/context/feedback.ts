@@ -25,6 +25,9 @@ const { messageReactions, contextUsage, contextItems, messages } = schema;
 
 const excerpt = (t: string, n = 120) => (t.length > n ? `${t.slice(0, n - 1)}…` : t).replace(/\s+/g, " ");
 
+/** Whether a no to this request teaches its agent: never in work a stranger's email started, who can steer what it says. */
+export const teaches = (approval: Pick<Approval, "origin">) => approval.origin?.stranger !== true;
+
 /**
  * A refused approval teaches the agent (with the reason) and is recorded as
  * an outcome. Verified: a person decided. Called after the decision commits.
@@ -36,6 +39,7 @@ export async function learnFromRefusal(
   if (approval.status !== "refused") return null;
   // Nothing of a confidential thread becomes memory (ADR 0190): the card's title and the reason given quote it.
   if (await threadIsConfidential(deps.db, approval.orgId, approval.threadRootId)) return null;
+  if (!teaches(approval)) return null;
   const outcome = await recordOutcome(deps.db, {
     orgId: approval.orgId,
     kind: "approval_refused",

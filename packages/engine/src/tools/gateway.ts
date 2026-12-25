@@ -8,7 +8,7 @@ import {
   type PubSub,
 } from "@agenteschat/adapters";
 import { startInFlight } from "@agenteschat/adapters/in-flight";
-import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, type SQL, schema, sql } from "@agenteschat/db";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, schema, sql } from "@agenteschat/db";
 import {
   auditsCall,
   callSubject,
@@ -17,6 +17,7 @@ import {
   repeatedFailureNote,
   type ToolCallSubject,
 } from "../agent-audit";
+import { holdsInside } from "../agent-mail/inside";
 import { getAgentCached } from "../agents";
 import {
   type AlwaysOffAtAsk,
@@ -67,6 +68,7 @@ import { answersAgentsOnly, cardOrigin, consultationOrigin } from "../consultati
 import { recordOutcome } from "../context/outcomes";
 import { sha256 } from "../crypto";
 import { provenReadOnly } from "../databases/guard";
+import { plainLines } from "../email/inert";
 import { errorNumber, failureWords, isForeignKeyViolation, isUnexpectedError, ToolOffError } from "../errors";
 import { CANCEL_FOLLOW_UP_TOOL, FOLLOW_UP_TOOL } from "../follow-through";
 import { cutMarked, cutText, inertJson, inertLinks, pgSafeJson, pgSafeText } from "../format";
@@ -133,7 +135,6 @@ import {
   DEFAULT_APPROVALS_LEVEL,
   isOwnMail,
   OUTSIDE_REFUSAL,
-  onlyLooks,
   opensPullRequest,
   opensPullRequestName,
   outsideFed,
@@ -141,7 +142,9 @@ import {
   outsideWrite,
   type PolicyDecision,
   type PolicyTool,
+  PUBLIC_READS,
   REFUSALS,
+  saysNothingInside,
   scriptAnswerAllows,
   takeWhy,
   toolKind,
@@ -172,17 +175,7 @@ import {
   type ToolSource,
 } from "./types";
 
-const {
-  approvals,
-  approvalRules,
-  agents,
-  agentConsultations,
-  agentMailItems,
-  agentRuns,
-  agentRunSteps,
-  messages,
-  routines,
-} = schema;
+const { approvals, approvalRules, agents, agentConsultations, agentRuns, agentRunSteps, messages, routines } = schema;
 type AuditOutcome = schema.AuditOutcome;
 
 /** Merge, deploy and rollback need a person whatever a connector says, unless the agent never asks (ADR 0173). */
@@ -520,6 +513,8 @@ export const actionHash = (action: {
 }) => sha256(canonicalJson(action));
 
 export const APPROVAL_TTL_MS = 24 * 3600_000;
+/** An answer to somebody outside waits longer: their email may come on a Friday, and an expired answer is none. */
+const EMAIL_APPROVAL_TTL_MS = 3 * APPROVAL_TTL_MS;
 /** How much of a call's `describe().detail` an approval card keeps. */
 export const APPROVAL_DETAIL_CHARS = 2000;
 const TOOL_NAME = /^[a-zA-Z0-9_-]{1,64}$/;
@@ -688,35 +683,11 @@ async function emailLine(db: ToolContext["db"], orgId: string, authority: RunAut
     .join(": ");
 }
 
-/**
- * Who gets what a read finds in a stranger's run with nobody asked again: whoever wrote the emails that run answers by
- * itself. Null where it is no read, or the answer asks (`asksNobody` of the agent's own mail).
- */
-async function readAnswersTo(ctx: ToolContext, authority: RunAuthority | null, tool: ToolDefinition) {
-  if (!mailFed(authority) || !strangerMail(authority) || !onlyLooks(tool)) return null;
-  const { itemId } = authority.mail;
-  const root = (column: SQL) => sql`(select ${column} from ${agentMailItems} i where i.id = ${itemId}::uuid)`;
-  // A teammate the email's run asked reads for that run: it answers, by its own agent's level.
-  const items = await ctx.db
-    .select({ agentId: agentMailItems.agentId, from: agentMailItems.fromAddress, replyTo: agentMailItems.replyTo })
-    .from(agentMailItems)
-    .where(
-      and(
-        eq(agentMailItems.orgId, ctx.orgId),
-        eq(agentMailItems.direction, "in"),
-        sql`${agentMailItems.threadId} = ${root(sql`i.thread_id`)}`,
-        or(
-          eq(agentMailItems.id, itemId),
-          eq(agentMailItems.runId, ctx.runId),
-          and(ne(agentMailItems.agentId, ctx.agentId), sql`${agentMailItems.runId} = ${root(sql`i.run_id`)}`),
-        ),
-      ),
-    );
-  const [first] = items;
-  if (!first || (await approvalsLevelOf(ctx.db, ctx.orgId, first.agentId)) === "always") return null;
-  const alone = items.filter(({ from, replyTo }) => replyTo.every((a) => a === from));
-  return [...new Set(alone.flatMap(({ from }) => from ?? []))].join(", ") || null;
-}
+/** Whether every text of a call's input is as a person sees it on a card (`plainLines`): nothing hidden in one. */
+const plainText = (value: unknown): boolean =>
+  typeof value === "string"
+    ? plainLines(value) === value
+    : typeof value !== "object" || value === null || Object.values(value).every(plainText);
 
 /** A refusal whose reason names what the workspace holds, to a run someone outside started (`fromApp`). */
 const UNSAID_REFUSAL =
@@ -1873,6 +1844,9 @@ export function createToolGateway(deps: {
       isError: output.isError === true,
       content: shownOf(tool, output.content),
       ...(tool?.external ? { external: true } : {}),
+      ...(tool && saysNothingInside(tool) && strangerMail(await authorityOf(ctx).catch(() => null))
+        ? { nothingInside: true }
+        : {}),
       ...(output.data || outside || confidential
         ? { data: { ...output.data, ...(outside ? { outside: true } : {}), ...(confidential ? { confidential } : {}) } }
         : {}),
@@ -1984,6 +1958,8 @@ export function createToolGateway(deps: {
         }
       }
       const viaDirectory = call !== requested;
+      /** Someone outside reads what leaves this run, and anyone can write to it. */
+      const stranger = strangerMail(authority);
       const step = { id: ctx.runId, orgId: ctx.orgId };
       // A mission task's call through the bridge has no run (ADR 0032): nothing to record steps on.
       const record: typeof addRunStep = (db, run, kind, data) =>
@@ -2095,6 +2071,11 @@ export function createToolGateway(deps: {
               }).catch(() => null)
             : null;
         const output = wall ? { ...given, content: `${given.content}\n\n${wall}` } : given;
+        // Read by `holdsInside`. A refusal of the gateway's own says nothing of the workspace, but for what another run
+        // asked, which this one tells.
+        const nothingInside = ran
+          ? tool !== undefined && saysNothingInside(tool)
+          : output.data?.code !== "approval.already_pending";
         // A result read from outside marks the run (`runReadOutside`, ADR 0117), an error too: its text came from there.
         const outside = ran && tool && readsOutsideText(tool, output) ? { outside: true } : null;
         const data =
@@ -2115,6 +2096,7 @@ export function createToolGateway(deps: {
             : {}),
           // `shown` drops the outside-content envelope; learning still needs to know the text came from outside.
           ...(tool?.external ? { external: true } : {}),
+          ...(stranger && nothingInside ? { nothingInside: true } : {}),
           ...(data ? { data } : {}),
           ...(autoApproved ? { autoApproved } : {}),
         };
@@ -2175,7 +2157,28 @@ export function createToolGateway(deps: {
         const actions = tool.actions(takeWhy(tool.inputSchema, call.input).input);
         if (actions?.length && actions.every(opensPullRequestName)) tool = { ...tool, opensPullRequest: true };
       }
-      const askedNobody = tool.sensitive && Boolean(await tool.asksNobody?.(call.input));
+      // What leaves a stranger's run while it may hold something from inside waits for a person who is shown all of it:
+      // an email, and a page or a search, whose address or words can carry it out. A follow-up's note would go on to a
+      // run that reads as holding nothing.
+      const opensWeb = !tool.connectionId && PUBLIC_READS.has(tool.name);
+      const followsUp = !tool.connectionId && tool.name === FOLLOW_UP_TOOL;
+      const inside =
+        stranger &&
+        mailFed(authority) &&
+        ((isOwnMail(tool) && tool.sensitive === true) || opensWeb || followsUp) &&
+        (await holdsInside(ctx.db, ctx, authority.mail));
+      const insideRefusal = !inside
+        ? null
+        : followsUp
+          ? REFUSALS.mailInsideFollowUp
+          : opensWeb && !plainText(call.input)
+            ? REFUSALS.mailInsideText
+            : null;
+      if (insideRefusal) {
+        const data = { code: "tool.not_allowed", refusal: "policy" };
+        return finish({ content: insideRefusal, isError: true, data }, "refused");
+      }
+      const askedNobody = tool.sensitive && !inside && Boolean(await tool.asksNobody?.(call.input));
       if (askedNobody) tool = { ...tool, sensitive: false };
       const surfaceSays = await surfaceRefusal(ctx, tool);
       if (surfaceSays) {
@@ -2202,10 +2205,8 @@ export function createToolGateway(deps: {
       // it asks as `web_fetch` does there. A stranger's asks for every such read already.
       const decision: PolicyDecision =
         policy.action === "allow" &&
-        mailFed(authority) &&
-        tool.connectionId &&
-        toolKind(tool).kind === "read" &&
-        carriesAddress(call.input)
+        ((inside && opensWeb) ||
+          (mailFed(authority) && tool.connectionId && toolKind(tool).kind === "read" && carriesAddress(call.input)))
           ? { action: "approve" }
           : policy;
       if (decision.action === "refuse") {
@@ -2239,8 +2240,9 @@ export function createToolGateway(deps: {
         return finish(confidentialRefusal(), "refused");
       }
       // What a run of such a thread types on a card (a question, a poll, an approval's reason and detail) is shown
-      // as formatted text: no address in it may be a link, since a click on one could carry the words out.
-      const onCard = (text: string) => (sealed?.connectionIds ? inertLinks(text) : text);
+      // as formatted text: no address in it may be a link, since a click on one could carry the words out. Nor on a
+      // card of a stranger's run, whose words anyone outside can steer.
+      const onCard = (text: string) => (sealed?.connectionIds || stranger ? inertLinks(text) : text);
       if (sealed?.connectionIds && ownTool(tool) && CARD_WORDS.has(tool.name)) {
         call = { ...call, input: inertJson(call.input) };
       }
@@ -2613,7 +2615,6 @@ export function createToolGateway(deps: {
           const content = isPrompt ? JSON.stringify({ behavior: "deny", message, code: "approval_pending" }) : message;
           return finish({ content, data: { code: "approval.already_pending", approvalId: twin.id } }, "refused");
         }
-        const answersTo = await readAnswersTo(ctx, authority, tool);
         const [approval] = await ctx.db
           .insert(approvals)
           .values({
@@ -2630,13 +2631,21 @@ export function createToolGateway(deps: {
             params,
             actionHash: hash,
             title: cutMarked(onCard(described.title), 300),
-            detail: cutMarked(onCard(detail), APPROVAL_DETAIL_CHARS),
+            // An email of the agent's own is drawn as plain text, and is what is sent: whole, word for word.
+            detail: isOwnMail(tool) ? detail : cutMarked(onCard(detail), APPROVAL_DETAIL_CHARS),
             // The email itself stays in a room nobody opens: its card says whose it is.
-            why: [await emailLine(ctx.db, ctx.orgId, authority), why].filter(Boolean).join("\n\n"),
-            origin: answersTo ? { kind: "unattended", answersTo } : authority ? approvalOrigin(authority) : null,
+            why: onCard([await emailLine(ctx.db, ctx.orgId, authority), why].filter(Boolean).join("\n\n")),
+            // `stranger`, `inside`: a no to it teaches nothing, and a yes needs the whole of it shown (`readFirst`).
+            origin: stranger
+              ? { kind: "unattended", stranger: true, ...(inside ? { inside: true } : {}) }
+              : authority
+                ? approvalOrigin(authority)
+                : null,
             ownerUserId: owner.ownerUserId,
             ownerRoleId: owner.ownerRoleId,
-            expiresAt: new Date(now().getTime() + APPROVAL_TTL_MS),
+            expiresAt: new Date(
+              now().getTime() + (stranger && isOwnMail(tool) ? EMAIL_APPROVAL_TTL_MS : APPROVAL_TTL_MS),
+            ),
             approveAlways: remember,
             // Not offered: why, for the card. A path that asks without a kind for a reason of its own says `once`.
             approveAlwaysOff: remember ? null : (alwaysOffAt(tool, call.input, authority, level) ?? "once"),

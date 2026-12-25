@@ -1,6 +1,7 @@
 import { type AgentMail, AgentMailError, type AgentMailSent, MailAuthError } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, gt, lt, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../audit";
+import { plainLines } from "../email/inert";
 import { addressDomain, oneLine } from "../mail/text";
 import { recordOperatorEvent } from "../operator-events";
 import { enqueue } from "../outbox";
@@ -8,6 +9,7 @@ import { standingRefusal } from "../standing";
 import { agentMailFor, provisionAgain } from "./addresses";
 import { sendingWaits } from "./domains";
 import { type AgentMailItem, distinctAddresses, mailSettings, teammatesAt } from "./ingest";
+import { MAY_SAY_INSIDE } from "./inside";
 import { emailHealth, lockAgentMail, OUTGOING, recipientsSql, sendLimitReached, tellOfPause } from "./limits";
 
 const { agentMailItems, agentMailThreads, agentRunSteps, agents, approvals } = schema;
@@ -58,10 +60,13 @@ export const STOPPED = {
 export const everyone = (mail: Pick<OwnEmail, "to" | "cc" | "bcc">) =>
   distinctAddresses([...mail.to, ...mail.cc, ...mail.bcc]);
 
-/** `text` ending with who wrote it, once: the server's own words, whatever the agent wrote there. */
+/**
+ * `text` as a person sees it (`plainLines`), ending with who wrote it, once: the server's own words, whatever the agent
+ * wrote there.
+ */
 export function signed(text: string, agent: string, workspace: string): string {
   const signature = [oneLine(agent), `AI agent at ${oneLine(workspace)}`];
-  const lines = text.trimEnd().split("\n");
+  const lines = plainLines(text).split("\n");
   const drop = new Set([...signature, "", "--"].map((l) => l.toLowerCase()));
   while (lines.length > 0 && drop.has((lines.at(-1) ?? "").trim().toLowerCase())) lines.pop();
   return [...lines, "", ...signature].join("\n").trimStart();
@@ -439,9 +444,15 @@ async function sentBeforeCut(db: Executor, runId: string, mail: OwnEmail) {
 
 /**
  * Whether a later email of whoever wrote `answered` got its answer since the request `approvalId` was made: a yes that
- * comes after it would send them two.
+ * comes after it would send them two. In a stranger's run only one that may say something from inside counts
+ * (`MAY_SAY_INSIDE`): any other never said what the one that waits does.
  */
-export async function answeredSince(db: Executor, approvalId: string, answered: AgentMailItem): Promise<boolean> {
+export async function answeredSince(
+  db: Executor,
+  approvalId: string,
+  answered: AgentMailItem,
+  stranger: boolean,
+): Promise<boolean> {
   if (!answered.threadId) return false;
   const [later] = await db
     .select({ id: agentMailItems.id })
@@ -450,6 +461,7 @@ export async function answeredSince(db: Executor, approvalId: string, answered: 
       and(
         eq(agentMailItems.threadId, answered.threadId),
         OUTGOING,
+        stranger ? MAY_SAY_INSIDE : undefined,
         sql`${answered.fromAddress} = any(${recipientsSql})`,
         sql`${agentMailItems.at} > (select a.created_at from ${approvals} a where a.id = ${approvalId}::uuid)`,
         sql`exists (select 1 from ${agentMailItems} l where l.id = ${agentMailItems.answersId}

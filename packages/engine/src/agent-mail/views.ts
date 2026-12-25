@@ -226,11 +226,12 @@ type ThreadRow = {
   last_text: string | null;
   in_reason: string | null;
   /**
-   * `expired`: its answer waited for a yes that never came. `not_sent`: approved, and it could not go out any more.
-   * `not_needed`: the agent read it and ended without trying to answer, not stopped for going in circles, nothing it
-   * asked refused, nothing it still waits for and no later run in its room, whose work the answer then is.
+   * `expired`: its answer waited for a yes that never came. `refused`: a person said no to it. `not_sent`: approved, and
+   * it could not go out any more. `not_needed`: the agent read it and ended without trying to answer, not stopped for
+   * going in circles, nothing it asked refused, nothing it still waits for and no later run in its room, whose work the
+   * answer then is.
    */
-  in_unanswered: "run_failed" | "sender_left" | "expired" | "not_sent" | "not_needed" | null;
+  in_unanswered: "run_failed" | "sender_left" | "expired" | "refused" | "not_sent" | "not_needed" | null;
   held_reason: string | null;
 };
 
@@ -295,10 +296,10 @@ async function emailThreads(
         order by l.at desc, l.id desc limit 1) last on true
       left join lateral (select n.reason, (select case r.status
           when 'failed' then case r.error when 'sender_left' then r.error else 'run_failed' end
-          when 'done' then coalesce((select case a.status when 'expired' then 'expired' else 'not_sent' end from ${approvals} a
+          when 'done' then coalesce((select case when a.status in ('expired', 'refused') then a.status::text else 'not_sent' end from ${approvals} a
             where a.org_id = r.org_id and a.agent_id = r.agent_id and a.run_id = r.id
               and a.tool in ('mail_own_reply', 'mail_own_send')
-              and (a.status = 'expired' or (a.status = 'approved' and a.result->>'isError' = 'true'))
+              and (a.status in ('expired', 'refused') or (a.status = 'approved' and a.result->>'isError' = 'true'))
               and not exists (select 1 from ${i} o where o.thread_id = n.thread_id and o.answers_id = n.id)
             order by a.created_at desc limit 1),
             case when not exists (select 1 from ${i} o where o.thread_id = n.thread_id and o.answers_id = n.id)
