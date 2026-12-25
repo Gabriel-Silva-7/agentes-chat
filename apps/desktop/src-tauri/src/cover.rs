@@ -98,8 +98,8 @@ const OVER_THE_SITE: bool = !cfg!(target_os = "linux");
 
 /// Adds the cover to the freshly made main window: showing (the splash) when the window opens a server, hidden and with
 /// no size when it opens with no server chosen yet (the app layer's first run covers the window then, ADR 0265).
-/// `shown`: the window is on screen (it isn't when made at login).
-pub fn attach(app: &AppHandle, window: &tauri::Window, splash: bool, shown: bool) -> tauri::Result<()> {
+/// `focused`: the window opens with the keyboard (it doesn't when made at login).
+pub fn attach(app: &AppHandle, window: &tauri::Window, splash: bool, focused: bool) -> tauri::Result<()> {
     // Covering from before the cover's web view exists: making it can take seconds (WebView2's first start), and a
     // site that paints meanwhile must still find a cover to step aside from.
     {
@@ -117,7 +117,7 @@ pub fn attach(app: &AppHandle, window: &tauri::Window, splash: bool, shown: bool
             .background_color(SKY)
             .auto_resize()
             // As the site's (main_window.rs `build`): a focused web view would bring the app forward at login.
-            .focused(shown)
+            .focused(focused)
             // Its page draws the window's buttons on Windows: it hears how the window is (title_bar.rs).
             .on_page_load(move |_, payload| {
                 if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
@@ -256,9 +256,7 @@ pub fn server_here_ready(app: &AppHandle) {
     {
         return;
     }
-    if let Some(page) = app.get_webview(main_window::LABEL) {
-        let _ = page.navigate(site);
-    }
+    load_again(app);
 }
 
 /// The server here can't start while a page of it is on screen: the cover comes back over it (Try again, Copy
@@ -309,6 +307,7 @@ pub fn page_ready(
     if webview.label() != main_window::LABEL {
         return Err("only the site says it painted".into());
     }
+    main_window::painted();
     // Before the mark goes: a window shown meanwhile writes its mark first (`window_shown`), and this removes it.
     lock(&app).painted();
     if let Some(path) = pending_path(&app) {
@@ -512,8 +511,8 @@ pub fn checks(app: &AppHandle) -> bool {
 
 /// The site, from its server again (a first load that never arrived leaves nothing to reload).
 pub fn load_again(app: &AppHandle) {
-    if let (Some(page), Some(site)) = (app.get_webview(main_window::LABEL), main_window::site(app)) {
-        let _ = page.navigate(site);
+    if let (Some(page), Some(url)) = (app.get_webview(main_window::LABEL), main_window::first_page(app)) {
+        let _ = page.navigate(url);
     }
 }
 
@@ -573,17 +572,19 @@ pub fn cover_retry(
     }
     let page = app.get_webview(main_window::LABEL).ok_or("no site")?;
     // A first load that never arrived leaves nothing to reload: go to the server again.
-    let site = main_window::site(&app).ok_or("no server chosen")?;
+    let url = main_window::first_page(&app).ok_or("no server chosen")?;
     if let Some(why) = why.as_deref().filter(|w| w.len() <= 80) {
         let how = if fresh == Some(true) { " with the web cache cleared" } else { "" };
         crate::health::note(&app, &format!("{why}: loading again{how}"));
     }
     if fresh == Some(true) {
+        // The page the window was made on may itself be the one that never paints.
+        main_window::painted();
         let handle = app.clone();
         clear_http_cache(&app, move || load_again(&handle));
         return Ok(());
     }
-    page.navigate(site).map_err(|e| e.to_string())
+    page.navigate(url).map_err(|e| e.to_string())
 }
 
 /// The cover: the server open now answers at another port of its own name (its 421 `server.moved`, which

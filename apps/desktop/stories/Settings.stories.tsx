@@ -248,6 +248,11 @@ const updates = (options: WindowOptions) =>
     { answers: { "/api/desktop/latest": NEW_RELEASE }, ...options },
   );
 
+/** With the server elsewhere the app updates itself at any quiet hour, and the switch says so. */
+export const UpdatesServerElsewhere: StoryObj = desktopWindow(
+  `window=app&scenario=cloud&${routeAt({ screen: "settings", section: "app", focus: "updates" })}`,
+);
+
 /** Check now found a newer version. */
 export const UpdateAvailable: StoryObj = updates({ play: () => press(words().prefs.updates.checkNow) });
 

@@ -166,7 +166,13 @@ import { NetworkChangingError, RUNNER_VERSION, RunnerError } from "./errors";
 import { agentsGoLast, spawnBehind } from "./exec";
 import { cachedExecutors, EXECUTORS_TTL_MS, type ExecutorRun, inHomeDirs, setCodexForAgents } from "./executors";
 import { systemGitCache } from "./git";
-import { closeIdleUnderPressure, type HandlerContext, type RequestObserver, type RequestOutcome } from "./handlers";
+import {
+  closeIdleUnderPressure,
+  type HandlerContext,
+  NEW_WORK_OPS,
+  type RequestObserver,
+  type RequestOutcome,
+} from "./handlers";
 import { Holds } from "./holds";
 import { SYSTEM_LAUNCHER, SYSTEM_RUNNER_DIR } from "./install-script";
 import { IphoneSetup, type IphoneSetupOptions } from "./iphone-setup";
@@ -315,6 +321,9 @@ const LIMIT_BOUNDS: Record<keyof typeof DEFAULT_LIMITS, [number, number]> = {
 
 /** Error codes that mean "refused here" in the activity log (not "it broke"). */
 const REFUSED = new Set(["paused", "not_allowed", "exec_disabled", "outside_workspace"]);
+
+/** Between two steps of an agent whose model runs elsewhere nothing goes on here: its work is over after this long. */
+const STEP_GAP_MS = 2 * 60_000;
 
 /** How often the agents' browsers are looked at again for the app (one left idle stops counting as open). */
 const BROWSER_STATE_POLL_MS = 5000;
@@ -614,6 +623,9 @@ export class RunnerDaemon implements RequestObserver {
   private readonly networkRetirementWarnings = new Set<string>();
   private readonly networkProcesses = new PassProcesses();
   private readonly jobs = new Map<string, ControlJob>();
+  /** The agents' requests being answered now, jobs or not, and when the last one ended (`live`). */
+  private readonly working = new Set<string>();
+  private workedAt = 0;
   readonly activity: ActivityLog;
   private readonly requests: AccessRequests;
   private pairing: AbortController | null = null;
@@ -3099,10 +3111,35 @@ export class RunnerDaemon implements RequestObserver {
       apps: this.session?.apps.using() ?? [],
       ...(this.phones ? { phones: this.phones.list() } : {}),
       permissions: this.permissionNeeds.list(),
+      ...(this.live() ? { live: true as const } : {}),
       // In system mode each agent runs as a user of its own, not as the runner's.
       ...(OS_USER && c?.mode !== "system" && s?.mode !== "system" ? { user: OS_USER } : {}),
       seq: ++this.statusSeq,
     };
+  }
+
+  /**
+   * `ControlStatus.live`: what quitting would cut that is no job. A lent connection isn't in it (it may never stop), nor
+   * a coding CLI's copy fetched in the background (the next start fetches it again).
+   */
+  private live(): boolean {
+    const s = this.session;
+    const fix = this.fixer?.state()?.state;
+    return (
+      this.working.size > 0 ||
+      this.now() - this.workedAt < STEP_GAP_MS ||
+      this.terminals.count() > 0 ||
+      s?.streams.watched() === true ||
+      s?.voice.inCall() === true ||
+      this.accounts.signingIn() ||
+      this.pairing !== null ||
+      this.installer?.state()?.state === "running" ||
+      this.iphone?.downloading === true ||
+      this.phones?.buildingHelper() === true ||
+      s?.browser.installingChrome() === true ||
+      fix === "asking" ||
+      fix === "running"
+    );
   }
 
   jobList(): ControlJob[] {
@@ -3753,6 +3790,7 @@ export class RunnerDaemon implements RequestObserver {
   }
 
   started(id: string, req: MachineRequest) {
+    if (req.agent && NEW_WORK_OPS.has(req.op)) this.working.add(id);
     const d = this.describe(req);
     if (!d) return;
     const agent = this.agentRef(req.agent);
@@ -3776,6 +3814,7 @@ export class RunnerDaemon implements RequestObserver {
   }
 
   finished(id: string, req: MachineRequest, outcome: RequestOutcome) {
+    if (this.working.delete(id)) this.workedAt = this.now();
     const result = outcomeResult(req, outcome);
     if (req.op === "task.start") {
       this.queue(() => this.taskStarted(req, outcome, result));

@@ -26,7 +26,8 @@ export function Updates({ update }: { update: UpdateCheck }) {
   const [progress, setProgress] = useState<{ got: number; total: number | null } | null>(null);
   const [manual, setManual] = useState(false);
   const local = useLocalServer();
-  // Installing at night is on by default; the essentials follow a change here (`writeAutoUpdate`).
+  // On by default; the essentials follow a change here (`writeAutoUpdate`). With the server here, only at night.
+  const autoTitle = t(local.run ? "desktop.prefs.updates.autoInstall" : "desktop.prefs.updates.autoInstallAway");
   const [auto, setAuto] = useState(() => autoUpdateOn(readPref<boolean | null>(AUTO_UPDATE_PREF, null)));
   useEffect(() => {
     const reread = () => setAuto(autoUpdateOn(readPref<boolean | null>(AUTO_UPDATE_PREF, null)));
@@ -144,8 +145,12 @@ export function Updates({ update }: { update: UpdateCheck }) {
         </SettingRow>
         <SettingRow
           htmlFor="auto-update"
-          title={t("desktop.prefs.updates.autoInstall")}
-          hint={hintFor(t, t("desktop.prefs.updates.autoInstall"), t("desktop.prefs.updates.autoInstallDesc"))}
+          title={autoTitle}
+          hint={hintFor(
+            t,
+            autoTitle,
+            t(local.run ? "desktop.prefs.updates.autoInstallDesc" : "desktop.prefs.updates.autoInstallAwayDesc"),
+          )}
         >
           <Switch
             id="auto-update"

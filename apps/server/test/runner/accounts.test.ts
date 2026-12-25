@@ -243,6 +243,7 @@ test.if(posix)(
     // The CLI ran in that folder as its Claude Code home, with no browser of this computer's to open.
     expect(runs()[0]).toEqual({ args: "auth login", home: dir, browser: "none" });
     expect(m.status(id)).toEqual({ state: "waiting" });
+    expect(m.signingIn()).toBe(true);
     // Not usable while it signs in, and not listed.
     expect(m.accountDir("claude_code", id)).toBeNull();
     expect(await m.list()).toEqual([]);
@@ -257,6 +258,7 @@ test.if(posix)(
     const { aad, box } = await sealed(begun.publicKey as string, id, "  good-code \n");
     await m.code(id, aad, box);
     await waitFor(() => m.status(id).state !== "waiting", 5000);
+    expect(m.signingIn()).toBe(false);
     expect(m.status(id)).toEqual({
       state: "done",
       account: {

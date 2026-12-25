@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, setSystemTime, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -16,7 +16,14 @@ import { ESSENTIALS_NOTIFIED_PREF } from "../src/control/essentials";
 import { raisePick } from "../src/control/notify";
 import { MAC_ASKED_PREF } from "../src/control/permissions";
 import { DesktopStore, pairedHomes } from "../src/control/store";
-import { AUTO_UPDATE_PREF } from "../src/control/version";
+import {
+  AUTO_UPDATE_PREF,
+  DROPPED_WAIT_MS,
+  TRY_EVERY_MS,
+  UPDATE_TRY_PREF,
+  type UpdateMoment,
+  type UpdateTry,
+} from "../src/control/version";
 import { FAKE_SERVER } from "../src/dev/fake-runner";
 import { readPref, writePref } from "../src/hooks";
 import { createFakeHost, type FakeHost } from "../src/host/fake";
@@ -199,6 +206,109 @@ describe("the menu's banners say only what matters there", () => {
     }
   }
   const update = { title: "Version 9.9.9 is available", line: null, actions: ["See what's new"] };
+
+  describe("the app updates itself while nobody uses the computer", () => {
+    const away: UpdateMoment = { idleSecs: 3600, cuts: false, unopened: false, busy: false, serverHere: false };
+    const noAgents = () => createFakeHost("popover", "cloud");
+    /**
+     * The menu with an update out: what it did with it, given how each look at the moment finds things. `last`: what it
+     * ends on, if it does anything.
+     */
+    async function tries(
+      last: string | undefined,
+      looks: Partial<UpdateMoment>[],
+      prepare: () => unknown = () => {},
+      host = noAgents(),
+    ) {
+      const did: string[] = [];
+      let look = 0;
+      host.updateMoment = async () => {
+        did.push("look");
+        return { ...away, ...looks[Math.min(look++, looks.length - 1)] };
+      };
+      host.fetchUpdate = async () => did.push("fetch") > 0;
+      host.finishUpdate = async (install) => void did.push(install ? "install" : "drop");
+      writePref(UPDATE_TRY_PREF, null);
+      prepare();
+      // Not in the night's window, which asks less.
+      setSystemTime(new Date(2026, 10, 12, 12, 0));
+      try {
+        await withUpdate(() =>
+          withMenu(
+            async () => {
+              await until(() => did.at(-1) === last);
+              // Whatever would follow, had it gone on.
+              await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+            },
+            host,
+            (el) => banners(el).length > 0,
+          ),
+        );
+        const tried = readPref<UpdateTry | null>(UPDATE_TRY_PREF, null);
+        return { did, wait: tried ? tried.next - Date.now() : null, version: tried?.version };
+      } finally {
+        setSystemTime();
+        writePref(UPDATE_TRY_PREF, null);
+        writePref(AUTO_UPDATE_PREF, null);
+      }
+    }
+
+    test("downloaded, looked at again and installed; the same version not again for six hours", async () => {
+      const { did, wait, version } = await tries("install", [{}]);
+      expect(did).toEqual(["look", "fetch", "look", "install"]);
+      expect(version).toBe("9.9.9");
+      expect(wait).toBeGreaterThan(TRY_EVERY_MS - 60_000);
+    });
+    test("someone back when it is downloaded: dropped, and tried again an hour later", async () => {
+      const { did, wait } = await tries("drop", [{}, { idleSecs: 2 }]);
+      expect(did).toEqual(["look", "fetch", "look", "drop"]);
+      expect(wait).toBeLessThanOrEqual(DROPPED_WAIT_MS);
+      expect(wait).toBeGreaterThan(DROPPED_WAIT_MS - 60_000);
+    });
+    test("someone there: nothing is downloaded, and nothing counts as a try", async () => {
+      expect(await tries("look", [{ idleSecs: 2 }])).toEqual({ did: ["look"], wait: null, version: undefined });
+    });
+    test("switched off, or tried a moment ago: not even a look", async () => {
+      expect((await tries(undefined, [{}], () => writePref(AUTO_UPDATE_PREF, false))).did).toEqual([]);
+      const next = new Date(2026, 10, 12, 13, 0).getTime();
+      expect((await tries(undefined, [{}], () => writePref(UPDATE_TRY_PREF, { version: "9.9.9", next }))).did).toEqual(
+        [],
+      );
+    });
+    test("an agent's job, or whatever else its runner says closing would cut: nothing is downloaded until it ends", async () => {
+      const agents = () => createFakeHost("popover", "here", { macReady: true });
+      expect((await tries("look", [{}], undefined, agents())).did).toEqual(["look"]);
+      for (const [live, did] of [
+        [true, ["look"]],
+        [false, ["look", "fetch", "look", "install"]],
+      ] as const) {
+        const host = agents();
+        const end = () => {
+          for (const runner of host.runners.values()) runner.endJobs(live);
+        };
+        expect((await tries(did.at(-1), [{}], end, host)).did).toEqual([...did]);
+      }
+    });
+    test("a runner that stopped while something went on there: nothing is left to cut", async () => {
+      const host = createFakeHost("popover", "here", { macReady: true });
+      const tell: Parameters<FakeHost["onRunnerState"]>[0][] = [];
+      const listen = host.onRunnerState;
+      host.onRunnerState = (cb) => {
+        tell.push(cb);
+        return listen(cb);
+      };
+      const stops = () => {
+        for (const runner of host.runners.values()) runner.endJobs(true);
+        const look = host.updateMoment;
+        host.updateMoment = async () => {
+          for (const homeId of host.runners.keys())
+            for (const cb of tell) cb({ homeId, running: false, removed: false });
+          return look();
+        };
+      };
+      expect((await tries("install", [{}], stops, host)).did).toEqual(["look", "fetch", "look", "install"]);
+    });
+  });
 
   test("a new version: its title and See what's new, with or without agents working here", () =>
     withUpdate(async () => {
@@ -772,7 +882,7 @@ describe("the head, the essentials' banner and the menu (ADR 0265 §7)", () => {
     );
   });
 
-  test("installing updates at night turned off: Turn on writes the switch and the banner goes", async () => {
+  test("installing updates by itself turned off: Turn on writes the switch and the banner goes", async () => {
     writePref(ESSENTIALS_NOTIFIED_PREF, null);
     writePref(AUTO_UPDATE_PREF, false);
     const host = createFakeHost("popover", "here", { macReady: true });

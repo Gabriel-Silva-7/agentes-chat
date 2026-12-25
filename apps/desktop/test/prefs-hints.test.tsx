@@ -422,7 +422,7 @@ describe("Settings › This computer › Overview", () => {
       (el) => el.textContent?.includes("No workspaces connected."),
       (el) => {
         expect(navItems(el)).toEqual(["Overview", "Folders and tools", "App settings"]);
-        expect(rowEl(el, "Updates by itself at night")?.closest("details")).toBeNull();
+        expect(rowEl(el, "Updates by itself")?.closest("details")).toBeNull();
         expect(primaries(el)).toEqual(["Add a workspace"]);
       },
     ));
@@ -1728,13 +1728,13 @@ describe("App settings › Updates", () => {
         expect(row(el, "Version 0.6.0")?.line).toBe("Not checked yet");
         expect(rowEl(el, "Version 0.6.0")?.querySelector(".dk-sx__ok")).toBeNull();
         expect(rowEl(el, "Version 0.6.0")?.querySelector(".ac-setrow__end")?.textContent).toBe("Check now");
-        // One group: the version (the system details in its ⋯) and installing at night.
+        // One group: the version (the system details in its ⋯) and installing by itself.
         expect(cardUnder(el, "Updates")?.querySelectorAll(".ac-setrow").length).toBe(2);
         expect(primaries(el)).toEqual([]);
       },
     ));
 
-  test("installing at night: on by default, and a change reaches this computer's essentials", () =>
+  test("installing by itself: on by default, and a change reaches this computer's essentials", () =>
     pane(
       "selfhost",
       <Updates update={update()} />,
@@ -1756,6 +1756,20 @@ describe("App settings › Updates", () => {
         }
       },
     ));
+
+  test("the switch says when the app updates itself: with the server here, only at night", async () => {
+    for (const [scenario, title] of [
+      ["selfhost", "Install updates by itself, when nobody is using the computer"],
+      ["here", "Install updates by itself, at night"],
+    ] as const) {
+      await pane(
+        scenario,
+        <Updates update={update()} />,
+        (el) => rowEl(el, title),
+        (el) => expect(rowEl(el, title)?.querySelector("#auto-update")).toBeTruthy(),
+      );
+    }
+  });
 
   test("the system details to copy, on every system", async () => {
     const copied: string[] = [];
