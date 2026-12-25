@@ -11,6 +11,7 @@ import {
   isNull,
   or,
   rowsOf,
+  type SQL,
   schema,
   sql,
 } from "@agenteschat/db";
@@ -136,6 +137,10 @@ export const workHomeThreadOf = (w: HomeFields) => (w.how === "handed" ? w.hande
 /** A pre-existing work may already have an updates thread. Keep its links and replies working. */
 export const updatesThreadOf = (w: Pick<WorkRow, "ownThread" | "anchorMessageId"> & HomeFields) =>
   w.how === "handed" ? w.handedThreadId : w.ownThread ? w.anchorMessageId : w.homeThreadId;
+
+/** In SQL, the thread the work `w` (its alias) is read in: `updatesThreadOf`, else its progress card's replies. */
+export const workThreadSql = (w: SQL) => sql`(case when ${w}.how = 'handed' then ${w}.handed_thread_id
+  when ${w}.own_thread then ${w}.anchor_message_id else coalesce(${w}.home_thread_id, ${w}.anchor_message_id) end)`;
 
 // A main timeline shows progress on the anchor itself. A hand-off can have its anchor in another conversation.
 const flatWork = (w: WorkRow) => w.how !== "handed" && updatesThreadOf(w) === null;

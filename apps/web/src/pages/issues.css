@@ -2195,71 +2195,39 @@ html:not([data-pointer]) .issue-files__open:focus-visible {
   }
 }
 
-/* A task's conversation (ADR 0145): its count on the card and the row, its line and its panel in the details. */
-/* Where "Discussão" was: one line that opens the conversation. */
-.task-talk__summary {
+/* A task's conversation (ADR 0145), the first tab of its details: it fills what the head leaves, its composer at the
+   foot, and only its messages scroll. */
+.issue-details.issue-details--talk {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.task-talk {
   display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.task-talk > .thread-panel__chat {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+.task-talk__tab {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--plate-soft);
-  color: var(--muted);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.task-talk__summary:hover {
-  background: var(--plate);
-}
-html:not([data-pointer]) .task-talk__summary:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-.task-talk__summary b {
-  color: var(--ink);
-  font-weight: 650;
-}
-.task-talk__open {
-  margin-left: auto;
-  color: var(--ink);
-  font-weight: 600;
-}
-.task-talk__chev {
-  flex: none;
-}
-.task-talk__summary > span:only-of-type {
-  flex: 1;
-}
-/* A reply I haven't read in it: the whole line in ink, its first words already are. */
-.task-talk__summary[data-unread] {
-  color: var(--ink);
-}
-/* On a phone the arrow alone says the line opens: the room goes to how many are unread and when it last moved, whole. */
-@media (max-width: 640px) {
-  .task-talk__open {
-    display: none;
-  }
-  .task-talk__chev {
-    margin-left: auto;
-  }
-  .task-talk__summary .thread-line__when {
-    flex: none;
-  }
+  gap: var(--space-1);
 }
 .task-talk__toggle .ac-countchip {
   margin-left: 2px;
 }
 /* A reply I haven't read in it: the label in ink and heavier, as an unread channel's name. A ghost button is already
    600 in the muted color, so weight alone would change nothing. */
-.task-talk__toggle[data-unread] {
+.task-talk__toggle[data-unread],
+.task-talk__tab[data-unread] {
   color: var(--ink);
   font-weight: 700;
 }
-/* Mentions of me not read there: the sidebar's red count (`.sidebar__unread`), on the button, a card and a row. */
+/* Mentions of me not read there: the sidebar's red count (`.sidebar__unread`), on the tab, a card and a row. */
 .task-talk__mentions {
   flex: none;
   min-width: 18px;
@@ -2271,7 +2239,6 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   font-weight: 700;
   font-variant-numeric: normal;
 }
-/* The task's own page with its conversation: the details and the thread panel side by side. */
 .issue-page__bar {
   display: flex;
   align-items: center;
@@ -2286,16 +2253,19 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   align-items: center;
   gap: 8px;
 }
-/* "Tasks" and "Conversation" sit a step above the details, never on the fields card. */
+/* "Tasks" sits a step above the details, never on the fields card. */
 .issue-page__main {
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
 }
-.ac-details__side > .thread-panel__chat {
-  flex: 1 1 auto;
+/* On its conversation the page is as tall as the screen, as a channel is: its messages scroll, not the page. */
+.page:has(.issue-details--talk) {
   height: 100%;
+}
+.page:has(.issue-details--talk) > .issue-page__main {
+  flex: 1 1 auto;
   min-height: 0;
 }
 .issue-subl {

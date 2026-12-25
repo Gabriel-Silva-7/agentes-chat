@@ -9563,10 +9563,8 @@
     "unreadElsewhere_other": "{{count}} tugas dengan pesan belum dibaca tidak tampil di sini.",
     "conversation": {
       "button": "Percakapan",
-      "toggle_other": "Percakapan, {{count}} pesan",
       "title": "Percakapan tugas",
       "messages_other": "{{count}} pesan",
-      "open": "Buka",
       "start": "Bicarakan tugas ini",
       "close": "Tutup percakapan"
     },

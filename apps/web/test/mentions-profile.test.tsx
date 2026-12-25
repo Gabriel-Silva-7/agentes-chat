@@ -294,10 +294,11 @@ describe("@mention autocomplete", () => {
 
   test("works in the task conversation's box too", async () => {
     await go("issues/131");
-    // The task's composer lives in its conversation panel (ADR 0145).
-    await click(screen().getByRole("button", { name: /^Conversa( \d+)?$/ }));
+    // The task's composer lives in its first tab (ADR 0334). Radix tabs switch on mouse down.
+    await act(async () => {
+      fireEvent.mouseDown(screen().getByRole("tab", { name: /^Conversa/ }), { button: 0 });
+    });
     await settle(6);
-    expect(screen().getByRole("heading", { name: "Conversa da tarefa" })).toBeTruthy();
     const box = screen().getByRole("combobox", { name: /^Comentar na tarefa/ }) as HTMLTextAreaElement;
     await typeIn(box, "@ad");
     const list = screen().getByRole("listbox", { name: "Pessoas e agentes" });

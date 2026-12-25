@@ -16,7 +16,7 @@ import { githubLinkLabel, isGithubLink } from "@agenteschat/client/lib/github-li
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { webUrl } from "@agenteschat/client/lib/guards";
 import { NO_PROJECT } from "@agenteschat/client/lib/issue-projects";
-import { handedFinished, issueEventText } from "@agenteschat/client/lib/issues";
+import { conversationIsWork, handedFinished, issueEventText } from "@agenteschat/client/lib/issues";
 import { can } from "@agenteschat/client/lib/permissions";
 import { toggleTask } from "@agenteschat/client/lib/wiki";
 import { foldSteps } from "@agenteschat/client/lib/work";
@@ -60,7 +60,7 @@ import { renderIdRef } from "@/chat/IdRef";
 import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
 import { actorKey, useActors } from "@/components/actors";
 import { ArtifactCard } from "@/components/artifacts/ArtifactCard";
-import { IssueWorkBlock } from "@/components/BackgroundWork";
+import { IssueWorkBlock, IssueWorkStatus } from "@/components/BackgroundWork";
 import { EditInPlace, useFocusAtEnd, useSavedFlash, useSent } from "@/components/EditInPlace";
 import { GitHubMark } from "@/components/GitHubMark";
 import {
@@ -72,9 +72,8 @@ import {
 } from "@/components/IssueFiles";
 import { ErrorState } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
-import { SidePanel } from "@/components/SidePanel";
 import { useStopRoutine } from "@/components/StopRoutineDialog";
-import { TaskConversationButton, TaskConversationPanel, TaskConversationSummary } from "@/components/TaskConversation";
+import { TaskConversation, TaskConversationTab } from "@/components/TaskConversation";
 import { IssueWhoSeesDialog, WhoSeesButton } from "@/components/WhoSees";
 import { renderWikiLink } from "@/components/WikiLinks";
 import { WikiRichEditor, type WikiRichEditorHandle } from "@/components/wiki/WikiRichEditor";
@@ -114,7 +113,6 @@ export function IssuePage({ number }: { number: number }) {
   const issue = useIssue(org.id, number);
   // `?m=`: a link or a notice named a message of its conversation: it opens there.
   const [focus] = useOpenParam("m");
-  const [talk, setTalk] = useState(Boolean(focus));
   // Out of reach since it opened (someone changed who sees it): what's on screen goes.
   const status = (issue.error as { status?: number } | null)?.status;
   const gone = status === 404 || status === 403;
@@ -133,7 +131,6 @@ export function IssuePage({ number }: { number: number }) {
             </Link>
             {i && (
               <span className="issue-page__tools">
-                <TaskConversationButton issue={i} open={talk} onToggle={() => setTalk((v) => !v)} />
                 <IssueDeleteMore issue={i} />
               </span>
             )}
@@ -146,13 +143,8 @@ export function IssuePage({ number }: { number: number }) {
           ) : (
             issue.isError && !i && <ErrorState error={issue.error} onRetry={() => void issue.refetch()} />
           )}
-          {i && <IssueDetails issue={i} variant="page" onConversation={() => setTalk(true)} />}
+          {i && <IssueDetails issue={i} variant="page" focusMessageId={focus ?? undefined} />}
         </div>
-        {talk && i && (
-          <SidePanel className="issue-page__talk" label={t("issues.conversation.title")} onClose={() => setTalk(false)}>
-            <TaskConversationPanel issue={i} focusMessageId={focus ?? undefined} onClose={() => setTalk(false)} />
-          </SidePanel>
-        )}
       </div>
     </IssueDeleteProvider>
   );
@@ -225,16 +217,10 @@ export function IssueDialog({
   startsTalking?: boolean;
 }) {
   const { t } = useTranslation();
-  // "Conversa 5" (variant B): the conversation as the dialog's right column.
-  const focus = focusMessageId;
-  const [talk, setTalk] = useState(Boolean(focus) || startsTalking);
   return (
     <IssueDeleteProvider onDeleted={onClose}>
       <DetailsDialog
-        more={<IssueMore issue={i} onConversation={() => setTalk((v) => !v)} />}
-        side={
-          talk ? <TaskConversationPanel issue={i} focusMessageId={focus} onClose={() => setTalk(false)} /> : undefined
-        }
+        more={<IssueMore issue={i} />}
         open
         onOpenChange={(o) => !o && onClose()}
         closeLabel={t("issues.close")}
@@ -252,26 +238,23 @@ export function IssueDialog({
           }
         }}
       >
-        <IssueDetails issue={i} variant="dialog" onConversation={() => setTalk(true)} />
+        <IssueDetails issue={i} variant="dialog" focusMessageId={focusMessageId} startsTalking={startsTalking} />
       </DetailsDialog>
     </IssueDeleteProvider>
   );
 }
 
 /**
- * The dialog's actions behind one ⋯ beside the ×, so "#131" and the title keep the bar: its conversation, its own
- * page, and, after a divider, Excluir tarefa for who may. The conversation also opens from its section in the body.
+ * The dialog's actions behind one ⋯ beside the ×, so "#131" and the title keep the bar: its own page and, after a
+ * divider, Excluir tarefa for who may.
  */
-function IssueMore({ issue: i, onConversation }: { issue: Issue; onConversation: () => void }) {
+function IssueMore({ issue: i }: { issue: Issue }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const navigate = useNavigate();
   const { ask, mayDelete } = useIssueDeleting();
   return (
     <MoreMenu label={t("issues.moreOptions")}>
-      <MenuItem icon="message" onSelect={onConversation}>
-        {t("issues.conversation.button")}
-      </MenuItem>
       <MenuItem
         icon="external"
         onSelect={() =>
@@ -314,12 +297,15 @@ function IssueBarTitle({ issue: i }: { issue: Issue }) {
 export function IssueDetails({
   issue: i,
   variant,
-  onConversation,
+  focusMessageId,
+  startsTalking = false,
 }: {
   issue: Issue;
   variant: "page" | "dialog";
-  /** Opens its conversation beside the details (ADR 0145). */
-  onConversation: () => void;
+  /** A message of its conversation to open at. */
+  focusMessageId?: string;
+  /** Opened for what is unread in its conversation: that is the tab it opens on. */
+  startsTalking?: boolean;
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -329,7 +315,10 @@ export function IssueDetails({
   // Comments, files and events arrive live while it's open (every tab reads this one list).
   useIssueRealtime(org.id, i);
   const list = activity.data ?? [];
-  const [tab, setTab] = useState<"details" | "files" | "history">("details");
+  // It opens where the work is: on what was said, or on its details while nobody has said anything.
+  const [tab, setTab] = useState<"conversation" | "details" | "files" | "history">(() =>
+    focusMessageId || startsTalking || i.conversation?.count || conversationIsWork(i) ? "conversation" : "details",
+  );
   const files = useIssueFileEntries(i, list);
   const [saved, flashSaved] = useSavedFlash();
   const toast = useToast();
@@ -345,7 +334,8 @@ export function IssueDetails({
     });
   });
   const root = useRef<HTMLDivElement>(null);
-  useIssueFilePaste(root, adding.onFiles);
+  // On the conversation, a pasted file is its message's.
+  useIssueFilePaste(root, tab === "conversation" ? undefined : adding.onFiles);
   // The files it was created with show under the description (prints, logs): the rest are in "Anexos". One taken
   // off the task or in the trash isn't there any more.
   const linked = new Set(i.artifacts.map((f) => f.id));
@@ -354,7 +344,7 @@ export function IssueDetails({
   const pending = tab === "details" ? adding.items : [];
   const filesCount = files.length + adding.items.length;
   return (
-    <div className="issue-details" ref={root}>
+    <div className={cx("issue-details", tab === "conversation" && "issue-details--talk")} ref={root}>
       <header className="issue-details__head">
         <span className="small muted tabular">
           {variant === "page"
@@ -371,15 +361,26 @@ export function IssueDetails({
         onValueChange={setTab}
         label={t("issues.tabs.label")}
         items={[
+          {
+            value: "conversation",
+            label: <TaskConversationTab issue={i} />,
+            count: i.conversation?.count || undefined,
+          },
           { value: "details", label: t("issues.tabs.details") },
           { value: "files", label: t("issues.tabs.files"), count: filesCount || undefined },
           { value: "history", label: t("issues.tabs.history") },
         ]}
       >
+        <TabPanel value="conversation" fill>
+          <IssueWorkStatus issue={i} />
+          <TaskConversation issue={i} focusMessageId={focusMessageId} onClose={() => setTab("details")} />
+        </TabPanel>
         <TabPanel value="details">
           <WorkBox issue={i} />
           {/* Handed work: the box above follows it step by step, asks and ends; the line would say it twice. */}
-          {i.backgroundWork?.how !== "handed" && <IssueWorkBlock issue={i} />}
+          {i.backgroundWork?.how !== "handed" && (
+            <IssueWorkBlock issue={i} onConversation={() => setTab("conversation")} />
+          )}
           {!i.assignees.some((a) => a.type === "agent") && isOpen(i) && <AskAgent issue={i} />}
           <WaitingBox issue={i} />
           {/* A closed task with no description and no files: no empty section on a record. */}
@@ -404,9 +405,6 @@ export function IssueDetails({
           )}
           <IssueCriteria issue={i} onSaved={flashSaved} />
           <IssueSubIssues issue={i} />
-          <DetailsSection title={t("issues.conversation.button")}>
-            <TaskConversationSummary issue={i} onOpen={onConversation} />
-          </DetailsSection>
         </TabPanel>
         <TabPanel value="files">
           <IssueFiles issue={i} activity={list} adding={adding} />

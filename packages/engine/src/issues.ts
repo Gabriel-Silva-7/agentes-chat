@@ -59,6 +59,7 @@ import {
   postPersonMessage,
 } from "./messages";
 import { enqueueRunJob } from "./mission-runs";
+import { quietNoticeSql } from "./notices";
 import { notifyIssueChanged } from "./notification-producers";
 import { can, getMembership, requireActiveMembership } from "./organizations";
 import { enqueue } from "./outbox";
@@ -76,10 +77,11 @@ import {
   type TaskConversationRef,
   type TaskConversationSummary,
   taskConversationSummaries,
+  type WorkThreadRef,
 } from "./task-conversation";
 import { promptAnswer, promptPoll, toolDetail } from "./tool-detail";
 import { syncWikiLinks, withWikiLinks } from "./wiki-links";
-import { handOverWork, type WorkRow, type WorkView, workViews } from "./works";
+import { handOverWork, updatesThreadOf, type WorkRow, type WorkView, workThreadSql, workViews } from "./works";
 
 const {
   issues,
@@ -716,16 +718,22 @@ async function downstreamOf(db: Database, rows: IssueRow[], work: Map<string, Is
 export const IDLE_AFTER_DAYS = 30;
 
 /**
- * Nobody touched the open task `alias` for `IDLE_AFTER_DAYS`: no change to it and nothing said in its conversation.
- * One that something holds isn't idle: its work stopped on something, an agent of it at work or stopped halfway (its
- * card says since when), an open sub-task or the task it waits on, or the criterion or the other pull request a merge
- * left it in review for, while that is still open (`openOnTask`).
+ * Nobody touched the open task `alias` for `IDLE_AFTER_DAYS`: no change to it and nothing said in its conversation or
+ * in the thread of its newest work, where it goes on (ADR 0334), whoever may read that thread. One that something holds
+ * isn't idle: its work stopped on something, an agent of it at work or stopped halfway (its card says since when), an
+ * open sub-task or the task it waits on, or the criterion or the other pull request a merge left it in review for,
+ * while that is still open (`openOnTask`).
  */
 function idleSql(alias: string): SQL {
   const t = sql.raw(alias);
   const cutoff = sql.raw(`now() - interval '${IDLE_AFTER_DAYS} days'`);
   return sql`(${t}.status not in ('done', 'canceled') and ${t}.updated_at < ${cutoff} and ${t}.blocked is null
     and not exists (select 1 from ${schema.messages} m where ${conversationMessageSql(t)} and m.created_at >= ${cutoff})
+    and not exists (select 1 from (select * from ${schema.agentWorks} n where n.org_id = ${t}.org_id
+        and n.issue_id = ${t}.id order by n.created_at desc limit 1) w
+      join ${schema.messages} m on m.org_id = w.org_id and m.channel_id = w.channel_id
+        and m.thread_id = ${workThreadSql(sql`w`)}
+      where m.created_at >= ${cutoff} and m.deleted_at is null and not ${quietNoticeSql(sql`m.meta`)})
     and not (${t}.status = 'in_progress' and exists (select 1 from ${issueAssignees} ia
       where ia.issue_id = ${t}.id and ia.assignee_type = 'agent'))
     and not exists (select 1 from ${agentRuns} r where r.org_id = ${t}.org_id
@@ -757,10 +765,12 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
     db,
     rows.map((r) => r.id),
   );
-  const [work, works, conversations, idle] = await Promise.all([
+  const [work, { works, conversations }, idle] = await Promise.all([
     workOf(db, rows, assignees),
-    backgroundWorksOf(db, rows, reader),
-    taskConversationSummaries(db, rows),
+    backgroundWorksOf(db, rows, reader).then(async ({ works, threads }) => ({
+      works,
+      conversations: await taskConversationSummaries(db, rows, threads),
+    })),
     idleAmong(db, rows),
   ]);
   const ids = [...new Set(rows.flatMap((r) => r.artifactIds))];
@@ -861,49 +871,88 @@ export function taskAudienceOf(r: IssueRow, tied: Map<string, string[]>): IssueA
     : { mode: "everyone", userIds: [], channelId: null };
 }
 
-/** The newest background work each card tracks (ADR 0121 §4). */
-async function backgroundWorksOf(db: Database, rows: IssueRow[], reader?: string): Promise<Map<string, WorkView>> {
+/**
+ * The newest background work each card tracks (ADR 0121 §4), and the thread it goes on in for the tasks whose
+ * conversation that is (ADR 0334). `here`: the channel an agent asks from, which it reads.
+ */
+async function backgroundWorksOf(
+  db: Database,
+  rows: IssueRow[],
+  reader?: string,
+  here?: string,
+): Promise<{ works: Map<string, WorkView>; threads: Map<string, WorkThreadRef> }> {
   const ids = rows.map((r) => r.id);
-  const out = new Map<string, WorkView>();
-  if (ids.length === 0) return out;
+  const works = new Map<string, WorkView>();
+  const threads = new Map<string, WorkThreadRef>();
+  const orgId = rows[0]?.orgId;
+  if (!orgId) return { works, threads };
   const w = schema.agentWorks;
   const latest = await db
-    .selectDistinctOn([w.issueId], { id: w.id, issueId: w.issueId, orgId: w.orgId })
+    .selectDistinctOn([w.issueId], {
+      id: w.id,
+      issueId: w.issueId,
+      how: w.how,
+      ownThread: w.ownThread,
+      anchorMessageId: w.anchorMessageId,
+      homeThreadId: w.homeThreadId,
+      handedThreadId: w.handedThreadId,
+      everyone: sql<boolean>`(${channels.kind} = 'channel' and ${channels.visibility} = 'public')`,
+      archived: sql<boolean>`${channels.archivedAt} is not null`,
+    })
     .from(w)
+    .innerJoin(channels, eq(channels.id, w.channelId))
     .where(inArray(w.issueId, ids))
     .orderBy(w.issueId, desc(w.createdAt));
-  const orgId = rows[0]?.orgId;
-  if (!orgId || latest.length === 0) return out;
+  if (latest.length === 0) return { works, threads };
   const views = await workViews(
     db,
     orgId,
     latest.map((l) => l.id),
   );
-  const channelOf = new Map(rows.map((r) => [r.id, r.channelId]));
+  const taskOf = new Map(rows.map((r) => [r.id, r]));
   const closed = await dmsClosedTo(
     db,
     reader,
-    [...views.values()].map((v) => v.channelId),
+    [...views.values()].map((v) => v.channelId).filter((id) => id !== here),
   );
   for (const l of latest) {
     const v = views.get(l.id);
-    if (!v || !l.issueId) continue;
+    const task = l.issueId ? taskOf.get(l.issueId) : undefined;
+    if (!v || !task) continue;
     // A card shown to everyone reaches past its work's conversation: what the work asks in there stays in there. So
-    // does a DM's for an administrator, who sees the task and never the DM.
-    const asks = channelOf.get(l.issueId) === v.channelId && !closed.has(v.channelId);
-    out.set(l.issueId, asks ? v : { ...v, question: null, approval: null, threadId: v.homeThreadId });
+    // does a DM's or a code session's for an administrator, who sees the task and never the conversation.
+    const asks = task.channelId === v.channelId && !closed.has(v.channelId);
+    works.set(task.id, asks ? v : { ...v, question: null, approval: null, threadId: v.homeThreadId });
+    // A task limited to some people keeps its own conversation (the channel has others), as one whose channel was
+    // archived does (nobody writes there anymore), and one tied to another conversation, whose readers aren't the
+    // work's. One that goes on in the main timeline is read at its progress card.
+    const rootId = updatesThreadOf(l) ?? (l.how === "handed" ? null : l.anchorMessageId);
+    if (rootId && !l.archived && !task.restricted && (asks || (l.everyone && task.channelId === null)))
+      threads.set(task.id, { channelId: v.channelId, rootId, working: v.state === "working" });
   }
-  return out;
+  return { works, threads };
 }
 
-/** Of `channelIds`, the DMs `reader` isn't in; with no reader, every DM. */
+/** Where the task's conversation goes on for `actor`: the thread its work is in, or its own, made on first use. */
+async function conversationFor(db: Database, actor: IssueActor, issue: IssueRow): Promise<TaskConversationRef> {
+  const { threads } = await backgroundWorksOf(
+    db,
+    [issue],
+    readerOf(actor),
+    actor.type === "agent" ? actor.channelId : undefined,
+  );
+  const at = (await taskConversationSummaries(db, [issue], threads)).get(issue.id);
+  return at ? { channelId: at.channelId, rootId: at.rootId } : ensureTaskConversation(db, issue.id);
+}
+
+/** Of `channelIds`, the DMs and code sessions `reader` isn't in (only members read them); with no reader, all of them. */
 async function dmsClosedTo(db: Database, reader: string | undefined, channelIds: string[]) {
   if (channelIds.length === 0) return new Set<string>();
   const found = await db
     .select({ id: channels.id })
     .from(channels)
     .leftJoin(channelMembers, and(eq(channelMembers.channelId, channels.id), eq(channelMembers.userId, reader ?? "")))
-    .where(and(inArray(channels.id, channelIds), eq(channels.kind, "dm"), isNull(channelMembers.id)));
+    .where(and(inArray(channels.id, channelIds), inArray(channels.kind, ["dm", "code"]), isNull(channelMembers.id)));
   return new Set(found.map((c) => c.id));
 }
 
@@ -1856,7 +1905,7 @@ export async function commentIssue(
   const issue = await findVisible(deps.db, actor, orgId, { id: issueId });
   const uploaded = await ownFiles(deps.db, actor, orgId, options.attachmentIds);
   const files = await withLinked(deps.db, orgId, uploaded, options.linkFileIds);
-  const conversation = await ensureTaskConversation(deps.db, issue.id);
+  const conversation = await conversationFor(deps.db, actor, issue);
   const message = await postInConversation(
     deps,
     actor,
@@ -1963,8 +2012,7 @@ export async function openTaskConversation(
   orgId: string,
   issueId: string,
 ): Promise<TaskConversationRef> {
-  const issue = await findVisible(db, actor, orgId, { id: issueId });
-  return ensureTaskConversation(db, issue.id);
+  return conversationFor(db, actor, await findVisible(db, actor, orgId, { id: issueId }));
 }
 
 /**
@@ -2485,7 +2533,8 @@ async function announceTaken(deps: IssueDeps, issue: IssueRow, card: IssueWorkMe
 
 /**
  * An agent's reply to a task it was asked to implement (trigger `meta.issueId`) goes to the task's conversation,
- * unless it was written there already (ADR 0145: where "Pedir ao" works now; older work threads lived in a DM).
+ * unless it was written there already (ADR 0145: where "Pedir ao" works now; older work threads lived in a DM), or
+ * in the channel whose thread is the task's conversation (ADR 0334).
  */
 export async function mirrorReplyToIssue(
   deps: IssueDeps,
@@ -2494,11 +2543,13 @@ export async function mirrorReplyToIssue(
   text: string,
 ) {
   const [issue] = await deps.db
-    .select({ conversationChannelId: issues.conversationChannelId })
+    .select()
     .from(issues)
     .where(and(eq(issues.id, issueId), eq(issues.orgId, run.orgId)));
   if (!issue || issue.conversationChannelId === run.channelId) return;
-  await commentIssue(deps, { type: "agent", agentId: run.agentId, channelId: run.channelId }, run.orgId, issueId, text);
+  const actor: IssueActor = { type: "agent", agentId: run.agentId, channelId: run.channelId };
+  if ((await conversationFor(deps.db, actor, issue)).channelId === run.channelId) return;
+  await commentIssue(deps, actor, run.orgId, issueId, text);
 }
 
 /**

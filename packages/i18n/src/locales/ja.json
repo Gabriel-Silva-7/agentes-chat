@@ -9523,10 +9523,8 @@
     "unreadElsewhere_other": "未読メッセージのあるタスク{{count}}件は、ここに表示されていません。",
     "conversation": {
       "button": "会話",
-      "toggle_other": "会話、{{count}} 件のメッセージ",
       "title": "タスクの会話",
       "messages_other": "{{count}} 件のメッセージ",
-      "open": "開く",
       "start": "タスクについて話す",
       "close": "会話を閉じる"
     },

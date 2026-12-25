@@ -10257,14 +10257,10 @@
     "unreadElsewhere_other": "{{count}} attività con messaggi non letti non compaiono qui.",
     "conversation": {
       "button": "Conversazione",
-      "toggle_one": "Conversazione, {{count}} messaggio",
-      "toggle_many": "Conversazione, {{count}} messaggi",
-      "toggle_other": "Conversazione, {{count}} messaggi",
       "title": "Conversazione dell'attività",
       "messages_one": "{{count}} messaggio",
       "messages_many": "{{count}} messaggi",
       "messages_other": "{{count}} messaggi",
-      "open": "Apri",
       "start": "Parla dell'attività",
       "close": "Chiudi la conversazione"
     },

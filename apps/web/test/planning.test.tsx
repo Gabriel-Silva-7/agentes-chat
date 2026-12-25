@@ -145,7 +145,7 @@ describe("Issues (board and list)", () => {
     expect(router.state.location.href).not.toContain("open=");
   });
 
-  test("the dialog's bar: #131 and the title, then one ⋯ beside the × with the conversation, its page and Excluir", async () => {
+  test("the dialog's bar: #131 and the title, then one ⋯ beside the × with its page and Excluir", async () => {
     const { router } = await go("issues?open=131");
     const dialog = screen().getByRole("dialog", { name: "Confirmação do agendamento por WhatsApp" });
     const close = dialog.querySelector(".ac-details__close") as HTMLElement;
@@ -159,8 +159,8 @@ describe("Issues (board and list)", () => {
     more.focus();
     await key(more, "Enter");
     const items = within(screen().getByRole("menu")).getAllByRole("menuitem");
-    expect(items.map((m) => m.textContent)).toEqual(["Conversa", "Abrir página da tarefa", "Excluir tarefa"]);
-    await click(items[1] as HTMLElement);
+    expect(items.map((m) => m.textContent)).toEqual(["Abrir página da tarefa", "Excluir tarefa"]);
+    await click(items[0] as HTMLElement);
     await settle(4);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/issues/131`);
   });
@@ -768,20 +768,13 @@ describe("Issue detail", () => {
     expect(history).toContain("Ainda há 2 subtarefas em aberto");
   });
 
-  test("the conversation (variant B): Conversa in the bar's ⋯ opens the thread panel beside the details, chat's own box", async () => {
+  test("the conversation is the task's first tab, with chat's own box", async () => {
     const { api } = await go("issues?open=131");
     const dialog = screen().getByRole("dialog", { name: "Confirmação do agendamento por WhatsApp" });
-    // Where Discussão was: one line that opens it.
-    const summary = within(dialog).getByRole("button", { name: /Conversar sobre a tarefa/ });
-    expect(summary).toBeTruthy();
-    const more = within(dialog).getByRole("button", { name: "Mais opções" });
-    more.focus();
-    await key(more, "Enter");
-    await click(within(screen().getByRole("menu")).getByRole("menuitem", { name: "Conversa" }));
+    expect(within(dialog).getAllByRole("tab")[0]?.textContent).toBe("Conversa");
+    await tab("Conversa");
     await settle(6);
-    expect(dialog.className).toContain("ac-details--side");
-    expect(within(dialog).getByRole("heading", { name: "Conversa da tarefa" })).toBeTruthy();
-    // The chat's composer, never locked while sending; the message shows in the panel, oldest first.
+    // The chat's composer, never locked while sending; the message shows above it, oldest first.
     const box = within(dialog).getByRole("combobox", { name: "Comentar na tarefa · use @ para chamar um agente" });
     await type(box, "Começo amanhã.");
     await act(async () => fireEvent.keyDown(box, { key: "Enter" }));
@@ -792,11 +785,8 @@ describe("Issue detail", () => {
     const posted = (await api.chat.messages(ORG_ID, at?.channelId ?? "", { threadId: at?.rootId })).map((m) => m.body);
     expect(posted.at(-1)).toBe("Começo amanhã.");
     expect(within(dialog).getByText("Começo amanhã.")).toBeTruthy();
-    // Its root stands for the task: never drawn in the panel.
+    // Its root stands for the task: never drawn in the conversation.
     expect(within(dialog).queryByText(/^Task #131/)).toBeNull();
-    // Closing the panel gives the details their width back.
-    await click(within(dialog).getByRole("button", { name: "Fechar a conversa" }));
-    expect(dialog.className).not.toContain("ac-details--side");
   });
 
   test("a card with new replies counts its messages among its facts; a turn live in it is the card's one state", async () => {
@@ -838,7 +828,7 @@ describe("Issue detail", () => {
     const at = await api.issues.conversation(ORG_ID, (await api.issues.get(ORG_ID, 131)).id);
     const said = await api.chat.post(ORG_ID, at.channelId, { body: "Olhem isto", threadId: at.rootId });
     await go(`issues/131?m=${said.id}`, api);
-    expect(screen().getByRole("complementary", { name: "Conversa da tarefa" })).toBeTruthy();
+    expect(screen().getByRole("tab", { name: "Conversa" }).getAttribute("aria-selected")).toBe("true");
     expect(screen().getByText("Olhem isto")).toBeTruthy();
   });
 

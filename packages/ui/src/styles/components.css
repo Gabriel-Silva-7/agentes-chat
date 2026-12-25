@@ -3815,6 +3815,10 @@ html:not([data-pointer]) .ac-pill:has(:focus-visible) .ac-check {
   flex-direction: column;
   gap: var(--form-gap);
 }
+.ac-tabpanel--fill {
+  flex: 1 1 auto;
+  min-height: 0;
+}
 .ac-tabpanel[hidden] {
   display: none;
 }

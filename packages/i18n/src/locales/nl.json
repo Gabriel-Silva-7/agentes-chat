@@ -9939,12 +9939,9 @@
     "unreadElsewhere_other": "{{count}} taken met ongelezen berichten staan hier niet.",
     "conversation": {
       "button": "Gesprek",
-      "toggle_one": "Gesprek, {{count}} bericht",
-      "toggle_other": "Gesprek, {{count}} berichten",
       "title": "Gesprek over de taak",
       "messages_one": "{{count}} bericht",
       "messages_other": "{{count}} berichten",
-      "open": "Openen",
       "start": "Praat over de taak",
       "close": "Gesprek sluiten"
     },

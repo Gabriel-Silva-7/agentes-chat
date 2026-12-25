@@ -10191,14 +10191,10 @@
     "unreadElsewhere_other": "{{count}} tareas con mensajes sin leer no aparecen aquí.",
     "conversation": {
       "button": "Conversación",
-      "toggle_one": "Conversación, {{count}} mensaje",
-      "toggle_many": "Conversación, {{count}} mensajes",
-      "toggle_other": "Conversación, {{count}} mensajes",
       "title": "Conversación de la tarea",
       "messages_one": "{{count}} mensaje",
       "messages_many": "{{count}} mensajes",
       "messages_other": "{{count}} mensajes",
-      "open": "Abrir",
       "start": "Hablar sobre la tarea",
       "close": "Cerrar la conversación"
     },

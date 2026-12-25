@@ -283,7 +283,7 @@ export function unreadElsewhere(unread: readonly UnreadTask[] | undefined, shown
 export const taskConversationOf = (meta: Record<string, unknown> | null | undefined) => workRef(meta?.taskConversation);
 
 /**
- * The conversation line of a task's card and of its dialog's summary: who took part (the first three), how many
+ * The conversation line of a task's screen on the phone: who took part (the first three), how many
  * messages, and an agent at work or when it last moved. Null for a task nobody wrote in yet.
  */
 export function conversationLine(i: Pick<Issue, "conversation">) {
@@ -291,3 +291,7 @@ export function conversationLine(i: Pick<Issue, "conversation">) {
   if (!c || c.count === 0) return null;
   return { count: c.count, people: c.participants.slice(0, 3), working: c.working, lastAt: c.lastAt };
 }
+
+/** Its conversation is the one its background work goes on in, not another one of the task's own. */
+export const conversationIsWork = (i: Pick<Issue, "conversation" | "backgroundWork">) =>
+  Boolean(i.backgroundWork && i.conversation?.channelId === i.backgroundWork.channelId);

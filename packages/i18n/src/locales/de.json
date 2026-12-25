@@ -9898,12 +9898,9 @@
     "unreadElsewhere_other": "{{count}} Aufgaben mit ungelesenen Nachrichten werden hier nicht angezeigt.",
     "conversation": {
       "button": "Unterhaltung",
-      "toggle_one": "Unterhaltung, {{count}} Nachricht",
-      "toggle_other": "Unterhaltung, {{count}} Nachrichten",
       "title": "Unterhaltung zur Aufgabe",
       "messages_one": "{{count}} Nachricht",
       "messages_other": "{{count}} Nachrichten",
-      "open": "Öffnen",
       "start": "Über die Aufgabe sprechen",
       "close": "Unterhaltung schließen"
     },

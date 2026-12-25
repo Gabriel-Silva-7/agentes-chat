@@ -9845,12 +9845,9 @@
     "unreadElsewhere_other": "Okunmamış mesajı olan {{count}} görev burada görünmüyor.",
     "conversation": {
       "button": "Sohbet",
-      "toggle_one": "Sohbet, {{count}} mesaj",
-      "toggle_other": "Sohbet, {{count}} mesaj",
       "title": "Görev sohbeti",
       "messages_one": "{{count}} mesaj",
       "messages_other": "{{count}} mesaj",
-      "open": "Aç",
       "start": "Görev hakkında konuş",
       "close": "Sohbeti kapat"
     },

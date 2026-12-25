@@ -10239,14 +10239,10 @@
     "unreadElsewhere_other": "{{count}} tâches avec des messages non lus n'apparaissent pas ici.",
     "conversation": {
       "button": "Conversation",
-      "toggle_one": "Conversation, {{count}} message",
-      "toggle_many": "Conversation, {{count}} messages",
-      "toggle_other": "Conversation, {{count}} messages",
       "title": "Conversation de la tâche",
       "messages_one": "{{count}} message",
       "messages_many": "{{count}} messages",
       "messages_other": "{{count}} messages",
-      "open": "Ouvrir",
       "start": "Parler de la tâche",
       "close": "Fermer la conversation"
     },

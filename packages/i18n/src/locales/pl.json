@@ -10584,16 +10584,11 @@
     "unreadElsewhere_other": "{{count}} zadania z nieprzeczytanymi wiadomościami tu nie widać.",
     "conversation": {
       "button": "Rozmowa",
-      "toggle_one": "Rozmowa, {{count}} wiadomość",
-      "toggle_few": "Rozmowa, {{count}} wiadomości",
-      "toggle_many": "Rozmowa, {{count}} wiadomości",
-      "toggle_other": "Rozmowa, {{count}} wiadomości",
       "title": "Rozmowa o zadaniu",
       "messages_one": "{{count}} wiadomość",
       "messages_few": "{{count}} wiadomości",
       "messages_many": "{{count}} wiadomości",
       "messages_other": "{{count}} wiadomości",
-      "open": "Otwórz",
       "start": "Porozmawiaj o zadaniu",
       "close": "Zamknij rozmowę"
     },

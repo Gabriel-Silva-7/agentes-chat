@@ -24003,12 +24003,6 @@
   "issues.conversation.button": {
     "value": "Conversation"
   },
-  "issues.conversation.toggle": {
-    "value": {
-      "one": "Conversation, {{count}} message",
-      "other": "Conversation, {{count}} messages"
-    }
-  },
   "issues.conversation.title": {
     "value": "Task conversation"
   },
@@ -24017,9 +24011,6 @@
       "one": "{{count}} message",
       "other": "{{count}} messages"
     }
-  },
-  "issues.conversation.open": {
-    "value": "Open"
   },
   "issues.conversation.start": {
     "value": "Talk about the task"

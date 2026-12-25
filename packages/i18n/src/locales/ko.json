@@ -9520,10 +9520,8 @@
     "unreadElsewhere_other": "읽지 않은 메시지가 있는 작업 {{count}}개가 여기에 보이지 않아요.",
     "conversation": {
       "button": "대화",
-      "toggle_other": "대화, 메시지 {{count}}개",
       "title": "작업 대화",
       "messages_other": "메시지 {{count}}개",
-      "open": "열기",
       "start": "작업에 대해 이야기하기",
       "close": "대화 닫기"
     },

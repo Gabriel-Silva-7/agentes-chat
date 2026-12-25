@@ -10545,16 +10545,11 @@
     "unreadElsewhere_other": "{{count}} задачи с непрочитанными сообщениями здесь не показаны.",
     "conversation": {
       "button": "Обсуждение",
-      "toggle_one": "Обсуждение, {{count}} сообщение",
-      "toggle_few": "Обсуждение, {{count}} сообщения",
-      "toggle_many": "Обсуждение, {{count}} сообщений",
-      "toggle_other": "Обсуждение, {{count}} сообщения",
       "title": "Обсуждение задачи",
       "messages_one": "{{count}} сообщение",
       "messages_few": "{{count}} сообщения",
       "messages_many": "{{count}} сообщений",
       "messages_other": "{{count}} сообщения",
-      "open": "Открыть",
       "start": "Обсудить задачу",
       "close": "Закрыть обсуждение"
     },

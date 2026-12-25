@@ -866,7 +866,6 @@
       "issues.agentRole",
       "issues.conversation.button",
       "issues.conversation.messages",
-      "issues.conversation.toggle",
       "issues.description",
       "issues.display.field.pullRequest",
       "issues.pr",
