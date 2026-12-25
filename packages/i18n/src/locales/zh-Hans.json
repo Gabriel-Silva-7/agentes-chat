@@ -23701,6 +23701,7 @@
       "stopped": "被你停止",
       "stoppedBy": "被 {{name}} 停止",
       "failed": "未能完成",
+      "noCredit": "余额不足，已停止",
       "returnCanceled": "跟进已取消",
       "returnCanceledYou": "你取消了跟进",
       "returnCanceledBy": "{{name}} 取消了跟进"

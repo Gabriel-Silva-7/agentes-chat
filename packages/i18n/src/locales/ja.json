@@ -23519,6 +23519,7 @@
       "stopped": "あなたが停止",
       "stoppedBy": "{{name}}が停止",
       "failed": "完了できませんでした",
+      "noCredit": "クレジット切れで停止",
       "returnCanceled": "フォローアップを取り消し済み",
       "returnCanceledYou": "あなたがフォローアップを取り消しました",
       "returnCanceledBy": "{{name}}がフォローアップを取り消しました"

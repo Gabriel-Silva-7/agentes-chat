@@ -24987,6 +24987,7 @@
       "stopped": "La detuviste",
       "stoppedBy": "{{name}} la detuvo",
       "failed": "No pudo terminar",
+      "noCredit": "Se detuvo, sin crédito",
       "returnCanceled": "Seguimiento cancelado",
       "returnCanceledYou": "Cancelaste el seguimiento",
       "returnCanceledBy": "Seguimiento cancelado por {{name}}"

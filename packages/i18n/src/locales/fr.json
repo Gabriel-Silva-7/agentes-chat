@@ -25136,6 +25136,7 @@
       "stopped": "Vous l'avez arrêtée",
       "stoppedBy": "{{name}} l'a arrêtée",
       "failed": "N'a pas abouti",
+      "noCredit": "Arrêtée, plus de crédit",
       "returnCanceled": "Suivi annulé",
       "returnCanceledYou": "Vous avez annulé le suivi",
       "returnCanceledBy": "Suivi annulé par {{name}}"

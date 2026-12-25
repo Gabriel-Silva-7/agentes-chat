@@ -25788,6 +25788,7 @@ export const ptBR = {
       stopped: "Você parou",
       stoppedBy: "{{name}} parou",
       failed: "Não conseguiu",
+      noCredit: "Parou, sem crédito",
       /** A return that won't come: canceled by its time (the agent or the person left), by you, by someone. */
       returnCanceled: "Retorno cancelado",
       returnCanceledYou: "Você cancelou o retorno",

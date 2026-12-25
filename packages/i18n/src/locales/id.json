@@ -23620,6 +23620,7 @@
       "stopped": "Kamu menghentikannya",
       "stoppedBy": "Dihentikan oleh {{name}}",
       "failed": "Tidak bisa selesai",
+      "noCredit": "Berhenti, saldo habis",
       "returnCanceled": "Tindak lanjut dibatalkan",
       "returnCanceledYou": "Kamu membatalkan tindak lanjut",
       "returnCanceledBy": "Tindak lanjut dibatalkan oleh {{name}}"

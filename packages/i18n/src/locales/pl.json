@@ -25853,6 +25853,7 @@
       "stopped": "Zatrzymane przez ciebie",
       "stoppedBy": "Zatrzymane przez: {{name}}",
       "failed": "Nie udało się skończyć",
+      "noCredit": "Przerwane, brak środków",
       "returnCanceled": "Follow-up anulowany",
       "returnCanceledYou": "Anulowano follow-up",
       "returnCanceledBy": "Follow-up anulowany przez: {{name}}"

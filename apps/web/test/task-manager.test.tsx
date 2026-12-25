@@ -21,7 +21,7 @@ import type {
   WorkingRun,
 } from "@agenteschat/client";
 import { keys, TASK_MANAGER_POLL_MS } from "@agenteschat/client";
-import { formatTime, keepWhole } from "@agenteschat/client/lib/format";
+import { formatTime, formatWeekday, keepWhole } from "@agenteschat/client/lib/format";
 import { usageWhenShort } from "@agenteschat/client/lib/plan-usage";
 import { applyStyles, seen, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
@@ -772,6 +772,53 @@ describe("the task manager page", () => {
     expect(panel.textContent).toContain("Lodi parou o Atlas");
     // Stopped at my word: no reason to add after the stop.
     expect(within(panel).queryByRole("textbox")).toBeNull();
+  });
+
+  describe("what a lack of credit stopped", () => {
+    const stopped = (runId: string, over: Partial<EndedTask> = {}) =>
+      ended({ runId, agentId: ADA_ID, status: "failed", label: runId, stopped: "credit", canContinue: true, ...over });
+    const calls = (state: ReturnType<typeof seedState>) =>
+      state.calls.filter((c) => c.method === "working.continueTasks").map((c) => c.args[1]);
+    const rowOf = (label: string) =>
+      [...document.querySelectorAll<HTMLElement>(".tm-row--ended")].find((r) => r.textContent?.includes(label));
+
+    test("the list opens by itself; each row says why and goes on, and the heading takes them all", async () => {
+      const view = busy();
+      view.ended.push(stopped("Notas"), stopped("Fatura"), stopped("Alheia", { canContinue: false }));
+      const state = seedState({ taskManager: view });
+      await open(state, "task-manager");
+      expect(
+        screen()
+          .getByRole("button", { name: /Terminadas hoje/ })
+          .getAttribute("aria-expanded"),
+      ).toBe("true");
+      expect(rowOf("Notas")?.textContent).toContain("Parou, sem crédito");
+      // Someone else's says why too, with its time and no button.
+      expect(rowOf("Alheia")?.textContent).toContain("Parou, sem crédito");
+      expect(within(rowOf("Alheia") as HTMLElement).queryByRole("button", { name: /Continuar/ })).toBeNull();
+      expect(rowOf("Alheia")?.querySelector(".tm-cell--time")).not.toBeNull();
+
+      await click(within(rowOf("Notas") as HTMLElement).getByRole("button", { name: "Continuar: Notas" }));
+      await settle(4);
+      await click(screen().getByRole("button", { name: "Continuar todas (2)" }));
+      await settle(4);
+      expect(calls(state)).toEqual([["Notas"], ["Notas", "Fatura"]]);
+    });
+
+    test("one from the days before is in the same list, which no longer says today; alone, no button for all", async () => {
+      const before = ago(4 * 24 * 60);
+      const view = busy();
+      view.stoppedEarlier = [stopped("Antiga", { startedAt: before, finishedAt: before })];
+      const state = seedState({ taskManager: view });
+      await open(state, "task-manager");
+      expect(screen().queryByRole("button", { name: /Terminadas hoje/ })).toBeNull();
+      expect(screen().getByRole("button", { name: /Encerradas/ }).textContent).toContain("3");
+      expect(rowOf("Antiga")?.querySelector(".tm-hit__state")?.textContent).toBe(formatWeekday("pt-BR", before));
+      expect(screen().queryByRole("button", { name: /Continuar todas/ })).toBeNull();
+      await click(within(rowOf("Antiga") as HTMLElement).getByRole("button", { name: "Antiga" }));
+      await settle(4);
+      expect(screen().getByRole("complementary", { name: "Antiga" }).textContent).toContain("Parou, sem crédito");
+    });
   });
 
   test("a finished row opens its panel like one still on: how it ended, how long as people say it, its message", async () => {

@@ -24218,6 +24218,7 @@
       "stopped": "Siz durdurdunuz",
       "stoppedBy": "{{name}} durdurdu",
       "failed": "Bitirilemedi",
+      "noCredit": "Durdu, kredi bitti",
       "returnCanceled": "Takip iptal edildi",
       "returnCanceledYou": "Takibi iptal ettiniz",
       "returnCanceledBy": "Takibi {{name}} iptal etti"

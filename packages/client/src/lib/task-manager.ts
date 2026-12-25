@@ -658,16 +658,18 @@ export const endedState = (e: Pick<EndedTask, "status">): "done" | "stopped" | "
   e.status === "done" ? "done" : e.status === "canceled" ? "stopped" : "failed";
 
 /**
- * How a task ended, in words: done, couldn't finish, or stopped: "You stopped it" only for who stopped it, the name of
- * anyone else or of the agent that stopped it at their word (`agentName`), and a plain "Stopped" when no person did.
+ * How a task ended, in words: done, couldn't finish, stopped for lack of credit, or stopped: "You stopped it" only for
+ * who stopped it, the name of anyone else or of the agent that stopped it at their word (`agentName`), and a plain
+ * "Stopped" when no person did.
  */
 export function endedText(
   t: TFunction,
-  task: Pick<EndedTask, "status" | "stoppedBy">,
+  task: Pick<EndedTask, "status" | "stoppedBy" | "stopped">,
   meId: string | null | undefined,
   agentName: (id: string) => string | undefined = () => undefined,
 ): string {
   const state = endedState(task);
+  if (task.stopped === "credit") return t("taskManager.ended.noCredit");
   if (state === "done") return t("taskManager.ended.done");
   if (state === "failed") return t("taskManager.ended.failed");
   const by = task.stoppedBy;

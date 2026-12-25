@@ -1193,6 +1193,8 @@ export interface Transcript {
    * (the model brain reads it at the end of `messages`). Taken by the first turn.
    */
   continued?: { prompt: string };
+  /** It goes on from another run's conversation, which had worked before this one's first step (`didWork`). */
+  goesOn?: true;
   /** The GitHub repository this run last worked in (`owner/name`), for "Trabalhando em" and Atividade. */
   repo?: string;
   /** A GitHub repository the run was refused (not in the agent's list): Atividade offers to add it. */
@@ -10549,6 +10551,7 @@ const withFallback = (t: Transcript, meta: Record<string, unknown> | undefined) 
  */
 export function continuedTranscript(stopped: Transcript, line: string, cut = false): Transcript {
   const t: Transcript = {
+    goesOn: true,
     system: stopped.system,
     messages: structuredClone(stopped.messages),
     ...(stopped.savedTools ? { savedTools: structuredClone(stopped.savedTools) } : {}),

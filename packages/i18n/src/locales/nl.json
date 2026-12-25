@@ -24477,6 +24477,7 @@
       "stopped": "Door jou gestopt",
       "stoppedBy": "Door {{name}} gestopt",
       "failed": "Niet afgemaakt",
+      "noCredit": "Gestopt, tegoed op",
       "returnCanceled": "Opvolging geannuleerd",
       "returnCanceledYou": "Je hebt de opvolging geannuleerd",
       "returnCanceledBy": "Opvolging geannuleerd door {{name}}"

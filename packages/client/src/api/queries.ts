@@ -10867,7 +10867,7 @@ export function useStopTasks(orgId: string) {
   });
 }
 
-/** Continuar agora on runs paused near a limit (the task manager's line over them). */
+/** Continues runs paused near a limit (the task manager's line over them) or stopped for lack of credit. */
 export function useContinueTasks(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();

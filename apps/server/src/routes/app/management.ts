@@ -14,8 +14,8 @@ import {
   cancelRun,
   canTalkTo,
   canViewCost,
-  continuePausedRuns,
   continueRun,
+  continueTasks,
   editorsOf,
   GIF_RATINGS,
   getMembership,
@@ -111,6 +111,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { CallPace } from "./call-schemas";
 import {
   type AppDeps,
+  aiStatusDeps,
   body,
   createAppRouter,
   errors,
@@ -648,6 +649,11 @@ const EndedTask = z
         agentId: z.string().optional().openapi({ description: "The agent that stopped it at their word." }),
       })
       .nullable(),
+    stopped: z.enum(["credit"]).nullable().openapi({ description: "`credit`: it stopped for lack of credit." }),
+    canContinue: z.boolean().openapi({
+      description:
+        "You may continue it (`POST …/task-manager/continue`). False too for one it can't take on: already made up for, its message deleted, its agent archived, its task finished, asked by another agent, or a routine's run that had acted.",
+    }),
   })
   .openapi("EndedTask");
 
@@ -655,6 +661,10 @@ const TaskManagerView = z
   .object({
     tasks: z.array(ManagedTask),
     ended: z.array(EndedTask),
+    stoppedEarlier: z.array(EndedTask).openapi({
+      description:
+        "What stopped for lack of credit in the last 7 days that you may continue and `ended` leaves out: before `since`, or past its maximum.",
+    }),
     hidden: z
       .object({
         total: z.number().int(),
@@ -2030,9 +2040,9 @@ export function managementRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/task-manager/continue",
       tags: ["Usage"],
       security,
-      summary: "Continuar agora on several runs paused near a limit (ADR 0118): each goes on until that window resets",
+      summary: "Continue several tasks: paused near a limit (ADR 0118), or stopped for lack of credit",
       description:
-        "For who may press it on each run's card or routine (`wait.canContinue`). Runs that moved on are skipped. Refused for every run, the first refusal comes back: 403 `run.answer_forbidden`, or 409 `run.continue_extra_off` / `run.continue_extra_used_up` when going on would pass the plan without paid extra usage.",
+        "For who may press it on each run's card or routine (`wait.canContinue`, or `canContinue` of one that ended). A paused run goes on until its window resets; one that stopped for lack of credit starts again on the message that asked, or goes on from what it had done, and a routine's that had done nothing runs again now. 403 `org.paused` while the workspace is still on hold. Runs that moved on are skipped. Refused for every run, the first refusal comes back: 403 `run.answer_forbidden`, or 409 `run.continue_extra_off` / `run.continue_extra_used_up` when going on would pass the plan without paid extra usage.",
       request: {
         params: OrgParams,
         body: {
@@ -2045,7 +2055,12 @@ export function managementRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId } = c.req.valid("param");
       const { runIds } = c.req.valid("json");
-      const out = await continuePausedRuns({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, runIds);
+      const out = await continueTasks(
+        { ...aiStatusDeps(deps), db, pubsub: adapters.pubsub },
+        c.get("user").id,
+        orgId,
+        runIds,
+      );
       if (out.continued > 0) deps.wakeWorkers?.();
       return c.json(out, 200);
     },

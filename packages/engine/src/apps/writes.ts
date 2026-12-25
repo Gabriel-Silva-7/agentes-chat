@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { AgentDeletionDeps } from "../agent-deletion";
 import type { AgentProxyDeps } from "../agent-proxies";
 import { getAgent, listAgents } from "../agents";
+import type { AiStatusDeps } from "../ai-status";
 import type { ArtifactDeps } from "../artifacts";
 import { recordAudit } from "../audit";
 import type { CustomDeps } from "../connectors/custom";
@@ -230,6 +231,8 @@ export interface AppsServices {
   live: () => LiveDocs;
   storage: () => StorageDeps;
   hub: MachineCaller | null;
+  /** Whether an agent can think now (`aiStatusDeps`). */
+  ai: () => AiStatusDeps;
   vault: VaultDeps;
   databases: DatabaseDeps;
   proxies: AgentProxyDeps;

@@ -23511,6 +23511,7 @@
       "stopped": "내가 중지함",
       "stoppedBy": "{{name}}이(가) 중지함",
       "failed": "끝내지 못함",
+      "noCredit": "크레딧 부족으로 멈춤",
       "returnCanceled": "후속 확인 취소됨",
       "returnCanceledYou": "내가 후속 확인을 취소함",
       "returnCanceledBy": "{{name}}이(가) 후속 확인을 취소함"

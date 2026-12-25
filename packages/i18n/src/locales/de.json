@@ -24299,6 +24299,7 @@
       "stopped": "Von dir gestoppt",
       "stoppedBy": "Von {{name}} gestoppt",
       "failed": "Nicht geschafft",
+      "noCredit": "Gestoppt, kein Guthaben",
       "returnCanceled": "Rückmeldung abgesagt",
       "returnCanceledYou": "Du hast die Rückmeldung abgesagt",
       "returnCanceledBy": "Rückmeldung abgesagt von {{name}}"

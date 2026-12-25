@@ -37,7 +37,14 @@ import { actionCardDeps } from "./app/actions";
 import { endpointNet } from "./app/agents";
 import { disconnectConnection } from "./app/connectors";
 import { customDepsOf } from "./app/connectors-custom";
-import { type AppDeps, hookConfig, keyTester, routineConnectorDeps, routineHookDeps } from "./app/context";
+import {
+  type AppDeps,
+  aiStatusDeps,
+  hookConfig,
+  keyTester,
+  routineConnectorDeps,
+  routineHookDeps,
+} from "./app/context";
 import { integrationDepsOf } from "./app/integration-apps";
 import { mailDepsOf } from "./app/mail";
 import { pluginDepsOf } from "./app/plugins";
@@ -395,6 +402,7 @@ function appsServices(deps: AppDeps): AppsServices {
     live: () => needs(extras?.live, "live files"),
     storage: () => needs(extras?.storage, "storage"),
     hub,
+    ai: () => aiStatusDeps(deps),
     vault: vaultDepsOf(deps),
     databases: { db, keyWrappers, databases: adapters.databases, resolveHost: extras?.resolveHost },
     proxies: { db, keyWrappers, pubsub, hub: hub ?? undefined, resolveHost: extras?.resolveHost },
