@@ -1,4 +1,4 @@
-import type { PubSub } from "@agenteschat/adapters";
+import { isUuid, type PubSub } from "@agenteschat/adapters";
 import {
   and,
   asc,
@@ -1154,7 +1154,7 @@ export async function postWorkUpdate(
         ok: false as const,
         quiet: true,
         reason:
-          "Not posted: nothing runs in the background here, so there is no update to give. Say it in your reply (call work_in_background first for long work).",
+          "Not posted: this run isn't background work, so there is no update to give. Say it in your reply (call work_in_background first for long work).",
       };
     const [locked] = await tx.select().from(agentWorks).where(eq(agentWorks.id, work.id)).for("update");
     if (!locked || (locked.status !== "live" && locked.status !== "queued"))
@@ -2204,6 +2204,7 @@ export async function returnedToWork(db: Executor, run: AgentRun, target: string
  * never reaches the work, which acts on its asker's access: it waits on the work's anchor (`heldAsks`) and its end
  * gives them a follow-up of their own, with their own access (`queueWorkFollowUp`). `kept`: their names. `paused`:
  * the work's run is parked on usage or waits on an open request (`workHold`), so it reads them only when it goes on.
+ * `gone`: no live work of the agent's here has that id.
  */
 export async function steerWork(
   deps: { db: Database; pubsub?: PubSub },
@@ -2214,13 +2215,15 @@ export async function steerWork(
   workId: string,
 ): Promise<
   | { ok: true; delivered: number; kept: string[]; paused: Awaited<ReturnType<typeof workHold>> }
-  | { ok: false; reason: string }
+  | { ok: false; reason: string; gone?: true }
 > {
+  const notHere = { ok: false as const, gone: true as const, reason: NO_SUCH_WORK };
+  const ended = { ok: false as const, gone: true as const, reason: "That work already ended." };
+  if (!isUuid(workId)) return notHere;
   const [work] = await deps.db
     .select()
     .from(agentWorks)
     .where(and(eq(agentWorks.orgId, from.orgId), eq(agentWorks.id, workId)));
-  const notHere = { ok: false as const, reason: "No background work of yours here has that id." };
   if (!work || work.agentId !== from.agentId) return notHere;
   // Elsewhere: only one the person behind this run asked for, in a conversation they read (`liveWorksHere`).
   if (work.channelId !== from.channelId) {
@@ -2228,14 +2231,14 @@ export async function steerWork(
     if (!personId || personId !== work.requestedByUserId) return notHere;
     if (!(await liveWorksHere(deps.db, from, personId)).some((w) => w.id === work.id)) return notHere;
   }
-  if (work.status !== "live" && work.status !== "queued") return { ok: false, reason: "That work already ended." };
+  if (work.status !== "live" && work.status !== "queued") return ended;
   const [target] = await deps.db
     .select(runColumns)
     .from(agentRuns)
     .where(and(eq(agentRuns.orgId, from.orgId), eq(agentRuns.workId, work.id)))
     .orderBy(desc(agentRuns.createdAt))
     .limit(1);
-  if (!target) return { ok: false, reason: "That work already ended." };
+  if (!target) return ended;
   const ids = [from.triggerMessageId, ...from.pendingMessageIds];
   const people = await deps.db
     .select({
@@ -2291,7 +2294,7 @@ export async function steerWork(
       await markPassedOn(tx, from.orgId, m.id, work.id, asker ? target.id : undefined);
       return true;
     });
-    if (!taken) return { ok: false, reason: "That work already ended." };
+    if (!taken) return ended;
     // Passed on: this run doesn't answer it as its own.
     await deps.db
       .update(agentRuns)
@@ -2309,12 +2312,22 @@ export async function steerWork(
   return { ok: true, delivered, kept: [...kept], paused: await workHold(deps.db, { ...target, ...wait }) };
 }
 
+export const NO_SUCH_WORK = "No background work of yours here has that id.";
+
+/** What an agent reads after a call named a work that isn't live here (`workId`): which ones are, if any. */
+export async function liveWorksNote(db: Executor, run: AgentRun | RunRow, workId: string) {
+  const live = await liveWorksHere(db, run, (await runAuthority(db, run)).personId);
+  const ids = live.map((w) => w.id).filter((id) => id !== workId);
+  return ids.length > 0 ? `Live here now: ${ids.join(", ")}.` : "You have no background work going here now.";
+}
+
 /** A stop, like a change of scope, must match the person's direct reply. cancelRun checks who may stop it. */
 export async function workRunId(
   db: Executor,
   from: Pick<AgentRun, "orgId" | "agentId" | "triggerMessageId" | "pendingMessageIds">,
   workId: string,
 ) {
+  if (!isUuid(workId)) return null;
   const { orgId, agentId } = from;
   const [other] = await db
     .select({ id: messages.id })

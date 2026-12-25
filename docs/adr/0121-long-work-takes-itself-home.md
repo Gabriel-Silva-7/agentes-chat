@@ -191,6 +191,13 @@ another agent handed it) was never heard by it, and the agent went on with the o
   reaches that work's run at its next step (`deliverNoticeToRun`), not a second run beside it. A work held on a decision
   (its own merge's approval) still gets one: that run reads nothing new until the decision comes.
 
+## Addendum 2026-12-25: a work's tool called after it left the list answers
+
+`steer_work` and `stop_work` are listed while a live work is there, so a work that ended while the agent thought, or the
+run's own move to the background, took away tools its prompt had just named: the call came back as an unknown tool. A
+call now finds the four tools whatever is listed (`ListedFor.calling`), on every brain, and each says why it doesn't
+apply and what to do instead. `withdraw_request`, listed only while a request is open, does the same.
+
 ## Addendum (2026-12-20): Continuar after a step limit is gone
 
 By ADR 0015 (addendum "no step limit"): `continuableEnd` is true only for a person's stop and for a work its AI provider cut off. A reply that carries `meta.stepLimit` from before is a plain past line and cannot be continued (`run.not_continuable`).

@@ -112,10 +112,10 @@ export function createWithdrawRequestToolSource(deps: { pubsub?: PubSub } = {}):
   };
   return {
     name: "withdraw-request",
-    async tools(ctx) {
+    async tools(ctx, listed) {
       // A routine's background run keeps to its task, as in its context.
       if (ctx.background) return [];
-      return (await hasOpenRequest(ctx.db, ctx)) ? [tool] : [];
+      return listed?.calling || (await hasOpenRequest(ctx.db, ctx)) ? [tool] : [];
     },
   };
 }

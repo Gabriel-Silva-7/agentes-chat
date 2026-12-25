@@ -992,8 +992,14 @@ export function createToolGateway(deps: {
   /**
    * Every source's tools, by name. `authority`: who is behind the run, as this listing or call reads it anyway, handed
    * to the sources (`ListedFor`) so none reads the run again. `claimed`: the run itself, when the caller just read it.
+   * `calling`: read to run a call (`ListedFor.calling`).
    */
-  async function allTools(ctx: ToolContext, authority?: Promise<RunAuthority | null>, claimed?: RunRow) {
+  async function allTools(
+    ctx: ToolContext,
+    authority?: Promise<RunAuthority | null>,
+    claimed?: RunRow,
+    calling?: true,
+  ) {
     const byName = new Map<string, ToolDefinition>();
     let mission: ReturnType<typeof missionOfRun> | undefined;
     let sandbox: ReturnType<typeof getSandboxSettings> | undefined;
@@ -1004,6 +1010,7 @@ export function createToolGateway(deps: {
       ? {
           authority,
           claimed,
+          calling,
           mission: () => (mission ??= missionOfRun(ctx)),
           sandbox: () => (sandbox ??= getSandboxSettings(ctx.db, ctx.orgId)),
           profiles: () => (profiles ??= browserProfilesFor(ctx.db, ctx.orgId, ctx.agentId)),
@@ -1915,7 +1922,7 @@ export function createToolGateway(deps: {
       // for the sources too.
       const behind = authorityOf(ctx);
       const [all, authority, [level, rules], sealed] = await Promise.all([
-        allTools(ctx, behind, ctx.readRun),
+        allTools(ctx, behind, ctx.readRun, true),
         behind,
         levelAndWholeToolRules(ctx, ctx.runId !== ""),
         ctx.runId ? runConfidentiality(ctx.db, ctx.orgId, ctx.runId) : null,

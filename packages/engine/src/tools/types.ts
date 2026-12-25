@@ -425,6 +425,12 @@ export interface ListedFor {
   authority: Promise<RunAuthority | null>;
   /** The run as its claim returned it (its executor's first listing), or as the bridge's frame just read it. */
   claimed?: RunRow;
+  /**
+   * The tools are read to run a call, not to list them. What is listed changes while an agent works, and its program or
+   * its earlier turns may still name what it had: a source gives a tool it stopped listing too, and the tool says why it
+   * doesn't apply now and what to do instead.
+   */
+  calling?: true;
   /** `missionOfRun`, `getSandboxSettings` and `browserProfilesFor`, read when a source first asks, once for all. */
   mission?(): Promise<RunMission | null>;
   sandbox?(): Promise<SandboxSettings>;
