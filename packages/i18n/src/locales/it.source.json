@@ -54820,6 +54820,15 @@
   "chat.body.brain_unavailable_outdated": {
     "value": "The program on my computer needs an update before {{brain}} can answer. I'll answer once it's updated."
   },
+  "chat.body.brain_update_app": {
+    "value": "The new version of the agentes.chat app fixes this. To update it, open the app's settings on {{computer}} and go to Updates."
+  },
+  "chat.body.brain_update_command": {
+    "value": "The new version of the agentes.chat program fixes this. To update it, run `agentes-runner update` on {{computer}}."
+  },
+  "chat.body.brain_update_installer": {
+    "value": "The new version of the agentes.chat program fixes this. To update it, run the install command on {{computer}} again, as root."
+  },
   "chat.body.brain_unavailable_plan_owner": {
     "value": "{{brain}} would think with a plan that isn't my owner's, so I won't use it. Connect my owner's account on my page."
   },
