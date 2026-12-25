@@ -76,6 +76,10 @@ const requireNameFree = (groups: { id: string; name: string }[], name: string, s
     });
 };
 
+/** Held to the end of the transaction by whoever sets a name, so two at once never take the same (`requireNameFree`). */
+const lockNames = (tx: Executor, orgId: string) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`agent-groups:${orgId}`}))`);
+
 /** `item` at `index` among `others` (clamped to the ends). */
 const placeAt = <T>(others: T[], item: T, index: number) => {
   const at = Math.max(0, Math.min(others.length, Math.trunc(index)));
@@ -253,6 +257,7 @@ export async function createAgentGroup(
   if (channelIds.length) await requireChannels(deps.db, orgId, channelIds, { userId, membership });
   const look = await lookOf(deps.db, orgId, { color: input.color, icon: input.icon });
   await deps.db.transaction(async (tx) => {
+    await lockNames(tx, orgId);
     const groups = await groupRows(tx, orgId);
     if (groups.length >= MAX_GROUPS) {
       throw new ValidationError(`A workspace holds at most ${MAX_GROUPS} groups`, "agent_group.too_many", {
@@ -283,14 +288,15 @@ export async function updateAgentGroup(
   patch: AgentGroupPatch,
 ): Promise<AgentGroupView[]> {
   await requirePermission(deps.db, userId, orgId, "manage_agents");
-  const groups = await groupRows(deps.db, orgId);
-  const group = groups.find((g) => g.id === groupId);
-  if (!group) throw groupNotFound();
   const name = patch.name === undefined ? undefined : cleanName(patch.name);
-  if (name !== undefined) requireNameFree(groups, name, group.id);
   const set = { ...(await lookOf(deps.db, orgId, patch)), ...(name === undefined ? {} : { name }) };
   const index = patch.index;
   await deps.db.transaction(async (tx) => {
+    if (name !== undefined) await lockNames(tx, orgId);
+    const groups = await groupRows(tx, orgId);
+    const group = groups.find((g) => g.id === groupId);
+    if (!group) throw groupNotFound();
+    if (name !== undefined) requireNameFree(groups, name, group.id);
     if (Object.keys(set).length > 0) await tx.update(agentGroups).set(set).where(eq(agentGroups.id, group.id));
     if (index === undefined) return;
     const order = placeAt(

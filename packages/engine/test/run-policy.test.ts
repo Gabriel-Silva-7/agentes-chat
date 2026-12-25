@@ -127,6 +127,19 @@ describe("run policy table", () => {
     expect(toolKind(builtIn("vault_delete", "vault:write"))).toEqual({ kind: "internal", area: "vault" });
   });
 
+  test("making a department, as every agent has it: a person's run and the agent's own, never what a routine or an app feeds", () => {
+    const tool = builtIn("workspace_action");
+    const outside: RunAuthority = { kind: "unattended", personId: null, reason: "app", appId: "app_1" };
+    for (const level of ["never", "risky", "always"] as const) {
+      for (const fed of [routine("act"), reportWoke, outside])
+        expect(toolPolicy(fed, tool, level).action).toBe("refuse");
+      // Its own card is the question at "always": no approval in front of it.
+      expect(toolPolicy(person, tool, level).action).toBe("allow");
+    }
+    // The right hand's whole catalog has a scope, and asks.
+    expect(toolPolicy(person, builtIn("workspace_action", "setup:write"), "always").action).toBe("approve");
+  });
+
   test("routine stored as read (ADR 0109): the same as act, the web and the browser included", () => {
     for (const r of [routine("read"), { kind: "routine", personId: null, brief: null } as RunAuthority]) {
       expect(decide(r, builtIn("web_search"))).toBe("allow");
