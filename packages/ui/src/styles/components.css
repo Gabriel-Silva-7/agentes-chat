@@ -16989,6 +16989,18 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 .ac-actrow > .ac-actrow__text + * {
   margin-inline-start: auto;
 }
+/* Words that are a box's label: the whole row toggles it, not only the words. What follows them stays its own. */
+.ac-actrow:has(> label.ac-actrow__text) {
+  position: relative;
+}
+.ac-actrow > label.ac-actrow__text::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.ac-actrow > label.ac-actrow__text ~ * {
+  position: relative;
+}
 
 /*
  * Words and their actions (a title and its buttons, a notice and its fix, a toast and Desfazer): one row that wraps.

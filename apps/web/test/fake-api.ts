@@ -4269,7 +4269,13 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           let handle = a.handle;
           for (let i = 2; taken.has(handle); i++) handle = `${a.handle}${i}`;
           taken.add(handle);
-          add("agent", a.key, a.name, handle === a.handle ? {} : { renamedTo: handle });
+          const wanted = a.department?.toLowerCase();
+          const department =
+            (state.agentGroups ?? []).find((g) => g.name.toLowerCase() === wanted)?.name ?? a.department;
+          add("agent", a.key, a.name, {
+            ...(handle === a.handle ? {} : { renamedTo: handle }),
+            ...(department ? { department } : {}),
+          });
           const created = items.at(-1);
           if (input.dryRun || created?.kind !== "agent" || created.key !== a.key) continue;
           state.agents.push({

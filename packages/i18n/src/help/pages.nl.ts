@@ -335,7 +335,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "Agents, met hun naam, rol, instructies en uiterlijk.",
+              "Agents, met hun naam, rol, afdeling, instructies en uiterlijk.",
               "Skills, aan voor de agents die ze hadden.",
               "Openbare kanalen, met de agents erin.",
               "Routines, actief en volgens hun schema. Pauzeer ze in **Routines** als je wilt.",
@@ -393,7 +393,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
           "**Instellingen › Importeren en exporteren › Exporteren** downloadt een .json-bestand, om je agents mee te nemen naar een andere werkruimte of om een kopie te bewaren. In het bestand:",
           {
             list: [
-              "Agents, met hun instructies, model en uiterlijk",
+              "Agents, met hun afdeling, instructies, model en uiterlijk",
               "Skills, met de hele SKILL.md",
               "Openbare kanalen, met hun agents",
               "Geplande routines (ze komen actief aan de andere kant aan)",

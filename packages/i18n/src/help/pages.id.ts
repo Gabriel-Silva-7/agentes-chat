@@ -335,7 +335,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "Agen, dengan nama, peran, instruksi, dan tampilannya.",
+              "Agen, dengan nama, peran, departemen, instruksi, dan tampilannya.",
               "Skill, menyala untuk agen yang memilikinya.",
               "Kanal publik, dengan agen-agen di dalamnya.",
               "Rutinitas, aktif dan sesuai jadwalnya. Jeda di **Rutinitas** kalau kamu mau.",
@@ -393,7 +393,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
           "**Pengaturan › Impor dan ekspor › Ekspor** mengunduh file .json, untuk membawa agen-agenmu ke ruang kerja lain atau menyimpan salinannya. Isi filenya:",
           {
             list: [
-              "Agen, dengan instruksi, model, dan tampilannya",
+              "Agen, dengan departemen, instruksi, model, dan tampilannya",
               "Skill, dengan SKILL.md lengkap",
               "Kanal publik, dengan agen-agennya",
               "Rutinitas terjadwal (langsung aktif di ruang kerja tujuan)",

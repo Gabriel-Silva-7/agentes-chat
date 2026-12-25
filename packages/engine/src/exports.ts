@@ -6,8 +6,18 @@ import { RIGHT_HAND } from "./right-hand";
 import { WEBHOOK_EVENT } from "./routine-hooks";
 import type { RoutineTarget } from "./routines";
 
-const { organizations, agents, skills, skillFiles, agentSkills, channels, channelMembers, routines, contextItems } =
-  schema;
+const {
+  organizations,
+  agentGroups,
+  agents,
+  skills,
+  skillFiles,
+  agentSkills,
+  channels,
+  channelMembers,
+  routines,
+  contextItems,
+} = schema;
 
 /** A stored skill as a `SKILL.md`: name, description and the rest of its frontmatter, then the body. */
 export function skillMarkdown(s: {
@@ -83,7 +93,7 @@ function bundleRoutine(r: RoutineRow, publicChannels: Set<string>, dms: Set<stri
 /**
  * This workspace as a migration bundle (ADR 0055; `GET …/export`, admins),
  * importable into another one (self-host ↔ Cloud) through `applyImport`.
- * Keys are our ids. Agents with their look and the skills they have on,
+ * Keys are our ids. Agents with their look, their department's name and the skills they have on,
  * only the ones the person manages (`managesAgent`: owners and administrators
  * every one, ADR 0085 addendum of 2026-11-17), so a private agent's
  * instructions never leave with who merely holds "Editar qualquer agente";
@@ -98,7 +108,7 @@ function bundleRoutine(r: RoutineRow, publicChannels: Set<string>, dms: Set<stri
 export async function exportBundle(db: Database, actorId: string, orgId: string): Promise<MigrationBundle> {
   const membership = await requirePermission(db, actorId, orgId, "manage_agents");
   const [org] = await db.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, orgId));
-  const [allAgents, skillRows, channelRows] = await Promise.all([
+  const [allAgents, skillRows, channelRows, departments] = await Promise.all([
     db
       .select()
       .from(agents)
@@ -123,7 +133,9 @@ export async function exportBundle(db: Database, actorId: string, orgId: string)
         ),
       )
       .orderBy(asc(channels.createdAt)),
+    db.select({ id: agentGroups.id, name: agentGroups.name }).from(agentGroups).where(eq(agentGroups.orgId, orgId)),
   ]);
+  const departmentOf = new Map(departments.map((d) => [d.id, d.name]));
   const agentRows = allAgents.filter((a) => managesAgent(a, actorId, membership));
   const agentIds = agentRows.map((a) => a.id);
   const skillIds = skillRows.map((s) => s.id);
@@ -248,6 +260,7 @@ export async function exportBundle(db: Database, actorId: string, orgId: string)
       model: a.model,
       appearance: a.appearance ?? {},
       skills: skillsOn.filter((s) => s.agentId === a.id).map((s) => s.skillId),
+      ...(a.groupId ? { department: departmentOf.get(a.groupId) } : {}),
     })),
     skills: skillRows.map((s) => ({ key: s.id, markdown: skillMarkdown(s) })),
     channels: channelRows.map((c) => ({

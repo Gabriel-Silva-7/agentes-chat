@@ -52,7 +52,7 @@ export interface AgentGroupDeps {
   pubsub?: PubSub;
 }
 
-const MAX_GROUPS = 50;
+export const MAX_GROUPS = 50;
 
 const groupNotFound = () => new NotFoundError("Group not found", "agent_group.not_found");
 
@@ -238,7 +238,7 @@ export async function listAgentGroups(db: Database, userId: string, orgId: strin
 /**
  * Adds a group after the others, with `agentIds` in it in that order (out of any group they were in), and `channelIds`
  * ("Novo setor com #canal", ADR 0240). Owners and admins, with agents they manage (`requireAgents`) and channels they
- * may move (`requireChannels`). An import brings its sections of agents in through this too, one call per section.
+ * may move (`requireChannels`). An import makes a department through this too, with its first agent.
  */
 export async function createAgentGroup(
   deps: AgentGroupDeps,
@@ -420,12 +420,21 @@ export async function moveAgentToGroup(
       .where(and(eq(agentGroups.id, groupId), eq(agentGroups.orgId, orgId)));
     if (!group) throw groupNotFound();
     const others = await tx
-      .select({ id: agents.id })
+      .select({ id: agents.id, at: agents.groupPosition })
       .from(agents)
       .where(and(eq(agents.orgId, orgId), eq(agents.groupId, group.id), isNull(agents.archivedAt)))
       .orderBy(asc(agents.groupPosition), asc(agents.createdAt));
+    // The end moves nobody else: an import puts agents there one by one, and numbering them all each time grows with
+    // the square of them.
+    if (index === undefined) {
+      await tx
+        .update(agents)
+        .set({ groupId: group.id, groupPosition: (others.at(-1)?.at ?? -1) + 1 })
+        .where(and(eq(agents.id, agentId), eq(agents.orgId, orgId)));
+      return;
+    }
     const ids = others.map((a) => a.id).filter((id) => id !== agentId);
-    await placeAgents(tx, orgId, group.id, placeAt(ids, agentId, index ?? ids.length));
+    await placeAgents(tx, orgId, group.id, placeAt(ids, agentId, index));
   });
   return announce(deps, userId, orgId);
 }

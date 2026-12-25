@@ -7412,6 +7412,8 @@ export interface BundleAgent {
    * exported themselves, and the server sets it only for who manages agents.
    */
   approvals?: "always" | "never";
+  /** Its department's name there, when it is made: the plan says which one it goes to (`ImportItemResult.department`). */
+  department?: string;
 }
 
 export interface BundleSkill {
@@ -7503,6 +7505,8 @@ export interface ImportItemResult {
   targetId?: string;
   /** A new agent's own approvals level from the bundle; none: it follows the workspace's. */
   approvals?: "always" | "never";
+  /** The department a new agent goes to: the workspace's own of that name (as it writes it), else one made with it. */
+  department?: string;
 }
 
 export interface ImportInput {

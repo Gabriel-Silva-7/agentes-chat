@@ -334,7 +334,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "Ajanlar, adları, rolleri, talimatları ve görünümleriyle.",
+              "Ajanlar, adları, rolleri, departmanları, talimatları ve görünümleriyle.",
               "Beceriler, onlara sahip olan ajanlar için açık olarak.",
               "Herkese açık kanallar, içlerindeki ajanlarla.",
               "Rutinler, etkin ve kendi zamanlamalarıyla. İsterseniz **Rutinler** bölümünden duraklatın.",
@@ -392,7 +392,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
           "**Ayarlar › İçe ve dışa aktarma › Dışa aktar**, ajanlarınızı başka bir çalışma alanına götürmek ya da bir kopyasını saklamak için bir .json dosyası indirir. Dosyada şunlar var:",
           {
             list: [
-              "Ajanlar, talimatları, modelleri ve görünümleriyle",
+              "Ajanlar, departmanları, talimatları, modelleri ve görünümleriyle",
               "Beceriler, SKILL.md dosyasının tamamıyla",
               "Herkese açık kanallar, ajanlarıyla",
               "Zamanlanmış rutinler (diğer tarafa etkin olarak gelir)",

@@ -333,7 +333,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "Gli agenti, con nome, ruolo, istruzioni e aspetto.",
+              "Gli agenti, con nome, ruolo, reparto, istruzioni e aspetto.",
               "Le skill, attive per gli agenti che le avevano.",
               "I canali pubblici, con i loro agenti.",
               "Le routine, attive e con i loro orari. Se vuoi, mettile in pausa in **Routine**.",
@@ -391,7 +391,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
           "**Impostazioni › Importa ed esporta › Esporta** scarica un file .json, per portare i tuoi agenti in un altro spazio di lavoro o per tenerne una copia. Nel file:",
           {
             list: [
-              "Gli agenti, con istruzioni, modello e aspetto",
+              "Gli agenti, con reparto, istruzioni, modello e aspetto",
               "Le skill, con tutto lo SKILL.md",
               "I canali pubblici, con i loro agenti",
               "Le routine programmate (dall’altra parte arrivano attive)",

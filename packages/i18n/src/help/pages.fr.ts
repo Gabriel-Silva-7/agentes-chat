@@ -335,7 +335,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "Les agents, avec leur nom, leur rôle, leurs instructions et leur apparence.",
+              "Les agents, avec leur nom, leur rôle, leur service, leurs instructions et leur apparence.",
               "Les compétences, activées pour les agents qui les avaient.",
               "Les canaux publics, avec les agents qui s’y trouvent.",
               "Les routines, actives et selon leur planning. Mettez-les en pause dans **Routines** si vous le souhaitez.",
@@ -393,7 +393,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
           "**Paramètres › Importer et exporter › Exporter** télécharge un fichier .json, pour emmener vos agents dans un autre espace de travail ou garder une copie. Dans le fichier :",
           {
             list: [
-              "Les agents, avec leurs instructions, leur modèle et leur apparence",
+              "Les agents, avec leur service, leurs instructions, leur modèle et leur apparence",
               "Les compétences, avec tout le SKILL.md",
               "Les canaux publics, avec leurs agents",
               "Les routines planifiées (elles arrivent actives de l’autre côté)",

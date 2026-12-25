@@ -4,6 +4,7 @@ import {
   addChannelMember,
   addContextItemByPerson,
   applyImport,
+  createAgentGroup,
   createChannel,
   createOrganization,
   createRoutine,
@@ -66,6 +67,7 @@ test("export: what everyone may see, never keys; imported into another workspace
   const { db, owner, org, agent, general } = f;
   const deps = { db, pubsub: f.pubsub };
   await setAgentAppearance(db, owner.id, org.id, agent.id, { color: "teal", eyes: "happy", accessory: "cap" });
+  await createAgentGroup(deps, owner.id, org.id, { name: "Engenharia", agentIds: [agent.id] });
   const skill = await saveSkill({ db, blobs: f.artifactDeps.blobs }, owner.id, org.id, {
     ...parseSkillMarkdown(SKILL_MD),
     source: "manual",
@@ -133,6 +135,7 @@ test("export: what everyone may see, never keys; imported into another workspace
       model: "claude-sonnet-5-5",
       appearance: { color: "teal", eyes: "happy", accessory: "cap" },
       skills: [skill.id],
+      department: "Engenharia",
     },
   ]);
   expect(parseSkillMarkdown(bundle.skills[0]?.markdown ?? "")).toEqual(parseSkillMarkdown(SKILL_MD));

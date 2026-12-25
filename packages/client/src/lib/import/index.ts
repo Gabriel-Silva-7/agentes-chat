@@ -272,6 +272,7 @@ function finish(d: Draft, app: ImportSource, files: ImportFile[]): ParsedPackage
       name: clean(a.name, name),
       role: clean(a.role, name),
       instructions: clean(a.instructions, name),
+      ...(a.department ? { department: shortLabel(clean(a.department, name)) } : {}),
       skills: a.skills.filter((k) => skillKeys.has(k)),
     };
   });

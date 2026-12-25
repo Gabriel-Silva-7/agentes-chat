@@ -115,6 +115,7 @@ function AgentsTable({
       myRoleIds: look.myRoleIds,
       waitingIds: waiting,
       channelName: (id) => look.channelById.get(id)?.name,
+      sectorName: (id) => look.sectorOf(id)?.name,
     }),
     sort.by,
     sort.desc,

@@ -332,7 +332,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
         blocks: [
           {
             list: [
-              "Agents, with their name, role, instructions and look.",
+              "Agents, with their name, role, department, instructions and look.",
               "Skills, on for the agents that had them.",
               "Public channels, with the agents in them.",
               "Routines, active and on their schedule. Pause them in **Routines** if you want.",
@@ -390,7 +390,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
           "**Settings\u00a0›\u00a0Import and export\u00a0›\u00a0Export** downloads a .json file, to take your agents to another workspace or to keep a copy. In the file:",
           {
             list: [
-              "Agents, with their instructions, model and look",
+              "Agents, with their department, instructions, model and look",
               "Skills, with the whole SKILL.md",
               "Public channels, with their agents",
               "Scheduled routines (they arrive active on the other side)",

@@ -664,6 +664,8 @@ export interface DraftAgent {
   skills?: string[];
   /** How much it asks (`BundleAgent.approvals`); none: it follows the workspace. */
   approvals?: BundleAgent["approvals"];
+  /** Its team or department there, by name. */
+  department?: string;
 }
 
 export interface DraftNote {
@@ -774,6 +776,7 @@ export class Draft {
       appearance: { ...lookFor(a.seed || key, a.color), ...look },
       skills: [...new Set(a.skills ?? [])],
       ...(a.approvals ? { approvals: a.approvals } : {}),
+      ...(a.department?.trim() ? { department: a.department.trim() } : {}),
     });
     return key;
   }

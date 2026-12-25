@@ -103,6 +103,10 @@ const Bundle = z
             description:
               "How much a new agent asks, from the source's approval mode. `never` lands only for who manages agents.",
           }),
+          department: z.string().max(1000).optional().openapi({
+            description:
+              "Its department's name. A new agent goes to the workspace's department of that name, else to one made with it, only for who manages agents.",
+          }),
         }),
       )
       .max(IMPORT_LIMITS.agents),
@@ -196,6 +200,10 @@ const ImportPlan = z
         targetId: z.string().optional(),
         approvals: z.enum(["always", "never"]).optional().openapi({
           description: "A new agent's own approvals level from the bundle; none: it follows the workspace's.",
+        }),
+        department: z.string().optional().openapi({
+          description:
+            "The department a new agent goes to: the workspace's own of the bundle's name, else one made with it.",
         }),
       }),
     ),

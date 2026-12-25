@@ -332,7 +332,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "Agenci, z nazwą, rolą, instrukcjami i wyglądem.",
+              "Agenci, z nazwą, rolą, działem, instrukcjami i wyglądem.",
               "Umiejętności, włączone dla agentów, którzy je mieli.",
               "Kanały publiczne, razem z agentami, którzy w nich są.",
               "Rutyny, aktywne i według swojego harmonogramu. Jeśli chcesz, wstrzymaj je w **Rutyny**.",
@@ -390,7 +390,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
           "**Ustawienia › Import i eksport › Eksportuj** pobiera plik .json, żeby przenieść agentów do innej przestrzeni roboczej albo zachować kopię. W pliku są:",
           {
             list: [
-              "Agenci, z instrukcjami, modelem i wyglądem",
+              "Agenci, z działem, instrukcjami, modelem i wyglądem",
               "Umiejętności, z całym plikiem SKILL.md",
               "Kanały publiczne, z ich agentami",
               "Zaplanowane rutyny (po drugiej stronie trafiają jako aktywne)",
