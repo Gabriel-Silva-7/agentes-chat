@@ -81,7 +81,7 @@ import { withGitBash } from "./cli-install";
 import { codexLoginStatusOf } from "./codex-sign-in";
 import { ConsoleDecoder } from "./console-text";
 import { prepareDevinHome } from "./devin-home";
-import { egressProxyEnv } from "./egress-relay";
+import { egressProxyEnv, hasOwnProxy } from "./egress-relay";
 import { errnoCode, RunnerError } from "./errors";
 import { endTree, killTree } from "./exec";
 import {
@@ -1034,8 +1034,9 @@ export function accountSettingsEnv(
   for (const k of CLOUD_ENV) env[k] = own ? (runner[k] ?? "") : "";
   // ADR 0237: a borrowing computer's proxy, for the CLI's own commands; its endpoint keeps the computer's own way.
   const endpoint = URL.parse(env.ANTHROPIC_BASE_URL ?? "")?.hostname;
-  const proxy = egressProxyEnv(endpoint ? [endpoint] : []);
-  for (const k of NETWORK_ENV) env[k] = runner[k] ?? proxy[k] ?? "";
+  // Our proxy keeps our `NO_PROXY`: an operator's own, set without a proxy, would send this server's address through it.
+  const proxy = hasOwnProxy(runner) ? {} : egressProxyEnv(endpoint ? [endpoint] : []);
+  for (const k of NETWORK_ENV) env[k] = proxy[k] ?? runner[k] ?? "";
   if (!plan) {
     // The computer's own API key on Anthropic's API: its conversation stays cached for an hour between messages, as a
     // subscription's does by default (Claude Code 2.1.242 and later read it), unless its owner chose a TTL.

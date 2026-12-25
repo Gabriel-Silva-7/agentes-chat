@@ -599,6 +599,8 @@ export interface MachineHubDeps {
   rpcLivenessMs?: number;
   /** The server sends email: the workspace's own computer, ready after a long wait, is emailed to its owners. */
   readyEmail?: Omit<ReadyEmailDeps, "machines"> | null;
+  /** This server's public address: `welcome.publicHost`. */
+  publicUrl?: string;
   /** Error reports (ADR 0104): a Cloud computer without Google Chrome goes there. */
   errors?: ErrorReporter;
   /** Opens the proxy a workspace chose for its agents (ADR 0262), sent in `welcome`; none: no proxy is sent. */
@@ -1415,6 +1417,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       // Without the Cloud's guard (ADR 0237, self-hosted servers): its agents' programs use its loopback proxy.
       ...(proxies ? { egressProxy: true } : {}),
       ...((await egressOnly) ? { egressOnly: true } : {}),
+      ...(deps.publicUrl ? { publicHost: new URL(deps.publicUrl).hostname } : {}),
       ...(proxy ? { proxy } : {}),
     });
     bringing.get(machine.id)?.resolve(true);

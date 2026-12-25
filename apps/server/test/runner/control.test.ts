@@ -15,6 +15,7 @@ import { configPath, readStoredConfig, type StoredConfig, writeConfig } from "..
 import type { Dial, Socket, SocketHandlers } from "../../runner/connection";
 import { EXIT_LOCKED, type RunControlOptions, runControl } from "../../runner/control";
 import { brainLimitsFor, DEFAULT_LIMITS, RunnerDaemon, sizedTaskLimit } from "../../runner/daemon";
+import { egressProxyChromeArgs, egressProxyEnv, setEgressProxy } from "../../runner/egress-relay";
 import { RUNNER_VERSION } from "../../runner/errors";
 import type { MachineDevice } from "../../runner/model";
 import { logoDataUrl, ORG_LOGO_MAX_BYTES, orgLogoPath } from "../../runner/org-logo";
@@ -499,6 +500,28 @@ test("a service with no app still looks for the CLIs on a new install, and tells
     executors: { codex: { version: "codex-cli 0.164.0" } },
   });
   await daemon.stop();
+});
+
+test("a borrowing computer's agents reach the server directly at its public address too, not just where it is paired", async () => {
+  const { home } = pairedHome({ server: "http://127.0.0.1:3000" });
+  const c = control(home);
+  await waitFor(() => c.sockets.length === 1);
+  const s = c.sockets[0] as FakeSocket;
+  s.handlers.onOpen();
+  await waitFor(() => s.of("hello").length === 1);
+  const welcome = { type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000, egressProxy: true } as const;
+  s.frame({ ...welcome, publicHost: "chat.tailnet.example" });
+  try {
+    await waitFor(() => egressProxyEnv().HTTPS_PROXY !== undefined);
+    const env = egressProxyEnv();
+    expect(env.NO_PROXY?.split(",")).toContain("chat.tailnet.example");
+    expect(env.no_proxy).toBe(env.NO_PROXY as string);
+    expect(egressProxyChromeArgs().find((a) => a.startsWith("--proxy-bypass-list="))).toContain("chat.tailnet.example");
+    // That host alone: its neighbours still go through the proxy, which refuses private addresses.
+    expect(env.NO_PROXY?.split(",")).not.toContain(".tailnet.example");
+  } finally {
+    setEgressProxy(null);
+  }
 });
 
 test("a model read after the hello reaches the server on the same socket, once; the next hello carries it", async () => {
