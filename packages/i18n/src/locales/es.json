@@ -4342,10 +4342,12 @@
     "title": "Esto parece una clave de API",
     "titleSecret": "Esto parece una clave o contraseña",
     "line": "Aún no se envió. Todos en esta conversación la leerían.",
+    "skillLine": "Aún no se guardó. Todos los que pueden abrir esta habilidad la leerían.",
     "vault": "Guardar en el Vault",
     "useAsAi": "Usar como clave de IA",
     "remove": "Quitar la clave",
     "send": "Enviar de todos modos",
+    "saveAnyway": "Guardar de todos modos",
     "saved": "Los agentes con acceso la usan con el nombre {{name}}."
   },
   "costlyCard": {

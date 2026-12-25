@@ -4174,10 +4174,12 @@
     "title": "Bu bir API anahtarına benziyor",
     "titleSecret": "Bu bir anahtar ya da şifreye benziyor",
     "line": "Henüz gönderilmedi. Bu konuşmadaki herkes okurdu.",
+    "skillLine": "Henüz kaydedilmedi. Bu beceriyi açabilen herkes okurdu.",
     "vault": "Vault'a kaydet",
     "useAsAi": "Yapay zekâ anahtarı olarak kullan",
     "remove": "Kaldır",
     "send": "Yine de gönder",
+    "saveAnyway": "Yine de kaydet",
     "saved": "Erişimi olan ajanlar onu {{name}} adıyla kullanır."
   },
   "costlyCard": {

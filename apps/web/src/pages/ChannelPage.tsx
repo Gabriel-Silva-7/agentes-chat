@@ -115,7 +115,7 @@ import {
 import type { AgentTab } from "@agenteschat/client/lib/agent-edit";
 import { foldTalk, TALK_LINE_CHARS, talksToAgent } from "@agenteschat/client/lib/agent-talk";
 import { returnsHere } from "@agenteschat/client/lib/agent-work";
-import { type FoundKey, looksLikeApiKey } from "@agenteschat/client/lib/api-key-text";
+import { type FoundKey, looksLikeApiKey, withoutApiKeys } from "@agenteschat/client/lib/api-key-text";
 import { asOfNow, cardDeadline } from "@agenteschat/client/lib/approval-card";
 import { artifactRefs, talkFileOf } from "@agenteschat/client/lib/artifacts";
 import { canTalk, planKeepsOut, unavailableNotice } from "@agenteschat/client/lib/audience";
@@ -4117,13 +4117,13 @@ function ChannelView({
                               <KeyGuardDialog
                                 ask={keyAsk}
                                 onClose={() => setKeyAsk(null)}
-                                onSend={() => {
+                                onAnyway={() => {
                                   setKeyAsk(null);
                                   if (keyAsk) onSend(keyAsk.text, { interrupt: keyAsk.interrupt, keyChecked: true });
                                 }}
-                                onEdit={(text) => {
+                                onRemove={() => {
                                   setKeyAsk(null);
-                                  setDraft(text);
+                                  if (keyAsk) setDraft(withoutApiKeys(keyAsk.text));
                                   composer.current?.focus();
                                 }}
                               />

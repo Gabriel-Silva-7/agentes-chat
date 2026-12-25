@@ -4198,10 +4198,12 @@
     "title": "Das sieht nach einem API-Schlüssel aus",
     "titleSecret": "Das sieht nach einem Schlüssel oder Passwort aus",
     "line": "Er wurde noch nicht gesendet. Alle in dieser Unterhaltung würden ihn lesen.",
+    "skillLine": "Es ist noch nicht gespeichert. Alle, die diesen Skill öffnen können, würden es lesen.",
     "vault": "Im Vault speichern",
     "useAsAi": "Als KI-Schlüssel verwenden",
     "remove": "Entfernen",
     "send": "Trotzdem senden",
+    "saveAnyway": "Trotzdem speichern",
     "saved": "Agenten mit Zugriff verwenden ihn unter dem Namen {{name}}."
   },
   "costlyCard": {

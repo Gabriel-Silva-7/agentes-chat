@@ -4032,10 +4032,12 @@
     "title": "Ini sepertinya kunci API",
     "titleSecret": "Ini sepertinya kunci atau kata sandi",
     "line": "Belum terkirim. Semua orang di percakapan ini akan membacanya.",
+    "skillLine": "Belum tersimpan. Semua orang yang bisa membuka skill ini akan membacanya.",
     "vault": "Simpan di Vault",
     "useAsAi": "Gunakan sebagai kunci AI",
     "remove": "Hapus",
     "send": "Tetap kirim",
+    "saveAnyway": "Tetap simpan",
     "saved": "Agen yang punya akses menggunakannya dengan nama {{name}}."
   },
   "costlyCard": {

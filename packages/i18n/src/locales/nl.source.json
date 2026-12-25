@@ -10230,6 +10230,9 @@
   "keyGuard.line": {
     "value": "It wasn't sent yet. Everyone in this conversation would read it."
   },
+  "keyGuard.skillLine": {
+    "value": "It isn't saved yet. Everyone who can open this skill would read it."
+  },
   "keyGuard.vault": {
     "value": "Save in the Vault"
   },
@@ -10241,6 +10244,9 @@
   },
   "keyGuard.send": {
     "value": "Send anyway"
+  },
+  "keyGuard.saveAnyway": {
+    "value": "Save anyway"
   },
   "keyGuard.saved": {
     "value": "Agents with access use it by the name {{name}}."

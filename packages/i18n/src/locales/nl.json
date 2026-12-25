@@ -4196,10 +4196,12 @@
     "title": "Dit lijkt op een API-sleutel",
     "titleSecret": "Dit lijkt op een sleutel of wachtwoord",
     "line": "Hij is nog niet verstuurd. Iedereen in dit gesprek zou hem lezen.",
+    "skillLine": "Dit is nog niet opgeslagen. Iedereen die deze skill kan openen, zou het lezen.",
     "vault": "Opslaan in de Vault",
     "useAsAi": "Gebruiken als AI-sleutel",
     "remove": "Verwijderen",
     "send": "Toch versturen",
+    "saveAnyway": "Toch opslaan",
     "saved": "Agenten met toegang gebruiken hem onder de naam {{name}}."
   },
   "costlyCard": {

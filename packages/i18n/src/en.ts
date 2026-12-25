@@ -4831,10 +4831,14 @@ export const en = {
     title: "This looks like an API key",
     titleSecret: "This looks like a key or password",
     line: "It wasn't sent yet. Everyone in this conversation would read it.",
+    /** In place of `line`, before a skill with a key or a password in its text is saved. */
+    skillLine: "It isn't saved yet. Everyone who can open this skill would read it.",
     vault: "Save in the Vault",
     useAsAi: "Use as AI key",
     remove: "Remove it",
     send: "Send anyway",
+    /** In place of `send`, for a skill. */
+    saveAnyway: "Save anyway",
     /** After "Save in the Vault", under the toast's "Saved in the Vault". */
     saved: "Agents with access use it by the name {{name}}.",
   },

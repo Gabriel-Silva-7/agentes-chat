@@ -4356,10 +4356,12 @@
     "title": "Sembra una chiave API",
     "titleSecret": "Sembra una chiave o una password",
     "line": "Non è ancora stata inviata. Tutti in questa conversazione la leggerebbero.",
+    "skillLine": "Non è ancora stata salvata. Chiunque possa aprire questa skill la leggerebbe.",
     "vault": "Salva nel Vault",
     "useAsAi": "Usa come chiave IA",
     "remove": "Rimuovila",
     "send": "Invia comunque",
+    "saveAnyway": "Salva comunque",
     "saved": "Gli agenti con accesso la usano con il nome {{name}}."
   },
   "costlyCard": {

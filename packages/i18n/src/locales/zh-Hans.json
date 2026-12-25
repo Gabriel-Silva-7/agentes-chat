@@ -4017,10 +4017,12 @@
     "title": "这看起来像一个 API 密钥",
     "titleSecret": "这看起来像一个密钥或密码",
     "line": "还没有发送。发送后，这个对话里的所有人都能看到。",
+    "skillLine": "还没有保存。保存后，能打开这个技能的所有人都能看到。",
     "vault": "保存到 Vault",
     "useAsAi": "用作 AI 密钥",
     "remove": "删掉它",
     "send": "仍然发送",
+    "saveAnyway": "仍然保存",
     "saved": "有权限的智能体以 {{name}} 这个名字使用它。"
   },
   "costlyCard": {

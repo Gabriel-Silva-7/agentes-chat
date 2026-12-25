@@ -4509,10 +4509,12 @@
     "title": "To wygląda na klucz API",
     "titleSecret": "To wygląda na klucz lub hasło",
     "line": "Nie został jeszcze wysłany. Przeczytaliby go wszyscy w tej rozmowie.",
+    "skillLine": "Jeszcze nie zapisano. Przeczytaliby to wszyscy, którzy mogą otworzyć tę umiejętność.",
     "vault": "Zapisz w Vault",
     "useAsAi": "Użyj jako klucza AI",
     "remove": "Usuń",
     "send": "Wyślij mimo to",
+    "saveAnyway": "Zapisz mimo to",
     "saved": "Agenci z dostępem używają go pod nazwą {{name}}."
   },
   "costlyCard": {

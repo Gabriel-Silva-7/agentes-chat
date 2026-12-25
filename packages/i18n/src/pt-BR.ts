@@ -4561,10 +4561,12 @@ export const ptBR = {
     title: "Isso parece uma chave de API",
     titleSecret: "Isso parece uma chave ou senha",
     line: "Ela ainda não foi enviada. Todo mundo nesta conversa leria.",
+    skillLine: "Ela ainda não foi salva. Quem pode abrir esta skill leria.",
     vault: "Salvar no Cofre",
     useAsAi: "Usar como chave de IA",
     remove: "Tirar do texto",
     send: "Enviar mesmo assim",
+    saveAnyway: "Salvar mesmo assim",
     /** After "Save in the Vault", under the toast's "Saved in the Vault". */
     saved: "Os agentes com acesso usam pelo nome {{name}}.",
   },

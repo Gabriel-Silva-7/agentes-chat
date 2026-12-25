@@ -4347,10 +4347,12 @@
     "title": "Cela ressemble à une clé API",
     "titleSecret": "Cela ressemble à une clé ou un mot de passe",
     "line": "Elle n’a pas encore été envoyée. Tout le monde dans cette conversation la lirait.",
+    "skillLine": "Rien n’est encore enregistré. Toute personne pouvant ouvrir cette compétence le lirait.",
     "vault": "Enregistrer dans le Vault",
     "useAsAi": "Utiliser comme clé d'IA",
     "remove": "La retirer",
     "send": "Envoyer quand même",
+    "saveAnyway": "Enregistrer quand même",
     "saved": "Les agents qui y ont accès l'utilisent sous le nom {{name}}."
   },
   "costlyCard": {
