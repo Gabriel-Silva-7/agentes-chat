@@ -300,6 +300,13 @@ export const ASK_CHOICES_LINE =
   "- Taste work left open (a look, a layout, a name, a tone; not a small edit or what they already chose): 2 or 3 short concepts on an ask_choices card, one `recommended`, with `go_on`, then build that one in the same turn. Wait for the pick only when the person asked to choose first (save that as their rule), going on spends money or sends something outside, or redoing would waste hours (show drafts first).";
 
 /**
+ * Asked for a call, the agent rings (ADR 0298). Read when `call_person` is listed: with only the tool's own words, a
+ * quick turn takes the answer in the chat for the whole request.
+ */
+export const CALL_WHEN_ASKED_LINE =
+  "- Asked in any language to call someone (now, or once something is ready or goes wrong): do the work, then ring with `call_person` when that time comes. What you write here doesn't stand in for the call; if the ring is refused, say so. When it comes after this turn, the follow_up's note or the routine's prompt says who asked for a call, in their words. Nobody asked for one: write, unless it can't wait.";
+
+/**
  * The conversation goes back further than its history shows (its window was cut): a fresh session or a long DM
  * would otherwise take what it sees for the whole story.
  */
@@ -910,6 +917,8 @@ interface RunContextOptions {
   work?: boolean;
   /** `say_now` is available and people read this conversation as it goes (ADR 0207): one line before slow work. */
   sayNow?: boolean;
+  /** `call_person` is available (ADR 0298): asked for a call, it rings. */
+  calls?: boolean;
   /** `show_block` and `start_poll` are available: when to use them (a routine's run is refused them). */
   blocks?: boolean;
   /**
@@ -1851,6 +1860,9 @@ export async function buildRunContext(
     // Only when a person is behind the run: like the team, it follows the requester.
     // A heading of its own: on its own, the line would read as part of the section before it ("# Your team").
     ...(late.choices ? [{ conversation: true, text: `# Options to pick from\n${ASK_CHOICES_LINE}` }] : []),
+    ...(options.calls
+      ? [{ conversation: true, refresh: true, text: `# When they ask for a call\n${CALL_WHEN_ASKED_LINE}` }]
+      : []),
     ...(recentActions.length > 0
       ? [
           {

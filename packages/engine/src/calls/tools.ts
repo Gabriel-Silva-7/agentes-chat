@@ -35,6 +35,7 @@ import { callControls, requireInCallWith } from "./control";
 import { tellNow } from "./now";
 import { changedAs, keepPace } from "./pace";
 import { callChannel, callTranscript, markedLine } from "./recap";
+import { CALL_PERSON_TOOL, INVITE_TO_CALL_TOOL } from "./tool-names";
 
 const { agents, agentRuns, calls, callParticipants } = schema;
 
@@ -395,11 +396,9 @@ export const callScreenOffJob = (
 
 export const SHARE_CALL_SCREEN_TOOL = "share_call_screen";
 
-export const INVITE_TO_CALL_TOOL = "invite_to_call";
+export { CALL_PERSON_TOOL, INVITE_TO_CALL_TOOL } from "./tool-names";
 
 export const SET_CALL_VOICE_TOOL = "set_call_voice";
-
-export const CALL_PERSON_TOOL = "call_person";
 
 const VOICE_KINDS = new Set(["feminine", "masculine"]);
 const PACES = ["slower", "normal", "faster"] as const satisfies CallPace[];
@@ -648,22 +647,25 @@ export function createCallPersonToolSource(calls: () => CallsEngine | undefined)
     looksOnly: (input) => input.stop === true,
     async execute(input, ctx) {
       const { to, refused } = await oneMember(ctx, named(input));
-      if (refused) return refused;
+      if (refused) return { ...refused, data: { code: "call.incomplete" } };
       if (input.stop === true) {
         if ((await typedPersonBehindCall(ctx)) !== to.userId)
           return {
             content: `Nothing changed: only ${to.name} can stop the calls to them, in their own words, or in ${place("notifications")}.`,
             isError: true,
+            data: { code: "call.stop" },
           };
         await setNoticePref(ctx.db, ctx.orgId, to.userId, "agentCalls", false);
         return {
           content: `Done: from now on agents here call ${to.name} only when they ask for a call. Say so in a few words, and that ${place("notifications")} turns it back on.`,
+          data: { code: "call.stop" },
         };
       }
       const [reason, message, askedWords] = [input.reason, input.message, input.asked_words].map((v) =>
         typeof v === "string" ? v.trim() : "",
       );
-      if (!reason || !message) return { content: "Give `reason` and `message`.", isError: true };
+      if (!reason || !message)
+        return { content: "Give `reason` and `message`.", isError: true, data: { code: "call.incomplete" } };
       const spent = await dmsSpent(ctx);
       if (spent) return spent;
       const answer = await startAgentCall(deps, {

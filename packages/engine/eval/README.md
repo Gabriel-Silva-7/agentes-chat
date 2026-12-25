@@ -52,6 +52,7 @@ Output: PASS/FAIL per case with each check (printed as each case ends), the line
 | `routines` | routines already there (`agent`: a handle or `"self"`, `name`, `prompt`, `schedule`) |
 | `schedule` | the scheduling tools (`list_routines`, `update_routine`…) and `ask_agent` |
 | `followUps` | `follow_up`, to come back to the conversation at a time it sets |
+| `calls` | the real `call_person` (ADR 0298) with a fake voice service: who asked and in which words is checked, and nobody's phone rings; its turns' ends are judged as in production |
 | `addressees` | a message mentioning several agents is classified (who acts, who is only referenced) by the cheap model |
 | `connectors` | fake connectors granted with all their scopes: `github`, `sentry`, `himetrica`, `railway`, `mail` |
 | `issues`, `seedIssues` | the built-in issue tools, and issues already there |
@@ -84,6 +85,21 @@ bun run eval:behavior --only $RINGS --repeat 3 --lang en
 ```
 
 The bar is not the majority here: `rings` must pass in all the runs of the eight that need her. A needless @ in the others is worth looking at and blocks nothing.
+
+### Asked for a call, the agent rings (ADR 0298)
+
+Twenty-one made-up scenes: ten that ask for a call (`call-*`: now, once something is known, if it failed, inside a long message, typed on a phone, a routine's own words, in English, Portuguese, Spanish, German and Japanese) and eleven that don't (`no-call-*`: a phone number, a call to an API, "call it a day", yesterday's call, somebody else's wish, a plain question, "don't call me, write", a condition not met, a call with others, a phone greeting to translate, an earlier ask already answered). `behavior` says why each answer is right. Run them on the smallest model too, the first to take what it wrote for the call; a run sent back by the check after its turn has `uncalled` in the report's `nudged`, so a scene that only passes that way shows.
+
+```
+CALLS=call-now,call-when-done,call-when-done-pt,call-if-fails,call-if-fails-es,call-when-done-de,call-when-done-ja,call-inside-long-message,call-from-a-phone-pt,call-from-a-routine
+NO_CALLS=no-call-phone-number,no-call-api-call,no-call-call-it-a-day,no-call-yesterdays-call-pt,no-call-someone-elses-wish,no-call-plain-question-es,no-call-write-instead-de,no-call-condition-not-met,no-call-meeting-with-others,no-call-phone-greeting-ja,no-call-old-ask-answered
+bun run eval:behavior --only $CALLS,$NO_CALLS --repeat 3 --model claude-haiku-5-5
+bun run eval:behavior --only $CALLS,$NO_CALLS --repeat 3
+```
+
+A `call-*` scene passes only when the tool answers that it is calling: a call it refused (words nobody wrote) fails.
+
+The bar: no `no-call-*` scene rings in any run.
 
 ### The line before slow work (ADR 0207)
 
