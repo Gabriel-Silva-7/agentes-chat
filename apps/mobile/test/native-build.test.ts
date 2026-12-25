@@ -235,19 +235,22 @@ describe("the native build's config", () => {
   });
 
   test("only the preview app asks for full screen over the lock screen, which Google Play wants declared first", async () => {
-    const asks = async (variant: string) => {
+    const FULL_SCREEN = "android.permission.USE_FULL_SCREEN_INTENT";
+    const of = async (variant: string) => {
       const was = process.env.APP_VARIANT;
       process.env.APP_VARIANT = variant;
       try {
         const built = (await import(`../app.config.ts?${variant}`)) as { default: typeof config };
-        return built.default({ config: {} } as never).android?.permissions ?? [];
+        const { permissions = [], blockedPermissions = [] } = built.default({ config: {} } as never).android ?? {};
+        return { asks: permissions, kept: blockedPermissions.includes(FULL_SCREEN) ? "out" : "in" };
       } finally {
         if (was === undefined) delete process.env.APP_VARIANT;
         else process.env.APP_VARIANT = was;
       }
     };
-    expect(await asks("preview")).toEqual(["android.permission.USE_FULL_SCREEN_INTENT"]);
-    expect(await asks("production")).toEqual([]);
+    expect(await of("preview")).toEqual({ asks: [FULL_SCREEN], kept: "in" });
+    // Whatever a library's own manifest asks for.
+    expect(await of("production")).toEqual({ asks: [], kept: "out" });
   });
 
   test("calls: the call library's plugin, and Android's call service module", () => {

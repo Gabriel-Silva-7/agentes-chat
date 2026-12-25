@@ -169,6 +169,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // Location only while in use (expo-location below): never in the background, never as a foreground service.
       "android.permission.ACCESS_BACKGROUND_LOCATION",
       "android.permission.FOREGROUND_SERVICE_LOCATION",
+      // Nor from a library's manifest, while it isn't declared.
+      ...(RINGS_FULL_SCREEN ? [] : ["android.permission.USE_FULL_SCREEN_INTENT"]),
     ],
     intentFilters: [
       {
