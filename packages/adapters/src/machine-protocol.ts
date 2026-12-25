@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 126;
+export const MACHINE_PROTOCOL_VERSION = 127;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1168,6 +1168,11 @@ export const VOICE_YIELDS_PROTOCOL = 125;
  * and would run the command again, so the server sends it no `reattach`.
  */
 export const HELD_EXEC_PROTOCOL = 126;
+/**
+ * From this protocol on (ADR 0144), an `exec`'s Vault keys may carry a certificate (`file`): the runner writes it for
+ * that one command and deletes it after. An older runner would put the file in a variable, so it never gets one.
+ */
+export const CERTIFICATE_PROTOCOL = 127;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -1777,10 +1782,14 @@ export const VAULT_EXEC_KEYS = 10;
  * Protocol 45 (ADR 0144): keys from the Vault for one command, each sealed to the agent's `vault.key` with the
  * additional data `vaultAad({ keyId, agentId, use: { kind: "env", name } })`. They go into that one command's
  * environment and its output is redacted; they are never written anywhere.
+ *
+ * `file` (`CERTIFICATE_PROTOCOL`): the box holds a certificate (`CertificateValue` as JSON, use `cert`). It is written
+ * to a folder only that command's user reads, deleted when the command ends: the variable holds its path, and
+ * `NAME_PASSWORD` its password.
  */
 export interface ExecVault {
   keyId: string;
-  keys: { name: string; box: WireSecretBox }[];
+  keys: { name: string; box: WireSecretBox; file?: "pfx" | "p12" | "pem" }[];
 }
 
 /** Which CLI an account signs in. */

@@ -5342,7 +5342,7 @@
       "personalEmptyText": "이 항목은 나만 볼 수 있고, 내가 부탁할 때만 에이전트가 사용해요.",
       "teamEmpty": "비밀번호를 돌리지 않고 로그인을 공유하세요",
       "teamEmptyPersonal": "공유 로그인을 한곳에 모아 두세요",
-      "teamEmptyText": "로그인, 키, 연락처를 한 번 저장하고, 사용할 수 있는 에이전트를 고르세요.",
+      "teamEmptyText": "로그인, 키, 인증서, 연락처를 한 번 저장하고, 사용할 수 있는 에이전트를 고르세요.",
       "sharedEmpty": "아직 나와 공유된 항목이 없어요",
       "sharedEmptyText": "누군가 팀의 로그인이나 키를 나와 공유하면 여기에 보여요.",
       "sharedEmptyTextPersonal": "여기 있는 누군가가 로그인이나 키를 공유하면 여기에 나타나요."
@@ -5373,17 +5373,21 @@
     "kind": {
       "login": "로그인",
       "key": "키",
+      "certificate": "인증서",
       "contact": "연락처",
       "loginText": "웹사이트의 사용자 이름과 비밀번호",
       "keyText": "에이전트가 명령어에서 쓰는 키",
+      "certificateText": "에이전트가 명령어에서 서명하거나 로그인할 때 쓰는 파일",
       "contactText": "에이전트가 양식에 입력하는 정보"
     },
     "kindPlural": {
       "login": "로그인",
       "key": "키",
+      "certificate": "인증서",
       "contact": "연락처",
       "loginTitle": "로그인",
       "keyTitle": "키",
+      "certificateTitle": "인증서",
       "contactTitle": "연락처"
     },
     "scope": {
@@ -5400,6 +5404,7 @@
       "loginPlaceholder": "회사 이메일",
       "loginPlaceholderPersonal": "개인 이메일",
       "keyPlaceholder": "결제 키",
+      "certificatePlaceholder": "회사 인증서",
       "contactPlaceholder": "청구 정보",
       "website": "웹사이트",
       "websitePlaceholder": "app.example.com",
@@ -5411,11 +5416,16 @@
       "keyNameHelp": "에이전트는 명령어에서 이 이름으로 키를 사용해요.",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "값",
+      "certificateFile": "인증서 파일",
+      "certificatePassword": "인증서 비밀번호",
+      "certificatePasswordPlaceholder": "있는 경우",
+      "certificateNameHelp": "에이전트는 명령어에서 이 이름으로 인증서를 사용해요. 묻지 않도록 설정된 에이전트가 아니면 쓸 때마다 승인을 기다려요.",
       "description": "에이전트에게 남기는 메모",
       "descriptionHelp": "언제, 무엇을 위해 쓰는지 적어 주세요. 에이전트가 이것을 읽고 알맞은 항목을 골라요.",
       "descriptionPlaceholder": {
         "login": "게시물을 올릴 때 쓰는 계정",
         "key": "결제 서비스용, 테스트 모드",
+        "certificate": "데스크톱 앱을 출시하기 전에 서명할 때",
         "contact": "회사 청구서에 사용"
       }
     },
@@ -5446,6 +5456,7 @@
       "keyName": "대문자, 숫자, _를 쓰고 영문자로 시작하세요. 예: `ACME_API_KEY`",
       "password": "비밀번호를 입력하세요.",
       "value": "값을 입력하세요.",
+      "certificate": "인증서 파일을 고르세요.",
       "contact": "최소 한 칸은 채워 주세요."
     },
     "item": {
@@ -5453,7 +5464,7 @@
       "missingText": "{{source}}에 더 이상 없어요. 다시 생길 때까지 에이전트가 쓸 수 없어요.",
       "editIn": "{{source}}에서 편집하세요. 변경 사항은 다음 동기화 때 여기에 반영돼요.",
       "unreadable": "이 연락처의 정보를 여기서 읽을 수 없습니다. 관리하는 사람이 다시 입력하고 저장할 수 있습니다.",
-      "ownFirst": "{{name}} 키가 둘 이상 있어요. 에이전트가 나를 위해 일할 때는 내 개인 키를 써요.",
+      "ownFirst": "{{name}} 항목이 둘 이상 있어요. 에이전트가 나를 위해 일할 때는 내 개인 항목을 써요.",
       "hidden": "숨겨짐",
       "endsIn": "끝자리 {{hint}}",
       "noValue": "저장된 값 없음",
@@ -6046,6 +6057,7 @@
     },
     "titles": {
       "run_code": "명령 실행",
+      "certificate": "인증서 {{name}} 사용",
       "clone_coding_project": "프로젝트 복제 후 추가",
       "upload_file": "{{path}}을(를) Drive로 보내기",
       "run_skill_script": "{{skill}} 스킬 사용",
@@ -9104,7 +9116,7 @@
     },
     "vault_read": {
       "label": "Vault 보기",
-      "description": "Vault가 공유한 로그인, 키, 연락처를 보고 사용해요. 저장된 비밀번호를 입력하고 저장된 키를 쓰지만, 내용은 절대 보지 않아요."
+      "description": "Vault가 공유한 로그인, 키, 인증서, 연락처를 보고 사용해요. 저장된 비밀번호를 입력하고 저장된 키를 쓰지만, 내용은 절대 보지 않아요."
     },
     "vault_write": {
       "label": "Vault 연락처 편집",
@@ -18272,7 +18284,10 @@
       "notHttps": "https://로 시작하는 주소를 쓰세요",
       "keyNameInvalid": "이름에는 대문자, 숫자, _를 쓰세요. 예: `ACME_API_KEY`",
       "keyNameReserved": "예약된 이름이에요. 다른 이름을 고르세요.",
-      "keyNameTaken": "이 이름의 키가 이미 저장되어 있어요.",
+      "keyNameTaken": "이 이름은 여기에서 이미 쓰고 있어요.",
+      "certificatePasswordName": "{{name}}은(는) 인증서 {{certificate}}의 비밀번호에 쓰는 이름이에요. 둘 다 여기에 저장할 수 없으니 다른 이름을 쓰세요.",
+      "certificateType": ".pfx, .p12 또는 .pem 파일을 고르세요.",
+      "certificateTooLarge": "이 파일은 너무 커요(최대 32 KB).",
       "contactEmpty": "최소 한 칸은 채워 주세요.",
       "teamNeedsPermission": "팀 항목은 자격 증명을 관리하는 사람만 저장할 수 있어요.",
       "externalReadOnly": "비밀번호 관리자에서 가져온 항목이에요. 거기서 바꾸세요.",
@@ -20122,7 +20137,7 @@
       "members": "워크스페이스에 있는 사람이에요.",
       "invites": "누가 들어올 수 있고 무엇을 받는지예요.",
       "roles": "각 역할은 권한, 채널, 에이전트를 더해요.",
-      "vault": "에이전트의 비밀번호, 키, 연락처예요. 비밀번호는 절대 보지 않아요.",
+      "vault": "에이전트의 비밀번호, 키, 인증서, 연락처예요. 비밀번호는 절대 보지 않아요.",
       "access": "각 에이전트가 사용할 수 있는 것이에요. 앱마다 하나의 수준이 있어요.",
       "connectors": "팀용이나 나만을 위해 연결하는 앱과 MCP 서버예요.",
       "skills": "에이전트가 필요할 때 여는 지침이에요.",
@@ -21922,7 +21937,7 @@
     },
     "vault_list": {
       "label": "Vault 확인",
-      "description": "에이전트와 공유된 로그인, 키, 연락처 목록을 보여 줘요. 비밀번호나 키는 보여 주지 않아요."
+      "description": "에이전트와 공유된 로그인, 키, 인증서, 연락처 목록을 보여 줘요. 비밀번호나 키는 보여 주지 않아요."
     },
     "vault_save": {
       "label": "Vault에 저장",

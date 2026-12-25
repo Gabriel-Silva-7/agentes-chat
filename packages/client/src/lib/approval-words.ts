@@ -276,6 +276,9 @@ function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
   const inner = innerTool(approval);
   if (inner) return toolName(t, doneParts(inner, false) ?? AS_WRITTEN, inner);
   const p = approval.params ?? {};
+  // A command that takes a certificate (engine `certificateTitle`): among its `keys`, only that title says which is one.
+  const certificate = approval.tool === "run_code" ? /^Use the certificate (.+)$/.exec(approval.title)?.[1] : null;
+  if (certificate) return t("approval.titles.certificate", { name: certificate });
   if (codingToolBaseName(approval.tool) === "import_coding_project")
     return p.repository ? t("approval.titles.clone_coding_project") : t("toolNames.label.import_coding_project");
   if (OWN_TITLES.has(plainGitTool(approval.tool)))

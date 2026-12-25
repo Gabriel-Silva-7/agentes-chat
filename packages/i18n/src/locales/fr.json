@@ -5714,7 +5714,7 @@
       "personalEmptyText": "Vous seul voyez ces éléments, et vos agents les utilisent seulement quand vous le demandez.",
       "teamEmpty": "Partagez des accès sans faire circuler de mots de passe",
       "teamEmptyPersonal": "Gardez les accès partagés au même endroit",
-      "teamEmptyText": "Enregistrez une fois un identifiant, une clé ou des coordonnées, et choisissez quels agents peuvent l'utiliser.",
+      "teamEmptyText": "Enregistrez une fois un identifiant, une clé, un certificat ou des coordonnées, et choisissez quels agents peuvent l'utiliser.",
       "sharedEmpty": "Rien de partagé avec vous pour l'instant",
       "sharedEmptyText": "Quand quelqu'un partage avec vous un identifiant ou une clé de l'équipe, il apparaît ici.",
       "sharedEmptyTextPersonal": "Quand quelqu'un d'ici partage un accès ou une clé avec vous, il apparaît ici."
@@ -5764,17 +5764,21 @@
     "kind": {
       "login": "Identifiant",
       "key": "Clé",
+      "certificate": "Certificat",
       "contact": "Coordonnées",
       "loginText": "Le nom d'utilisateur et le mot de passe d'un site web",
       "keyText": "Une clé que vos agents utilisent dans une commande",
+      "certificateText": "Un fichier que les agents utilisent dans des commandes pour signer ou se connecter",
       "contactText": "Des informations que les agents saisissent dans les formulaires"
     },
     "kindPlural": {
       "login": "identifiants",
       "key": "clés",
+      "certificate": "certificats",
       "contact": "coordonnées",
       "loginTitle": "Identifiants",
       "keyTitle": "Clés",
+      "certificateTitle": "Certificats",
       "contactTitle": "Coordonnées"
     },
     "scope": {
@@ -5791,6 +5795,7 @@
       "loginPlaceholder": "E-mail de l'entreprise",
       "loginPlaceholderPersonal": "E-mail personnel",
       "keyPlaceholder": "Clé de paiement",
+      "certificatePlaceholder": "Certificat de l'entreprise",
       "contactPlaceholder": "Coordonnées de facturation",
       "website": "Site web",
       "websitePlaceholder": "app.example.com",
@@ -5802,11 +5807,16 @@
       "keyNameHelp": "Vos agents utilisent la clé sous ce nom dans une commande.",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "Valeur",
+      "certificateFile": "Fichier du certificat",
+      "certificatePassword": "Mot de passe du certificat",
+      "certificatePasswordPlaceholder": "S'il en a un",
+      "certificateNameHelp": "Vos agents utilisent le certificat sous ce nom dans une commande. Chaque utilisation attend un oui, sauf si l'agent ne demande jamais.",
       "description": "Note pour vos agents",
       "descriptionHelp": "Quand l'utiliser et à quoi il sert. Les agents lisent ceci pour choisir le bon.",
       "descriptionPlaceholder": {
         "login": "Le compte que nous utilisons pour publier",
         "key": "Pour le service de paiement, mode test",
+        "certificate": "Signe l'app de bureau avant chaque version",
         "contact": "Utilisez-les pour les factures de l'entreprise"
       }
     },
@@ -5837,6 +5847,7 @@
       "keyName": "Utilisez des majuscules, des chiffres et _, en commençant par une lettre, comme `ACME_API_KEY`.",
       "password": "Saisissez le mot de passe.",
       "value": "Saisissez la valeur.",
+      "certificate": "Choisissez le fichier du certificat.",
       "contact": "Remplissez au moins un champ."
     },
     "item": {
@@ -5844,7 +5855,7 @@
       "missingText": "Il n'est plus dans {{source}}. Les agents ne peuvent pas l'utiliser tant qu'il n'est pas revenu.",
       "editIn": "Modifiez-le dans {{source}}. Les changements arrivent ici à la prochaine synchronisation.",
       "unreadable": "Les coordonnées de ce contact ne peuvent pas être lues ici. La personne qui le gère peut les saisir à nouveau et enregistrer.",
-      "ownFirst": "Il existe plusieurs {{name}}. Quand les agents travaillent pour vous, ils utilisent votre clé personnelle.",
+      "ownFirst": "Il existe plusieurs éléments {{name}}. Quand les agents travaillent pour vous, ils utilisent votre élément personnel.",
       "hidden": "Masqué",
       "endsIn": "se termine par {{hint}}",
       "noValue": "Rien d'enregistré",
@@ -6474,6 +6485,7 @@
     },
     "titles": {
       "run_code": "Exécuter une commande",
+      "certificate": "Utiliser le certificat {{name}}",
       "clone_coding_project": "Cloner et ajouter un projet",
       "upload_file": "Envoyer {{path}} vers le Drive",
       "run_skill_script": "Utiliser le skill {{skill}}",
@@ -9795,7 +9807,7 @@
     },
     "vault_read": {
       "label": "Voir le Vault",
-      "description": "Voir les identifiants, clés et coordonnées que le Vault partage avec lui, et les utiliser. Il saisit les mots de passe enregistrés et utilise les clés enregistrées sans jamais les voir."
+      "description": "Voir les identifiants, clés, certificats et coordonnées que le Vault partage avec lui, et les utiliser. Il saisit les mots de passe enregistrés et utilise les clés enregistrées sans jamais les voir."
     },
     "vault_write": {
       "label": "Modifier les coordonnées du Vault",
@@ -19592,7 +19604,10 @@
       "notHttps": "Utilisez une adresse qui commence par https://",
       "keyNameInvalid": "Utilisez des majuscules, des chiffres et _ dans le nom, comme `ACME_API_KEY`.",
       "keyNameReserved": "Ce nom est réservé. Choisissez-en un autre.",
-      "keyNameTaken": "Une clé porte déjà ce nom ici.",
+      "keyNameTaken": "Ce nom est déjà utilisé ici.",
+      "certificatePasswordName": "{{name}} est le nom du mot de passe du certificat {{certificate}}. Les deux ne peuvent pas être enregistrés ici : prenez un autre nom.",
+      "certificateType": "Choisissez un fichier .pfx, .p12 ou .pem.",
+      "certificateTooLarge": "Ce fichier est trop volumineux (32 Ko au maximum).",
       "contactEmpty": "Remplissez au moins un champ.",
       "teamNeedsPermission": "Seules les personnes qui gèrent les identifiants peuvent enregistrer des éléments de l'équipe.",
       "externalReadOnly": "Ceci vient d'un gestionnaire de mots de passe. Modifiez-le là-bas.",
@@ -21500,7 +21515,7 @@
       "members": "Qui fait partie de l'espace de travail.",
       "invites": "Qui peut entrer et ce que la personne reçoit.",
       "roles": "Chaque rôle ajoute des autorisations, des canaux et des agents.",
-      "vault": "Mots de passe, clés et contacts de vos agents. Ils ne voient jamais un mot de passe.",
+      "vault": "Mots de passe, clés, certificats et contacts de vos agents. Ils ne voient jamais un mot de passe.",
       "access": "Ce que chaque agent peut utiliser : un niveau par app.",
       "connectors": "Apps et serveurs MCP, connectés pour l'équipe ou rien que pour vous.",
       "skills": "Instructions que les agents ouvrent quand ils en ont besoin.",
@@ -23385,7 +23400,7 @@
     },
     "vault_list": {
       "label": "Chercher dans le Vault",
-      "description": "Liste les identifiants, clés et coordonnées partagés avec l'agent, jamais un mot de passe ni une clé."
+      "description": "Liste les identifiants, clés, certificats et coordonnées partagés avec l'agent, jamais un mot de passe ni une clé."
     },
     "vault_save": {
       "label": "Enregistrer dans le Vault",

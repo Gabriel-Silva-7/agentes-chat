@@ -5709,7 +5709,7 @@
       "personalEmptyText": "Solo tú ves estos elementos, y tus agentes los usan solo cuando se lo pides.",
       "teamEmpty": "Comparte accesos sin pasar contraseñas",
       "teamEmptyPersonal": "Guarda los accesos compartidos en un solo lugar",
-      "teamEmptyText": "Guarda una vez un inicio de sesión, una clave o datos de contacto, y elige qué agentes pueden usarlo.",
+      "teamEmptyText": "Guarda una vez un inicio de sesión, una clave, un certificado o datos de contacto, y elige qué agentes pueden usarlo.",
       "sharedEmpty": "Nada compartido contigo todavía",
       "sharedEmptyText": "Cuando alguien comparta contigo un inicio de sesión o una clave del equipo, aparecerá aquí.",
       "sharedEmptyTextPersonal": "Cuando alguien de aquí comparta contigo un acceso o una clave, aparecerá aquí."
@@ -5759,17 +5759,21 @@
     "kind": {
       "login": "Inicio de sesión",
       "key": "Clave",
+      "certificate": "Certificado",
       "contact": "Contacto",
       "loginText": "El usuario y la contraseña de un sitio web",
       "keyText": "Una clave que tus agentes usan en un comando",
+      "certificateText": "Un archivo que los agentes usan en comandos para firmar o iniciar sesión",
       "contactText": "Datos que los agentes escriben en formularios"
     },
     "kindPlural": {
       "login": "inicios de sesión",
       "key": "claves",
+      "certificate": "certificados",
       "contact": "contactos",
       "loginTitle": "Inicios de sesión",
       "keyTitle": "Claves",
+      "certificateTitle": "Certificados",
       "contactTitle": "Contactos"
     },
     "scope": {
@@ -5786,6 +5790,7 @@
       "loginPlaceholder": "Correo de la empresa",
       "loginPlaceholderPersonal": "Correo personal",
       "keyPlaceholder": "Clave de pagos",
+      "certificatePlaceholder": "Certificado de la empresa",
       "contactPlaceholder": "Datos de facturación",
       "website": "Sitio web",
       "websitePlaceholder": "app.example.com",
@@ -5797,11 +5802,16 @@
       "keyNameHelp": "Tus agentes usan la clave con este nombre en un comando.",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "Valor",
+      "certificateFile": "Archivo del certificado",
+      "certificatePassword": "Contraseña del certificado",
+      "certificatePasswordPlaceholder": "Si tiene",
+      "certificateNameHelp": "Tus agentes usan el certificado con este nombre en un comando. Cada uso espera un sí, salvo que el agente nunca pregunte.",
       "description": "Nota para tus agentes",
       "descriptionHelp": "Cuándo usarlo y para qué sirve. Los agentes leen esto para elegir el correcto.",
       "descriptionPlaceholder": {
         "login": "La cuenta que usamos para publicar posts",
         "key": "Para el servicio de pagos, modo de prueba",
+        "certificate": "Firma la app de escritorio antes de cada versión",
         "contact": "Úsalo para las facturas de la empresa"
       }
     },
@@ -5832,6 +5842,7 @@
       "keyName": "Usa mayúsculas, números y _, empezando con una letra, como `ACME_API_KEY`.",
       "password": "Escribe la contraseña.",
       "value": "Escribe el valor.",
+      "certificate": "Elige el archivo del certificado.",
       "contact": "Completa al menos un campo."
     },
     "item": {
@@ -5839,7 +5850,7 @@
       "missingText": "Ya no está en {{source}}. Los agentes no pueden usarlo hasta que vuelva.",
       "editIn": "Edítalo en {{source}}. Los cambios llegan aquí en la próxima sincronización.",
       "unreadable": "Los datos de este contacto no se pueden leer aquí. Quien lo gestiona puede escribirlos de nuevo y guardar.",
-      "ownFirst": "Hay más de una {{name}}. Cuando los agentes trabajan para ti, usan tu clave personal.",
+      "ownFirst": "Hay más de un elemento {{name}}. Cuando los agentes trabajan para ti, usan tu elemento personal.",
       "hidden": "Oculto",
       "endsIn": "termina en {{hint}}",
       "noValue": "Nada guardado",
@@ -6468,6 +6479,7 @@
     },
     "titles": {
       "run_code": "Ejecutar un comando",
+      "certificate": "Usar el certificado {{name}}",
       "clone_coding_project": "Clonar y añadir un proyecto",
       "upload_file": "Enviar {{path}} al Drive",
       "run_skill_script": "Usar el skill {{skill}}",
@@ -9747,7 +9759,7 @@
     },
     "vault_read": {
       "label": "Ver el Vault",
-      "description": "Ver los inicios de sesión, claves y datos de contacto que el Vault comparte con él, y usarlos. Escribe las contraseñas guardadas y usa las claves guardadas sin verlas nunca."
+      "description": "Ver los inicios de sesión, claves, certificados y datos de contacto que el Vault comparte con él, y usarlos. Escribe las contraseñas guardadas y usa las claves guardadas sin verlas nunca."
     },
     "vault_write": {
       "label": "Editar contactos del Vault",
@@ -19518,7 +19530,10 @@
       "notHttps": "Usa una dirección que empiece con https://",
       "keyNameInvalid": "Usa mayúsculas, dígitos y _ en el nombre, como `ACME_API_KEY`.",
       "keyNameReserved": "Este nombre está reservado. Elige otro.",
-      "keyNameTaken": "Ya hay una clave guardada con este nombre aquí.",
+      "keyNameTaken": "Este nombre ya se usa aquí.",
+      "certificatePasswordName": "{{name}} es el nombre de la contraseña del certificado {{certificate}}. No se pueden guardar los dos aquí: usa otro nombre.",
+      "certificateType": "Elige un archivo .pfx, .p12 o .pem.",
+      "certificateTooLarge": "Este archivo es demasiado grande (32 KB como máximo).",
       "contactEmpty": "Completa al menos un campo.",
       "teamNeedsPermission": "Solo quienes administran las credenciales pueden guardar elementos del equipo.",
       "externalReadOnly": "Esto viene de un gestor de contraseñas. Cámbialo allí.",
@@ -21426,7 +21441,7 @@
       "members": "Quién está en el espacio de trabajo.",
       "invites": "Quién puede entrar y qué recibe.",
       "roles": "Cada rol suma permisos, canales y agentes.",
-      "vault": "Contraseñas, claves y contactos de tus agentes. Nunca ven una contraseña.",
+      "vault": "Contraseñas, claves, certificados y contactos de tus agentes. Nunca ven una contraseña.",
       "access": "Lo que puede usar cada agente: un nivel por app.",
       "connectors": "Apps y servidores MCP, conectados para el equipo o solo para ti.",
       "skills": "Instrucciones que los agentes abren cuando las necesitan.",
@@ -23296,7 +23311,7 @@
     },
     "vault_list": {
       "label": "Buscar en el Vault",
-      "description": "Lista los inicios de sesión, claves y contactos compartidos con el agente, nunca una contraseña ni una clave."
+      "description": "Lista los inicios de sesión, claves, certificados y contactos compartidos con el agente, nunca una contraseña ni una clave."
     },
     "vault_save": {
       "label": "Guardar en el Vault",

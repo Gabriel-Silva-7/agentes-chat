@@ -18,6 +18,7 @@ import {
   approveAllScope,
   approveAlwaysAlso,
   approveAlwaysOn,
+  approvedAlone,
   decidedRuns,
   type LinePlace,
 } from "@agenteschat/client/lib/approval-card";
@@ -760,7 +761,7 @@ export function ApprovalGroupAsk({
   // One left to decide here: its own buttons at the foot, as on a card of one. Not under another to read first, whose
   // decision is with its words: these would read as its own.
   const solo =
-    ids.length === 1 && !waiting.some((a) => a.canDecide && a.readFirst)
+    ids.length === 1 && !waiting.some((a) => a.canDecide && approvedAlone(a))
       ? waiting.find((a) => a.id === ids[0])
       : undefined;
   return (

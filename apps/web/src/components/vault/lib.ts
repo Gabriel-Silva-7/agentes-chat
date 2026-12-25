@@ -30,7 +30,12 @@ export type ContactField = (typeof CONTACT_FIELDS)[number];
 /** Limits the server checks too (spec of the API): the form stops there instead of failing on Save. */
 export const LIMITS = { title: 120, description: 300, website: 2048, username: 200, contact: 300 } as const;
 
-export const KIND_ICON: Record<VaultItemKind, IconName> = { login: "globe", key: "key", contact: "person" };
+export const KIND_ICON: Record<VaultItemKind, IconName> = {
+  login: "globe",
+  key: "key",
+  certificate: "shield",
+  contact: "person",
+};
 
 /**
  * Whether an item's words take three lines or more beside who may use it, which goes under them then: "some" in a list

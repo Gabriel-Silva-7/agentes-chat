@@ -2941,9 +2941,9 @@ export interface ApiClient {
     finishXSignIn(orgId: string, search: string): Promise<PluginInstall>;
   };
   /**
-   * The Vault (ADR 0144): logins, keys and contacts agents use without seeing a password or a key. No answer carries
-   * a value: once saved, it never comes back to an app (§2). Personal items are their owner's alone; team items take
-   * `manage_credentials` to create and edit. Optional so older fakes type-check (`createHttpApi` has it).
+   * The Vault (ADR 0144): logins, keys, certificates and contacts agents use without seeing a password or a key. No
+   * answer carries a value: once saved, it never comes back to an app (§2). Personal items are their owner's alone;
+   * team items take `manage_credentials` to create and edit. Optional so older fakes type-check (`createHttpApi` has it).
    */
   vault?: {
     overview(orgId: string): Promise<VaultOverview>;

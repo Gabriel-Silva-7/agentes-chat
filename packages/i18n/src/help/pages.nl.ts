@@ -1117,7 +1117,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Instellingen\u00a0›\u00a0Leden**: Wie er in de werkruimte zit.",
               "**Instellingen\u00a0›\u00a0Uitnodigingen**: Wie erin kan en wat diegene krijgt.",
               "**Instellingen\u00a0›\u00a0Rollen**: Elke rol voegt rechten, kanalen en agents toe.",
-              "**Instellingen\u00a0›\u00a0Vault**: Wachtwoorden, sleutels en contacten van je agents. Wachtwoorden zien ze nooit.",
+              "**Instellingen\u00a0›\u00a0Vault**: Wachtwoorden, sleutels, certificaten en contacten van je agents. Wachtwoorden zien ze nooit.",
               "**Instellingen\u00a0›\u00a0Agents en toegang**: Wat elke agent kan gebruiken: één niveau per connector.",
               "**Instellingen\u00a0›\u00a0Apps**: Diensten en MCP-servers, gekoppeld voor het team of alleen voor jou.",
               "**Instellingen\u00a0›\u00a0Skills**: Markdown-instructies die agents openen als ze ze nodig hebben.",

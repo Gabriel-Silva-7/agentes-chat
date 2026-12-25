@@ -5344,7 +5344,7 @@
       "personalEmptyText": "これらの項目はあなただけに表示され、エージェントはあなたが頼んだときだけ使います。",
       "teamEmpty": "パスワードを回さずにログインを共有",
       "teamEmptyPersonal": "共有ログインを一か所にまとめましょう",
-      "teamEmptyText": "ログイン、キー、連絡先を一度保存し、使えるエージェントを選びましょう。",
+      "teamEmptyText": "ログイン、キー、証明書、連絡先を一度保存し、使えるエージェントを選びましょう。",
       "sharedEmpty": "あなたと共有されたものはまだありません",
       "sharedEmptyText": "誰かがチームのログインやキーをあなたと共有すると、ここに表示されます。",
       "sharedEmptyTextPersonal": "ここにいる誰かがログインやキーをあなたと共有すると、ここに表示されます。"
@@ -5375,17 +5375,21 @@
     "kind": {
       "login": "ログイン",
       "key": "キー",
+      "certificate": "証明書",
       "contact": "連絡先",
       "loginText": "Webサイトのユーザー名とパスワード",
       "keyText": "エージェントがコマンドで使うキー",
+      "certificateText": "エージェントがコマンドで署名やログインに使うファイル",
       "contactText": "エージェントがフォームに入力する情報"
     },
     "kindPlural": {
       "login": "ログイン",
       "key": "キー",
+      "certificate": "証明書",
       "contact": "連絡先",
       "loginTitle": "ログイン",
       "keyTitle": "キー",
+      "certificateTitle": "証明書",
       "contactTitle": "連絡先"
     },
     "scope": {
@@ -5402,6 +5406,7 @@
       "loginPlaceholder": "会社のメール",
       "loginPlaceholderPersonal": "個人のメール",
       "keyPlaceholder": "決済のキー",
+      "certificatePlaceholder": "会社の証明書",
       "contactPlaceholder": "請求先情報",
       "website": "Webサイト",
       "websitePlaceholder": "app.example.com",
@@ -5413,11 +5418,16 @@
       "keyNameHelp": "エージェントはコマンドでこの名前を使ってキーを使います。",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "値",
+      "certificateFile": "証明書ファイル",
+      "certificatePassword": "証明書のパスワード",
+      "certificatePasswordPlaceholder": "ある場合",
+      "certificateNameHelp": "エージェントはコマンドでこの名前を使って証明書を使います。使うたびに承認を待ちます（確認しない設定のエージェントを除く）。",
       "description": "エージェントへのメモ",
       "descriptionHelp": "いつ、何のために使うかを書きます。エージェントはこれを読んで正しいものを選びます。",
       "descriptionPlaceholder": {
         "login": "投稿の公開に使っているアカウント",
         "key": "決済サービス用、テストモード",
+        "certificate": "デスクトップアプリのリリース前の署名用",
         "contact": "会社の請求書に使う"
       }
     },
@@ -5448,6 +5458,7 @@
       "keyName": "大文字、数字、_を使い、英字で始めてください。例: `ACME_API_KEY`",
       "password": "パスワードを入力してください。",
       "value": "値を入力してください。",
+      "certificate": "証明書のファイルを選んでください。",
       "contact": "少なくとも1つの項目を入力してください。"
     },
     "item": {
@@ -5455,7 +5466,7 @@
       "missingText": "{{source}}にもうありません。戻るまでエージェントは使えません。",
       "editIn": "{{source}}で編集してください。変更は次回の同期でここに反映されます。",
       "unreadable": "この連絡先の情報はここでは読み取れません。管理している人がもう一度入力して保存できます。",
-      "ownFirst": "{{name}} が複数あります。エージェントがあなたのために作業するときは、あなたの個人用キーを使います。",
+      "ownFirst": "{{name}} が複数あります。エージェントがあなたのために作業するときは、あなたの個人用のものを使います。",
       "hidden": "非表示",
       "endsIn": "末尾{{hint}}",
       "noValue": "保存されていません",
@@ -6048,6 +6059,7 @@
     },
     "titles": {
       "run_code": "コマンドを実行",
+      "certificate": "証明書{{name}}を使う",
       "clone_coding_project": "プロジェクトをクローンして追加",
       "upload_file": "{{path}}をDriveに送信",
       "run_skill_script": "スキル {{skill}} を使う",
@@ -9107,7 +9119,7 @@
     },
     "vault_read": {
       "label": "Vaultを見る",
-      "description": "Vaultが共有しているログイン、キー、連絡先を見て使います。保存されたパスワードを入力し、保存されたキーを使いますが、どちらも見ることはありません。"
+      "description": "Vaultが共有しているログイン、キー、証明書、連絡先を見て使います。保存されたパスワードを入力し、保存されたキーを使いますが、どちらも見ることはありません。"
     },
     "vault_write": {
       "label": "Vaultの連絡先を編集",
@@ -18278,7 +18290,10 @@
       "notHttps": "https://で始まるアドレスを使ってください",
       "keyNameInvalid": "名前には大文字、数字、_を使ってください。例: `ACME_API_KEY`",
       "keyNameReserved": "この名前は予約されています。別の名前を選んでください。",
-      "keyNameTaken": "この名前のキーはすでに保存されています。",
+      "keyNameTaken": "この名前はここですでに使われています。",
+      "certificatePasswordName": "{{name}}は証明書{{certificate}}のパスワードに使う名前です。両方をここに保存することはできません。別の名前にしてください。",
+      "certificateType": ".pfx、.p12、.pemのいずれかのファイルを選んでください。",
+      "certificateTooLarge": "このファイルは大きすぎます（最大32 KB）。",
       "contactEmpty": "少なくとも1つの項目を入力してください。",
       "teamNeedsPermission": "チームの項目を保存できるのは、認証情報を管理する人だけです。",
       "externalReadOnly": "これはパスワードマネージャーから来ています。そちらで変更してください。",
@@ -20130,7 +20145,7 @@
       "members": "ワークスペースにいる人。",
       "invites": "誰が参加でき、何を受け取るか。",
       "roles": "各ロールは権限、チャンネル、エージェントを追加します。",
-      "vault": "エージェントのパスワード、キー、連絡先。パスワードを見ることはありません。",
+      "vault": "エージェントのパスワード、キー、証明書、連絡先。パスワードを見ることはありません。",
       "access": "各エージェントが使えるもの。アプリごとに1つのレベル。",
       "connectors": "チーム用、またはあなた専用に接続するアプリとMCPサーバー。",
       "skills": "エージェントが必要なときに開く指示。",
@@ -21930,7 +21945,7 @@
     },
     "vault_list": {
       "label": "Vaultを確認",
-      "description": "エージェントと共有されているログイン、キー、連絡先を一覧にします。パスワードやキーは含みません。"
+      "description": "エージェントと共有されているログイン、キー、証明書、連絡先を一覧にします。パスワードやキーは含みません。"
     },
     "vault_save": {
       "label": "Vaultに保存",

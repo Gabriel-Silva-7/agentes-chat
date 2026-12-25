@@ -207,7 +207,7 @@ export function registerApprovalTools(deps: AppsToolDeps, p: AppPrincipal, tool:
                 ...(a === "approve" &&
                   r.skipped.length > 0 && {
                     skipped_note:
-                      "Not approved. One with read_first is approved only in agentes.chat: the person opens it there and reads all of it. Any other was decided already or isn't this person's to decide.",
+                      "Not approved. One with read_first is approved only in agentes.chat: the person opens it there and reads all of it. One that uses a certificate is approved by itself. Any other was decided already or isn't this person's to decide.",
                   }),
               };
             }

@@ -5,6 +5,7 @@ import {
   approvalMessage,
   badActorCode,
   badActorRefusal,
+  CERTIFICATE_PROTOCOL,
   ELEVATION_HELD,
   type ExecAnswers,
   type ExecRequest,
@@ -12,6 +13,7 @@ import {
   elevationOnly,
   isReservedSecretName,
   KEEP_RUNNING_PROTOCOL,
+  MAX_CERTIFICATE_BOX_BYTES,
   MAX_INLINE_FILE_BYTES,
   type MachineRequest,
   PASSWORD_CLASSES,
@@ -72,7 +74,7 @@ import { publishChannelEvent } from "./events";
 import { copyToComputer } from "./file-pulls";
 import { openForModel } from "./file-reader";
 import { syntaxError } from "./file-syntax";
-import { clockOf, cutText, formatBytes, textOfBytes } from "./format";
+import { clockOf, cutMarked, cutText, formatBytes, textOfBytes } from "./format";
 import { mergeReposOfCall } from "./git/repos";
 import { saveTable, saveVersion } from "./live/create";
 import type { LiveDocs } from "./live/docs";
@@ -942,9 +944,10 @@ export function createSandboxToolSource(
   /**
    * Vault keys for one command (ADR 0144): released for the person behind the run, then sealed, each bound to its
    * variable, to a one-use key the computer just made. The values are in this process only while they are sealed;
-   * the runner opens them into that one command's environment and redacts them from what it prints. A run a routine
-   * feeds gets only the keys that routine's creator listed for it (ADR 0144 §2; ADR 0053 §3: a command holding a key
-   * could send it anywhere, so no other key goes where what woke the run may come from outside).
+   * the runner opens them into that one command's environment and redacts them from what it prints. A certificate
+   * goes the same way, as a file it deletes when the command ends. A run a routine feeds gets only the keys that
+   * routine's creator listed for it (ADR 0144 §2; ADR 0053 §3: a command holding a key could send it anywhere, so no
+   * other key goes where what woke the run may come from outside).
    */
   const vaultKeysFor = async (ctx: ToolContext, computer: ComputerHandle, names: string[], code: string) => {
     const vault = deps.vault;
@@ -981,17 +984,23 @@ export function createSandboxToolSource(
     // Set only by a person's approval on the card, never by a rule or a held command run the approved way.
     const byCard = ctx.approvedBy !== undefined;
     const approvedBy = byCard && code.length <= VAULT_APPROVED_CODE_MAX ? (ctx.approvedBy ?? null) : null;
-    const released = await releaseVaultKeys(vault, run, names, { approvedBy, byCard });
+    // Looked for again now: what a name finds may have changed since the card, or be the approver's own.
+    const certificates = byCard ? (ctx.certificatesApproved ?? []) : true;
+    const released = await releaseVaultKeys(vault, run, names, { approvedBy, byCard, certificates });
+    if (released.some((k) => k.file) && status.protocol < CERTIFICATE_PROTOCOL)
+      throw new Error(vaultUpdateText(status, "use a certificate from the Vault"));
     // The computer opens a value as who it takes the agent for: the right hand's seat there (ADR 0175).
     const scope = await machineScope(hub, ctx, computer.machineId);
     const key = await requestVaultKey(hub, computer.machineId, scope, "use Vault keys", ctx.signal);
     const keys = await Promise.all(
       released.map(async (k) => ({
         name: k.name,
+        ...(k.file ? { file: k.file } : {}),
         box: await sealSecret(
           key.publicKey,
           k.value,
-          vaultAad({ keyId: key.keyId, agentId: scope.id, use: { kind: "env", name: k.name } }),
+          vaultAad({ keyId: key.keyId, agentId: scope.id, use: { kind: k.file ? "cert" : "env", name: k.name } }),
+          k.file ? MAX_CERTIFICATE_BOX_BYTES : undefined,
         ).catch(() => {
           // Never the sealing's own words: they could name the value's size.
           throw new Error(`${k.name} couldn't be prepared for your computer.`);
@@ -1130,7 +1139,7 @@ export function createSandboxToolSource(
     `${bin} ${/^[\w./-]+$/.test(file) ? file : quote(file)}${args ? ` ${args}` : ""}`;
 
   const runCodeSays = (info: ComputerInfo, execTimeout: number, maxTimeout: number, sessionId?: string) =>
-    `Run Python, Node.js or bash code. ${computerSentence(info)}${info.kind === "machine" && info.execAllowed && sessionId ? ` ${claudeCodeSentence(sessionId, tasksOn(info), info.managed)}` : ""}${info.kind === "machine" && info.execAllowed && !tasksOn(info) ? ` Its agentes.chat program is too old for background tasks. ${runnerUpdateWay({ kind: info.managed ? "managed" : null })}` : ""} To read code, use read_file, list_files and search_files instead of commands (cat, grep, ls): in a run a webhook started (a customer's message a support desk relays), every run_code call waits for a person's approval and they don't. Returns exit code, stdout and stderr. Start a server or anything else that keeps running in the background with its output in a log file (\`cmd > app.log 2>&1 &\`)${tasksOn(info) ? ", or with start_task" : ""}: the call returns while it runs. Default timeout ${execTimeout} s, at most ${maxTimeout} s.${deps.vault ? " With `keys`, saved Vault keys (their variable names, from vault_list) are set as environment variables of this one command only: use them as `$NAME` (bash) or `os.environ` / `process.env`, never print them (output shows them as [secret:NAME]). Whatever such a command leaves running in the background is stopped when it ends. A routine's own run uses the keys its creator allowed and asks a person for any other; a run started by what a routine read gets none." : ""}`;
+    `Run Python, Node.js or bash code. ${computerSentence(info)}${info.kind === "machine" && info.execAllowed && sessionId ? ` ${claudeCodeSentence(sessionId, tasksOn(info), info.managed)}` : ""}${info.kind === "machine" && info.execAllowed && !tasksOn(info) ? ` Its agentes.chat program is too old for background tasks. ${runnerUpdateWay({ kind: info.managed ? "managed" : null })}` : ""} To read code, use read_file, list_files and search_files instead of commands (cat, grep, ls): in a run a webhook started (a customer's message a support desk relays), every run_code call waits for a person's approval and they don't. Returns exit code, stdout and stderr. Start a server or anything else that keeps running in the background with its output in a log file (\`cmd > app.log 2>&1 &\`)${tasksOn(info) ? ", or with start_task" : ""}: the call returns while it runs. Default timeout ${execTimeout} s, at most ${maxTimeout} s.${deps.vault ? " With `keys`, saved Vault keys (their variable names, from vault_list) are set as environment variables of this one command only: use them as `$NAME` (bash) or `os.environ` / `process.env`, never print them (output shows them as [secret:NAME]). A certificate goes there too: $NAME is then the path of its file and $NAME_PASSWORD its password. Whatever such a command leaves running in the background is stopped when it ends. A routine's own run uses the keys its creator allowed and asks a person for any other; a run started by what a routine read gets none." : ""}`;
 
   const baseTools = (
     requireApproval: boolean,
@@ -1162,7 +1171,7 @@ export function createSandboxToolSource(
                   maxItems: MAX_RUN_KEYS,
                   items: { type: "string", maxLength: 64 },
                   description:
-                    "Vault keys this command uses, by variable name (`OPENAI_API_KEY`, as vault_list shows them): set in its environment only, never saved on the computer.",
+                    "Vault keys and certificates this command uses, by variable name (`OPENAI_API_KEY`, as vault_list shows them): set in its environment only, never saved on the computer.",
                 },
               }
             : {}),
@@ -1176,7 +1185,7 @@ export function createSandboxToolSource(
         const keyed = Array.isArray(keys) && keys.length > 0;
         const title = `Run ${str(input.language)} code${keyed ? ` with ${keys.join(", ")}` : ""}`;
         const code = str(input.code);
-        if (!keyed || code.length > VAULT_APPROVED_CODE_MAX) return { title, detail: code.slice(0, 500) };
+        if (!keyed || code.length > VAULT_APPROVED_CODE_MAX) return { title, detail: cutMarked(code, 500) };
         // Approving may lend the approver's own key (`releaseVaultKeys`): the card says so and shows the code whole.
         const lends = `Approving puts your own personal Vault key in this one command for any of ${keys.join(", ")} this run has none of.`;
         return { title, detail: `${lends}\n\n${code}` };

@@ -1001,7 +1001,7 @@ export function turnMeans(names: ReadonlySet<string>, teammates: string[] = [], 
     );
   if (names.has("vault_list"))
     out.push(
-      "the Vault (`vault_list`): logins, keys and contact details people saved for you, used without ever seeing a password or a key",
+      "the Vault (`vault_list`): logins, keys, certificates and contact details people saved for you, used without ever seeing a password or a key",
     );
   if (names.has("find_tools")) out.push("the tool directory (`find_tools`): tools for apps and services");
   if (names.has("search_context"))

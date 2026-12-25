@@ -1117,7 +1117,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Impostazioni\u00a0›\u00a0Membri**: Chi fa parte dello spazio di lavoro.",
               "**Impostazioni\u00a0›\u00a0Inviti**: Chi può entrare e cosa riceve.",
               "**Impostazioni\u00a0›\u00a0Ruoli**: Ogni ruolo aggiunge permessi, canali e agenti.",
-              "**Impostazioni\u00a0›\u00a0Vault**: Password, chiavi e contatti dei tuoi agenti. Non vedono mai una password.",
+              "**Impostazioni\u00a0›\u00a0Vault**: Password, chiavi, certificati e contatti dei tuoi agenti. Non vedono mai una password.",
               "**Impostazioni\u00a0›\u00a0Agenti e accessi**: Cosa può usare ogni agente: un livello per connettore.",
               "**Impostazioni\u00a0›\u00a0App**: Servizi e server MCP, collegati per il team o solo per te.",
               "**Impostazioni\u00a0›\u00a0Skill**: Istruzioni in Markdown che gli agenti aprono quando ne hanno bisogno.",

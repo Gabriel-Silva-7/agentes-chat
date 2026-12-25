@@ -626,6 +626,7 @@ export type {
   SecretRequestSaved,
   SecretToVaultInput,
   VaultAccess,
+  VaultCertificateInput,
   VaultConnectField,
   VaultConnectInput,
   VaultConnection,

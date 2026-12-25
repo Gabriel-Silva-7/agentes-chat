@@ -653,42 +653,46 @@ async function doExec(
   if (held && req.approved !== true && !merge) throw new RunnerError("approval_needed", held.message);
   let env = secrets?.env;
   let redact = secrets;
-  if (sealed && req.agent) {
-    // Opened in this process's memory, given to this command's environment only, and redacted from its output
-    // (and for 10 minutes from what else the agent's work sends out: they are armed).
-    const keys = await openExecKeys(runnerVault, String(req.agent.id), sealed);
-    env = { ...(env ?? {}), ...Object.fromEntries(keys.map((k) => [k.name, k.value])) };
-    redact = await agentSecrets(ctx.secretsDir, req.agent);
+  // Opened in this process's memory, given to this command's environment only, and redacted from its output
+  // (and for 10 minutes from what else the agent's work sends out: they are armed).
+  const keys = sealed && req.agent ? await openExecKeys(runnerVault, String(req.agent.id), sealed) : null;
+  try {
+    if (keys) {
+      env = { ...(env ?? {}), ...keys.env };
+      redact = await agentSecrets(ctx.secretsDir, req.agent);
+    }
+    const screen = ctx.appAsks ? await ctx.screen?.().catch(() => undefined) : undefined;
+    if (screen?.shim) {
+      env = { ...(env ?? {}), PATH: `${screen.shim}${path.delimiter}${env?.PATH ?? process.env.PATH ?? ""}` };
+    }
+    const result = await runCommand({
+      command,
+      stdin: req.orcaInput === undefined ? undefined : `${req.orcaInput}\n`,
+      cwd,
+      timeoutSeconds: clampInt(req.timeoutSeconds, 1, 24 * 3600, 60),
+      maxOutputBytes: clampInt(req.maxOutputBytes, 1024, MAX_OUTPUT_BYTES, MAX_OUTPUT_BYTES),
+      signal: scope.signal,
+      onOutput: req.stream === true ? scope.output : undefined,
+      ...(env ? { env } : {}),
+      ...(redact ? { redact: redact.redact, redactHold: redact.hold } : {}),
+      ...(sealed ? { endGroup: true } : {}),
+    });
+    const output = `${result.stderr}\n${result.stdout}`;
+    // A script may go on after a refused screenshot and end well: that refusal still asks.
+    const refused = !ctx.appAsks
+      ? null
+      : result.exitCode !== 0
+        ? permissionOfOutput(output, ctx.platform)
+        : screenRefused(output) && (ctx.platform ?? process.platform) === "darwin"
+          ? "screen"
+          : null;
+    // Screen Recording already on: the capture failed for another reason, and a wait would end at once and wake the
+    // agent to retry the same failure.
+    const permission = refused === "screen" && screen?.on === true ? null : refused;
+    return { ...result, ...(merge ? { merge } : {}), ...(permission ? { permission } : {}) };
+  } finally {
+    await keys?.close();
   }
-  const screen = ctx.appAsks ? await ctx.screen?.().catch(() => undefined) : undefined;
-  if (screen?.shim) {
-    env = { ...(env ?? {}), PATH: `${screen.shim}${path.delimiter}${env?.PATH ?? process.env.PATH ?? ""}` };
-  }
-  const result = await runCommand({
-    command,
-    stdin: req.orcaInput === undefined ? undefined : `${req.orcaInput}\n`,
-    cwd,
-    timeoutSeconds: clampInt(req.timeoutSeconds, 1, 24 * 3600, 60),
-    maxOutputBytes: clampInt(req.maxOutputBytes, 1024, MAX_OUTPUT_BYTES, MAX_OUTPUT_BYTES),
-    signal: scope.signal,
-    onOutput: req.stream === true ? scope.output : undefined,
-    ...(env ? { env } : {}),
-    ...(redact ? { redact: redact.redact, redactHold: redact.hold } : {}),
-    ...(sealed ? { endGroup: true } : {}),
-  });
-  const output = `${result.stderr}\n${result.stdout}`;
-  // A script may go on after a refused screenshot and end well: that refusal still asks.
-  const refused = !ctx.appAsks
-    ? null
-    : result.exitCode !== 0
-      ? permissionOfOutput(output, ctx.platform)
-      : screenRefused(output) && (ctx.platform ?? process.platform) === "darwin"
-        ? "screen"
-        : null;
-  // Screen Recording already on: the capture failed for another reason, and a wait would end at once and wake the
-  // agent to retry the same failure.
-  const permission = refused === "screen" && screen?.on === true ? null : refused;
-  return { ...result, ...(merge ? { merge } : {}), ...(permission ? { permission } : {}) };
 }
 
 /**

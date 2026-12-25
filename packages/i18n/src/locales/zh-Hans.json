@@ -5343,7 +5343,7 @@
       "personalEmptyText": "只有你能看到这些项目，你的智能体只在你要求时使用它们。",
       "teamEmpty": "共享登录信息，不用到处传密码",
       "teamEmptyPersonal": "把共享的登录信息放在一处",
-      "teamEmptyText": "只需保存一次登录信息、密钥或联系信息，然后选择哪些智能体可以使用。",
+      "teamEmptyText": "只需保存一次登录信息、密钥、证书或联系信息，然后选择哪些智能体可以使用。",
       "sharedEmpty": "还没有与你共享的内容",
       "sharedEmptyText": "有人与你共享团队的登录信息或密钥时，会显示在这里。",
       "sharedEmptyTextPersonal": "当这里有人和你共享登录信息或密钥时，会显示在这里。"
@@ -5374,17 +5374,21 @@
     "kind": {
       "login": "登录信息",
       "key": "密钥",
+      "certificate": "证书",
       "contact": "联系信息",
       "loginText": "网站的用户名和密码",
       "keyText": "你的智能体在命令中使用的密钥",
+      "certificateText": "智能体在命令中用来签名或登录的文件",
       "contactText": "智能体在表单中填写的信息"
     },
     "kindPlural": {
       "login": "登录信息",
       "key": "密钥",
+      "certificate": "证书",
       "contact": "联系信息",
       "loginTitle": "登录信息",
       "keyTitle": "密钥",
+      "certificateTitle": "证书",
       "contactTitle": "联系信息"
     },
     "scope": {
@@ -5401,6 +5405,7 @@
       "loginPlaceholder": "公司邮箱",
       "loginPlaceholderPersonal": "个人邮箱",
       "keyPlaceholder": "支付密钥",
+      "certificatePlaceholder": "公司证书",
       "contactPlaceholder": "账单信息",
       "website": "网站",
       "websitePlaceholder": "app.example.com",
@@ -5412,11 +5417,16 @@
       "keyNameHelp": "你的智能体在命令中按这个名称使用密钥。",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "值",
+      "certificateFile": "证书文件",
+      "certificatePassword": "证书密码",
+      "certificatePasswordPlaceholder": "如果有",
+      "certificateNameHelp": "你的智能体在命令中按这个名称使用证书。每次使用都会等待批准，除非智能体设为从不询问。",
       "description": "给智能体的备注",
       "descriptionHelp": "何时使用、用来做什么。智能体会读这段内容来选对项目。",
       "descriptionPlaceholder": {
         "login": "我们用来发布帖子的账号",
         "key": "用于支付服务，测试模式",
+        "certificate": "每次发布前为桌面应用签名",
         "contact": "用于公司的发票"
       }
     },
@@ -5447,6 +5457,7 @@
       "keyName": "请使用大写字母、数字和 _，并以字母开头，例如 `ACME_API_KEY`。",
       "password": "请输入密码。",
       "value": "请输入值。",
+      "certificate": "请选择证书文件。",
       "contact": "请至少填写一项。"
     },
     "item": {
@@ -5454,7 +5465,7 @@
       "missingText": "它已不在 {{source}} 中。在它回来之前，智能体无法使用它。",
       "editIn": "请在 {{source}} 中编辑。更改会在下次同步时出现在这里。",
       "unreadable": "此处无法读取该联系人的信息。管理它的人可以重新输入并保存。",
-      "ownFirst": "有多个 {{name}}。智能体为你工作时，使用你的个人密钥。",
+      "ownFirst": "有多个 {{name}}。智能体为你工作时，使用你个人的那一个。",
       "hidden": "已隐藏",
       "endsIn": "结尾为 {{hint}}",
       "noValue": "未保存任何内容",
@@ -6047,6 +6058,7 @@
     },
     "titles": {
       "run_code": "运行一条命令",
+      "certificate": "使用证书 {{name}}",
       "clone_coding_project": "克隆并添加项目",
       "upload_file": "将 {{path}} 发送到 Drive",
       "run_skill_script": "使用技能 {{skill}}",
@@ -9142,7 +9154,7 @@
     },
     "vault_read": {
       "label": "查看 Vault",
-      "description": "查看 Vault 与它共享的登录信息、密钥和联系信息，并使用它们。它会输入已保存的密码、使用已保存的密钥，但从不看到它们。"
+      "description": "查看 Vault 与它共享的登录信息、密钥、证书和联系信息，并使用它们。它会输入已保存的密码、使用已保存的密钥，但从不看到它们。"
     },
     "vault_write": {
       "label": "编辑 Vault 联系信息",
@@ -18345,7 +18357,10 @@
       "notHttps": "请使用以 https:// 开头的地址",
       "keyNameInvalid": "名称中请使用大写字母、数字和 _，例如 `ACME_API_KEY`。",
       "keyNameReserved": "此名称已被保留。请换一个。",
-      "keyNameTaken": "这里已保存了同名的密钥。",
+      "keyNameTaken": "此名称在这里已被使用。",
+      "certificatePasswordName": "{{name}} 是证书 {{certificate}} 的密码所用的名称。两者不能同时保存在这里，请换一个名称。",
+      "certificateType": "请选择 .pfx、.p12 或 .pem 文件。",
+      "certificateTooLarge": "此文件太大（最大 32 KB）。",
       "contactEmpty": "请至少填写一项。",
       "teamNeedsPermission": "只有管理凭据的人才能保存团队项目。",
       "externalReadOnly": "这来自密码管理器。请在那里修改。",
@@ -20197,7 +20212,7 @@
       "members": "工作区里有谁。",
       "invites": "谁可以加入，以及会得到什么。",
       "roles": "每个角色都会增加权限、频道和智能体。",
-      "vault": "你的智能体的密码、密钥和联系人。它们永远看不到密码。",
+      "vault": "你的智能体的密码、密钥、证书和联系人。它们永远看不到密码。",
       "access": "每个智能体可以使用什么：每个应用一个级别。",
       "connectors": "为团队或只为你连接的应用和 MCP 服务器。",
       "skills": "智能体在需要时打开的指令。",
@@ -22006,7 +22021,7 @@
     },
     "vault_list": {
       "label": "查看 Vault",
-      "description": "列出与该智能体共享的登录信息、密钥和联系信息，从不包含密码或密钥。"
+      "description": "列出与该智能体共享的登录信息、密钥、证书和联系信息，从不包含密码或密钥。"
     },
     "vault_save": {
       "label": "保存到 Vault",

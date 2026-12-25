@@ -7,6 +7,7 @@ import {
   approveAllScope,
   approveAlwaysAlso,
   approveAlwaysKinds,
+  approvedAlone,
   decidedRuns,
   digestCounts,
   digestGroups,
@@ -167,6 +168,13 @@ test("the line of all an agent's requests leaves out an email with files, which 
       ["a", "b"],
     ],
   ]);
+});
+
+test("a command that takes a certificate is approved by itself, never with others", () => {
+  const signs = ask("b", { tool: "run_code", title: "Use the certificate ACME_SIGNING" });
+  const runs = ask("c", { tool: "run_code", title: "Run bash code with ACME_API_KEY" });
+  expect(approveAllScope([ask("a"), signs, runs], NOW)).toEqual({ ids: ["a", "c"], waiting: 3, blocked: 0 });
+  expect([signs, runs].map(approvedAlone)).toEqual([true, false]);
 });
 
 test("one to read first is left out of approving several, and nobody else is named for it", () => {

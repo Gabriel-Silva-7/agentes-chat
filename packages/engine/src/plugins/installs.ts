@@ -495,7 +495,6 @@ async function freeKeyName(db: Database, orgId: string, ownerUserId: string | nu
       .where(
         and(
           eq(vaultItems.orgId, orgId),
-          eq(vaultItems.kind, "key"),
           isNull(vaultItems.connectionId),
           ownerUserId ? eq(vaultItems.ownerUserId, ownerUserId) : isNull(vaultItems.ownerUserId),
           eq(vaultItems.keyName, name),

@@ -370,6 +370,16 @@ describe("approval pages", () => {
     ).toEqual([]);
   });
 
+  test("a command that takes a certificate has no page: the app shows the command whole", async () => {
+    const { linkId, asked } = await waiting();
+    const link = { id: linkId, userId: f.owner.id };
+    await f.db.update(approvals).set({ tool: "run_code", title: "Run bash code" }).where(eq(approvals.id, asked.id));
+    expect(await approvalViewLinks(f.db, f.org.id, link, asked.id, "en")).toHaveLength(1);
+    const title = "Use the certificate ACME_SIGNING";
+    await f.db.update(approvals).set({ title }).where(eq(approvals.id, asked.id));
+    expect(await approvalViewLinks(f.db, f.org.id, link, asked.id, "en")).toEqual([]);
+  });
+
   test("a nudge carries a page for each request that waits on the person", async () => {
     const { linkId, asked } = await waiting();
     await f.db.delete(surfaceDeliveries);

@@ -71,7 +71,7 @@ import { can, type Membership, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { quietEnd, withMootRequest } from "./parked-asks";
 import { maySql, type RolePermission } from "./permissions";
-import { keysOfCall, routineOwnsActions } from "./routine-keys";
+import { keysOfCall, RUN_CODE_TOOL, routineOwnsActions } from "./routine-keys";
 import { accountInUse } from "./standing";
 import { fileConversationReaderSql, taskReaderSql } from "./task-access";
 import { shownInput } from "./tool-detail";
@@ -251,6 +251,18 @@ export const readFirst = (a: Pick<Approval, "origin">) => a.origin?.inside === t
 /** An email with files of the Drive: approving it takes a place that names them (`files`), which an older app doesn't. */
 export const carriesFiles = (a: Pick<Approval, "tool" | "params">) =>
   a.tool.startsWith("mail_") && fileIdsOf(a.params).length > 0;
+
+/**
+ * The title of a command's card that takes certificates; the apps read the names off it (`approvalTitle`). A yes to one
+ * is given where its command is shown whole: never on the watch, on an outside chat's page or with others at once.
+ * Mirror: `takesCertificate` in packages/client approval-card.ts.
+ */
+export const certificateTitle = (names: string[]) => `Use the certificate ${names.join(", ")}`;
+export const takesCertificate = (a: Pick<Approval, "tool" | "title">) =>
+  a.tool === RUN_CODE_TOOL && a.title.startsWith(certificateTitle([]));
+/** The certificates that card named: a yes to it releases these, and no other its command asks for. */
+export const certificatesNamed = (a: Pick<Approval, "tool" | "title">): string[] =>
+  takesCertificate(a) ? a.title.slice(certificateTitle([]).length).split(", ") : [];
 
 /** The longest reason a person gives with a decision. Mirror: `APPROVAL_REASON_MAX` in packages/client approval-card.ts. */
 export const APPROVAL_REASON_MAX = 1000;
@@ -1645,8 +1657,8 @@ async function waitingCovered(
  * this person may decide are decided (`decides`, per item); the rest come back in `skipped`. Each run that
  * asked resumes once, after all of its items here are decided in the same transaction. `only: "routine"` (the right
  * hand's digest) decides the plain ones among them (`routineIds`) and leaves every other waiting, in `skipped` too. One
- * that has to be read first (`readFirst`) is never approved here: a list proves nobody read it. Nor an email with files
- * where they aren't named (`files`).
+ * that has to be read first (`readFirst`), or takes a certificate, is never approved here: a list proves nobody read it.
+ * Nor an email with files where they aren't named (`files`).
  */
 export async function decideApprovals(
   deps: { db: Database; pubsub: PubSub; now?: () => Date; memory?: MemoryJudging },
@@ -1691,7 +1703,9 @@ export async function decideApprovals(
     const mine = rows.filter(allowed);
     theirs = rows.length > 0 && mine.length === 0;
     const decidable =
-      input.decision === "approve" ? mine.filter((r) => !readFirst(r) && (input.files || !carriesFiles(r))) : mine;
+      input.decision === "approve"
+        ? mine.filter((r) => !readFirst(r) && !takesCertificate(r) && (input.files || !carriesFiles(r)))
+        : mine;
     const routine = input.only ? await routineIds(tx, decidable) : null;
     for (const row of routine ? decidable.filter((r) => routine.has(r.id)) : decidable) {
       const expired = row.expiresAt <= at;

@@ -369,7 +369,7 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   link_to_wiki: { label: "Link wiki pages", description: "Links a page to others when someone asks." },
   vault_list: {
     label: "Look in the Vault",
-    description: "Lists the logins, keys and contacts shared with the agent, never a password or a key.",
+    description: "Lists the logins, keys, certificates and contacts shared with the agent, never a password or a key.",
   },
   vault_save: {
     label: "Save to the Vault",

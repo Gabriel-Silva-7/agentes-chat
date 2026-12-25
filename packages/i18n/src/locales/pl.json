@@ -5893,7 +5893,7 @@
       "personalEmptyText": "Te elementy widzisz tylko ty, a twoi agenci używają ich tylko wtedy, gdy o to poprosisz.",
       "teamEmpty": "Udostępniaj loginy bez przekazywania haseł",
       "teamEmptyPersonal": "Trzymaj wspólne loginy w jednym miejscu",
-      "teamEmptyText": "Zapisz raz login, klucz lub dane kontaktowe i wybierz, którzy agenci mogą tego używać.",
+      "teamEmptyText": "Zapisz raz login, klucz, certyfikat lub dane kontaktowe i wybierz, którzy agenci mogą tego używać.",
       "sharedEmpty": "Jeszcze nic ci nie udostępniono",
       "sharedEmptyText": "Gdy ktoś udostępni ci login lub klucz zespołu, pojawi się tutaj.",
       "sharedEmptyTextPersonal": "Gdy ktoś stąd udostępni ci login lub klucz, pojawi się tutaj."
@@ -5954,17 +5954,21 @@
     "kind": {
       "login": "Login",
       "key": "Klucz",
+      "certificate": "Certyfikat",
       "contact": "Kontakt",
       "loginText": "Nazwa użytkownika i hasło do strony internetowej",
       "keyText": "Klucz, którego twoi agenci używają w poleceniu",
+      "certificateText": "Plik, którym agenci podpisują lub logują się w poleceniach",
       "contactText": "Dane, które agenci wpisują w formularzach"
     },
     "kindPlural": {
       "login": "loginy",
       "key": "klucze",
+      "certificate": "certyfikaty",
       "contact": "kontakty",
       "loginTitle": "Loginy",
       "keyTitle": "Klucze",
+      "certificateTitle": "Certyfikaty",
       "contactTitle": "Kontakty"
     },
     "scope": {
@@ -5981,6 +5985,7 @@
       "loginPlaceholder": "Firmowy e-mail",
       "loginPlaceholderPersonal": "Prywatny e-mail",
       "keyPlaceholder": "Klucz płatności",
+      "certificatePlaceholder": "Certyfikat firmy",
       "contactPlaceholder": "Dane do faktury",
       "website": "Strona internetowa",
       "websitePlaceholder": "app.example.com",
@@ -5992,11 +5997,16 @@
       "keyNameHelp": "Twoi agenci używają klucza pod tą nazwą w poleceniu.",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "Wartość",
+      "certificateFile": "Plik certyfikatu",
+      "certificatePassword": "Hasło certyfikatu",
+      "certificatePasswordPlaceholder": "Jeśli je ma",
+      "certificateNameHelp": "Twoi agenci używają certyfikatu pod tą nazwą w poleceniu. Każde użycie czeka na zgodę, chyba że agent nigdy nie pyta.",
       "description": "Notatka dla twoich agentów",
       "descriptionHelp": "Kiedy go używać i do czego służy. Agenci czytają to, aby wybrać właściwy.",
       "descriptionPlaceholder": {
         "login": "Konto, którego używamy do publikowania postów",
         "key": "Do usługi płatności, tryb testowy",
+        "certificate": "Podpisuje aplikację na komputer przed każdym wydaniem",
         "contact": "Do faktur firmy"
       }
     },
@@ -6027,6 +6037,7 @@
       "keyName": "Użyj wielkich liter, cyfr i _, zaczynając od litery, na przykład `ACME_API_KEY`.",
       "password": "Wpisz hasło.",
       "value": "Wpisz wartość.",
+      "certificate": "Wybierz plik certyfikatu.",
       "contact": "Wypełnij co najmniej jedno pole."
     },
     "item": {
@@ -6034,7 +6045,7 @@
       "missingText": "Nie ma go już w {{source}}. Agenci nie mogą go używać, dopóki nie wróci.",
       "editIn": "Edytuj go w {{source}}. Zmiany dotrą tutaj przy następnej synchronizacji.",
       "unreadable": "Nie można tu odczytać danych tego kontaktu. Osoba, która nim zarządza, może wpisać je ponownie i zapisać.",
-      "ownFirst": "Jest więcej niż jeden {{name}}. Gdy agenci pracują dla ciebie, używają twojego klucza osobistego.",
+      "ownFirst": "Jest więcej niż jeden element {{name}}. Gdy agenci pracują dla ciebie, używają twojego osobistego elementu.",
       "hidden": "Ukryte",
       "endsIn": "kończy się na {{hint}}",
       "noValue": "Nic nie zapisano",
@@ -6711,6 +6722,7 @@
     },
     "titles": {
       "run_code": "Uruchomić polecenie",
+      "certificate": "Użyć certyfikatu {{name}}",
       "clone_coding_project": "Sklonuj i dodaj projekt",
       "upload_file": "Wyślij {{path}} na Drive",
       "run_skill_script": "Użyć skilla {{skill}}",
@@ -10136,7 +10148,7 @@
     },
     "vault_read": {
       "label": "Wgląd w Vault",
-      "description": "Wgląd w loginy, klucze i dane kontaktowe, które Vault mu udostępnia, oraz korzystanie z nich. Wpisuje zapisane hasła i używa zapisanych kluczy, nigdy ich nie widząc."
+      "description": "Wgląd w loginy, klucze, certyfikaty i dane kontaktowe, które Vault mu udostępnia, oraz korzystanie z nich. Wpisuje zapisane hasła i używa zapisanych kluczy, nigdy ich nie widząc."
     },
     "vault_write": {
       "label": "Edycja kontaktów w Vault",
@@ -20257,7 +20269,10 @@
       "notHttps": "Użyj adresu zaczynającego się od https://",
       "keyNameInvalid": "Użyj w nazwie wielkich liter, cyfr i _, na przykład `ACME_API_KEY`.",
       "keyNameReserved": "Ta nazwa jest zarezerwowana. Wybierz inną.",
-      "keyNameTaken": "Klucz o tej nazwie jest tu już zapisany.",
+      "keyNameTaken": "Ta nazwa jest tu już używana.",
+      "certificatePasswordName": "{{name}} to nazwa hasła certyfikatu {{certificate}}. Nie można zapisać tu obu: użyj innej nazwy.",
+      "certificateType": "Wybierz plik .pfx, .p12 lub .pem.",
+      "certificateTooLarge": "Ten plik jest za duży (najwyżej 32 KB).",
       "contactEmpty": "Wypełnij co najmniej jedno pole.",
       "teamNeedsPermission": "Elementy zespołu mogą zapisywać tylko osoby, które zarządzają danymi uwierzytelniającymi.",
       "externalReadOnly": "To pochodzi z menedżera haseł. Zmień to tam.",
@@ -22194,7 +22209,7 @@
       "members": "Kto jest w przestrzeni roboczej.",
       "invites": "Kto może wejść i co dostaje.",
       "roles": "Każda rola dodaje uprawnienia, kanały i agentów.",
-      "vault": "Hasła, klucze i kontakty twoich agentów. Haseł nigdy nie widzą.",
+      "vault": "Hasła, klucze, certyfikaty i kontakty twoich agentów. Haseł nigdy nie widzą.",
       "access": "Z czego może korzystać każdy agent: jeden poziom na aplikację.",
       "connectors": "Aplikacje i serwery MCP, podłączone dla zespołu albo tylko dla ciebie.",
       "skills": "Instrukcje, które agenci otwierają, gdy ich potrzebują.",
@@ -24112,7 +24127,7 @@
     },
     "vault_list": {
       "label": "Sprawdź Vault",
-      "description": "Wyświetla loginy, klucze i kontakty udostępnione agentowi, nigdy hasła ani klucza."
+      "description": "Wyświetla loginy, klucze, certyfikaty i kontakty udostępnione agentowi, nigdy hasła ani klucza."
     },
     "vault_save": {
       "label": "Zapisz w Vault",

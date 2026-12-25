@@ -199,7 +199,7 @@ export const BUILTIN_SCOPES: Record<string, { label: string; description: string
   "vault:read": {
     label: "See the Vault",
     description:
-      "See the logins, keys and contact details the Vault shares with it, and use them: it types saved passwords and uses saved keys without ever seeing them.",
+      "See the logins, keys, certificates and contact details the Vault shares with it, and use them: it types saved passwords and uses saved keys without ever seeing them.",
   },
   "vault:write": {
     label: "Edit Vault contacts",

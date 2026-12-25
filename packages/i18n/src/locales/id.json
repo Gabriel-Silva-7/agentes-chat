@@ -5361,7 +5361,7 @@
       "personalEmptyText": "Hanya kamu yang melihat item ini, dan agenmu hanya menggunakannya saat kamu minta.",
       "teamEmpty": "Bagikan login tanpa mengoper kata sandi",
       "teamEmptyPersonal": "Simpan login bersama di satu tempat",
-      "teamEmptyText": "Simpan login, kunci, atau kontak sekali, lalu pilih agen mana yang boleh menggunakannya.",
+      "teamEmptyText": "Simpan login, kunci, sertifikat, atau kontak sekali, lalu pilih agen mana yang boleh menggunakannya.",
       "sharedEmpty": "Belum ada yang dibagikan kepadamu",
       "sharedEmptyText": "Saat seseorang membagikan login atau kunci tim kepadamu, item itu muncul di sini.",
       "sharedEmptyTextPersonal": "Saat seseorang di sini membagikan login atau kunci kepadamu, itu muncul di sini."
@@ -5392,17 +5392,21 @@
     "kind": {
       "login": "Login",
       "key": "Kunci",
+      "certificate": "Sertifikat",
       "contact": "Kontak",
       "loginText": "Nama pengguna dan kata sandi sebuah situs web",
       "keyText": "Kunci yang dipakai agenmu dalam perintah",
+      "certificateText": "File yang dipakai agen dalam perintah untuk menandatangani atau masuk",
       "contactText": "Data yang diketik agen di formulir"
     },
     "kindPlural": {
       "login": "login",
       "key": "kunci",
+      "certificate": "sertifikat",
       "contact": "kontak",
       "loginTitle": "Login",
       "keyTitle": "Kunci",
+      "certificateTitle": "Sertifikat",
       "contactTitle": "Kontak"
     },
     "scope": {
@@ -5419,6 +5423,7 @@
       "loginPlaceholder": "Email perusahaan",
       "loginPlaceholderPersonal": "Email pribadi",
       "keyPlaceholder": "Kunci pembayaran",
+      "certificatePlaceholder": "Sertifikat perusahaan",
       "contactPlaceholder": "Data penagihan",
       "website": "Situs web",
       "websitePlaceholder": "app.example.com",
@@ -5430,11 +5435,16 @@
       "keyNameHelp": "Agenmu memakai kunci dengan nama ini dalam perintah.",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "Nilai",
+      "certificateFile": "File sertifikat",
+      "certificatePassword": "Kata sandi sertifikat",
+      "certificatePasswordPlaceholder": "Jika ada",
+      "certificateNameHelp": "Agenmu memakai sertifikat dengan nama ini dalam perintah. Setiap pemakaian menunggu persetujuan, kecuali agennya tidak pernah bertanya.",
       "description": "Catatan untuk agenmu",
       "descriptionHelp": "Kapan digunakan dan untuk apa. Agen membaca ini untuk memilih yang tepat.",
       "descriptionPlaceholder": {
         "login": "Akun yang kami pakai untuk menerbitkan postingan",
         "key": "Untuk layanan pembayaran, mode uji",
+        "certificate": "Menandatangani aplikasi desktop sebelum setiap rilis",
         "contact": "Gunakan untuk faktur perusahaan"
       }
     },
@@ -5465,6 +5475,7 @@
       "keyName": "Gunakan huruf kapital, angka, dan _, diawali huruf, misalnya `ACME_API_KEY`.",
       "password": "Ketik kata sandinya.",
       "value": "Ketik nilainya.",
+      "certificate": "Pilih file sertifikatnya.",
       "contact": "Isi setidaknya satu kolom."
     },
     "item": {
@@ -5472,7 +5483,7 @@
       "missingText": "Item ini sudah tidak ada di {{source}}. Agen tidak bisa menggunakannya sampai kembali.",
       "editIn": "Edit di {{source}}. Perubahan masuk ke sini pada sinkronisasi berikutnya.",
       "unreadable": "Detail kontak ini tidak bisa dibaca di sini. Orang yang mengelolanya bisa mengetiknya lagi lalu menyimpan.",
-      "ownFirst": "Ada lebih dari satu {{name}}. Saat agen bekerja untukmu, mereka memakai kunci pribadimu.",
+      "ownFirst": "Ada lebih dari satu {{name}}. Saat agen bekerja untukmu, mereka memakai yang pribadi milikmu.",
       "hidden": "Tersembunyi",
       "endsIn": "berakhiran {{hint}}",
       "noValue": "Belum ada yang disimpan",
@@ -6065,6 +6076,7 @@
     },
     "titles": {
       "run_code": "Menjalankan perintah",
+      "certificate": "Memakai sertifikat {{name}}",
       "clone_coding_project": "Klon dan tambahkan proyek",
       "upload_file": "Kirim {{path}} ke Drive",
       "run_skill_script": "Memakai skill {{skill}}",
@@ -9139,7 +9151,7 @@
     },
     "vault_read": {
       "label": "Melihat Vault",
-      "description": "Melihat login, kunci, dan kontak yang dibagikan Vault kepadanya, lalu menggunakannya. Ia mengetik kata sandi tersimpan dan memakai kunci tersimpan tanpa pernah melihatnya."
+      "description": "Melihat login, kunci, sertifikat, dan kontak yang dibagikan Vault kepadanya, lalu menggunakannya. Ia mengetik kata sandi tersimpan dan memakai kunci tersimpan tanpa pernah melihatnya."
     },
     "vault_write": {
       "label": "Mengedit kontak Vault",
@@ -18333,7 +18345,10 @@
       "notHttps": "Gunakan alamat yang diawali https://",
       "keyNameInvalid": "Gunakan huruf kapital, angka, dan _ pada nama, misalnya `ACME_API_KEY`.",
       "keyNameReserved": "Nama ini dicadangkan. Pilih nama lain.",
-      "keyNameTaken": "Sudah ada kunci tersimpan dengan nama ini di sini.",
+      "keyNameTaken": "Nama ini sudah dipakai di sini.",
+      "certificatePasswordName": "{{name}} adalah nama untuk kata sandi sertifikat {{certificate}}. Keduanya tidak bisa disimpan di sini: pakai nama lain.",
+      "certificateType": "Pilih file .pfx, .p12, atau .pem.",
+      "certificateTooLarge": "File ini terlalu besar (paling besar 32 KB).",
       "contactEmpty": "Isi setidaknya satu kolom.",
       "teamNeedsPermission": "Hanya orang yang mengelola kredensial yang bisa menyimpan item tim.",
       "externalReadOnly": "Ini berasal dari pengelola kata sandi. Ubah di sana.",
@@ -20185,7 +20200,7 @@
       "members": "Siapa saja yang ada di ruang kerja.",
       "invites": "Siapa yang bisa masuk dan apa yang didapat.",
       "roles": "Setiap peran menambah izin, kanal, dan agen.",
-      "vault": "Kata sandi, kunci, dan kontak agenmu. Mereka tidak pernah melihat kata sandi.",
+      "vault": "Kata sandi, kunci, sertifikat, dan kontak agenmu. Mereka tidak pernah melihat kata sandi.",
       "access": "Yang bisa dipakai tiap agen: satu tingkat per aplikasi.",
       "connectors": "Aplikasi dan server MCP, dihubungkan untuk tim atau hanya untukmu.",
       "skills": "Instruksi yang dibuka agen saat dibutuhkan.",
@@ -21985,7 +22000,7 @@
     },
     "vault_list": {
       "label": "Lihat di Vault",
-      "description": "Menampilkan login, kunci, dan kontak yang dibagikan kepada agen, tidak pernah kata sandi atau kunci."
+      "description": "Menampilkan login, kunci, sertifikat, dan kontak yang dibagikan kepada agen, tidak pernah kata sandi atau kunci."
     },
     "vault_save": {
       "label": "Simpan ke Vault",

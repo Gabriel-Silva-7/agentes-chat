@@ -130,6 +130,13 @@ describe("watchSnapshotOf", () => {
     expect(toRead?.approval).toBeNull();
     expect(toRead?.line).toBe(approval.title);
 
+    // Nor a command that takes a certificate: the wrist shows its name and the agent's reason, never the command.
+    const title = "Use the certificate ACME_SIGNING";
+    await f.db.update(approvals).set({ origin: null, tool: "run_code", title }).where(eq(approvals.id, approval.id));
+    const [signs] = (await watchSnapshotOf(f.db, f.owner.id, "en")).now;
+    expect(signs?.kind).toBe("approval");
+    expect(signs?.approval).toBeNull();
+
     // Nor an email with files, whose names may not fit: each has to be seen before a yes.
     const files = { tool: "mail_own_send", params: { file_ids: [crypto.randomUUID()] }, origin: null };
     await f.db.update(approvals).set(files).where(eq(approvals.id, approval.id));
