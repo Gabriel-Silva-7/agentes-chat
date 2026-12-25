@@ -2407,6 +2407,15 @@ few seconds later. `/api/health` is the readiness check (whether to send request
 answers 200 whenever the process answers at all, database down or draining included, for a supervisor
 that restarts a stuck process.
 
+With two app processes or more behind such a proxy, restart them one at a time and set
+`SHUTDOWN_HANDOVER_MS` (5000 is enough for a few hundred computers) on all of them: a process that stops
+then closes its computers' links one by one over that time, and each is back on another process in about
+a second, its turns and commands still running. The proxy must send every new WebSocket to the first
+healthy process (Caddy: `lb_policy first`), since an agent's live browser, desktop or terminal only shows
+on the process that holds its computer's link: one opened on another process asks for the link, at most
+once a minute for one computer and never while someone watches it there. Leave it at 0 with a single
+process.
+
 </details>
 
 <details>

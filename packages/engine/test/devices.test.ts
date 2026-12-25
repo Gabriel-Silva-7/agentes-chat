@@ -589,7 +589,8 @@ test("a phone's screen: whoever may use it watches; control is the person's own 
   const [phone] = await sync(mac, [pixel]);
   const phoneId = phone?.id as string;
   let here = true;
-  const hub = { isLocal: (id: string) => here && id === mac };
+  let comes = false;
+  const hub = { isLocal: (id: string) => here && id === mac, bringHere: async (id: string) => comes && id === mac };
   const input = (userId: string, mode: "watch" | "control") => ({
     userId,
     orgId: f.org.id,
@@ -644,6 +645,14 @@ test("a phone's screen: whoever may use it watches; control is the person's own 
   // Its computer elsewhere or away; a phone that isn't there.
   here = false;
   expect(await open(f.owner.id, "watch")).toEqual({ refused: STREAM_CLOSE.unreachable, reason: "other_server" });
+  const setMac = (values: Partial<typeof schema.machines.$inferInsert>) =>
+    f.db.update(schema.machines).set(values).where(eq(schema.machines.id, mac));
+  // Just gone, its runner dialing again: coming back.
+  await setMac({ online: false, lastSeenAt: new Date() });
+  expect(await open(f.owner.id, "watch")).toEqual({ refused: STREAM_CLOSE.unreachable, reason: "other_server" });
+  await setMac({ online: true });
+  comes = true;
+  expect(await open(f.owner.id, "watch")).toMatchObject({ machineId: mac });
   here = true;
   await f.db
     .update(schema.machines)

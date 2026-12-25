@@ -21,10 +21,12 @@ import { systemText } from "@agenteschat/providers";
 import {
   authenticateMachine,
   callCommandThroughDrops,
+  callTurnThroughDrops,
   cancelRun,
   createAgent,
   createMachineHub,
   createMachineSandboxProvider,
+  createOrganization,
   createRole,
   declineSecret,
   deleteMachine,
@@ -64,6 +66,7 @@ import {
   renameMachine,
   renderPush,
   SERVER_DOWN_LONGEST_MS,
+  SERVER_HANDOVER_CLOSE,
   SERVER_STOP_CLOSE,
   SERVER_STOP_TASK_GRACE_MS,
   type SecretRequestView,
@@ -85,7 +88,14 @@ import {
   TurnLeftError,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
-import { type FakeRunnerOptions, fakeRunner, pairMachine, RUNNER } from "./machine-fixtures";
+import {
+  type DialingComputer,
+  dialingComputer,
+  type FakeRunnerOptions,
+  fakeRunner,
+  pairMachine,
+  RUNNER,
+} from "./machine-fixtures";
 import { until } from "./stream-fixtures";
 
 let f: Fixture;
@@ -3342,6 +3352,15 @@ describe("a command whose computer dropped mid-way (HELD_EXEC_PROTOCOL)", () => 
     // The agent may run it again now: the one there is stopped, not left beside it until its hold ends.
     await until(() => asks.length === 5, "the stop");
     expect(asks).toEqual([undefined, true, true, true, "stop"]);
+    // Our own server's stops and hand-overs aren't its drops: however many, it goes on. A turn too.
+    const ours = () => Array.from({ length: 5 }, () => new MachineDroppedError("box", { serverStop: true }));
+    errors.push(...ours());
+    asks.length = 0;
+    expect(await callCommandThroughDrops(hub, "m1", command)).toMatchObject(done);
+    expect(asks).toEqual([undefined, true, true, true, true, true]);
+    errors.push(...ours());
+    const { op: _, ...turn } = brainTurn();
+    expect(await callTurnThroughDrops(hub, "m1", turn)).toMatchObject(done);
 
     // Canceled right after the drop: the stop that finds it away, or loses its link, is said again too.
     errors.push(new MachineDroppedError("box"), new MachineOfflineError("box", null), new MachineDroppedError("box"));
@@ -3480,4 +3499,278 @@ describe("a command whose computer dropped mid-way (HELD_EXEC_PROTOCOL)", () => 
     await until(() => c.asks.length === 2, "the stop");
     expect(c.asks[1]).toMatchObject({ hold: c.asks[0]?.hold as string, reattach: "stop" });
   }, 15_000);
+});
+
+describe("links handed over to another process (SHUTDOWN_HANDOVER_MS)", () => {
+  const two = async (options: { handsOver?: boolean } = { handsOver: true }) => {
+    f = await setup({ machines: true });
+    const [a, b] = ["a", "b"].map((replicaId) =>
+      createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId, rpcPollMs: 10, ...options }),
+    ) as [MachineHub, MachineHub];
+    hubs.push(a, b);
+    return { a, b };
+  };
+  test("every link closes within the window, spread, one workspace's apart; each is on the other process, never told away", async () => {
+    const { a, b } = await two();
+    const { organization: other } = await createOrganization(f.db, f.owner.id, { name: "Two" });
+    const said: unknown[] = [];
+    for (const org of [f.org.id, other.id])
+      f.pubsub.subscribe(orgTopic(org), (event) => {
+        if (JSON.stringify(event).includes("machine.status")) said.push(JSON.stringify(event));
+      });
+    let on = a;
+    const all: DialingComputer[] = [];
+    for (const orgId of [f.org.id, f.org.id, f.org.id, other.id, other.id])
+      all.push(
+        await dialingComputer(await pairMachine(deps(), f.owner.id, orgId, { name: "Box", ...RUNNER }), () => on),
+      );
+    said.length = 0;
+    on = b;
+    const from = Date.now();
+    await a.handOverLinks(1_000);
+    const closes = all.flatMap((c) => c.closes).sort((x, y) => x.at - y.at);
+    expect(closes.map((c) => c.code)).toEqual(Array(5).fill(1012));
+    expect(closes.map((c) => c.orgId === f.org.id)).toEqual([true, false, true, false, true]);
+    expect((closes.at(-1)?.at ?? 0) - from).toBeLessThan(1_100);
+    for (const [i, c] of closes.entries()) if (i) expect(c.at - (closes[i - 1]?.at ?? 0)).toBeGreaterThan(120);
+    await until(() => all.every((c) => b.isLocal(c.id)), "the computers on the other process");
+    await a.stop();
+    expect(all.flatMap((c) => c.closes)).toHaveLength(5);
+    expect(said.filter((event) => String(event).includes('"online":false'))).toEqual([]);
+  });
+
+  test("between the close and its next hello it reads reconnecting, by our own doing", async () => {
+    const { a, b } = await two();
+    const paired = await pair();
+    let on: MachineHub | null = a;
+    const c = await dialingComputer(paired, () => on);
+    on = null;
+    await a.handOverLinks(100);
+    expect(await b.status(c.id)).toMatchObject({ online: false, maintenance: { kind: "reconnecting", away: true } });
+    const [row] = await f.db.select().from(schema.machines);
+    expect(row?.disconnects).toMatchObject([SERVER_HANDOVER_CLOSE]);
+    // Its tasks get our own stop's long backstop, not the grace of a computer that went away.
+    const jobs = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "machine.tasks_offline"));
+    expect(jobs.find((j) => !("statusOnly" in j.payload))?.nextAttemptAt.getTime()).toBeGreaterThan(
+      Date.now() + SERVER_STOP_TASK_GRACE_MS - 5_000,
+    );
+    // The other process down too: it counts from the next start, as after our stop.
+    const now = new Date(Date.now() + 5 * 60_000);
+    expect(shownReconnecting(row as MachineRow, now)).toBeNull();
+    setServerStartedAt(now.getTime() - 1_000);
+    expect(shownReconnecting(row as MachineRow, now)).toMatchObject({ kind: "reconnecting" });
+    setServerStartedAt(null);
+  });
+
+  test("a computer amid a request that would be cut goes once it ended, or at the window's end; the idle ones first", async () => {
+    const { a, b } = await two();
+    let on = a;
+    const exec = { exec: () => "hang" as const };
+    const [short, long, idle] = [
+      await dialingComputer(await pair(f.owner.id, "Short"), () => on, exec),
+      await dialingComputer(await pair(f.owner.id, "Long"), () => on, exec),
+      await dialingComputer(await pair(f.owner.id, "Idle"), () => on),
+    ];
+    const command = { op: "exec" as const, command: "make", timeoutSeconds: 60, stream: false };
+    const quick = a.call(short.id, command);
+    const endless = a.call(long.id, command).catch((error: unknown) => error);
+    const asked = (c: typeof short) => c.links[0]?.sent.find((s) => s.type === "request") as Request | undefined;
+    await until(() => Boolean(asked(short) && asked(long)), "the commands");
+    on = b;
+    const from = Date.now();
+    const gone = a.handOverLinks(900);
+    await Bun.sleep(500);
+    expect([idle, short, long].map((c) => c.closes.length)).toEqual([1, 0, 0]);
+    const data = { exitCode: 0, stdout: "built", stderr: "", timedOut: false };
+    await short.links[0]?.frame({ type: "result", id: asked(short)?.id, ok: true, data });
+    expect(await quick).toMatchObject({ stdout: "built" });
+    await gone;
+    const after = (c: typeof short) => (c.closes[0]?.at ?? 0) - from;
+    expect(after(short)).toBeGreaterThanOrEqual(500);
+    expect(after(short)).toBeLessThan(800);
+    expect(after(long)).toBeGreaterThanOrEqual(890);
+    expect(after(long)).toBeLessThan(1_300);
+    expect(long.closes[0]?.code).toBe(1012);
+    // Cut all the same: by our own stop, never the computer's fault.
+    expect(await endless).toMatchObject({ name: "MachineDroppedError", serverStop: true });
+  });
+
+  test("a held turn and a held command, asked here or by another process, go on through it and end once, over there", async () => {
+    for (const from of ["here", "another process"]) {
+      const { a, b } = await two();
+      const worker = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "worker", rpcPollMs: 10 });
+      hubs.push(worker);
+      const asker = from === "here" ? a : worker;
+      let on = a;
+      const c = await dialingComputer(await pair(), () => on, { exec: () => "hang" });
+      const asks = (op: string, link: number) =>
+        (c.links[link]?.sent ?? []).filter((s): s is Request => s.type === "request" && s.op === op);
+      const command = createMachineSandboxProvider(asker, { id: f.agent.id, handle: "dev" }).exec(c.id, {
+        command: "make release",
+        timeoutSeconds: 60,
+      });
+      const { op: _, ...turn } = brainTurn();
+      const answered = callTurnThroughDrops(asker, c.id, turn);
+      await until(() => asks("exec", 0).length + asks("brain.turn", 0).length === 2, "both on the computer");
+      on = b;
+      const started = Date.now();
+      await a.handOverLinks(5_000);
+      // Neither holds the hand-over back, and this process goes on stopping before the computer is back.
+      expect(Date.now() - started).toBeLessThan(2_000);
+      await a.stop();
+      await until(() => asks("exec", 1).length + asks("brain.turn", 1).length === 2, "both taken over");
+      expect([...asks("exec", 1), ...asks("brain.turn", 1)]).toMatchObject([{ reattach: true }, { reattach: true }]);
+      const result = (id: string | undefined, data: unknown) =>
+        c.links[1]?.frame({ type: "result", id, ok: true, data });
+      await result(asks("exec", 1)[0]?.id, { exitCode: 0, stdout: "released", stderr: "", timedOut: false });
+      await result(asks("brain.turn", 1)[0]?.id, { final: { type: "done" } });
+      expect(await command).toMatchObject({ exitCode: 0, stdout: "released" });
+      expect(await answered).toMatchObject({ final: { type: "done" } });
+      expect(c.links.flatMap((l) => l.sent).filter((s) => s.type === "cancel")).toEqual([]);
+      expect(c.links).toHaveLength(2);
+      for (const hub of hubs.splice(0)) await hub.stop();
+      await f.machineHub?.stop();
+      await f.close();
+    }
+    f = await setup({ machines: true });
+  }, 20_000);
+
+  test("one that dials back to the stopping process is closed again, taken by neither its row nor the hub", async () => {
+    const { a, b } = await two();
+    const paired = await pair();
+    let on = a;
+    const c = await dialingComputer(paired, () => on);
+    await a.handOverLinks(100);
+    await until(() => c.closes.length >= 3, "its dials");
+    expect(c.closes.map((x) => x.code).slice(0, 3)).toEqual([1012, 1012, 1012]);
+    expect(a.isLocal(c.id)).toBe(false);
+    expect(c.links[1]?.sent).toEqual([]);
+    expect((await f.db.select().from(schema.machines))[0]).toMatchObject({ online: false, connectedReplica: null });
+    on = b;
+    await until(() => b.isLocal(c.id), "the other process");
+
+    // Without the hand-over, one that says hello as the hub stops isn't left online on a process that is gone.
+    const late = await pair(f.owner.id, "Late");
+    await b.stop();
+    const f2 = fakeRunner(b);
+    await f2.hello(late.token);
+    expect(f2.closed()).toEqual(SERVER_STOP_CLOSE);
+    expect(b.isLocal(late.machineId)).toBe(false);
+  });
+
+  test("watched ones go last, together, just before the apps' sockets close: nobody watches a computer that is gone", async () => {
+    const { a, b } = await two();
+    let on = a;
+    const boxes: DialingComputer[] = [];
+    for (const name of ["Seen", "One", "Seen too", "Two"])
+      boxes.push(await dialingComputer(await pair(f.owner.id, name), () => on));
+    const [seen, one, seenToo, other] = boxes as [DialingComputer, DialingComputer, DialingComputer, DialingComputer];
+    a.setBrowserHooks({ watched: (id) => id === seen.id || id === seenToo.id });
+    on = b;
+    await a.handOverLinks(800);
+    const over = Date.now();
+    const at = (c: DialingComputer) => c.closes[0]?.at ?? 0;
+    expect(Math.min(at(seen), at(seenToo))).toBeGreaterThan(Math.max(at(one), at(other)) + 100);
+    expect(over - Math.min(at(seen), at(seenToo))).toBeLessThan(100);
+  });
+
+  test("a link asked over that dials back to where it was: no other is asked over until a computer dials here", async () => {
+    const { a, b } = await two();
+    let on = a;
+    const c = await dialingComputer(await pair(), () => on);
+    const other = await dialingComputer(await pair(f.owner.id, "Other"), () => on);
+    for (const box of [c, other]) box.upAMinute();
+    expect(await b.bringHere(c.id)).toBe(false);
+    expect(c.closes).toHaveLength(1);
+    await until(() => a.isLocal(c.id), "its dial");
+    c.upAMinute();
+    expect(await b.bringHere(c.id)).toBe(false);
+    expect(await b.bringHere(other.id)).toBe(false);
+    expect([c.closes.length, other.closes.length]).toEqual([1, 0]);
+    // One dials here: new links come here now.
+    on = b;
+    await dialingComputer(await pair(f.owner.id, "New"), () => on);
+    expect(await b.bringHere(c.id)).toBe(true);
+    // About to stop, it asks for none.
+    b.askNoMoreLinks();
+    expect(await b.bringHere(other.id)).toBe(false);
+    expect(other.closes).toEqual([]);
+  }, 20_000);
+
+  test("asked for between its close and its next hello, it is waited for; one gone for good isn't", async () => {
+    const { a, b } = await two();
+    let on: MachineHub | null = a;
+    const paired = await pair();
+    const c = await dialingComputer(paired, () => on);
+    on = null;
+    await a.handOverLinks(50);
+    const asked = b.bringHere(c.id);
+    await Bun.sleep(300);
+    on = b;
+    await dialingComputer(paired, () => on);
+    expect(await asked).toBe(true);
+    const never = await pair(f.owner.id, "Never on");
+    const from = Date.now();
+    expect(await b.bringHere(never.machineId)).toBe(false);
+    expect(Date.now() - from).toBeLessThan(1_000);
+  });
+
+  test("a link asked over: only with the setting on both sides, once a minute, never from who watches or amid a request", async () => {
+    const off = await two({});
+    const first = await dialingComputer(await pair(), () => off.a);
+    first.upAMinute();
+    expect(await off.b.bringHere(first.id)).toBe(false);
+    // Nor honoured, when a process with it on asks.
+    const asks = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "asks", handsOver: true });
+    hubs.push(asks);
+    expect(await asks.bringHere(first.id)).toBe(false);
+    expect(first.closes).toEqual([]);
+    await off.a.stop();
+    expect(first.closes.map((x) => x.code)).toEqual([1001]);
+    for (const hub of hubs.splice(0)) await hub.stop();
+    await f.machineHub?.stop();
+    await f.close();
+
+    const { a, b } = await two();
+    let on = a;
+    let watched = true;
+    a.setBrowserHooks({ watched: () => watched });
+    const c = await dialingComputer(await pair(), () => on, { exec: () => "hang" });
+    on = b;
+    // Just connected there.
+    watched = false;
+    expect(await b.bringHere(c.id)).toBe(false);
+    c.upAMinute();
+    watched = true;
+    expect(await b.bringHere(c.id)).toBe(false);
+    watched = false;
+    // One without the setting asks for nothing.
+    const plain = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "plain" });
+    hubs.push(plain);
+    expect(await plain.bringHere(c.id)).toBe(false);
+    expect(c.closes).toEqual([]);
+    const stop = new AbortController();
+    const command = a.call(
+      c.id,
+      { op: "exec", command: "make", timeoutSeconds: 60, stream: false },
+      { signal: stop.signal },
+    );
+    await until(() => c.links[0]?.sent.some((s) => s.type === "request") === true, "the command");
+    expect(await b.bringHere(c.id)).toBe(false);
+    expect(c.closes).toEqual([]);
+    // It ends while another view asks: the link comes, for everyone who asked.
+    const asked = [b.bringHere(c.id), b.bringHere(c.id)];
+    await Bun.sleep(100);
+    stop.abort();
+    await command;
+    expect(await Promise.all(asked)).toEqual([true, true]);
+    expect(b.isLocal(c.id)).toBe(true);
+    expect(c.closes.map((x) => x.code)).toEqual([1012]);
+    // And back, not within the minute.
+    on = a;
+    expect(await a.bringHere(c.id)).toBe(false);
+    expect(b.isLocal(c.id)).toBe(true);
+    c.upAMinute();
+    expect(await a.bringHere(c.id)).toBe(true);
+  }, 20_000);
 });

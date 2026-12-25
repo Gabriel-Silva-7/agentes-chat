@@ -451,7 +451,7 @@ export async function callTurnThroughDrops(
     (reattach && (await hub.savedTurn?.(machineId, request.runId, waitMs).catch(() => null))) || null;
   const ended = await saved();
   if (ended) return ended;
-  for (let drops = 0; ; drops++) {
+  for (let drops = 0; ; ) {
     try {
       return await hub.call<"brain.turn">(
         machineId,
@@ -470,7 +470,8 @@ export async function callTurnThroughDrops(
       if (reattach && stopping() && error instanceof MachineRequestError && error.code === "canceled")
         throw new TurnLeftError();
       const away = reattach && !dropped && error instanceof MachineOfflineError;
-      if (!(away || error instanceof MachineDroppedError) || drops >= HELD_TURN_DROPS) throw dropped ?? error;
+      if (!(error instanceof MachineDroppedError && error.serverStop)) drops++;
+      if (!(away || error instanceof MachineDroppedError) || drops > HELD_TURN_DROPS) throw dropped ?? error;
       if (error instanceof MachineDroppedError) dropped ??= error;
       const canceled = () => call.signal?.aborted === true;
       const back = canceled()

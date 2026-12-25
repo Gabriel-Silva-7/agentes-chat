@@ -226,6 +226,11 @@ export const MAINTENANCE_LONGEST_MS = 24 * 60 * 60_000;
 
 /** How a computer's socket closes when our own server stops (a deploy, a restart): never the computer's doing. */
 export const SERVER_STOP_CLOSE = { code: 1001, reason: "server stopping" } as const;
+/**
+ * How it closes when our server hands the computer to another of its processes: any code but 1001, which every runner
+ * waits up to 30 s after, so it dials again within a second.
+ */
+export const SERVER_HANDOVER_CLOSE = { code: 1012, reason: "handed over" } as const;
 
 let serverStartedAt: number | null = null;
 /** The longest our own stop (a deploy) keeps a computer cut off by it reconnecting: one gone longer is just offline. */
@@ -287,7 +292,7 @@ export function shownReconnecting(row: ReconnectRow, now = new Date()): ShownMai
   const closed = last && Date.parse(last.at) >= seen ? last : undefined;
   if (closed?.code === RUNNER_STOPPED_CLOSE && row.kind !== "managed") return null;
   const ourStop =
-    closed?.code === SERVER_STOP_CLOSE.code &&
+    (closed?.code === SERVER_STOP_CLOSE.code || closed?.code === SERVER_HANDOVER_CLOSE.code) &&
     serverStartedAt !== null &&
     serverStartedAt > seen &&
     serverStartedAt - Date.parse(closed.at) < SERVER_DOWN_LONGEST_MS;

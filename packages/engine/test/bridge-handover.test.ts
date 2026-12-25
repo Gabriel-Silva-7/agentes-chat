@@ -868,6 +868,34 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
     expect(seen).toEqual(["worker:call-1"]);
   });
 
+  test("a call served here as its link is handed over: the copy the computer sends to the next process gets its answer", async () => {
+    f = await setup({ machines: true });
+    const seen: string[] = [];
+    const finish = Promise.withResolvers<void>();
+    const held: Hook = async () => {
+      await finish.promise;
+      return { ok: true, text: "once" };
+    };
+    const stopping = hubOn("stopping", served("stopping", seen, held));
+    const next = hubOn("next", served("next", seen), wire(), f.db, 5_000);
+    const paired = await pair();
+    const first = bridge(stopping);
+    await first.hello(paired.token);
+    await first.callFrame("call-1");
+    await until(() => seen.length === 1, "the call");
+    // It is the computer's to ask again, so it holds nothing back.
+    await stopping.handOverLinks(5_000);
+    expect(first.closed()).toMatchObject({ code: 1012 });
+    await stopping.stop();
+    const second = bridge(next);
+    await second.hello(paired.token);
+    await second.callFrame("call-1");
+    await Bun.sleep(50);
+    finish.resolve();
+    expect(await second.answer("call-1")).toMatchObject({ ok: true, text: "once" });
+    expect(seen).toEqual(["stopping:call-1"]);
+  });
+
   test("served here: a turn of this process's own, a token of no turn, a turn asked by an older version", async () => {
     f = await setup({ machines: true });
     const seen: string[] = [];

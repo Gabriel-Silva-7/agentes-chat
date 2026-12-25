@@ -454,6 +454,7 @@ export function buildEngine(o: EngineOptions) {
     errors: o.errors,
     keyWrappers,
     cliReleases,
+    handsOver: config.SHUTDOWN_HANDOVER_MS > 0,
   });
   // The plans signed in on people's computers check a change where no key or judge can.
   context.plans = machineHub;
@@ -899,6 +900,7 @@ export function buildEngine(o: EngineOptions) {
       browserLive.hubHooks.closed(machineId);
       desktopPointers.closed(machineId);
     },
+    watched: (machineId) => browserLive.watchingOn(machineId) || streams.some((s) => s.machineId === machineId),
   });
   // agentes.chat Cloud reads the screen's text while a person is in control (ADR 0076); a self-hosted server never.
   const sessions = config.SESSION_SCREENING ? createSessionScreening({ db, hub: machineHub, log: o.log }) : null;

@@ -133,10 +133,12 @@ import {
   publishMachineStatus,
   publishMachineUpdated,
   reconnectEnds,
+  SERVER_HANDOVER_CLOSE,
   SERVER_STOP_CLOSE,
   type ShownMaintenance,
   shownMaintenance,
   shownMoving,
+  shownReconnecting,
   shownStandby,
   usesOnlyLent,
   withDevice,
@@ -367,7 +369,10 @@ export async function callWhenBack<T>(
  * runner's `HELD_TURN_MS`, so it is still held there when the computer is back in time.
  */
 export const HELD_TURN_WAIT_MS = 90_000;
-/** Drops one turn, or one command, rides through: a computer that keeps dropping is left to the caller's own wait. */
+/**
+ * Drops one turn, or one command, rides through: a computer that keeps dropping is left to the caller's own wait. Our
+ * own server's stops and hand-overs (`serverStop`) aren't its drops.
+ */
 export const HELD_TURN_DROPS = 3;
 
 /**
@@ -398,7 +403,7 @@ export async function callCommandThroughDrops(
       const cut = error instanceof MachineDroppedError;
       if (cut) {
         dropped ??= error;
-        drops++;
+        if (!error.serverStop) drops++;
         until = Date.now() + waitMs;
       }
       if (!dropped) throw error;
@@ -518,6 +523,8 @@ export async function requireAwakeForPerson(
 interface Pending {
   /** A command of this process's own that outlives its link: this process stopping ends it (`stop`). */
   held?: true;
+  /** It goes on through a dropped link (`outlivesLink`): a hand-over waits for any other. */
+  outlives?: boolean;
   onOutput?: MachineCallOptions["onOutput"];
   /**
    * A `brain.turn`: its run and bridge token, so its frames (events, tool calls) prove it is alive, and its brain, so a
@@ -566,6 +573,8 @@ export interface MachineHubDeps {
    * `retry-after=`, so a restart's reconnecting computers queue on their side instead of in the database pool. 0: no cap.
    */
   maxHellos?: number;
+  /** Another process takes new links (`SHUTDOWN_HANDOVER_MS`): computers' links are handed over, and asked for (`bringHere`). */
+  handsOver?: boolean;
   /**
    * Cross-replica callers read the `machine_rpc` row this often for a minute after the pub/sub missed events, and a
    * repeated `mcp.call` reads its first run's row this often. Its signal usually comes first. Tests set it.
@@ -902,6 +911,8 @@ export interface MachineBrowserHooks {
   /** This socket's computer is asked to end a desktop (`desktop.session.stop`), named by its screen's id. */
   desktopStopped?(machineId: string, screenId: string): void;
   closed?(machineId: string): void;
+  /** Whether someone here has a live view of this computer open (a browser, a desktop, a terminal, a phone). */
+  watched?(machineId: string): boolean;
   /** A runner on protocol 12+ said hello here: what it should know again (open handoffs). */
   connected?(machineId: string): void;
 }
@@ -919,8 +930,30 @@ export const helloRetryAfterSeconds = (random = Math.random) => 2 + Math.floor(r
 export const RPC_QUIET_POLL_MS = 5_000;
 /** For how long after the pub/sub missed events (`listenResumedTopic`) callers read it every `rpcPollMs` instead. */
 const RPC_TROUBLED_MS = 60_000;
+/** A link is handed over at someone's asking only once it was up this long: a computer moves at most once in it. */
+export const HANDOVER_EVERY_MS = 60_000;
+/** How long a live view waits for its computer's link to come here (`bringHere`). */
+export const BRING_WAIT_MS = 5_000;
+/** Of that, how long the process holding the link waits for a request that would be cut: the rest is for the dial. */
+const BRING_BUSY_MS = 3_000;
+/** How often a hand-over looks again at the computers whose requests it waits for. */
+const HANDOVER_LOOK_MS = 50;
 /** `status` reads a computer's row at most this often. */
 const STATUS_ROW_MS = 2_000;
+
+/** Whether its runner goes on with a request when the link drops, for whoever asked to take over on the next one. */
+const outlivesLink = (request: MachineRequest, protocol: number) =>
+  request.op === "exec"
+    ? "hold" in request && protocol >= HELD_EXEC_PROTOCOL
+    : request.op === "brain.turn" && protocol >= HELD_TURN_PROTOCOL;
+
+/** The next link to hand over: of the workspace with most left, and not of `last` while there is another. */
+function nextToGo(conns: MachineConnection[], last: string | null) {
+  const left = new Map<string | null, number>();
+  for (const { orgId } of conns) left.set(orgId, (left.get(orgId) ?? 0) + 1);
+  const size = (c: MachineConnection) => (c.orgId === last ? 0 : (left.get(c.orgId) ?? 0));
+  return conns.reduce<MachineConnection | null>((best, c) => (best && size(best) >= size(c) ? best : c), null);
+}
 
 export function createMachineHub(deps: MachineHubDeps) {
   const { db, pubsub } = deps;
@@ -971,6 +1004,15 @@ export function createMachineHub(deps: MachineHubDeps) {
   let lastCleanup = 0;
   /** `stop()` ran: every socket closing from now on is our own stop, not the computer's drop. */
   let stopping = false;
+  /** `handOverLinks()` ran: the computers belong on another process from now on. */
+  let leaving = false;
+  /**
+   * New links go to another process: this one is about to stop, or a link asked over (`bringHere`) didn't come. None is
+   * asked over until a computer dials here again, or each would only drop and dial back to where it was.
+   */
+  let dialsElsewhere = false;
+  /** Links on their way here (`bringHere`), until they are here or refused. */
+  const bringing = new Map<string, ReturnType<typeof Promise.withResolvers<boolean>>>();
   /** When a ping timer last fired late: this process's event loop was busy, so pongs may be sitting unread. */
   let loopLateAt = 0;
   const subscriptions: Unsubscribe[] = [];
@@ -1034,7 +1076,10 @@ export function createMachineHub(deps: MachineHubDeps) {
       .where(and(eq(machines.id, machineId), eq(machines.connectedReplica, replicaId)))
       .returning({ orgId: machines.orgId });
     if (!row) return false;
-    await publishMachineStatus(pubsub, row.orgId ?? conn.orgId, machineId, false);
+    // Handed over, it is back in about a second: the apps hear it only if it isn't (`statusOnly` below).
+    if (close !== SERVER_HANDOVER_CLOSE) {
+      await publishMachineStatus(pubsub, row.orgId ?? conn.orgId, machineId, false);
+    }
     // Its running tasks become interrupted if it isn't back after the grace (any replica's worker runs it).
     // Our own stop: the runner dials the next server by itself and its tasks run on meanwhile, so only one
     // still away after a long backstop has them interrupted; it shows as an outage after the usual grace.
@@ -1166,6 +1211,14 @@ export function createMachineHub(deps: MachineHubDeps) {
     const reported =
       frame.protocol >= PAUSE_PROTOCOL ? await memberPause(db, machine.orgId, pauseOf(frame.paused)) : null;
     if (conn.closed) return;
+    if (leaving || stopping) {
+      // Its proxy still sends here. No `retry-after=`: the runner's own backoff takes it elsewhere, slower each time.
+      const { code, reason } = leaving ? SERVER_HANDOVER_CLOSE : SERVER_STOP_CLOSE;
+      try {
+        conn.socket.close(code, reason);
+      } catch {}
+      return;
+    }
     if (conn.helloTimer) clearTimeout(conn.helloTimer);
     conn.helloTimer = null;
     conn.machineId = machine.id;
@@ -1174,6 +1227,7 @@ export function createMachineHub(deps: MachineHubDeps) {
     conn.kind = machine.kind;
     conn.protocol = frame.protocol;
     conn.pause = reported;
+    dialsElsewhere = false;
     const old = local.get(machine.id);
     local.set(machine.id, conn);
     if (old && old !== conn) {
@@ -1355,6 +1409,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       ...((await egressOnly) ? { egressOnly: true } : {}),
       ...(proxy ? { proxy } : {}),
     });
+    bringing.get(machine.id)?.resolve(true);
     if (lendOff) {
       await resolveNotifications({ db, pubsub }, machine.orgId, { groupKey: internetSharedGroup(machine.id) }).catch(
         (error) => deps.log?.warn("lending notice resolve failed", { machineId: machine.id, error: String(error) }),
@@ -2178,6 +2233,7 @@ export function createMachineHub(deps: MachineHubDeps) {
         onOutput: options.onOutput,
         ...(brain ? { brain, touch } : {}),
         ...(request.op === "exec" && "hold" in request && !other ? { held: true } : {}),
+        outlives: outlivesLink(request, conn.protocol),
         settle(frame) {
           cleanup();
           if (frame.ok) resolve(frame.data as MachineReplies[Op]);
@@ -2360,12 +2416,7 @@ export function createMachineHub(deps: MachineHubDeps) {
             if (gone) {
               // A runner that holds its turns and commands through a drop keeps this one for the reattach that follows
               // (`callTurnThroughDrops`, `callCommandThroughDrops`): a cancel would end what it is about to take back.
-              const protocol = now?.protocol ?? 0;
-              const held =
-                request.op === "exec"
-                  ? "hold" in request && protocol >= HELD_EXEC_PROTOCOL
-                  : request.op === "brain.turn" && protocol >= HELD_TURN_PROTOCOL;
-              if (!held) onAbort();
+              if (!outlivesLink(request, now?.protocol ?? 0)) onAbort();
               // Already being served there when that replica went: it may have run.
               throw row?.status === "running"
                 ? new MachineDroppedError(machine.name)
@@ -2611,8 +2662,8 @@ export function createMachineHub(deps: MachineHubDeps) {
     if (conn.helloTimer) clearTimeout(conn.helloTimer);
     if (conn.pingTimer) clearInterval(conn.pingTimer);
     // Sent and not answered: the runner aborts what still runs, but it may already have had effects.
-    // `serverStop`: this server is stopping (a restart), not the computer or its network.
-    const serverStop = stopping;
+    // `serverStop`: this server is stopping (a restart) or hands the link over, not the computer or its network.
+    const serverStop = stopping || close === SERVER_HANDOVER_CLOSE;
     for (const p of [...conn.pending.values()])
       p.fail(new MachineDroppedError(conn.name || "computer", { serverStop }));
     conn.pending.clear();
@@ -2621,13 +2672,49 @@ export function createMachineHub(deps: MachineHubDeps) {
       // Its kept row says this replica holds it: a runner back on another replica a moment later reads as offline.
       statusRows.delete(conn.machineId);
       browserHooks.closed?.(conn.machineId);
-      const how = serverStop ? SERVER_STOP_CLOSE : (close ?? { code: 1005, reason: "" });
+      const how = stopping ? SERVER_STOP_CLOSE : (close ?? { code: 1005, reason: "" });
       await markOffline(conn, serverStop, how).catch(() => undefined);
     }
   }
 
+  /** Closes a computer's link from this side, its row and jobs written before this resolves. */
+  function letGo(conn: MachineConnection, close: MachineClose) {
+    // Before the socket's own close can run it.
+    const closed = closeConn(conn, close);
+    try {
+      conn.socket.close(close.code, close.reason);
+    } catch {}
+    return closed;
+  }
+
+  /** In the middle of a request that a closed link would cut. */
+  const busy = (conn: MachineConnection) => [...conn.pending.values()].some((p) => !p.outlives);
+
+  /**
+   * Another process wants a computer's link, for a live view opened there (`bringHere`). Refused where it would cut
+   * someone: a view of that computer open here, a request that doesn't end in time.
+   */
+  async function handOverAsked(machineId: string, from: string) {
+    const conn = local.get(machineId);
+    const may = () =>
+      conn &&
+      !conn.closed &&
+      deps.handsOver &&
+      Date.now() - conn.openedAt >= HANDOVER_EVERY_MS &&
+      !browserHooks.watched?.(machineId);
+    for (const until = Date.now() + BRING_BUSY_MS; may() && Date.now() < until; await Bun.sleep(HANDOVER_LOOK_MS)) {
+      if (conn && !busy(conn)) return letGo(conn, SERVER_HANDOVER_CLOSE);
+    }
+    await pubsub.publish(machineRpcTopic(from), { type: "machine.handover_refused", machineId });
+  }
+
   subscriptions.push(
     pubsub.subscribe(machineRpcTopic(replicaId), (event) => {
+      if (event.type === "machine.handover") {
+        void handOverAsked(String(event.machineId), String(event.from)).catch(() => undefined);
+        return;
+      }
+      if (event.type === "machine.handover_refused") return bringing.get(String(event.machineId))?.resolve(false);
       if (event.type === "mcp.told") return handed.get(String(event.askId))?.(event as McpTold);
       if (event.type === "mcp.ask") {
         void takeFrame(event as unknown as McpAsk).catch((error) =>
@@ -2902,7 +2989,8 @@ export function createMachineHub(deps: MachineHubDeps) {
 
     savedTurn,
 
-    stopping: () => stopping,
+    // Once the links were handed over another process has them: what the hand-over cut goes on there.
+    stopping: () => stopping && !leaving,
 
     /** Sends a request to a machine, wherever its socket is. Offline: `MachineOfflineError`. */
     async call<Op extends MachineOp>(
@@ -3001,6 +3089,46 @@ export function createMachineHub(deps: MachineHubDeps) {
     /** Whether this replica holds the machine's socket. */
     isLocal: (machineId: string) => local.has(machineId),
 
+    /** This process is about to stop (`handOverLinks` follows): it asks for no more links. */
+    askNoMoreLinks() {
+      dialsElsewhere = true;
+    },
+
+    /**
+     * Whether the computer's link is here, once asked of the process holding it (`handsOver`): a live view only works
+     * where the link is, and the runner dials the process its proxy sends new sockets to, as whoever opened the view.
+     * One between two links (`shownReconnecting`) is waited for as long.
+     */
+    async bringHere(machineId: string): Promise<boolean> {
+      if (local.has(machineId)) return true;
+      if (!deps.handsOver || leaving || stopping) return false;
+      const asked = bringing.get(machineId);
+      if (asked) return asked.promise;
+      const asking = Promise.withResolvers<boolean>();
+      bringing.set(machineId, asking);
+      let sent = false;
+      const timer = setTimeout(() => {
+        if (sent) dialsElsewhere = true;
+        asking.resolve(false);
+      }, BRING_WAIT_MS);
+      try {
+        const row = await getMachineById(db, machineId);
+        const holder = row && machineOnline(row) ? row.connectedReplica : null;
+        if (holder ? holder === replicaId || dialsElsewhere : !row || !shownReconnecting(row)) asking.resolve(false);
+        else if (holder) {
+          sent = true;
+          await pubsub.publish(machineRpcTopic(holder), { type: "machine.handover", machineId, from: replicaId });
+        }
+        return await asking.promise;
+      } catch {
+        return false;
+      } finally {
+        clearTimeout(timer);
+        bringing.delete(machineId);
+        asking.resolve(false);
+      }
+    },
+
     /** The protocol of a computer whose socket is here; null when it isn't here. */
     localProtocol(machineId: string): number | null {
       return local.get(machineId)?.protocol ?? null;
@@ -3017,6 +3145,39 @@ export function createMachineHub(deps: MachineHubDeps) {
       return true;
     },
 
+    /**
+     * Before `stop()`, where another process takes new sockets: closes every computer's link over `ms`, one by one, so
+     * each dials again at once and lands there. One in the middle of a request that would be cut goes once that ended,
+     * or at the end. Those with a live view open here go last, together: whoever watches moves only when the apps'
+     * sockets close, right after this.
+     */
+    async handOverLinks(ms: number) {
+      leaving = true;
+      const until = Date.now() + ms;
+      const closing: Promise<void>[] = [];
+      let last: string | null = null;
+      while (local.size > 0) {
+        const left = until - Date.now();
+        const here = [...local.values()];
+        const free = here.filter((conn) => !busy(conn));
+        const unwatched = here.filter((conn) => !browserHooks.watched?.(conn.machineId as string));
+        if (left <= 0 || (unwatched.length === 0 && free.length === here.length)) {
+          closing.push(...here.map((conn) => letGo(conn, SERVER_HANDOVER_CLOSE)));
+          break;
+        }
+        const next = nextToGo(
+          unwatched.filter((conn) => free.includes(conn)),
+          last,
+        );
+        if (next) {
+          last = next.orgId;
+          closing.push(letGo(next, SERVER_HANDOVER_CLOSE));
+        }
+        if (local.size > 0) await Bun.sleep(next ? left / here.length : Math.min(left, HANDOVER_LOOK_MS));
+      }
+      await Promise.all(closing);
+    },
+
     /** Stops listening and closes every socket (shutdown, tests): drops of our own, not the computers'. */
     async stop() {
       stopping = true;
@@ -3025,13 +3186,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       for (const conn of [...local.values()]) {
         // Nobody is left to take these over, and their calls are answered as dropped now.
         for (const [id, p] of conn.pending) if (p.held) send(conn, { type: "cancel", id });
-        // Started before the socket's own close can run it: awaited here, its offline row and jobs are written
-        // before the database closes.
-        const closed = closeConn(conn);
-        try {
-          conn.socket.close(SERVER_STOP_CLOSE.code, SERVER_STOP_CLOSE.reason);
-        } catch {}
-        await closed;
+        await letGo(conn, SERVER_STOP_CLOSE);
       }
       // Nothing more is heard of these, and their sockets are gone: the runner sends them again to the next server.
       for (const hear of handed.values()) hear({ over: true });

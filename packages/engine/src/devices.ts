@@ -46,6 +46,7 @@ import {
   serverLending,
   shownMaintenance,
   shownOnline,
+  shownReachable,
   withTaskLimit,
 } from "./machines";
 import { resolveNotifications } from "./notifications";
@@ -1265,11 +1266,15 @@ async function phoneStreamAccess(
 
 /**
  * The broker's `authorize` for a phone's screen: at most `opensPerMinute` opens a minute per person (shared with
- * desktops and terminals), `phoneStreamAccess`, then its host: online on this server (streams don't cross servers)
+ * desktops and terminals), `phoneStreamAccess`, then its host: online on this server (or brought here, `bringHere`)
  * and new enough. Control goes to the host as the person's own hold of the phone.
  */
 export async function authorizePhoneStream(
-  deps: { db: Database; hub: Pick<MachineHub, "isLocal">; rateLimiter?: RateLimiter },
+  deps: {
+    db: Database;
+    hub: Pick<MachineHub, "isLocal"> & Partial<Pick<MachineHub, "bringHere">>;
+    rateLimiter?: RateLimiter;
+  },
   input: StreamInput,
 ): Promise<StreamTarget> {
   const rate = await deps.rateLimiter?.consume(`stream-open:${input.userId}`, {
@@ -1280,10 +1285,11 @@ export async function authorizePhoneStream(
   const access = await phoneStreamAccess(deps.db, input);
   if ("refused" in access) return access;
   const { phone, host } = access;
-  if (!deps.hub.isLocal(host.id)) {
-    return { refused: STREAM_CLOSE.unreachable, reason: machineOnline(host) ? "other_server" : "offline" };
+  const outdated = host.protocol < PHONE_SCREEN_PROTOCOL;
+  if (!deps.hub.isLocal(host.id) && (outdated || !(await deps.hub.bringHere?.(host.id)))) {
+    return { refused: STREAM_CLOSE.unreachable, reason: shownReachable(host) ? "other_server" : "offline" };
   }
-  if (host.protocol < PHONE_SCREEN_PROTOCOL) return { refused: STREAM_CLOSE.refused, reason: "runner_outdated" };
+  if (outdated) return { refused: STREAM_CLOSE.refused, reason: "runner_outdated" };
   const holder = phoneHolder({ runId: null, agentId: null, userId: input.userId });
   return { machineId: host.id, phone: phoneTargetOf(phone, holder) };
 }
