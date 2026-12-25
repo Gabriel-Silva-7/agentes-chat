@@ -21199,6 +21199,7 @@
       "label": "Güne ve modele göre token",
       "byAccount": "Güne ve hesaba göre token",
       "byAgent": "Güne ve ajana göre token",
+      "byDepartment": "Güne ve departmana göre token",
       "today": "bugün",
       "soFar": "şimdiye kadar"
     },
@@ -21239,9 +21240,7 @@
       "night": "Gece yarısından 7'ye",
       "each": "Yanıt başına",
       "tokens": "{{n}} token",
-      "price": "API fiyatı",
-      "billed": "API ücreti",
-      "keys": "{{billed}} anahtarla ödendi"
+      "billed": "Anahtarla ödenen"
     },
     "when": {
       "title": "Takım ne zaman çalışıyor",
@@ -21323,7 +21322,6 @@
     },
     "title": "Kişi başına kullanım",
     "about": "Her kişinin ne kadar ve hangi ajanlarla kullandığını görürsün. Özel konuşmaların içeriği burada asla görünmez.",
-    "plansAbout": "Plan zaten ödendi. Bu tutar yalnızca kişiler arasındaki kullanımı karşılaştırır.",
     "sub_one": "{{month}} · {{count}} kişi · {{amount}} yapay zekâ",
     "sub_other": "{{month}} · {{count}} kişi · {{amount}} yapay zekâ",
     "subPlans_one": "{{month}} · {{count}} kişi · {{amount}}",
@@ -21370,6 +21368,8 @@
     "meter": {
       "of": "/ {{limit}}",
       "noLimit": "· limitsiz",
+      "ofLimit": "Limitin <b>{{percent}}</b> kadarı",
+      "ofTotal": "Toplamın <b>{{percent}}</b> kadarı",
       "estimate": "API fiyatıyla ≈ {{amount}}",
       "approx": "≈ {{amount}}"
     },
@@ -21435,8 +21435,7 @@
       "noLimit": "Bu ay kullanım limitin yok",
       "renews": "{{date}} tarihinde yenilenir.",
       "near": "Limite yakınsın, bir yöneticiden daha fazlasını iste.",
-      "recent": "Son yaptıkların",
-      "ofLimit": "Limitin %{{percent}} kadarı"
+      "recent": "Son yaptıkların"
     },
     "card": {
       "title": "Bu ayki kullanım limitine ulaştın",

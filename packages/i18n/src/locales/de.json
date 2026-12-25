@@ -21274,6 +21274,7 @@
       "label": "Tokens nach Tag und Modell",
       "byAccount": "Tokens nach Tag und Konto",
       "byAgent": "Tokens nach Tag und Agent",
+      "byDepartment": "Tokens nach Tag und Abteilung",
       "today": "heute",
       "soFar": "bisher"
     },
@@ -21314,9 +21315,7 @@
       "night": "Mitternacht bis 7 Uhr",
       "each": "Pro Antwort",
       "tokens": "{{n}} Tokens",
-      "price": "API-Preis",
-      "billed": "Von der API berechnet",
-      "keys": "{{billed}} über den Schlüssel bezahlt"
+      "billed": "Über den Schlüssel bezahlt"
     },
     "when": {
       "title": "Wann das Team arbeitet",
@@ -21398,7 +21397,6 @@
     },
     "title": "Nutzung pro Person",
     "about": "Du siehst, wie viel jede Person nutzt und mit welchen Agenten. Was in privaten Unterhaltungen steht, erscheint hier nie.",
-    "plansAbout": "Der Plan ist schon bezahlt. Dieser Betrag vergleicht nur die Nutzung zwischen Personen.",
     "sub_one": "{{month}} · {{count}} Person · {{amount}} für KI",
     "sub_other": "{{month}} · {{count}} Personen · {{amount}} für KI",
     "subPlans_one": "{{month}} · {{count}} Person · {{amount}}",
@@ -21445,6 +21443,8 @@
     "meter": {
       "of": "von {{limit}}",
       "noLimit": "· ohne Limit",
+      "ofLimit": "<b>{{percent}}</b> des Limits",
+      "ofTotal": "<b>{{percent}}</b> des Gesamtverbrauchs",
       "estimate": "≈ {{amount}} zu API-Preisen",
       "approx": "≈ {{amount}}"
     },
@@ -21510,8 +21510,7 @@
       "noLimit": "Du hast in diesem Monat kein Nutzungslimit",
       "renews": "Es erneuert sich am {{date}}.",
       "near": "Nah am Limit, bitte einen Admin um mehr.",
-      "recent": "Was du zuletzt gemacht hast",
-      "ofLimit": "{{percent}} % des Limits"
+      "recent": "Was du zuletzt gemacht hast"
     },
     "card": {
       "title": "Du hast dein Nutzungslimit für diesen Monat erreicht",

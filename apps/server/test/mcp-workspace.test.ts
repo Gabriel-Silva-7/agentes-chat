@@ -240,6 +240,40 @@ test("a long file is read in parts: each says how much is left and where to go o
   expect(whole).toBe(lines);
 }, 30_000);
 
+test("a person's use as an app reads it: a real charge has an amount, a plan's use only its part", async () => {
+  const { app, orgId, agentId } = await start();
+  const [owner] = await t.db
+    .select()
+    .from(schema.organizationMembers)
+    .where(eq(schema.organizationMembers.orgId, orgId));
+  const spend = (billedTo: string, costNanoUsd: number) =>
+    t.db.insert(schema.usageRecords).values({
+      orgId,
+      agentId,
+      personId: owner?.userId,
+      billedTo,
+      provider: "anthropic",
+      model: "claude-sonnet-5-5",
+      requestedModel: "claude-sonnet-5-5",
+      inputTokens: 1_000_000,
+      outputTokens: 0,
+      costNanoUsd,
+    });
+  await spend("org", 2e9);
+  const person = async () => {
+    const { person_usage: usage } = await read(app.access, "person_usage");
+    expect(usage).not.toHaveProperty("totalUsd");
+    expect(usage.totalPaidUsd).toBe(2);
+    return usage.people[0];
+  };
+  expect(await person()).toMatchObject({ costUsd: 2, paidUsd: 2 });
+  await spend("plan", 0);
+  const mixed = await person();
+  expect(mixed).toMatchObject({ paidUsd: 2, percentOfTotal: 100 });
+  expect(mixed).not.toHaveProperty("costUsd");
+  expect(mixed).not.toHaveProperty("monthUsd");
+});
+
 test("administration: roles with the app's own refusals, invitations by email, usage limits", async () => {
   const { app, api, owner, orgId } = await start();
   const bearer = app.access;

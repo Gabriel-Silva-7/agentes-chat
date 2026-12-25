@@ -21933,6 +21933,7 @@
       "label": "Jetons par jour et par modèle",
       "byAccount": "Jetons par jour et par compte",
       "byAgent": "Jetons par jour et par agent",
+      "byDepartment": "Jetons par jour et par service",
       "today": "aujourd'hui",
       "soFar": "jusqu'ici"
     },
@@ -21975,9 +21976,7 @@
       "night": "De minuit à 7 h",
       "each": "Par réponse",
       "tokens": "{{n}} jetons",
-      "price": "Prix de l'API",
-      "billed": "Facturé par l'API",
-      "keys": "{{billed}} payés avec la clé"
+      "billed": "Payé avec la clé"
     },
     "when": {
       "title": "Quand l'équipe travaille",
@@ -22061,7 +22060,6 @@
     },
     "title": "Utilisation par personne",
     "about": "Vous voyez combien chaque personne utilise et avec quels agents. Le contenu des conversations privées n'apparaît jamais ici.",
-    "plansAbout": "Le forfait est déjà payé. Ce montant sert seulement à comparer l'utilisation entre personnes.",
     "sub_one": "{{month}} · {{count}} personne · {{amount}} d'IA",
     "sub_many": "{{month}} · {{count}} personnes · {{amount}} d'IA",
     "sub_other": "{{month}} · {{count}} personnes · {{amount}} d'IA",
@@ -22110,6 +22108,8 @@
     "meter": {
       "of": "sur {{limit}}",
       "noLimit": "· sans limite",
+      "ofLimit": "<b>{{percent}}</b> de la limite",
+      "ofTotal": "<b>{{percent}}</b> du total",
       "estimate": "≈ {{amount}} au prix de l'API",
       "approx": "≈ {{amount}}"
     },
@@ -22176,8 +22176,7 @@
       "noLimit": "Vous n'avez pas de limite d'utilisation ce mois-ci",
       "renews": "Elle se renouvelle le {{date}}.",
       "near": "Près de la limite, demandez-en plus à un admin.",
-      "recent": "Ce que vous avez fait récemment",
-      "ofLimit": "{{percent}} % de la limite"
+      "recent": "Ce que vous avez fait récemment"
     },
     "card": {
       "title": "Vous avez atteint votre limite d'utilisation ce mois-ci",

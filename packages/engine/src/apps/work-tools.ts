@@ -103,6 +103,19 @@ const READS = [
   "email_domain",
 ] as const;
 
+/**
+ * Each person's use with real charges alone: where a plan was used, the amounts are what it would have cost through
+ * the API, which an agent would tell as spending. Their part of everyone's use says it instead.
+ */
+const paidOnly = ({ totalUsd, people, ...rest }: Awaited<ReturnType<typeof peopleUsage>>) => ({
+  ...rest,
+  people: people.map(({ costUsd, monthUsd, ...person }) =>
+    person.estimated
+      ? { ...person, percentOfTotal: totalUsd > 0 ? Math.round((costUsd / totalUsd) * 1000) / 10 : 0 }
+      : { ...person, costUsd, monthUsd },
+  ),
+});
+
 const WORK = [
   "create",
   "update",
@@ -371,7 +384,7 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
         case "limits":
           return one(await getPersonLimits(deps.db, p.userId, p.orgId));
         case "person_usage":
-          return one(await peopleUsage(deps.db, p.userId, p.orgId));
+          return one(paidOnly(await peopleUsage(deps.db, p.userId, p.orgId)));
         case "plan_usage":
           return one(await orgPlanUsage(deps.db, p.userId, p.orgId));
         case "runs":

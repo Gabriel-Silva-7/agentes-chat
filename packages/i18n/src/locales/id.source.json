@@ -51947,6 +51947,9 @@
   "usageOverview.days.byAgent": {
     "value": "Tokens by day and agent"
   },
+  "usageOverview.days.byDepartment": {
+    "value": "Tokens by day and department"
+  },
   "usageOverview.days.today": {
     "value": "today"
   },
@@ -52043,14 +52046,8 @@
   "usageOverview.facts.tokens": {
     "value": "{{n}} tokens"
   },
-  "usageOverview.facts.price": {
-    "value": "API price"
-  },
   "usageOverview.facts.billed": {
-    "value": "Charged by the API"
-  },
-  "usageOverview.facts.keys": {
-    "value": "{{billed}} paid through the key"
+    "value": "Paid through the key"
   },
   "usageOverview.when.title": {
     "value": "When the team works"
@@ -52232,9 +52229,6 @@
   "peopleUsage.about": {
     "value": "You see how much each person uses and with which agents. What private conversations say never shows here."
   },
-  "peopleUsage.plansAbout": {
-    "value": "The plan is already paid for. This amount only compares use between people."
-  },
   "peopleUsage.sub": {
     "value": {
       "one": "{{month}} · {{count}} person · {{amount}} of AI",
@@ -52345,6 +52339,12 @@
   },
   "peopleUsage.meter.noLimit": {
     "value": "· no limit"
+  },
+  "peopleUsage.meter.ofLimit": {
+    "value": "<b>{{percent}}</b> of the limit"
+  },
+  "peopleUsage.meter.ofTotal": {
+    "value": "<b>{{percent}}</b> of the total"
   },
   "peopleUsage.meter.estimate": {
     "value": "≈ {{amount}} at API prices"
@@ -52513,9 +52513,6 @@
   },
   "peopleUsage.mine.recent": {
     "value": "What you did lately"
-  },
-  "peopleUsage.mine.ofLimit": {
-    "value": "{{percent}}% of the limit"
   },
   "peopleUsage.card.title": {
     "value": "You've reached your usage limit for this month"

@@ -318,8 +318,8 @@ describe("agent page: its usage (ADR 0063)", () => {
       "97% na conta que os seus agentes dividem",
       "2,6% pela API",
     ]);
-    // Of Ada's $62 in the overview, $0.80 was paid separately by API key.
-    expect(month.textContent).toContain("Pelo preço da API, seria ≈ US$\u00a061,20.");
+    // The plan has no price; what the API key charged is with its account, below.
+    expect(month.textContent).not.toContain("US$");
     expect(within(month).getByRole("img", { name: /^Tokens por dia em / })).toBeTruthy();
     const now = screen().getByRole("region", { name: "Agora" });
     expect(now.textContent).toContain("A conta que os seus agentes dividem");
@@ -335,7 +335,7 @@ describe("agent page: its usage (ADR 0063)", () => {
     // It informs: changing the account is "Quem pensa"'s. Its one button is the ⓘ.
     expect(within(now).getAllByRole("button")).toEqual([hintOf("Agora", now).button]);
     const sources = screen().getByRole("region", { name: "Por conta, este mês" });
-    expect(sources.textContent).toContain("≈ US$\u00a061,20 pelo preço da API");
+    expect(sources.textContent).toContain("97% do mês");
     expect(sources.textContent).toContain("US$\u00a00,80 pagos");
   });
 

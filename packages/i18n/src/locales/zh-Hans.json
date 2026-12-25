@@ -20620,6 +20620,7 @@
       "label": "按日期和模型的 Token",
       "byAccount": "按日期和账号的 Token",
       "byAgent": "按日期和智能体的 Token",
+      "byDepartment": "按日期和部门的 Token",
       "today": "今天",
       "soFar": "目前为止"
     },
@@ -20658,9 +20659,7 @@
       "night": "零点到早上 7 点",
       "each": "每条回复",
       "tokens": "{{n}} 个 Token",
-      "price": "API 价格",
-      "billed": "API 收费",
-      "keys": "其中 {{billed}} 通过密钥支付"
+      "billed": "通过密钥支付"
     },
     "when": {
       "title": "团队什么时候工作",
@@ -20740,7 +20739,6 @@
     },
     "title": "按成员查看用量",
     "about": "你可以看到每个人用了多少、用了哪些智能体。私聊的内容永远不会出现在这里。",
-    "plansAbout": "套餐已付费。这个金额只用于比较成员之间的用量。",
     "sub_other": "{{month}} · {{count}} 人 · AI 用量 {{amount}}",
     "subPlans_other": "{{month}} · {{count}} 人 · {{amount}}",
     "periodLabel": "时间段",
@@ -20785,6 +20783,8 @@
     "meter": {
       "of": "/ {{limit}}",
       "noLimit": "· 无额度",
+      "ofLimit": "额度的 <b>{{percent}}</b>",
+      "ofTotal": "总量的 <b>{{percent}}</b>",
       "estimate": "按 API 价格约 {{amount}}",
       "approx": "≈ {{amount}}"
     },
@@ -20849,8 +20849,7 @@
       "noLimit": "你本月没有使用额度",
       "renews": "将于 {{date}} 重置。",
       "near": "接近额度,请向管理员申请增加。",
-      "recent": "你最近做了什么",
-      "ofLimit": "额度的 {{percent}}%"
+      "recent": "你最近做了什么"
     },
     "card": {
       "title": "你已达到本月的使用额度",

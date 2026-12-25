@@ -11,7 +11,7 @@ import { type PosterShot, posterPicture } from "@/components/usage/poster-canvas
 import { STALE_MS } from "../src/app/query-client";
 import { burnMarks } from "../src/components/usage/burn-marks";
 import { ADA_ID, createFakeApi, fakeUsageOverview, meWithRole, ORG_ID, seedState } from "./fake-api";
-import { manyUsageRows, usageAtTheLimit, usageFirstDay, usageNone } from "./fakes/usage-overview";
+import { manyUsageRows, usageAtTheLimit, usageByDepartment, usageFirstDay, usageNone } from "./fakes/usage-overview";
 import { renderApp, screen, settle } from "./render";
 
 /*
@@ -112,13 +112,14 @@ test("the answer in a line, then the period: its number, who used it, its number
   // Both fit: no list to open.
   expect(within(period()).queryByRole("button", { name: /Ver mais/ })).toBeNull();
   const facts = [...document.querySelectorAll(".uso-facts > div")].map(text);
-  expect(facts.map((f) => f.match(/^(Dia recorde|Da meia-noite às 7h|Por resposta|Preço na API)/)?.[0])).toEqual([
+  expect(facts.map((f) => f.match(/^(Dia recorde|Da meia-noite às 7h|Por resposta|Pago pela chave)/)?.[0])).toEqual([
     "Dia recorde",
     "Da meia-noite às 7h",
     "Por resposta",
-    "Preço na API",
+    "Pago pela chave",
   ]);
-  expect(facts[3]).toBe("Preço na API≈ US$ 77,00US$ 1,00 pagos pela chave");
+  expect(facts[3]).toBe("Pago pela chaveUS$ 1,00");
+  expect(text(document.body)).not.toContain("≈");
   expect(text(screen().getByRole("region", { name: "Quando o time trabalha" }))).toMatch(
     /Pico: .+, \d\d:00\. \d+% das respostas saem fora do horário comercial\./,
   );
@@ -178,6 +179,44 @@ test("the days' chart: the keys walk it, each day says its own total and who use
   expect(text(chart.querySelector(".uso-days__record"))).toMatch(/\d+ mil$/);
 });
 
+test("by department, only where the workspace has them: tokens and shares, each under its own mark", async () => {
+  laidOut("uso-days", 600, 400);
+  await openUsage(createFakeApi(manyUsageRows(seedState())));
+  const ways = () =>
+    within(period())
+      .getAllByRole("radio")
+      .map((r) => r.textContent);
+  expect(ways()).toEqual(["Agentes", "Modelos", "Contas"]);
+  cleanup();
+
+  // Departments that hold only channels split nothing.
+  const channelsOnly = usageByDepartment(seedState());
+  channelsOnly.agentGroups = channelsOnly.agentGroups?.map((g) => ({ ...g, agentIds: [] }));
+  await openUsage(createFakeApi(channelsOnly));
+  expect(ways()).toEqual(["Agentes", "Modelos", "Contas"]);
+  cleanup();
+
+  await openUsage(createFakeApi(usageByDepartment(seedState())));
+  expect(ways()).toEqual(["Agentes", "Setores", "Modelos", "Contas"]);
+  const all = say();
+  await by("Setores");
+  expect(rows("Por setor")).toEqual(["Engenharia", "Atendimento", "Sem setor"]);
+  // The same month and the same total.
+  expect(say()).toBe(all);
+  const list = within(period()).getByRole("list", { name: "Por setor" });
+  const shares = [...list.querySelectorAll(".uso-cut__share")].map(text);
+  expect(shares).toEqual(["64%", "22%", "14%"]);
+  expect(list.querySelectorAll(".uso-cut__lead > .ac-rolemark")).toHaveLength(3);
+  expect(text(list)).not.toContain("$");
+  const chart = within(period()).getByRole("img", { name: "Tokens por dia e por setor" });
+  expect(chart.querySelector(".uso-days__record > .ac-rolemark")).toBeTruthy();
+
+  await press(within(list).getByRole("button", { name: /^Engenharia/ }));
+  expect(say()).toMatch(/^Engenharia.+ respostas64% do uso do time\s*$/);
+  expect(within(period()).queryByRole("link", { name: "Ver detalhes" })).toBeNull();
+  expect(text(document.querySelector(".uso-facts"))).not.toContain("$");
+});
+
 test("one account's view: its limits now with its window's chart, its own use by agent and by model", async () => {
   const asked: (string | null)[] = [];
   const api = createFakeApi(seedState());
@@ -222,7 +261,7 @@ test("the API's view and one never used say why there is no answer", async () =>
   expect(screen().getByText("Nenhum agente pensa pela API agora.")).toBeTruthy();
   expect(screen().queryByRole("region", { name: "Limites agora" })).toBeNull();
   // What a key charged is a price, never an estimate.
-  expect(text(document.querySelector(".uso-facts > div:last-child"))).toBe("Cobrado na APIUS$ 1,00");
+  expect(text(document.querySelector(".uso-facts > div:last-child"))).toBe("Pago pela chaveUS$ 1,00");
 
   await pick("Conta", /^ChatGPT/);
   expect(text(screen().getByRole("region", { name: "Limites agora" }))).toContain("12%");
@@ -248,7 +287,7 @@ test("an account that is gone shows every account again", async () => {
   expect(rows("Por agente")).toEqual(["Ada", "Atlas"]);
 });
 
-test("a long list folds past five rows and opens whole, with a search and what each would cost", async () => {
+test("a long list folds past five rows and opens whole, with a search and what the keys charged for each", async () => {
   await openUsage(createFakeApi(manyUsageRows(seedState())));
   expect(rows("Por agente")).toEqual(["Ada", "Atlas", "Bea", "Caio", "+7 agentes"]);
   const more = within(period()).getByRole("button", { name: /Ver mais.*Por agente/ });
@@ -259,7 +298,7 @@ test("a long list folds past five rows and opens whole, with a search and what e
   const search = agents.getByRole("searchbox", { name: "Buscar agente" });
   await act(async () => fireEvent.change(search, { target: { value: "JADE" } }));
   expect(agents.getAllByRole("listitem")).toHaveLength(1);
-  expect(text(agents.getByText("Jade").closest("li"))).toContain("1% · ≈ US$ 0,77");
+  expect(text(agents.getByText("Jade").closest("li"))).toContain("1% · US$ 0,01");
   await act(async () => fireEvent.change(search, { target: { value: "zzzz" } }));
   expect(agents.getByText("Nada encontrado com “zzzz”.")).toBeTruthy();
   await press(agents.getByRole("button", { name: "Fechar" }));
@@ -273,7 +312,7 @@ test("a long list folds past five rows and opens whole, with a search and what e
   expect(models.getAllByRole("listitem")).toHaveLength(6);
   // Six names are read at a glance.
   expect(models.queryByRole("searchbox")).toBeNull();
-  expect(text(models.getByText("MiniMax M3").closest("li"))).toContain("1% · ≈ US$ 0,77");
+  expect(text(models.getByText("MiniMax M3").closest("li"))).toContain("1% · US$ 0,01");
 });
 
 test("a member sees shares and no amount, and searches a long list of raw model ids", async () => {
@@ -317,7 +356,7 @@ test("a plan that runs out says when, leaves connecting another to the page head
   expect(text(status())).toMatch(/^Vai faltar .+ chega ao limite .+, por volta das .+ Só renova /);
   expect(within(status()).queryByRole("button", { name: "Conectar uma IA" })).toBeNull();
   // The plans cover it all: no amount paid by a key.
-  expect(text(document.querySelector(".uso-facts > div:last-child"))).toBe("Preço na API≈ US$ 77,00");
+  expect(text(document.querySelector(".uso-facts"))).not.toContain("$");
   await press(within(status()).getByRole("button", { name: "Ver detalhes" }));
   expect(screen().getByRole("combobox", { name: "Conta" }).textContent).toBe("A conta que os seus agentes dividem");
   expect(within(status()).queryByRole("button", { name: "Ver detalhes" })).toBeNull();

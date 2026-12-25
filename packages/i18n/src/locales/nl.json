@@ -21337,6 +21337,7 @@
       "label": "Tokens per dag en per model",
       "byAccount": "Tokens per dag en per account",
       "byAgent": "Tokens per dag en per agent",
+      "byDepartment": "Tokens per dag en per afdeling",
       "today": "vandaag",
       "soFar": "tot nu toe"
     },
@@ -21377,9 +21378,7 @@
       "night": "Middernacht tot 7 uur",
       "each": "Per antwoord",
       "tokens": "{{n}} tokens",
-      "price": "API-prijs",
-      "billed": "Kosten via de API",
-      "keys": "{{billed}} betaald via de sleutel"
+      "billed": "Betaald via de sleutel"
     },
     "when": {
       "title": "Wanneer het team werkt",
@@ -21461,7 +21460,6 @@
     },
     "title": "Gebruik per persoon",
     "about": "Je ziet hoeveel iedereen gebruikt en met welke agents. Wat er in privégesprekken staat, verschijnt hier nooit.",
-    "plansAbout": "Het abonnement is al betaald. Dit bedrag vergelijkt alleen het gebruik tussen personen.",
     "sub_one": "{{month}} · {{count}} persoon · {{amount}} aan AI",
     "sub_other": "{{month}} · {{count}} personen · {{amount}} aan AI",
     "subPlans_one": "{{month}} · {{count}} persoon · {{amount}}",
@@ -21508,6 +21506,8 @@
     "meter": {
       "of": "van {{limit}}",
       "noLimit": "· zonder limiet",
+      "ofLimit": "<b>{{percent}}</b> van de limiet",
+      "ofTotal": "<b>{{percent}}</b> van het totaal",
       "estimate": "≈ {{amount}} tegen API-prijzen",
       "approx": "≈ {{amount}}"
     },
@@ -21573,8 +21573,7 @@
       "noLimit": "Je hebt deze maand geen gebruikslimiet",
       "renews": "Hij wordt vernieuwd op {{date}}.",
       "near": "Bijna aan de limiet, vraag een admin om meer.",
-      "recent": "Wat je onlangs deed",
-      "ofLimit": "{{percent}}% van de limiet"
+      "recent": "Wat je onlangs deed"
     },
     "card": {
       "title": "Je hebt je gebruikslimiet voor deze maand bereikt",

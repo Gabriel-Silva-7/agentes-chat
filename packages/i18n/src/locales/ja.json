@@ -20553,6 +20553,7 @@
       "label": "日別・モデル別のトークン",
       "byAccount": "日別・アカウント別のトークン",
       "byAgent": "日別・エージェント別のトークン",
+      "byDepartment": "日別・部署別のトークン",
       "today": "今日",
       "soFar": "これまで"
     },
@@ -20591,9 +20592,7 @@
       "night": "0時から7時まで",
       "each": "1返答あたり",
       "tokens": "{{n}}トークン",
-      "price": "API価格",
-      "billed": "APIの請求額",
-      "keys": "うち{{billed}}はキーでの支払い"
+      "billed": "キーでの支払い"
     },
     "when": {
       "title": "チームが働く時間",
@@ -20673,7 +20672,6 @@
     },
     "title": "メンバー別の利用",
     "about": "各メンバーがどれだけ、どのエージェントで使っているかを確認できます。プライベートな会話の内容はここに表示されません。",
-    "plansAbout": "プランは支払い済みです。この金額はメンバー間の利用を比べるためだけのものです。",
     "sub_other": "{{month}} · {{count}}人 · AIに{{amount}}",
     "subPlans_other": "{{month}} · {{count}}人 · {{amount}}",
     "periodLabel": "期間",
@@ -20718,6 +20716,8 @@
     "meter": {
       "of": "/ {{limit}}",
       "noLimit": "· 上限なし",
+      "ofLimit": "上限の<b>{{percent}}</b>",
+      "ofTotal": "全体の<b>{{percent}}</b>",
       "estimate": "API料金で≈ {{amount}}",
       "approx": "≈ {{amount}}"
     },
@@ -20782,8 +20782,7 @@
       "noLimit": "今月は利用上限がありません",
       "renews": "{{date}}に更新されます。",
       "near": "上限が近いので、管理者に追加を依頼してください。",
-      "recent": "最近の作業",
-      "ofLimit": "上限の{{percent}}%"
+      "recent": "最近の作業"
     },
     "card": {
       "title": "今月の利用上限に達しました",

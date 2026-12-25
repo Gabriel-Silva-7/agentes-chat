@@ -20608,6 +20608,7 @@
       "label": "Token per hari dan per model",
       "byAccount": "Token per hari dan per akun",
       "byAgent": "Token per hari dan per agen",
+      "byDepartment": "Token per hari dan per departemen",
       "today": "hari ini",
       "soFar": "sejauh ini"
     },
@@ -20646,9 +20647,7 @@
       "night": "Tengah malam sampai pukul 7",
       "each": "Per balasan",
       "tokens": "{{n}} token",
-      "price": "Harga API",
-      "billed": "Ditagih oleh API",
-      "keys": "{{billed}} dibayar lewat kunci"
+      "billed": "Dibayar lewat kunci"
     },
     "when": {
       "title": "Kapan tim bekerja",
@@ -20728,7 +20727,6 @@
     },
     "title": "Pemakaian per orang",
     "about": "Kamu melihat berapa banyak tiap orang memakai dan dengan agen mana. Isi percakapan pribadi tidak pernah muncul di sini.",
-    "plansAbout": "Paket sudah dibayar. Nilai ini hanya membandingkan pemakaian antarorang.",
     "sub_other": "{{month}} · {{count}} orang · {{amount}} untuk AI",
     "subPlans_other": "{{month}} · {{count}} orang · {{amount}}",
     "periodLabel": "Periode",
@@ -20773,6 +20771,8 @@
     "meter": {
       "of": "dari {{limit}}",
       "noLimit": "· tanpa batas",
+      "ofLimit": "<b>{{percent}}</b> dari batas",
+      "ofTotal": "<b>{{percent}}</b> dari total",
       "estimate": "≈ {{amount}} dengan harga API",
       "approx": "≈ {{amount}}"
     },
@@ -20837,8 +20837,7 @@
       "noLimit": "Kamu tidak punya batas pemakaian bulan ini",
       "renews": "Diperbarui pada {{date}}.",
       "near": "Hampir batas, minta tambahan ke admin.",
-      "recent": "Yang kamu kerjakan belakangan ini",
-      "ofLimit": "{{percent}}% dari batas"
+      "recent": "Yang kamu kerjakan belakangan ini"
     },
     "card": {
       "title": "Kamu sudah mencapai batas pemakaianmu bulan ini",

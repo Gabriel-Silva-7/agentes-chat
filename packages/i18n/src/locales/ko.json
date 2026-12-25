@@ -20545,6 +20545,7 @@
       "label": "일별·모델별 토큰",
       "byAccount": "일별·계정별 토큰",
       "byAgent": "일별·에이전트별 토큰",
+      "byDepartment": "일별·부서별 토큰",
       "today": "오늘",
       "soFar": "지금까지"
     },
@@ -20583,9 +20584,7 @@
       "night": "자정부터 오전 7시까지",
       "each": "답변당",
       "tokens": "{{n}} 토큰",
-      "price": "API 가격",
-      "billed": "API 청구액",
-      "keys": "{{billed}} 키로 결제"
+      "billed": "키로 결제한 금액"
     },
     "when": {
       "title": "팀이 일하는 시간",
@@ -20665,7 +20664,6 @@
     },
     "title": "사람별 사용량",
     "about": "각 사람이 얼마나, 어떤 에이전트로 쓰는지 볼 수 있어요. 비공개 대화의 내용은 여기에 절대 나오지 않아요.",
-    "plansAbout": "플랜은 이미 결제됐어요. 이 금액은 사람 간 사용량을 비교하는 용도예요.",
     "sub_other": "{{month}} · {{count}}명 · AI {{amount}}",
     "subPlans_other": "{{month}} · {{count}}명 · {{amount}}",
     "periodLabel": "기간",
@@ -20710,6 +20708,8 @@
     "meter": {
       "of": "/ {{limit}}",
       "noLimit": "· 한도 없음",
+      "ofLimit": "한도의 <b>{{percent}}</b>",
+      "ofTotal": "전체의 <b>{{percent}}</b>",
       "estimate": "API 가격으로 ≈ {{amount}}",
       "approx": "≈ {{amount}}"
     },
@@ -20774,8 +20774,7 @@
       "noLimit": "이번 달에는 사용 한도가 없어요",
       "renews": "{{date}}에 갱신돼요.",
       "near": "한도에 가까워요. 관리자에게 추가를 요청하세요.",
-      "recent": "최근에 한 일",
-      "ofLimit": "한도의 {{percent}}%"
+      "recent": "최근에 한 일"
     },
     "card": {
       "title": "이번 달 사용 한도에 도달했어요",
