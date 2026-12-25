@@ -25,9 +25,12 @@ let api: Partial<CallsApi> = {};
 mock.module("../../src/features/calls/api", () => ({ callsApiOf: () => api }));
 /** What the call's media last says of itself. */
 let media: RoomHandlers | undefined;
+/** Whether the last call started on the loudspeaker. */
+let loud: boolean | undefined;
 mock.module("../../src/features/calls/room-sfu", () => ({
-  connectSfuRoom: async (_: unknown, h: RoomHandlers) => {
+  connectSfuRoom: async (o: { speaker?: boolean }, h: RoomHandlers) => {
     media = h;
+    loud = o.speaker;
     return { disconnect: async () => undefined };
   },
 }));
@@ -268,6 +271,36 @@ test("Answer moves to the call's workspace first, then joins that very call on t
   expect(asked).toEqual([["token", NORTH, CALL]]);
   expect(sockets.at(-1)?.url).toContain(NORTH);
   expect(callNow()).toMatchObject({ orgId: NORTH, callId: CALL, channelId: "dm-north" });
+});
+
+test("a ring answered as its time runs out starts at the ear; put away and joined after, on the loudspeaker", async () => {
+  const mine = { orgId: ORG_ID, orgName: "Acme", channelId: "dm-1" };
+  const answer = await token();
+  await open();
+  await says(ring({ ...mine, endsAt: new Date(Date.now() + 400).toISOString() }));
+  token = async () => {
+    await Bun.sleep(500);
+    return answer;
+  };
+  await press("Answer");
+  await pass(800);
+  expect(callNow()?.callId).toBe(CALL);
+  expect(loud).toBe(false);
+  await act(async () => leaveCall());
+  await act(async () => router.back());
+  await pass(620);
+
+  token = async () => answer;
+  await says(ring(mine));
+  expect(controls()).toEqual(RINGING);
+  await act(async () => router.back());
+  await pass(620);
+  await act(async () => router.push(`/call/${CALL}`));
+  await pass();
+  await press("Join the call");
+  await pass();
+  expect(callNow()?.callId).toBe(CALL);
+  expect(loud).toBe(true);
 });
 
 test("one ring told twice opens one screen; its end closes it, and it never starts again", async () => {

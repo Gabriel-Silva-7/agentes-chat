@@ -152,6 +152,20 @@ test("a call that starts at the ear prefers it to the loudspeaker, and what is c
   expect(configured[0]?.preferredOutputList).toEqual(["bluetooth", "headset", "earpiece", "speaker"]);
 });
 
+test("a call sounds where it starts from its first moment, though Android says the ear while there is no call", async () => {
+  platform.OS = "android";
+  noteAtCall(inCall);
+  phone = at("earpiece", "earpiece", "speaker");
+  await startCallAudioSession();
+  expect(soundNow().now).toBe("speaker");
+  expect(sensor).toEqual([]);
+  await stopCallAudioSession();
+  // On something connected, as the phone says.
+  phone = at("bluetooth", "earpiece", "speaker", "bluetooth");
+  await startCallAudioSession();
+  expect(soundNow().now).toBe("bluetooth");
+});
+
 test("with headphones in, the loudspeaker off goes to them: Android has no earpiece to give then", async () => {
   platform.OS = "android";
   phone = at("speaker", "speaker", "headset");

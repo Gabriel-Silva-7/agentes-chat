@@ -150,8 +150,11 @@ export async function startCallAudioSession({
   if (!again) {
     loud = speaker;
     chosen = false;
-    // Not as it comes back: silent for a while, Android answers for a phone with no call.
-    setSound(phoneSound() ?? sound);
+    // Not as it comes back: silent for a while, Android answers for a phone with no call. As it starts, so it does for
+    // the phone's own two outputs: the sound is where it is about to be.
+    const is = phoneSound() ?? sound;
+    const connected = [is.now, ...is.outputs.map((o) => o.kind)].some(isConnected);
+    setSound(connected ? is : { ...is, now: speaker ? "speaker" : "earpiece" });
   }
   unwatch ??= watchPhoneSound(hear);
   playSoundsInCall();

@@ -12,8 +12,8 @@ import { DM_ADA_ID, NORTH_ID } from "./worlds";
  *
  * A call's id is its script, words with `_` between: its workspace (`acme`, `north`), its conversation's id, then
  * `ada` and `joao` (who is in it), `rings` (it rings me: its link with `?answer=1` joins it), `thinks` (Ada, all the
- * time), `ends20` (it ends 20 s after I came in), `lost20` (from then on nothing answers) and `adds20` (the app goes on
- * to add an account). Off the network nothing answers either. Each request is one line of the log:
+ * time), `ends20` (it ends 20 s after I came in), `lost20` (from then on every request fails), `hangs20` (from then on
+ * none is answered) and `adds20` (the app goes on to add an account). Off the network nothing answers either. Each request is one line of the log:
  * `[call] <what> <ms since I came in> <place it was sent as>`.
  */
 const ORGS: Record<string, string> = { acme: ORG_ID, north: NORTH_ID };
@@ -22,7 +22,7 @@ interface Live {
   startedAt: string;
   joinedAt: number;
   me: "ringing" | "in" | "left";
-  over: "ended" | "lost" | null;
+  over: "ended" | "lost" | "hangs" | null;
   /** The media server's end of the call, and the voices I asked for on it. */
   far: RTCPeerConnection | null;
   version: number;
@@ -121,7 +121,6 @@ async function media(callId: string, req: MediaRequest): Promise<MediaResponse> 
       live.far = new webrtc.RTCPeerConnection({});
       live.me = "in";
       const ends = after(callId, "ends");
-      const lost = after(callId, "lost");
       const adds = after(callId, "adds");
       if (adds !== null)
         setTimeout(() => {
@@ -136,11 +135,14 @@ async function media(callId: string, req: MediaRequest): Promise<MediaResponse> 
           tell(callId, { type: "call.ended", call }, "me");
           tell(callId, { type: "call.ended", call }, { channelId: call.channelId });
         }, ends);
-      if (lost !== null)
-        setTimeout(() => {
-          live.over = "lost";
-          letGo(live);
-        }, lost);
+      for (const over of ["lost", "hangs"] as const) {
+        const ms = after(callId, over);
+        if (ms !== null)
+          setTimeout(() => {
+            live.over = over;
+            letGo(live);
+          }, ms);
+      }
       const sdp = req.offer ? await answer(req.offer) : null;
       return { op: "open", sessionId: `s-${Date.now()}`, answer: sdp, ...listOf(callId) };
     }
@@ -207,6 +209,7 @@ export async function callAnswer(input: string, init: RequestInit = {}, place = 
     return refuse(404, "call.not_found");
   }
   const offline = (await Network.getNetworkStateAsync()).isConnected === false;
+  if (live.over === "hangs") return new Promise(() => undefined);
   if (live.over === "lost" || offline) throw new TypeError("Network request failed");
   if (step === "get") return json(viewOf(callId));
   if (live.over) return refuse(409, "call.ended");

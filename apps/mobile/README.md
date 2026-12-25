@@ -66,7 +66,7 @@ With `pictures` on as well, that run opens the app on the made-up workspace (`ap
 inside the app: a call's id is its script (`pictures/calls.ts`), and `agenteschat://call/<id>?answer=1` joins one that
 rings. `calls` in `tours` walks one with the app away, swiped away, on another workspace and locked, and fails when a
 heartbeat or the way back is missing (`.github/scripts/android-calls.sh`). `call-sound` walks where one sounds: at the
-ear, with the network gone and through a phone call (`.github/scripts/android-call-sound.sh`).
+ear, with the network gone, through a phone call and once the server stops answering (`.github/scripts/android-call-sound.sh`).
 
 ## iOS on GitHub Actions
 

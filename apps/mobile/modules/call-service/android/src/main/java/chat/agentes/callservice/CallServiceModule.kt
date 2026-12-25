@@ -19,8 +19,12 @@ class CallServiceModule : Module() {
 
     OnCreate { CallService.onPress = tell }
 
-    // On a reload the next module may be here already.
-    OnDestroy { if (CallService.onPress === tell) CallService.onPress = null }
+    // On a reload the next module may be here already. The code that was in the call is gone, and nothing else would
+    // take its notification away.
+    OnDestroy {
+      if (CallService.onPress === tell) CallService.onPress = null
+      stop()
+    }
 
     Function("start") {
         callId: String, text: String, place: String, face: String, since: Double, mic: String, mute: String, camera: Boolean ->
@@ -43,9 +47,12 @@ class CallServiceModule : Module() {
     }
 
     Function("stop") {
-      val context = appContext.reactContext ?: return@Function null
-      context.stopService(Intent(context, CallService::class.java))
+      stop()
       null
     }
+  }
+
+  private fun stop() {
+    appContext.reactContext?.let { it.stopService(Intent(it, CallService::class.java)) }
   }
 }
