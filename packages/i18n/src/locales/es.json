@@ -19344,7 +19344,8 @@
       "accessInvalid": "No se pudo guardar este acceso. Revisa quién lo ve y quién lo edita e inténtalo de nuevo."
     },
     "drive": {
-      "folderIntoItself": "Una carpeta no puede ir dentro de sí misma ni de una carpeta que tiene dentro."
+      "folderIntoItself": "Una carpeta no puede ir dentro de sí misma ni de una carpeta que tiene dentro.",
+      "zipTooBig": "Demasiado para una sola descarga. Elige menos."
     },
     "live": {
       "readOnly": "Este archivo ahora es de solo lectura, así que no se puede cambiar.",

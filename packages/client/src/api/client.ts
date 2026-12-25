@@ -2516,6 +2516,14 @@ export interface ApiClient {
     updateFolder(orgId: string, id: string, patch: { name?: string; parentId?: string | null }): Promise<DriveFolder>;
     /** The folder and its folders go; my files in them to the trash, the rest move up (`kept`). */
     deleteFolder(orgId: string, id: string): Promise<{ trashed: number; kept: number }>;
+    /**
+     * Folders, with all inside them, and files as one zip: asks whether it can be downloaded (400 `drive.zip_too_big`)
+     * and gives the address that does, at most `DRIVE_ZIP_IDS` ids in all.
+     */
+    zip(
+      orgId: string,
+      picked: { files?: string[]; folders?: string[] },
+    ): Promise<{ url: string; name: string; files: number; bytes: number }>;
     trash(orgId: string): Promise<TrashedArtifact[]>;
     /** Back from the trash (409 `artifact.purged` after 30 days). */
     restore(orgId: string, id: string): Promise<ArtifactDetail | undefined>;

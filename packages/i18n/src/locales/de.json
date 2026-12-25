@@ -18796,7 +18796,8 @@
       "accessInvalid": "Dieser Zugriff ließ sich nicht speichern. Prüfe, wer sie sieht und wer sie bearbeitet, und versuche es erneut."
     },
     "drive": {
-      "folderIntoItself": "Ein Ordner kann nicht in sich selbst oder in einen Ordner darin verschoben werden."
+      "folderIntoItself": "Ein Ordner kann nicht in sich selbst oder in einen Ordner darin verschoben werden.",
+      "zipTooBig": "Zu viel für einen Download. Wähle weniger aus."
     },
     "live": {
       "readOnly": "Diese Datei ist jetzt schreibgeschützt und kann nicht geändert werden.",

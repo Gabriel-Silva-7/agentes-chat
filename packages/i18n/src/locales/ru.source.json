@@ -45777,6 +45777,9 @@
   "errors.drive.folderIntoItself": {
     "value": "A folder can't go inside itself or a folder inside it."
   },
+  "errors.drive.zipTooBig": {
+    "value": "Too much for one download. Pick fewer."
+  },
   "errors.live.readOnly": {
     "value": "This file is read-only now, so it can't be changed."
   },

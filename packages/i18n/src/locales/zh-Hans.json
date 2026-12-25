@@ -18179,7 +18179,8 @@
       "accessInvalid": "无法保存此访问设置。请检查谁可以查看、谁可以编辑，然后重试。"
     },
     "drive": {
-      "folderIntoItself": "文件夹不能移入自身或其中的文件夹。"
+      "folderIntoItself": "文件夹不能移入自身或其中的文件夹。",
+      "zipTooBig": "内容太多，无法一次下载。请少选一些。"
     },
     "live": {
       "readOnly": "这个文件现在是只读的，无法更改。",

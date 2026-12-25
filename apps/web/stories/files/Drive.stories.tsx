@@ -211,6 +211,22 @@ export const Selection: StoryObj = screen(drive, {
   },
 });
 
+/** A folder and a file selected, their zip being prepared. */
+export const SelectionZip: StoryObj = screen(drive, {
+  prepare: async (api) => {
+    await api.artifacts.createFolder(ORG_ID, { name: "Reports", parentId: null });
+    api.artifacts.zip = () => new Promise(() => {});
+  },
+  play: async () => {
+    await openHeadMenu();
+    await press("Select", "menuitem");
+    const boxes = await page().findAllByRole("checkbox", {}, { timeout: 5000 });
+    await userEvent.click(boxes[0] as HTMLElement);
+    await userEvent.click(boxes[1] as HTMLElement);
+    await press("Download .zip");
+  },
+});
+
 /** The trash, with a file deleted earlier. */
 export const Trash: StoryObj = screen(drive, {
   prepare: async (api) => {
@@ -254,7 +270,7 @@ export const DiagramViewer: StoryObj = screen(drive, {
   },
 });
 
-/** A folder's ⋯: open, rename, move and delete. */
+/** A folder's ⋯: open, download, rename, move and delete. */
 export const FolderMenu: StoryObj = screen(drive, {
   prepare: async (api) => {
     await api.artifacts.createFolder(ORG_ID, { name: "Reports", parentId: null });

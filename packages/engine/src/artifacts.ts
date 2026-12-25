@@ -2870,7 +2870,7 @@ export const ARTIFACT_PAGE_MAX = 200;
 const KIND_ORDER = ["document", "spreadsheet", "slides", "canvas", "table", "diff", "diagram", "html", "file"];
 
 /** The files the actor can see that pass `filters` (all but the kinds), as SQL, and what an agent's DM reads. */
-async function artifactScope(db: Database, actor: ArtifactActor, orgId: string, filters: ArtifactFilters) {
+export async function artifactScope(db: Database, actor: ArtifactActor, orgId: string, filters: ArtifactFilters) {
   await requireMember(db, actor, orgId);
   let visible: string[];
   let dm: AgentsDmReads | null = null;

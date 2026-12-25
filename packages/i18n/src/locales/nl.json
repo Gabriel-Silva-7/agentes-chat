@@ -18859,7 +18859,8 @@
       "accessInvalid": "Deze toegang kon niet worden opgeslagen. Controleer wie het ziet en wie het bewerkt en probeer het opnieuw."
     },
     "drive": {
-      "folderIntoItself": "Een map kan niet in zichzelf of in een map daarin."
+      "folderIntoItself": "Een map kan niet in zichzelf of in een map daarin.",
+      "zipTooBig": "Te veel voor één download. Kies er minder."
     },
     "live": {
       "readOnly": "Dit bestand is nu alleen-lezen en kan dus niet worden gewijzigd.",

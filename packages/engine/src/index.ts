@@ -211,6 +211,7 @@ export * from "./docx";
 export * from "./drive-folders";
 export * from "./drive-link-tool";
 export * from "./drive-links";
+export * from "./drive-zip";
 export * from "./early-access";
 export * from "./egress-fetch";
 export * from "./egress-share";

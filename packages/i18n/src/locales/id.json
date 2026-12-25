@@ -18167,7 +18167,8 @@
       "accessInvalid": "Akses ini tidak bisa disimpan. Periksa siapa yang melihat dan siapa yang mengedit, lalu coba lagi."
     },
     "drive": {
-      "folderIntoItself": "Folder tidak bisa dimasukkan ke dirinya sendiri atau ke folder di dalamnya."
+      "folderIntoItself": "Folder tidak bisa dimasukkan ke dirinya sendiri atau ke folder di dalamnya.",
+      "zipTooBig": "Terlalu banyak untuk satu unduhan. Pilih lebih sedikit."
     },
     "live": {
       "readOnly": "File ini sekarang hanya bisa dibaca, jadi tidak bisa diubah.",

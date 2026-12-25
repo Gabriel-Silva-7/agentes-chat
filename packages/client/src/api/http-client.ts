@@ -1,4 +1,5 @@
 import type { PackageCard, PackageDetails } from "@agenteschat/tokens/agent-package";
+import { DRIVE_ZIP_IDS } from "@agenteschat/tokens/files";
 import { createCallsApi } from "../calls/api";
 import { createCodeApi } from "../code/api";
 import { createDashboardsApi } from "../dashboards/api";
@@ -2138,6 +2139,16 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<DriveFolder>(`${org(orgId)}/drive-folders/${enc(id)}`, { method: "PATCH", json: patch }),
       deleteFolder: (orgId, id) =>
         request<{ trashed: number; kept: number }>(`${org(orgId)}/drive-folders/${enc(id)}`, { method: "DELETE" }),
+      zip: async (orgId, { files = [], folders = [] }) => {
+        // Past this the address is longer than servers take: refused here in the server's own words.
+        if (files.length + folders.length > DRIVE_ZIP_IDS) {
+          throw new ApiError(400, "drive.zip_too_big", "Too much for one download");
+        }
+        const query = new URLSearchParams({ files: files.join(","), folders: folders.join(",") });
+        const path = `${org(orgId)}/drive-zip?${query}`;
+        const zip = await request<{ name: string; files: number; bytes: number }>(`${path}&check=1`);
+        return { ...zip, url: `${base}${path}` };
+      },
       trash: async (orgId) => {
         // The server answers `{ files }`.
         const res = await request<{ files?: TrashedArtifact[]; artifacts?: TrashedArtifact[] } | TrashedArtifact[]>(

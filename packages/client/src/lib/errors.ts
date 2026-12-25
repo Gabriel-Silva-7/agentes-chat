@@ -190,6 +190,7 @@ const KNOWN = {
   "artifact.sharing_too_many": "errors.artifact.sharingTooMany",
   "artifact.not_in_drive": "errors.artifact.notInDrive",
   "drive.folder_into_itself": "errors.drive.folderIntoItself",
+  "drive.zip_too_big": "errors.drive.zipTooBig",
   "drive.link_changed": "publicLink.review",
   "drive.link_unavailable": "publicLink.unavailable",
   "agent_package.changed": "agentPackage.changed",

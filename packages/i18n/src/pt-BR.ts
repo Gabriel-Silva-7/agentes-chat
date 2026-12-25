@@ -19688,6 +19688,7 @@ export const ptBR = {
     },
     drive: {
       folderIntoItself: "Uma pasta não pode ir para dentro dela mesma nem de uma pasta dentro dela.",
+      zipTooBig: "Grande demais para um download só. Escolha menos.",
     },
     live: {
       readOnly: "Este arquivo está só para leitura agora e não pode ser alterado.",

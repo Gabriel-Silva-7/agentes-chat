@@ -18721,7 +18721,8 @@
       "accessInvalid": "Bu erişim kaydedilemedi. Kimin gördüğünü ve kimin düzenlediğini kontrol edip tekrar dene."
     },
     "drive": {
-      "folderIntoItself": "Bir klasör kendi içine ya da içindeki bir klasöre taşınamaz."
+      "folderIntoItself": "Bir klasör kendi içine ya da içindeki bir klasöre taşınamaz.",
+      "zipTooBig": "Tek indirme için çok fazla. Daha az öğe seçin."
     },
     "live": {
       "readOnly": "Bu dosya artık salt okunur, bu yüzden değiştirilemez.",

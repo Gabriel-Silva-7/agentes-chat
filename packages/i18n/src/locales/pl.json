@@ -20078,7 +20078,8 @@
       "accessInvalid": "Nie udało się zapisać tego dostępu. Sprawdź, kto go widzi i kto go edytuje, i spróbuj ponownie."
     },
     "drive": {
-      "folderIntoItself": "Folder nie może trafić do samego siebie ani do folderu w środku."
+      "folderIntoItself": "Folder nie może trafić do samego siebie ani do folderu w środku.",
+      "zipTooBig": "Za dużo na jedno pobieranie. Wybierz mniej."
     },
     "live": {
       "readOnly": "Ten plik jest teraz tylko do odczytu, więc nie można go zmienić.",

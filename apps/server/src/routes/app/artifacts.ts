@@ -19,6 +19,7 @@ import {
   deleteArtifact,
   deleteFolder,
   drawBlock,
+  driveZip,
   getArtifact,
   getBlockState,
   getChoices,
@@ -47,7 +48,9 @@ import {
   ValidationError,
   votePoll,
   withPersonFacts,
+  zipStream,
 } from "@agenteschat/engine";
+import { DRIVE_ZIP_IDS } from "@agenteschat/tokens/files";
 import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -85,10 +88,10 @@ const Kind = z.enum([
 const Author = z.object({ type: z.enum(["agent", "person"]), id: z.string() });
 
 /** A comma-separated list in a query string, each item read by `item` (at most 50). */
-const csv = <T>(description: string, item: z.ZodType<T, string>) =>
+const csv = <T>(description: string, item: z.ZodType<T, string>, max = 50) =>
   z
     .string()
-    .max(4000)
+    .max(max * 80)
     .optional()
     .transform((v) =>
       v
@@ -96,7 +99,7 @@ const csv = <T>(description: string, item: z.ZodType<T, string>) =>
         .map((x) => x.trim())
         .filter(Boolean),
     )
-    .pipe(z.array(item).max(50).optional())
+    .pipe(z.array(item).max(max).optional())
     .openapi({ description, type: "string" });
 const AuthorKey = z
   .string()
@@ -388,6 +391,8 @@ const FILE_FORMATS = ["csv", "patch", "pdf", "docx", "xlsx", "pptx", "json", "md
 const LIVE_DOWNLOAD: Partial<Record<string, "xlsx" | "pptx">> = { spreadsheet: "xlsx", slides: "pptx" };
 /** What `exportLive` writes of a live file as it stands now (ADR 0198). */
 const LIVE_EXPORTS = ["xlsx", "csv", "pptx", "pdf"] as const;
+/** Zips a person may ask for: each is read and packed by the server as it goes. */
+const ZIPS_PER_HOUR = { limit: 20, windowMs: 3600_000 };
 /** How long the bucket's link a download is sent to lives. */
 const FILE_LINK_TTL_SECONDS = 3600;
 
@@ -1348,6 +1353,65 @@ export function artifactRoutes(deps: AppDeps) {
       const { orgId, folderId } = c.req.valid("param");
       const { trashed, kept } = await deleteFolder(artifacts(), c.get("user").id, orgId, folderId);
       return c.json({ trashed, kept }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/drive-zip",
+      tags,
+      security,
+      summary: "Drive folders, with all inside them, and files as one zip: what I see of them",
+      description:
+        "Ask with `check=1` first: a browser saves a refused download as a file. At most 200 ids in all. 400 `drive.zip_too_big` past them, 5,000 files, 2 GiB, or folders nested deeper than a computer can extract.",
+      request: {
+        params: OrgParams,
+        query: z.object({
+          files: csv("Comma-separated file ids.", z.uuid(), DRIVE_ZIP_IDS),
+          folders: csv("Comma-separated folder ids.", z.uuid(), DRIVE_ZIP_IDS),
+          check: z
+            .literal("1")
+            .optional()
+            .openapi({ description: "Only whether it can be downloaded, its name and what it holds." }),
+        }),
+      },
+      responses: {
+        200: {
+          description: "The zip, or with `check` what it would be",
+          content: {
+            "application/zip": { schema: z.string().openapi({ format: "binary" }) },
+            "application/json": {
+              schema: z.object({
+                name: z.string(),
+                files: z.number().int(),
+                bytes: z.number().int().openapi({ description: "Before compression." }),
+              }),
+            },
+          },
+        },
+        ...errors,
+        429: errorResponse("Too many zips in an hour (`rate_limited`)"),
+      },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      const { files = [], folders = [], check } = c.req.valid("query");
+      if (files.length + folders.length > DRIVE_ZIP_IDS) {
+        throw new ValidationError("Too much for one download", "drive.zip_too_big");
+      }
+      const userId = c.get("user").id;
+      // Counted apart, so the check is what refuses: the download that follows one it let through always goes.
+      const key = `drive-zip${check ? "-check" : ""}:${userId}`;
+      if (!(await deps.adapters.rateLimiter.consume(key, ZIPS_PER_HOUR)).allowed) {
+        return apiError(c, 429, "rate_limited", "Too many downloads. Try again in an hour.");
+      }
+      const { entries, ...zip } = await driveZip(artifacts(), userId, orgId, { files, folders });
+      if (check) return c.json(zip, 200);
+      return c.body(zipStream(entries()), 200, {
+        ...attachmentHeaders({ contentType: "application/zip", filename: zip.name }),
+        "cache-control": "private, no-store, no-transform",
+      });
     },
   );
 

@@ -19418,7 +19418,8 @@
       "accessInvalid": "Impossible d'enregistrer cet accès. Vérifiez qui le voit et qui le modifie, puis réessayez."
     },
     "drive": {
-      "folderIntoItself": "Un dossier ne peut pas aller dans lui-même ni dans un dossier qu’il contient."
+      "folderIntoItself": "Un dossier ne peut pas aller dans lui-même ni dans un dossier qu’il contient.",
+      "zipTooBig": "Trop volumineux pour un seul téléchargement. Choisissez moins d’éléments."
     },
     "live": {
       "readOnly": "Ce fichier est en lecture seule pour le moment, il ne peut donc pas être modifié.",
