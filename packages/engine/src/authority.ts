@@ -27,9 +27,10 @@ const {
  *   person behind the run that wrote it), or work came back to a run of theirs (an answer, a note's
  *   reply, the end of a wait or of a background task, a decision on a folder or on a proposed agent, a
  *   follow-up), or they wrote on GitHub with their linked account, or a background work ended after taking on what
- *   they passed on to it, or they asked for an agent's first delivery on the onboarding, or out loud in a call (a
- *   `github_event`, `work_follow_up`, `first_delivery` or `call_ask` notice's server-set `refs.personId`). Tools act on
- *   their behalf, within their permissions and the agent's scopes.
+ *   they passed on to it, or they asked for an agent's first delivery on the onboarding, or out loud in a call, or
+ *   gave a 👍 to a question it asked them (a `github_event`, `work_follow_up`, `first_delivery`, `call_ask` or
+ *   `thumbs_up` notice's server-set `refs.personId`). Tools act on their behalf, within their permissions and the
+ *   agent's scopes.
  * - `routine`: a routine's background run. Nobody is behind it: its creator set it up and stays
  *   accountable (notifications, approvals), but the run never acts as them. What it may do comes only
  *   from the agent's own permissions, like any run (ADR 0109), within a routine's bounds (`run-policy.ts`).
@@ -376,12 +377,14 @@ async function walkRoot(
     // What happened on GitHub (`git/github-events.ts`): the member whose linked account wrote it, or who asked the
     // agent to answer it; nobody for anyone else. What a person passed on to a work that ended (`followUpWork`): that
     // person, not who asked for the work. A first delivery (`first-delivery.ts`, ADR 0264 addendum): the person who
-    // asked for it as they set the agent up on the onboarding. Work asked out loud in a call (ADR 0298): who said it.
+    // asked for it as they set the agent up on the onboarding. Work asked out loud in a call (ADR 0298): who said it. A 👍
+    // on a question of the agent's (`go-ahead.ts`): who gave it.
     if (
       notice?.kind === "github_event" ||
       notice?.kind === "work_follow_up" ||
       notice?.kind === "first_delivery" ||
-      notice?.kind === "call_ask"
+      notice?.kind === "call_ask" ||
+      notice?.kind === "thumbs_up"
     ) {
       const personId = notice.refs?.personId;
       if (typeof personId !== "string" || !personId) return { kind: "agent", at };

@@ -99,7 +99,9 @@ import {
   WHY_GOING_ON,
   WHY_LEAD_CALLED,
   WHY_PASSED_ON,
+  WHY_THUMBS_UP,
   WHY_YOU_WERE_CALLED,
+  wokenByThumbsUp,
   wokenToGoOn,
 } from "./reply-policy";
 import { linePrompt } from "./reporting";
@@ -1909,13 +1911,15 @@ export async function buildRunContext(
                 ? WHY_PASSED_ON
                 : wokenToGoOn(run, trigger)
                   ? WHY_GOING_ON
-                  : led
-                    ? WHY_LEAD_CALLED
-                    : byAnotherAgent(run, trigger)
-                      ? WHY_AN_AGENT_CALLED
-                      : byEveryone(run, trigger)
-                        ? WHY_EVERYONE_CALLED
-                        : WHY_YOU_WERE_CALLED,
+                  : wokenByThumbsUp(trigger)
+                    ? WHY_THUMBS_UP
+                    : led
+                      ? WHY_LEAD_CALLED
+                      : byAnotherAgent(run, trigger)
+                        ? WHY_AN_AGENT_CALLED
+                        : byEveryone(run, trigger)
+                          ? WHY_EVERYONE_CALLED
+                          : WHY_YOU_WERE_CALLED,
           },
         ]
       : []),

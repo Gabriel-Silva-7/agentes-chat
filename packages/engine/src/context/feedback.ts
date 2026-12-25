@@ -4,6 +4,7 @@ import { requireChannelAccess } from "../channels";
 import { threadIsConfidential } from "../confidential";
 import { NotFoundError, ValidationError } from "../errors";
 import { publishChannelEvent } from "../events";
+import { followGoAhead, goAheadOn, isThumbsUp } from "../go-ahead";
 import type { Judge } from "../judge";
 import { getMessage, groupReactions } from "../messages";
 import { missedCallText } from "../notices";
@@ -137,7 +138,11 @@ export const normalizeReaction = (emoji: string) => {
   return e === "👍" ? "+1" : e === "👎" ? "-1" : emoji.trim();
 };
 
-/** Adds a reaction. 👍/👎 on an agent's reply adjust the relevance of the context it used, via a job. */
+/**
+ * Adds a reaction. 👍/👎 on an agent's reply adjust the relevance of the context it used, via a job. `goAhead`: the
+ * person gave it themselves, so a 👍 on a question an agent put to them starts it or answers its card (`goAheadOn`); left out for an AI app
+ * reacting in their name.
+ */
 export async function addReaction(
   db: Database,
   userId: string,
@@ -145,12 +150,13 @@ export async function addReaction(
   messageId: string,
   reaction: string,
   pubsub?: PubSub,
+  options: { goAhead?: boolean } = {},
 ) {
   const message = await getMessage(db, orgId, messageId);
   if (!message || message.deletedAt || missedCallText(message.meta)) throw new NotFoundError("Message not found");
-  await requireChannelAccess(db, userId, orgId, message.channelId);
+  const access = await requireChannelAccess(db, userId, orgId, message.channelId);
   if (!isValidReaction(reaction)) throw new ValidationError("reaction must be +1, -1 or an emoji");
-  const added = await db.transaction(async (tx) => {
+  const { added, goAhead } = await db.transaction(async (tx) => {
     const inserted = await tx
       .insert(messageReactions)
       .values({ orgId, messageId, userId, reaction })
@@ -159,10 +165,13 @@ export async function addReaction(
     if (inserted.length > 0 && message.authorType === "agent" && (reaction === "+1" || reaction === "-1")) {
       await enqueue(tx, { orgId, kind: "context.feedback", payload: { messageId, reaction } });
     }
-    return inserted.length > 0;
+    const added = inserted.length > 0;
+    const goes = added && options.goAhead && isThumbsUp(reaction);
+    return { added, goAhead: goes ? await goAheadOn(tx, message, userId, access) : null };
   });
   const reactions = await listReactions(db, orgId, messageId);
   await publishChannelEvent(pubsub, { type: "message.reactions", channelId: message.channelId, messageId, reactions });
+  if (goAhead) await followGoAhead({ db, pubsub }, goAhead, userId, orgId);
   // The author of a person's message hears it; never of their own reaction.
   if (added && message.authorType === "person" && message.authorUserId !== userId) {
     await notifyReaction({ db, pubsub }, { orgId, messageId, userId }).catch(() => {});

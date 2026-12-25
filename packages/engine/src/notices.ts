@@ -23,7 +23,8 @@ import { neutralizeUntrusted, quotedUntrusted, untrustedBlock } from "./untruste
  * started that ended (`video_result`, `videos.ts`: why it failed, or the video posted when it said what it would do with
  * it), a coding session it wrote to for the person it belongs to ending its turn or asking something
  * (`coding_session`, `coding/bridge.ts`), and a call nobody picked up in a direct conversation (`call_missed`, which
- * has no text here: `calls/missed-line.ts`) or an agent's call that was answered and has no recap (`call_answered`). Stored on the notice
+ * has no text here: `calls/missed-line.ts`) or an agent's call that was answered and has no recap (`call_answered`), and a
+ * person's 👍 on a question it asked them, their yes or only a thanks (`thumbs_up`, `go-ahead.ts`). Stored on the notice
  * message as `meta.notice`; the agent's context reads it as an event, never
  * as a person's words.
  *
@@ -58,7 +59,8 @@ export type NoticeKind =
   | "coding_session"
   | "call_ask"
   | "call_missed"
-  | "call_answered";
+  | "call_answered"
+  | "thumbs_up";
 
 /**
  * Notices only for the agent they are for: another agent's note, the late result of a wait it stopped waiting on, what
@@ -83,6 +85,8 @@ export const AGENT_ONLY_NOTICES: readonly NoticeKind[] = [
   "coding_session",
   // Work asked out loud in a call (ADR 0298): people heard the ask, and hear the answer.
   "call_ask",
+  // A 👍 on a question it asked (ADR 0131): people see the reaction on the message.
+  "thumbs_up",
 ];
 
 /** Whether a message is a notice only its agent reads (`AGENT_ONLY_NOTICES`). */
@@ -475,6 +479,12 @@ export function noticeText(
       return current
         ? `[${from ?? "Your first delivery"}]:\n${n.text}`
         : "[When this person set you up, they asked here for your first delivery; your reply after this was it]";
+    case "thumbs_up":
+      return `[${n.text}]${
+        current
+          ? "\nOnly you see this. If your question proposed something, do it now, then tell them here what came of it. It approves no approval card: what needs an approval still asks for one. If you had asked them to choose rather than say yes or no, ask which. If it proposed nothing (whether they need anything else, a question inside a text you only showed them), the 👍 is a thanks or a like: send nothing, start nothing, and call pass."
+          : ""
+      }`;
     // Asked out loud in a call (`calls/bridge.ts`): the server's brief, with the person's own words.
     case "call_ask":
       return current ? `[Asked out loud in a call]:\n${n.text}` : `[Asked out loud in a call: ${n.refs?.words ?? ""}]`;
