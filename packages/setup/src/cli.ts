@@ -138,7 +138,8 @@ It asks only for what it needs and fills in only what's missing, so running it a
   --email-api-url <url>               That API's address (default ${DEFAULT_EMAIL_API_URL})
   --email-from <sender>               "${senderAt("example.com")}"
   --computer <yes|no>                 This machine as your agents' computer. Default yes on a Mac, and
-                                      on Linux as root with systemd, apt-get and 4 GB of memory or more.
+                                      on Linux as root with systemd and apt-get. A Linux machine with less
+                                      than 4 GB of memory works without agents' screens or browsers.
   --computer-commands <yes|no>        Whether agents may run commands there (default yes. On a Mac
                                       they work as you, on Linux each agent is its own user).
                                       Linux without BPF_FRAMEWORK (Ubuntu) offers simple mode instead:
