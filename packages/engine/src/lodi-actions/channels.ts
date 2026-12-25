@@ -84,6 +84,10 @@ const departmentAction: WorkspaceAction = {
   cardOps: ["merge", "delete"],
   needs: "manage_agents",
   makes: (input) => input.op === "create",
+  async there(db, orgId, input) {
+    const group = input.op === "create" ? await groupNamed(db, orgId, str(input.name)) : undefined;
+    return group ? `a department called ${group.name}` : null;
+  },
   async resolve(ctx, _person, input) {
     const op = str(input.op);
     const lead = await leadOf(ctx, input.lead);

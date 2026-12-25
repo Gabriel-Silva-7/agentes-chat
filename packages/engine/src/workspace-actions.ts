@@ -257,6 +257,11 @@ export interface WorkspaceAction {
    */
   makes?(input: Input): boolean;
   /**
+   * What is there already in the place of what `input` makes, for the model (English): a name only one may have, taken
+   * since the agent asked. A card would only be refused, so the agent goes on with that one (`actOrOffer`).
+   */
+  there?(db: Database, orgId: string, input: Input): Promise<string | null>;
+  /**
    * Its card names everything it does (every address and role, the key), and only an app that says so may apply it:
    * one that doesn't know the action reads "a change in the workspace", so its click is refused (`knows`).
    */
@@ -2689,6 +2694,7 @@ const WOKEN_ONCE_MADE =
 
 /**
  * Wakes the run's agent once what it asked for is made after its turn (`WorkspaceAction.makes`), to go on with it.
+ * `there`: someone else's took its place meanwhile (`WorkspaceAction.there`), and it goes on with that one.
  * Callers swallow its failure: the change is made already, and failing the job or the tap would make it twice.
  */
 async function goOnWith(
@@ -2698,6 +2704,7 @@ async function goOnWith(
   a: WorkspaceAction,
   input: Input,
   words: Record<string, string>,
+  there?: string,
 ) {
   if (!runId || !a.makes?.(input)) return;
   const [run] = await deps.db
@@ -2708,7 +2715,9 @@ async function goOnWith(
   const notice = {
     kind: "proposal_result" as const,
     from: `Your change in the workspace, ${a.id} (${describe(words)})`,
-    text: "It is made now, and they already see that. Go on with what else they asked that needed it. Nothing left: pass.",
+    text: there
+      ? `There is already ${there}, so no other is made. Say so, and go on with what else they asked that needed it, with that one.`
+      : "It is made now, and they already see that. Go on with what else they asked that needed it. Nothing left: pass.",
     refs: { runId },
   };
   const delivered = await deps.db.transaction((tx) => deliverNoticeToRun(tx, run, notice));
@@ -2818,7 +2827,7 @@ export function workspaceActionTool(
 
 /**
  * A `workspace_action` whose check waited for the turn to end (`settleAskedLater`): made now when the person asked for
- * it, else (or when its screen refuses them) its card.
+ * it, else (or when its screen refuses them) its card. Neither when someone made it meanwhile (`WorkspaceAction.there`).
  */
 export async function actOrOffer(
   deps: { db: Database; pubsub?: PubSub; services?: ActionServices },
@@ -2835,6 +2844,8 @@ export async function actOrOffer(
     if (!("refused" in done)) return goOnWith(deps, ctx.orgId, ctx.runId, a, action.input, done.words).catch(() => {});
     refused = done.refused;
   }
+  const there = await a.there?.(deps.db, ctx.orgId, action.input);
+  if (there) return goOnWith(deps, ctx.orgId, ctx.runId, a, action.input, action.words, there).catch(() => {});
   const { cardsLeft, hopOf } = await import("./setup-tools");
   await offerWorkspaceAction({ ...deps, cardsLeft, hopOf }, ctx, person, a, action, action.why, refused);
 }

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { ROUTE_PROTOCOL } from "@agenteschat/adapters";
 import { and, desc, eq, schema, sql } from "@agenteschat/db";
 import {
+  createAgentGroup,
   createContextToolSource,
   createSetupToolSource,
   createSkillToolSource,
@@ -335,6 +336,30 @@ describe("a department made after the turn, and the agent that was to move into 
     await decideWorkspaceAction(deps(), f.owner.id, f.org.id, card?.id ?? "", "apply");
     expect((await departments()).map((g) => g.name)).toEqual(["Support"]);
     expect(await woken(ctx)).not.toBeNull();
+  });
+
+  // Its card could only be refused, and the agent would wait for good on a department that is there.
+  test.each([
+    ["asked for", true],
+    ["left to a card", false],
+  ])("someone makes it first (%s): no card, and the agent is woken to use theirs", async (_, answer) => {
+    const { plan, ctx } = await asked(answer);
+    await call(ctx, "workspace_action", support);
+    await createAgentGroup(deps(), f.owner.id, f.org.id, { name: "support" });
+    await endTurn(ctx);
+    plan.busy = false;
+    await runCheck();
+    const [group, ...others] = await departments();
+    expect([group?.name, others]).toEqual(["support", []]);
+    const said = await f.db.select().from(schema.messages).where(eq(schema.messages.channelId, ctx.channelId));
+    expect(said.filter((m) => m.meta.actionCard)).toEqual([]);
+
+    const next = await woken(ctx);
+    if (!next) throw new Error("not woken");
+    // Moving has a check of its own, with the same answer.
+    const moved = await call(next, "request_settings_change", move);
+    expect(moved.content).toContain(answer ? "Done" : "Not changed yet");
+    expect((await dev())?.groupId).toBe(answer ? (group?.id ?? "") : null);
   });
 });
 
