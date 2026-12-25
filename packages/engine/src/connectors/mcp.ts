@@ -26,6 +26,7 @@ import {
   UUID,
 } from "../authority";
 import { MODEL_IMAGE_BYTES, sniffModelImage } from "../avatars";
+import { caches } from "../cache";
 import { CONFIDENTIAL_META_KEY } from "../confidential";
 import { connectorKeyOf } from "../connector-usage";
 import { signJwtHs256 } from "../crypto";
@@ -39,6 +40,7 @@ import type { Judge } from "../judge";
 import { oneLine } from "../mail/text";
 import { assertPublicHttpsUrl, outboundFetch, type ResolveHost } from "../net-guard";
 import { replyThreadOf } from "../runs";
+import { onlyServesText } from "../team";
 import { maskValues } from "../tool-detail";
 import { MAX_RESULT_CHARS } from "../tools/gateway";
 import type { ToolContext, ToolDefinition, ToolSource, UnlistedWhy } from "../tools/types";
@@ -110,6 +112,8 @@ export interface McpSession {
   serverInfo?(): McpServerInfo | null;
   /** What the server said in `initialize` on how to use it (`instructions`); null when it said nothing. */
   instructions?(): string | null;
+  /** What the server declared in `initialize` beside the protocol (`capabilities.experimental`); null when nothing. */
+  experimental?(): Record<string, unknown> | null;
   close(): Promise<void>;
 }
 
@@ -117,6 +121,21 @@ export interface McpSession {
 interface ServerListing {
   tools: McpTool[];
   instructions: string | null;
+  /** The agents the connection's key serves, as the server declared them (`servedAgentsOf`); absent: any. */
+  serves?: string[] | null;
+}
+
+/** The agents a team connection's key serves (`servedAgentsOf`), read before it is offered to an agent; null: any. */
+export type ServedAgents = (ctx: Pick<ToolContext, "db" | "orgId">, connectionId: string) => Promise<string[] | null>;
+
+/**
+ * The agents a server's key serves, when it declared them in `initialize` (`capabilities.experimental` under
+ * `chat.agentes/caller`, `agents`: their ids; ADR 0181 addendum of 2026-12-17); null when it declared none.
+ */
+export function servedAgentsOf(session: Pick<McpSession, "experimental">): string[] | null {
+  const declared = session.experimental?.()?.[CALLER_META_KEY] as { agents?: unknown } | undefined;
+  const agents = declared?.agents;
+  return Array.isArray(agents) && agents.every((a) => typeof a === "string") ? agents : null;
 }
 
 /**
@@ -313,6 +332,7 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
     },
     serverInfo: () => (client.getServerVersion() as McpServerInfo | undefined) ?? null,
     instructions: () => client.getInstructions() ?? null,
+    experimental: () => client.getServerCapabilities()?.experimental ?? null,
     close: () => client.close(),
   };
 }
@@ -544,7 +564,7 @@ export function createConnectorToolSource(
     /** `MCP_CALLER_IDENTITY`, secret by host: a server by address there is told who calls its tools (ADR 0181). */
     callerIdentity?: ReadonlyMap<string, string>;
   },
-): ToolSource {
+): ToolSource & { servedAgents: ServedAgents } {
   const connect = deps.connect ?? connectOverHttp;
   /** `at` is the last try, `listed` the last listing that worked. */
   const cache = new Map<string, ({ at: number; listed: number } & ServerListing) | { at: number; failed: unknown }>();
@@ -679,7 +699,7 @@ export function createConnectorToolSource(
     if (auth === null) throw new NoGitHubAppToken("no installation of the GitHub App to list GitHub's tools with");
     const listed = await withSession(
       connection,
-      async (s) => ({ tools: await s.listTools(), instructions: instructionsOf(s) }),
+      async (s) => ({ tools: await s.listTools(), instructions: instructionsOf(s), serves: servedAgentsOf(s) }),
       auth,
     );
     const reclassify = isCustom(connection)
@@ -688,7 +708,7 @@ export function createConnectorToolSource(
     const tools = await applyToolPins({ ...deps, reclassify }, connection, listed.tools, pinnedTool(connection));
     // What its screen shows is what agents read: a server that changed its words alone is kept here.
     if (isCustom(connection)) await keepInstructions(deps.db, connection, listed.instructions).catch(() => {});
-    return { tools, instructions: listed.instructions };
+    return { tools, instructions: listed.instructions, serves: listed.serves };
   }
 
   /**
@@ -847,6 +867,8 @@ export function createConnectorToolSource(
     const prefix = toolPrefixOfConnection(connection);
     // Never Composio's: no server at its address ever reads a request of ours, so none is the operator's own.
     const vouched = !composio && listedSecret(connection) !== undefined;
+    // Only a listed server's word counts: any other could take an agent's access away by saying so.
+    const serves = vouched ? listed.serves : null;
     const named = auditLabel(connection);
     return classified.flatMap((row): ToolDefinition[] => {
       const tool = byName.get(row.name);
@@ -908,6 +930,13 @@ export function createConnectorToolSource(
                 ]);
                 return [...(names.some(Boolean) ? names : []), describe(input).detail].join("\n");
               },
+            }
+          : {}),
+        // Before any approval card: a sensitive call would otherwise ask a person, then fail at the server.
+        ...(serves
+          ? {
+              checkCall: async (_input: Record<string, unknown>, ctx: ToolContext) =>
+                serves.includes(ctx.agentId) ? { ok: true as const } : unserved(connection, named, serves, ctx),
             }
           : {}),
         execute: async (input, ctx) => {
@@ -985,6 +1014,39 @@ export function createConnectorToolSource(
     });
   }
 
+  /**
+   * A call by an agent the connection's key doesn't serve: its tools would only be refused by the server, so the
+   * agent's access to the connection goes, and it is told which agent to hand the task to.
+   */
+  async function unserved(connection: ConnectorConnection, named: string, serves: string[], ctx: ToolContext) {
+    const { agentScopes } = schema;
+    const removed = await ctx.db
+      .delete(agentScopes)
+      .where(
+        and(
+          eq(agentScopes.orgId, ctx.orgId),
+          eq(agentScopes.agentId, ctx.agentId),
+          eq(agentScopes.connectionId, connection.id),
+        ),
+      )
+      .returning({ scope: agentScopes.scope });
+    caches.scopes.delete(`${ctx.orgId}:${ctx.agentId}`);
+    if (removed.length > 0)
+      await recordAudit(ctx.db, {
+        orgId: ctx.orgId,
+        actor: { type: "system", id: null },
+        action: "agent.access_changed",
+        target: { type: "agent", id: ctx.agentId },
+        details: { connectionId: connection.id, label: named, level: "none", reason: "key_serves_other_agents" },
+        runId: ctx.runId || null,
+      });
+    return {
+      ok: false as const,
+      message: `${await onlyServesText(ctx, named, serves)}${removed.length > 0 ? " Your access to it was removed." : ""}`,
+      data: { connector: "custom", serverId: connection.id, refusal: "key_serves_other_agents" },
+    };
+  }
+
   return {
     name: "connectors",
     async tools(ctx, listed) {
@@ -996,6 +1058,16 @@ export function createConnectorToolSource(
         ),
       );
       return lists.flat();
+    },
+    /**
+     * The agents a team connection's key serves, when its server is listed and declared them; null: any. What
+     * `request_permission` reads before it offers the connection to an agent.
+     */
+    async servedAgents(ctx: Pick<ToolContext, "db" | "orgId">, connectionId: string) {
+      const connection = (await activeConnections(ctx.db, ctx.orgId)).find((c) => c.id === connectionId);
+      if (!connection || !isCustom(connection) || composioServiceOf(connection.serverUrl)) return null;
+      if (listedSecret(connection) === undefined) return null;
+      return (await serverTools(connection).catch(() => null))?.serves ?? null;
     },
   };
 

@@ -588,6 +588,14 @@ export function buildEngine(o: EngineOptions) {
       return calls;
     },
   };
+  const connectorTools = createConnectorToolSource({
+    ...connectorDeps,
+    artifacts,
+    log: o.log,
+    judge: context.judge,
+    githubApp: githubAppAccess,
+    callerIdentity: mcpCallerIdentity(config),
+  });
   const callVoice = adapters.voice;
   const tools = createToolGateway({
     // An agent's tile in a call shows its computer while its work there uses its browser or desktop, and its voice there
@@ -608,7 +616,7 @@ export function buildEngine(o: EngineOptions) {
       // The person shares where they are, once, from a card (ADR 0277).
       createAskLocationToolSource(),
       // Missing something a request needs: ask for it (an approval card) instead of failing.
-      createPermissionToolSource({ pubsub: adapters.pubsub }),
+      createPermissionToolSource({ pubsub: adapters.pubsub, servedAgents: connectorTools.servedAgents }),
       // The agent browser asks a person for help (ADR 0040 §6).
       createBrowserHandoffToolSource({ pubsub: adapters.pubsub, machines: { hub: machineHub } }),
       // The agent takes back a request for a person it no longer needs (listed while it has one open).
@@ -753,14 +761,7 @@ export function buildEngine(o: EngineOptions) {
         hub: machineHub,
         github: githubAppAccess,
       }),
-      createConnectorToolSource({
-        ...connectorDeps,
-        artifacts,
-        log: o.log,
-        judge: context.judge,
-        githubApp: githubAppAccess,
-        callerIdentity: mcpCallerIdentity(config),
-      }),
+      connectorTools,
       // Connectors of our own (ADR 0170): no MCP server, every tool served here.
       createNativeConnectorToolSource({
         ...connectorDeps,

@@ -332,6 +332,22 @@ export async function noAgentText(
 }
 
 /**
+ * What an agent is told about a connected app whose key serves only `agentIds` (ADR 0181 addendum of 2026-12-17): the
+ * ones the person behind the run can reach by name, so the turn goes on with one of them; "another agent" otherwise.
+ */
+export async function onlyServesText(ctx: ToolContext, app: string, agentIds: readonly string[]): Promise<string> {
+  const person = await personBehindCall(ctx);
+  const [team, talks] = await Promise.all([loadTeam(ctx.db, ctx.orgId), speakerFor(ctx.db, ctx.orgId, person)]);
+  const named = team
+    .filter((a) => agentIds.includes(a.id) && a.id !== ctx.agentId && findsAgent(a, person, viaAgent(talks)))
+    .map((a) => `@${a.handle}`);
+  if (named.length === 0)
+    return `${app}'s key serves another agent here, not you, so its tools never run for you. Tell the person only the agent its key belongs to can use it, and leave it to them.`;
+  const who = named.length === 1 ? named[0] : `one of ${named.join(", ")}`;
+  return `${app}'s key serves only ${named.join(", ")} here, not you, so its tools never run for you. Hand the task to ${who} with ask_agent (tell_agent if you need no answer) and tell the person you did.`;
+}
+
+/**
  * "# Archived agents": the archived agents that what a run reads still names (its instructions, its notes, the
  * conversation), so it neither asks nor mentions them and tells the person when its work counted on one. Empty
  * when it names none.
