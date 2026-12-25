@@ -816,7 +816,7 @@ export async function taskManager(
   await Promise.all(
     paused.map(async ({ r, wait }) => {
       wait.canContinue = await mayContinuePause(db, userId, membership, {
-        run: { orgId, agentId: r.agent_id, triggerMessageId: r.trigger_message_id },
+        run: { orgId, agentId: r.agent_id, channelId: r.channel_id, triggerMessageId: r.trigger_message_id },
         requester: r.requester_id,
         ...ownerOfRow(r),
         routineId: r.routine_id,

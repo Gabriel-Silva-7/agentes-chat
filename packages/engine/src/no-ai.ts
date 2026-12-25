@@ -622,7 +622,7 @@ export async function answerNow(
   if (!message || message.deletedAt) throw new NotFoundError("Message not found");
   const usage = message.authorType === "agent" ? usagePauseCardOf(message.meta) : null;
   // A long-work pause card may sit in an agents' DM (the paused run answers another agent), which no person is a
-  // member of: people open it from where they asked. Who may press it is the run's rule alone (`mayStopRun`), as
+  // member of: people open it from where they asked. Who may press it is the run's rule alone (`mayContinueRun`), as
   // for its "Don't run it" (`cancelRun`) and the task manager's line (`continuePausedRuns`).
   const membership = usage
     ? await requireActiveMembership(deps.db, userId, orgId)

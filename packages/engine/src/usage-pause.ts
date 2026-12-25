@@ -18,7 +18,7 @@ import {
   storedPlanUsage,
 } from "./brains/select";
 import type { BrainKind } from "./brains/types";
-import { mayStopRun, runRequester } from "./cancel";
+import { mayContinueRun, mayStopRun, runRequester } from "./cancel";
 import { requireChannelAccess } from "./channels";
 import { ConflictError, ForbiddenError } from "./errors";
 import { publishMessageCreated } from "./events";
@@ -1082,22 +1082,22 @@ export async function overrideUsagePause(
 }
 
 /**
- * Who may press Continuar agora on a paused run: the card's people (`mayStopRun`) and, for a routine's run, Rotinas'
+ * Who may press Continuar agora on a paused run: the card's people (`mayContinueRun`) and, for a routine's run, Rotinas'
  * (its creator, whoever manages that agent's routines: `managesRoutinesOf`, ADR 0085 addendum of 2026-11-17). The
  * agent is the run's own, even when its routine moved to another since: `row.agent`, its `ACCESS_COLUMNS` when the
  * caller's select has them (a caller checking many runs passes them), else read here once for both rules.
  */
 export async function mayContinuePause(
-  db: Executor,
+  db: Database,
   userId: string,
   membership: Membership,
-  row: Parameters<typeof mayStopRun>[3] & {
+  row: Parameters<typeof mayContinueRun>[3] & {
     routineId: string | null;
     routineCreatorId: string | null;
     agent?: AgentAccessFields;
   },
 ) {
-  if (!row.routineId) return mayStopRun(db, userId, membership, row);
+  if (!row.routineId) return mayContinueRun(db, userId, membership, row);
   if (row.routineCreatorId === userId) return true;
   const [agent] = row.agent
     ? [row.agent]
@@ -1106,7 +1106,7 @@ export async function mayContinuePause(
         .from(schema.agents)
         .where(and(eq(schema.agents.orgId, row.run.orgId), eq(schema.agents.id, row.run.agentId)));
   if (agent && managesRoutinesOf(agent, userId, membership)) return true;
-  return mayStopRun(db, userId, membership, { ...row, agent });
+  return mayContinueRun(db, userId, membership, { ...row, agent });
 }
 
 /** The waiting runs `where` names, with what `mayContinuePause` and going on read of each. */
@@ -1397,7 +1397,7 @@ export async function grantUsageOverride(
 /**
  * Continuar agora on a long-work pause's card (`POST …/messages/{id}/answer-now`, ADR 0118): the run goes on now,
  * past the pause line until that window resets (the plan's own limit still stops it). Who asked, the person behind
- * the work, the agent's owner or an admin (`mayStopRun`); everyone else sees it greyed. Once: a second press, or
+ * the work, the agent's owner or an admin (`mayContinueRun`); everyone else sees it greyed. Once: a second press, or
  * the run already back at work, starts nothing. Audited.
  */
 export async function continueUsagePause(
@@ -1416,7 +1416,7 @@ export async function continueUsagePause(
     .leftJoin(messages, and(eq(messages.id, agentRuns.triggerMessageId), eq(messages.orgId, agentRuns.orgId)))
     .where(and(eq(agentRuns.orgId, message.orgId), eq(agentRuns.id, card.runId)));
   if (!row) return { runs: [] };
-  if (!(await mayStopRun(db, userId, membership, row)))
+  if (!(await mayContinueRun(db, userId, membership, row)))
     throw new ForbiddenError("Only who asked, the agent's owner or an admin can do this", "run.answer_forbidden");
   if (card.source !== "budget") await assertMayContinuePause(db, message.orgId, card.runId, "run");
   const until = card.resetsAt ?? null;

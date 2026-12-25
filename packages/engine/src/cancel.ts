@@ -5,9 +5,11 @@ import { publishApproval } from "./approvals";
 import { managesAgent, ownsAgent, REACH_COLUMNS } from "./audience";
 import { recordAudit } from "./audit";
 import { personOfMessage } from "./authority";
+import { requireChannelAccess } from "./channels";
 import { codeSessionQueueToKick } from "./code-session-write";
 import { lineMachineOf, publishQueueChanged } from "./computer-queue";
 import { INBOX_JOB } from "./dispatch";
+import { inAgentOnlyDm } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
 import { publishChannelEvent, publishMessageCreated } from "./events";
 import { queueLiveActivityRun } from "./live-activity-queue";
@@ -269,15 +271,41 @@ const ownsRunAgent = (row: Pick<StoppableRun, "ownerUserId" | "ownerRoleId">, us
   ownsAgent({ ownerUserId: row.ownerUserId, ownerRoleId: row.ownerRoleId ?? null }, userId, membership.roleIds);
 
 /**
- * Who may stop a run, continue it, or start it again ("Responder agora"): who asked for it (`runRequester`), the
+ * Who may stop a run or start it again ("Responder agora"), and continue it (`mayContinueRun`): who asked for it (`runRequester`), the
  * person behind its work (a run another agent woke works for them too, ADR 0089), the agent's owner, or who manages
  * the agent (`managesRunAgent`). A caller checking many runs passes each one's `agent`: nothing is read for it then.
  */
 export async function mayStopRun(db: Executor, userId: string, membership: Membership, row: StoppableRun) {
   if (row.requester === userId || ownsRunAgent(row, userId, membership)) return true;
   if (await managesRunAgent(db, userId, membership, row)) return true;
-  return (await personOfMessage(db, row.run.orgId, row.run.triggerMessageId)) === userId;
+  return isBehindRun(db, userId, row);
 }
+
+/** Whether the person is the one behind the run's work, whichever agent woke it. */
+const isBehindRun = async (db: Executor, userId: string, { run }: Pick<StoppableRun, "run">) =>
+  (await personOfMessage(db, run.orgId, run.triggerMessageId)) === userId;
+
+/**
+ * Who may have a run go on: who may stop it, but whoever only asked for it must still read its conversation, as it
+ * goes on there in their name. A DM between agents has no reader: there, having asked is enough.
+ */
+export async function mayContinueRun(
+  db: Database,
+  userId: string,
+  membership: Membership,
+  row: StoppableRun & { run: { channelId: string } },
+) {
+  if (ownsRunAgent(row, userId, membership) || (await managesRunAgent(db, userId, membership, row))) return true;
+  return (row.requester === userId || (await isBehindRun(db, userId, row))) && stillReads(db, userId, row.run);
+}
+
+/** Whether the person reads the conversation a run works in; true in a DM between agents, which nobody reads. */
+export const stillReads = async (db: Database, userId: string, run: { orgId: string; channelId: string }) =>
+  (await inAgentOnlyDm({ db, ...run })) ||
+  (await requireChannelAccess(db, userId, run.orgId, run.channelId).then(
+    () => true,
+    () => false,
+  ));
 
 /**
  * Whether the person decides for an agent's runs as an admin: who manages that agent (`managesAgent`, ADR 0085 addendum

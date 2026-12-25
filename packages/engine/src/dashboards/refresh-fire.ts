@@ -28,6 +28,7 @@ export interface WidgetRunWait extends WidgetWaitView {
   waitId: string | null;
   orgId: string;
   agentId: string;
+  channelId: string;
   triggerMessageId: string;
   ownerUserId: string | null;
   ownerRoleId: string | null;
@@ -53,6 +54,7 @@ export async function widgetRunWaits(db: Executor, routineIds: readonly string[]
       runId: agentRuns.id,
       orgId: agentRuns.orgId,
       agentId: agentRuns.agentId,
+      channelId: agentRuns.channelId,
       triggerMessageId: agentRuns.triggerMessageId,
       ownerUserId: agents.ownerUserId,
       ownerRoleId: agents.ownerRoleId,
@@ -110,6 +112,7 @@ export async function widgetRunWaits(db: Executor, routineIds: readonly string[]
         waitId: r.waitId,
         orgId: r.orgId,
         agentId: r.agentId,
+        channelId: r.channelId,
         triggerMessageId: r.triggerMessageId,
         ownerUserId: r.ownerUserId,
         ownerRoleId: r.ownerRoleId,
@@ -121,9 +124,9 @@ export async function widgetRunWaits(db: Executor, routineIds: readonly string[]
 }
 
 /** Whether `userId` may press Continue now on a widget's paused refresh: Continuar agora's people (`mayContinuePause`). */
-export const mayContinueWidgetWait = (db: Executor, userId: string, membership: Membership, wait: WidgetRunWait) =>
+export const mayContinueWidgetWait = (db: Database, userId: string, membership: Membership, wait: WidgetRunWait) =>
   mayContinuePause(db, userId, membership, {
-    run: { orgId: wait.orgId, agentId: wait.agentId, triggerMessageId: wait.triggerMessageId },
+    run: wait,
     // A routine's run is asked by its brief, its creator's: `mayStopRun` reads that message itself.
     requester: null,
     ownerUserId: wait.ownerUserId,

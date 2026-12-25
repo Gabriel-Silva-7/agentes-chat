@@ -2,7 +2,7 @@ import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, gte, inArray, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "./audit";
 import { runBrainOf } from "./brains/select";
-import { canceledBy, mayStopRun, runRequester } from "./cancel";
+import { canceledBy, mayContinueRun, runRequester, stillReads } from "./cancel";
 import { catchUpText } from "./catch-up";
 import { ANSWER_ANYWAY_MS, type ClosedNote } from "./catch-up-triage";
 import { settleHandedWorkTrace } from "./consultations";
@@ -27,7 +27,7 @@ const { agentRuns, agents, messages, channels, users } = schema;
  * "Continuar" under a reply a person stopped (`POST …/runs/{runId}/continue`):
  * a new run of the same agent, in the same conversation, picks up from the
  * stopped run's conversation plus "[Ana asked you to continue from where you
- * stopped.]". Same people as stopping it (`mayStopRun`). Only a run a person
+ * stopped.]". Same people as stopping it (`mayContinueRun`). Only a run a person
  * stopped while it ran, long work its AI provider or a lack of credit cut off (its end home has
  * `meta.workEnd`), or an answer cut off midway (`cutAnswerOf`); that reply is the new run's trigger, so it continues once,
  * and never while the agent already works in that conversation. The reply gets
@@ -63,7 +63,7 @@ export async function continueRun(
   // A catch-up the check skipped (ADR 0136): "Responder mesmo assim" on its note, for everyone who asked in it too.
   const skipped = stopped.status === "done" && carriedAtStart?.catchUpTriage?.outcome === "closed";
   const asked = skipped && carriedAtStart?.catchUpTriage?.askers?.some((a) => a.userId === userId);
-  if (!asked && !(await mayStopRun(db, userId, membership, row)))
+  if (!(asked && (await stillReads(db, userId, stopped))) && !(await mayContinueRun(db, userId, membership, row)))
     throw skipped
       ? new ForbiddenError("Only who asked, the agent's owner or an admin can ask for this", "run.answer_forbidden")
       : new ForbiddenError("Only who asked, the agent's owner or an admin can continue it", "run.continue_forbidden");
