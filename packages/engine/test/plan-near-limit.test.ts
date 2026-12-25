@@ -222,6 +222,42 @@ test("the whole plan's week is told after a model's, and takes its place", async
   expect(await said()).toEqual([["seven_day", 97]]);
 });
 
+test("a plan's week that swings around the line leaves a model's unsaid until it has room itself", async () => {
+  const machineId = await pair();
+  const both = (week: number, opus = 93) => account(reading(window(week), window(opus, "seven_day_opus")));
+  await sync(machineId, both(91));
+  const before = await rows();
+  expect(before.map((r) => r.latest.window)).toEqual(["seven_day"]);
+  for (const week of [89, 91, 89, 90, 86]) {
+    await sync(machineId, both(week));
+    expect(await rows()).toEqual(before);
+  }
+  // A turn that names the model's week alone says nothing of the plan's.
+  await sync(machineId, account(reading(window(94, "seven_day_opus"))));
+  expect(await rows()).toEqual(before);
+  await sync(machineId, both(86));
+  await sync(machineId, both(84));
+  expect(await said()).toEqual([["seven_day_opus", 93]]);
+});
+
+test("a plan's week marked done speaks for a model's too, while it is near the line", async () => {
+  const machineId = await pair();
+  const both = (week: number) => account(reading(window(week), window(93, "seven_day_opus")));
+  await sync(machineId, both(91));
+  await markDone();
+  for (const week of [89, 91, 89]) await sync(machineId, both(week));
+  expect(await rows()).toHaveLength(1);
+  await sync(machineId, both(80));
+  expect(await said()).toEqual([["seven_day_opus", 93]]);
+});
+
+test("a model's week that fills while the plan's only comes near the line is told", async () => {
+  const machineId = await pair();
+  await sync(machineId, account(reading(window(87), window(88, "seven_day_opus"))));
+  await sync(machineId, account(reading(window(87), window(91, "seven_day_opus"))));
+  expect(await said()).toEqual([["seven_day_opus", 91]]);
+});
+
 test("the row stays the account's as its logins come and go, and a reset a second off elsewhere is the same one", async () => {
   const [here, there, third] = [await pair(), await pair(f.owner.id, "Laptop"), await pair(f.owner.id, "Third")];
   await sync(here, account(reading(window(50))));

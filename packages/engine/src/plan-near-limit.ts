@@ -15,6 +15,9 @@ type NearWindow = PlanWindow & { resets: number };
 
 /** One limit in one of its periods: some CLIs say a reset seconds apart at each reading, or in whole days ("in 3 days"). */
 const sameLimit = (a: NearWindow) => (b: NearWindow) => a.kind === b.kind && Math.abs(a.resets - b.resets) < DAY_MS;
+/** The whole plan's week over the same days as a model's own, which it stops too. */
+const wholeWeekOf = (w: NearWindow): NearWindow => ({ ...w, kind: "seven_day" });
+const isModelWeek = (w: NearWindow) => w.kind !== "monthly" && w.kind !== "seven_day";
 
 /**
  * The weekly and monthly limits at `from` or past it (five hours renew before anyone needs to plan for them), each with
@@ -27,9 +30,8 @@ function nearWindows(usage: PlanUsage | null | undefined, now: number, from = PL
     const counts = w.kind === "monthly" || w.kind.startsWith("seven_day");
     return counts && w.usedPercent >= from && resets && resets - now < LONGEST_MS ? [{ ...w, resets }] : [];
   });
-  const wholeWeek = (w: NearWindow) =>
-    near.some((x) => x.usedPercent >= PLAN_CRITICAL && sameLimit({ ...w, kind: "seven_day" })(x));
-  return near.filter((w) => w.kind === "monthly" || w.kind === "seven_day" || !wholeWeek(w));
+  const full = near.filter((w) => w.usedPercent >= PLAN_CRITICAL);
+  return near.filter((w) => !isModelWeek(w) || !full.some(sameLimit(wholeWeekOf(w))));
 }
 
 /**
@@ -73,8 +75,9 @@ const groupKey = (key: string, w: NearWindow, hours = 0) =>
 /**
  * A plan's reading went from `was` to `next`: who connected it hears once that a weekly or monthly limit is almost
  * full (`PLAN_CRITICAL`), as an inbox row that rings no device, and the row is done once that limit has room again
- * (`HAS_ROOM`). One
- * the engine closed comes back when the limit fills again; one its person marked done doesn't.
+ * (`HAS_ROOM`). One the engine closed comes back when the limit fills again; one its person marked done doesn't. A
+ * model's week waits for the whole plan's to have room too, or a plan that swings around the line would open and close
+ * the model's row at each reading.
  * Asks the database nothing unless a limit crossed the line.
  */
 export async function noticePlanNearLimit(
@@ -105,7 +108,9 @@ export async function noticePlanNearLimit(
   const says = (w: NearWindow) =>
     !next || next.windows.some((n) => n.kind === w.kind && (n.usedPercent < HAS_ROOM || n.resetsAt));
   const ended = before.filter((w) => !stillNear.some((s) => s.resets > now && sameLimit(w)(s)) && says(w));
-  const crossed = after.filter((w) => !wasTold.some(sameLimit(w)));
+  const crossed = after.filter(
+    (w) => !wasTold.some(sameLimit(w)) || (isModelWeek(w) && ended.some(sameLimit(wholeWeekOf(w)))),
+  );
   if (ended.length + crossed.length === 0) return;
   const keys = await plan.keys();
   const [key] = keys;
@@ -127,10 +132,14 @@ export async function noticePlanNearLimit(
           inArray(notifications.groupKey, groupKeys(keys, w)),
         ),
       );
+  const speaks = (rows: Awaited<ReturnType<typeof told>>) => rows.some((r) => !r.doneAt || r.doneByUser);
+  const saysWeek = next?.windows.some((n) => n.kind === "seven_day");
   for (const w of ended) await resolveNotifications(deps, orgId, { ids: (await told(w)).map((r) => r.id) });
   for (const w of crossed) {
+    const week = isModelWeek(w) && (stillNear.find(sameLimit(wholeWeekOf(w))) ?? (saysWeek ? null : wholeWeekOf(w)));
+    if (week && speaks(await told(week))) continue;
     const rows = await told(w);
-    if (rows.some((r) => !r.doneAt || r.doneByUser)) continue;
+    if (speaks(rows)) continue;
     await notify(deps, {
       orgId,
       userIds: [userId],
