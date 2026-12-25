@@ -132,7 +132,9 @@ call (`calls.agent_ring`), which `started_by_agent_id` names.
   into it), and a routine its webhook or mailbox feeds needs a sentence of its own instructions. Even so a call to the
   person the work is for, or to a routine's maker, also one on a schedule that read a page, or from what a routine's
   report woke (it may tell of a page), is held as one nobody asked for: under the switches, the three a day and the one a
-  night, though not said to be urgent.
+  night, though not said to be urgent. A firing that read nothing itself is held the same when it began with such words
+  (`firingGivenOutside`): the record of a last firing that read some, or was given some, and what was said where it
+  reports. So a routine's firings hand this on for as long as they hand on the words.
 - **The tool** is `call_person`, for every agent: two cases to call in, else it writes. It answers what happened and
   whether its words are left, so nothing is sent twice. An agent that always asks has a card first (ADR 0173). With
   `stop`, who the work is for turns off the calls they didn't ask for, at once and for themselves alone.
