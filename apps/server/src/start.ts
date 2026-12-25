@@ -143,6 +143,7 @@ import { buildEngine } from "./engine";
 import { watchEventLoopLag } from "./event-loop-lag";
 import { startFreezeWatch } from "./freeze-watch";
 import { trustPeer } from "./http/client-ip";
+import { isContentHost } from "./http/content-host";
 import { checkHumanCheckAtBoot, createHumanCheck } from "./http/human-check";
 import { loopbackCookies, withLoopbackCookies } from "./http/loopback-cookies";
 import { nativeHostGuard } from "./http/native-hosts";
@@ -896,7 +897,9 @@ async function boot(
   // Native mode (ADR 0265 §5): its own names only, the loopback origin served as itself, and that origin's sign-in
   // cookies named per port, for WebSocket upgrades and data sockets too.
   const addresses = { port: config.PORT, publicUrl: config.PUBLIC_URL };
-  const ownHostAnswer = ownHostsOnly ? nativeHostGuard(addresses) : () => null;
+  const ownHostAnswer = ownHostsOnly
+    ? nativeHostGuard({ ...addresses, contentHost: (req) => isContentHost(config, req) })
+    : () => null;
   const serveApp = (req: Request, srv: Bun.Server<SocketData>) => realtime.fetch(req, srv, (r) => app.fetch(r));
   const serveHere = ownHostsOnly ? withLoopbackCookies(loopbackCookies(addresses), serveApp) : serveApp;
   // A worker answers its health check alone: the image's check reads it, and a deploy waits for it.

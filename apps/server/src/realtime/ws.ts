@@ -46,6 +46,7 @@ import {
   touchLastSeen,
 } from "@agenteschat/engine";
 import type { Auth, SessionUser } from "../auth";
+import { isContentHost } from "../http/content-host";
 import { busyResponse, MAX_SOCKETS_PER_PERSON, retryAfterSeconds } from "../load-shed";
 import type { Logger } from "../logger";
 import { allowedOrigins, requestOriginAllowed, sessionJoinsCalls } from "../routes/app/context";
@@ -856,13 +857,14 @@ export function createRealtime(deps: RealtimeDeps) {
     /** Called from `Bun.serve`'s fetch for `/api/ws`. Returns a Response on refusal, undefined once upgraded. */
     /**
      * `Bun.serve`'s fetch: upgrades `/api/ws` and `/api/machines/connect`,
-     * and hands everything else to `next` (the HTTP app).
+     * and hands everything else to `next` (the HTTP app). The content origin has no socket: the app answers there.
      */
     fetch(
       req: Request,
       server: Bun.Server<SocketData>,
       next: (req: Request) => Response | Promise<Response>,
     ): Response | Promise<Response | undefined> | undefined {
+      if (isContentHost(deps.config, req)) return next(req);
       const path = new URL(req.url).pathname;
       if (path === realtime.path) return realtime.upgrade(req, server);
       if (path === BROWSER_FRAMES_PATH && deps.browserLive) return upgradeFrames(req, server);

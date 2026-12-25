@@ -14,7 +14,9 @@ import {
 } from "./artifacts";
 import { recordAudit } from "./audit";
 import { driveLinkToken, sha256 } from "./crypto";
+import { inertText } from "./email/inert";
 import { ConflictError, NotFoundError, ValidationError } from "./errors";
+import { queueFeedback } from "./feedback";
 import { writeCheckpoint } from "./live/checkpoints";
 import { officePreview } from "./live/office";
 import { isReadFile } from "./live/read-file";
@@ -285,12 +287,13 @@ export async function publicDriveContent(
   deps: PublicLinkDeps,
   token: string,
   target?: { key: string } | { filename: string },
+  inViewer = false,
 ) {
   const { link, row } = await resolve(deps, token, target && "key" in target ? target.key : undefined);
   const inline = media(row);
   if (target && "filename" in target && target.filename !== directName(inline)) throw missing();
-  // Keep existing short addresses working for media consumers and the viewer.
-  if (!target && !inline) return null;
+  // The viewer shows it: media for who opens it there, and any other file by its short address.
+  if (inline ? inViewer : !target) return null;
   const { createdBy, orgId } = link;
   const stored = await storedArtifactFile(deps, createdBy, orgId, row.artifactId, row.version);
   if (stored) return { stored, inline };
@@ -302,7 +305,18 @@ export async function publicDrivePreview(deps: PublicLinkDeps, token: string, ke
   const { link, row } = await resolve(deps, token, key);
   if (!previewable(row)) throw missing();
   const actor = person(link.createdBy);
-  if (row.kind === "file") return officePreview(deps, actor, link.orgId, row.artifactId, row.version);
+  if (row.kind === "file") {
+    const preview = await officePreview(deps, actor, link.orgId, row.artifactId, row.version);
+    if (preview.kind !== "deck") return preview;
+    // JSON carries no bytes, and an address of each picture would be one more to guard: they go inside.
+    const media = Object.fromEntries(
+      Object.entries(preview.deck.media).map(([name, { bytes, ...m }]) => [
+        name,
+        bytes ? { ...m, url: `data:${m.type};base64,${Buffer.from(bytes).toString("base64")}` } : m,
+      ]),
+    );
+    return { ...preview, deck: { ...preview.deck, media } };
+  }
   if (row.kind === "spreadsheet") {
     const doc = docOf(await liveSnapshotOf(deps, link.orgId, row.artifactId, row.version), []);
     const engine = new SheetEngine(doc);
@@ -320,4 +334,68 @@ export async function publicDrivePreview(deps: PublicLinkDeps, token: string, ke
     return { kind: "text" as const, text: content.files.map((f) => `${f.path}\n${f.patch}`).join("\n\n") };
   if (content.kind === "diagram") return { kind: "text" as const, text: content.mermaid };
   throw missing();
+}
+
+/** What a visitor may say is wrong with a public link, each as the operator's email words it. */
+export const DRIVE_REPORT_REASONS = {
+  deceptive: "It pretends to be someone else or asks for passwords",
+  malware: "It is harmful software",
+  illegal: "It shows something illegal",
+  other: "Something else",
+} as const;
+export type DriveReportReason = keyof typeof DRIVE_REPORT_REASONS;
+export const DRIVE_REPORT_DETAILS_MAX = 500;
+
+/** The code in a public link's address, any of them. */
+export const driveLinkCode = (address: string) =>
+  /\/(?:s|api\/public-drive)\/([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/.exec(address)?.[1] ?? null;
+
+/** The link a code names, for a report. An expired one still counts: whoever saw it may report it later. */
+export async function reportedDriveLink(db: Database, code: string) {
+  const [link] = await db
+    .select()
+    .from(links)
+    .where(eq(links.tokenHash, sha256(code)));
+  if (!link?.artifactId) throw missing();
+  return { id: link.id, orgId: link.orgId, artifactId: link.artifactId, createdBy: link.createdBy };
+}
+
+/**
+ * A visitor's report of a public link, as one email to whoever runs the server. The ids are the server's own and the
+ * reporter never sees them. What they typed is inert in the email: an address in it is no link and matches nothing.
+ * The job is no workspace's (`orgId` null), so nothing done to the reported one holds it back.
+ */
+export async function queueDriveReport(
+  db: Database,
+  input: {
+    to: string;
+    url: string;
+    link: Awaited<ReturnType<typeof reportedDriveLink>>;
+    reason: DriveReportReason;
+    details?: string;
+    email?: string;
+    version: string;
+  },
+) {
+  const { link } = input;
+  const details = inertText(input.details ?? "", DRIVE_REPORT_DETAILS_MAX);
+  await queueFeedback(db, {
+    orgId: null,
+    key: `drive-link:${crypto.randomUUID()}`,
+    feedback: {
+      to: input.to,
+      subject: "Report of a public link",
+      name: "A visitor",
+      email: input.email ?? "",
+      text: [DRIVE_REPORT_REASONS[input.reason], details].filter(Boolean).join("\n\n"),
+      facts: [
+        ["Link", input.url],
+        ["Workspace", link.orgId],
+        ["File", link.artifactId],
+        ["Shared by", link.createdBy],
+        ["Link id", link.id],
+      ],
+      version: input.version,
+    },
+  });
 }

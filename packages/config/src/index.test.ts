@@ -64,6 +64,8 @@ describe("loadConfig", () => {
     expect(config.PUBLIC_URL).toBe("http://localhost:3000");
     expect(config.EXTRA_TRUSTED_ORIGINS).toBeUndefined();
     expect(loadConfig(valid).DRIVE_PUBLIC_URL).toBeUndefined();
+    expect(loadConfig(valid).CONTENT_REPORT_EMAIL).toBeUndefined();
+    expect(() => loadConfig({ ...valid, CONTENT_REPORT_EMAIL: "nobody" })).toThrow(/CONTENT_REPORT_EMAIL/);
     for (const url of [
       "https://example.com/app",
       "https://name@example.com",

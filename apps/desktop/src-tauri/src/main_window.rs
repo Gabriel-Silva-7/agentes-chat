@@ -39,6 +39,9 @@ const GITHUB_APP_MANIFEST: &str = "/api/app/github-app/manifest/start";
 /// The server's page that sends a person to GitHub to link their account, with a one-time sign-in for the browser: in
 /// the window it would trade that sign-in, then hand GitHub to the browser and stay on "Signing in…" for good.
 const GITHUB_LINK: &str = "/api/app/github-app/link/start";
+/// A public Drive link at the server's own address (ADR 0302): a page for anyone, which the app has no screen for, or
+/// one the server sends on to its content address.
+const PUBLIC_LINKS: [&str; 2] = ["/s/", "/api/public-drive/"];
 /// Cloudflare Turnstile, the bot check of the site's sign-in pages: its frame loads inside the page. On macOS and
 /// Linux the web view asks about frames too, so sent outside it would open a tab on every sign-in page and never
 /// load in the window.
@@ -47,6 +50,10 @@ const BOT_CHECK_HOST: &str = "challenges.cloudflare.com";
 /// The server the window loads: the one open now (`servers.json`); None before the first run chose one.
 pub fn site(app: &AppHandle) -> Option<Url> {
     servers::current(app)
+}
+
+fn public_link(path: &str) -> bool {
+    PUBLIC_LINKS.iter().any(|link| path.starts_with(link))
 }
 
 fn same_site(url: &Url, site: &Url) -> bool {
@@ -118,7 +125,7 @@ fn route(url: &Url, site: &Url, chat: Option<&str>) -> Route {
         "http" | "https" if same_site(url, site) => match url.path() {
             BROWSER_SIGN_IN | GITHUB_APP_MANIFEST | GITHUB_LINK => Route::Outside,
             SIGNED_IN => Route::Front,
-            path if path.starts_with(HELP) => Route::Outside,
+            path if path.starts_with(HELP) || public_link(path) => Route::Outside,
             _ => Route::Stay,
         },
         "https" if url.host_str() == Some(BOT_CHECK_HOST) && url.port().is_none() => Route::Stay,
@@ -178,7 +185,8 @@ fn open_outside(app: &AppHandle, url: &Url) {
     let by_design = matches!(
         url.path(),
         BROWSER_SIGN_IN | GITHUB_APP_MANIFEST | GITHUB_LINK
-    ) || url.path().starts_with(HELP);
+    ) || url.path().starts_with(HELP)
+        || public_link(url.path());
     if !by_design && crate::local_server::is_people_page(app, url) {
         let (app, url) = (app.clone(), url.clone());
         std::thread::spawn(move || {
@@ -2287,6 +2295,10 @@ mod tests {
             assert_eq!(r(&format!("{site}/api/app/github-app/manifest/start?state=s"), site), Route::Outside);
             assert_eq!(r(&format!("{site}/api/app/github-app/link/start?state=s&handover=1"), site), Route::Outside);
             assert_eq!(r(&format!("blob:{site}/abc"), site), Route::Stay);
+            // What people and agents publish opens in the browser, at the server's address or its content one.
+            assert_eq!(r(&format!("{site}/s/abc"), site), Route::Outside);
+            assert_eq!(r(&format!("{site}/api/public-drive/abc/view"), site), Route::Outside);
+            assert_eq!(r("https://files.example.com/s/abc", site), Route::Outside);
         }
         let own = "https://agentes.tail1234.ts.net";
         assert_eq!(r("https://app.agentes.chat/org/x", own), Route::Outside);
