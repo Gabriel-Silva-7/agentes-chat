@@ -5056,6 +5056,16 @@ export function useCancelUsageQueue(orgId: string, agentId: string) {
   });
 }
 
+/** "Try now" on a plan limit's note: what the agent has waiting there asks the plan again. */
+export function useRetryUsageQueue(orgId: string, agentId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.agents.retryUsageQueue(orgId, agentId),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.agentStatus(orgId) }),
+  });
+}
+
 /**
  * Each agent's presence and line (ADR 0084). Refetched on `agent.status`, and every 2 minutes while the realtime
  * socket is open (30 s while it isn't): presence also follows time (`agentStatusQuery`).

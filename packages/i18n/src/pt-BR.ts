@@ -5028,6 +5028,8 @@ export const ptBR = {
     resumed: "{{agent}} retomou o trabalho",
     ended: "Este trabalho terminou antes de retomar",
     canceled: "Cancelado. Não vai rodar quando o limite voltar.",
+    tryNow: "Tentar agora",
+    trying: "Tentando agora",
     dontRun: "Não rodar",
     dontRunThese: "Não rodar estas {{count}}",
     dontRunHint: "Cancelar: nada roda quando o limite voltar",
@@ -19670,6 +19672,8 @@ export const ptBR = {
       notRestartableVoice: "Esta resposta já tinha começado, então não dá para recomeçar. Grave a mensagem de novo.",
       cancelForbidden: "Só quem pediu, o dono do agente ou um admin pode parar.",
       answerForbidden: "Só quem pediu, o dono do agente ou um admin pode fazer isso.",
+      retryMayCharge:
+        "Tentar agora poderia gastar o uso pago do dono do plano. O trabalho continua quando o limite renovar.",
     },
     artifact: {
       fileTooLarge: "O arquivo passa de {{max}}, o limite por arquivo.",

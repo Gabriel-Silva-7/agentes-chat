@@ -123,6 +123,7 @@ import {
   forgetModelLimit,
   forgetPlanLimit,
   type ModelScope,
+  mayAskPlanAgain,
   movedSession,
   NO_AI_CODES,
   NO_INTERNET_CODES,
@@ -594,6 +595,7 @@ import { slowMarks, type TurnTrace, turnRecorder } from "./turn-trace";
 import {
   budgetUsedPercent,
   continuesPastPlan,
+  dropPlanAsks,
   isLongWork,
   joinUsageNote,
   LINE_SAFETY_MS,
@@ -1054,8 +1056,10 @@ export interface Transcript {
   /**
    * Since when (ms) this run waits on usage, across its re-parks, and how far along the re-checks of an unknown
    * reset it is (`LIMIT_LADDER_MS`); `noticed`: its owner heard that the reset is still unknown. Gone once a turn runs.
+   * `asked`: a person asked it to try its plan again now (`resumePlanWaits`), whatever the plan's stored reading says.
+   * On the run, not its job, so it outlives a wait for room or for its computer; gone once its plan refuses.
    */
-  usageWait?: { since: number; step: number; noticed?: boolean; parkedAt?: number; resetsAt?: string };
+  usageWait?: { since: number; step: number; noticed?: boolean; parkedAt?: number; asked?: true };
   /**
    * The provider failed every attempt with a retryable error (I5): the run is parked on `OUTAGE_PARK`'s ladder
    * (`waitId`: the job that resumes it, at `at`) since `since` (ms), `n` times so far. Cleared by the next model call
@@ -4471,6 +4475,7 @@ async function executeRunInner(
       codeSession: ctx.codeSession ?? null,
       routineModel,
       noKey,
+      askedNow: kept.usageWait?.asked,
     });
   brainPlan = await planOfRun(transcript, transcript.standInRefused === true);
   /** The key stands in from this claim's start, and answered no turn of this run yet (`backToOwnBrain`). */
@@ -4549,6 +4554,7 @@ async function executeRunInner(
             moved.to,
             isRightHand(agent) ? await rightHandPerson(db, agent, run) : null,
             isRightHand(agent) ? null : await runAsker(db, agent, run),
+            transcript.usageWait?.asked,
           )
         : null;
     const cut = transcript.interruptedTurn;
@@ -5613,6 +5619,15 @@ async function executeRunInner(
       later(() => addRunStep(db, run, "context", { spillBack: { from: refused, code: u.code } }));
       return "moved";
     }
+    // Asked for past its reading and still at its limit: the ones asked for with it follow that, whatever this one does next.
+    if (u.code === "plan_limit" && t.usageWait?.asked) {
+      delete t.usageWait.asked;
+      const machineId = plan.session?.machineId ?? agent.machineId ?? "";
+      const key = usageWaitKey({ code: "plan_limit", machineId, kind: from, accountId: plan.account?.id });
+      // The right hand's start on each person's own plan.
+      const startsOn = t.accountMove || isRightHand(agent) ? null : run.agentId;
+      await dropPlanAsks(db, run.orgId, key, u.scope ? (plan.model ?? "") : null, startsOn);
+    }
     // The account's limit (not one model's), or it is signed out or held by its provider: the next account in the order takes the turn, the
     // right hand's too. An agent pinned to its account waits for it (`nextAccountPlan`). A sign-in a turn found ended
     // moves it once the runner's look after that refusal signs the account out (`signInLookedOut`).
@@ -6467,6 +6482,7 @@ async function executeRunInner(
     const paused = u.code === "usage_pause";
     const machineId = plan.session?.machineId ?? agent.machineId ?? "";
     const wait = t.usageWait ?? { since: now, step: 0 };
+    delete wait.asked;
     const key = budget
       ? usageWaitKey({ code: "budget", agentId: agent.id })
       : usageWaitKey({ code: "plan_limit", machineId, kind: plan.kind, accountId: plan.account?.id });
@@ -6523,10 +6539,7 @@ async function executeRunInner(
     // park after it a first one, open to the next look a minute later.
     const woken = Date.parse(waitedUntil ?? "") > now;
     const steady = woken && wait.parkedAt !== undefined && (waitedSteady || now - wait.parkedAt < REPARK_STEADY_MS);
-    const sameNote = steady && wait.resetsAt === resetsAt;
     wait.parkedAt = now;
-    if (resetsAt) wait.resetsAt = resetsAt;
-    else delete wait.resetsAt;
     t.usageWait = wait;
     const cut = t.interruptedTurn?.cause === "plan_limit";
     const name = planName(plan.kind, plan.account?.provider);
@@ -6612,9 +6625,9 @@ async function executeRunInner(
           return m;
         })
       : null;
-    // Parked again on the same wait, with no new note: its old one offers "Don't run it" again, with the new reset.
-    if (!note && !sameNote)
-      await usageWaitNoteEnded(deps, run, false, u.pause ? undefined : (resetsAt ?? null)).catch(() => {});
+    // Parked again on the same wait, with no new note: its old one, ended as the run went back to work, waits again,
+    // with the new reset.
+    if (!note) await usageWaitNoteEnded(deps, run, false, u.pause ? undefined : (resetsAt ?? null)).catch(() => {});
     t.postedUpTo = t.messages.length;
     if (!u.soon) t.brainNotice = u.code;
     delete t.roomWaitSince;
@@ -6871,6 +6884,11 @@ async function executeRunInner(
   // No count of model calls ends a run: it goes on while it makes progress. Found stuck again (`stuck.ts`) it ends at
   // `stuck.endAt`, after a couple of calls to say where it stands.
   let maxTurns = transcript.stuck?.endAt ?? Number.POSITIVE_INFINITY;
+  let askedPastFull =
+    transcript.usageWait?.asked === true &&
+    plan.kind !== "model" &&
+    storedPlanLimit(plan.usage) !== null &&
+    mayAskPlanAgain(plan.kind, plan.usage, await mayPay(await longNow()));
   let firstTurn = true;
   // Live steering (`live-steer.ts`): while a computer turn is in flight, a person's message goes to it
   // (read at its next tool boundary) instead of waiting for the turn's end; any other time, it waits.
@@ -7040,7 +7058,9 @@ async function executeRunInner(
       if (!taking && run.workId && (await workQueued(db, run.workId))) return parkInWorkQueue();
       if (run.workId && plan.kind === "model" && Date.now() - claimedAt > WORK_JOB_YIELD_MS) return yieldWorkJob();
       // Long work near its limit parks here, between steps: nothing is in flight and the next step reads on.
-      const pause = taking ? null : await longWorkPause();
+      // Asked for past a reading that says the plan is full, its first turn goes: that reading would only pause it again.
+      const pause = taking || askedPastFull ? null : await longWorkPause();
+      askedPastFull = false;
       // At the plan's pause line long work goes on with the next account under it: it pauses on the last one. A free
       // account comes before its owner's paid extra usage too.
       const nextAccount =

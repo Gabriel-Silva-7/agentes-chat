@@ -11220,6 +11220,12 @@
   "usageCard.canceled": {
     "value": "Canceled. It won't run when the limit is back."
   },
+  "usageCard.tryNow": {
+    "value": "Try now"
+  },
+  "usageCard.trying": {
+    "value": "Trying now"
+  },
   "usageCard.dontRun": {
     "value": "Don't run it"
   },
@@ -45734,6 +45740,9 @@
   },
   "errors.run.answerForbidden": {
     "value": "Only whoever asked, the agent's owner or an admin can do this."
+  },
+  "errors.run.retryMayCharge": {
+    "value": "Trying now could use the plan owner's paid usage. The work goes on when the limit resets."
   },
   "errors.artifact.fileTooLarge": {
     "value": "The file is over {{max}}, the limit per file."

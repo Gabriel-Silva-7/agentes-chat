@@ -1172,6 +1172,8 @@ export interface ApiClient {
     usageQueue(orgId: string, agentId: string): Promise<UsageQueue>;
     /** "Don't run any": nothing waiting on its plan or budget runs (the agent's owner and admins). */
     cancelUsageQueue(orgId: string, agentId: string): Promise<{ canceled: number; skipped: number }>;
+    /** "Try now": what waits at its plan's limit asks the plan again; still there, it waits as before (`mayContinueUsage`). */
+    retryUsageQueue(orgId: string, agentId: string): Promise<{ resumed: number }>;
     /** The team file / agent definitions behind a GitHub link, read by the backend (onboarding import; nothing saved). */
     importFromGithub(
       orgId: string,

@@ -335,6 +335,7 @@ export async function movedAccountPlan(
   accountId: string,
   forPerson: string | null = null,
   asker: string | null = null,
+  askedNow = false,
 ): Promise<BrainPlan | null> {
   const machineId = plan.session?.machineId;
   if (!machineId || plan.kind === "model") return null;
@@ -373,7 +374,8 @@ export async function movedAccountPlan(
   const payer = payerOf(agent, forPerson);
   const mayPay = payer !== null && row.createdBy === payer;
   const why =
-    computerBrainUnavailable(plan.kind, machineId, status, Date.now(), account, true, usage, model, mayPay) ?? carried;
+    computerBrainUnavailable(plan.kind, machineId, status, Date.now(), account, true, usage, model, mayPay, askedNow) ??
+    carried;
   const { unavailable: _, usage: _usage, ...rest } = plan;
   return { ...rest, account, ...(usage ? { usage } : {}), ...(why ? { unavailable: why } : {}) };
 }

@@ -1315,6 +1315,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<{ canceled: number; skipped: number }>(`${org(orgId)}/agents/${enc(agentId)}/usage-queue/cancel`, {
           method: "POST",
         }),
+      retryUsageQueue: (orgId, agentId) =>
+        request<{ resumed: number }>(`${org(orgId)}/agents/${enc(agentId)}/usage-queue/retry`, { method: "POST" }),
       importFromGithub: (orgId, url) =>
         request<{ files: { path: string; text: string }[]; skipped?: string[] }>(`${org(orgId)}/agent-imports/github`, {
           json: { url },

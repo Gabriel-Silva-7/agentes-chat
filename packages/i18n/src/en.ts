@@ -5327,6 +5327,9 @@ export const en = {
     resumed: "{{agent}} picked the work back up",
     ended: "This work ended before it picked up",
     canceled: "Canceled. It won't run when the limit is back.",
+    /** In the ⋯ of a plan limit's wait note: the agent asks the plan again before its reset. */
+    tryNow: "Try now",
+    trying: "Trying now",
     dontRun: "Don't run it",
     /** The note speaks for later turns in its conversation too: it stops them all. */
     dontRunThese: "Don't run these {{count}}",
@@ -20206,6 +20209,7 @@ export const en = {
       notRestartableVoice: "This answer had already started, so it can't start over. Record your message again.",
       cancelForbidden: "Only whoever asked, the agent's owner or an admin can stop it.",
       answerForbidden: "Only whoever asked, the agent's owner or an admin can do this.",
+      retryMayCharge: "Trying now could use the plan owner's paid usage. The work goes on when the limit resets.",
     },
     artifact: {
       fileTooLarge: "The file is over {{max}}, the limit per file.",

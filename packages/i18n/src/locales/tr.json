@@ -4582,6 +4582,8 @@
     "resumed": "{{agent}} işe yeniden başladı",
     "ended": "Bu iş, yeniden başlamadan önce sona erdi",
     "canceled": "İptal edildi. Sınır sıfırlanınca çalışmayacak.",
+    "tryNow": "Şimdi dene",
+    "trying": "Şimdi deneniyor",
     "dontRun": "Çalıştırma",
     "dontRunThese": "Bu {{count}} tanesini çalıştırma",
     "dontRunHint": "İptal edin, sınır sıfırlanınca hiçbir şey çalışmaz",
@@ -18703,7 +18705,8 @@
       "notRestartable": "Bu yanıt zaten başlamıştı, yeniden başlayamaz. Mesajınızı tekrar gönderin.",
       "notRestartableVoice": "Bu yanıt zaten başlamıştı, yeniden başlayamaz. Mesajınızı tekrar kaydedin.",
       "cancelForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici durdurabilir.",
-      "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir."
+      "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir.",
+      "retryMayCharge": "Şimdi denemek plan sahibinin ücretli kullanımından harcayabilir. İş, limit sıfırlanınca devam eder."
     },
     "artifact": {
       "fileTooLarge": "Dosya, dosya başına sınır olan {{max}} değerini aşıyor.",

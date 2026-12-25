@@ -32,6 +32,7 @@ import {
   pauseContinuesPastPlan,
   postPersonMessage,
   RESUME_AFTER_MS,
+  resumePlanWaits,
   runErrorDetail,
   runRoutineNow,
   STAND_IN_LINE,
@@ -520,6 +521,42 @@ test("every account refusing: each is tried once, then the run waits for the pla
   // Its next claim starts on its own account again.
   expect(moveOf(run)).toBeUndefined();
 });
+
+test("asked to try now with two accounts in the order: one turn asks the first again, whichever refused each run last", async () => {
+  const { fx, account, usage } = await world();
+  await account(OWN2, fx.owner.id);
+  await usage(OWN1, 100);
+  const { brain, seen } = scripted(() => [
+    { type: "limit", resetsAt: iso(3600_000) },
+    { type: "error", code: "plan_limit", message: "You've hit your limit", worked: false },
+  ]);
+  const handlers = handlersWith(fx, brain);
+  // Four conversations, each refused by the second account, so they wait under its key.
+  for (let i = 0; i < 4; i++) {
+    const { id: threadId } = await postPersonMessage(fx, fx.owner.id, fx.org.id, fx.general.id, { body: `topic ${i}` });
+    await postPersonMessage(fx, fx.owner.id, fx.org.id, fx.general.id, { body: "@dev oi", threadId });
+    clearPlanLimits();
+    await drainOutbox(fx.db, handlers);
+  }
+  const parked = await runs(fx);
+  expect(parked.map((r) => [r.status, moveOf(r)])).toEqual(Array(4).fill(["waiting_input", undefined]));
+  const asked = async () =>
+    (await runs(fx)).filter((r) => (r.transcript as { usageWait?: { asked?: unknown } }).usageWait?.asked).length;
+  const before = seen.length;
+
+  expect(await resumePlanWaits(fx, fx.owner.id, fx.org.id, fx.agent.id, Date.now(), { limitsOnly: true })).toBe(4);
+  expect(await asked()).toBe(4);
+  // The first in line alone, then each of the others at its turn.
+  for (let i = 0; i < 4; i++) {
+    await drainOutbox(fx.db, handlers);
+    await fx.db.update(schema.outbox).set({ nextAttemptAt: new Date() }).where(eq(schema.outbox.status, "pending"));
+  }
+  const turns = seen.slice(before).map((t) => t.account?.id);
+  expect(turns.filter((id) => id === OWN1)).toHaveLength(1);
+  // Refused, the run may look at the next account, once too.
+  expect(turns.length).toBeLessThanOrEqual(2);
+  expect(await asked()).toBe(0);
+}, 60_000);
 
 test("every account at its limit: the run waits until the first of them resets, and says how many", async () => {
   const { fx, walter, account, usage } = await world();
@@ -1254,6 +1291,9 @@ test("only logins shared between agents take a run, never a one-agent login; its
   expect(back.plan?.account?.id).toBe(OWN1);
   // On resume a one-agent login no longer takes the run either.
   expect(await movedAccountPlan(deps, agent, on(OWN1), OWN2)).toBeNull();
+  // On the account it moved to too, a person may ask past a reading that says it is full.
+  expect((await movedAccountPlan(deps, agent, on(OWN1), OWN3))?.unavailable?.code).toBe("plan_limit");
+  expect((await movedAccountPlan(deps, agent, on(OWN1), OWN3, null, null, true))?.unavailable).toBeUndefined();
 });
 
 test("long work past the line on its owner's plan goes on with a free account before paying for extra usage", async () => {

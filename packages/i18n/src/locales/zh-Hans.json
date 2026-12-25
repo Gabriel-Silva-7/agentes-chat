@@ -4418,6 +4418,8 @@
     "resumed": "{{agent}} 已重新开始工作",
     "ended": "这项工作在继续之前就已结束",
     "canceled": "已取消。限额重置后不会运行。",
+    "tryNow": "立即重试",
+    "trying": "正在重试",
     "dontRun": "不运行",
     "dontRunThese": "不运行这 {{count}} 个",
     "dontRunHint": "取消后，限额重置时不会运行任何内容",
@@ -18158,7 +18160,8 @@
       "notRestartable": "这个回答已经开始，无法重新开始。请重新发送你的消息。",
       "notRestartableVoice": "这个回答已经开始，无法重新开始。请重新录制你的消息。",
       "cancelForbidden": "只有提问者、智能体负责人或管理员可以停止它。",
-      "answerForbidden": "只有提问者、智能体负责人或管理员可以执行此操作。"
+      "answerForbidden": "只有提问者、智能体负责人或管理员可以执行此操作。",
+      "retryMayCharge": "现在重试可能会消耗套餐所有者的付费用量。额度重置后，工作会继续。"
     },
     "artifact": {
       "fileTooLarge": "文件超过 {{max}}，这是单个文件的上限。",

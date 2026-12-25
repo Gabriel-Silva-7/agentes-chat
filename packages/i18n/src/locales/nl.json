@@ -4604,6 +4604,8 @@
     "resumed": "{{agent}} heeft het werk weer opgepakt",
     "ended": "Dit werk is beëindigd voordat het werd opgepakt",
     "canceled": "Geannuleerd. Het draait niet als de limiet opnieuw begint.",
+    "tryNow": "Nu proberen",
+    "trying": "Wordt nu geprobeerd",
     "dontRun": "Niet uitvoeren",
     "dontRunThese": "Deze {{count}} niet uitvoeren",
     "dontRunHint": "Annuleren: er draait niets als de limiet opnieuw begint",
@@ -18841,7 +18843,8 @@
       "notRestartable": "Dit antwoord was al begonnen, dus het kan niet opnieuw beginnen. Stuur je bericht opnieuw.",
       "notRestartableVoice": "Dit antwoord was al begonnen, dus het kan niet opnieuw beginnen. Neem je bericht opnieuw op.",
       "cancelForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan het stoppen.",
-      "answerForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan dit doen."
+      "answerForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan dit doen.",
+      "retryMayCharge": "Nu proberen kan betaald gebruik van de eigenaar van het abonnement kosten. Het werk gaat verder als de limiet is gereset."
     },
     "artifact": {
       "fileTooLarge": "Het bestand is groter dan {{max}}, de limiet per bestand.",

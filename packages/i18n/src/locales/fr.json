@@ -4762,6 +4762,8 @@
     "resumed": "{{agent}} a repris le travail",
     "ended": "Ce travail s'est terminé avant de reprendre",
     "canceled": "Annulé. Ça ne s'exécutera pas quand la limite se renouvellera.",
+    "tryNow": "Réessayer maintenant",
+    "trying": "Nouvelle tentative en cours",
     "dontRun": "Ne pas exécuter",
     "dontRunThese": "Ne pas exécuter ces {{count}}",
     "dontRunHint": "Annuler, rien ne s'exécutera quand la limite se renouvellera",
@@ -19403,7 +19405,8 @@
       "notRestartable": "Cette réponse avait déjà commencé, elle ne peut donc pas repartir de zéro. Renvoyez votre message.",
       "notRestartableVoice": "Cette réponse avait déjà commencé, elle ne peut donc pas repartir de zéro. Enregistrez à nouveau votre message.",
       "cancelForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent l'arrêter.",
-      "answerForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent faire cela."
+      "answerForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent faire cela.",
+      "retryMayCharge": "Réessayer maintenant pourrait consommer l'usage payant du titulaire de l'abonnement. Le travail reprendra à la réinitialisation de la limite."
     },
     "artifact": {
       "fileTooLarge": "Le fichier dépasse {{max}}, la limite par fichier.",

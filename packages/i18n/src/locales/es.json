@@ -4757,6 +4757,8 @@
     "resumed": "{{agent}} retomó el trabajo",
     "ended": "Este trabajo terminó antes de retomarse",
     "canceled": "Cancelado. No se ejecutará cuando el límite se renueve.",
+    "tryNow": "Intentar ahora",
+    "trying": "Intentando ahora",
     "dontRun": "No ejecutar",
     "dontRunThese": "No ejecutar estas {{count}}",
     "dontRunHint": "Cancélalo: nada se ejecuta cuando el límite se renueve",
@@ -19329,7 +19331,8 @@
       "notRestartable": "Esta respuesta ya había empezado, así que no puede empezar de nuevo. Envía tu mensaje otra vez.",
       "notRestartableVoice": "Esta respuesta ya había empezado, así que no puede empezar de nuevo. Graba tu mensaje otra vez.",
       "cancelForbidden": "Solo quien lo pidió, el dueño del agente o un admin puede detenerlo.",
-      "answerForbidden": "Solo quien lo pidió, el dueño del agente o un admin puede hacer esto."
+      "answerForbidden": "Solo quien lo pidió, el dueño del agente o un admin puede hacer esto.",
+      "retryMayCharge": "Intentarlo ahora podría gastar el uso pagado del dueño del plan. El trabajo sigue cuando se reinicie el límite."
     },
     "artifact": {
       "fileTooLarge": "El archivo supera los {{max}}, el límite por archivo.",

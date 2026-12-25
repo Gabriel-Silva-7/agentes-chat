@@ -89,6 +89,7 @@ import { agentSkillList, listSkills, setAgentSkills } from "../skills";
 import { createTeam, denyTeam, undoTeam } from "../team-proposals";
 import { TEAM_TEMPLATES, useTeamTemplate } from "../team-templates";
 import { canViewCost } from "../usage";
+import { resumePlanWaits } from "../usage-pause";
 import { cancelUsageQueue } from "../usage-queue";
 import type { AppPrincipal } from "./grants";
 import { type AppsToolDeps, AppToolError, CONVERSATION_BUDGET, cleanUntrusted, page, type RegisterTool } from "./tools";
@@ -182,6 +183,7 @@ const LIFECYCLE = [
   "duplicate",
   "copy_setup",
   "cancel_usage_queue",
+  "retry_usage_queue",
   "setup_step",
   "close_setup",
   "stop_run",
@@ -860,6 +862,11 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
           case "cancel_usage_queue": {
             const agent = await agentOf();
             return done(agent.id, await cancelUsageQueue(ev, p.userId, p.orgId, agent.id));
+          }
+          case "retry_usage_queue": {
+            const agent = await agentOf();
+            const resumed = await resumePlanWaits(ev, p.userId, p.orgId, agent.id, Date.now(), { limitsOnly: true });
+            return done(agent.id, { resumed });
           }
           case "setup_step":
           case "close_setup": {
