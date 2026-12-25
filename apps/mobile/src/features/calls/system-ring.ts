@@ -11,6 +11,7 @@ interface CallRingNative {
   over(ringId: string): void;
   fullScreenHeld(): boolean;
   openFullScreenSettings(): void;
+  theme?(preference: string): void;
   leaveLocked(): void;
   unlock(): void;
   addListener(event: "onOver", listener: (ring: RingEnded) => void): { remove(): void };
@@ -39,6 +40,9 @@ export function onRingOver(hear: (ring: RingEnded) => void): () => void {
 /** Android withholds full screen from the app's calls (from Android 14): they come as a banner. */
 export const fullScreenHeld = () => native?.fullScreenHeld() ?? false;
 export const openFullScreenSettings = () => native?.openFullScreenSettings();
+
+/** Light, dark or the system's: what rings with the app closed, and the call answered there, take the app's own choice. */
+export const ringTheme = (preference: string) => native?.theme?.(preference);
 
 /** The call over the lock screen (`LockedCall`) goes: over, or for the app itself once the person unlocks the phone. */
 export const leaveLocked = () => native?.leaveLocked();

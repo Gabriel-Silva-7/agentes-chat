@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # A call ringing with the app closed (ADR 0298), walked on the emulator from android-screens.sh: the preview app's
 # `agentesring://` links stand for the pushes, a picture is taken of each moment, and beside it (rings.txt) what
-# Android says it is playing, vibrating and showing then.
+# Android says it is playing, vibrating and showing then. An agent rings with the face `preview/kit?page=ring` saved, a
+# link to walk before this one.
 set -uo pipefail
 out="$1"
 pkg="$2"
@@ -30,7 +31,7 @@ shot() {
 }
 tap() {
   adb shell uiautomator dump /sdcard/w.xml > /dev/null 2>&1
-  at=$(adb exec-out cat /sdcard/w.xml | tr '>' '\n' | grep -iE "(text|content-desc)=\"$1\"" | head -1 |
+  at=$(adb exec-out cat /sdcard/w.xml | tr '>' '\n' | grep 'clickable="true"' | grep -iE "(text|content-desc)=\"$1\"" | head -1 |
     sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
   set -- "$1" $at
   if [ $# -lt 5 ]; then echo "no \"$1\" to press" >> "$said"; return 1; fi
@@ -121,6 +122,71 @@ shot locked-silenced
 link 'miss?after=1'
 sleep 4
 shot locked-missed
+unlock
+adb shell am force-stop "$pkg"
+
+# An agent, looking around as time goes by, then still with animations removed, and a person with a photo.
+link 'start?after=6&name=Ada&kind=agent'
+lock
+sleep 8
+for i in 1 2 3 4; do
+  shot "locked-agent-$i"
+  sleep 0.7
+done
+link 'over?after=1'
+sleep 3
+unlock
+adb shell am force-stop "$pkg"
+adb shell settings put global transition_animation_scale 0
+link 'start?after=6&name=Ada&kind=agent'
+lock
+sleep 8
+shot locked-agent-still
+link 'over?after=1'
+sleep 3
+unlock
+adb shell settings put global transition_animation_scale 1
+adb shell am force-stop "$pkg"
+# Its saved drawings can't be played (each stops in the middle of a stroke): it rings with its still picture.
+kept="/data/data/$pkg/files/push-faces/preview-agent.ring"
+python3 -c 'import gzip, struct
+n = [3, 0, 0, 0, 0, 14] + 28 * [6, 360, 360, 3, 7, 0, 0]
+open("/tmp/broken.ring", "wb").write(gzip.compress(struct.pack(">%df" % len(n), *n)))'
+adb push /tmp/broken.ring /data/local/tmp/broken.ring > /dev/null
+adb shell "cp $kept /data/local/tmp/kept.ring && cp /data/local/tmp/broken.ring $kept && ls -lZ $kept" >> "$said" 2>&1
+link 'start?after=6&name=Ada&kind=agent'
+lock
+sleep 8
+shot locked-agent-unplayable
+link 'over?after=1'
+sleep 3
+unlock
+adb shell "cp /data/local/tmp/kept.ring $kept"
+adb shell am force-stop "$pkg"
+link 'start?after=6&name=Ana%20Lima&id=preview-agent'
+lock
+sleep 8
+shot locked-photo
+link 'over?after=1'
+sleep 3
+unlock
+adb shell am force-stop "$pkg"
+
+# The longest name in the largest text on a small phone, then the call answered there.
+adb shell wm size 720x1280
+adb shell wm density 320
+adb shell settings put system font_scale 2.0
+link 'start?after=6&name=Maximiliana%20Fernandes%20de%20Albuquerque%20Cavalcanti%20de%20Vasconcelos%20e%20Souza&workspace=Northwind%20Trading%20Company'
+lock
+sleep 8
+shot small-large-text
+tap Answer
+sleep 4
+shot small-large-text-answered
+sleep 8
+adb shell settings put system font_scale 1.0
+adb shell wm density reset
+adb shell wm size reset
 unlock
 adb shell am force-stop "$pkg"
 

@@ -1,14 +1,12 @@
 import { errorText } from "@agenteschat/client/lib/errors";
-import { File } from "expo-file-system";
 import { useEffect, useState } from "react";
 import { I18nextProvider, useTranslation } from "react-i18next";
-import { Image, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { setupI18n } from "@/providers/i18n";
-import { Button, PersonAvatar, Text } from "@/ui";
+import { Button, SheetSurface, Text } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
-import { ThemeProvider, useTheme } from "@/ui/theme";
-import { pushFacesFolder } from "../push-faces/native";
+import { ThemeProvider } from "@/ui/theme";
 import { readRing } from "./decline";
 import { answerLocked } from "./locked";
 import { callClock } from "./logic";
@@ -16,16 +14,12 @@ import { RoundControl } from "./parts";
 import { forgetCall, leaveCall, markActive, noteOngoing, setMic, setSpeaker, useCallSession } from "./session";
 import { leaveLocked, openUnlocked } from "./system-ring";
 
-/** What Android hands over: the ring's push, and who calls as its notification drew them. */
+/** What Android hands over: the ring's push, and who calls. */
 export interface LockedCallProps {
   push?: string;
   name?: string;
-  /** The caller's id: their saved face's file. */
-  face?: string;
-  photo?: string;
 }
 
-const FACE = 120;
 /** How long the end of the call, or why it didn't start, stays before the lock screen comes back. */
 const ENDED_MS = 3_000;
 
@@ -34,21 +28,23 @@ const i18n = setupI18n();
 /**
  * A call answered on a locked phone, over its lock screen (Android's `LockedCallActivity`, ADR 0298): a root of its own
  * with this call and nothing else of the app, no list, name or word of any conversation. The rest asks for the phone to
- * be unlocked first, and opens in the app.
+ * be unlocked first, and opens in the app. Who is on it, their face in their sky, is the ring's own, which Android goes
+ * on drawing behind and above this (`RingScene.kt`): this root starts under their name and has no ground.
  */
 export function LockedCall(props: LockedCallProps) {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <I18nextProvider i18n={i18n}>{props.push ? <Call {...props} /> : null}</I18nextProvider>
+        <I18nextProvider i18n={i18n}>
+          <SheetSurface>{props.push ? <Call {...props} /> : null}</SheetSurface>
+        </I18nextProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
 }
 
-function Call({ push, name = "", face, photo }: LockedCallProps) {
+function Call({ push, name = "" }: LockedCallProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { callId } = readRing(push);
   const session = useCallSession();
@@ -76,15 +72,9 @@ function Call({ push, name = "", face, photo }: LockedCallProps) {
   }, [on, name, startedAt]);
   const joining = !on || mine.status === "connecting";
   return (
-    <View
-      style={[styles.page, { backgroundColor: colors.bg, paddingTop: insets.top, paddingBottom: insets.bottom }]}
-      onTouchStart={markActive}
-    >
-      <View style={styles.centre}>
-        <CallerFace name={name} face={face} photo={photo} />
-        <Text variant="display2" numberOfLines={2} style={styles.centred}>
-          {name}
-        </Text>
+    <View style={[styles.page, { paddingBottom: insets.bottom }]} onTouchStart={markActive}>
+      {/* In focus, on a phone with keys, Android would shade all of it. */}
+      <ScrollView alwaysBounceVertical={false} focusable={false} contentContainerStyle={styles.words}>
         <Text variant="callout" tone="muted" style={styles.centred} accessibilityLiveRegion="polite">
           {failed ??
             (over ? (
@@ -102,7 +92,7 @@ function Call({ push, name = "", face, photo }: LockedCallProps) {
         {over ? null : (
           <Button variant="secondary" label={t("auth.desktop.openApp")} onPress={openUnlocked} disabled={joining} />
         )}
-      </View>
+      </ScrollView>
       {over ? null : (
         <View style={styles.controls}>
           <RoundControl
@@ -144,25 +134,9 @@ function Clock({ from }: { from: number }) {
   return callClock(Math.max(0, now - from));
 }
 
-/** As the ring drew them, round: the face the app saved, else their photo or initial. */
-function CallerFace({ name, face, photo }: Pick<LockedCallProps, "name" | "face" | "photo">) {
-  const [saved] = useState(() => {
-    const folder = face ? pushFacesFolder() : null;
-    const file = folder && new File(folder, `${face}.png`);
-    return file?.exists ? file.uri : null;
-  });
-  if (saved) return <Image source={{ uri: saved }} style={styles.face} accessible={false} />;
-  return (
-    <View style={styles.face}>
-      <PersonAvatar name={name || "?"} size={FACE} photo={photo ? { uri: photo } : null} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  centre: { flex: 1, alignItems: "center", justifyContent: "center", gap: SPACE[4], padding: SPACE[6] },
+  words: { alignItems: "center", gap: SPACE[4], paddingHorizontal: SPACE[6] },
   centred: { textAlign: "center" },
-  face: { width: FACE, height: FACE, borderRadius: FACE / 2, overflow: "hidden" },
   controls: { flexDirection: "row", justifyContent: "space-around", paddingBottom: SPACE[8] },
 });

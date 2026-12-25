@@ -93,7 +93,11 @@ takes it or the ring's time is up; an Answer on a locked phone is tried again as
 activities alone: the ring's, and `LockedCallActivity`, a root with the answered call and nothing else. The app's own
 activity never does, so Android keeps the rest behind the lock. React Native isn't told of the locked call's activity,
 so the app behind it stays in the background: it marks nothing read, opens no socket, shows no dialog there, and loses
-none of its open sheets as the call ends. Full screen needs `USE_FULL_SCREEN_INTENT`, which Google Play wants declared:
+none of its open sheets as the call ends. The ring over the lock screen is the open app's ring screen (`RingPage`) drawn
+again in Android's views (`RingScene`), as none of the app's code runs yet: the same sky, face, sizes and icons. What it
+can't work out there the app saves ahead beside the push faces: an agent's drawings, as numbers for the drawer the app's
+faces use, and the app's own light or dark. The answered call keeps that sky, face and name, and the app's code draws
+only what is under them. Full screen needs `USE_FULL_SCREEN_INTENT`, which Google Play wants declared:
 `RINGS_FULL_SCREEN` in `app.config.ts` gives it to the preview app only. Android throws at a call style from an app that
 doesn't ask for it, so there the ring is a plain notification with the same two buttons. The release that brings this
 sets `ANDROID_RINGS_ALONE_SINCE` to its own Android version (`apps/mobile/versions.json`), in the server released with

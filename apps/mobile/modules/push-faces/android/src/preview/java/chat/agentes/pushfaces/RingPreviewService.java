@@ -89,7 +89,8 @@ public final class RingPreviewService extends Service {
     data.put("sound", "default");
     data.put("subtitle", or(link, "workspace", "Northwind"));
     String kind = "agent".equals(link.getQueryParameter("kind")) ? "agent" : "person";
-    data.put("sender", new JSONObject().put("id", "preview").put("kind", kind).put("name", name).toString());
+    String id = or(link, "id", "preview-" + kind);
+    data.put("sender", new JSONObject().put("id", id).put("kind", kind).put("name", name).toString());
   }
 
   private static String or(Uri link, String key, String otherwise) {

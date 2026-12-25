@@ -11,6 +11,7 @@ import android.app.Person
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.media.AudioAttributes
 import android.net.Uri
@@ -61,6 +62,7 @@ internal object CallRings {
   private const val UPDATE_STOPS_BOTH = 36
   private const val KEPT_IN = "chat.agentes.call_rings"
   private const val KEPT_AS = "rings"
+  private const val THEME = "theme"
   private val ID = Regex("^[A-Za-z0-9_-]{1,64}$")
   private val VIBRATION = longArrayOf(0, 1000, 1000)
 
@@ -283,7 +285,11 @@ internal object CallRings {
     }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !plain && RingBook.callStyle(Build.VERSION.SDK_INT, full)) {
       val person = Person.Builder().setKey(it.from.key).setName(it.from.name).setIcon(Icon.createWithBitmap(face)).build()
-      builder.setStyle(Notification.CallStyle.forIncomingCall(person, decline, answer))
+      val colors = RingColors(night(context))
+      builder.setStyle(
+        Notification.CallStyle.forIncomingCall(person, decline, answer)
+          .setDeclineButtonColorHint(colors.danger).setAnswerButtonColorHint(colors.ink),
+      )
     } else {
       val text = context.getString(androidx.core.R.string.call_notification_incoming_text)
       builder.setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setLargeIcon(face).setActions(
@@ -326,6 +332,7 @@ internal object CallRings {
   fun callerOf(data: Map<String, String>, built: Notification? = null): Sender =
     Sender.of(data) ?: Sender(
       id = "",
+      agent = false,
       name = data["title"]?.trim()?.takeIf { it.isNotEmpty() }
         ?: built?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.takeIf { it.isNotBlank() } ?: "?",
       line = null,
@@ -402,6 +409,17 @@ internal object CallRings {
   private fun tell(body: JSONObject, ringId: String) {
     val ring = mapOf("ringId" to ringId, "callId" to body.optString("callId"), "orgId" to body.optString("orgId"))
     tellApp?.invoke(ring)
+  }
+
+  // ── The theme ─────────────────────────────────────────────────────────────
+
+  /** "light", "dark" or "system": the app's own choice, kept for when none of its code runs. */
+  fun keepTheme(context: Context, preference: String) = store(context).edit().putString(THEME, preference).apply()
+
+  fun night(context: Context): Boolean = when (store(context).getString(THEME, null)) {
+    "dark" -> true
+    "light" -> false
+    else -> context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
   }
 
   // ── Full screen ───────────────────────────────────────────────────────────

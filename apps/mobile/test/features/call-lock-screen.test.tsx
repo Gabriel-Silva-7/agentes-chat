@@ -262,8 +262,8 @@ test("answered on the lock screen, that very call is joined on its server as its
   expect(media?.realtime).toBeTruthy();
   expect(sockets.map((s) => new URL(s.url).host)).toEqual(["work.example.com"]);
   expect(service.at(-1)?.place).toBe("Rita Alves");
-  // Her initial, her name, the call's clock and the buttons.
-  expect(words().replace(/\d+:\d\d/, "0:00")).toBe("RRita Alves0:00Open the appMuteSpeakerLeave");
+  // The call's clock and the buttons: her face and her name are the ring's own, which Android goes on drawing over them.
+  expect(words().replace(/\d+:\d\d/, "0:00")).toBe("0:00Open the appMuteSpeakerLeave");
 
   await press("Open the app");
   expect(left).toEqual(["unlock"]);
@@ -289,6 +289,6 @@ test("a call over by the time it is answered says so and offers nothing: no new 
   await settle();
   expect(asked).toHaveLength(2);
   expect(callNow()).toBeNull();
-  expect(words()).toContain("Rita Alves");
+  expect(words()).toBe("This call ended. Start a new one to talk again.");
   expect(controls()).toEqual([]);
 });

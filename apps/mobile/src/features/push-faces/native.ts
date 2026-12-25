@@ -8,9 +8,16 @@ import { Directory } from "expo-file-system";
  */
 interface PushFacesNative {
   directory(): string | null;
+  /** Android alone: an agent's drawings for a call that rings with the app closed (`ringNumbers`). */
+  keepRing?(id: string, drawings: Float32Array): void;
 }
 
 const native = requireOptionalNativeModule<PushFacesNative>("PushFaces");
+
+/** Keeps an agent's drawings for its ring beside its face; null where the phone draws no ring of ours (the iPhone). */
+export const keepRing = native?.keepRing
+  ? (id: string, drawings: Float32Array) => native.keepRing?.(id, drawings)
+  : null;
 
 /** The faces' folder, made if missing; null in a build without it. */
 export function pushFacesFolder(): Directory | null {

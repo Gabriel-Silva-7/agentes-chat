@@ -1,10 +1,14 @@
 package chat.agentes.pushfaces
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowManager
+import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
@@ -24,9 +28,10 @@ import java.lang.ref.WeakReference
 
 /**
  * A call answered on a locked phone (ADR 0298, "An Android phone rings by itself"): the call alone, over the lock
- * screen, drawn by the app's code as a root of its own (`LockedCall`, src/features/calls/LockedCall.tsx). Only this
- * activity and the ring's go over the lock screen: the app's own, with every other screen, never does, so Android
- * itself keeps it behind the lock. Left by Back or Home, the call goes on in its ongoing notification.
+ * screen. The ring's sky, face and name go on where they were (`RingScene`), and the app's code draws the call under
+ * them as a root of its own (`LockedCall`, src/features/calls/LockedCall.tsx). Only this activity and the ring's go
+ * over the lock screen: the app's own, with every other screen, never does, so Android itself keeps it behind the lock.
+ * Left by Back or Home, the call goes on in its ongoing notification.
  *
  * React Native is never told of it, as `ReactActivity` would: the app behind the lock stays in the background, where it
  * reads nothing, keeps no socket and draws none of its dialogs on this one, and it isn't closed as this one goes. What
@@ -36,6 +41,9 @@ class LockedCallActivity : AppCompatActivity() {
   private val host: ReactHost? get() = (application as ReactApplication).reactHost
   private var surface: ReactSurface? = null
   private var task: Int? = null
+  private lateinit var page: FrameLayout
+  private val data by lazy { CallRings.dataOf(intent.extras) }
+  private val from by lazy { CallRings.callerOf(data) }
   private val started = object : ReactInstanceEventListener {
     override fun onReactContextInitialized(context: ReactContext) = goOn(context)
   }
@@ -58,21 +66,38 @@ class LockedCallActivity : AppCompatActivity() {
       },
     )
     host.addReactInstanceEventListener(started)
-    surface = host.createSurface(this, ROOT, whoCalls()).also {
-      setContentView(it.view)
-      it.start()
-    }
-  }
-
-  private fun whoCalls(): Bundle {
-    val data = CallRings.dataOf(intent.extras)
-    val from = CallRings.callerOf(data)
-    return Bundle().apply {
+    page = FrameLayout(this)
+    val said = Bundle().apply {
       putString("push", data["body"])
       putString("name", from.name)
-      putString("face", from.id)
-      putString("photo", from.photo)
     }
+    surface = host.createSurface(this, ROOT, said).also {
+      page.addView(it.view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+      it.start()
+    }
+    drawCaller()
+    setContentView(page)
+  }
+
+  /** The ring's own ground, face and name, still there while the app's code starts, which then draws the call under them. */
+  private fun drawCaller() {
+    if (page.childCount > 1) page.removeViewAt(0)
+    val scene = RingScene(this, from, RingColors(CallRings.night(this)), answered = true)
+    scene.onWords = { top ->
+      val room = surface?.view?.layoutParams as? FrameLayout.LayoutParams
+      if (room != null && room.topMargin != top) {
+        room.topMargin = top
+        page.post { page.requestLayout() }
+      }
+    }
+    page.addView(scene, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+  }
+
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    if (surface == null) return
+    edgeToEdge()
+    drawCaller()
   }
 
   override fun onResume() {
@@ -118,6 +143,8 @@ class LockedCallActivity : AppCompatActivity() {
           .putExtras(CallRings.bundleOf(data))
           // One call at a time: another one answered takes this one's place, on a root of its own.
           .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        // The same place goes on: nothing slides or fades.
+        ActivityOptions.makeCustomAnimation(from, 0, 0).toBundle(),
       )
     }
 
@@ -125,7 +152,7 @@ class LockedCallActivity : AppCompatActivity() {
     internal fun leave() = on { finishAndRemoveTask() }
 
     /** The app, on this call, once the person unlocks the phone. */
-    internal fun unlock() = on { CallRings.openUnlocked(this, CallRings.dataOf(intent.extras)) }
+    internal fun unlock() = on { CallRings.openUnlocked(this, data) }
 
     private fun on(act: LockedCallActivity.() -> Unit) {
       val activity = current.get() ?: return

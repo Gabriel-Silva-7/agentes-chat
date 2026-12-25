@@ -12,6 +12,7 @@ import org.json.JSONObject
  */
 internal data class Sender(
   val id: String,
+  val agent: Boolean,
   val name: String,
   val line: String?,
   val photo: String?,
@@ -40,6 +41,7 @@ internal data class Sender(
         if (!ID.matches(id) || (kind != "agent" && kind != "person") || name.isEmpty()) return null
         Sender(
           id = id,
+          agent = kind == "agent",
           name = name.take(80),
           line = json.optString("line").trim().takeIf { it.isNotEmpty() }?.take(120),
           photo = json.optString("photo").takeIf { it.startsWith("https://") },

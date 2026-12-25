@@ -39,6 +39,11 @@ class CallRingModule : Module() {
       null
     }
 
+    Function("theme") { preference: String ->
+      appContext.reactContext?.let { CallRings.keepTheme(it, preference) }
+      null
+    }
+
     Function("leaveLocked") {
       LockedCallActivity.leave()
       null

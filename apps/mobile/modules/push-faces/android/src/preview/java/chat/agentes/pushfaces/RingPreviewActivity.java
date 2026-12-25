@@ -10,8 +10,9 @@ import android.os.Bundle;
  *
  * `agentesring://start` rings, `agentesring://over` ends that ring as answered elsewhere, `agentesring://miss` misses
  * it. All take `after` (seconds, 1 to 50, to lock the phone or leave the app first); `start` also `name`, `workspace`,
- * `kind=agent`, `seconds` (how long it rings, up to 45), and `org` and `call`, the ids of a call going on, which
- * Answer then joins and Decline refuses.
+ * `kind=agent`, `id` (whose saved face: `preview/kit/ring` saves one for `preview-agent`, what an agent has here),
+ * `seconds` (how long it rings, up to 45), and `org` and `call`, the ids of a call going on, which Answer then joins and
+ * Decline refuses.
  */
 public final class RingPreviewActivity extends Activity {
   @Override
