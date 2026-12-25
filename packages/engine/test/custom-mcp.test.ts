@@ -1541,6 +1541,41 @@ describe("custom MCP servers", () => {
     }
   });
 
+  test("a listing the sign-in from before a Reconectar was refused leaves no error on the new one", async () => {
+    f = await setup();
+    let reconnect = true;
+    const store = (apiKey: string, connectionId?: string) =>
+      storeCustomConnection(deps, {
+        orgId: f.org.id,
+        actorId: f.owner.id,
+        serverUrl: SERVER,
+        label: "Tickets",
+        authType: "api_key",
+        secret: { apiKey },
+        connectionId,
+      });
+    const connect: McpConnect = async () => {
+      if (reconnect) await store("key-after", connection.id);
+      throw new Error("the server is down");
+    };
+    const deps = depsOf(f, { connect });
+    const { connection } = await store("key-before");
+    const row = async () => {
+      const [found] = await f.db
+        .select()
+        .from(schema.connectorConnections)
+        .where(eq(schema.connectorConnections.id, connection.id));
+      if (!found) throw new Error("the connection is gone");
+      return found;
+    };
+    await expect(syncCustomTools(deps, connection)).rejects.toBeInstanceOf(ToolsUnreadable);
+    expect(await row()).toMatchObject({ status: "active", lastError: null });
+    // A listing that fails with the sign-in the row has now says why.
+    reconnect = false;
+    await expect(syncCustomTools(deps, await row())).rejects.toBeInstanceOf(ToolsUnreadable);
+    expect(await row()).toMatchObject({ status: "active", lastError: "the server is down" });
+  });
+
   test("a server's 401 to a token the call had just renewed marks the connection to reconnect", async () => {
     f = await setup();
     const auth = oauthServer({ rotate: true });

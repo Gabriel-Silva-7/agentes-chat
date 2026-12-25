@@ -834,11 +834,18 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
   const { listed, info, instructions, account } = await readServer(deps, c).catch(async (error: unknown) => {
     const reason = oneLine(error instanceof Error ? error.message : String(error), 200) || "failed";
     deps.log?.warn("custom connector tools unreadable", { orgId: c.orgId, connectionId: c.id, reason });
-    // A connection marked to reconnect keeps its own reason.
+    // A connection marked to reconnect keeps its own reason, and one signed in again meanwhile has none: a Reconnect
+    // changes `updatedAt`, a token refresh doesn't. In milliseconds, as `c` has it: the column keeps microseconds.
     await deps.db
       .update(connectorConnections)
       .set({ lastError: reason })
-      .where(and(eq(connectorConnections.id, c.id), eq(connectorConnections.status, "active")));
+      .where(
+        and(
+          eq(connectorConnections.id, c.id),
+          eq(connectorConnections.status, "active"),
+          sql`date_trunc('milliseconds', ${connectorConnections.updatedAt}) = ${c.updatedAt.toISOString()}::timestamptz`,
+        ),
+      );
     throw new ToolsUnreadable(reason, { cause: error });
   });
   if (account) await keepAccount(deps.db, c, account);
