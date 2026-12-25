@@ -2152,6 +2152,13 @@ export function codexWritableRoots(dirs: string[]) {
  */
 export const CODEX_MCP_SERVER = "agenteschat_agentes";
 
+/**
+ * A tool as an error may show it, its server before it when it has one (`linear/save_issue`): the model writes these
+ * names, so only what a name is made of ("?" else), each cut.
+ */
+export const toolLabel = (...names: unknown[]) =>
+  names.flatMap((n) => (typeof n === "string" && n ? [n.replace(/[^\w.:/-]+/g, "?").slice(0, 64)] : [])).join("/");
+
 /** The env names Codex passes to our MCP process (values come from the task's env, never argv). */
 export const CODEX_MCP_ENV = ["AGENTES_MCP_TOKEN", "AGENTES_MCP_SOCKET", "AGENTES_RUNNER_HOME"] as const;
 
