@@ -1,5 +1,5 @@
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import { channelTopic } from "@agenteschat/adapters";
+import { channelTopic, orgTopic } from "@agenteschat/adapters";
 import { and, eq, schema, sql, tracingLogger } from "@agenteschat/db";
 import { type ModelRequest, systemText } from "@agenteschat/providers";
 import type { PGlite } from "@electric-sql/pglite";
@@ -1459,6 +1459,20 @@ test("one answer of several: the run stays parked and the work's line goes on to
   expect((await runs()).find((r) => r.id === run.id)?.status).toBe("waiting_input");
   expect(seen.find((e) => e.type === "agent.work")?.work?.question?.text).toBe("E a janela?");
   expect((await workView(f.db, f.org.id, work.id))?.question?.text).toBe("E a janela?");
+});
+
+test("a task canceled while its work goes on: whoever reads it hears the work end, and the task stays canceled", async () => {
+  f = await setup();
+  const run = await working("@dev monta o relatório");
+  const { work } = await moved(run, { card: true, title: "Relatório" });
+  await f.db.update(schema.issues).set({ status: "canceled" });
+  type Said = { event?: { type: string; issue?: { status: string; backgroundWork: { status: string } | null } } };
+  const said: Said[] = [];
+  const off = f.pubsub.subscribe(orgTopic(f.org.id), (e) => void said.push(e as Said));
+  await endWork(deps(), { ...(await finishRun(run.id)), workId: work.id }, "done");
+  off();
+  const task = said.filter((e) => e.event?.type === "issue.updated").at(-1)?.event?.issue;
+  expect(task).toMatchObject({ status: "canceled", backgroundWork: { status: "done" } });
 });
 
 test("a finished work leaves no plan step in progress: the step it was on is open again, done steps stay done", async () => {

@@ -2744,7 +2744,9 @@ export async function setWorkIssueState(
   if (!work.issueId) return;
   const view = (await workViews(deps.db, work.orgId, [work.id])).get(work.id);
   const [current] = await deps.db.select().from(issues).where(eq(issues.id, work.issueId));
-  if (!view || !current || current.status === "canceled") return;
+  if (!view || !current) return;
+  // Its work doesn't open a canceled task again, but its line in the chats follows the work (ADR 0335).
+  if (current.status === "canceled") return announce(deps, work.orgId, await one(deps.db, current), "issue.updated");
   const now = new Date();
   let status: IssueStatus = current.status;
   let blocked: IssueRow["blocked"] = null;

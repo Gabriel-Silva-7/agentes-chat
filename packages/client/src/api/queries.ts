@@ -5916,6 +5916,13 @@ export const useDms = (orgId: string) => useQuery(dmsQuery(useApi(), orgId));
 export const useDmsPick = <T>(orgId: string, pick: (list: DirectMessage[]) => T) =>
   useQuery({ ...dmsQuery(useApi(), orgId), select: pick }).data;
 
+/** Whether a channel or a direct message is one I can open. Until both lists are here, it is. */
+export function useOpensConversation(orgId: string, channelId: string | undefined) {
+  const channel = useChannelsPick(orgId, (list) => list.some((c) => c.id === channelId));
+  const dm = useDmsPick(orgId, (list) => list.some((d) => d.channelId === channelId));
+  return channel !== false || dm !== false;
+}
+
 /** "Visto" in a DM between people: where the others stopped reading (live: `channel.read`). */
 export function useDmReads(orgId: string, channelId: string, enabled: boolean) {
   const api = useApi();

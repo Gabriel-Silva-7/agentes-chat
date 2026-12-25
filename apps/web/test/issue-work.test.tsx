@@ -3,12 +3,12 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { Message, WorkView } from "@agenteschat/client";
+import { ApiError, type Issue, type Message, type WorkView } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { type ChannelActions, ChannelActionsContext } from "@/components/channel-actions";
 import { InPlaceContext } from "@/components/InPlace";
 import { IssueTakenLine, IssueWorkCard } from "@/components/IssueWork";
-import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
+import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderPage, settle } from "./render";
 
 afterEach(() => cleanup());
@@ -67,8 +67,9 @@ describe("asking an agent to implement an issue", () => {
       ...over,
     });
 
-    async function taken(backgroundWork: WorkView | null) {
-      const api = createFakeApi(seedState());
+    async function taken(backgroundWork: WorkView | null, task: Partial<Issue> | "gone" = {}) {
+      const dm = { channelId: "dm-ada", with: { type: "agent" as const, id: ADA_ID, name: "Ada", handle: "ada" } };
+      const api = createFakeApi(seedState({ dms: [dm] }));
       const issue = await api.issues.create(ORG_ID, { title: "Checkout quebra" });
       const get = api.issues.get;
       const conversation = {
@@ -80,12 +81,11 @@ describe("asking an agent to implement an issue", () => {
         working: false,
       };
       let now = backgroundWork;
-      api.issues.get = async (...args) => ({
-        ...(await get(...args)),
-        status: "in_progress",
-        conversation,
-        backgroundWork: now,
-      });
+      api.issues.get = async (...args) => {
+        if (task === "gone") throw new ApiError(404, "not_found", "Issue not found");
+        const read = await get(...args);
+        return { ...read, status: "in_progress", conversation, backgroundWork: now, ...task };
+      };
       const message: Message = {
         id: "m-taken",
         channelId: ENG_ID,
@@ -304,6 +304,71 @@ describe("asking an agent to implement an issue", () => {
       expect(buttons(line)).toEqual(["Abrir conversa"]);
       await press("Abrir conversa");
       expect(opened).toEqual([[issue.number, { at: undefined }]]);
+    });
+
+    test("before its run is tracked as work: how that run stands, never the task's stage", async () => {
+      const run = { agentId: ADA_ID, runId: "r2", since: new Date().toISOString(), steps: [] };
+      const says = async (state: "running" | "waiting_approval" | "waiting_input", before: WorkView | null = null) => {
+        const { head } = await taken(before, { work: { ...run, state } });
+        const said = head.textContent?.split("Ada")[1];
+        cleanup();
+        return said;
+      };
+      expect(await says("running")).toBe("Trabalhando");
+      expect(await says("waiting_approval")).toBe("Esperando aprovação");
+      expect(await says("waiting_input")).toBe("Esperando uma resposta");
+      // Back on the task after a work that failed.
+      const failed = work({ status: "failed", state: null, finishedAt: new Date().toISOString() });
+      expect(await says("running", failed)).toBe("Trabalhando");
+      const over = await taken(failed, { work: { ...run, state: "stalled", reason: "failed" } });
+      expect(over.head.textContent).toContain("Não terminou");
+    });
+
+    test("a task that is gone, or that the reader can't open, says no state", async () => {
+      const { head, issue } = await taken(null, "gone");
+      expect(head.textContent).toBe(`#${issue.number} Checkout quebraAda`);
+    });
+
+    test("in line, it doesn't say it started", async () => {
+      const { line, head } = await taken(work({ status: "queued", state: "queued", queuePosition: 2 }));
+      expect(head.textContent).toContain("Na fila");
+      expect(inside(line).text).not.toContain("Começou");
+    });
+
+    test("the face is of the agent whose work it tells of", async () => {
+      const { head } = await taken(work({ agentId: ATLAS_ID }));
+      expect(head.textContent).toContain("AtlasTrabalhando");
+    });
+
+    test("work in the reader's own direct conversation opens there", async () => {
+      const { opened, press, router } = await taken(
+        work({ channelId: "dm-ada", threadId: null, homeThreadId: null, anchorMessageId: "start" }),
+      );
+      await press("Abrir conversa");
+      await settle(2);
+      expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/dm-ada`);
+      expect(router.state.location.search).toMatchObject({ m: "start" });
+      expect(opened).toEqual([]);
+    });
+
+    test("work in a conversation the reader isn't in: the way in is the task", async () => {
+      const hidden = { channelId: "dm-of-others", threadId: null, homeThreadId: null };
+      const end = {
+        status: "done",
+        state: null,
+        finishedAt: new Date().toISOString(),
+        resultMessageId: "report",
+      } as const;
+      for (const over of [{}, end]) {
+        const { line, issue, opened, press, router } = await taken(work({ ...hidden, ...over }));
+        const before = router.state.location.pathname;
+        expect(buttons(line)[0]).toBe("Abrir conversa");
+        await press("Abrir conversa");
+        await settle(2);
+        expect(opened).toEqual([[issue.number, { at: undefined }]]);
+        expect(router.state.location.pathname).toBe(before);
+        cleanup();
+      }
     });
   });
 });

@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 import type { Issue, IssueActivity, IssuePriority, IssueStatus, UnreadTask } from "../api/types";
 import { joinNames, namesText, timeAgo } from "./format";
 import { agentGrammar } from "./grammar";
-import { blockedText } from "./long-work";
+import { blockedText, workIsOver } from "./long-work";
 import { can } from "./permissions";
 import { shownSteps } from "./work";
 
@@ -295,3 +295,26 @@ export function conversationLine(i: Pick<Issue, "conversation">) {
 /** Its conversation is the one its background work goes on in, not another one of the task's own. */
 export const conversationIsWork = (i: Pick<Issue, "conversation" | "backgroundWork">) =>
   Boolean(i.backgroundWork && i.conversation?.channelId === i.backgroundWork.channelId);
+
+/**
+ * The tracked work a task's line in a chat speaks for (ADR 0335): its newest, unless that one ended and the agent is on
+ * the task again in a run that isn't tracked yet.
+ */
+export function lineWorkOf(i: Pick<Issue, "backgroundWork" | "work">) {
+  const tracked = i.backgroundWork;
+  if (!tracked) return null;
+  return workIsOver(tracked) && isWorking(i) && i.work?.runId !== tracked.runId ? null : tracked;
+}
+
+/**
+ * How the agent's run on a task stands while no work of it is tracked (a run is only after some minutes, or when its
+ * agent says so), in a tracked work's words. Null: nothing to say but the task's own stage.
+ */
+export function runLineOf({ work }: Pick<Issue, "work">) {
+  if (work?.state === "running") return { tone: "working", state: "work.handed.working" } as const;
+  if (work?.state === "waiting_approval") return { tone: "waiting", state: "work.handed.waitingApproval" } as const;
+  if (work?.state === "waiting_input") return { tone: "waiting", state: "work.handed.waiting" } as const;
+  if (work?.reason === "canceled") return { tone: "stopped", state: "work.handed.stopped" } as const;
+  if (work?.reason) return { tone: "failed", state: "work.handed.failed" } as const;
+  return null;
+}
