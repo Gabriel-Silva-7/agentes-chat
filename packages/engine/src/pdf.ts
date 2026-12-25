@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
 import { splitRow } from "@agenteschat/ui/markdown";
+import { withoutEmbedded } from "./format";
 import type { PdfImage } from "./office/pdf-images";
 import { parseTrueType, type TrueTypeFont } from "./ttf";
 
@@ -150,11 +151,15 @@ function charWidth(ch: string, font: FontKey): number {
 const textWidth = (text: string, font: FontKey, size: number) =>
   ([...text].reduce((w, ch) => w + charWidth(ch, font), 0) * size) / 1000;
 
-/** Inline Markdown: **bold**, *italic* / _italic_, `code`, [text](url), ![alt](src) (its alt text). */
+/**
+ * Inline Markdown: **bold**, *italic* / _italic_, `code`, [text](url), ![alt](src) (its alt text). A link's words and
+ * address are bounded, so a long run of "[" that nothing closes isn't read to its end from each of them.
+ */
 function inlineRuns(text: string, base: FontKey = "F1"): Run[] {
   const runs: Run[] = [];
   const re =
-    /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|(?<![\p{L}\p{M}\p{N}_])_[^_\s][^_]*_(?![\p{L}\p{M}\p{N}_])|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\))/gu;
+    /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|(?<![\p{L}\p{M}\p{N}_])_[^_\s][^_]*_(?![\p{L}\p{M}\p{N}_])|!\[[^\]]{0,1000}\]\([^)]{1,4000}\)|\[[^\]]{1,1000}\]\([^)]{1,4000}\))/gu;
+  text = withoutEmbedded(text);
   let last = 0;
   for (const m of text.matchAll(re)) {
     const token = m[0];

@@ -2993,7 +2993,7 @@ html:not([data-pointer]) .table-card__more:focus-visible {
 :root {
   --code-keyword: #7a3fd1;
   --code-string: #1f7a45;
-  --code-number: #b05a00;
+  --code-number: #ab5700;
   --code-function: #0b62c9;
 }
 [data-theme="dark"] {
@@ -7937,6 +7937,55 @@ html:not([data-pointer]) .izoom__stage:focus-visible {
 .file-view__doc {
   max-width: 72ch;
   margin: 0 auto;
+  overflow-wrap: anywhere;
+}
+/* A notebook's cells, a calendar's events and a contact file's people, one under another. */
+.file-view__cells {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+}
+.file-view__cells > img {
+  max-width: 100%;
+  height: auto;
+  align-self: start;
+}
+.file-view__card {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.file-view__card:last-child {
+  border-bottom: 0;
+}
+.file-view__card h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+  line-height: 22px;
+  font-weight: 600;
+}
+.file-view__card p {
+  margin: 0;
+  color: var(--ink-muted);
+  white-space: pre-wrap;
+}
+/* A scan's pages, each as wide as the viewer lets it be. */
+.file-view__pages {
+  gap: var(--space-4);
+}
+.file-view__pages > img {
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  background: #fff;
+}
+.file-view__font {
+  container-type: inline-size;
+  width: 100%;
+}
+.file-view__font p {
+  margin: 0 0 var(--space-6);
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 .file-view__text {
