@@ -9292,8 +9292,12 @@ export interface NotificationLatest {
   created?: Record<string, number>;
   /** `run_failed`: every run the row stands for, failed for one cause close together (`latest.reason`). */
   failures?: RunFailure[];
-  /** `run_failed` on a computer brain: the plan's name its cause names ("Claude"). */
+  /** `run_failed` on a computer brain: the plan's name its cause names ("Claude"); `routine_waiting_plan`: the plan's. */
   plan?: string;
+  /** `routine_waiting_plan`: when the plan's limit resets (ISO), when the plan said. */
+  resetsAt?: string;
+  /** `routine_waiting_plan`: the routines that wait, which `count` counts. */
+  routineIds?: string[];
   /** `plan_model_dropped`: the model the agent's turns run now. */
   nowModel?: string;
   /** `usage_limit`: the share of the person's limit used. */

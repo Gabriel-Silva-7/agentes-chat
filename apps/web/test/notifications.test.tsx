@@ -230,6 +230,26 @@ describe("Notificações", () => {
     expect(line("Resumo")).toBe("Esperando: a IA do agente não consegue rodar no computador");
   });
 
+  test("routines waiting on a plan: how many and when it comes back, its day when that isn't today", async () => {
+    const waiting = (id: string, count: number, resetsAt?: string) =>
+      notification({
+        id,
+        kind: "routine_waiting_plan",
+        actors: [{ type: "agent", id: ATLAS_ID }],
+        count,
+        source: { routineId: id, label: id },
+        latest: { title: id, plan: "Claude", resetsAt },
+      });
+    const week = new Date(Date.now() + 3 * 86_400_000);
+    const day = new Intl.DateTimeFormat("pt-BR", { weekday: "long" }).format(week).replace(/-feira$/, "");
+    await go(seed([waiting("Backup", 3, week.toISOString()), waiting("Resumo", 1), waiting("Notas", 2, ago(5))]));
+    const line = (id: string) => row(id).querySelector(".ib-row__line")?.textContent;
+    expect(line("Backup")).toStartWith(`3 rotinas esperam o Claude voltar ${day} às `);
+    // No reset known, or one already past: only that it waits.
+    expect(line("Resumo")).toBe("Atlas espera o plano renovar para rodar uma rotina");
+    expect(line("Notas")).toBe("Atlas espera o plano renovar para rodar uma rotina");
+  });
+
   test("a compact header: Marcar tudo como lido ends the title's row; the count and the filter share the next", async () => {
     await go();
     const head = document.querySelector(".ib-head") as HTMLElement;

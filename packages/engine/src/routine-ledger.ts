@@ -14,6 +14,7 @@ import {
   notifyRoutineScriptActive,
   resolveRoutineTrouble,
 } from "./notification-producers";
+import { settleRoutinePlanWaits } from "./notifications";
 import { enqueue } from "./outbox";
 import { lodiFor, lodiSwitches, saidKey, saidOnce } from "./right-hand-proactive";
 import { startGatheredRun } from "./routine-events";
@@ -453,6 +454,14 @@ export async function afterRoutineRunEnded(
         }).catch(() => {});
       }
       if (r?.active && r.failures >= ROUTINE_FATIGUE_LIMIT) await pauseRoutine(deps, r, "failing");
+    } else if (status === "missed" && ended.code === "waiting_plan_late" && !widget) {
+      // Its plan reset too late for its slot: told once, where its wait on the plan stayed in the inbox.
+      await notifyRoutineFailed(deps, {
+        orgId: ended.orgId,
+        routineId: ended.routineId,
+        streakKey: ended.routineRunId,
+        reason: ended.code,
+      }).catch(() => {});
     }
     if (
       ["failed", "canceled", "superseded", "missed"].includes(ended.status) &&
@@ -464,6 +473,9 @@ export async function afterRoutineRunEnded(
       await releaseHookCalls(deps, ended.routineRunId, ended);
     }
   } finally {
+    // One that gave way to the next slot leaves its routine waiting: that slot's run goes on from there.
+    if (ended.status !== "superseded")
+      await settleRoutinePlanWaits(deps, ended.orgId, ended.routineId, ended.line?.agentRunId).catch(() => {});
     await startGatheredRun(deps, ended.routineId).catch(() => false);
     await publishRoutineRuns(deps.pubsub, ended.orgId, ended.routineId);
   }

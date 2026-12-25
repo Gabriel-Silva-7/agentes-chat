@@ -32,6 +32,7 @@ export const strings: Partial<PushStrings> = {
   routineStalledBody: (c) => `Partirà quando ${c} sarà di nuovo attivo.`,
   routinesStalledTitle: (n) => `${n} routine aspettano il loro computer`,
   routinesStalledBody: (c) => `Partiranno quando ${c} sarà di nuovo attivo.`,
+  routinesWaitingPlanTitle: (n) => `${n} routine aspettano il rinnovo del loro piano`,
   routineWaitingPlanTitle: "Una routine aspetta il rinnovo del suo piano",
   routineWaitingPlanBody: "Partirà quando il piano si rinnova.",
   planResetUnknownTitle: (p) => `${p} non ha detto quando si azzera il limite`,

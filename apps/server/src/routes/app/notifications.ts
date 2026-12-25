@@ -155,8 +155,16 @@ const Notification = z
         .openapi({ description: "`run_failed`: every run the row stands for, failed for one cause close together." }),
       plan: z.string().optional().openapi({
         description:
-          "`run_failed` on a computer brain: the plan's name its cause names; `plan_lent`, `plan_model_dropped`: the plan's.",
+          "`run_failed` on a computer brain: the plan's name its cause names; `plan_lent`, `plan_model_dropped`, `routine_waiting_plan`: the plan's.",
       }),
+      resetsAt: z
+        .string()
+        .optional()
+        .openapi({ description: "`routine_waiting_plan`: when the plan's limit resets (ISO), when the plan said." }),
+      routineIds: z
+        .array(z.string())
+        .optional()
+        .openapi({ description: "`routine_waiting_plan`: the routines that wait, which `count` counts." }),
       nowModel: z.string().optional().openapi({
         description: "`plan_model_dropped`: the model the agent's turns run now (`title`: the one that left).",
       }),

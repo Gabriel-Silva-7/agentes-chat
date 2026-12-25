@@ -32,6 +32,7 @@ export const strings: Partial<PushStrings> = {
   routineStalledBody: (c) => `${c} 恢复后就会运行。`,
   routinesStalledTitle: (n) => `${n} 项例行工作在等它们的电脑`,
   routinesStalledBody: (c) => `${c} 恢复后就会运行。`,
+  routinesWaitingPlanTitle: (n) => `${n} 项例行工作在等套餐额度重置`,
   routineWaitingPlanTitle: "一项例行工作在等套餐额度重置",
   routineWaitingPlanBody: "套餐额度重置后就会运行。",
   planResetUnknownTitle: (p) => `${p} 没有说明额度何时重置`,

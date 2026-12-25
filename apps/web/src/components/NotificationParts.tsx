@@ -14,6 +14,7 @@ import {
   widgetNoticeOf,
   workspaceHeadline,
 } from "@agenteschat/client/lib/notifications";
+import { usageWhen } from "@agenteschat/client/lib/plan-usage";
 import type { Words } from "@agenteschat/client/lib/routine-view";
 import { teamWatchLine } from "@agenteschat/client/lib/team-watch";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
@@ -219,6 +220,7 @@ type WhatKey =
   | "routineStalled"
   | "agentUnreached"
   | "routineWaitingPlan"
+  | "routineWaitingPlanAt"
   | "planResetUnknown"
   | "catchUpClosed"
   | "catchUpClosedAsker"
@@ -395,8 +397,12 @@ export function Headline({
       });
     case "audience_narrowed":
       return k("audienceNarrowed", { name });
-    case "routine_waiting_plan":
-      return k("routineWaitingPlan", { name });
+    case "routine_waiting_plan": {
+      const { plan, resetsAt } = n.latest;
+      return plan && resetsAt && Date.parse(resetsAt) > Date.now()
+        ? k("routineWaitingPlanAt", { count: n.count, plan, when: usageWhen(t, i18n.language, resetsAt) })
+        : k("routineWaitingPlan", { name });
+    }
     case "plan_reset_unknown":
       return k("planResetUnknown", { name, plan: n.latest.title ?? "" });
     case "catch_up_closed":

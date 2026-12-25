@@ -34,6 +34,7 @@ export interface PushStrings {
   /** Two or more routines wait for the same computer: one push says how many. */
   routinesStalledTitle: (count: number) => string;
   routinesStalledBody: (computer: string) => string;
+  routinesWaitingPlanTitle: (count: number) => string;
   routineWaitingPlanTitle: string;
   routineWaitingPlanBody: string;
   planResetUnknownTitle: (plan: string) => string;
@@ -189,6 +190,7 @@ export const en: PushStrings = {
   routineStalledBody: (c) => `It runs when ${c} is back.`,
   routinesStalledTitle: (n) => `${n} routines are waiting for their computer`,
   routinesStalledBody: (c) => `They run when ${c} is back.`,
+  routinesWaitingPlanTitle: (n) => `${n} routines are waiting for their plan to reset`,
   routineWaitingPlanTitle: "A routine is waiting for its plan to reset",
   routineWaitingPlanBody: "It runs when the plan resets.",
   planResetUnknownTitle: (p) => `${p} didn't say when its limit resets`,

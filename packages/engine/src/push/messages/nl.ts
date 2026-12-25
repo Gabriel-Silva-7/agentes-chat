@@ -32,6 +32,7 @@ export const strings: Partial<PushStrings> = {
   routineStalledBody: (c) => `Hij draait zodra ${c} terug is.`,
   routinesStalledTitle: (n) => `${n} routines wachten op hun computer`,
   routinesStalledBody: (c) => `Ze draaien zodra ${c} terug is.`,
+  routinesWaitingPlanTitle: (n) => `${n} routines wachten tot het abonnement weer vrij is`,
   routineWaitingPlanTitle: "Een routine wacht tot het abonnement weer vrij is",
   routineWaitingPlanBody: "Hij draait zodra de limiet van het abonnement is gereset.",
   planResetUnknownTitle: (p) => `${p} zei niet wanneer de limiet wordt gereset`,

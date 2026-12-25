@@ -32,6 +32,7 @@ export const strings: Partial<PushStrings> = {
   routineStalledBody: (c) => `Rutinitas ini berjalan saat ${c} kembali.`,
   routinesStalledTitle: (n) => `${n} rutinitas menunggu komputernya`,
   routinesStalledBody: (c) => `Rutinitas ini berjalan saat ${c} kembali.`,
+  routinesWaitingPlanTitle: (n) => `${n} rutinitas menunggu paketnya diperbarui`,
   routineWaitingPlanTitle: "Sebuah rutinitas menunggu paketnya diperbarui",
   routineWaitingPlanBody: "Rutinitas ini berjalan saat paketnya diperbarui.",
   planResetUnknownTitle: (p) => `${p} tidak bilang kapan batasnya diperbarui`,

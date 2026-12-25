@@ -31,6 +31,7 @@ export const ptBR: PushStrings = {
   routineStalledBody: (c) => `Ela roda quando ${c} voltar.`,
   routinesStalledTitle: (n) => `${n} rotinas estão esperando o computador`,
   routinesStalledBody: (c) => `Elas rodam quando ${c} voltar.`,
+  routinesWaitingPlanTitle: (n) => `${n} rotinas estão esperando o plano renovar`,
   routineWaitingPlanTitle: "Uma rotina está esperando o plano renovar",
   routineWaitingPlanBody: "Ela roda quando ele renovar.",
   planResetUnknownTitle: (p) => `O ${p} não disse quando o limite renova`,

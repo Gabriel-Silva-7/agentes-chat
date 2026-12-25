@@ -32,6 +32,7 @@ export const strings: Partial<PushStrings> = {
   routineStalledBody: (c) => `컴퓨터 ${c}에 다시 연결되면 실행돼요.`,
   routinesStalledTitle: (n) => `루틴 ${n}개가 컴퓨터를 기다리고 있어요`,
   routinesStalledBody: (c) => `컴퓨터 ${c}에 다시 연결되면 실행돼요.`,
+  routinesWaitingPlanTitle: (n) => `루틴 ${n}개가 요금제 한도 초기화를 기다리고 있어요`,
   routineWaitingPlanTitle: "루틴이 요금제 한도 초기화를 기다리고 있어요",
   routineWaitingPlanBody: "한도가 초기화되면 실행돼요.",
   planResetUnknownTitle: (p) => `${p}: 한도 초기화 시점을 알 수 없어요`,

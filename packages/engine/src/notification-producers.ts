@@ -34,6 +34,7 @@ import {
   unaskedGroup,
 } from "./notifications";
 import { maySql, type RolePermission } from "./permissions";
+import { routinePlanWaitGroup } from "./routine-plan-waits";
 import { replyThreadOf } from "./runs";
 import { secretLabelOf } from "./secrets";
 import { adminChannelSql, fileConversationReaderSql, taskReadersAmong } from "./task-access";
@@ -1111,23 +1112,41 @@ export async function notifyRoutineStalled(
 }
 
 /**
- * A routine's run waits for its agent's plan to reset: its creator and the agent's owner hear it once per
- * outage (`outageKey`, as `notifyRoutineStalled`). Resolved by the next good run.
+ * A routine's run waits for its agent's plan to reset: its creator and the agent's owner hear it in one row per plan
+ * sign-in, whatever routine parks on it, counting the routines (no row per routine: a plan at its limit parks every
+ * one that fires). A routine the row already lists says nothing new: its next slot took the parked one's place, or the
+ * plan refused it again. Nor does one in a row the person marked done, until it really runs again. A known reset stays
+ * in the inbox until it is overdue (`ROUTINE_PLAN_LATE_MS`). `settleRoutinePlanWaits` ends it.
  */
 export async function notifyRoutineWaitingPlan(
   deps: NotificationDeps,
-  input: { orgId: string; routineId: string; outageKey: string },
+  input: { orgId: string; routineId: string; waitKey: string; plan: string; resetsAt?: string },
 ) {
   const r = await routineAudience(deps, input.orgId, input.routineId);
   if (!r || r.draft) return;
+  const { notifications } = schema;
+  const groupKey = routinePlanWaitGroup(input.waitKey);
+  const dismissed = await deps.db
+    .select({ userId: notifications.userId })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.orgId, input.orgId),
+        eq(notifications.groupKey, groupKey),
+        eq(notifications.doneByUser, true),
+        isNotNull(notifications.doneAt),
+        sql`${notifications.latest}->'routineIds' ? ${input.routineId}`,
+        sql`not exists (select 1 from routine_runs rr where rr.routine_id = ${input.routineId} and rr.status in ('reported', 'silent', 'failed') and rr.finished_at > ${notifications.doneAt})`,
+      ),
+    );
   await notify(deps, {
     orgId: input.orgId,
-    userIds: [r.creator, ...r.owners],
+    userIds: [r.creator, ...r.owners].filter((u) => !dismissed.some((d) => d.userId === u)),
     kind: "routine_waiting_plan",
-    groupKey: `routine_waiting_plan:${input.routineId}:${input.outageKey}`,
+    groupKey,
     actor: agent(r.agentId),
     source: { routineId: input.routineId, label: r.name },
-    latest: { title: r.name },
+    latest: { title: r.name, plan: input.plan, resetsAt: input.resetsAt, routineIds: [input.routineId] },
   });
 }
 
@@ -1412,7 +1431,6 @@ export async function resolveRunFailed(
 export async function resolveRoutineTrouble(deps: NotificationDeps, orgId: string, routineId: string) {
   await resolveNotifications(deps, orgId, { groupKeyPrefix: `routine_failed:${routineId}:` });
   await resolveNotifications(deps, orgId, { groupKeyPrefix: `routine_stalled:${routineId}:` });
-  await resolveNotifications(deps, orgId, { groupKeyPrefix: `routine_waiting_plan:${routineId}:` });
 }
 
 /** A person resumed or took over a routine: its pause notifications are done. */

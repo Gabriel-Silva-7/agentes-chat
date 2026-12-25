@@ -32,6 +32,7 @@ export const strings: Partial<PushStrings> = {
   routineStalledBody: (c) => `${c} geri geldiğinde çalışacak.`,
   routinesStalledTitle: (n) => `${n} rutin bilgisayarını bekliyor`,
   routinesStalledBody: (c) => `${c} geri geldiğinde çalışacaklar.`,
+  routinesWaitingPlanTitle: (n) => `${n} rutin planının yenilenmesini bekliyor`,
   routineWaitingPlanTitle: "Bir rutin planının yenilenmesini bekliyor",
   routineWaitingPlanBody: "Plan yenilendiğinde çalışacak.",
   planResetUnknownTitle: (p) => `${p}, limitin ne zaman yenileneceğini söylemedi`,
