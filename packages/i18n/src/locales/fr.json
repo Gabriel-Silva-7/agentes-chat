@@ -6793,6 +6793,8 @@
       "browserProfileRequest": "<b>{{name}}</b> demande un profil de navigateur de plus pour <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> a pris le contrôle de l'écran de l'ordinateur de <b>{{agent}}</b>",
       "planLent": "<b>{{name}}</b> a connecté votre forfait {{plan}} à <b>{{agent}}</b>",
+      "planNearWeekly": "<b>{{plan}}</b> a utilisé {{percent}} % de sa limite hebdomadaire",
+      "planNearMonthly": "<b>{{plan}}</b> a utilisé {{percent}} % de sa limite mensuelle",
       "planServes": "Votre {{plan}} sert désormais tout le workspace",
       "planModelDropped": "{{model}} a quitté {{plan}}. <b>{{name}}</b> utilise {{runs}} jusqu’à ce que tu choisisses un autre modèle.",
       "audienceNarrowed": "Vous êtes désormais seul à pouvoir parler à <b>{{name}}</b> : le forfait d'une autre personne lui a été retiré, et le vôtre ne répond qu'à vous.",

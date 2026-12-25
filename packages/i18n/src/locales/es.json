@@ -6787,6 +6787,8 @@
       "browserProfileRequest": "<b>{{name}}</b> pide un perfil de navegador más para <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> tomó el control de la pantalla del computador de <b>{{agent}}</b>",
       "planLent": "<b>{{name}}</b> conectó tu plan de {{plan}} a <b>{{agent}}</b>",
+      "planNearWeekly": "<b>{{plan}}</b> usó el {{percent}} % de su límite semanal",
+      "planNearMonthly": "<b>{{plan}}</b> usó el {{percent}} % de su límite mensual",
       "planServes": "Tu {{plan}} ahora atiende a todo el workspace",
       "planModelDropped": "{{model}} salió de {{plan}}. <b>{{name}}</b> usa {{runs}} hasta que elijas otro modelo.",
       "audienceNarrowed": "Ahora solo tú puedes hablar con <b>{{name}}</b>: el plan de otra persona dejó de usarse y el tuyo solo te responde a ti.",

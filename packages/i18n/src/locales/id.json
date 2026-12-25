@@ -6329,6 +6329,8 @@
       "browserProfileRequest": "<b>{{name}}</b> meminta satu profil browser lagi untuk <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> mengambil alih layar komputer <b>{{agent}}</b>",
       "planLent": "<b>{{name}}</b> menghubungkan paket {{plan}} kamu ke <b>{{agent}}</b>",
+      "planNearWeekly": "<b>{{plan}}</b> sudah memakai {{percent}}% dari batas mingguannya",
+      "planNearMonthly": "<b>{{plan}}</b> sudah memakai {{percent}}% dari batas bulanannya",
       "planServes": "{{plan}} kamu sekarang melayani seluruh workspace",
       "planModelDropped": "{{model}} keluar dari {{plan}}. <b>{{name}}</b> memakai {{runs}} sampai kamu memilih model lain.",
       "audienceNarrowed": "Sekarang hanya kamu yang bisa bicara dengan <b>{{name}}</b>: paket milik orang lain sudah dilepas, dan paketmu sendiri hanya menjawab kamu.",

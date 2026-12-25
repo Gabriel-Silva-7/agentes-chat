@@ -1003,6 +1003,7 @@
       "plan_lent_female_other": "{{names}} hebben je {{plan}}-abonnement aan {{agent}} gekoppeld",
       "plan_serves_one": "Je {{plan}} bedient nu de hele workspace",
       "plan_serves_other": "Je {{plan}} bedient nu de hele workspace",
+      "plan_near_limit": "{{plan}} heeft {{percent}}% van de limiet gebruikt",
       "plan_model_dropped_one": "{{model}} is uit {{plan}} gehaald. {{names}} gebruikt voorlopig {{runs}}",
       "plan_model_dropped_other": "{{model}} is uit {{plan}} gehaald. {{names}} gebruikt voorlopig {{runs}}",
       "audience_narrowed_one": "Alleen jij kunt nu met {{names}} praten: het abonnement van iemand anders is weg",

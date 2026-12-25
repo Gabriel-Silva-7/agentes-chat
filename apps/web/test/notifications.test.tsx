@@ -1107,6 +1107,44 @@ describe("someone gave an agent the person's plan (ADR 0059 §3)", () => {
   });
 });
 
+describe("a plan almost at its weekly or monthly limit", () => {
+  test("which plan, how much of which limit and when it resets; Abrir goes to the person's AI accounts", async () => {
+    const near = (id: string, latest: object) =>
+      notification({ id, kind: "plan_near_limit", source: { accountId: "acct_ana" }, latest, updatedAt: ago(3) });
+    const soon = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    const { router } = await go(
+      seed([
+        near("n-week", {
+          plan: "ana@example.com · Max",
+          provider: "claude_code",
+          percent: 90,
+          window: "seven_day",
+          resetsAt: soon,
+        }),
+        near("n-opus", { plan: "Claude", percent: 92, window: "seven_day_opus", resetsAt: soon }),
+        near("n-month", { plan: "Cursor", provider: "cursor", percent: 91, window: "monthly", resetsAt: ago(5) }),
+      ]),
+    );
+    const said = (id: string) => ["line", "sub"].map((p) => row(id).querySelector(`.ib-row__${p}`)?.textContent);
+    const day = new Intl.DateTimeFormat("pt-BR", { weekday: "short" }).format(new Date(soon)).replace(".", "");
+    const [line, sub] = said("n-week");
+    expect(line).toBe("ana@example.com · Max usou 90% do limite semanal");
+    expect(sub).toStartWith(`Renova ${day} às `);
+    expect(said("n-opus")[1]).toStartWith(`Opus · Renova ${day} às `);
+    // Already renewed: nothing promises it again.
+    expect(said("n-month")).toEqual(["Cursor usou 91% do limite mensal", undefined]);
+    expect(row("n-month").querySelector(".ac-brand")?.getAttribute("data-mark")).toBe("cursor");
+    // Nobody is behind it: its own words name it to a screen reader, never an empty label, and say it is unread.
+    expect(row("n-week").getAttribute("aria-label")).toBeNull();
+    expect(row("n-week").querySelector(".ac-visually-hidden")?.textContent).toBe("Não lida");
+    await open("n-week");
+    await click(within(read()).getByRole("button", { name: "Abrir" }));
+    await settle(8);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/usage`);
+    expect(router.state.location.search).toMatchObject({ tab: "accounts" });
+  });
+});
+
 describe("an agent's model left its plan's list", () => {
   test("which model, which plan, what runs now; Escolher outro modelo opens the agent's Quem pensa on its model", async () => {
     const dropped = notification({

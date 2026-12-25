@@ -16088,6 +16088,12 @@
   "notifications.what.planLent": {
     "value": "<b>{{name}}</b> connected your {{plan}} plan to <b>{{agent}}</b>"
   },
+  "notifications.what.planNearWeekly": {
+    "value": "<b>{{plan}}</b> used {{percent}}% of its weekly limit"
+  },
+  "notifications.what.planNearMonthly": {
+    "value": "<b>{{plan}}</b> used {{percent}}% of its monthly limit"
+  },
   "notifications.what.planServes": {
     "value": "Your {{plan}} now serves the whole workspace"
   },

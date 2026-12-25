@@ -155,12 +155,23 @@ const Notification = z
         .openapi({ description: "`run_failed`: every run the row stands for, failed for one cause close together." }),
       plan: z.string().optional().openapi({
         description:
-          "`run_failed` on a computer brain: the plan's name its cause names; `plan_lent`, `plan_model_dropped`, `routine_waiting_plan`: the plan's.",
+          "`run_failed` on a computer brain: the plan's name its cause names; `plan_lent`, `plan_model_dropped`, `plan_near_limit`, `routine_waiting_plan`: the plan's.",
       }),
-      resetsAt: z
+      resetsAt: z.string().optional().openapi({
+        description:
+          "`routine_waiting_plan`, `plan_near_limit`: when the plan's limit resets (ISO), when the plan said.",
+      }),
+      provider: z
         .string()
         .optional()
-        .openapi({ description: "`routine_waiting_plan`: when the plan's limit resets (ISO), when the plan said." }),
+        .openapi({ description: "`plan_near_limit`: its coding plan's id, else its CLI's (`zai`, `claude_code`)." }),
+      window: z.string().optional().openapi({
+        description:
+          "`plan_near_limit`: the limit almost full (`seven_day`, `seven_day_opus`, `seven_day_sonnet`, `monthly`).",
+      }),
+      percent: z.number().optional().openapi({
+        description: "`usage_limit`: the share of the person's limit used; `plan_near_limit`: of the plan's.",
+      }),
       routineIds: z
         .array(z.string())
         .optional()

@@ -209,6 +209,13 @@ export const NOTIFICATION_KINDS = [
    */
   "plan_model_dropped",
   /**
+   * A plan's weekly or monthly limit is almost full (`noticePlanNearLimit`): who connected it, once per limit and
+   * renewal, the plan's name in `latest.plan`, its mark in `latest.provider`, and `latest.percent`, `latest.window` and
+   * `latest.resetsAt`. Inbox only, opening their AI accounts; done once that limit has room again, its reset passed or
+   * the plan is gone (`settlePlanNearLimits`).
+   */
+  "plan_near_limit",
+  /**
    * An agent lost the plan someone else gave it (it left the computer, or its owner took it back) and thinks with its
    * owner's own sign-in again, which answers only its owner (ADR 0059 §3), so who may talk to it narrowed to its owner:
    * the agent's owner, one row per agent while unread (`audienceNarrowedGroup`), the agent as actor, `source.agentId`
@@ -432,7 +439,7 @@ export interface NotificationSource {
   widgetId?: string;
   /** A skill of the library (`skill_update`). */
   skillId?: string;
-  /** A plan's account (`plan_lent`). */
+  /** A plan's account (`plan_lent`, `plan_near_limit`). */
   accountId?: string;
   /**
    * `device.join_request`: the computer asking to join (`POST …/devices/requests/{id}/approve`);
@@ -529,16 +536,20 @@ export interface NotificationLatest {
   failures?: RunFailure[];
   /**
    * `run_failed` on a computer brain: the plan's name its cause may name ("the Claude account was signed out");
-   * `routine_waiting_plan`: the plan its routines wait for.
+   * `routine_waiting_plan`: the plan its routines wait for; `plan_near_limit`: the plan.
    */
   plan?: string;
-  /** `routine_waiting_plan`: when the plan's limit resets (ISO), when the plan said. */
+  /** `routine_waiting_plan`, `plan_near_limit`: when the plan's limit resets (ISO), when the plan said. */
   resetsAt?: string;
+  /** `plan_near_limit`: its coding plan's id, else its CLI's, for its mark. */
+  provider?: string;
+  /** `plan_near_limit`: the limit almost full (`PlanWindowKind`). */
+  window?: string;
   /** `routine_waiting_plan`: the routines that wait on it, which `count` counts. */
   routineIds?: string[];
   /** `plan_model_dropped`: the model the agent's turns run now. */
   nowModel?: string;
-  /** `usage_limit`: the share of the person's limit used. */
+  /** `usage_limit`: the share of the person's limit used; `plan_near_limit`: of the plan's. */
   percent?: number;
   /** `usage_limit` to who decides: the limit, what "Aumentar" raises it to, where it comes from, this month's requests. */
   limitUsd?: number;
@@ -850,7 +861,20 @@ async function writeNotice(db: Executor, input: NotifyInput, userId: string, now
 
   if (!MERGING.has(input.kind)) {
     // One row per event: the same key again (a retried job) changes nothing.
-    const [seen] = await db.select({ id: notifications.id }).from(notifications).where(sameGroup).limit(1);
+    const [seen] = await db
+      .select({ id: notifications.id, doneAt: notifications.doneAt, doneByUser: notifications.doneByUser })
+      .from(notifications)
+      .where(sameGroup)
+      .limit(1);
+    if (seen?.doneAt && !seen.doneByUser && input.kind === "plan_near_limit") {
+      // A limit that had room again and filled once more: the row comes back as its person left it, read or not.
+      const [back] = await db
+        .update(notifications)
+        .set({ source, latest, doneAt: null, updatedAt: now })
+        .where(eq(notifications.id, seen.id))
+        .returning();
+      return back ? { row: back, news: true } : null;
+    }
     if (seen && input.kind === "call_missed") {
       // Except a call missed again, which says so once per ring missed: its one line is news again.
       const [again] = await db

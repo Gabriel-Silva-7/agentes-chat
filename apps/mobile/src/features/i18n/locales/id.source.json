@@ -2420,6 +2420,9 @@
       "other": "Your {{plan}} now serves the whole workspace"
     }
   },
+  "activity.kind.plan_near_limit": {
+    "value": "{{plan}} used {{percent}}% of its limit"
+  },
   "activity.kind.plan_model_dropped": {
     "value": {
       "one": "{{model}} left {{plan}}. {{names}} is using {{runs}} for now",

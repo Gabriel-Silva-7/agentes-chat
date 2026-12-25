@@ -1155,6 +1155,7 @@
       "plan_serves_few": "Ваш {{plan}} теперь работает на весь workspace",
       "plan_serves_many": "Ваш {{plan}} теперь работает на весь workspace",
       "plan_serves_other": "Ваш {{plan}} теперь работает на весь workspace",
+      "plan_near_limit": "{{plan}}: использовано {{percent}}% лимита",
       "plan_model_dropped_one": "{{model}} больше нет в {{plan}}. {{names}} пока использует {{runs}}",
       "plan_model_dropped_few": "{{model}} больше нет в {{plan}}. {{names}} пока использует {{runs}}",
       "plan_model_dropped_many": "{{model}} больше нет в {{plan}}. {{names}} пока использует {{runs}}",

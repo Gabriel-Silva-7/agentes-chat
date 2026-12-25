@@ -629,8 +629,10 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   // Only its owner talks to the agent now that someone else's plan left it: its page, on "Quem pode falar".
   if (n.kind === "audience_narrowed" && s.agentId)
     return { to: "/org/$orgId/agents/$agentId", params: { agentId: s.agentId }, search: { sec: "audience" } };
-  // Someone gave an agent the person's plan: IA e uso, where their plans and the agents on them are.
-  if (n.kind === "plan_lent" || n.kind === "plan_serves") return aiAndUsage({ tab: "accounts" });
+  // Someone gave an agent the person's plan, or it is almost at its limit: IA e uso, where their plans and the agents
+  // on them are.
+  if (n.kind === "plan_lent" || n.kind === "plan_serves" || n.kind === "plan_near_limit")
+    return aiAndUsage({ tab: "accounts" });
   // An update of a skill from its link: the skill, in Skills.
   if (n.kind === "skill_update")
     return {

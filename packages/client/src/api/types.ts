@@ -9080,6 +9080,11 @@ export type NotificationKind =
    */
   | "plan_model_dropped"
   /**
+   * A plan the person connected is almost at its weekly or monthly limit, once per limit and renewal: `latest.plan`,
+   * `latest.provider`, `latest.percent`, `latest.window`, `latest.resetsAt`. Opens their AI accounts.
+   */
+  | "plan_near_limit"
+  /**
    * Someone else's plan left an agent and its owner's own sign-in answers only them, so only its owner talks to it now
    * (the agent's owner, one per agent while unread). `source.agentId` and its name in `source.label`.
    */
@@ -9244,7 +9249,7 @@ export interface NotificationSource {
   routineId?: string;
   /** `skill_update`: the skill. */
   skillId?: string;
-  /** `plan_lent`: the plan's account. */
+  /** `plan_lent`, `plan_near_limit`: the plan's account. */
   accountId?: string;
   /** `machine_connected`: the computer. */
   machineId?: string;
@@ -9333,15 +9338,19 @@ export interface NotificationLatest {
   created?: Record<string, number>;
   /** `run_failed`: every run the row stands for, failed for one cause close together (`latest.reason`). */
   failures?: RunFailure[];
-  /** `run_failed` on a computer brain: the plan's name its cause names ("Claude"); `routine_waiting_plan`: the plan's. */
+  /** `run_failed` on a computer brain: the plan's name its cause names ("Claude"); `routine_waiting_plan`, `plan_near_limit`: the plan's. */
   plan?: string;
-  /** `routine_waiting_plan`: when the plan's limit resets (ISO), when the plan said. */
+  /** `routine_waiting_plan`, `plan_near_limit`: when the plan's limit resets (ISO), when the plan said. */
   resetsAt?: string;
+  /** `plan_near_limit`: its coding plan's id, else its CLI's (`zai`, `claude_code`), for its mark. */
+  provider?: string;
+  /** `plan_near_limit`: the limit almost full (`seven_day`, `seven_day_opus`, `seven_day_sonnet`, `monthly`). */
+  window?: string;
   /** `routine_waiting_plan`: the routines that wait, which `count` counts. */
   routineIds?: string[];
   /** `plan_model_dropped`: the model the agent's turns run now. */
   nowModel?: string;
-  /** `usage_limit`: the share of the person's limit used. */
+  /** `usage_limit`: the share of the person's limit used; `plan_near_limit`: of the plan's. */
   percent?: number;
   /** `usage_limit` to who decides: the limit, the raise offered, where the limit comes from, this month's requests. */
   limitUsd?: number;

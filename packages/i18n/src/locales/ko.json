@@ -6307,6 +6307,8 @@
       "browserProfileRequest": "<b>{{name}}</b> 님이 <b>{{agent}}</b>의 브라우저 프로필을 하나 더 요청해요",
       "desktopTaken": "<b>{{name}}</b> 님이 <b>{{agent}}</b>의 컴퓨터 화면 제어를 넘겨받았어요",
       "planLent": "<b>{{name}}</b> 님이 내 {{plan}} 플랜을 <b>{{agent}}</b>에 연결했어요",
+      "planNearWeekly": "<b>{{plan}}</b>이(가) 주간 한도의 {{percent}}%를 사용했어요",
+      "planNearMonthly": "<b>{{plan}}</b>이(가) 월간 한도의 {{percent}}%를 사용했어요",
       "planServes": "내 {{plan}}이(가) 이제 workspace 전체를 지원해요",
       "planModelDropped": "{{model}} 모델이 {{plan}}에서 빠졌어요. 다른 모델을 고를 때까지 <b>{{name}}</b>은(는) {{runs}}을(를) 써요.",
       "audienceNarrowed": "이제 <b>{{name}}</b>와 대화할 수 있는 사람은 나뿐이에요. 다른 사람의 플랜이 빠졌고, 내 플랜은 나에게만 응답해요.",

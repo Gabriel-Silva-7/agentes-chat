@@ -7134,6 +7134,9 @@ export const ptBR = {
       /** The agent's model left its plan's list (`plan_model_dropped`): `runs` the model it uses now. */
       planModelDropped:
         "O {{model}} saiu do {{plan}}. <b>{{name}}</b> está usando o {{runs}} até você escolher outro modelo.",
+      /** A plan almost at its limit (`plan_near_limit`): `plan` the account's name ("ana@example.com · Max"). */
+      planNearWeekly: "<b>{{plan}}</b> usou {{percent}}% do limite semanal",
+      planNearMonthly: "<b>{{plan}}</b> usou {{percent}}% do limite mensal",
       /** Someone else's plan left the agent (`audience_narrowed`): its owner's own plan answers only them. */
       audienceNarrowed:
         "Só você fala com <b>{{name}}</b> agora: o plano de outra pessoa saiu, e o seu só responde a você.",

@@ -927,6 +927,7 @@
       "plan_lent_other": "{{names}}があなたの {{plan}} プランを{{agent}}に接続しました",
       "plan_lent_female_other": "{{names}}があなたの {{plan}} プランを{{agent}}に接続しました",
       "plan_serves_other": "あなたの{{plan}}は workspace 全体で使えるようになりました",
+      "plan_near_limit": "{{plan}}が上限の{{percent}}%を使いました",
       "plan_model_dropped_other": "{{model}}が{{plan}}から外れました。{{names}}は当面{{runs}}を使います",
       "audience_narrowed_other": "{{names}} と話せるのは今はあなただけです。ほかの人のプランが外れました",
       "computer_disk_full_other": "コンピューターのディスクがほぼいっぱいです",

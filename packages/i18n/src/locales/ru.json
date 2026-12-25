@@ -7052,6 +7052,8 @@
       "browserProfileRequest": "<b>{{name}}</b> просит ещё один профиль браузера для <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> взял(а) управление экраном компьютера <b>{{agent}}</b>",
       "planLent": "<b>{{name}}</b> подключил(а) ваш план {{plan}} к агенту <b>{{agent}}</b>",
+      "planNearWeekly": "<b>{{plan}}</b>: использовано {{percent}}% недельного лимита",
+      "planNearMonthly": "<b>{{plan}}</b>: использовано {{percent}}% месячного лимита",
       "planServes": "Ваш {{plan}} теперь работает на весь workspace",
       "planModelDropped": "{{model}} больше нет в {{plan}}. <b>{{name}}</b> использует {{runs}}, пока вы не выберете другую модель.",
       "audienceNarrowed": "Теперь только вы можете говорить с <b>{{name}}</b>: план другого человека отключён, а ваш отвечает только вам.",

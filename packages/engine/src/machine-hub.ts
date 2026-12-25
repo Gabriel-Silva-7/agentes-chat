@@ -92,6 +92,7 @@ import {
   accountsToRemove,
   forgetRemovedAccount,
   type MachineAccountRef,
+  ownNearLimit,
   ownUsageSwitched,
   storeOwnUsage,
   syncMachineAccounts,
@@ -1424,6 +1425,7 @@ export function createMachineHub(deps: MachineHubDeps) {
     await onManagedMachineHello({ db, pubsub, readyEmail }, machine).catch((error) =>
       deps.log?.warn("managed machine hello failed", { machineId: machine.id, error: String(error) }),
     );
+    await ownNearLimit({ db, pubsub }, machine, machine.executors?.ownUsage ?? {}, ownUsage);
     if (frame.browser?.chromeMissing && !machine.executors?.browser?.chromeMissing) {
       await chromeWentMissing({ ...machine, os: frame.os }, frame.access?.tools.browser === true).catch((error) =>
         deps.log?.warn("missing Chrome notice failed", { machineId: machine.id, error: String(error) }),

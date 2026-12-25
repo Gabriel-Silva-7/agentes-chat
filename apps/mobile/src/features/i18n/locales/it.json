@@ -1079,6 +1079,7 @@
       "plan_serves_one": "Il tuo {{plan}} ora serve tutto il workspace",
       "plan_serves_many": "Il tuo {{plan}} ora serve tutto il workspace",
       "plan_serves_other": "Il tuo {{plan}} ora serve tutto il workspace",
+      "plan_near_limit": "{{plan}} ha usato il {{percent}}% del suo limite",
       "plan_model_dropped_one": "{{model}} è uscito da {{plan}}. {{names}} usa {{runs}} per ora",
       "plan_model_dropped_many": "{{model}} è uscito da {{plan}}. {{names}} usa {{runs}} per ora",
       "plan_model_dropped_other": "{{model}} è uscito da {{plan}}. {{names}} usa {{runs}} per ora",
