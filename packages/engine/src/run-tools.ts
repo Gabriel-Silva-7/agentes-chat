@@ -1455,7 +1455,8 @@ export async function suspendRunForTool(
       // Asked in a turn still running: a decision before it ends resumes the run only once it ends.
       inTurn: true,
       ...(gated.type === "approval" ? { approvalId: gated.approval.id } : {}),
-      ...(questionId ? { questionId, askedAt: Date.now() } : {}),
+      askedAt: Date.now(),
+      ...(questionId ? { questionId } : {}),
       ...(gated.type === "question" && gated.kind === "coding" ? { codingLaunch: gated.launch } : {}),
       ...(gated.type === "secret" ? { secretRequestId: gated.requestId } : {}),
       ...(gated.type === "wait" ? { waitId: gated.id } : {}),

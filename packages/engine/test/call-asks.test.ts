@@ -150,7 +150,8 @@ test("work asked out loud wakes the agent's own run for who said it, and nothing
   expect(notice.kind).toBe("call_ask");
   expect(notice.refs).toMatchObject({ personId: f.owner.id, callId: call.id, words: "And what is our MRR now?" });
   expect(notice.text).toContain('asked you this out loud just now: "And what is our MRR now?"');
-  expect(notice.text).toContain("What to do: Look up the current MRR");
+  // The voice may have misread it: their words decide, and nothing of its reading is an order.
+  expect(notice.text).toContain("What your voice made of it: Look up the current MRR\nIt may have a detail wrong");
   expect(notice.text).toContain("[1:01] ");
   expect(notice.text).toContain(": Did the deploy go out?");
   expect(notice.text).toContain(CALL_ASK_GUIDANCE);
@@ -1219,6 +1220,11 @@ test("told to stop, an agent stops what it was asked in the call: nothing else o
   expect(after).toHaveLength(1);
   expect(after[0]?.status).toBe("canceled");
   expect(after[0]?.pendingMessageIds).toEqual([]);
+  // What they ask for in its place is work of its own.
+  const instead = await ask("Compare the two budgets");
+  expect(await runs()).toHaveLength(2);
+  expect((await runs()).find((r) => r.triggerMessageId === instead.messageId)?.status).toBe("queued");
+  await stop(f.owner.id);
   // What a member asked is theirs to stop, and only in this call: its work for another one goes on.
   const other = await callWithAgent("asks-stop-other");
   await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: other.room.id, userId: bia.id });
@@ -1576,6 +1582,11 @@ test("a second ask to an agent already at work is handed to its turn live, as a 
   expect(steered).toEqual([expect.objectContaining({ type: "run.steer", runId: run.id, messageId: second })]);
   expect(await runsIn(room.id)).toHaveLength(1);
   expect(first).not.toBe(second);
+  const [notice] = await f.db.select().from(schema.messages).where(eq(schema.messages.id, second));
+  const read = (notice?.meta.notice as { text: string } | undefined)?.text;
+  expect(read).toContain("Not that one, the newer one");
+  expect(read).toMatch(/changes or corrects something they asked you before in this call.* takes that one's place/);
+  expect(read).toContain("If it is something else, do both");
   await endCall(calls, call.id, "empty");
 });
 
