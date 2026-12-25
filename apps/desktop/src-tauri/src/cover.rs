@@ -29,6 +29,10 @@ const SKY: Color = Color(10, 63, 156, 255);
 /// Written when the window opens, removed when the site paints: still there at the next opening, the last one
 /// never painted. It holds how that opening drew (graphics.rs `marker`), and whether its page arrived.
 pub const PENDING_FILE: &str = "page-pending";
+/// An opening on the graphics card that lasted this long wasn't refused by the compositor: that ends the app within a
+/// second or two of its first window.
+#[cfg(target_os = "linux")]
+const STARTED: Duration = Duration::from_secs(5);
 /// The marker is removed (`page_ready`) and moved on (`site_loaded`) from different threads.
 static MARKER: Mutex<()> = Mutex::new(());
 
@@ -76,7 +80,7 @@ impl Shown {
     /// Not with the app layer over it (`layered`), where it can't paint whatever it was drawn with.
     fn showing(&mut self, marker: &'static str, layered: bool) -> Option<&'static str> {
         let arrived = std::mem::take(&mut self.arrived) && !layered;
-        let loaded = arrived && marker == crate::graphics::GPU_LOADING;
+        let loaded = arrived && matches!(marker, crate::graphics::GPU_LOADING | crate::graphics::GPU_STARTING);
         std::mem::take(&mut self.mark_when_shown).then_some(if loaded { crate::graphics::GPU_LOADED } else { marker })
     }
 
@@ -333,8 +337,9 @@ pub fn page_ready(
 pub fn site_loaded(app: &AppHandle, page: &tauri::WebviewWindow) {
     #[cfg(target_os = "linux")]
     {
+        use crate::graphics::{GPU_LOADING, GPU_STARTING};
         fn loading(path: &std::path::Path) -> bool {
-            std::fs::read_to_string(path).is_ok_and(|m| m == crate::graphics::GPU_LOADING)
+            std::fs::read_to_string(path).is_ok_and(|m| m == GPU_LOADING || m == GPU_STARTING)
         }
         there_unseen(app, true);
         let Some(path) = pending_path(app) else { return };
@@ -425,7 +430,7 @@ pub fn opening(app: &AppHandle, shown: bool) {
         clear_http_cache(app, move || load_again(&handle));
     }
     if shown {
-        mark(&path, crate::graphics::marker());
+        mark(app, &path, crate::graphics::marker());
     } else {
         // The last opening's mark did its work above: left there, every login would clear the cache until a window shows.
         let _ = std::fs::remove_file(&path);
@@ -433,11 +438,33 @@ pub fn opening(app: &AppHandle, shown: bool) {
     }
 }
 
-fn mark(path: &std::path::Path, marker: &str) {
+/// Writes the opening's mark as a window first shows. On the graphics card it moves on once the app got through its first
+/// seconds (`started`).
+#[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
+fn mark(app: &AppHandle, path: &std::path::Path, marker: &str) {
     if let Some(dir) = path.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
     let _ = std::fs::write(path, marker);
+    #[cfg(target_os = "linux")]
+    if marker == crate::graphics::GPU_STARTING {
+        let app = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(STARTED);
+            started(&app);
+        });
+    }
+}
+
+/// The app got through its first seconds on the graphics card, or is quitting as asked: had the compositor refused its
+/// windows, it would have ended by itself before (graphics.rs `GPU_STARTING`).
+#[cfg(target_os = "linux")]
+pub fn started(app: &AppHandle) {
+    let Some(path) = pending_path(app) else { return };
+    let _marker = MARKER.lock();
+    if std::fs::read_to_string(&path).is_ok_and(|m| m == crate::graphics::GPU_STARTING) {
+        let _ = std::fs::write(&path, crate::graphics::GPU_LOADING);
+    }
 }
 
 /// The main window shows (main_window.rs `front`): a window made hidden is marked now, once, unless its page painted.
@@ -449,7 +476,7 @@ pub fn window_shown(app: &AppHandle) {
         // Written under the lock: a paint that comes now removes the mark after it, never before (`page_ready`).
         if let Some(marker) = shown.showing(crate::graphics::marker(), layered) {
             if let Some(path) = pending_path(app) {
-                mark(&path, marker);
+                mark(app, &path, marker);
             }
         }
     }
@@ -659,13 +686,13 @@ mod tests {
 
     #[test]
     fn a_page_that_arrived_out_of_sight_is_said_arrived_when_its_window_shows() {
-        use crate::graphics::{GPU_LOADED, GPU_LOADING};
+        use crate::graphics::{GPU_LOADED, GPU_LOADING, GPU_STARTING};
         let mut shown = Shown::default();
         shown.made_hidden();
         assert!(shown.arrived_hidden(), "no mark yet: the arrival waits for the showing");
         // Its load ended before the mark was written: the mark says it arrived, so a window that stays black falls
         // back at the next opening (graphics.rs `decide`) and `unpainted_on_gpu` holds now.
-        assert_eq!(shown.showing(GPU_LOADING, false), Some(GPU_LOADED));
+        assert_eq!(shown.showing(GPU_STARTING, false), Some(GPU_LOADED));
         assert!(!shown.arrived_hidden(), "shown: the mark on file moves on, as for a window made shown");
         // Not arrived (offline, the server down): loading, which never falls back.
         shown.made_hidden();

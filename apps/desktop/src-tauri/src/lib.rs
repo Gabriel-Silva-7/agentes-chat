@@ -337,6 +337,9 @@ fn leave(app: AppHandle, again: bool) {
     if runners.is_quitting() {
         return;
     }
+    // Quit in the opening's first seconds: not the end that makes the next one draw without the graphics card.
+    #[cfg(target_os = "linux")]
+    cover::started(&app);
     if let Some(window) = app.get_window(main_window::LABEL) {
         window_state::remember(&window, false);
     }
