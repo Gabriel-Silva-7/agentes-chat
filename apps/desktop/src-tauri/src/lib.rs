@@ -31,6 +31,7 @@ mod local_server;
 mod main_window;
 mod menus;
 mod notch;
+mod notices;
 mod oauth_relay;
 mod ownership;
 mod prepare;
@@ -63,7 +64,6 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, Url, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt as _};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
-use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_positioner::{Position, WindowExt};
 use tauri_plugin_updater::{Update, UpdaterExt};
@@ -648,13 +648,8 @@ async fn autostart_set(app: AppHandle, on: bool) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn notify(app: AppHandle, title: String, body: String) -> Result<(), String> {
-    app.notification()
-        .builder()
-        .title(title)
-        .body(body)
-        .show()
-        .map_err(|e| e.to_string())
+fn notify(app: AppHandle, title: String, body: String) {
+    notices::show(&app, notices::Notice::new(title, body));
 }
 
 #[derive(Default)]
@@ -1234,7 +1229,6 @@ pub fn run() {
             }
             // Every server's workspaces, for the site's menu and Preferences (ADR 0154).
             workspaces::start(&handle);
-            main_window::stop_from_notices(&handle);
             bench::setup_done(&handle);
             Ok(())
         });
@@ -1254,6 +1248,7 @@ pub fn run() {
     let app = builder
         .build(tauri::generate_context!())
         .expect("error while building agentes.chat");
+    notices::listen(app.handle());
 
     app.run(|app, event| match event {
         RunEvent::ExitRequested { api, .. } => {

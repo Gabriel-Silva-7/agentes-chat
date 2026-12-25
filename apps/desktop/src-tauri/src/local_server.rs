@@ -2332,25 +2332,40 @@ fn save_owner(app: &AppHandle, owner: bool) {
 }
 
 fn notify(app: &AppHandle, title: &str, body: &str, version: Option<&str>) {
-    use tauri_plugin_notification::NotificationExt;
     let labels = crate::menus::labels(app);
     let Some(title) = labels.get(title) else { return };
     let body = labels.get(body).cloned().unwrap_or_default();
     let fill = |s: &str| s.replace("{version}", version.unwrap_or(""));
-    *NOTICE_AT.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
-    let _ = app.notification().builder().title(fill(title)).body(fill(&body)).show();
+    *NOTICE_OPENS.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now() + NOTICE_OPENS_FOR);
+    crate::notices::show(app, crate::notices::Notice::new(fill(title), fill(&body)));
 }
 
-/// When the server here last told something with the system's notification.
-static NOTICE_AT: Mutex<Option<Instant>> = Mutex::new(None);
+/// Until when the app coming forward is a click on the server here's last notification.
+static NOTICE_OPENS: Mutex<Option<Instant>> = Mutex::new(None);
 /// A click on that notification brings the app forward within this long: the popover opens, where its banner
 /// says what happened and how to fix it.
 const NOTICE_OPENS_FOR: Duration = Duration::from_secs(30);
+/// A Mac tells one click twice, in either order: the window's focus and the app reopened. Both are that click, or the
+/// second would bring the main window over the popover. Elsewhere it is told once.
+const SAME_CLICK: Duration = if cfg!(target_os = "macos") { Duration::from_secs(1) } else { Duration::ZERO };
 
-/// The app came forward (its Dock icon, its window): true once, within `NOTICE_OPENS_FOR` of a notification of the
-/// server here, and the caller opens the popover.
+/// The app came forward (its Dock icon, its window): true for one coming, within `NOTICE_OPENS_FOR` of a notification of
+/// the server here, and the caller opens the popover.
 pub fn take_notice_click() -> bool {
-    NOTICE_AT.lock().unwrap_or_else(|e| e.into_inner()).take().is_some_and(|at| at.elapsed() <= NOTICE_OPENS_FOR)
+    notice_clicked(&mut NOTICE_OPENS.lock().unwrap_or_else(|e| e.into_inner()), Instant::now())
+}
+
+/// The main window comes for something else (a message's notification, a link, the menu): its focus is no click on the
+/// server here's notification, and no popover comes over it. Only on a Mac, which never has the app itself bring the
+/// window for that click; elsewhere a click can come as the app opened again.
+#[cfg(target_os = "macos")]
+pub fn no_notice_click() {
+    *NOTICE_OPENS.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+fn notice_clicked(opens: &mut Option<Instant>, now: Instant) -> bool {
+    *opens = opens.filter(|until| now <= *until).map(|until| until.min(now + SAME_CLICK));
+    opens.is_some()
 }
 
 // ───────────────────────────── setting it up ─────────────────────────────
@@ -3835,6 +3850,19 @@ pub async fn local_server_sync(app: AppHandle, webview: tauri::Webview, rotate: 
 mod tests {
     use super::*;
     use std::sync::Arc;
+
+    #[test]
+    fn a_click_a_mac_tells_twice_opens_the_popover_both_times_and_no_later_coming_does() {
+        let sent = Instant::now();
+        let mut opens = Some(sent + NOTICE_OPENS_FOR);
+        let click = sent + Duration::from_secs(4);
+        assert!(notice_clicked(&mut opens, click), "the window's focus");
+        let again = notice_clicked(&mut opens, click + Duration::from_millis(80));
+        assert_eq!(again, cfg!(target_os = "macos"), "the app reopened, by the same click");
+        assert!(!notice_clicked(&mut opens, click + Duration::from_secs(3)), "the person's own coming, later");
+        assert!(!notice_clicked(&mut Some(sent + NOTICE_OPENS_FOR), sent + Duration::from_secs(31)), "too long after it");
+        assert!(!notice_clicked(&mut None, sent));
+    }
 
     #[test]
     fn a_reports_log_tail_is_read_from_the_end() {

@@ -270,3 +270,33 @@ notification gone in seconds and a bouncing icon: Answer was in a window nobody 
 - An older app refuses `ring`, and an older page never says it: both keep the notification and the bouncing icon.
 - Not done: a window that was on another desktop of a Mac goes behind the windows of the one in use, since macOS has no
   public call to send it back.
+
+## Addendum 2026-12-25: a Mac's notifications go through the centre their permission is in
+
+On a Mac none of the app's notifications showed. The app asks and reads their permission through
+`UNUserNotificationCenter`, which it does at every start, and sent them through the notification plugin, which uses the
+older `NSUserNotificationCenter`. macOS takes nothing the old way from an app that has used the new one since it
+started: it writes "You can't mix modern clients with legacy clients" in its own log and drops the notification, while
+the app hears that it was sent.
+
+- **One function shows a notification, whoever sends it** (`notices::show`): the site's, a call's, the server here's, a
+  finished download, the first close, a permission that fell. On a Mac it uses `UNUserNotificationCenter`, on Windows
+  and Linux the plugin, as before. Nothing else in the app may use the plugin: on a Mac it would show nothing.
+- Its click opens the page it was sent with and brings the window, also from behind another app's full screen, and Stop
+  stops the phone's use without bringing the window. What a click needs is in the notification itself, so one clicked
+  after the app quit or updated opens the app on its page. The app hears clicks before it finishes launching
+  (`notices::listen`), or macOS would drop the one that opened it. One of the server here opens the popover, however
+  macOS tells the click (the window's focus and the app reopened, in either order). When the window comes for something
+  else in those seconds (a message's click, a link, the menu), it comes alone, with no popover over it.
+- **The first notification asks.** While macOS was never asked for this app, it asks as the first one comes, and shows
+  that one once the person allows it, if they do within a minute: what waited longer (a call that rang) is no news.
+  Someone who said no, or closed the question, which macOS takes as a no, isn't asked again, by the app or by macOS.
+  Prepare and the settings ask as before.
+- **An update keeps the answer**, a no as well as a yes: macOS keeps it by the app's identifier, also for builds with no
+  Developer ID, whose signature is another with each version. Should it forget, the next notification asks again.
+- macOS shows nothing of an app in use unless the app says so, and it is in use with its window closed too. It says so.
+  The site's notifications still don't show while the window has the focus.
+- They are silent, as before. One that isn't shown leaves its reason in the app's log (`window.log`), once until the
+  reason changes, with the permission as it reads: "not allowed" beside `Granted` is macOS refusing the app itself,
+  beside `Denied` the person's own no.
+- A development build outside a bundle has no `UNUserNotificationCenter`: there the plugin sends, in the terminal's name.

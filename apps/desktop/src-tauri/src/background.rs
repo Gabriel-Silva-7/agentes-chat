@@ -11,9 +11,9 @@ use std::sync::atomic::AtomicU8;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
 use tauri::{AppHandle, Manager};
-use tauri_plugin_notification::NotificationExt;
 
 use crate::main_window;
+use crate::notices::Notice;
 
 /// The windows that bring the Dock icon back: the popover and the notch are panels.
 pub const APP_WINDOWS: &[&str] = &[main_window::LABEL];
@@ -181,7 +181,7 @@ fn notice_once(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         if first_time(&dir) {
-            let _ = app.notification().builder().title(title).body(body).show();
+            crate::notices::show(&app, Notice::new(title, body));
         }
     });
 }
