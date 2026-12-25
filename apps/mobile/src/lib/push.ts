@@ -63,6 +63,13 @@ export const setIslandLive = (live: boolean) => {
 const isHere = (data: PushData) =>
   pushPlace(data.server, placeKey(), signedInServers(), { user: data.user, accounts: placeAccounts() }).kind === "here";
 
+/** The pushes the phone shows, as the system lists them. */
+const shownPushes = async () =>
+  (await Notifications.getPresentedNotificationsAsync()).flatMap(({ request }) => {
+    const data = readPushData(request.content.data);
+    return data.notificationId ? [{ id: data.notificationId, key: request.identifier, data }] : [];
+  });
+
 /**
  * Takes down the shown notifications `stale` picks, by the ids of those that say they are this account's: the server
  * calls any other stale, so one that doesn't say whose it is stays, wherever a tap would open it. Never throws.
@@ -71,17 +78,31 @@ export async function clearShownPushes(stale: (ids: string[]) => readonly string
   const me = placeAccounts()[placeKey()]?.id;
   if (!me) return;
   try {
-    const shown = (await Notifications.getPresentedNotificationsAsync()).flatMap(({ request }) => {
-      const data = readPushData(request.content.data);
-      return data.notificationId && data.user === me && isHere(data)
-        ? [{ id: data.notificationId, key: request.identifier }]
-        : [];
-    });
+    const shown = (await shownPushes()).filter(({ data }) => data.user === me && isHere(data));
     if (shown.length === 0) return;
     const gone = new Set(await stale(shown.map((n) => n.id)));
     await Promise.all(shown.flatMap((n) => (gone.has(n.id) ? [Notifications.dismissNotificationAsync(n.key)] : [])));
   } catch {
     // Quiet: the next time the app comes to the front tries again.
+  }
+}
+
+/**
+ * Signed out of `place`: the notifications of its account leave the phone, and any that no account still signed in here
+ * would open. The others' stay. Called while the place's account is still known; nobody known there, nothing goes.
+ * Never throws.
+ */
+export async function clearPushesOf(place: string): Promise<void> {
+  // Read before the tray is: signing out goes on meanwhile and forgets the account.
+  const signedIn = signedInServers();
+  const accounts = placeAccounts();
+  if (!accounts[place]) return;
+  try {
+    const goes = ({ data }: { data: PushData }) =>
+      pushPlace(data.server, place, signedIn, { user: data.user, accounts }).kind !== "switch";
+    await Promise.all((await shownPushes()).filter(goes).map((n) => Notifications.dismissNotificationAsync(n.key)));
+  } catch {
+    // Quiet: signing out goes on.
   }
 }
 

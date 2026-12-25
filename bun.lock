@@ -444,6 +444,7 @@
     "react-native-pdf-light@3.2.1": "patches/react-native-pdf-light@3.2.1.patch",
     "@legendapp/list@3.9.2": "patches/@legendapp%2Flist@3.9.2.patch",
     "expo-notifications@58.1.5": "patches/expo-notifications@58.1.5.patch",
+    "expo-video@58.0.13": "patches/expo-video@58.0.13.patch",
     "react-native@0.88.0": "patches/react-native@0.88.0.patch",
     "@shopify/react-native-skia@2.14.0": "patches/@shopify%2Freact-native-skia@2.14.0.patch",
     "expo-router@58.0.23": "patches/expo-router@58.0.23.patch",

@@ -7,7 +7,7 @@ import { clearWatchLink } from "@/features/watch/link";
 import { authClient, authedFetch } from "@/lib/auth";
 import { drafts } from "@/lib/drafts";
 import { outboxStoreFor } from "@/lib/outbox";
-import { SIGN_OUT_WAIT_MS, unregisterPush, unregisterPushOn } from "@/lib/push";
+import { clearPushesOf, SIGN_OUT_WAIT_MS, unregisterPush, unregisterPushOn } from "@/lib/push";
 import {
   forgetAccount,
   markSignedOut,
@@ -59,6 +59,7 @@ export async function signOutOf(server: string, last = false): Promise<void> {
 }
 
 async function forgetServer(server: string, last: boolean) {
+  await clearPushesOf(server);
   markSignedOut(server);
   forgetAccount(server);
   await writeValue(orgValueName(server), null);

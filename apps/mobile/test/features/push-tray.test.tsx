@@ -21,6 +21,7 @@ mock.module("expo-notifications", () => ({
 const { PushProvider } = await import("../../src/providers/push");
 const { endRing, forgetRings, setInCallOn, startRing } = await import("../../src/features/calls/rings");
 const { configureForegroundPush, setIslandLive } = await import("../../src/lib/push");
+const { signOutOf } = await import("../../src/features/account");
 const { markShown } = await import("../../src/features/launch/launched");
 const { noteLaunched } = await import("../../src/lib/after-launch");
 const { useUserEvents } = await import("../../src/features/shared/userEvents");
@@ -113,4 +114,30 @@ test("with the app open, a ring's push is quiet once the app rings it itself, an
   setInCallOn("org-other");
   expect(await shows(next)).toEqual([true, false]);
   setInCallOn(null);
+});
+
+test("signing out takes that account's notifications down, and leaves the other accounts' and servers' up", async () => {
+  const [work, second] = others as [string, string];
+  markSignedIn(placeKey());
+  for (const place of others) markSignedIn(place);
+  rememberAccount(second, { id: "u-other", name: "Ada", email: "ada@example.com" });
+  rememberAccount(work, { id: "u-work", name: "Walter", email: "walter@work.example.com" });
+  const up = () => [
+    shown("mine", { kind: "mention", notificationId: OPEN }),
+    shown("ring", { kind: "call_incoming", notificationId: RING }),
+    shown("theirs", { user: "u-other", notificationId: OPEN }),
+    shown("work", { server: work, user: "u-work", notificationId: OPEN }),
+    // Of an account signed out before, with no network to take its token back.
+    shown("left", { server: "https://left.example.com", user: "u-left", notificationId: OPEN }),
+    // The app's own, such as a call it is in.
+    { request: { identifier: "local", content: { data: {} } } },
+  ];
+  tray = up();
+  await signOutOf(second);
+  expect(left()).toEqual(["mine", "ring", "work", "local"]);
+  tray = up().filter((n) => n.request.identifier !== "theirs");
+  await signOutOf(placeKey());
+  expect(left()).toEqual(["work", "local"]);
+  await signOutOf(work, true);
+  expect(left()).toEqual(["local"]);
 });
