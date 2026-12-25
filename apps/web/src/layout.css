@@ -12053,8 +12053,8 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
 .sidebar__item[data-presence="out"]:not([data-status="active"]) .ac-avatar {
   opacity: 0.6;
 }
-/* "Pin to top": a small pin at a pinned row's end, shown with the row's hover (always on a touch screen), and a
-   little space, no line, after the pinned rows. */
+/* "Pin to top": a small pin at a pinned row's end, shown with the row's hover (always on a touch screen). The
+   pinned rows keep the list's one gap from the rows after them. */
 .sidebar__pinned {
   display: inline-flex;
   color: var(--faint);
@@ -12073,11 +12073,6 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
     opacity: 1;
   }
 }
-.sidebar__pins-end {
-  flex: none;
-  margin: 3px 8px 3px 36px;
-  border: 0;
-}
 .sidebar__see-all {
   color: var(--ink-muted);
 }
@@ -12085,7 +12080,7 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
 .sidebar:not([data-rail="true"]) .sidebar__section--part[data-open="false"] ~ .sidebar__see-all {
   display: none;
 }
-.sidebar[data-rail="true"] :is(.sidebar__see-all, .sidebar__pins-end) {
+.sidebar[data-rail="true"] .sidebar__see-all {
   display: none;
 }
 /* More: the other tools in a panel beside the sidebar, each with a line on what it is for. */

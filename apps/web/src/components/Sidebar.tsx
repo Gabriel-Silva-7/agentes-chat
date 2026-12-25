@@ -739,7 +739,6 @@ export const Sidebar = memo(function Sidebar() {
           )}
           {dir.loading && team.length === 0 && <SidebarSkeleton count={2} avatar label={t("common.loadingList")} />}
           {ownAgents.top.map((a) => agentRow(a))}
-          {ownAgents.top.length > 0 && ownAgents.rest.length > 0 && <hr className="sidebar__pins-end" />}
           {ownAgents.rest.map((a) => agentRow(a))}
           {createAgentItem.length > 0 &&
             (rail ? <CreateAgentTile onOpen={newAgent} /> : <NewAgentRow onOpen={newAgent} />)}
@@ -1746,14 +1745,10 @@ function useChannelSections({
       </div>,
     );
   };
-  /** Canais' own rows: a personal workspace's favorite conversations on top, a thin line, the rest. */
+  /** Canais' own rows: a personal workspace's favorite conversations on top, then the rest, evenly spaced. */
   const looseRows = () => {
     const { top, rest } = splitPinned(loose, pinned, (c) => c.id);
-    return [
-      ...top.map((c) => row(c, { top: true })),
-      ...(top.length && rest.length ? [<hr key="pins-end" className="sidebar__pins-end" />] : []),
-      ...rest.map((c) => row(c)),
-    ];
+    return [...top.map((c) => row(c, { top: true })), ...rest.map((c) => row(c))];
   };
   const stepSection = (id: string, delta: -1 | 1) =>
     save((now) => moveSectionBy(now, id, delta, (other) => shown.some((s) => s.id === other)));

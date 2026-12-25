@@ -38,6 +38,16 @@ const personal = edited((s: FakeState) => {
 /** A workspace that is one person's own: the person on top, the agents with no header. */
 export const Personal: StoryObj = screen(path, { state: personal, play: openNav });
 
+/** A pinned agent and a pinned group conversation on top of their lists: one gap down each list, pinned or not. */
+export const PersonalPinned: StoryObj = screen(path, {
+  state: edited((s) => {
+    groupFaces(s, true);
+    s.sidebarView = { agentSort: "workspace", pins: { agents: [ATLAS_ID], channels: [ENG_ID], people: [] } };
+  }),
+  play: openNav,
+});
+PersonalPinned.name = "Personal with pinned rows";
+
 /** Two agents together, three and four in a mosaic, and the fifth counted on the picture. */
 export const GroupPortraits: StoryObj = screen(path, {
   state: (state) => groupFaces(state, true),
