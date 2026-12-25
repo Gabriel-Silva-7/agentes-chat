@@ -325,7 +325,11 @@ export const forgetComposioAccount = (client: Pick<ComposioClient, "deleteConnec
 /** Composio's webhook said an account expired: every live connection on it needs reconnecting. */
 export async function markComposioAccountBroken(db: Database, accountId: string, reason: string) {
   const rows = await db
-    .select({ id: connectorConnections.id, orgId: connectorConnections.orgId })
+    .select({
+      id: connectorConnections.id,
+      orgId: connectorConnections.orgId,
+      composioAccountId: connectorConnections.composioAccountId,
+    })
     .from(connectorConnections)
     .where(and(eq(connectorConnections.composioAccountId, accountId), isNull(connectorConnections.revokedAt)));
   for (const row of rows) await markToReconnect(db, row, reason);

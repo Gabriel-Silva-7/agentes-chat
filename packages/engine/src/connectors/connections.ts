@@ -1201,12 +1201,15 @@ export class TokenRefused extends ValidationError {}
 
 /**
  * A connection whose sign-in stopped working (a refresh refused, a server answering 401, a Composio account gone): no
- * tools until Reconectar, which makes a sign-in anew. Its row and the agents' listings say so.
+ * tools until Reconectar, which makes a sign-in anew. Its row and the agents' listings say so. `connection` is the row
+ * as the failed call read it: a Reconnect since then put another account at Composio in it, which that failure says
+ * nothing about, so it isn't marked. `refused`: the sealed tokens a refresh was refused with, for the same reason.
  */
 export async function markToReconnect(
   db: Database,
-  connection: Pick<ConnectorConnection, "id" | "orgId">,
+  connection: Pick<ConnectorConnection, "id" | "orgId" | "composioAccountId">,
   reason: string,
+  refused?: string,
 ) {
   await db
     .update(connectorConnections)
@@ -1217,6 +1220,10 @@ export async function markToReconnect(
         eq(connectorConnections.id, connection.id),
         isNull(connectorConnections.revokedAt),
         ne(connectorConnections.status, "needs_reconnect"),
+        connection.composioAccountId
+          ? eq(connectorConnections.composioAccountId, connection.composioAccountId)
+          : isNull(connectorConnections.composioAccountId),
+        refused ? eq(connectorConnections.secretCiphertext, refused) : undefined,
       ),
     );
   caches.connections.delete(`${connection.orgId}:active`);
@@ -1549,7 +1556,7 @@ async function refreshOnce(deps: ConnectorDeps, id: string, at: Date): Promise<C
       try {
         return (await refreshTokens(deps, row, stored, at)) ?? stored;
       } catch (error) {
-        if (error instanceof TokenRefused) await markToReconnect(deps.db, row, error.message);
+        if (error instanceof TokenRefused) await markToReconnect(deps.db, row, error.message, old);
         throw error;
       } finally {
         // Left alone (the process died), the lease ends by itself.

@@ -35,6 +35,7 @@ import {
   storeCustomConnection,
   suggestFor,
   syncCustomTools,
+  TokenRefused,
   type ToolDefinition,
   ValidationError,
   wrapExternal,
@@ -1442,6 +1443,45 @@ describe("custom MCP servers", () => {
     });
     expect(await waiting).toEqual({ authorization: "Bearer at-elsewhere" });
     expect(auth.seen.tokenForms).toHaveLength(2);
+  });
+
+  test("a refresh refused after a Reconectar put new tokens in the row leaves the new sign-in working", async () => {
+    f = await setup();
+    const auth = oauthServer({ rotate: true });
+    let reconnect = true;
+    const http = (async (input: string | URL, init?: RequestInit) => {
+      if (new URLSearchParams(String(init?.body)).get("grant_type") === "refresh_token") {
+        // The provider takes none of the refresh tokens it gave.
+        auth.seen.refreshToken = "";
+        if (reconnect)
+          await storeCustomConnection(deps, {
+            orgId: f.org.id,
+            actorId: f.owner.id,
+            serverUrl: SERVER,
+            label: "Tickets",
+            authType: "oauth",
+            secret: { accessToken: "at-elsewhere", refreshToken: "rt-elsewhere" },
+            tokenExpiresAt: new Date(Date.now() + 1800_000),
+            oauthClientId: connection.oauthClientId,
+            connectionId: connection.id,
+          });
+      }
+      return auth.http(input, init);
+    }) as typeof fetch;
+    const deps = depsOf(f, { connect: ticketsMcp().connect, http });
+    const { connection } = await signIn(deps, auth);
+    const row = async () =>
+      (
+        await f.db.select().from(schema.connectorConnections).where(eq(schema.connectorConnections.id, connection.id))
+      )[0];
+    await expect(connectionHeaders(deps, connection)).rejects.toBeInstanceOf(TokenRefused);
+    expect(await row()).toMatchObject({ status: "active", lastError: null });
+    expect(await connectionHeaders(deps, connection)).toEqual({ authorization: "Bearer at-elsewhere" });
+    // Refused with the tokens the row has now, it is marked.
+    reconnect = false;
+    const later = depsOf(f, { http, now: () => new Date(Date.now() + 3600_000) });
+    await expect(connectionHeaders(later, connection)).rejects.toBeInstanceOf(TokenRefused);
+    expect(await row()).toMatchObject({ status: "needs_reconnect" });
   });
 
   test("a name it won't take (Calendly: letters, digits, hyphens and spaces) is sent once more without the dot", async () => {
