@@ -1084,7 +1084,11 @@ describe("what the run reads", () => {
     };
     const text = await asked();
     expect(text).toContain("on a card of its own: call the read itself, never request_approval first");
-    expect(text).toContain("Never say you will check or write again unless in this turn");
+    // What it doesn't know goes to a person here, and an outsider never reads that someone was told when no one was.
+    expect(text).toContain("or only a person here would know what they ask");
+    expect(text).toContain("no one here hears of this email unless you ask with a tool");
+    expect(text).toContain("Their decision tells you no facts: never make one up.");
+    expect(text).toContain("Never write that you told, asked or passed it on to anyone");
     expect(text).toContain("the text of request_approval) is in Polish, whatever language the email is in");
     expect(text).not.toContain("Wilma");
     expect(text).not.toContain("You have no set role here");
@@ -1094,7 +1098,8 @@ describe("what the run reads", () => {
     await email(await mailRoom(), { memberId: f.owner.id, sender: "Ana <ana@example.com>" });
     await drainOutbox(f.db, f.handlers);
     expect(prompt()).not.toContain("You have no set role here");
-    expect(prompt()).toContain("Never say you will check or write again unless in this turn");
+    expect(prompt()).not.toContain("no one here hears of this email");
+    expect(prompt()).toContain("Never write that you told, asked or passed it on to anyone");
   });
 
   test("a member writing where someone outside takes part has a stranger's limits and a conversation of their own", async () => {

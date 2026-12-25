@@ -78,6 +78,8 @@ address is on for every agent.
    What the agent wrote in the room is not in it, nor what its cards ask for, and no other run's computer session is
    taken up. It is told which earlier emails of the writer have no answer and whether that waits, was refused or ran
    out. That one bit for each email is accepted.
+   What it doesn't know but someone here would (opening hours, a price), it asks a person: left to itself a model tells
+   the outsider that it passed the question on, or to contact the team they just wrote to, and nobody here hears of it.
 9. **A member's run reads freely.** What it sends or changes asks at "risky" and "always", and not at "never". The rest
    is as strict as an outsider's: a locked turn, none of the owner's own servers, no saved credential. A colleague's
    email often carries somebody else's words.
