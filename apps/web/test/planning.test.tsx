@@ -845,6 +845,33 @@ describe("Issue detail", () => {
     ]);
   });
 
+  test("Parar on a task's work asks first only when the run is a routine's", async () => {
+    const page = async (background: boolean) => {
+      const api = createFakeApi(seedState());
+      const get = api.issues.get;
+      api.issues.get = async (orgId, number) => {
+        const issue = await get(orgId, number);
+        return issue.work
+          ? { ...issue, work: { ...issue.work, state: "running", runId: "r-work", background } }
+          : issue;
+      };
+      const cancel = spyOn(api.agents, "cancelRun");
+      await go("issues/129", api);
+      const work = document.querySelector(".issue-work") as HTMLElement;
+      await click(within(work).getByRole("button", { name: "Parar" }));
+      return cancel;
+    };
+    const chat = await page(false);
+    expect(screen().queryByRole("dialog", { name: "Parar a execução desta rotina?" })).toBeNull();
+    expect(chat).toHaveBeenCalledTimes(1);
+    cleanup();
+    const routine = await page(true);
+    const ask = screen().getByRole("dialog", { name: "Parar a execução desta rotina?" });
+    expect(routine).not.toHaveBeenCalled();
+    await click(within(ask).getByRole("button", { name: "Parar" }));
+    expect(routine).toHaveBeenCalledTimes(1);
+  });
+
   test("the agent's work never names the task's own number; another task's stays", async () => {
     const api = createFakeApi(seedState());
     const get = api.issues.get;
@@ -911,6 +938,10 @@ describe("Rotinas", () => {
     await menu("Rodar agora");
     expect(weekly().dataset.state).toBe("running");
     await menu("Parar");
+    expect(weekly().dataset.state).toBe("running");
+    const ask = screen().getByRole("dialog", { name: "Parar “Resumo da semana”?" });
+    await click(within(ask).getByRole("button", { name: "Parar" }));
+    await settle(5);
     expect(screen().getByText("Execução parada.")).toBeTruthy();
     expect(weekly().dataset.state).toBe("active");
     // Straight to its runs, in plain words.

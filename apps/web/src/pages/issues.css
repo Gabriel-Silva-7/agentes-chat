@@ -1541,8 +1541,10 @@ html:not([data-pointer]) .issues-dest:focus-visible {
   overflow: hidden;
 }
 /* The face and Stop on the title's first line (`.ac-iconline`), when the title wraps too. */
+/* Stop goes under the words where it would squeeze them into a column beside the face. */
 .issue-work__head {
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
 }
 .issue-work__tail {
   flex: none;
@@ -1551,7 +1553,7 @@ html:not([data-pointer]) .issues-dest:focus-visible {
   height: 22px;
 }
 .issue-work__text {
-  flex: 1;
+  flex: 1 1 170px;
   min-width: 0;
   display: flex;
   flex-direction: column;

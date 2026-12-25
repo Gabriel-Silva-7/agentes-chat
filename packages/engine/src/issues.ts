@@ -173,6 +173,8 @@ export interface IssueWork {
   agentId: string;
   runId: string | null;
   state: "running" | "waiting_approval" | "waiting_input" | "stalled";
+  /** The live run is a routine's: stopped, it can't be continued. */
+  background?: true;
   /** When the live run started, or when the work stopped (stalled). */
   since: string;
   /**
@@ -529,6 +531,7 @@ async function workOf(
       issueId: agentRuns.issueId,
       agentId: agentRuns.agentId,
       status: agentRuns.status,
+      background: agentRuns.background,
       error: agentRuns.error,
       createdAt: agentRuns.createdAt,
       startedAt: agentRuns.startedAt,
@@ -623,6 +626,7 @@ async function workOf(
         agentId,
         runId: mine.id,
         state: mine.status === "waiting_approval" || mine.status === "waiting_input" ? mine.status : "running",
+        ...(mine.background ? { background: true as const } : {}),
         since: (mine.startedAt ?? mine.createdAt).toISOString(),
         steps: runSteps,
       });

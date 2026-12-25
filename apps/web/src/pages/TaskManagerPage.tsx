@@ -126,7 +126,7 @@ export function TaskManagerPage({
   const view = useTaskManager(org.id, { since: todayStart() });
   const now = useNow(1_000);
   const programText = useProgramText();
-  const { stop, stopping, said } = useTaskStop();
+  const { stop, stopTask, dialog, stopping, said } = useTaskStop();
   const [q, setQ] = useState("");
   // The agent card chosen (null: Todos), the task row chosen (a run id), the agents opened in the table.
   const [card, setCard] = useState<string | null>(agent ?? null);
@@ -193,6 +193,7 @@ export function TaskManagerPage({
   if (card) addCard(card);
 
   const selTask = all.find((task) => task.runId === selected);
+  const panelTask = all.find((task) => task.runId === panel);
   const stoppableOf = (agentId: string) =>
     tasksOf(all, agentId)
       .filter((task) => task.canStop && !stopping.has(task.runId))
@@ -213,10 +214,11 @@ export function TaskManagerPage({
       if (!next.delete(key)) next.add(key);
       return next;
     });
-  const stopOne = (task: ManagedTask) => stop([task.runId]);
   /** The stop of a task that asked other agents: it and they, after a confirmation. */
   const stopChain = (task: ManagedTask) =>
-    setConfirm({ agentId: task.agentId, runIds: [task.runId], helpers: task.helpers, told: true });
+    task.background
+      ? stopTask(task)
+      : setConfirm({ agentId: task.agentId, runIds: [task.runId], helpers: task.helpers, told: true });
 
   const row = (task: ManagedTask, look: "grouped" | "flat" | "agent") => (
     <TaskRow
@@ -241,7 +243,7 @@ export function TaskManagerPage({
       onSelect={() => pick(task.runId)}
       onSteps={() => setPanel(task.runId)}
       onOpen={() => openTask(task)}
-      onStop={() => stopOne(task)}
+      onStop={() => stopTask(task)}
     />
   );
 
@@ -258,7 +260,7 @@ export function TaskManagerPage({
       </Button>
     ) : selTask?.canStop ? (
       // While its stop is on the way, the same button waits in place.
-      <Button size="sm" variant="ghost" loading={stopping.has(selTask.runId)} onClick={() => stopOne(selTask)}>
+      <Button size="sm" variant="ghost" loading={stopping.has(selTask.runId)} onClick={() => stopTask(selTask)}>
         <PixelStop size={12} />
         {t(selTask.helpers ? "taskManager.actions.stopAll" : "taskManager.actions.stopTask")}
       </Button>
@@ -569,12 +571,12 @@ export function TaskManagerPage({
             <TaskPanel
               key={panel}
               runId={panel}
-              task={all.find((task) => task.runId === panel)}
+              task={panelTask}
               ended={view.data?.ended.find((e) => e.runId === panel)}
               stopping={stopping.has(panel)}
               said={said.get(panel)}
               now={now}
-              onStop={() => stop([panel], undefined, Boolean(all.find((task) => task.runId === panel)?.helpers))}
+              onStop={() => panelTask && stopTask(panelTask)}
               onClose={() => {
                 setPanel(null);
                 onTaskClosed?.();
@@ -589,6 +591,7 @@ export function TaskManagerPage({
             onStop={(reason) => stop(confirm.runIds, reason, confirm.told)}
           />
         )}
+        {dialog}
         {queueOf && (
           <QueueDialog
             machineId={queueOf}

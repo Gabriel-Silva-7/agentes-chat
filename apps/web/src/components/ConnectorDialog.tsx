@@ -1,4 +1,4 @@
-import type { Agent, CustomServer, ToolDecision } from "@agenteschat/client";
+import type { Agent, CustomServer, Routine, ToolDecision } from "@agenteschat/client";
 import {
   keys,
   refreshConnectionUsers,
@@ -11,7 +11,6 @@ import {
   useGitHubApp,
   useMoveConnectionToTeam,
   useRenameConnection,
-  useRoutineAction,
   useRoutines,
 } from "@agenteschat/client";
 import {
@@ -103,6 +102,7 @@ import { useMyRoleIds } from "@/hooks/useMyRoleIds";
 import { Trans } from "@/i18n/Trans";
 import { fromApiRule, ruleSentence } from "@/lib/recurrence";
 import { useToast } from "@/lib/toast";
+import { useRoutineControls } from "@/pages/RoutinesPage";
 import { ToolSearch } from "./ToolReview";
 import "./connectors.css";
 
@@ -1079,7 +1079,6 @@ function RoutineRow({ app }: { app: string | null }) {
   const { org } = useOrg();
   const routines = useRoutines(org.id);
   const agents = useAgents(org.id);
-  const action = useRoutineAction(org.id);
   const offer = useRoutineOffer(app, agents.data, agents.isPending);
   const start = useStartRoutine();
   const found = connectRoutineOf(app);
@@ -1101,19 +1100,34 @@ function RoutineRow({ app }: { app: string | null }) {
     : offer.agent
       ? t(`connectFlow.routine.${found.template}`, { name: offer.agent.name })
       : t("connectFlow.routine.noAgent");
-  const on = made ? made.active : false;
   return (
     <SettingRow title={name} sub={line} htmlFor="conn-routine">
+      {made ? (
+        <MadeRoutineSwitch routine={made} />
+      ) : (
+        <Switch
+          id="conn-routine"
+          checked={false}
+          disabled={!offer.agent}
+          onCheckedChange={(next) => next && start(offer)}
+        />
+      )}
+    </SettingRow>
+  );
+}
+
+function MadeRoutineSwitch({ routine: r }: { routine: Routine }) {
+  const controls = useRoutineControls(r);
+  return (
+    <>
       <Switch
         id="conn-routine"
-        checked={on}
-        disabled={action.isPending || (!made && !offer.agent)}
-        onCheckedChange={(next) => {
-          if (made) action.mutate({ type: "active", id: made.id, active: next });
-          else if (next) start(offer);
-        }}
+        checked={r.active}
+        disabled={!r.canManage || controls.action.isPending}
+        onCheckedChange={(on) => controls.setActive(on)}
       />
-    </SettingRow>
+      {controls.pauseDialog}
+    </>
   );
 }
 

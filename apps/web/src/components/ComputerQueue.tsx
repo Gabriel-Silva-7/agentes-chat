@@ -235,7 +235,7 @@ function QueueLists({
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const navigate = useNavigate();
-  const { stop, stopping } = useTaskStop();
+  const { stop, askStop, dialog, stopping } = useTaskStop();
   const view = queueView(queue, names.viewerId);
   const allStarted = queueAllStartedText(t, view, now);
   const fill = queueFillText(t, view.working);
@@ -243,6 +243,12 @@ function QueueLists({
   const open = (runId: string) => {
     onLeave();
     void navigate({ to: "/org/$orgId/task-manager", params: { orgId: org.id }, search: { task: runId } });
+  };
+  // A row doesn't know what its run asked of others: that stops with it.
+  const stopRow = ({ runId, agentId, purpose }: Queue["working"][number] | Queue["waiting"][number]) => {
+    const go = () => stop([runId], undefined, true);
+    if (purpose.kind === "routine") askStop({ title: null, agentId, onStop: go });
+    else go();
   };
   return (
     <div className="cq">
@@ -262,7 +268,7 @@ function QueueLists({
                 row={w}
                 name={agentName(w.agentId)}
                 onOpen={() => open(w.runId)}
-                onStop={() => stop([w.runId], undefined, true)}
+                onStop={() => stopRow(w)}
                 stopping={stopping.has(w.runId)}
               >
                 <span className="cq__l1 ac-tailrow">
@@ -297,7 +303,7 @@ function QueueLists({
                   row={w}
                   name={agentName(w.agentId)}
                   onOpen={() => open(w.runId)}
-                  onStop={() => stop([w.runId], undefined, true)}
+                  onStop={() => stopRow(w)}
                   stopping={stopping.has(w.runId)}
                 >
                   <span className="cq__l1 ac-tailrow">
@@ -318,6 +324,7 @@ function QueueLists({
       <p className="cq__rule">{t("queue.rule")}</p>
       <BiggerComputer full={queue.full === true} />
       <SpillHere machineId={queue.machineId} />
+      {dialog}
     </div>
   );
 }

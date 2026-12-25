@@ -636,6 +636,24 @@ describe("the task manager page", () => {
     expect(within(panel()).queryByRole("textbox")).toBeNull();
   });
 
+  test("a routine's run asks first, from its row and from its panel: it can't be continued", async () => {
+    const state = seedState({ taskManager: busy() });
+    await open(state, "task-manager");
+    await pressIn(rowOf("Backups"), "Parar tarefa");
+    const ask = () => screen().getByRole("dialog", { name: "Parar “Backups”?" });
+    expect(ask().textContent).toContain("Esta execução não pode ser continuada.");
+    await click(within(ask()).getByRole("button", { name: "Cancelar" }));
+    expect(stopCalls(state)).toEqual([]);
+    await pressIn(rowOf("Backups"), "Ver passos");
+    await settle(4);
+    const panel = screen().getByRole("complementary", { name: "Backups" });
+    await click(within(panel).getByRole("button", { name: "Parar tarefa" }));
+    expect(stopCalls(state)).toEqual([]);
+    await click(within(ask()).getByRole("button", { name: "Parar" }));
+    await settle(4);
+    expect(stopCalls(state)).toEqual([["r-backup"]]);
+  });
+
   test("an agent's card shows only its tasks; Parar tudo asks first, with the reason the agent reads", async () => {
     const state = seedState({ taskManager: busy() });
     await open(state, "task-manager");
@@ -1204,6 +1222,12 @@ describe("an agent's tasks beside its DM", () => {
     await settle(4);
     expect(stopCalls(state)).toEqual([["r-link"]]);
 
+    // Her routine's run asks first; Cancelar leaves it, and the panel stays open under the question.
+    await click(within(card("Backups")).getByRole("button", { name: /^Parar: / }));
+    const once = screen().getByRole("dialog", { name: "Parar “Backups”?" });
+    await click(within(once).getByRole("button", { name: "Cancelar" }));
+    expect(stopCalls(state)).toEqual([["r-link"]]);
+
     await click(within(panel).getByRole("button", { name: "Parar todas" }));
     const ask = within(panel).getByRole("alertdialog", { name: "Parar as 2 tarefas de Ada?" });
     // In place of the foot, not a card over the panel.
@@ -1427,6 +1451,32 @@ describe("work agents asked of each other", () => {
     expect(stopCalls(state)).toEqual([["r-boss", undefined, "chain"]]);
   });
 
+  test("a routine's run with helpers: one question from its row, toolbar and steps, naming them and what is lost", async () => {
+    const view = chain();
+    view.tasks = view.tasks.map((x) =>
+      x.runId === "r-boss" ? { ...x, background: true, routine: { id: "rt-1", name: "Triagem" } } : x,
+    );
+    const state = seedState({ taskManager: view });
+    await open(state, "task-manager");
+    const ask = () => screen().getByRole("dialog", { name: "Parar Atlas e 1 ajudante?" });
+    const cancel = async () => {
+      expect(ask().textContent).toContain("Esta execução não pode ser continuada.");
+      await click(within(ask()).getByRole("button", { name: "Cancelar" }));
+    };
+    await pressIn(rowOf("Olhar os bugs"), "Parar todas");
+    await cancel();
+    await click(rowOf("Olhar os bugs").querySelector(".tm-hit") as HTMLElement);
+    await click(screen().getByRole("button", { name: "Parar todas" }));
+    await cancel();
+    await pressIn(rowOf("Olhar os bugs"), "Ver passos");
+    await settle(4);
+    await click(within(document.querySelector(".tm-panel") as HTMLElement).getByRole("button", { name: /^Parar/ }));
+    fireEvent.change(within(ask()).getByRole("textbox"), { target: { value: "já resolvido" } });
+    await click(within(ask()).getByRole("button", { name: "Parar 2" }));
+    await settle(4);
+    expect(stopCalls(state)).toEqual([["r-boss", "já resolvido", "chain"]]);
+  });
+
   test("an agent's Parar 2 takes what its tasks asked of others with them", async () => {
     const view = chain();
     view.tasks.push(task({ runId: "r-boss2", agentId: ATLAS_ID, label: "Ver o deploy", requester: null }));
@@ -1516,6 +1566,25 @@ describe("the line's dialog", () => {
     await click(screen().getByRole("button", { name: "Abrir tarefa: Ada" }));
     await settle(6);
     expect(document.querySelector(".tm-panel")).toBeTruthy();
+  });
+});
+
+describe("a routine's turn in a computer's line", () => {
+  test("its Parar asks first, without a name: the line isn't told which routine it is", async () => {
+    const { view, queue } = withLine();
+    const [first] = queue.working;
+    if (first) queue.working = [{ ...first, purpose: { kind: "routine" }, canStop: true }];
+    const state = seedState({ taskManager: view });
+    await open(state, "task-manager", queue);
+    await click(screen().getByRole("button", { name: "Ver fila: MacBook" }));
+    await settle(4);
+    const line = screen().getByRole("dialog", { name: "Fila de MacBook" });
+    await click(within(line).getByRole("button", { name: "Parar: Ada" }));
+    const ask = screen().getByRole("dialog", { name: "Parar a execução desta rotina?" });
+    expect(stopCalls(state)).toEqual([]);
+    await click(within(ask).getByRole("button", { name: "Parar" }));
+    await settle(4);
+    expect(stopCalls(state)).toEqual([["r-link", undefined, "chain"]]);
   });
 });
 

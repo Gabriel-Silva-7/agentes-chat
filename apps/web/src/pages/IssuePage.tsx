@@ -73,6 +73,7 @@ import {
 import { ErrorState } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { SidePanel } from "@/components/SidePanel";
+import { useStopRoutine } from "@/components/StopRoutineDialog";
 import { TaskConversationButton, TaskConversationPanel, TaskConversationSummary } from "@/components/TaskConversation";
 import { IssueWhoSeesDialog, WhoSeesButton } from "@/components/WhoSees";
 import { renderWikiLink } from "@/components/WikiLinks";
@@ -727,6 +728,7 @@ function WorkBox({ issue: i }: { issue: Issue }) {
     onSettled: () => void qc.invalidateQueries({ queryKey: keys.issues(org.id) }),
   });
   const w = i.work;
+  const { askStop, dialog: stopDialog } = useStopRoutine(w?.state === "stalled" ? null : w?.runId);
   const handed = i.backgroundWork?.how === "handed" ? i.backgroundWork : null;
   if (!w) return handed && handedFinished(i) ? <HandedDoneBox issue={i} work={handed} /> : null;
   const name = actors.name({ type: "agent", id: w.agentId });
@@ -765,12 +767,18 @@ function WorkBox({ issue: i }: { issue: Issue }) {
               variant="ghost"
               icon="stop"
               loading={stop.isPending}
-              onClick={() => w.runId && stop.mutate(w.runId)}
+              onClick={() => {
+                const { runId, agentId } = w;
+                if (!runId) return;
+                if (w.background) askStop({ title: null, agentId, onStop: () => stop.mutate(runId) });
+                else stop.mutate(runId);
+              }}
             >
               {t("issues.work.stop")}
             </Button>
           </span>
         )}
+        {stopDialog}
       </div>
       {stalled ? (
         <>

@@ -317,8 +317,14 @@ describe("issues", () => {
     const asked = await askAgentToImplement(deps, f.owner.id, f.org.id, issue.id, f.agent.id);
     expect(asked.status).toBe("in_progress");
     expect(asked.work).toMatchObject({ agentId: f.agent.id, state: "running" });
+    expect(asked.work?.background).toBeUndefined();
     const runs = await f.db.select().from(schema.agentRuns);
     expect(runs.map((r) => r.issueId)).toEqual([issue.id]);
+    // A routine's run on it says so: stopped, that one can't be continued.
+    await f.db.update(schema.agentRuns).set({ background: true });
+    const routines = await getIssue(f.db, person(f.owner.id), f.org.id, { id: issue.id });
+    expect(routines.work).toMatchObject({ state: "running", background: true });
+    await f.db.update(schema.agentRuns).set({ background: false });
 
     // The run ends without a PR: still in progress with the agent, nothing alive → stalled.
     await drainOutbox(f.db, f.handlers);

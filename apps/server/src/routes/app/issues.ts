@@ -130,6 +130,10 @@ const Issue = z
         agentId: z.uuid(),
         runId: z.uuid().nullable(),
         state: z.enum(["running", "waiting_approval", "waiting_input", "stalled"]),
+        background: z
+          .boolean()
+          .optional()
+          .openapi({ description: "The live run is a routine's: stopped, it can't be continued." }),
         since: z.string(),
         steps: z.array(
           z.object({

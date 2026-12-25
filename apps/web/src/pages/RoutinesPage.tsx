@@ -26,6 +26,7 @@ import {
   useRoutineRunCalls,
   useRoutineRuns,
   useRoutines,
+  useRoutinesBulk,
   useRuleDescribe,
 } from "@agenteschat/client";
 import { approvalTitle, ownActionName, routineVaultKey, splitOwnActions } from "@agenteschat/client/lib/approval-words";
@@ -115,7 +116,9 @@ import {
   zoneOf,
 } from "@agenteschat/client/lib/routines";
 import {
+  BulkBar,
   Button,
+  Checkbox,
   CheckboxPill,
   Chip,
   CloseButton,
@@ -150,6 +153,7 @@ import {
   Textarea,
   Tip,
   useMatchMedia,
+  useSelection,
   zonedInstant,
 } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -183,6 +187,7 @@ import { useOrg } from "@/components/org-context";
 import { RoutineReachWarnings } from "@/components/RoutineReachWarnings";
 import { RoutineHabitPermission, RoutineScriptRecord, RunScriptLine } from "@/components/RoutineScript";
 import { RoutineTemplateSelect } from "@/components/RoutineTemplates";
+import { useStopRoutine } from "@/components/StopRoutineDialog";
 import { useComputerEdition, useNamesComputers } from "@/components/WorkspaceComputer";
 import { ZoneSelect } from "@/components/ZoneSelect";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -205,6 +210,7 @@ import {
   upcomingLabels,
 } from "@/lib/recurrence";
 import { useToast } from "@/lib/toast";
+import { workArea } from "@/lib/work-area";
 import "./issues.css";
 import "./calendar.css";
 import "./routines.css";
@@ -349,6 +355,9 @@ export function RoutinesPage() {
   if (order === "used") current.sort(byWeekUse);
   const done = list.filter(isDoneOnce);
   const open = list.find((r) => r.id === openId) ?? null;
+  const pickable = [...current, ...(showDone ? done : [])].filter((r) => r.canManage);
+  const picks = useSelection(pickable.map((r) => r.id));
+  const bulk = useRoutinesBulk(org.id);
   // After the directory: who may create hangs on the agents they own.
   const noRoutines = routines.isSuccess && list.length === 0 && !dir.loading;
   const look = useRightHandLook();
@@ -373,6 +382,9 @@ export function RoutinesPage() {
           routine={r}
           now={now}
           showUse={order === "used"}
+          picked={picks.has(r.id)}
+          picking={bulk.isPending}
+          onPick={pickable.length > 0 ? (on) => picks.toggle(r.id, on) : undefined}
           onOpen={(tab = "details") => {
             setOpenTab(tab);
             setOpenId(r.id);
@@ -388,7 +400,7 @@ export function RoutinesPage() {
         // The empty state takes over this button: one way in, in the middle of the page.
         create={mayCreate && !noRoutines ? { label: t("routines.new"), onPress: () => setCreating(true) } : undefined}
       />
-      <div className="routines">
+      <div className="routines ac-bulkbar-room">
         {routines.isLoading && <LoadingList count={3} />}
         {routines.isError && !routines.data && (
           <ErrorState error={routines.error} onRetry={() => void routines.refetch()} />
@@ -441,7 +453,127 @@ export function RoutinesPage() {
         />
       )}
       {creating && <RoutineDialog open onClose={() => setCreating(false)} onWebhook={(r) => setOpenId(r.id)} />}
+      {picks.count > 0 && (
+        <RoutinesBulkBar
+          routines={pickable.filter((r) => picks.has(r.id))}
+          picks={picks}
+          bulk={bulk}
+          pickable={pickable.length}
+        />
+      )}
     </div>
+  );
+}
+
+/**
+ * The routines picked: Pause (Resume once every one is paused), asked first when it ends a run, and Delete, asked once.
+ * One already done is only deleted. The ones that didn't change stay picked, to try again.
+ */
+function RoutinesBulkBar({
+  routines,
+  picks,
+  bulk,
+  pickable,
+}: {
+  routines: Routine[];
+  picks: ReturnType<typeof useSelection>;
+  bulk: ReturnType<typeof useRoutinesBulk>;
+  /** How many the list lets me pick. */
+  pickable: number;
+}) {
+  const { t, i18n } = useTranslation();
+  const toast = useToast();
+  // The ones asked about, as they were: they leave the list while they are being deleted.
+  const [asked, setAsked] = useState<{ to: "paused" | "deleted"; some: Routine[]; running: boolean } | null>(null);
+  const ask = (to: "paused" | "deleted", some: Routine[]) => setAsked({ to, some, running: some.some(isAtWork) });
+  const pausing = asked?.to === "paused";
+  const live = routines.filter((r) => !hasFired(r));
+  const active = live.filter((r) => r.active);
+  const change = (to: "paused" | "resumed" | "deleted", some: Routine[]) =>
+    // Once every one is deleted this bar is gone: the toast doesn't hang on it.
+    void bulk.mutateAsync({ ids: some.map((r) => r.id), to }).then(({ done, failed, error }) => {
+      setAsked(null);
+      picks.set(failed);
+      const said = t(`routines.bulk.${to}`, { count: done.length });
+      const stopped = to === "paused" && some.some((r) => done.includes(r.id) && isAtWork(r));
+      if (done.length > 0)
+        toast.show(stopped ? t("common.joinSentences", { a: said, b: t("routines.bulk.runsStopped") }) : said);
+      if (failed.length > 0)
+        toast.show(
+          t("routines.bulk.failed", { count: failed.length }),
+          "error",
+          undefined,
+          errorText(t, error, i18n.language),
+        );
+    });
+  return (
+    <>
+      <BulkBar
+        label={t("drive.selection")}
+        count={t("routines.horizon.agentRoutines", { count: routines.length })}
+        selectAll={{
+          label: t("drive.selectAll", { count: pickable }),
+          checked: picks.all,
+          onToggle: picks.toggleAll,
+        }}
+        clear={{ label: t("drive.clearSelection"), onClear: picks.clear }}
+        container={workArea()}
+      >
+        {live.length > 0 && (
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={active.length > 0 ? "pause" : "play"}
+            loading={bulk.isPending && !asked}
+            disabled={bulk.isPending}
+            onClick={() => {
+              if (active.length === 0) change("resumed", live);
+              else if (active.some(isAtWork)) ask("paused", active);
+              else change("paused", active);
+            }}
+          >
+            {t(active.length > 0 ? "routines.pause" : "routines.resume")}
+          </Button>
+        )}
+        <Button
+          size="sm"
+          variant="ghost"
+          icon="trash"
+          className="ac-btn--danger"
+          disabled={bulk.isPending}
+          onClick={() => ask("deleted", routines)}
+        >
+          {t("routines.delete")}
+        </Button>
+      </BulkBar>
+      {asked && (
+        <Dialog
+          open
+          onOpenChange={(o) => !o && !bulk.isPending && setAsked(null)}
+          title={t(pausing ? "routines.bulk.pauseTitle" : "routines.bulk.deleteTitle", { count: asked.some.length })}
+          description={
+            pausing
+              ? t("routines.bulk.runsStop")
+              : t("common.joinSentences", {
+                  a: asked.running
+                    ? t("common.joinSentences", { a: t("routines.bulk.deleteBody"), b: t("routines.bulk.runsStop") })
+                    : t("routines.bulk.deleteBody"),
+                  b: t("common.cantUndo"),
+                })
+          }
+          closeLabel={t("common.close")}
+          closeDisabled={bulk.isPending}
+          size="sm"
+        >
+          <DialogFooter>
+            <Button onClick={() => setAsked(null)}>{t("common.cancel")}</Button>
+            <Button variant="danger" loading={bulk.isPending} onClick={() => change(asked.to, asked.some)}>
+              {t(pausing ? "routines.pause" : "routines.delete")}
+            </Button>
+          </DialogFooter>
+        </Dialog>
+      )}
+    </>
   );
 }
 
@@ -532,28 +664,59 @@ function useNextText() {
   };
 }
 
-/** Pause, resume, run, stop, the one-tap fixes and delete: one place for the toasts they say. */
+/**
+ * Pause, resume, run, stop, the one-tap fixes and delete: one place for the toasts they say. A pause that would end a
+ * run asks first, as Stop does: render `pauseDialog` where `setActive` is offered.
+ */
 export function useRoutineControls(r: Routine) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const actors = useActors();
   const toast = useToast();
   const action = useRoutineAction(org.id);
-  const running = isRunning(r);
+  const running = isAtWork(r);
+  const [pausing, setPausing] = useState<{ onDone?: () => void } | null>(null);
+  // Its run ended by itself meanwhile: nothing left to ask.
+  if (pausing && !running) setPausing(null);
+  const save = (active: boolean, onDone?: () => void) =>
+    action.mutate(
+      { type: "active", id: r.id, active },
+      {
+        onSuccess: () => {
+          toast.show(
+            t(active ? "routines.resumedToast" : running ? "routines.pausedRunningToast" : "routines.pausedToast"),
+          );
+          onDone?.();
+        },
+      },
+    );
   return {
     action,
     setActive: (active: boolean, onDone?: () => void) =>
-      action.mutate(
-        { type: "active", id: r.id, active },
-        {
-          onSuccess: () => {
-            toast.show(
-              t(active ? "routines.resumedToast" : running ? "routines.pausedRunningToast" : "routines.pausedToast"),
-            );
-            onDone?.();
-          },
-        },
-      ),
+      !active && running ? setPausing({ onDone }) : save(active, onDone),
+    pauseDialog: pausing && (
+      <Dialog
+        open
+        onOpenChange={(open) => !open && setPausing(null)}
+        title={t("routines.pauseRunningTitle", { title: routineTitle(r) })}
+        description={t("routines.pauseRunningBody")}
+        closeLabel={t("common.close")}
+        size="sm"
+      >
+        <DialogFooter>
+          <Button onClick={() => setPausing(null)}>{t("common.cancel")}</Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              setPausing(null);
+              save(false, pausing.onDone);
+            }}
+          >
+            {t("routines.pause")}
+          </Button>
+        </DialogFooter>
+      </Dialog>
+    ),
     run: () => action.mutate({ type: "run", id: r.id }),
     stop: () =>
       action.mutate(
@@ -674,12 +837,19 @@ function triggerIcon(r: Routine, widget: boolean, reminder: boolean): IconName {
   return TRIGGER_ICON[r.trigger.type];
 }
 
-/** What a routine's right click and its details' "…" both have: its widget, a copy, its web address, its end. */
+/**
+ * What a routine's right click and its details' "…" both have: its widget, a copy, its web address, its end; and
+ * `stop`, its run's Parar, which asks first. `dialog` holds the questions.
+ */
 function useRoutineMenu(r: Routine, onDeleted?: () => void) {
   const { t } = useTranslation();
   const actors = useActors();
   const toast = useToast();
-  const { action } = useRoutineControls(r);
+  const controls = useRoutineControls(r);
+  const action = controls.action;
+  // The oldest at work: one queued behind it doesn't take its place in the question.
+  const atWork = r.recentRuns.findLast((x) => isRunAtWork(x.status))?.id ?? "";
+  const { askStop, dialog: stopDialog } = useStopRoutine(isStoppable(r) ? atWork : null);
   const [deleting, setDeleting] = useState(false);
   const openWidget = useOpenWidget();
   const widget = isWidgetRoutine(r) ? r.widget : null;
@@ -741,50 +911,62 @@ function useRoutineMenu(r: Routine, onDeleted?: () => void) {
         ] satisfies MenuEntry[])
       : []),
   ];
+  const stop = () => askStop({ title, agentId: r.agentId, atLimit: r.state === "usage_paused", onStop: controls.stop });
   const dialog = (
-    <Dialog
-      open={deleting}
-      onOpenChange={(o) => !o && setDeleting(false)}
-      title={t("routines.deleteTitle", { name: title })}
-      description={t("common.joinSentences", {
-        a: isRunning(r) ? t("routines.deleteBodyRunning") : t("routines.deleteBody"),
-        b: t("common.cantUndo"),
-      })}
-      closeLabel={t("common.close")}
-      size="sm"
-    >
-      <DialogFooter>
-        <Button onClick={() => setDeleting(false)}>{t("common.cancel")}</Button>
-        <Button
-          variant="danger"
-          onClick={() => {
-            // The routine leaves the lists at once, with this dialog in it: the toast doesn't hang on either.
-            void action.mutateAsync({ type: "delete", id: r.id }).then(
-              () => toast.show(t("routines.deleted")),
-              () => {},
-            );
-            setDeleting(false);
-            onDeleted?.();
-          }}
-        >
-          {t("routines.deleteConfirm")}
-        </Button>
-      </DialogFooter>
-    </Dialog>
+    <>
+      {stopDialog}
+      <Dialog
+        open={deleting}
+        onOpenChange={(o) => !o && setDeleting(false)}
+        title={t("routines.deleteTitle", { name: title })}
+        description={t("common.joinSentences", {
+          a: isAtWork(r) ? t("routines.deleteBodyRunning") : t("routines.deleteBody"),
+          b: t("common.cantUndo"),
+        })}
+        closeLabel={t("common.close")}
+        size="sm"
+      >
+        <DialogFooter>
+          <Button onClick={() => setDeleting(false)}>{t("common.cancel")}</Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              // The routine leaves the lists at once, with this dialog in it: the toast doesn't hang on either.
+              void action.mutateAsync({ type: "delete", id: r.id }).then(
+                () => toast.show(t("routines.deleted")),
+                () => {},
+              );
+              setDeleting(false);
+              onDeleted?.();
+            }}
+          >
+            {t("routines.deleteConfirm")}
+          </Button>
+        </DialogFooter>
+      </Dialog>
+    </>
   );
-  return { title, entries, dialog };
+  return { title, entries, stop, dialog };
 }
 
 function RoutineRow({
   routine: r,
   now,
   showUse,
+  picked,
+  picking,
+  onPick,
   onOpen,
 }: {
   routine: Routine;
   now: Date;
   /** The week's tokens in the next run's place, a state (trouble, paused) still beside them: the list is in that order. */
   showUse: boolean;
+  picked: boolean;
+  /** A change to the picked ones is on its way. */
+  picking: boolean;
+  /** Undefined where the list has nothing to pick; a row that isn't the viewer's to change keeps the column's room. */
+  onPick?: (on: boolean) => void;
   onOpen: (tab?: "details" | "runs") => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -816,7 +998,7 @@ function RoutineRow({
     ...(r.canManage && !reminder && (stoppable || !fired)
       ? ([
           stoppable
-            ? { kind: "item", id: "stop", label: t(stopWordsKey(r)), icon: "stop", run: controls.stop }
+            ? { kind: "item", id: "stop", label: t(stopWordsKey(r)), icon: "stop", run: menu.stop }
             : { kind: "item", id: "run", label: t("routines.runNow"), icon: "play", run: controls.run },
         ] satisfies MenuEntry[])
       : []),
@@ -847,6 +1029,18 @@ function RoutineRow({
       data-state={r.state}
       {...entityMenu(() => [{ kind: "header", label: menu.title }, ...entries()])}
     >
+      {onPick && (
+        <span className="routine-row__pick">
+          {r.canManage && (
+            <Checkbox
+              checked={picked}
+              disabled={picking}
+              aria-label={t("drive.select", { title: menu.title })}
+              onCheckedChange={onPick}
+            />
+          )}
+        </span>
+      )}
       <Button variant="bare" aria-haspopup="dialog" onClick={() => onOpen()}>
         <AgentAvatar agentId={r.agentId} name={name} size="sm" running={running} />
         <span className="routine-row__name">
@@ -872,6 +1066,7 @@ function RoutineRow({
         </span>
       </Button>
       {menu.dialog}
+      {controls.pauseDialog}
     </li>
   );
 }
@@ -1050,7 +1245,7 @@ function RoutineDetails({
               (stoppable || !fired) &&
               !reminder &&
               (stoppable ? (
-                <Button size="sm" variant="ghost" icon="stop" disabled={action.isPending} onClick={controls.stop}>
+                <Button size="sm" variant="ghost" icon="stop" disabled={action.isPending} onClick={menu.stop}>
                   {t(stopWordsKey(r))}
                 </Button>
               ) : (
@@ -1106,6 +1301,7 @@ function RoutineDetails({
           )}
         </header>
         {menu.dialog}
+        {controls.pauseDialog}
         {r.state === "usage_paused" && <UsagePausedNote routine={r} />}
         {outage && outages.data && (
           <SwitchComputerDialog open={switching} onOpenChange={setSwitching} outage={outage} data={outages.data} />

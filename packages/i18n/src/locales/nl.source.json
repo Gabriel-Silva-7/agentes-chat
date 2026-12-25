@@ -6714,6 +6714,12 @@
   "team.restored": {
     "value": "{{name}} is back on the team."
   },
+  "team.restoredMany": {
+    "value": {
+      "one": "{{count}} agent is back on the team.",
+      "other": "{{count}} agents are back on the team."
+    }
+  },
   "team.emptyTitle": {
     "value": "Build your team of agents"
   },
@@ -25773,6 +25779,66 @@
   },
   "routines.stoppedToast": {
     "value": "Run stopped."
+  },
+  "routines.stopTitle": {
+    "value": "Stop “{{title}}”?"
+  },
+  "routines.stopTitleUnnamed": {
+    "value": "Stop this routine's run?"
+  },
+  "routines.pauseRunningTitle": {
+    "value": "Pause “{{title}}”?"
+  },
+  "routines.pauseRunningBody": {
+    "value": "The run in progress stops too, and can't be continued."
+  },
+  "routines.stopBody": {
+    "value": "{{name}} stops now. This run can't be continued."
+  },
+  "routines.bulk.deleteTitle": {
+    "value": {
+      "one": "Delete {{count}} routine?",
+      "other": "Delete {{count}} routines?"
+    }
+  },
+  "routines.bulk.deleteBody": {
+    "value": "They stop running and leave the list. Past runs stay in the history."
+  },
+  "routines.bulk.pauseTitle": {
+    "value": {
+      "one": "Pause {{count}} routine?",
+      "other": "Pause {{count}} routines?"
+    }
+  },
+  "routines.bulk.runsStop": {
+    "value": "Runs in progress stop too, and can't be continued."
+  },
+  "routines.bulk.paused": {
+    "value": {
+      "one": "{{count}} routine paused.",
+      "other": "{{count}} routines paused."
+    }
+  },
+  "routines.bulk.resumed": {
+    "value": {
+      "one": "{{count}} routine resumed.",
+      "other": "{{count}} routines resumed."
+    }
+  },
+  "routines.bulk.deleted": {
+    "value": {
+      "one": "{{count}} routine deleted.",
+      "other": "{{count}} routines deleted."
+    }
+  },
+  "routines.bulk.failed": {
+    "value": {
+      "one": "{{count}} routine didn't change.",
+      "other": "{{count}} routines didn't change."
+    }
+  },
+  "routines.bulk.runsStopped": {
+    "value": "Runs in progress stopped too."
   },
   "routines.usagePause.line": {
     "value": "It picks up by itself when the limit resets. Nothing is posted in the conversation."
