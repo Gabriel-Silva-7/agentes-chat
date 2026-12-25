@@ -7,6 +7,7 @@ import {
   type DriveLinkTarget,
   inspectDriveLink,
   type PublicLinkDeps,
+  PublicLinkEndedError,
 } from "./drive-links";
 import { typedPersonBehindCall } from "./requester";
 import type { ToolContext, ToolDefinition, ToolSource } from "./tools/types";
@@ -25,6 +26,9 @@ function target(input: Record<string, unknown>): DriveLinkTarget | null {
 }
 
 const refusal = "Only a person asking in agentes.chat who can share this file may confirm a public link.";
+
+const endedRefusal = (reason: string | null) =>
+  `Nothing was published. The people who run this server ended this file's public link, and it can't get another one${reason ? `: ${reason}` : ""}. Tell the person, and don't ask again.`;
 
 function approvedMinutes(input: Record<string, unknown>): DriveLinkMinutes {
   const saved = input.snapshot as Record<string, unknown> | undefined;
@@ -70,6 +74,7 @@ export function createDriveLinkToolSource(deps: PublicLinkDeps): ToolSource {
         () => null,
       );
       if (!result) return { ok: false, message: refusal };
+      if (result.ended) return { ok: false, message: endedRefusal(result.ended.reason) };
       const [user] = await ctx.db
         .select({ name: schema.users.name })
         .from(schema.users)
@@ -133,7 +138,8 @@ export function createDriveLinkToolSource(deps: PublicLinkDeps): ToolSource {
             expiresAt: link.expiresAt,
           },
         };
-      } catch {
+      } catch (error) {
+        if (error instanceof PublicLinkEndedError) return { isError: true, content: endedRefusal(error.ended.reason) };
         return {
           isError: true,
           content: "Nothing was published. The file or its access may have changed. Review it and ask again.",

@@ -21274,6 +21274,8 @@
       "approvalRuleAdded": "A approuvé définitivement une action d'un agent",
       "approvalRuleRemoved": "A remis une action d'un agent sous approbation",
       "accentChanged": "A changé la couleur d’accent de l’espace de travail",
+      "publicLinkEnded": "Le lien public d’un fichier a été désactivé",
+      "publicLinkRestored": "Un fichier peut de nouveau avoir un lien public",
       "routineScriptUndone": "A rendu une routine à son agent",
       "pattern": "{{verb}} {{area}}",
       "approval": {
@@ -25963,6 +25965,7 @@
     "revokeTitle": "Révoquer le lien public ?",
     "revokeText": "Les personnes qui l'ont ne pourront plus ouvrir le fichier. Un nouveau lien aura une autre adresse.",
     "revoked": "Lien révoqué",
+    "ended": "Le lien public de ce fichier a été désactivé : {{reason}}",
     "created": "Lien public créé",
     "expiry": "Expire le {{when}}",
     "never": "Sans expiration",

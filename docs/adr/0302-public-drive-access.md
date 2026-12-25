@@ -1,6 +1,6 @@
 # 0302. Public Drive access
 
-- Status: Amended by [0309](0309-file-only-public-links.md) for file selection, and on 2026-12-25 (below)
+- Status: Amended by [0309](0309-file-only-public-links.md) for file selection, and twice on 2026-12-25 (below)
 - Date: 2026-12-13
 - Supersedes [0300](0300-temporary-drive-links.md)
 
@@ -39,6 +39,20 @@ An unexpired URL can be forwarded. A link without a deadline may remain readable
 Revocation stops future reads at all its addresses. Recipients can keep copies they already saved.
 Reachability from outside a private network requires a publicly accessible host and routing.
 
+## Amendment (2026-12-25): the operator ends one link
+
+Whoever runs the server can end one link through the operator API (ADR 0056 §9) with a reason, and undo it.
+
+- An ended link answers at every address as one that doesn't exist. The row stays, with when and why, because it is what
+  refuses its file another link: publishing, changing the lifetime and revoking all answer `drive.link_ended` (403) with
+  the reason. So revocation deletes a link only while the operator hasn't ended it.
+- The row also outlives its own expiry and the cleanup. Deleting the file expires it instead of removing it: a restored
+  file is still refused, and undoing the end never brings its access back.
+- The sharing control shows whoever may share the file one line with the reason, and nothing to press. An agent that asks
+  for a link hears the same, also when its approval was already waiting. The recipient learns nothing.
+- A copy of the file, or the same file uploaded again, is another file. That is what a workspace's hold is for. The link
+  still goes with the account that made it: once that account is deleted for good, so is the end.
+
 ## Amendment, 2026-12-25: an address that serves nothing else
 
 What people and agents publish should never answer from the address people sign in on: a harmful file
@@ -73,7 +87,7 @@ used to change only the address written in a link, while every link kept working
 - **Report.** With `CONTENT_REPORT_EMAIL` set and email on, the notice ends with Report: a form on the
   same address that takes one JSON POST from its own page, with no session, limited by network, link and
   workspace and in all. Past a link's limit the visitor is thanked and no email leaves: whoever reads them
-  has 20 of that link already. A link that was revoked or never was offers no Report. It becomes one
+  has 20 of that link already. A link that was revoked, ended by the operator or never was offers no Report. It becomes one
   email with the link, the choice, what was typed as inert text, and the ids of the workspace, the file
   and the person who shared it. The link's code reaches the form after a `#`, so no log keeps it.
 

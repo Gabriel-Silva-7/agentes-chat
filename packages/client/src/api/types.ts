@@ -5142,6 +5142,8 @@ export interface DriveLinkInspection {
   count: number;
   snapshot: string;
   link: DriveLink | null;
+  /** Whoever runs the server ended the file's link: it can't get another (`restrictionLine`). Absent: older servers. */
+  ended?: { reason: string | null; cloud?: true } | null;
 }
 
 /** A Drive folder: every one in the workspace sees it; a file in it keeps its own visibility. */

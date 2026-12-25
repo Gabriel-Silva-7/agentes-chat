@@ -3501,6 +3501,13 @@
       "when": 1798194806470,
       "tag": "0540_machine_holds_restart",
       "breakpoints": true
+    },
+    {
+      "idx": 541,
+      "version": "7",
+      "when": 1798221369357,
+      "tag": "0541_public_link_ended",
+      "breakpoints": true
     }
   ]
 }

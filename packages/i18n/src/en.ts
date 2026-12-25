@@ -22336,6 +22336,9 @@ export const en = {
       approvalRuleAdded: "Approved an agent's action for good",
       approvalRuleRemoved: "Made an agent's action ask for approval again",
       accentChanged: "Changed the workspace's accent color",
+      /** Whoever runs the server ended one file's public link, or undid that. Nobody's name comes before it. */
+      publicLinkEnded: "A file's public link was ended",
+      publicLinkRestored: "A file can have a public link again",
       /** A person retired a routine's script, giving the routine back to its agent (ADR 0317). */
       routineScriptUndone: "Sent a routine back to its agent",
       pattern: "{{verb}} {{area}}",
@@ -27428,6 +27431,8 @@ export const en = {
     revokeTitle: "Revoke the public link?",
     revokeText: "Whoever has it can't open the file anymore. A new link gets another address.",
     revoked: "Link revoked",
+    /** Whoever runs the server ended it and wrote why. Stands alone: the file can't get another link. */
+    ended: "This file's public link was ended: {{reason}}",
     created: "Public link created",
     expiry: "Expires {{when}}",
     never: "No expiration",

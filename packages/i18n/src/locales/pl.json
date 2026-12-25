@@ -21965,6 +21965,8 @@
       "approvalRuleAdded": "Zatwierdzono na stałe działanie agenta",
       "approvalRuleRemoved": "Przywrócono pytanie o zgodę dla działania agenta",
       "accentChanged": "Zmieniono kolor akcentu przestrzeni roboczej",
+      "publicLinkEnded": "Publiczny link do pliku został wyłączony",
+      "publicLinkRestored": "Plik może znów mieć publiczny link",
       "routineScriptUndone": "Oddano rutynę jej agentowi",
       "pattern": "{{verb}} {{area}}",
       "approval": {
@@ -26698,6 +26700,7 @@
     "revokeTitle": "Unieważnić link publiczny?",
     "revokeText": "Kto go ma, nie otworzy już pliku. Nowy link dostanie inny adres.",
     "revoked": "Unieważniono link",
+    "ended": "Publiczny link do tego pliku został wyłączony: {{reason}}",
     "created": "Utworzono link publiczny",
     "expiry": "Wygasa {{when}}",
     "never": "Bez terminu ważności",

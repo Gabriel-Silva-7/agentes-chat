@@ -50357,6 +50357,12 @@
   "audit.change.accentChanged": {
     "value": "Changed the workspace's accent color"
   },
+  "audit.change.publicLinkEnded": {
+    "value": "A file's public link was ended"
+  },
+  "audit.change.publicLinkRestored": {
+    "value": "A file can have a public link again"
+  },
   "audit.change.routineScriptUndone": {
     "value": "Sent a routine back to its agent"
   },
@@ -61078,6 +61084,9 @@
   },
   "publicLink.revoked": {
     "value": "Link revoked"
+  },
+  "publicLink.ended": {
+    "value": "This file's public link was ended: {{reason}}"
   },
   "publicLink.created": {
     "value": "Public link created"

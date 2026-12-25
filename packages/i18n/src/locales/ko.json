@@ -19902,6 +19902,8 @@
       "approvalRuleAdded": "에이전트의 작업을 앞으로 항상 승인하도록 했어요",
       "approvalRuleRemoved": "에이전트의 작업이 다시 승인을 요청하도록 했어요",
       "accentChanged": "워크스페이스의 강조 색상을 변경했어요",
+      "publicLinkEnded": "파일의 공개 링크가 중단되었어요",
+      "publicLinkRestored": "파일에 다시 공개 링크를 만들 수 있어요",
       "routineScriptUndone": "루틴을 에이전트에게 돌려줬어요",
       "pattern": "{{area}} {{verb}}",
       "approval": {
@@ -24311,6 +24313,7 @@
     "revokeTitle": "공개 링크를 취소할까요?",
     "revokeText": "링크를 가진 사람도 더 이상 파일을 열 수 없어요. 새 링크는 다른 주소로 만들어져요.",
     "revoked": "링크가 취소되었습니다",
+    "ended": "이 파일의 공개 링크가 중단되었어요: {{reason}}",
     "created": "공개 링크를 만들었습니다",
     "expiry": "{{when}} 만료",
     "never": "만료 기한 없음",

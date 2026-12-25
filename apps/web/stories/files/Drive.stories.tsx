@@ -391,6 +391,23 @@ export const RevokePublicLink: StoryObj = screen(drive, {
   },
 });
 
+/** Whoever runs the server ended it: why, and nothing to press. */
+export const EndedPublicLink: StoryObj = screen(drive, {
+  prepare: (api) => {
+    api.artifacts.inspectLink = async () => ({
+      title: "Most asked for in reviews",
+      count: 1,
+      snapshot: "reviewed",
+      link: null,
+      ended: { reason: "Terms 5: pretends to be another company", cloud: true },
+    });
+  },
+  play: async () => {
+    const sheet = await showSharing();
+    await sheet.findByText(/public link was ended/);
+  },
+});
+
 /** Two files picked, the first with a long name; `upload` is what becomes of each. */
 const picked = (upload: ApiClient["artifacts"]["upload"], writes = 0) => ({
   writes,

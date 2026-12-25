@@ -50,7 +50,16 @@ const duration = z
   .union([z.number().int().min(1).max(DRIVE_LINK_MAX_MINUTES), z.literal("never")])
   .default(DRIVE_LINK_DEFAULT_MINUTES);
 const Link = z.object({ id: z.uuid(), url: z.string(), viewUrl: z.string(), expiresAt: z.string().nullable() });
-const Inspection = z.object({ title: z.string(), count: z.number(), snapshot: z.string(), link: Link.nullable() });
+const Inspection = z.object({
+  title: z.string(),
+  count: z.number(),
+  snapshot: z.string(),
+  link: Link.nullable(),
+  ended: z
+    .object({ reason: z.string().nullable(), cloud: z.literal(true).optional() })
+    .nullable()
+    .openapi({ description: "The operator ended this file's public link: `link` is null and it can't get another." }),
+});
 const tags = ["Drive"];
 const path = "/organizations/{orgId}/drive/public-link";
 const params = OrgParams.extend({ id: z.uuid() });
