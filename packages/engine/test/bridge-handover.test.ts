@@ -27,6 +27,7 @@ import {
 } from "../src";
 import { addRunStep } from "../src/runs";
 import { type Fixture, setup } from "./fixtures";
+import { until as untilWithin } from "./live-fixtures";
 import { type FakeRunnerOptions, fakeRunner, pairMachine, RUNNER } from "./machine-fixtures";
 import { fakeSocket, until } from "./stream-fixtures";
 import { fakeGithub } from "./tool-fixtures";
@@ -145,8 +146,13 @@ function bridge(hub: MachineHub, options: FakeRunnerOptions = {}) {
     await until(() => answers(callId).length >= nth, `the answer to ${callId}`);
     return answers(callId)[nth - 1];
   };
-  const callFrame = (callId: string, args: Record<string, unknown> = {}, token = TOKEN, tool = "post_message") =>
-    runner.frame({ type: "mcp.call", callId, taskId: "run", tool, args, token });
+  const callFrame = (
+    callId: string,
+    args: Record<string, unknown> = {},
+    token = TOKEN,
+    tool = "post_message",
+    taskId = "run",
+  ) => runner.frame({ type: "mcp.call", callId, taskId, tool, args, token });
   const listFrame = (callId: string, token = TOKEN) => runner.frame({ type: "mcp.list", callId, taskId: "run", token });
   return {
     ...runner,
@@ -540,9 +546,9 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
 
   /**
    * A `run_code` still running on the computer when its worker dies: `end` ends the command. The socket's process has
-   * the same tools, as every process does.
+   * the same tools, as every process does. `own`: the turn is the socket's process's own, and `life` is that one's.
    */
-  async function leftRunning(input: Record<string, unknown> = {}) {
+  async function leftRunning(input: Record<string, unknown> = {}, own = false) {
     f = await setup({ machines: true });
     const paired = await pair();
     await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "sandbox:run" }]);
@@ -565,8 +571,9 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
         return typeof value === "function" ? value.bind(target) : value;
       },
     });
-    const socket = process("socket");
-    const worker = process("worker", mortal, wire({ out: () => !life.dead, heard: () => !life.dead }));
+    const mortalWire = wire({ out: () => !life.dead, heard: () => !life.dead });
+    const socket = own ? process("socket", mortal, mortalWire) : process("socket");
+    const worker = own ? socket : process("worker", mortal, mortalWire);
     const msg = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
       body: "hi",
     });
@@ -597,7 +604,7 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
     const execs = () =>
       runner.sent.filter((s) => s.type === "request" && s.op === "exec") as { id: string; answers?: unknown }[];
     const run_code = (on = runner) =>
-      on.callFrame("call-1", { language: "bash", code: "make release", ...input }, token, "run_code");
+      on.callFrame("call-1", { language: "bash", code: "make release", ...input }, token, "run_code", runId);
     await run_code();
     await until(() => execs().length === 1, "the command on the computer");
     const steps = async (kind: string) =>
@@ -629,17 +636,17 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
         if (Date.now() - since > 5_000) throw new Error("no process cleaned old rows up");
     };
     /** The process holding the socket restarts: the computer dials the next one. */
-    const restarted = async () => {
-      await socket.stop();
+    const restarted = async (leave = () => socket.stop()) => {
+      await leave();
       const hub = process("socket-2", f.db, wire(), 2_500);
       const dial = async () => {
         const next = bridge(hub, { exec: () => "hang" });
         await next.hello(paired.token);
         return next;
       };
-      return { ...(await dial()), dial };
+      return { ...(await dial()), dial, hub };
     };
-    return { runId, life, worker, runner, execs, run_code, steps, end, age, restarted };
+    return { runId, life, socket, worker, runner, execs, run_code, steps, end, age, restarted };
   }
 
   test.each(["killed", "stopped"])(
@@ -780,6 +787,157 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
     });
     expect(await third.answer("call-1")).toMatchObject({ ok: true, text: expect.stringContaining("released 1.2") });
   }, 25_000);
+
+  const asksOf = (on: Pick<Bridge, "sent">) =>
+    on.sent.filter((s) => s.type === "request" && s.op === "exec") as {
+      id: string;
+      hold?: string;
+      reattach?: unknown;
+    }[];
+  const endOf = (on: Pick<Bridge, "sent" | "frame">, stdout: string) =>
+    on.frame({
+      type: "result",
+      id: asksOf(on)[0]?.id,
+      ok: true,
+      data: { exitCode: 0, stdout, stderr: "", timedOut: false },
+    });
+
+  test.each(["stops, gone before its computer is back", "stops", "hands its links over"])(
+    "a command of the turn a process runs itself goes on when it %s: its call gets the command's end, recorded once",
+    async (how) => {
+      const { life, socket, runner, execs, run_code, steps, restarted } = await leftRunning({}, true);
+      const gone = how.includes("gone");
+      try {
+        const at = Date.now();
+        const next = await restarted(async () => {
+          if (how === "hands its links over") await socket.handOverLinks(10);
+          await socket.stop();
+          expect(Date.now() - at).toBeLessThan(1_000);
+          life.dead = gone;
+        });
+        await run_code(next);
+        await untilWithin(() => asksOf(next).length === 1, "the command taken over", 12_000);
+        // Neither ended nor answered for by the process that left.
+        expect(runner.sent.filter((s) => s.type === "cancel")).toEqual([]);
+        expect(await steps("tool_result")).toEqual([]);
+        const [first] = asksOf(runner);
+        expect(asksOf(next)[0]).toMatchObject({ hold: first?.hold as string, reattach: true });
+        await endOf(next, "released 1.2");
+        const { ok, text } = (await next.answer("call-1")) as { ok: boolean; text: string };
+        expect([ok, text]).toEqual([true, expect.stringContaining("released 1.2")]);
+        // As long as it ran, not only since it was taken over.
+        if (gone) expect(text).toMatch(/exit code 0 \(([7-9]|1\d) s\)/);
+        await Bun.sleep(300);
+        expect(await steps("tool_call")).toHaveLength(1);
+        expect(await steps("tool_result")).toHaveLength(1);
+        expect([execs().length, asksOf(next).length]).toEqual([1, 1]);
+      } finally {
+        life.dead = false;
+      }
+    },
+    20_000,
+  );
+
+  test("the process running the turn stops for good and the computer no longer has its command: the call is cut off, nothing runs again", async () => {
+    const { life, run_code, steps, restarted, socket } = await leftRunning({}, true);
+    try {
+      const next = await restarted(async () => {
+        await socket.stop();
+        life.dead = true;
+      });
+      await run_code(next);
+      await untilWithin(() => asksOf(next).length === 1, "the command asked for", 12_000);
+      const error = { code: "not_found", message: "The command stopped on the computer" };
+      await next.frame({ type: "result", id: asksOf(next)[0]?.id, ok: false, error });
+      expect(await next.answer("call-1")).toMatchObject({ ok: false, error: { code: "bridge.cut_off" } });
+      expect(asksOf(next)).toHaveLength(1);
+      expect(await steps("tool_result")).toEqual([]);
+    } finally {
+      life.dead = false;
+    }
+  }, 20_000);
+
+  test.each(["before its copy came", "while its copy waits", "once taken over"])(
+    "a person stops the run whose process stopped, %s: its command is stopped on the computer",
+    async (when) => {
+      const { life, runId, run_code, restarted, socket } = await leftRunning({}, true);
+      const stop = () => cancelRun({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, runId);
+      try {
+        const next = await restarted(async () => {
+          await socket.stop();
+          life.dead = true;
+        });
+        if (when === "before its copy came") await stop();
+        await run_code(next);
+        if (when === "while its copy waits") {
+          await Bun.sleep(3_500);
+          await stop();
+        }
+        await untilWithin(() => asksOf(next).length === 1, "the command asked for", 12_000);
+        if (when === "once taken over") {
+          await stop();
+          await until(
+            () => next.sent.some((s) => s.type === "cancel" && s.id === asksOf(next)[0]?.id),
+            "the command canceled",
+          );
+        } else expect(asksOf(next)[0]).toMatchObject({ reattach: "stop" });
+        expect(asksOf(next)).toHaveLength(1);
+      } finally {
+        life.dead = false;
+      }
+    },
+    20_000,
+  );
+
+  test("a person's stop the stopping process answered itself, gone before the computer is back: the next one stops the command", async () => {
+    const { life, runId, run_code, restarted, socket } = await leftRunning({}, true);
+    try {
+      const next = await restarted(async () => {
+        await socket.stop();
+        await cancelRun({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, runId);
+        const { machineMcpCalls: calls } = schema;
+        await until(
+          async () => (await f.db.select().from(calls).where(eq(calls.callId, "call-1")))[0]?.result != null,
+          "the call answered",
+        );
+        life.dead = true;
+      });
+      await run_code(next);
+      expect(await next.answer("call-1")).toMatchObject({ ok: false, error: { message: "Failed: canceled" } });
+      await until(() => asksOf(next).length === 1, "the command told to stop");
+      expect(asksOf(next)[0]).toMatchObject({ reattach: "stop" });
+    } finally {
+      life.dead = false;
+    }
+  }, 20_000);
+
+  test("the command's computer is another, back later than the one its call came from: waited for, then taken over", async () => {
+    const { life, run_code, restarted, socket } = await leftRunning({}, true);
+    const other = await pair();
+    try {
+      const next = await restarted(async () => {
+        await socket.stop();
+        await f.db
+          .update(schema.machineRpc)
+          .set({ machineId: other.machineId })
+          .where(sql`${schema.machineRpc.request}->'answers' is not null`);
+        life.dead = true;
+      });
+      await run_code(next);
+      // Past what the call's answer and then a newer ask are waited for.
+      await Bun.sleep(9_000);
+      expect(next.answers("call-1")).toEqual([]);
+      const back = bridge(next.hub, { exec: () => "hang" });
+      await back.hello(other.token);
+      await untilWithin(() => asksOf(back).length === 1, "the command taken over", 12_000);
+      expect(asksOf(back)[0]).toMatchObject({ reattach: true });
+      await endOf(back, "released 1.2");
+      expect(await next.answer("call-1")).toMatchObject({ ok: true, text: expect.stringContaining("released 1.2") });
+      expect(asksOf(next)).toEqual([]);
+    } finally {
+      life.dead = false;
+    }
+  }, 30_000);
 
   test("both processes killed with a command running: its copy is cut off, not kept waiting for a row nobody serves", async () => {
     const { life, run_code, restarted, runner } = await leftRunning({ timeout_seconds: 3600 });

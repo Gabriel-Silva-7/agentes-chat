@@ -3384,6 +3384,72 @@ describe("a command whose computer dropped mid-way (HELD_EXEC_PROTOCOL)", () => 
     expect(asks).toEqual([undefined, "stop", "stop", "stop"]);
   }, 15_000);
 
+  test("a command left by a process that is gone, its computer away at the first ask: waited for, or stopped once given up", async () => {
+    const asks: unknown[] = [];
+    let away = 1;
+    const hub = {
+      status: async () => ({ online: true, protocol: HELD_EXEC_PROTOCOL }) as never,
+      call: async (_id: string, request: Extract<MachineRequest, { op: "exec" }>) => {
+        asks.push(request.reattach);
+        if (away-- > 0) throw new MachineOfflineError("box", null);
+        return { ...done, timedOut: false } as never;
+      },
+    } as unknown as Parameters<typeof callCommandThroughDrops>[0];
+    const left = { op: "exec", command: "make", timeoutSeconds: 60, stream: false, hold: "h", reattach: true } as const;
+    expect(await callCommandThroughDrops(hub, "m1", left)).toMatchObject(done);
+    expect(asks).toEqual([true, true]);
+    asks.length = 0;
+    away = 1;
+    await expect(callCommandThroughDrops(hub, "m1", left, { waitMs: 0 })).rejects.toBeInstanceOf(MachineOfflineError);
+    await until(() => asks.length === 2, "the stop");
+    expect(asks).toEqual([true, "stop"]);
+    // One never sent isn't waited for here: nothing of it runs there.
+    asks.length = 0;
+    away = 1;
+    const { reattach: _, ...fresh } = left;
+    await expect(callCommandThroughDrops(hub, "m1", fresh)).rejects.toBeInstanceOf(MachineOfflineError);
+    expect(asks).toEqual([undefined]);
+  }, 15_000);
+
+  test("this process stops with commands that answer calls: each is left with its row, no Vault box in it; an older runner's is ended", async () => {
+    const ask = (c: Awaited<ReturnType<typeof computer>>, command: string) =>
+      void c.provider
+        .exec(c.id, {
+          command: "make",
+          timeoutSeconds: 60,
+          vault: { keyId: "k1", keys: [] } as never,
+          answers: { callId: "call-1", label: "run_code bash", command },
+        })
+        .catch(() => undefined);
+    const rows = async () =>
+      (await f.db.select().from(schema.machineRpc)).map((r) => ({ status: r.status, ...r.request }));
+    const old = await computer({ protocol: HELD_EXEC_PROTOCOL - 1 });
+    const older = await old.link();
+    ask(old, "make");
+    await old.asked(1);
+    await old.hub.stop();
+    expect(older.sent).toContainEqual({ type: "cancel", id: old.asks[0]?.id as string });
+    expect(await rows()).toEqual([]);
+    await f.close();
+
+    const c = await computer();
+    const runner = await c.link();
+    ask(c, "make");
+    ask(c, "printf '\0'");
+    await c.asked(2);
+    expect(c.asks[0]).toMatchObject({ vault: { keyId: "k1" } });
+    await c.hub.stop();
+    expect(runner.sent.filter((s) => s.type === "cancel")).toEqual([]);
+    const kept = await rows();
+    // A NUL, which Postgres refuses, loses neither command its row.
+    expect(kept.map((r) => r.status)).toEqual(["failed", "failed"]);
+    expect(kept.map((r) => (r as { answers?: { command: string } }).answers?.command).sort()).toEqual([
+      "make",
+      "printf ''",
+    ]);
+    for (const row of kept) expect(row).not.toHaveProperty("vault");
+  }, 20_000);
+
   test("its status can't be read as it drops: waited for and taken over all the same", async () => {
     const c = await computer();
     const first = await c.link();
