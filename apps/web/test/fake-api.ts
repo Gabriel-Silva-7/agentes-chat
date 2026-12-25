@@ -2946,13 +2946,12 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         state.sidebarToolOrder = order ? [...order] : undefined;
         return [...(order ?? sidebarItemOrder(personalOrg(orgId)))];
       },
-      // Like the server, the answer always says who is hidden, and a save without it keeps them.
+      // Like the server, the answer always says who is hidden, and a save keeps the parts left out.
       sidebarView: async () =>
         structuredClone({ hiddenAgents: [], ...(state.sidebarView ?? { agentSort: "workspace", pins: null }) }),
       setSidebarView: async (orgId, view) => {
         log("orgs.setSidebarView", orgId, view);
-        const hiddenAgents = view.hiddenAgents ?? state.sidebarView?.hiddenAgents ?? [];
-        state.sidebarView = structuredClone({ ...view, hiddenAgents });
+        state.sidebarView = structuredClone({ hiddenAgents: [], ...state.sidebarView, ...view });
         return structuredClone(state.sidebarView);
       },
       setAvatar: async (orgId, input) => {

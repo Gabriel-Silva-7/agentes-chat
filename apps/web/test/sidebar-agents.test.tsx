@@ -426,6 +426,33 @@ describe("agents in my sections", () => {
     expect(rowsIn(section("Marketing"))).toEqual(["Atlas"]);
   });
 
+  test("closed, a section keeps in sight an agent that waits on me with nothing unread, not one that works", async () => {
+    await withLayout();
+    const state = viewWith(seedState(), marketing([ADA, ATLAS]));
+    const work = { ask: "answer", since: new Date().toISOString(), runId: "r-1", count: 1 };
+    state.agentStatuses = [
+      { agentId: ADA_ID, presence: "waiting", work: { ...work, state: "you" } },
+      { agentId: ATLAS_ID, presence: "working", work: { ...work, runId: "r-2", state: "working" } },
+    ] as never;
+    await go(state);
+    await click(within(nav()).getByRole("button", { name: "Marketing" }));
+    expect(shown(agent("Ada"))).toBe(true);
+    expect(shown(nav().querySelector(`[data-agent-row="${ATLAS_ID}"]`) as Element)).toBe(false);
+  });
+
+  test("a change here leaves alone what I changed on another device since this window read it", async () => {
+    const { state } = await go(viewWith(withChannels(), { ...marketing([RANDOM]), favorites: [`channel:${SEO}`] }));
+    const elsewhere = { ...marketing([RANDOM, ATLAS]), hiddenAgents: [ATLAS_ID] };
+    viewWith(state, { favorites: [`channel:${SEO}`], ...elsewhere });
+    await rightClick(agent("Ada"));
+    await pick("Adicionar aos favoritos");
+    expect(views(state)).toEqual([{ agentSort: "workspace", pins: null, favorites: [`channel:${SEO}`, ADA] }]);
+    expect(state.sidebarView).toMatchObject({ ...elsewhere, favorites: [`channel:${SEO}`, ADA] });
+    // And the answer brings it here.
+    expect(namesIn(section("Favoritos"))).toEqual(["seo", "Ada"]);
+    expect(nav().querySelector(`[data-agent-row="${ATLAS_ID}"]`)).toBeNull();
+  });
+
   test("Canais closed takes the sections with it, and counts their agents' messages on its header", async () => {
     await withLayout();
     const state = viewWith(seedState(), marketing([ADA]));

@@ -11719,12 +11719,12 @@ html:not([data-pointer]) .sidebar__section-toggle:focus-visible {
   margin-inline-start: calc(var(--space-2) - 2px);
 }
 /*
- * Channel categories (ADR 0080). Closed, a category also keeps its unread channels and agents in sight, not only the
- * open one (the rule above hides the rest).
+ * Channel categories (ADR 0080). Closed, a category also keeps in sight its unread channels and agents and the agents
+ * that wait on me, not only the open one (the rule above hides the rest).
  */
 .sidebar__section--category[data-open="false"]
   .sidebar__section-body
-  > :is([data-unread="true"], :has(> [data-unread="true"])) {
+  > :is([data-unread="true"], [data-waits-on-me], :has(> [data-unread="true"])) {
   display: flex;
 }
 /* Every drag in the sidebar (a section, a channel, a category, an agent) marks where it lands the same way: one 2px

@@ -858,7 +858,7 @@ export interface ApiClient {
      * Absent from fakes; an older server answers 404 and each list is read on its own.
      */
     boot?(orgId: string, parts?: readonly WorkspaceBootPart[]): Promise<WorkspaceBoot>;
-    /** Replaces my sidebar view here; answers with what the server kept. */
+    /** Changes the parts given of my sidebar view here, a part left out stays; answers with what the server kept. */
     setSidebarView(orgId: string, view: SidebarView): Promise<SidebarView>;
     /** My profile photo: a square image (JSON only: base64), already cropped. */
     /** `portrait`: the recipe of a portrait drawn in the app; it comes back on the address as a `#px=` fragment. */

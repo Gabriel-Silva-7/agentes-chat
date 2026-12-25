@@ -542,6 +542,7 @@ export const Sidebar = memo(function Sidebar() {
           waitingFor={waitingFor.get(a.id)}
           noInternet={noInternet.get(a.id)}
           live={busy.has(a.id) || waits.has(a.id) || waitingFor.has(a.id) || noInternet.has(a.id) || unread > 0}
+          waitsOnMe={waitsOnMe.has(a.id)}
           dm={dm}
           onPrefetch={() => prefetchAgentDm(a.id)}
           onOpen={() => markOpen(dm?.channelId ?? a.id)}
@@ -2101,6 +2102,7 @@ function AgentRow({
   waitingFor,
   noInternet,
   live,
+  waitsOnMe,
   dm,
   onPrefetch,
   onOpen,
@@ -2117,6 +2119,8 @@ function AgentRow({
   /** Its computer has no internet now (`noInternetAgents`). */
   noInternet?: "offline" | "reconnecting";
   live?: boolean;
+  /** It waits on me: a closed section keeps its row in sight. */
+  waitsOnMe?: boolean;
   /** Its own DM, for its last message and any return scheduled here. */
   dm?: DirectMessage;
   onPrefetch: () => void;
@@ -2226,6 +2230,7 @@ function AgentRow({
       className="sidebar__row"
       data-agent-row={a.id}
       data-live={live || work?.state === "later" || undefined}
+      data-waits-on-me={waitsOnMe || undefined}
       data-acts={edits ? 1 : undefined}
       {...arrival}
     >

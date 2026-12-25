@@ -253,11 +253,12 @@ web (§3). Você › Personalizar Conversas puts them on their strip of faces in
    section makes a section of both, and dragged onto Mensagens diretas (Agentes, apart) goes back. The agent's menu has
    the same ways as a channel's (each section, Nova seção, Tirar da seção), and Alt+Shift+↑/↓ moves them inside it. In a
    section, an agent leaves Mensagens diretas, Agentes and their sector's part; Favoritos still wins over a section. A
-   closed section keeps in sight an agent whose DM has something unread, and counts it; Canais closed hides the sections
-   with it and counts those messages on its own header. The right hand stays first in Mensagens diretas, in no section.
-   A personal workspace still has no sections.
+   closed section keeps in sight an agent whose DM has something unread, and counts it, and one that waits on the
+   person; Canais closed hides the sections with it and counts those messages on its own header. The right hand stays
+   first in Mensagens diretas, in no section. A personal workspace still has no sections.
 2. **Stored beside the channels.** An agent is `agent:<id>` in the section's `channelIds`, the key Favoritos uses. An app
-   built before this finds no such channel, shows the rest and saves the entry back as it was.
+   built before this finds no such channel, shows the rest and saves the entry back as it was. A change saves only the
+   parts of the view it touched, so a window that read the view before another device changed it doesn't undo that.
 3. **An agent off the person's own list.** "Esconder desta lista" on their row, with Desfazer, takes them out of every
    part of this person's sidebar (`view.hiddenAgents`, at most 200, the oldest giving way), the personal workspace's too.
    Nobody else's list changes, the agent keeps working, and they stay in Equipe and in search. Their place in Favoritos
