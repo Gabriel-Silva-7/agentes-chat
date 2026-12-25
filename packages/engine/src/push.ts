@@ -357,7 +357,7 @@ export async function listPushDevices(db: Database, userId: string) {
  * Where a person's pushes go: every phone, and each browser whose session is still on. `ended`: browsers
  * whose session is over (signed out elsewhere, run out), to forget; a sign-in again subscribes them anew.
  */
-async function pushTargets(db: Database, userId: string, now: Date) {
+export async function pushTargets(db: Database, userId: string, now: Date) {
   const rows = await db
     .select({ device: pushDevices, sessionEndsAt: sessions.expiresAt, userLocale: users.locale })
     .from(pushDevices)

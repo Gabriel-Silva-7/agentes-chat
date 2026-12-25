@@ -17,6 +17,7 @@ export const strings: Partial<PushStrings> = {
   callIncomingBody: "点按接听",
   callMissedTitle: (a) => `来自 ${a} 的未接来电`,
   callMissedBody: "点按回拨",
+  callUrgent: (reason) => `紧急：${reason}`,
   missionStoppedTitle: "一个专项任务已停止",
   routineFailedTitle: "一项例行工作没有完成",
   runFailedTitle: (a) => `${a} 没能完成`,

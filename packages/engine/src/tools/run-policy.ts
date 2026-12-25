@@ -23,6 +23,7 @@ import type { ToolDefinition } from "./types";
  *   and 2026-12-10).
  * - `unattended` an integration app's message started (`fromApp`, ADR 0252): as one a routine's reading feeds, and
  *   besides the web (`PUBLIC_READS`) and the help pages every read, internal change and word elsewhere asks a person.
+ *   It rings nobody (`call_person`), nor does an email's.
  * - `routine`: nothing that speaks for someone (reactions, GIFs and stickers, questions, reminders,
  *   routines, events, channels, secrets, permissions). It may come back to its own work (`follow_up`, `ROUTINE_RESUME`):
  *   blocked now, it resumes by itself where it reports, in a run that keeps its bounds. It reports through `hand_off`, whose message may carry a GIF
@@ -35,8 +36,8 @@ import type { ToolDefinition } from "./types";
  *   invite, a tool an admin set to ask, merge, deploy and rollback) asks. Otherwise every write to a connected app
  *   asks a person, except the actions its creator allowed for its job (`routines.own_actions`: the gateway lets those
  *   through, `ownJobCovers`). It reaches other agents (`ask_agent`,
- *   `tell_agent`) and posts where its creator can post (`post_message`, `send_dm` to its creator): the
- *   tools hold it to its creator's rooms and agents (ADR 0053 §2, amended 2026-10-31).
+ *   `tell_agent`), posts where its creator can post (`post_message`, `send_dm` to its creator) and rings its creator
+ *   alone (`call_person`): the tools hold it to its creator's rooms and agents (ADR 0053 §2, amended 2026-10-31).
  * - `unattended` an email to the agent's own address started (`mailFed`): a stranger's is held as an app's message is,
  *   and besides reads its own thread. A member's reads as the agent does and asks for every change, but for a web page.
  *   Nobody reads its room, so of `here` it has only its answer to that email and its follow-ups. At `never` a member's
@@ -142,6 +143,7 @@ const refuse = (reason: string): PolicyDecision => ({ action: "refuse", reason }
 const ELSEWHERE = new Set([
   "post_message",
   "send_dm",
+  "call_person",
   "ask_agent",
   "tell_agent",
   "schedule_reminder",
@@ -177,7 +179,7 @@ const MAIL_SELF = new Set([...SELF_WORK, "request_approval", "withdraw_request"]
 const ROUTINE_RESUME = new Set(["follow_up", "cancel_follow_up"]);
 
 /** What a routine may use of `ELSEWHERE`, by name. */
-const ROUTINE_REACH = new Set(["post_message", "send_dm", "ask_agent", "tell_agent"]);
+const ROUTINE_REACH = new Set(["post_message", "send_dm", "call_person", "ask_agent", "tell_agent"]);
 
 /**
  * What a run an integration app's message started reads without asking (ADR 0252): the web holds nothing of ours. A
@@ -498,6 +500,8 @@ export const REFUSALS = {
     "You looked inside the workspace for this email, so you can't come back to it later by yourself. Answer now with what you have, or call request_approval if a person must decide something.",
   mailInsideText: "Write it with plain characters and single spaces.",
   mailSenderLeft: "Whoever wrote this email is no longer in the workspace: nothing more is done for it. End your turn.",
+  outsideCall:
+    "An email or an outside app's message started this, so it can't ring anyone. Say what is urgent where you report: people read it there.",
   handOffOnly: "Only background work (a routine's run) hands off: just reply.",
   missionOnly:
     "A routine's background work doesn't start a mission's tasks or upload its files: put what you'd do in hand_off; the people decide.",
@@ -651,6 +655,8 @@ export function toolPolicy(
     if (!APP_READS.has(tool.name) && !ownThread) return APPROVE;
   }
   if (fromApp(authority) || mail) {
+    // A stranger's words never ring a phone, and nobody is asked whether they may.
+    if (what.kind === "elsewhere" && tool.name === "call_person") return refuse(REFUSALS.outsideCall);
     if (what.kind === "internal" || (what.kind === "elsewhere" && ROUTINE_REACH.has(tool.name))) return APPROVE;
   }
   // What a routine read feeds a run its report or work woke (`fedByRoutine`): that run keeps the routine's

@@ -2192,6 +2192,10 @@
         "title": "Ajanların bahsetmeleri ve mesajları",
         "help": "Bir ajan sizden bahsettiğinde veya size ilk o yazdığında, hatırlatmalar dahil"
       },
+      "agentCalls": {
+        "title": "Acil durumlarda ajanlar beni arayabilir",
+        "help": "Kapalı: yalnızca siz istediğinizde ararlar"
+      },
       "threads": {
         "title": "Takip ettiğiniz ileti dizileri",
         "help": "Yazdığınız veya takip ettiğiniz ileti dizilerindeki yanıtlar"
@@ -17074,6 +17078,7 @@
       "mouse_move": "Fareyi taşı",
       "screenshot": "Ekran görüntüsü al",
       "send_dm": "Doğrudan mesaj gönder",
+      "call_person": "Birini ara",
       "read_conversation": "Sohbeti oku",
       "read_call_transcript": "Arama dökümünü oku",
       "add_agent_to_channel": "Kanala ajan ekle",
@@ -22047,6 +22052,7 @@
         "deletingBranches": "Dalları sildi",
         "postingMessage": "Bir mesaj paylaştı",
         "sendingDm": "Doğrudan mesaj gönderdi",
+        "callingPerson": "Birini aradı",
         "settingStatus": "Kendi durumunu güncelledi",
         "settingReplyStyle": "Yanıtlama biçimini ayarladı",
         "settingVoice": "Sesini değiştirdi",
@@ -22193,6 +22199,7 @@
       "deletingBranches": "dalları siliyor",
       "postingMessage": "bir mesaj paylaşıyor",
       "sendingDm": "doğrudan mesaj gönderiyor",
+      "callingPerson": "birini arıyor",
       "settingStatus": "kendi durumunu güncelliyor",
       "settingReplyStyle": "yanıtlama biçimini ayarlıyor",
       "settingVoice": "sesini değiştiriyor",

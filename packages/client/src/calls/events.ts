@@ -142,6 +142,7 @@ export function callRingOf(event: { type: string }): CallRing | null {
     ...(typeof e.channelId === "string" ? { channelId: e.channelId } : {}),
     kind: e.kind === "channel" ? "channel" : "dm",
     from: { kind: from.kind, id: from.id, name: strOrNull(from.name) ?? "", image: strOrNull(from.image) },
+    ...(typeof e.reason === "string" ? { reason: e.reason } : {}),
     endsAt: e.endsAt,
   };
 }

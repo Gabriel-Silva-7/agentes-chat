@@ -133,6 +133,7 @@ export type ActivityKind =
   | "showingInMeeting"
   | "writingInMeeting"
   | "invitingToCall"
+  | "callingPerson"
   | "settingCommitLine"
   | "sendingFeedback"
   | "offeringFeedback"
@@ -401,6 +402,7 @@ const BUILTIN: Record<string, ActivityKind> = {
   show_in_meeting: "showingInMeeting",
   write_in_meeting: "writingInMeeting",
   invite_to_call: "invitingToCall",
+  call_person: "callingPerson",
   commit_co_author: "settingCommitLine",
   send_feedback: "sendingFeedback",
   offer_feedback: "offeringFeedback",

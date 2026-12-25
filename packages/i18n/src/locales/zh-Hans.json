@@ -2124,6 +2124,10 @@
         "title": "智能体的提及和消息",
         "help": "智能体提及你或主动给你发消息时，包括提醒"
       },
+      "agentCalls": {
+        "title": "紧急时智能体可以给我打电话",
+        "help": "关闭后，只有你要求时才会打给你"
+      },
       "threads": {
         "title": "你关注的话题",
         "help": "你发过言或关注的话题中有新回复"
@@ -16586,6 +16590,7 @@
       "mouse_move": "移动鼠标",
       "screenshot": "截取屏幕",
       "send_dm": "发送私信",
+      "call_person": "给某人打电话",
       "read_conversation": "读取对话",
       "read_call_transcript": "读取通话记录",
       "add_agent_to_channel": "向频道添加智能体",
@@ -21473,6 +21478,7 @@
         "deletingBranches": "删除了分支",
         "postingMessage": "发布了一条消息",
         "sendingDm": "发送了一条私信",
+        "callingPerson": "给某人打了电话",
         "settingStatus": "更新了自己的状态",
         "settingReplyStyle": "调整了回复方式",
         "settingVoice": "换了声音",
@@ -21618,6 +21624,7 @@
       "deletingBranches": "删除分支",
       "postingMessage": "发布消息",
       "sendingDm": "发送私信",
+      "callingPerson": "正在给某人打电话",
       "settingStatus": "更新自己的状态",
       "settingReplyStyle": "调整回复方式",
       "settingVoice": "正在换声音",

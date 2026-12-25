@@ -161,6 +161,7 @@ const EXTRAS = {
       call_agent_ids: IDS.optional(),
       project: text(80).optional(),
       other_projects: z.boolean().optional(),
+      call_people: z.boolean().optional(),
     })
     .optional(),
   media_replies: z.boolean().optional(),
@@ -1287,6 +1288,7 @@ const brakesOf = (b: {
   call_agent_ids?: string[];
   project?: string;
   other_projects?: boolean;
+  call_people?: boolean;
 }) => ({
   ...(b.costly ? { costly: b.costly } : {}),
   ...(b.max_unrequested !== undefined ? { maxUnrequested: b.max_unrequested } : {}),
@@ -1295,6 +1297,7 @@ const brakesOf = (b: {
   ...(b.call_agent_ids ? { callAgentIds: b.call_agent_ids } : {}),
   ...(b.project !== undefined ? { project: b.project } : {}),
   ...(b.other_projects !== undefined ? { otherProjects: b.other_projects } : {}),
+  ...(b.call_people !== undefined ? { callPeople: b.call_people } : {}),
 });
 
 const groupOut = (g: { id: string; name: string; agentIds: string[] }) => ({

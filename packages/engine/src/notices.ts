@@ -176,7 +176,8 @@ export const readByAgentsSql = (meta: SQL): SQL => sql`(not ${quietNoticeSql(met
  */
 export function missedCallText(meta: Record<string, unknown> | null | undefined): string | null {
   const line = meta?.callMissed as Partial<CallMissedLine> | undefined;
-  if (!line?.from || !line.to) return null;
+  // An agent's says what it called for: its own words, read as any message's.
+  if (!line?.from || !line.to || line.from.kind === "agent") return null;
   return neutralizeUntrusted(`[Missed call: ${line.from.name} called ${line.to.name}, who didn't answer]`);
 }
 

@@ -17,6 +17,7 @@ export const strings: Partial<PushStrings> = {
   callIncomingBody: "탭해서 받기",
   callMissedTitle: (a) => `${a}님의 부재중 전화`,
   callMissedBody: "탭해서 다시 걸기",
+  callUrgent: (reason) => `긴급: ${reason}`,
   missionStoppedTitle: "미션이 멈췄어요",
   routineFailedTitle: "루틴이 끝나지 못했어요",
   runFailedTitle: (a) => `${a} 님이 작업을 끝내지 못했어요`,

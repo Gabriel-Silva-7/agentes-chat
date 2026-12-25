@@ -2263,6 +2263,10 @@
         "title": "Mentions et messages des agents",
         "help": "Quand un agent vous mentionne ou vous écrit en premier, rappels compris"
       },
+      "agentCalls": {
+        "title": "Les agents peuvent m'appeler en cas d'urgence",
+        "help": "Désactivé : ils vous appellent seulement quand vous le demandez"
+      },
       "threads": {
         "title": "Fils que vous suivez",
         "help": "Réponses dans les fils où vous avez écrit ou que vous suivez"
@@ -17719,6 +17723,7 @@
       "mouse_move": "Déplacer la souris",
       "screenshot": "Prendre une capture d'écran",
       "send_dm": "Envoyer un message direct",
+      "call_person": "Appeler une personne",
       "read_conversation": "Lire une conversation",
       "read_call_transcript": "Lire la transcription d'un appel",
       "add_agent_to_channel": "Ajouter un agent à un canal",
@@ -22808,6 +22813,7 @@
         "deletingBranches": "A supprimé des branches",
         "postingMessage": "A publié un message",
         "sendingDm": "A envoyé un message direct",
+        "callingPerson": "A appelé une personne",
         "settingStatus": "A mis à jour son statut",
         "settingReplyStyle": "A ajusté sa façon de répondre",
         "settingVoice": "A changé de voix",
@@ -22955,6 +22961,7 @@
       "deletingBranches": "suppression de branches",
       "postingMessage": "publication d'un message",
       "sendingDm": "envoi d'un message direct",
+      "callingPerson": "appelle une personne",
       "settingStatus": "mise à jour de son statut",
       "settingReplyStyle": "réglage de sa façon de répondre",
       "settingVoice": "change de voix",

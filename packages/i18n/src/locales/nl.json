@@ -2193,6 +2193,10 @@
         "title": "Vermeldingen en berichten van agents",
         "help": "Als een agent je noemt of je als eerste schrijft, ook herinneringen"
       },
+      "agentCalls": {
+        "title": "Agents mogen me bellen als het dringend is",
+        "help": "Uit: ze bellen je alleen als je erom vraagt"
+      },
       "threads": {
         "title": "Threads die je volgt",
         "help": "Antwoorden in threads waarin je schreef of die je volgt"
@@ -17212,6 +17216,7 @@
       "mouse_move": "Muis bewegen",
       "screenshot": "Screenshot maken",
       "send_dm": "Direct bericht sturen",
+      "call_person": "Iemand bellen",
       "read_conversation": "Gesprek lezen",
       "read_call_transcript": "Het transcript van een gesprek lezen",
       "add_agent_to_channel": "Agent aan een kanaal toevoegen",
@@ -22199,6 +22204,7 @@
         "deletingBranches": "Branches verwijderd",
         "postingMessage": "Een bericht geplaatst",
         "sendingDm": "Een direct bericht verstuurd",
+        "callingPerson": "Heeft iemand gebeld",
         "settingStatus": "De eigen status bijgewerkt",
         "settingReplyStyle": "Aangepast hoe er wordt geantwoord",
         "settingVoice": "Heeft zijn stem veranderd",
@@ -22345,6 +22351,7 @@
       "deletingBranches": "branches aan het verwijderen",
       "postingMessage": "een bericht aan het plaatsen",
       "sendingDm": "een direct bericht aan het versturen",
+      "callingPerson": "belt iemand",
       "settingStatus": "de eigen status aan het bijwerken",
       "settingReplyStyle": "aan het aanpassen hoe er wordt geantwoord",
       "settingVoice": "verandert zijn stem",

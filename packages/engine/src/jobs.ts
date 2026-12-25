@@ -27,6 +27,7 @@ import { closePoll, POLL_CLOSE_JOB } from "./blocks";
 import { type BrakeReport, brakeWakes, callableAgents, LATER_JOB, notCallableWhy } from "./brakes";
 import { HANDOFF_REMIND_JOB, remindBrowserHandoff } from "./browser/handoff";
 import { typingLogFor } from "./burst";
+import { sayAgentOpening } from "./calls/agent-rings";
 import { sayRunAnswer } from "./calls/bridge";
 import { runCalendarJoins } from "./calls/calendar-joins";
 import {
@@ -1169,7 +1170,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     [CALL_SAY_JOB]: async (job) => {
       if (!deps.calls) return;
-      const { callId, agentId, runId, status, personId, text, handBack } = job.payload;
+      const { callId, agentId, runId, status, personId, text, handBack, opening } = job.payload;
+      if (opening === true) return sayAgentOpening(deps.calls, String(callId));
       await sayRunAnswer(deps.calls, {
         callId: String(callId),
         agentId: String(agentId),

@@ -17,6 +17,7 @@ export const strings: Partial<PushStrings> = {
   callIncomingBody: "タップして応答",
   callMissedTitle: (a) => `${a}からの不在着信`,
   callMissedBody: "タップして折り返す",
+  callUrgent: (reason) => `緊急：${reason}`,
   missionStoppedTitle: "ミッションが止まりました",
   routineFailedTitle: "ルーティンが完了しませんでした",
   runFailedTitle: (a) => `${a} が作業を完了できませんでした`,

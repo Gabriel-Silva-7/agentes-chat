@@ -2124,6 +2124,10 @@
         "title": "Sebutan dan pesan dari agen",
         "help": "Saat agen menyebutmu atau menulis lebih dulu, termasuk pengingat"
       },
+      "agentCalls": {
+        "title": "Agen boleh menelepon saya jika mendesak",
+        "help": "Mati: mereka menelepon hanya saat kamu minta"
+      },
       "threads": {
         "title": "Utas yang kamu ikuti",
         "help": "Balasan di utas tempat kamu menulis atau yang kamu ikuti"
@@ -16574,6 +16578,7 @@
       "mouse_move": "Gerakkan mouse",
       "screenshot": "Ambil tangkapan layar",
       "send_dm": "Kirim pesan langsung",
+      "call_person": "Telepon seseorang",
       "read_conversation": "Baca percakapan",
       "read_call_transcript": "Baca transkrip panggilan",
       "add_agent_to_channel": "Tambah agen ke kanal",
@@ -21453,6 +21458,7 @@
         "deletingBranches": "Menghapus branch",
         "postingMessage": "Memposting pesan",
         "sendingDm": "Mengirim pesan langsung",
+        "callingPerson": "Menelepon seseorang",
         "settingStatus": "Memperbarui statusnya",
         "settingReplyStyle": "Menyesuaikan cara menjawab",
         "settingVoice": "Mengganti suaranya",
@@ -21598,6 +21604,7 @@
       "deletingBranches": "menghapus branch",
       "postingMessage": "memposting pesan",
       "sendingDm": "mengirim pesan langsung",
+      "callingPerson": "menelepon seseorang",
       "settingStatus": "memperbarui statusnya",
       "settingReplyStyle": "menyesuaikan cara menjawab",
       "settingVoice": "mengganti suaranya",

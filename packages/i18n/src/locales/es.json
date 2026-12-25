@@ -2262,6 +2262,10 @@
         "title": "Menciones y mensajes de agentes",
         "help": "Cuando un agente te menciona o te escribe primero, también los recordatorios"
       },
+      "agentCalls": {
+        "title": "Los agentes pueden llamarme si es urgente",
+        "help": "Desactivado: solo te llaman cuando tú lo pides"
+      },
       "threads": {
         "title": "Hilos que sigues",
         "help": "Respuestas en hilos en los que escribiste o que sigues"
@@ -17645,6 +17649,7 @@
       "mouse_move": "Mover el mouse",
       "screenshot": "Tomar captura de pantalla",
       "send_dm": "Enviar mensaje directo",
+      "call_person": "Llamar a una persona",
       "read_conversation": "Leer conversación",
       "read_call_transcript": "Leer la transcripción de una llamada",
       "add_agent_to_channel": "Agregar agente a un canal",
@@ -22720,6 +22725,7 @@
         "deletingBranches": "Borró ramas",
         "postingMessage": "Publicó un mensaje",
         "sendingDm": "Envió un mensaje directo",
+        "callingPerson": "Llamó a una persona",
         "settingStatus": "Actualizó su estado",
         "settingReplyStyle": "Ajustó cómo responde",
         "settingVoice": "Cambió su voz",
@@ -22867,6 +22873,7 @@
       "deletingBranches": "borrando ramas",
       "postingMessage": "publicando un mensaje",
       "sendingDm": "enviando un mensaje directo",
+      "callingPerson": "llamando a una persona",
       "settingStatus": "actualizando su estado",
       "settingReplyStyle": "ajustando cómo responde",
       "settingVoice": "cambiando su voz",

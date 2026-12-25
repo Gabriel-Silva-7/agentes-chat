@@ -166,7 +166,7 @@ describe("run policy table", () => {
     expect(decide(r, app("github_create_issue", "github:issues.write"))).toBe("approve");
     expect(decide(r, app("github_merge_pr", "github:pr.merge", true))).toBe("approve");
     expect(decide(r, app("mail_support_send", "mail:send"))).toBe("approve");
-    for (const name of ["post_message", "send_dm", "ask_agent", "tell_agent"])
+    for (const name of ["post_message", "send_dm", "call_person", "ask_agent", "tell_agent"])
       expect(decide(r, builtIn(name))).toBe("allow");
     // A routine never starts or changes routines, so routines can't feed each other.
     const never = ["create_routine", "update_routine", "run_routine_now", "schedule_reminder"];
@@ -358,6 +358,25 @@ describe("run policy table", () => {
       expect(decide(person, tool)).toBe("allow");
     }
     expect(toolPolicy(person, builtIn("hand_off"))).toEqual({ action: "refuse", reason: REFUSALS.handOffOnly });
+  });
+
+  test("ringing a person: a person's, the agent's and a routine's work may, what an outside app or an email started never", () => {
+    const rings = builtIn("call_person");
+    for (const authority of [person, unattended, routine("act"), reportWoke]) {
+      expect(decide(authority, rings)).toBe("allow");
+      expect(toolPolicy(authority, rings, "always").action).toBe("approve");
+    }
+    const byApp: RunAuthority = { kind: "unattended", personId: null, reason: "app", appId: "app_1" };
+    const mail = { itemId: "item_1", messageId: "message_1", conversation: "room" };
+    const byMail: RunAuthority = { kind: "unattended", personId: null, reason: "app", mail };
+    const refused = { action: "refuse", reason: REFUSALS.outsideCall };
+    for (const level of ["always", "risky", "never"] as const)
+      for (const authority of [byApp, byMail, { ...byMail, memberId: "user_ana" }])
+        expect(toolPolicy(authority as RunAuthority, rings, level)).toEqual(
+          refused as typeof refused & { action: "refuse" },
+        );
+    // A connected app's tool of that name is that app's.
+    expect(decide(byApp, app("call_person", "phone:calls.write"))).toBe("approve");
   });
 
   test("why: added to the schema as required, taken out of the input, too short is no reason", () => {

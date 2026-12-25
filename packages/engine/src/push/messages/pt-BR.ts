@@ -16,6 +16,7 @@ export const ptBR: PushStrings = {
   callIncomingBody: "Toque para atender.",
   callMissedTitle: (a) => `Chamada perdida de ${a}`,
   callMissedBody: "Toque para ligar de volta.",
+  callUrgent: (reason) => `Urgente: ${reason}`,
   missionStoppedTitle: "Uma missão parou",
   routineFailedTitle: "Uma rotina não terminou",
   runFailedTitle: (a) => `${a} não conseguiu terminar`,

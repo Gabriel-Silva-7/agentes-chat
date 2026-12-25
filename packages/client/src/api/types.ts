@@ -1308,6 +1308,8 @@ export interface AgentBrakes {
   callAgentIds: string[];
   project: string;
   otherProjects: boolean;
+  /** It may ring a person, in a call, when something is urgent. Off: only calls people ask for. */
+  callPeople: boolean;
 }
 
 /** The brakes an agent has when none were set (`autonomySettings`' defaults on the server). */
@@ -1321,6 +1323,7 @@ export const BRAKES_DEFAULTS: AgentBrakes = {
   callAgentIds: [],
   project: "",
   otherProjects: false,
+  callPeople: true,
 };
 
 /** What depends on an agent, for its archive dialog: each group counted, a few names, and who may take over. */

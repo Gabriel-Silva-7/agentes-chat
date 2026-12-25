@@ -125,9 +125,10 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
       return out(actor, by ? `${s.onBehalfOf(by)}: ${body}` : body);
     }
     case "call_incoming":
-      return out(s.callIncomingTitle(actor), s.callIncomingBody);
+      // Why, when an agent calls.
+      return out(s.callIncomingTitle(actor), text || s.callIncomingBody);
     case "call_missed":
-      return out(s.callMissedTitle(actor), s.callMissedBody);
+      return out(s.callMissedTitle(actor), text || s.callMissedBody);
     case "agent_reply":
       // What it answered, from its first words: the person asked and closed the tab.
       return out(s.replyTitle(actor), text || s.openBody);

@@ -17,6 +17,7 @@ export const strings: Partial<PushStrings> = {
   callIncomingBody: "Нажмите, чтобы ответить.",
   callMissedTitle: (a) => `Пропущенный звонок от ${a}`,
   callMissedBody: "Нажмите, чтобы перезвонить.",
+  callUrgent: (reason) => `Срочно: ${reason}`,
   missionStoppedTitle: "Миссия остановлена",
   routineFailedTitle: "Регулярная задача не завершилась",
   runFailedTitle: (a) => `${a}: не удалось завершить`,

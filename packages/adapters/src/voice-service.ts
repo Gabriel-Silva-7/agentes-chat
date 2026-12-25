@@ -12,6 +12,7 @@ export type MeetingPlatform = "meet" | "teams";
 /**
  * `recording`: whether it can film calls (absent: no). `meetings.guest`: the platforms it can seat the right hand on as
  * a guest now (absent: none). `ownAiOrgs`: the workspaces whose agents think on their own AI in calls (absent: none).
+ * `agentCallOrgs`: the ones of those whose agents may call a person (absent: none).
  * `guests`: its agents can forget what they heard (`VoiceAgentNow.fresh`), so someone from outside a direct
  * conversation may be brought into its call (absent: no).
  */
@@ -21,6 +22,7 @@ export type VoiceServiceConfig = {
   recording?: "on" | "off";
   meetings?: { guest: MeetingPlatform[] };
   ownAiOrgs?: "all" | string[];
+  agentCallOrgs?: "all" | string[];
   guests?: boolean;
 };
 

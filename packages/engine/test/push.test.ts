@@ -528,6 +528,7 @@ describe("push delivery", () => {
       "replies",
       "mentions",
       "agentMentions",
+      "agentCalls",
       "routines",
       "computers",
     ]);

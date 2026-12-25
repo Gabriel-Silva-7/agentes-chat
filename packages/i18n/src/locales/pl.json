@@ -2332,6 +2332,10 @@
         "title": "Wzmianki i wiadomości od agentów",
         "help": "Gdy agent o tobie wspomni lub napisze do ciebie pierwszy, także przypomnienia"
       },
+      "agentCalls": {
+        "title": "Agenci mogą do mnie dzwonić w pilnych sprawach",
+        "help": "Wyłączone: dzwonią tylko wtedy, gdy o to poprosisz"
+      },
       "threads": {
         "title": "Obserwowane wątki",
         "help": "Odpowiedzi w wątkach, w których piszesz lub które obserwujesz"
@@ -18323,6 +18327,7 @@
       "mouse_move": "Przesuń mysz",
       "screenshot": "Zrób zrzut ekranu",
       "send_dm": "Wyślij wiadomość bezpośrednią",
+      "call_person": "Zadzwoń do osoby",
       "read_conversation": "Przeczytaj rozmowę",
       "read_call_transcript": "Przeczytaj transkrypcję rozmowy",
       "add_agent_to_channel": "Dodaj agenta do kanału",
@@ -23512,6 +23517,7 @@
         "deletingBranches": "Usunięto gałęzie",
         "postingMessage": "Opublikowano wiadomość",
         "sendingDm": "Wysłano wiadomość bezpośrednią",
+        "callingPerson": "Zadzwonił do osoby",
         "settingStatus": "Zaktualizowano własny status",
         "settingReplyStyle": "Dostosowano sposób odpowiadania",
         "settingVoice": "Zmienił swój głos",
@@ -23660,6 +23666,7 @@
       "deletingBranches": "usuwanie gałęzi",
       "postingMessage": "publikowanie wiadomości",
       "sendingDm": "wysyłanie wiadomości bezpośredniej",
+      "callingPerson": "dzwoni do osoby",
       "settingStatus": "aktualizowanie własnego statusu",
       "settingReplyStyle": "dostosowywanie sposobu odpowiadania",
       "settingVoice": "zmienia swój głos",

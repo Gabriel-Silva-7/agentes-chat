@@ -55,6 +55,21 @@ export const plainWords = (s: string) =>
     .trim();
 
 /**
+ * Whether `text` holds `quote` as whole sentences or lines of its own, in a row, as `plainWords` compares them: never as
+ * part of one, which may say the opposite ("don't call me"). A `@name` a line opens with may be left out.
+ */
+export function quotesWhole(text: string, quote: string): boolean {
+  // A match starts only where a run of marks does: tried from each mark of a long run, it takes quadratic time.
+  const sentences = (s: string) =>
+    s
+      .split(/(?<![.!?…])[.!?…]+["'”’»)\]]*(?=\s|$)|[。！？\n]/u)
+      .map((part) => plainWords(part.replace(/^[\s"'“‘«]*(?:@[\p{L}\p{N}_.-]+[\s,:]*)+/u, "")))
+      .filter(Boolean);
+  const said = sentences(quote);
+  return said.join("").length > 2 && `\n${sentences(text).join("\n")}\n`.includes(`\n${said.join("\n")}\n`);
+}
+
+/**
  * `text` without the lines that only say again what a card shows: a line that is one of `shown` (a question, its
  * choices) as `plainWords` compares them, or that holds the first of them (the question) whole, as whole words (a
  * question "Ok?" never takes a line saying "look").
@@ -658,4 +673,14 @@ export function splitLines(text: string, max: number, sizeOf: (s: string) => num
     size += n;
   }
   return pieces.map((lines) => lines.join("\n"));
+}
+
+/**
+ * What comes before the first line of only `---` and what comes after it; with no such line, all of it and nothing. A
+ * `---` inside a code block is the code's own.
+ */
+export function splitAtRule(text: string): [string, string] {
+  const line = /^[ \t]*-{3,}[ \t]*$/m.exec(text);
+  if (!line || text.slice(0, line.index).includes("```")) return [text.trim(), ""];
+  return [text.slice(0, line.index).trim(), text.slice(line.index + line[0].length).trim()];
 }

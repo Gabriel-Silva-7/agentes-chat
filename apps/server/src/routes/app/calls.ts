@@ -1,4 +1,5 @@
 import {
+  agentCallsOn,
   type CallsEngine,
   ConflictError,
   callActivity,
@@ -158,7 +159,7 @@ export function callRoutes(deps: AppDeps) {
       const user = c.get("user");
       if (!(await allowed("read", user.id, READS))) return slow(c);
       const calls = deps.extras?.calls;
-      const none = { available: false, recording: false, guests: false, ownAi: false };
+      const none = { available: false, recording: false, guests: false, ownAi: false, agentCalls: false };
       if (!calls || !joinsCalls(c.req.raw.headers)) return c.json(none, 200);
       // Each app asks this when it opens: a phone updated since it last registered its push rings from now on.
       if (c.req.header(APP_CLIENT_HEADER) === MOBILE_CLIENT) await notePhoneJoinsCalls(deps.db, user.id);
@@ -170,6 +171,7 @@ export function callRoutes(deps: AppDeps) {
           recording: available && (await recordingAvailable(calls)),
           guests: available && (await guestsAvailable(calls)),
           ownAi: available && (await callsOnOwnAi(calls, orgId)),
+          agentCalls: await agentCallsOn(calls, orgId),
         },
         200,
       );

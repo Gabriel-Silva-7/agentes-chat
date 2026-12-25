@@ -1178,7 +1178,7 @@ export const publishPlaceVisited = (
   });
 
 /**
- * Someone is calling me (ADR 0298): on my own topic only, so a DM's call rings nowhere else. `from` is who started it.
+ * Someone is calling me (ADR 0298): on my own topic only, so a DM's call rings nowhere else. `from` is who calls.
  */
 export type CallRingingEvent = {
   type: "call.ringing";
@@ -1220,6 +1220,8 @@ export type CallRing = {
   channelId?: string;
   kind: "dm" | "channel";
   from: { kind: "person" | "agent"; id: string; name: string; image: string | null };
+  /** Why, in the person's language and written for a locked screen: only an agent's says it. */
+  reason?: string;
   /** When it stops by itself, unanswered. */
   endsAt: string;
 };

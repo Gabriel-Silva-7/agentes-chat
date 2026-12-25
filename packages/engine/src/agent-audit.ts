@@ -271,6 +271,7 @@ export async function othersPersonalTools(db: Database, orgId: string, runId: st
 const TOOL_CALL_ECHOES = [
   "message.posted_elsewhere",
   "message.sent_dm",
+  "call.agent_rang",
   "secret.requested",
   "desktop.app_opened",
   "desktop.file_opened",

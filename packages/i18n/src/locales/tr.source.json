@@ -5361,6 +5361,12 @@
   "noticePrefs.category.agentMentions.help": {
     "value": "When an agent mentions you or writes to you first, reminders included"
   },
+  "noticePrefs.category.agentCalls.title": {
+    "value": "Agents can call me when it's urgent"
+  },
+  "noticePrefs.category.agentCalls.help": {
+    "value": "Off: they call you only when you ask"
+  },
   "noticePrefs.category.threads.title": {
     "value": "Threads you follow"
   },
@@ -41733,6 +41739,9 @@
   "toolNames.label.send_dm": {
     "value": "Send direct message"
   },
+  "toolNames.label.call_person": {
+    "value": "Call a person"
+  },
   "toolNames.label.read_conversation": {
     "value": "Read conversation"
   },
@@ -54052,6 +54061,9 @@
   "chat.work.step.sendingDm": {
     "value": "Sent a direct message"
   },
+  "chat.work.step.callingPerson": {
+    "value": "Called a person"
+  },
   "chat.work.step.settingStatus": {
     "value": "Updated its status"
   },
@@ -54474,6 +54486,9 @@
   },
   "chat.activity.sendingDm": {
     "value": "sending a direct message"
+  },
+  "chat.activity.callingPerson": {
+    "value": "calling a person"
   },
   "chat.activity.settingStatus": {
     "value": "updating its status"

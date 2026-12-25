@@ -2124,6 +2124,10 @@
         "title": "에이전트의 멘션과 메시지",
         "help": "에이전트가 나를 멘션하거나 먼저 메시지를 보낼 때, 알림 메시지 포함"
       },
+      "agentCalls": {
+        "title": "급한 일이면 에이전트가 나에게 전화할 수 있음",
+        "help": "끄면 내가 요청할 때만 전화해요"
+      },
       "threads": {
         "title": "팔로우하는 스레드",
         "help": "내가 글을 썼거나 팔로우하는 스레드의 답장"
@@ -16513,6 +16517,7 @@
       "mouse_move": "마우스 이동",
       "screenshot": "스크린샷 찍기",
       "send_dm": "다이렉트 메시지 보내기",
+      "call_person": "사람에게 전화 걸기",
       "read_conversation": "대화 읽기",
       "read_call_transcript": "통화 기록 읽기",
       "add_agent_to_channel": "채널에 에이전트 추가",
@@ -21390,6 +21395,7 @@
         "deletingBranches": "브랜치를 삭제했어요",
         "postingMessage": "메시지를 올렸어요",
         "sendingDm": "다이렉트 메시지를 보냈어요",
+        "callingPerson": "사람에게 전화를 걸었어요",
         "settingStatus": "자기 상태를 업데이트했어요",
         "settingReplyStyle": "답변 방식을 조정했어요",
         "settingVoice": "목소리를 바꿨어요",
@@ -21535,6 +21541,7 @@
       "deletingBranches": "브랜치를 삭제하는 중",
       "postingMessage": "메시지를 올리는 중",
       "sendingDm": "다이렉트 메시지를 보내는 중",
+      "callingPerson": "사람에게 전화를 거는 중",
       "settingStatus": "자기 상태를 업데이트하는 중",
       "settingReplyStyle": "답변 방식을 조정하는 중",
       "settingVoice": "목소리를 바꾸는 중",

@@ -84,6 +84,7 @@ export * from "./browser/types";
 export * from "./cache";
 export * from "./calendar";
 export * from "./calendar-tools";
+export * from "./calls/agent-rings";
 export * from "./calls/bridge";
 export { runCalendarJoins } from "./calls/calendar-joins";
 export * from "./calls/calls";

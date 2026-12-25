@@ -13,6 +13,7 @@ import { BusyJobError, PermanentJobError } from "../outbox";
 import { personLocale } from "../requester";
 import { callVocabulary } from "./bridge";
 import {
+  callPerson,
   callRoomTitle,
   callsOnOwnAi,
   MEETING_NAME,
@@ -270,7 +271,7 @@ export async function openCallRecap(
     await recapRecordings(db, callId),
     (await outsideMeetingOf(db, call)) ? { names: await outsiderNames(db, call) } : null,
   );
-  const locale = await personLocale(db, call.startedByUserId);
+  const locale = await personLocale(db, callPerson(call));
   const bodyParams = { name: title };
   const posted = await db.transaction(async (tx) => {
     // The job got there first (it never waits on this): its card stands.
@@ -413,7 +414,7 @@ export async function postCallRecap(deps: RecapDeps, callId: string): Promise<st
     .filter(Boolean)
     .slice(0, 300);
   const callDate = new Intl.DateTimeFormat("en-US", {
-    timeZone: safeZone(await zoneOf(db, call.orgId, call.startedByUserId)),
+    timeZone: safeZone(await zoneOf(db, call.orgId, callPerson(call))),
     dateStyle: "full",
   }).format(call.startedAt);
   const head = [
@@ -536,7 +537,7 @@ export async function postCallRecap(deps: RecapDeps, callId: string): Promise<st
   }
   const authorId = await recapAuthor(db, call.orgId, firstAgent);
   if (!authorId) return null;
-  const locale = await personLocale(db, call.startedByUserId);
+  const locale = await personLocale(db, callPerson(call));
   const bodyParams = { name: title };
   const posted = await db.transaction(async (tx) => {
     // Two workers on the same job: the second finds the recap there.

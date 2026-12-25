@@ -2124,6 +2124,10 @@
         "title": "エージェントからのメンションとメッセージ",
         "help": "エージェントがあなたをメンションしたり、先にメッセージを送ったりしたとき（リマインダーを含む）"
       },
+      "agentCalls": {
+        "title": "緊急のときはエージェントが電話してもよい",
+        "help": "オフの場合は、あなたが頼んだときだけ電話します"
+      },
       "threads": {
         "title": "フォローしているスレッド",
         "help": "書き込んだスレッドやフォローしているスレッドへの返信"
@@ -16519,6 +16523,7 @@
       "mouse_move": "マウスを移動",
       "screenshot": "スクリーンショットを撮影",
       "send_dm": "ダイレクトメッセージを送信",
+      "call_person": "人に電話する",
       "read_conversation": "会話を読み取り",
       "read_call_transcript": "通話の文字起こしを読む",
       "add_agent_to_channel": "チャンネルにエージェントを追加",
@@ -21398,6 +21403,7 @@
         "deletingBranches": "ブランチを削除しました",
         "postingMessage": "メッセージを投稿しました",
         "sendingDm": "ダイレクトメッセージを送りました",
+        "callingPerson": "人に電話しました",
         "settingStatus": "自分のステータスを更新しました",
         "settingReplyStyle": "返信のしかたを調整しました",
         "settingVoice": "声を変えました",
@@ -21543,6 +21549,7 @@
       "deletingBranches": "ブランチを削除中",
       "postingMessage": "メッセージを投稿中",
       "sendingDm": "ダイレクトメッセージを送信中",
+      "callingPerson": "人に電話しています",
       "settingStatus": "自分のステータスを更新中",
       "settingReplyStyle": "返信のしかたを調整中",
       "settingVoice": "声を変えています",
