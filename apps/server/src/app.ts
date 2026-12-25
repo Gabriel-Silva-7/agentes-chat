@@ -24,6 +24,7 @@ import { compressJson } from "./http/compress";
 import { errorPages, isPageRequest } from "./http/error-page";
 import { apiError, domainErrorResponse, routeOf, validationHook } from "./http/errors";
 import { isLoopbackHost } from "./http/native-hosts";
+import { pathOf } from "./http/path-ids";
 import { busyResponse } from "./load-shed";
 import { createLogger, type Logger, loggedPath } from "./logger";
 import { ownHosts } from "./operator/hosts";
@@ -413,7 +414,7 @@ export function createApp(options: AppOptions) {
     },
   });
 
-  const app = new OpenAPIHono();
+  const app = new OpenAPIHono({ getPath: pathOf });
   app.onError((error, c) => {
     // A typed-in address refused for being on a private network says so in the log too: a self-hoster who meant
     // to reach it sees which host and which settings allow it (ADR 0210).

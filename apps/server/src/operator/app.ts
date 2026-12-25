@@ -15,6 +15,7 @@ import type { Context } from "hono";
 import type { EventLoopLag } from "../event-loop-lag";
 import { trustPeer } from "../http/client-ip";
 import { apiError, domainErrorResponse, routeOf, validationHook } from "../http/errors";
+import { pathOf } from "../http/path-ids";
 import type { Logger } from "../logger";
 import type { AppDeps } from "../routes/app/context";
 import { createSurfaceApp } from "../surface/app";
@@ -151,7 +152,7 @@ export function createOperatorApp(deps: OperatorDeps, token: string, readToken?:
     security: [{ operator: [] }],
   });
 
-  const app = new OpenAPIHono();
+  const app = new OpenAPIHono({ getPath: pathOf });
   app.onError((error, c) => {
     const mapped = domainErrorResponse(error, c);
     if (mapped) return mapped;
