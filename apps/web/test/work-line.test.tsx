@@ -293,6 +293,45 @@ describe("Esperando sua resposta, in the chat", () => {
   });
 });
 
+test("a closed line leaves its task unread, also at news of the work; open, it reads it, and the way in is the task", async () => {
+  const state = seedState();
+  state.messages = state.messages.filter((m) => m.channelId !== ENG_ID);
+  const longWork = work({ issue: { id: "i131", number: 131 } });
+  state.messages.push(message("anchor", null, "Vou cuidar disso.", { longWork }), message("ask", "anchor", QUESTION));
+  const api = createFakeApi(state);
+  const conversation = {
+    channelId: ENG_ID,
+    rootId: "anchor",
+    count: 1,
+    lastAt: null,
+    participants: [],
+    working: false,
+  };
+  const get = api.issues.get;
+  let reads = 0;
+  api.issues.get = async (...args) => {
+    reads++;
+    return { ...(await get(...args)), conversation };
+  };
+  const { services } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+  await settle(8);
+  const news = async () => {
+    await act(async () => services.queryClient.invalidateQueries({ queryKey: keys.issue(ORG_ID, 131) }));
+    await settle(4);
+  };
+  const line = document.querySelector(".task-line") as HTMLElement;
+  await news();
+  expect(reads).toBe(0);
+  await act(async () => fireEvent.click(line.querySelector(".task-line__head") as HTMLElement));
+  await settle(4);
+  expect(reads).toBe(1);
+  await news();
+  expect(reads).toBe(2);
+  await act(async () => fireEvent.click(within(line).getByRole("button", { name: "Abrir conversa" })));
+  await waitFor(() => expect(screen().getByRole("dialog").textContent).toContain("#131"));
+  expect(document.querySelector(".thread-panel")).toBeNull();
+});
+
 describe("the last update, once", () => {
   const UPDATE = "Montei um script para varrer todas as páginas.";
   test("in the work's thread its update is the message under the anchor: the line doesn't repeat it", async () => {
