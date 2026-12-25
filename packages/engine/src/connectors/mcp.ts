@@ -200,7 +200,7 @@ function mcpFile(given: string, fallback: string, type: unknown, bytes: Uint8Arr
   }
   const own = isPdf(bytes) ? PDF_MEDIA_TYPE : sniffModelImage(bytes);
   if (own && !/\.[a-z0-9]{1,8}$/i.test(name)) name += `.${own.split("/")[1]?.replace("jpeg", "jpg")}`;
-  return { name, contentType: typeof type === "string" && type ? type : "application/octet-stream", bytes };
+  return { name, contentType: own ?? (typeof type === "string" && type ? type : "application/octet-stream"), bytes };
 }
 
 /** A result's `audio` blocks and embedded files, and the words standing in each one's place, by its index. */

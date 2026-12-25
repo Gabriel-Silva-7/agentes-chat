@@ -210,6 +210,11 @@ test("a server's name and type for a file are not trusted", async () => {
   // A name with nothing left in it, and a type its bytes deny.
   const denied = await w.call({ content: [blob("desk://files/..", "text/html", PDF)] });
   expect(await w.fileOf(savedId(denied.content))).toMatchObject({ name: "file.pdf", contentType: "application/pdf" });
+  // A dot in its name that starts no ending: the bytes still say what it is.
+  const dotted = await w.call({
+    content: [blob("desk://files/Quote%20v1.2", "application/octet-stream", Buffer.concat([PDF, Buffer.from("\n")]))],
+  });
+  expect(await w.fileOf(savedId(dotted.content))).toMatchObject({ name: "Quote v1.2", contentType: "application/pdf" });
 });
 
 test("an answer's first ten files are kept, and the ids of all of them survive the result's cap", async () => {
@@ -291,9 +296,10 @@ test("an answer with thousands of small files is read in one pass", async () => 
 
 test("beside a file, all else in a JSON answer stays as the server wrote it", async () => {
   const w = await world();
-  // A long id and a price that a JavaScript number would change, and base64 with its slashes escaped.
+  // A long id and a price that a JavaScript number would change, a quote inside a string, and base64 with its slashes
+  // escaped.
   const answer = (data: string) =>
-    `{ "message_id": 12345678901234567890, "amount": 10.50,\n  "files": [{"id": 9007199254740993, "name": "a.pdf", "contentBytes": ${data}}] }`;
+    `{ "message_id": 12345678901234567890, "amount": 10.50, "size": "6\\" pipe",\n  "files": [{"id": 9007199254740993, "name": "a.pdf", "contentBytes": ${data}}] }`;
   const written = JSON.stringify(PDF.toString("base64")).replaceAll("/", "\\/");
   const out = await w.call({ content: [text(answer(written))] });
   expect(out.content).toContain(answer('"[file a.pdf: read below]"'));
