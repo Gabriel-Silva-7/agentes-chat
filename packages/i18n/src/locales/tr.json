@@ -3251,21 +3251,11 @@
     }
   },
   "rightHand": {
-    "brain": {
-      "unusable": {
-        "title": "Bir bilgisayar gerekiyor",
-        "computerOnly": "{{owner}} kişisine ait, yalnızca {{computer}} üzerinde oturum açık. Lodi, hesap olarak oturum açılmış bir planla düşünür.",
-        "noComputer": "{{owner}} kişisine ait. Bir bilgisayar gerekiyor ve çalışma alanında bağlı hiç yok.",
-        "away": "{{owner}} kişisine ait, {{computer}} üzerinde, şu an ulaşılamıyor.",
-        "connect": "Bilgisayar bağla",
-        "plans": "Planları gör"
-      }
-    },
     "label": "sağ kolun",
     "labelCapitalized": "Sağ kolun",
     "unusable": {
       "title": "Şu an {{name}} için düşünemiyor",
-      "computerOnly": "Yalnızca {{computer}} üzerinde oturum açık. {{name}}, hesap olarak oturum açılmış bir planla düşünür.",
+      "computerOnly": "Yalnızca {{computer}} üzerinde oturum açık. Burada kullanmak için hesap olarak oturum açın.",
       "away": "{{owner}} adlı kişinin, {{computer}} üzerinde, şu an uzakta.",
       "awayYours": "Senin, {{computer}} üzerinde, şu an uzakta.",
       "connect": "Bilgisayar bağla"

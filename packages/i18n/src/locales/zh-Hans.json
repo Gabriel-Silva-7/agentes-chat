@@ -3121,21 +3121,11 @@
     }
   },
   "rightHand": {
-    "brain": {
-      "unusable": {
-        "title": "需要一台电脑",
-        "computerOnly": "属于 {{owner}}，仅在 {{computer}} 上登录。Lodi 使用以账号登录的方案思考。",
-        "noComputer": "属于 {{owner}}。需要一台电脑，而工作区还没有连接任何电脑。",
-        "away": "属于 {{owner}}，在 {{computer}} 上，该电脑当前离线。",
-        "connect": "连接电脑",
-        "plans": "查看方案"
-      }
-    },
     "label": "你的得力助手",
     "labelCapitalized": "你的得力助手",
     "unusable": {
       "title": "现在无法替{{name}}思考",
-      "computerOnly": "仅在{{computer}}上登录。{{name}}使用以账号登录的套餐思考。",
+      "computerOnly": "仅在{{computer}}上登录。以账号登录后即可在此使用。",
       "away": "{{owner}}的，在{{computer}}上，当前离开。",
       "awayYours": "你的，在{{computer}}上，当前离开。",
       "connect": "连接一台电脑"

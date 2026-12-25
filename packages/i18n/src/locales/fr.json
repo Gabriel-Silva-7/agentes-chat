@@ -3392,21 +3392,11 @@
     }
   },
   "rightHand": {
-    "brain": {
-      "unusable": {
-        "title": "Besoin d'un ordinateur",
-        "computerOnly": "De {{owner}}, connecté seulement sur {{computer}}. Lodi réfléchit avec un forfait connecté en tant que compte.",
-        "noComputer": "De {{owner}}. Il faut un ordinateur, et l'espace de travail n'en a aucun de connecté.",
-        "away": "De {{owner}}, sur {{computer}}, qui est absent.",
-        "connect": "Connecter un ordinateur",
-        "plans": "Voir les forfaits"
-      }
-    },
     "label": "votre bras droit",
     "labelCapitalized": "Votre bras droit",
     "unusable": {
       "title": "Ne peut pas penser pour {{name}} pour l'instant",
-      "computerOnly": "Connecté sur {{computer}} uniquement. {{name}} pense avec un forfait connecté en tant que compte.",
+      "computerOnly": "Connecté sur {{computer}} uniquement. Connectez-le en tant que compte pour l'utiliser ici.",
       "away": "À {{owner}}, sur {{computer}}, qui est absent.",
       "awayYours": "À vous, sur {{computer}}, qui est absent.",
       "connect": "Connecter un ordinateur"

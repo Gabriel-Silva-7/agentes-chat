@@ -3259,21 +3259,11 @@
     }
   },
   "rightHand": {
-    "brain": {
-      "unusable": {
-        "title": "Braucht einen Computer",
-        "computerOnly": "Von {{owner}}, nur auf {{computer}} angemeldet. Lodi denkt mit einem Plan, der als Konto angemeldet ist.",
-        "noComputer": "Von {{owner}}. Braucht einen Computer, und der Workspace hat keinen verbunden.",
-        "away": "Von {{owner}}, auf {{computer}}, der gerade weg ist.",
-        "connect": "Computer verbinden",
-        "plans": "Pläne ansehen"
-      }
-    },
     "label": "deine rechte Hand",
     "labelCapitalized": "Deine rechte Hand",
     "unusable": {
       "title": "Kann gerade nicht für {{name}} denken",
-      "computerOnly": "Nur auf {{computer}} angemeldet. {{name}} denkt mit einem Plan, der als Konto angemeldet ist.",
+      "computerOnly": "Nur auf {{computer}} angemeldet. Melde ihn als Konto an, um ihn hier zu nutzen.",
       "away": "Von {{owner}}, auf {{computer}}, der gerade nicht erreichbar ist.",
       "awayYours": "Deiner, auf {{computer}}, der gerade nicht erreichbar ist.",
       "connect": "Computer verbinden"

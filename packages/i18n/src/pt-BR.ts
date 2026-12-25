@@ -3458,23 +3458,12 @@ export const ptBR = {
    * dos admins (`{{name}}`); "Lodi" só por padrão.
    */
   rightHand: {
-    brain: {
-      unusable: {
-        title: "Precisa de um computador",
-        computerOnly: "De {{owner}}, conectado só em {{computer}}. O Lodi pensa com um plano conectado como conta.",
-        noComputer: "De {{owner}}. Precisa de um computador, e o workspace não tem nenhum conectado.",
-        away: "De {{owner}}, em {{computer}}, que está ausente.",
-        connect: "Conectar um computador",
-        plans: "Ver planos",
-      },
-    },
     label: "seu braço direito",
     labelCapitalized: "Seu braço direito",
     unusable: {
       title: "Não pensa pelo {{name}} agora",
       title_female: "Não pensa pela {{name}} agora",
-      computerOnly: "Conectado só em {{computer}}. O {{name}} pensa com um plano conectado como conta.",
-      computerOnly_female: "Conectado só em {{computer}}. A {{name}} pensa com um plano conectado como conta.",
+      computerOnly: "Conectado só em {{computer}}. Conecte como conta para usar aqui.",
       away: "De {{owner}}, em {{computer}}, que está ausente.",
       awayYours: "Seu, em {{computer}}, que está ausente.",
       connect: "Conectar um computador",

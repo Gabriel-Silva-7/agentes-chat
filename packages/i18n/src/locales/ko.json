@@ -3122,21 +3122,11 @@
     }
   },
   "rightHand": {
-    "brain": {
-      "unusable": {
-        "title": "컴퓨터가 필요해요",
-        "computerOnly": "{{owner}}의 것, {{computer}}에서만 로그인됨. Lodi는 계정으로 로그인한 플랜으로 생각해요.",
-        "noComputer": "{{owner}}의 것. 컴퓨터가 필요한데 워크스페이스에 연결된 컴퓨터가 없어요.",
-        "away": "{{owner}}의 것, {{computer}}에 있지만 자리를 비웠어요.",
-        "connect": "컴퓨터 연결",
-        "plans": "플랜 보기"
-      }
-    },
     "label": "당신의 오른팔",
     "labelCapitalized": "당신의 오른팔",
     "unusable": {
       "title": "지금은 {{name}} 대신 생각할 수 없음",
-      "computerOnly": "{{computer}}에서만 로그인됨. {{name}}은(는) 계정으로 로그인된 플랜으로 생각합니다.",
+      "computerOnly": "{{computer}}에서만 로그인됨. 여기서 쓰려면 계정으로 로그인하세요.",
       "away": "{{owner}}님의 것, {{computer}}에 있으며 자리를 비웠습니다.",
       "awayYours": "내 것, {{computer}}에 있으며 자리를 비웠습니다.",
       "connect": "컴퓨터 연결"

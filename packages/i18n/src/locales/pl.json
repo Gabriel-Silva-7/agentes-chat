@@ -3526,21 +3526,11 @@
     }
   },
   "rightHand": {
-    "brain": {
-      "unusable": {
-        "title": "Potrzebny komputer",
-        "computerOnly": "Należy do {{owner}}, zalogowany tylko na {{computer}}. Lodi myśli z planem zalogowanym jako konto.",
-        "noComputer": "Należy do {{owner}}. Potrzebny jest komputer, a workspace nie ma żadnego podłączonego.",
-        "away": "Należy do {{owner}}, na {{computer}}, który jest niedostępny.",
-        "connect": "Podłącz komputer",
-        "plans": "Zobacz plany"
-      }
-    },
     "label": "twoja prawa ręka",
     "labelCapitalized": "Twoja prawa ręka",
     "unusable": {
       "title": "Nie może teraz myśleć za {{name}}",
-      "computerOnly": "Zalogowany tylko na {{computer}}. {{name}} myśli planem zalogowanym jako konto.",
+      "computerOnly": "Zalogowany tylko na {{computer}}. Zaloguj go jako konto, aby używać go tutaj.",
       "away": "Należy do {{owner}}, na {{computer}}, który jest nieobecny.",
       "awayYours": "Twój, na {{computer}}, który jest nieobecny.",
       "connect": "Połącz komputer"

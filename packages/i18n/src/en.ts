@@ -3711,17 +3711,6 @@ export const en = {
    * is the admins' to change (`{{name}}`); "Lodi" only by default.
    */
   rightHand: {
-    /** Plans that can't think for the right hand now, greyed in its AI's picker, each with why and the way out. */
-    brain: {
-      unusable: {
-        title: "Needs a computer",
-        computerOnly: "{{owner}}'s, signed in on {{computer}} only. Lodi thinks with a plan signed in as an account.",
-        noComputer: "{{owner}}'s. It needs a computer, and the workspace has none connected.",
-        away: "{{owner}}'s, on {{computer}}, which is away.",
-        connect: "Connect a computer",
-        plans: "See plans",
-      },
-    },
     /** Muted, lowercase, on the right of its row in the sidebar. */
     label: "your right hand",
     /** The same where it starts a line: under its name on its page and side panel, and on its phone settings row. */
@@ -3736,7 +3725,7 @@ export const en = {
      */
     unusable: {
       title: "Can't think for {{name}} now",
-      computerOnly: "Signed in on {{computer}} only. {{name}} thinks with a plan signed in as an account.",
+      computerOnly: "Signed in on {{computer}} only. Sign it in as an account to use it here.",
       away: "{{owner}}'s, on {{computer}}, which is away.",
       awayYours: "Yours, on {{computer}}, which is away.",
       connect: "Connect a computer",

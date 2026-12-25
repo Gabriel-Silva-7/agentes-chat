@@ -3386,21 +3386,11 @@
     }
   },
   "rightHand": {
-    "brain": {
-      "unusable": {
-        "title": "Serve un computer",
-        "computerOnly": "Di {{owner}}, collegato solo su {{computer}}. Lodi pensa con un piano collegato come account.",
-        "noComputer": "Di {{owner}}. Serve un computer, e il workspace non ne ha nessuno collegato.",
-        "away": "Di {{owner}}, su {{computer}}, che non è raggiungibile.",
-        "connect": "Collega un computer",
-        "plans": "Vedi i piani"
-      }
-    },
     "label": "il tuo braccio destro",
     "labelCapitalized": "Il tuo braccio destro",
     "unusable": {
       "title": "Non può pensare per {{name}} ora",
-      "computerOnly": "Connesso solo su {{computer}}. {{name}} pensa con un piano connesso come account.",
+      "computerOnly": "Connesso solo su {{computer}}. Collegalo come account per usarlo qui.",
       "away": "Di {{owner}}, su {{computer}}, che è assente.",
       "awayYours": "Tuo, su {{computer}}, che è assente.",
       "connect": "Connetti un computer"

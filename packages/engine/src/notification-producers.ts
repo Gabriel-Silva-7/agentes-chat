@@ -1146,11 +1146,14 @@ export async function notifyPlanResetUnknown(
     waitKey: string;
     channelId: string;
     threadId: string | null;
+    /** The right hand's: the person it answers, whose plan and conversation these are. Absent: the agent's owners. */
+    person?: string | null;
   },
 ) {
+  const { person } = input;
   await notify(deps, {
     orgId: input.orgId,
-    userIds: await agentOwners(deps, input.agentId),
+    userIds: person === undefined ? await agentOwners(deps, input.agentId) : person ? [person] : [],
     kind: "plan_reset_unknown",
     groupKey: `plan_reset_unknown:${input.waitKey}`,
     actor: agent(input.agentId),

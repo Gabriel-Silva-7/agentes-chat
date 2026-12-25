@@ -7989,24 +7989,6 @@
   "receipts.by.default": {
     "value": "Nobody was called, so {{name}} answered"
   },
-  "rightHand.brain.unusable.title": {
-    "value": "Needs a computer"
-  },
-  "rightHand.brain.unusable.computerOnly": {
-    "value": "{{owner}}'s, signed in on {{computer}} only. Lodi thinks with a plan signed in as an account."
-  },
-  "rightHand.brain.unusable.noComputer": {
-    "value": "{{owner}}'s. It needs a computer, and the workspace has none connected."
-  },
-  "rightHand.brain.unusable.away": {
-    "value": "{{owner}}'s, on {{computer}}, which is away."
-  },
-  "rightHand.brain.unusable.connect": {
-    "value": "Connect a computer"
-  },
-  "rightHand.brain.unusable.plans": {
-    "value": "See plans"
-  },
   "rightHand.label": {
     "value": "your right hand"
   },
@@ -8017,7 +7999,7 @@
     "value": "Can't think for {{name}} now"
   },
   "rightHand.unusable.computerOnly": {
-    "value": "Signed in on {{computer}} only. {{name}} thinks with a plan signed in as an account."
+    "value": "Signed in on {{computer}} only. Sign it in as an account to use it here."
   },
   "rightHand.unusable.away": {
     "value": "{{owner}}'s, on {{computer}}, which is away."
