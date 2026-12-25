@@ -691,6 +691,47 @@ test.if(posix)("signing in again waits for a lend still being written, then star
   expect(existsSync(theirs)).toBe(false);
 });
 
+test.if(posix)("a lend that comes while a sign-in starts over is refused, and one still queued then too", async () => {
+  let chowned = Promise.resolve();
+  const uids: number[] = [];
+  const { m, root } = setup({
+    lending: {
+      chown: async (_path, uid) => {
+        uids.push(uid);
+        await chowned;
+      },
+    },
+  });
+  const id = LOGIN(57);
+  await m.begin("codex", id);
+  await waitFor(() => m.status(id).state !== "waiting", 5000);
+  expect(await m.lendTo("codex", id, 21001)).toBe(true);
+  // The folder goes back to root slowly: the sign-in has begun, and isn't registered yet.
+  const held = Promise.withResolvers<void>();
+  chowned = held.promise;
+  uids.length = 0;
+  // Asked just before the sign-in, for another agent: it takes the folder's turn first.
+  const { folderOps } = m as unknown as { folderOps: Map<string, Promise<unknown>> };
+  const before = Promise.withResolvers<void>();
+  folderOps.set(id, before.promise);
+  const queued = m.lendTo("codex", id, 21002);
+  await Bun.sleep(20);
+  const again = m.begin("codex", id, true);
+  const { starting } = m as unknown as { starting: Set<string> };
+  await waitFor(() => starting.has(id));
+  const late = m.lendTo("codex", id, 21002);
+  setTimeout(held.resolve, 300);
+  before.resolve();
+  expect(await late).toBe(false);
+  expect(await queued).toBe(false);
+  expect((await again).url).toStartWith("https://");
+  expect(uids).not.toContain(21002);
+  expect(existsSync(path.join(root, "codex", `${id}.lent`))).toBe(false);
+  // Once it ended the folder is lent again.
+  await waitFor(() => m.status(id).state !== "waiting", 5000);
+  expect(await m.lendTo("codex", id, 21002)).toBe(true);
+});
+
 test.if(posix)("a sign-in nobody finishes expires: the CLI is killed and the folder removed", async () => {
   const { m, root } = setup({ ttlMs: 400 });
   const id = LOGIN(7);

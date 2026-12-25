@@ -1962,7 +1962,7 @@ export class AccountManager {
   /** An account's folder for a brain turn; null when it isn't here (or is still signing in). */
   accountDir(kind: AccountKind, id: string): string | null {
     if (!isAccountKind(kind) || !isAccountId(id)) return null;
-    if (this.logins.get(id)?.state === "waiting") return null;
+    if (this.starting.has(id) || this.logins.get(id)?.state === "waiting") return null;
     const dir = this.dirOf(kind, id);
     try {
       return statSync(dir).isDirectory() ? dir : null;
@@ -3550,9 +3550,15 @@ export class AccountManager {
   async lendTo(kind: AccountKind, id: string, uid: number): Promise<boolean> {
     const chown = this.opts.lending?.chown;
     if (!chown || !Number.isInteger(uid) || uid <= 0) return false;
-    const dir = this.accountDir(kind, id);
-    if (!dir || this.isShared(kind, id) || (await lstat(path.join(dir, SIGNING_IN)).catch(() => null))) return false;
+    const dir = this.dirOf(kind, id);
+    const lendable = async () =>
+      this.accountDir(kind, id) !== null &&
+      !this.isShared(kind, id) &&
+      !(await lstat(path.join(dir, SIGNING_IN)).catch(() => null));
+    if (!(await lendable())) return false;
     return this.serial(id, async () => {
+      // Asked again in the folder's own turn: a sign-in may have begun, or ended for all agents, while this waited.
+      if (!(await lendable())) return false;
       const now = this.lentTo(kind, id);
       if (now === uid) return true;
       if (now) await this.reclaimNow(kind, id);
