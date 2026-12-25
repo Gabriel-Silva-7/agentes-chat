@@ -52,10 +52,9 @@ import {
   activeConnections,
   type ConnectorConnection,
   type ConnectorDeps,
-  connectionHeaders,
   GITHUB_APP_AUTH,
-  noteRefusedSignIn,
   toolPrefixOfConnection,
+  withConnectionHeaders,
 } from "./connections";
 import {
   COMPOSIO_ANY_ACTION,
@@ -582,18 +581,16 @@ export function createConnectorToolSource(
     auth?: Record<string, string>,
   ): Promise<T> {
     const extra = isCustom(connection) ? undefined : CONNECTOR_CATALOG[connection.connector]?.headers;
-    try {
-      const session = await connect(connection, { ...extra, ...(auth ?? (await connectionHeaders(deps, connection))) });
+    const run = async (headers: Record<string, string>) => {
+      const session = await connect(connection, { ...extra, ...headers });
       try {
         return await fn(session);
       } finally {
         await session.close().catch(() => {});
       }
-    } catch (error) {
-      // A 401 for headers given in `auth` may be the GitHub App's token, which says nothing of the connection's sign-in.
-      if (!auth) await noteRefusedSignIn(deps.db, connection, error);
-      throw error;
-    }
+    };
+    // A 401 for headers given in `auth` may be the GitHub App's token, which says nothing of the connection's sign-in.
+    return auth ? run(auth) : withConnectionHeaders(deps, connection, run);
   }
 
   /**

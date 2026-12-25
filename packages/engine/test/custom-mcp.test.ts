@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { and, countQueries, eq, schema, sql } from "@agenteschat/db";
 import { runMigration } from "@agenteschat/db/testing";
+import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -37,6 +38,7 @@ import {
   syncCustomTools,
   TokenRefused,
   type ToolDefinition,
+  ToolsUnreadable,
   ValidationError,
   wrapExternal,
 } from "../src";
@@ -1482,6 +1484,85 @@ describe("custom MCP servers", () => {
     const later = depsOf(f, { http, now: () => new Date(Date.now() + 3600_000) });
     await expect(connectionHeaders(later, connection)).rejects.toBeInstanceOf(TokenRefused);
     expect(await row()).toMatchObject({ status: "needs_reconnect" });
+  });
+
+  test("a server's 401 to the sign-in from before a Reconectar leaves the new one working", async () => {
+    // The key the row had when the call began: one of its own, or none.
+    for (const before of ["key-before", undefined]) {
+      f = await setup();
+      const tickets = ticketsMcp();
+      let refuse = false;
+      let reconnect = true;
+      const connect: McpConnect = async (connection, headers) => {
+        if (!refuse) return tickets.connect(connection, headers);
+        // The person reconnects while the server is still answering.
+        if (reconnect) await store("key-after", (await row()).id);
+        throw new StreamableHTTPError(401, "Unauthorized");
+      };
+      const deps = depsOf(f, { connect });
+      const store = (apiKey: string | undefined, connectionId?: string) =>
+        storeCustomConnection(deps, {
+          orgId: f.org.id,
+          actorId: f.owner.id,
+          serverUrl: SERVER,
+          label: "Tickets",
+          authType: apiKey ? "api_key" : "none",
+          secret: apiKey ? { apiKey } : null,
+          connectionId,
+        });
+      const { connection } = await store(before);
+      await syncCustomTools(deps, connection);
+      const ctx = await runContext(f);
+      const gateway = createToolGateway({ sources: [createConnectorToolSource(deps)] });
+      const row = async () => {
+        const [found] = await f.db
+          .select()
+          .from(schema.connectorConnections)
+          .where(eq(schema.connectorConnections.id, connection.id));
+        if (!found) throw new Error("the connection is gone");
+        return found;
+      };
+      const refusedCall = async (toolUseId: string) => {
+        refuse = false;
+        await gateway.list(ctx);
+        refuse = true;
+        return gateway.invoke(ctx, { toolUseId, name: "tickets_list_tickets", input: {} });
+      };
+      const refused = { output: { isError: true, content: expect.stringContaining("Unauthorized") } };
+
+      expect(await refusedCall("t1")).toMatchObject(refused);
+      expect(await row()).toMatchObject({ status: "active", lastError: null });
+      expect(await connectionHeaders(deps, await row())).toEqual({ authorization: "Bearer key-after" });
+      // Refused with the key the row has now, it is marked.
+      reconnect = false;
+      expect(await refusedCall("t2")).toMatchObject(refused);
+      expect(await row()).toMatchObject({ status: "needs_reconnect" });
+      if (before) await f.close();
+    }
+  });
+
+  test("a server's 401 to a token the call had just renewed marks the connection to reconnect", async () => {
+    f = await setup();
+    const auth = oauthServer({ rotate: true });
+    const sent: (string | undefined)[] = [];
+    let refuse = false;
+    const tickets = ticketsMcp();
+    const connect: McpConnect = async (connection, headers) => {
+      if (!refuse) return tickets.connect(connection, headers);
+      sent.push(headers.authorization);
+      throw new StreamableHTTPError(401, "Unauthorized");
+    };
+    const deps = depsOf(f, { connect, http: auth.http });
+    const { connection } = await signIn(deps, auth);
+    refuse = true;
+    // The row the call read has the token from before the renewal (it lasts 30 seconds).
+    await expect(syncCustomTools(deps, connection)).rejects.toBeInstanceOf(ToolsUnreadable);
+    expect(sent).toEqual(["Bearer at-2"]);
+    const [row] = await f.db
+      .select()
+      .from(schema.connectorConnections)
+      .where(eq(schema.connectorConnections.id, connection.id));
+    expect(row).toMatchObject({ status: "needs_reconnect" });
   });
 
   test("a name it won't take (Calendly: letters, digits, hyphens and spaces) is sent once more without the dot", async () => {

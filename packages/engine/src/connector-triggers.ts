@@ -4,9 +4,8 @@ import { connectorScope } from "./connectors/catalog";
 import {
   type ConnectorConnection,
   type ConnectorDeps,
-  connectionHeaders,
-  noteRefusedSignIn,
   toolPrefixOfConnection,
+  withConnectionHeaders,
 } from "./connectors/connections";
 import { customScope } from "./connectors/custom";
 import { connectOverHttp, exposedToolName, type McpConnect, type McpSession } from "./connectors/mcp";
@@ -326,17 +325,14 @@ async function withSession<T>(deps: ConnectorTriggerDeps, connectionId: string, 
       ),
     );
   if (!connection) throw new Error("connection_gone");
-  try {
-    const session = await (deps.connect ?? connectOverHttp)(connection, await connectionHeaders(deps, connection));
+  return withConnectionHeaders(deps, connection, async (headers) => {
+    const session = await (deps.connect ?? connectOverHttp)(connection, headers);
     try {
       return await run(session);
     } finally {
       await session.close().catch(() => undefined);
     }
-  } catch (error) {
-    await noteRefusedSignIn(deps.db, connection, error);
-    throw error;
-  }
+  });
 }
 
 /**
