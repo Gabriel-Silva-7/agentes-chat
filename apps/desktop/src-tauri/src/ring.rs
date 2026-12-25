@@ -199,6 +199,7 @@ mod system {
 
     use super::Was;
     use crate::main_window;
+    use crate::notch::native::CGRect;
 
     pub struct Before {
         /// The whole app was hidden (⌘H).
@@ -247,14 +248,19 @@ mod system {
     /// A window with this shows on every desktop.
     const JOINS_ALL_DESKTOPS: usize = 1;
 
-    /// Whether a window of ours shows on the desktop in use: another app's full screen lets none in. Asked of a window
-    /// that nobody sees, ordered in for it: a minimized one is on no desktop but the one it was minimized on.
-    fn shows_here() -> bool {
+    /// Whether our window would show on the desktop in use: another app's full screen lets none in. Asked of a window
+    /// that nobody sees, ordered in for it: a minimized one is on no desktop but the one it was minimized on. In our
+    /// window's own place, as each screen has a desktop of its own in use.
+    fn shows_here(ns: &AnyObject) -> bool {
         let nil: *mut AnyObject = std::ptr::null_mut();
         // SAFETY: on the main thread; AppKit's own calls on a window made, and let go, right here.
         unsafe {
             let unseen: Retained<AnyObject> = msg_send![class!(NSWindow), new];
             let _: () = msg_send![&*unseen, setReleasedWhenClosed: false];
+            let place: CGRect = msg_send![ns, frame];
+            let _: () = msg_send![&*unseen, setFrame: place, display: false];
+            // Any other window ordered in takes a hidden app (⌘H) out of hiding.
+            let _: () = msg_send![&*unseen, setCanHide: false];
             let _: () = msg_send![&*unseen, setAlphaValue: 0.0f64];
             let _: () = msg_send![&*unseen, setIgnoresMouseEvents: true];
             let _: () = msg_send![&*unseen, orderFrontRegardless];
@@ -292,11 +298,11 @@ mod system {
     }
 
     pub fn show(window: &Window, was: Was) -> Option<Before> {
+        let ns = native(window)?;
         // It would fly over the full screen, and be gone.
-        if was == Was::Minimized && !shows_here() {
+        if was == Was::Minimized && !shows_here(ns) {
             return None;
         }
-        let ns = native(window)?;
         let app = shared_app();
         // SAFETY: AppKit's own calls on live objects, on the main thread.
         unsafe {

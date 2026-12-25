@@ -261,9 +261,10 @@ notification gone in seconds and a bouncing icon: Answer was in a window nobody 
   Disturb; on Linux, GNOME's and Plasma's Do Not Disturb. On a Mac another app's full screen shows no window of ours,
   and the app doesn't ask to, so a window that didn't reach the desktop in use isn't moved at the end either. A
   minimized one would still fly over that full screen out of the Dock, and again at the end, so it stays in the Dock:
-  the app first orders in a window that nobody sees, and asks whether it got there. macOS
-  doesn't tell an app that a Focus is on and holds back notifications alone, so there the window comes, as the ring
-  sounds.
+  the app first orders in a window that nobody sees, and asks whether it got there. It asks in its own window's place:
+  with two screens each has a desktop of its own, and only a full screen on the window's own one keeps it in the Dock.
+  macOS doesn't tell an app that a Focus is on and holds back notifications alone, so there the window comes, as the
+  ring sounds.
 - Out in front for a ring is not read: until the window has the focus, the open conversation keeps its unread mark
   (`onInView`).
 - An older app refuses `ring`, and an older page never says it: both keep the notification and the bouncing icon.
