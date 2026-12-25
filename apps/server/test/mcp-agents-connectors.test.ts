@@ -291,6 +291,52 @@ describe("agents", () => {
     expect(route.status).toBe(403);
     expect(text(widened)).toBe(((await route.json()) as { error: { message: string } }).error.message);
   });
+
+  test("agent_access: one tool of a connector of ours, by the name it is called or the catalog's, is one denial", async () => {
+    const { b, orgId, agentId, call, api } = await setup();
+    const [bot] = await t.db
+      .insert(schema.connectorConnections)
+      .values({
+        orgId,
+        connector: "telegram",
+        toolPrefix: "telegram",
+        label: "Telegram",
+        serverUrl: "https://api.telegram.org",
+        authType: "api_key",
+      })
+      .returning();
+    const connectionId = bot?.id ?? "";
+    for (const name of ["send_message", "telegram_send_message"]) {
+      const denied = await call("agent_access", {
+        action: "connections",
+        agent: "@dev",
+        connection_ids: [connectionId],
+        deny_tools: [{ connection_id: connectionId, name }],
+      });
+      expect(denied.isError).toBeFalsy();
+      const read = data(await call("read_agent", { agent: "@dev" })) as { scopes: { scope: string }[] };
+      expect(read.scopes.map((g) => g.scope).sort()).toEqual(["connector:*", "deny:telegram_send_message"]);
+    }
+    // The route a screen saves by: the tree lists it off by the name the agent calls, and what it sends back holds.
+    const route = `/agents/${agentId}/access`;
+    type Tree = { connectors: { scopes: { tools: { name: string; state: string }[] }[] }[] };
+    const off = (tree: Tree) =>
+      tree.connectors.flatMap((c) =>
+        c.scopes.flatMap((s) => s.tools.flatMap((x) => (x.state === "denied" ? [x.name] : []))),
+      );
+    const tree = (await (await api(b, route)).json()) as Tree;
+    expect(off(tree)).toEqual(["telegram_send_message"]);
+    const saved = await api(b, route, {
+      method: "PUT",
+      json: {
+        all: true,
+        connectors: {},
+        scopes: [],
+        tools: { allow: [], deny: off(tree).map((name) => ({ connectionId, name })) },
+      },
+    });
+    expect(off((await saved.json()) as Tree)).toEqual(["telegram_send_message"]);
+  });
 });
 
 describe("connectors", () => {

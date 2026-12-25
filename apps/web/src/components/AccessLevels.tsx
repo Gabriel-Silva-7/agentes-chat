@@ -104,7 +104,7 @@ export function ResourceIcon({
 export function toolLabel(t: TFunction, r: AccessResource, tool: AccessTool) {
   if (r.kind === "builtin") return builtinToolText(t, tool).label;
   if (r.custom && !labelIsName(tool.label, tool.name)) return tool.label;
-  const prefix = r.connector && !r.custom ? `${r.connector}_` : "";
+  const prefix = r.connector && !r.custom ? `${r.connector.replaceAll("-", "_")}_` : "";
   // A numbered connection's tools (`linear_2_create_issue`) lose the number too.
   const own = prefix && tool.name.startsWith(prefix) ? tool.name.slice(prefix.length).replace(/^\d+_/, "") : tool.name;
   return toolName(t, partsOf(own), own);

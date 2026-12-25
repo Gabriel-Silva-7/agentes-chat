@@ -3,8 +3,9 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { type AccessInput, type ApiClient, ApiError } from "@agenteschat/client";
+import { type AccessInput, type AccessTool, type ApiClient, ApiError } from "@agenteschat/client";
 import {
+  type AccessResource,
   asksAt,
   inputWithLevels,
   levelIn,
@@ -14,6 +15,9 @@ import {
   toolsAt,
 } from "@agenteschat/client/lib/access-levels";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import type { TFunction } from "i18next";
+import { toolLabel } from "@/components/AccessLevels";
+import { createI18n } from "@/i18n";
 import { ADA_ID, ATLAS_ID, createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { fakeAccessTree } from "./fakes/access";
 import { proceed, startAs } from "./new-agent-flow";
@@ -45,6 +49,21 @@ const gh = (name: string) => ({ connectionId: "conn-gh", name });
 const builtin = (scope: string) => ({ connectionId: null, scope });
 
 describe("one level per connector and built-in area", () => {
+  test("a tool reads without its connection's name, a connector's whose id has a hyphen too", () => {
+    const i18n = createI18n("en");
+    const t = i18n.t.bind(i18n) as TFunction;
+    const words = (connector: string, name: string) =>
+      toolLabel(
+        t,
+        { kind: "connector", connector, custom: false } as AccessResource,
+        { name, label: "" } as AccessTool,
+      );
+    const bare = words("meta-ads", "list_campaigns");
+    expect(words("meta-ads", "meta_ads_list_campaigns")).toBe(bare);
+    expect(words("meta-ads", "meta_ads_2_list_campaigns")).toBe(bare);
+    expect(words("telegram", "telegram_send_message")).toBe(words("telegram", "send_message"));
+  });
+
   test("resources come from the tree: connectors first, then the built-in areas with the levels they offer", () => {
     const access = fakeAccessTree(input({ scopes: [builtin("context:read"), builtin("memory:write")] }), conns);
     const resources = resourcesOf(access);

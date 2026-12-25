@@ -219,7 +219,7 @@ test("Meta Ads: Login for Business by its configuration; created paused; spend a
   const asks = tree.connectors.flatMap((c) => c.scopes.flatMap((s) => s.tools)).filter((t) => t.sensitive);
   expect(asks.length).toBeGreaterThan(0);
   for (const { name, rule } of asks) {
-    const built = byName.get(`meta_ads_${name}`);
+    const built = byName.get(name);
     expect(rule).toBe(built?.rememberAs ?? built?.name ?? "");
   }
   const connectionId = connection.id;
