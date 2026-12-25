@@ -5,6 +5,7 @@ setupDom();
 
 import type { Message } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { reloadWouldCut } from "@/lib/app-version";
 import { ADA_ID, createFakeApi, ENG_ID, NOW, ORG_ID, seedDm, seedState } from "./fake-api";
 import { headerSearchBox, renderApp, screen, settle } from "./render";
 
@@ -130,6 +131,8 @@ describe("Responder inside a thread", () => {
     const { state } = await open();
     await replyTo("t-1");
     expect(panel().querySelector(".composer-quote")?.textContent).toContain("Respondendo a Ada");
+    // A reload would forget whom it answers.
+    expect(reloadWouldCut()).toBe(true);
     expect(document.activeElement).toBe(box());
     await act(async () => fireEvent.change(box(), { target: { value: "quanto tempo?" } }));
     await click(within(panel()).getByRole("button", { name: "Enviar" }));

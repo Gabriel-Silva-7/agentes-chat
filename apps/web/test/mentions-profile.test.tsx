@@ -5,6 +5,7 @@ setupDom();
 
 import { HOVER_CLOSE_MS, mentionQuery } from "@agenteschat/ui";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { reloadWouldCut } from "@/lib/app-version";
 import {
   ADA_ID,
   ATLAS_ID,
@@ -157,9 +158,12 @@ describe("@mention autocomplete", () => {
     await click(screen().getByRole("button", { name: "Perguntar uma vez" }));
     expect(screen().getByText(asked)).toBeTruthy();
     expect(posted()).toEqual([]);
+    // A reload would forget it.
+    expect(reloadWouldCut()).toBe(true);
     // Taken back, and gone with the name: pressed again each time.
     await click(screen().getByRole("button", { name: "Cancelar" }));
     expect(screen().queryByText(asked)).toBeNull();
+    expect(reloadWouldCut()).toBe(false);
     await click(screen().getByRole("button", { name: "Perguntar uma vez" }));
     await typeIn(composer(), "oi");
     expect(document.querySelector(".mention-offer")).toBeNull();

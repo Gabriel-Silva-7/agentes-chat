@@ -563,6 +563,7 @@ import { TYPED_VALUES } from "@/i18n";
 import { Trans } from "@/i18n/Trans";
 import { queryVisible } from "@/lib/activity-dom";
 import { onAgentPanel, takeAgentPanel } from "@/lib/agent-panel-ask";
+import { holdReload } from "@/lib/app-version";
 import { onChannelDetails, takeChannelDetails } from "@/lib/channel-details";
 import type { PendingFile } from "@/lib/composer-files";
 import { inTextField, selectingIn } from "@/lib/context-menu";
@@ -1480,6 +1481,9 @@ function ChannelView({
   // An agent mentioned from outside the channel: offer to ask it once or to add it. The ones the message asks once.
   const [offer, setOffer] = useState<string | null>(null);
   const [askOnce, setAskOnce] = useState<string[]>([]);
+  // Whom the next message answers or asks lives in this view alone: a reload would send it as an ordinary one.
+  const aimed = quote !== null || missionReply !== null || askOnce.length > 0;
+  useEffect(() => (aimed ? holdReload() : undefined), [aimed]);
   const dropAsk = (id: string) => setAskOnce((ids) => ids.filter((x) => x !== id));
   const dmRead = useDms(org.id).data?.find((d) => d.channelId === channel.id);
   // A DM, its threads and the chat beside its call.
@@ -2935,12 +2939,11 @@ function ChannelView({
   }, [inPanel]);
 
   // Files for the next message: uploaded to the Drive (this channel) right away; sending waits for them. Unsent, they
-  // wait here as the text does while another conversation is open.
-  const composerFiles = useComposerFiles(
-    channel.id,
-    () => composer.current?.focus(),
-    `${me.user.id}:${draftKeyOf(channel.id, thread?.id)}`,
-  );
+  // wait here as the text does while another conversation is open, and come back with it after a reload.
+  const composerFiles = useComposerFiles(channel.id, () => composer.current?.focus(), {
+    userId: me.user.id,
+    key: draftKeyOf(channel.id, thread?.id),
+  });
   const files = composerFiles.items;
   const addFiles = composerFiles.onFiles;
   const dropFiles = composerFiles.drop;
@@ -3035,7 +3038,8 @@ function ChannelView({
       // "Parar e mandar" (⌘↵): the agent drops the step it is on and reads this now.
       send(text, thread ? thread.id : null, meta, opts?.interrupt ? { steer: "now" } : undefined);
     });
-    dropFiles(() => false);
+    // One that failed didn't go with it: it stays with its "Try again", as beside a recording.
+    dropFiles((f) => f.status === "failed");
   };
   // About what is selected in the file beside it (ADR 0199): whatever is sent next carries it (text, a recording, a
   // GIF), then the chip goes. A comment on a picture, a video or a PDF uploads its pictures of the place first

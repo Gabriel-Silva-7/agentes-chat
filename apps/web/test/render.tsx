@@ -22,6 +22,7 @@ import { OrgProvider } from "@/components/org-context";
 import { forgetComposerDrafts } from "@/hooks/useComposerDraft";
 import { createI18n, type LocaleCode, setLocale } from "@/i18n";
 import { queryVisible } from "@/lib/activity-dom";
+import { forgetComposerFiles } from "@/lib/composer-files";
 import { STORAGE_KEYS, sessionStore } from "@/lib/storage";
 import { createToastStore } from "@/lib/toast";
 import { RealtimeProvider } from "@/realtime/context";
@@ -328,6 +329,8 @@ export async function renderApp(
   }
   // Messages shown whole live as long as the app does: a reload, or the next test, starts with none.
   shownWhole.clear();
+  // Files in the composers live in memory: a reload starts with the ones each draft kept.
+  forgetComposerFiles();
   // Each app starts in its own language (pt-BR), whatever page language a test before it showed (`showIn`).
   document.documentElement.lang = "";
   forgetExits();

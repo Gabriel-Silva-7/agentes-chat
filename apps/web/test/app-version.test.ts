@@ -262,8 +262,13 @@ describe("an old tab moves to the new version at a safe moment", () => {
     // Dropped in a conversation that isn't on screen anymore.
     boxes.set("u1:channel:c1", () => [{ key: "f1", name: "plan.pdf", icon: "file", size: 1, status: "done" }]);
     expect(reloadWouldCut()).toBe(true);
-    forgetComposerFiles();
+    // In the Drive, but its draft doesn't have it (the browser refused to store it).
+    boxes.set("u1:channel:c1", (now) => now.map((f) => ({ ...f, ref: { id: "art-1" }, kept: false })));
+    expect(reloadWouldCut()).toBe(true);
+    // Its draft brings it back.
+    boxes.set("u1:channel:c1", (now) => now.map((f) => ({ ...f, kept: true })));
     expect(reloadWouldCut()).toBe(false);
+    forgetComposerFiles();
 
     const release = holdReload();
     expect(reloadWouldCut()).toBe(true);
