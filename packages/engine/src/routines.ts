@@ -3099,6 +3099,9 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
   // Text anyone outside could have written (an email, a Telegram message, a connector's event, a fork's pull request).
   const inbound = inboundOfRun(run.event ?? null, hook ?? null);
   const model = routineModelOf(routine.model);
+  const ownReport = routineReportOf(routine.report);
+  // A widget speaks only through `update_widget`: a report asked of it would be a stray message.
+  const report = run.trigger === "manual" && !widget ? "always" : ownReport;
   const brief: RoutineBrief = {
     routineId: routine.id,
     routineRunId: run.id,
@@ -3107,7 +3110,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     deliverTo,
     ...(target.type === "artifact" ? { toDrive: true } : {}),
     access: routineAccessOf(routine.access),
-    report: routineReportOf(routine.report),
+    report,
     trigger: run.trigger,
     ...(run.event?.type === WEBHOOK_EVENT && !hook?.source && !hook?.trusted ? { webhook: true as const } : {}),
     ...(inbound ? { inbound: true as const } : {}),
@@ -3116,7 +3119,10 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     ...(aiUserId !== undefined ? { aiUserId } : {}),
     ...(model ? { model } : {}),
     // The habit's switch, read here with the routine (ADR 0317 §5): its run reads it from the brief alone.
-    ...(routine.scriptsAllowed &&
+    // Never where this firing must speak and the routine's own needn't: a script tried against its "nothing new" line
+    // would be refused for staying silent, as its scheduled firings should.
+    ...(report === ownReport &&
+    routine.scriptsAllowed &&
     scriptableKind(routine) &&
     !(await hasPreparedAction(deps.db, routine.orgId, routine.id, run.at))
       ? { scripts: true as const, scriptWork: scriptWork(routine) }

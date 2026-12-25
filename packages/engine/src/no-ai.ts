@@ -160,9 +160,10 @@ async function cardsPosted(
 /**
  * The agent says it can't answer for want of an AI, where the run replies, with Connect (`meta.noAi`): a routine's
  * run (but a widget's, which its widget says) where the routine reports. Once per agent and conversation every 6
- * hours, and once per conversation while the whole organization has no AI; a message from the outside chat kept on a
- * billing hold, every time. A person's message is read by Jev for the
- * Connect step it asks for, outside the transaction (a slow call must not hold its lock). Null when it wasn't repeated.
+ * hours, and once per conversation while the whole organization has no AI; every time for a message from the outside
+ * chat kept on a billing hold and for a routine's run a person started by hand (they wait for its answer). A person's
+ * message is read by Jev for the Connect step it asks for, outside the transaction (a slow call must not hold its
+ * lock). Null when it wasn't repeated.
  */
 export async function postNoAiCard(
   deps: AiStatusDeps & { db: Database; pubsub: PubSub; judge?: Judge | null },
@@ -190,10 +191,10 @@ export async function postNoAiCard(
   // the card is the only way to them, and its view link is short-lived (`planViewLinks`, `connectAiViewLinks`), so a
   // missed one is never 6 hours of silence.
   const { surfaceNoAiReason, surfaceOfRun } = await import("./surfaces/deliveries");
-  const everyTime =
-    (reason === "plan_hold" || surfaceNoAiReason({ reason, own }) !== null) &&
-    !brief &&
-    (await surfaceOfRun(db, run.orgId, run.id)) !== null;
+  const everyTime = brief
+    ? brief.trigger === "manual"
+    : (reason === "plan_hold" || surfaceNoAiReason({ reason, own }) !== null) &&
+      (await surfaceOfRun(db, run.orgId, run.id)) !== null;
   const posted = everyTime ? [] : await cardsPosted(db, run, threadId);
   if (posted.includes(run.agentId)) return null;
   const orgHasNoAi = !everyTime && !(await orgHasAi(deps, run.orgId));

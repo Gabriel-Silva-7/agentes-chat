@@ -992,5 +992,5 @@ test("a routine of Lodi's thinks on its creator's plan with the model picked for
   const handlers = createJobHandlers({ ...fx.jobDeps, brains: { claude_code: () => brain }, machines });
   await runRoutineNow(routines, caio.id, fx.org.id, routine.id);
   await drainOutbox(fx.db, handlers);
-  expect(turns).toEqual([[CAIOS, "haiku"]]);
+  expect(turns[0]).toEqual([CAIOS, "haiku"]);
 });

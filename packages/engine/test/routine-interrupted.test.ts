@@ -10,10 +10,10 @@ import {
   drainOutbox,
   listMessages,
   type MachineStatus,
-  runRoutineNow,
 } from "../src";
 import { type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
+import { fire } from "./routine-fixtures";
 
 /**
  * A routine's run whose computer turn stops with an error after tools ran: nobody asks it again, so it goes on once in
@@ -73,7 +73,7 @@ async function scene(script: (n: number) => BrainEvent[]) {
     target: { type: "channel", channelId: f.general.id },
     trigger: { type: "schedule", phrase: "todo dia às 8h" },
   });
-  await runRoutineNow(routineDeps, f.owner.id, f.org.id, routine.id);
+  await fire(f, routine.id, new Date(), "schedule");
   await drainOutbox(f.db, handlers);
   const [run] = await f.db.select().from(schema.agentRuns);
   const [firing] = await f.db.select().from(schema.routineRuns);
