@@ -14,23 +14,52 @@ const IN_URL = /url\(\s*(?:["']\s*)?#/gi;
 /** What may stand after a name: an id that only begins a longer one isn't the one named. */
 const NAME_ENDS = /^[\s"');]?$/;
 
-/** Each run of escapes by itself: a stray "%" beside them is no escape, and keeps none from being read. */
-const percentDecoded = (text: string) =>
-  text.replace(/(?:%[0-9a-f]{2})+/gi, (run) => {
-    try {
-      return decodeURIComponent(run);
-    } catch {
-      return run;
-    }
-  });
-const cssDecoded = (text: string) =>
-  text.replace(/\\(?:([0-9a-f]{1,6})\s?|([\s\S]))/gi, (_, code: string | undefined, char: string) => {
-    if (!code) return char;
-    const point = Number.parseInt(code, 16);
-    // What CSS reads for a code that is no character.
-    const none = point === 0 || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff);
-    return none ? "\ufffd" : String.fromCodePoint(point);
-  });
+const encoder = new TextEncoder();
+const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
+/** What a hexadecimal digit's code is worth, and -1 for any other. */
+const digit = (code = 0) => {
+  if (code >= 48 && code <= 57) return code - 48;
+  const letter = code | 32;
+  return letter >= 97 && letter <= 102 ? letter - 87 : -1;
+};
+/**
+ * A stray "%" is no escape, and keeps none from being read. Where the escapes aren't UTF-8 the standard reads U+FFFD, and
+ * Chrome the whole name as one character for each byte.
+ */
+const percentDecoded = (text: string) => {
+  const bytes = encoder.encode(text);
+  let size = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    const high = bytes[i] === 37 ? digit(bytes[i + 1]) : -1;
+    const low = high < 0 ? -1 : digit(bytes[i + 2]);
+    bytes[size++] = low < 0 ? (bytes[i] ?? 0) : high * 16 + low;
+    if (low >= 0) i += 2;
+  }
+  const decoded = bytes.subarray(0, size);
+  const read = decoder.decode(decoded);
+  if (!read.includes("\ufffd")) return [read];
+  let each = "";
+  for (const byte of decoded) each += String.fromCharCode(byte);
+  return [read, each];
+};
+/** A backslash that ends the text is nothing inside quotes, and U+FFFD outside. */
+const cssDecoded = (text: string) => {
+  let open = false;
+  const read = text.replace(
+    /\\(?:([0-9a-f]{1,6})[ \t\n\r]?|([\s\S]?))/gi,
+    (_, code: string | undefined, char: string) => {
+      if (!code) {
+        open = !char;
+        return char;
+      }
+      const point = Number.parseInt(code, 16);
+      // What CSS reads for a code that is no character.
+      const none = point === 0 || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff);
+      return none ? "\ufffd" : String.fromCodePoint(point);
+    },
+  );
+  return open ? [read, `${read}\ufffd`] : [read];
+};
 
 /**
  * Whether an SVG may come to more than a page can draw: a part used ten times by one that is itself used ten times, and
@@ -67,9 +96,8 @@ export function drawsTooMuch(svg: string): boolean {
     for (const { localName, value } of el.attributes) {
       if (!/#|%23|\\/.test(value)) continue;
       // In a browser's order: a style's escapes, then an address loses the line breaks and tabs in it, then its own escapes.
-      const read = [value, cssDecoded(value)]
-        .flatMap((text) => [text, text.replace(/[\t\n\r]/g, "")])
-        .flatMap((text) => [text, percentDecoded(text)]);
+      const plain = [value, ...cssDecoded(value)].flatMap((text) => [text, text.replace(/[\t\n\r]/g, "")]);
+      const read = [...new Set(plain)].flatMap((text) => [text, ...percentDecoded(text)]);
       for (const text of new Set(read))
         for (const { index, 0: opening } of text.matchAll(ADDRESS.test(localName) ? /#/g : IN_URL)) {
           left -= lengths.length;

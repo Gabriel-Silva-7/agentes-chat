@@ -202,6 +202,16 @@ test("a drawing of parts used by parts is never drawn past what a page can; an o
     expect(dialog.querySelector(".file-view--image img")).toBeNull();
     cleanup();
   }
+  // A space that isn't CSS's stays in the name; escapes that aren't UTF-8, in the standard and in Chrome; a backslash that
+  // ends the value, inside quotes and outside.
+  for (const crafted of [
+    patterns.replaceAll('id="a', 'id="l\u00a0').replaceAll("'#a", "'#\\6c\u00a0"),
+    drawing(9).replaceAll('id="a', 'id="\ufffda').replaceAll('"#a', '"#%FFa'),
+    drawing(9).replaceAll('id="a', 'id="\u00c3\u00a9\u00ff').replaceAll('"#a', '"#é%FF'),
+    patterns.replaceAll("')\"/>", '\\"/>'),
+    patterns.replace(/id="(a\d)"/g, 'id="$1\ufffd"').replace(/'(#a\d)'\)"/g, '$1\\"'),
+  ])
+    expect(drawsTooMuch(crafted)).toBe(true);
   // As diagram programs write one: the drawing's own id begins the id of every part it uses.
   const diagram = `<svg id="d" xmlns="http://www.w3.org/2000/svg"><marker id="d_end"><path/></marker>${'<path marker-end="url(#d_end)" style="marker-start:url(\'#d_end\');fill:#d"/>'.repeat(300)}</svg>`;
   dialog = await opened("flow.svg", diagram, "image/svg+xml");
@@ -224,6 +234,8 @@ test("a drawing made to be slow to read holds nobody", () => {
   expect(drawsTooMuch(svg(`<g id="a"/><path fill="#fff" style="fill:url(${" ".repeat(200_000)}x;color:#fff"/>`))).toBe(
     false,
   );
+  // Escapes that aren't UTF-8, each by itself.
+  expect(drawsTooMuch(svg(`<g id="a"/><use href="#${"%FFx".repeat(1_000_000)}"/>`))).toBe(false);
   // Long names, each of which may end at any of many places.
   const names = Array.from({ length: 100 }, (_, i) => `<g id="${"#".repeat(4_000 + i)}"/>`).join("");
   expect(drawsTooMuch(svg(`${names}<use href="#x"><set to="${"#".repeat(500)}${")".repeat(5_000)}"/></use>`))).toBe(
