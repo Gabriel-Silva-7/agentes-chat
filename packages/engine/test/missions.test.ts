@@ -15,6 +15,7 @@ import {
   chooseDecision,
   closeMission,
   createAgent,
+  createArtifact,
   createJobHandlers,
   createMission,
   createMissionHooks,
@@ -324,6 +325,24 @@ describe("missions (ADR 0029)", () => {
     const found = JSON.stringify(await mainCall("get_context", { query: "relatórios secretos" }));
     expect(found).toContain("do dono");
     expect(found).not.toContain("do bob");
+  });
+
+  test("get_context: files closed to the agent stay out and hide none it may open", async () => {
+    await proposed();
+    const add = async (title: string, markdown: string) => {
+      const doc = await createArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
+        title,
+        channelId: f.general.id,
+        content: { kind: "document", markdown },
+      });
+      await indexSource(f.context, { orgId: f.org.id, kind: "file", sourceId: doc.id });
+    };
+    for (let n = 1; n <= 7; n++) await add(`Harbour price list ${n}`, "Harbour price list.");
+    await f.db.update(schema.artifacts).set({ agentBase: "none" });
+    await add("Open notes", "What the harbour asks for, with its price and a list.");
+    const found = JSON.stringify(await mainCall("get_context", { query: "harbour price list" }));
+    expect(found).toContain("Open notes");
+    expect(found).not.toContain("Harbour price list");
   });
 
   test("proposed from a flat DM: its home is a new thread and the agent's reply in the DM carries the link card", async () => {

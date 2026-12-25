@@ -747,9 +747,10 @@ export const approvals = pgTable(
     why: text().notNull().default(""),
     /**
      * Asked while nobody was watching (ADR 0053): `{ kind: "routine" | "unattended", routineId?,
-     * routineName?, stranger?, inside? }`. The card and the notification say so. Null when a person was behind the
-     * run. `stranger`: a stranger's email started it, so a refusal teaches nothing. `inside`: it may hold something from
-     * inside the workspace, so approving it takes having read it whole.
+     * routineName?, mail?, stranger?, inside? }`. The card and the notification say so, but where an email started the
+     * run (`mail` a member's, `stranger` a stranger's, whose refusal teaches nothing): they show the email. Null when a
+     * person was behind the run. `inside`: it may hold something from inside the workspace, so approving it takes having
+     * read it whole.
      */
     origin: jsonb().$type<Record<string, unknown>>(),
     status: approvalStatusEnum().notNull().default("pending"),

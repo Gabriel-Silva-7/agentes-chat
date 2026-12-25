@@ -1200,17 +1200,18 @@ html:not([data-pointer]) .thread-line:focus-visible {
     width: auto;
   }
 }
-/* Its × (AgentPanel), top right where the cover's buttons end, stays put while the page scrolls under it; the
-   cover's own buttons, a page's header and the tabs stuck under it make room for it. */
+/* Its × (AgentPanel), top right beside the cover's buttons, stays put while the page scrolls under it, over the bar its
+   tabs stick in and in the middle of it (48 high, 8 around a small control). The cover's own buttons, a page's header
+   and those tabs make room for it. */
 .thread-panel__close {
   position: absolute;
-  z-index: 2;
-  top: 14px;
-  right: 14px;
+  z-index: calc(var(--z-sticky) + 1);
+  top: var(--space-2);
+  right: var(--space-2);
 }
-/* The cover's buttons end the buttons' own 6px before the × (14px in, one small control wide). */
 .thread-panel--wide .agp-cover__acts {
-  right: calc(14px + var(--control-h-sm) + 6px);
+  top: var(--space-2);
+  right: calc(var(--control-h-sm) + 2 * var(--space-2));
 }
 .thread-panel--wide .page__header,
 .thread-panel--wide .agp-tabs .ac-tabs {

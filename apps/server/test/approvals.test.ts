@@ -92,7 +92,7 @@ test("approvals API: one that holds something from inside is approved by itself,
   };
   const { body: list } = await api("?status=pending");
   const [card] = (list as { approvals: { id: string }[] }).approvals;
-  expect(card).toMatchObject({ readFirst: true, learns: false, origin: { kind: "unattended" } });
+  expect(card).toMatchObject({ readFirst: true, learns: false, origin: null });
   const id = card?.id ?? "";
   expect(await api(`/${id}/approve`, {})).toMatchObject({
     status: 409,

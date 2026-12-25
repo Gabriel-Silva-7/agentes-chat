@@ -2923,7 +2923,10 @@ export interface Approval {
   email?: ApprovalEmail | null;
   /** Why it asks (ADR 0053 §8): what the agent found and why this action. Shown above the action. */
   why?: string | null;
-  /** Asked while nobody watched: by a routine (its name) or by an unattended run. Null: a person was there. */
+  /**
+   * Asked while nobody watched: by a routine (its name) or by an unattended run. Null: a person was there, or an email
+   * is behind it, which its card shows.
+   */
   origin?: ApprovalOrigin | null;
   /**
    * An outsider's email led to it and it may hold something from inside the workspace: it is approved only where all of

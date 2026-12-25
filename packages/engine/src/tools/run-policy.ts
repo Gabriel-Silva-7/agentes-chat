@@ -814,8 +814,13 @@ export function widgetUpFront(tool: PolicyTool): boolean {
   return tool.name === "web_search" || tool.name === "web_fetch" || (tool.name === "run_code" && runsCode(tool));
 }
 
-/** Where an approval asked while nobody watched comes from (`approvals.origin`): the card and notification say so. */
-export type ApprovalOrigin = { kind: "routine"; routineId: string; routineName: string } | { kind: "unattended" };
+/**
+ * Where an approval asked while nobody watched comes from (`approvals.origin`): the card and notification say so. Not
+ * where an email is behind it (`mail`): they show that email.
+ */
+export type ApprovalOrigin =
+  | { kind: "routine"; routineId: string; routineName: string }
+  | { kind: "unattended"; mail?: true };
 
 /** Approvals asked while nobody watched say so (`approvals.origin`); null when a person was behind the run. */
 export function approvalOrigin(authority: RunAuthority): ApprovalOrigin | null {
@@ -823,7 +828,7 @@ export function approvalOrigin(authority: RunAuthority): ApprovalOrigin | null {
   if (authority.kind === "routine" && authority.brief) {
     return { kind: "routine", routineId: authority.brief.routineId, routineName: authority.brief.name };
   }
-  return { kind: "unattended" };
+  return { kind: "unattended", ...(mailFed(authority) ? { mail: true } : {}) };
 }
 
 // ── The required reason ("why") ──────────────────────────────────────────────

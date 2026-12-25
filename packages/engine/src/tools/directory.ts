@@ -333,7 +333,13 @@ export function presentTools(
   }
   if (loaded) {
     const keep = new Set(loaded);
-    const now = new Set(tools.filter((t) => isCore(t) || keep.has(toolGroupKey(t))));
+    const now = new Set(
+      tools.filter(
+        keep.has(EMAIL_RUN)
+          ? (t) => !t.connectionId && EMAIL_RUN_TOOLS.has(t.name)
+          : (t) => isCore(t) || keep.has(toolGroupKey(t)),
+      ),
+    );
     const later = tools.filter((t) => !now.has(t));
     const shown = presentTools([...now], sensitive);
     if (later.length === 0) return shown;
@@ -556,6 +562,29 @@ export const ON_DEMAND_USE = "use_tool";
  */
 export const EVERY_TOOL = "*";
 
+/**
+ * A run's tool groups when a stranger's email is behind it (`strangerMail`): `EMAIL_RUN_TOOLS` alone, the same few in
+ * every such run of the agent, everything else it may use behind `find_tools`. Nearly all of that asks a person first,
+ * and most answers are a few lines from the email, the agent's instructions and the web.
+ */
+export const EMAIL_RUN = "email_run";
+const EMAIL_RUN_TOOLS: ReadonlySet<string> = new Set([
+  "mail_own_reply",
+  "mail_own_read",
+  "mail_own_attachment",
+  "request_approval",
+  "follow_up",
+  "web_search",
+  "web_fetch",
+  "product_help",
+  "search_context",
+  "search_wiki",
+  "read_wiki_page",
+  // Old tool results are sent cut short only to a run that lists it (`cutOldToolSteps`).
+  "expand",
+  PASS_TOOL,
+]);
+
 /** Whether the run lists every tool (`EVERY_TOOL`): tools that don't apply to it are listed anyway, and refuse. */
 export const listsEveryTool = (ctx: { loadedGroups?: readonly string[] | null }) =>
   ctx.loadedGroups?.includes(EVERY_TOOL) === true;
@@ -612,7 +641,12 @@ function onDemandTools(
   every?: string[],
 ): ToolDefinition[] {
   const groups = deferrableGroups(tools);
-  const areas = groups.map((g) => `${g.label} (${g.tools.length})`);
+  // Core tools wait here only in a stranger's email run (`EMAIL_RUN`).
+  const core = tools.filter(isCore).length;
+  const areas = [
+    ...(core > 0 ? [`Messages to people and agents, memory, skills and the Vault (${core})`] : []),
+    ...groups.map((g) => `${g.label} (${g.tools.length})`),
+  ];
   const label = "other";
   // Its search lists a person's own connection's tools (only ever in that person's runs): its call is theirs to read.
   const personal = [...tools, ...loaded].find((t) => t.ownerUserId)?.ownerUserId;

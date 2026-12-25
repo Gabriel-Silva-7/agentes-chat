@@ -171,3 +171,13 @@ Holding evidence longer increases the input sent. In a synthetic run with 55K fi
 Under pressure, the reversible cut can advance one step at a time between anchors, keeping the four most recent steps whole. When the run still needs space, a shortened result can now point to saved text. The transcript keeps up to 256 calls and 4 MiB of JSON outside the model's messages, favoring recent calls. The archive holds the arguments and result text already available to the agent. Images, opaque provider blocks and calls to `expand` itself are excluded.
 
 The summary (ADR 0051) lists saved call ids in a short index. Reading archived text requires `expand` and `context:read` on the same organization, agent and run. A continuation carries its own transcript forward. Results outside the bounds can expire, so a reference is a hint to try the saved text. A run without the tool can still use saved originals to prepare a summary.
+
+## Addendum (2026-12-25): what an email's run starts with
+
+A turn that text from outside feeds is locked (`turnLock`, `chat`): Claude Code starts with no tool of its own, ToolSearch included, and without it lists every MCP tool with its schema. `EVERY_TOOL` counts on ToolSearch, so a run an email started (ADR 0333) carried the whole catalog on each model call, for an answer of a few lines.
+
+- **A stranger's email** (`EMAIL_RUN`): on every brain it lists the few tools its answer is made with (its own thread, the reply, the web, the help pages, searching and reading the workspace, `request_approval`, `follow_up`, and `expand`, without which old tool results are never sent cut short) and `find_tools` / `use_tool` for the rest, nearly all of which asks a person first. The list is the same in every such run of an agent, so its cached prefix holds, and no judge is asked what the email needs.
+- **Its rules** leave out the lines on what it doesn't have (channels, mentions, charts, live files, memory) or that tell it to do unasked what there waits for a person (`NOT_IN_EMAIL_RUNS`). No line that keeps something in goes.
+- **A member's email** starts as on the other brains: the everyday tools and the groups the judge picks (§3).
+
+`agent-mail-tokens.test.ts` measures both lists of the same run, in characters of tool definitions, in a workspace with a computer and no connected app: a stranger's 83,500 (74 tools) to 11,200 (14), a member's 78,400 (75) to 22,900 (24) before the judge's groups. Each connected app and scope adds to the first number, and to a stranger's second only a word in `find_tools`.

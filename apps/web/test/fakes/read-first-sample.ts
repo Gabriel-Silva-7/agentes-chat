@@ -17,7 +17,7 @@ function readFirst(state: FakeState, over: Partial<Approval>): Approval {
     scope: "",
     readFirst: true,
     learns: false,
-    origin: { kind: "unattended" },
+    origin: null,
     approveAlways: null,
     approveAlwaysOff: "outside",
     ...over,

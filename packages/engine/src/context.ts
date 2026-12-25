@@ -968,6 +968,42 @@ interface RunContextOptions {
 }
 
 /**
+ * How the lines begin that a stranger's email run doesn't read (`strangerMail`): they speak of what it doesn't have (the
+ * chat's channels, mentions, charts and live files, the agent's memory, cards that ask for keys) or tell it to do
+ * unasked what there waits for a person. Never one that keeps something in: only what gives leave goes.
+ */
+export const NOT_IN_EMAIL_RUNS = [
+  "- Asked whether a person told you something before",
+  "- Come back with what you found and one concrete next step",
+  "- Internal changes you can undo need no permission.",
+  "- For lasting corrections from a person, fix the source now",
+  "- Before saying you or the ",
+  "- A step only a person can do",
+  "- When a key you were given is refused",
+  "- What you made goes with your reply as itself",
+  "- Numbers you compare",
+  "- Data people keep editing",
+  "- To point people to a channel",
+  "- Name what the data names",
+  "- You work in several conversations",
+];
+/** Lines of which only one sentence holds there: how each begins, and what is left of it. */
+const CUT_IN_EMAIL_RUNS = [
+  [
+    "- A person asking for something of their own",
+    "- Someone else's account is not consent; passwords never come through the chat; sensitive actions still need approval.",
+  ],
+  ["- Reply with the message text only", "- Reply with the message text only, without an author prefix."],
+] as const;
+
+const emailRules = (text: string) =>
+  text
+    .split("\n")
+    .filter((line) => !NOT_IN_EMAIL_RUNS.some((start) => line.startsWith(start)))
+    .map((line) => CUT_IN_EMAIL_RUNS.find(([start]) => line.startsWith(start))?.[1] ?? line)
+    .join("\n");
+
+/**
  * The rules every run starts with ("# How you work", "# How to reply"): the same for every agent with the same tools.
  */
 function rulesText(
@@ -978,7 +1014,7 @@ function rulesText(
   personal: boolean,
   level: ApprovalsLevel = agent.approvalsLevel,
 ): string {
-  return [
+  const text = [
     options.toolsAvailable
       ? `${howYouWork(level, personal)}\n${finishWhatYouStart(Boolean(options.followUp))}${late.sayNow ? `\n${SAY_NOW_LINE}` : ""}${late.work ? `\n${WORK_IN_BACKGROUND_LINE}` : ""}`
       : "",
@@ -1038,6 +1074,7 @@ function rulesText(
   ]
     .filter(Boolean)
     .join("\n\n");
+  return options.stranger ? emailRules(text) : text;
 }
 
 /** The first line of the workspace's block. */

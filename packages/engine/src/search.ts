@@ -581,6 +581,24 @@ export async function searchVisible(
   });
 }
 
+/** The most hits an index gives (`SearchIndex.query`). */
+const MOST_HITS = 100;
+
+/**
+ * Up to `limit` hits of `search` that `open` keeps. The index also ranks what the reader can't open: where some of it
+ * came up, it searches again for all there is, so none of that takes the place of what the reader can open.
+ */
+// ponytail: the index ranks 50 documents by words and 50 by meaning: more closed ones than that before an open one still hide it. Leave them out in the index's query if it happens.
+export async function openHits(
+  limit: number,
+  search: (limit: number) => Promise<SearchHit[]>,
+  open: (hits: SearchHit[]) => Promise<SearchHit[]>,
+): Promise<SearchHit[]> {
+  const first = await search(limit);
+  const kept = await open(first);
+  return kept.length === first.length ? kept : (await open(await search(MOST_HITS))).slice(0, limit);
+}
+
 /** A person's search filters (ADR 0123): what `searchForUser` takes besides the words. */
 export interface UserSearchFilters extends Pick<SearchQuery, "after" | "before" | "sort"> {
   /** Only these channels and DMs (`in:`); the ones the person can't read are dropped, never searched. */
@@ -637,13 +655,15 @@ export async function searchForUser(
     const gone = new Set(archived.map((r) => r.id));
     hits = hits.filter((h) => h.kind !== "message" || !gone.has(h.sourceId));
   }
-  // A file's document follows a change of who sees it a moment later: the file itself decides.
+  // A file's document follows its trip to the trash and a change of who sees it a moment later: the file decides.
   const files = hits.filter((h) => h.kind === "file").map((h) => h.sourceId);
   if (files.length > 0) {
     const shown = await deps.db
       .select({ id: schema.artifacts.id })
       .from(schema.artifacts)
-      .where(and(inArray(schema.artifacts.id, files), fileSeenSql(sql`${userId}::text`)));
+      .where(
+        and(inArray(schema.artifacts.id, files), isNull(schema.artifacts.deletedAt), fileSeenSql(sql`${userId}::text`)),
+      );
     const seen = new Set(shown.map((f) => f.id));
     hits = hits.filter((h) => h.kind !== "file" || seen.has(h.sourceId));
   }

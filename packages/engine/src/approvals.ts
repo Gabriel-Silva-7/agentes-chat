@@ -230,7 +230,8 @@ interface ApprovalContext {
 
 /** The stored origin (`approvals.origin`), read safely: its card and its notification say it. */
 export function approvalOriginOf(value: Approval["origin"]): ApprovalOrigin | null {
-  if (value?.kind === "unattended") return { kind: "unattended" };
+  // An email behind it is on the card itself, in its own words: that nobody watched says nothing more.
+  if (value?.kind === "unattended") return value.stranger || value.mail ? null : { kind: "unattended" };
   if (value?.kind === "routine" && typeof value.routineId === "string") {
     return {
       kind: "routine",

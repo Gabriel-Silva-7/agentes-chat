@@ -743,7 +743,8 @@ describe("a yes counts only where the whole of it was shown", () => {
       canDecide: true,
       readFirst: true,
       learns: false,
-      origin: { kind: "unattended" },
+      // The card shows the email it answers: not that nobody watched.
+      origin: null,
     });
     for (const input of [{ decision: "approve" }, { decision: "approve", app: "An app" }] as const)
       await expect(decideApproval(...by, card.id, input)).rejects.toMatchObject(conflict);
@@ -1021,7 +1022,8 @@ describe("its card", () => {
     await reply(members.ctx, members.id);
     const hers = await cardOf(members.ctx.runId);
     expect(hours(hers)).toBe(24);
-    expect(hers.origin).toEqual({ kind: "unattended" });
+    expect(hers.origin).toEqual({ kind: "unattended", mail: true });
+    expect((await getApproval(w.f.db, w.f.owner.id, w.f.org.id, hers.id)).origin).toBeNull();
     expect(await seenBy(w.f.owner.id)).toMatchObject({ learns: false });
   });
 

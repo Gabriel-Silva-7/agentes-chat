@@ -266,7 +266,6 @@ export const APPROVAL_STATES: readonly ApprovalState[] = [
       params: { email_id: "preview-email-1", text: READ_FIRST_BODY },
       why: "Um e-mail de Rui Prado <rui@example.net>, sobre “Prazo de 40 cadeiras”. O prazo veio da página Condições de venda, na wiki.",
       createdAt: today(10, 20),
-      origin: { kind: "unattended" },
       readFirst: true,
       learns: false,
       email: {
