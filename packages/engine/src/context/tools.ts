@@ -37,7 +37,7 @@ import { cutExpandable, cutMarked, cutText } from "../format";
 import { type DescribedMessage, describeMessages, messageIdOf } from "../message-links";
 import { announceMessageMemories } from "../message-memories";
 import { ownBodySql, ownTyped, ownTypedSql } from "../message-origin";
-import { readByAgentsSql } from "../notices";
+import { noticeAsRead, readByAgentsSql } from "../notices";
 import { can, getMembership } from "../organizations";
 import { carriesOutside, personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
 import {
@@ -1253,9 +1253,10 @@ function conversationText(
     const at = `${m.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC`;
     // One message alone has the whole room.
     const cap = rows.length === 1 ? CONVERSATION_CHARS - 1000 : CONVERSATION_MESSAGE_CHARS;
-    const text = cutMarked(m.body, cap);
-    const more = opens && m.body.length > cap ? ` [cut: expand ${m.id} opens it whole]` : "";
-    return `${m.id === focus ? "→ " : ""}${m.who} in ${m.where}${reply}, ${at} ${m.link}\n${text}${more}`;
+    const { who, body } = noticeAsRead(m.meta, m.who) ?? m;
+    const text = cutMarked(body, cap);
+    const more = opens && body.length > cap ? ` [cut: expand ${m.id} opens it whole]` : "";
+    return `${m.id === focus ? "→ " : ""}${who} in ${m.where}${reply}, ${at} ${m.link}\n${text}${more}`;
   };
   const from = (pivot ?? rows.at(-1)?.createdAt ?? new Date()).getTime();
   const near = rows
