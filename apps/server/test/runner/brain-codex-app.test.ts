@@ -4,6 +4,7 @@ import path from "node:path";
 import { ASK_IN_CHAT, approvalMessage, PLAN_MESSAGE } from "@agenteschat/adapters/command-policy";
 import { type MachineRequest, parseBrainEvent } from "@agenteschat/adapters/machine-protocol";
 import { sealSecret, secretAad } from "@agenteschat/adapters/secret-box";
+import { brainKey } from "../../runner/brain";
 import {
   CODEX_LIVE_SEARCH,
   type CodexBrainEvent,
@@ -26,6 +27,7 @@ import {
   DECLINED_PREFIX,
   decideApproval,
 } from "../../runner/brain-codex-app";
+import { idleCliCandidate, reclaimIdleCli } from "../../runner/brain-route";
 import { handleRequest } from "../../runner/handlers";
 import { CODEX_MCP_SERVER, type IpcReply, type McpTaskInfo } from "../../runner/mcp";
 import { agentWorkspace } from "../../runner/paths";
@@ -515,12 +517,16 @@ test.skipIf(!posix)(
     await waitFor(() => deltas(busy.events).includes("Working"), 10_000);
     expect(t.app.size).toBe(3);
 
-    expect(t.app.idleCandidate()).not.toBeNull();
-    expect(await t.app.reclaimIdle()).toBe(true);
-    expect(t.app.process(AGENT.id, SESSION)).toBeUndefined();
-    expect(t.app.process(AGENT.id, S2)).toBeDefined();
-    expect(await t.app.reclaimIdle()).toBe(true);
+    // The waiting turn's own session goes last, though it is the least recently used.
+    const own = brainKey(AGENT.id, SESSION);
+    const claude = { idleCandidate: () => null, reclaimIdle: async () => false };
+    expect(idleCliCandidate(claude, t.app, own)).toMatchObject({ spare: false, codex: true });
+    expect(await reclaimIdleCli(claude, t.app, own)).toBe(true);
     expect(t.app.process(AGENT.id, S2)).toBeUndefined();
+    expect(t.app.process(AGENT.id, SESSION)).toBeDefined();
+    expect(idleCliCandidate(claude, t.app, own)).toMatchObject({ spare: true, codex: true });
+    expect(await reclaimIdleCli(claude, t.app, own)).toBe(true);
+    expect(t.app.process(AGENT.id, SESSION)).toBeUndefined();
     // Only the busy one is left: nothing closes.
     expect(t.app.idleCandidate()).toBeNull();
     expect(await t.app.reclaimIdle()).toBe(false);
