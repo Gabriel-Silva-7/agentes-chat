@@ -19,7 +19,7 @@ import type { AppLocale } from "@agenteschat/i18n/locale";
 import { plainLines } from "@agenteschat/ui/markdown";
 import { linkRunActions, publishMessageActions } from "./agent-actions";
 import { notifiedIds } from "./approvals";
-import { type AuthorityRun, runAuthority, samePrincipal } from "./authority";
+import { type AuthorityRun, runAuthority, samePrincipal, sentViaApp } from "./authority";
 import { callOfRun } from "./calls/tools";
 import { confidentialThreadSql, threadIsConfidential } from "./confidential";
 import { answersHandOffs, consultationOrigin, settleHandedWorkTrace } from "./consultations";
@@ -1798,6 +1798,8 @@ export async function followUpWork(
               ...(home ? {} : { away: "1" }),
               // Not all typed in our apps (ADR 0250): the run it wakes answers them, never learns from them as theirs.
               ...(theirs.every(ownTyped) ? {} : { relayed: "1" }),
+              // All sent by an AI app of theirs: the answer is that app's to read (`appBehindRun`), no news for them.
+              ...(theirs.every((a) => sentViaApp(a.meta)) ? { viaApp: "1" } : {}),
             },
           },
           trigger: run.trigger === "dm" ? "dm" : "mention",

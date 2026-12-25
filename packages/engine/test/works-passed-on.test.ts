@@ -1,5 +1,5 @@
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import { eq, schema } from "@agenteschat/db";
+import { eq, schema, sql } from "@agenteschat/db";
 import type { ModelRequest } from "@agenteschat/providers";
 import {
   type AgentProposalCard,
@@ -520,6 +520,43 @@ test("a follow-up of an ask bridged in from an outside chat answers for them, ne
   const [notice] = await followUpNotices();
   const followUp = (await runs()).find((r) => r.triggerMessageId === notice?.id) as AgentRun;
   expect(await runAuthority(f.db, followUp)).toEqual({ kind: "person", personId: bia.id, relayed: true });
+});
+
+test("a follow-up of what an AI app of theirs sent is that app's to read; with something they typed, theirs too", async () => {
+  f = await setup({ workTools: true, toolSources: [createPassToolSource()] });
+  const sentByApp = (id: string) =>
+    f.db
+      .update(schema.messages)
+      .set({ origin: "mcp", meta: sql`${schema.messages.meta} || '{"via":{"kind":"app","grantId":"g1"}}'::jsonb` })
+      .where(eq(schema.messages.id, id));
+  /** The marks on what the follow-ups of the works that ended so far wrote. */
+  const marks = async () => {
+    await f.db.delete(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"));
+    await drainOutbox(f.db, f.handlers);
+    const [notice] = (await followUpNotices()).slice(-1);
+    const followUp = (await runs()).find((r) => r.triggerMessageId === notice?.id) as AgentRun;
+    expect(await runAuthority(f.db, followUp)).toMatchObject({ kind: "person", personId: f.owner.id });
+    const said = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: followUp.channelId,
+      threadId: followUp.threadRootId,
+      author: { type: "agent", agentId: followUp.agentId, runId: followUp.id, hop: followUp.hop },
+      body: "O resumo está postado no #time.",
+    });
+    return said.meta.answersAppOf;
+  };
+  // The work itself they typed: its own answers stay theirs, and say nothing about the app's ask.
+  const one = await passedOn();
+  await sentByApp(one.asked);
+  await endWork(deps(), await finishRun(one.run.id), "done");
+  expect(await marks()).toBe(f.owner.id);
+
+  const run = await working("@dev roda a outra migração");
+  const { work, anchor } = await moved(run, { title: "Outra migração" });
+  const [first] = await twoPassedOn(anchor.id, work.id);
+  await sentByApp(first as string);
+  await endWork(deps(), await finishRun(run.id), "done");
+  expect(await marks()).toBeUndefined();
 });
 
 test("two people pass asks on to one work: one follow-up each, on their own authority, and no card decided for the other", async () => {

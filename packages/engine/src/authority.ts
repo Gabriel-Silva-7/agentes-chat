@@ -188,6 +188,10 @@ function mailRootOf({ channelId, messageId }: RootAt, meta: Record<string, unkno
   };
 }
 
+/** Whether an AI app its author connected sent the message in their name (`meta.via`). */
+export const sentViaApp = (meta: Record<string, unknown>) =>
+  (meta.via as { kind?: unknown } | undefined)?.kind === "app";
+
 const noticeOf = (meta: Record<string, unknown>) =>
   meta.notice as { kind?: unknown; refs?: Record<string, unknown> } | undefined;
 
@@ -350,7 +354,7 @@ async function walkRoot(
       // A routine's brief is written by its creator, but nobody is behind the work it starts.
       if (routineBriefOf(m.meta) || m.meta.background === true) return { kind: "routine", briefMessageId: id };
       if (!m.authorUserId) return { kind: "agent", at };
-      if ((m.meta.via as { kind?: unknown } | undefined)?.kind === "app") at.viaApp = true;
+      if (sentViaApp(m.meta)) at.viaApp = true;
       return ownTyped(m)
         ? { kind: "person", personId: m.authorUserId, at }
         : { kind: "person", personId: m.authorUserId, relayed: true, at };
@@ -382,6 +386,7 @@ async function walkRoot(
       const personId = notice.refs?.personId;
       if (typeof personId !== "string" || !personId) return { kind: "agent", at };
       const { relayed, apart } = notice.refs ?? {};
+      if (notice.kind === "work_follow_up" && notice.refs?.viaApp === "1") at.viaApp = true;
       return {
         kind: "person",
         personId,
