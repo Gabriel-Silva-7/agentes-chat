@@ -3780,7 +3780,14 @@ export const featureKeysEn = {
     unmute: "Unmute",
     cameraOn: "Camera",
     cameraOff: "Stop camera",
+    /** A call's switches: the thing's name whether it is on or off. The microphone here, never the other person's sound. */
+    microphone: "Microphone",
+    camera: "Camera",
+    /** The loudspeaker, as the phone's own calls name it. */
     speaker: "Speaker",
+    /** In the list of what the call can sound through: the phone held to the ear, and headphones by a wire. */
+    earpiece: "Phone",
+    headphones: "Headphones",
     more: "More",
     leave: "Leave",
     captionsOn: "Show captions",
@@ -3790,6 +3797,9 @@ export const featureKeysEn = {
     inviteTitle: "Invite to the call",
     you: "You",
     speaking: "{{name}} is speaking",
+    thinking: "{{name}} is thinking",
+    /** The phone's own call came in: this one waits, its microphone off. */
+    otherCall: "You're on another call",
     chip: {
       thinking: "Thinking",
       working: "Working",

@@ -8128,8 +8128,20 @@
   "phoneCall.cameraOff": {
     "value": "Stop camera"
   },
+  "phoneCall.microphone": {
+    "value": "Microphone"
+  },
+  "phoneCall.camera": {
+    "value": "Camera"
+  },
   "phoneCall.speaker": {
     "value": "Speaker"
+  },
+  "phoneCall.earpiece": {
+    "value": "Phone"
+  },
+  "phoneCall.headphones": {
+    "value": "Headphones"
   },
   "phoneCall.more": {
     "value": "More"
@@ -8154,6 +8166,12 @@
   },
   "phoneCall.speaking": {
     "value": "{{name}} is speaking"
+  },
+  "phoneCall.thinking": {
+    "value": "{{name}} is thinking"
+  },
+  "phoneCall.otherCall": {
+    "value": "You're on another call"
   },
   "phoneCall.chip.thinking": {
     "value": "Thinking"

@@ -661,6 +661,12 @@ their reach. Work asked before they came answers in the conversation, and the ca
 **Pace.** `agents.call_pace` (slower, normal, faster) is how fast an agent speaks, changed by whoever edits it, on its page or
 by asking it. Asked by someone who may not, it holds for that call alone.
 
+**Where a call sounds on a phone** (`apps/mobile/src/features/calls/audio-route.ts`, its rules in `sound-rules.ts`).
+What is connected comes first, and the sound follows what is connected or taken away during the call. The call library
+alone chooses the output (its audio session owns the phone's audio mode), and `modules/call-audio` reads back where the
+sound really is: a button shows that, never what was pressed. The app's own short sounds play as part of the call on
+Android, so at the ear they stay there.
+
 **Realtime.** A call's roster goes only on its conversation's topic (`call.started`, `call.updated`, `call.ended`),
 where every subscriber passed the access check; rings on the callee's own topics; and the sidebar's lists hear an
 id-free `calls.changed`.
