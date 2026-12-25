@@ -44,7 +44,8 @@ export const BACKFILL_PAGES = 4;
  * The sweep of agents' addresses, a turn a minute: inboxes whose job gave up are asked for again, and agents without
  * an address (made before the feature, or outside `createAgent`) get one, `INBOXES_PER_TURN` in all. It walks the
  * agents by id, a few pages a turn, once for workspaces at work this week and then for all: finding who has none costs
- * the same on any number of agents. Where it stopped is this process's memory; starting over only looks again.
+ * the same on any number of agents. Where it stopped is this process's memory; starting over only looks again. While
+ * agents get no address by themselves (`givesAddresses`), only the first half runs.
  */
 export function createAgentMailSweep(db: Database) {
   let after = FIRST_ID;
@@ -56,7 +57,7 @@ export function createAgentMailSweep(db: Database) {
     const { onlyOrgs } = server;
     let left = INBOXES_PER_TURN - (await retryInboxes(db, onlyOrgs, now));
     const failures: unknown[] = [];
-    for (let page = 0; page < BACKFILL_PAGES && left > 0; page++) {
+    for (let page = 0; server.automatic && page < BACKFILL_PAGES && left > 0; page++) {
       const rows = await agentsAfter(db, after, { activeOnly, onlyOrgs });
       for (const row of rows) {
         if (row.lacks && left === 0) break;

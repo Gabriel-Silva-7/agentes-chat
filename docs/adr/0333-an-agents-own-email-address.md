@@ -24,6 +24,9 @@ address is on for every agent.
    their email in. The server gives addresses when its operator sets `AGENT_MAIL_API_KEY`, `AGENT_MAIL_API_URL`,
    `AGENT_MAIL_WEBHOOK_SECRET` and `AGENT_MAIL_DOMAIN`, all four or none. Without them there is no address, tool, job
    or screen of it. `AGENT_MAIL_ONLY_ORGS` starts with some workspaces.
+   `AGENT_MAIL_NEW_ADDRESSES=off` stops giving them and touches nothing there is: taking a workspace off the list leaves
+   whoever wrote to its agents with no answer. Meanwhile a copy of an agent, and one whose senders somebody sets, are
+   stored as off and stay so once addresses are given again, until a person turns them on.
 2. **It is a module with its own tables, not a mailbox of ADR 0038.** A mailbox belongs to a person or to the whole
    workspace, and an agent is granted actions in it. Everything that lists, shares, hands over or reads mailboxes
    assumes that owner. An agent's address has none, so as a mailbox it would show up for every member, or in every

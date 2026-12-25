@@ -16,11 +16,13 @@ import {
   deleteAgent,
   drainOutbox,
   fromNames,
+  getAgentEmail,
   giveAddress,
   INBOXES_PER_TURN,
   indexSource,
   insertMessage,
   LONG_JOB_KINDS,
+  listMemberships,
   mailRoomKey,
   purgeWorkspace,
   requestReset,
@@ -737,6 +739,39 @@ describe("the backfill", () => {
     expect(await turn()).toBe(0);
     expect(await turn()).toBe(0);
     expect(await currentAddress(f.db, archived?.id ?? "")).toBeNull();
+  });
+
+  test("told to give none by themselves, agents wait for it, and a person's choice still holds", async () => {
+    await world();
+    const kept = await make("Kept");
+    await drain();
+    setAgentMailServer(ms.mail, null, null, false);
+    const waits = await make("Waits");
+    const off = await make("Off", { email: false });
+    const asked = await make("Asked", { email: true });
+    const turn = createAgentMailSweep(f.db);
+    expect(await turn()).toBe(0);
+    expect(await address(waits.id)).toBeNull();
+    expect(await address(f.agent.id)).toBeNull();
+    const read = (id: string) => getAgentEmail(f.db, f.owner.id, f.org.id, id);
+    expect(await read(waits.id)).toMatchObject({ address: null, enabled: false, state: "off" });
+    // What was there goes on, one a person asks for is made, and "Create agent" doesn't promise any.
+    await setAddressEnabled(f.db, f.agent, true);
+    await drain();
+    const have = ["asked", "dev", "kept"].map((name) => `${name}@acme.agents.example.com`);
+    expect(inboxes()).toEqual(have);
+    expect(await read(kept.id)).toMatchObject({ enabled: true, state: "on" });
+    const promised = async () => (await listMemberships(f.db, f.owner.id))[0]?.agentMail?.newAgents;
+    expect(await promised()).toBe(false);
+
+    setAgentMailServer(ms.mail);
+    expect(await read(waits.id)).toMatchObject({ enabled: true, state: "creating" });
+    expect(await promised()).toBe(true);
+    expect(await turn()).toBe(1);
+    await drain();
+    expect(inboxes()).toEqual([...have, "waits@acme.agents.example.com"]);
+    expect((await currentAddress(f.db, off.id))?.enabled).toBe(false);
+    expect((await currentAddress(f.db, asked.id))?.enabled).toBe(true);
   });
 
   test("not in a workspace being deleted, reset or held, nor twice for one agent", async () => {

@@ -2,7 +2,14 @@ import { holdEvents, type PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, isNotNull, isNull, like, notInArray, or, schema } from "@agenteschat/db";
 import { everyToolBut, getAgentAccess } from "./access";
 import { moveAgentToGroup } from "./agent-groups";
-import { agentMailFor, currentAddress, giveAddress, holdAgents, setAddressWriters } from "./agent-mail/addresses";
+import {
+  agentMailFor,
+  currentAddress,
+  giveAddress,
+  givesAddresses,
+  holdAgents,
+  setAddressWriters,
+} from "./agent-mail/addresses";
 import { applyAgentSetup, setupBefore } from "./agent-setup";
 import { type Agent, createAgent, freeHandle, NEW_AGENT_DEFAULTS, takenHandles } from "./agents";
 import { managesAgent, ownsOrManagesAgent } from "./audience";
@@ -118,6 +125,8 @@ export async function duplicateAgent(
     if (source.operatorHoldAt) throw (await standingRefusal(db, orgId, agentId)) ?? new ForbiddenError();
     const manages = managesAgent(source, actorId, membership);
     const email = await currentAddress(db, source.id);
+    // The copy's is nobody's choice, so it starts off while agents get none by themselves.
+    const emailOn = email?.enabled && givesAddresses();
     const copy = await createAgent(
       db,
       actorId,
@@ -130,7 +139,7 @@ export async function duplicateAgent(
         // Another owner, or a role, is for who manages agents: a role's holder gets a copy of their own.
         ...(manages ? { ownerUserId: source.ownerUserId, ownerRoleId: source.ownerRoleId } : {}),
         setup: { role: source.setup?.role ?? null },
-        email: email?.enabled,
+        email: email ? emailOn : undefined,
       },
       NEW_AGENT_DEFAULTS,
       { pubsub, noApps: true, copyOf: source.id },
@@ -143,7 +152,7 @@ export async function duplicateAgent(
 
     if (email) {
       // Creating an agent hides a failure to give it an address, and the one it got later would answer anyone.
-      await giveAddress(db, copy, email.enabled);
+      await giveAddress(db, copy, emailOn);
       await setAddressWriters(db, copy, email);
     }
 

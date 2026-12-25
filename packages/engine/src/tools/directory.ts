@@ -450,11 +450,17 @@ export const DASHBOARD_TOOLS: ReadonlySet<string> = new Set([
 const DASHBOARD_GROUP = "dashboards";
 
 /**
- * The agent's own address (ADR 0333): built-in for every agent (no scope), so all but what answers an email loads when
- * a run needs it. Reading a thread and replying stay with the conversation's tools: an email's run does both.
+ * The agent's own address (ADR 0333): built-in for every agent (no scope), so they load when a run needs them. A run an
+ * email started has them from the start.
  */
-export const OWN_MAIL_TOOLS: ReadonlySet<string> = new Set(["mail_own_search", "mail_own_attachment", "mail_own_send"]);
-const OWN_MAIL_GROUP = "own_mail";
+export const OWN_MAIL_TOOLS: ReadonlySet<string> = new Set([
+  "mail_own_search",
+  "mail_own_read",
+  "mail_own_attachment",
+  "mail_own_reply",
+  "mail_own_send",
+]);
+export const OWN_MAIL_GROUP = "own_mail";
 
 /**
  * Live files (ADR 0196 §6, ADR 0197): spreadsheets, presentations and canvases, and images onto a canvas. Under the
@@ -499,7 +505,8 @@ const GROUP_LABELS: Record<string, string> = {
   [RARE_GROUP]:
     "More of the conversation (reading a channel or a message by its link, stickers, your status, reply style, threads, a channel's agents and its lead, the agents' directory, creating a department, your usage, instruction changes, your own settings, the agents' line on commits, feedback on this app)",
   drive: "Files (Drive)",
-  [OWN_MAIL_GROUP]: "Your own email address (search its emails, sign-up codes sent to it, write an email, attachments)",
+  [OWN_MAIL_GROUP]:
+    "Your own email address (search and read its emails, sign-up codes sent to it, reply, write an email, attachments)",
   [DASHBOARD_GROUP]: "Dashboards and widgets (numbers and charts kept up to date, boards to share)",
   [LIVE_FILES_GROUP]: "Live spreadsheets, slides, canvases and documents, and pictures in them",
   issues: "Issues",
@@ -567,6 +574,8 @@ export function groupsWithin(
 ): readonly string[] | null | undefined {
   if (presentTools(tools, sensitive, loaded).length <= max) return loaded;
   const groups = loaded && !loaded.includes(EVERY_TOOL) ? [...loaded] : deferrableGroups(tools).map((g) => g.key);
+  // The last to go: a run an email started answers with it.
+  groups.sort((a, b) => Number(b === OWN_MAIL_GROUP) - Number(a === OWN_MAIL_GROUP));
   while (groups.length > 0) {
     groups.pop();
     if (presentTools(tools, sensitive, groups).length <= max) return groups;

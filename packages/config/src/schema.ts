@@ -1312,6 +1312,15 @@ export const envVars = {
     section: "Email for agents",
     example: "7eeb9517-aed7-40d7-ad65-500be42ed147",
   },
+  AGENT_MAIL_NEW_ADDRESSES: {
+    schema: z
+      .stringbool()
+      .transform((on) => (on ? "on" : "off") as "on" | "off")
+      .default("on"),
+    description:
+      "Every agent gets an email address by itself. `off`: no agent does, new or old, until this is on again. Addresses there are keep working, and an agent whose email a person turns on still gets one. A copy of an agent made meanwhile has its email off until a person turns it on.",
+    section: "Email for agents",
+  },
   AGENT_MAIL_OWN_DOMAIN_ORGS: {
     schema: commaList(
       (entry) => entry === "*" || z.uuid().safeParse(entry).success,

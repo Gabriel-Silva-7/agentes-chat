@@ -33,6 +33,7 @@ import {
   type AgentAddress,
   agentMailFor,
   giveAddress,
+  givesAddresses,
   holdAgents,
   inboxAt,
   provisionAgain,
@@ -626,11 +627,11 @@ export interface AgentEmailInput {
   writerRules?: string[];
 }
 
-/** `newAgents`: what an agent with no address yet gets when the sweep reaches it. */
-const settingsOf = (row: AgentAddress | null, newAgents: boolean, health: AgentEmailHealth): AgentEmailSettings => ({
+/** `coming`: an agent with no address yet gets one when the sweep reaches it. */
+const settingsOf = (row: AgentAddress | null, coming: boolean, health: AgentEmailHealth): AgentEmailSettings => ({
   address: row?.address ?? null,
-  enabled: row?.enabled ?? newAgents,
-  state: stateOf(row ?? { enabled: newAgents, state: "creating" }),
+  enabled: row?.enabled ?? coming,
+  state: stateOf(row ?? { enabled: coming, state: "creating" }),
   writers: row?.writers ?? "anyone",
   writerRules: row?.writerRules ?? [],
   health,
@@ -646,7 +647,8 @@ const workspaceSettings = async (db: Executor, orgId: string) => {
     .from(organizationSettings)
     .leftJoin(agentMailDomains, newAgentsDomain)
     .where(eq(organizationSettings.orgId, orgId));
-  return { slug: row?.slug ?? null, own: row?.own ?? null, newAgents: row?.newAgents ?? true };
+  const newAgents = row?.newAgents ?? true;
+  return { slug: row?.slug ?? null, own: row?.own ?? null, newAgents, coming: newAgents && givesAddresses() };
 };
 
 const currentOf = async (db: Executor, orgId: string, agentId: string) =>
@@ -659,8 +661,8 @@ const currentOf = async (db: Executor, orgId: string, agentId: string) =>
 
 const readSettings = async (db: Executor, orgId: string, agentId: string) => {
   const row = await currentOf(db, orgId, agentId);
-  const newAgents = row ? row.enabled : (await workspaceSettings(db, orgId)).newAgents;
-  return settingsOf(row, newAgents, await agentEmailHealth(db, orgId));
+  const coming = row ? row.enabled : (await workspaceSettings(db, orgId)).coming;
+  return settingsOf(row, coming, await agentEmailHealth(db, orgId));
 };
 
 export async function getAgentEmail(
@@ -747,7 +749,7 @@ export async function updateAgentEmail(
     // Its rules need an address to be kept on: the one the sweep would give it later. Not `addressForNewAgent`, which
     // hides a failure: the rules would be saved nowhere.
     else if (!(await currentOf(tx, orgId, agentId)))
-      await giveAddress(tx, agent, (await workspaceSettings(tx, orgId)).newAgents);
+      await giveAddress(tx, agent, (await workspaceSettings(tx, orgId)).coming);
     if (Object.keys(writers).length > 0) await setAddressWriters(tx, agent, writers);
     await recordAudit(tx, {
       orgId,
@@ -796,7 +798,7 @@ async function addressedAgents(db: Executor, orgId: string, actorId: string, mem
 
 /** Which of these agents' email is on, archived ones and those the person doesn't see too; one deleted is left out. */
 export async function emailSwitches(db: Executor, orgId: string, agentIds: string[]): Promise<Map<string, boolean>> {
-  const [{ newAgents }, rows] = await Promise.all([
+  const [{ coming }, rows] = await Promise.all([
     workspaceSettings(db, orgId),
     db
       .select({ id: agents.id, enabled: agentAddresses.enabled })
@@ -804,13 +806,13 @@ export async function emailSwitches(db: Executor, orgId: string, agentIds: strin
       .leftJoin(agentAddresses, and(eq(agentAddresses.agentId, agents.id), agentAddresses.isCurrent))
       .where(and(eq(agents.orgId, orgId), isNull(agents.deletedAt), inArray(agents.id, agentIds))),
   ]);
-  return new Map(rows.map((r) => [r.id, r.enabled ?? newAgents]));
+  return new Map(rows.map((r) => [r.id, r.enabled ?? coming]));
 }
 
 export async function getWorkspaceEmail(db: Database, actorId: string, orgId: string): Promise<WorkspaceEmail> {
   const membership = await requirePermission(db, actorId, orgId, "configure");
   const { domain } = requireAgentMail(orgId);
-  const [{ slug, own, newAgents }, rows, health] = await Promise.all([
+  const [{ slug, own, newAgents, coming }, rows, health] = await Promise.all([
     workspaceSettings(db, orgId),
     addressedAgents(db, orgId, actorId, membership),
     agentEmailHealth(db, orgId),
@@ -822,8 +824,8 @@ export async function getWorkspaceEmail(db: Database, actorId: string, orgId: st
     agents: rows.map(({ agent, row }) => ({
       agentId: agent.id,
       address: row?.address ?? null,
-      enabled: row?.enabled ?? newAgents,
-      state: stateOf(row ?? { enabled: newAgents, state: "creating" }),
+      enabled: row?.enabled ?? coming,
+      state: stateOf(row ?? { enabled: coming, state: "creating" }),
     })),
     health,
   };
@@ -868,8 +870,8 @@ export async function updateWorkspaceEmail(
       }
       const which = agentIds === "all" ? undefined : inArray(agents.id, agentIds);
       const done = await switchEmails(tx, orgId, enabled, which);
-      // One with no address yet was as new agents start.
-      moved = before.newAgents === enabled ? done.moved : [...done.moved, ...done.given];
+      // One with no address yet read as on only while one was coming.
+      moved = before.coming === enabled ? done.moved : [...done.moved, ...done.given];
     }
     await recordAudit(tx, {
       orgId,

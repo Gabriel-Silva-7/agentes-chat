@@ -439,6 +439,18 @@ test("its email is on or off as the source's and answers the same senders", asyn
   expect(await currentAddress(db, off.id)).toMatchObject({ enabled: false, writers: "list" });
 });
 
+test("while agents get no address by themselves, a copy's email starts off, with its source's senders", async () => {
+  const w = await mailWorld();
+  f = w.f;
+  const { db, owner, agent: source } = f;
+  await setAddressWriters(db, source, { writers: "list", writerRules: ["boss@example.com"] });
+  setAgentMailServer(w.ms.mail, null, null, false);
+  const copy = await copyAs(owner.id, source);
+  await w.drain();
+  expect(await currentAddress(db, copy.id)).toMatchObject({ enabled: false, inboxId: null, writers: "list" });
+  expect(w.ms.inboxes.size).toBe(1);
+});
+
 test("where agents have email, the workspace's domain is held before the agent", async () => {
   f = (await mailWorld()).f;
   const issued = await issuedBy(() => copyAs(f.owner.id, f.agent));
