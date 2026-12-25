@@ -49,6 +49,7 @@ export const ROUTINE_CODE_TEXT: Record<string, string> = {
   stale: "Missed: the computer came back too late",
   waiting_plan_late: "Missed: the plan reset too late",
   waiting_budget_late: "Missed: the budget renewed too late",
+  ai_late: "Missed: the agent still had no AI",
   stopped: "Stopped",
   declined: "Not run this time: the plan's owner said no",
   stalled: "Released: nothing moved in it for 20 minutes",
@@ -68,7 +69,8 @@ export const routineCodeText = (code: string | null | undefined) => (code && ROU
 export const routineJobAlive = (routineRunId: typeof routineRuns.id | SQL) => {
   // Always the outer row's id: a bare "id" inside the subquery would be the job's own.
   const id = routineRunId === routineRuns.id ? sql.raw(`"routine_runs"."id"`) : routineRunId;
-  // Its job, or a later one of a run queued behind another routine of its agent (`queueBehindAgentRoutine`).
+  // Its job, or a later one of a run queued behind another routine of its agent (`queueBehindAgentRoutine`) or that
+  // waits for its AI (`holdForAi`).
   const key = sql`('routine.run:' || ${id}::text)`;
   // A LIKE on a pattern made per row reads no index: it scanned the whole outbox, millions of rows, under the routine's
   // lock. As a byte range (`~>=~`, `~<~`: `text_pattern_ops`, as `outbox_open_dedupe2_idx` is built; ';' comes right

@@ -3,7 +3,7 @@ import { ensureOpenRouterModels, isAutoModel, routerModelOf } from "@agenteschat
 import type { Agent } from "./agents";
 import { type AutoLine, autoLine, autoModelFor, autoProvider } from "./auto-model";
 import { brainOf } from "./brain-settings";
-import { brainAccountFor, computerBrainUnavailable, NO_AI_CODES } from "./brains/select";
+import { brainAccountFor, computerBrainUnavailable, NO_AI_CODES, planIsOwners } from "./brains/select";
 import {
   BRAIN_PLAN_NAMES,
   type BrainAccount,
@@ -113,7 +113,7 @@ export interface AiStatusDeps {
 }
 
 type AiAgent = Pick<Agent, "orgId" | "model" | "credentialId" | "brain" | "brainAccountId" | "machineId"> &
-  Partial<Pick<Agent, "builtin" | "ownerUserId" | "planForOthers" | "brainAccountPinned">>;
+  Partial<Pick<Agent, "builtin" | "ownerUserId" | "ownerRoleId" | "planForOthers" | "brainAccountPinned">>;
 
 /** The run being checked: a mission's turn thinks with the mission's brain. */
 type AiRun = Pick<AgentRun, "id" | "orgId" | "agentId" | "threadRootId" | "triggerMessageId">;
@@ -197,8 +197,21 @@ export async function agentAiState(
     brainAccountFor(deps.db, agent, kind, machineId),
   ]);
   const unavailable =
-    machineId && !deps.machines ? null : computerBrainUnavailable(kind, machineId, status, Date.now(), account);
+    machineId && !deps.machines
+      ? null
+      : computerBrainUnavailable(
+          kind,
+          machineId,
+          status,
+          Date.now(),
+          account,
+          background && machineId
+            ? await planIsOwners(deps.db, { ...agent, ownerUserId: agent.ownerUserId ?? null }, machineId, account)
+            : true,
+        );
   if (!unavailable) return READY;
+  // A person's run waits for its owner to pick a plan; background work ends with no AI there.
+  if (unavailable.code === "plan_not_owner" && !isRightHand(agent)) return { state: "no_ai", reason: "no_key" };
   const signedOut =
     (unavailable.code === "not_logged_in" || unavailable.code === "account_on_hold") &&
     account &&

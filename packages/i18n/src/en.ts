@@ -11810,6 +11810,8 @@ export const en = {
       waitingComputer: "Waiting for the computer",
       /** The computer is on, but the agent's AI can't work there now (signed out, turned off or out of date). */
       waitingAi: "Waiting: the agent's AI can't run on the computer",
+      /** A weekly or monthly run found no AI: it waits and runs once the agent has one again. */
+      waitingAiBack: "Waiting: runs when the agent has AI again",
       waitingPlan: "Waiting on the plan",
       waitingBudget: "Waiting for the budget to renew",
       reported: "Told what it found",
@@ -11832,6 +11834,8 @@ export const en = {
       stale: "Missed its time: the computer came back too late",
       waiting_plan_late: "Missed its time: the plan reset too late",
       waiting_budget_late: "Missed its time: the budget renewed too late",
+      /** It waited for the agent to have AI again, until the day before its next run or for 14 days. */
+      ai_late: "Missed its time: the agent still had no AI",
       stopped: "Stopped by someone",
       stoppedBy: "Stopped by {{name}}",
       /** The plan's owner said No to the card asking to run this one firing on their plan; the routine keeps its schedule. */

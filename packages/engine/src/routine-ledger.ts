@@ -1,5 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, inArray, isNull, lt, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, inArray, isNull, lt, schema, sql } from "@agenteschat/db";
 import { routineBriefOfRun, routineOfRun } from "./background";
 import { confidentialThreadSql } from "./confidential";
 import { widgetRoutineEnded } from "./dashboards/refresh-ledger";
@@ -201,6 +201,98 @@ async function retryOutsideFailure(
     });
     return true;
   });
+}
+
+/** A scheduled run that found no AI waits for it only when its next slot is at least this far (weekly, monthly). */
+export const ROUTINE_AI_WAIT_GAP_MS = 6 * 86_400_000;
+/** The longest it waits. */
+export const ROUTINE_AI_WAIT_MAX_MS = 14 * 86_400_000;
+/** Its wait ends this long before the next slot: later, the two would do the same work one after the other. */
+export const ROUTINE_AI_WAIT_CLEAR_MS = 86_400_000;
+/** How often it looks whether its agent can think again. */
+export const ROUTINE_AI_WAIT_POLL_MS = 3600_000;
+
+/** The next look of a run that waits for its agent's AI, never past the end of its wait. */
+export async function enqueueAiLook(
+  tx: Executor,
+  run: { id: string; orgId: string },
+  until: Date,
+  now: Date,
+  after = ROUTINE_AI_WAIT_POLL_MS,
+) {
+  await enqueue(tx, {
+    orgId: run.orgId,
+    kind: "routine.run",
+    payload: { routineRunId: run.id },
+    dedupeKey: `routine.run:${run.id}:ai:${now.getTime()}`,
+    runAt: new Date(Math.min(now.getTime() + after, until.getTime())),
+    maxAttempts: 3,
+  });
+}
+
+/**
+ * The slot a run works for: its own time, but for one that waited for its agent's AI (`event.waitedSince`), whose `at`
+ * is when it started. What was approved ahead is bound to the slot, and its lateness counts from it.
+ */
+export const slotOf = (run: Pick<typeof routineRuns.$inferSelect, "at" | "event">): Date =>
+  typeof run.event?.waitedSince === "string" ? new Date(run.event.waitedSince) : run.at;
+
+/**
+ * A scheduled run found no AI and its next slot is days away: beside its failure, one run waits (`event.waitingAi`:
+ * until when; `event.waitedSince`: its slot) and starts once the agent can think again (`holdForAi`). Once per slot,
+ * so a sign-in that comes and goes never starts it over and over. Never after a run that did something before it lost
+ * its AI: starting over would do it twice. A run by hand that took a waiting run's place and found no AI either leaves
+ * that same wait behind.
+ */
+async function waitForAi(deps: LedgerDeps, ended: RoutineRunRef, now = new Date()) {
+  const { db } = deps;
+  const [row] = await db
+    .select({ run: routineRuns, routine: routines })
+    .from(routineRuns)
+    .innerJoin(routines, eq(routines.id, routineRuns.routineId))
+    .where(and(eq(routineRuns.id, ended.routineRunId), eq(routineRuns.orgId, ended.orgId)));
+  if (row?.routine.triggerType !== "schedule") return;
+  const { run, routine } = row;
+  const { didWork } = await import("./no-ai");
+  if (run.agentRunId && (await didWork(db, run.agentRunId))) return;
+  const event =
+    run.trigger === "manual"
+      ? await waitItReplaced(db, run)
+      : run.trigger === "schedule"
+        ? waitOfSlot(run, routine.nextRunAt)
+        : null;
+  if (!event || new Date(event.waitingAi) <= now) return;
+  await db.transaction(async (tx) => {
+    const [waiting] = await tx
+      .insert(routineRuns)
+      .values({ orgId: ended.orgId, routineId: ended.routineId, at: now, trigger: "schedule", event })
+      .onConflictDoNothing()
+      .returning();
+    if (waiting) await enqueueAiLook(tx, waiting, new Date(event.waitingAi), now);
+  });
+}
+
+type AiWait = { waitingAi: string; waitedSince: string };
+
+function waitOfSlot(run: typeof routineRuns.$inferSelect, next: Date | null): AiWait | null {
+  const slot = run.at.getTime();
+  if (run.event?.waitedSince || !next || next.getTime() - slot < ROUTINE_AI_WAIT_GAP_MS) return null;
+  const until = Math.min(next.getTime() - ROUTINE_AI_WAIT_CLEAR_MS, slot + ROUTINE_AI_WAIT_MAX_MS);
+  return { waitingAi: new Date(until).toISOString(), waitedSince: run.at.toISOString() };
+}
+
+/** The wait of the run just before this one, when this one ended it. */
+async function waitItReplaced(db: Executor, run: typeof routineRuns.$inferSelect): Promise<AiWait | null> {
+  const [before] = await db
+    .select({ status: routineRuns.status, event: routineRuns.event })
+    .from(routineRuns)
+    .where(and(eq(routineRuns.routineId, run.routineId), lt(routineRuns.createdAt, run.createdAt)))
+    .orderBy(desc(routineRuns.createdAt))
+    .limit(1);
+  const { waitingAi, waitedSince } = before?.event ?? {};
+  return before?.status === "superseded" && typeof waitingAi === "string" && typeof waitedSince === "string"
+    ? { waitingAi, waitedSince }
+    : null;
 }
 
 /**
@@ -454,6 +546,7 @@ export async function afterRoutineRunEnded(
         }).catch(() => {});
       }
       if (r?.active && r.failures >= ROUTINE_FATIGUE_LIMIT) await pauseRoutine(deps, r, "failing");
+      else if (r?.active && !widget && ended.code === "no_ai") await waitForAi(deps, ended).catch(() => {});
     } else if (status === "missed" && ended.code === "waiting_plan_late" && !widget) {
       // Its plan reset too late for its slot: told once, where its wait on the plan stayed in the inbox.
       await notifyRoutineFailed(deps, {

@@ -560,6 +560,24 @@ describe("Rotinas: a routine's details", () => {
     expect(routineRow("Revisar PRs").textContent).toContain("Na fila: espera a rotina Fechamento terminar");
   });
 
+  test("a run that waits for its agent's AI: said in Execuções beside the failure, with nothing to stop", async () => {
+    const failing = { ...busy, state: "failing" as const, failuresInRow: 1 };
+    await open([failing], {
+      "rt-run": [
+        routineRun({ at: ago(4), status: "queued", code: "waiting_ai_back" }),
+        routineRun({ at: ago(5), status: "failed", code: "no_ai" }),
+      ],
+    });
+    const panel = await openRoutine("Revisar PRs");
+    expect(within(panel).queryByRole("button", { name: "Parar" })).toBeNull();
+    await runsTab(panel);
+    expect(panel.textContent).toContain("Esperando: roda quando o agente tiver IA de novo");
+    // Drawn as waiting, never as the run at work.
+    expect(panel.querySelector(".routine-runs__node--running")).toBeNull();
+    expect(panel.querySelector(".routine-runs__node--waiting")).not.toBeNull();
+    expect(panel.textContent).toContain("O agente estava sem uma IA disponível");
+  });
+
   test("running: Parar asks first, then stops it quietly", async () => {
     const { calls } = await open([busy], runs);
     const panel = await openRoutine("Revisar PRs");

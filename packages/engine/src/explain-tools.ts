@@ -50,6 +50,7 @@ const FIRING_WAY_OUT: Record<string, string> = {
   waiting_budget: "it waited for the agent's budget. Way out: raise its budget (propose_settings_change)",
   waiting_budget_late: "the agent's budget renewed too late. Way out: raise its budget (propose_settings_change)",
   no_ai: "the agent had no AI to think with. Way out: offer_connect_ai",
+  ai_late: "the agent still had no AI to think with. Way out: offer_connect_ai",
   not_logged_in: "the agent's AI account was signed out. Way out: sign it in again (offer_connect_ai)",
   person_limit: "its creator's monthly limit was reached",
   computer_failed: "the agent's computer had a problem. Way out: offer_open_page computers",

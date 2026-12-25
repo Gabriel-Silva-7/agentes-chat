@@ -2427,7 +2427,9 @@ async function routineContext(
     said,
   );
   const lastAt = last ? (last.startedAt ?? last.at) : null;
-  const event = current?.event && Object.keys(current.event).length > 0 ? current.event : null;
+  // A slot that waited for the agent's AI carries only that wait: nothing fired it.
+  const event =
+    current?.event && Object.keys(current.event).length > 0 && !current.event.waitedSince ? current.event : null;
   const name = brief.name || row?.name || "routine";
   const who = creator ?? "its creator";
 

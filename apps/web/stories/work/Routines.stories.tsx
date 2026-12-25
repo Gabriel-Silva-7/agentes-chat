@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { meWithRole } from "../../test/fake-api";
 import { FAKE_BRAIN_OPTIONS } from "../../test/fakes/missions";
+import { routineRun } from "../../test/fakes/planning";
 import { ORG_ID, screen, storyI18n } from "../app";
 import { allowHabits, SCRIPT_RUNS, SCRIPTED, scripted } from "./routine-script";
 
@@ -199,6 +200,25 @@ async function openWeekly() {
 
 /** A row opened: its instructions and settings, with Runs beside them. */
 export const RoutineDetails: StoryObj = screen(path, { play: openWeekly });
+
+/** A weekly run found no AI: another waits in Runs, above the failed one, with nothing to stop. */
+export const RunWaitsForAi: StoryObj = screen(path, {
+  prepare: (api) => {
+    const list = api.routines.list;
+    api.routines.list = async (orgId) =>
+      (await list(orgId)).map((r) => ({ ...r, state: "failing" as const, failuresInRow: 1 }));
+    api.routines.runs = async () => [
+      routineRun({ at: "2026-10-12T12:01:00Z", status: "queued", code: "waiting_ai_back" }),
+      routineRun({ at: "2026-10-12T12:00:00Z", status: "failed", code: "no_ai" }),
+    ];
+  },
+  play: async (context) => {
+    const { t } = storyI18n(context);
+    await openWeekly();
+    await userEvent.click(page().getByRole("tab", { name: new RegExp(`^${t("routines.panel.tabs.runs")}`) }));
+    await expect(await page().findByText(t("routines.outcome.waitingAiBack"))).toBeVisible();
+  },
+});
 
 /** The models a routine can think with: its agent's first, with which one that is, then those of the agent's AI. */
 export const RoutineModelChoices: StoryObj = screen(path, {

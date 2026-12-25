@@ -25663,6 +25663,9 @@
   "routines.outcome.waitingAi": {
     "value": "Waiting: the agent's AI can't run on the computer"
   },
+  "routines.outcome.waitingAiBack": {
+    "value": "Waiting: runs when the agent has AI again"
+  },
   "routines.outcome.waitingPlan": {
     "value": "Waiting on the plan"
   },
@@ -25719,6 +25722,9 @@
   },
   "routines.code.waiting_budget_late": {
     "value": "Missed its time: the budget renewed too late"
+  },
+  "routines.code.ai_late": {
+    "value": "Missed its time: the agent still had no AI"
   },
   "routines.code.stopped": {
     "value": "Stopped by someone"

@@ -389,7 +389,7 @@ const LOOKED_ONLY = sql`coalesce(${agentRunSteps.data}->>'name' like '%find_tool
   and ${agentRunSteps.data}->>'name' ~ ${"^(web_search|web_fetch|read_\\w+|list_\\w+|search_\\w+|notebook_read|load_skill|set_status|say_now)$"}), false)`;
 
 /** `redo`: the turn was thrown away whole (`plan_tools`), so a call that only looked doesn't count. */
-async function didWork(db: Executor, runId: string, redo = false) {
+export async function didWork(db: Executor, runId: string, redo = false) {
   const work = redo
     ? or(
         inArray(agentRunSteps.kind, ["message", "approval"]),
@@ -401,7 +401,13 @@ async function didWork(db: Executor, runId: string, redo = false) {
     .from(agentRunSteps)
     .where(and(eq(agentRunSteps.runId, runId), work))
     .limit(1);
-  return step !== undefined;
+  if (step || redo) return step !== undefined;
+  // A computer brain's own commands leave no step, only their count.
+  const [run] = await db
+    .select({ calls: sql<number>`coalesce((${agentRuns.transcript}->>'executedCalls')::int, 0)` })
+    .from(agentRuns)
+    .where(eq(agentRuns.id, runId));
+  return (run?.calls ?? 0) > 0;
 }
 
 /**
