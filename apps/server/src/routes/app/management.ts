@@ -64,6 +64,7 @@ import {
   runErrorDetail,
   SIDEBAR_DM_SHOWS,
   SIDEBAR_FAVORITE_LIMIT,
+  SIDEBAR_HIDDEN_LIMIT,
   SIDEBAR_ITEMS,
   SIDEBAR_PIN_LIMIT,
   SIDEBAR_PLACES,
@@ -1278,11 +1279,18 @@ export function managementRoutes(deps: AppDeps) {
         .optional()
         .openapi({
           description:
-            "Your own channel sections, in order, each with its channels in order (a channel in one at most). A section with no channel or no name is dropped. Left out: kept as stored.",
+            "Your own sections, in order, each with its channels and agents in order (each in one at most): in `channelIds`, a channel's id or `agent:<id>`. A section holding nothing or with no name is dropped. Left out: kept as stored.",
         }),
       dms: z.enum(SIDEBAR_DM_SHOWS).optional().openapi({
         description: "Mensagens diretas lists everyone (`all`) or only who you talked to (`recent`). Left out: kept.",
       }),
+      hiddenAgents: z
+        .array(z.string().min(1).max(64))
+        .max(SIDEBAR_HIDDEN_LIMIT)
+        .optional()
+        .openapi({
+          description: `Ids of the agents you took off your own list, at most ${SIDEBAR_HIDDEN_LIMIT}. They keep working, and stay in Team and in search. Left out: kept as stored.`,
+        }),
     })
     .openapi("SidebarView");
 
@@ -1292,7 +1300,7 @@ export function managementRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/me/sidebar/view",
       tags: ["Members"],
       security,
-      summary: "How your sidebar shows the agents, your Favoritos and your channel sections, in this workspace",
+      summary: "How your sidebar shows the agents, your Favoritos and your sections, in this workspace",
       request: { params: OrgParams },
       responses: { 200: json(z.object({ view: SidebarView })), ...errors },
     }),
@@ -1308,7 +1316,7 @@ export function managementRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/me/sidebar/view",
       tags: ["Members"],
       security,
-      summary: "Keep how your sidebar shows the agents, your Favoritos and your channel sections, in this workspace",
+      summary: "Keep how your sidebar shows the agents, your Favoritos and your sections, in this workspace",
       description:
         "Yours alone, on every device. Replaces the fields given; a field left out, the tools' places and the orders stay.",
       request: { params: OrgParams, body: body(z.object({ view: SidebarView })) },

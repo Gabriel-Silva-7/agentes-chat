@@ -1952,7 +1952,10 @@
     "openPage": "Tam sayfa aç",
     "moveUp": "Yukarı taşı",
     "moveDown": "Aşağı taşı",
-    "restoreOrder": "Varsayılan sırayı geri yükle"
+    "restoreOrder": "Varsayılan sırayı geri yükle",
+    "hideFromList": "Bu listeden gizle",
+    "showInList": "Listemde göster",
+    "hiddenFromList": "Listenizden gizlendi. Ekip'te ve aramada görünmeye devam eder."
   },
   "install": {
     "frames": "{{system}} için kurulum",
@@ -2271,7 +2274,9 @@
       "order": "Bölüm sırası",
       "orderHint": "Sürükleyin ya da okları kullanın. Örneğin önce ajanlar.",
       "moveSection": "{{name}} bölümünü taşımak için sürükleyin veya seçenekler için tıklayın",
-      "moveTool": "{{name}} öğesini taşımak için sürükleyin"
+      "moveTool": "{{name}} öğesini taşımak için sürükleyin",
+      "hiddenAgents": "Gizlenen ajanlar",
+      "showAgent": "Göster"
     },
     "profileHint": "Ad, fotoğraf ve @",
     "email": {

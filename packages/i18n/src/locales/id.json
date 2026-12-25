@@ -1884,7 +1884,10 @@
     "openPage": "Buka halaman penuh",
     "moveUp": "Pindah ke atas",
     "moveDown": "Pindah ke bawah",
-    "restoreOrder": "Kembalikan urutan bawaan"
+    "restoreOrder": "Kembalikan urutan bawaan",
+    "hideFromList": "Sembunyikan dari daftar ini",
+    "showInList": "Tampilkan di daftar saya",
+    "hiddenFromList": "Disembunyikan dari daftar Anda. Tetap ada di Tim dan pencarian."
   },
   "install": {
     "frames": "Cara memasang di {{system}}",
@@ -2203,7 +2206,9 @@
       "order": "Urutan bagian",
       "orderHint": "Seret atau pakai tanda panah. Misalnya, Agen di urutan pertama.",
       "moveSection": "Seret untuk memindahkan bagian {{name}}, atau klik untuk melihat opsi",
-      "moveTool": "Seret untuk memindahkan {{name}}"
+      "moveTool": "Seret untuk memindahkan {{name}}",
+      "hiddenAgents": "Agen tersembunyi",
+      "showAgent": "Tampilkan"
     },
     "profileHint": "Nama, foto, dan @",
     "email": {

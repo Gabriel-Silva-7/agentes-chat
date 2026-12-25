@@ -1884,7 +1884,10 @@
     "openPage": "전체 페이지 열기",
     "moveUp": "위로 이동",
     "moveDown": "아래로 이동",
-    "restoreOrder": "기본 순서로 되돌리기"
+    "restoreOrder": "기본 순서로 되돌리기",
+    "hideFromList": "이 목록에서 숨기기",
+    "showInList": "내 목록에 표시",
+    "hiddenFromList": "내 목록에서 숨겼습니다. 팀과 검색에는 그대로 표시됩니다."
   },
   "install": {
     "frames": "{{system}}에 설치하는 방법",
@@ -2203,7 +2206,9 @@
       "order": "섹션 순서",
       "orderHint": "드래그하거나 화살표를 사용하세요. 예를 들어 에이전트를 맨 위로 올릴 수 있어요.",
       "moveSection": "드래그하여 {{name}} 섹션을 옮기거나 클릭하여 옵션 보기",
-      "moveTool": "드래그하여 {{name}} 옮기기"
+      "moveTool": "드래그하여 {{name}} 옮기기",
+      "hiddenAgents": "숨긴 에이전트",
+      "showAgent": "표시"
     },
     "profileHint": "이름, 사진, @",
     "email": {

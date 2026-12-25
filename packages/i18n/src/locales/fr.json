@@ -2023,7 +2023,10 @@
     "openPage": "Ouvrir la page complète",
     "moveUp": "Monter",
     "moveDown": "Descendre",
-    "restoreOrder": "Rétablir l'ordre par défaut"
+    "restoreOrder": "Rétablir l'ordre par défaut",
+    "hideFromList": "Masquer de cette liste",
+    "showInList": "Afficher dans ma liste",
+    "hiddenFromList": "Masqué de votre liste. Toujours présent dans Équipe et dans la recherche."
   },
   "install": {
     "frames": "Comment installer sur {{system}}",
@@ -2342,7 +2345,9 @@
       "order": "Ordre des sections",
       "orderHint": "Faites glisser ou utilisez les flèches. Les agents d'abord, par exemple.",
       "moveSection": "Faites glisser pour déplacer la section {{name}} ou cliquez pour voir les options",
-      "moveTool": "Faites glisser pour déplacer {{name}}"
+      "moveTool": "Faites glisser pour déplacer {{name}}",
+      "hiddenAgents": "Agents masqués",
+      "showAgent": "Afficher"
     },
     "profileHint": "Nom, photo et @",
     "email": {

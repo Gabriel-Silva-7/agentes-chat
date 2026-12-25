@@ -11813,10 +11813,12 @@ html:not([data-pointer]) .sidebar__section-toggle:focus-visible {
   margin-inline-start: calc(var(--space-2) - 2px);
 }
 /*
- * Channel categories (ADR 0080). Closed, a category also keeps its unread channels in sight, not only the open
- * one (the rule above hides the rest).
+ * Channel categories (ADR 0080). Closed, a category also keeps its unread channels and agents in sight, not only the
+ * open one (the rule above hides the rest).
  */
-.sidebar__section--category[data-open="false"] .sidebar__section-body > [data-unread="true"] {
+.sidebar__section--category[data-open="false"]
+  .sidebar__section-body
+  > :is([data-unread="true"], :has(> [data-unread="true"])) {
   display: flex;
 }
 /* Every drag in the sidebar (a section, a channel, a category, an agent) marks where it lands the same way: one 2px
@@ -12482,6 +12484,12 @@ html:not([data-pointer]) .sidebar__find:focus-visible {
 .sidebar-setup__name {
   font-size: var(--text-md);
   font-weight: 600;
+}
+/* A long name wraps under itself, with the face on its first line. */
+.sidebar-setup__who {
+  grid-column: 1 / 3;
+  gap: 12px;
+  font-size: var(--text-md);
 }
 .sidebar-setup__moves {
   display: flex;

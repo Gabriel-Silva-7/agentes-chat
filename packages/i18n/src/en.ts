@@ -2188,6 +2188,12 @@ export const en = {
     moveUp: "Move up",
     moveDown: "Move down",
     restoreOrder: "Restore default order",
+    /** An agent's row in the sidebar: off this person's own list only. */
+    hideFromList: "Hide from this list",
+    /** A hidden agent's menu wherever they are reached (their conversation, their card). */
+    showInList: "Show in my list",
+    /** After hiding, with Undo: "They" is the agent. */
+    hiddenFromList: "Hidden from your list. They stay in Team and in search.",
   },
   /** Installing the desktop app the first time (ADR 0036 §10): the steps under every download and the `/download` page. */
   install: {
@@ -2516,6 +2522,9 @@ export const en = {
       orderHint: "Drag or use the arrows. Agents first, for example.",
       moveSection: "Drag to move the {{name}} section, or click for options",
       moveTool: "Drag to move {{name}}",
+      /** Over the agents this person hid from their list, each with the button that brings it back. */
+      hiddenAgents: "Hidden agents",
+      showAgent: "Show",
     },
     profileHint: "Name, photo and @",
     email: {

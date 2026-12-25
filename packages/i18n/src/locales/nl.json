@@ -1953,7 +1953,10 @@
     "openPage": "Volledige pagina openen",
     "moveUp": "Omhoog",
     "moveDown": "Omlaag",
-    "restoreOrder": "Standaardvolgorde herstellen"
+    "restoreOrder": "Standaardvolgorde herstellen",
+    "hideFromList": "Verbergen in deze lijst",
+    "showInList": "Tonen in mijn lijst",
+    "hiddenFromList": "Verborgen in je lijst. Nog steeds te vinden in Team en via zoeken."
   },
   "install": {
     "frames": "Zo installeer je het op {{system}}",
@@ -2272,7 +2275,9 @@
       "order": "Volgorde van de onderdelen",
       "orderHint": "Sleep of gebruik de pijlen. Bijvoorbeeld agents eerst.",
       "moveSection": "Sleep om de sectie {{name}} te verplaatsen of klik voor opties",
-      "moveTool": "Sleep om {{name}} te verplaatsen"
+      "moveTool": "Sleep om {{name}} te verplaatsen",
+      "hiddenAgents": "Verborgen agents",
+      "showAgent": "Tonen"
     },
     "profileHint": "Naam, foto en @",
     "email": {

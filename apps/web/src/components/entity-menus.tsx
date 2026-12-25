@@ -306,7 +306,7 @@ export function useAgentMenu() {
   const dir = useDirectory(org.id);
   const archiveDialog = useArchiveAgentDialog();
   const deleteDialog = useDeleteAgentDialog();
-  /** `extra`: the sidebar row's own items (Mudar de grupo), after Fixar no topo. */
+  /** `extra`: the caller's own items (a section to move to). `inList`: its row in the sidebar, which hides it from there. */
   return (
     a: Pick<
       Agent,
@@ -314,6 +314,7 @@ export function useAgentMenu() {
     >,
     extra: MenuEntry[] = [],
     openComputer?: () => void,
+    inList = false,
   ): MenuEntry[] => {
     const dm = dms?.find((d) => d.with.id === a.id);
     // Its owner and who manages it land on its settings; who only edits how it works (its "Quem pode editar", ADR 0085
@@ -370,7 +371,7 @@ export function useAgentMenu() {
           ] satisfies MenuEntry[])
         : []),
       // The right hand has its own row on top of the sidebar.
-      ...(isRightHand(a) ? [] : [favorites.entry("agent", a.id)]),
+      ...(isRightHand(a) ? [] : [favorites.entry("agent", a.id), ...favorites.hiddenEntry(a.id, inList)]),
       ...mention(a.handle),
       ...copyHandle(a.handle),
       ...markRead(dm?.channelId, dm?.unread ?? 0, othersWroteLast(dm?.lastMessage, me.user.id)),

@@ -1956,7 +1956,10 @@
     "openPage": "Ganze Seite öffnen",
     "moveUp": "Nach oben",
     "moveDown": "Nach unten",
-    "restoreOrder": "Standardreihenfolge wiederherstellen"
+    "restoreOrder": "Standardreihenfolge wiederherstellen",
+    "hideFromList": "Aus dieser Liste ausblenden",
+    "showInList": "In meiner Liste anzeigen",
+    "hiddenFromList": "Aus deiner Liste ausgeblendet. Im Team und in der Suche weiterhin zu finden."
   },
   "install": {
     "frames": "So installierst du es auf {{system}}",
@@ -2275,7 +2278,9 @@
       "order": "Reihenfolge der Bereiche",
       "orderHint": "Zieh oder nutze die Pfeile. Zum Beispiel Agenten zuerst.",
       "moveSection": "Ziehen, um den Bereich {{name}} zu verschieben, oder klicken für Optionen",
-      "moveTool": "Ziehen, um {{name}} zu verschieben"
+      "moveTool": "Ziehen, um {{name}} zu verschieben",
+      "hiddenAgents": "Ausgeblendete Agenten",
+      "showAgent": "Anzeigen"
     },
     "profileHint": "Name, Foto und @",
     "email": {

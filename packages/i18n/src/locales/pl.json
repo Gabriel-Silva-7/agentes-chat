@@ -2092,7 +2092,10 @@
     "openPage": "Otwórz na pełnej stronie",
     "moveUp": "Przenieś wyżej",
     "moveDown": "Przenieś niżej",
-    "restoreOrder": "Przywróć domyślną kolejność"
+    "restoreOrder": "Przywróć domyślną kolejność",
+    "hideFromList": "Ukryj na tej liście",
+    "showInList": "Pokaż na mojej liście",
+    "hiddenFromList": "Ukryto na Twojej liście. Nadal widać w Zespole i w wyszukiwaniu."
   },
   "install": {
     "frames": "Jak zainstalować na {{system}}",
@@ -2411,7 +2414,9 @@
       "order": "Kolejność sekcji",
       "orderHint": "Przeciągnij albo użyj strzałek. Na przykład agenci na początku.",
       "moveSection": "Przeciągnij, aby przenieść sekcję {{name}}, lub kliknij, aby zobaczyć opcje",
-      "moveTool": "Przeciągnij, aby przenieść: {{name}}"
+      "moveTool": "Przeciągnij, aby przenieść: {{name}}",
+      "hiddenAgents": "Ukryci agenci",
+      "showAgent": "Pokaż"
     },
     "profileHint": "Imię, zdjęcie i @",
     "email": {

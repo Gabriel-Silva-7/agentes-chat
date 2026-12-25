@@ -1884,7 +1884,10 @@
     "openPage": "ページ全体を開く",
     "moveUp": "上へ移動",
     "moveDown": "下へ移動",
-    "restoreOrder": "デフォルトの順番に戻す"
+    "restoreOrder": "デフォルトの順番に戻す",
+    "hideFromList": "このリストに表示しない",
+    "showInList": "自分のリストに表示",
+    "hiddenFromList": "リストに表示されなくなりました。チームと検索には引き続き表示されます。"
   },
   "install": {
     "frames": "{{system}}へのインストール方法",
@@ -2203,7 +2206,9 @@
       "order": "セクションの順序",
       "orderHint": "ドラッグするか矢印を使ってください。たとえばエージェントを先頭にできます。",
       "moveSection": "ドラッグして{{name}}セクションを移動、クリックでオプションを表示",
-      "moveTool": "ドラッグして{{name}}を移動"
+      "moveTool": "ドラッグして{{name}}を移動",
+      "hiddenAgents": "非表示のエージェント",
+      "showAgent": "表示"
     },
     "profileHint": "名前、写真、@",
     "email": {

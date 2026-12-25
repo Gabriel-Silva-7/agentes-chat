@@ -2022,7 +2022,10 @@
     "openPage": "Abrir en página completa",
     "moveUp": "Subir",
     "moveDown": "Bajar",
-    "restoreOrder": "Restaurar el orden predeterminado"
+    "restoreOrder": "Restaurar el orden predeterminado",
+    "hideFromList": "Ocultar de esta lista",
+    "showInList": "Mostrar en mi lista",
+    "hiddenFromList": "Fuera de tu lista. Sigue en Equipo y en la búsqueda."
   },
   "install": {
     "frames": "Cómo instalar en {{system}}",
@@ -2341,7 +2344,9 @@
       "order": "Orden de las secciones",
       "orderHint": "Arrastra o usa las flechas. Agentes primero, por ejemplo.",
       "moveSection": "Arrastra para mover la sección {{name}} o haz clic para ver opciones",
-      "moveTool": "Arrastra para mover {{name}}"
+      "moveTool": "Arrastra para mover {{name}}",
+      "hiddenAgents": "Agentes ocultos",
+      "showAgent": "Mostrar"
     },
     "profileHint": "Nombre, foto y @",
     "email": {

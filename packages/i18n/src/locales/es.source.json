@@ -4773,6 +4773,15 @@
   "contextMenu.restoreOrder": {
     "value": "Restore default order"
   },
+  "contextMenu.hideFromList": {
+    "value": "Hide from this list"
+  },
+  "contextMenu.showInList": {
+    "value": "Show in my list"
+  },
+  "contextMenu.hiddenFromList": {
+    "value": "Hidden from your list. They stay in Team and in search."
+  },
   "install.frames": {
     "value": "How to install on {{system}}"
   },
@@ -5522,6 +5531,12 @@
   },
   "shell.sidebarSetup.moveTool": {
     "value": "Drag to move {{name}}"
+  },
+  "shell.sidebarSetup.hiddenAgents": {
+    "value": "Hidden agents"
+  },
+  "shell.sidebarSetup.showAgent": {
+    "value": "Show"
   },
   "shell.profileHint": {
     "value": "Name, photo and @"

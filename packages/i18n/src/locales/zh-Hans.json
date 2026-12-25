@@ -1884,7 +1884,10 @@
     "openPage": "打开完整页面",
     "moveUp": "上移",
     "moveDown": "下移",
-    "restoreOrder": "恢复默认顺序"
+    "restoreOrder": "恢复默认顺序",
+    "hideFromList": "从此列表中隐藏",
+    "showInList": "在我的列表中显示",
+    "hiddenFromList": "已从你的列表中隐藏。在团队和搜索中仍可找到。"
   },
   "install": {
     "frames": "如何在 {{system}} 上安装",
@@ -2203,7 +2206,9 @@
       "order": "分区顺序",
       "orderHint": "拖动或使用箭头调整。比如把智能体放在最前面。",
       "moveSection": "拖动以移动“{{name}}”分区，或点击查看选项",
-      "moveTool": "拖动以移动“{{name}}”"
+      "moveTool": "拖动以移动“{{name}}”",
+      "hiddenAgents": "已隐藏的智能体",
+      "showAgent": "显示"
     },
     "profileHint": "名称、照片和 @",
     "email": {
