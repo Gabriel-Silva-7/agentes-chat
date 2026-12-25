@@ -473,26 +473,36 @@ test("a task's call cut by a drop goes again only to a server that runs it once,
   expect(await late).toEqual({ ok: false, error: MCP_CUT_OFF });
 });
 
-test("at a drop, a brain turn's calls fail as transient (the turn itself is sent again); its prompt goes again", async () => {
-  const { b, frames } = bridge({
+test("before: a brain turn's call was told to try again at a drop; now it goes again as it is, unless its turn ended", async () => {
+  const turn: McpTaskInfo = {
     token: "secret-token-1",
     missionId: "",
     running: true,
     runId: "0193aaaa-0000-7000-8000-0000000000aa",
     serverToken: SERVER_TOKEN,
-  });
-  b.attach((f) => frames.push(f));
-  const post = b.handle({ taskId: TASK, token: "secret-token-1", tool: "post_message", args: { text: "oi" } });
-  const prompt = b.handle({ taskId: TASK, token: "secret-token-1", tool: "permission_prompt", args: {} });
-  await waitFor(() => frames.length === 2);
+  };
+  const { b, frames } = bridge(turn);
+  const call = (tool: string, args: Record<string, unknown>) =>
+    b.handle({ taskId: TASK, token: "secret-token-1", tool, args });
+  b.attach((f) => frames.push(f), { mcpOnce: true });
+  const command = call("run_code", { code: "make release" });
+  await waitFor(() => frames.length === 1);
   b.detach();
-  expect(await post).toMatchObject({ ok: false, transient: true });
   const resent: RunnerFrame[] = [];
-  b.attach((f) => resent.push(f));
-  await waitFor(() => resent.length === 1);
-  expect(resent[0]).toMatchObject({ tool: "permission_prompt" });
-  b.result({ type: "mcp.result", callId: (resent[0] as { callId: string }).callId, ok: true, text: "{}" });
-  expect(await prompt).toEqual({ ok: true, text: "{}" });
+  b.attach((f) => resent.push(f), { mcpOnce: true });
+  expect(resent).toEqual(frames);
+  b.result({ type: "mcp.result", callId: (resent[0] as { callId: string }).callId, ok: true, text: "exit code 0" });
+  expect(await command).toEqual({ ok: true, text: "exit code 0" });
+
+  // Its turn ended while the link was down: whatever its call was, the turn sent again makes its own.
+  const post = call("post_message", { text: "oi" });
+  await waitFor(() => resent.length === 2);
+  b.detach();
+  turn.running = false;
+  const later: RunnerFrame[] = [];
+  b.attach((f) => later.push(f), { mcpOnce: true });
+  expect(await post).toEqual({ ok: false, error: "The turn this call was made in has ended." });
+  expect(later).toEqual([]);
 });
 
 test("while the connection is down (a runner restart, a reconnect) a call waits and is relayed after it comes back", async () => {
@@ -570,6 +580,16 @@ test("a command is waited for as long as it may run; any other call, or one with
   expect(await direct).toEqual({ ok: true, text: "ran run_code" });
   expect(await throughDirectory).toEqual({ ok: true, text: "ran use_tool" });
   expect(frames).toHaveLength(4);
+
+  // The link away at a call's usual limit: the command goes on there, so its call still waits for it.
+  const away = call("run_code", { timeout_seconds: 700 });
+  await waitFor(() => frames.length === 5);
+  b.detach();
+  await new Promise((r) => setTimeout(r, 100));
+  b.attach((f) => frames.push(f as (typeof frames)[number]), { mcpOnce: true });
+  expect(frames).toHaveLength(6);
+  b.result({ type: "mcp.result", callId: frames[5]?.callId as string, ok: true, text: "ran" });
+  expect(await away).toEqual({ ok: true, text: "ran" });
 });
 
 test("a call's limit: its command's own time on top, an hour at most, and a CLI's limit is past them all", () => {

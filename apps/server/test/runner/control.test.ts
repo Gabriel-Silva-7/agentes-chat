@@ -18,7 +18,7 @@ import { RUNNER_VERSION } from "../../runner/errors";
 import type { MachineDevice } from "../../runner/model";
 import { logoDataUrl, ORG_LOGO_MAX_BYTES, orgLogoPath } from "../../runner/org-logo";
 import type { FetchFn } from "../../runner/pairing";
-import { askStandby, standbyAcked } from "../../runner/standby";
+import { askStandby, standbyAcked, standbyAnswer } from "../../runner/standby";
 import { removeDirs, tempDir, waitFor } from "./helpers";
 
 const dirs: string[] = [];
@@ -678,7 +678,10 @@ test("a computer with no browser installs no desktops by itself, and still turns
 });
 
 test("an operator's standby: the link drops and stays down with the rest running; resume dials at once", async () => {
-  const { home } = pairedHome();
+  const { home } = pairedHome({
+    exec: true,
+    access: { folders: [], tools: { claude: false, codex: false, commands: true } },
+  });
   const sockets: FakeSocket[] = [];
   const daemon = new RunnerDaemon({
     home,
@@ -700,6 +703,16 @@ test("an operator's standby: the link drops and stays down with the rest running
   const s = sockets[0] as FakeSocket;
   s.handlers.onOpen();
   s.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000 });
+  // Not while a command runs that would outlive the link: a sleep after it would freeze it.
+  s.frame({ type: "request", id: "e1", op: "exec", command: "sleep 30", timeoutSeconds: 60, stream: false, hold: "k" });
+  const early = askStandby(home, 5);
+  await waitFor(() => standbyAcked(home, early.id), 3000);
+  expect(standbyAnswer(home, early.id)?.refused).toBe(
+    "An agent's command is running on this computer: no standby now.",
+  );
+  expect(s.closed).toBe(false);
+  s.frame({ type: "cancel", id: "e1" });
+  await waitFor(() => s.sent.some((f) => f.type === "result" && f.id === "e1"));
   const ask = askStandby(home, 5);
   await waitFor(() => s.closed && standbyAcked(home, ask.id), 3000);
   await Bun.sleep(1500);

@@ -1844,6 +1844,72 @@ test("a brain turn outlives the server's drop: the worker holds it, and its next
   expect(await errorCode(() => lost)).toBe("dropped");
 });
 
+test("a command sent with `hold` outlives the server's drop in both hops: held in its worker, taken back once, stopped if canceled", async () => {
+  const t = setup();
+  t.sup.boot();
+  t.sup.attach();
+  const held = (hold: string) => ({ ...exec(ANA, "make"), hold }) as MachineRequest;
+  const s = scope();
+  const run = handleRequest(t.ctx, held("k1"), s.scope);
+  await waitFor(() => t.workers.length === 1);
+  const ana = t.last(ANA.id);
+  ana.hello();
+  const q = await requestOn(ana);
+  expect(q).toMatchObject({ op: "exec", hold: "k1" });
+
+  t.sup.detach();
+  ana.hello();
+  // Work in progress: a network change waits for it instead of retiring its worker.
+  t.sup.setNetwork({ networkMark: 0x08000000 });
+  expect(t.sup.drainNetwork()).toHaveLength(1);
+  await sleep(20);
+  expect(ana.stdin.writableEnded).toBe(false);
+  expect(ana.of("request")).toHaveLength(1);
+
+  t.sup.attach();
+  expect(await requestOn(ana, 2)).toMatchObject({ id: q.id, op: "exec", hold: "k1", reattach: true });
+  ana.send({ type: "output", id: q.id, stream: "stdout", chunk: "built" });
+  ana.send({ type: "result", id: q.id, ok: true, data: { ...execDone, exitCode: 2, stdout: "built" } });
+  expect(await run).toEqual({ ...execDone, exitCode: 2, stdout: "built" });
+  expect(s.output).toEqual([{ stream: "stdout", chunk: "built" }]);
+});
+
+test("a held command its worker no longer has is cut (`dropped`); one canceled while away is taken back only to stop it", async () => {
+  const t = setup();
+  t.sup.boot();
+  t.sup.attach();
+  const held = (hold: string) => ({ ...exec(ANA, "make"), hold }) as MachineRequest;
+  const gone = handleRequest(t.ctx, held("k1"), scope().scope);
+  await waitFor(() => t.workers.length === 1);
+  const ana = t.last(ANA.id);
+  ana.hello();
+  const q = await requestOn(ana);
+  t.sup.detach();
+  ana.hello();
+  t.sup.attach();
+  expect(await requestOn(ana, 2)).toMatchObject({ id: q.id, reattach: true });
+  ana.send({ type: "result", id: q.id, ok: false, error: { code: "not_found", message: "Not held here" } });
+  expect(await errorCode(() => gone)).toBe("dropped");
+
+  const c = scope();
+  const canceled = handleRequest(t.ctx, held("k2"), c.scope);
+  const q2 = await requestOn(ana, 3);
+  t.sup.detach();
+  c.ac.abort();
+  ana.hello();
+  t.sup.attach();
+  expect(await requestOn(ana, 4)).toMatchObject({ id: q2.id, reattach: "stop" });
+  ana.send({ type: "result", id: q2.id, ok: true, data: { ...execDone, canceled: { killed: true } } });
+  expect(await canceled).toMatchObject({ canceled: { killed: true } });
+
+  // Its worker's own end takes the command with it.
+  const lost = handleRequest(t.ctx, held("k3"), scope().scope);
+  await requestOn(ana, 5);
+  t.sup.detach();
+  ana.crash(1);
+  expect(await errorCode(() => lost)).toBe("dropped");
+});
+
 test("pull: root fetches its own request's URL with the machine token, once, and paces the bytes to the worker", async () => {
   const gets: { url: string; init: RequestInit }[] = [];
   const bytes = Buffer.alloc(2_500_000, 7);

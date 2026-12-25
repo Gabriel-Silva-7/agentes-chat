@@ -73,10 +73,10 @@ import type { HostedExit } from "./tasks";
  *
  * Worker sessions follow the server's: when the socket drops, theirs end too
  * (what they ran is aborted, as in a single runner) and they say hello again,
- * to be welcomed once the server is back. A brain turn is the exception, as in a
- * single runner (`HELD_TURN_PROTOCOL`): the worker keeps it running, and its
- * next welcomed session is asked to take it back, so the server's reattach finds
- * the turn still going here.
+ * to be welcomed once the server is back. A brain turn is the exception, and so is
+ * a command sent with `hold`, as in a single runner (`HELD_TURN_PROTOCOL`,
+ * `HELD_EXEC_PROTOCOL`): the worker keeps it running, and its next welcomed session
+ * is asked to take it back, so the server's reattach finds it still going here.
  */
 
 /**
@@ -475,8 +475,8 @@ interface Inflight {
   /** `pull`: the file was asked for; fetched once. */
   pulling?: boolean;
   /**
-   * A brain turn whose worker session ended under it: the worker holds the turn, so it waits for that worker's next
-   * welcomed session (`waiting`), which is asked to take it back (`asked`).
+   * A brain turn or a command whose worker session ended under it: the worker holds it, so it waits for that worker's
+   * next welcomed session (`waiting`), which is asked to take it back (`asked`).
    */
   held?: "waiting" | "asked";
 }
@@ -1507,13 +1507,14 @@ export class Supervisor {
 
   /**
    * Whatever the worker's last session ran is gone: its requests fail, its calls go nowhere. `dropped`: the
-   * server waits for the computer and resumes an agent's turn instead of failing it. A brain turn waits instead, held
-   * by the worker for its next session (`welcome`), but for an answer in a call, over with its link. `workerGone`: the worker itself goes, with what its hosted tasks
-   * and turns stand on.
+   * server waits for the computer and resumes an agent's turn instead of failing it. A brain turn, and a command sent
+   * with `hold`, waits instead, held by the worker for its next session (`welcome`), but for an answer in a call, over
+   * with its link. `workerGone`: the worker itself goes, with what its hosted tasks and turns stand on.
    */
   private endSession(w: Worker, message: string, workerGone = false) {
     for (const e of [...w.inflight.values()]) {
-      if (!workerGone && e.req.op === "brain.turn" && !e.req.voice) e.held = "waiting";
+      const holds = e.req.op === "brain.turn" ? !e.req.voice : e.req.op === "exec" && e.req.hold !== undefined;
+      if (!workerGone && holds) e.held = "waiting";
       else e.settle({ ok: false, error: new RunnerError("dropped", message) });
     }
     for (const install of [...w.installs.values()]) install.settle(new RunnerError("internal", message));
@@ -1612,7 +1613,8 @@ export class Supervisor {
       case "result": {
         const e = w.inflight.get(f.id);
         if (!e) return;
-        // The worker no longer holds that turn (its hold ran out, or it restarted): a cut turn, which the server resumes.
+        // The worker no longer holds that turn or command (its hold ran out, or it restarted): cut, for the server to
+        // resume (a turn) or say (a command).
         if (!f.ok && e.held === "asked" && f.error.code === "not_found")
           return e.settle({ ok: false, error: new RunnerError("dropped", f.error.message) });
         // Refused by the worker: that task never started.

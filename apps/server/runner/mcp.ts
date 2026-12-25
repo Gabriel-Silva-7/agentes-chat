@@ -558,7 +558,7 @@ const sameToken = (a: string, b: string) => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
-/** Calls the bridge may send again after a reconnect (the server answers them the same way twice). */
+/** Calls that may go again after a reconnect to any server (an older one answers them the same way twice). */
 const RESEND_SAFE = new Set<string>([PERMISSION_TOOL, "get_context", LIST]);
 
 /** What a CLI allows one call of our server: past the longest the relay and its local endpoint wait. */
@@ -591,8 +591,8 @@ export class McpBridge {
       timer: ReturnType<typeof setTimeout>;
       frame: RunnerFrame;
       tool: string;
-      /** Sent again under the same `callId` after a reconnect (`detach`). */
-      resend: boolean;
+      /** A brain turn's call: that turn has ended, so nobody waits for the answer. */
+      over?: () => boolean;
       /** It reached a connection once. */
       sent?: boolean;
       /** A connection dropped after it was sent: the server may have run it. */
@@ -676,16 +676,18 @@ export class McpBridge {
   /**
    * A connection to the server is up: calls go there, the ones that waited first. One sent before a drop goes
    * again only to a server that runs a call once per `callId` (its `welcome`): an older one would run it twice.
+   * One whose turn ended while the link was down never goes: the turn sent again makes its own.
    */
   attach(send: (frame: RunnerFrame) => void, server: { mcpOnce?: boolean } = {}) {
     this.send = send;
     for (const [callId, w] of this.waiting) {
       this.waiting.delete(callId);
       const p = this.pending.get(callId);
-      if (p?.cut && !RESEND_SAFE.has(p.tool) && !server.mcpOnce) {
+      const over = p?.over?.() === true;
+      if (p && (over || (p.cut && !RESEND_SAFE.has(p.tool) && !server.mcpOnce))) {
         clearTimeout(p.timer);
         this.pending.delete(callId);
-        p.resolve({ ok: false, error: MCP_CUT_OFF });
+        p.resolve({ ok: false, error: over ? "The turn this call was made in has ended." : MCP_CUT_OFF });
         continue;
       }
       this.relay(callId, w.frame);
@@ -693,28 +695,16 @@ export class McpBridge {
   }
 
   /**
-   * The connection went away. Calls not answered yet wait for the connection
-   * and go again under the same `callId` (a server that runs a call once per
-   * id answers a repeat with the first answer), when that is safe: a mission
-   * task's calls (its executor runs on through a drop), the permission prompt
-   * (keyed by its request) and reads. A brain turn's other calls fail as
-   * transient: the turn itself was cut, and it is sent again whole.
+   * The connection went away. Calls not answered yet wait for the next one and go again under the same `callId` (a
+   * server that runs a call once per id answers a repeat with the first answer): what made them runs on through a
+   * drop, a mission task as a brain turn (`HELD_TURN_PROTOCOL`), and so does a command they started
+   * (`HELD_EXEC_PROTOCOL`), whose result only this call can bring. Failed here, it would be run again beside itself.
    */
   detach() {
     this.send = null;
     for (const [callId, p] of this.pending) {
-      if (p.resend) {
-        if (p.sent) p.cut = true;
-        this.waiting.set(callId, { frame: p.frame, tool: p.tool });
-        continue;
-      }
-      clearTimeout(p.timer);
-      p.resolve({
-        ok: false,
-        error: "The computer lost its connection to agentes.chat. Try again in a minute.",
-        transient: true,
-      });
-      this.pending.delete(callId);
+      if (p.sent) p.cut = true;
+      this.waiting.set(callId, { frame: p.frame, tool: p.tool });
     }
   }
 
@@ -836,7 +826,12 @@ export class McpBridge {
     this.opts.onCall?.(taskId, 1);
     try {
       const limitMs = toolCallTimeoutMs(tool, args, this.opts.callTimeoutMs);
-      return await this.relayAndWait(callId, tool, frame, !info.runId || RESEND_SAFE.has(tool), limitMs);
+      const { runId } = info;
+      const over = () => {
+        const now = this.opts.task(taskId);
+        return !now?.running || now.runId !== runId;
+      };
+      return await this.relayAndWait(callId, tool, frame, limitMs, runId ? over : undefined);
     } finally {
       this.opts.onCall?.(taskId, -1);
     }
@@ -863,12 +858,12 @@ export class McpBridge {
     const asked = this.listing.get(taskId);
     if (asked?.run === run) return asked.reply;
     const callId = randomBytes(12).toString("hex");
-    const reply = this.relayAndWait(
+    const reply = this.relayAndWait(callId, LIST, {
+      type: "mcp.list",
       callId,
-      LIST,
-      { type: "mcp.list", callId, taskId: info.runId ?? taskId, token },
-      true,
-    ).then((r) => {
+      taskId: info.runId ?? taskId,
+      token,
+    }).then((r) => {
       if (this.listing.get(taskId)?.reply === reply) this.listing.delete(taskId);
       if (!r.ok) return r;
       for (const [id, l] of this.lists) if (now - l.at >= LIST_MEMO_MS) this.lists.delete(id);
@@ -888,7 +883,7 @@ export class McpBridge {
     return reply;
   }
 
-  private relayAndWait(callId: string, tool: string, frame: RunnerFrame, resend: boolean, limitMs?: number) {
+  private relayAndWait(callId: string, tool: string, frame: RunnerFrame, limitMs?: number, over?: () => boolean) {
     const base = this.opts.callTimeoutMs ?? TOOL_CALL_TIMEOUT_MS;
     const more = (limitMs ?? base) - base;
     return new Promise<IpcReply>((resolve) => {
@@ -911,13 +906,13 @@ export class McpBridge {
       };
       const timer = setTimeout(() => {
         const p = this.pending.get(callId);
-        // A command's own time is for one that runs: with no connection, the call waits no longer than any other.
-        if (!p || more <= 0 || this.waiting.has(callId)) return giveUp();
+        // A command's own time is for one that runs: a call no connection ever took waits no longer than any other.
+        if (!p || more <= 0 || !p.sent) return giveUp();
         p.timer = setTimeout(giveUp, more);
         p.timer.unref?.();
       }, base);
       timer.unref?.();
-      this.pending.set(callId, { resolve, timer, frame, tool, resend });
+      this.pending.set(callId, { resolve, timer, frame, tool, over });
       this.relay(callId, frame);
     });
   }

@@ -422,7 +422,8 @@ const REFUSED_BEFORE_KEYS = new Set([
  * provider keeps the runner's error as the `cause` of the words it gives.
  */
 export function keysMayHaveRun(error: unknown): boolean {
-  if (error instanceof MachineDroppedError) return true;
+  // Also behind a `canceled` said while the computer was away: the command had started there.
+  for (let e = error; e instanceof Error; e = e.cause) if (e instanceof MachineDroppedError) return true;
   if (error instanceof MachineOfflineError || error instanceof MachinePausedError) return false;
   const runner =
     error instanceof MachineRequestError
