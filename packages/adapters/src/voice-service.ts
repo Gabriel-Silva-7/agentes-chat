@@ -146,6 +146,8 @@ export type MediaResponse =
 export type MediaInput = {
   identity: string;
   name: string;
+  /** A person's app language, sent with their `open`: they are heard and answered in it. An older service ignores it. */
+  locale?: string;
   publish: { audio: boolean; video: boolean; screen: boolean };
   request: MediaRequest;
 };
