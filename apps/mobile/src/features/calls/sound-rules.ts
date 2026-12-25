@@ -9,13 +9,15 @@ export const isConnected = (kind: SoundKind) => kind === "headset" || kind === "
 const connectedOf = (sound: Sound): SoundKind | undefined =>
   (["bluetooth", "headset"] as const).find((kind) => sound.outputs.some((o) => o.kind === kind));
 
+/** How a call was joined: its ring answered, a person or an agent called, or from its conversation. */
+export type CallFrom = "ring" | "direct" | "channel";
+
 /**
  * Whether a call starts on the loudspeaker rather than at the ear, with nothing connected: what is connected comes
  * before both. A ring answered or a person called is held to the ear, as any phone call. A channel's call is joined
  * from its page, the phone in the hand, and a tablet is held to no ear.
  */
-export const startsOnSpeaker = (call: { from: "ring" | "direct" | "channel"; tablet: boolean }) =>
-  call.tablet || call.from === "channel";
+export const startsOnSpeaker = (call: { from: CallFrom; tablet: boolean }) => call.tablet || call.from === "channel";
 
 /** What the loudspeaker turned off goes to. */
 export const offSpeaker = (sound: Sound): SoundKind => connectedOf(sound) ?? "earpiece";

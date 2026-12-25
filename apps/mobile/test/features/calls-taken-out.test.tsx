@@ -10,11 +10,6 @@ import { ORG_ID, settle, show, until, words } from "../render";
  * core refusing its next step: only the phone's WebRTC and the server are stand-ins.
  */
 
-mock.module("../../src/features/calls/audio-route", () => ({
-  startCallAudioSession: async () => undefined,
-  stopCallAudioSession: async () => undefined,
-  routeToSpeaker: async () => undefined,
-}));
 mock.module("../../src/features/calls/call-service", () => ({
   startCallService: () => undefined,
   stopCallService: () => undefined,
@@ -39,6 +34,16 @@ mock.module("@livekit/react-native-webrtc", () => ({
   MediaStream: class {},
   mediaDevices: {
     getUserMedia: async () => ({ getAudioTracks: () => [{ id: "my-mic", kind: "audio", enabled: true, stop() {} }] }),
+  },
+}));
+mock.module(require.resolve("@livekit/react-native"), () => ({
+  AndroidAudioTypePresets: { communication: {} },
+  setupIOSAudioManagement: () => undefined,
+  AudioSession: {
+    configureAudio: async () => undefined,
+    setAppleAudioConfiguration: async () => undefined,
+    startAudioSession: async () => undefined,
+    stopAudioSession: async () => undefined,
   },
 }));
 let api: CallsApi;

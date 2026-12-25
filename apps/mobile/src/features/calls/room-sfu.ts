@@ -23,7 +23,7 @@ import { sameSet } from "@agenteschat/client/lib/sets";
 import { MediaStream, mediaDevices, RTCPeerConnection, registerGlobals } from "@livekit/react-native-webrtc";
 import { AppState } from "react-native";
 import { followAppActive, INACTIVE_GRACE_MS } from "@/lib/useAppActive";
-import { routeToSpeaker, startCallAudioSession, stopCallAudioSession } from "./audio-route";
+import { startCallAudioSession, stopCallAudioSession } from "./audio-route";
 import {
   callEndedIn,
   callIsOver,
@@ -51,8 +51,6 @@ import type { CallJoin, CallMediaList, Layer, MediaRequest, MediaResponse, SfuJo
  */
 
 registerGlobals();
-
-export { stopCallAudioSession };
 
 export interface RoomHandlers {
   onMembers: (members: RoomMember[]) => void;
@@ -86,7 +84,6 @@ export interface RoomControl {
   setCamera(on: boolean): Promise<void>;
   /** The camera it uses: switched at once while it is on, and the one it turns on with next. */
   setFacing(facing: CameraFacing): Promise<void>;
-  setSpeaker(on: boolean): Promise<void>;
   /** A person's camera (or this phone's own), or the screen they share. */
   videoOf(identity: string, name?: VideoName): VideoSource | null;
   /** A view shows this person's camera at `width`, or their screen; the returned function says it no longer does. */
@@ -501,7 +498,6 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
       facing = next;
       await camera?.applyConstraints({ facingMode: next });
     },
-    setSpeaker: routeToSpeaker,
     videoOf: (identity, name = "camera") => {
       const track = identity === o.me ? camera : (remote.get(`${identity}/${name}`) ?? null);
       return track ? { streamURL: streamURL(track) } : null;

@@ -1,5 +1,6 @@
 import type { CallMediaList, CallTrack, CallView, MediaRequest, MediaResponse, Sdp } from "@agenteschat/client";
 import type { RTCPeerConnection } from "@livekit/react-native-webrtc";
+import * as Network from "expo-network";
 import { serverUrl } from "@/lib/server";
 import { ADA_ID, ORG_ID } from "../../web/test/fake-api";
 import { current } from "./world";
@@ -12,7 +13,8 @@ import { DM_ADA_ID, NORTH_ID } from "./worlds";
  * A call's id is its script, words with `_` between: its workspace (`acme`, `north`), its conversation's id, then
  * `ada` and `joao` (who is in it), `rings` (it rings me: its link with `?answer=1` joins it), `thinks` (Ada, all the
  * time), `ends20` (it ends 20 s after I came in), `lost20` (from then on nothing answers) and `adds20` (the app goes on
- * to add an account). Each request is one line of the log: `[call] <what> <ms since I came in> <place it was sent as>`.
+ * to add an account). Off the network nothing answers either. Each request is one line of the log:
+ * `[call] <what> <ms since I came in> <place it was sent as>`.
  */
 const ORGS: Record<string, string> = { acme: ORG_ID, north: NORTH_ID };
 
@@ -160,6 +162,7 @@ async function media(callId: string, req: MediaRequest): Promise<MediaResponse> 
       await live.far?.setRemoteDescription(req.answer);
       return { op: "answer" };
     case "state":
+      console.log(`[call] mic ${req.mic ? "on" : "off"}`);
       if (wordsOf(callId).includes("thinks")) {
         const events = [{ from: `a:${ADA_ID}`, kind: "activity", activity: "thinking" }];
         tell(callId, { type: "call.room", callId, events }, "me");
@@ -203,7 +206,8 @@ export async function callAnswer(input: string, init: RequestInit = {}, place = 
     console.log(`[call] astray ${step}`);
     return refuse(404, "call.not_found");
   }
-  if (live.over === "lost") throw new TypeError("Network request failed");
+  const offline = (await Network.getNetworkStateAsync()).isConnected === false;
+  if (live.over === "lost" || offline) throw new TypeError("Network request failed");
   if (step === "get") return json(viewOf(callId));
   if (live.over) return refuse(409, "call.ended");
   if (req) return json(await media(callId, req));

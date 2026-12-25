@@ -4,37 +4,54 @@ import ExpoModulesCore
 import UIKit
 
 /// Where a call's sound can go and where it is, as the system says (`sound`, and `onSound` while something listens),
-/// the screen that goes dark at the ear (`nearEar`), and the system's own list of outputs (`pickOutput`).
+/// whether another call has the phone (`otherCall`, and `onOtherCall`), the screen that goes dark at the ear (`nearEar`),
+/// and the system's own list of outputs (`pickOutput`).
 public class CallAudioModule: Module {
   private var routeChanges: NSObjectProtocol?
+  private var interruptions: [NSObjectProtocol] = []
+  /// The system took the app's audio: for a phone call, from its ring on, or shortly for an alarm or Siri.
+  private var interrupted = false
   private var picker: AVRoutePickerView?
 
   public func definition() -> ModuleDefinition {
     Name("CallAudio")
 
-    Events("onSound")
+    Events("onSound", "onOtherCall")
 
-    OnStartObserving {
+    OnStartObserving("onSound") {
       self.unwatch()
       self.routeChanges = NotificationCenter.default.addObserver(
         forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil
       ) { [weak self] _ in
-        guard let self else { return }
+        guard let self, !self.interrupted else { return }
         self.sendEvent("onSound", self.sound())
       }
     }
 
-    OnStopObserving {
+    OnStopObserving("onSound") {
       self.unwatch()
+    }
+
+    OnStartObserving("onOtherCall") {
+      self.watchCalls()
+    }
+
+    OnStopObserving("onOtherCall") {
+      self.unwatchCalls()
     }
 
     OnDestroy {
       self.unwatch()
+      self.unwatchCalls()
       self.nearEar(false)
     }
 
     Function("sound") { () -> [String: Any] in
       return self.sound()
+    }
+
+    Function("otherCall") { () -> Bool in
+      return self.interrupted
     }
 
     Function("nearEar") { (on: Bool) -> Void in
@@ -51,6 +68,35 @@ public class CallAudioModule: Module {
       NotificationCenter.default.removeObserver(routeChanges)
     }
     routeChanges = nil
+  }
+
+  private func watchCalls() {
+    unwatchCalls()
+    let center = NotificationCenter.default
+    interruptions = [
+      center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+        guard let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt else { return }
+        self?.interrupt(type == AVAudioSession.InterruptionType.began.rawValue)
+      },
+      // The system may never say that it ended. In front again, the app gets its audio back, unless it is still taken.
+      center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+        guard let self, self.interrupted, (try? AVAudioSession.sharedInstance().setActive(true)) != nil else { return }
+        self.interrupt(false)
+      },
+    ]
+  }
+
+  private func interrupt(_ on: Bool) {
+    if on == interrupted { return }
+    interrupted = on
+    sendEvent("onOtherCall", ["on": on])
+    if !on { sendEvent("onSound", sound()) }
+  }
+
+  private func unwatchCalls() {
+    for one in interruptions { NotificationCenter.default.removeObserver(one) }
+    interruptions = []
+    interrupted = false
   }
 
   private func nearEar(_ on: Bool) {

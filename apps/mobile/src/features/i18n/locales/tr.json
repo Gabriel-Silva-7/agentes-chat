@@ -3385,7 +3385,7 @@
     "you": "Sen",
     "speaking": "{{name}} konuşuyor",
     "thinking": "{{name}} düşünüyor",
-    "otherCall": "Başka bir aramadasınız",
+    "otherCall": "Başka bir aramadasın",
     "chip": {
       "thinking": "Düşünüyor",
       "working": "Çalışıyor",

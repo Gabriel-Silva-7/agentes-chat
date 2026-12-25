@@ -37,5 +37,5 @@ export async function answerLocked(
   const { call, join } = found;
   const meId = placeAccounts()[place]?.id ?? push.user ?? "";
   const { channelId, guest } = call;
-  await joinCall({ place, calls, orgId, callId, channelId, meId, join, guest, micAllowed: true });
+  await joinCall({ place, calls, orgId, callId, channelId, meId, join, guest, from: "ring", micAllowed: true });
 }

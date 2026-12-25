@@ -28,8 +28,10 @@ let chosen = false;
 let atCall = { running: false, camera: false, fullScreen: false };
 let sensorOn = false;
 let unwatch: (() => void) | null = null;
+/** The call's audio session is on: with none there is no ear to be at, and nothing to stop. */
+let up = false;
 const listeners = new Set<() => void>();
-const subscribe = (l: () => void) => {
+export const watchSound = (l: () => void) => {
   listeners.add(l);
   return () => {
     listeners.delete(l);
@@ -37,7 +39,10 @@ const subscribe = (l: () => void) => {
 };
 export const soundNow = () => sound;
 /** Where the call's sound can go and where it is: what the phone says, never what was pressed. */
-export const useSound = () => useSyncExternalStore(subscribe, soundNow, soundNow);
+export const useSound = () => useSyncExternalStore(watchSound, soundNow, soundNow);
+/** A tablet has nothing to hold to the ear. With headphones on a wire in, Android has no earpiece to name either. */
+export const phoneHasEar = () =>
+  (phoneSound() ?? sound).outputs.some(({ kind }) => kind === "earpiece" || kind === "headset");
 
 function setSound(next: Sound) {
   sound = next;
@@ -46,7 +51,7 @@ function setSound(next: Sound) {
 }
 
 function turnSensor() {
-  const on = nearEar(atCall, sound.now);
+  const on = up && nearEar(atCall, sound.now);
   if (on === sensorOn) return;
   sensorOn = on;
   setNearEar(on);
@@ -158,19 +163,25 @@ export async function startCallAudioSession({
   await AudioSession.configureAudio({
     android: {
       preferredOutputList: kept ? [kept, ...order.filter((kind) => kind !== kept)] : order,
-      audioTypeOptions: AndroidAudioTypePresets.communication,
+      // The person's music pauses for the call and comes back after it.
+      audioTypeOptions: { ...AndroidAudioTypePresets.communication, audioFocusMode: "gainTransient" },
     },
   });
   if (Platform.OS === "ios")
     await appleCallAudio((kept ? kept === "speaker" : loud) && !sound.outputs.some((o) => isConnected(o.kind)));
-  await AudioSession.startAudioSession();
+  // Once a call: an iPhone counts the starts, and would keep the session until as many stops.
+  if (!up) await AudioSession.startAudioSession();
+  up = true;
+  turnSensor();
   allowFeedbackWhileRecording();
 }
 
-/** Any end of the call's audio: the screen that goes dark at the ear is let go with it. */
+/** Any end of the call's audio: the screen that goes dark at the ear is let go with it. Nothing to stop: nothing. */
 export async function stopCallAudioSession() {
-  noteAtCall({ running: false, camera: false, fullScreen: false });
   unwatch?.();
   unwatch = null;
+  if (!up) return;
+  up = false;
+  turnSensor();
   await library().AudioSession.stopAudioSession();
 }

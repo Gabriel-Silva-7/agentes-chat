@@ -11,6 +11,7 @@ mock.module("../../src/lib/call-audio", () => ({
     hear = to;
     return () => undefined;
   },
+  watchOtherCall: () => () => undefined,
   setNearEar: () => undefined,
   playInCall: () => false,
   pickSystemOutput: () => undefined,

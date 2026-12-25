@@ -102,6 +102,8 @@ export function endUnnamedRing(callId: string) {
 /** The rings going on now. */
 export const ringsUp = () => rings.filter((r) => !r.over);
 export const isRinging = (name: RingName) => known(name)?.over === false;
+/** This call rang here just now: joined within its time, it is that ring's answer, whatever ended the ring meanwhile. */
+export const rangHere = (callId: string) => rings.some((r) => r.callId === callId && Date.now() < r.stopAt);
 
 /** The workspace on screen while this phone is in a call, where no ring opens its screen; null out of one. */
 let inCallOn: string | null = null;

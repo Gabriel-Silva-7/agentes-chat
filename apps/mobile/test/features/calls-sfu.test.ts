@@ -17,7 +17,6 @@ mock.module("../../src/features/calls/audio-route", () => ({
     audio.push("start");
   },
   stopCallAudioSession: async () => void audio.push("stop"),
-  routeToSpeaker: async (on: boolean) => void audio.push(on ? "speaker" : "earpiece"),
 }));
 
 class FakeTrack {

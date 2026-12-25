@@ -682,6 +682,17 @@ alone chooses the output (its audio session owns the phone's audio mode), and `m
 sound really is: a button shows that, never what was pressed. The app's own short sounds play as part of the call on
 Android, so at the ear they stay there.
 
+With nothing connected, a ring answered or a person called starts at the ear, a channel's call (joined from its page, the
+phone in the hand) and any call on a tablet on the loudspeaker. My camera or something opened full size takes it from the
+ear to the loudspeaker, unless the person chose where it sounds. At the ear the screen goes dark while something is close
+to it. A call that drops keeps its audio session until it is back or gives up, so the sound never leaves the ear, nor
+does the person's music start, in between.
+
+A phone call answered in the middle puts this one on hold (`CallSession.onHold`): my microphone is off for everyone and
+no voice or sound of this call plays, until the phone call ends and all is as it was. Android's own audio mode says it
+(asked every second before version 12, which tells nobody of a change). An iPhone says only that something took the
+audio, so there a ringing phone, an alarm or Siri holds the call too, for as long as they sound.
+
 **Realtime.** A call's roster goes only on its conversation's topic (`call.started`, `call.updated`, `call.ended`),
 where every subscriber passed the access check; rings on the callee's own topics; and the sidebar's lists hear an
 id-free `calls.changed`.

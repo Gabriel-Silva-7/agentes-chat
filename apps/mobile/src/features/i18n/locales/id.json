@@ -3240,7 +3240,7 @@
     "you": "Anda",
     "speaking": "{{name}} sedang berbicara",
     "thinking": "{{name}} sedang berpikir",
-    "otherCall": "Kamu sedang di panggilan lain",
+    "otherCall": "Anda sedang di panggilan lain",
     "chip": {
       "thinking": "Berpikir",
       "working": "Bekerja",
