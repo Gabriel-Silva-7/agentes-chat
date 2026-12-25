@@ -17845,6 +17845,8 @@
       "accountStart": "Komputer tidak bisa memulai proses masuk. Pastikan komputer menyala dan coba lagi.",
       "accountInUse": "Akun itu sudah berpikir untuk agen lain.",
       "noAiYet": "Belum ada AI yang terhubung.",
+      "noSummaryAi": "Untuk merangkum chat, perlu kunci API. Admin bisa menambahkannya di pengaturan ruang kerja.",
+      "nothingToSumUp": "Tidak ada yang bisa dirangkum di sini.",
       "filePurged": "File ini dihapus lebih dari 30 hari lalu dan tidak bisa kembali.",
       "looksSecret": "Itu terlihat seperti kata sandi atau kunci, dan semua orang di sini akan melihatnya. Minta agen untuk memintanya secara pribadi saja.",
       "blockSpec": "Blok ini punya kesalahan di bagian atau rumusnya, jadi tidak bisa ditampilkan. Perbaiki lalu coba lagi.",

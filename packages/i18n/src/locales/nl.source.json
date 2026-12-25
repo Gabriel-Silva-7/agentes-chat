@@ -44985,6 +44985,12 @@
   "errors.said.noAiYet": {
     "value": "There's still no AI connected."
   },
+  "errors.said.noSummaryAi": {
+    "value": "Summing up chats needs an API key. An admin can add one in the workspace settings."
+  },
+  "errors.said.nothingToSumUp": {
+    "value": "There's nothing to sum up here."
+  },
   "errors.said.filePurged": {
     "value": "This file was deleted more than 30 days ago and can't come back."
   },

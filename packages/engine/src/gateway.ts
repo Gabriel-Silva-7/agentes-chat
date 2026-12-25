@@ -228,6 +228,8 @@ export interface OrgCall {
   effort?: ModelRequest["effort"];
   /** Agent the call is about, if any (recorded, not billed to its budget). */
   agentId?: string | null;
+  /** The person who asked for the call, whose monthly limit it counts toward (ADR 0141); absent: nobody's. */
+  personId?: string;
   runId?: string;
   signal?: AbortSignal;
   /** The text as it streams (a call's spoken answer starts speaking before it ends). */
@@ -1830,7 +1832,11 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     /** A call for the organization (router, summaries). Not streamed to anyone; no agent budget. */
     async complete(call: OrgCall): Promise<GatewayResult> {
       await assertCanWork(db, call.orgId);
-      const { server } = call;
+      const { server, personId } = call;
+      if (personId) await assertPersonUnderLimit(db, call.orgId, personId, now());
+      const countForPerson = async (amountNanoUsd: number) => {
+        if (personId) await addPersonSpend(db, { orgId: call.orgId, personId, amountNanoUsd, at: now() });
+      };
       const model = server ? customModelId(SERVER_CREDENTIAL, server.model) : call.model;
       const providerId = server ? "custom" : await providerOf(call.orgId, model);
       if (!providerId) throw unknownModel(model);
@@ -1856,6 +1862,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       const base = {
         orgId: call.orgId,
         agentId: call.agentId ?? null,
+        personId,
         kind: call.kind,
         runId: call.runId,
         credentialId: key.credentialId,
@@ -1877,7 +1884,10 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         );
       } catch (error) {
         const usage = error instanceof ProviderError ? await partialUsage(error, provider, request, key) : null;
-        if (usage) await recordUsage(db, { ...base, model, usage, reportedCost: priced(usage), partial: true });
+        if (usage) {
+          const cut = await recordUsage(db, { ...base, model, usage, reportedCost: priced(usage), partial: true });
+          await countForPerson(cut.cost);
+        }
         throw masked(error, label(providerId), key);
       }
       const record = await recordUsage(db, {
@@ -1887,6 +1897,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         reportedCost: priced(result.usage) ?? result.costNanoUsd,
         partial: false,
       });
+      await countForPerson(record.cost);
       return { ...result, usageRecordId: record.id, costNanoUsd: record.cost, maxTokens: request.maxTokens };
     },
   };

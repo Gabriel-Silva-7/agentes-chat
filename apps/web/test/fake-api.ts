@@ -4736,6 +4736,10 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       correct: async (orgId, messageId, body) => {
         log("chat.correct", orgId, messageId, body);
       },
+      summary: async (orgId, channelId, threadId) => {
+        log("chat.summary", orgId, channelId, threadId);
+        return { text: "", agentId: null };
+      },
       answerNow: async (orgId, messageId) => {
         log("chat.answerNow", orgId, messageId);
         if (state.answerNowError) throw state.answerNowError;

@@ -18,7 +18,7 @@ import {
   MISSION_ASK_NUDGE,
   type RunReturn,
 } from "./follow-through";
-import { cutText, cutTextEnd, hasOtherScript, mostlyOtherScript, writtenLanguage } from "./format";
+import { cutText, cutTextEnd, hasOtherScript, languageName, mostlyOtherScript, writtenLanguage } from "./format";
 import { type Judge, JudgeBudgetError, type JudgeQuestion } from "./judge";
 import { isSelfWake, type NoticeKind, selfWakeSql } from "./notices";
 import { notifyRunFailed } from "./notification-producers";
@@ -489,8 +489,6 @@ export const NUDGE_LANGUAGE_LINE =
 export const withLanguageLine = (nudge: string, system: readonly SystemBlock[]) =>
   `${nudge}\n\n${(system as readonly ContextBlock[]).find((b) => b.language)?.text ?? NUDGE_LANGUAGE_LINE}`;
 
-const LANGUAGE_NAMES = new Intl.DisplayNames(["en"], { type: "language" });
-
 /** A request that names English ("em inglês", "in English"): a reply in English is what it asks for. */
 const NAMES_ENGLISH = /\b(?:ingl[eêé]s|english|anglais|englisch|inglese)\b/i;
 
@@ -499,7 +497,7 @@ const NAMES_ENGLISH = /\b(?:ingl[eêé]s|english|anglais|englisch|inglese)\b/i;
  * wrote there yet and its instructions are in another one (`languageHold`): not posted, written again in theirs.
  */
 export function languageNudge(language: string, from: "people" | "instructions") {
-  const name = LANGUAGE_NAMES.of(language) ?? language;
+  const name = languageName(language);
   const theirs =
     from === "people" ? `people here write in ${name}` : `nobody wrote here yet and your instructions are in ${name}`;
   return `Not posted yet: nobody has seen your reply above. It is in English, but ${theirs}: write it again whole in ${name}, with ids, code, names and quotes as they are. If they asked for English, or your instructions say to write in it, end your turn without any text and it is posted as it is.`;
@@ -507,7 +505,7 @@ export function languageNudge(language: string, from: "people" | "instructions")
 
 /** What a run reads, once, when its reply is mostly in a script the person doesn't write in (`otherScriptHold`). */
 export const otherScriptNudge = (language: string | null) => {
-  const theirs = language ? (LANGUAGE_NAMES.of(language) ?? language) : null;
+  const theirs = language ? languageName(language) : null;
   return `Not posted yet: nobody has seen your reply above. It is in a language the person doesn't write in here: write it again whole in ${theirs ?? "the language they write in"}, with ids, code, names and quotes as they are. If they asked for the language it is in, or a rule of theirs or your instructions say to write in it, end your turn without any text and it is posted as it is.`;
 };
 

@@ -13,7 +13,7 @@ A paying workspace with 15 people asked to see what each person does with the ag
 
 ### 1. The person behind each call
 
-- `usage_records.person_id` (nullable, no foreign key: the history outlives a member who left; index on `(org_id, person_id, created_at)`) is a snapshot of the person behind the run at call time: `accountablePerson(runAuthority(run))`, the person who asked, else a routine's creator. Nobody for an agent's own work, the router, embeddings and summaries.
+- `usage_records.person_id` (nullable, no foreign key: the history outlives a member who left; index on `(org_id, person_id, created_at)`) is a snapshot of the person behind the run at call time: `accountablePerson(runAuthority(run))`, the person who asked, else a routine's creator. Nobody for an agent's own work, the router, embeddings and summaries. *Amended 2026-12-25:* a summary a person asks for themselves (ADR 0017, addendum of the same day) counts for them (`OrgCall.personId`), as the agent's answer to the same question would.
 - The executor works it out once per turn and passes it to the brain (`BrainTurn.personId`): the model brain hands it to the gateway (`GatewayCall.personId`), a plan brain's turns record it with their tokens (`recordPlanUsage`).
 - The team's right hand (ADR 0137) counts for nobody: it is the product's own help, onboarding first.
 

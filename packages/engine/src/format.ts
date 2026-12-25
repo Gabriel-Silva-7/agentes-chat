@@ -272,6 +272,11 @@ export function trimEdges(text: string, strip: (c: string) => boolean, edges: "b
   return text.slice(start, end);
 }
 
+const LANGUAGE_NAMES = new Intl.DisplayNames(["en"], { type: "language" });
+
+/** A language's name in English, for a prompt (`pt-BR` → "Brazilian Portuguese"); its code when it has none. */
+export const languageName = (code: string) => LANGUAGE_NAMES.of(code) ?? code;
+
 export const cutTextEnd = (text: string, max: number) =>
   text.slice(Math.max(0, text.length - max)).replace(/^[\uDC00-\uDFFF]/, "");
 

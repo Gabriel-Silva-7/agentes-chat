@@ -19028,6 +19028,8 @@
       "accountStart": "La computadora no pudo iniciar el inicio de sesión. Revisa que esté encendida e inténtalo de nuevo.",
       "accountInUse": "Esa cuenta ya piensa para otro agente.",
       "noAiYet": "Todavía no hay IA conectada.",
+      "noSummaryAi": "Para resumir chats hace falta una clave de API. Un admin puede agregarla en la configuración del espacio de trabajo.",
+      "nothingToSumUp": "No hay nada que resumir aquí.",
       "filePurged": "Este archivo se borró hace más de 30 días y no puede volver.",
       "looksSecret": "Eso parece una contraseña o una clave, y todos aquí la verían. Mejor pide al agente que te la pida en privado.",
       "blockSpec": "Este bloque tiene un error en sus partes o fórmulas, así que no se puede mostrar. Corrígelo e inténtalo de nuevo.",

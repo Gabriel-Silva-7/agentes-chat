@@ -1485,6 +1485,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       correct: async (orgId, messageId, body) => {
         await request<unknown>(`${org(orgId)}/messages/${enc(messageId)}/correction`, { json: { body } });
       },
+      summary: (orgId, channelId, threadId) =>
+        request<{ text: string; agentId: string | null }>(`${org(orgId)}/channels/${enc(channelId)}/summary`, {
+          json: { threadId },
+        }),
       answerNow: (orgId, messageId) =>
         request<{ runs: { agentId: string; runId: string }[] }>(`${org(orgId)}/messages/${enc(messageId)}/answer-now`, {
           json: {},

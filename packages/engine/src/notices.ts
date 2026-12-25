@@ -1,5 +1,6 @@
 import { type SQL, schema, sql } from "@agenteschat/db";
 import type { CallMissedLine } from "./calls/types";
+import { oneLine } from "./mail/text";
 import { neutralizeUntrusted, quotedUntrusted, untrustedBlock } from "./untrusted";
 
 /**
@@ -261,6 +262,13 @@ const noticeOf = (meta: Record<string, unknown> | null | undefined) => {
   const n = meta?.notice as Partial<Notice> | undefined;
   if (!n || typeof n !== "object" || typeof n.kind !== "string" || typeof n.text !== "string") return null;
   return n as Notice;
+};
+
+/** Who said a notice's words, when not the agent it was written for, under whose name it is stored (`deliverNotice`). */
+export const noticeWriter = (meta: Record<string, unknown> | null | undefined): string | null => {
+  const n = noticeOf(meta);
+  if (n?.kind === "github_event") return `${oneLine(n.refs?.who ?? "someone")} on GitHub`;
+  return n?.kind === "consult_reply" || n?.kind === "agent_note" ? (n.from ?? "another agent") : null;
 };
 
 /** The call a message asked out loud in (`call_ask`, `calls/bridge.ts`), and who asked; null for any other message. */

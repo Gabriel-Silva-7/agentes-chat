@@ -854,6 +854,8 @@ const KNOWN = {
   "account.begin_failed": "errors.said.accountStart",
   "account.in_use": "errors.said.accountInUse",
   "ai.still_missing": "errors.said.noAiYet",
+  "summary.no_model": "errors.said.noSummaryAi",
+  "summary.nothing": "errors.said.nothingToSumUp",
   "artifact.purged": "errors.said.filePurged",
   "block.secret": "errors.said.looksSecret",
   "block.spec": "errors.said.blockSpec",

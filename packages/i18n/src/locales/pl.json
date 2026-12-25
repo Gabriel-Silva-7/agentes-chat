@@ -19766,6 +19766,8 @@
       "accountStart": "Komputer nie mógł rozpocząć logowania. Sprawdź, czy jest włączony, i spróbuj ponownie.",
       "accountInUse": "To konto myśli już dla innego agenta.",
       "noAiYet": "Nadal nie ma połączonej AI.",
+      "noSummaryAi": "Do podsumowywania czatów potrzebny jest klucz API. Administrator może go dodać w ustawieniach przestrzeni roboczej.",
+      "nothingToSumUp": "Nie ma tu nic do podsumowania.",
       "filePurged": "Ten plik usunięto ponad 30 dni temu i nie może wrócić.",
       "looksSecret": "To wygląda na hasło lub klucz, a wszyscy tutaj by to zobaczyli. Lepiej poproś agenta, żeby poprosił o to prywatnie.",
       "blockSpec": "Ten blok ma błąd w częściach lub formułach, więc nie można go pokazać. Popraw go i spróbuj ponownie.",

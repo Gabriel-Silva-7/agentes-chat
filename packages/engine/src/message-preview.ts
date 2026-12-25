@@ -62,6 +62,12 @@ export const readableBody = (body: string, meta: Record<string, unknown> | null 
   return notice.kind === "consult_reply" && typeof notice.refs?.answer === "string" ? notice.refs.answer : "";
 };
 
+/** The names of the files on a message (`meta.artifacts`), in order. */
+export const fileNamesOf = (meta: Record<string, unknown> | null | undefined): string[] =>
+  (Array.isArray(meta?.artifacts) ? (meta.artifacts as { title?: unknown }[]) : []).flatMap((f) =>
+    typeof f?.title === "string" ? [f.title] : [],
+  );
+
 /** What a GitHub event's line says (`chat.notice.github.*`): the refs the apps word it by. */
 const GITHUB_LINE_REFS = ["event", "item", "state", "who", "number", "repo", "agent", "asker", "answerFor"] as const;
 

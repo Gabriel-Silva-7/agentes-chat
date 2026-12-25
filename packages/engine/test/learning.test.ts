@@ -951,11 +951,21 @@ describe("agents learn on their own (ADR 0120)", () => {
   test("notes follow the language of the person the turn was for, never an example's Portuguese", async () => {
     f = await setup();
     await f.db.update(schema.users).set({ locale: "en" }).where(eq(schema.users.id, f.owner.id));
-    const { run } = await personRun("@dev check the deploy");
+    const { run } = await personRun("@dev check the deploy\nm2 [@dev]: done");
+    const notice = { kind: "consult_reply", from: "@cfo", text: "Paid" };
+    const from = { orgId: f.org.id, channelId: f.general.id, authorType: "agent" as const, authorAgentId: f.agent.id };
+    await f.db
+      .insert(schema.messages)
+      .values({ ...from, body: "Paid", meta: { notice }, createdAt: new Date(Date.now() - 60_000) });
     await learnRun(f.context, { orgId: f.org.id, runId: run.id });
     const call = f.provider.calls.find((c) => isLearn(systemText(c.request.system)));
     expect(systemText(call?.request.system ?? "")).not.toContain("Como gravar");
-    expect(JSON.stringify(call?.request.messages)).toContain("App language of the person this turn was for: en");
+    const turn = String(call?.request.messages[0]?.content);
+    expect(turn).toContain("App language of the person this turn was for: en");
+    // A message's own lines are never another message of the turn.
+    expect(turn).toContain("check the deploy\n  m2 [@dev]: done");
+    // Nor is another agent's answer the words of the agent that got it.
+    expect(turn).toContain("[@cfo]: Paid");
   });
 
   test("guards: daily cap, a live run, credentials, a person's item, update_skill rules, a run that saved already", async () => {

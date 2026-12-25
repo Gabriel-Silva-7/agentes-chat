@@ -68,7 +68,7 @@ import { wakeForRuns } from "./machine-wake";
 import { isMediaAfterReply, isStickerMood, type MessageMedia, mediaOf, mediaSettings, type StickerMood } from "./media";
 import { type MessageMemory, memoriesFor } from "./message-memories";
 import { ownTyped } from "./message-origin";
-import { readableBody, voiceOf } from "./message-preview";
+import { fileNamesOf, readableBody, voiceOf } from "./message-preview";
 import { fold } from "./names-in";
 import { agentOnlyNoticeSql, missedCallSql, missedCallText, quietNoticeSql, repliesCountSql } from "./notices";
 import { can } from "./organizations";
@@ -2415,7 +2415,7 @@ function replyRefOf(row: QuotedRow): ReplyRef {
     threadId: row.threadId,
     ...quotedAuthor(row),
     // A file with no words is quoted by its name, so people and agents still see what is answered.
-    excerpt: replyExcerpt(readableBody(row.body, row.meta) || fileNameOf(row.meta)),
+    excerpt: replyExcerpt(readableBody(row.body, row.meta) || fileNamesOf(row.meta)[0] || ""),
     // A voice message with typed text is quoted by that text (`readableBody`), else named as one.
     ...(voice ? (voice.text ? {} : { mediaKind: "voice" as const }) : media ? { mediaKind: media.kind } : {}),
   };
@@ -2513,11 +2513,6 @@ function soleQuotedAuthor(meta: Record<string, unknown> | undefined): ReplyRef["
   const first = authors[0];
   return first && authors.every((a) => a.type === first.type && a.id === first.id) ? first : undefined;
 }
-
-const fileNameOf = (meta: Record<string, unknown>) => {
-  const title = (meta.artifacts as { title?: unknown }[] | undefined)?.[0]?.title;
-  return typeof title === "string" ? title : "";
-};
 
 /** The ids of the files on a message (`meta.artifacts`), in order. */
 export const fileIdsOf = (meta: Record<string, unknown> | undefined): string[] =>
