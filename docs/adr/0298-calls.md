@@ -89,19 +89,24 @@ quieter, no sound, their own sound, no vibration). What they chose to hide on a 
 ring reads it: hidden there, it never shows in full. `calls` stays, for servers that push again and again. In front, the
 app's ring screen sounds instead, and each side gives the ring to the other as the app comes and goes. Decline ends it
 on the phone at once, then runs the app's code with no screen, on the push's own server and account, until the server
-takes it or the ring's time is up; an Answer on a locked phone is tried again as long. Over the lock screen go two
+takes it or the ring's time is up; an Answer on a locked phone is tried again as long, and one given up before its call
+began is told by the same task: a seat it asked for is given back, a ring still going is declined. Over the lock screen go two
 activities alone: the ring's, and `LockedCallActivity`, a root with the answered call and nothing else. The app's own
 activity never does, so Android keeps the rest behind the lock. React Native isn't told of the locked call's activity,
 so the app behind it stays in the background: it marks nothing read, opens no socket, shows no dialog there, and loses
 none of its open sheets as the call ends. The ring over the lock screen is the open app's ring screen (`RingPage`) drawn
 again in Android's views (`RingScene`), as none of the app's code runs yet: the same sky, face, sizes and icons. What it
 can't work out there the app saves ahead beside the push faces: an agent's drawings, as numbers for the drawer the app's
-faces use, and the app's own light or dark. The answered call keeps that sky, face and name, and the app's code draws
-only what is under them. Full screen needs `USE_FULL_SCREEN_INTENT`, which Google Play wants declared:
-`RINGS_FULL_SCREEN` in `app.config.ts` gives it to the preview app only. Android throws at a call style from an app that
-doesn't ask for it, so there the ring is a plain notification with the same two buttons. The release that brings this
-sets `ANDROID_RINGS_ALONE_SINCE` to its own Android version (`apps/mobile/versions.json`), in the server released with
-it.
+faces use, the app's own light or dark, and its words in its language. Why an agent calls shows there only where the
+phone lets notifications show what they say on the lock screen. The answered call keeps that sky, face and name, and the
+app's code draws only what is under them: what happens to the call, or its clock, or that the caller speaks or thinks,
+the workspace and how many are in it, never who. Once the phone is unlocked with that page in front, and the call
+connected, the app's own page of the call takes over; behind (Home, Back), nothing comes up. The open app is told that a
+call records on its connection, which the lock closes: there the call is asked every 10 s. Full screen needs
+`USE_FULL_SCREEN_INTENT`, which Google Play wants declared: `RINGS_FULL_SCREEN` in `app.config.ts` gives it to the
+preview app only. Android throws at a call style from an app that doesn't ask for it, so there the ring is a plain
+notification with the same two buttons. The release that brings this sets `ANDROID_RINGS_ALONE_SINCE` to its own Android
+version (`apps/mobile/versions.json`), in the server released with it.
 
 **The phone's call is its own, not a screen's** (`apps/mobile/src/features/calls/session.ts`). It carries the server and
 account it was joined as, its workspace and its name; its requests go there with that session, and it has a live

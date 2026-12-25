@@ -33,7 +33,8 @@ export function SoundControl({ disabled = false }: { disabled?: boolean }) {
   };
   const nameOf = (kind: SoundKind) => outputs.find((o) => o.kind === kind)?.name ?? words[kind];
   const listed = (Object.keys(ICON) as SoundKind[]).filter((kind) => outputs.some((o) => o.kind === kind));
-  const loud = now === "speaker";
+  // Off while the call connects: where it will sound isn't known yet.
+  const loud = now === "speaker" && !disabled;
   if (!outputs.some((o) => isConnected(o.kind)))
     return outputs.length < 2 ? null : (
       <RoundControl

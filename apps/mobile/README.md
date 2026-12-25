@@ -52,8 +52,8 @@ The preview app (never production's, whose build leaves the code out) rings the 
 Firebase's push. Open it in the phone's browser, or `adb shell am start -a android.intent.action.VIEW -d '<link>'`:
 
 - `agentesring://start?after=8`: a ring in 8 seconds, time to lock the phone or leave the app. Also `name`,
-  `workspace`, `kind=agent`, `seconds` (how long it rings), and `org` and `call` (the ids of a call going on, which
-  Answer then joins and Decline refuses; made-up ones otherwise).
+  `workspace`, `kind=agent`, `reason` (why it calls), `seconds` (how long it rings), and `org` and `call` (the ids of a
+  call going on, which Answer then joins and Decline refuses; made-up ones otherwise).
 - `agentesring://over?after=3`: that ring was answered elsewhere.
 - `agentesring://miss?after=3`: that ring was missed.
 

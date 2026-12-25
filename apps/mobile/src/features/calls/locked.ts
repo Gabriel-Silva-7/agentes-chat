@@ -1,15 +1,16 @@
 import { answerWithin } from "@agenteschat/client/lib/errors";
 import { placeAccounts, placeOfPush } from "@/lib/server";
 import { callsAt } from "./api";
-import { type readRing, sleep, whileItRings } from "./decline";
+import { type readRing, seatsAsked, sleep, whileItRings } from "./decline";
 import { JOIN_LIMIT_MS } from "./logic";
+import { isCapturing, liveRecordingOf } from "./recording";
 import { endRing } from "./rings";
-import { callLeft, callNow, joinCall } from "./session";
+import { callLeft, callNow, forgetCall, joinCall, leaveCall } from "./session";
 
 /**
  * Joins the call of a ring answered over the lock screen, by its id, on the server and as the account its push names,
- * whichever the app itself is on. No answer from the server is tried again while the ring lasts, until `left`: the person left
- * its screen. Throws what they are told.
+ * whichever the app itself is on. No answer from the server is tried again while the ring lasts, until `left`: the person
+ * left its screen, and `declineRing` tells the server. Throws what they are told.
  */
 export async function answerLocked(
   push: ReturnType<typeof readRing>,
@@ -29,13 +30,50 @@ export async function answerLocked(
     async () => {
       if (left()) return null;
       const call = await answerWithin(calls.get(orgId, callId), JOIN_LIMIT_MS);
-      return { call, join: await answerWithin(calls.token(orgId, callId), JOIN_LIMIT_MS) };
+      if (left()) return null;
+      const seat = calls.token(orgId, callId);
+      seatsAsked.set(callId, seat);
+      return { call, join: await answerWithin(seat, JOIN_LIMIT_MS) };
     },
     wait,
   );
   if (!found || left()) return;
+  // The call this phone is in goes first: Leave may be pressed while the server is told, and the seat is given back.
+  if (callNow()?.callId !== callId) void leaveCall("left");
+  await callLeft();
+  if (left()) return;
+  forgetCall();
+  seatsAsked.delete(callId);
   const { call, join } = found;
   const meId = placeAccounts()[place]?.id ?? push.user ?? "";
   const { channelId, guest } = call;
   await joinCall({ place, calls, orgId, callId, channelId, meId, join, guest, from: "ring", micAllowed: true });
+}
+
+/** How often the call is asked whether it records: the app's own connection, which is told, is away under the lock. */
+export const RECORDING_ASKED_MS = 10_000;
+
+/** Tells since when this call records, or null, at once and as it goes on, until the returned stop. */
+export function watchRecording(push: ReturnType<typeof readRing>, hear: (since: string | null) => void): () => void {
+  const { orgId, callId } = push;
+  const place = placeOfPush(push);
+  if (!orgId || !callId || !place) return () => undefined;
+  const calls = callsAt(place);
+  let stopped = false;
+  let asking = false;
+  const ask = async () => {
+    if (asking) return;
+    asking = true;
+    const call = await answerWithin(calls.get(orgId, callId), JOIN_LIMIT_MS).catch(() => null);
+    asking = false;
+    if (!call || stopped) return;
+    const live = liveRecordingOf(call);
+    hear(isCapturing(live) ? live.startedAt : null);
+  };
+  void ask();
+  const every = setInterval(() => void ask(), RECORDING_ASKED_MS);
+  return () => {
+    stopped = true;
+    clearInterval(every);
+  };
 }

@@ -137,6 +137,19 @@ link 'over?after=1'
 sleep 3
 unlock
 adb shell am force-stop "$pkg"
+# Why it calls, and the same on a phone whose lock screen hides what notifications say.
+for shows in 1 0; do
+  adb shell settings put secure lock_screen_allow_private_notifications "$shows"
+  link 'start?after=6&name=Ada&kind=agent&reason=The%20weekly%20report%20is%20ready.%20It%20needs%20your%20yes%20before%20it%20goes%20to%20the%20whole%20team%20this%20morning'
+  lock
+  sleep 8
+  shot "locked-agent-reason-$shows"
+  link 'over?after=1'
+  sleep 3
+  unlock
+  adb shell am force-stop "$pkg"
+done
+adb shell settings put secure lock_screen_allow_private_notifications 1
 adb shell settings put global transition_animation_scale 0
 link 'start?after=6&name=Ada&kind=agent'
 lock

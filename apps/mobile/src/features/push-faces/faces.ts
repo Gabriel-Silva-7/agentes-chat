@@ -8,7 +8,7 @@ import { type PhotoSource, photoSource } from "@/lib/photo";
 import { keptRegistration, registrationDue } from "@/lib/push-registration";
 import { serverOf } from "@/lib/server-choice";
 import { faceKey, stillFace } from "../live-activity/faces";
-import { keepRing, pushFacesFolder } from "./native";
+import { facesForgotten, keepRing, pushFacesFolder } from "./native";
 import { type OpenWorkspace, saveOtherFaces } from "./others";
 import { agentFaceKey, facesPlan, personFaceKey, type WantedFace } from "./plan";
 import { ringNumbers } from "./ring-frames";
@@ -26,6 +26,9 @@ export const PUSH_FACE_PX = 240;
 
 /** What each face was drawn from, kept beside them. */
 const INDEX = "index.json";
+
+/** The index is kept after so many drawn: an app closed meanwhile goes on from there. */
+const KEPT_EVERY = 5;
 
 /** When the other workspaces' faces were last all saved, and which those were (`writeOtherPushFaces`). */
 const OTHERS = "others.json";
@@ -69,6 +72,7 @@ export async function writeOtherPushFaces(
 }
 
 async function write({ place, agents, people }: PushFacesInput): Promise<void> {
+  const since = facesForgotten();
   const folder = pushFacesFolder();
   if (!folder) return;
   if (!folder.exists) folder.create({ intermediates: true, idempotent: true });
@@ -89,22 +93,35 @@ async function write({ place, agents, people }: PushFacesInput): Promise<void> {
     deleteFile(folder, id);
     delete drawn[id];
   }
+  const keep = () => {
+    try {
+      index.write(JSON.stringify(drawn));
+    } catch {}
+  };
+  let left = KEPT_EVERY;
   for (const { id, key } of plan.draw) {
+    if (facesForgotten() !== since) return;
+    if (left-- === 0) {
+      keep();
+      left = KEPT_EVERY - 1;
+    }
     const look = looks.get(id);
     const photo = photos.get(id);
     // A face is drawn in one go: a turn for the app between two of them.
     if (look) await aTurn();
     const png = look ? agentPng(id, look) : photo ? await personPng(photo) : null;
-    if (!png) continue;
+    // One look that can't be drawn can't be the next time either; a photo may be there then.
+    if (look && !png) drawn[id] = key;
+    if (!png || facesForgotten() !== since) continue;
     try {
       new File(folder, `${id}.png`).write(png);
-      if (look && keepRing) keepRing(id, await ringNumbers(id, look, PixelRatio.get(), aTurn));
       drawn[id] = key;
+      if (!look || !keepRing) continue;
+      const drawings = await ringNumbers(id, look, PixelRatio.get(), aTurn);
+      if (facesForgotten() === since) keepRing(id, drawings);
     } catch {}
   }
-  try {
-    index.write(JSON.stringify(drawn));
-  } catch {}
+  if (facesForgotten() === since) keep();
 }
 
 const aTurn = () => new Promise((next) => setTimeout(next, 0));

@@ -87,6 +87,7 @@ export async function deleteAccount(proof: DeletionProofInput = {}): Promise<Del
     const server = placeKey();
     const next = serverAfter(signedInServers(), server);
     await leaveCallOf(server);
+    await forgetPushFaces();
     await authClient(server)
       .signOut()
       .catch(() => {});

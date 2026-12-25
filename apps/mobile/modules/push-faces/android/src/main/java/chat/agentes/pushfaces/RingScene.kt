@@ -13,6 +13,7 @@ import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.text.Layout
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -51,14 +52,18 @@ internal class RingColors(val night: Boolean) {
 
 /**
  * The open app's ring screen (`RingPage`, src/features/calls/RingPage.tsx) in Android's own views, the same place at the
- * same sizes: the caller in their sky, who they are, Decline and Answer. A change there is made here too.
+ * same sizes: the caller in their sky, who they are, why an agent calls, Decline and Answer. A change there is made here
+ * too.
  *
  * `answered`, it is the ground of the call over the lock screen: the same face and name where they were, with the rest
  * of the ring out of sight but keeping its room, for the app's code to draw the call's own under the name (`onWords`).
+ * That code takes a moment to start in a closed app: until it draws (`drawnOver`), Connecting and Leave (`decline`) are
+ * here, where its own come.
  */
 internal class RingScene(
   context: Context,
   from: Sender,
+  reason: String?,
   private val colors: RingColors,
   private val answered: Boolean,
   private val decline: () -> Unit = {},
@@ -70,10 +75,12 @@ internal class RingScene(
   private val sky: RingSky
   private val face: RingFace
   private val name: TextView
-  private val under: TextView
-  private val place: TextView?
+  private val why: TextView?
+  private val line: TextView?
   private val who: LinearLayout
   private val scroll = ScrollView(context)
+  private val foot = LinearLayout(context)
+  private val connecting = if (answered) CallRings.word(context, "connecting")?.let { words(it, colors.muted) } else null
   private var tight = false
 
   init {
@@ -89,10 +96,13 @@ internal class RingScene(
       rings = !answered,
       colors.ring,
     )
-    val incoming = context.getString(androidx.core.R.string.call_notification_incoming_text)
     name = words(from.name, colors.ink).apply { typeface = Typeface.DEFAULT_BOLD }
-    under = words(incoming, colors.muted)
-    place = from.workspace?.let { words(it, colors.muted) }
+    why = reason?.let { words(it, colors.ink) }?.apply {
+      maxLines = 3
+      ellipsize = TextUtils.TruncateAt.END
+    }
+    // With its reason, where it is only when there is more than one place (`Ring` in CallScreen.tsx).
+    line = if (why != null && from.workspace == null) null else words(CallRings.lineOf(context, from), colors.muted)
     who = LinearLayout(context).apply {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.CENTER
@@ -101,14 +111,22 @@ internal class RingScene(
       setPadding(dp(24), dp(24), dp(24), dp(24))
       addView(face, LinearLayout.LayoutParams(0, 0).apply { setMargins(0, dp(16), 0, dp(32)) })
       addView(name)
-      addView(hidden(under), room(top = 16))
-      place?.let { addView(hidden(it), room(top = 4)) }
+      for (words in listOfNotNull(why, line)) addView(hidden(words), room(top = 16))
     }
     fit()
-    val foot = LinearLayout(context).apply {
+    foot.apply {
       setPadding(0, 0, 0, dp(32))
-      val refuse = androidx.core.R.string.call_notification_decline_action
-      val accept = androidx.core.R.string.call_notification_answer_action
+      if (answered) {
+        val leave = CallRings.word(context, "leave")
+          ?: context.getString(androidx.core.R.string.call_notification_hang_up_action)
+        addView(View(context), LinearLayout.LayoutParams(0, 0, 2f))
+        val end = button(leave, R.drawable.ring_call_end, colors.danger, decline)
+        return@apply addView(end, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+      }
+      val refuse = CallRings.word(context, "decline")
+        ?: context.getString(androidx.core.R.string.call_notification_decline_action)
+      val accept = CallRings.word(context, "answer")
+        ?: context.getString(androidx.core.R.string.call_notification_answer_action)
       for (half in listOf(
         button(refuse, R.drawable.ring_call_end, colors.danger, decline),
         button(accept, R.drawable.ring_call, colors.ink, answer),
@@ -126,7 +144,8 @@ internal class RingScene(
         addView(who, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
       }
       addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-      addView(hidden(foot), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+      val wide = min(resources.displayMetrics.widthPixels, dp(BUTTONS_WIDE))
+      addView(foot, LinearLayout.LayoutParams(wide, WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL })
       setOnApplyWindowInsetsListener { view, insets ->
         val bars = barsOf(insets)
         view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
@@ -135,6 +154,16 @@ internal class RingScene(
     }
     addView(sky, LayoutParams(MATCH_PARENT, MATCH_PARENT))
     addView(page, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+    connecting?.let {
+      it.sized(16, 24, Float.MAX_VALUE)
+      addView(it, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+    }
+  }
+
+  /** The app's code draws the call from here on. */
+  fun drawnOver() {
+    foot.visibility = INVISIBLE
+    connecting?.visibility = INVISIBLE
   }
 
   /**
@@ -148,7 +177,8 @@ internal class RingScene(
       height = side
     }
     name.sized(28, 36, if (tight) 1f else CHROME_MAX_SCALE)
-    for (line in listOfNotNull(under, place)) line.sized(16, 24, if (tight) CHROME_MAX_SCALE else Float.MAX_VALUE)
+    why?.sized(16, 24, CHROME_MAX_SCALE)
+    line?.sized(16, 24, if (tight || why != null) CHROME_MAX_SCALE else Float.MAX_VALUE)
   }
 
   override fun onMeasure(width: Int, height: Int) {
@@ -162,7 +192,9 @@ internal class RingScene(
   override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
     super.onLayout(changed, left, top, right, bottom)
     sky.shineAt(topOf(face) + face.height / 2)
-    onWords?.invoke(topOf(under))
+    val words = topOf(why ?: line ?: return)
+    connecting?.translationY = words.toFloat()
+    onWords?.invoke(words)
   }
 
   private fun topOf(view: View) = Rect().also { offsetDescendantRectToMyCoords(view, it) }.top
@@ -194,11 +226,10 @@ internal class RingScene(
   }
 
   /** The app's round control (`RoundControl`, src/features/calls/parts.tsx), pressed from 8 dp around it too. */
-  private fun button(said: Int, icon: Int, fill: Int, press: () -> Unit) =
+  private fun button(label: String, icon: Int, fill: Int, press: () -> Unit) =
     LinearLayout(context).apply {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.CENTER_HORIZONTAL
-      val label = context.getString(said)
       val round = ImageButton(context).apply {
         contentDescription = label
         setImageResource(icon)
@@ -238,8 +269,11 @@ internal class RingScene(
   private companion object {
     /** `RING_FACE` and `SHORT_PHONE` of the app's ring screen, and its `CHROME_MAX_SCALE`. */
     const val FACE = 120
-    const val SHORT_PHONE = 600
+    const val SHORT_PHONE = 700
     const val CHROME_MAX_SCALE = 1.3f
+
+    /** `BUTTONS_WIDE` there: the buttons of a wide screen stay together. */
+    const val BUTTONS_WIDE = 420
 
     /** The app's own sky (`sky` in the agents' engine): a person's, and an agent's with nothing saved of it yet. */
     const val SKY_TOP = 0xFF8CC3FF.toInt()

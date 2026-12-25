@@ -95,6 +95,7 @@ internal class RingFace(
   context: Context,
   private val agent: List<FloatArray>?,
   private val picture: Bitmap,
+  /** It rings: rings go out from it. Answered, it calms down once it finished what it was doing. */
   private val rings: Boolean,
   tone: Int,
 ) : View(context) {
@@ -109,6 +110,7 @@ internal class RingFace(
     color = tone
   }
   private val box = RectF()
+  private val calmFrom = if (rings) Long.MAX_VALUE else (SystemClock.uptimeMillis() / LOOK_MS + 1) * LOOK_MS
   private val ring = Path()
 
   init {
@@ -138,7 +140,7 @@ internal class RingFace(
     val now = SystemClock.uptimeMillis()
     if (rings && !still) for (late in RINGS_LATE) drawRing(canvas, ((now + RING_MS - late) % RING_MS).toFloat() / RING_MS)
     if (agent != null) drawAgent(canvas, now) else canvas.drawRoundRect(box, width * CORNER, width * CORNER, paint)
-    if (!still && (rings || agent != null)) postInvalidateDelayed(FRAME_MS)
+    if (!still && (rings || agent != null)) postInvalidateDelayed(if (now < calmFrom) FRAME_MS else restAt(now))
   }
 
   private fun drawRing(canvas: Canvas, along: Float) {
@@ -153,15 +155,28 @@ internal class RingFace(
   }
 
   private fun drawAgent(canvas: Canvas, now: Long) {
-    val bitmap = (if (still) null else drawn[poseAt(now % LOOK_MS)]) ?: picture
+    val bitmap = (if (still) null else drawn[poseAt(now % LOOK_MS, looksAt(now))]) ?: picture
     canvas.save()
     if (!still) {
       // It breathes from its feet, as wide and as tall as `pressed` (src/agent/poses.ts) says.
-      val breath = 0.35f * sin((now % BREATH_MS) * 2 * PI / BREATH_MS).toFloat()
+      val calms = ((calmFrom - now).toFloat() / BREATH_MS).coerceIn(0f, 1f)
+      val breath = 0.35f * calms * sin((now % BREATH_MS) * 2 * PI / BREATH_MS).toFloat()
       canvas.scale(1 + 0.035f * breath, 1 - 0.045f * breath, width / 2f, height.toFloat())
     }
     canvas.drawBitmap(bitmap, null, box, paint)
     canvas.restore()
+  }
+
+  /** In a call it looks around one time in three, and only blinks in the others. */
+  private fun looksAt(now: Long) = now < calmFrom || now / LOOK_MS % CALM_TURNS == 0L
+
+  /** How long the face stays as it is: a frame while the head turns, else until it turns or its eyes move. */
+  private fun restAt(now: Long): Long {
+    val ms = now % LOOK_MS
+    val turns = if (looksAt(now)) LOOKS.toList().zipWithNext().filter { (a, b) -> a.second != b.second } else emptyList()
+    if (turns.any { (a, b) -> ms in a.first until b.first }) return FRAME_MS
+    val next = turns.map { (a, _) -> a.first } + BLINKS.flatMap { listOf(it, it + BLINK_MS) } + LOOK_MS.toInt()
+    return next.filter { it > ms }.min() - ms
   }
 
   companion object {
@@ -187,13 +202,14 @@ internal class RingFace(
     private val LOOK_MS = LOOKS.last().first.toLong()
     private val BLINKS = intArrayOf(900, 3_400, 6_100, 8_600)
     private const val BLINK_MS = 120
+    private const val CALM_TURNS = 3
 
-    private fun poseAt(ms: Long): Int {
+    private fun poseAt(ms: Long, looks: Boolean): Int {
       val to = LOOKS.indexOfFirst { it.first > ms }
       val (start, from) = LOOKS[to - 1]
       val (end, next) = LOOKS[to]
       val part = (ms - start).toFloat() / (end - start)
-      val turn = from + ((next - from) * part * part * (3 - 2 * part)).roundToInt()
+      val turn = if (looks) from + ((next - from) * part * part * (3 - 2 * part)).roundToInt() else RingArt.AHEAD
       return if (BLINKS.any { ms - it in 0 until BLINK_MS }) RingArt.TURNS + turn / RingArt.AHEAD else turn
     }
   }

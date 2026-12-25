@@ -1,6 +1,7 @@
+import { seatHeld } from "@agenteschat/client/lib/call-room";
 import { answerWithin, sendRetries, sendWaits } from "@agenteschat/client/lib/errors";
 import { type PushData, readPushData } from "@/lib/push-payload";
-import { placeOfPush } from "@/lib/server";
+import { placeAccounts, placeOfPush } from "@/lib/server";
 import { callsAt } from "./api";
 import { JOIN_LIMIT_MS } from "./logic";
 import { endRing, ringStopsAt } from "./rings";
@@ -41,8 +42,15 @@ export function readRing(push: string | undefined): PushData & { endsAt?: string
 }
 
 /**
- * Declines a ring with the app closed or behind: told to the server the push came from, as the account it was for,
- * tried again while the ring lasts there. A server that refuses is not asked again.
+ * The seats an Answer over the lock screen asked for, by call, until its call begins here: the server takes the ring as
+ * answered as it gives one.
+ */
+export const seatsAsked = new Map<string, Promise<unknown>>();
+
+/**
+ * Declines a ring with the app closed or behind, or gives up an Answer whose call hadn't begun: told to the server the
+ * push came from, as the account it was for, tried again while the ring lasts there. A server that refuses is not
+ * asked again.
  */
 export async function declineRing(push: string, wait = sleep) {
   const { orgId, callId, notificationId: ringId, endsAt, ...whose } = readRing(push);
@@ -51,6 +59,23 @@ export async function declineRing(push: string, wait = sleep) {
   endRing({ ringId, callId, orgId });
   if (!place) return;
   const calls = callsAt(place);
+  const seat = seatsAsked.get(callId);
+  seatsAsked.delete(callId);
+  const giveBack = async () => {
+    // A leave that overtook it would leave nothing, and the seat be taken after it.
+    const refused = await answerWithin(Promise.resolve(seat), JOIN_LIMIT_MS).then(
+      () => false,
+      (error) => !sendWaits(error) && !sendRetries(error),
+    );
+    if (refused) return;
+    // My other device may be in it: a leave would take the call from that one.
+    const me = `u:${placeAccounts()[place]?.id ?? whose.user}`;
+    const taken = await answerWithin(calls.get(orgId, callId), JOIN_LIMIT_MS).then(
+      (call) => seatHeld(call, me),
+      () => false,
+    );
+    if (!taken) await answerWithin(calls.leave(orgId, callId), JOIN_LIMIT_MS);
+  };
   const decline = async (tries: number) => {
     // Its time is up, or the try before was taken and only its answer lost: the call may be ringing anew by now, and a
     // Decline names the call alone.
@@ -58,5 +83,5 @@ export async function declineRing(push: string, wait = sleep) {
     if (late && (await answerWithin(calls.ringing(ringId), JOIN_LIMIT_MS)).over) return;
     await answerWithin(calls.decline(orgId, callId), JOIN_LIMIT_MS);
   };
-  await whileItRings(endsAt, decline, wait).catch(() => undefined);
+  await whileItRings(endsAt, seat ? giveBack : decline, wait).catch(() => undefined);
 }

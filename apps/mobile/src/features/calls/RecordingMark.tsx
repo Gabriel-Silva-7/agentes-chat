@@ -76,7 +76,13 @@ export function RecordingDot({ size = DOT }: { size?: number }) {
  * "● Recording 2:03" while a call records: on the call's stage, on its clock's line, so the stage never moves as it
  * starts, and on the call's sheet before joining. Tabular figures keep its width as its clock counts.
  */
-export function RecordingMark({ startedAt }: { startedAt: string }) {
+export function RecordingMark({
+  startedAt,
+  maxFontSizeMultiplier,
+}: {
+  startedAt: string;
+  maxFontSizeMultiplier?: number | undefined;
+}) {
   const { t } = useTranslation();
   const [, tick] = useState(0);
   useEffect(() => {
@@ -87,10 +93,16 @@ export function RecordingMark({ startedAt }: { startedAt: string }) {
   return (
     <View accessible accessibilityLabel={t("mobile.phoneCall.recording.markSaid", { time })} style={styles.mark}>
       <RecordingDot />
-      <Text variant="footnote" numberOfLines={1}>
+      <Text variant="footnote" numberOfLines={1} maxFontSizeMultiplier={maxFontSizeMultiplier}>
         {t("mobile.phoneCall.recording.mark")}
       </Text>
-      <Text variant="footnote" tone="muted" numberOfLines={1} style={styles.clock}>
+      <Text
+        variant="footnote"
+        tone="muted"
+        numberOfLines={1}
+        maxFontSizeMultiplier={maxFontSizeMultiplier}
+        style={styles.clock}
+      >
         {time}
       </Text>
     </View>

@@ -83,7 +83,7 @@ public final class RingPreviewService extends Service {
 
   private void say(Map<String, String> data, Uri link, String title, String channel) throws JSONException {
     data.put("title", title);
-    data.put("message", "");
+    data.put("message", or(link, "reason", ""));
     data.put("tag", ringId);
     data.put("channelId", channel);
     data.put("sound", "default");

@@ -11,9 +11,10 @@ import { DM_ADA_ID, NORTH_ID } from "./worlds";
  * a second peer connection here, so the app's own room, timers, sound session and Android service run as in any call.
  *
  * A call's id is its script, words with `_` between: its workspace (`acme`, `north`), its conversation's id, then
- * `ada` and `joao` (who is in it), `rings` (it rings me: its link with `?answer=1` joins it), `thinks` (Ada, all the
- * time), `ends20` (it ends 20 s after I came in), `lost20` (from then on every request fails), `hangs20` (from then on
- * none is answered) and `adds20` (the app goes on to add an account). Off the network nothing answers either. Each request is one line of the log:
+ * `ada` and `joao` (who is in it), `rings` (it rings me: its link with `?answer=1` joins it), `slow8` (my seat in it
+ * takes 8 s to come), `thinks` (Ada, all the time), `ends20` (it ends 20 s after I came in), `lost20` (from then on
+ * every request fails), `hangs20` (from then on none is answered), `records5` (it records) and `adds20` (the app goes
+ * on to add an account). Off the network nothing answers either. Each request is one line of the log:
  * `[call] <what> <ms since I came in> <place it was sent as>`.
  */
 const ORGS: Record<string, string> = { acme: ORG_ID, north: NORTH_ID };
@@ -53,6 +54,8 @@ function viewOf(callId: string): CallView {
   const live = liveOf(callId);
   const channelId = callId.split("_")[1] ?? "";
   const joinedAt = live.startedAt;
+  const records = after(callId, "records");
+  const recordsAt = live.joinedAt + (records ?? 0);
   return {
     id: callId,
     channelId,
@@ -61,6 +64,9 @@ function viewOf(callId: string): CallView {
     startedAt: live.startedAt,
     endedAt: null,
     endReason: null,
+    ...(records !== null && live.me === "in" && Date.now() > recordsAt
+      ? { recording: { id: "r", state: "recording" as const, startedAt: new Date(recordsAt).toISOString() } }
+      : {}),
     participants: [
       ...others(callId).map((who) => ({
         kind: who.startsWith("a:") ? ("agent" as const) : ("person" as const),
@@ -214,7 +220,11 @@ export async function callAnswer(input: string, init: RequestInit = {}, place = 
   if (step === "get") return json(viewOf(callId));
   if (live.over) return refuse(409, "call.ended");
   if (req) return json(await media(callId, req));
-  if (step === "token") return json(join());
+  if (step === "token") {
+    const slow = after(callId, "slow");
+    if (slow !== null) await new Promise((r) => setTimeout(r, slow));
+    return json(join());
+  }
   if (step === "leave") {
     live.me = "left";
     letGo(live);

@@ -97,11 +97,12 @@ class RingActivity : Activity() {
 
   private fun draw() {
     val from = CallRings.callerOf(data)
-    title = "${from.name}, ${getString(androidx.core.R.string.call_notification_incoming_text)}"
+    title = "${from.name}, ${CallRings.lineOf(this, from)}"
     setContentView(
       RingScene(
         this,
         from,
+        CallRings.reasonOf(this, data, from),
         RingColors(CallRings.night(this)),
         answered = false,
         decline = { CallRings.decline(this, data) },

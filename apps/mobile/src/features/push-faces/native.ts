@@ -36,8 +36,13 @@ export function pushFace(id: string): string | null {
   return file?.exists ? file.uri : null;
 }
 
+let forgotten = 0;
+/** How often the faces were forgotten: a writer still at work since stops, or it would save the last account's again. */
+export const facesForgotten = () => forgotten;
+
 /** Signing out: the faces go with the account (the next one's are saved anew). */
 export async function forgetPushFaces(): Promise<void> {
+  forgotten++;
   try {
     const folder = pushFacesFolder();
     if (folder?.exists) folder.delete();

@@ -9,16 +9,23 @@ import expo.modules.kotlin.modules.ModuleDefinition
 /** The app's side of the calls that ring this phone by themselves (`CallRings`): src/features/calls/system-ring.ts. */
 class CallRingModule : Module() {
   private val tell: (Map<String, String>) -> Unit = { ring -> sendEvent("onOver", ring) }
+  private val tellLocked: (Map<String, Boolean>) -> Unit = { page -> sendEvent("onLocked", page) }
 
   override fun definition() = ModuleDefinition {
     Name("CallRing")
 
-    Events("onOver")
+    Events("onOver", "onLocked")
 
-    OnCreate { CallRings.tellApp = tell }
+    OnCreate {
+      CallRings.tellApp = tell
+      LockedCallActivity.tell = tellLocked
+    }
 
     // On a reload the next module may be here already.
-    OnDestroy { if (CallRings.tellApp === tell) CallRings.tellApp = null }
+    OnDestroy {
+      if (CallRings.tellApp === tell) CallRings.tellApp = null
+      if (LockedCallActivity.tell === tellLocked) LockedCallActivity.tell = null
+    }
 
     Function("here") { ringId: String ->
       appContext.reactContext?.let { CallRings.here(it, ringId) }
@@ -44,8 +51,25 @@ class CallRingModule : Module() {
       null
     }
 
+    Function("words") { words: Map<String, String> ->
+      appContext.reactContext?.let { CallRings.keepWords(it, words) }
+      null
+    }
+
+    Function("locked") { LockedCallActivity.told }
+
     Function("leaveLocked") {
       LockedCallActivity.leave()
+      null
+    }
+
+    Function("hideLocked") {
+      LockedCallActivity.hide()
+      null
+    }
+
+    Function("decline") { push: String ->
+      appContext.reactContext?.let { DeclineService.start(it, push) }
       null
     }
 

@@ -2,15 +2,21 @@ package chat.agentes.pushfaces
 
 import android.app.Activity
 import android.app.ActivityOptions
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
@@ -48,6 +54,10 @@ class LockedCallActivity : AppCompatActivity() {
     override fun onReactContextInitialized(context: ReactContext) = goOn(context)
   }
 
+  private val unlocked = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = tellRoot(front = true, unlocked = true)
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(null)
     val host = host
@@ -60,19 +70,24 @@ class LockedCallActivity : AppCompatActivity() {
     onBackPressedDispatcher.addCallback(
       this,
       object : OnBackPressedCallback(true) {
+        // What is open over the page is its code's to close first (`BackHandler` in LockedCall.tsx), then `hide`.
         override fun handleOnBackPressed() {
-          moveTaskToBack(true)
+          if (!isDrawn() || !host.onBackPressed()) moveTaskToBack(true)
         }
       },
     )
     host.addReactInstanceEventListener(started)
-    page = FrameLayout(this)
+    page = FrameLayout(this).apply { clipChildren = false }
     val said = Bundle().apply {
       putString("push", data["body"])
       putString("name", from.name)
+      putString("caller", from.id)
+      putBoolean("agent", from.agent)
+      putString("workspace", from.workspace)
     }
     surface = host.createSurface(this, ROOT, said).also {
       page.addView(it.view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+      it.view?.setOnHierarchyChangeListener(drawn)
       it.start()
     }
     drawCaller()
@@ -82,7 +97,9 @@ class LockedCallActivity : AppCompatActivity() {
   /** The ring's own ground, face and name, still there while the app's code starts, which then draws the call under them. */
   private fun drawCaller() {
     if (page.childCount > 1) page.removeViewAt(0)
-    val scene = RingScene(this, from, RingColors(CallRings.night(this)), answered = true)
+    val colors = RingColors(CallRings.night(this))
+    val scene = RingScene(this, from, CallRings.reasonOf(this, data, from), colors, answered = true, decline = ::leaveEarly)
+    if (isDrawn()) scene.drawnOver()
     scene.onWords = { top ->
       val room = surface?.view?.layoutParams as? FrameLayout.LayoutParams
       if (room != null && room.topMargin != top) {
@@ -91,6 +108,22 @@ class LockedCallActivity : AppCompatActivity() {
       }
     }
     page.addView(scene, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+  }
+
+  private fun isDrawn() = (surface?.view?.childCount ?: 0) > 0
+
+  private val drawn = object : ViewGroup.OnHierarchyChangeListener {
+    override fun onChildViewAdded(parent: View?, child: View?) {
+      (page.getChildAt(0) as? RingScene)?.drawnOver()
+    }
+
+    override fun onChildViewRemoved(parent: View?, child: View?) = Unit
+  }
+
+  /** Left before the app's code was there to join: the server is told what a Decline tells it. */
+  private fun leaveEarly() {
+    data["body"]?.let { DeclineService.start(this, it) }
+    finishAndRemoveTask()
   }
 
   override fun onConfigurationChanged(newConfig: Configuration) {
@@ -103,11 +136,17 @@ class LockedCallActivity : AppCompatActivity() {
   override fun onResume() {
     super.onResume()
     CallRings.cover(this, true)
+    // Exported, or it is never heard: the lock screen that says it is an app of its own to Android. No other may.
+    val present = IntentFilter(Intent.ACTION_USER_PRESENT)
+    ContextCompat.registerReceiver(this, unlocked, present, ContextCompat.RECEIVER_EXPORTED)
+    tellRoot(front = true)
     host?.currentReactContext?.let(::goOn)
   }
 
   override fun onPause() {
     CallRings.cover(this, false)
+    unregisterReceiver(unlocked)
+    tellRoot(front = false)
     host?.currentReactContext?.let { if (it.lifecycleState != LifecycleState.RESUMED) drawingOf(it)?.onHostPause() }
     super.onPause()
   }
@@ -117,6 +156,12 @@ class LockedCallActivity : AppCompatActivity() {
     surface?.stop()
     host?.currentReactContext?.let { context -> task?.let { HeadlessJsTaskContext.getInstance(context).finishTask(it) } }
     super.onDestroy()
+  }
+
+  /** Whether the person has this in front of them, and has unlocked the phone under it: the app takes over then. */
+  private fun tellRoot(front: Boolean, unlocked: Boolean = front && !CallRings.keyguard(this).isKeyguardLocked) {
+    told = mapOf("front" to front, "unlocked" to unlocked)
+    tell?.invoke(told)
   }
 
   /** Timers run while a task of the app's code does (`LockedCall` in lock-screen.ts), and what is drawn while in view. */
@@ -137,6 +182,11 @@ class LockedCallActivity : AppCompatActivity() {
     private const val ROOT = "LockedCall"
     private var current = WeakReference<LockedCallActivity>(null)
 
+    /** The app's code hears each change of `told` (`useLockedPage`, src/features/calls/system-ring.ts). */
+    @Volatile var tell: ((Map<String, Boolean>) -> Unit)? = null
+    @Volatile var told = mapOf("front" to false, "unlocked" to false)
+      private set
+
     internal fun open(from: Activity, data: Map<String, String>) {
       from.startActivity(
         Intent(from, LockedCallActivity::class.java)
@@ -151,7 +201,9 @@ class LockedCallActivity : AppCompatActivity() {
     /** The call is over: the lock screen comes back. */
     internal fun leave() = on { finishAndRemoveTask() }
 
-    /** The app, on this call, once the person unlocks the phone. */
+    internal fun hide() = on { moveTaskToBack(true) }
+
+    /** The app, on this call: the phone is unlocked. */
     internal fun unlock() = on { CallRings.openUnlocked(this, data) }
 
     private fun on(act: LockedCallActivity.() -> Unit) {
