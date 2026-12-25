@@ -14,8 +14,8 @@ import type { ConnectorTriggerDeps } from "./connector-triggers";
 import { addContextItemByPerson, editContextItem, holdsSecret, looksLikeSecret } from "./context/items";
 import { nextCronTime, zonedParts } from "./cron";
 import { sha256 } from "./crypto";
-import { ConflictError, NotFoundError, ValidationError } from "./errors";
-import { handleLetters } from "./format";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
+import { cutText, handleLetters } from "./format";
 import { can, requirePermission } from "./organizations";
 import type { RoutineHookConfig } from "./routine-hooks";
 import { createRoutine, type RoutineDeps, type RoutineTriggerInput, routineTimezone, updateRoutine } from "./routines";
@@ -445,7 +445,7 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
     departments.set(sameName(name), departments.has(sameName(name)) ? undefined : name);
   let room = MAX_GROUPS - state.departments.length;
   const departmentOf = (wanted = "") => {
-    const name = wanted.trim().slice(0, FIELD.department).trim();
+    const name = cutText(wanted.trim(), FIELD.department).trim();
     if (!name || secret(name)) return undefined;
     if (!departments.has(sameName(name))) departments.set(sameName(name), room-- > 0 ? name : undefined);
     return departments.get(sameName(name));
@@ -837,7 +837,8 @@ export async function applyImport(
   };
   /**
    * A new agent's department, made with it when there is none of that name. Read each time: another agent of this
-   * import, or a person meanwhile, may have made it. One that can't be made leaves the agent in none.
+   * import, or a person meanwhile, may have made it. One that can't be made, one deleted since that read, or a person
+   * who may no longer put agents in it leaves the agent in none: the agent is made, and still gets the rest.
    */
   const joinDepartment = async (item: PlannedItem, agentId: string) => {
     const name = item.department;
@@ -851,7 +852,8 @@ export async function applyImport(
       if (group) await moveAgentToGroup({ db, pubsub }, actorId, orgId, agentId, { groupId: group.id });
       else await createAgentGroup({ db, pubsub }, actorId, orgId, { name, agentIds: [agentId] });
     } catch (error) {
-      if (!(error instanceof ValidationError || error instanceof ConflictError)) throw error;
+      const refused = [ValidationError, ConflictError, NotFoundError, ForbiddenError].some((e) => error instanceof e);
+      if (!refused) throw error;
       delete item.department;
     }
   };

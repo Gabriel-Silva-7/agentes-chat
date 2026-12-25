@@ -105,6 +105,14 @@ describe("agent groups", () => {
     // Its own name in another case is a rename, not a clash.
     const renamed = await updateAgentGroup(w.deps, w.owner.id, w.org.id, financeiro?.id ?? "", { name: "financeiro" });
     expect(renamed.map((g) => g.name)).toEqual(["financeiro", "Vendas"]);
+    // Cut at 80, in the middle of an emoji or after a space, it is still the same name.
+    for (const long of [`${"y".repeat(79)}🚀`, `${"z".repeat(79)} e mais`]) {
+      const cut = await createAgentGroup(w.deps, w.owner.id, w.org.id, { name: long });
+      expect(cut.at(-1)?.name).toBe(long.slice(0, 79));
+      await expect(createAgentGroup(w.deps, w.owner.id, w.org.id, { name: long })).rejects.toMatchObject({
+        code: "agent_group.name_taken",
+      });
+    }
   });
 
   test("merging: agents and channels go to the end of the other sector, its empty lead is filled, the first is gone", async () => {

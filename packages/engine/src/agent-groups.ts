@@ -17,6 +17,7 @@ import { channelsInSector, writeChannelOrder } from "./channel-sectors";
 import { channelAudienceSql, managesChannel } from "./channels";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishOrgEvent } from "./events";
+import { cutText } from "./format";
 import { getMembership, type Membership, requirePermission } from "./organizations";
 import { ROLE_COLORS, ROLE_ICONS } from "./permissions";
 import { forgetTeam } from "./team";
@@ -57,7 +58,7 @@ export const MAX_GROUPS = 50;
 const groupNotFound = () => new NotFoundError("Group not found", "agent_group.not_found");
 
 const cleanName = (name: string) => {
-  const n = name.trim().slice(0, 80);
+  const n = cutText(name.trim(), 80).trim();
   if (!n) throw new ValidationError("name is required");
   return n;
 };
@@ -420,10 +421,12 @@ export async function moveAgentToGroup(
   const { groupId, index } = input;
   await deps.db.transaction(async (tx) => {
     if (groupId === null) return placeAgents(tx, orgId, null, [agentId]);
+    // Held, so a delete at the same time (`deleteAgentGroup`) leaves it not found here, never a broken foreign key.
     const [group] = await tx
       .select({ id: agentGroups.id })
       .from(agentGroups)
-      .where(and(eq(agentGroups.id, groupId), eq(agentGroups.orgId, orgId)));
+      .where(and(eq(agentGroups.id, groupId), eq(agentGroups.orgId, orgId)))
+      .for("key share");
     if (!group) throw groupNotFound();
     const others = await tx
       .select({ id: agents.id, at: agents.groupPosition })
