@@ -68,10 +68,13 @@ used to change only the address written in a link, while every link kept working
   WebSocket upgrades are refused too. It holds whatever the web server in front sends, and a `Host`
   nobody can read counts as that address, never as the app. An address the app itself is opened at (`PUBLIC_URL`,
   `EXTRA_TRUSTED_ORIGINS`) is never closed this way: set there, `DRIVE_PUBLIC_URL` only names links.
+- **Nothing answers at a name under it.** A wildcard DNS record would otherwise open the whole app there, sign-in
+  included. The app's own addresses (`PUBLIC_URL`, `EXTRA_TRUSTED_ORIGINS`, `LANDING_URL`) stay open even when they are
+  under it. A registered host is not one of those: one that stops opening is named in the log at start.
 - **It depends on `Host`.** A proxy that sends its own `Host` hides which name the visitor asked for, and
   a link then redirects to itself. The redirect can't tell, so the log warns, at most once an hour, when a
-  link comes with a `Host` that is neither the app's nor a registered one. A host registered earlier under the
-  content address's own name stops opening the app; a new one is refused.
+  link comes with a `Host` that is neither the app's nor a registered one. A host registered earlier with the
+  content address's name, or one under it, stops opening the app; a new one is refused.
 - **Limits.** Every request to that address counts to 300 a minute per network, refused ones and the
   report form included. The built files have 300 of their own: a presentation's first visit loads some
   70, and people behind one network would use up each other's links.

@@ -92,6 +92,7 @@ import {
   isAgentesCloud,
   isBlockedAddress,
   laneLimits,
+  listHosts,
   loadManagedCaptchaPolicy,
   memoryBudget,
   meterComposio,
@@ -556,6 +557,10 @@ async function boot(
   if (missing.length > 0) {
     log.warn("emails' pictures not found: they won't show", { dir: join(webDir, "email"), missing });
   }
+  if (config.DRIVE_PUBLIC_URL)
+    for (const { host } of await listHosts(database.db))
+      if (isContentHost(config, new Request(`https://${host}/`)))
+        log.warn("this registered host no longer opens: it is under DRIVE_PUBLIC_URL's address", { host });
   // Websites' icons (ADR 0278 §9): one memory for the routes, the messages and the daily look.
   const siteIcons = createSiteIcons({ db: database.db, log });
   await loadManagedCaptchaPolicy(database.db, config.CAPTCHA_BLOCKED_DOMAINS);

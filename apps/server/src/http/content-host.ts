@@ -1,6 +1,7 @@
+import { isUnderDomain } from "@agenteschat/adapters";
 import type { Config } from "@agenteschat/config";
 
-type Hosts = Pick<Config, "DRIVE_PUBLIC_URL" | "PUBLIC_URL" | "EXTRA_TRUSTED_ORIGINS">;
+type Hosts = Pick<Config, "DRIVE_PUBLIC_URL" | "PUBLIC_URL" | "EXTRA_TRUSTED_ORIGINS" | "LANDING_URL">;
 
 const appUrls = (config: Hosts) => [config.PUBLIC_URL, ...(config.EXTRA_TRUSTED_ORIGINS ?? [])].map((o) => new URL(o));
 /** The name alone: one with dots at its end is the same address. */
@@ -28,7 +29,8 @@ const sharedName = (config: Hosts, content: URL) => appUrls(config).some((own) =
 
 /**
  * Whether a request came to the content origin, by its `Host` alone. Any spelling of the name counts (capitals, dots
- * at the end, another port), and so does a `Host` nobody can read: the app would answer there under that spelling.
+ * at the end, another port), a name under it (`isUnderContentHost`), and a `Host` nobody can read: the app would answer
+ * there under that spelling.
  */
 export function isContentHost(config: Hosts, req: Request): boolean {
   const origin = contentOrigin(config);
@@ -36,7 +38,7 @@ export function isContentHost(config: Hosts, req: Request): boolean {
   const content = new URL(origin);
   const asked = askedUrl(req, content.protocol);
   if (!asked) return true;
-  if (nameOf(asked) !== nameOf(content)) return false;
+  if (nameOf(asked) !== nameOf(content)) return isUnderContentHost(config, req);
   return asked.port === content.port || !sharedName(config, content);
 }
 
@@ -44,11 +46,24 @@ export function isContentHost(config: Hosts, req: Request): boolean {
  * Whether a request's `Host` is an address this server was told it is opened at. One that isn't, and is no registered
  * host either, is what a proxy that writes its own `Host` sends: the content origin is then never recognized.
  */
-export function isAppHost(config: Hosts & Pick<Config, "LANDING_URL">, req: Request): boolean {
+export function isAppHost(config: Hosts, req: Request): boolean {
   const origin = contentOrigin(config);
   const portDecides = origin !== null && sharedName(config, new URL(origin));
   return [...appUrls(config), ...(config.LANDING_URL ? [new URL(config.LANDING_URL)] : [])].some((own) => {
     const asked = askedUrl(req, own.protocol);
     return asked !== null && nameOf(asked) === nameOf(own) && (!portDecides || asked.port === own.port);
   });
+}
+
+/**
+ * Whether a request came to a name under the content origin's that is none of the app's own: nothing answers there.
+ * Without this, a wildcard DNS record would open the whole app, sign-in included, beside what people and agents made.
+ */
+export function isUnderContentHost(config: Hosts, req: Request): boolean {
+  const origin = contentOrigin(config);
+  if (!origin) return false;
+  const content = new URL(origin);
+  const asked = askedUrl(req, content.protocol);
+  if (!asked || nameOf(asked) === nameOf(content)) return false;
+  return isUnderDomain(nameOf(asked), nameOf(content)) && !isAppHost(config, req);
 }

@@ -504,6 +504,7 @@ test("the operator's routes: auth, shapes, refusals, and the cache dropped on a 
     ["chat.northwind.example", "host.own"],
     ["Chat.Northwind.Example.", "host.own"],
     ["files.northwind.example", "host.own"],
+    ["Team.Files.Northwind.Example", "host.own"],
   ] as const) {
     expect({ host, r: await refusal(await call("PUT", `/hosts/${encodeURIComponent(host)}`, { name: "N" })) }).toEqual({
       host,

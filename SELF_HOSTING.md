@@ -34,8 +34,9 @@ earlier on the app's address to it. The web server in front passes the browser's
 sign-in prompt. **If you already use `DRIVE_PUBLIC_URL`, check this before you upgrade:** without the
 visitor's `Host` the server can't tell that name from the others, and its links redirect to themselves (the
 log then warns of a `Host` that is no address of this server). If the app has the same name on another port,
-`Host` needs its port too: in nginx that is `$http_host`, since `$host` drops it. The web server needs to
-forward only:
+`Host` needs its port too: in nginx that is `$http_host`, since `$host` drops it. Names under that hostname
+answer nothing, except the app's own addresses (`PUBLIC_URL`, `EXTRA_TRUSTED_ORIGINS`). The web server needs
+to forward only:
 
 - GET and HEAD for `/`, `/s/`, `/api/public-drive/`, `/assets/`, `/report` and `/robots.txt`, preserving
   range requests and the `Accept` and `Sec-Fetch-*` headers, which tell a person's visit from a program's;

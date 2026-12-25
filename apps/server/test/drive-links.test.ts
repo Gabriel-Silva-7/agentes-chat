@@ -580,6 +580,40 @@ test("the content address answers public links alone, however its name is writte
   expect((await t.app.request("/report", { method: "POST" })).status).toBe(404);
 });
 
+test("nothing answers at a name under the content address, but the app's own addresses there still open", async () => {
+  const { short } = await publish({ artifactId: await file("poster.png", "image/png", "poster") });
+  const status = async (host: string, address: string, init: RequestInit = {}) =>
+    (await t.app.request(address, { ...init, headers: { host, ...NAVIGATES, ...init.headers } })).status;
+  const socket = async (host: string) => {
+    let opened = false;
+    const answer = await t.realtime.fetch(
+      new Request(`http://localhost/api/ws?orgId=${orgId}`, { headers: { host, upgrade: "websocket" } }),
+      { upgrade: () => (opened = true) } as never,
+      (r) => t.app.fetch(r),
+    );
+    return opened ? "opened" : answer?.status;
+  };
+  for (const host of ["www.files.example.com", "A.B.Files.example.com.", "x.files.example.com:8443"]) {
+    for (const address of ["/", "/login", "/api/health", "/api/auth/get-session", "/robots.txt", "/report", short])
+      expect([host, address, await status(host, address)]).toEqual([host, address, 404]);
+    expect(await status(host, "/api/auth/sign-in/email", { method: "POST", body: "{}" })).toBe(404);
+    expect(await socket(host)).toBe(404);
+  }
+  // A name that only ends alike is another one.
+  expect(await status("otherfiles.example.com", "/api/health")).toBe(200);
+  // The app and its site under the same domain as the content address.
+  t.config.DRIVE_PUBLIC_URL = "https://example.com";
+  t.config.PUBLIC_URL = "https://chat.example.com";
+  t.config.EXTRA_TRUSTED_ORIGINS = ["https://team.example.com"];
+  t.config.LANDING_URL = "https://www.example.com";
+  for (const host of ["chat.example.com", "team.example.com", "www.example.com"]) {
+    expect([host, await status(host, "/api/health")]).toEqual([host, 200]);
+    expect(await status(host, short)).toBe(307);
+  }
+  expect(await status("other.example.com", "/api/health")).toBe(404);
+  expect(await status("example.com", "/api/health")).toBe(404);
+});
+
 test("every request to the content address counts once to its visitor's limit, the built files to one of their own", async () => {
   const { short } = await publish({ artifactId: await file("poster.png", "image/png", "poster") });
   const paths = ["/", "/robots.txt", "/report", "/login", "/s/a/b", "/api/public-drive/a/b/c/d"];
