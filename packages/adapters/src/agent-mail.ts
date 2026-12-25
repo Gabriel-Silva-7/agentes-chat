@@ -238,7 +238,10 @@ function retryAfterMs(res: Response): number | undefined {
 
 const addressesOf = (value: unknown) => parseAddressList(value).map((a) => a.address);
 
-/** The most MillionSend gives of `extracted_text`. It cuts there, or one before inside a pair, and doesn't say so. */
+/**
+ * The most a MillionSend before 0.33 gives of `extracted_text`. It cuts there, or one before inside a pair, and doesn't
+ * say so. A newer one gives more, and says in `extracted.truncated` whether that is all.
+ */
 export const EXTRACTED_MAX = 32_000;
 const CUT_THERE = "[… the rest of this email is longer than the mail service passes on. Its sender didn't cut it.]";
 
@@ -254,10 +257,11 @@ const cleaned = (text: string) =>
  * plain text, unless it came as HTML too: then the plain part may say what the HTML doesn't show, so the end tells of
  * the cut instead. The plain part alone where the HTML shows nothing.
  */
-function textOf({ extracted_text, text, html }: Obj): string {
+function textOf({ extracted_text, extracted, text, html }: Obj): string {
   const [seen, whole] = [str(extracted_text), cleaned(str(text) ?? "")];
   if (seen === undefined) return whole;
-  if (seen.length < EXTRACTED_MAX - 1) return seen;
+  const { truncated } = obj(extracted);
+  if (typeof truncated === "boolean" ? !truncated : seen.length < EXTRACTED_MAX - 1) return seen;
   return html == null && whole.startsWith(seen) ? whole : `${seen}\n${CUT_THERE}`;
 }
 

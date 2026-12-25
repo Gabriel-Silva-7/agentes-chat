@@ -311,6 +311,23 @@ describe("receiving", () => {
     expect(await textOf(`Dear${ESC} Ada, ${text}`)).toBe(`Dear Ada, ${text}`);
   });
 
+  test("a service that says whether it cut an email is believed, however long the text", async () => {
+    const { ms, mail, inboxId } = await setup();
+    ms.state.extracts = 60_000;
+    const textOf = async (text: string, html?: string) => {
+      const { emailId } = ms.deliver({ to: ADA, from: "bia@example.com", text, ...(html ? { html } : {}) });
+      return (await mail.received(emailId, inboxId))?.text ?? "";
+    };
+    const [whole, longer] = [3000, 6000].map((n) => `${"The list goes on. ".repeat(n)}The last line.`) as [
+      string,
+      string,
+    ];
+    expect(whole.length).toBeGreaterThan(EXTRACTED_MAX);
+    expect(await textOf(whole, `<p>${whole}</p>`)).toBe(whole);
+    expect(await textOf(longer, `<p>${longer}</p>`)).toEndWith("Its sender didn't cut it.]");
+    expect(await textOf(longer)).toBe(longer);
+  });
+
   test("the verdict is the one for the inbox asked about", async () => {
     const { ms, mail, inboxId } = await setup();
     const leo = "leo@acme.agents.example.com";

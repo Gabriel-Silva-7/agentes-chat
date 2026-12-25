@@ -212,6 +212,8 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
     apiKey,
     /** The screening finds a held email unsafe again when somebody lets it through. */
     holdsAgain: false,
+    /** The most it extracts of an email, said in `extracted.truncated`; null: a server that doesn't say. */
+    extracts: null as number | null,
   };
 
   const wireInbox = (i: FakeInbox) => ({
@@ -506,6 +508,13 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
     return answer(200, { object: "list", has_more: all.length > from + limit, data: page.map(wireListed) });
   }
 
+  /** Only this text is without control characters. */
+  function extracted(text: string) {
+    const whole = text.replace(/[^\P{Cc}\n\t]/gu, "").trim();
+    const kept = whole.slice(0, state.extracts ?? EXTRACTED_MAX);
+    return { extracted_text: kept, ...(state.extracts ? { extracted: { truncated: kept !== whole } } : {}) };
+  }
+
   function receivedOne(id: string): Answer {
     const email = received.get(id);
     if (!email) return missing("Email");
@@ -515,11 +524,7 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
       screening: wireScreening(email, email.inboxes[0]),
       html: email.html,
       text: email.text,
-      // Only this one is without control characters.
-      extracted_text: email.text
-        .replace(/[^\P{Cc}\n\t]/gu, "")
-        .trim()
-        .slice(0, EXTRACTED_MAX),
+      ...extracted(email.text),
       headers: { from: email.from, subject: email.subject, ...email.headers },
       authentication: email.authentication,
     });
