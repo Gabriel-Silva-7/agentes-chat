@@ -167,13 +167,14 @@ jobs:
               - "packages/db/**"
               - "packages/modules/**"
               - "packages/setup/**"
-            # The server's tests read three of the web's files: the pages it fills in and its icon.
+            # The server's tests read four of the web's files: the pages it fills in, its icon and the logo of emails already sent.
             backend:
               - "apps/server/**"
               - "install.sh"
               - "apps/web/index.html"
               - "apps/web/public-drive.html"
               - "apps/web/public/icon-512.png"
+              - "apps/web/public/email/logo-ink.png"
             # The layout check runs in the web tests' job, so a change to its rules alone must run that job too.
             web:
               - "apps/web/**"
@@ -951,7 +952,8 @@ jobs:
             fi
             if [ "$DESKTOP" = true ]; then
               paths+=(
-                apps/web/test/{built,glass,mono-ligatures,reduced-motion,scrollbars}-css.test.ts
+                apps/web/test/{built,glass,mono-ligatures,reduced-motion,scrollbars,wrap-and-fit}-css.test.ts
+                apps/web/test/{css-round,dialog-primitive,dom-guard,sibling-rules,spacing-ratchet}.test.ts
                 packages/ui/test/{icon-lines,no-blink,title-tips}.test.ts
               )
             fi
@@ -963,6 +965,8 @@ jobs:
               )
             fi
           fi
+          # bun passes over a path that matches nothing: a moved test would leave the lists without a word.
+          for path in "${paths[@]}"; do [ -e "$path" ] || { echo "::error::No test at $path"; exit 1; }; done
           # Shared runners render the apps' windows far slower than a laptop: the web new-event step's limit, not bun's 5 s.
           # Each file in a process of its own (--parallel): the phone's rendered tests stand in for react-native, which must
           # not reach another file. Workers as the web's.
