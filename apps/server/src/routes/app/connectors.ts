@@ -686,6 +686,8 @@ export function connectorRoutes(deps: AppDeps) {
         started.orgId !== orgId ||
         !(isAppReturn(started.returnTo) || isDesktopReturn(started.returnTo) || relayed)
       ) {
+        // Another person's app brought it, open on a workspace of theirs: over, as when they share one (`completeOAuth`).
+        if (started && started.userId !== user.id) await abandonComposioOAuth(connectorDeps, input.state);
         throw new NotFoundError("This authorization link is invalid or expired");
       }
       // The callback checked what it handed back to an app. A sign-in through the computer is checked here whichever

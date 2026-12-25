@@ -30,7 +30,12 @@ import { enqueue } from "../outbox";
 import { firstIn, productEvent } from "../product-events";
 import { ALL_TOOLS, BUILTIN_SCOPES, CONNECTOR_ALL, grantScopes, NOT_IN_ALL } from "../tools/scopes";
 import { CONNECTOR_CATALOG, type ConnectorDefinition } from "./catalog";
-import { type ComposioConnectors, completeComposioOAuth, forgetComposioAccount } from "./composio";
+import {
+  abandonComposioOAuth,
+  type ComposioConnectors,
+  completeComposioOAuth,
+  forgetComposioAccount,
+} from "./composio";
 import { beginMcpOAuth, isCustom, storeCustomConnection } from "./custom";
 import { offersCatalog } from "./listing";
 import type { McpConnect } from "./mcp";
@@ -1426,7 +1431,11 @@ export async function completeOAuth(
   input: { state: string; code: string },
 ): Promise<{ connection: ConnectorConnection; returnTo: string; outcome: ConnectOutcome }> {
   const at = deps.now?.() ?? new Date();
-  const row = await claimOAuthState(deps, user, input.state);
+  const row = await claimOAuthState(deps, user, input.state).catch(async (error: unknown) => {
+    // Another person came back from Composio's page: that sign-in is over, for who started it too.
+    if (error instanceof ForbiddenError) await abandonComposioOAuth(deps, input.state);
+    throw error;
+  });
   // Still an admin (a member, for their own connection), in a workspace not being deleted? Both can change during the
   // round trip.
   await requireChangePermission(deps.db, user.id, row.orgId, row.personal ? "read" : "manage_connectors");

@@ -302,17 +302,23 @@ export async function completeComposioOAuth(
 }
 
 /**
- * Composio said the sign-in failed: the account its link made goes away there and the state is spent, so nothing
- * pending stays at Composio.
+ * A sign-in at Composio nobody may finish any more (it failed there, or another person came back from its page): its
+ * state is spent and the account its link made goes away there, so nothing pending stays at Composio. One already
+ * used is left as it is. Other sign-ins (no Composio account) aren't touched.
  */
-export async function abandonComposioOAuth(deps: ConnectorDeps, state: string) {
+export async function abandonComposioOAuth(deps: Pick<ConnectorDeps, "db" | "composio">, state: string) {
+  // The state goes first, in one statement: whoever finishes it at the same moment either has it or doesn't.
   const [row] = await deps.db
-    .select({ id: oauthStates.id, accountId: oauthStates.composioAccountId })
-    .from(oauthStates)
-    .where(and(eq(oauthStates.stateHash, sha256(state)), isNull(oauthStates.usedAt)));
-  if (!row?.accountId) return;
-  if (deps.composio) await forgetComposioAccount(deps.composio.client, row.accountId);
-  await deps.db.delete(oauthStates).where(eq(oauthStates.id, row.id));
+    .delete(oauthStates)
+    .where(
+      and(
+        eq(oauthStates.stateHash, sha256(state)),
+        isNull(oauthStates.usedAt),
+        isNotNull(oauthStates.composioAccountId),
+      ),
+    )
+    .returning({ accountId: oauthStates.composioAccountId });
+  if (row?.accountId && deps.composio) await forgetComposioAccount(deps.composio.client, row.accountId);
 }
 
 /**
