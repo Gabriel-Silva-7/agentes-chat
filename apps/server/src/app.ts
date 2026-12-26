@@ -484,7 +484,12 @@ export function createApp(options: AppOptions) {
     await next();
     const h = c.res.headers;
     if (!h.has("x-frame-options")) h.set("x-frame-options", "DENY");
-    if (!h.has("content-security-policy")) h.set("content-security-policy", csp);
+    // What the API answers with is data: opened in a browser, nothing in it runs. Its few pages bring a policy.
+    if (!h.has("content-security-policy"))
+      h.set(
+        "content-security-policy",
+        c.req.path.startsWith("/api/") ? `script-src 'none'; form-action 'none'; ${csp}` : csp,
+      );
     if (!h.has("x-content-type-options")) h.set("x-content-type-options", "nosniff");
     // Never on a loopback address: a native server's own window opens it over http there (ADR 0265 §5).
     if (httpsPublicUrl && !h.has("strict-transport-security") && !isLoopbackHost(c.req.header("host"))) {
