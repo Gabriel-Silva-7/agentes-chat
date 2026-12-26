@@ -5,6 +5,7 @@ import { keys } from "../api/keys";
 import { cacheMessageMeta } from "../api/queries";
 import type { Message } from "../api/types";
 import { agentCallOf } from "../lib/call-card";
+import { askedNow, callsWithoutMySeat, presenceWithoutMySeat } from "./my-seat";
 import type { AgentCallMark, CallParticipantKind, CallPresence, CallView, CallWork, MeetingPlatform } from "./types";
 
 /**
@@ -71,7 +72,10 @@ export function useLiveCalls(orgId: string, enabled = true) {
   const api = useApi();
   return useQuery({
     queryKey: callKeys.live(orgId),
-    queryFn: () => api.calls.live(orgId),
+    queryFn: async () => {
+      const asked = askedNow();
+      return callsWithoutMySeat(await api.calls.live(orgId), asked);
+    },
     enabled,
     meta: { quiet: true },
   });
@@ -83,7 +87,10 @@ export function useCallPresence(orgId: string): ReadonlyMap<string, CallPresence
   const available = useCallsAvailable(orgId);
   const { data } = useQuery({
     queryKey: callKeys.presence(orgId),
-    queryFn: () => api.calls.presence(orgId),
+    queryFn: async () => {
+      const asked = askedNow();
+      return presenceWithoutMySeat(orgId, await api.calls.presence(orgId), asked);
+    },
     enabled: available,
     select: byWho,
     meta: { quiet: true },

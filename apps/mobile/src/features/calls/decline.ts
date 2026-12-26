@@ -1,3 +1,4 @@
+import { releaseMySeat } from "@agenteschat/client";
 import { seatHeld } from "@agenteschat/client/lib/call-room";
 import { answerWithin, sendRetries, sendWaits } from "@agenteschat/client/lib/errors";
 import { type PushData, readPushData } from "@/lib/push-payload";
@@ -70,11 +71,9 @@ export async function declineRing(push: string, wait = sleep) {
     if (refused) return;
     // My other device may be in it: a leave would take the call from that one.
     const me = `u:${placeAccounts()[place]?.id ?? whose.user}`;
-    const taken = await answerWithin(calls.get(orgId, callId), JOIN_LIMIT_MS).then(
-      (call) => seatHeld(call, me),
-      () => false,
-    );
-    if (!taken) await answerWithin(calls.leave(orgId, callId), JOIN_LIMIT_MS);
+    const call = await answerWithin(calls.get(orgId, callId), JOIN_LIMIT_MS).catch(() => null);
+    if (!call || !seatHeld(call, me)) await answerWithin(calls.leave(orgId, callId), JOIN_LIMIT_MS);
+    if (call) releaseMySeat(call.channelId);
   };
   const decline = async (tries: number) => {
     // Its time is up, or the try before was taken and only its answer lost: the call may be ringing anew by now, and a

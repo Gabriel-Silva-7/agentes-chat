@@ -1,3 +1,5 @@
+import { holdMySeat } from "@agenteschat/client";
+import { seatHeld } from "@agenteschat/client/lib/call-room";
 import { answerWithin } from "@agenteschat/client/lib/errors";
 import { placeAccounts, placeOfPush } from "@/lib/server";
 import { callsAt } from "./api";
@@ -25,18 +27,25 @@ export async function answerLocked(
   if (here?.callId === callId && here.status !== "ended") return;
   const calls = callsAt(place);
   await callLeft();
+  const meId = placeAccounts()[place]?.id ?? push.user ?? "";
+  // Kept as the person leaves meanwhile, for `declineRing` to let go once it gave the seat back.
+  let seat: (() => void) | undefined;
   const found = await whileItRings(
     push.endsAt,
     async () => {
       if (left()) return null;
       const call = await answerWithin(calls.get(orgId, callId), JOIN_LIMIT_MS);
       if (left()) return null;
-      const seat = calls.token(orgId, callId);
-      seatsAsked.set(callId, seat);
-      return { call, join: await answerWithin(seat, JOIN_LIMIT_MS) };
+      if (!seatHeld(call, `u:${meId}`)) seat ??= holdMySeat({ orgId, callId, channelId: call.channelId, meId });
+      const join = calls.token(orgId, callId);
+      seatsAsked.set(callId, join);
+      return { call, join: await answerWithin(join, JOIN_LIMIT_MS) };
     },
     wait,
-  );
+  ).catch((error) => {
+    seat?.();
+    throw error;
+  });
   if (!found || left()) return;
   // The call this phone is in goes first: Leave may be pressed while the server is told, and the seat is given back.
   if (callNow()?.callId !== callId) void leaveCall("left");
@@ -45,7 +54,6 @@ export async function answerLocked(
   forgetCall();
   seatsAsked.delete(callId);
   const { call, join } = found;
-  const meId = placeAccounts()[place]?.id ?? push.user ?? "";
   const { channelId, guest } = call;
   await joinCall({ place, calls, orgId, callId, channelId, meId, join, guest, from: "ring", micAllowed: true });
 }

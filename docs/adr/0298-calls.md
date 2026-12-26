@@ -454,7 +454,10 @@ only one nobody took out, left or replaced comes back. After a pause longer than
 minutes) it says "Couldn't reconnect" and the person chooses: no microphone opens by itself that long after. Core holds
 to that for an app from before all this, which joins anew at any `call.media_gone`: past that time it answers
 `call.not_in`, with `dropped` in its details for the app that knows it. Closing
-that leaves a seat their other device holds alone. Two or more people stay connected in silence. The apps' activity pings
+that leaves a seat their other device holds alone. While a device gives its seat up or asks for one, the lists of calls
+still have the person the other way: every answer passes `my-seat.ts` (`packages/client/src/calls`) on its way into the
+web's and the phone's caches, which leaves that seat out until the server knows, so nothing reads it as another device's.
+Two or more people stay connected in silence. The apps' activity pings
 (`POST /calls/{id}/activity`, 4 a minute), the service's `activity` events and joins move `last_activity_at`. One
 `call.sweep` job a minute looks at every live call in one query; a call silent for 30 minutes whose room the service
 no longer has (`GET /v1/calls/{id}` answers 404) also ends.

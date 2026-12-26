@@ -180,6 +180,58 @@ describe("calls in a conversation", () => {
     expect(state.calls.some((c) => c.method === "calls.leave")).toBe(true);
   });
 
+  test("left: from that moment no list has me in the call, whatever the server still says; a leave it never took ends in its word", async () => {
+    const state = withCall(seedState(), {}, [ADA_ID], ["u-joao"]);
+    const me = state.me?.user.id ?? "";
+    const api = createFakeApi(state);
+    /** The server's answer to a leave, when the test says. */
+    let answer: (ok: boolean) => void = () => {};
+    const leave = api.calls.leave;
+    api.calls.leave = async (org, call) => {
+      if (!(await new Promise<boolean>((go) => (answer = go)))) throw new Error("no server");
+      return leave(org, call);
+    };
+    const { sockets } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(6);
+    const socket = sockets.sockets.find((s) => s.url.includes("/api/ws")) ?? sockets.last();
+    await act(async () => socket.open());
+    /** Who the sidebar's tree and the bar to join say is there. */
+    const there = () => ({
+      sidebar: [...document.querySelectorAll(".voice-roster__name")].map((el) => el.textContent),
+      bar: [...document.querySelectorAll(".call-strip__who [aria-label]")].map((el) => el.getAttribute("aria-label")),
+    });
+    const join = async () => {
+      await click(screen().getByRole("button", { name: "Entrar" }));
+      expect(there().sidebar).toEqual(["Ada", "João", "Walter"]);
+    };
+    const without = { sidebar: ["Ada", "João"], bar: ["Ada", "João"] };
+    const again = async () => {
+      await act(async () => socket.push({ type: "event", scope: "org", event: { type: "calls.changed" } }));
+      await settle(8);
+    };
+    await join();
+    await click(within(stage()).getByRole("button", { name: "Sair" }), 1);
+    expect(there()).toEqual(without);
+    // Something else changes in the call, told and read with my seat still in it.
+    const call = state.voiceCalls?.live[0];
+    expect(call?.participants.some((p) => p.id === me && p.state === "in")).toBe(true);
+    await act(async () =>
+      socket.push({ type: "event", scope: "user", event: { type: "call.updated", channelId: ENG_ID, call } }),
+    );
+    await again();
+    expect(there()).toEqual(without);
+    await act(async () => answer(true));
+    await settle(8);
+    expect(there()).toEqual(without);
+
+    await join();
+    await click(within(stage()).getByRole("button", { name: "Sair" }));
+    expect(there()).toEqual(without);
+    await act(async () => answer(false));
+    await settle(8);
+    expect(there().sidebar).toEqual(["Ada", "João", "Walter"]);
+  });
+
   test("joined on another device: this tab says so and offers Join here, and never leaves for the other device", async () => {
     const state = withCall(seedState(), { moved: true });
     await open(state);

@@ -6,6 +6,9 @@ import {
   callEndedIn,
   callKeys,
   callRemovedIn,
+  followMySeat,
+  holdMySeat,
+  releaseMySeat,
   useApi,
   useCallsAvailable,
   useChannelCall,
@@ -409,30 +412,41 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       const last =
         call ?? qc.getQueryData<CallView[]>(callKeys.live(callOrg ?? orgId))?.find((c) => c.id === callId) ?? null;
       const noAnswer = ended === "ended" ? whoDidNotPickUp(last, meId) : null;
+      // Out of it on the server already: a list still on its way that seats me is from before.
+      if (callId && channelId && (ended === "ended" || ended === "removed"))
+        holdMySeat({ orgId: callOrg ?? orgId, channelId, callId, meId, ended: ended === "ended" })();
       store.set({ ...idleSnapshot(audio), ...(ended ? { channelId, guest } : {}), ended, noAnswer });
       void qc.invalidateQueries({ queryKey: callKeys.live(callOrg ?? orgId) });
     },
     [meId, orgId, qc, store, videos],
   );
 
+  /** Gives my seat up on the server (`first`: unless that says it is my other device's), off every list from now on. */
+  const giveUpSeat = useCallback(
+    (at: { orgId: string; channelId: string; callId: string }, first?: () => Promise<boolean>) => {
+      const seat = holdMySeat({ ...at, meId });
+      const tell = () => api.calls.leave(at.orgId, at.callId);
+      void (first ? first().then((held) => (held ? undefined : tell())) : tell()).catch(() => {}).finally(seat);
+    },
+    [api, meId],
+  );
+
   const leave = useCallback(
     (reason: "left" | "idle" = "left") => {
       // The call's own workspace: the person may have switched to another one since it started.
-      const { callId, orgId: callOrg, status } = store.get();
-      if (callId && !seatElsewhere.current) {
-        const tell = () => api.calls.leave(callOrg ?? orgId, callId);
+      const { callId, channelId, orgId: callOrg, status } = store.get();
+      if (callId && channelId && !seatElsewhere.current) {
         // Past Couldn't reconnect this device has no seat left: one still held is my other device's, and stays with it.
-        const elsewhere =
-          status === "lost" &&
+        const elsewhere = () =>
           api.calls.get(callOrg ?? orgId, callId).then(
             (call) => seatHeld(call, me),
             () => false,
           );
-        void (elsewhere ? elsewhere.then((held) => (held ? undefined : tell())) : tell()).catch(() => {});
+        giveUpSeat({ orgId: callOrg ?? orgId, channelId, callId }, status === "lost" ? elsewhere : undefined);
       }
       finish(reason);
     },
-    [api, finish, me, orgId, store],
+    [api, finish, giveUpSeat, me, orgId, store],
   );
 
   const start = useCallback(
@@ -463,10 +477,11 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
           // join's.
           const s = store.get();
           const again = s.channelId === channelId && (s.callId !== null || s.status === "connecting");
-          if (!held && !again) void api.calls.leave(callOrg, call.id).catch(() => {});
+          if (!held && !again) giveUpSeat({ orgId: callOrg, channelId, callId: call.id });
           return;
         }
         seatElsewhere.current = held;
+        releaseMySeat(channelId);
         // Who it calls shows with the answer, before the list is read again.
         qc.setQueryData<CallView[]>(callKeys.live(callOrg), (list) => [
           ...(list ?? []).filter((c) => c.id !== call.id),
@@ -508,7 +523,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
         // Started on the server but never connected here: leave it, or it rings and holds a seat for nobody. A seat my
         // other device holds stays with it.
         const started = store.get().callId;
-        if (started && !seatElsewhere.current) void api.calls.leave(callOrg, started).catch(() => {});
+        if (started && !seatElsewhere.current) giveUpSeat({ orgId: callOrg, channelId, callId: started });
         const problem = problemOf(error);
         // The server's no to this person: its reason, never their connection.
         const refused = problem === "connect" && error instanceof ApiError && error.status === 403;
@@ -516,7 +531,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
         store.set({ status: "idle", callId: null, problem: refused ? null : problem });
       }
     },
-    [api, clientId, connectMedia, finish, leave, me, newDial, orgId, qc, store, t, toast, videos],
+    [api, clientId, connectMedia, finish, giveUpSeat, leave, me, newDial, orgId, qc, store, t, toast, videos],
   );
 
   // A recording of the call started or stopped: the toast, the sound and the mark.
@@ -670,6 +685,9 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
     },
     [store],
   );
+
+  // After the one that leaves as this goes away: it hears that too.
+  useEffect(() => followMySeat(qc, callKeys), [qc]);
 
   // My microphone, camera and screen go to the server too: the sidebar shows them to people outside the call.
   useEffect(() => {

@@ -5,6 +5,7 @@ import { cacheMessageMeta } from "../api/queries";
 import type { Me } from "../api/types";
 import { agentCallMarkOf, callMeetingOf, callRecapOf, callRecordingOf, meetingInviteOf } from "../lib/call-card";
 import { SHARED_SEAT, screenId } from "../lib/seat";
+import { callsWithoutMySeat } from "./my-seat";
 import { callKeys } from "./queries";
 import {
   AGENT_CALL_UPDATED,
@@ -63,7 +64,7 @@ export function applyCallEvent(qc: QueryClient, orgId: string, event: { type: st
   qc.setQueryData<CallView[]>(callKeys.live(orgId), (list) => {
     if (!list) return list;
     const rest = list.filter((c) => c.id !== call.id);
-    return call.state === "live" ? [...rest, call] : rest;
+    return call.state === "live" ? [...rest, ...callsWithoutMySeat([call])] : rest;
   });
   qc.setQueryData(callKeys.one(orgId, call.id), call);
   return true;
