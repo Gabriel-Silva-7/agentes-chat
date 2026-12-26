@@ -74,6 +74,7 @@ import { sha256 } from "../crypto";
 import { provenReadOnly } from "../databases/guard";
 import { plainLines, stripInvisible } from "../email/inert";
 import { errorNumber, failureWords, isForeignKeyViolation, isUnexpectedError, ToolOffError } from "../errors";
+import { fitModelPictures } from "../file-reader";
 import { CANCEL_FOLLOW_UP_TOOL, FOLLOW_UP_TOOL } from "../follow-through";
 import { cutMarked, cutText, inertJson, inertLinks, pgSafeJson, pgSafeText } from "../format";
 import { gitVerbOf } from "../git/hosts/refs";
@@ -1261,7 +1262,9 @@ export function createToolGateway(deps: {
           ...output.outcome,
         }).catch(() => {});
       }
-      return cappedOutput(tool, output, ctx.byScript);
+      const capped = cappedOutput(tool, output, ctx.byScript);
+      // A routine's script shows no model a picture, and may read the content as JSON.
+      return ctx.byScript ? capped : await fitModelPictures(capped);
     } catch (error) {
       const message = withoutNewMessage(pgSafeText(failureWords(error)));
       // Our own tool breaking in a way nobody foresaw is the app's fault, not the agent's nor an outside service's.
