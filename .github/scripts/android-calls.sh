@@ -134,7 +134,9 @@ unlocked() {
 }
 # The call $call rings on the locked phone, and Answer is pressed there.
 answer_locked() {
-  adb shell "am start -a android.intent.action.VIEW -d 'agentesring://start?after=6&name=Ada&kind=agent&id=$ada&org=$north&call=$call'" > /dev/null
+  # Not by its link, whose page the lock screen may keep out of sight: Android then refuses the page its service.
+  adb shell cmd deviceidle tempwhitelist -d 60000 "$pkg" > /dev/null
+  adb shell "am start-service -n $pkg/chat.agentes.pushfaces.RingPreviewService -d 'agentesring://start?after=6&name=Ada&kind=agent&id=$ada&org=$north&call=$call'" > /dev/null
   sleep 2
   key 223
   sleep 9
