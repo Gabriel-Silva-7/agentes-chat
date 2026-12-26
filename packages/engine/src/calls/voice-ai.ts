@@ -41,6 +41,7 @@ import { TtlCache } from "../cache";
 import { BudgetExceededError, ConflictError, MissingCredentialError, PersonLimitError } from "../errors";
 import { splitLines } from "../format";
 import { type GatewayCall, type ModelGateway, ownKeysOnly } from "../gateway";
+import type { Judge } from "../judge";
 import { publishAccountsChanged } from "../machine-accounts";
 import { computerBackSoon, type MachineStatus } from "../machine-hub";
 import { reconnectEnds } from "../machines";
@@ -106,6 +107,8 @@ const CALLS_KEPT = 1_000;
 
 export interface VoiceAiDeps extends CallsDeps {
   gateway: Pick<ModelGateway, "stream" | "hasModelCredential">;
+  /** Reads whether a person's own words ask for a call (`asksForCall`); absent: none count once outside text was read. */
+  judge?: Pick<Judge, "ask">;
   /** Tests: shorter waits. */
   voiceDeadlines?: Partial<typeof DEADLINES>;
 }

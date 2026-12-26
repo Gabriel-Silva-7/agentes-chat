@@ -176,7 +176,11 @@ call (`calls.agent_ring`), which `started_by_agent_id` names.
   into it), and a routine its webhook or mailbox feeds needs a sentence of its own instructions. Even so a call to the
   person the work is for, or to a routine's maker, also one on a schedule that read a page, or from what a routine's
   report woke (it may tell of a page), is held as one nobody asked for: under the switches, the three a day and the one a
-  night, though not said to be urgent. A firing that read nothing itself is held the same when it began with such words
+  night, though not said to be urgent. Unless what the person wrote, that message or the routine's instructions, asks for
+  a call by itself: the server's judge reads it alone (`asksForCall`), only what they typed or said (`wordsOf`: no quoted line,
+  and no button, block or pick in words an agent wrote), so an agent
+  that reads somebody's email all day still calls when they ask, at any hour. No judge, or an unsure one, leaves the
+  limits. A firing that read nothing itself is held the same when it began with such words
   (`firingGivenOutside`): the record of a last firing that read some, or was given some, and what was said where it
   reports. So a routine's firings hand this on for as long as they hand on the words.
 - **The tool** is `call_person`, for every agent: two cases to call in, else it writes. It answers what happened and
