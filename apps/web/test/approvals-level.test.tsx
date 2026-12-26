@@ -55,7 +55,7 @@ describe("Aprovações on an agent's page", () => {
     await go(seedState({ authConfig: { askedMeansApproved: true } }));
     await click(line());
     expect(screen().getByRole("radio", { name: /^Só o arriscado/ }).textContent).toBe(
-      "Só o arriscadoPergunta antes de enviar, pagar ou apagar de vez. Posts que você pediu saem sem perguntar de novo.",
+      "Só o arriscadoPergunta antes de enviar, pagar ou apagar de vez. Posts e links públicos que você pediu saem sem perguntar de novo.",
     );
   });
 

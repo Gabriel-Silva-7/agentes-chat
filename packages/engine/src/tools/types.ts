@@ -288,7 +288,8 @@ export interface ToolDefinition {
   /**
    * A `sensitive` tool's call with this input asks nobody, and needs no `why`: it runs nothing a person guards
    * (`keep_running` listing the agent's holds or ending one). `sure`: the judge read in the person's own words that they
-   * asked for it (`askedToPost`), with this much certainty, kept in the audit; `release` when the call then does nothing.
+   * asked for it (`context/asked-to-do.ts`), with this much certainty, kept in the audit; `release` when the call then
+   * does nothing.
    */
   asksNobody?(input: Record<string, unknown>): boolean | AskedAlready | Promise<boolean | AskedAlready>;
   /**

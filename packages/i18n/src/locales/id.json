@@ -4077,7 +4077,7 @@
     "risky": {
       "title": "Hanya yang berisiko",
       "text": "Bertanya sebelum mengirim, membayar, atau menghapus permanen.",
-      "textAsked": "Bertanya sebelum mengirim, membayar, atau menghapus permanen. Postingan yang kamu minta terbit tanpa ditanya lagi.",
+      "textAsked": "Bertanya sebelum mengirim, membayar, atau menghapus permanen. Postingan dan tautan publik yang kamu minta terbit tanpa ditanya lagi.",
       "when": "Hanya yang berisiko"
     },
     "never": {
@@ -22203,7 +22203,7 @@
     },
     "request_public_link": {
       "label": "Minta tautan publik",
-      "description": "Meminta konfirmasi Anda untuk membuat tautan publik ke satu file Drive."
+      "description": "Membuat tautan publik ke satu file Drive."
     },
     "list_issues": {
       "label": "Lihat tugas",

@@ -10339,7 +10339,7 @@
     "value": "Asks before sending, paying or deleting for good."
   },
   "approvalsLevel.risky.textAsked": {
-    "value": "Asks before sending, paying or deleting for good. Posts you asked for go out without asking again."
+    "value": "Asks before sending, paying or deleting for good. Posts and public links you asked for go out without asking again."
   },
   "approvalsLevel.risky.when": {
     "value": "Only what is risky"
@@ -55985,7 +55985,7 @@
     "value": "Request a public link"
   },
   "builtinTools.request_public_link.description": {
-    "value": "Asks you to confirm a public link to a single Drive file."
+    "value": "Makes a public link to a single Drive file."
   },
   "builtinTools.list_issues.label": {
     "value": "View tasks"

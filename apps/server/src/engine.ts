@@ -694,6 +694,8 @@ export function buildEngine(o: EngineOptions) {
         ...artifacts,
         secret: config.AGENTES_SECRET,
         publicUrl: config.DRIVE_PUBLIC_URL ?? config.PUBLIC_URL,
+        judge: context.judge,
+        askedMeansApproved: config.ASKED_MEANS_APPROVED,
       }),
       // A Drive file to an upload address an app handed out, from the server, for every brain.
       createSendFileToolSource({ ...artifacts, fetch: outboundFetch({ resolveHost: o.resolveHost }) }),

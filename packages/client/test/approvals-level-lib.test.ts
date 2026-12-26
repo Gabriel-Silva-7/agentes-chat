@@ -53,7 +53,7 @@ test("the risky level says posts go out without asking only where the server let
   const { t } = i18n;
   expect(approvalsLevelText(t, "risky", false)).toBe("Pergunta antes de enviar, pagar ou apagar de vez.");
   expect(approvalsLevelText(t, "risky", true)).toBe(
-    "Pergunta antes de enviar, pagar ou apagar de vez. Posts que você pediu saem sem perguntar de novo.",
+    "Pergunta antes de enviar, pagar ou apagar de vez. Posts e links públicos que você pediu saem sem perguntar de novo.",
   );
   for (const level of ["always", "never"] as const)
     expect(approvalsLevelText(t, level, true)).toBe(approvalsLevelText(t, level, false));

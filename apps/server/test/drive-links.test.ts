@@ -36,14 +36,24 @@ let channelId: string;
 let agentId: string;
 let requested: Record<string, unknown> | undefined;
 let lifetime: { minutes?: number; never_expires?: boolean };
+/** What the judge reads in the person's words: that they asked for the link, or nothing. */
+let asked: boolean;
 const PUBLIC_HOST = "https://files.example.com";
 type Link = { id: string; url: string; viewUrl: string; expiresAt: string | null };
 type Target = { artifactId: string };
 type Inspection = { snapshot: string; link: Link | null; count: number; ended: { reason: string } | null };
 async function start(webDir?: string) {
   t = await createTestServer({
-    env: { DRIVE_PUBLIC_URL: PUBLIC_HOST, CONTENT_REPORT_EMAIL: "abuse@example.com" },
+    env: {
+      DRIVE_PUBLIC_URL: PUBLIC_HOST,
+      CONTENT_REPORT_EMAIL: "abuse@example.com",
+      ASKED_MEANS_APPROVED: "true",
+    },
     webDir,
+    judge: (kind, question) =>
+      kind !== "asked_for_link"
+        ? undefined
+        : { probabilities: { [question === "lasts" ? "unsaid" : asked ? "yes" : "no"]: 0.9 } },
     reply: (req) => {
       if (!requested || JSON.stringify(req.messages.at(-1)?.content).includes("tool_result"))
         return { chunks: ["OK."] };
@@ -71,6 +81,7 @@ async function start(webDir?: string) {
 beforeEach(async () => {
   requested = undefined;
   lifetime = { minutes: 15 };
+  asked = false;
   await start(resolve(import.meta.dir, "../../web"));
 });
 afterEach(() => t.close());
@@ -443,6 +454,36 @@ test("even at never ask, a person must confirm each agent request. Declined and 
   expect(await (await visit(new URL(link.url).pathname)).text()).toBe("original");
   expect((await owner(`${path}/${link.id}`, { method: "DELETE" })).status).toBe(200);
   expect((await visit(new URL(link.url).pathname)).status).toBe(404);
+});
+
+test("asked for by name, even at never ask, the link is made at once, on the separate public host", async () => {
+  await grantScopes(t.db, orgId, agentId, [{ scope: "drive:write", connectionId: null }]);
+  await t.db
+    .update(schema.agents)
+    .set({ approvalsLevel: "never", approvalsLevelOwn: true })
+    .where(eq(schema.agents.id, agentId));
+  const artifactId = await file("cover.jpeg", "image/jpeg", "jpeg bytes");
+  requested = { file_id: artifactId };
+  lifetime = {};
+  asked = true;
+  const start = Date.now();
+  await owner(`${base}/channels/${channelId}/messages`, {
+    json: { body: "@dev give me a public link to the cover, for the printer" },
+  });
+  await t.drain();
+  expect(await t.db.$count(schema.approvals)).toBe(0);
+  const { link } = await review({ artifactId });
+  if (!link) throw new Error("missing link");
+  expectDay(link, start);
+  expect(link.viewUrl).toStartWith(`${PUBLIC_HOST}/api/public-drive/`);
+  const result = JSON.stringify(t.provider.calls.at(-1)?.request.messages);
+  expect(result).toContain(link.viewUrl);
+  const direct = link.viewUrl.replace(/view$/, "file.jpg");
+  expect(result).toContain(direct);
+  expect(await (await visit(direct)).text()).toBe("jpeg bytes");
+  // Turned off in Share, it is gone.
+  expect((await owner(`${path}/${link.id}`, { method: "DELETE" })).status).toBe(200);
+  expect((await visit(direct)).status).toBe(404);
 });
 
 test("an agent gets an anonymous .jpg and a viewer only after approval of the exact lifetime", async () => {

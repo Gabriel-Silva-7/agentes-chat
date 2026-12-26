@@ -425,8 +425,9 @@ export const asksByChoice = (tool: Pick<ToolDefinition, "name" | "connectionId">
  * runs without any card, on every run that has one (a person's, the agent's own, a routine's, one a routine's reading
  * feeds). Everything the agent may already use: merge, deploy, rollback, a tool that runs whatever its arguments say,
  * someone's mailbox, a push to someone else's branch, a command the computer holds, a workspace where every command
- * asks. Only our tools whose job is asking keep their card. It is the one place that says so: the call, the listing, a
- * held command and the autonomy brakes all read it. A stranger's email is the exception (`strangerMail`): a person's
+ * asks. Only our tools whose job is asking keep their card (a public link they already asked for opens none:
+ * `askedForLink`). It is the one place that says so: the call, the listing, a held command and the autonomy brakes all
+ * read it. A stranger's email is the exception (`strangerMail`): a person's
  * yes stands behind each call it causes, whatever the agent's level; a member's email asks nothing here. It lifts
  * asking and nothing else: the policy's refusals, scopes, a tool turned off, the budget and the tools' own checks all
  * come before or apart from it. A call outside a run (a mission task's) has no level.

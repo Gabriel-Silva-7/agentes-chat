@@ -517,7 +517,7 @@ export const envVars = {
   ASKED_MEANS_APPROVED: {
     schema: z.stringbool().default(false),
     description:
-      "At the level that asks only for what is risky, a social post a person already asked for in their own typed words goes out, now or at the time they set, without a card asking them again. Whether they asked is read by Jev or the workspace's small model; with neither, or in any doubt, the card opens. Instagram then also takes a Drive file by its id. Off = every such post asks as any other action.",
+      "At the level that asks only for what is risky, a social post a person already asked for in their own typed words goes out, now or at the time they set, without a card asking them again. So does a public link to a Drive file, at the level that never asks too. Whether they asked is read by Jev, and for a post by the workspace's small model without it; with nothing to read it, or in any doubt, the card opens. Instagram then also takes a Drive file by its id. Off = every such post and link asks as any other action.",
     section: "Agents",
   },
   ROUTER_ENABLED: {

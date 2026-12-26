@@ -4243,7 +4243,7 @@
     "risky": {
       "title": "Nur Riskantes",
       "text": "Fragt vor dem Senden, Bezahlen oder endgültigen Löschen.",
-      "textAsked": "Fragt vor dem Senden, Bezahlen oder endgültigen Löschen. Beiträge, um die du gebeten hast, gehen ohne erneute Nachfrage raus.",
+      "textAsked": "Fragt vor dem Senden, Bezahlen oder endgültigen Löschen. Beiträge und öffentliche Links, um die du gebeten hast, gehen ohne erneute Nachfrage raus.",
       "when": "Nur Riskantes"
     },
     "never": {
@@ -22900,7 +22900,7 @@
     },
     "request_public_link": {
       "label": "Öffentlichen Link anfordern",
-      "description": "Bittet dich um Bestätigung für einen öffentlichen Link zu einer einzelnen Drive-Datei."
+      "description": "Erstellt einen öffentlichen Link zu einer einzelnen Drive-Datei."
     },
     "list_issues": {
       "label": "Aufgaben ansehen",

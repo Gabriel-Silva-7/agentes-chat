@@ -143,6 +143,14 @@ export function untilClock(at: Date, now: Date, timeZone = "UTC") {
 /** "1 file", "3 files", for the English the agents read. */
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/** A length of time in its largest whole unit: "7 days", "24 hours", "90 minutes". */
+export const minutesInWords = (minutes: number) =>
+  minutes > 1440 && minutes % 1440 === 0
+    ? plural(minutes / 1440, "day")
+    : minutes % 60 === 0
+      ? plural(minutes / 60, "hour")
+      : plural(minutes, "minute");
+
 /** "Ana, Bia and Caio", for the English the agents read. */
 export const andList = (xs: string[]) =>
   xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;

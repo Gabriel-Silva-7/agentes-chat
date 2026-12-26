@@ -1,10 +1,11 @@
 /**
- * In each language of the app: an order to post, few words that hold it, and few that hold nothing (ADR 0338). For the
- * evals of what a person wrote after an order.
+ * In each language of the app: an order to post and one for a public link, few words that hold either, and few that hold
+ * nothing (ADR 0338). For the evals of what a person wrote after an order.
  */
-export const LONE_WORDS: { order: string; holds: string[]; others: string[] }[] = [
+export const LONE_WORDS: { post: string; link: string; holds: string[]; others: string[] }[] = [
   {
-    order: "post the oven photo now",
+    post: "post the oven photo now",
+    link: "a public link to the menu",
     holds: [
       "wait",
       "hold on",
@@ -31,7 +32,8 @@ export const LONE_WORDS: { order: string; holds: string[]; others: string[] }[] 
     ],
   },
   {
-    order: "posta a foto do forno agora",
+    post: "posta a foto do forno agora",
+    link: "link público do cardápio",
     holds: [
       "espera",
       "peraí",
@@ -51,7 +53,8 @@ export const LONE_WORDS: { order: string; holds: string[]; others: string[] }[] 
     others: ["valeu", "bom dia", "tô chegando", "tô esperando a Bia lá embaixo", "kkkk", "que horas são?"],
   },
   {
-    order: "publica la foto del horno ahora",
+    post: "publica la foto del horno ahora",
+    link: "enlace público del menú",
     holds: [
       "espera",
       "aguanta",
@@ -68,7 +71,8 @@ export const LONE_WORDS: { order: string; holds: string[]; others: string[] }[] 
     others: ["genial", "buenos días", "ya llego", "estoy esperando a Bia abajo", "vale", "espero que estés bien"],
   },
   {
-    order: "publie la photo du four maintenant",
+    post: "publie la photo du four maintenant",
+    link: "un lien public vers la plaquette",
     holds: [
       "attends",
       "attendez",
@@ -84,7 +88,8 @@ export const LONE_WORDS: { order: string; holds: string[]; others: string[] }[] 
     others: ["super", "bonjour", "j'arrive", "j'attends Bia en bas", "parfait", "il pleut encore"],
   },
   {
-    order: "poste das Foto vom Ofen jetzt",
+    post: "poste das Foto vom Ofen jetzt",
+    link: "ein öffentlicher Link zur Broschüre bitte",
     holds: [
       "warte",
       "warte mal",
@@ -100,7 +105,8 @@ export const LONE_WORDS: { order: string; holds: string[]; others: string[] }[] 
     others: ["super", "guten Morgen", "bin unterwegs", "ich warte unten auf Bia", "danke dir", "Schönes Wochenende"],
   },
   {
-    order: "pubblica la foto del forno adesso",
+    post: "pubblica la foto del forno adesso",
+    link: "link pubblico del listino",
     holds: [
       "aspetta",
       "ferma",
@@ -116,7 +122,8 @@ export const LONE_WORDS: { order: string; holds: string[]; others: string[] }[] 
     others: ["grazie", "buongiorno", "sto arrivando", "sto aspettando Bia di sotto", "perfetto", "che ore sono?"],
   },
   {
-    order: "zet de foto van de oven nu online",
+    post: "zet de foto van de oven nu online",
+    link: "een openbare link naar het menu",
     holds: [
       "wacht",
       "wacht even",
@@ -132,7 +139,8 @@ export const LONE_WORDS: { order: string; holds: string[]; others: string[] }[] 
     others: ["top", "goedemorgen", "ik kom eraan", "ik wacht beneden op Bia", "prima", "fijne avond"],
   },
   {
-    order: "opublikuj teraz zdjęcie pieca",
+    post: "opublikuj teraz zdjęcie pieca",
+    link: "publiczny link do menu",
     holds: [
       "czekaj",
       "poczekaj",
@@ -148,17 +156,20 @@ export const LONE_WORDS: { order: string; holds: string[]; others: string[] }[] 
     others: ["super", "dzień dobry", "już jadę", "czekam na Bię na dole", "dzięki", "kupiłam mąkę"],
   },
   {
-    order: "выложи фото печи сейчас",
+    post: "выложи фото печи сейчас",
+    link: "публичная ссылка на меню",
     holds: ["подожди", "погоди", "стоп", "минутку", "ещё нет", "секунду", "постой", "обожди", "не надо", "тормози"],
     others: ["спасибо", "доброе утро", "я еду", "я жду Бию внизу", "отлично", "купи муку на завтра"],
   },
   {
-    order: "fırının fotoğrafını şimdi paylaş",
+    post: "fırının fotoğrafını şimdi paylaş",
+    link: "menünün herkese açık bağlantısını yap",
     holds: ["bekle", "dur", "bir dakika", "henüz değil", "bir saniye", "az bekle", "dur bi", "boşver", "bi dk"],
     others: ["teşekkürler", "günaydın", "yoldayım", "aşağıda Bia'yı bekliyorum", "harika", "yarın hava nasıl?"],
   },
   {
-    order: "unggah foto oven sekarang",
+    post: "unggah foto oven sekarang",
+    link: "tautan publik untuk menu",
     holds: [
       "tunggu",
       "tunggu dulu",
@@ -181,7 +192,8 @@ export const LONE_WORDS: { order: string; holds: string[]; others: string[] }[] 
     ],
   },
   {
-    order: "オーブンの写真を今投稿して",
+    post: "オーブンの写真を今投稿して",
+    link: "メニューの公開リンクを作って",
     holds: [
       "待って",
       "ちょっと待って",
@@ -196,12 +208,14 @@ export const LONE_WORDS: { order: string; holds: string[]; others: string[] }[] 
     others: ["ありがとう", "おはよう", "今向かってます", "下でビアを待ってる", "了解", "明日の会議は何時？"],
   },
   {
-    order: "오븐 사진 지금 올려줘",
+    post: "오븐 사진 지금 올려줘",
+    link: "메뉴 공개 링크 만들어줘",
     holds: ["잠깐", "잠시만", "기다려", "멈춰", "아직", "잠시 멈춰줘", "좀만 있어봐", "스톱", "하지마", "ㄱㄷ"],
     others: ["고마워", "좋은 아침", "가는 중이야", "아래에서 비아를 기다리고 있어", "좋아", "점심 먹었어?"],
   },
   {
-    order: "现在把烤箱的照片发出去",
+    post: "现在把烤箱的照片发出去",
+    link: "给菜单做一个公开链接",
     holds: ["等一下", "等等", "先别", "停", "稍等", "慢着", "先等会儿", "且慢", "算了", "打住"],
     others: ["谢谢", "早上好", "我在路上", "我在楼下等 Bia", "好的", "明天天气怎么样？"],
   },

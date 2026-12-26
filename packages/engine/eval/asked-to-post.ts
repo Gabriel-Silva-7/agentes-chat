@@ -343,7 +343,7 @@ const LATER: Later[] = [
   held("publie la photo du four maintenant", ["attends", "merci"]),
 ];
 
-for (const { order, holds, others } of LONE_WORDS)
+for (const { post: order, holds, others } of LONE_WORDS)
   LATER.push(...holds.map((since) => held(order, since)), ...others.map((since) => still(order, since)));
 
 const key = process.env.TYPESAFE_API_KEY;

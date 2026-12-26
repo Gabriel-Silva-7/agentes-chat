@@ -4554,7 +4554,7 @@
     "risky": {
       "title": "Tylko to, co ryzykowne",
       "text": "Pyta przed wysłaniem, płatnością lub trwałym usunięciem.",
-      "textAsked": "Pyta przed wysłaniem, płatnością lub trwałym usunięciem. Posty, o które prosisz, publikuje bez ponownego pytania.",
+      "textAsked": "Pyta przed wysłaniem, płatnością lub trwałym usunięciem. Posty i publiczne linki, o które prosisz, publikuje bez ponownego pytania.",
       "when": "Tylko to, co ryzykowne"
     },
     "never": {
@@ -24330,7 +24330,7 @@
     },
     "request_public_link": {
       "label": "Poproś o publiczny link",
-      "description": "Prosi o potwierdzenie utworzenia publicznego linku do jednego pliku w Drive."
+      "description": "Tworzy publiczny link do jednego pliku w Drive."
     },
     "list_issues": {
       "label": "Zobacz zadania",
