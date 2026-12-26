@@ -3593,9 +3593,9 @@
      * opacity counted, a field's value as well. The tokens' own pairs are `theme-contrast.test.ts`'s;
      * this reads the pairs a screen makes. A gradient counts by its kindest stop, and a picture, a canvas or a blur
      * behind the words has no one colour to measure: left out. So is what is off, waits for its next content
-     * (`aria-busy`, and a `Refreshing` list while its dimming outlasts it), is on its way to the server
-     * (`.ac-msg--pending`) or steps back while another is picked (`data-dim`), which may fade. Once per theme, on the
-     * desktop: a width changes no colour.
+     * (`aria-busy`, and a `Refreshing` list while its dimming outlasts it), is a message's words on their way to the
+     * server (what `.ac-msg--pending` fades, components.css) or steps back while another is picked (`data-dim`), which
+     * may fade. Once per theme, on the desktop: a width changes no colour.
      */
     contrast(out) {
       if (innerWidth < 640) return;
@@ -3613,7 +3613,7 @@
         if (
           !seen(el) ||
           el.closest(
-            "script,style,svg,[aria-hidden=true],[aria-busy=true],.ac-refreshing[data-busy],:disabled,[aria-disabled=true],[data-disabled],[data-dim]:not([data-dim=false]),.ac-msg--pending",
+            "script,style,svg,[aria-hidden=true],[aria-busy=true],.ac-refreshing[data-busy],:disabled,[aria-disabled=true],[data-disabled],[data-dim]:not([data-dim=false]),.ac-msg--pending > .ac-msg__body > :not(.ac-msg__head, .ac-msg__own-foot, .ac-msg__foot, .ac-visually-hidden)",
           )
         )
           continue;

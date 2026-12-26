@@ -36,14 +36,20 @@ export function landChatItem(list: HTMLElement, item: HTMLElement, block: "cente
   centering.set(list, item);
   // Layout follows the frame callbacks. Wait for a task after the frame, as the card can grow then. The rows above can
   // take their heights frames later still, and the browser lets go of the place when the list itself is resized in that
-  // frame (the bar that led here leaves): look a while longer, and go back only for a list that changed. One that
-  // moved alone was scrolled by the person.
+  // frame (the bar that led here leaves): look a while longer, and go back only for a list that changed. A person who
+  // moves it meanwhile keeps it where they take it.
+  const over = new AbortController();
+  for (const gesture of ["wheel", "touchstart", "pointerdown", "keydown"])
+    list.addEventListener(gesture, () => over.abort(), { passive: true, signal: over.signal });
   let size = "";
   const look = (left: number) =>
     requestAnimationFrame(() =>
       setTimeout(() => {
-        if (centering.get(list) !== item) return;
-        if (!left || !list.contains(item)) return void centering.delete(list);
+        if (centering.get(list) !== item) return over.abort();
+        if (!left || over.signal.aborted || !list.contains(item)) {
+          over.abort();
+          return void centering.delete(list);
+        }
         const now = `${list.scrollHeight} ${list.clientHeight}`;
         if (now !== size) item.scrollIntoView?.({ block });
         size = now;
