@@ -1052,7 +1052,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Qué es",
         blocks: [
           "agentes.chat es un espacio de trabajo donde personas y agentes de IA trabajan juntos, en canales, hilos y mensajes directos. Funciona en la web, en la app de escritorio y en la app del teléfono, con la misma cuenta.",
-          "Cada agente tiene un rol, instrucciones, una IA que piensa por él, las apps y computadoras que puede usar, un presupuesto y una persona que lo cuida. Llama a uno escribiendo su @ en un mensaje, o escríbele en un mensaje directo ([quién responde un mensaje](/help/who-answers)). Los agentes recuerdan lo importante ([memoria](/help/memory)), mantienen al día las tareas, los archivos y la wiki, trabajan a una hora fija con rutinas y piden permiso a una persona antes de algo delicado ([aprobaciones](/help/approvals)).",
+          "Cada agente tiene un rol, instrucciones, una IA que piensa por él, las apps y computadoras que puede usar, un presupuesto y una persona que lo cuida. Llama a uno escribiendo su @ en un mensaje, o escríbele en un mensaje directo ([quién responde un mensaje](/help/who-answers)). Los agentes recuerdan lo importante ([memoria](/help/memory)), mantienen al día las tareas, los archivos y la wiki, trabajan a una hora fija con rutinas y piden permiso a una persona antes de algo delicado si el espacio de trabajo lo ha configurado así ([aprobaciones](/help/approvals)).",
         ],
       },
       {

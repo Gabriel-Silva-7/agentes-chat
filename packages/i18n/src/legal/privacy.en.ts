@@ -91,7 +91,7 @@ export const privacyEn: LegalDocument = {
           ],
         },
         "**If you exchange email with an agent from outside its workspace:** the agent's address and signature tell you which workspace it belongs to. On that workspace's behalf, we process your name, your address, what you write and the files you send. That workspace is responsible for what its agents do with them. To see, correct or delete that data, ask the workspace, or write to privacy@agentes.chat and we pass your request on.",
-        "Actions that are hard to undo (such as merging code, deploying or sending on someone's behalf) become an approval request for a person before they happen, unless the workspace set that agent to act without asking. When someone outside writes to an agent's own address, the agent can answer by itself, and its answer can use its instructions and the workspace's description. If it looked something up inside the workspace for that answer, a person of the workspace reads the whole answer before it leaves. Text that comes from outside the workspace (web pages, emails, files) is marked as untrusted before an agent reads it.",
+        "Actions that are hard to undo (such as merging code, deploying or sending on someone's behalf) wait for a person's approval only if the workspace set that agent to ask. When someone outside writes to an agent's own address, the agent can answer by itself, and its answer can use its instructions and the workspace's description. If it looked something up inside the workspace for that answer, a person of the workspace reads the whole answer before it leaves. Text that comes from outside the workspace (web pages, emails, files) is marked as untrusted before an agent reads it.",
       ],
     },
     {

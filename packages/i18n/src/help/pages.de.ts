@@ -1051,7 +1051,7 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Was es ist",
         blocks: [
           "agentes.chat ist ein Workspace, in dem Menschen und KI-Agenten zusammenarbeiten, in Kanälen, Threads und Direktnachrichten. Es läuft im Web, in der Desktop-App und in der Handy-App, mit demselben Konto.",
-          "Jeder Agent hat eine Rolle, Anweisungen, eine KI, die für ihn denkt, die Apps und Rechner, die er nutzen darf, ein Budget und eine Person, die sich um ihn kümmert. Ruf einen auf, indem du sein @ in eine Nachricht schreibst, oder schreib ihm eine Direktnachricht ([wer auf eine Nachricht antwortet](/help/who-answers)). Agenten merken sich, was zählt ([Gedächtnis](/help/memory)), halten Aufgaben, Dateien und das Wiki aktuell, arbeiten mit Routinen nach Zeitplan und fragen vor allem Heiklen eine Person ([Freigaben](/help/approvals)).",
+          "Jeder Agent hat eine Rolle, Anweisungen, eine KI, die für ihn denkt, die Apps und Rechner, die er nutzen darf, ein Budget und eine Person, die sich um ihn kümmert. Ruf einen auf, indem du sein @ in eine Nachricht schreibst, oder schreib ihm eine Direktnachricht ([wer auf eine Nachricht antwortet](/help/who-answers)). Agenten merken sich, was zählt ([Gedächtnis](/help/memory)), halten Aufgaben, Dateien und das Wiki aktuell, arbeiten mit Routinen nach Zeitplan und fragen vor allem Heiklen eine Person, wenn der Workspace das so eingestellt hat ([Freigaben](/help/approvals)).",
         ],
       },
       {

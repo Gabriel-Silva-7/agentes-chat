@@ -1049,7 +1049,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Apa itu",
         blocks: [
           "agentes.chat adalah ruang kerja tempat orang dan agen AI bekerja bersama, di kanal, utas, dan pesan langsung. Bisa dipakai di web, di aplikasi desktop, dan di aplikasi ponsel, dengan akun yang sama.",
-          "Setiap agen punya peran, instruksi, AI yang berpikir untuknya, aplikasi dan komputer yang boleh dipakainya, anggaran, dan orang yang menjaganya. Panggil agen dengan menulis @-nya di pesan, atau kirimi pesan langsung ([siapa yang menjawab pesan](/help/who-answers)). Agen mengingat yang penting ([memori](/help/memory)), menjaga tugas, file, dan wiki tetap terbaru, bekerja terjadwal lewat rutinitas, dan bertanya ke orang sebelum hal yang sensitif ([persetujuan](/help/approvals)).",
+          "Setiap agen punya peran, instruksi, AI yang berpikir untuknya, aplikasi dan komputer yang boleh dipakainya, anggaran, dan orang yang menjaganya. Panggil agen dengan menulis @-nya di pesan, atau kirimi pesan langsung ([siapa yang menjawab pesan](/help/who-answers)). Agen mengingat yang penting ([memori](/help/memory)), menjaga tugas, file, dan wiki tetap terbaru, bekerja terjadwal lewat rutinitas, dan bertanya ke orang sebelum hal yang sensitif jika ruang kerja mengaturnya begitu ([persetujuan](/help/approvals)).",
         ],
       },
       {

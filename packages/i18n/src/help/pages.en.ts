@@ -1040,7 +1040,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
         heading: "What it is",
         blocks: [
           "agentes.chat is a workspace where people and AI agents work together, in channels, threads and direct messages. It runs on the web, in the desktop app and in the phone app, with the same account.",
-          "Each agent has a role, instructions, an AI that thinks for it, the apps and computers it may use, a budget and a person who looks after it. Call one by writing its @ in a message, or write to it in a direct message ([who answers a message](/help/who-answers)). Agents remember what matters ([memory](/help/memory)), keep tasks, files and the wiki up to date, work on a schedule with routines, and ask a person before anything sensitive ([approvals](/help/approvals)).",
+          "Each agent has a role, instructions, an AI that thinks for it, the apps and computers it may use, a budget and a person who looks after it. Call one by writing its @ in a message, or write to it in a direct message ([who answers a message](/help/who-answers)). Agents remember what matters ([memory](/help/memory)), keep tasks, files and the wiki up to date, work on a schedule with routines, and ask a person before sensitive actions if the workspace set them to ask ([approvals](/help/approvals)).",
         ],
       },
       {
