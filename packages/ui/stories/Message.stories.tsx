@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Avatar } from "../src/components/Avatar";
 import { Mention } from "../src/components/Mention";
 import {
@@ -302,6 +302,40 @@ export const FileInBubbles: Story = {
       <MessageTimeUnder />
     </Message>
   ),
+};
+
+/**
+ * A card's time shows on hover in the margin across from it: beside the longest time a language writes, beside a part
+ * wider than a card, and beside mine. The narrowest column gives that room to the card and shows no time.
+ */
+export const CardTimesInBubbles: Story = {
+  name: "Cards with no words, their time beside them",
+  decorators: [inLook(look("bubbles", { tone: "ink", names: false, faces: false }))],
+  parameters: { pseudo: { hover: [".ac-msg"] } },
+  render: (args) => {
+    const card = (words: string, style?: CSSProperties) => (
+      <Card className="ac-msgcard" style={{ padding: "var(--space-3)", ...style }}>
+        <strong>{words}</strong>
+      </Card>
+    );
+    const row = (width: number, props: Partial<MessageProps>) => (
+      <div style={{ maxWidth: width }}>
+        <Message {...args} bare {...props} />
+      </div>
+    );
+    return (
+      <div style={{ display: "grid", gap: "var(--space-4)" }}>
+        {row(440, { time: "12:48 AM", children: card("Share the Acme renewal plan with the whole finance team?") })}
+        {row(440, { time: "오전 12:48", children: card("Share the Acme renewal plan with the whole finance team?") })}
+        {row(560, {
+          time: "12:48 AM",
+          children: card("Renewals by month", { width: "100%", maxWidth: "var(--msg-card-w)" }),
+        })}
+        {row(440, { own: true, time: "12:48 AM", children: card("plan.pdf", { width: 240 }) })}
+        {row(340, { time: "12:48 AM", children: card("Share the Acme renewal plan with the whole finance team?") })}
+      </div>
+    );
+  },
 };
 
 export const LookBubblesNeutral: Story = {

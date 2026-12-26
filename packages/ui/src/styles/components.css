@@ -9487,10 +9487,17 @@ article.ac-msg[data-look="bubbles"]:has(> .ac-msg__body > :is(.ac-msgcard, .ac-e
   container: ac-bubble / inline-size;
 }
 /* In a narrow conversation the face already sets the side. Give cards and events with actions enough room for
-   a decision or a title beside its disclosure. Keep the ordinary gutter on text bubbles. */
+   a decision or a title beside its disclosure. Keep the ordinary gutter on text bubbles. That room is the margin
+   clock's: a row with no words shows none there, as on a phone. */
 @container ac-bubble (max-width: 359px) {
   .ac-msg__body > :is(.ac-msgcard, .ac-eventpill:has(.ac-eventpill__actions)) {
     --bubble-w: calc(100% - var(--space-2));
+  }
+  .ac-msg:not(.ac-msg--own)[data-bare] > .ac-msg__bubble-time {
+    display: none;
+  }
+  .ac-msg[data-look="bubbles"]:not(.ac-msg--own)[data-bare] > .ac-msg__bubble-time ~ .ac-msg__body {
+    padding-inline-end: 0;
   }
 }
 .ac-msg[data-look="bubbles"]:not(.ac-msg--own) .ac-msg__text {
@@ -9804,25 +9811,46 @@ article.ac-msg[data-bubble-face][data-bare]:is([data-run="end"], [data-run="solo
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* The clock in the opposite margin never takes room from a word. A touch menu reveals it too. */
+/* The clock in the opposite margin. A touch menu reveals it too. Its 16px line centres on the first line beside it:
+   half a line plus 8 down, as a bubble's words start 8 in. */
 .ac-msg__bubble-time {
   position: absolute;
-  top: calc(var(--msg-block) + var(--space-4));
+  top: calc(var(--msg-block) + var(--msg-line) / 2);
   inset-inline-end: var(--msg-inline);
   line-height: var(--space-4);
   font-variant-numeric: tabular-nums;
   opacity: 0;
   user-select: none;
 }
+.ac-msg--own .ac-msg__bubble-time {
+  inset-inline: var(--msg-inline) auto;
+}
+/* A row with nothing in it yet (a card still loading) has no line to time: its clock would hang past the row, and the
+   last row in the list would scroll the list by what hangs. */
+.ac-msg:not(:has(> .ac-msg__body > :not(.ac-visually-hidden, .ac-msg__bubble-end))) > .ac-msg__bubble-time {
+  display: none;
+}
+/* Its room is the longest time a language writes ("오전 12:48", 54px) and a gap. Someone else's whole message stops
+   short of it, not each part: charts, screens and recaps set widths of their own. */
+article.ac-msg[data-look="bubbles"]:has(> .ac-msg__bubble-time) {
+  --bubble-clear: calc(2 * var(--space-8));
+}
+@media (min-width: 641px) {
+  article.ac-msg[data-look="bubbles"]:not(.ac-msg--own):has(> .ac-msg__bubble-time) {
+    --bubble-clear: 0px;
+  }
+  .ac-msg[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__bubble-time ~ .ac-msg__body {
+    padding-inline-end: calc(2 * var(--space-8));
+  }
+}
 /* On a phone's width a card leaves no margin for it: the day's line and the menu say when. */
 @media (max-width: 640px) {
+  article.ac-msg[data-look="bubbles"][data-bare]:not(.ac-msg--own):has(> .ac-msg__bubble-time) {
+    --bubble-clear: calc(var(--space-8) + var(--space-2));
+  }
   .ac-msg:not(.ac-msg--own)[data-bare] > .ac-msg__bubble-time {
     display: none;
   }
-}
-.ac-msg--own .ac-msg__bubble-time {
-  top: calc(var(--msg-block) + var(--msg-line) / 2);
-  inset-inline: var(--msg-inline) auto;
 }
 .ac-msg__bubble-time .ac-msg__time {
   font-size: var(--text-xs);

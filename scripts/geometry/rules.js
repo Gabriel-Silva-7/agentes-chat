@@ -1502,20 +1502,30 @@
           });
       }
     },
-    /** The time in a bubble, and the clock in the opposite margin even when revealed on hover, clear the words. */
+    /**
+     * The time in a bubble, and the clock in the opposite margin even when revealed on hover, clear the words and every
+     * card of its row (a card painted over it leaves the clock's last digits peeking past its edge).
+     */
     stampover(out) {
       for (const stamp of document.querySelectorAll(".ac-msg__stamp, .ac-msg__bubble-time, .ac-msg__in-time")) {
         if (style(stamp).position !== "absolute") continue;
         const s = stamp.getBoundingClientRect();
         if (!s.width || !s.height) continue;
-        const bubble = stamp.classList.contains("ac-msg__bubble-time")
-          ? stamp.parentElement.querySelector(":scope > .ac-msg__body > .ac-msg__text")
-          : stamp.parentElement;
+        const margin = stamp.classList.contains("ac-msg__bubble-time");
+        const bubble = margin ? stamp.parentElement.querySelector(":scope > .ac-msg__body") : stamp.parentElement;
         if (!bubble) continue;
         let px = 0;
+        if (margin)
+          for (const card of bubble.querySelectorAll(".ac-msgcard")) {
+            if (!seen(card)) continue;
+            const c = card.getBoundingClientRect();
+            if (Math.min(c.bottom, s.bottom) - Math.max(c.top, s.top) > 1)
+              px = Math.max(px, Math.min(c.right, s.right) - Math.max(c.left, s.left));
+          }
         const walker = document.createTreeWalker(bubble, NodeFilter.SHOW_TEXT);
         for (let n = walker.nextNode(); n; n = walker.nextNode()) {
           if (!n.textContent.trim() || stamp.contains(n) || !seen(n.parentElement)) continue;
+          if (n.parentElement.closest(".ac-visually-hidden")) continue;
           // A folded message still lays out the lines it cuts.
           const fold = n.parentElement.closest(".msg-clip--cut")?.getBoundingClientRect().bottom ?? Infinity;
           for (const t of textRects(n))
