@@ -15,7 +15,7 @@ import {
   useStartFirstAgent,
   type WorkspaceMode,
 } from "@agenteschat/client";
-import { billingHoldOf } from "@agenteschat/client/lib/billing";
+import { billingHoldOf, planChoiceOf, planDiscountOf } from "@agenteschat/client/lib/billing";
 import { accountOutOfReach } from "@agenteschat/client/lib/deletion";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
 import {
@@ -81,7 +81,7 @@ import { sendNewLink } from "@/lib/email-confirmation";
 import { lookOf } from "@/lib/look";
 import { useOpenParam } from "@/lib/open-param";
 import { usePaidPlan, usePaidReturn } from "@/lib/paid-return";
-import { usePlanDiscount, usePlanOffer } from "@/lib/plan-offer";
+import { useBillingAnswer, usePlanOffer } from "@/lib/plan-offer";
 import { returnPlace } from "@/lib/return-to";
 import { STORAGE_KEYS, sessionStore, storage } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
@@ -289,9 +289,9 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
   }, [step]);
   const asking = orgId === null;
   // Read from the first step, so the plan step has it when it opens.
-  const plans = usePlanOffer(i18n.language, { alone: personalNow });
+  const cut = useBillingAnswer(orgId, i18n.language, can(mine, "manage_billing"));
+  const plans = usePlanOffer(i18n.language, { alone: personalNow, choice: planChoiceOf(cut.answer) });
   const offer = plans.offer;
-  const cut = usePlanDiscount(orgId, i18n.language, offer?.key, can(mine, "manage_billing"));
   // What this tab came back from buying, by its name: over the AI step and on the photo's first row.
   const bought = usePaidPlan(orgId ?? "", mine?.standing);
   const boughtPlan = usePlanOffer(i18n.language, { key: bought?.plan, enabled: Boolean(bought?.plan) });
@@ -954,7 +954,7 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
             agent={agentFace}
             area={area === "custom" ? null : area}
             offer={offer}
-            discount={cut.discount}
+            discount={planDiscountOf(cut.answer, offer?.key)}
             personal={personalNow}
             confirming={paid}
             skipping={open.isPending}
