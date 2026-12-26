@@ -37,6 +37,7 @@
     "i18n:apply": "bun scripts/i18n.ts apply",
     "i18n:status": "bun scripts/i18n.ts status",
     "report:autonomy": "bun --env-file=.env apps/server/scripts/autonomy-report.ts",
+    "report:asked": "bun --env-file=.env apps/server/scripts/asked-report.ts",
     "report:speed": "bun --env-file=.env apps/server/scripts/speed-report.ts",
     "probe:speed": "bun --env-file=.env apps/server/scripts/speed-probe.ts",
     "eval:speed-budget": "bun apps/server/scripts/speed-budget.ts",

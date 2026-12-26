@@ -316,6 +316,14 @@ export const foldAccentsInPlace = (text: string) =>
 export const stringsOf = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 
+/** Every string inside an untrusted value, at any depth. */
+export const stringsIn = (value: unknown): string[] =>
+  typeof value === "string"
+    ? [value]
+    : value && typeof value === "object"
+      ? Object.values(value).flatMap(stringsIn)
+      : [];
+
 /** `value` when it is a whole number from `min` to `max`, else null: a stored hour or weekday that may hold anything. */
 export const wholeIn = (value: unknown, min: number, max: number): number | null =>
   typeof value === "number" && Number.isInteger(value) && value >= min && value <= max ? value : null;

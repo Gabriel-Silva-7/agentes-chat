@@ -266,6 +266,8 @@ export interface ToolDefinition {
   toolPrefix?: string;
   /** Needs a person's approval for every call. Merge, deploy and rollback do by their name too. */
   sensitive?: boolean;
+  /** A person of the workspace said this connected app's step asks. */
+  setToAsk?: boolean;
   /**
    * Set by the gateway's listing, never by a source: this agent never asks (ADR 0173), so a call of this tool opens
    * no card whatever its name or marks say.

@@ -66,15 +66,15 @@ export interface PostCall {
 
 /** How sure the judge must be that they asked for the post. */
 export const ASKED_TO_POST_SURE = 0.8;
-const JUDGE_MS = 5000;
+export const JUDGE_MS = 5000;
 /** Everything they typed and the agent showed them goes whole: a "wait" could be in the part a cut leaves out. */
-const WORDS_CHARS = 8000;
+export const WORDS_CHARS = 8000;
 /** What they wrote since is read whole too, this many at a time; past it nobody reads it, so the card asks. */
 const SINCE_PARTS = 10;
 const EARLIER_MS = 24 * 3_600_000;
 /** How many of the agent's last messages may hold the option they picked. */
 const SHOWN_MESSAGES = 10;
-const POINTED_MESSAGES = 3;
+export const POINTED_MESSAGES = 3;
 
 /**
  * A post's arguments that say nothing to who reads it. Any other that isn't told to the judge asks (a tag, a place).
@@ -150,7 +150,13 @@ export const takenBackState = (s: {
 }): Record<string, unknown> => ({ now: s.now, app: s.app, order: s.order, goes_out: s.goesOut, since: s.since });
 
 /** Their words as every question reads them: what is empty is left out. */
-const saidState = (s: { now: string; typed: string[]; earlier?: string; answered?: Answered[]; shown?: string }) => ({
+export const saidState = (s: {
+  now: string;
+  typed: string[];
+  earlier?: string;
+  answered?: Answered[];
+  shown?: string;
+}) => ({
   now: s.now,
   typed: s.typed,
   ...(s.earlier ? { earlier: s.earlier } : {}),
@@ -204,7 +210,7 @@ export const shownText = (bodies: string[]) =>
         .join("\n\n");
 
 /** A text as it is compared: the same words, however they were spaced, quoted or marked. */
-const plain = (text: string) =>
+export const plain = (text: string) =>
   text
     .normalize("NFKC")
     .toLowerCase()
@@ -921,7 +927,7 @@ async function fileTheyMean(ctx: ToolContext, person: string, words: Words, id: 
  * The person whose request this run does, when it is at one of `levels`, they typed it to this agent and nobody else
  * wrote into the run, with what they wrote for it. Null: the card.
  */
-async function orderOf(ctx: ToolContext, levels: ApprovalsLevel[], files: string[]) {
+export async function orderOf(ctx: ToolContext, levels: ApprovalsLevel[], files: string[]) {
   const { db, orgId, agentId, runId } = ctx;
   if (!runId || ctx.confidential || isConfidentialRun(runId)) return null;
   if (!levels.includes(await approvalsLevelOf(db, orgId, agentId))) return null;
@@ -940,7 +946,7 @@ type Order = NonNullable<Awaited<ReturnType<typeof orderOf>>>;
  * What they typed for this request, in order, with what it answers and what the agent had shown them. Null when part of
  * it isn't their own words, or with nothing in the last day.
  */
-async function theirWords(ctx: ToolContext, person: string, written: Order["written"]) {
+export async function theirWords(ctx: ToolContext, person: string, written: Order["written"]) {
   const request = written.request.map((m) => ({ ...m, words: wordsOf(m) }));
   const { answers } = written;
   if (request.some((m) => m.words.others) || answers.some((a) => a.others)) return null;
@@ -977,7 +983,7 @@ async function theirWords(ctx: ToolContext, person: string, written: Order["writ
 }
 type Words = NonNullable<Awaited<ReturnType<typeof theirWords>>>;
 
-const tooLong = ({ typed, earlier, answered }: Words, shown: string) =>
+export const tooLong = ({ typed, earlier, answered }: Words, shown: string) =>
   [...typed, earlier, shown, ...answered.map((a) => a.question + a.answer)].join("").length > WORDS_CHARS;
 
 /** Their order as the question about what they wrote after it reads it. */
@@ -1140,7 +1146,7 @@ async function decidedBefore(
 }
 
 /** The names of the files they attached to what they typed, in their order. */
-async function attachedNames(ctx: ToolContext, ids: string[]) {
+export async function attachedNames(ctx: ToolContext, ids: string[]) {
   if (ids.length === 0) return [];
   const rows = await ctx.db
     .select({ id: artifacts.id, title: artifacts.title })
@@ -1257,7 +1263,7 @@ async function shownBefore(ctx: ToolContext, messageId: string | null, at: Date)
 }
 
 /** "Friday 2027-01-15 10:31 (the person's time)". */
-async function theirTime(ctx: ToolContext, person: string, at: Date) {
+export async function theirTime(ctx: ToolContext, person: string, at: Date) {
   const timeZone = await routineTimezone(ctx.db, person, ctx.orgId);
   // Swedish writes a date and time as ISO does.
   return `${at.toLocaleDateString("en-US", { weekday: "long", timeZone })} ${at.toLocaleString("sv-SE", { timeZone }).slice(0, 16)} (the person's time)`;

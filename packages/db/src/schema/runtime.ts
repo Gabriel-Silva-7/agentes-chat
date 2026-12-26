@@ -532,9 +532,10 @@ export const usageRecords = pgTable(
     /**
      * Who it is billed to: `org` for model calls and embeddings, also when the
      * platform model key paid (`credentialId` null), `platform` for internal
-     * services on this server's own keys (Jev, with its TypeSafe key), and
-     * `plan` for a computer brain's plan. Org usage reports keep `platform`
-     * rows apart.
+     * services on this server's own keys (Jev, with its TypeSafe key),
+     * `plan` for a computer brain's plan, and `server` for what whoever runs
+     * the server asked about the workspace, with no agent or run. Org usage
+     * reports keep `platform` rows apart and never hold `server` ones.
      */
     billedTo: text().notNull().default("org"),
     /**

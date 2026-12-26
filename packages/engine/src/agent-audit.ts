@@ -203,6 +203,24 @@ export async function recordToolCall(
 
 /** The same refusal this many times in a day, in two runs or more, is a wall, not a hiccup. */
 export const REPEATED_FAILURE_TIMES = 3;
+/** Adds to the row of a call that waits for `card`, once it was written. */
+export const noteOnPendingCall = (
+  db: Executor,
+  card: { id: string; orgId: string; runId: string | null },
+  details: Record<string, unknown>,
+) =>
+  db
+    .update(auditLog)
+    .set({ details: sql`${auditLog.details} || ${JSON.stringify(details)}::jsonb` })
+    .where(
+      and(
+        eq(auditLog.orgId, card.orgId),
+        eq(auditLog.runId, card.runId ?? ""),
+        eq(auditLog.action, TOOL_CALL),
+        sql`${auditLog.details} ->> 'approvalId' = ${card.id}`,
+      ),
+    );
+
 /**
  * A refusal's words with what changes between two of the same (ids, long numbers) taken out, cut to their start: two
  * calls refused for the same reason say the same here. Status codes stay. Over a SQL text.
@@ -322,6 +340,9 @@ export interface AuditRow {
 
 export const AUDIT_PAGE = 50;
 export const AUDIT_PAGE_MAX = 200;
+
+/** Without the server's own numbers on its cards (`context/asked-measure.ts`), which tell a workspace nothing. */
+const unmeasured = ({ measured: _, ...details }: Record<string, unknown>) => details;
 
 /** Tools whose input names a task or a wiki page. */
 const CONTENT_TOOLS = /^(create_issue|update_issue|comment_issue|create_wiki_page|update_wiki_page|link_to_wiki)$/;
@@ -550,7 +571,7 @@ export async function listAudit(
           ? { kind: r.details.kind, behind: r.details.behind, input: {} }
           : {}
         : r.action === TOOL_CALL
-          ? r.details
+          ? unmeasured(r.details)
           : auditInput(
               !CUSTOM_SERVER_ACTIONS.includes(r.action)
                 ? othersOwn(undetailed.has(r.id) ? withoutComputer(r.details) : r.details, actorId)

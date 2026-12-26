@@ -1126,6 +1126,7 @@ export function createConnectorToolSource(
         toolPrefix: prefix,
         // A step that holds a post makes the workspace's files public, so with one it asks whatever its level.
         sensitive: sensitive || media !== null,
+        ...(setToAsk ? { setToAsk } : {}),
         // Its exact call may be approved ahead, except a tool that runs whatever its input says.
         ahead: !COMPOSIO_ANY_ACTION.has(tool.name),
         ...(posts ? { posts: true as const } : {}),

@@ -424,7 +424,7 @@ export async function buildTeamWeek(db: Database, w: Window): Promise<BuiltCard 
   const monthStart = new Date(Date.UTC(w.end.getUTCFullYear(), w.end.getUTCMonth(), 1)).toISOString();
   const [spent] = rowsOf<{ n: number | string | null }>(
     await db.execute(sql`select coalesce(sum(cost_nano_usd), 0) as n from usage_records
-      where org_id = ${w.orgId} and created_at >= ${monthStart}::timestamptz`),
+      where org_id = ${w.orgId} and created_at >= ${monthStart}::timestamptz and billed_to <> 'server'`),
   );
 
   const rows: TeamWeekRow[] = [];

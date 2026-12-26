@@ -1660,14 +1660,19 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       inputTokens: number;
       outputTokens: number;
       costNanoUsd: number;
+      /**
+       * Asked for whoever runs the server, about this workspace: billed to `server` and to no agent or run, so it is in
+       * none of the workspace's reports nor its platform AI for the month (`platformSpendThisMonth`).
+       */
+      forServer?: boolean;
     }) {
       const [row] = await db
         .insert(usageRecords)
         .values({
           ...(input.id ? { id: input.id } : {}),
           orgId: input.orgId,
-          agentId: input.agentId ?? null,
-          runId: input.runId,
+          agentId: input.forServer ? null : (input.agentId ?? null),
+          runId: input.forServer ? null : input.runId,
           kind: input.kind,
           credentialId: null,
           provider: input.provider,
@@ -1676,7 +1681,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
           inputTokens: input.inputTokens,
           outputTokens: input.outputTokens,
           costNanoUsd: input.costNanoUsd,
-          billedTo: input.kind === "voice" ? "org" : "platform",
+          billedTo: input.forServer ? "server" : input.kind === "voice" ? "org" : "platform",
           createdAt: now(),
         })
         .onConflictDoNothing({ target: usageRecords.id })
