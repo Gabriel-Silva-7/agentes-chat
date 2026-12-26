@@ -307,12 +307,20 @@ export function isCalendarDay(day: string) {
   return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === day;
 }
 
-/** `due` as list filters take it; anything else is an error, never a dropped filter. */
+/** `due` as list filters take it; anything else, blanks included, is an error, never a dropped filter. */
 export function checkDueFilter(due: string | undefined) {
-  const value = due?.trim().toLowerCase();
-  if (!value) return undefined;
+  if (!due) return undefined;
+  const value = due.trim().toLowerCase();
   if (value === "overdue" || isCalendarDay(value)) return value;
   throw new ValidationError('due must be "overdue" or a real calendar day in YYYY-MM-DD');
+}
+
+/** `labels` as list filters take them: given, at least one must be left once cleaned, never a dropped filter. */
+function checkLabelsFilter(labels: string[] | undefined) {
+  if (!labels?.length) return undefined;
+  const cleaned = cleanLabels(labels);
+  if (!cleaned?.length) throw new ValidationError("labels must name at least one label");
+  return cleaned;
 }
 
 function checkDate(d: string | null | undefined) {
@@ -1510,7 +1518,7 @@ async function visibleWhere(db: Database, actor: IssueActor, orgId: string, filt
   if (filters.columnId && !column) throw new ValidationError("That column does not exist");
   // Filter before limiting a board. A task without an explicit column sits in its stage's first one.
   const first = column && columns.find((c) => c.stage === column.stage)?.id === column.id;
-  const labels = cleanLabels(filters.labels);
+  const labels = checkLabelsFilter(filters.labels);
   const due = checkDueFilter(filters.due);
   return and(
     eq(issues.orgId, orgId),
@@ -1530,7 +1538,7 @@ async function visibleWhere(db: Database, actor: IssueActor, orgId: string, filt
     filters.idle ? idleSql("issues") : undefined,
     filters.assignee ? assignedSql("issues", filters.assignee.type, sql`${filters.assignee.id}`) : undefined,
     filters.priority ? eq(issues.priority, filters.priority) : undefined,
-    labels?.length ? arrayOverlaps(issues.labels, labels) : undefined,
+    labels ? arrayOverlaps(issues.labels, labels) : undefined,
     due === "overdue"
       ? and(lt(issues.dueDate, today()), notInArray(issues.status, ["done", "canceled"]))
       : due

@@ -153,6 +153,25 @@ describe("list_issues filters", () => {
     expect(dueBy.content).not.toContain("Sem prazo");
   });
 
+  test("labels or a due that are only spaces are refused, never a list of everything", async () => {
+    f = await setup();
+    const deps = { db: f.db, pubsub: f.pubsub };
+    await createIssue(deps, person(f.owner.id), f.org.id, { title: "Com rótulo", labels: ["bug"] });
+    await createIssue(deps, person(f.owner.id), f.org.id, { title: "Sem rótulo" });
+    const list = await listTool(f);
+    for (const input of [{ labels: [" "] }, { labels: ["", "  "] }, { due: " " }]) {
+      const refused = await list(input);
+      expect({ input, isError: refused.isError }).toEqual({ input, isError: true });
+      expect(refused.content).not.toContain("Sem rótulo");
+    }
+    await expect(listIssues(f.db, person(f.owner.id), f.org.id, { labels: [" "] })).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+    await expect(listIssues(f.db, person(f.owner.id), f.org.id, { due: "  " })).rejects.toBeInstanceOf(ValidationError);
+    // Saying nothing is still no filter.
+    for (const input of [{}, { labels: [] }]) expect((await list(input)).content).toContain("Sem rótulo");
+  });
+
   test("a malformed due is refused, never silently dropped", async () => {
     f = await setup();
     const deps = { db: f.db, pubsub: f.pubsub };
