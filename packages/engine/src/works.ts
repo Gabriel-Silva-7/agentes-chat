@@ -2003,8 +2003,9 @@ const placeOf = (run: RunHere) =>
 /**
  * The agent's works that are the run's own where it answers (addendum 2026-12-11): same conversation, and the run's
  * thread is one the work talks in, where it reports (`workHomeThreadOf`: the thread it was asked in, null for the main
- * timeline; a handed work's `handed_thread_id`) or, for a work asked in the main timeline, its anchor's own thread,
- * where its updates go (`updatesThreadOf`). A work asked in another thread is that thread's.
+ * timeline; a handed work's `handed_thread_id`) or, for a work not handed, its anchor's thread: the card's replies
+ * are for the work (`forWork`, `insertMessageWithRuns`), whether its updates go there (`ownThread`) or stay on the
+ * card. A work asked in another thread is that thread's.
  */
 function worksHereSql(run: RunHere) {
   const here = placeOf(run);
@@ -2014,7 +2015,7 @@ function worksHereSql(run: RunHere) {
     eq(agentWorks.channelId, run.channelId),
     sql`((case when ${agentWorks.how} = 'handed' then ${agentWorks.handedThreadId} else ${agentWorks.homeThreadId} end)
       is not distinct from ${here}::uuid
-      or (${agentWorks.how} <> 'handed' and ${agentWorks.ownThread} and ${agentWorks.anchorMessageId} = ${here}::uuid))`,
+      or (${agentWorks.how} <> 'handed' and ${agentWorks.anchorMessageId} = ${here}::uuid))`,
   );
 }
 

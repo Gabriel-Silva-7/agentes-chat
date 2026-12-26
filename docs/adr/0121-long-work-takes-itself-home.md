@@ -200,8 +200,9 @@ about it, passed messages on to it and could stop it; `stop_work` (`workRunId`) 
 thread.
 
 - **A work is its thread's.** It belongs where it talks: the thread it reports to (`workHomeThreadOf`: the thread it was
-  asked in, the main timeline when it was asked there, a handed work's `handed_thread_id`) and, for an older work asked
-  in the main timeline with `ownThread`, its anchor's own thread, where its updates go (`updatesThreadOf`); a work the
+  asked in, the main timeline when it was asked there, a handed work's `handed_thread_id`) and, for a work asked in the
+  main timeline, its anchor's thread, the card's replies, which address the work without a mention (`forWork`) whether
+  its updates stay on the card or, for an older work with `ownThread`, go there (`updatesThreadOf`); a work the
   requester moved with "Continue in a thread" (addendum of 2026-12-20) has that thread as its home. A handed work's
   anchor is the hand-off's note in another conversation, so it talks in its `handed_thread_id` alone. `worksHereSql`
   (`works.ts`) holds that against where the run answers (`replyThreadOf`; a run named without its trigger reads the main
@@ -220,11 +221,12 @@ thread.
   the run's own in its thread only.
 - Tests: `works.test.ts` (a work asked in thread A: another person in thread B or the main timeline has no brief, no
   tool, and `steer_work` and `stop_work` are refused while the work runs; its asker in thread B reads it "in a separate
-  thread" and steers it; thread A reads it with no place, steers and stops it; an older work asked in the main timeline
-  with `ownThread` read there and in its anchor's thread, kept from another thread but for its asker, who reads it "in
-  the main conversation outside this thread"), `handed-work.test.ts` (a work handed for a person's thread A: another
-  person in thread B or the main timeline gets no brief, no tool, `steerWork` and `workRunId` refuse it and the work and
-  its run are unchanged; its asker in thread B reads it in another thread; thread A reads, steers and stops it).
+  thread" and steers it; thread A reads it with no place, steers and stops it; a work asked in the main timeline, with
+  or without `ownThread`, read there and in its card's thread by anyone, kept from another thread but for its asker, who
+  reads it "in the main conversation outside this thread"), `handed-work.test.ts` (a work handed for a person's thread
+  A: another person in thread B or the main timeline gets no brief, no tool, `steerWork` and `workRunId` refuse it and
+  the work and its run are unchanged; its asker in thread B reads it in another thread; thread A reads, steers and stops
+  it).
 
 ## Addendum 2026-12-25: a work's tool called after it left the list answers
 

@@ -610,25 +610,26 @@ test("a work asked in a thread is that thread's: another thread reads it only fo
   expect(nextRun?.status).toBe("canceled");
 });
 
-test("a legacy work asked in the main timeline is read there and in its own thread; from another thread only by its asker", async () => {
-  f = await setup({ workTools: true });
-  const bia = await addMember(f.db, f.org.id, "member", "bia");
-  await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
-  const { work, anchor } = await moved(await working("@dev roda a migração"));
-  // A work from before the addendum of 2026-12-20, whose updates went in its anchor's own thread.
-  await f.db.update(schema.agentWorks).set({ ownThread: true }).where(eq(schema.agentWorks.id, work.id));
-  const top = await workBrief(f.db, await working("@dev oi", undefined, undefined, bia.id));
-  expect(top).toContain(`work_id ${work.id}: "Migrar a cobrança" (0 min in).`);
-  const inOwn = await working("@dev e aí?", anchor.id, undefined, bia.id);
-  expect(await workBrief(f.db, inOwn)).toContain(`work_id ${work.id}: "Migrar a cobrança" (0 min in).`);
-  expect(await steerWork(deps(), inOwn, work.id)).toMatchObject({ ok: true, delivered: 0, kept: ["bia"] });
-  const other = await ask("Outro assunto");
-  const hers = await working("@dev e a migração?", other.id, undefined, bia.id);
-  expect(await workBrief(f.db, hers)).toBeNull();
-  expect(await steerWork(deps(), hers, work.id)).toMatchObject({ ok: false });
-  const mine = await working("@dev e a migração?", other.id);
-  expect(await workBrief(f.db, mine)).toContain("in the main conversation outside this thread");
-});
+// Its updates on the card, or, for a work from before the addendum of 2026-12-20, in its anchor's own thread.
+for (const ownThread of [false, true])
+  test(`a work asked in the main timeline (ownThread ${ownThread}) is read there and in its card's thread; from another thread only by its asker`, async () => {
+    f = await setup({ workTools: true });
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
+    const { work, anchor } = await moved(await working("@dev roda a migração"));
+    await f.db.update(schema.agentWorks).set({ ownThread }).where(eq(schema.agentWorks.id, work.id));
+    const line = `work_id ${work.id}: "Migrar a cobrança" (0 min in).`;
+    expect(await workBrief(f.db, await working("@dev oi", undefined, undefined, bia.id))).toContain(line);
+    const inOwn = await working("@dev e aí?", anchor.id, undefined, bia.id);
+    expect(await workBrief(f.db, inOwn)).toContain(line);
+    expect(await steerWork(deps(), inOwn, work.id)).toMatchObject({ ok: true, delivered: 0, kept: ["bia"] });
+    const other = await ask("Outro assunto");
+    const hers = await working("@dev e a migração?", other.id, undefined, bia.id);
+    expect(await workBrief(f.db, hers)).toBeNull();
+    expect(await steerWork(deps(), hers, work.id)).toMatchObject({ ok: false });
+    const mine = await working("@dev e a migração?", other.id);
+    expect(await workBrief(f.db, mine)).toContain("in the main conversation outside this thread");
+  });
 
 test("a work parked on usage: the brief and steer_work say until when, never that it reads it now", async () => {
   f = await setup({ workTools: true });
