@@ -1213,6 +1213,22 @@ async function bareRun(
 type ToolCall = Record<string, unknown> & { seq: number };
 const traceOf = (runId: string) => get(`/runs/${runId}/trace`).then((res) => ok<Trace>(res));
 
+test("a wait in line for a busy computer says why on its step, as the error step of older runs does", async () => {
+  const run = await bareRun();
+  const wait = { reason: "brain_unavailable", code: "busy", message: "canary", room: "line" };
+  await addRunStep(t.db, run, "error", wait);
+  await addRunStep(t.db, run, "context", wait);
+  // On any other context step the same names may hold text.
+  await addRunStep(t.db, run, "context", { reason: "canary", code: "canary" });
+  const result = await traceOf(run.id);
+  expect(result.steps.map((s) => [s.kind, s.reason, s.code])).toEqual([
+    ["error", "brain_unavailable", "busy"],
+    ["context", "brain_unavailable", "busy"],
+    ["context", null, null],
+  ]);
+  expect(JSON.stringify(result.steps)).not.toContain("canary");
+});
+
 test("script results on the trace use the settled proof and only listed reasons, including older trials", async () => {
   const run = await bareRun();
   const scriptId = crypto.randomUUID();

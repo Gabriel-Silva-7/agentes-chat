@@ -3543,6 +3543,13 @@
       "when": 1798265164923,
       "tag": "0546_approval_unasked_for",
       "breakpoints": true
+    },
+    {
+      "idx": 547,
+      "version": "7",
+      "when": 1798273380232,
+      "tag": "0547_computer_wait_index",
+      "breakpoints": true
     }
   ]
 }

@@ -338,6 +338,16 @@ test("a computer still gone after that moment: it waits without a word until the
   expect(seen.length).toBe(0);
   const notes = async () => (await timeline(f)).filter((m) => m.meta.bodyCode === "brain_unavailable");
   expect(await notes()).toEqual([]);
+  const waits = async () =>
+    (
+      await f.db
+        .select()
+        .from(schema.agentRunSteps)
+        .where(eq(schema.agentRunSteps.runId, run?.id ?? ""))
+        .orderBy(schema.agentRunSteps.seq)
+    ).filter((s) => s.data.reason === "brain_unavailable");
+  // Nor a failure on the run's trail, until the outage is real.
+  expect((await waits()).map((s) => [s.kind, s.data.code])).toEqual([["context", "machine_offline"]]);
   // A blip (a deploy, a runner dialing again) is no outage yet: no card, no note.
   expect(await outages()).toEqual([]);
   const look = (await f.db.select().from(schema.outbox)).find((j) => j.dedupeKey?.includes(":offline_note:"));
@@ -353,6 +363,7 @@ test("a computer still gone after that moment: it waits without a word until the
   [run] = await f.db.select().from(schema.agentRuns);
   expect(run?.status).toBe("waiting_input");
   expect((await notes()).map((m) => m.meta.brainUnavailable)).toMatchObject([{ code: "machine_offline", machineId }]);
+  expect((await waits()).map((s) => s.kind)).toEqual(["context", "error"]);
   expect(await outages()).toEqual([machineId]);
 
   // Another run of the agent waiting there for the same computer adds nothing.

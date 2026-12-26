@@ -437,8 +437,13 @@ export const agentRunSteps = pgTable(
   },
   (t) => [
     unique().on(t.runId, t.seq),
-    // The operator's work analytics look up a run's waits for room among all its steps.
-    index().on(t.runId).where(sql`${t.kind} = 'error' and ${t.data}->>'reason' = 'brain_unavailable'`),
+    // The operator's work analytics look up a run's waits for its computer among all its steps.
+    // In line for room, or the computer just gone or waking: a `context` step, an `error` one on older runs. Away for
+    // real: an `error` one.
+    index("agent_run_steps_computer_wait_idx")
+      .on(t.runId)
+      .where(sql`(${t.kind} = 'error' or ${t.kind} = 'context') and ${t.data}->>'reason' = 'brain_unavailable'`)
+      .concurrently(),
     // The same lookup for a run's waits on its provider. An index of its own: the planner reads rows through a partial
     // index only for a condition it can prove from the index's, and one reason by equality is all it proves here.
     // Built concurrently, as the next one is.
