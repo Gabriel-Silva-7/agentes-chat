@@ -412,6 +412,56 @@ test.if(posix)(
 );
 
 test.if(posix)(
+  "a code Claude Code won't take fails the sign-in at once, though its CLI goes on waiting for another",
+  async () => {
+    const { m, root } = setup({ lending: { chown: async () => {} } });
+    let n = 0;
+    // One agent's sign-in (`auth login`, pipes) and the one for all agents (`setup-token`, a terminal).
+    for (const forAll of [false, true]) {
+      for (const code of ["half-code", "old-code"]) {
+        const id = LOGIN(300 + n++);
+        const begun = await m.begin("claude_code", id, false, undefined, undefined, forAll);
+        const { aad, box } = await sealed(begun.publicKey as string, id, code);
+        await m.code(id, aad, box);
+        // Well inside the time a silent CLI gets: the refusal ends it.
+        await waitFor(() => m.status(id).state !== "waiting", 8000);
+        expect(m.status(id)).toMatchObject({ state: "failed", code: "bad_code" });
+        await waitFor(() => !existsSync(path.join(root, "claude_code", id)));
+      }
+    }
+    // Signing in again, the account's folder stays.
+    const kept = LOGIN(310);
+    await m.begin("claude_code", kept);
+    await m.localCode(kept, "good-code");
+    await waitFor(() => m.status(kept).state !== "waiting", 5000);
+    await m.begin("claude_code", kept, true);
+    await m.localCode(kept, "half-code");
+    await waitFor(() => m.status(kept).state !== "waiting", 5000);
+    expect(m.status(kept).state).toBe("failed");
+    expect(existsSync(path.join(root, "claude_code", kept))).toBe(true);
+  },
+  30_000,
+);
+
+test.if(posix)(
+  "a code the CLI never answers fails the sign-in after a while, for the person to start over",
+  async () => {
+    const { m, root } = setup({ lending: { chown: async () => {} }, codeAnswerMs: 500 });
+    for (const [n, forAll] of [false, true].entries()) {
+      const id = LOGIN(320 + n);
+      const begun = await m.begin("claude_code", id, false, undefined, undefined, forAll);
+      const { aad, box } = await sealed(begun.publicKey as string, id, "mute-code");
+      await m.code(id, aad, box);
+      await waitFor(() => m.status(id).state !== "waiting", 8000);
+      // No code: nothing says the provider refused it, so the apps show their plain line.
+      expect(m.status(id)).toEqual({ state: "failed", error: "Claude Code didn't answer the code. Start again." });
+      await waitFor(() => !existsSync(path.join(root, "claude_code", id)));
+    }
+  },
+  20_000,
+);
+
+test.if(posix)(
   "Codex: begin gives the device link and code; it finishes by itself and is listed (no email from Codex)",
   async () => {
     const { m, root, runs } = setup();

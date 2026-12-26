@@ -197,6 +197,13 @@ export const SHARED_LOGIN_WAIT_MS = 45_000;
 const SHARED_LOGIN_POLL_MS = 500;
 /** The longest Claude code accepted (they are a few dozen characters). */
 const MAX_CODE_CHARS = 2000;
+/** How long after a pasted code a sign-in's CLI has to end (or show its token) before the sign-in is given up. */
+const CODE_ANSWER_MS = 30_000;
+/**
+ * What Claude Code prints when it won't take a pasted code and goes on waiting: `auth login` asks for the rest of an
+ * incomplete one, and `setup-token` stays on "Press Enter to retry" after a failed exchange.
+ */
+const CODE_REFUSED = /doesn't look like the full code|press enter to retry/i;
 const OUTPUT_KEEP = 16_000;
 const EMAIL = /^[^\s@]+@[^\s@]+$/;
 
@@ -1517,7 +1524,11 @@ export function loginFailureOf(output: string): AccountLoginFailure {
   ) {
     return "network";
   }
-  if (/invalid_grant|invalid (?:authorization )?code|code (?:is |has )?(?:invalid|expired)/i.test(output)) {
+  if (
+    /invalid_grant|invalid (?:authorization )?code|code (?:is |has )?(?:invalid|expired)|code wasn't accepted|doesn't look like the full code/i.test(
+      output,
+    )
+  ) {
     return "bad_code";
   }
   return "cli_exit";
@@ -1605,6 +1616,7 @@ export interface AccountManagerOptions {
   /** How to start each CLI (tests: a fake script). Default `["claude"]` / `["codex"]`. */
   commands?: Partial<Record<AccountKind, string[]>>;
   beginWaitMs?: number;
+  codeAnswerMs?: number;
   ttlMs?: number;
   finishedKeepMs?: number;
   listTtlMs?: number;
@@ -1709,8 +1721,10 @@ interface Login {
   again: boolean;
   /** `begin` returned its link: from then on its end removes the folder (before, `begin` itself does). */
   started?: boolean;
-  /** `begin` waits on this for the printed URL. */
+  /** `begin` waits on this for the printed URL; after a pasted code, for the CLI's refusal of it. */
   watch?: () => void;
+  /** The time the CLI has to answer a pasted code (`CODE_ANSWER_MS`). */
+  answer?: ReturnType<typeof setTimeout>;
 }
 
 export class AccountManager {
@@ -2507,13 +2521,43 @@ export class AccountManager {
         if (login.state === "waiting") login.term?.write("\r");
       }, PASTE_ENTER_MS);
       enter.unref?.();
-      return;
+    } else {
+      try {
+        login.child?.stdin?.write(`${code}\n`);
+      } catch {
+        throw new RunnerError("internal", `${LABEL[login.kind]} stopped waiting for the code`);
+      }
     }
-    try {
-      login.child?.stdin?.write(`${code}\n`);
-    } catch {
-      throw new RunnerError("internal", `${LABEL[login.kind]} stopped waiting for the code`);
+    this.awaitAnswer(login);
+  }
+
+  /**
+   * After a pasted code the CLI ends, unless it refused it and waits for another, or says nothing at all. Either way
+   * the sign-in fails then, for the person to start one with a new link, not at `ACCOUNT_LOGIN_TTL_MS`.
+   */
+  private awaitAnswer(login: Login) {
+    clearTimeout(login.answer);
+    login.watch = () => {
+      const shown = stripAnsi(this.shown(login));
+      if (CODE_REFUSED.test(shown)) this.codeFailed(login, loginFailureOf(shown));
+    };
+    login.answer = setTimeout(() => this.codeFailed(login), this.opts.codeAnswerMs ?? CODE_ANSWER_MS);
+    login.answer.unref?.();
+  }
+
+  /** `failure`: why the CLI refused the code; none when it didn't answer. */
+  private codeFailed(login: Login, failure?: AccountLoginFailure) {
+    // Once the CLI ended, its exit decides. A token on the screen is a sign-in that worked.
+    if (login.state !== "waiting" || login.exited || login.token) return;
+    if (failure) {
+      const said = saidIn(this.printed(login));
+      const error = `${LABEL[login.kind]} couldn't sign in with that code${said ? `: ${said}` : ""}`;
+      this.failWith(login, "failed", failure, error, said);
+    } else {
+      this.settle(login, "failed", `${LABEL[login.kind]} didn't answer the code. Start again.`);
+      this.log(`account sign-in ${login.id.slice(0, 8)} (${login.kind}) failed: no answer to the code`);
     }
+    void this.drop(login);
   }
 
   /** Whether an account thinks for all of its owner's agents: every one where they are the runner's own user. */
@@ -2856,6 +2900,7 @@ export class AccountManager {
     login.code = undefined;
     login.token = undefined;
     login.screen = undefined;
+    clearTimeout(login.answer);
     if (login.timer) clearTimeout(login.timer);
     login.timer = setTimeout(() => {
       if (this.logins.get(login.id) === login) this.logins.delete(login.id);
