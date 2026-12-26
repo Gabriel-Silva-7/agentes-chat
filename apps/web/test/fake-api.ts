@@ -4928,6 +4928,19 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             excerpt: quoted.body.replace(/\s+/g, " ").trim().slice(0, 200),
           };
         }
+        if (input.quotes?.length) {
+          meta.quotes = input.quotes.flatMap((q) => {
+            const from = state.messages.find((m) => m.id === q.messageId);
+            return from
+              ? [
+                  {
+                    text: q.text,
+                    source: { kind: "message", messageId: from.id, threadId: from.threadId, author: from.author },
+                  },
+                ]
+              : [];
+          });
+        }
         // Like the server (ADR 0337): the other message's words with who wrote it, its files and its picture.
         if (input.forward) {
           const passed = state.messages.find((m) => m.id === input.forward);

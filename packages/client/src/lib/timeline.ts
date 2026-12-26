@@ -46,6 +46,10 @@ export const PLACE_KEPT_MS = 10 * 60_000;
 /** When the server posted a message (ms): its id is a UUIDv7 from the clock at its insert. NaN for an id made here. */
 export const postedAtOf = (id: string) => Number.parseInt(id.slice(0, 8) + id.slice(9, 13), 16);
 
+/** When a message was posted (ISO), read off its id where nothing else says it; empty for an id that holds no time. */
+export const postedIso = (id: string) =>
+  /^[\da-f]{8}-[\da-f]{4}-7[\da-f]{3}-/i.test(id) ? new Date(postedAtOf(id)).toISOString() : "";
+
 /**
  * The id of the message the server posted last, wherever its place (one placed before its post, `PLACE_KEPT_MS`, sits
  * above what came after it). Messages still on their way (`local-…`) are left out.

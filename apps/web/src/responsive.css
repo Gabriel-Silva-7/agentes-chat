@@ -223,6 +223,7 @@
   }
   .channel__messages .ac-msg {
     --msg-inline: 12px;
+    --reply-gap: 10px;
     column-gap: 10px;
   }
   /* A mention of me, and the row a long press opened its menu for: the plate stands 6 off the screen's edges, as on the

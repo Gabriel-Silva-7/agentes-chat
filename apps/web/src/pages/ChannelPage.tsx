@@ -4,6 +4,7 @@
 
 import type {
   Agent,
+  ArtifactRef,
   Channel,
   CodingRoot,
   DirectMessage,
@@ -195,7 +196,7 @@ import {
 } from "@agenteschat/client/lib/long-work";
 import { messageToolOff, supersededBrainNotices } from "@agenteschat/client/lib/machine-outages";
 import { hasWideBlock, mentionsHandle } from "@agenteschat/client/lib/markdown";
-import { isMediaAfterReply, isMediaAlone, messageMediaOf, quoteText } from "@agenteschat/client/lib/media";
+import { isMediaAfterReply, isMediaAlone, messageMediaOf } from "@agenteschat/client/lib/media";
 import { serverBody } from "@agenteschat/client/lib/message-body";
 import { answerIds, joinDrafts, tooLongToSend } from "@agenteschat/client/lib/message-length";
 import {
@@ -228,7 +229,15 @@ import {
   setsAutoReply,
 } from "@agenteschat/client/lib/permissions";
 import { modelStandInText } from "@agenteschat/client/lib/plan-usage";
-import { draftQuotes, forgetQuotes, insertQuote, MAX_QUOTES, rememberQuote } from "@agenteschat/client/lib/quotes";
+import {
+  type DraftQuote,
+  draftQuotes,
+  forgetQuotes,
+  insertQuote,
+  MAX_QUOTES,
+  passageOf,
+  rememberQuote,
+} from "@agenteschat/client/lib/quotes";
 import { reachOf } from "@agenteschat/client/lib/reach";
 import { localMeta, outsideQuotesOf, replyOf } from "@agenteschat/client/lib/reply";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
@@ -349,6 +358,7 @@ import {
   anchorShift,
   anchorsScroll,
   centerChatItem,
+  landChatItem,
   listMover,
   markDrawn,
   markNewest,
@@ -364,6 +374,7 @@ import { LinkPreviews } from "@/chat/LinkPreviews";
 import { LongDraftNotice } from "@/chat/LongDraftNotice";
 import { useConversationLook, useConversationWallpaper } from "@/chat/look";
 import { MessageBody } from "@/chat/MessageBody";
+import { AnsweredLine, PassageCard, ReplyCard } from "@/chat/OriginalCard";
 import { firstTimelineRow, READING_TOP_PAD, readingLanding } from "@/chat/reading";
 import {
   blockRowByRun,
@@ -880,87 +891,30 @@ function DraftComposer({
 }
 
 /**
- * On top of the composer, what is in it: "Respondendo a Ana", or a message of mine being edited (`name` absent); its ×
- * or Esc drops it. Marked so Esc goes here before the panel.
+ * On top of the composer, what is in it: the message it answers, or a message of mine being edited (`reply` absent);
+ * its × or Esc drops it. Marked so Esc goes here before the panel.
  */
-function QuoteBar({ name, onCancel }: { name?: string; onCancel: () => void }) {
+function QuoteBar({ reply, onCancel }: { reply?: ReplyRef; onCancel: () => void }) {
   const { t } = useTranslation();
-  const editing = name === undefined;
   return (
     <div className="composer-quote ac-iconline" data-esc-layer="">
-      <Icon name={editing ? "edit" : "reply"} size={16} />
-      <span className="composer-quote__who">{editing ? t("channel.editing") : t("channel.replyingTo", { name })}</span>
+      {reply ? (
+        <AnsweredLine reply={reply} />
+      ) : (
+        <>
+          <Icon name="edit" size={16} />
+          <span className="composer-quote__who">{t("channel.editing")}</span>
+        </>
+      )}
       <button
         type="button"
         className="composer-reply__close"
-        aria-label={t(editing ? "common.cancel" : "channel.cancelReply")}
+        aria-label={t(reply ? "channel.cancelReply" : "common.cancel")}
         onClick={onCancel}
       >
         <Icon name="close" size={14} />
       </button>
     </div>
-  );
-}
-
-/** The line above a reply: face, name and one line of what it answers; opens the original, or says it is gone. */
-function QuotedMessage({ reply }: { reply: ReplyRef }) {
-  const { t } = useTranslation();
-  const { org } = useOrg();
-  const dir = useDirectory(org.id);
-  const actions = useChannelActions();
-  // The directory's current name; the one saved with the quote when they are gone.
-  const known =
-    reply.author.type === "agent"
-      ? dir.agentById.get(reply.author.id ?? "")?.name
-      : dir.memberById.get(reply.author.id ?? "")?.name;
-  const name = known || reply.authorName || dir.authorName(reply.author);
-  // A quoted GIF or sticker has no words: its word stands for it (ADR 0091).
-  const excerpt = quoteText(t, reply);
-  if (reply.deleted) return <span className="msg-quote msg-quote--gone">{t("channel.quoteGone")}</span>;
-  // Someone else's post from an outside surface (`outsideQuotesOf`): no message of ours, but the post and its author's
-  // profile on the surface when the service gave the post's address.
-  if (!reply.messageId) {
-    const away = { target: "_blank", rel: "noopener noreferrer" } as const;
-    return (
-      <span className="msg-quote msg-quote--outside">
-        {reply.authorUrl ? (
-          <a className="msg-quote__who" href={reply.authorUrl} {...away}>
-            @{name}
-          </a>
-        ) : (
-          <span className="msg-quote__who">@{name}</span>
-        )}
-        {reply.url ? (
-          <a className="msg-quote__excerpt" href={reply.url} {...away}>
-            {excerpt}
-          </a>
-        ) : (
-          <span className="msg-quote__excerpt">{excerpt}</span>
-        )}
-      </span>
-    );
-  }
-  return (
-    <button
-      type="button"
-      className="msg-quote"
-      aria-label={t("channel.quoteOf", { name, excerpt })}
-      onClick={() => {
-        // In the channel's timeline a thread's reply isn't a row: it is in its thread. A thread view has no panel.
-        if (reply.threadId && actions?.openThread) actions.openThread(reply.threadId, reply.messageId);
-        else actions?.jumpTo?.(reply.messageId);
-      }}
-    >
-      {reply.author.id && reply.author.type !== "app" ? (
-        <ActorAvatar actor={{ type: reply.author.type, id: reply.author.id }} name={name} size="xs" />
-      ) : null}
-      <span className="msg-quote__who" aria-hidden="true">
-        @{name}
-      </span>
-      <span className="msg-quote__excerpt" aria-hidden="true">
-        {excerpt}
-      </span>
-    </button>
   );
 }
 
@@ -1866,7 +1820,10 @@ function ChannelView({
     if (first?.id === gone.messageId && next)
       setJoins((at) => (at !== undefined && at >= first.createdAt && at < next.createdAt ? next.createdAt : at));
   };
-  useChannelEvents(channel.id, readable && (older.length > 0 || editing), (event) => {
+  /** The message being answered was deleted: the bar and what is sent say so, and hold none of its words. */
+  const answeredGone = (id: string) =>
+    setQuote((q) => (q?.id === id ? { ...q, body: "", meta: {}, deleted: true } : q));
+  useChannelEvents(channel.id, readable && (older.length > 0 || editing || quote !== null), (event) => {
     if (event.type === "message.created") {
       if (event.changedMessage) changeOlder(event.changedMessage);
       // Too long for its event: read alone, as only the latest page is read again for it.
@@ -1887,6 +1844,7 @@ function ChannelView({
     }
     if (event.type !== "message.deleted") return;
     if (edit.message?.id === event.messageId) edit.stop();
+    answeredGone(event.messageId);
     leaveOlder(event);
   });
   const loadNewer = () => {
@@ -2008,6 +1966,20 @@ function ChannelView({
       Boolean(channelList?.lines.has(m.id));
     return ungroupAfter(items, special);
   }, [thread, channelList, channelMessages.data, threadMessages.data, threadsView]);
+  const loaded = (id: string) =>
+    timeline.flatMap((i) => (i.kind === "message" && i.message.id === id ? [i.message] : []))[0];
+  // The message being answered, with what it says now.
+  const answered = quote && (loaded(quote.id) ?? quote);
+  const answerMeta = (files: ArtifactRef[]) =>
+    localMeta(answered, answered ? dir.authorName(answered.author, answered.meta) : "", files);
+  const answering = replyOf(answerMeta([]));
+  /** A passage's source with its author, as the server will write it: the card is whole before the server answers. */
+  const withAuthor = (q: DraftQuote) => {
+    const from = q.source.kind === "message" ? loaded(q.source.messageId) : undefined;
+    if (!from) return q;
+    const { author, threadId } = from;
+    return { ...q, source: { ...q.source, threadId, author, authorName: dir.authorName(author, from.meta) } };
+  };
 
   const liveFileIds = useMemo(() => {
     const ids = new Set<string>();
@@ -3143,11 +3115,11 @@ function ChannelView({
     }
     toBottom(true, true);
     setDraft("");
-    const meta = localMeta(quote, quote ? dir.authorName(quote.author, quote.meta) : "", attached);
+    const meta = answerMeta(attached);
     setQuote(null);
     // "Citar": the passages still quoted in the words, each with where it came from.
     const quotes = draftQuotes(quoteKey, text);
-    if (quotes.length > 0) meta.quotes = quotes;
+    if (quotes.length > 0) meta.quotes = quotes.map(withAuthor);
     forgetQuotes(quoteKey);
     if (askOnce.length > 0) meta[ASK_ONCE] = askOnce;
     setAskOnce([]);
@@ -3183,7 +3155,7 @@ function ChannelView({
   sendMediaNow.current = (media) => {
     toBottom(true, true);
     const meta: Record<string, unknown> = {
-      ...localMeta(quote, quote ? dir.authorName(quote.author, quote.meta) : "", []),
+      ...answerMeta([]),
       media,
     };
     setQuote(null);
@@ -3233,7 +3205,7 @@ function ChannelView({
             else if (text) setDraft("");
             const sentFiles = files.filter((f) => f.status === "done" && f.ref);
             const uploading = setInterval(() => sendTyping(undefined, "voice", true), 1000);
-            const meta = localMeta(quote, quote ? dir.authorName(quote.author, quote.meta) : "", attached);
+            const meta = answerMeta(attached);
             const openThread = Boolean(thread && chrome?.openThread);
             // A failed send keeps the recording, with what was typed and attached, on its own "Não enviada" row.
             withAbout((liveRef) => {
@@ -3342,10 +3314,7 @@ function ChannelView({
       const top = line.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
       if (dividerIsFar(top, el.scrollHeight, el.clientHeight)) {
         if (!glide) {
-          // Rows off screen have an estimated height until drawn (`content-visibility`): as `highlightMessage`.
-          const land = () => line.scrollIntoView?.({ block: "start" });
-          land();
-          requestAnimationFrame(() => setTimeout(land, 0));
+          landChatItem(el, line, "start");
           return;
         }
         autoScrollUntil.current = Date.now() + 600;
@@ -3595,6 +3564,7 @@ function ChannelView({
     edit: (message) => edit.start(message),
     remove: (message) => {
       if (edit.message?.id === message.id) edit.stop();
+      answeredGone(message.id);
       const epoch = olderEpoch.current;
       leaveOlder(deletedAs(qc, org.id, message));
       // Undo only once it is deleted: asked before, the delete would land after it.
@@ -4258,10 +4228,10 @@ function ChannelView({
                                   onFocus={() => sendIntent("focus")}
                                   escAgain={escLine}
                                   header={
-                                    quote ? (
+                                    answering ? (
                                       <>
                                         <QuoteBar
-                                          name={dir.authorName(quote.author, quote.meta)}
+                                          reply={answering}
                                           onCancel={() => {
                                             setQuote(null);
                                             composer.current?.focus();
@@ -6318,6 +6288,14 @@ export const TimelineMessage = memo(function TimelineMessage({
         skipScreens={onCards}
       />
     ) : null;
+  // Only where it quotes: a new function at each render would draw every other message's words again.
+  const renderQuote = m.meta?.quotes
+    ? (words: string) => {
+        const passage = passageOf(m.meta, words);
+        return passage && <PassageCard passage={passage} own={ownBubble} />;
+      }
+    : undefined;
+  const bare = waiting || (!bodyShown && !passedCard && !voiceInBubble);
   const row = (
     <>
       {pair}
@@ -6341,7 +6319,7 @@ export const TimelineMessage = memo(function TimelineMessage({
         grouped={grouped && !waiting && !over}
         own={own}
         run={run}
-        bare={waiting || (!bodyShown && !passedCard && !voiceInBubble)}
+        bare={bare}
         timeUnder={timeUnder}
         bubbleTail={changes.length > 0 || laterBubble}
         quote={
@@ -6350,10 +6328,10 @@ export const TimelineMessage = memo(function TimelineMessage({
               {askedWords && (
                 <span className="msg-quote msg-quote--asked">{t("call.missed.asked", { words: askedWords })}</span>
               )}
-              {quoted && <QuotedMessage reply={quoted} />}
+              {quoted && <ReplyCard reply={quoted} own={ownBubble && !bare} />}
               {outside.map((post, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: the posts are fixed with the message, in order
-                <QuotedMessage key={i} reply={post} />
+                <ReplyCard key={i} reply={post} own={ownBubble && !bare} />
               ))}
               {liveRef && <LiveRefLine liveRef={liveRef} />}
             </>
@@ -6538,6 +6516,7 @@ export const TimelineMessage = memo(function TimelineMessage({
                           renderRef={renderRef}
                           wikiLink={renderWikiLink}
                           channelRefs={channelRefsOf(m.meta)}
+                          quote={renderQuote}
                           accent={colorOf(agent)}
                           pinFrom={
                             m.author.type === "agent" && m.author.id && !m.local && !readOnly

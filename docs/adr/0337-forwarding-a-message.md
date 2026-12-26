@@ -34,6 +34,8 @@ the person's own request.
    What came from outside the workspace keeps its mark (`outside`), and `ownTyped` never counts the forwarded words.
 7. The apps draw it as a block of its own under the comment, with the author's face and name and the time it was
    written. A photo or a GIF alone shows whose it was over it. Only links in the sender's own words get a preview.
+   On the web, the message a reply answers and a passage quoted from a message are the same card, cut to two and three
+   lines, which opens the original.
 
 ## Consequences
 

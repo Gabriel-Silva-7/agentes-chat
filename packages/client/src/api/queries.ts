@@ -72,7 +72,7 @@ import {
 import { applyEdits, type CacheEdit, edit, editAll, editWhere, optimistic, patchIn, without } from "../lib/optimistic";
 import { workspaceUsesApi } from "../lib/plan-usage";
 import { learnPlanModels } from "../lib/plans";
-import { postedQuotes } from "../lib/quotes";
+import { postedQuotes, withQuotesOf } from "../lib/quotes";
 import { setMyReaction } from "../lib/reactions";
 import { recentConversations } from "../lib/recent";
 import { goneReply, quoteExcerpt, replyOf } from "../lib/reply";
@@ -2907,18 +2907,30 @@ const editLists = (orgId: string, channelId: string, update: (list: Message[]) =
   }),
 ];
 
-/** `list` with the replies to `messageId` changed by `patch`; the same list when it holds none. */
-function patchReplies(list: Message[], messageId: string, patch: (ref: ReplyRef) => ReplyRef): Message[] {
-  if (!list.some((m) => replyOf(m?.meta)?.messageId === messageId)) return list;
-  return list.map((m) => {
-    const ref = replyOf(m.meta);
-    return ref?.messageId === messageId ? { ...m, meta: { ...m.meta, replyTo: patch(ref) } } : m;
+/**
+ * `list` with what its messages say of `messageId`, now `source` (null: gone): the replies to it changed by `patch`, the
+ * passages quoted from it by `withQuotesOf`; the same list when it holds neither.
+ */
+function patchCopies(
+  list: Message[],
+  messageId: string,
+  source: Message | null,
+  patch: (ref: ReplyRef) => ReplyRef,
+): Message[] {
+  let changed = false;
+  const next = list.map((m) => {
+    const ref = replyOf(m?.meta);
+    const quoting = m && withQuotesOf(m, messageId, source);
+    const now = ref?.messageId === messageId ? { ...quoting, meta: { ...quoting.meta, replyTo: patch(ref) } } : quoting;
+    changed ||= now !== m;
+    return now;
   });
+  return changed ? next : list;
 }
 
-/** `list` without a deleted message: its row (`tombstone` in its place) and its words in the replies to it. */
+/** `list` without a deleted message: its row (`tombstone` in its place) and its words in the replies to it and in the passages of it. */
 export function withoutMessage(list: Message[], e: Pick<MessageDeletedEvent, "messageId" | "tombstone">): Message[] {
-  const replies = patchReplies(list, e.messageId, goneReply);
+  const replies = patchCopies(list, e.messageId, null, goneReply);
   const { tombstone } = e;
   if (!replies.some((m) => m.id === e.messageId)) return replies;
   return tombstone
@@ -2927,7 +2939,8 @@ export function withoutMessage(list: Message[], e: Pick<MessageDeletedEvent, "me
 }
 
 /**
- * `list` with a message its writer changed, where it holds it, and its new words in the replies to it. `back`: it may be
+ * `list` with a message its writer changed, where it holds it, and its new words in the replies to it and the
+ * passages of it. `back`: it may be
  * one brought back from a delete, which the answer to an edit is not, however late it lands: nor does that answer bring
  * back what the message had passed on.
  */
@@ -2938,8 +2951,8 @@ export function withChanged(list: Message[], message: Message, back = true): Mes
   if ((gone && !back) || (!held?.deleted && (held?.editedAt ?? "") > (message.editedAt ?? ""))) return list;
   // What a list says of it that the message alone doesn't (the works on a thread's root) stays.
   const own = held ? list.map((m) => (m.id === id ? { ...m, deleted: undefined, ...message } : m)) : list;
-  if (wordsGone(message)) return patchReplies(own, id, goneReply);
-  return patchReplies(own, id, (ref) =>
+  if (wordsGone(message)) return patchCopies(own, id, null, goneReply);
+  return patchCopies(own, id, message, (ref) =>
     ref.deleted ? ref : { ...ref, excerpt: quoteExcerpt(listedText(message.body, message.meta)) || ref.excerpt },
   );
 }

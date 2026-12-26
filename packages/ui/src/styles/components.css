@@ -1627,6 +1627,7 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
    `--msg-inline`, which the action bar also reads to stand left of the receipt's check. */
 .ac-msg {
   --msg-inline: var(--space-4);
+  --reply-gap: var(--space-3);
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
@@ -1740,7 +1741,6 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
 }
 .ac-msg > .ac-msg__reply {
   --reply-face: var(--name-face);
-  --reply-gap: var(--space-3);
   position: relative;
   flex: 0 0 100%;
   box-sizing: border-box;
@@ -1758,6 +1758,14 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
   border-left: 2px solid var(--line2);
   border-top-left-radius: 7px;
 }
+/* The original as a card: the curve ends at its author's line, and the row under it stands a step further. */
+.ac-msg:has(> .ac-msg__reply > .fwd) {
+  row-gap: var(--space-1);
+}
+.ac-msg > .ac-msg__reply:has(> .fwd)::before {
+  top: 16px;
+  bottom: -3px;
+}
 .ac-msg--own > .ac-msg__reply {
   display: flex;
   justify-content: flex-end;
@@ -1770,7 +1778,10 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
 .ac-msg__text > .ac-msg__reply {
   margin-bottom: 4px;
 }
-.ac-msg__text > .ac-msg__reply .msg-quote {
+.ac-msg__text > .ac-msg__reply:has(> .fwd) {
+  margin-bottom: var(--space-2);
+}
+.ac-msg__text > .ac-msg__reply > .msg-quote {
   padding: 2px 8px;
   border-radius: 8px;
   background: color-mix(in srgb, currentColor 8%, transparent);

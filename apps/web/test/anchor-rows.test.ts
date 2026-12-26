@@ -66,6 +66,25 @@ describe("landing on a card or a message", () => {
     expect(far.calls).toEqual([{ block: "center" }, { block: "center" }]);
   });
 
+  test("rows that take their heights frames later bring it back; a scroll by the person does not", async () => {
+    const list = box(100, 700);
+    const far = card(list, -2100);
+    let height = 4000;
+    Object.defineProperty(list, "scrollHeight", { get: () => height });
+    centerChatItem(list, far.item, true);
+    for (let i = 0; i < 4; i++) await painted();
+    expect(far.calls).toHaveLength(2);
+    height = 4600;
+    await painted();
+    expect(far.calls).toHaveLength(3);
+    list.scrollTop = 900;
+    for (let i = 0; i < 20; i++) await painted();
+    expect(far.calls).toHaveLength(3);
+    height = 5200;
+    await painted();
+    expect(far.calls).toHaveLength(3);
+  });
+
   test("a later tap in this pane wins, while the other pane and reduced motion keep their destinations", async () => {
     const list = box(100, 700);
     const other = box(100, 700);
