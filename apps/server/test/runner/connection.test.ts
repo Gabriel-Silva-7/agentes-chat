@@ -928,7 +928,14 @@ describe("the slot held for a person's turn", () => {
 });
 
 describe("making room doesn't hold a turn's start", () => {
-  type Sent = { type: string; id: string; ok: boolean; error?: { code: string }; data?: { final?: BrainFinal } };
+  type Sent = {
+    type: string;
+    id: string;
+    ok: boolean;
+    error?: { code: string };
+    data?: { final?: BrainFinal };
+    event?: BrainFinal & { type: string };
+  };
   type BrainFinal = { timings?: Record<string, number | boolean> };
   const setup = (o: {
     free: () => number;
@@ -959,7 +966,9 @@ describe("making room doesn't hold a turn's start", () => {
         // What passes before the turn's own clock starts (a worker coming up), then its first event 10 ms into it.
         await Bun.sleep((o.beforeMs ?? 0) + 10);
         scope.emit?.({ type: "brain.event", runId, event: { type: "text_delta", text: "oi" } });
-        return { runId, final: { type: "done", text: "oi", timings: { warm: true, firstEventMs: 10 } } };
+        const final = { type: "done" as const, text: "oi", timings: { warm: true, firstEventMs: 10 } };
+        scope.emit?.({ type: "brain.event", runId, event: final });
+        return { runId, final };
       },
       { memAvailable: o.free, now: () => clock.now, ...(o.reclaimMs ? { reclaimMs: o.reclaimMs } : {}) },
     );
@@ -1037,6 +1046,9 @@ describe("making room doesn't hold a turn's start", () => {
     await t.turn("roomy");
     expect(timingsOf("roomy")?.roomMs).toBeUndefined();
     expect(timingsOf("roomy")?.beforeMs).toBeGreaterThanOrEqual(55);
+    // The streamed final event, which the server ends the turn on, says the same.
+    const streamed = t.sent.flatMap((f) => (f.event?.type === "done" ? [f.event.timings] : []));
+    expect(streamed).toEqual([short, timingsOf("roomy")]);
     t.runner.close();
   });
 });

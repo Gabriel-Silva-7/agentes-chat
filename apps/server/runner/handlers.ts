@@ -28,6 +28,7 @@ import {
   SEARCH_LIMITS,
   STEER_LIMITS,
   TASK_LIMIT_BOUNDS,
+  type WireBrainEvent,
 } from "@agenteschat/adapters/machine-protocol";
 import { redactSecrets } from "@agenteschat/adapters/secret-box";
 import { allowedForOthers, realFoldersFor } from "./access";
@@ -2288,14 +2289,17 @@ export interface RequestObserver {
 }
 
 /**
- * A turn's result with what passed before its own clock (`BrainTurnTimings`): that clock starts in the process that runs
- * the CLI, once the computer had room and the agent's worker was up, so the wait showed in no measure. `beforeMs` is the
- * turn's first event here, less when it came by its own clock.
+ * A turn's final event with what passed before its own clock (`BrainTurnTimings`): that clock starts in the process that
+ * runs the CLI, once the computer had room and the agent's worker was up, so the wait showed in no measure. `beforeMs`
+ * is the turn's first event here, less when it came by its own clock. Any other event comes back as it is.
  */
-function withStartTimes(data: unknown, askedAt: number, firstEventAt: number | undefined, roomMs?: number): unknown {
-  const reply = data as MachineReplies["brain.turn"] | undefined;
-  const final = reply?.final;
-  if (!reply || (final?.type !== "done" && final?.type !== "error") || !final.timings) return data;
+function withStartTimes(
+  final: WireBrainEvent,
+  askedAt: number,
+  firstEventAt: number | undefined,
+  roomMs?: number,
+): WireBrainEvent {
+  if ((final.type !== "done" && final.type !== "error") || !final.timings) return final;
   const { firstEventMs } = final.timings;
   const before =
     firstEventAt === undefined || firstEventMs === undefined ? undefined : firstEventAt - askedAt - firstEventMs;
@@ -2304,7 +2308,7 @@ function withStartTimes(data: unknown, askedAt: number, firstEventAt: number | u
     ...(roomMs === undefined ? {} : { roomMs }),
     ...(before === undefined ? {} : { beforeMs: Math.max(0, before) }),
   };
-  return { ...reply, final: { ...final, timings } };
+  return { ...final, timings };
 }
 
 /** Tests: what admission reads. */
@@ -2888,6 +2892,8 @@ export class RequestRunner {
     if (!spoken) this.observe(() => this.observer?.started(id, req));
     const emit = (frame: RunnerFrame) => (held ? held.emit(frame) : this.emitFrame(frame));
     let firstEventAt: number | undefined;
+    const roomMs = askedAt === undefined ? undefined : startedAt - askedAt;
+    const timedEvent = (event: WireBrainEvent) => withStartTimes(event, askedAt ?? startedAt, firstEventAt, roomMs);
     const scope: RequestScope = {
       signal: controller.signal,
       output: (stream, chunk) => {
@@ -2898,7 +2904,8 @@ export class RequestRunner {
       },
       emit: (frame) => {
         if (turn && frame.type === "brain.event" && frame.event.type !== "session_fresh") firstEventAt ??= Date.now();
-        emit(frame);
+        // The server ends the turn on the streamed final event: the result's alone would rarely be read.
+        emit(turn && frame.type === "brain.event" ? { ...frame, event: timedEvent(frame.event) } : frame);
       },
     };
     if (req.op === "brain.turn" && this.pastFloorTurn === id)
@@ -2910,8 +2917,8 @@ export class RequestRunner {
           return { ok: false, error: { code: "internal", message: "Canceled" } };
         }
         if (turn) {
-          const roomMs = askedAt === undefined ? undefined : startedAt - askedAt;
-          return { ok: true, data: withStartTimes(data, askedAt ?? startedAt, firstEventAt, roomMs) };
+          const reply = data as Partial<MachineReplies["brain.turn"]> | undefined;
+          return { ok: true, data: reply?.final ? { ...reply, final: timedEvent(reply.final) } : data };
         }
         return { ok: true, data };
       })

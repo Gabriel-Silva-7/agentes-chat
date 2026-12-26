@@ -3778,8 +3778,6 @@ async function executeRunInner(
               .then((at) => browserPlacePrompt(db, at ?? agent.machineId))
               .catch(() => "")
           : "",
-        // A person's own message in their DM with it, and none of their browsers is its to use.
-        browsesFor && inTheirDm && !granted.some((t) => t.name === PERSONAL_BROWSER) ? PERSONAL_BROWSER_HINT : "",
       ]).then((parts) => parts.filter(Boolean).join(" ")),
       // Listed in every run of the agent (`EVERY_TOOL`): the prompt speaks of them only where they apply.
       every ? workMayStart(ctx, run) : true,
@@ -3793,6 +3791,10 @@ async function executeRunInner(
     facts.catch(() => {});
     const seat = isRightHand(agent) ? seatPlace(db, run) : undefined;
     seat?.catch(() => {});
+    // A person's own message in their DM with it, and none of their browsers is its to use. Not in `browsers`, which
+    // `promptKey` hashes: it follows who wrote, and an agent's message in that DM must not start a new session.
+    const personalBrowserHint =
+      browsesFor && inTheirDm && !granted.some((t) => t.name === PERSONAL_BROWSER) ? PERSONAL_BROWSER_HINT : "";
     // What its servers connected by address say on using their tools: granted, like the repositories above.
     const serverNotes = serverInstructionsPrompt(granted);
     const [context, memory, wikiPages, rules] = await Promise.all([
@@ -3826,7 +3828,9 @@ async function executeRunInner(
             // The right hand has a computer only as a seat on the workspace's own (ADR 0175).
             const noSeat = (await seat)?.state === "none";
             const can = describeCapabilities(tools, pending, noSeat);
-            const capabilities = [can, browsers, repositories, serverNotes].filter(Boolean).join("\n\n");
+            const capabilities = [can, browsers, personalBrowserHint, repositories, serverNotes]
+              .filter(Boolean)
+              .join("\n\n");
             return { capabilities, skills, work, choices, sayNow, voice };
           },
         ),
