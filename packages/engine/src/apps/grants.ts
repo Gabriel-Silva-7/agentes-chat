@@ -46,6 +46,25 @@ export interface AppPrincipal {
   firstAgentsOpen?: boolean;
 }
 
+/** What `appPrincipal` reads of a connection. */
+const GRANT_ROW = { grant: appGrants, personName: users.name, open: accountInUse };
+type GrantRow = {
+  grant: typeof appGrants.$inferSelect;
+  personName: string;
+  open: unknown;
+  tokenScopes: string[] | null;
+};
+
+/** Who a live connection acts as, by its id: for what one of its tools handed out (`file-links.ts`). */
+export async function principalOfGrant(db: Database, grantId: string): Promise<AppPrincipal | null> {
+  const [row] = await db
+    .select(GRANT_ROW)
+    .from(appGrants)
+    .innerJoin(users, eq(users.id, appGrants.userId))
+    .where(and(eq(appGrants.id, grantId), isNull(appGrants.revokedAt)));
+  return row ? appPrincipal(db, { ...row, tokenScopes: null }) : null;
+}
+
 /**
  * The bearer of an MCP request: an access token (`aga_`) or a personal one (`agp_`), alive, its grant not
  * revoked, its person still in the workspace. A person who left loses the grant here (the app signs in again and
@@ -57,11 +76,9 @@ export async function authenticateAppBearer(db: Database, header: string | undef
   if (!raw.startsWith(ACCESS_TOKEN_PREFIX) && !raw.startsWith(PERSONAL_TOKEN_PREFIX)) return null;
   const [row] = await db
     .select({
-      grant: appGrants,
+      ...GRANT_ROW,
       tokenKind: appTokens.kind,
       tokenScopes: appTokens.scopes,
-      personName: users.name,
-      open: accountInUse,
       /** The workspace's own `/mcp` limit per 10 minutes (`limits.ts`); null: the server's default. */
       mcpCallsPer10Min: organizations.limitMcpCallsPer10Min,
     })
@@ -82,7 +99,7 @@ export async function authenticateAppBearer(db: Database, header: string | undef
 }
 
 /** What a bearer token may do: the connection's own access, within the grant's. */
-export const scopesHeld = ({ grant, tokenScopes }: NonNullable<Awaited<ReturnType<typeof authenticateAppBearer>>>) =>
+export const scopesHeld = ({ grant, tokenScopes }: Pick<GrantRow, "grant" | "tokenScopes">) =>
   (tokenScopes ?? grant.scopes).filter((s) => grant.scopes.includes(s)) as AppPrincipal["scopes"];
 
 /** Whether a connection with these scopes has any use for a body of files: on a message, or as an upload (`knowledge`). */
@@ -90,10 +107,7 @@ export const bringsFiles = (scopes: AppPrincipal["scopes"]) =>
   scopes.includes("manage") || (scopes.includes("write") && scopes.includes(APP_FILES_SCOPE));
 
 /** The second half of the gate, after the rate limit: membership and standing. Null = 401 (grant revoked). */
-export async function appPrincipal(
-  db: Database,
-  row: NonNullable<Awaited<ReturnType<typeof authenticateAppBearer>>>,
-): Promise<AppPrincipal | null> {
+export async function appPrincipal(db: Database, row: GrantRow): Promise<AppPrincipal | null> {
   const { grant } = row;
   let refusal: string | null = null;
   let stillOpen: readonly string[] = [];

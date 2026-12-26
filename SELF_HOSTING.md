@@ -895,7 +895,8 @@ nothing to configure: Settings → Apps de IA shows the address and the steps fo
 - **Proxies**: the compose file's Caddy needs nothing more (answers are JSON, never streamed) and caps `/mcp`
   bodies at 16 MB (the server takes files only from a signed-in connection). With nginx, add the `location ~ ^/mcp/?$` block shown above. Behind Cloudflare, never challenge
   `/mcp`, `/.well-known/oauth-protected-resource*`, `/.well-known/oauth-authorization-server`,
-  `/.well-known/openid-configuration` and `/api/oauth/*` (a WAF skip rule: no Bot Fight Mode, no managed
+  `/.well-known/openid-configuration`, `/api/app-files` (files an app sends from a computer, up to 95 MB) and
+  `/api/oauth/*` (a WAF skip rule: no Bot Fight Mode, no managed
   challenge, no rate limits there). On the free plan, which can't skip Bot Fight Mode per path, allow Claude's
   connector addresses (`160.79.104.0/21`) and ChatGPT's published ones with an IP Access rule.
 

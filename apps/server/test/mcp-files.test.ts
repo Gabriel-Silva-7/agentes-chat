@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { eq, schema, sql } from "@agenteschat/db";
-import { markdownToDocx, markdownToPdf, zip } from "@agenteschat/engine";
+import { APP_FILE_BYTES, APP_FILES_PATH, markdownToDocx, markdownToPdf, zip } from "@agenteschat/engine";
+import { UPLOAD_PART_BYTES } from "@agenteschat/tokens/files";
 import type { Context } from "hono";
 import { UPLOAD_BUDGET_BYTES, withUploadRoom } from "../src/http/body-limit";
 import { callTool, connectApp, mcp, token } from "./ai-apps";
@@ -496,5 +497,99 @@ describe("the size of a request", () => {
     const res = await post(app.access, upload(channelId, 200_000));
     expect([res.status, Number(res.headers.get("retry-after")) > 0]).toEqual([429, true]);
     expect((await callTool(t, app.access, "list_agents", {})).isError).toBeFalsy();
+  }, 30_000);
+});
+
+describe("upload_file", () => {
+  const ask = async (bearer: string, args: Record<string, unknown>) => {
+    const res = await callTool(t, bearer, "upload_file", args);
+    expect(res.isError).toBeFalsy();
+    const out = data(res) as { file_id: string; command: string };
+    return { id: out.file_id, link: /Authorization: (Bearer [^"]+)/.exec(out.command)?.[1] ?? "" };
+  };
+  const put = (link: string, body: Uint8Array, declared = body.length) =>
+    t.app.request(APP_FILES_PATH, {
+      method: "PUT",
+      headers: { authorization: link, "content-length": String(declared) },
+      body,
+    });
+  const bytes = new Uint8Array(UPLOAD_PART_BYTES + 5).map((_, i) => i % 251);
+  const stored = () => t.db.select().from(schema.artifacts);
+
+  test("a file of several parts goes past the model, is sent by its id and downloads as it was", async () => {
+    const { b, orgId, channelId } = await setup();
+    const app = await connectApp(t, b, orgId);
+    const { id, link } = await ask(app.access, { name: "steps.zip", channel_id: channelId });
+    const res = await put(link, bytes);
+    expect([res.status, await res.json()]).toEqual([200, { file_id: id, name: "steps.zip", size: bytes.length }]);
+    // The answer was lost and the command ran again: the same file.
+    expect((await put(link, bytes)).status).toBe(200);
+    expect((await stored()).map((a) => [a.id, a.title, a.channelId])).toEqual([[id, "steps.zip", channelId]]);
+    const sent = await callTool(t, app.access, "send_message", {
+      channel_id: channelId,
+      text: "The steps",
+      idempotency_key: "steps",
+      files: [{ file_id: id }],
+    });
+    expect(sent.isError).toBeFalsy();
+    const down = await b(`/api/app/organizations/${orgId}/artifacts/${id}/file`);
+    expect(Buffer.compare(new Uint8Array(await down.arrayBuffer()), bytes)).toBe(0);
+  }, 30_000);
+
+  test("a file for an agent goes to the conversation with it", async () => {
+    const { b, orgId, agentId } = await setup();
+    const app = await connectApp(t, b, orgId);
+    const { id, link } = await ask(app.access, { name: "a.txt", agent: agentId });
+    expect((await put(link, new Uint8Array([97]))).status).toBe(200);
+    const task = await callTool(t, app.access, "send_to_agent", {
+      agent: agentId,
+      message: "Read this",
+      wait_seconds: 0,
+      files: [{ file_id: id }],
+    });
+    expect((await stored())[0]?.channelId).toBe(data(task).channel.id);
+  }, 30_000);
+
+  test("a send cut short, or one too large, leaves no file and holds no room; the same link then works", async () => {
+    const { b, orgId, channelId } = await setup();
+    const app = await connectApp(t, b, orgId);
+    const { link } = await ask(app.access, { name: "a.bin", channel_id: channelId });
+    expect((await put(link, bytes, bytes.length + 1)).status).toBe(400);
+    expect((await put(link, bytes, APP_FILE_BYTES + 1)).status).toBe(413);
+    expect(await stored()).toEqual([]);
+    expect(await t.db.select().from(schema.fileUploads)).toEqual([]);
+    expect((await put(link, bytes)).status).toBe(200);
+  }, 30_000);
+
+  test("a link changed by hand, past its time, or of a disconnected app takes nothing", async () => {
+    const { b, orgId, channelId } = await setup();
+    const app = await connectApp(t, b, orgId);
+    const { link } = await ask(app.access, { name: "a.txt", channel_id: channelId });
+    const [body = "", mac] = link.replace("Bearer agu_", "").split(".");
+    const claims = JSON.parse(Buffer.from(body, "base64url").toString());
+    const forged = Buffer.from(JSON.stringify({ ...claims, channelId: Bun.randomUUIDv7() })).toString("base64url");
+    expect((await put(`Bearer agu_${forged}.${mac}`, bytes)).status).toBe(401);
+    setSystemTime(new Date(Date.now() + 31 * 60_000));
+    try {
+      expect((await put(link, bytes)).status).toBe(401);
+    } finally {
+      setSystemTime();
+    }
+    await t.db.update(schema.appGrants).set({ revokedAt: new Date() });
+    expect((await put(link, bytes)).status).toBe(401);
+    expect(await stored()).toEqual([]);
+  }, 30_000);
+
+  test("what the person may no longer do when the bytes arrive is refused, and so is a place they can't reach", async () => {
+    const { b, orgId, channelId } = await setup();
+    const app = await connectApp(t, b, orgId);
+    const nowhere = await callTool(t, app.access, "upload_file", { name: "a.txt", channel_id: Bun.randomUUIDv7() });
+    expect(nowhere.isError).toBe(true);
+    const { link } = await ask(app.access, { name: "a.txt", channel_id: channelId });
+    await fromBefore();
+    expect((await put(link, bytes)).status).toBe(403);
+    const old = await callTool(t, app.access, "upload_file", { name: "a.txt", channel_id: channelId });
+    expect(old.content[0]?.text).toContain("Connect it again");
+    expect(await stored()).toEqual([]);
   }, 30_000);
 });

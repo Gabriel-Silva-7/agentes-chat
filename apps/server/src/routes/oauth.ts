@@ -1,6 +1,8 @@
 import { limitHit } from "@agenteschat/adapters";
 import { referralsLinkSecret } from "@agenteschat/config";
 import {
+  APP_FILE_BYTES,
+  APP_FILES_PATH,
   APP_SCOPES,
   type AppsServices,
   appPrincipal,
@@ -19,6 +21,8 @@ import {
   isIntegrationBearer,
   mcpRequestHeaders,
   type OauthDeps,
+  openAppFileLink,
+  receiveAppFile,
   refreshTokens,
   registerApp,
   revokeToken,
@@ -27,12 +31,14 @@ import {
   TooManyError,
   touchGrant,
 } from "@agenteschat/engine";
+import { UPLOAD_PART_BYTES } from "@agenteschat/tokens/files";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { withUploadRoom } from "../http/body-limit";
 import { requestLimitIp } from "../http/client-ip";
+import { apiError } from "../http/errors";
 import { actionCardDeps } from "./app/actions";
 import { endpointNet } from "./app/agents";
 import { disconnectConnection } from "./app/connectors";
@@ -78,7 +84,7 @@ const LIMITS = {
   tokenFailures: { limit: 30, windowMs: 60_000 },
   refreshes: { limit: 60, windowMs: 3600_000 },
   mcpMinute: { limit: 120, windowMs: 60_000 },
-  /** Bodies past `MCP_MAX_BODY`, per person: each is held in memory whole. */
+  /** Bodies past `MCP_MAX_BODY` and files by `upload_file`, per person. */
   mcpFiles: { limit: 60, windowMs: 600_000 },
 };
 /**
@@ -125,6 +131,7 @@ const oauthError = (c: Context, status: 400 | 401 | 413 | 415 | 429 | 500, error
 
 /** The discovery documents and the MCP endpoint, on the root app (before the web app's fallback). */
 export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsRouteOptions) {
+  registerAppFiles(app, deps);
   const urls = appsUrls(deps.config.PUBLIC_URL);
   const protectedResource = {
     resource: urls.resource,
@@ -330,6 +337,51 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
       },
     );
   }
+}
+
+/** Where the command `upload_file` answers sends its file: the bytes as they are, for a signed link (`file-links.ts`). */
+function registerAppFiles(app: OpenAPIHono, deps: AppDeps) {
+  app.put(APP_FILES_PATH, async (c) => {
+    const artifacts = deps.extras?.artifacts;
+    const link = await openAppFileLink(deps.db, deps.config.AGENTES_SECRET, c.req.header("authorization"));
+    if (!link || !artifacts)
+      return apiError(
+        c,
+        401,
+        "app_file.link_ended",
+        "This upload link ran out or its app was disconnected. Ask upload_file for a new one",
+      );
+    const size = Number(c.req.header("content-length"));
+    if (!(size > 0))
+      return apiError(c, 411, "app_file.no_size", "Send a file that isn't empty, with its Content-Length");
+    if (size > APP_FILE_BYTES)
+      return apiError(
+        c,
+        413,
+        "artifact.file_too_large",
+        "At most 95 MB this way. Larger files are added in agentes.chat",
+      );
+    const taken = await deps.adapters.rateLimiter.consume(`mcp:big:${link.principal.userId}`, LIMITS.mcpFiles);
+    if (!taken.allowed) {
+      const hit = limitHit(LIMITS.mcpFiles, taken.resetAt);
+      c.header("retry-after", String(hit.retryAfter));
+      return apiError(c, 429, "too_many_requests", `At most ${hit.words}. Try again in ${hit.retryAfter} s`);
+    }
+    let answer: Response | undefined;
+    await withUploadRoom(
+      c,
+      async () => {
+        const file = await receiveAppFile(artifacts, link, size, c.req.raw.body ?? new ReadableStream());
+        answer = c.json({ file_id: file.id, name: link.name, size }, 200);
+      },
+      {
+        // A part and its copy for the store, never the file.
+        bytes: Math.min(size, UPLOAD_PART_BYTES) * 2,
+        full: () => apiError(c, 503, "server_busy", "Too many uploads at once here: try again in a moment"),
+      },
+    );
+    return answer ?? c.res;
+  });
 }
 
 /** The MCP handler's dependencies, from the app's. */

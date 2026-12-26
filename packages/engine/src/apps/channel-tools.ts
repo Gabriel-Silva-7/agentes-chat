@@ -45,7 +45,8 @@ import {
   unarchiveThread,
   updateThread,
 } from "../threads";
-import { MESSAGE_FILES, postFromApp } from "./files";
+import { appFileLink } from "./file-links";
+import { MESSAGE_FILES, postFromApp, requireSendsFiles } from "./files";
 import type { AppPrincipal } from "./grants";
 import { type AppsToolDeps, cleanUntrusted, linkTo, matches, page, type RegisterTool } from "./tools";
 import { AGENT_REF, appWrites, CURSOR, ID, int, KEY, LIMIT, list, named, needFields, text } from "./writes";
@@ -64,6 +65,7 @@ export const APP_CHANNEL_TOOLS = {
   channel_members: "manage",
   chat_actions: "write",
   send_message: "write",
+  upload_file: "write",
 } as const;
 
 const PEOPLE = list(text(64, 1), 50).describe("User ids (from list_people)");
@@ -720,6 +722,40 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
         },
         args,
       );
+    },
+  );
+
+  tool(
+    "upload_file",
+    {
+      scope: "write",
+      title: "Upload a file from a computer",
+      description:
+        "Returns a command that uploads a file (up to 95 MB) from the computer it runs on into the conversation with channel_id, person or agent, and its file_id for send_message or send_to_agent.",
+      input: z
+        .object({
+          name: text(200, 1).describe("With its extension"),
+          channel_id: ID.optional(),
+          person: text(64, 1).optional(),
+          agent: text(64, 1).optional(),
+          thread_id: ID.optional(),
+        })
+        .strict(),
+      readOnly: false,
+      destructive: false,
+      idempotent: false,
+      openWorld: false,
+    },
+    async (args) => {
+      if ([args.channel_id, args.person, args.agent].filter(Boolean).length !== 1)
+        throw new ValidationError("Give one of channel_id, person or agent.");
+      requireSendsFiles(p);
+      const to = args.agent ? { agentId: (await w.agentByRef(args.agent)).id } : { userId: args.person as string };
+      return appFileLink(deps, p, {
+        name: args.name,
+        channelId: args.channel_id ?? (await openDm(deps.db, p.userId, p.orgId, to, opts)).id,
+        threadId: args.thread_id ?? null,
+      });
     },
   );
 }

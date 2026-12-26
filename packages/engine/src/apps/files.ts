@@ -41,6 +41,11 @@ const fromBefore = (p: AppPrincipal, act: string, again: string) =>
     ? `The token ${p.app.name} was made before apps could ${act} files. Make a new personal token to ${again}`
     : `${p.app.name} was connected before apps could ${act} files. Connect it again to ${again}`;
 
+/** Refuses a connection that can't send files, with its way out. */
+export function requireSendsFiles(p: AppPrincipal) {
+  if (!opensFiles(p)) throw new ForbiddenError(fromBefore(p, "send", "send them, or send the message without files."));
+}
+
 /**
  * A confidential thread's file is for the people of the thread: an app neither reads it nor does anything with it that
  * takes its words out, such as a copy, a share or a question to an agent.
@@ -115,7 +120,7 @@ export const MESSAGE_FILES = list(
   MAX_MESSAGE_ATTACHMENTS,
 )
   .optional()
-  .describe("file_id, or name with text or base64");
+  .describe("file_id (upload_file gives one), or name with text or base64");
 type MessageFiles = z.output<typeof MESSAGE_FILES>;
 
 /** Each file as given: one that is here, or a new one's bytes. Everything is checked before anything is stored. */
@@ -141,8 +146,7 @@ export async function postFromApp(
   input: { body: string; threadId: string | null; clientId: string; files: MessageFiles },
 ): Promise<MessageView> {
   const { files = [], threadId, ...message } = input;
-  if (files.length > 0 && !opensFiles(p))
-    throw new ForbiddenError(fromBefore(p, "send", "send them, or send the message without files."));
+  if (files.length > 0) requireSendsFiles(p);
   // Sent already, and only the answer was lost: its files are there too.
   const again = files.length > 0 && (await sentWithClientId(deps.db, p.orgId, p.userId, input.clientId));
   const given = again ? [] : filesGiven(files);

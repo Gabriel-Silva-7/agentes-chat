@@ -150,7 +150,8 @@ describe("protocol", () => {
     // create_agent and update_agent) add. The email's three settings on those two, 312 of them, are names and types alone;
     // then its reading, email_settings and the workspace's own email_domain. Files add 594: `files` on both send tools,
     // read_workspace's `inside` and its line. agent_lifecycle's retry_usage_queue adds 20.
-    expect(raw.length).toBeLessThan(61_511);
+    // upload_file and `files`' pointer to it add 725.
+    expect(raw.length).toBeLessThan(62_236);
     expect(raw).not.toContain("$schema");
     const tools = (JSON.parse(raw) as { result: { tools: Awaited<ReturnType<typeof listTools>> } }).result.tools;
     for (const x of tools) {

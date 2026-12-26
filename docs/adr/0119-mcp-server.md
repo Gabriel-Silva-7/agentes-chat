@@ -317,3 +317,23 @@ An app got the name of a file and a link that needs the person's browser, and pu
    or search names it. It is asked at each call, not when the file is indexed, since a thread becomes confidential
    after its files were stored. A folder with one in it can still be deleted: the file goes to the trash, unnamed.
 6. **Budget.** `tools/list` grew by 594 characters.
+
+## Addendum (2026-12-26): a file from the computer, past the model
+
+`files` on a message takes base64, and the app's model writes a tool call letter by letter: a note fits, an 8 MB zip
+never does. An app that works on a computer had the file on its disk and no way to send it.
+
+1. **`upload_file`** (`write`, with `files`) takes a name and a conversation (`channel_id`, `person` or `agent`), checks
+   that the person may add a file there, and answers a `curl` command and the `file_id` the file will have. The app runs
+   the command, then puts that id in `files` of `send_message` or `send_to_agent`. An app with no shell keeps base64.
+2. **The link** goes to `PUT /api/app-files` in an `Authorization` header, never in the address, where proxies log it. It
+   is signed and not stored (`apps/file-links.ts`): the connection, the conversation, the file's name and id, good for 30
+   minutes. When the bytes come the connection, its access, the person's place in the workspace and their permission are
+   asked again, so disconnecting the app ends its links. It makes one file: sent again, it answers the same one.
+3. **The bytes** go through the server, one 8 MB part in memory at a time (ADR 0328), up to 95 MB, since a proxy's own
+   limit for one request is often 100 MB. A send cut short leaves no file and gives its room back. They count with the
+   large requests of the addendum before: 60 per person every 10 minutes.
+4. **Not under `/mcp`**, whose bodies the compose file's Caddy caps at 16 MB on servers already installed.
+5. **Left out.** Links straight to the bucket: an app's sandbox often reaches only the addresses its person allowed, and
+   this server is one of them. Larger files, in parts, until someone asks.
+6. **Budget.** `tools/list` grew by 725 characters.
