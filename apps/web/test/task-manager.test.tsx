@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setupDom } from "@agenteschat/ui/testing/dom";
@@ -44,7 +44,11 @@ import { renderApp, screen, settle, showIn } from "./render";
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  setSystemTime();
 });
+
+/** For what "ended today" lists: an hour after midnight, what ended 84 minutes ago says "Ontem". */
+const MIDDAY = new Date(2026, 9, 21, 12);
 
 const DM_ADA = "dm-ada";
 const ago = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
@@ -823,6 +827,7 @@ describe("the task manager page", () => {
   });
 
   test("a finished row opens its panel like one still on: how it ended, how long as people say it, its message", async () => {
+    setSystemTime(MIDDAY);
     const view = busy();
     view.ended = [
       ended({
@@ -965,6 +970,7 @@ describe("the task manager page", () => {
   });
 
   test("the worst case on one line a row: a long title, a long context, a long name; the rest in its tip", async () => {
+    setSystemTime(MIDDAY);
     const { state } = worstCase();
     await open(state, "task-manager");
     const asked = () => screen().getByRole("region", { name: "Pedidas por pessoas" });
