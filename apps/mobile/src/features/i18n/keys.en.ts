@@ -3761,7 +3761,7 @@ export const featureKeysEn = {
       now: "now",
     },
   },
-  /** Calls on the phone (ADR 0297): the call's screen, the line over the tabs, a ring, the recap, an agent's voice. */
+  /** Calls on the phone (ADR 0297): the call's page, its bar over the pages, a ring, the recap, an agent's voice. */
   phoneCall: {
     call: "Call",
     joinCall: "Join the call",
@@ -3780,8 +3780,6 @@ export const featureKeysEn = {
     openChat: "Open the chat",
     mute: "Mute",
     unmute: "Unmute",
-    cameraOn: "Camera",
-    cameraOff: "Stop camera",
     /** A call's switches: the thing's name whether it is on or off. The microphone here, never the other person's sound. */
     microphone: "Microphone",
     camera: "Camera",
@@ -3834,7 +3832,6 @@ export const featureKeysEn = {
     endedLength: "It lasted {{time}}.",
     endedOther: "Everyone left the call.",
     /** This phone's seat went to the same person's other device (one device per person in a call). */
-    movedTitle: "On another device",
     movedText: "You joined this call on another device.",
     /** Takes the call back to this phone. */
     joinHere: "Join here",

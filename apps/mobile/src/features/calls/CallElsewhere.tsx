@@ -1,17 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { signedInServers, usePlace } from "@/lib/server";
 import { useOrg } from "@/providers/org";
-import { Button, SheetSurface, Text } from "@/ui";
+import { Button, Text } from "@/ui";
 import { closeToHome, router } from "@/ui/navigation";
-import { SPACE } from "@/ui/rhythm";
 import { openWorkspace } from "../server";
 import { leaveHeldScreens } from "../shared/hold-screen";
 import { openCallNext } from "./entry";
-import { callClock, callDropWords } from "./logic";
-import { RoundControl } from "./parts";
-import { type CallSession, callNow, leaveCall, reconnectCall, setMic, setSpeaker } from "./session";
+import { callDropWords } from "./logic";
+import { CallMark, Clock, MicControl, RoundControl } from "./parts";
+import { RingPage } from "./RingPage";
+import { SoundControl } from "./SoundControl";
+import { type CallSession, callNow, leaveCall, reconnectCall } from "./session";
 
 /**
  * The call this phone is in, opened with another workspace, account or server on screen: the app goes to the call's
@@ -41,54 +42,39 @@ export function CallElsewhere({ session, goes }: { session: CallSession; goes: b
       router.push(`/call/${callId}?moved=1`);
     });
   }, []);
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const clock = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(clock);
-  }, []);
-  const drop = callDropWords(session.status);
-  const joining = session.status === "connecting";
+  const drop = callDropWords(session.status, session.onHold);
   return (
-    <SheetSurface>
-      <View style={styles.words}>
-        <Text variant="display2" numberOfLines={2} style={styles.centred}>
-          {session.name || t("mobile.phoneCall.ongoing")}
-        </Text>
-        <Text variant="callout" tone="muted" style={styles.centred}>
-          {drop ? t(drop) : callClock(Math.max(0, now - session.startedAt))}
-        </Text>
-        {session.status === "lost" ? (
-          <Button variant="primary" wide label={t("call.problem.tryAgain")} onPress={reconnectCall} />
-        ) : null}
-      </View>
-      <View style={styles.controls}>
-        <RoundControl
-          icon={session.mic ? "mic" : "micOff"}
-          label={t(session.mic ? "mobile.phoneCall.mute" : "mobile.phoneCall.unmute")}
-          on={!session.mic}
-          disabled={session.micBlocked}
-          onPress={() => void setMic(!session.mic)}
-        />
-        <RoundControl
-          icon="sound"
-          label={t("mobile.phoneCall.speaker")}
-          on={session.speaker}
-          disabled={joining}
-          onPress={() => void setSpeaker(!session.speaker)}
-        />
-        <RoundControl
-          icon="callEnd"
-          label={t("mobile.phoneCall.leave")}
-          danger
-          onPress={() => void leaveCall("left")}
-        />
-      </View>
-    </SheetSurface>
+    <RingPage
+      agent={false}
+      rings={false}
+      face={(size) => <CallMark face={session.face} size={size} />}
+      actions={
+        <>
+          <MicControl session={session} />
+          <SoundControl disabled={session.status === "connecting"} />
+          <RoundControl
+            icon="callEnd"
+            label={t("mobile.phoneCall.leave")}
+            danger
+            onPress={() => void leaveCall("left")}
+          />
+        </>
+      }
+    >
+      <Text variant="display2" style={styles.centred}>
+        {session.name || t("mobile.phoneCall.ongoing")}
+      </Text>
+      <Text variant="callout" tone="muted" style={[styles.centred, styles.clock]}>
+        {drop ? t(drop) : <Clock from={session.startedAt} />}
+      </Text>
+      {session.status === "lost" ? (
+        <Button variant="primary" wide label={t("call.problem.tryAgain")} onPress={reconnectCall} />
+      ) : null}
+    </RingPage>
   );
 }
 
 const styles = StyleSheet.create({
-  words: { flex: 1, alignItems: "center", justifyContent: "center", gap: SPACE[4], padding: SPACE[6] },
   centred: { textAlign: "center" },
-  controls: { flexDirection: "row", justifyContent: "space-around", paddingBottom: SPACE[8] },
+  clock: { fontVariant: ["tabular-nums"] },
 });

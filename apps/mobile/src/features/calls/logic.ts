@@ -69,6 +69,17 @@ export const JOIN_LIMIT_MS = 30_000;
  */
 export type CallEnd = "left" | "idle" | "ended" | "failed" | "moved" | "removed" | "lost";
 
+/** What the app's page and the one over the lock screen say of it, where the call's state stood. */
+export const CALL_END_WORDS = {
+  left: "mobile.phoneCall.endedTitle",
+  ended: "mobile.phoneCall.endedTitle",
+  idle: "mobile.phoneCall.endedIdle",
+  moved: "mobile.phoneCall.movedText",
+  removed: "mobile.phoneCall.endedRemoved",
+  failed: "mobile.phoneCall.failedTitle",
+  lost: "call.drop.lost",
+} as const satisfies Record<CallEnd, string>;
+
 /** Whether ending tells the server: not when it ended the call, nor when the person's other device has the seat now. */
 export const endTellsServer = (end: CallEnd) => end !== "ended" && end !== "moved" && end !== "removed";
 
@@ -247,7 +258,8 @@ export function tilesOf(call: CallView | undefined, room: readonly RoomMember[],
     const called = seat === "calling" ? "ringing" : seat === "connecting" ? "connecting" : null;
     // In the room before they hear, they still look like anyone being called.
     const member = called ? undefined : byIdentity.get(identity);
-    if (kind === "person" && !member && !me && !called) return;
+    // Until this phone hears the room, the server's word is all there is.
+    if (kind === "person" && room.length > 0 && !member && !me && !called) return;
     seen.add(identity);
     const voice = member?.attributes.voice ?? p?.voice ?? null;
     const ai = kind === "agent" && member && seat !== "back" ? callAiFor(p?.ai, meId) : null;
@@ -549,17 +561,27 @@ export const callDropOf = (status: string): "trying" | "lost" | undefined =>
   status === "reconnecting" ? "trying" : status === "lost" ? "lost" : undefined;
 
 /**
- * What the line over the tabs says instead of the clock: a call still joining or dropped never reads as one going on as
- * usual. The words' key, or null for the clock.
+ * What the call's page and its bar say instead of the clock: a call still joining, dropped, or waiting while the phone is
+ * on another one never reads as one going on as usual. The words' key, or null for the clock.
  */
-export const callDropWords = (status: string): "call.voice.connecting" | "call.drop.title" | "call.drop.lost" | null =>
-  status === "connecting"
-    ? "call.voice.connecting"
-    : status === "reconnecting"
-      ? "call.drop.title"
-      : status === "lost"
-        ? "call.drop.lost"
-        : null;
+export const callDropWords = (
+  status: string,
+  onHold = false,
+):
+  | "mobile.phoneCall.otherCall"
+  | "mobile.phoneCall.connecting"
+  | "mobile.phoneCall.reconnecting"
+  | "call.drop.lost"
+  | null =>
+  onHold
+    ? "mobile.phoneCall.otherCall"
+    : status === "connecting"
+      ? "mobile.phoneCall.connecting"
+      : status === "reconnecting"
+        ? "mobile.phoneCall.reconnecting"
+        : status === "lost"
+          ? "call.drop.lost"
+          : null;
 
 /** Minutes a call lasted, at least one. */
 export const callMinutes = (ms: number) => Math.max(1, Math.round(ms / 60_000));

@@ -15,6 +15,7 @@ import { rejoinIsOver } from "@agenteschat/client/lib/call-reconnect";
 import { callSeats, seatedIn } from "@agenteschat/client/lib/call-seat";
 import { answerWithin, errorText } from "@agenteschat/client/lib/errors";
 import { useQueryClient } from "@tanstack/react-query";
+import { type Href, usePathname } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -44,13 +45,14 @@ import {
   roomIdentities,
   stripFaces,
 } from "./logic";
+import { callPageStarts, useCallPageUp } from "./page";
 import { callKeys, useCall, useCallPresence, useCalls, useCallsAvailable, useLiveCalls } from "./queries";
 import { RecordingDotSaid } from "./RecordingMark";
 import { isCapturing, liveRecordingOf } from "./recording";
 import {
   endRing,
   endUnnamedRing,
-  isCallOnScreen,
+  isRingDrawn,
   type RingHeard,
   ringsUp,
   setInCallOn,
@@ -83,6 +85,12 @@ export function useCallElsewhere(session: CallSession | null): boolean {
 export function useSessionCall(session: CallSession | null): CallView | undefined {
   const elsewhere = useCallElsewhere(session);
   return useCall(session && session.status !== "ended" && !elsewhere ? session.callId : null).data;
+}
+
+/** Whether this phone is in that call. */
+function useSessionIn(callId: string | undefined): boolean {
+  const session = useCallSession();
+  return session !== null && session.status !== "ended" && session.callId === callId;
 }
 
 /**
@@ -169,8 +177,8 @@ export function useInCallText(kind: "person" | "agent", id: string): string | nu
 
 /**
  * Starts the conversation's call or joins the one live there, then opens it. A server or workspace without calls
- * answers `call.unavailable`: said in the person's words, nothing else changes. `again`: from the screen of a call that
- * didn't connect, which the new one takes the place of.
+ * answers `call.unavailable`: said in the person's words, nothing else changes. Started from the page of a call that
+ * ended, the new one shows there.
  */
 export function useStartCall() {
   const calls = useCalls();
@@ -182,7 +190,7 @@ export function useStartCall() {
   const { t, i18n } = useTranslation();
   const [pending, setPending] = useState(false);
   const start = useCallback(
-    async (channelId: string, again = false, guestId?: string) => {
+    async (channelId: string, guestId?: string) => {
       const on = callNow();
       if (on && on.channelId === channelId && on.status !== "ended") {
         router.push(`/call/${on.callId}`);
@@ -198,9 +206,7 @@ export function useStartCall() {
         );
         qc.setQueryData(callKeys.call(orgId, answer.call.id), answer.call);
         void qc.invalidateQueries({ queryKey: callKeys.live(orgId) });
-        const screen = `/call/${answer.call.id}` as const;
-        if (again) router.replace(screen);
-        else router.push(screen);
+        router.push(`/call/${answer.call.id}`);
         if (guestId)
           void calls
             .invitePerson(orgId, answer.call.id, guestId)
@@ -284,10 +290,11 @@ export function useCallEntry(o: {
   const shown = answersMe && offersCall({ available, thread: o.thread, dm: o.dm, voice: o.voice });
   const live = liveCallIn(useLiveCalls(shown).data, o.channelId);
   const cantAnswer = useCallAiBefore(shown && Boolean(o.agentId));
+  const inIt = useSessionIn(live?.id);
   // Lodi is in an outside meeting from here: its card has the way out, and nobody joins that call.
   if (!shown || live?.meetingId) return null;
   return {
-    label: t(live ? "mobile.phoneCall.joinCall" : "mobile.phoneCall.call"),
+    label: t(`mobile.phoneCall.${inIt ? "returnToCall" : live ? "joinCall" : "call"}`),
     sub: (o.agentId && cantAnswer(o.agentId)) || undefined,
     icon: "call",
     sf: "phone",
@@ -297,8 +304,8 @@ export function useCallEntry(o: {
 }
 
 /**
- * Over the composer, while a call is on in this conversation: who is in it, and Join (or Back to the call when this
- * phone is in it). Null when there is none.
+ * Over the composer, while a call this phone isn't in is on in this conversation: who is in it, and Join. Null when
+ * there is none.
  */
 export function useCallStrip(channelId: string, enabled: boolean) {
   const { t } = useTranslation();
@@ -307,14 +314,13 @@ export function useCallStrip(channelId: string, enabled: boolean) {
   // On the field's glass where the field is glass, as the reply above it: one piece with the composer, never a white slab.
   const glass = composerGlass(liquidHere, theme);
   const available = useCallsAvailable();
-  const session = useCallSession();
   const live = liveCallIn(useLiveCalls(enabled && available).data, channelId);
   const { start, pending } = useStartCall();
   const meId = useMeId() ?? "";
+  const mine = useSessionIn(live?.id);
   return useMemo(() => {
-    if (!enabled || !available || !live || live.meetingId) return null;
-    const mine = session?.callId === live.id && session.status !== "ended";
-    const elsewhere = !mine && inElsewhere(live, meId, null);
+    if (!enabled || !available || !live || live.meetingId || mine) return null;
+    const elsewhere = inElsewhere(live, meId, null);
     const count = seatedIn(live, meId).length;
     const { ringing } = callSeats(live, null, meId);
     return (
@@ -336,19 +342,13 @@ export function useCallStrip(channelId: string, enabled: boolean) {
         <Button
           variant="primary"
           size="sm"
-          label={t(
-            mine
-              ? "mobile.phoneCall.returnToCall"
-              : elsewhere
-                ? "mobile.phoneCall.joinHere"
-                : "mobile.phoneCall.joinCall",
-          )}
+          label={t(elsewhere ? "mobile.phoneCall.joinHere" : "mobile.phoneCall.joinCall")}
           loading={pending}
           onPress={() => void start(channelId)}
         />
       </View>
     );
-  }, [enabled, available, live, session, colors, glass, t, pending, start, channelId, meId]);
+  }, [enabled, available, live, mine, colors, glass, t, pending, start, channelId, meId]);
 }
 
 /**
@@ -458,6 +458,17 @@ export function useCallRing(
   return { ring: ring ?? said, rings: ring ? !ring.over : called, called };
 }
 
+/** A call the system asked for before the app had screens to show it on, opened as they come up. */
+export function CallAskedEarly() {
+  const here = usePathname().startsWith("/call/");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the app's screens come up.
+  useEffect(() => {
+    const asked = callPageStarts(here);
+    if (asked) router.push(asked as Href, { withAnchor: true });
+  }, []);
+  return null;
+}
+
 /** The call to open once the app is where it is: another server or account draws the whole app anew. */
 let next: string | null = null;
 export const openCallNext = (callId: string) => {
@@ -489,6 +500,12 @@ export function useCallRings() {
     setInCallOn(inCall ? orgId : null);
     return () => setInCallOn(null);
   }, [inCall, orgId]);
+  const pageUp = useCallPageUp();
+  useEffect(() => {
+    if (inCall || pageUp) return;
+    const waits = ringsUp().find((ring) => !isRingDrawn(ring.callId));
+    if (waits) router.push(`/call/${waits.callId}`);
+  }, [inCall, pageUp]);
   useEffect(() => {
     if (!connection) return;
     let gone = false;
@@ -499,7 +516,9 @@ export function useCallRings() {
       // Joined since this phone last asked: Answer has to find it.
       if (!orgs.some((o) => o.id === ring.orgId)) void qc.invalidateQueries({ queryKey: keys.me });
       if (ring.orgId !== orgId) void qc.invalidateQueries({ queryKey: callKeys.call(ring.orgId, ring.callId) });
-      if (!isCallOnScreen(ring.callId)) router.push(`/call/${ring.callId}`);
+      // The call page has one ring at a time: this one comes up as that one goes.
+      if (!ringsUp().some((up) => up.callId !== ring.callId && isRingDrawn(up.callId)))
+        router.push(`/call/${ring.callId}`);
     };
     const ask = async () => {
       const up = ringsUp();

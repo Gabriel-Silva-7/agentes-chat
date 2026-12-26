@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { useArrival } from "@/features/arrival/useArrival";
 import { usePlanTurnedOn } from "@/features/billing/PaidMoment";
-import { CallerRing, ControlTakenOver, OngoingCallNotice, useCallRings } from "@/features/calls/entry";
+import { CallAskedEarly, CallerRing, ControlTakenOver, OngoingCallNotice, useCallRings } from "@/features/calls/entry";
 import { useCallRecordingSignals } from "@/features/calls/RecordingMark";
 import { HoldBehind, HoldMenu } from "@/features/chat/hold/HoldMenu";
 import { readyLocalFiles } from "@/features/chat/send-files";
@@ -41,7 +41,7 @@ import { warmHaptics } from "@/lib/app-perf";
 import { hydrateSavedChat } from "@/lib/snapshot";
 import { useSounds } from "@/lib/sounds";
 import { useOrg, useOrgGate } from "@/providers/org";
-import { useRouteSheetOptions } from "@/ui/Sheet";
+import { routeSheetListeners, useRouteSheetOptions } from "@/ui/Sheet";
 import { useToast } from "@/ui/Toast";
 import { useTheme } from "@/ui/theme";
 
@@ -80,6 +80,7 @@ export default function AppLayout() {
       </HoldBehind>
       <AppWork />
       <ArrivalWork />
+      <CallAskedEarly />
       <CallerRing />
       <OngoingCallNotice />
       <ControlTakenOver />
@@ -234,7 +235,7 @@ function AppSheets() {
   );
   const { auto, full } = o;
   return (
-    <Sheet screenOptions={auto}>
+    <Sheet screenOptions={auto} screenListeners={routeSheetListeners}>
       <Sheet.Screen name="(main)" />
       {/* Two agents' conversation, read only, over the one it was asked from (the web's dialog). */}
       <Sheet.Screen name="consultation/[id]" options={full} />
@@ -270,7 +271,7 @@ function AppSheets() {
       <Sheet.Screen name="feedback" options={auto} />
       <Sheet.Screen name="code" options={full} />
       <Sheet.Screen name="chart" options={full} />
-      {/* A call (ADR 0297): the whole screen; pulled down, it goes on in the line over the tabs. */}
+      {/* A call (ADR 0297): the whole screen; pulled down, its bar over the pages has it. */}
       <Sheet.Screen name="call/[callId]" options={full} />
     </Sheet>
   );

@@ -8,7 +8,7 @@ import {
 } from "@agenteschat/client";
 import { forgetCallSeats } from "@agenteschat/client/lib/call-seat";
 import { type SoundName, setSoundPlayer } from "@agenteschat/client/lib/sounds";
-import { act } from "react";
+import { act, useEffect } from "react";
 import type { RoomHandlers } from "../../src/features/calls/room-sfu";
 import type { CallsApi } from "../../src/features/calls/routes";
 import type { CallView } from "../../src/features/calls/types";
@@ -64,20 +64,31 @@ mock.module("../../src/agent/AgentAvatar", () => ({
   ...avatar,
   AgentAvatar: ({ agent }: { agent: unknown }) => void faces.push(agent),
 }));
-const { CallScreen } = await import("../../src/features/calls/CallScreen");
-const { CallLineOutside } = await import("../../src/features/calls/CallLine");
-const { useCallRings } = await import("../../src/features/calls/entry");
+/** How many times the sky behind a call's pages was drawn anew. */
+let skies = 0;
+const sky = await import("../../src/sky/Sky");
+mock.module("../../src/sky/Sky", () => ({
+  ...sky,
+  CallerSky: () => {
+    useEffect(() => void skies++, []);
+    return null;
+  },
+}));
+const { default: CallRoute } = await import("../../app/(app)/call/[callId]");
+const { CallTop } = await import("../../src/features/calls/CallBar");
+const { callPageCloses } = await import("../../src/features/calls/page");
+const { CallAskedEarly, useCallRings } = await import("../../src/features/calls/entry");
+const { redirectSystemPath } = await import("../../app/+native-intent");
 const { forgetRings, isRinging, pushRings } = await import("../../src/features/calls/rings");
 const { callNow, forgetCall, isCallInFront, leaveCall, noteOngoing } = await import("../../src/features/calls/session");
 const { markShown } = await import("../../src/features/launch/launched");
 const { useHoldScreen } = await import("../../src/features/shared/hold-screen");
 const { PushProvider } = await import("../../src/providers/push");
 const { RealtimeProvider } = await import("../../src/providers/realtime");
-const { markSignedIn, orgValueName, placeKey, setServer } = await import("../../src/lib/server");
+const { markSignedIn, markSignedOut, orgValueName, placeKey, setServer } = await import("../../src/lib/server");
 const { readValueSync, writeValue } = await import("../../src/lib/storage");
 const { useOrg } = await import("../../src/providers/org");
 const { router } = await import("../../src/ui/navigation");
-const { useLocalSearchParams } = await import("expo-router");
 
 // The app is open, its screens drawn.
 markShown();
@@ -140,10 +151,6 @@ const view = (): CallView =>
     ],
   }) as CallView;
 
-function CallRoute() {
-  const { callId, answer } = useLocalSearchParams<{ callId: string; answer?: string }>();
-  return <CallScreen callId={callId ?? ""} answer={answer === "1"} />;
-}
 /** Another workspace picked in the app's list of them. */
 let goToOrg: (orgId: string) => void = () => undefined;
 function Home() {
@@ -297,6 +304,8 @@ test("a ring answered as its time runs out starts at the ear; put away and joine
   await pass(620);
   await act(async () => router.push(`/call/${CALL}`));
   await pass();
+  expect(words()).toMatch(/A call is on here with \d/);
+  expect(controls()).toEqual(["Close", "Join the call"]);
   await press("Join the call");
   await pass();
   expect(callNow()?.callId).toBe(CALL);
@@ -489,6 +498,25 @@ test("Answer on a notification answers that ring, never the call's next one", as
   expect(asked.filter(([what]) => what === "token")).toHaveLength(1);
 });
 
+test("Answer pressed on the notification again, after one that failed, answers again in the page that is up", async () => {
+  await open();
+  const r = ring({ orgId: ORG_ID, channelId: "dm-1" });
+  await says(r);
+  const works = token;
+  token = async () => {
+    throw new ApiError(500, "internal", "Down");
+  };
+  await pressNotice(r, "answer");
+  expect(controls()).toEqual(RINGING);
+  token = works;
+  // Longer than a double tap.
+  await pass(1_200);
+  await pressNotice(r, "answer");
+  expect(asked.filter(([what]) => what === "token")).toHaveLength(2);
+  expect(callNow()?.callId).toBe(CALL);
+  expect(opened()).toEqual([`/call/${CALL}`]);
+});
+
 test("a ring opens nothing over the call this phone is in", async () => {
   await open();
   await says(ring({ orgId: ORG_ID, channelId: "dm-1" }));
@@ -526,8 +554,10 @@ test("under one identifier, the ring, Answer on it pushed again and its missed c
   await pressNotice(r, "open", { line });
   await pressNotice(r, "open", { line });
   expect(opened()).toHaveLength(1);
+  // In the page that is up, never a second one.
   await pressNotice(r, "answer", { line });
-  expect(opened()).toHaveLength(2);
+  expect(opened()).toHaveLength(1);
+  expect(asked).toContainEqual(["token", ORG_ID, CALL]);
   phone.opened = [];
   await pressNotice(r, "open", missed);
   expect(phone.opened).toHaveLength(1);
@@ -594,7 +624,9 @@ test("in a call, another workspace's ring is left to its push, with no sound, an
   now = { rings: [r], over: null };
   await act(async () => leaveCall());
   await pass();
-  expect(opened()).toEqual([`/call/${r.callId}`]);
+  // In the ended call's own page.
+  expect(opened()).toEqual([]);
+  expect(controls()).toEqual(RINGING);
   expect(pushRings({ ...pushed, orgId: NORTH })).toBeNull();
 });
 
@@ -642,17 +674,129 @@ test("its notification answered in a workspace that can't be found, the ring giv
   expect(asked).toEqual([["decline", NORTH, CALL]]);
 });
 
-test("two rings up, one answered: the other's screen under the call makes no sound", async () => {
+test("two rings up: the page has the first, then the other once that one is declined, and none in a call", async () => {
   await open();
-  await says(ring({ orgId: ORG_ID, channelId: "dm-1", callId: "0192f1a0-7c3e-7a11-9b2c-3d4e5f600003" }));
+  const other = "0192f1a0-7c3e-7a11-9b2c-3d4e5f600003";
+  const rita = { kind: "person" as const, id: "u-rita", name: "Rita Alves", image: null };
+  await says(ring());
+  await says(ring({ callId: other, from: { ...rita, name: "Bia Lemos" } }));
+  expect(opened()).toEqual([`/call/${CALL}`]);
+  expect(words()).toContain("Rita Alves");
+  await press("Decline");
+  await pass();
+  expect(opened()).toEqual([`/call/${CALL}`, `/call/${other}`]);
+  expect(words()).toContain("Bia Lemos");
+
+  await press("Decline");
+  await pass(620);
+  act(forgetRings);
   await says(ring({ orgId: ORG_ID, channelId: "dm-1" }));
+  await says(ring({ orgId: ORG_ID, channelId: "dm-1", callId: other }));
   await press("Answer");
   await pass();
   expect(callNow()?.callId).toBe(CALL);
   sounds = [];
+  phone.opened = [];
   await act(async () => router.back());
   await pass(620);
+  expect(opened()).toEqual([]);
   expect(sounds).not.toContain("ring");
+});
+
+test("whatever asks for a call finds one page: the one up, or the one on its way", async () => {
+  await open();
+  await act(async () => {
+    router.push(`/call/${CALL}`);
+    router.push(`/call/${CALL}?answer=1`);
+  });
+  await pass();
+  expect(opened()).toEqual([`/call/${CALL}`]);
+  expect(callNow()?.callId).toBe(CALL);
+  expect(redirectSystemPath({ path: `agenteschat://call/${CALL}`, initial: false })).toBe("");
+  await act(async () => router.push(`/call/${CALL}`));
+  await act(async () => router.back());
+  expect(words()).toBe("Home");
+  // Put away, the next one opens.
+  expect(redirectSystemPath({ path: `agenteschat://call/${CALL}`, initial: false })).toContain(`/call/${CALL}`);
+});
+
+test("a call's link followed as the call page goes away opens one of its own, once", async () => {
+  await open();
+  await act(async () => router.push(`/call/${CALL}`));
+  await pass(620);
+  await act(async () => tell("sheetWillDismiss 1"));
+  const link = { path: `agenteschat://call/${CALL}?answer=1`, initial: false };
+  await act(async () => {
+    expect(redirectSystemPath(link)).toBe("");
+    expect(redirectSystemPath(link)).toBe("");
+  });
+  await pass();
+  expect(opened()).toEqual([`/call/${CALL}`, `/call/${CALL}?answer=1`]);
+  expect(callNow()?.callId).toBe(CALL);
+});
+
+test("a call page told late that it goes doesn't take the next one with it", async () => {
+  await open();
+  await act(async () => router.push(`/call/${CALL}`));
+  await pass(620);
+  await act(async () => {
+    callPageCloses();
+    router.push(`/call/${CALL}?answer=1`);
+  });
+  await pass();
+  await act(async () => tell("sheetWillDismiss 1"));
+  await act(async () => leaveCall("failed"));
+  phone.opened = [];
+  await says(ring({ orgId: ORG_ID, channelId: "dm-1", callId: "0192f1a0-7c3e-7a11-9b2c-3d4e5f600003" }));
+  expect(opened()).toEqual([]);
+  expect(controls()).toEqual(RINGING);
+});
+
+test("Answer on the notification is kept as its ring is heard before the call is read, in any workspace", async () => {
+  for (const orgId of [ORG_ID, NORTH]) {
+    await open();
+    const get = api.get as CallsApi["get"];
+    let read: () => void = () => undefined;
+    const slow = new Promise<void>((done) => (read = done));
+    api.get = async (...args) => slow.then(() => get(...args));
+    const r = ring({ orgId, channelId: orgId === ORG_ID ? "dm-1" : "dm-north" });
+    await pressNotice(r, "answer");
+    expect(asked.filter(([what]) => what === "token")).toEqual([]);
+    await says(r);
+    read();
+    await pass();
+    expect(asked).toContainEqual(["token", orgId, CALL]);
+    expect(callNow()).toMatchObject({ orgId, callId: CALL });
+    await act(async () => leaveCall());
+    await act(async () => router.back());
+    forgetCall();
+    act(forgetRings);
+    await pass(620);
+  }
+});
+
+test("Answer pressed, the page says Connecting before the server has said anything", async () => {
+  await open();
+  token = () => new Promise(() => undefined);
+  await says(ring({ orgId: ORG_ID, channelId: "dm-1" }));
+  expect(words()).not.toContain("Connecting");
+  await press("Answer");
+  expect(words()).toContain("Connecting");
+  expect(words()).not.toContain("Calling you");
+});
+
+test("the ring, the call and its end stand in one sky, which is never drawn anew", async () => {
+  await open();
+  skies = 0;
+  await says(ring({ orgId: ORG_ID, channelId: "dm-1" }));
+  expect(skies).toBe(1);
+  await press("Answer");
+  await pass();
+  expect(controls()).toContain("Leave");
+  await act(async () => leaveCall("failed"));
+  await pass();
+  expect(controls()).toEqual(["Close", "Try again"]);
+  expect(skies).toBe(1);
 });
 
 test("the end of an older ring, heard after the call's next one began, leaves that one ringing", async () => {
@@ -739,7 +883,78 @@ async function awayFromCall() {
   phone.opened = [];
   read = [];
 }
-/** What Android's chip, the ongoing notification and the line over the tabs all open. */
+/** The app starts, on `starts` where a link opened it. */
+async function start(starts: string[] = []) {
+  const state = seedState();
+  const [acme] = state.me?.organizations ?? [];
+  if (acme) state.me?.organizations.push({ ...acme, id: NORTH, name: "Northwind" });
+  const first = (
+    <>
+      <Home />
+      <CallAskedEarly />
+    </>
+  );
+  await show(
+    <PushProvider>
+      <RealtimeProvider>
+        <Stacked first={first} starts={starts} screens={{ "/call/[callId]": CallRoute }} />
+      </RealtimeProvider>
+    </PushProvider>,
+    { state },
+  );
+  await pass();
+}
+const follows = (path: string, initial = false) => redirectSystemPath({ path, initial });
+
+test("the call's link starts the app on another workspace: its page goes there, and there is one", async () => {
+  await awayFromCall();
+  markSignedIn(placeKey());
+  const link = `agenteschat://call/${CALL}`;
+  expect(follows(link, true)).toBe(link);
+  await start([`/call/${CALL}`]);
+  expect(readValueSync(orgValueName(placeKey()))).toBe(NORTH);
+  expect(opened()).toEqual([]);
+  expect(controls()).toEqual(expect.arrayContaining(["Microphone", "Leave"]));
+  await act(async () => router.back());
+  expect(words()).toBe("Home");
+});
+
+test("asked for again while the app starts, a call opens once, in the page that comes or as the app's screens are up", async () => {
+  await awayFromCall();
+  markSignedIn(placeKey());
+  // By its link, and by its Answer meanwhile.
+  follows(`agenteschat://call/${CALL}`, true);
+  await Bun.sleep(5);
+  const usual = Date.now();
+  setSystemTime(usual + 10_000);
+  expect(follows(`agenteschat://call/${CALL}?answer=1`)).toBe("");
+  setSystemTime();
+  await start([`/call/${CALL}`]);
+  expect(opened()).toEqual([]);
+  await act(async () => router.back());
+  await act(async () => leaveCall());
+
+  // By its icon, and by a call's link meanwhile.
+  follows("agenteschat:///", true);
+  expect(follows(`agenteschat://call/${CALL}`)).toBe("");
+  await start();
+  expect(opened()).toEqual([`/call/${CALL}`]);
+  await act(async () => router.back());
+  await pass(620);
+  await act(async () => router.push(`/call/${CALL}`));
+  expect(opened()).toHaveLength(2);
+});
+
+test("signed out, a call's link is the sign-in's: nothing waits for it", async () => {
+  await open();
+  markSignedOut(placeKey());
+  expect(follows(`agenteschat://call/${CALL}`)).toContain(CALL);
+  await pass(2_050);
+  await start();
+  expect(opened()).toEqual([]);
+});
+
+/** What Android's chip, the ongoing notification and the bar all open. */
 const openCall = async () => {
   await act(async () => router.push(`/call/${CALL}`));
   await pass();
@@ -750,7 +965,7 @@ test("the call opened from another workspace opens in its own, which alone is as
   await openCall();
   expect(readValueSync(orgValueName(placeKey()))).toBe(NORTH);
   expect(opened()).toEqual([`/call/${CALL}`, `/call/${CALL}?moved=1`]);
-  expect(controls()).toEqual(expect.arrayContaining(["Mute (off)", "Leave"]));
+  expect(controls()).toEqual(expect.arrayContaining(["Microphone", "Leave"]));
   expect(new Set(read)).toEqual(new Set([NORTH]));
 });
 
@@ -772,7 +987,7 @@ test("opened over something not saved, the call shows what it knows and its cont
   await act(async () => router.push("/form" as never));
   await openCall();
   expect(words()).toMatch(/Rita Alves\s*Connecting/);
-  expect(controls()).toEqual(expect.arrayContaining(["Mute", "Speaker (off)", "Leave"]));
+  expect(controls()).toEqual(expect.arrayContaining(["Microphone", "Speaker (off)", "Leave"]));
   expect(read).toEqual([]);
   expect(readValueSync(orgValueName(placeKey()))).toBe(ORG_ID);
   await act(async () => letGo());
@@ -852,7 +1067,7 @@ async function heldElsewhere() {
   await awayFromCall();
   await act(async () => router.push("/form" as never));
   await openCall();
-  expect(controls()).toEqual(expect.arrayContaining(["Mute", "Leave"]));
+  expect(controls()).toEqual(expect.arrayContaining(["Microphone", "Leave"]));
   asked = [];
 }
 
@@ -881,14 +1096,14 @@ test("a call that ends on its small page offers nothing the workspace on screen 
   expect(controls()).toEqual(["Close"]);
 });
 
-test("with nobody signed in on screen the call has its line, with Leave and the way back to its account", async () => {
+test("with nobody signed in on screen the call has its bar, with Leave and the way back to its account", async () => {
   await awayFromCall();
   await act(async () => noteOngoing("Rita Alves", 0));
   const mine = placeKey();
   markSignedIn(mine);
   await act(async () => setServer(`${mine}#new`));
-  await show(<CallLineOutside />);
-  expect(words()).toMatch(/^Rita Alves · Connecting/);
+  await show(<CallTop>The sign-in</CallTop>, { state: { ...seedState(), me: null } });
+  expect(words()).toMatch(/^Rita AlvesConnecting/);
   await press("Back to the call in Rita Alves");
   await pass();
   expect([placeKey(), readValueSync(orgValueName(mine))]).toEqual([mine, NORTH]);
@@ -896,5 +1111,5 @@ test("with nobody signed in on screen the call has its line, with Leave and the 
   expect(pressable("Back to the call in Rita Alves")).toBeNull();
   await press("Leave");
   expect(callNow()?.status).toBe("ended");
-  expect(words()).toBe("");
+  expect(words()).toBe("The sign-in");
 });

@@ -25,6 +25,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { Platform, type ScrollEvent, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { callPageCloses, callPageTakes } from "@/features/calls/page";
 import {
   isStill,
   landsOnRoot,
@@ -60,10 +61,14 @@ export function barTitleStyle(color: string): NativeStackNavigationOptions["head
   return ANDROID ? { color, fontFamily: "sans-serif", fontWeight: "400", fontSize: 22 } : { color };
 }
 
-/** One of the router's ways to a screen, which says so when the screen is a place (`onPlaceAsked`). */
+/**
+ * One of the router's ways to a screen, which says so when the screen is a place (`onPlaceAsked`). A call asked for
+ * with the call page up shows in that page: there is never a second one.
+ */
 const going =
   <A extends [href: Href, ...rest: unknown[]]>(go: (...args: A) => void) =>
   (...args: A) => {
+    if (callPageTakes(args[0])) return;
     goesTo(args[0] as string | { pathname?: string });
     go(...args);
   };
@@ -280,6 +285,7 @@ export function landOn(href: Href) {
 export function closeToHome(): boolean {
   try {
     if (!router.canDismiss()) return false;
+    callPageCloses();
     router.dismissTo("/");
     return true;
   } catch {

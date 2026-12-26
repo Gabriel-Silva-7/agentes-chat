@@ -111,7 +111,7 @@ version (`apps/mobile/versions.json`), in the server released with it.
 **The phone's call is its own, not a screen's** (`apps/mobile/src/features/calls/session.ts`). It carries the server and
 account it was joined as, its workspace and its name; its requests go there with that session, and it has a live
 connection of its own for as long as it lasts, whatever the app has on screen or in the background. Opened from anywhere
-(its notification, Android's chip, the line over the tabs), the app first goes to the call's workspace, account or
+(its notification, Android's chip, its bar over the pages), the app first goes to the call's workspace, account or
 server; until it is there, and where something not saved keeps the person, a small page shows what the call itself knows.
 Signing out of its account leaves it first. On Android a foreground service (`modules/call-service`) keeps the
 microphone, and a task of the app's code beside it keeps the timers: React Native stops them as the app's screen goes,
@@ -119,9 +119,22 @@ and the heartbeat with them. Its notification has Mute and Hang up on the locked
 there. The service also keeps the processor awake, which a muted call would not. "Still here?" is a notification with a
 sound where the call's page isn't in front, and pressing it is the answer. A call that couldn't reconnect ends by itself
 a minute later, or then as the app goes behind, and says so: on Android alone, as an iPhone stops the app once the call's
-sound is closed. With nobody signed in on screen (adding an account), a line at the foot shows the call, with the way
-back to it and Leave. Its clock counts from this phone's connection, or from the
-pick-up of a call it placed.
+sound is closed. Its clock counts from this phone's connection, or from the pick-up of a call it placed.
+
+**The call's page and its bar on the phone** (`CallScreen.tsx`, `CallBar.tsx`). While a call is on, a green bar stands
+over every page with the call's name, its clock, the microphone and Leave; a tap opens the call. The pages are laid
+out under it, native bars too, as under a taller status bar (`CallTop`): once around the workspace's own pages, and
+once around the whole app for the sign-in, the first run, an invitation or a suspended workspace. A sheet, the call's
+page among them, comes over it, and slides shown or a computer lying down have the screen to themselves
+(`useNoCallBar`). There is one call page at most (`page.ts`): every way to a call, a link or a notification too, finds
+the one that is up, or on its way, and shows the call in it, and a second ring waits for the first. One on its way out
+takes no call: the next one opens a page of its own. The app has no screens yet as a call's link starts it: another call
+asked for then shows in the page they bring, or opens once they are up. One other person or agent fills the page, their
+face, name and state where the ring had them (`RingPage`, `RingScene`), so answering or unlocking the phone moves
+nothing. An agent's room isn't drawn there, as a phone held upright has no place for it; from two others on everybody
+has a tile, agents in their rooms. A person's camera is the whole page. The screen stays on only with a camera or a
+shared screen to watch. A call that ends keeps that page: the same sky and face where they were, why under the name, and
+Close, Try again, Call again or Join here where its controls stood. An ordinary end closes by itself after 3 seconds.
 
 **On the web and in the desktop app** a browser is one device: a ring answered, declined or silenced in one tab ends in
 all of them and never starts again there, a reload included (`call-rings.ts` in `packages/client`, `ringsOver` in

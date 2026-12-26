@@ -39,7 +39,7 @@ on:
         type: string
         required: false
       tours:
-        description: "With `screens`: the preview links to walk, separated by spaces (what follows agenteschat://), `rings`: a call ringing with the app closed, and (with `pictures`) `calls`: a call that goes on away from the app, `call-sound`: where a call sounds"
+        description: "With `screens`: the preview links to walk, separated by spaces (what follows agenteschat://), `rings`: a call ringing with the app closed, and (with `pictures`) `calls`: a call that goes on away from the app, `call-sound`: where a call sounds, `call-page`: its page and its bar"
         type: string
         default: "preview?tour=bar preview/kit"
       pictures:

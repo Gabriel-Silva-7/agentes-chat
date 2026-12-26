@@ -2,9 +2,10 @@
 # Pictures of the phone app's preview screens on the Android emulator (android.yml, `screens`), with nobody at the
 # screen: each link of $TOURS is opened with an intent, the screen walks itself and says each step in the log
 # (`[perf] previewStep "<name>"`, src/lib/perf-bench.ts), and a picture is taken after each, in the light and the dark
-# theme. Steps named `f-…` are frames of a change, taken at once. `rings`, `calls` and `call-sound` among them are no
-# links: they are the walks of a call that rings with the app closed (android-rings.sh), of one that goes on, and of
-# where one sounds (android-calls.sh, each once, whose failures fail the run).
+# theme. Steps named `f-…` are frames of a change, taken at once. `rings`, `calls`, `call-sound` and `call-page` among
+# them are no links: they are the walks of a call that rings with the app closed (android-rings.sh), of one that goes on,
+# of where one sounds (android-calls.sh) and of its page and bar (android-call-page.sh), the last three once each, whose
+# failures fail the run.
 set -uo pipefail
 apk="$1"
 out="$2"
@@ -34,6 +35,10 @@ for look in light dark; do
     fi
     if [ "$tour" = calls ] || [ "$tour" = call-sound ]; then
       [ "$look" = light ] && { bash "$(dirname "$0")/android-calls.sh" "$out" "$pkg" "${tour#call-}" || failed=1; }
+      continue
+    fi
+    if [ "$tour" = call-page ]; then
+      [ "$look" = light ] && { bash "$(dirname "$0")/android-call-page.sh" "$out" "$pkg" || failed=1; }
       continue
     fi
     label="$look-$(echo "$tour" | tr -cd 'A-Za-z0-9')"

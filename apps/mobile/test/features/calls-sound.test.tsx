@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, expect, mock, setSystemTime, test } from "bun:test";
 import { NetworkError } from "@agenteschat/client";
 import { setSoundPlayer } from "@agenteschat/client/lib/sounds";
+import { act } from "react";
 import { FakeSocket } from "../../../web/test/fake-socket";
 import type { RoomHandlers, SfuRoomInput } from "../../src/features/calls/room-sfu";
 import type { CallsApi } from "../../src/features/calls/routes";
 import type { Sound, SoundKind } from "../../src/lib/call-audio";
 import { goTo } from "../native";
-import { ORG_ID, until } from "../render";
+import { ORG_ID, settle, show, until } from "../render";
 
 /** A call and the phone's sound together: the session and `audio-route.ts` as they are, the phone and the media not. */
 
@@ -206,6 +207,20 @@ test("the screen goes dark at the ear for as long as the call runs with nothing 
   await s.setCamera(false);
   await s.leaveCall();
   expect(asked.slice(-3)).toEqual(["dark at the ear", "never dark", "stop"]);
+});
+
+test("slides shown, then the call's page over them: the screen may go dark at the ear again", async () => {
+  await join({ kind: "dm" });
+  await says(at("earpiece"));
+  const { ShowScreen } = await import("../../src/features/live-files/slides/ShowScreen");
+  await show(<ShowScreen id="deck" at={null} follow={null} />);
+  expect(asked.slice(-2)).toEqual(["never dark", "speaker"]);
+  await act(async () => goTo({ focused: false }));
+  await settle();
+  expect(asked.at(-1)).toBe("dark at the ear");
+  await act(async () => goTo({ focused: true }));
+  await settle();
+  expect(asked.slice(-2)).toEqual(["never dark", "speaker"]);
 });
 
 test("a call that drops at the ear comes back there: never the loudspeaker, never a phone with no call between", async () => {

@@ -548,6 +548,10 @@ test("the phone on another call: it says so while it lasts", async () => {
   await answered();
   await tell(() => phoneCall(true));
   expect(said()).toBe("You're on another callNorthwind");
+  // Also as it reconnects meanwhile, as the app's own page and bar say it.
+  await tell(() => room?.onStatus("reconnecting"));
+  expect(said()).toBe("You're on another callNorthwind");
+  await tell(() => room?.onStatus("connected"));
   await tell(() => phoneCall(false));
   expect(said()).toBe("0:00Northwind");
 });

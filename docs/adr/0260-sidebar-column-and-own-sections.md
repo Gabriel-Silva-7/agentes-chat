@@ -227,7 +227,7 @@ Code: phone `features/chats/logic.ts` (`sectorSections`, its `sectors` from `lis
    then the camera and sharing the screen.
 4. **A personal workspace.** Its gear's line at the bottom gets the microphone and the sound before the gear, and the
    call's card over them.
-5. **The phone.** No sidebar: the call screen's More has "Mute what you hear", and the line over the tabs says
+5. **The phone.** No sidebar: the call screen's More has "Mute what you hear", and the call's bar says
    Connecting… while the call joins.
 
 Code: `apps/web/src/calls/VoicePanel.tsx`, kit `VoicePanel.tsx` (`VoiceToggle`, `VoiceConnection`), `CallProvider.tsx`

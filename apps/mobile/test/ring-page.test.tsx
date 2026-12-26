@@ -3,7 +3,7 @@ import { contrastOf, mixHex } from "@agenteschat/ui/agent/engine";
 import { motion, styleOf } from "./native";
 import { show } from "./render";
 
-const { RingPage } = await import("../src/features/calls/RingPage");
+const { CallPages, RingPage } = await import("../src/features/calls/RingPage");
 const { fromSurface } = await import("../src/sky/math");
 const { ThemeSchemeOverride } = await import("../src/ui/theme");
 
@@ -20,9 +20,11 @@ for (const scheme of ["light", "dark"] as const) {
     for (const color of ["sky", "amber", "violet", "#4b0082"] as const) {
       await show(
         <ThemeSchemeOverride scheme={scheme}>
-          <RingPage agent color={color} face={() => null} actions={null}>
-            {null}
-          </RingPage>
+          <CallPages>
+            <RingPage agent color={color} face={() => null} actions={null}>
+              {null}
+            </RingPage>
+          </CallPages>
         </ThemeSchemeOverride>,
       );
       const rings = [...document.body.querySelectorAll("*")]

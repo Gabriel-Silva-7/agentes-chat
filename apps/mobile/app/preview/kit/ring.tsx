@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import type { AgentLookInput } from "@/agent/looks";
 import { RoundControl } from "@/features/calls/parts";
-import { RingPage } from "@/features/calls/RingPage";
+import { CallPages, RingPage } from "@/features/calls/RingPage";
 import { useTour } from "@/features/preview/tour";
 import { writePushFaces } from "@/features/push-faces/faces";
 import { AgentAvatar, PersonAvatar, Text } from "@/ui";
@@ -28,24 +28,28 @@ export default function PreviewKitRing() {
     { name: "done", ms: 0 },
   ]);
   return (
-    <RingPage
-      agent={agent}
-      color={agent ? ADA.color : undefined}
-      face={(size) => (agent ? <AgentAvatar agent={ADA} size={size} /> : <PersonAvatar name="Ana Lima" size={size} />)}
-      actions={
-        <>
-          <RoundControl icon="callEnd" label={t("mobile.phoneCall.decline")} danger onPress={() => {}} />
-          <RoundControl icon="call" label={t("mobile.phoneCall.answer")} on onPress={() => {}} />
-        </>
-      }
-    >
-      <Text variant="display2" style={styles.centred}>
-        {agent ? "Ada" : "Ana Lima"}
-      </Text>
-      <Text variant="callout" tone="muted" style={styles.centred}>
-        {t("mobile.phoneCall.ringingIn", { place: "Northwind" })}
-      </Text>
-    </RingPage>
+    <CallPages>
+      <RingPage
+        agent={agent}
+        color={agent ? ADA.color : undefined}
+        face={(size) =>
+          agent ? <AgentAvatar agent={ADA} size={size} /> : <PersonAvatar name="Ana Lima" size={size} />
+        }
+        actions={
+          <>
+            <RoundControl icon="callEnd" label={t("mobile.phoneCall.decline")} danger onPress={() => {}} />
+            <RoundControl icon="call" label={t("mobile.phoneCall.answer")} on onPress={() => {}} />
+          </>
+        }
+      >
+        <Text variant="display2" style={styles.centred}>
+          {agent ? "Ada" : "Ana Lima"}
+        </Text>
+        <Text variant="callout" tone="muted" style={styles.centred}>
+          {t("mobile.phoneCall.ringingIn", { place: "Northwind" })}
+        </Text>
+      </RingPage>
+    </CallPages>
   );
 }
 
