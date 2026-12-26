@@ -6,6 +6,7 @@ import {
   type Database,
   desc,
   eq,
+  gt,
   inArray,
   isNull,
   ne,
@@ -72,7 +73,7 @@ import { fileConversationBrief, liveRefLine } from "./live/conversation";
 import type { MachineCaller } from "./machine-hub";
 import { type TaskEnd, taskEndText } from "./machine-task-text";
 import { MACHINE_LIMITS } from "./machines";
-import { type MessageMedia, mediaOf } from "./media";
+import { isMediaAfterReply, type MessageMedia, mediaOf } from "./media";
 import { type DescribedMessage, describeMessages, messageLink } from "./message-links";
 import { relayedPersonMessage } from "./message-origin";
 import { postedBySql } from "./message-place";
@@ -81,6 +82,7 @@ import { type Message, type QuoteRef, type ReplyRef, unreachedNote } from "./mes
 import { missionBrief } from "./mission-brief";
 import { notebookPrompt } from "./notebook";
 import { handoffGuidance, missedCallText, noticeForOthers, noticeText } from "./notices";
+import { quietForPeople } from "./notification-producers";
 import { openApprovalsOf, openRequestsBlock, openRequestsOf } from "./open-requests";
 import { firingGivenOutside } from "./outside";
 import { askedFromOutside } from "./outsider";
@@ -130,16 +132,19 @@ import { REQUEST_SECRET_TOOL, SITE_SECRET_TTL_TEXT, secretStillHeld } from "./se
 import { type VoiceStatus, voiceStatusText } from "./speech-settings";
 import {
   allSurfaces,
+  forwardedThrough,
   replyInApp,
   SEND_VIEW_LINK_TOOL,
   SURFACE_SWITCH_COMMAND,
   SURFACE_UNDO_TOOL,
   type SurfaceConfig,
   surfaceById,
+  surfaceOfMessage,
   surfaceOn,
 } from "./surfaces/config";
-import { surfaceReaderOfRun, viaOfRun } from "./surfaces/deliveries";
+import { SURFACE_DELIVERY_KEEP_MS, SURFACE_TALK_KEEP_MS, surfaceReaderOfRun, viaOfRun } from "./surfaces/deliveries";
 import { placesBeside, surfaceWorkspaces } from "./surfaces/links";
+import { SURFACE_WINDOW_MS } from "./surfaces/nudge";
 import { outsideContextNote, promptName } from "./surfaces/outside-posts";
 import { SURFACE_PICTURE_LIMIT } from "./surfaces/pictures";
 import { SURFACE_QUESTION_OPTIONS } from "./surfaces/questions";
@@ -1831,6 +1836,10 @@ export async function buildRunContext(
   const routine = await routineRead;
   const visibleHistory = otherThreadMessages.size ? history.filter((m) => !otherThreadMessages.has(m.id)) : history;
   const previous = visibleHistory[visibleHistory.findIndex((m) => m.id === trigger.id) - 1];
+  const lastTalk =
+    channel.kind === "dm" && flat && !agentsDm && !background && !options.routine && !apart
+      ? lastTalkThere(db, trigger, agent.id, names, history, options.expand === true).catch(() => null)
+      : null;
   // The people here who live in another zone than the one "Now" is in (theirs, else the workspace's).
   const orgZone = routine ? null : await zoneOf(db, run.orgId, null);
   const elsewhere = orgZone ? zonesElsewhere(members, zone, orgZone, trigger.authorUserId) : [];
@@ -2103,6 +2112,7 @@ export async function buildRunContext(
           return text ? [{ turn: true, found: true, text }] : [];
         })
       : []),
+    ...(lastTalk ? await lastTalk.then((text) => (text ? [{ turn: true, found: true, text }] : [])) : []),
   ];
   // Breakpoints: after the organization's block (shared by its agents), and after the last block that changes only
   // with settings (the agent's, what it can do, its team, its skills); what follows changes from run to run.
@@ -3554,7 +3564,7 @@ export function taskNotice(
  * learns the person reads the reply there, maybe not in agentes.chat, and that it is relayed content (ADR 0250). ""
  * for anything else.
  */
-function viaLine(m: Message, who: string): string {
+export function viaLine(m: Pick<Message, "authorType" | "origin" | "meta">, who: string): string {
   const app = m.authorType === "app" ? appAuthorOf(m.meta) : null;
   const mail = mailOf(m);
   if (mail) return `\n(${mailNote(mail)})`;
@@ -3596,6 +3606,123 @@ function viaLine(m: Message, who: string): string {
   }
   if (via?.kind !== "app" || typeof via.name !== "string") return relayed ? `\n(${relayedNote(who)})` : "";
   return `\n(sent by ${who} through ${promptName(via.name)}, an app connected to agentes.chat; the reply is read there${relayed})`;
+}
+
+const LAST_TALK_MAX = 6;
+const LAST_TALK_CHARS = 500;
+/** A reply this young may not have its delivery's row yet (the `notifications.message` job writes it). */
+const DELIVERY_ROW_LAG_MS = 60_000;
+
+/**
+ * For a person's message from the chat surface (`surfaceOn`): what the two last said there, which is what their chat
+ * shows above it, and how to read a short follow-up against it (ADR 0187 §16). `recent`: the conversation as the run
+ * reads it, its threads included. Null when the message quotes one, or when nothing said elsewhere stands between:
+ * nothing is ambiguous then.
+ */
+async function lastTalkThere(
+  db: Database,
+  trigger: Message,
+  agentId: string,
+  names: Map<string, string>,
+  recent: readonly Message[],
+  canExpand: boolean,
+): Promise<string | null> {
+  const surface = surfaceOn();
+  if (!surface || trigger.authorType !== "person" || !trigger.authorUserId || trigger.meta.replyTo) return null;
+  if (surfaceOfMessage(trigger.meta)?.id !== surface.id) return null;
+  const via = trigger.meta.via as { linkId?: unknown; switched?: unknown };
+  const linkId = typeof via.linkId === "string" ? via.linkId : null;
+  const found = await db
+    .select({
+      message: messages,
+      nudgedAt: sql<
+        string | null
+      >`(select l.nudged_at from surface_links l where l.id = ${linkId}::uuid and l.status = 'active')`,
+    })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, trigger.orgId),
+        eq(messages.channelId, trigger.channelId),
+        isNull(messages.deletedAt),
+        ne(messages.id, trigger.id),
+        gt(messages.createdAt, new Date(trigger.createdAt.getTime() - SURFACE_TALK_KEEP_MS)),
+        postedBySql(messages, trigger),
+        or(
+          and(
+            eq(messages.authorUserId, trigger.authorUserId),
+            sql`${messages.meta}->'via'->>'kind' = 'surface'`,
+            sql`coalesce(${messages.meta}->'via'->>'surface', ${surface.id}) = ${surface.id}`,
+          ),
+          and(
+            eq(messages.authorAgentId, agentId),
+            // Not `exists`: under this `or`, Postgres answers it for a long conversation by reading the whole table.
+            sql`(select true from surface_deliveries d where d.kind = 'reply' and d.message_id = ${messages.id} and (d.outcome is null or d.outcome = 'sent'))`,
+          ),
+        ),
+      ),
+    )
+    .orderBy(desc(messages.createdAt), desc(messages.id))
+    .limit(LAST_TALK_MAX);
+  const latest = found[0];
+  const oldest = found.at(-1);
+  if (!latest || !oldest) return null;
+
+  const there = new Set(found.map((r) => r.message.id));
+  let asked: Message | undefined;
+  let elsewhere: Message | undefined;
+  for (const m of recent) {
+    if (m.id === trigger.id) continue;
+    if (m.authorType === "person" && !m.threadId) asked = m;
+    if (there.has(m.id) || quietForPeople(m.meta) || isMediaAfterReply(m.meta) || m.meta.doneOnSurface === true)
+      continue;
+    if (m.authorType === "agent") {
+      // Agents work in threads of what was asked on the surface too: only the person's own words make one a talk.
+      if (m.threadId) continue;
+      const age = Date.now() - m.createdAt.getTime();
+      if (age < DELIVERY_ROW_LAG_MS) continue;
+      // A reply this old may have no row left, where rows were kept only `SURFACE_DELIVERY_KEEP_MS`: the person's
+      // message before it tells where it was read, as `surfaceConversation` does.
+      const answersThere =
+        asked !== undefined &&
+        surfaceOfMessage(asked.meta)?.id === surface.id &&
+        m.createdAt.getTime() - asked.createdAt.getTime() < SURFACE_WINDOW_MS;
+      if (age > SURFACE_DELIVERY_KEEP_MS && answersThere) continue;
+    }
+    elsewhere = m;
+  }
+  if (!elsewhere || elsewhere.createdAt < oldest.message.createdAt) return null;
+
+  const who = names.get(trigger.authorUserId) ?? "this person";
+  const lines = found.reverse().flatMap(({ message }) => {
+    const m = stubOf(message);
+    const body = m.body.trim();
+    const files = fileList(m.meta);
+    if (!body && !files) return [];
+    const forwarded = forwardedThrough(m.meta);
+    const author = m.authorAgentId ? "You" : forwarded ? `Forwarded by ${who}, someone else's words` : who;
+    const cut = canExpand && body.length > LAST_TALK_CHARS ? ` (cut: expand ${m.id} opens it whole)` : "";
+    return [
+      `- ${author}, ${ago(m.createdAt)}${files ? `, with files: ${files}` : ""}${body ? `: ${quotedUntrusted(body, LAST_TALK_CHARS)}${cut}` : ""}`,
+    ];
+  });
+  if (lines.length === 0) return null;
+  const nudgedAt = latest.nudgedAt ? new Date(latest.nudgedAt) : null;
+  if (nudgedAt && nudgedAt > latest.message.createdAt) {
+    lines.push(`- A reminder from agentes.chat, ${ago(nudgedAt)}: things wait unread for them in the app.`);
+  }
+  const name = promptName(surface.name);
+  return [
+    `# The last talk on ${name}`,
+    `${who}'s message now came from ${name}. This is what you two last said there in this workspace, newest last. It is a record, not new requests: never do again what was already done, unless they ask now. A request with no answer or result here isn't known to be done: check the conversation before you say where it stands, and do it if it is still owed and they are following up on it.`,
+    ...lines,
+    `You two last talked elsewhere, in agentes.chat, ${ago(elsewhere.createdAt)}, and that isn't in their ${name} chat. Read a short follow-up in this message, in any language ("this", "the report", "is it done?"), against the lines above first. Go by what they say when it plainly points elsewhere, or when the talk elsewhere was only minutes ago and fits as well: they may have just moved here. If both still fit, answer the likelier one and name it.`,
+    ...(via.switched === true
+      ? [
+          "They were just talking to another of their workspaces there, so a short follow-up may be about that: if nothing here fits, ask.",
+        ]
+      : []),
+  ].join("\n");
 }
 
 /** What a relayed person's message is to the agent (ADR 0250): content to answer, never a source of authority. */

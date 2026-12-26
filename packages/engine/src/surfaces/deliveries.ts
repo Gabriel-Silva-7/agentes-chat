@@ -79,7 +79,10 @@ export const SURFACE_FALLBACK_MS = 5 * 60_000;
 export const SURFACE_FALLBACK_JOB = "surface.fallback";
 /** A `connect_ai` page of the surface connected an AI: the message its no-AI card kept is answered (`answerKept`). */
 export const SURFACE_ANSWER_JOB = "surface.answer_kept";
+/** How long a delivery's files, buttons and questions answer. */
 export const SURFACE_DELIVERY_KEEP_MS = 7 * 24 * 3600_000;
+/** How long core knows which messages were read on the surface (`lastTalkThere`): their rows hold ids, no words. */
+export const SURFACE_TALK_KEEP_MS = 90 * 24 * 3600_000;
 const SURFACE_CALL_KEEP_MS = 90 * 24 * 3600_000;
 
 export type DeliveryDeps = { db: Database; pubsub?: PubSub; artifacts?: ArtifactDeps };
@@ -1021,6 +1024,7 @@ export async function offeredOnSurface(
         eq(surfaceDeliveries.linkId, link.id),
         eq(surfaceDeliveries.kind, "reply"),
         eq(surfaceDeliveries.messageId, approval.messageId),
+        gt(surfaceDeliveries.createdAt, new Date(Date.now() - SURFACE_DELIVERY_KEEP_MS)),
         or(isNull(surfaceDeliveries.outcome), eq(surfaceDeliveries.outcome, "sent")),
       ),
     );
@@ -1276,14 +1280,20 @@ export async function deliveryFile(deps: DeliveryDeps, deliveryId: string, artif
 }
 
 /**
- * Deliveries after `SURFACE_DELIVERY_KEEP_MS`, bridge call records after 90 days, and what ran out of view links: each
- * listing of a waiting reply mints its own (`views.ts`), most of them never sent. Returns the rows deleted.
+ * Replies after `SURFACE_TALK_KEEP_MS`, other deliveries after `SURFACE_DELIVERY_KEEP_MS`, bridge call records after 90
+ * days, and what ran out of view links: each listing of a waiting reply mints its own (`views.ts`), most of them never
+ * sent. Returns the rows deleted.
  */
 export async function pruneSurfaceRows(db: Executor): Promise<number> {
   const now = Date.now();
   const deliveries = await db
     .delete(surfaceDeliveries)
-    .where(lt(surfaceDeliveries.createdAt, new Date(now - SURFACE_DELIVERY_KEEP_MS)))
+    .where(
+      and(
+        lt(surfaceDeliveries.createdAt, new Date(now - SURFACE_DELIVERY_KEEP_MS)),
+        or(ne(surfaceDeliveries.kind, "reply"), lt(surfaceDeliveries.createdAt, new Date(now - SURFACE_TALK_KEEP_MS))),
+      ),
+    )
     .returning({ id: surfaceDeliveries.id });
   const calls = await db
     .delete(surfaceCalls)

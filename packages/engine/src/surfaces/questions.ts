@@ -1,5 +1,5 @@
 import { type PubSub, type RateLimiter, retryInSeconds } from "@agenteschat/adapters";
-import { and, type Database, eq, inArray, isNull, or, schema } from "@agenteschat/db";
+import { and, type Database, eq, gt, inArray, isNull, or, schema } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import { formatList } from "@agenteschat/i18n/format";
 import type { AppLocale } from "@agenteschat/i18n/locale";
@@ -15,6 +15,7 @@ import { inMillisecondOf } from "../message-place";
 import { requireChangePermission } from "../organizations";
 import { answerQuestion } from "../questions";
 import { surfaceOn } from "./config";
+import { SURFACE_DELIVERY_KEEP_MS } from "./deliveries";
 import { type SurfaceLinkRow, senderLinks } from "./links";
 
 /**
@@ -239,6 +240,7 @@ export async function answerSurfaceQuestion(
       and(
         eq(surfaceDeliveries.kind, "reply"),
         eq(surfaceDeliveries.messageId, input.questionId),
+        gt(surfaceDeliveries.createdAt, new Date(Date.now() - SURFACE_DELIVERY_KEEP_MS)),
         inArray(
           surfaceDeliveries.linkId,
           links.map((l) => l.id),

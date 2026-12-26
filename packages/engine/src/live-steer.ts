@@ -5,7 +5,7 @@ import { mailNote, mailOf, mailText } from "./agent-mail/prompt";
 import type { SteerMessage, SteerReply } from "./brains/types";
 import { changesText, type MessageChange, type ToldRun, toldStep, untoldChanges } from "./changed-messages";
 import { confidentialThread, isConfidential, stubOf, thinksAsThread, unsealed } from "./confidential";
-import { appWho, attachedLine, taskNotice } from "./context";
+import { appWho, attachedLine, taskNotice, viaLine } from "./context";
 import { publishChannelEvent } from "./events";
 import { forwardedNote } from "./forwarded";
 import { ACTIVE_RUN_STATUSES, BOUNDARY_IN_FLIGHT, releaseInbox, returnInFlight, stoppedToSend } from "./run-inbox";
@@ -176,6 +176,7 @@ export async function renderSteered(
       id: messages.id,
       threadId: messages.threadId,
       authorType: messages.authorType,
+      origin: messages.origin,
       body: messages.body,
       meta: messages.meta,
       name: sql<string | null>`coalesce(${users.name}, ${agents.name})`,
@@ -221,7 +222,8 @@ export async function renderSteered(
     const posts = notice ? "" : [outsideContextNote(m.meta, cut), forwardedNote(m, cut)].filter(Boolean).join("\n");
     const after = passedOn ? `\n${PASSED_ON_NOTE}` : m.id === askAfter ? `\n${SAY_HOW_YOU_TAKE_IT}` : "";
     // A background task that ended while it worked: the notice with its result, as news for a run already at work.
-    const said = notice ?? `${line}${attachedLine(m)}`;
+    const bridged = (m.meta.via as { kind?: unknown } | undefined)?.kind === "surface";
+    const said = notice ?? `${line}${attachedLine(m)}${bridged ? viaLine(m, name) : ""}`;
     return {
       id: m.id,
       text: `${said}${posts ? `\n${posts}` : ""}${notice ? "" : after}`,

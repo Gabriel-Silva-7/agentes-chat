@@ -449,6 +449,12 @@ test("a request listed as a link alone, or whose buttons never arrived, is decid
   }
   const sent = await shown(linkId);
   await closeAs("sent");
+  // Its row is kept longer than its buttons work.
+  const deliveredAgo = (days: number) =>
+    f.db.update(surfaceDeliveries).set({ createdAt: new Date(Date.now() - days * 24 * 3_600_000) });
+  await deliveredAgo(8);
+  expect(await codeOf(decide(sent.row.id))).toBe("surface.approval_gone");
+  await deliveredAgo(6);
   expect((await decide(sent.row.id)).outcome).toBe("approved");
 });
 

@@ -66,7 +66,8 @@ import {
   withoutKindWords,
 } from "../search";
 import { closedRefusal } from "../standing";
-import { outsideContextNote } from "../surfaces/outside-posts";
+import { forwardedThrough, surfaceOfMessage } from "../surfaces/config";
+import { outsideContextNote, promptName } from "../surfaces/outside-posts";
 import { noAgentText } from "../team";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { neutralizeUntrusted, untrustedBlock } from "../untrusted";
@@ -1300,10 +1301,15 @@ function conversationText(
     // One message alone has the whole room.
     const cap = rows.length === 1 ? CONVERSATION_CHARS - 1000 : CONVERSATION_MESSAGE_CHARS;
     const { who, body } = noticeAsRead(m.meta, m.who) ?? m;
+    const surface = surfaceOfMessage(m.meta);
+    const forwarded = forwardedThrough(m.meta);
+    const through = surface
+      ? `, ${forwarded ? "someone else's words they forwarded" : "sent"} through ${promptName(surface.name)}`
+      : "";
     const text = cutMarked(body, cap);
     const more = opens && body.length > cap ? ` [cut: expand ${m.id} opens it whole]` : "";
     const edited = m.editedAt ? `, edited${opens ? ` (before: expand ${m.id})` : ""}` : "";
-    return `${m.id === focus ? "→ " : ""}${who} in ${m.where}${reply}, ${at}${edited} ${m.link}\n${text}${more}`;
+    return `${m.id === focus ? "→ " : ""}${who} in ${m.where}${reply}${through}, ${at}${edited} ${m.link}\n${text}${more}`;
   };
   const from = (pivot ?? rows.at(-1)?.createdAt ?? new Date()).getTime();
   const near = rows
