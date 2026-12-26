@@ -2,6 +2,7 @@ import { PERMISSION_TOOL, type PubSub } from "@agenteschat/adapters";
 import { cutAtWord } from "@agenteschat/adapters/redact";
 import {
   and,
+  arrayOverlaps,
   asc,
   type Database,
   desc,
@@ -10,6 +11,8 @@ import {
   gt,
   inArray,
   isNull,
+  lt,
+  lte,
   notInArray,
   or,
   rowsOf,
@@ -297,11 +300,24 @@ const STATUS_WORDS: Record<IssueStatus, string> = {
 const actorOf = (a: IssueActor): WorkActor =>
   a.type === "person" ? { type: "person", id: a.userId } : { type: "agent", id: a.agentId };
 
+/** A real calendar day as YYYY-MM-DD: 2026-02-30 and 2026-13-01 are not. */
+export function isCalendarDay(day: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const at = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === day;
+}
+
+/** `due` as list filters take it; anything else is an error, never a dropped filter. */
+export function checkDueFilter(due: string | undefined) {
+  const value = due?.trim().toLowerCase();
+  if (!value) return undefined;
+  if (value === "overdue" || isCalendarDay(value)) return value;
+  throw new ValidationError('due must be "overdue" or a real calendar day in YYYY-MM-DD');
+}
+
 function checkDate(d: string | null | undefined) {
   if (d === undefined || d === null) return d;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(`${d}T00:00:00Z`))) {
-    throw new ValidationError("dueDate must be YYYY-MM-DD");
-  }
+  if (!isCalendarDay(d)) throw new ValidationError("dueDate must be a real day in YYYY-MM-DD");
   return d;
 }
 
@@ -1370,6 +1386,11 @@ export interface IssueFilters {
   everyMember?: boolean;
   /** Only the idle ones (`idleSql`). */
   idle?: boolean;
+  /** Only tasks with any of these labels. */
+  labels?: string[];
+  priority?: IssuePriority;
+  /** `overdue`: past due and not done or canceled; a `YYYY-MM-DD` day: due on or before it. */
+  due?: string;
   limit?: number;
 }
 
@@ -1382,6 +1403,9 @@ export async function tasksForEveryone(db: Database, orgId: string, ids: string[
     .where(and(eq(issues.orgId, orgId), inArray(issues.id, ids), taskForEveryoneSql("issues")));
   return new Set(rows.map((r) => r.id));
 }
+
+/** Due dates are stored as days: a task is compared with today's date, in UTC. */
+const today = () => new Date().toISOString().slice(0, 10);
 
 const foldedTitle = (title: SQL) =>
   sql`btrim(regexp_replace(lower(search_fold(${title})), '[[:punct:][:space:]]+', ' ', 'g'))`;
@@ -1432,6 +1456,8 @@ async function visibleIssues(
   if (filters.columnId && !column) throw new ValidationError("That column does not exist");
   // Filter before limiting a board. A task without an explicit column sits in its stage's first one.
   const first = column && columns.find((c) => c.stage === column.stage)?.id === column.id;
+  const labels = cleanLabels(filters.labels);
+  const due = checkDueFilter(filters.due);
   const rows = await db
     .select()
     .from(issues)
@@ -1451,6 +1477,13 @@ async function visibleIssues(
         inProject(filters.projectId),
         filters.idle ? idleSql("issues") : undefined,
         filters.assignee ? assignedSql("issues", filters.assignee.type, sql`${filters.assignee.id}`) : undefined,
+        filters.priority ? eq(issues.priority, filters.priority) : undefined,
+        labels?.length ? arrayOverlaps(issues.labels, labels) : undefined,
+        due === "overdue"
+          ? and(lt(issues.dueDate, today()), notInArray(issues.status, ["done", "canceled"]))
+          : due
+            ? lte(issues.dueDate, due)
+            : undefined,
         q
           ? or(
               sql`${issues.title} ilike ${`%${q}%`}`,
