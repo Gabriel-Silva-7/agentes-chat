@@ -663,7 +663,7 @@ export const NO_INTERNET_CODES: ReadonlySet<string> = new Set(["lent_offline", "
 
 /**
  * Unavailable codes that mean the computer brain has nothing to think with (no computer, its command-line
- * tool missing or signed out), not "later": nothing signals a sign-in, so a wait for them would never end.
+ * tool missing or signed out), not "later": it may never be fixed, so a wait for it might never end.
  */
 export const NO_AI_CODES: ReadonlySet<string> = new Set([
   "no_computer",
@@ -676,6 +676,18 @@ export const NO_AI_CODES: ReadonlySet<string> = new Set([
   "grok_missing",
   "antigravity_missing",
   "devin_missing",
+]);
+
+/**
+ * What a run waits on while its computer is there and only its AI can't run: no reconnect ends it, so a turn through on
+ * the same sign-in there, or that sign-in made again, does (`resumeRunsWaitingForMachine`'s `ai`).
+ */
+export const AI_WAIT_CODES: ReadonlySet<string> = new Set([
+  ...NO_AI_CODES,
+  "codex_too_old",
+  "cli_outdated",
+  "plan_not_owner",
+  "tools_not_locked",
 ]);
 
 /** What an agent reads (the run's step, the line's English body) when its computer has no internet. */
