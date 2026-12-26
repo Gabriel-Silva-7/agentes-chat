@@ -71,7 +71,9 @@ import {
   memoryEntries,
   missingRequirements,
   type Network,
+  type Newer,
   networkOf,
+  newerRelease,
   normalizeDomain,
   type OnOff,
   type Options,
@@ -83,6 +85,7 @@ import {
   planSteps,
   privateStart,
   qrCode,
+  RELEASES_URL,
   REQUIREMENTS,
   type Requirement,
   type RequirementCheck,
@@ -962,6 +965,7 @@ function requirementsHere(computer: OnComputer, needsBun = false) {
         return false;
       }
     },
+    opens: (file) => succeeds(file, ["--version"]),
     linkTarget(file) {
       try {
         return readlinkSync(file);
@@ -1627,13 +1631,18 @@ async function setUpComputer(ui: Ui, computer: OnComputer, requirements: Require
         .filter((c) => incomplete.includes(c.id))
         .map((c) => (c.packages?.length ? c.packages.join(", ") : programName(c)));
       const retryBun = needsBun && incomplete.includes("desktop");
+      // The installer replaces one that doesn't start; an older server's leaves it there, and so would the next run.
+      const broken = checks.flatMap((c) => (c.broken && incomplete.includes(c.id) ? [c.broken] : []));
+      const again = `the setup again in this folder with --requirements ${incomplete.join(",")}.`;
       throw new SetupError({
         check: "computer.requirements",
         missingRequirements: incomplete,
         error: `Still missing for the agents: ${names.join(", ")}.`,
         fix: retryBun
           ? `agentes.chat is up. Make Bun 1.3.5 or newer available to ${SIMPLE_USER}, then run the setup here with --computer yes --requirements ${incomplete.join(",")}.`
-          : `agentes.chat is up. Run the setup again in this folder with --requirements ${incomplete.join(",")}.`,
+          : broken.length
+            ? `agentes.chat is up. Delete what doesn't start (rm ${broken.join(" ")}), then run ${again}`
+            : `agentes.chat is up. Run ${again}`,
       });
     }
   };
@@ -1704,6 +1713,28 @@ async function setUpComputer(ui: Ui, computer: OnComputer, requirements: Require
   }
 }
 
+/** A release newer than the running server's, asked of GitHub. A computer that can't reach it hears nothing of it. */
+async function newerThan(app: App): Promise<Newer | null> {
+  const running = app.health.version;
+  try {
+    const response = await fetch(RELEASES_URL, {
+      headers: { accept: "application/vnd.github+json" },
+      signal: AbortSignal.timeout(5_000),
+    });
+    const version = response.ok ? newerRelease(await response.json(), running) : null;
+    if (!version) return null;
+    const dir = process.cwd();
+    return {
+      version,
+      running: String(running),
+      compose: COMPOSE_FILES.find((name) => existsSync(join(dir, name))) ?? "docker-compose.yml",
+      image: envValue(readOrNull(join(dir, ".env")), "AGENTES_IMAGE"),
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function finish(
   ui: Ui,
   network: Network,
@@ -1730,6 +1761,7 @@ async function finish(
     keyExpiry,
     choices: choices ? results(choices) : null,
     first,
+    newer: app ? await newerThan(app) : null,
     failed,
     ssh: sshTarget(process.env),
   });

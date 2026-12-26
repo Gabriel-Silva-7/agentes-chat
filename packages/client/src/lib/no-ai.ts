@@ -825,9 +825,9 @@ export const gateRechecks = (gate: PlanGate, edition: Edition | null) =>
     (gate.reason === "not_reported" || (edition === "cloud" && gate.reason !== "tool_off")));
 
 /**
- * How long the server's own computer may take to connect the first time: its runner asks for its token every minute
- * (`agentes-runner host`), the desktop app at once when the site tells it of a new workspace and every five minutes
- * otherwise. Past this, it is offline like any other computer.
+ * How long the server's own computer may take to connect the first time: its runner asks for its token every minute,
+ * every 3 seconds before the server's first workspace (`agentes-runner host`), the desktop app at once when the site
+ * tells it of a new workspace and every five minutes otherwise. Past this, it is offline like any other computer.
  */
 export const HOST_CONNECT_WAIT_MS = 5 * 60_000;
 

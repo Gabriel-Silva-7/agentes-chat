@@ -54,7 +54,8 @@ removes the old one's container.
    waits for Tailscale, the HTTPS certificate and `/api/health`, writes `PUBLIC_URL` from the
    address Tailscale gives the server, and sets up the agents' computer.
 9. **The end:** the address, the link that opens the agentes.chat phone or desktop app on it with its QR code
-   (for an https address), and what to do next.
+   (for an https address), and what to do next. When GitHub has a newer release than the one this server
+   runs, it says so with the commands to upgrade (`newerVersion` with `--json`). It never upgrades by itself.
 
 ## Preparing a Linux server
 
@@ -72,7 +73,8 @@ Use `--requirements all`, `--requirements none` or a comma-separated list such a
 `--requirements desktop,tools`. A new system-mode computer always includes its browser and screen.
 The setup checks again after installation. If a program is missing, it keeps the chat address in the
 result, exits with code 1 and lists the groups to retry in `missingRequirements` with `--json`.
-Run it again in the same directory to repair the missing programs.
+Run it again in the same directory to repair the missing programs. A Claude Code or Codex that is there
+but doesn't start (`--version` fails, or takes over 10 seconds) counts as missing.
 
 ## For scripts and AI agents
 

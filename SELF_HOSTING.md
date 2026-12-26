@@ -1484,10 +1484,12 @@ The instance itself downloads nothing from agentes.chat.
 
 **Newer releases.** For whoever configures a workspace, **Settings › About** (and the phone's About screen)
 asks GitHub for this repository's releases (`https://api.github.com/repos/agentes-chat/agentes-chat/releases`)
-from the browser or the phone, never from the instance, at most every 6 hours. It carries no cookie and no
+from the browser or the phone, never from the instance itself, at most every 6 hours. It carries no cookie and no
 referrer, but, like any request a page makes to another site, it carries this instance's address (its
 `Origin` header) and the browser's IP. A newer release shows there with the upgrade commands (Upgrades, below)
-and, once per release, as a notice. It also says when the program on some of the workspace's computers is
+and, once per release, as a notice. The setup asks for the same list each time it finishes on a running
+instance, from the computer it runs on and with nothing about the instance but its IP, and names a newer
+release with those commands. The page also says when the program on some of the workspace's computers is
 newer than the instance: those computers keep working, and what's new in them comes with the instance's update.
 
 **Model prices.** Every hour the instance reads two public price lists, models.dev's
@@ -2117,9 +2119,10 @@ setup offers just the two coding CLIs.
 
 The setup checks the programs again after installation. If anything is missing, the result keeps
 the chat address and names the groups to retry. Run the setup again as root in the same directory.
-It can repair an incomplete screen or an older Codex that lacks `codex-code-mode-host` without
-restarting a healthy, up-to-date runner. If a simple-mode runner fell back to Node.js, choosing
-`desktop` also retries Bun and restarts the service. Screens and terminals need Bun 1.3.5 or newer.
+It can repair an incomplete screen, a Claude Code or Codex that doesn't start, or an older Codex that
+lacks `codex-code-mode-host`, without restarting a healthy, up-to-date runner. If a simple-mode runner
+fell back to Node.js, choosing `desktop` also retries Bun and restarts the service. Screens and terminals
+need Bun 1.3.5 or newer.
 If you started the containers yourself, use `--computer yes` to set up the host.
 To install just the programs on an existing computer, you can also run its installer
 directly (replace 3000 with `HOST_PORT` if you changed it).
@@ -2272,6 +2275,11 @@ docker compose pull
 docker compose up -d
 ```
 
+If the server is also your agents' computer, run the setup again afterwards, in the same directory: the
+containers don't hold the program that runs the agents (`agentes-runner`), and the setup updates it to the
+new version. With a newer release out, the setup ends by saying so with these commands. It never upgrades
+by itself.
+
 `https://agentes.chat/install/docker-compose.yml`, the one the setup downloads, is the file of the
 build agentes.chat runs, which follows `main` and can be ahead of the latest release.
 
@@ -2279,7 +2287,7 @@ Keep your settings in `.env` and never edit `docker-compose.yml`, so replacing i
 Anything a variable can't set goes in a `docker-compose.override.yml` beside it, which Compose merges
 on its own.
 
-Migrations run when the new version starts, so that is the whole upgrade for a small instance. The
+Migrations run when the new version starts, so a small instance needs nothing else. The
 compose file runs `ghcr.io/agentes-chat/agentes:latest`, the latest release, for amd64 and arm64;
 `:1.2.3` and `:1.2` tags exist alongside it, and `:edge` is built from every push to `main` that
 passes CI, which also tags it `:sha-<full commit>`. To hold a version, set `AGENTES_IMAGE` in `.env`
