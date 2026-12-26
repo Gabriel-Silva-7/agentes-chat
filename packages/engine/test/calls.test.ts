@@ -171,6 +171,32 @@ test("a call starts once per conversation: the next person joins it, and it ends
   expect(voice.rooms.has(first.call.id)).toBe(false);
 });
 
+test("a leave told again leaves a seat from before it, never one a device of theirs took since, nor its media", async () => {
+  const room = await channel("standup-late-leave");
+  const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
+  await arrive(call.id, f.owner.id);
+  const closes: unknown[] = [];
+  const media = voice.media;
+  voice.media = (org, id, input) => {
+    if (input.request.op === "close") closes.push(input.identity);
+    return media.call(voice, org, id, input);
+  };
+  // They left 5 s ago and the server never heard; 2 s ago their computer joined.
+  later(3_000);
+  await callToken(calls, f.owner.id, f.org.id, call.id);
+  later(2_000);
+  await leaveCall(calls, f.owner.id, f.org.id, call.id, 5_000);
+  expect((await participants(call.id)).map((p) => p.state)).toEqual(["in"]);
+  expect(closes).toEqual([]);
+  // Gone from the computer too, 1 s before this is heard.
+  later(1_000);
+  await leaveCall(calls, f.owner.id, f.org.id, call.id, 1_000);
+  expect((await participants(call.id)).map((p) => p.state)).toEqual(["left"]);
+  expect(closes).toEqual([`u:${f.owner.id}`]);
+  expect((await callRow(call.id))?.state).toBe("ended");
+  voice.media = media;
+});
+
 test("each one's microphone, camera and screen reach the call's view for the sidebar, and go when they leave", async () => {
   const room = await channel("standup-media");
   await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, agentId: f.agent.id });

@@ -233,6 +233,11 @@ test("a call in a voice channel: start, the live list, an agent in, the transcri
     json: { shareOffice: false },
   });
   expect(((await alone.json()) as { shareOffice: boolean }).shareOffice).toBe(false);
+  // Told again for a leave of a minute ago, before this seat: it stays.
+  const late = await owner(`/api/app/organizations/${orgId}/calls/${call.id}/leave?ago=60000`, { json: {} });
+  expect(late.status).toBe(204);
+  const on = (await (await owner(`/api/app/organizations/${orgId}/calls/${call.id}`)).json()) as { state: string };
+  expect(on.state).toBe("live");
   const left = await owner(`/api/app/organizations/${orgId}/calls/${call.id}/leave`, { json: {} });
   expect(left.status).toBe(204);
   const after = (await (await owner(`/api/app/organizations/${orgId}/calls/${call.id}`)).json()) as { state: string };

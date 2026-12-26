@@ -7,6 +7,7 @@ import {
   callKeys,
   callRemovedIn,
   followMySeat,
+  giveUpMySeat,
   holdMySeat,
   releaseMySeat,
   useApi,
@@ -424,9 +425,9 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
   /** Gives my seat up on the server (`first`: unless that says it is my other device's), off every list from now on. */
   const giveUpSeat = useCallback(
     (at: { orgId: string; channelId: string; callId: string }, first?: () => Promise<boolean>) => {
-      const seat = holdMySeat({ ...at, meId });
-      const tell = () => api.calls.leave(at.orgId, at.callId);
-      void (first ? first().then((held) => (held ? undefined : tell())) : tell()).catch(() => {}).finally(seat);
+      void giveUpMySeat(holdMySeat({ ...at, meId }), async (ago) => {
+        if (!(await first?.())) await api.calls.leave(at.orgId, at.callId, ago);
+      });
     },
     [api, meId],
   );

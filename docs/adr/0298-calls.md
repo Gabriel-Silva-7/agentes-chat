@@ -456,7 +456,10 @@ to that for an app from before all this, which joins anew at any `call.media_gon
 `call.not_in`, with `dropped` in its details for the app that knows it. Closing
 that leaves a seat their other device holds alone. While a device gives its seat up or asks for one, the lists of calls
 still have the person the other way: every answer passes `my-seat.ts` (`packages/client/src/calls`) on its way into the
-web's and the phone's caches, which leaves that seat out until the server knows, so nothing reads it as another device's.
+web's and the phone's caches, which leaves that seat out until the server answers, so nothing reads it as another
+device's. A leave with no answer is told again for up to two minutes, by when the server has dropped the seat by itself,
+with how long ago the person left (`ago`): a seat a device of theirs took since stays. On the phone a join whose answer was
+lost gives back the seat the server may have kept for it the same way. A server from before `ago` takes it as a plain leave.
 Two or more people stay connected in silence. The apps' activity pings
 (`POST /calls/{id}/activity`, 4 a minute), the service's `activity` events and joins move `last_activity_at`. One
 `call.sweep` job a minute looks at every live call in one query; a call silent for 30 minutes whose room the service

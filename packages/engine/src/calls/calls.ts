@@ -1213,9 +1213,21 @@ async function peopleIn(db: Executor, callId: string, now: Date, graceMs = JOIN_
   return Number(row?.n ?? 0);
 }
 
-export async function leaveCall(deps: CallsDeps, userId: string, orgId: string, callId: string) {
+/**
+ * `ago`: a leave told again as its first word had no answer, this many milliseconds after it. A seat taken since is
+ * another device's of theirs, or this one's back: it stays, with its media.
+ */
+export async function leaveCall(deps: CallsDeps, userId: string, orgId: string, callId: string, ago?: number) {
   const { call } = await callHere(deps, userId, orgId, callId);
   if (call.state !== "live") return;
+  const seatedBy = ago === undefined ? undefined : new Date(nowOf(deps).getTime() - ago);
+  if (seatedBy) {
+    const [seat] = await deps.db
+      .select({ updatedAt: callParticipants.updatedAt })
+      .from(callParticipants)
+      .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.userId, userId)));
+    if (!seat || seat.updatedAt > seatedBy) return;
+  }
   // Their devices leave the media server too (`sfu` calls), named: it refuses a person with no name. Not awaited: the
   // leave never waits on the voice service, and the call's end or the service's 30 s presence window closes the session
   // anyway.
@@ -1228,7 +1240,7 @@ export async function leaveCall(deps: CallsDeps, userId: string, orgId: string, 
       request: { op: "close" },
     })
     .catch(() => null);
-  await personLeft(deps, call, userId);
+  await personLeft(deps, call, userId, "left", seatedBy);
 }
 
 /**
