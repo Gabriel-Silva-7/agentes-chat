@@ -32,6 +32,7 @@
     "ci:local": "bash scripts/ci-local.sh",
     "db:generate": "cd packages/db && bunx drizzle-kit generate --name",
     "docs:env": "bun run --filter '@agenteschat/config' docs",
+    "settings:map": "bun scripts/settings-map.ts",
     "i18n:missing": "bun scripts/i18n.ts missing",
     "i18n:apply": "bun scripts/i18n.ts apply",
     "i18n:status": "bun scripts/i18n.ts status",

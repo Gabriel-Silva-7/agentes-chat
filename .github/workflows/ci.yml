@@ -175,10 +175,12 @@ jobs:
               - "apps/web/public-drive.html"
               - "apps/web/public/icon-512.png"
               - "apps/web/public/email/logo-ink.png"
-            # The layout check runs in the web tests' job, so a change to its rules alone must run that job too.
+            # The layout check runs in the web tests' job, so a change to its rules alone must run that job too, as one to
+            # how the settings map is made.
             web:
               - "apps/web/**"
               - "scripts/geometry/**"
+              - "scripts/settings-map.ts"
               - "packages/ui/**"
             # And what the phone's tests take from the web: its fakes and test helpers, what those import, its brand images.
             mobile:

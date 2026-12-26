@@ -779,6 +779,35 @@ was made and the line under the run's last message here (`linedTasksOf` and `chi
 `packages/client/src/lib/issues.ts`; `HandedTaskChips` on the web, `useChatRows` and `MessageRow` on the phone). A task
 with no line here keeps its chip. Its `issue.created` receipt stays left out either way.
 
+## Addendum 2026-12-21: `product_help` holds every setting, from the code
+
+The help pages describe features. A setting with no page of its own (the sidebar's place for agents, a sound, a
+chat look) was a string in the app and nothing more, so an agent asked where it is could not say, and the right hand
+could not open its screen.
+
+- **The settings map** (`packages/i18n/src/settings-map.json`, typed in `settings-map.ts`): every settings section by its
+  own name and line, every tab of an agent's page, the right hand's settings and a channel's, each card or dialog on
+  them, and in it each `SettingRow`, form field, labelled control and button that adds something. For each: the path a
+  person clicks (team and personal words), the help line, its controls' words (a picker's choices), the permissions the
+  section needs, the edition that has it and the `offer_open_page` page that opens it. A role's permissions are in it
+  too, and a few places that aren't settings but are asked for as if they were (pausing every agent in the task manager,
+  editing and deleting a message). It holds i18n keys only, so it answers in all 14 languages.
+- **Made from the web app's source**, never written by hand: `bun run settings:map` (`scripts/settings-map.ts`) follows
+  the components those screens render and reads their headings, rows and controls. The paths come from
+  `settingsNavModel`, the permissions from each section's `allowed`.
+- **Kept current by a test** (`apps/web/test/settings-map.test.ts`), so a setting added without remaking the map fails
+  CI: the committed map must be what the script makes. A row or a control whose words it can't read, and a `SettingRow`
+  on no screen it comes to, fail by name until they get a key or are listed as data, a form or another page's.
+- **`product_help` searches it beside the pages** (at most three of each) and `page: "settings"` searches it alone. An
+  answer is the path ("Settings › Appearance › Sidebar › Agents in the list"), the choices, the help line, who may change
+  it and the page to open, in the words of the person's own screen. The words a question is asked with ("how do I turn
+  off…") don't count, a setting's own name counts most, and "my…", "who can…" and "an agent's…" lead to the person's
+  settings, the roles' permissions and the agent's page. A test holds the 20 plainest questions in English, Portuguese
+  and German to the right place first.
+- **Appearance is a page `offer_open_page` opens** (the phone's Você › Aparência), and its address opens the phone's
+  screen. That card never repeats the text over it: its `why` is optional, left out when the text says the step, and the
+  tool's answer says what the card reads.
+
 ## Amendment (2026-12-21): its name and handle are fixed, and it says what it is where people meet it (§1, §4)
 
 Linked chats (WhatsApp, X) and the help pages reach the right hand by its name and handle, so a rename made it harder

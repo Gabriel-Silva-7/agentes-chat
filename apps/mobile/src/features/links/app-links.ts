@@ -24,6 +24,7 @@ export type AppLink = { href: string } | { web: string } | null;
 /** Settings sections the app has, by the web's section id (apps/web/src/pages/settings-sections.ts). */
 export const SETTINGS_SCREENS: Record<string, string> = {
   account: "/me/account",
+  appearance: "/me/appearance",
   notifications: "/me/notifications",
   links: "/me/linked-accounts",
   apps: "/settings/apps",

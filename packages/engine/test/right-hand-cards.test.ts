@@ -369,6 +369,18 @@ describe("offer_open_page", () => {
     expect(why).toContain("never the screen's name alone");
   });
 
+  test("a card never says what the text above it says: no why, its button alone; with one, the result says not to", async () => {
+    f = await setup({ rightHand: true });
+    const ctx = await lodiRun(f, f.owner.id, "where do I turn off sounds?");
+    const bare = await call(f, ctx, OFFER_OPEN_PAGE_TOOL, { page: "appearance" });
+    expect(bare.isError).toBeFalsy();
+    expect(bare.content).toContain("It is its button alone");
+    expect((await lastCard(f, "open_page")).card.params).toEqual({ page: "appearance", why: "" });
+    const why = "Add a payment method so your plan renews.";
+    const said = await call(f, ctx, OFFER_OPEN_PAGE_TOOL, { page: "billing", why });
+    expect(said.content).toContain(`It reads "${why}": don't say that again in your text.`);
+  });
+
   test("the right hand's card cap holds across every kind", async () => {
     f = await setup({ rightHand: true });
     const ctx = await lodiRun(f, f.owner.id, "abre tudo");
