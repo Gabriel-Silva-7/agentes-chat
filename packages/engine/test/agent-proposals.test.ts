@@ -202,7 +202,7 @@ describe("propose_agent", () => {
       "No channel #board you can name here. Channels you can name here: #general.",
     );
     await refused({ access: [{ connector: "jira", level: "read" }] }, 'No connected app or mailbox "jira"');
-    await refused({ role: "a".repeat(201) }, "input.role: too long (at most 200 characters)");
+    await refused({ role: "a".repeat(201) }, "input.role: too long (at most 200 characters), 1 over");
     await refused({ look: { color: "gold", eyes: "round" } }, "color");
     await refused({ why: "  " }, "why");
     expect(await proposals(f)).toHaveLength(0);

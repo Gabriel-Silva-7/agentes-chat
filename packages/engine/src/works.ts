@@ -207,6 +207,14 @@ const plainText = (s: unknown, max: number) =>
 export const cleanProgressNote = (s: unknown, max: number = WORK_LIMITS.noteMax) =>
   typeof s === "string" && s.trim() ? cutText(maskCredentials(s).trim(), max) : null;
 
+/** What a tool adds when `cleanProgressNote` cut the note: unsaid, its end is gone without the agent knowing. */
+export const progressNoteCut = (s: unknown, max: number = WORK_LIMITS.noteMax) => {
+  const length = typeof s === "string" ? s.trim().length : 0;
+  return length > max
+    ? ` Your progress_note was cut: only its first ${max} of ${length} characters are kept. Save a shorter one.`
+    : "";
+};
+
 /** A progress note as a run reads it again: its own words from earlier, data like any other saved text. */
 export const progressNoteText = (note: string) =>
   `Your progress note on this work (you wrote it earlier; keep it current with progress_note):\n${note}`;

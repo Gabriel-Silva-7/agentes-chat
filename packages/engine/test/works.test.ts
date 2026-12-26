@@ -1298,6 +1298,27 @@ test("an automatic move the cheap model can't word keeps the server's line, with
   expect(f.provider.calls.filter((c) => assessing(c.request))).toHaveLength(2);
 });
 
+test("a progress note too long is cut, and the tool says so", async () => {
+  const length = WORK_LIMITS.noteMax + 10;
+  f = await setup({
+    workTools: true,
+    reply: (_req, call) =>
+      call === 1
+        ? {
+            chunks: [],
+            toolUses: [{ name: WORK_IN_BACKGROUND_TOOL, input: { title: "Migrar", say: "Vou cuidar disso." } }],
+          }
+        : call === 2
+          ? { chunks: [], toolUses: [{ name: POST_UPDATE_TOOL, input: { progress_note: "x".repeat(length) } }] }
+          : { chunks: ["Pronto."] },
+  });
+  await ask("@dev migra a cobrança");
+  await drainOutbox(f.db, f.handlers);
+  expect(JSON.stringify(f.provider.calls.map((c) => c.request.messages))).toContain(
+    `only its first ${WORK_LIMITS.noteMax} of ${length} characters are kept`,
+  );
+});
+
 test("post_update names a work without making a thread and preserves an existing title", async () => {
   f = await setup();
   const run = await working("@dev confere o build");

@@ -15,6 +15,7 @@ import {
   NO_SUCH_WORK,
   POST_UPDATE_TOOL,
   postWorkUpdate,
+  progressNoteCut,
   STEER_WORK_TOOL,
   STOP_WORK_TOOL,
   steerWork,
@@ -177,10 +178,11 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
         ...(typeof input.title === "string" ? { title: input.title } : {}),
         progressNote: note,
       });
-      if (!out.ok) return out.quiet ? { content: out.reason } : refused(out.reason);
+      const cut = progressNoteCut(input.progress_note);
+      if (!out.ok) return out.quiet ? { content: `${out.reason}${cut}` } : refused(`${out.reason}${cut}`);
       const due = out.work.nextUpdateAt?.toISOString().slice(11, 16);
       return {
-        content: `Posted.${note ? " Note saved." : ""}${due ? ` Your next update is due at ${due} UTC.` : ""} Keep working.`,
+        content: `Posted.${note ? " Note saved." : ""}${due ? ` Your next update is due at ${due} UTC.` : ""} Keep working.${cut}`,
       };
     },
   };
