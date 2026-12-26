@@ -676,7 +676,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
               }),
             };
           const reader = await rightHandReader(ctx);
-          const { list, total, more } = await pageOfIssues(
+          const { list, total } = await pageOfIssues(
             deps.db,
             reader ? { type: "person", userId: reader } : actorOf(ctx),
             ctx.orgId,
@@ -701,12 +701,11 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
           const columns = await boardColumns(deps.db, ctx.orgId);
           if (list.length === 0) return { content: total ? `No more issues: ${total} in all.` : "No issues." };
           const next = offset + list.length;
-          const all = `${more ? "at least " : ""}${total}`;
           return {
             content: [
               ...list.map((i) => line(i, names, columns, true)),
-              next < total || more
-                ? `Shown: ${offset + 1} to ${next} of ${all}. ${next < total ? `The rest: offset ${next}, or narrow down` : "Narrow down"} with status, column, project, priority, labels, due or query.`
+              next < total
+                ? `Shown: ${offset + 1} to ${next} of ${total}. The rest: offset ${next}, or narrow down with status, column, project, priority, labels, due or query.`
                 : "",
               `A task's link: ${appPageLink(ctx.orgId, "/issues/<number>")}`,
             ]
