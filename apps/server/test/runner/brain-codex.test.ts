@@ -985,6 +985,8 @@ test("a chat turn (protocol 41): no user config nor rules, every feature that ad
     "--ignore-rules",
   ]);
   for (const c of CODEX_CHAT_CONFIG) expect(args).toContain(c);
+  // Nobody answers it in `exec`.
+  expect(args).toContain("tools.experimental_request_user_input.enabled=false");
   for (const feature of [
     "shell_tool",
     "unified_exec",
@@ -1071,6 +1073,15 @@ test("a chat turn's kill: anything but the model's words or our bridge's calls",
     expect(codexChatBreach(item(type))).toContain(type);
   }
   expect(codexChatBreach(item("mcp_tool_call", { server: "someone_elses" }))).toContain("mcp_tool_call");
+  // Listing with no server named comes under the server name `codex`; a read names its server.
+  for (const tool of ["list_mcp_resources", "list_mcp_resource_templates"]) {
+    expect(codexChatBreach(item("mcp_tool_call", { server: "codex", tool }))).toBeNull();
+    expect(codexChatBreach(item("mcp_tool_call", { server: "someone_elses", tool }))).toContain(tool);
+    expect(codexChatBreach(item("mcp_tool_call", { server: "codex", tool }), false)).toContain(tool);
+  }
+  expect(codexChatBreach(item("mcp_tool_call", { server: "codex", tool: "read_mcp_resource" }))).toContain(
+    "read_mcp_resource",
+  );
   expect(codexChatBreach({ type: "item.completed", item: {} })).toContain("unknown");
 });
 

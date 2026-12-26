@@ -11,9 +11,10 @@ import { CODEX_MCP_SERVER } from "./mcp";
  * own `mcp_tool_call`, with the server's name in a field of its own.
  *
  * For any other name the proof is the session file Codex keeps (`sessions` in its home): it queues a call's result
- * there before it sends the event, and answers a tool it doesn't have with a fixed sentence before anything runs.
- * Without that proof (no file, another wording, a new format) the turn stops. Codex's log on stderr says the same but
- * writes the model's own text unescaped, so a call could write its own proof there.
+ * there before it sends the event, and answers a tool it doesn't have with a fixed sentence before anything runs, as
+ * its tools for MCP resources do a server it doesn't have or arguments it can't read. Without that proof (no file,
+ * another wording, a new format) the turn stops. Codex's log on stderr says the same but writes the model's own text
+ * unescaped, so a call could write its own proof there.
  */
 
 /** The call a bare `tool_call` reports as over. A start is never one: what starts may still run (`exec`). */
@@ -35,6 +36,19 @@ export const ourBareCalls = (tools = ""): ReadonlySet<string> =>
       .filter(Boolean)
       .map((tool) => `mcp__${CODEX_MCP_SERVER}${tool}`),
   );
+
+/**
+ * Codex's tools for MCP resources. One that runs has an `mcp_tool_call` of its own, which the turn's check reads, so its
+ * answer says nothing about the bare calls of the same name.
+ */
+const RESOURCE_TOOLS: ReadonlySet<string> = new Set([
+  "list_mcp_resources",
+  "list_mcp_resource_templates",
+  "read_mcp_resource",
+]);
+// The whole answer, or its start: Codex's own words. The model writes the server's name, whatever is in it.
+const RESOURCE_REFUSAL =
+  /^(unknown MCP server '[\s\S]*' for the selected environment$|(server|uri) must be provided$|failed to parse function arguments: )/;
 
 /** The end of a session file that is read: a turn's latest calls. A call further back has no proof. */
 const TAIL_BYTES = 1024 * 1024;
@@ -76,8 +90,8 @@ function tail(file: string): string {
 }
 
 /**
- * What a session's records say of the calls to `tool` since `since` (ms): true once `count` of them were refused for not
- * existing, false when one got any other answer, null while the file doesn't say.
+ * What a session's records say of the calls to `tool` since `since` (ms): true once `count` of them were refused before
+ * running, false when one got any other answer (a resource tool's aside), null while the file doesn't say.
  */
 export function refusedIn(records: string, tool: string, since: number, count: number): boolean | null {
   const calls = new Set<unknown>();
@@ -98,8 +112,11 @@ export function refusedIn(records: string, tool: string, since: number, count: n
     } else if (payload.type === "function_call_output" || payload.type === "custom_tool_call_output") {
       if (!calls.has(payload.call_id)) continue;
       const custom = payload.type === "custom_tool_call_output" ? "custom tool " : "";
-      if (payload.output !== `unsupported ${custom}call: ${tool}`) return false;
-      refused++;
+      const { output } = payload;
+      const resource = RESOURCE_TOOLS.has(tool);
+      if (output === `unsupported ${custom}call: ${tool}`) refused++;
+      else if (resource && typeof output === "string" && RESOURCE_REFUSAL.test(output)) refused++;
+      else if (!resource) return false;
     }
   }
   return refused >= count ? true : null;

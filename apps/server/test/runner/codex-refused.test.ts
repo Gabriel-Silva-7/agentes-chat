@@ -118,6 +118,32 @@ test.skipIf(!posix)("a tool Codex doesn't have, refused in its session file, doe
   expect(end).toMatchObject(goesOn);
 });
 
+/** A resource tool's call with no server named, and its item: Codex's own name for every server it has. */
+const listing = (tool: string, type = "item.started", server = "codex") => ({
+  type,
+  item: { id: "item_4", type: "mcp_tool_call", server, tool, arguments: {} },
+});
+
+test.skipIf(!posix)("listing resources, and a resource call Codex refused, don't end the turn", async () => {
+  const { end } = await chatTurn([
+    { print: listing("list_mcp_resources") },
+    { keep: [call("call_1", "list_mcp_resources"), answer("call_1", '{"resources":[]}')] },
+    { print: listing("list_mcp_resources", "item.completed") },
+    { print: listing("list_mcp_resource_templates") },
+    // A server it doesn't have, after a call of the same name that ran.
+    {
+      keep: [
+        call("call_2", "list_mcp_resources"),
+        answer("call_2", "unknown MCP server 'other' for the selected environment"),
+      ],
+    },
+    { print: bare("list_mcp_resources") },
+    { keep: [call("call_3", "read_mcp_resource"), answer("call_3", "server must be provided")] },
+    { print: bare("read_mcp_resource") },
+  ]);
+  expect(end).toMatchObject(goesOn);
+});
+
 test.skipIf(!posix)(
   "a refusal written a little after its event is still found, and what came after it keeps its order",
   async () => {
@@ -146,6 +172,17 @@ test.skipIf(!posix)(
       ],
       "a tool that ran": [
         { keep: [call("call_1", "sleep"), answer("call_1", "Slept for 10 ms")] },
+        { print: bare("sleep") },
+      ],
+      "a resource read that ran with no item of its own": [
+        { keep: [call("call_1", "read_mcp_resource"), answer("call_1", '{"server":"other","contents":[]}')] },
+        { print: bare("read_mcp_resource") },
+      ],
+      "a read of another server's resource": [{ print: listing("read_mcp_resource", "item.started", "other") }],
+      "a listing of another server's resources": [{ print: listing("list_mcp_resources", "item.started", "other") }],
+      "a read that names no server of ours": [{ print: listing("read_mcp_resource") }],
+      "a resource refusal's words for another tool": [
+        { keep: [call("call_1", "sleep"), answer("call_1", "server must be provided")] },
         { print: bare("sleep") },
       ],
       "a tool that ran, then was refused": [
@@ -263,6 +300,15 @@ test("a session file's proof: one refusal per call, in this turn, and no other a
   expect(said([call("a", "sleep"), answer("a", [{ type: "input_text", text: "unsupported call: sleep" }])])).toBe(
     false,
   );
+  // Codex's tools for MCP resources refuse in words of their own, whatever the model named the server.
+  const read = (output: string) => said([call("a", "read_mcp_resource"), answer("a", output)], "read_mcp_resource");
+  expect(read("unknown MCP server 'a'\nb' for the selected environment")).toBe(true);
+  expect(read("failed to parse function arguments: missing field `server`")).toBe(true);
+  expect(read("uri must be provided")).toBe(true);
+  // One that ran has its own item: it neither proves a bare call nor denies it.
+  expect(read('{"server":"other","contents":[]}')).toBeNull();
+  expect(read("resources/read failed: unknown MCP server 'x' for the selected environment")).toBeNull();
+  expect(said([call("a", "sleep"), answer("a", "server must be provided")])).toBe(false);
   // An answer to a call the file doesn't show, words that only look like a record, a line cut in the middle.
   expect(said([answer("a", "unsupported call: sleep")])).toBeNull();
   const words = { type: "message", role: "assistant", content: at(now, refusal("a", "sleep")) };
