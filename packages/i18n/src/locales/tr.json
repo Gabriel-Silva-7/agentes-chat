@@ -4219,6 +4219,7 @@
     "risky": {
       "title": "Yalnızca riskli olanlar",
       "text": "Göndermeden, ödemeden veya kalıcı olarak silmeden önce sorar.",
+      "textAsked": "Göndermeden, ödemeden veya kalıcı olarak silmeden önce sorar. İstediğin gönderiler yeniden sorulmadan yayınlanır.",
       "when": "Yalnızca riskli olanlar"
     },
     "never": {
@@ -4817,6 +4818,7 @@
     "routine": {
       "created": "<b>{{name}}</b> rutinini oluşturdum · {{schedule}}",
       "created_bare": "<b>{{name}}</b> rutinini oluşturdum",
+      "created_scheduled": "{{when}} için planlandı: <b>{{name}}</b>",
       "ownActions": "Sormadan kendisi yapar: {{actions}}",
       "updated": "<b>{{name}}</b> rutininde {{fields}} değiştirdim",
       "updated_paused": "<b>{{name}}</b> rutinini duraklattım",
@@ -6317,6 +6319,7 @@
       "trashNamed": "{{target}} öğesini çöp kutusuna taşı",
       "trashFolderNamed": "{{target}} klasörünü çöp kutusuna taşı",
       "restoreNamed": "{{target}} öğesini çöp kutusundan geri yükle",
+      "postInstagram": "Instagram'da paylaş",
       "vault_make_password": "Parola oluştur",
       "answer_with_plan": "{{owner}} adlı kişinin planıyla {{person}} adlı kişiye yanıt ver",
       "answer_with_plan_routine": "“{{routine}}” rutinini {{person}} için {{owner}} adlı kişinin planıyla çalıştır",

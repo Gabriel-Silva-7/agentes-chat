@@ -308,6 +308,8 @@ test("auth-config: unchanged on the main address; on a registered host its look 
   const s = await server(GOOGLE_ENV);
   const main = (await (await browser(s)("/api/app/auth-config")).json()) as Record<string, unknown>;
   expect(main.host).toBeNull();
+  // Off until whoever runs the server turns it on.
+  expect(main.askedMeansApproved).toBe(false);
   expect(main.socialProviders).toEqual({ google: true, github: false, apple: false });
 
   const there = (await (await on(browser(s), HOST)("/api/app/auth-config")).json()) as Record<string, unknown>;

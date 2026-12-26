@@ -307,6 +307,8 @@ export interface AuthConfig {
   feedbackRelay?: boolean;
   /** The largest file the server takes, in bytes (ADR 0328); absent: a server from before, which takes 256 MB. */
   maxFileBytes?: number;
+  /** What a person asked for may go out without a card at the "risky" level (ADR 0338). Absent: no. */
+  askedMeansApproved?: boolean;
   /** Every workspace gets a computer of its own (the Cloud); absent: a server too old to say. */
   workspaceComputer?: boolean;
   /** The billing service (ADR 0079): owners and admins open a workspace's plan there; null or absent: no billing. */
@@ -4512,7 +4514,7 @@ export interface AgentActionTarget {
  * - `memory.saved`: `text` (and `previousText` when it replaced one); `memory.updated`: `text`, `previousText`;
  *   `memory.forgotten`: `text`
  * - `routine.created`: `name`, `rule` (an `ApiRule`, said in the person's language), `schedule` (the server's
- *   English words, never shown), `active`; `routine.updated`: `name`,
+ *   English words, never shown), `active`; `scheduledFor` (ISO 8601): one action set for that time; `routine.updated`: `name`,
  *   `fields` (name, prompt, target, schedule, active, model), `active`, `schedule`
  * - `channel.agent_added`: `agentId`, `agentName`, `agentHandle`, `channel`
  * - `channel.lead_changed` (ADR 0095): `channel`, `agentId`, `agentName`, `agentHandle` (null: the channel has no

@@ -10,6 +10,7 @@ import {
   CardVia,
   useActionCard,
   useAgentProposal,
+  useAskedMeansApproved,
   useAuthConfig,
   useCardProposals,
   useChangeRole,
@@ -350,7 +351,10 @@ function SettingsRow({
       icon="refresh"
       loading={redo.isPending}
       onClick={() =>
-        redo.mutate({ agentId: proposer.id, body: t("rightHand.card.redoMessage", g) }, { onError: failed })
+        redo.mutate(
+          { agentId: proposer.id, body: t("rightHand.card.redoMessage", g), untyped: true },
+          { onError: failed },
+        )
       }
     >
       {t("rightHand.card.redo")}
@@ -639,8 +643,9 @@ export function WorkspaceActionCardView({
     />
   );
   // The answer to their own tap says more than the card everyone reads (an address that already held an invitation).
+  const asked = useAskedMeansApproved();
   const own = decide.data?.card;
-  const detail = actionCardDetail(own?.state === "applied" ? own : card, t, i18n.language);
+  const detail = actionCardDetail(own?.state === "applied" ? own : card, t, i18n.language, asked);
   const may = mayApplyCard(card, { userId: me.user.id, may: (key) => can(org, key) });
   const mine = card.forUserId === me.user.id;
   // Whoever applies it for someone else reads who asked, in the conversation and in their inbox.

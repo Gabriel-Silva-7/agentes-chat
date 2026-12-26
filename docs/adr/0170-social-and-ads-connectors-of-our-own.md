@@ -1,7 +1,8 @@
 # 0170. Social and ads connectors of our own: X, TikTok, Threads, Meta Ads and Telegram
 
 - Status: Accepted (built: Telegram, X, Threads, Meta Ads, and TikTok's reads and drafts; TikTok's Direct Post and its
-  card wait for TikTok's audit)
+  card wait for TikTok's audit). Amended 2026-12-25 by ADR 0338: §4's links also serve Instagram's posts through
+  Composio, and may keep to one version of the file
 - Date: 2026-11-10
 - Extends: ADR 0016 (connectors: the workspace connects once, our scope catalog, agent grants), ADR 0107 (Composio only
   on its own OAuth app), ADR 0156 (tools of ours beside a catalog connector), ADR 0015 (Tool Gateway and approvals),

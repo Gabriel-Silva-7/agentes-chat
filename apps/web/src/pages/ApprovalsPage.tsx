@@ -287,7 +287,8 @@ export function ExactAction({
   const command = full ? approvalCommand(approval) : null;
   const skip = new Set([without, command?.keys].flat());
   const params = Object.fromEntries(Object.entries(approval.params ?? {}).filter(([key]) => !skip.has(key)));
-  const values = approvalValues({ ...approval, params }, full ? { long: true } : { max });
+  const files = t("issues.files.title");
+  const values = approvalValues({ ...approval, params }, full ? { long: true, files } : { max, files });
   const reads = approvalReadsOnly(approval);
   return (
     <div className="ap-exact">

@@ -1,4 +1,5 @@
 import { type SQL, schema, sql } from "@agenteschat/db";
+import { voiceOf } from "./message-preview";
 
 const { messages } = schema;
 type MessageOrigin = schema.MessageOrigin;
@@ -59,6 +60,50 @@ export const ownBodySql = () => sql<string>`case when ${messages.meta} ? 'choice
     select string_agg(said #>> '{}', chr(10)) from jsonb_path_query(${messages.meta}, case
       when ${messages.meta}->>'readOutside' = 'true' then '$.choiceReply.others[*]'::jsonpath
       else '$.choiceReply.answers[*].answer'::jsonpath end) said), '') else ${messages.body} end`;
+
+/** An answer to an agent's question. `picked`: one of the options the agent wrote, not the person's own words. */
+export interface Answered {
+  question: string;
+  answer: string;
+  picked?: true;
+}
+
+/**
+ * The parts of a person's message, told apart by who wrote them. `typed`: what they wrote themselves, by hand or by
+ * voice: the message, or what they wrote on a card instead of picking. `quoted`: the lines they quoted, someone else's.
+ * `answers`: a card's questions, each with what they picked or wrote. `others`: it can't stand for their words. Relayed;
+ * sent by a button in words an app or an agent wrote, or typed elsewhere (`meta.untyped`); a block's proposal; a word to a coding app; a
+ * card written after its agent read outside; or someone else's message passed on, which `typed` only comments.
+ */
+export function wordsOf(m: Parameters<typeof ownTyped>[0] & { body: string }): {
+  typed: string;
+  quoted: string;
+  answers: Answered[];
+  others: boolean;
+} {
+  const meta = m.meta ?? {};
+  if (!ownTyped(m) || meta.untyped === true || meta.blockReply || meta.codingReply)
+    return { typed: "", quoted: "", answers: [], others: true };
+  const reply = cardReplyOf(meta);
+  if (reply)
+    return {
+      typed: (reply.others ?? []).filter(Boolean).join("\n"),
+      quoted: "",
+      answers: (reply.answers ?? []).map((a, i) => (reply.others?.[i] ? a : { ...a, picked: true })),
+      others: reply.outside === true,
+    };
+  // With no words made out of it, a recording's body holds ours.
+  const voice = voiceOf(meta);
+  const body = voice?.noWords ? (voice.text ?? "") : m.body;
+  // A quoted line ends at `\n` (`quoteLines`), not at the other breaks `.` stops at.
+  const quote = /^[ \t]*>[^\n]*/gm;
+  return {
+    typed: body.replace(quote, ""),
+    quoted: (body.match(quote) ?? []).map((line) => line.replace(/^[ \t]*> ?/, "")).join("\n"),
+    answers: [],
+    others: Boolean(meta.forwarded),
+  };
+}
 
 /**
  * Whether a person's message asks as them, with none of a relayed one's refusals: their own words, or a card they

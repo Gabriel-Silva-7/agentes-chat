@@ -16,6 +16,14 @@ function ruleOf(value: unknown): ApiRule | null {
   return typeof r.freq === "string" && typeof r.timezone === "string" ? (r as ApiRule) : null;
 }
 
+/** What a surface says in the reader's language and on their clock, for a receipt's sentence. */
+interface ReceiptWords {
+  /** A routine's rule (the web's sentence); without it, no schedule. */
+  schedule?: (rule: ApiRule) => string;
+  /** The moment an action is set for (`setFor`). */
+  when?: (iso: string) => string;
+}
+
 /** "4:58" for a countdown. */
 export function formatTimeLeft(ms: number) {
   const s = Math.ceil(ms / 1000);
@@ -57,6 +65,10 @@ export const actionErrorKey = (code: string) => `agentActions.errors.${code.repl
 
 const str = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
 
+/** A receipt of one action set for its time (a post): Undo takes it back until it goes out. */
+export const isScheduled = (a: Pick<AgentAction, "kind" | "params">) =>
+  a.kind === "routine.created" && typeof a.params.scheduledFor === "string";
+
 /** A created routine's actions in connected apps it does without asking (its receipt's `ownActions`). */
 export const routineOwnActions = (a: Pick<AgentAction, "kind" | "params">): string[] =>
   a.kind === "routine.created" && Array.isArray(a.params.ownActions)
@@ -79,8 +91,7 @@ export function actionTextValues(
   a: Pick<AgentAction, "kind" | "target" | "params">,
   t: TFunction,
   viewerUserId?: string,
-  /** Says a routine's rule in the person's language (the web's sentence); without it, no schedule. */
-  options: { schedule?: (rule: ApiRule) => string } = {},
+  options: ReceiptWords = {},
 ): Record<string, string> {
   const p = a.params;
   const fields = Array.isArray(p.fields) ? p.fields : [];
@@ -136,6 +147,13 @@ export function actionTextValues(
     case "memory.forgotten":
       return { text: str(p.text) };
     case "routine.created": {
+      // One action set for its time ("Scheduled for today 18:30: …"), not work that repeats.
+      if (isScheduled(a))
+        return {
+          name: str(p.name) || title,
+          when: options.when?.(str(p.scheduledFor)) ?? "",
+          context: "scheduled",
+        };
       // When it runs, from its rule in the person's language; the server's `schedule` is English, never shown.
       const rule = ruleOf(p.rule);
       const schedule = rule && options.schedule ? options.schedule(rule) : "";
@@ -332,10 +350,10 @@ const BLENDS: Partial<Record<AgentActionKind, Blend>> = {
 };
 
 /**
- * A sentence that says what changed (a status, a priority, paused or resumed): a
+ * A sentence that says what changed (a status, a priority, paused or resumed, set for its time): a
  * row of several would drop it, so each such change keeps its row.
  */
-const SAYS_WHAT = new Set(["status", "priority", "paused", "resumed"]);
+const SAYS_WHAT = new Set(["status", "priority", "paused", "resumed", "scheduled"]);
 /** Fields whose words are one routine's ("o que pode fazer sozinha", "quando posta"): never said of several. */
 const OWN_FIELDS = new Set(["access", "report"]);
 
@@ -453,7 +471,7 @@ export function receiptPieces(
   row: ReceiptRow,
   t: TFunction,
   viewerUserId?: string,
-  options: { schedule?: (rule: ApiRule) => string } = {},
+  options: ReceiptWords = {},
 ): ReceiptPiece[] {
   const [first] = row.actions;
   if (!first) return [];
@@ -517,7 +535,7 @@ export function receiptLines(
   row: ReceiptRow,
   t: TFunction,
   viewerUserId?: string,
-  options: { schedule?: (rule: ApiRule) => string } = {},
+  options: ReceiptWords = {},
 ): { action: AgentAction; text: string; files: string | null }[] {
   return row.actions.map((a) => {
     const text = receiptPieces({ actions: [a], refs: null }, t, viewerUserId, options)

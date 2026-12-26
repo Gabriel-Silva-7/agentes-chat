@@ -598,7 +598,11 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
               return { id: task(), deleted: true };
             }
             case "comment":
-              return out(await commentIssue(issues, person, p.orgId, task(), needArgs(args, a, "text").text));
+              return out(
+                await commentIssue(issues, person, p.orgId, task(), needArgs(args, a, "text").text, {
+                  untyped: !p.scopes.includes("manage"),
+                }),
+              );
             case "open_conversation":
               return out(await openTaskConversation(deps.db, person, p.orgId, task()));
             case "ask_agent": {

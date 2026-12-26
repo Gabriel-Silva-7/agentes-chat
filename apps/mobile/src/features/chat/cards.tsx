@@ -4,6 +4,7 @@ import {
   type FileConversation,
   sendHelpers,
   type ThreadInfo,
+  UNTYPED,
   useApi,
   useApprovals,
   useChatApprovalCard,
@@ -719,7 +720,7 @@ function AskForMe({ items }: { items: Approval[] }) {
       size="sm"
       label={t("approval.askForMe")}
       disabled={post.isPending || post.isSuccess}
-      onPress={() => sendHelpers(post).send(body, a.threadId)}
+      onPress={() => sendHelpers(post).send(body, a.threadId, UNTYPED)}
     />
   );
 }

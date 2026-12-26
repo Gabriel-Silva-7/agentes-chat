@@ -9,7 +9,12 @@ import {
 import { asOfNow } from "@agenteschat/client/lib/approval-card";
 import { approvalWords } from "@agenteschat/client/lib/approval-origin";
 import { approvalChange } from "@agenteschat/client/lib/approval-review";
-import { alwaysRoutineName, approvalWaitsFor, approveAlwaysWords } from "@agenteschat/client/lib/approval-words";
+import {
+  alwaysRoutineName,
+  approvalPostFiles,
+  approvalWaitsFor,
+  approveAlwaysWords,
+} from "@agenteschat/client/lib/approval-words";
 import { capitalize, nextLabel, whenAt } from "@agenteschat/client/lib/format";
 import { plainLine } from "@agenteschat/client/lib/markdown";
 import { sentText, visibleText } from "@agenteschat/client/lib/text";
@@ -70,6 +75,7 @@ import {
   hasApprovalPreview,
   MayHoldInside,
   PlainWords,
+  PostFilesPreview,
   promptRefusal,
   refusalHelp,
   useApprovalWhere,
@@ -480,15 +486,17 @@ function Quoted({ head, at, children: text }: { head: string; at: string; childr
 function WholeValues({ approval: a }: { approval: Approval }) {
   const { t } = useTranslation();
   const nameOf = useConnectorNamer(a);
-  return approvalTable(a, Number.POSITIVE_INFINITY, nameOf, true).map(({ label, value }, i) => (
-    // biome-ignore lint/suspicious/noArrayIndexKey: two values may share a label, and their order is the request's
-    <View key={i} style={styles.values}>
-      <Text variant="footnote" tone="muted">
-        {label ?? t("mobile.approval.sheet.service")}
-      </Text>
-      <PlainWords text={value || t("agentPage.empty")} />
-    </View>
-  ));
+  return approvalTable(a, Number.POSITIVE_INFINITY, nameOf, true, t("issues.files.title")).map(
+    ({ label, value }, i) => (
+      // biome-ignore lint/suspicious/noArrayIndexKey: two values may share a label, and their order is the request's
+      <View key={i} style={styles.values}>
+        <Text variant="footnote" tone="muted">
+          {label ?? t("mobile.approval.sheet.service")}
+        </Text>
+        <PlainWords text={value || t("agentPage.empty")} />
+      </View>
+    ),
+  );
 }
 
 /**
@@ -510,7 +518,13 @@ function Change({ approval: a, children }: { approval: Approval; children: (whol
       </>
     );
   const change = approvalChange(a);
-  const shown = change ? (
+  const files = approvalPostFiles(a);
+  const shown = files ? (
+    <View style={styles.whole}>
+      <PostFilesPreview files={files} />
+      {change ? <ApprovalChangePreview change={change} /> : null}
+    </View>
+  ) : change ? (
     <ApprovalChangePreview change={change} />
   ) : hasApprovalPreview(a) ? (
     <ApprovalPreview approval={a} />

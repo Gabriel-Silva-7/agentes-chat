@@ -1407,6 +1407,8 @@ export interface ApiClient {
         forward?: string;
         /** Coding sessions of mine `body` names as `#handle`. The server stores the ones it links in `meta.codingRefs`. */
         codingRefs?: { handle: string; connectionId: string; sessionId: string }[];
+        /** An app or an agent worded `body`, even in part, and I sent it with a button (`UNTYPED`). */
+        untyped?: true;
       },
     ): Promise<Message>;
     /** Changes the words of a message I wrote. 409 `message.not_editable`: a voice message, a card's answer… */

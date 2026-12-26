@@ -4243,6 +4243,7 @@
     "risky": {
       "title": "Nur Riskantes",
       "text": "Fragt vor dem Senden, Bezahlen oder endgültigen Löschen.",
+      "textAsked": "Fragt vor dem Senden, Bezahlen oder endgültigen Löschen. Beiträge, um die du gebeten hast, gehen ohne erneute Nachfrage raus.",
       "when": "Nur Riskantes"
     },
     "never": {
@@ -4844,6 +4845,7 @@
     "routine": {
       "created": "Routine <b>{{name}}</b> erstellt · {{schedule}}",
       "created_bare": "Routine <b>{{name}}</b> erstellt",
+      "created_scheduled": "Geplant für {{when}}: <b>{{name}}</b>",
       "ownActions": "Macht selbst, ohne zu fragen: {{actions}}",
       "updated": "{{fields}} der Routine <b>{{name}}</b> geändert",
       "updated_paused": "Routine <b>{{name}}</b> pausiert",
@@ -6346,6 +6348,7 @@
       "trashNamed": "{{target}} in den Papierkorb verschieben",
       "trashFolderNamed": "Ordner {{target}} in den Papierkorb verschieben",
       "restoreNamed": "{{target}} aus dem Papierkorb wiederherstellen",
+      "postInstagram": "Auf Instagram posten",
       "vault_make_password": "Ein Passwort erstellen",
       "answer_with_plan": "{{person}} mit dem Abo von {{owner}} antworten",
       "answer_with_plan_routine": "Routine „{{routine}}“ für {{person}} mit dem Abo von {{owner}} ausführen",

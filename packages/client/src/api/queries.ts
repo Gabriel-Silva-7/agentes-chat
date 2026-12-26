@@ -647,6 +647,9 @@ export const useAuthConfig = () => useQuery(authConfigQuery(useApi()));
 /** The largest file this server takes, in bytes (ADR 0328); 256 MB until it says, and for one too old to say. */
 export const useMaxFileBytes = () => useAuthConfig().data?.maxFileBytes ?? MAX_UPLOAD_BYTES;
 
+/** Whether what a person asked for may go out without a card (`approvalsLevelText`); no until the server says. */
+export const useAskedMeansApproved = () => useAuthConfig().data?.askedMeansApproved === true;
+
 /** Who I am to the support chat (`AuthConfig.supportChat`), read once per session: it only changes with who I am. */
 export function useSupportChatIdentity() {
   const api = useApi();
@@ -2805,11 +2808,11 @@ export function useSendDm(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ body, ...target }: DmTarget & { body: string }) => {
+    mutationFn: async ({ body, untyped, ...target }: DmTarget & { body: string; untyped?: true }) => {
       const { channelId } = await api.dms.open(orgId, target);
       // A failure of the server's own goes again by itself, with the same `clientId`: written once.
       const clientId = newClientId();
-      return withServerTries(() => api.chat.post(orgId, channelId, { body, clientId }));
+      return withServerTries(() => api.chat.post(orgId, channelId, { body, clientId, ...(untyped && UNTYPED) }));
     },
     onSuccess: (message) => {
       cacheMessage(qc, orgId, message);
@@ -2863,7 +2866,13 @@ export function useAskUndo(orgId: string) {
     mutationFn: ({ message, body }: { message: Message; body: string }) => {
       const clientId = newClientId();
       return withServerTries(() =>
-        api.chat.post(orgId, message.channelId, { body, clientId, threadId: message.threadId, replyTo: message.id }),
+        api.chat.post(orgId, message.channelId, {
+          body,
+          clientId,
+          threadId: message.threadId,
+          replyTo: message.id,
+          ...UNTYPED,
+        }),
       );
     },
     onSuccess: (message) => cacheMessage(qc, orgId, message),
@@ -3482,6 +3491,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
     ...(attachments.length > 0 ? { attachments } : {}),
     ...(threadId && meta?.[OPEN_THREAD] === true ? { openThread: true } : {}),
     ...(askOnce?.length ? { askOnce } : {}),
+    ...(meta?.untyped === true ? UNTYPED : {}),
     ...(steer ? { steer } : {}),
     ...(media ? { media: postedMedia(media) } : {}),
     ...(quotes.length > 0 ? { quotes } : {}),
@@ -3832,6 +3842,9 @@ export const OPEN_THREAD = "openThread";
 
 /** Client-only key on a message's optimistic meta: the ids of the agents "Ask once" was pressed for (`chat.post`). */
 export const ASK_ONCE = "askOnce";
+
+/** The meta of a message a button sends in words an app or an agent wrote: a ready answer, a request (`chat.post`). */
+export const UNTYPED = { untyped: true } as const;
 
 /**
  * A message to post. `meta` is the optimistic copy's (`replyTo`, `artifacts`, `media`): only the quoted

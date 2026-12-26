@@ -51,6 +51,14 @@ describe("Aprovações on an agent's page", () => {
     expect(screen().queryByRole("region", { name: "Alterações não salvas" })).toBeNull();
   });
 
+  test("where posts asked for go out without a card, the level says so", async () => {
+    await go(seedState({ authConfig: { askedMeansApproved: true } }));
+    await click(line());
+    expect(screen().getByRole("radio", { name: /^Só o arriscado/ }).textContent).toBe(
+      "Só o arriscadoPergunta antes de enviar, pagar ou apagar de vez. Posts que você pediu saem sem perguntar de novo.",
+    );
+  });
+
   test("the saved level shows on the line and is the one chosen in the dialog", async () => {
     const state = seedState();
     const ada = state.agents.find((a) => a.id === ADA_ID);

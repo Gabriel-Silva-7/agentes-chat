@@ -4401,6 +4401,7 @@
     "risky": {
       "title": "Solo ciò che è rischioso",
       "text": "Chiede prima di inviare, pagare o eliminare definitivamente.",
+      "textAsked": "Chiede prima di inviare, pagare o eliminare definitivamente. I post che hai chiesto escono senza richiedere conferma.",
       "when": "Solo ciò che è rischioso"
     },
     "never": {
@@ -5015,6 +5016,7 @@
     "routine": {
       "created": "Ho creato la routine <b>{{name}}</b> · {{schedule}}",
       "created_bare": "Ho creato la routine <b>{{name}}</b>",
+      "created_scheduled": "Programmato per {{when}}: <b>{{name}}</b>",
       "ownActions": "Fa da sola, senza chiedere: {{actions}}",
       "updated": "Ho cambiato {{fields}} della routine <b>{{name}}</b>",
       "updated_paused": "Ho messo in pausa la routine <b>{{name}}</b>",
@@ -6543,6 +6545,7 @@
       "trashNamed": "Sposta {{target}} nel cestino",
       "trashFolderNamed": "Sposta la cartella {{target}} nel cestino",
       "restoreNamed": "Ripristina {{target}} dal cestino",
+      "postInstagram": "Pubblicare su Instagram",
       "vault_make_password": "Crea una password",
       "answer_with_plan": "Rispondere a {{person}} con il piano di {{owner}}",
       "answer_with_plan_routine": "Eseguire la routine «{{routine}}» per {{person}} con il piano di {{owner}}",

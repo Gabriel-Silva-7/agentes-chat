@@ -361,6 +361,12 @@ export function upcomingAt(t: TFunction, locale: string, iso: string, now = new 
   return formatShortDate(locale, iso, false, timeZone);
 }
 
+/** When something is set for, whether it is still coming or went by: "today 18:30", "tomorrow 09:00", else its day. */
+export function setFor(t: TFunction, locale: string, iso: string, now = new Date()) {
+  const days = -daysBetween(iso, now);
+  return days === 0 || days === 1 ? upcomingAt(t, locale, iso, now) : nextLabel(locale, iso);
+}
+
 /** Time left: "24 h", "5 dias", "45 min", to the nearest unit shown, so a fresh day reads "24 h" (at least 1 min). */
 export function timeLeft(t: TFunction, iso: string, now = new Date()) {
   const ms = new Date(iso).getTime() - now.getTime();

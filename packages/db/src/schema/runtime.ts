@@ -791,6 +791,12 @@ export const approvals = pgTable(
     routineId: uuid(),
     runAt: timestamp({ withTimezone: true }),
     /**
+     * Why nobody was asked about an action set ahead (ADR 0338), so its run lets it out only while that still holds:
+     * `never` (the agent never asks), `order` (the person's own words asked for the post), `rule` (a saved "Aprovar
+     * sempre") or `free` (a call of it opens no card). Null: a person decides it, or `never` in a row from before this.
+     */
+    unaskedFor: text().$type<"never" | "order" | "rule" | "free">(),
+    /**
      * Asked with `request_approval` (ADR 0126): who decides it, snapshot when it was asked. Null: the agent's owner
      * and whoever may approve actions, as for any other approval.
      */

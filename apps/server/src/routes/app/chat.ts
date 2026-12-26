@@ -825,6 +825,10 @@ export function chatRoutes(deps: AppDeps) {
               .max(64)
               .optional()
               .openapi({ description: "Your id for the optimistic copy; echoed back on the message and its event." }),
+            untyped: z.boolean().optional().openapi({
+              description:
+                "The person sent `body` with a button: an app or an agent worded it (a ready answer, a request the button makes), even in part. Stored as `meta.untyped`. The agents answer it as any message, and it never counts as the person's own words where only those can let something go out without asking (ADR 0338).",
+            }),
           }),
         ),
       },
@@ -841,7 +845,7 @@ export function chatRoutes(deps: AppDeps) {
       const limit = await adapters.rateLimiter.consume(`post:${user.id}`, { limit: 30, windowMs: 10_000 });
       if (!limit.allowed) return apiError(c, 429, "rate_limited", "Slow down");
       const started = performance.now();
-      const { codingRefs, ...input } = c.req.valid("json");
+      const { codingRefs, untyped, ...input } = c.req.valid("json");
       let message: MessageView;
       try {
         const shown = codingRefs?.length
@@ -859,7 +863,11 @@ export function chatRoutes(deps: AppDeps) {
           user.id,
           orgId,
           channelId,
-          { ...input, origin: "app", ...(Object.keys(shown).length > 0 && { meta: { codingRefs: shown } }) },
+          {
+            ...input,
+            origin: "app",
+            meta: { ...(Object.keys(shown).length > 0 && { codingRefs: shown }), ...(untyped && { untyped }) },
+          },
         );
       } catch (error) {
         // A GIF or sticker that can't go (ADR 0091): the request was fine, what it names can't be sent.

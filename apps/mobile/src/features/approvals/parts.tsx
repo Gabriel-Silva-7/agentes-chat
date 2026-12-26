@@ -432,6 +432,19 @@ export function ApprovalChangePreview({ change }: { change: { kind: ApprovalChan
   );
 }
 
+/** The names of the files a post makes public (`approvalPostFiles`), over its text. */
+export function PostFilesPreview({ files }: { files: string }) {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.change}>
+      <Text variant="caption" tone="faint" style={styles.medium}>
+        {t("issues.files.title")}
+      </Text>
+      <Text variant="small">{files}</Text>
+    </View>
+  );
+}
+
 /**
  * What an approval will do, drawn on its card (its preview): an email as it goes, its subject in bold, to whom under
  * it, then its text. Only an email: an action's values stay on its line (their names are the tool's own, often
@@ -625,7 +638,7 @@ export function ApprovalDetails({
   const { t } = useTranslation();
   const c = useColors();
   const nameOf = useConnectorNamer(a);
-  const rows = approvalTable(a, max, nameOf, long);
+  const rows = approvalTable(a, max, nameOf, long, t("issues.files.title"));
   if (rows.length === 0) return null;
   return (
     // Stacked it opens inside a request card: flat on it, divided by hairlines (never a plate in a card).

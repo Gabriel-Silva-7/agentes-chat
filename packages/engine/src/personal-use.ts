@@ -71,7 +71,7 @@ async function ownerOnlyUse(ctx: RunRef): Promise<{ person: string | null; joine
  * Whether someone else's words reached a run of the chain `runId` is the end of (an agent passing an ask on to another
  * carries it): written into one of its runs, or an answer to a question one of them asked.
  */
-async function othersSpoke(db: Database, orgId: string, personId: string, runId: string) {
+export async function othersSpoke(db: Database, orgId: string, personId: string, runId: string) {
   const runIds = (await runChain(db, orgId, runId))?.runIds ?? [runId];
   if (await steeredByOthers(db, orgId, personId, runIds)) return true;
   const [answered] = await db

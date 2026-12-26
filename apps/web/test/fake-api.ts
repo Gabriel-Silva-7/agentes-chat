@@ -4947,6 +4947,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           if (passed.meta?.media) meta.media = structuredClone(passed.meta.media);
         }
         if (input.attachments?.length) meta.artifacts = input.attachments.map((a) => ({ id: a, version: 1 }));
+        if (input.untyped) meta.untyped = true;
         // Like the server (ADR 0091): a GIF looked up again (its size and title are the provider's), a sticker as sent.
         const media = input.media;
         if (media?.kind === "gif") {

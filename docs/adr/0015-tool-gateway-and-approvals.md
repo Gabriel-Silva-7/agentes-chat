@@ -1,6 +1,6 @@
 # 0015. Tool Gateway, scopes and approvals; runs as resumable tool loops
 
-- Status: Accepted. Amended 2026-10-30: approvals a call asks for by saying why (`whyAsks`). Addenda 2026-10-31: the step limit ends with Continuar; the cap becomes a backstop and runs that go in circles stop; approved ahead (`schedule_action`). Addendum 2026-12-11: a run still getting somewhere goes on by itself at the cap, twice. Addendum 2026-12-20: no step limit; a run goes on while it makes progress, and one found stuck ends with a plain line (replaces the 2026-10-31 step-limit and backstop addenda's cap, and the 2026-12-11 addendum)
+- Status: Accepted. Amended 2026-10-30: approvals a call asks for by saying why (`whyAsks`). Addenda 2026-10-31: the step limit ends with Continuar; the cap becomes a backstop and runs that go in circles stop; approved ahead (`schedule_action`). Addendum 2026-12-11: a run still getting somewhere goes on by itself at the cap, twice. Addendum 2026-12-20: no step limit; a run goes on while it makes progress, and one found stuck ends with a plain line (replaces the 2026-10-31 step-limit and backstop addenda's cap, and the 2026-12-11 addendum). Amended 2026-12-25 by ADR 0338: with `ASKED_MEANS_APPROVED` on, a post the person already asked for needs no card, nor does setting it for later
 - Date: 2026-10-14
 - Extends 0008.
 

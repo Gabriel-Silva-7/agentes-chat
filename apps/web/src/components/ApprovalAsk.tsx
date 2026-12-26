@@ -3,6 +3,7 @@ import {
   type Approval,
   type Member,
   sendHelpers,
+  UNTYPED,
   useAgents,
   useApprovals,
   useApprovalsDeciding,
@@ -41,6 +42,7 @@ import {
   approvalLetterKeys,
   approvalLetterTo,
   approvalOwnerOf,
+  approvalPostFiles,
   approvalTitle,
   approvalWaitsFor,
   asksAnotherAsker,
@@ -188,6 +190,22 @@ function titleLine(approval: Approval, title: string): ReactNode {
   ));
 }
 
+/** A post on its card's face: the names of the files it makes public, then its text. Nothing for any other request. */
+function PostOnCard({ approval, change }: { approval: Approval; change: ReturnType<typeof approvalChange> }) {
+  const { t } = useTranslation();
+  const files = approvalPostFiles(approval);
+  if (!files) return null;
+  return (
+    <div className="rq-post">
+      <div className="rq-change">
+        <span className="rq-change__label">{t("issues.files.title")}</span>
+        <p>{files}</p>
+      </div>
+      {change && <ApprovalChange change={change} />}
+    </div>
+  );
+}
+
 /** The text a request will write, as the conversation draws it, under what it is ("New description"). */
 export function ApprovalChange({ change }: { change: NonNullable<ReturnType<typeof approvalChange>> }) {
   const { t } = useTranslation();
@@ -315,6 +333,7 @@ export function ApprovalAsk({
         <>
           {/* What leaves is named before the buttons; opened, the details' letter has it. */}
           {!open && <EmailFiles files={approval.email?.files} />}
+          {!open && <PostOnCard approval={approval} change={glance.change} />}
           <AheadLine approval={approval} className="ap-ask__ahead" />
         </>
       }
@@ -858,7 +877,7 @@ export function AskAgentButton({
       disabled={post.isPending || post.isSuccess}
       onClick={(e) => {
         e.stopPropagation();
-        sendHelpers(post).send(body, request.threadId);
+        sendHelpers(post).send(body, request.threadId, UNTYPED);
       }}
     >
       {children}
@@ -990,6 +1009,7 @@ function GroupItem({
         </span>
       </div>
       {!open && <EmailFiles files={approval.email?.files} />}
+      {!open && <PostOnCard approval={approval} change={glance.change} />}
       <RequestMore open={open} onClick={() => setOpen(!open)}>
         {t(open ? "approval.hideDetails" : "approval.seeDetails")}
       </RequestMore>

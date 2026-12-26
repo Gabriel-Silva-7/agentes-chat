@@ -858,7 +858,10 @@ async function requireOrigin(db: Database, userId: string, orgId: string, from: 
  * request waits for it (`codeAgentSql` reads only a ready session) and goes to the agent once it is ready.
  */
 export async function createCodeSession(
-  deps: CodeSessionDeps & { postRequest: (channelId: string, rootId: string, text: string) => Promise<unknown> },
+  deps: CodeSessionDeps & {
+    /** `meta`: as `postPersonMessage`'s. */
+    postRequest: (channelId: string, rootId: string, text: string, meta?: Record<string, unknown>) => Promise<unknown>;
+  },
   userId: string,
   orgId: string,
   input: CreateCodeSessionInput,

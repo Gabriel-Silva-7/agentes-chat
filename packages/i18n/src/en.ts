@@ -4892,6 +4892,8 @@ export const en = {
     risky: {
       title: "Only what is risky",
       text: "Asks before sending, paying or deleting for good.",
+      /** With `askedMeansApproved` on (`approvalsLevelText`). */
+      textAsked: "Asks before sending, paying or deleting for good. Posts you asked for go out without asking again.",
       when: "Only what is risky",
     },
     never: {
@@ -5611,6 +5613,8 @@ export const en = {
     routine: {
       created: "Created the routine <b>{{name}}</b> · {{schedule}}",
       created_bare: "Created the routine <b>{{name}}</b>",
+      /** One action (a post) set for its time. {{when}}: "today 18:30", "tomorrow 09:00", "Fri 15 Jan, 10:00". */
+      created_scheduled: "Scheduled for {{when}}: <b>{{name}}</b>",
       /** Under a created routine's receipt: the connected-app actions its runs do without asking (tool names). */
       ownActions: "Does on its own, without asking: {{actions}}",
       updated: "Changed {{fields}} of the routine <b>{{name}}</b>",
@@ -7291,6 +7295,8 @@ export const en = {
       trashNamed: "Move {{target}} to the trash",
       trashFolderNamed: "Move the folder {{target}} to the trash",
       restoreNamed: "Restore {{target}} from the trash",
+      /** A post waiting for its yes. Also said after "Ada wants to …". */
+      postInstagram: "Post to Instagram",
       vault_make_password: "Make a password",
       /** A plan ask (`answer_with_plan`): the agent's plan doesn't answer `person` yet; `owner`: the plan's owner. */
       answer_with_plan: "Answer {{person}} with {{owner}}'s plan",

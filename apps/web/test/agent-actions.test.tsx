@@ -255,6 +255,22 @@ describe("receipts under the agent's reply", () => {
     expect(receipts().textContent).toContain("Desfeito por você");
   });
 
+  test("a post set for its time says when, and one press of Desfazer takes it back", async () => {
+    const at = new Date(Date.now() + 60_000).toISOString();
+    const set = action({
+      kind: "routine.created",
+      target: { type: "routine", id: "rt-1", title: "Foto da padaria" },
+      params: { name: "Foto da padaria", active: true, scheduledFor: at },
+      undoableUntil: at,
+    });
+    const { state } = await open(withActions([set]));
+    expect(receipts().querySelector(".ag-rc__sentence")?.textContent).toMatch(
+      /^Agendado para (hoje|amanhã) \d\d:\d\d: Foto da padaria$/,
+    );
+    await click(within(receipts()).getByRole("button", { name: "Desfazer" }));
+    expect(state.calls.find((c) => c.method === "actions.undo")?.args).toEqual([ORG_ID, "act-1"]);
+  });
+
   test("who may not undo a routine's end, or came too late, reads it with nothing to press", async () => {
     const late = ended({ id: "act-late", undoableUntil: inMs(-1_000) });
     await open(

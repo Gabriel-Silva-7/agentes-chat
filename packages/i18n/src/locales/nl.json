@@ -4241,6 +4241,7 @@
     "risky": {
       "title": "Alleen wat riskant is",
       "text": "Vraagt voor verzenden, betalen of definitief verwijderen.",
+      "textAsked": "Vraagt voor verzenden, betalen of definitief verwijderen. Posts waar je om vroeg gaan eruit zonder het opnieuw te vragen.",
       "when": "Alleen wat riskant is"
     },
     "never": {
@@ -4840,6 +4841,7 @@
     "routine": {
       "created": "Routine <b>{{name}}</b> aangemaakt · {{schedule}}",
       "created_bare": "Routine <b>{{name}}</b> aangemaakt",
+      "created_scheduled": "Gepland voor {{when}}: <b>{{name}}</b>",
       "ownActions": "Doet zelf, zonder te vragen: {{actions}}",
       "updated": "{{fields}} van routine <b>{{name}}</b> gewijzigd",
       "updated_paused": "Routine <b>{{name}}</b> gepauzeerd",
@@ -6342,6 +6344,7 @@
       "trashNamed": "{{target}} naar de prullenbak verplaatsen",
       "trashFolderNamed": "De map {{target}} naar de prullenbak verplaatsen",
       "restoreNamed": "{{target}} uit de prullenbak terugzetten",
+      "postInstagram": "Op Instagram posten",
       "vault_make_password": "Een wachtwoord maken",
       "answer_with_plan": "{{person}} antwoorden met het abonnement van {{owner}}",
       "answer_with_plan_routine": "Routine “{{routine}}” voor {{person}} uitvoeren met het abonnement van {{owner}}",

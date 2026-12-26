@@ -50,6 +50,7 @@
     "eval:catchup": "bun --env-file=.env packages/engine/eval/catch-up.ts",
     "eval:router": "bun --env-file=.env packages/engine/eval/router.ts",
     "eval:steer": "bun --env-file=.env packages/engine/eval/steer-triage.ts",
+    "eval:asked-to-post": "bun --env-file=.env packages/engine/eval/asked-to-post.ts",
     "eval:ask-kinds": "bun --env-file=.env packages/engine/eval/ask-kinds.ts",
     "eval:turns": "bun --env-file=.env packages/engine/eval/turns-real.ts",
     "eval:conversation": "bun --env-file=.env packages/engine/eval/conversation.ts",

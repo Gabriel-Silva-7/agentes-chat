@@ -4387,6 +4387,7 @@
     "risky": {
       "title": "Solo lo arriesgado",
       "text": "Pregunta antes de enviar, pagar o borrar para siempre.",
+      "textAsked": "Pregunta antes de enviar, pagar o borrar para siempre. Las publicaciones que pediste salen sin volver a preguntar.",
       "when": "Solo lo arriesgado"
     },
     "never": {
@@ -5002,6 +5003,7 @@
     "routine": {
       "created": "Creé la rutina <b>{{name}}</b> · {{schedule}}",
       "created_bare": "Creé la rutina <b>{{name}}</b>",
+      "created_scheduled": "Programado para {{when}}: <b>{{name}}</b>",
       "ownActions": "Hace por su cuenta, sin preguntar: {{actions}}",
       "updated": "Cambié {{fields}} de la rutina <b>{{name}}</b>",
       "updated_paused": "Pausé la rutina <b>{{name}}</b>",
@@ -6530,6 +6532,7 @@
       "trashNamed": "Mover {{target}} a la papelera",
       "trashFolderNamed": "Mover la carpeta {{target}} a la papelera",
       "restoreNamed": "Restaurar {{target}} de la papelera",
+      "postInstagram": "Publicar en Instagram",
       "vault_make_password": "Crear una contraseña",
       "answer_with_plan": "Responder a {{person}} con el plan de {{owner}}",
       "answer_with_plan_routine": "Ejecutar la rutina «{{routine}}» para {{person}} con el plan de {{owner}}",

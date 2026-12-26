@@ -1715,10 +1715,16 @@ export async function actOnTeamWeek(
       done.routineId = routine.id;
     } else if (row.kind === "unanswered" || row.kind === "quality") {
       if (!text) throw new ValidationError("Say what to ask");
-      await postPersonMessage({ db, pubsub: deps.pubsub }, actorId, orgId, message.channelId, { body: text });
+      await postPersonMessage({ db, pubsub: deps.pubsub }, actorId, orgId, message.channelId, {
+        body: text,
+        // Its card wrote it; the person may have changed it.
+        meta: { untyped: true },
+      });
     } else if (row.kind === "stalled") {
       if (!text) throw new ValidationError("Say what to tell its agent");
-      await commentIssue({ db, pubsub: deps.pubsub }, { type: "person", userId: actorId }, orgId, row.issueId, text);
+      await commentIssue({ db, pubsub: deps.pubsub }, { type: "person", userId: actorId }, orgId, row.issueId, text, {
+        untyped: true,
+      });
     } else if (row.kind === "howto") {
       // The person vouches for it (ADR 0167): trusted and verified, the day's pass makes it the agent's skill.
       await editContextItem(db, actorId, orgId, row.itemId, { confirmed: true });

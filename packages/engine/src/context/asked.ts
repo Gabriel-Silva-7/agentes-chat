@@ -185,6 +185,8 @@ export async function typedFor(ctx: Ctx, person: string): Promise<Said | null> {
         inArray(agentQuestions.runId, runIds),
         eq(agentQuestions.status, "answered"),
         eq(agentQuestions.answeredByUserId, person),
+        // Where they are, shared from its card, is for the agent alone (ADR 0277).
+        eq(agentQuestions.kind, "question"),
       ),
     );
   // The agent wrote the questions: they only tell what an answer refers to, so an address in one is not the person's.

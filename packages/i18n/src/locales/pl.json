@@ -4554,6 +4554,7 @@
     "risky": {
       "title": "Tylko to, co ryzykowne",
       "text": "Pyta przed wysłaniem, płatnością lub trwałym usunięciem.",
+      "textAsked": "Pyta przed wysłaniem, płatnością lub trwałym usunięciem. Posty, o które prosisz, publikuje bez ponownego pytania.",
       "when": "Tylko to, co ryzykowne"
     },
     "never": {
@@ -5182,6 +5183,7 @@
     "routine": {
       "created": "Utworzono rutynę <b>{{name}}</b> · {{schedule}}",
       "created_bare": "Utworzono rutynę <b>{{name}}</b>",
+      "created_scheduled": "Zaplanowano na {{when}}: <b>{{name}}</b>",
       "ownActions": "Robi sama, bez pytania: {{actions}}",
       "updated": "Zmieniono {{fields}} w rutynie <b>{{name}}</b>",
       "updated_paused": "Wstrzymano rutynę <b>{{name}}</b>",
@@ -6778,6 +6780,7 @@
       "trashNamed": "Przenieś {{target}} do kosza",
       "trashFolderNamed": "Przenieś folder {{target}} do kosza",
       "restoreNamed": "Przywróć {{target}} z kosza",
+      "postInstagram": "Opublikuj na Instagramie",
       "vault_make_password": "Utwórz hasło",
       "answer_with_plan": "Odpowiedz {{person}} z planem należącym do {{owner}}",
       "answer_with_plan_routine": "Uruchom rutynę „{{routine}}” dla {{person}} z planem należącym do {{owner}}",

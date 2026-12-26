@@ -4061,6 +4061,7 @@
     "risky": {
       "title": "リスクのあるものだけ",
       "text": "送信、支払い、完全な削除の前に確認します。",
+      "textAsked": "送信、支払い、完全な削除の前に確認します。頼まれた投稿は、もう一度確認せずに公開します。",
       "when": "リスクのあるものだけ"
     },
     "never": {
@@ -4646,6 +4647,7 @@
     "routine": {
       "created": "ルーティン<b>{{name}}</b>を作成しました · {{schedule}}",
       "created_bare": "ルーティン<b>{{name}}</b>を作成しました",
+      "created_scheduled": "{{when}}に予約しました：<b>{{name}}</b>",
       "ownActions": "確認なしで自動実行: {{actions}}",
       "updated": "ルーティン<b>{{name}}</b>の{{fields}}を変更しました",
       "updated_paused": "ルーティン<b>{{name}}</b>を一時停止しました",
@@ -6100,6 +6102,7 @@
       "trashNamed": "{{target}}をゴミ箱に移動",
       "trashFolderNamed": "フォルダー「{{target}}」をゴミ箱に移動",
       "restoreNamed": "{{target}}をゴミ箱から復元",
+      "postInstagram": "Instagramに投稿",
       "vault_make_password": "パスワードを作成",
       "answer_with_plan": "{{owner}}さんのプランで{{person}}さんに返信",
       "answer_with_plan_routine": "{{owner}}さんのプランで{{person}}さんのルーティン「{{routine}}」を実行",

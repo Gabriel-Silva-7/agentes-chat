@@ -4392,6 +4392,7 @@
     "risky": {
       "title": "Seulement ce qui est risqué",
       "text": "Demande avant d’envoyer, de payer ou de supprimer définitivement.",
+      "textAsked": "Demande avant d’envoyer, de payer ou de supprimer définitivement. Les publications que vous avez demandées partent sans redemander.",
       "when": "Seulement ce qui est risqué"
     },
     "never": {
@@ -5007,6 +5008,7 @@
     "routine": {
       "created": "A créé la routine <b>{{name}}</b> · {{schedule}}",
       "created_bare": "A créé la routine <b>{{name}}</b>",
+      "created_scheduled": "Programmé pour {{when}} : <b>{{name}}</b>",
       "ownActions": "Fait seule, sans demander : {{actions}}",
       "updated": "A modifié {{fields}} de la routine <b>{{name}}</b>",
       "updated_paused": "A mis en pause la routine <b>{{name}}</b>",
@@ -6536,6 +6538,7 @@
       "trashNamed": "Mettre {{target}} à la corbeille",
       "trashFolderNamed": "Mettre le dossier {{target}} à la corbeille",
       "restoreNamed": "Restaurer {{target}} depuis la corbeille",
+      "postInstagram": "Publier sur Instagram",
       "vault_make_password": "Créer un mot de passe",
       "answer_with_plan": "Répondre à {{person}} avec le forfait de {{owner}}",
       "answer_with_plan_routine": "Lancer la routine « {{routine}} » pour {{person}} avec le forfait de {{owner}}",

@@ -10338,6 +10338,9 @@
   "approvalsLevel.risky.text": {
     "value": "Asks before sending, paying or deleting for good."
   },
+  "approvalsLevel.risky.textAsked": {
+    "value": "Asks before sending, paying or deleting for good. Posts you asked for go out without asking again."
+  },
   "approvalsLevel.risky.when": {
     "value": "Only what is risky"
   },
@@ -11795,6 +11798,9 @@
   },
   "agentActions.routine.created_bare": {
     "value": "Created the routine <b>{{name}}</b>"
+  },
+  "agentActions.routine.created_scheduled": {
+    "value": "Scheduled for {{when}}: <b>{{name}}</b>"
   },
   "agentActions.routine.ownActions": {
     "value": "Does on its own, without asking: {{actions}}"
@@ -15562,6 +15568,9 @@
   },
   "approval.titles.restoreNamed": {
     "value": "Restore {{target}} from the trash"
+  },
+  "approval.titles.postInstagram": {
+    "value": "Post to Instagram"
   },
   "approval.titles.vault_make_password": {
     "value": "Make a password"

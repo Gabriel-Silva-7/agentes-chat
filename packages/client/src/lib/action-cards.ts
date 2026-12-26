@@ -5,6 +5,7 @@ import {
   type AgentDraft,
   type AgentProposalCard,
   type AiStatus,
+  type ApprovalsLevel,
   type AudienceMode,
   type CalendarProposal,
   type CardDelegate,
@@ -24,6 +25,7 @@ import type { Level } from "./access-levels";
 import { alwaysKindOfWords, workspaceActionContext, workspaceActionWords } from "./actions";
 import { type AppPage, isAppPage } from "./app-pages";
 import { approveAlwaysHint } from "./approval-words";
+import { approvalsLevelText } from "./approvals-level";
 import { type ConnectedItem, connectionActs } from "./connected";
 import { isHttpsUrl, serverCovers } from "./custom-tools";
 import { formatUsd, joinNames } from "./format";
@@ -971,7 +973,13 @@ export const actionCardWords = (card: WorkspaceActionCard, t: TFunction): Record
  * the sentence says it all. An invite card's lines are each their own (a line break between them), its roles a
  * sentence ("Com os cargos Vendas e Suporte.").
  */
-export function actionCardDetail(card: WorkspaceActionCard, t: TFunction, locale = "en"): string {
+export function actionCardDetail(
+  card: WorkspaceActionCard,
+  t: TFunction,
+  locale = "en",
+  /** As `approvalsLevelText`'s. */
+  asked = false,
+): string {
   const input = card.params.input;
   const keys = (v: unknown) => (Array.isArray(v) ? v.filter((k): k is string => typeof k === "string") : []);
   const short = (k: string) => t(`permissions.${k}.short` as never, { defaultValue: k }) as string;
@@ -1083,7 +1091,7 @@ export function actionCardDetail(card: WorkspaceActionCard, t: TFunction, locale
     // What the level means, in the same line as its choice on the agent's page.
     case "set_approvals_level":
     case "set_agent_approvals_level":
-      return text(input.level) ? (t(`approvalsLevel.${text(input.level)}.text` as never) as string) : "";
+      return text(input.level) ? approvalsLevelText(t, text(input.level) as ApprovalsLevel, asked) : "";
     default:
       return "";
   }

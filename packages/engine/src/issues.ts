@@ -1903,7 +1903,8 @@ export async function commentIssue(
   issueId: string,
   text: string,
   /** `linkFileIds`: as `createIssue`'s. */
-  options: { attachmentIds?: string[]; linkFileIds?: string[] } = {},
+  /** `untyped`: not the person's own words (`wordsOf`): a card's, or an AI app's that only sends tasks. */
+  options: { attachmentIds?: string[]; linkFileIds?: string[]; untyped?: boolean } = {},
 ): Promise<IssueActivityView> {
   const body = text.trim().slice(0, 20_000);
   if (!body && (options.attachmentIds ?? []).length + (options.linkFileIds ?? []).length === 0)
@@ -1919,6 +1920,7 @@ export async function commentIssue(
     conversation,
     body,
     files.map((f) => f.id),
+    options.untyped,
   );
   await keepFilesWithTask(
     deps,
@@ -1950,6 +1952,7 @@ async function postInConversation(
   at: TaskConversationRef,
   body: string,
   fileIds: string[] = [],
+  untyped = false,
 ): Promise<MessageView> {
   if (!deps.pubsub) throw new Error("posting in a task's conversation needs pub/sub");
   if (actor.type === "person") {
@@ -1957,6 +1960,7 @@ async function postInConversation(
       body,
       threadId: at.rootId,
       ...(fileIds.length ? { attachments: fileIds } : {}),
+      ...(untyped ? { meta: { untyped } } : {}),
     });
   }
   const refs = fileIds.length

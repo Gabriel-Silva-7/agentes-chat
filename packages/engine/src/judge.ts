@@ -22,7 +22,8 @@ import { jevCostOf } from "./router-jev";
  * TypeSafe Jev answers when the installation has its key (fast, cheap, calibrated);
  * otherwise, or when it fails, the org's small model answers through the
  * Model Gateway with structured output. Images and `box` need Jev (its vision
- * model): the small model refuses them. Never used to grant anything.
+ * model): the small model refuses them. It grants nothing, but for one thing: it may confirm that a person's own typed
+ * words asked for an action that person may approve (`context/asked-to-do.ts`, ADR 0338).
  */
 export type JudgeQuestion =
   | { type: "noul"; instructions: string | Record<string, unknown>; criteria: { true: string; false: string } }

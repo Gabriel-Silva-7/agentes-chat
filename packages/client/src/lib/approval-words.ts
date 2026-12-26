@@ -212,6 +212,36 @@ function driveFileOf(a: Partial<Pick<Approval, "tool" | "connector" | "detail">>
   return { action, name: line.replace(/\/$/, ""), folder: line.endsWith("/"), source: replaces ? next : "" };
 }
 
+/** Instagram's steps that hold a post, by their own name (engine `ComposioWay.posts`), and their arguments of files. */
+const POST_STEPS = new Set(["post_ig_user_media", "create_carousel_container"]);
+const POST_MEDIA = /^(?:child_)?(?:image|video|cover)_(?:url|file)s?$/;
+/** Their arguments that say nothing to who decides (engine `asked-to-do.ts` `QUIET_ARGS`): the technical details keep them. */
+const POST_QUIET = new Set([
+  "ig_user_id",
+  "thumb_offset",
+  "share_to_feed",
+  "is_ai_generated",
+  "is_carousel_item",
+  "graph_api_version",
+]);
+
+/**
+ * A post waiting for its yes, from a server that takes its files by their id (`ASKED_MEANS_APPROVED`): their names,
+ * which it writes on the detail's first line (engine `connectors/mcp.ts` `cardDetail`), "" with none. Null for any
+ * other call.
+ */
+export function postOf(
+  a: Partial<Pick<Approval, "tool" | "title" | "connector" | "detail">>,
+): { files: string } | null {
+  const own = a.connector ? ownToolName({ ...a, tool: a.tool ?? "" }) : "";
+  if (!POST_STEPS.has(own)) return null;
+  const [line = "", ...rest] = (a.detail ?? "").split("\n");
+  return rest.length === 0 || line.startsWith(`${own} · `) ? null : { files: sentLine(line) };
+}
+
+/** The names of the files a post waiting for its yes makes public, on one line; "" for any other request. */
+export const approvalPostFiles = (a: Parameters<typeof postOf>[0]) => postOf(a)?.files ?? "";
+
 /** The longest each name in a title of two: both, and the words between them, fit what a push keeps of a title. */
 const NAME_OF_TWO_MAX = 50;
 
@@ -316,6 +346,7 @@ function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
   if (github) return github;
   const file = driveFileOf(approval);
   if (file) return driveFileTitle(t, file);
+  if (postOf(approval)) return t("approval.titles.postInstagram");
   // A database's question: the server's title is the connection's name after "Query".
   if (isPgQuery(approval)) return t("approval.titles.pg_query", { target: approval.title.replace(/^Query /, "") });
   // Composio's executor: the server's title lists the actions it would run ("Slack: SLACK_SEND_MESSAGE, …").
@@ -535,10 +566,12 @@ export const approvalValues = (approval: ValuedApproval, options: ValueOptions =
 const isBareId = (text: string) => isUuid(text.replace(/^file /i, "").replace(/\.\w+$/, ""));
 
 type ValuedApproval = Pick<Approval, "params" | "connector" | "email"> &
-  Partial<Pick<Approval, "tool" | "scope" | "detail">>;
+  Partial<Pick<Approval, "tool" | "title" | "scope" | "detail">>;
 interface ValueOptions {
   max?: number;
   long?: boolean;
+  /** What a post's files are called, in the reader's language (default "Files"). */
+  files?: string;
   /** Numbers in the locale's format ("97.000"); grouped from five digits, so a year or an id stays as is. */
   locale?: string;
 }
@@ -549,7 +582,7 @@ interface ValueOptions {
  */
 function readValues(
   approval: ValuedApproval,
-  { max = Number.POSITIVE_INFINITY, long = false, locale }: ValueOptions,
+  { max = Number.POSITIVE_INFINITY, long = false, files = "Files", locale }: ValueOptions,
 ): { values: [string, string][]; whole: boolean } {
   // Grouped from five digits by hand: Hermes reads `useGrouping` as a boolean, so "min2" would group a year.
   const formatNumber = locale
@@ -569,8 +602,10 @@ function readValues(
   // The Drive's trash names its files by the titles the server read when the call asked, never by their ids.
   const titles = driveTrash(approval) ? sentLine(approval.detail ?? "") : "";
   const file = driveFileOf(approval);
+  const post = postOf(approval);
   // The title cuts a long name: the details say it whole.
   const out: [string, string][] = long && file?.name ? [[sentLine(humanize("file")), sentLine(file.name)]] : [];
+  if (post?.files) out.push([files, post.files]);
   let whole = true;
   const plain = (v: unknown) => typeof v === "string" || typeof v === "number" || typeof v === "boolean";
   const walk = (obj: Record<string, unknown>, top: boolean, inside = "") => {
@@ -578,6 +613,12 @@ function readValues(
       if (top && ran && k === "name" && !long) continue;
       if (top && titles && k === "artifact_ids") {
         out.push([sentLine(humanize("files")), long || titles.length <= 60 ? titles : `${titles.slice(0, 59)}…`]);
+        continue;
+      }
+      if (top && post?.files && POST_MEDIA.test(k)) continue;
+      // Where it goes is worth a line only when it isn't the feed, which the title already means.
+      if (top && post && (POST_QUIET.has(k) || (k === "media_type" && v !== "STORIES"))) {
+        whole = false;
         continue;
       }
       const label = inside + sentLine(humanize(k));

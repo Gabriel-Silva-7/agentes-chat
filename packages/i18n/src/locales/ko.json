@@ -4059,6 +4059,7 @@
     "risky": {
       "title": "위험한 것만",
       "text": "전송, 결제, 영구 삭제 전에 묻습니다.",
+      "textAsked": "전송, 결제, 영구 삭제 전에 묻습니다. 요청한 게시물은 다시 묻지 않고 올립니다.",
       "when": "위험한 것만"
     },
     "never": {
@@ -4644,6 +4645,7 @@
     "routine": {
       "created": "루틴 <b>{{name}}</b>을(를) 만들었어요 · {{schedule}}",
       "created_bare": "루틴 <b>{{name}}</b>을(를) 만들었어요",
+      "created_scheduled": "{{when}}에 예약됨: <b>{{name}}</b>",
       "ownActions": "묻지 않고 직접 수행: {{actions}}",
       "updated": "루틴 <b>{{name}}</b>의 {{fields}}을(를) 변경했어요",
       "updated_paused": "루틴 <b>{{name}}</b>을(를) 일시 중지했어요",
@@ -6098,6 +6100,7 @@
       "trashNamed": "{{target}} 휴지통으로 이동",
       "trashFolderNamed": "{{target}} 폴더를 휴지통으로 이동",
       "restoreNamed": "휴지통에서 {{target}} 복원",
+      "postInstagram": "Instagram에 게시",
       "vault_make_password": "비밀번호 만들기",
       "answer_with_plan": "{{owner}}님의 플랜으로 {{person}}님에게 답하기",
       "answer_with_plan_routine": "{{owner}}님의 플랜으로 {{person}}님의 루틴 “{{routine}}” 실행하기",

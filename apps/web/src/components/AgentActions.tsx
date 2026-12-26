@@ -10,6 +10,7 @@ import {
 import {
   actionErrorKey,
   hookToCopy,
+  isScheduled,
   type ReceiptRow,
   receiptLines,
   receiptPieces,
@@ -20,7 +21,7 @@ import {
   unaskedPeople,
 } from "@agenteschat/client/lib/actions";
 import { managesAgent, managesRoutinesOf } from "@agenteschat/client/lib/audience";
-import { relativeTime, toYmd } from "@agenteschat/client/lib/format";
+import { relativeTime, setFor, toYmd } from "@agenteschat/client/lib/format";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { receiptProposalId } from "@agenteschat/client/lib/shown-receipts";
 import { Button, cx, HOVERLESS, Icon, type IconName, Popover, useMatchMedia } from "@agenteschat/ui";
@@ -175,6 +176,7 @@ function Receipt({
   // A routine's schedule from its rule, in the person's language (the server's words are English).
   const words: Parameters<typeof receiptPieces>[3] = {
     schedule: (rule) => ruleSentence(t, i18n.language, fromApiRule(rule, toYmd(new Date())), new Date()),
+    when: (iso) => setFor(t, i18n.language, iso),
   };
   const struck = Boolean(a.undoneAt);
   const lines = receiptUnder(row, t, undoneBy);
@@ -268,7 +270,9 @@ function Receipt({
         ))}
         {!row.refs && <CopyHookButton action={a} />}
         {!row.refs && <UnaskedActions action={a} message={message} />}
-        {!row.refs && a.params.ended === true && !a.undoneAt && <UndoEnd action={a} message={message} />}
+        {!row.refs && (a.params.ended === true || isScheduled(a)) && !a.undoneAt && (
+          <UndoRoutine action={a} message={message} />
+        )}
       </span>
     </div>
   );
@@ -318,8 +322,11 @@ function UnaskedActions({ action: a, message }: { action: AgentAction; message: 
   );
 }
 
-/** A routine its agent ended, its goal met: turned on again in one press by who may undo it, while Undo lasts. */
-function UndoEnd({ action: a, message }: { action: AgentAction; message: Message }) {
+/**
+ * A routine its agent ended, its goal met, turned on again in one press, or an action set for its time taken back until
+ * it goes out: by who may undo it, while Undo lasts.
+ */
+function UndoRoutine({ action: a, message }: { action: AgentAction; message: Message }) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const toast = useToast();

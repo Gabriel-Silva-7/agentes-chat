@@ -146,6 +146,8 @@ export async function recordToolCall(
     approvalRules?: string[] | null;
     /** A call that ran without the card its tool would open, because its agent never asks (ADR 0173). */
     unasked?: boolean;
+    /** A call that ran without its card because the person's own words asked for it: how sure the judge was (ADR 0338). */
+    asked?: number | null;
     about?: ToolCallSubject | null;
     /** A call in a person's own connection: that person, the only one whose audit log shows what it asked. */
     personalOf?: string | null;
@@ -188,6 +190,7 @@ export async function recordToolCall(
       ...(call.secretRequestId ? { secretRequestId: call.secretRequestId } : {}),
       ...(call.approvalRules?.length ? { approvalRules: call.approvalRules } : {}),
       ...(call.unasked ? { approvalsLevel: "never" } : {}),
+      ...(call.asked ? { asked: call.asked } : {}),
       ...(call.about && !call.confidential ? { about: call.about } : {}),
       ...(call.personalOf ? { personalOf: call.personalOf } : {}),
     },

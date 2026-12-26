@@ -101,14 +101,16 @@ export function waitingApprovals(list: Approval[], now = Date.now()): Approval[]
  * `long`: every value whole (the request's sheet); else values over 60 characters stay out (cards).
  */
 export function approvalTable(
-  a: Pick<Approval, "tool" | "scope" | "detail" | "params" | "connector" | "connectorAccount" | "email">,
+  a: Pick<Approval, "tool" | "title" | "scope" | "detail" | "params" | "connector" | "connectorAccount" | "email">,
   max = 3,
   connectorName: (id: string) => string = (id) => id,
   long = false,
+  /** What a post's files are called (`ValueOptions.files`). */
+  files?: string,
 ): { label: string | null; value: string }[] {
   const via = a.connector ? [connectorName(a.connector), a.connectorAccount].filter(Boolean).join(" · ") : "";
   const rows: { label: string | null; value: string }[] = via ? [{ label: null, value: via }] : [];
-  for (const [label, value] of approvalValues(a, { max, long })) rows.push({ label, value });
+  for (const [label, value] of approvalValues(a, { max, long, files })) rows.push({ label, value });
   return rows.slice(0, max);
 }
 

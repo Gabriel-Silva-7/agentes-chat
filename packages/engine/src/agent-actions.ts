@@ -153,6 +153,44 @@ export interface ActionRecord {
   messageId?: string;
 }
 
+/** In a receipt's `after`, the approval that holds an action set for later (`params.scheduledFor`). */
+export const SCHEDULED_APPROVAL = "approvalId";
+
+/** The receipts of actions set for later, by the approvals that hold them. */
+export const scheduledFor = (approvalIds: string[]) =>
+  and(
+    eq(agentActions.kind, "routine.created"),
+    inArray(sql`${agentActions.after} ->> ${SCHEDULED_APPROVAL}`, approvalIds),
+  );
+
+/**
+ * Actions set for later were taken back, moved or changed (`rows`: their approvals): their lines read undone and offer
+ * nothing.
+ */
+export async function closeScheduled(
+  deps: { db: Database; pubsub?: PubSub },
+  rows: { id: string; orgId: string; routineId: string | null }[],
+  actorId: string | null,
+) {
+  const [first] = rows;
+  const routineIds = rows.flatMap((r) => r.routineId ?? []);
+  if (!first || routineIds.length === 0) return;
+  const now = new Date();
+  const closed = await deps.db
+    .update(agentActions)
+    .set({ undoneAt: now, undoneByUserId: actorId, undoableUntil: now })
+    .where(
+      and(
+        eq(agentActions.orgId, first.orgId),
+        inArray(agentActions.targetId, routineIds),
+        scheduledFor(rows.map((r) => r.id)),
+        isNull(agentActions.undoneAt),
+      ),
+    )
+    .returning({ messageId: agentActions.messageId });
+  for (const { messageId } of closed) if (messageId) await publishMessageActions(deps, first.orgId, messageId);
+}
+
 /** The receipt of every catalog action (`workspace-actions.ts`, `params.action` says which): Undo runs the entry's own inverse. */
 export const WORKSPACE_ACTION_KIND = "workspace.changed";
 
@@ -338,7 +376,7 @@ export function describeAction(a: Pick<AgentActionView, "kind" | "target" | "par
     case "memory.forgotten":
       return `forgot a memory: "${String(p.text ?? "").slice(0, 120)}"`;
     case "routine.created":
-      return `created the routine${title}`;
+      return typeof p.scheduledFor === "string" ? `set${title} for ${p.scheduledFor}` : `created the routine${title}`;
     case "routine.updated":
       return p.ended === true ? `ended the routine${title}, its goal met` : `changed the routine${title}`;
     case "routine.deleted":

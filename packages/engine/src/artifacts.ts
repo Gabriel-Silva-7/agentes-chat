@@ -2703,6 +2703,7 @@ export async function storedFileById(
   deps: ArtifactDeps,
   orgId: string,
   artifactId: string,
+  version?: number,
 ): Promise<StoredDownload | null> {
   if (!UUID.test(artifactId) || !UUID.test(orgId)) return null;
   const voice = await voiceRecording(deps, null, orgId, artifactId).catch(() => null);
@@ -2722,7 +2723,7 @@ export async function storedFileById(
     .from(artifacts)
     .where(and(eq(artifacts.orgId, orgId), eq(artifacts.id, artifactId), isNull(artifacts.deletedAt)));
   if (a?.kind !== "file") return null;
-  return storedOf(deps, a, await versionRow(deps.db, a));
+  return storedOf(deps, a, await versionRow(deps.db, a, version));
 }
 
 /**

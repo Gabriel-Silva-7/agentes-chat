@@ -326,8 +326,12 @@ const IPV4 = /(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])/g;
 /** Parts bounded as an address's are (64 before the `@`, 63 a label): a long run without one reads in linear time. */
 const EMAIL = /[\p{L}\p{N}._%+-]{1,64}@((?:[\p{L}\p{N}-]{1,63}\.)+[\p{L}]{2,63})/giu;
 const HANDLE = /(?<![\w.@])@([a-z0-9_][\w-]*)/gi;
+/** A handle as a network reads one: a dot is part of its name, and what stands before its `@` hides nothing. */
+const WHOLE_HANDLE = /@[\p{L}\p{N}_](?:[\p{L}\p{N}_.-]*[\p{L}\p{N}_])?/gu;
 /** A phone: a leading + or digit groups ending in four digits; never a date or a bare id. */
 const PHONE = /(?<![\w+])(?:\+\d[\d\s().-]{6,}\d|\(?\d{2,4}\)?[\s.-]?\d{3,5}[\s.-]\d{4})(?![\w])/g;
+/** A phone as people type it in a post, its digits alone. */
+const BARE_PHONE = /(?<![\w+])\d{8,15}(?!\w)/g;
 const digits = (s: string) => s.replace(/\D/g, "");
 
 /** Generic TLDs counted for a bare host (no scheme); any two-letter one counts too unless it is a file extension. */
@@ -341,6 +345,8 @@ const isTld = (tld: string) => {
   const t = tld.toLowerCase();
   return TLDS.has(t) || (/^[a-z]{2}$/.test(t) && !FILE_EXTENSIONS.has(t));
 };
+/** An ending in another alphabet (`пример.рф`): counted only where a wrong guess costs a question. */
+const FOREIGN_TLD = /^\P{Script=Latin}+$/u;
 
 /**
  * Every host in `text` (a URL's, a bare domain with a known TLD, an IPv4 address), lowercased, without a trailing
@@ -359,15 +365,47 @@ export const hasContact = (text: string) =>
   [...text.matchAll(EMAIL)].length > 0 ||
   [...text.replace(EMAIL, " ").matchAll(PHONE)].some((m) => digits(m[0]).length >= 8);
 
+/** Every link and bare domain in `text`, whole: its path too, without its scheme, `www.` or a last slash or stop. */
+function linksIn(text: string, anyTld = false): string[] {
+  const starts = [
+    ...text.matchAll(SCHEME_HOST),
+    ...[...text.replace(EMAIL, (m) => " ".repeat(m.length)).matchAll(BARE_HOST)].filter(
+      (m) => anyTld || isTld(m[2] ?? "") || FOREIGN_TLD.test(m[2] ?? ""),
+    ),
+    ...text.matchAll(IPV4),
+  ].map((m) => m.index);
+  return starts.map((at) => {
+    const whole = (/^[^\s<>"'`]+/.exec(text.slice(at))?.[0] ?? "")
+      .replace(/^[a-z]+:\/\//i, "")
+      .replace(/^www\./i, "")
+      .replace(/[.,;:!?)\]}*_/]+$/, "");
+    const host = whole.split(/[/?#]/, 1)[0] ?? "";
+    // A path tells one page from another by its letters' case, a host doesn't.
+    return host.toLowerCase() + whole.slice(host.length);
+  });
+}
+
 /**
  * The first address in `text` (a URL's host, a bare domain, an IP address, an email address, an @handle, a phone
  * number) that no person wrote in `words` (`personWords`), or null. Hosts and emails compare whole, without case; a
  * host counts as written when a person wrote it or a domain it belongs to, an email when a person wrote it or its
- * domain; a handle when a person wrote the name; a phone by its digits (a country code may be left out).
+ * domain; a handle when a person wrote the name; a phone by its digits (a country code may be left out). `whole`: for
+ * a text that goes public, only the same address counts: a link's page too, an email itself, a handle with its `@`;
+ * and a long run of digits reads as a phone.
  */
-export function unaskedDestination(text: string, words: string): string | null {
+export function unaskedDestination(text: string, words: string, { whole = false } = {}): string | null {
   const rule = refang(text);
   const said = refang(words);
+  if (whole) {
+    const addresses = (s: string, anyTld: boolean) => [
+      ...linksIn(s, anyTld),
+      ...[...s.matchAll(EMAIL)].map((m) => m[0].toLowerCase()),
+      ...[...s.replace(EMAIL, " ").matchAll(WHOLE_HANDLE)].map((m) => m[0].toLowerCase()),
+    ];
+    const typed = new Set(addresses(said.normalize("NFKC"), true));
+    const unasked = addresses(rule.normalize("NFKC"), false).find((address) => !typed.has(address));
+    if (unasked) return unasked;
+  }
   const saidHosts = new Set([
     ...hostsIn(said, true),
     ...[...said.matchAll(EMAIL)].map((m) => (m[1] ?? "").toLowerCase()),
@@ -381,8 +419,9 @@ export function unaskedDestination(text: string, words: string): string | null {
   const noEmails = rule.replace(EMAIL, " ");
   const saidNames = new Set(said.toLowerCase().split(/[^\w-]+/));
   for (const m of noEmails.matchAll(HANDLE)) if (!saidNames.has((m[1] ?? "").toLowerCase())) return m[0];
-  const saidPhones = [...said.matchAll(PHONE)].map((m) => digits(m[0]));
-  for (const m of noEmails.matchAll(PHONE)) {
+  const phonesIn = (s: string) => [...s.matchAll(PHONE), ...(whole ? s.matchAll(BARE_PHONE) : [])];
+  const saidPhones = phonesIn(said).map((m) => digits(m[0]));
+  for (const m of phonesIn(noEmails)) {
     const d = digits(m[0]);
     if (d.length >= 8 && !saidPhones.some((p) => p.length >= 8 && (d.endsWith(p) || p.endsWith(d)))) return m[0].trim();
   }

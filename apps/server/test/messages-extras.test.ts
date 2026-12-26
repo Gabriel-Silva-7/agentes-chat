@@ -64,6 +64,10 @@ test("quote reply over HTTP: meta.replyTo from the server, other channels refuse
   const reply = (await res.json()) as { meta: { replyTo?: { messageId: string; excerpt: string } } };
   // The client's own `meta` is ignored: the server quotes the real message.
   expect(reply.meta.replyTo).toMatchObject({ messageId: original.id, excerpt: "o build quebrou" });
+  expect(reply.meta).not.toHaveProperty("untyped");
+  // Words a button sends are kept as such.
+  const tapped = (await (await post(channelId, { body: "Sim", untyped: true })).json()) as typeof reply;
+  expect(tapped.meta).toMatchObject({ untyped: true });
 
   const other = (await (await api("/channels", { json: { name: "random" } })).json()) as { id: string };
   const wrong = await post(other.id, { body: "oi", replyTo: original.id });

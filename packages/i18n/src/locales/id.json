@@ -4077,6 +4077,7 @@
     "risky": {
       "title": "Hanya yang berisiko",
       "text": "Bertanya sebelum mengirim, membayar, atau menghapus permanen.",
+      "textAsked": "Bertanya sebelum mengirim, membayar, atau menghapus permanen. Postingan yang kamu minta terbit tanpa ditanya lagi.",
       "when": "Hanya yang berisiko"
     },
     "never": {
@@ -4663,6 +4664,7 @@
     "routine": {
       "created": "Membuat rutinitas <b>{{name}}</b> · {{schedule}}",
       "created_bare": "Membuat rutinitas <b>{{name}}</b>",
+      "created_scheduled": "Dijadwalkan untuk {{when}}: <b>{{name}}</b>",
       "ownActions": "Dilakukan sendiri, tanpa bertanya: {{actions}}",
       "updated": "Mengubah {{fields}} di rutinitas <b>{{name}}</b>",
       "updated_paused": "Menjeda rutinitas <b>{{name}}</b>",
@@ -6117,6 +6119,7 @@
       "trashNamed": "Pindahkan {{target}} ke sampah",
       "trashFolderNamed": "Pindahkan folder {{target}} ke sampah",
       "restoreNamed": "Pulihkan {{target}} dari sampah",
+      "postInstagram": "Posting ke Instagram",
       "vault_make_password": "Buat kata sandi",
       "answer_with_plan": "Menjawab {{person}} dengan paket milik {{owner}}",
       "answer_with_plan_routine": "Menjalankan rutinitas “{{routine}}” untuk {{person}} dengan paket milik {{owner}}",

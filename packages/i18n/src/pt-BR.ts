@@ -4612,6 +4612,7 @@ export const ptBR = {
     risky: {
       title: "Só o arriscado",
       text: "Pergunta antes de enviar, pagar ou apagar de vez.",
+      textAsked: "Pergunta antes de enviar, pagar ou apagar de vez. Posts que você pediu saem sem perguntar de novo.",
       when: "Só o arriscado",
     },
     never: {
@@ -5281,6 +5282,7 @@ export const ptBR = {
     routine: {
       created: "Criei a rotina <b>{{name}}</b> · {{schedule}}",
       created_bare: "Criei a rotina <b>{{name}}</b>",
+      created_scheduled: "Agendado para {{when}}: <b>{{name}}</b>",
       ownActions: "Faz sozinha, sem pedir: {{actions}}",
       updated: "Mudei {{fields}} da rotina <b>{{name}}</b>",
       updated_paused: "Pausei a rotina <b>{{name}}</b>",
@@ -6889,6 +6891,7 @@ export const ptBR = {
       trashNamed: "Mover {{target}} para a lixeira",
       trashFolderNamed: "Mover a pasta {{target}} para a lixeira",
       restoreNamed: "Restaurar {{target}} da lixeira",
+      postInstagram: "Publicar no Instagram",
       vault_make_password: "Criar uma senha",
       /** A plan ask (`answer_with_plan`): the agent's plan doesn't answer `person` yet; `owner`: the plan's owner. */
       answer_with_plan: "Responder {{person}} com o plano de {{owner}}",

@@ -57,6 +57,31 @@ describe("an approval's preview: what will happen, in what Detalhes opens", () =
     expect(request.queryByText(warning)).toBeNull();
   });
 
+  test("a post: its files and its text on the card's face, and once in its details", async () => {
+    const card = await openCard((a) => {
+      Object.assign(a, {
+        tool: "instagram_post_ig_user_media",
+        scope: "custom:c-1:approval",
+        connector: "custom",
+        title: "Instagram: Post ig user media",
+        detail: "forno.jpg\npost_ig_user_media · caption=O forno já está quente.",
+        why: "A foto da padaria.",
+        params: {
+          caption: "O forno já está quente.",
+          image_url: "01a2ac23-0854-4c5e-9d1b-6f0c5b7a1e42",
+          ig_user_id: "1784",
+        },
+      });
+    });
+    const face = card.querySelector(".rq-post");
+    expect(face?.textContent).toContain("Anexosforno.jpg");
+    expect(face?.textContent).toContain("O forno já está quente.");
+    await click(within(card).getByRole("button", { name: "Ver detalhes" }));
+    expect(card.querySelector(".rq-post")).toBeNull();
+    expect(within(card).getAllByText("O forno já está quente.")).toHaveLength(1);
+    expect(card.querySelector(".ap-exact__rows")?.textContent).toBe("Anexosforno.jpg");
+  });
+
   test("an email as it will go out: not on the card's face; Detalhes opens it whole", async () => {
     const card = await openCard((a) => {
       a.email = {

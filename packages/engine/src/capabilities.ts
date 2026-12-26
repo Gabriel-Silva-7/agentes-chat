@@ -97,7 +97,10 @@ export function summarizeGrants(rows: { scope: string; connectionLabel: string |
  * person's approval, and how to behave about anything else.
  */
 export function describeCapabilities(
-  tools: Pick<ToolDefinition, "name" | "description" | "scope" | "sensitive" | "connectionId" | "connectorLabel">[],
+  tools: Pick<
+    ToolDefinition,
+    "name" | "description" | "scope" | "sensitive" | "connectionId" | "connectorLabel" | "posts"
+  >[],
   pending: { label: string; reason: string }[] = [],
   /** The right hand (ADR 0137) with no computer at all (ADR 0175): no line sends it to a browser, a shell or a clone. */
   noComputer = false,
@@ -221,7 +224,9 @@ export function describeCapabilities(
     if (loaded.has("keep_running")) lines.push(KEEP_RUNNING_GUIDANCE);
     if (loaded.has("schedule_action")) {
       lines.push(
-        "- A connected app's action for later (a post at a set time, a message to send tomorrow): prepare it with `schedule_action`, with its exact tool and full content. The person approves that exact action now and it goes out by itself at its time; a reminder or routine would only ask them then. To change its content or time, call it again with `replaces`. Merge, deploy and rollback can't be approved ahead.",
+        [...tools, ...(onDemand?.tools ?? [])].some((t) => t.posts)
+          ? "- A connected app's action for later (a post at a set time, a message to send tomorrow): set it with `schedule_action`, with its exact tool and full content: it goes out by itself at its time, and the answer says whether they had to approve it first; a reminder or routine would only ask them then. To change its content or time, call it again with `replaces`. Merge, deploy and rollback can't be approved ahead."
+          : "- A connected app's action for later (a post at a set time, a message to send tomorrow): prepare it with `schedule_action`, with its exact tool and full content. The person approves that exact action now and it goes out by itself at its time; a reminder or routine would only ask them then. To change its content or time, call it again with `replaces`. Merge, deploy and rollback can't be approved ahead.",
       );
     }
     if (names.has("save_how_to")) {
