@@ -578,6 +578,7 @@ const KNOWN = {
   // Editing, deleting and bringing back a message (ADR 0336).
   "message.not_editable": "errors.said.messageFixed",
   "message.not_deletable": "errors.said.messageFixed",
+  "message.waiting": "errors.said.messageWaiting",
   "message.erased": "errors.said.tooLateUndo",
   "message.forward_not_found": "errors.forwardGone",
   "message.forward_confidential": "errors.forwardConfidential",

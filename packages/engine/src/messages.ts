@@ -273,7 +273,8 @@ const deletedView = (m: Message): MessageView => ({
   body: DELETED_TEXT,
   mentionedAgentIds: [],
   mentionedUserIds: [],
-  agentRunId: m.agentRunId,
+  // Of an agent's: its run would show its steps, and through them what it wrote.
+  agentRunId: null,
   meta: {},
   clientId: null,
   deleted: true,

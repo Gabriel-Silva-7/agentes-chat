@@ -1,5 +1,17 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, asc, type Database, type Executor, eq, inArray, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  arrayContains,
+  arrayOverlaps,
+  asc,
+  type Database,
+  type Executor,
+  eq,
+  inArray,
+  ne,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { requireChannelAccess } from "../channels";
 import { threadIsConfidential } from "../confidential";
 import { NotFoundError, ValidationError } from "../errors";
@@ -10,6 +22,7 @@ import { getMessage, groupReactions } from "../messages";
 import { missedCallText } from "../notices";
 import { notifyReaction } from "../notification-producers";
 import { enqueue } from "../outbox";
+import { indexAgain } from "../search";
 import { queueSurfaceReaction } from "../surfaces/reactions";
 import type { Approval } from "../tools/gateway";
 import {
@@ -22,7 +35,7 @@ import {
 import { recordOutcome } from "./outcomes";
 import { proposeFromItem } from "./proposals";
 
-const { messageReactions, contextUsage, contextItems, messages } = schema;
+const { messageReactions, contextProposals, contextUsage, contextItems, messages } = schema;
 
 const excerpt = (t: string, n = 120) => (t.length > n ? `${t.slice(0, n - 1)}…` : t).replace(/\s+/g, " ");
 
@@ -83,6 +96,51 @@ export async function learnFromRefusal(
   return res;
 }
 
+const corrected = (reply: string) => `A person corrected "${excerpt(reply)}"`;
+const CORRECTED_SINCE_DELETED = "A person corrected a reply deleted since";
+
+/** Whether an item is what a person said of this reply (`correctAgentMessage`): theirs, so it outlives the reply. */
+export const correctsReply = (i: Pick<typeof contextItems.$inferSelect, "createdByKind" | "evidence">, id: string) =>
+  i.createdByKind === "person" && i.evidence.some((e) => e.ref.startsWith(`${id}:`));
+
+/**
+ * Corrections of an agent's reply, and the changes proposed from them, quote it: deleted (`gone`), they keep what the
+ * person said without its words; back, they quote it again.
+ */
+export async function requoteCorrections(tx: Executor, reply: typeof messages.$inferSelect, gone: boolean) {
+  const quoted = corrected(reply.body);
+  const [from, to] = gone ? [quoted, CORRECTED_SINCE_DELETED] : [CORRECTED_SINCE_DELETED, quoted];
+  const said = (column: unknown) => sql<string>`replace(${column}, ${from}, ${to})`;
+  const items = await tx
+    .update(contextItems)
+    .set({ content: said(contextItems.content), updatedAt: new Date() })
+    .where(
+      and(
+        eq(contextItems.orgId, reply.orgId),
+        arrayContains(contextItems.sourceIds, [reply.id]),
+        sql`strpos(${contextItems.content}, ${from}) > 0`,
+      ),
+    )
+    .returning({ id: contextItems.id });
+  const ids = items.map((i) => i.id);
+  if (ids.length === 0) return;
+  await indexAgain(tx, reply.orgId, "context_item", ids);
+  await tx
+    .update(contextProposals)
+    .set({
+      proposedText: said(contextProposals.proposedText),
+      diff: said(contextProposals.diff),
+      rationale: said(contextProposals.rationale),
+    })
+    .where(
+      and(
+        eq(contextProposals.orgId, reply.orgId),
+        arrayOverlaps(contextProposals.itemIds, ids),
+        ne(contextProposals.status, "accepted"),
+      ),
+    );
+}
+
 /**
  * A person corrects an agent's reply ("edits to an agent's output"): stored
  * as a verified lesson for that agent, with the reply and the correction as
@@ -111,7 +169,7 @@ export async function correctAgentMessage(
       scopeId: message.authorAgentId,
       agentId: message.authorAgentId,
       subject: `correction ${excerpt(text, 80)}`,
-      content: `A person corrected "${excerpt(message.body)}": ${excerpt(text, 500)}`,
+      content: `${corrected(message.body)}: ${excerpt(text, 500)}`,
       sourceIds: [message.id],
       channelIds: [message.channelId],
       trust: "high",

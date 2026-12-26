@@ -19384,6 +19384,7 @@ export const ptBR = {
       generalStays: "Todo mundo fica no #general.",
       dmFixed: "Uma conversa direta não muda como um canal.",
       messageFixed: "Esta mensagem não pode ser alterada.",
+      messageWaiting: "Algo nesta mensagem ainda está em aberto. Apague quando isso estiver resolvido.",
       rolesPrivate: "Só um canal privado pode ser limitado a funções. Torne o canal privado primeiro.",
       rolesUnknown: "Uma dessas funções não está mais no workspace.",
       rolesMax: "Um canal pode ser limitado a no máximo {{max}} funções.",

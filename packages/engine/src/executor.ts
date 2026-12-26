@@ -2423,7 +2423,7 @@ async function executeRunInner(
     ...((await askedFromOutside(db, run)) ? { askedOnce: true } : {}),
   });
   /**
-   * The person's message it answers was deleted before it did anything: it ends without a word (ADR 0336 §9), and an
+   * The message it answers was deleted before it did anything: it ends without a word (ADR 0336 §9), and an
    * Undo asks it again (`askAgain`). What else was sent to it gets a run of its own. False: it did something (its turn
    * may still run on its computer, `reattach`), the message is back, or another path ended it.
    */
@@ -2447,7 +2447,8 @@ async function executeRunInner(
     await redispatchPending("done");
     return true;
   };
-  if (claimedTrigger?.authorType === "person" && wordsGone(claimedTrigger)) {
+  // Not an email hidden while in Spam: its run is stopped by who put it there.
+  if (claimedTrigger && !claimedTrigger.meta.mail && wordsGone(claimedTrigger)) {
     if (await endUnasked()) return;
     // It may be back, with its words.
     claimedTrigger = await getMessage(db, run.orgId, run.triggerMessageId);

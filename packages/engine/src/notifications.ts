@@ -1328,7 +1328,8 @@ export async function clearIssueNotifications(deps: NotificationDeps, orgId: str
 /**
  * A message was edited or deleted: what people's inboxes quote of it says what it says now, the done ones too. Deleted:
  * the items about it alone go, and one that stands for several messages keeps its place without the words. Edited: the
- * mention of who it no longer names goes. Never news: nothing is counted or pushed again.
+ * mention of who it no longer names goes. Never news: nothing is counted or pushed again. `cards`: the groups of what an
+ * agent's message asked or reported (`cardGroups`).
  */
 export async function requoteNotifications(
   deps: NotificationDeps,
@@ -1336,13 +1337,16 @@ export async function requoteNotifications(
     Message,
     "id" | "orgId" | "channelId" | "threadId" | "body" | "meta" | "deletedAt" | "mentionedUserIds"
   >,
+  cards: readonly string[] = [],
 ): Promise<void> {
   const { id, orgId } = message;
   const words = wordsGone(message) ? null : readableBody(message.body, message.meta);
   const mentions = [`mention:${id}`, `mention:issue-comment:${id}`];
   const alone = [...mentions, `dm:${id}`, `reaction:${id}`];
+  /** One that may stand for several messages. */
+  const merged = (group: string) => /^(thread|agent_reply|issue-comments):/.test(group);
   // By group key alone, which has an index; a merged item's is its thread's or its task's.
-  const keys = sql`${notifications.groupKey} in (select unnest(${`{${[...alone, `thread:${message.threadId ?? id}`].join(",")}}`}::text[])
+  const keys = sql`${notifications.groupKey} in (select unnest(${`{${[...alone, ...cards, `thread:${message.threadId ?? id}`].join(",")}}`}::text[])
     union all select 'issue-comments:' || i.id from ${schema.issues} i
       where i.org_id = ${orgId}::uuid and i.conversation_channel_id = ${message.channelId}::uuid)`;
   const rows = await deps.db
@@ -1353,7 +1357,7 @@ export async function requoteNotifications(
   for (const r of rows) {
     const gone =
       words === null
-        ? alone.includes(r.groupKey) || r.count <= 1
+        ? !merged(r.groupKey) || r.count <= 1
         : mentions.includes(r.groupKey) && !message.mentionedUserIds.includes(r.userId);
     if (gone) {
       await deps.db.delete(notifications).where(eq(notifications.id, r.id));

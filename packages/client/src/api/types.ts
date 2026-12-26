@@ -2408,7 +2408,7 @@ export interface ActiveRun {
   replyInThread?: boolean;
 }
 
-/** Its writer deleted a message (`removeMessage`). `tombstone`: its thread goes on, so this stands in its place. */
+/** A message was deleted (`removeMessage`). `tombstone`: its thread goes on, so this stands in its place. */
 export interface MessageDeletedEvent {
   type: "message.deleted";
   channelId: string;

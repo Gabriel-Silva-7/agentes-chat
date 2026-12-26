@@ -19915,6 +19915,8 @@ export const en = {
       dmFixed: "A direct conversation can't be changed like a channel.",
       /** Editing or deleting a message that can't be: a voice message, an answer on a card, a line the app wrote. */
       messageFixed: "This message can't be changed.",
+      /** Deleting an agent's message while something on it isn't settled: an approval, a question, work under way. */
+      messageWaiting: "Something on this message is still open. Delete it once that's settled.",
       /** Limiting a public channel to roles: only a private one is. */
       rolesPrivate: "Only a private channel can be limited to roles. Make it private first.",
       rolesUnknown: "One of those roles isn't in the workspace anymore.",

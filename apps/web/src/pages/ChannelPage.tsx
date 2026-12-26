@@ -75,6 +75,7 @@ import {
   useCaptchaPlaces,
   useChannelMembers,
   useChannels,
+  useChannelsPick,
   useChannelThreads,
   useChatApprovalCard,
   useConsultations,
@@ -1182,6 +1183,9 @@ function ChannelView({
   const isMember = channel.isMember;
   // An administrator reads every channel without joining it (ADR 0151): only what needs being in it waits for Entrar.
   const readable = isMember || (!chrome && can(org, "administrator"));
+  // Only channels are in the channels list: a DM, a task, a file or a code session never is.
+  const listed = useChannelsPick(org.id, (list) => list.some((c) => c.id === channel.id));
+  const kind = thread?.channelKind ?? (listed ? "channel" : "dm");
   // Hydrate tier-2 per-chat snapshot synchronously (<1ms from Rust RAM / IndexedDB mirror) before query hooks mount.
   if (readable) hydrateSavedChat(org.id, channel.id);
   const members = useChannelMembers(org.id, channel.id, readable);
@@ -3475,6 +3479,7 @@ function ChannelView({
   // in the composer must not redraw every message); each call reaches this render's handlers.
   const latestActions = useRef<Required<ChannelActions>>(null as never);
   latestActions.current = {
+    kind,
     canMoveWork: canAttach,
     insertMention: (handle) => {
       box.set((d) => `${d.trim() ? `${d.trim()} ` : ""}@${handle} `);
@@ -3613,7 +3618,7 @@ function ChannelView({
   };
   const inThread = Boolean(thread);
   const canEdit = canAttach && can(org, "post");
-  const canRemove = isMember && !org.deletion && thread?.state !== "archived";
+  const canRemove = (isMember || can(org, "administrator")) && !org.deletion && thread?.state !== "archived";
   // A thread with no composer (archived, read only here) has nothing for "Responder" to do.
   const replies =
     !thread || !(chrome?.composerReplacement || chrome?.locked || channel.can?.post === false || org.deletion);
@@ -3644,8 +3649,9 @@ function ChannelView({
       replyToMission: (missionId, label) => now().replyToMission(missionId, label),
       edit: canEdit ? (message) => now().edit(message) : undefined,
       remove: canRemove ? (message) => now().remove(message) : undefined,
+      kind,
     };
-  }, [channelAgents, channel.name, inThread, replies, canAttach, canEdit, canRemove]);
+  }, [channelAgents, channel.name, inThread, replies, canAttach, canEdit, canRemove, kind]);
 
   // A DM with an agent (not one of its threads): its side column.
   const agentDm = Boolean(chrome?.dmAgentId) && !thread;
@@ -6025,7 +6031,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   // The one an agent adds after its own reply: a message of its own, not a reply (no feedback, no run's cards).
   const mediaAfter = isMediaAfterReply(m.meta);
   // The run this message answers for (its steps, its browser, the questions it asked): none for that one.
-  const replyRun = mediaAfter ? null : m.agentRunId;
+  const replyRun = mediaAfter || m.deleted ? null : m.agentRunId;
   // "Responder": the message this one quotes.
   const quoted = useMemo(() => replyOf(m.meta) ?? replyContext ?? null, [m.meta, replyContext]);
   const outside = useMemo(() => outsideQuotesOf(m.meta), [m.meta]);
@@ -6137,7 +6143,14 @@ export const TimelineMessage = memo(function TimelineMessage({
     missionCard ||
     issueWork;
   const feedback =
-    forwarded === null && !readOnly && m.author.type === "agent" && !card && !m.local && !live && !mediaAfter;
+    forwarded === null &&
+    !readOnly &&
+    m.author.type === "agent" &&
+    !card &&
+    !m.local &&
+    !m.deleted &&
+    !live &&
+    !mediaAfter;
   const reactions = useMessageReactions(m.id, m.reactions, { feedback, load: feedback && active });
   const menu = useMessageMenu(m, channelName ?? "", {
     reactions,

@@ -18531,6 +18531,7 @@
       "generalStays": "Alle bleiben in #general.",
       "dmFixed": "Eine Direktnachricht lässt sich nicht wie ein Kanal ändern.",
       "messageFixed": "Diese Nachricht lässt sich nicht ändern.",
+      "messageWaiting": "In dieser Nachricht ist noch etwas offen. Lösche sie, sobald das geklärt ist.",
       "rolesPrivate": "Nur ein privater Kanal kann auf Rollen beschränkt werden. Mach ihn zuerst privat.",
       "rolesUnknown": "Eine dieser Rollen gibt es im Workspace nicht mehr.",
       "rolesMax": "Ein Kanal kann auf höchstens {{max}} Rollen beschränkt werden.",

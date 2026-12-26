@@ -3,11 +3,20 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { AgentQuestion, ChannelEvent, Message, Organization } from "@agenteschat/client";
+import { type AgentQuestion, ApiError, type ChannelEvent, type Message, type Organization } from "@agenteschat/client";
 import { fakeMicrophone } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { createStreamsStore } from "@/realtime/context";
-import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState, withChatPrefs } from "./fake-api";
+import {
+  ADA_ID,
+  createFakeApi,
+  ENG_ID,
+  type FakeState,
+  meWithRole,
+  ORG_ID,
+  seedState,
+  withChatPrefs,
+} from "./fake-api";
 import { openThreads, withMessageChanges } from "./fakes/message-changes";
 import { renderApp, screen, settle } from "./render";
 
@@ -66,7 +75,7 @@ const names = (menu: HTMLElement) =>
 const pick = async (id: string, name: string) => click(within(await menuOf(id)).getByRole("menuitem", { name }));
 
 test("Edit and Delete show on a message of mine alone, Delete last", async () => {
-  await open();
+  await open((s) => meWithRole(s, []));
   const mine = names(await menuOf("mine"));
   expect(mine.slice(mine.indexOf("Responder"))).toEqual([
     "Responder",
@@ -86,6 +95,70 @@ test("Edit and Delete show on a message of mine alone, Delete last", async () =>
     expect(other).not.toContain("Apagar mensagem");
     await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
   }
+});
+
+const DELETE = "Apagar mensagem";
+const close = () => act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
+
+test("an administrator deletes in a channel what anyone wrote, never edits it, and brings it back", async () => {
+  const { state } = await open();
+  for (const id of ["theirs", "agent"]) {
+    const menu = names(await menuOf(id));
+    expect(menu).not.toContain("Editar mensagem");
+    expect(menu.at(-1)).toBe(DELETE);
+    await close();
+  }
+  await pick("agent", DELETE);
+  expect(row("agent")).toBeNull();
+  await click(screen().getByRole("button", { name: "Desfazer" }));
+  expect(calls(state, "chat.restoreMessage").map((c) => c.args[1])).toEqual(["agent"]);
+  expect(row("agent")).toBeTruthy();
+});
+
+test("an administrator who isn't in the channel deletes there too, and nobody else's in a DM", async () => {
+  await open((s) => {
+    for (const c of s.channels) if (c.id === ENG_ID) c.isMember = false;
+  });
+  expect(names(await menuOf("theirs"))).toContain(DELETE);
+  cleanup();
+  const state = withMessageChanges(seedState());
+  const api = createFakeApi(state);
+  const { channelId } = await api.dms.open(ORG_ID, { agentId: ADA_ID });
+  state.messages = state.messages.filter((m) => m.id === "agent").map((m) => ({ ...m, channelId }));
+  await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api });
+  await settle(8);
+  const menu = names(await menuOf("agent"));
+  expect(menu).toContain("Copiar texto");
+  expect(menu).not.toContain(DELETE);
+});
+
+test("a message that still waits comes back at once, with why", async () => {
+  const { api } = await open();
+  api.chat.deleteMessage = async () => {
+    throw new ApiError(409, "message.waiting", "This message still waits for someone: settle it first");
+  };
+  await pick("agent", DELETE);
+  await settle(4);
+  expect(row("agent")).toBeTruthy();
+  expect(screen().queryByRole("button", { name: "Desfazer" })).toBeNull();
+  expect(document.body.textContent).toContain("Algo nesta mensagem ainda está em aberto.");
+});
+
+test("an agent's first message, deleted with replies under it, keeps its place alone: no bar, nothing of its run", async () => {
+  await open(
+    (s) => {
+      const agent = s.messages.find((m) => m.id === "agent") as Message;
+      s.messages.push({ ...agent, id: "after", threadId: "agent", createdAt: new Date().toISOString() });
+      // As a server from before it said nothing of the run.
+      Object.assign(agent, { deleted: true, body: "Message deleted", meta: {}, agentRunId: "run-1" });
+    },
+    ["agent"],
+  );
+  expect(row("agent").textContent).toContain("Mensagem apagada");
+  expect(row("agent").querySelector(".ac-msg__actions, .toolwork")).toBeNull();
+  await act(async () => fireEvent.contextMenu(row("agent").querySelector(".ac-msg__text") as Element));
+  await settle(2);
+  expect(screen().queryByRole("menu")).toBeNull();
 });
 
 test("where I may no longer write, only Delete stays", async () => {
@@ -404,7 +477,7 @@ test("an edit's late answer brings back no deleted message and covers no newer w
   expect(row("mine")).toBeNull();
 });
 
-test("never offered where the server refuses: not in the channel, no right to post, a workspace being deleted", async () => {
+test("never offered where the server refuses: no Edit out of the channel or with no right to post, nothing in a workspace being deleted", async () => {
   const offered = async (change: (s: FakeState) => void) => {
     await open(change);
     const menu = names(await menuOf("mine"));
@@ -417,7 +490,7 @@ test("never offered where the server refuses: not in the channel, no right to po
     await offered((s) => {
       for (const c of s.channels) if (c.id === ENG_ID) c.isMember = false;
     }),
-  ).toEqual([]);
+  ).toEqual(["Apagar mensagem"]);
   expect(
     await offered((s) => {
       org(s).permissions = ["read"];

@@ -697,7 +697,7 @@ export const requesterOf = (db: Executor, message: Pick<Message, "orgId" | "id">
  * Whom a mention acts for: an agent asking another one acts for the person behind its run, who must be allowed to
  * talk to it; a routine wakes only agents its creator can talk to.
  */
-async function mentionRequester(db: Executor, message: Message) {
+export async function mentionRequester(db: Executor, message: Message) {
   const behind = message.agentRunId ?? (await routinePostRun(db, message));
   return (
     (await requesterOf(db, message)) ??

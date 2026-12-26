@@ -18456,6 +18456,7 @@
       "generalStays": "Herkes #general kanalında kalır.",
       "dmFixed": "Doğrudan bir konuşma kanal gibi değiştirilemez.",
       "messageFixed": "Bu mesaj değiştirilemez.",
+      "messageWaiting": "Bu mesajda hâlâ sonuçlanmamış bir şey var. Sonuçlanınca silin.",
       "rolesPrivate": "Yalnızca özel bir kanal rollerle sınırlandırılabilir. Önce kanalı özel yap.",
       "rolesUnknown": "Bu rollerden biri artık workspace'te değil.",
       "rolesMax": "Bir kanal en fazla {{max}} rolle sınırlandırılabilir.",

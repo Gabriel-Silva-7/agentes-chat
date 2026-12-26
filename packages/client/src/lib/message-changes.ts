@@ -1,4 +1,4 @@
-import type { Message } from "../api/types";
+import type { Message, ThreadInfo } from "../api/types";
 import { voiceOf } from "./voice";
 
 /** A thread, a task, a file, a mission or a session the message stands for: its words are not a message's. */
@@ -8,17 +8,25 @@ const NOT_TYPED = ["routine", "routineBrief", "bodyCode", "choiceReply", "blockR
 
 const has = (m: Message, keys: readonly string[]) => keys.some((key) => m.meta?.[key]);
 
+const wrote = (m: Message, userId: string) => m.author.type === "person" && m.author.id === userId;
+const changeable = (m: Message) => !m.local && !m.deleted && !has(m, STANDS_FOR);
+
 /**
- * Whether `userId` may delete the message, as the server decides it (`mayDelete` and `standsForSomething` in
- * packages/engine/src/message-changes.ts): the same rule, so no app offers what would be refused. The place must be
- * open to them too (a member of it, the workspace not being deleted, the thread not archived), which the screen knows.
+ * Whether `who` may delete the message, as the server decides it (`mayDelete` and `standsForSomething` in
+ * packages/engine/src/message-changes.ts): the same rule, so no app offers what would be refused. `kind`: the
+ * conversation's, "channel" for a channel and its threads alone. The place must be open to them too (they read it, the
+ * workspace isn't being deleted, the thread isn't archived), which the screen knows. Only the server knows whether an
+ * agent's message still waits for someone: it refuses with `message.waiting`.
  */
-export const mayDelete = (m: Message, userId: string): boolean =>
-  !m.local && !m.deleted && m.author.type === "person" && m.author.id === userId && !has(m, STANDS_FOR);
+export const mayDelete = (
+  m: Message,
+  who: { userId: string; administrator: boolean; kind: ThreadInfo["channelKind"] },
+): boolean => changeable(m) && (wrote(m, who.userId) || (who.administrator && who.kind === "channel"));
 
 /** Whether `userId` may change its words (`editable` there): words they typed, in a place where they may write. */
 export const mayEdit = (m: Message, userId: string): boolean =>
-  mayDelete(m, userId) &&
+  changeable(m) &&
+  wrote(m, userId) &&
   m.body.trim() !== "" &&
   !voiceOf(m.meta) &&
   m.meta?.confidential !== true &&

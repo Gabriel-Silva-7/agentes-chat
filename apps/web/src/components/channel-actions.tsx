@@ -1,4 +1,4 @@
-import type { Agent, Message as MessageType } from "@agenteschat/client";
+import type { Agent, Message as MessageType, ThreadInfo } from "@agenteschat/client";
 import type { ConsultPairItem } from "@agenteschat/client/lib/consult-group";
 import type { QuoteSource } from "@agenteschat/client/lib/quotes";
 import { Menu, MenuItem } from "@agenteschat/ui";
@@ -39,8 +39,10 @@ export interface ChannelActions {
   openThread?: (threadId: string, focusMessageId?: string) => void;
   /** Puts a message of mine in the composer to change its words. Absent where nothing can be written. */
   edit?: (message: MessageType) => void;
-  /** Deletes a message of mine, with Undo in a toast. Absent where the place takes no change. */
+  /** Deletes a message, with Undo in a toast (`mayDelete` says which). Absent where the place takes no change. */
   remove?: (message: MessageType) => void;
+  /** What conversation this is, a thread's too: in a channel an administrator deletes anyone's message. */
+  kind?: ThreadInfo["channelKind"];
   /** Whether this is a live, writable conversation. */
   canMoveWork?: boolean;
   /** Return to the main chat from its thread, including when opened directly. */

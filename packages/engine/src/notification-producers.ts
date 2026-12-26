@@ -450,6 +450,30 @@ const CARD_ASK_GROUP = "change_request:card:";
 /** The group of a team, connect-app or install-skill card's inbox row, which opens the card in its conversation. */
 export const cardAskGroup = (messageId: string) => `${CARD_ASK_GROUP}${messageId}`;
 
+/**
+ * The groups an agent's or an app's message is told under besides a person's (`requoteNotifications`): as the
+ * conversation's open reply, a long work's report, a routine's, or the card it is.
+ */
+export function cardGroups(
+  m: Pick<typeof messages.$inferSelect, "id" | "authorType" | "channelId" | "threadId" | "meta">,
+) {
+  if (m.authorType === "person") return [];
+  const { meta } = m;
+  const of = (group: string, id: unknown) => (typeof id === "string" ? [`${group}:${id}`] : []);
+  return [
+    agentReplyGroup(m.channelId, m.threadId),
+    ...of("work_end", (meta.workEnd as { id?: unknown } | undefined)?.id),
+    ...of("routine_finished", (meta.routine as { runId?: unknown } | undefined)?.runId),
+    ...of("agent_question", meta.questionId),
+    ...of("secret_request", meta.secretRequestId ?? (meta.secretRequest as { id?: unknown } | undefined)?.id),
+    ...of("approval", meta.approvalId),
+    `approval-card:${m.id}`,
+    `browser_handoff:${m.id}`,
+    // A team, an app or a skill; an agent; a workspace change.
+    ...["card", "agent", "action"].map((what) => `change_request:${what}:${m.id}`),
+  ];
+}
+
 /** How long a Connect or install card waits: past this, the agent's task is long over. */
 export const CARD_WAITS_MS = 7 * 24 * 3600_000;
 
@@ -664,6 +688,23 @@ async function sealedPlace(
         and ${confidentialThreadSql(org, sql`r.thread_root_id`)})) as sealed`),
   );
   return row?.sealed === true;
+}
+
+/** A question's inbox row carries the reply before it (`questionContext`): deleted, those words leave the row. */
+export async function dropQuestionContext(db: NotificationDeps["db"], reply: typeof messages.$inferSelect) {
+  if (!reply.agentRunId) return;
+  const said = cutMarked(readableBody(reply.body, reply.meta).trim(), QUESTION_CONTEXT_LENGTH);
+  const { notifications: n, agentQuestions: q } = schema;
+  await db
+    .update(n)
+    .set({ latest: sql`${n.latest} - 'context'` })
+    .where(
+      and(
+        eq(n.orgId, reply.orgId),
+        sql`${n.groupKey} in (select 'agent_question:' || q.id from ${q} q where q.run_id = ${reply.agentRunId}::uuid)`,
+        sql`${n.latest}->>'context' = ${said}`,
+      ),
+    );
 }
 
 /** Answered (by anyone) or expired: out of everyone's inbox. */

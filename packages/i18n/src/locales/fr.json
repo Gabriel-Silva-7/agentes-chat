@@ -19156,6 +19156,7 @@
       "generalStays": "Tout le monde reste dans #general.",
       "dmFixed": "Une conversation directe ne se modifie pas comme un canal.",
       "messageFixed": "Ce message ne peut pas être modifié.",
+      "messageWaiting": "Quelque chose dans ce message est encore en attente. Supprimez-le une fois que c'est réglé.",
       "rolesPrivate": "Seul un canal privé peut être limité à des rôles. Rends-le privé d'abord.",
       "rolesUnknown": "L'un de ces rôles n'est plus dans le workspace.",
       "rolesMax": "Un canal peut être limité à {{max}} rôles au maximum.",

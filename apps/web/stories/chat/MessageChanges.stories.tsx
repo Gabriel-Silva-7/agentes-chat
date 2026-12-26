@@ -1,4 +1,4 @@
-import type { ApiClient } from "@agenteschat/client";
+import { type ApiClient, ApiError } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { withChatPrefs } from "../../test/fake-api";
@@ -76,6 +76,15 @@ export const Menu: StoryObj = screen(ENG, {
   },
 });
 
+/** For an administrator, the menu of a message an agent sent to the channel. */
+export const MenuOfAnAgents: StoryObj = screen(ENG, {
+  ...changed,
+  play: async (context) => {
+    await openMenuOf("agent");
+    await page().findByRole("menuitem", { name: storyI18n(context).t("contextMenu.delete") }, { timeout: 5000 });
+  },
+});
+
 /** Its words in the message field, to be changed. */
 export const Editing: StoryObj = screen(ENG, {
   ...changed,
@@ -92,6 +101,21 @@ export const Deleted: StoryObj = screen(ENG, {
   play: async (context) => {
     await choose(context, "mine", "contextMenu.delete");
     await page().findByRole("button", { name: storyI18n(context).t("channelCategories.undo") }, { timeout: 5000 });
+  },
+});
+
+/** Something on it isn't settled: it comes back, and a toast says why. */
+export const StillOpen: StoryObj = screen(ENG, {
+  ...changed,
+  prepare: async (api) => {
+    await changed.prepare(api);
+    api.chat.deleteMessage = async () => {
+      throw new ApiError(409, "message.waiting", "This message still waits for someone: settle it first");
+    };
+  },
+  play: async (context) => {
+    await choose(context, "agent", "contextMenu.delete");
+    await page().findByText(storyI18n(context).t("errors.said.messageWaiting"), {}, { timeout: 5000 });
   },
 });
 

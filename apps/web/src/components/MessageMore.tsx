@@ -96,8 +96,8 @@ export function PersonMessageActions({
 /**
  * A message's menu (lib/context-menu.ts), one list for its right click and its "…" (`more`): reactions with every
  * emoji, Responder, Editar mensagem (mine), Seguir thread (on a thread's root), Encaminhar, Copiar texto, Copiar link,
- * Fixar mensagem, Salvar na wiki, Apagar mensagem (mine). With text selected in it, the selection's own menu (Copiar,
- * Citar, Responder; Salvar na wiki saves the selection). `touch` is the same menu for a long press on touch, where it
+ * Fixar mensagem, Salvar na wiki, Apagar mensagem (`mayDelete`). With text selected in it, the selection's own menu
+ * (Copiar, Citar, Responder; Salvar na wiki saves the selection). `touch` is the same menu for a long press on touch, where it
  * stands in for the bar, so an agent's reply (`feedback`) also has the bar's Não ajudou and Corrigir resposta. `dialog`
  * goes with the message. Fixar needs `post` (the server's rule) and a conversation that isn't read only.
  */
@@ -302,7 +302,12 @@ export function useMessageMenu(
           ] satisfies MenuEntry[])
         : []),
       ...(words ? [wiki(text)] : []),
-      ...(changes?.remove && mayDelete(message, me.user.id)
+      ...(changes?.remove &&
+      mayDelete(message, {
+        userId: me.user.id,
+        administrator: can(org, "administrator"),
+        kind: changes.kind ?? "dm",
+      })
         ? ([
             { kind: "separator" },
             {

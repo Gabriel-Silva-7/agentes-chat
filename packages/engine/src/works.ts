@@ -684,6 +684,22 @@ export async function workView(db: Executor, orgId: string, id: string) {
   return (await workViews(db, orgId, [id])).get(id) ?? null;
 }
 
+/** A work's line quotes its latest update: the message that posted it was deleted (`text` null) or came back. */
+export async function rewriteWorkUpdate(
+  deps: { db: Executor; pubsub?: PubSub },
+  update: Pick<Message, "orgId" | "meta">,
+  text: string | null,
+) {
+  const { id, seq } = (update.meta.workUpdate ?? {}) as { id?: unknown; seq?: unknown };
+  if (typeof id !== "string" || typeof seq !== "number") return;
+  const [work] = await deps.db
+    .update(agentWorks)
+    .set({ lastUpdateText: text })
+    .where(and(eq(agentWorks.orgId, update.orgId), eq(agentWorks.id, id), eq(agentWorks.updateSeq, seq)))
+    .returning({ id: agentWorks.id });
+  if (work) await announceWork(deps.pubsub, deps.db, update.orgId, id);
+}
+
 /** Tells the conversation a work changed (its line redraws) and the workspace that its agent's status moved. */
 export async function announceWork(pubsub: PubSub | undefined, db: Executor, orgId: string, id: string) {
   if (!pubsub) return;

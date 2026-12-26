@@ -18594,6 +18594,7 @@
       "generalStays": "Iedereen blijft in #general.",
       "dmFixed": "Een direct gesprek verander je niet zoals een kanaal.",
       "messageFixed": "Dit bericht kan niet worden gewijzigd.",
+      "messageWaiting": "Er staat nog iets open in dit bericht. Verwijder het zodra dat is afgehandeld.",
       "rolesPrivate": "Alleen een privékanaal kan tot rollen worden beperkt. Maak het eerst privé.",
       "rolesUnknown": "Een van die rollen staat niet meer in de workspace.",
       "rolesMax": "Een kanaal kan tot hoogstens {{max}} rollen worden beperkt.",

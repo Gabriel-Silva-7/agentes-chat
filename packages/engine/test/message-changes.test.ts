@@ -92,10 +92,10 @@ const inbox = () => f.db.select().from(schema.notifications);
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
 
 describe("who and what", () => {
-  test("only the person who wrote it edits, deletes or restores it, an owner included", async () => {
+  test("only the person who wrote it edits it, an owner included; a member deletes and restores only their own", async () => {
     const hers = await post("rascunho", {}, ana.id);
     await expect(edit(hers.id, "outra coisa")).rejects.toMatchObject({ code: "forbidden" });
-    await expect(remove(hers.id)).rejects.toMatchObject({ code: "forbidden" });
+    await expect(remove((await post("minha")).id, ana.id)).rejects.toMatchObject({ code: "forbidden" });
     await remove(hers.id, ana.id);
     await expect(restore(hers.id)).rejects.toMatchObject({ code: "forbidden" });
     const agents = await insertMessage(f.db, {
@@ -104,7 +104,7 @@ describe("who and what", () => {
       author: { type: "agent", agentId: f.agent.id, runId: null, hop: 0, stretchId: null },
       body: "pronto",
     });
-    await expect(remove(agents.id)).rejects.toMatchObject({ code: "forbidden" });
+    await expect(remove(agents.id, ana.id)).rejects.toMatchObject({ code: "forbidden" });
   });
 
   test("to who can't read the conversation, the id of a message there is the id of nothing", async () => {

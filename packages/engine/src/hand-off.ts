@@ -89,7 +89,9 @@ async function postOfToday(
       ),
     )
     .orderBy(desc(messages.createdAt))
-    .limit(1);
+    .limit(1)
+    // Held: one deleted meanwhile would swallow what is added to it.
+    .for("update");
   // A card asks about the words above it: later ones never come between them, nor go in an older post.
   if (!post || post.meta.asksOnCard || post.body.length + input.adding + 2 > ROUTINE_POST_MAX) return null;
   // It said the routine was over: once turned on again, what it says is news.

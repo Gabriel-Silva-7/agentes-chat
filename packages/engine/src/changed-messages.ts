@@ -53,11 +53,11 @@ export const changedBefore = (run: Pick<AgentRun, "createdAt">) => sql<string[]>
     and v.created_at > ${run.createdAt.toISOString()}::timestamptz and v.message_created_at <= "messages".created_at)`;
 
 /**
- * SQL, read beside a run's inbox: the changes it hasn't been told of, oldest first. To messages of its conversation that
- * it read (there when it started, or read as they came), and those its agent's run here before it read and that changed
- * since; an earlier run that never had a turn read nothing. A message deleted before the run it was sent to read it is
- * read here once it is back. `inContext`: made after the run, yet before it read its history (`changedBefore`), so only
- * what the run before it had read is told of them.
+ * SQL, read beside a run's inbox: the changes it hasn't been told of, oldest first. To messages of its conversation
+ * that it read (there when it started, or read as they came) or wrote, and those its agent's run here before it read
+ * and that changed since; an earlier run that never had a turn read nothing. A message deleted before the run it was
+ * sent to read it is read here once it is back. `inContext`: made after the run, yet before it read its history
+ * (`changedBefore`), so only what the run before it had read is told of them.
  *
  * Read at every step, and almost always empty. The planner can't tell: it guesses a range on `created_at` that comes
  * from the run at a third of the table, and joins the whole of `messages` to it. So the channel's changes of the last
@@ -75,7 +75,7 @@ export const untoldChanges = (inContext: string[] = []) => {
       where mv.org_id = ${own}.org_id and mv.channel_id = ${own}.channel_id
         and mv.created_at > ${own}.created_at - interval '1 day'
       order by mv.created_at offset 0) v
-    cross join lateral (select id, thread_id, meta from ${messages}
+    cross join lateral (select id, thread_id, meta, agent_run_id from ${messages}
       where org_id = v.org_id and id = v.message_id
         and created_at >= v.message_created_at and created_at < v.message_created_at + interval '1 millisecond'
       limit 1) m
@@ -91,7 +91,8 @@ export const untoldChanges = (inContext: string[] = []) => {
     ) r
     where (m.id = ${own}.thread_root_id or m.thread_id = ${own}.thread_root_id
         or (m.thread_id is null and ${inChannelRun(own)}))
-      and ((v.created_at > r.created_at and (m.id = r.trigger_message_id or v.message_created_at <= r.created_at))
+      and ((v.created_at > r.created_at and (m.id = r.trigger_message_id or m.agent_run_id = r.id
+          or v.message_created_at <= r.created_at))
         or exists (select 1 from ${agentRunSteps} s where s.run_id = r.id and s.created_at < v.created_at
           and s.kind = 'context' and s.data->'steeredMessageIds' ? m.id::text)
         or (v.kind = 'restore' and not v.meta ? 'passedOn' and m.meta->'steeredRunIds' ? r.id::text))
@@ -143,6 +144,7 @@ export async function changesText(db: Executor, run: ToldRun, changes: MessageCh
       threadId: messages.threadId,
       createdAt: messages.createdAt,
       authorType: messages.authorType,
+      authorAgentId: messages.authorAgentId,
       origin: messages.origin,
       body: messages.body,
       meta: messages.meta,
@@ -161,6 +163,21 @@ export async function changesText(db: Executor, run: ToldRun, changes: MessageCh
       ),
     );
   const byId = new Map(rows.map((m) => [m.id, m]));
+  // An administrator may have deleted it: not who wrote it.
+  const by = new Map(
+    (
+      await db
+        .select({ id: messageVersions.id, name: users.name })
+        .from(messageVersions)
+        .innerJoin(users, eq(users.id, messageVersions.byUserId))
+        .where(
+          inArray(
+            messageVersions.id,
+            changes.map((c) => c.id),
+          ),
+        )
+    ).map((v) => [v.id, v.name]),
+  );
   const lines: string[] = [];
   for (const id of new Set(changes.map((c) => c.messageId))) {
     const m = byId.get(id);
@@ -168,16 +185,21 @@ export async function changesText(db: Executor, run: ToldRun, changes: MessageCh
     const its = changes.filter((c) => c.messageId === id);
     const kinds = new Set(its.filter((c) => !c.passedOn).map((c) => c.kind));
     const passed = its.find((c) => c.passedOn);
-    const who = m.name ?? "Someone";
+    const author = m.name ?? "Someone";
+    const who = by.get(its.filter((c) => !c.passedOn).at(-1)?.id ?? "") ?? author;
     const isTrigger = id === run.triggerMessageId;
     const steered = m.meta.steeredRunIds;
     const asked = isTrigger || (Array.isArray(steered) && steered.includes(run.id));
-    const which = asked ? "a message you were working on" : "a message of this conversation";
+    const which = asked
+      ? "a message you were working on"
+      : m.authorAgentId === run.agentId
+        ? "a message of yours"
+        : "a message of this conversation";
     if (wordsGone(m)) {
       if (isTrigger) told.triggerGone = true;
       const what = m.deletedAt
         ? `${who} deleted ${which}, sent ${at(m.createdAt)}`
-        : `What ${who} forwarded in ${which}, sent ${at(m.createdAt)}, was deleted since`;
+        : `What ${author} forwarded in ${which}, sent ${at(m.createdAt)}, was deleted since`;
       lines.push(`[${what}. Don't act on it or repeat what it said.${asked ? STOP : ""}]`);
       continue;
     }
@@ -192,7 +214,7 @@ export async function changesText(db: Executor, run: ToldRun, changes: MessageCh
     if (back && asked && !isTrigger) told.joined.push(id);
     if (!back && passed) {
       const forwarded = forwardedOf(m.meta);
-      const what = `${who} forwarded in ${which} (id ${id}, sent ${at(m.createdAt)})`;
+      const what = `${author} forwarded in ${which} (id ${id}, sent ${at(m.createdAt)})`;
       if (forwarded?.changedAt)
         lines.push(
           `[${forwarded.deleted ? "What" : "Part of what"} ${what} was deleted since. Don't act on that or repeat what it said. The rest stands, and now reads: ${text}]`,

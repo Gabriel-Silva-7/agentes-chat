@@ -45123,6 +45123,9 @@
   "errors.said.messageFixed": {
     "value": "This message can't be changed."
   },
+  "errors.said.messageWaiting": {
+    "value": "Something on this message is still open. Delete it once that's settled."
+  },
   "errors.said.rolesPrivate": {
     "value": "Only a private channel can be limited to roles. Make it private first."
   },

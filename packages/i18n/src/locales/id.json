@@ -17899,6 +17899,7 @@
       "generalStays": "Semua orang tetap di #general.",
       "dmFixed": "Percakapan langsung tidak bisa diubah seperti kanal.",
       "messageFixed": "Pesan ini tidak bisa diubah.",
+      "messageWaiting": "Masih ada yang belum selesai di pesan ini. Hapus setelah itu selesai.",
       "rolesPrivate": "Hanya kanal privat yang bisa dibatasi ke peran. Jadikan privat dulu.",
       "rolesUnknown": "Salah satu peran itu sudah tidak ada di workspace.",
       "rolesMax": "Kanal bisa dibatasi ke paling banyak {{max}} peran.",

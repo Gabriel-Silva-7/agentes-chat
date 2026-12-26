@@ -30,6 +30,7 @@ import { MESSAGE_DELETED } from "./changed-messages";
 import { postRefusal, requireAccessTo } from "./channels";
 import { renameSessionOf } from "./code-sessions";
 import { isConfidential, threadIsConfidential, unsealed } from "./confidential";
+import { correctsReply, requoteCorrections } from "./context/feedback";
 import { goesWithSources, notForgottenSql } from "./context/items";
 import {
   type ForgottenProposal,
@@ -42,7 +43,7 @@ import {
   restoreProposals,
 } from "./context/proposals";
 import { forgetSummariesOf } from "./context/summaries";
-import { eligibleChannelAgents, startOrJoinRun } from "./dispatch";
+import { eligibleChannelAgents, mentionRequester, startOrJoinRun } from "./dispatch";
 import { requireDmWriter } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishChannelEvent, publishListChanged, publishMessageChanged, publishMessageCreated } from "./events";
@@ -51,6 +52,7 @@ import { forwardedOf, wordsGone, wordsGoneSql } from "./forwarded";
 import { inMillisecondOf, PLACE_KEPT_MS } from "./message-place";
 import { voiceOf } from "./message-preview";
 import { versionsOf, withoutSecrets } from "./message-versions";
+import { stillWaits } from "./message-waits";
 import {
   channelRefsSql,
   copiesOf,
@@ -73,6 +75,7 @@ import {
 } from "./messages";
 import { didWork, tellRestarted } from "./no-ai";
 import type { Notice } from "./notices";
+import { cardGroups, dropQuestionContext } from "./notification-producers";
 import { requoteNotifications } from "./notifications";
 import { can } from "./organizations";
 import { enqueue } from "./outbox";
@@ -86,6 +89,7 @@ import { conversationReaderSql } from "./task-access";
 import { followThreadName, renameRangesOf, renewThreadTitle } from "./threads";
 import { dropMessageVoice, type VoiceDeps } from "./voice";
 import { syncWikiLinks } from "./wiki-links";
+import { rewriteWorkUpdate } from "./works";
 import { keptOrg } from "./workspace-deletion";
 
 const {
@@ -154,12 +158,22 @@ interface Forgotten {
   cards?: Pick<Message, "id" | "body" | "meta" | "mentionedUserIds">[];
 }
 
-/** Who may delete a message: only the person who wrote it. */
-const mayDelete = (m: Message, userId: string) => m.authorType === "person" && m.authorUserId === userId;
+const wrote = (m: Pick<Message, "authorType" | "authorUserId">, userId: string) =>
+  m.authorType === "person" && m.authorUserId === userId;
+
+/**
+ * Who may delete a message: the person who wrote it; in a channel, whoever has `administrator` too, whoever wrote it, an
+ * agent or an app included. Never somebody else's in a DM, a task's, a file's or a code session's conversation. `kind`:
+ * the conversation's. Mirrored in packages/client (`lib/message-changes.ts`).
+ */
+export const mayDelete = (
+  m: Pick<Message, "authorType" | "authorUserId">,
+  who: { userId: string; administrator: boolean; kind: string },
+) => wrote(m, who.userId) || (who.administrator && who.kind === "channel");
 
 /** Roots the server writes in a person's name, which stand for a thread, a task, a file, a mission or a session. */
 const STANDS_FOR = ["threadStart", "missionStart", "taskConversation", "fileConversation", "codeSession"];
-const standsForSomething = (m: Message) => STANDS_FOR.some((key) => m.meta[key]);
+export const standsForSomething = (m: Pick<Message, "meta">) => STANDS_FOR.some((key) => m.meta[key]);
 
 /** Its words are the server's, a recording's, or an answer whose card keeps its own copy of it. */
 const NOT_TYPED = ["routine", "routineBrief", "bodyCode", "choiceReply", "blockReply", "answersQuestionId"];
@@ -178,12 +192,16 @@ async function readBy(db: Database, userId: string, orgId: string, messageId: st
   return { message, ...(await requireAccessTo(db, userId, orgId, message.channelId, missing)) };
 }
 
-/** The message, for the person who wrote it, in a place still open to them. */
-async function writtenBy(db: Database, userId: string, orgId: string, messageId: string) {
+/** The message, for someone who may edit or delete it (or undo that), in a place still open to them. */
+async function changeableBy(db: Database, userId: string, orgId: string, messageId: string, change: "edit" | "delete") {
   const { message, ...access } = await readBy(db, userId, orgId, messageId);
   const closed = closedRefusal(access.membership.standing);
   if (closed) throw closed;
-  if (!mayDelete(message, userId)) throw new ForbiddenError("Only the person who wrote a message changes it");
+  const administrator = can(access.membership, "administrator");
+  if (change === "edit" && !wrote(message, userId))
+    throw new ForbiddenError("Only the person who wrote a message changes it");
+  if (!mayDelete(message, { userId, administrator, kind: access.channel.kind }))
+    throw new ForbiddenError("Only the person who wrote a message or an administrator of its channel deletes it");
   if (await isThreadArchived(db, orgId, message.threadId ?? message.id)) {
     throw new ConflictError("This thread is archived: unarchive it to change it", "thread.archived");
   }
@@ -221,7 +239,7 @@ export async function editMessage(
   input: { body: string },
 ): Promise<MessageView> {
   const { db } = deps;
-  const { message, channel, membership, workspace } = await writtenBy(db, userId, orgId, messageId);
+  const { message, channel, membership, workspace } = await changeableBy(db, userId, orgId, messageId, "edit");
   if (message.deletedAt) throw new NotFoundError("Message not found");
   if (!can(membership, "post")) throw postRefusal(workspace);
   await requireDmWriter(db, orgId, membership, channel);
@@ -327,7 +345,7 @@ async function metaFor(tx: Executor, m: Message, body: string, everyone: boolean
 
 /** Deletes a message: its words leave the row at once and wait 30 days for Undo. Deleted already: nothing happens. */
 export async function deleteMessage(deps: MessageChangeDeps, userId: string, orgId: string, messageId: string) {
-  const { message } = await writtenBy(deps.db, userId, orgId, messageId);
+  const { message } = await changeableBy(deps.db, userId, orgId, messageId, "delete");
   if (standsForSomething(message)) {
     throw new ConflictError("This message stands for something else and can't be deleted", "message.not_deletable");
   }
@@ -335,6 +353,8 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
   const gone = await deps.db.transaction(async (tx) => {
     const before = await locked(tx, message);
     if (before.deletedAt) return null;
+    if (before.authorType !== "person" && (await stillWaits(tx, before)))
+      throw new ConflictError("This message still waits for someone: settle it first", "message.waiting");
     const held = { db: tx, pubsub: events.pubsub };
     const [after] = await tx
       .update(messages)
@@ -349,8 +369,12 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
     renamed.push(...theirs.renamed);
     const learned = [...own.learned, ...theirs.learned];
     const proposals = [...own.proposals, ...theirs.proposals];
-    // Once no message that passed it on shows its files anymore.
-    const fileIds = deps.artifacts ? await filesOfItsOwn(tx, before) : [];
+    const files = deps.artifacts && { ...deps.artifacts, ...held };
+    const fileIds: string[] = [];
+    // Once no message that passed it on shows its files anymore. One this person may not delete stays.
+    if (files)
+      for (const id of await filesOfItsOwn(tx, before))
+        if (await deleteArtifact(files, userId, orgId, id).catch(refusedOnly)) fileIds.push(id);
     const undo: DeletedWith = {
       mentionedUserIds: before.mentionedUserIds,
       learned,
@@ -359,18 +383,14 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
     await tx
       .insert(messageVersions)
       .values({ ...versionOf(before, "delete", userId), body: before.body, meta: { ...before.meta, undo } });
-    if (deps.artifacts) {
-      const files = { ...deps.artifacts, ...held };
-      for (const id of fileIds) await deleteArtifact(files, userId, orgId, id);
-      for (const copy of passedOn) await trashCopies(files, copy);
-    }
+    if (files) for (const copy of passedOn) await trashCopies(files, copy);
     if (learned.length > 0) await publishListChanged(events.pubsub, orgId, "memory");
     await recordAudit(tx, {
       orgId,
       actor: { type: "person", id: userId },
       action: "message.deleted",
       target: { type: "message", id: before.id },
-      details: { channelId: before.channelId },
+      details: { channelId: before.channelId, author: messageView(before).author },
     });
     await tellGone(held, after);
     return { renamed, proposals };
@@ -379,6 +399,12 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
   for (const root of gone?.renamed ?? []) await tell(deps, root, true);
   for (const p of gone?.proposals ?? []) await proposalSettled(deps, { ...p, status: "stale" }).catch(() => {});
 }
+
+/** Whoever deletes a message may not delete the files made for it: those stay in the Drive. */
+const refusedOnly = (error: unknown) => {
+  if (error instanceof ForbiddenError || error instanceof NotFoundError) return null;
+  throw error;
+};
 
 /** What copied the words that left these forwarded messages follows, as for a message of its own (`settle`). */
 async function settlePassedOn(held: { db: Transaction; pubsub: PubSub }, passedOn: Followed[]) {
@@ -402,7 +428,7 @@ export async function restoreMessage(
   orgId: string,
   messageId: string,
 ): Promise<MessageView> {
-  const { message } = await writtenBy(deps.db, userId, orgId, messageId);
+  const { message } = await changeableBy(deps.db, userId, orgId, messageId, "delete");
   const events = holdEvents(deps.pubsub);
   const back = await deps.db.transaction(async (tx) => {
     const before = await locked(tx, message);
@@ -415,11 +441,15 @@ export async function restoreMessage(
           eq(messageVersions.orgId, orgId),
           eq(messageVersions.messageId, before.id),
           eq(messageVersions.kind, "delete"),
-          eq(messageVersions.byUserId, userId),
+          // Of what it passed on, not of the message itself.
+          sql`not ${messageVersions.meta} ? 'passedOn'`,
         ),
       )
       .orderBy(desc(messageVersions.createdAt))
       .limit(1);
+    // The last delete alone counts: its writer may have deleted it once before, and brought it back.
+    if (kept && kept.byUserId !== userId)
+      throw new ForbiddenError("Only the person who deleted a message brings it back");
     // Its thread became confidential meanwhile (ADR 0190): its words would come back unsealed.
     const sealed = !kept?.meta.confidential && (await threadIsConfidential(tx, orgId, before.threadId ?? before.id));
     if (!kept || sealed) throw new NotFoundError("This message can't come back", "message.erased");
@@ -510,12 +540,16 @@ async function askAgain(tx: Executor, m: Message) {
       ),
     );
   const asked: { old: AgentRun; runId: string; created: AgentRun | null }[] = [];
+  if (ended.length === 0) return asked;
   const reached = await eligibleChannelAgents(
     tx,
     m.orgId,
     m.channelId,
     ended.map((r) => r.run.agentId),
-    { requesterUserId: m.authorUserId, askedOnce: ended.flatMap((r) => (r.askedOnce ? [r.run.agentId] : [])) },
+    {
+      requesterUserId: m.authorUserId ?? (await mentionRequester(tx, m)),
+      askedOnce: ended.flatMap((r) => (r.askedOnce ? [r.run.agentId] : [])),
+    },
   );
   for (const { run: old } of ended) {
     if (!reached.some((a) => a.id === old.agentId) || (await didWork(tx, old.id, true))) continue;
@@ -584,7 +618,15 @@ async function settle(deps: { db: Database; pubsub: PubSub }, before: Message, a
   await rewriteAnswers(deps, before, after);
   await renameSessionOf(deps, before, after);
   // Brought back, a message has no news to give again: its items went with it.
-  if (!wordsGone(before)) await requoteNotifications(deps, after);
+  if (!wordsGone(before)) await requoteNotifications(deps, after, cardGroups(before));
+  if (after.deletedAt && before.authorType === "agent") {
+    await dropQuestionContext(tx, before);
+    await requoteCorrections(tx, before, true);
+    await rewriteWorkUpdate(deps, before, null);
+  } else if (before.deletedAt && after.authorType === "agent") {
+    await requoteCorrections(tx, after, false);
+    await rewriteWorkUpdate(deps, after, after.body);
+  }
   await followThreadName(deps, { ...after, id: after.threadId ?? id });
   const renamed: Message[] = [];
   for (const root of await renameRangesOf(tx, before, after))
@@ -722,7 +764,7 @@ async function forgetLearned(deps: { db: Database; pubsub: PubSub }, m: Message)
   const gone = new Set(nothingLeft.map((i) => i.id));
   /** What goes: a whole row (`line` null), or a line of each of a profile's versions. */
   const goes: { sourceIds: string[]; rows: ContextItem[]; line: string | null }[] = learned
-    .filter((i) => i.kind !== "entity_profile" && gone.has(i.id) && goesWithSources(i))
+    .filter((i) => i.kind !== "entity_profile" && gone.has(i.id) && goesWithSources(i) && !correctsReply(i, m.id))
     .map((i) => ({ sourceIds: i.sourceIds, rows: [i], line: null }));
   // A version of a profile names the messages of its last line, which the later versions repeat. The line goes from all
   // of them, unless one still there says the same.
@@ -943,14 +985,18 @@ const DRAFT_MS = 86_400_000;
 /** The most messages of the workspace looked at to tell that no other one carries a file. */
 const FILE_SEARCH = 5_000;
 
+/** What an agent makes for the Drive that nobody writes in afterwards: not a live file, nor a card of the conversation. */
+const MADE_KINDS = ["table", "diff", "html", "diagram"] as const;
+
 /**
- * The files uploaded for this message and used nowhere else: its writer's, in this conversation, never filed in a
- * folder, changed, shared or talked about, on no other message of the workspace, on no task, in no mission's delivery
- * and in no email an agent sent or waits to send (ADR 0333). In doubt it stays: it is still theirs to delete in the
- * Drive. `ids`: only these of them.
+ * The files made for this message and used nowhere else: its writer's (a person's upload, a file the agent made, never
+ * a live one), in this conversation, never filed in a folder, changed, shared or talked about, on no other message of
+ * the workspace, on no task, in no mission's delivery and in no email an agent sent or waits to send (ADR 0333). In
+ * doubt it stays: it is still theirs to delete in the Drive. `ids`: only these of them.
  */
 async function filesOfItsOwn(tx: Executor, m: Message, ids = fileIdsOf(m.meta)): Promise<string[]> {
-  if (ids.length === 0 || !m.authorUserId) return [];
+  const author = m.authorUserId ?? m.authorAgentId;
+  if (ids.length === 0 || !author) return [];
   const [task] = await tx
     .select({ id: issues.id })
     .from(issues)
@@ -965,12 +1011,13 @@ async function filesOfItsOwn(tx: Executor, m: Message, ids = fileIdsOf(m.meta)):
         eq(artifacts.orgId, m.orgId),
         inArray(artifacts.id, ids),
         // A copy made to pass a message on may be of any kind: a live file nobody has written in since.
-        sql`(${artifacts.kind} = 'file' or (exists (select 1 from ${messageForwards} f where f.message_id = ${m.id}::uuid
+        sql`(${artifacts.kind} = 'file' or (${m.authorType === "agent"} and ${inArray(artifacts.kind, [...MADE_KINDS])})
+          or (exists (select 1 from ${messageForwards} f where f.message_id = ${m.id}::uuid
             and f.brought->'files' @> jsonb_build_array(jsonb_build_object('id', ${artifacts.id}, 'copied', true)))
           and not exists (select 1 from ${liveDocs} d where d.artifact_id = ${artifacts.id} and d.edited_at > d.created_at)))`,
         eq(artifacts.channelId, m.channelId),
-        eq(artifacts.createdByType, "person"),
-        eq(artifacts.createdById, m.authorUserId),
+        eq(artifacts.createdByType, m.authorType),
+        eq(artifacts.createdById, author),
         eq(artifacts.currentVersion, 1),
         eq(artifacts.share, "conversation"),
         isNull(artifacts.folderId),

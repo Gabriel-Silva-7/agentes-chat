@@ -18,14 +18,28 @@ const msg = (over: Partial<Message> = {}): Message => ({
   createdAt: "2026-10-16T10:00:00.000Z",
   ...over,
 });
-const may = (over: Partial<Message>, by = "ana") => [mayEdit(msg(over), by), mayDelete(msg(over), by)];
+const who = (userId = "ana", administrator = false, kind: Parameters<typeof mayDelete>[1]["kind"] = "channel") => ({
+  userId,
+  administrator,
+  kind,
+});
+const may = (over: Partial<Message>, by = "ana") => [mayEdit(msg(over), by), mayDelete(msg(over), who(by))];
 
-test("only who wrote a message changes it", () => {
+test("only who wrote a message changes it, but an administrator deletes any of a channel", () => {
   expect(may({})).toEqual([true, true]);
   expect(may({}, "joao")).toEqual([false, false]);
   expect(may({ author: { type: "agent", id: "ana" } })).toEqual([false, false]);
   expect(may({ local: "pending" })).toEqual([false, false]);
   expect(may({ deleted: true })).toEqual([false, false]);
+  for (const type of ["person", "agent", "app"] as const) {
+    const theirs = msg({ author: { type, id: "other" } });
+    expect(mayDelete(theirs, who("ana", true))).toBe(true);
+    expect(mayEdit(theirs, "ana")).toBe(false);
+    for (const kind of ["dm", "task", "file", "code"] as const)
+      expect(mayDelete(theirs, who("ana", true, kind))).toBe(false);
+  }
+  expect(mayDelete(msg({ local: "failed" }), who("rui", true))).toBe(false);
+  expect(mayDelete(msg({ deleted: true }), who("rui", true))).toBe(false);
 });
 
 test("what the person didn't type is deleted and not edited; what stands for something else is neither", () => {

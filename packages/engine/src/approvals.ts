@@ -600,7 +600,9 @@ export async function openApprovalCard(
       ),
     )
     .orderBy(asc(approvals.createdAt))
-    .limit(1);
+    .limit(1)
+    // Held: a request that joins a card deleted meanwhile would wait where nobody sees it.
+    .for("share", { of: messages });
   return open?.messageId ?? null;
 }
 

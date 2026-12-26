@@ -2986,7 +2986,18 @@ function placeMessage(qc: QueryClient, orgId: string, message: Message) {
 }
 
 /** A deleted message as its row says it, with no words. */
-const placeOf = (m: Message): Message => ({ ...m, body: "", meta: {}, deleted: true });
+const placeOf = ({ id, channelId, threadId, author, createdAt }: Message): Message => ({
+  id,
+  channelId,
+  threadId,
+  author,
+  createdAt,
+  body: "",
+  mentionedAgentIds: [],
+  agentRunId: null,
+  meta: {},
+  deleted: true,
+});
 
 /** The places of deleted messages that left the screen, no reply holding them (`rememberPlace`), per query client. */
 const leftPlaces = new WeakMap<QueryClient, Map<string, Message>>();
@@ -3060,7 +3071,7 @@ export function deletedAs(qc: QueryClient, orgId: string, m: Message): Omit<Mess
   return { channelId, threadId, messageId, tombstone };
 }
 
-/** Deletes a message I wrote: it leaves the screen at once, and comes back when the server refuses. */
+/** Deletes a message (`mayDelete`): it leaves the screen at once, and comes back when the server refuses. */
 export function useDeleteMessage(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
