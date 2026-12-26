@@ -16,6 +16,7 @@ import {
   type ImportPlan,
   insertMessage,
   type MigrationBundle,
+  setAgentAudience,
   setAgentSkills,
   updateMyProfile,
   ValidationError,
@@ -572,6 +573,22 @@ describe("how much an imported agent asks", () => {
       .where(and(eq(schema.auditLog.action, "agent.created"), eq(schema.auditLog.targetId, closerId)));
     expect(made?.details).toMatchObject({ approvalsLevel: "always" });
   });
+});
+
+test("imported agents answer only who imports them; importing again leaves who talks to them as people set it", async () => {
+  f = await setup();
+  const plan = await run({ bundle: bundle() });
+  const scout = byKey(plan.items).get("agent:scout")?.targetId ?? "";
+  const audience = async () => {
+    const [row] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, scout));
+    return [row?.audienceMode, row?.consultable, row?.ownerUserId];
+  };
+  expect(await audience()).toEqual(["owner", false, f.owner.id]);
+  await setAgentAudience(f.db, f.owner.id, f.org.id, scout, { mode: "everyone", userIds: [] });
+  const changed = bundle();
+  if (changed.agents[0]) changed.agents[0].instructions = "Ache leads e qualifique.";
+  expect(byKey((await run({ bundle: changed })).items).get("agent:scout")?.action).toBe("update");
+  expect((await audience())[0]).toBe("everyone");
 });
 
 describe("the department an agent had", () => {

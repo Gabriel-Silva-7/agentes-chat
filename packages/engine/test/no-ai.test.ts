@@ -71,7 +71,14 @@ async function addAgent(handle: string, over: { model?: string; credentialId?: s
     f.db,
     f.owner.id,
     f.org.id,
-    { name: handle, handle, role: "", instructions: "", credentialId: over.credentialId ?? null },
+    {
+      name: handle,
+      handle,
+      role: "",
+      instructions: "",
+      credentialId: over.credentialId ?? null,
+      audienceMode: "everyone",
+    },
     { model: over.model ?? "claude-sonnet-5-5" },
   );
   await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { agentId: agent.id });

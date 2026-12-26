@@ -626,7 +626,13 @@ describe("loops and limits", () => {
       w.f.db,
       w.f.owner.id,
       w.f.org.id,
-      { name: "Ada", handle: "ada", credentialId: w.f.credential.id, approvalsLevel: "never" },
+      {
+        name: "Ada",
+        handle: "ada",
+        credentialId: w.f.credential.id,
+        approvalsLevel: "never",
+        audienceMode: "everyone",
+      },
       { model: "claude-sonnet-5-5" },
     );
     await setLevel("never");

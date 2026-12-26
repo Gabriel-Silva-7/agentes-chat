@@ -8,7 +8,7 @@ import {
 import { and, type Database, eq, gte, inArray, isNull, lt, or, schema, sql } from "@agenteschat/db";
 import { nanoUsdToUsd, pricedModelOf, summedCostNanoUsd } from "@agenteschat/providers";
 import { modelLimitOf } from "@agenteschat/providers/plans";
-import { agentIdsWithDetails, canTalkTo, speakerFor } from "./audience";
+import { agentIdsWithDetails, canTalkTo, isPrivateAgent, speakerFor } from "./audience";
 import { sha256 } from "./crypto";
 import { NotFoundError } from "./errors";
 import { isNamedAccount, LISTED_ACCOUNT_STATUSES, type PlanServes, servesOf, usageFor } from "./machine-accounts";
@@ -562,6 +562,7 @@ function usageForView(
   usage: PlanUsage,
   hourly: UsageRow[],
   now: Date,
+  names: (agentId: string) => boolean,
 ): NonNullable<PlanAccountUsage["usage"]> {
   const { models = {}, ...rest } = usage;
   const held = Object.entries(models).filter(([id]) => modelLimitOf(models, id, now.getTime()));
@@ -570,12 +571,14 @@ function usageForView(
     windows: usage.windows.map((w) => ({
       ...w,
       agents:
-        partsOf(w, key, hourly, now.getTime(), (r) => r.agentId)?.map((p) => ({
-          agentId: p.id,
-          // Archived agents too: their use still counts, and the app no longer lists them.
-          name: ctx.agents.get(p.id)?.name ?? "",
-          percent: p.percent,
-        })) ?? null,
+        partsOf(w, key, hourly, now.getTime(), (r) => r.agentId)
+          ?.filter((p) => names(p.id))
+          .map((p) => ({
+            agentId: p.id,
+            // Archived agents too: their use still counts, and the app no longer lists them.
+            name: ctx.agents.get(p.id)?.name ?? "",
+            percent: p.percent,
+          })) ?? null,
     })),
     ...(held.length > 0 ? { models: Object.fromEntries(held) } : {}),
   };
@@ -619,6 +622,16 @@ function kindsOf(
   return { kinds, hint: top && mayTalk(top) ? { kind: "handoffs", agentId: top } : null };
 }
 
+/**
+ * Which agents a plan account's use names for a viewer: all but a teammate's private one (`isPrivateAgent`) whose
+ * details they don't see (`seen`; null: they see every agent's use). An account of theirs (`mine`) names who uses it
+ * whoever that is. What isn't named still counts in the account's totals.
+ */
+const namedOnAccounts = (ctx: Context, seen: ReadonlySet<string> | null) => (agentId: string, mine: boolean) => {
+  const a = ctx.agents.get(agentId);
+  return !seen || mine || !a || seen.has(agentId) || !isPrivateAgent(a.audience);
+};
+
 /** Who the viewer may message among the workspace's agents (null viewer: nobody). */
 async function talkableBy(db: Database, orgId: string, ctx: Context, viewer: string | null) {
   if (!viewer) return () => false;
@@ -636,7 +649,9 @@ function accountUsage(
   hourly: UsageRow[],
   now: Date,
   mayTalk: (agentId: string) => boolean,
+  named: ReturnType<typeof namedOnAccounts>,
 ): PlanAccountUsage {
+  const names = (agentId: string) => named(agentId, info.mine);
   const rows = month.filter((r) => r.key === info.key);
   const tokens = new Map<string, number>();
   for (const r of rows) tokens.set(r.agentId, (tokens.get(r.agentId) ?? 0) + tokensOf(r));
@@ -650,11 +665,11 @@ function accountUsage(
       now: usingNow.includes(agentId),
     }))
     .sort((a, b) => b.tokens - a.tokens || Number(b.now) - Number(a.now) || a.name.localeCompare(b.name));
-  const shown = usage ? usageForView(ctx, info.key, usage, hourly, now) : null;
+  const shown = usage ? usageForView(ctx, info.key, usage, hourly, now, names) : null;
   return {
     ...info,
     usage: shown,
-    agents: list,
+    agents: list.filter((a) => names(a.agentId)),
     monthTokens: list.reduce((s, a) => s + a.tokens, 0),
     ...kindsOf(usage, info.key, rows, hourly, now.getTime(), mayTalk),
   };
@@ -668,6 +683,7 @@ export {
   currentKey as currentAccountKey,
   hourlySince as hourlyPlanRows,
   loadContext as loadUsageContext,
+  namedOnAccounts as usageNamedOnAccounts,
   partsOf as planWindowParts,
   readUsage as readUsageRows,
   usageForView as planUsageForView,
@@ -759,8 +775,10 @@ export async function orgPlanUsage(
   }
   const found = [...keys].flatMap((k) => accountOf(ctx, k, userId) ?? []);
   const mayTalk = await talkableBy(db, orgId, ctx, userId);
+  // Without `view_usage`, only the agents whose details the viewer sees (`seesAgentDetails`).
+  const seen = money ? null : await agentIdsWithDetails(db, userId, orgId);
   const accounts = found
-    .map((a) => accountUsage(ctx, a, month, hourly, now, mayTalk))
+    .map((a) => accountUsage(ctx, a, month, hourly, now, mayTalk, namedOnAccounts(ctx, seen)))
     .sort(
       (a, b) =>
         a.machineName.localeCompare(b.machineName) ||
@@ -771,8 +789,6 @@ export async function orgPlanUsage(
 
   const apiTokens = new Map<string, number>();
   for (const r of month) if (!r.plan) apiTokens.set(r.agentId, (apiTokens.get(r.agentId) ?? 0) + tokensOf(r));
-  // Without `view_usage`, only the agents whose details the viewer sees (`seesAgentDetails`).
-  const seen = money ? null : await agentIdsWithDetails(db, userId, orgId);
   const api = [...budgets]
     .filter(([id, b]) => (b.spentNanoUsd > 0 || (apiTokens.get(id) ?? 0) > 0) && (!seen || seen.has(id)))
     .map(([agentId, b]) =>
@@ -916,11 +932,12 @@ export async function agentUsageFor(
   const found = curKey ? accountOf(ctx, curKey, viewer) : null;
   let current: PlanAccountUsage | null = null;
   if (found) {
-    const [{ month, hourly }, mayTalk] = await Promise.all([
+    const [{ month, hourly }, mayTalk, seen] = await Promise.all([
       monthAndHourly(db, orgId, [found.usage], now, true),
       talkableBy(db, orgId, ctx, viewer),
+      money || !viewer ? null : agentIdsWithDetails(db, viewer, orgId),
     ]);
-    current = accountUsage(ctx, found, month, hourly, now, mayTalk);
+    current = accountUsage(ctx, found, month, hourly, now, mayTalk, namedOnAccounts(ctx, seen));
   }
   const view: AgentPlanUsageView = {
     month: since.toISOString().slice(0, 7),

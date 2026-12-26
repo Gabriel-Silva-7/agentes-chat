@@ -160,6 +160,16 @@ export const DialogDepartment: StoryObj = screen(`/org/${ORG_ID}/team`, {
   },
 });
 
+/** Who can talk to it starts at its creator alone; some people, picked right there, are the workspace's roles and people. */
+export const DialogWhoTalks: StoryObj = screen(`/org/${ORG_ID}/team`, {
+  play: async () => {
+    const dialog = await dialogAt(/^Iris/, 1);
+    await userEvent.click(await within(dialog).findByRole("combobox", { name: "Who can talk" }, { timeout: 5000 }));
+    await userEvent.click(await body().findByRole("option", { name: "Only some people or roles" }, { timeout: 5000 }));
+    await expect(await within(dialog).findByRole("searchbox", {}, { timeout: 5000 })).toBeVisible();
+  },
+});
+
 /** Where agents have email, its address follows its name, with a switch to leave it without one. */
 export const DialogEmail: StoryObj = screen(`/org/${ORG_ID}/team`, {
   prepare: (api) => void fakeAgentEmailOf.get(api)?.on(),

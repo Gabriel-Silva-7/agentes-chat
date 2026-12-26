@@ -3449,6 +3449,9 @@
   "onboarding.import.never": {
     "value": "Keys, passwords and chat history never come along."
   },
+  "onboarding.import.private": {
+    "value": "New agents answer only you until you share each one on its page."
+  },
   "onboarding.import.go": {
     "value": {
       "one": "Import {{count}} item",
@@ -21850,7 +21853,7 @@
     "value": "Your agents answer only you."
   },
   "members.agentsOnlyYouHint": {
-    "value": "On a plan, you can let each one answer other people on its page."
+    "value": "You can let each one answer other people on its page."
   },
   "members.filters": {
     "value": "Filter people"

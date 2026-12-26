@@ -206,6 +206,43 @@ describe("create_agent", () => {
     expect(agent?.appearance).toMatchObject({ color: "teal", eyes: "round" });
   });
 
+  test("only its owner talks to it until audience says otherwise; an empty list of people names nobody", async () => {
+    const { b, orgId } = await setup();
+    const app = await connectApp(t, b, orgId, MANAGE);
+    const audience = async (name: string, args: Record<string, unknown> = {}) => {
+      const made = data(await callTool(t, app.access, "create_agent", { name, ...args }));
+      const [agent] = await t.db
+        .select()
+        .from(schema.agents)
+        .where(eq(schema.agents.id, String(made.id)));
+      return [agent?.audienceMode, agent?.consultable];
+    };
+    expect(await audience("Um")).toEqual(["owner", false]);
+    expect(await audience("Dois", { audience_user_ids: [] })).toEqual(["owner", false]);
+    expect(await audience("Tres", { consultable: true })).toEqual(["owner", true]);
+    expect(await audience("Quatro", { audience: "everyone" })).toEqual(["everyone", false]);
+  });
+
+  test("a colleague's private agent of that name isn't theirs: they get their own, and never hear of it", async () => {
+    const { b, orgId } = await setup();
+    const app = await connectApp(t, b, orgId, MANAGE);
+    const first = data(await callTool(t, app.access, "create_agent", { name: "Ledger" }));
+    const member = await joinByInvitation(t, b, orgId, "member@example.com");
+    const theirs = await connectApp(t, member, orgId, MANAGE);
+    const second = data(await callTool(t, theirs.access, "create_agent", { name: "Ledger" }));
+    expect(second).toMatchObject({ name: "Ledger", handle: "ledger-2", existing: false });
+    expect(second.id).not.toBe(first.id);
+    // Shared, it is the one that already exists for anyone else.
+    const shared = { agent: String(first.id), audience: "everyone" };
+    expect((await callTool(t, app.access, "update_agent", shared)).isError).toBeFalsy();
+    const bia = await joinByInvitation(t, b, orgId, "bia@example.com");
+    const hers = await connectApp(t, bia, orgId, MANAGE);
+    expect(data(await callTool(t, hers.access, "create_agent", { name: "Ledger" }))).toMatchObject({
+      id: first.id,
+      existing: true,
+    });
+  });
+
   test("a taken handle gets the next free one", async () => {
     const { b, orgId } = await setup();
     const app = await connectApp(t, b, orgId, MANAGE);

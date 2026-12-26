@@ -1084,7 +1084,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "agents",
         heading: "Agentes",
         blocks: [
-          "**Crear agente**, en la barra lateral, crea un agente nuevo, o puedes [traer agentes de otra app](/help/import). Cada agente tiene su página, que se abre desde su nombre: sus instrucciones, la IA con la que piensa, quién puede hablarle y quién puede editarlo, sus apps, su computadora, su presupuesto y su memoria.",
+          "**Crear agente**, en la barra lateral, crea un agente nuevo, o puedes [traer agentes de otra app](/help/import). Cada agente tiene su página, que se abre desde su nombre: sus instrucciones, la IA con la que piensa, quién puede hablarle y quién puede editarlo, sus apps, su computadora, su presupuesto y su memoria. Un agente nuevo solo te responde a ti hasta que lo compartas ahí.",
           "Un agente usa solo lo que su acceso permite (**Configuración\u00a0›\u00a0Agentes y accesos**) y, en [una computadora](/help/computers), solo lo que la persona de esa computadora permite.",
         ],
       },

@@ -10,6 +10,7 @@ import {
   agentProposalGroup,
   agentsLike,
   agentsLikeText,
+  answersWords,
   askAgentProposal,
   checkAgentDraft,
   createProposedAgent,
@@ -618,7 +619,7 @@ export function createSetupToolSource(deps: {
       },
     ]);
     return {
-      content: `Made at once, as they asked: ${agentNamed(agent)}.${made.ai === "none" ? " It has no AI to think with yet." : ""} ${inApp ? "Its card shows it made. Say it is made, in one line." : undoOnSurface()}`,
+      content: `Made at once, as they asked: ${agentNamed(agent)}. ${answersWords(agent)}${made.ai === "none" ? " It has no AI to think with yet." : ""} ${inApp ? "Its card shows it made. Say it is made, in one line." : undoOnSurface()}`,
       data: { agentProposal: { messageId }, agentId: agent.id },
     };
   };
@@ -2083,8 +2084,10 @@ async function wantedLines(ctx: ToolContext, change: SettingsChangeInput): Promi
   if (change.who_talks) {
     const roles = names(change.who_talks.roles);
     const named = names(change.who_talks.people);
-    if (change.who_talks.everyone === true || roles.length + named.length === 0)
+    if (change.who_talks.everyone === true)
       lines.push({ field: "audience", to: { mode: "everyone", userIds: [], roleIds: [] } });
+    else if (roles.length + named.length === 0)
+      return "Say in who_talks who may talk to it: everyone: true, or roles or people by name.";
     else {
       const rows = await ctx.db
         .select({ id: orgRoles.id, name: orgRoles.name })
@@ -2426,7 +2429,9 @@ const NEW_AGENT_SETTINGS = {
       ] as const
     ).map((k) => {
       const { description, ...bare } = CHANGE_PROPERTIES[k] as { description?: string };
-      return [k, k === "who_talks" || k === "approvals" ? { ...bare, description } : bare];
+      if (k === "who_talks")
+        return [k, { ...bare, description: `Left out: only whoever creates it, who may pick others. ${description}` }];
+      return [k, k === "approvals" ? { ...bare, description } : bare];
     }),
   ),
   additionalProperties: false,

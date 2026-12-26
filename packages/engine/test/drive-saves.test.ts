@@ -139,7 +139,14 @@ const addBia = async () => {
     f.db,
     f.owner.id,
     f.org.id,
-    { name: "Bia", handle: "bia", role: "Dados", instructions: "Answer.", credentialId: f.credential.id },
+    {
+      name: "Bia",
+      handle: "bia",
+      role: "Dados",
+      instructions: "Answer.",
+      credentialId: f.credential.id,
+      audienceMode: "everyone",
+    },
     { model: "claude-sonnet-5-5" },
   );
   await grantScopes(f.db, f.org.id, bia.id, DRIVE);
@@ -1041,7 +1048,7 @@ test("what an agent outside the person's audience made in the agents' DM doesn't
   const bia = await addBia();
   await f.db
     .update(schema.agents)
-    .set({ ownerUserId: f.owner.id, audienceMode: "owner" })
+    .set({ ownerUserId: f.owner.id, audienceMode: "owner", consultable: true })
     .where(eq(schema.agents.id, bia.id));
   await join(lia.id);
   const asked = await runAfter(f.agent.id, f.general.id, "@dev pergunta bia", lia.id);

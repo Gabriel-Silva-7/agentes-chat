@@ -1548,6 +1548,8 @@ export const en = {
       systemFilesHelp:
         "Dependencies, caches and folders like node_modules and .git. We only read what belongs to the agents.",
       never: "Keys, passwords and chat history never come along.",
+      /** Under the preview, when it makes new agents. */
+      private: "New agents answer only you until you share each one on its page.",
       go_one: "Import {{count}} item",
       go_other: "Import {{count}} items",
       nothingNew: "All of this is already here.",
@@ -10131,7 +10133,7 @@ export const en = {
       find: "Find people and agents",
     },
     agentsOnlyYou: "Your agents answer only you.",
-    agentsOnlyYouHint: "On a plan, you can let each one answer other people on its page.",
+    agentsOnlyYouHint: "You can let each one answer other people on its page.",
     filters: "Filter people",
     rolesOf: "{{name}}'s roles",
     moreOf: "More for {{name}}",

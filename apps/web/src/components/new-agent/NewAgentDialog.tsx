@@ -1,4 +1,4 @@
-import type { ConnectorDef } from "@agenteschat/client";
+import type { AgentAudience, ConnectorDef } from "@agenteschat/client";
 import {
   keys,
   useAgentGroupAction,
@@ -19,6 +19,7 @@ import {
 import { type Level, saveLevels } from "@agenteschat/client/lib/access-levels";
 import { proposedAudience } from "@agenteschat/client/lib/action-cards";
 import type { AiChoice } from "@agenteschat/client/lib/ai-choice";
+import { audiencePatch, PRIVATE_AUDIENCE, startingAudience } from "@agenteschat/client/lib/audience";
 import { personalServesAgents } from "@agenteschat/client/lib/connected";
 import { setDraftFor } from "@agenteschat/client/lib/drafts";
 import { errorText as failureText } from "@agenteschat/client/lib/errors";
@@ -81,6 +82,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { useConnectedById } from "@/components/AccessLevels";
+import { AUDIENCE_ICON, NewAudience } from "@/components/AgentAudience";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { LookPicker } from "@/components/AgentFields";
 import { AiChoicePicker, rowMark, rowOfChoice } from "@/components/ai/AiChoice";
@@ -180,6 +182,8 @@ export interface Draft {
   instructions: string;
   /** Whether it gets an email address that is on; unset, as the workspace has it for new agents. */
   email?: boolean;
+  /** Who talks to it; unset, only its creator. */
+  audience?: AgentAudience;
   /** A proposal's own lines: the channels it joins (ids), the asker's mailboxes at their levels, its routine kept. */
   channels?: string[];
   mail?: Record<string, CardLevel>;
@@ -391,6 +395,9 @@ export function NewAgentDialog({
           (proposed.mail ?? []).filter((m) => m.ownerUserId === me.user.id).map((m) => [m.accountId, m.level]),
         ),
         routine: Boolean(proposed.routine),
+        audience:
+          review?.audience ??
+          startingAudience(review?.card ?? { forUserId: null }, me.user.id, proposedAudience(proposed)),
       };
     }
     const role = roleOf(pick);
@@ -422,6 +429,7 @@ export function NewAgentDialog({
     };
   };
   const draft = drafts[sel] ?? fresh(sel);
+  const audience = draft.audience ?? PRIVATE_AUDIENCE;
   // One deleted meanwhile is none.
   const sector = sectors.find((g) => g.id === draft.groupId);
   const groupId = sector?.id ?? null;
@@ -700,20 +708,11 @@ export function NewAgentDialog({
           apps: setupApps,
         },
         ownerUserId: me.user.id,
-        // Who the proposal said may talk to it, from its first moment; else a personal workspace's agent answers only
-        // its owner (ADR 0159), a team's everyone.
-        audience: {
-          ...((reviewing && proposedAudience(proposed)) || {
-            mode: personal ? "owner" : "everyone",
-            userIds: [],
-            roleIds: [],
-          }),
-          consultable: true,
-        },
+        audience: audiencePatch(audience),
         appearance: draft.look,
         ...(org.agentMail && draft.email !== undefined ? { email: draft.email } : {}),
         // Made from a proposal: its card is marked created (ADR 0081).
-        ...(reviewing && review ? { proposal: review.messageId } : {}),
+        ...(reviewing && review ? { proposal: review.messageId, audienceChosen: true } : {}),
       });
       // The rest one part at a time: what fails is said, and it still ends on the new agent.
       const failures: unknown[] = [];
@@ -895,6 +894,11 @@ export function NewAgentDialog({
       });
     if (sector)
       change("sector", <Icon name="members" size={16} />, t("agentGroups.group"), sector.name, { groupId: null });
+    const talked = was.audience ?? PRIVATE_AUDIENCE;
+    if (JSON.stringify(audiencePatch(audience)) !== JSON.stringify(audiencePatch(talked)))
+      change("audience", <Icon name={AUDIENCE_ICON[audience.mode]} size={16} />, t("audience.section"), changed, {
+        audience: talked,
+      });
     if (draft.what.trim() !== was.what.trim())
       change("what", <Icon name="message" size={16} />, t("newAgentCard.what"), changed, { what: was.what });
     if (JSON.stringify(draft.look) !== JSON.stringify(was.look))
@@ -1483,6 +1487,15 @@ export function NewAgentDialog({
     />
   );
   const sectorField = sectorSelect && <Field label={t("agentGroups.group")}>{sectorSelect}</Field>;
+  const audienceRow = (
+    <NewAudience
+      value={audience}
+      onChange={(next) => update({ audience: next })}
+      ownerUserId={me.user.id}
+      idPrefix="nac"
+      disabled={busy}
+    />
+  );
   // On a proposal's card, a section like the ones around it.
   const sectorSection = sectorSelect && (
     <section className="nac__sec" aria-label={t("agentGroups.group")}>
@@ -1708,6 +1721,7 @@ export function NewAgentDialog({
                       {handleLine}
                       {brainSection}
                       {roleSection}
+                      {audienceRow}
                       {sectorSection}
                       {appsSection}
                       {skillsSection}
@@ -1753,6 +1767,7 @@ export function NewAgentDialog({
                         {roleField}
                       </div>
                       {sectorField}
+                      {audienceRow}
                       {emailRow}
                       {ideasLine}
                       {sel !== "zero" && whatField}

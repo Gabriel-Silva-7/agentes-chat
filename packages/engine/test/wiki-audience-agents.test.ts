@@ -46,7 +46,7 @@ async function workspace() {
     f.db,
     f.owner.id,
     f.org.id,
-    { name: "Infra", handle: "infra", role: "Infra", credentialId: f.credential.id },
+    { name: "Infra", handle: "infra", role: "Infra", credentialId: f.credential.id, audienceMode: "everyone" },
     { model: "claude-sonnet-5-5" },
   );
   const ana = await addMember(f.db, f.org.id, "admin", "ana");
@@ -393,7 +393,13 @@ describe("who edits a wiki page", () => {
       f.db,
       f.owner.id,
       f.org.id,
-      { name: "Reservado", handle: "reservado", role: "Outro", credentialId: f.credential.id },
+      {
+        name: "Reservado",
+        handle: "reservado",
+        role: "Outro",
+        credentialId: f.credential.id,
+        audienceMode: "everyone",
+      },
       { model: "claude-sonnet-5-5" },
     );
     await f.db.update(schema.agents).set({ audienceMode: "owner" }).where(eq(schema.agents.id, hidden.id));

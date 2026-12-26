@@ -1495,6 +1495,7 @@ export const ptBR = {
       systemFiles_other: "{{count}} arquivos de sistema ficaram de fora",
       systemFilesHelp: "Dependências, caches e pastas como node_modules e .git. Só lemos o que é dos agentes.",
       never: "Chaves, senhas e histórico de conversa nunca vêm.",
+      private: "Os agentes novos atendem só você até você compartilhar cada um na página dele.",
       go_one: "Importar {{count}} item",
       go_other: "Importar {{count}} itens",
       nothingNew: "Tudo isso já está aqui.",
@@ -9748,7 +9749,7 @@ export const ptBR = {
     },
     /** Before inviting, while every agent with an AI answers only the person. */
     agentsOnlyYou: "Seus agentes só atendem você.",
-    agentsOnlyYouHint: "Num plano, você pode deixar cada um atender outras pessoas na página dele.",
+    agentsOnlyYouHint: "Você pode deixar cada um atender outras pessoas na página dele.",
     filters: "Filtrar pessoas",
     rolesOf: "Cargos de {{name}}",
     moreOf: "Mais de {{name}}",

@@ -3,13 +3,16 @@ import type { PlanUsage } from "@agenteschat/adapters";
 import { and, eq, inArray, schema } from "@agenteschat/db";
 import { customModelId } from "@agenteschat/providers";
 import {
+  agentPlanUsage,
   budgetPeriodOf,
   createAgent,
   forecastOf,
+  orgPlanUsage,
   orgUsageOverview,
   overviewSpan,
   RIGHT_HAND,
   recordPlanUsage,
+  setAgentAudience,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
@@ -770,4 +773,46 @@ test("without money, an agent out of the viewer's sight is only what the others 
   expect(JSON.stringify(seen.days)).not.toContain(atlas.id);
   expect(JSON.stringify(seen.models)).not.toContain(atlas.id);
   expect(JSON.stringify(seen)).not.toMatch(/usd/i);
+});
+
+test("a teammate's private agent is named by no part of the usage views, on an account of someone else's or on the API", async () => {
+  const { atlas, spend } = await scene();
+  await spend(f.agent.id, PESSOAL, "claude-opus-5-5", 20_000);
+  await spend(atlas.id, PESSOAL, "claude-opus-5-5", 10_000);
+  await f.db.update(schema.agents).set({ brainAccountId: PESSOAL }).where(eq(schema.agents.id, atlas.id));
+  const now = new Date();
+  const bia = await addMember(f.db, f.org.id, "member", "Bia");
+  const views = async (userId: string) =>
+    JSON.stringify([
+      await orgUsageOverview(f.db, userId, f.org.id, "month", now),
+      await orgPlanUsage(f.db, userId, f.org.id, now),
+      await agentPlanUsage(f.db, userId, f.org.id, f.agent.id, now),
+    ]);
+  const named = async (userId: string) => {
+    const said = await views(userId);
+    return said.includes(atlas.id) || said.includes("Atlas");
+  };
+  const usersOf = async (userId: string) =>
+    (await orgPlanUsage(f.db, userId, f.org.id, now)).accounts.find((a) => a.accountId === PESSOAL);
+  expect(await named(f.owner.id)).toBe(true);
+  expect(await named(bia.id)).toBe(false);
+  // What it used still counts, unnamed.
+  expect(await usersOf(bia.id)).toMatchObject({ monthTokens: 30_000, agents: [{ agentId: f.agent.id }] });
+  // Whose account it is sees everyone who uses it.
+  await f.db.update(schema.machineAccounts).set({ createdBy: bia.id }).where(eq(schema.machineAccounts.id, PESSOAL));
+  expect((await usersOf(bia.id))?.agents.map((a) => a.agentId).sort()).toEqual([f.agent.id, atlas.id].sort());
+
+  // On the API too, until it is shared.
+  await f.db
+    .update(schema.machineAccounts)
+    .set({ createdBy: f.owner.id })
+    .where(eq(schema.machineAccounts.id, PESSOAL));
+  await f.db
+    .update(schema.agents)
+    .set({ brain: "model", brainAccountId: null, monthlyBudgetNanoUsd: 10_000_000_000 })
+    .where(inArray(schema.agents.id, [f.agent.id, atlas.id]));
+  await apiCall(atlas.id, 5_000, 1, now);
+  expect(await named(bia.id)).toBe(false);
+  await setAgentAudience(f.db, f.owner.id, f.org.id, atlas.id, { mode: "everyone", userIds: [] });
+  expect(await named(bia.id)).toBe(true);
 });

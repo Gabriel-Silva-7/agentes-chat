@@ -1419,6 +1419,7 @@
       "systemFiles_other": "{{count}} systeembestanden weggelaten",
       "systemFilesHelp": "Afhankelijkheden, caches en mappen zoals node_modules en .git. We lezen alleen wat van de agents is.",
       "never": "Sleutels, wachtwoorden en chatgeschiedenis komen nooit mee.",
+      "private": "Nieuwe agents antwoorden alleen jou, tot je ze elk op hun pagina deelt.",
       "go_one": "{{count}} item importeren",
       "go_other": "{{count}} items importeren",
       "nothingNew": "Dit staat hier allemaal al.",
@@ -8978,7 +8979,7 @@
       "find": "Mensen en agents zoeken"
     },
     "agentsOnlyYou": "Je agents antwoorden alleen jou.",
-    "agentsOnlyYouHint": "Met een abonnement kun je op de pagina van elke agent instellen dat hij ook anderen antwoordt.",
+    "agentsOnlyYouHint": "Op de pagina van elke agent kun je instellen dat hij ook anderen antwoordt.",
     "filters": "Mensen filteren",
     "rolesOf": "Rollen van {{name}}",
     "moreOf": "Meer voor {{name}}",

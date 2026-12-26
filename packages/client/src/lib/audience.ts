@@ -335,6 +335,26 @@ export const audiencePatch = (a: AgentAudience): AgentAudience => ({
   consultable: a.consultable ?? true,
 });
 
+/**
+ * How a new agent starts (the server's `createAgent`): only whoever answers for it talks to it, and no other agent
+ * consults it for anyone else, until its creator shares it.
+ */
+export const PRIVATE_AUDIENCE: AgentAudience = { mode: "owner", userIds: [], roleIds: [], consultable: false };
+
+/**
+ * Who talks to a card's agents until whoever creates them chooses: whom the card `said`, else only them, and the person
+ * it was made for when that is someone else (the server's `askerAudience`).
+ */
+export const startingAudience = (
+  card: { forUserId: string | null },
+  meId: string,
+  said?: AgentAudience | null,
+): AgentAudience => {
+  if (said) return { ...PRIVATE_AUDIENCE, ...said };
+  if (!card.forUserId || card.forUserId === meId) return PRIVATE_AUDIENCE;
+  return { ...PRIVATE_AUDIENCE, mode: "people", userIds: [card.forUserId] };
+};
+
 /** Everyone in the workspace: what "Atende outras pessoas" turned on lets in at most. */
 export const EVERYONE_AUDIENCE: AgentAudience = { mode: "everyone", userIds: [], roleIds: [] };
 

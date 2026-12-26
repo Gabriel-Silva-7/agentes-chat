@@ -46,6 +46,7 @@ import {
   type UsageContext,
   type UsageRow,
   usageAccountOf,
+  usageNamedOnAccounts,
 } from "./plan-usage";
 import { knownZoneNames } from "./right-hand-prefs";
 import { agentBudgetsThisMonth, canViewCost, monthStartUtc } from "./usage";
@@ -614,7 +615,13 @@ function runsOf(hours: Hours, ids: Iterable<string>) {
  * A plan account's window that binds first (of its week's and its month's: the one that reaches its limit first at its
  * pace so far, else the one that ends fullest), drawn so far with who used it when; null without one.
  */
-function planOutlook(ctx: UsageContext, s: Source, hourly: UsageRow[], now: number): UsageOutlook | null {
+function planOutlook(
+  ctx: UsageContext,
+  s: Source,
+  hourly: UsageRow[],
+  now: number,
+  named: ReturnType<typeof usageNamedOnAccounts>,
+): UsageOutlook | null {
   if (!s.found?.usage) return null;
   let best: { w: PlanWindow; f: Forecast } | null = null;
   for (const w of s.found.usage.windows) {
@@ -628,19 +635,19 @@ function planOutlook(ctx: UsageContext, s: Source, hourly: UsageRow[], now: numb
     if (!best || sooner || fuller) best = { w, f };
   }
   if (!best) return null;
+  const { info } = s.found;
   const nameOf = (agentId: string) => ctx.agents.get(agentId)?.name ?? "";
+  const names = (agentId: string) => named(agentId, info.mine);
   const use = windowUse(best.w, s.keys, hourly, best.f, now);
-  const parts = (planWindowParts(best.w, s.keys, hourly, now, (r) => r.agentId) ?? []).map((p) => ({
-    agentId: p.id,
-    name: nameOf(p.id),
-    percent: p.percent,
-  }));
+  const parts = (planWindowParts(best.w, s.keys, hourly, now, (r) => r.agentId) ?? [])
+    .filter((p) => names(p.id))
+    .map((p) => ({ agentId: p.id, name: nameOf(p.id), percent: p.percent }));
   return outlookOf(
     {
       kind: "plan",
-      account: s.found.info,
+      account: info,
       window: best.w.kind,
-      agents: s.agents.map((agentId) => ({ agentId, name: nameOf(agentId) })),
+      agents: s.agents.filter(names).map((agentId) => ({ agentId, name: nameOf(agentId) })),
       points: use.points,
       parts,
       steps: namedSteps(use.steps, new Set(parts.map((p) => p.agentId))),
@@ -869,6 +876,7 @@ export async function orgUsageOverview(
   const perDay = new Map<string, Omit<UsageOverview["days"][number], "date">>();
   // Without `view_usage`, only the agents whose details the viewer sees, as the API's list (`orgPlanUsage`).
   const seen = money ? null : await agentIdsWithDetails(db, userId, orgId);
+  const named = usageNamedOnAccounts(ctx, seen);
   for (const r of viewRows) {
     add(total, r);
     const key = modelKeyOf(r);
@@ -923,6 +931,7 @@ export async function orgUsageOverview(
   const shownParts = spent?.parts.filter((p) => !seen || seen.has(p.agentId)) ?? [];
   const api = spent && {
     ...spent,
+    agents: spent.agents.filter((a) => named(a.agentId, false)),
     parts: shownParts,
     steps: namedSteps(spent.steps, new Set(shownParts.map((p) => p.agentId))),
   };
@@ -930,7 +939,7 @@ export async function orgUsageOverview(
   const answer = answerOf(
     sources
       .filter((s) => [...s.keys].some((key) => inUse.has(key)))
-      .map((s) => planOutlook(ctx, s, hourly, now.getTime())),
+      .map((s) => planOutlook(ctx, s, hourly, now.getTime(), named)),
     api,
   );
   const outlook =
@@ -939,23 +948,25 @@ export async function orgUsageOverview(
       : chosen?.key === API_USAGE_KEY
         ? api
         : chosen
-          ? planOutlook(ctx, chosen, hourly, now.getTime())
+          ? planOutlook(ctx, chosen, hourly, now.getTime(), named)
           : null;
 
   // The other accounts as an older app lists them, one row per login: every account's view only.
   const answered_ = outlook?.kind === "plan" && outlook.account ? sourceOf.get(outlook.account.key) : undefined;
   const fullest = (u: PlanUsage | null) => Math.max(0, ...(u?.windows.map((w) => w.usedPercent) ?? []));
-  const parted = (key: AccountKeys, usage: PlanUsage | null) =>
-    usage ? planUsageForView(ctx, key, usage, hourly, now) : null;
+  const parted = (key: AccountKeys, usage: PlanUsage | null, mine: boolean) =>
+    usage ? planUsageForView(ctx, key, usage, hourly, now, (id) => named(id, mine)) : null;
   const nameOf = (agentId: string) => ctx.agents.get(agentId)?.name ?? "";
-  const named = (ids: readonly string[]) => ids.map((agentId) => ({ agentId, name: nameOf(agentId) }));
+  const users = (ids: readonly string[], mine: boolean) =>
+    ids.filter((id) => named(id, mine)).map((agentId) => ({ agentId, name: nameOf(agentId) }));
   const accounts =
     account !== null
       ? []
       : [...using.keys(), ...idle]
           .flatMap((key) => {
             const found = usageAccountOf(ctx, key, userId);
-            return found ? [{ account: found.info, usage: found.usage, agents: named(using.get(key) ?? []) }] : [];
+            if (!found) return [];
+            return [{ account: found.info, usage: found.usage, agents: users(using.get(key) ?? [], found.info.mine) }];
           })
           .filter((a) => !answered_?.keys.has(a.account.key))
           .sort(
@@ -964,7 +975,7 @@ export async function orgUsageOverview(
               fullest(b.usage) - fullest(a.usage) ||
               a.account.key.localeCompare(b.account.key),
           )
-          .map((a) => ({ ...a, usage: parted(a.account.key, a.usage) }));
+          .map((a) => ({ ...a, usage: parted(a.account.key, a.usage, a.account.mine) }));
 
   // Each source's period and where it stands now.
   const sums = new Map<string, Sum>();
@@ -998,8 +1009,8 @@ export async function orgUsageOverview(
         account: s.found?.info ?? null,
         removed: s.removed,
         logins: s.keys.size,
-        agents: named(s.agents),
-        usage: s.found ? parted(s.keys, s.found.usage) : null,
+        agents: users(s.agents, s.found?.info.mine === true),
+        usage: s.found ? parted(s.keys, s.found.usage, s.found.info.mine) : null,
         budget: api ? budget : null,
         tokens: sum.tokens,
         kinds: sum.kinds,

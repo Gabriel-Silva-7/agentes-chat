@@ -214,3 +214,8 @@ Supersedes "Hermes, Paperclip, OpenMausBot, OpenBot (CopilotKit) and our own exp
 4. **A file whose bytes can't be had is named, not fatal.** A Drive download breaks off there (ADR 0019), and the person can pick the others. An export has nothing to pick, and a bucket whose key was revoked would refuse it forever. So the file stays out, whatever the reason, and `missing-files.txt`, written last and only then, lists each one in the person's language: the archive never looks whole when it isn't. One that fails halfway through its bytes still breaks the archive off, as what was sent can't be taken back.
 5. **At most 6 an hour per workspace**, for those who may export. The app asks with `check=1` first, so a refusal is said on the screen and never saved as a file.
 6. **An import of that zip**, or of the folder it was extracted to, reads `agentes-chat.json` alone, before any limit on the archive's size or on what it holds: the wiki and the files never come in with it. The wiki's own import takes the `wiki` folder.
+
+## Addendum (2026-12-25): imported agents start private
+
+No bundle says who talks to an agent, so each new one answers only who imports it (ADR 0085, addendum "a new agent
+starts private"), and the preview says so. Importing again leaves who talks to an agent as people set it here.

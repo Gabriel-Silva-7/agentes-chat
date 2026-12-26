@@ -112,6 +112,7 @@ import {
   body,
   createAppRouter,
   errors,
+  fromApp,
   json,
   keyTester,
   noContent,
@@ -250,7 +251,8 @@ const AgentFields = z.object({
       "Spend cap per calendar month (UTC), admins only. Null = the workspace default (every agent has a budget).",
   }),
   audience: AgentAudience.optional().openapi({
-    description: "Who can talk to it. The agent's owner or admins can change it.",
+    description:
+      "Who can talk to it. The agent's owner or admins can change it. A new agent without it answers only its owner (whoever holds its owner role), or everyone when nobody answers for it.",
   }),
   editors: AgentEditors.optional().openapi({
     description:
@@ -292,6 +294,11 @@ const AgentFields = z.object({
 
 const budget = (usd: number | null | undefined) =>
   usd === undefined ? undefined : usd === null ? null : usdToNanoUsd(usd);
+
+/** Who talks to an agent made from a card or a template, as the person chose before confirming. */
+const NewAudience = AgentAudience.optional().openapi({
+  description: "Who can talk to it. Left out: who the card says, else only whoever creates it.",
+});
 
 const ProposalParams = OrgParams.extend({ messageId: z.uuid() });
 const AgentProposal = z
@@ -379,7 +386,14 @@ const AgentProposal = z
     decidedAt: z.string().nullable(),
     expiresAt: z.string(),
     applied: z
-      .object({ channelIds: z.array(z.uuid()), connectionIds: z.array(z.uuid()), mailAccountIds: z.array(z.uuid()) })
+      .object({
+        channelIds: z.array(z.uuid()),
+        connectionIds: z.array(z.uuid()),
+        mailAccountIds: z.array(z.uuid()),
+        audience: AgentAudience.optional().openapi({
+          description: "Who talks to it, as whoever created it chose on the card, over what the draft said.",
+        }),
+      })
       .optional()
       .openapi({
         description: "Created in one click: the lines of its draft it got (the rest waits for who may give it).",
@@ -439,6 +453,9 @@ const TeamProposalCard = z
       weekly: TeamRoutine.nullable(),
       approvals: z.string(),
       invite: z.array(z.string()),
+      audience: AgentAudience.optional().openapi({
+        description: "Who talks to its agents. Absent: only whoever creates them.",
+      }),
       template: z.string().optional(),
       example: z.string().optional(),
     }),
@@ -537,6 +554,9 @@ export function agentRoutes(deps: AppDeps) {
       tasks: packagePlaces(100),
       routines: packagePlaces(20),
       noBoard: z.boolean().optional().openapi({ description: "The board left out, and its tasks with it." }),
+      audience: AgentAudience.optional().openapi({
+        description: "Who talks to its agents. Left out: only the sender, who installs it.",
+      }),
     })
     .openapi("PackageChoices", {
       description:
@@ -1246,6 +1266,10 @@ export function agentRoutes(deps: AppDeps) {
             proposal: z.uuid().optional().openapi({
               description: "The card of an agent's proposal it comes from (ADR 0081): it is marked created.",
             }),
+            audienceChosen: z.boolean().optional().openapi({
+              description:
+                "The person chose `audience` on the screen. With `proposal`, without it, who the card says talks to the agent holds (else only its owner), whatever `audience` says. From the phone app, without it, an `everyone` counts as left out. Both fill it in by themselves in versions that never ask.",
+            }),
             autonomy: CommandApproval.optional().openapi({
               description:
                 "The Autonomia it starts with (ADR 0094, the last setup's). Default: low_risk_auto. Whoever may create it may set it: an admin, or its owner (without Manage agents, only your own agent).",
@@ -1288,10 +1312,12 @@ export function agentRoutes(deps: AppDeps) {
       responses: { 201: json(Agent, "Created"), ...errors },
     }),
     async (c) => {
-      const { monthlyBudgetUsd, audience, editors, appearance, proposal, brakes, ...input } = c.req.valid("json");
+      const { monthlyBudgetUsd, audience, audienceChosen, editors, appearance, proposal, brakes, ...input } =
+        c.req.valid("json");
       const orgId = c.req.valid("param").orgId;
-      // `proposed`: who its proposal's card says may talk to it, over what the app sent.
-      const make = (proposed?: AudienceInput) =>
+      // A phone app that never asks who talks to a new agent sends everyone by itself: nobody shared it.
+      const filledIn = fromApp(c) && audience?.mode === "everyone" && !audienceChosen;
+      const make = (talks?: AudienceInput) =>
         createAgent(
           db,
           c.get("user").id,
@@ -1302,7 +1328,7 @@ export function agentRoutes(deps: AppDeps) {
             ...(brakes ? { autonomyBrakes: brakes } : {}),
             // Who talks to it, who edits it besides its owner (ADR 0085 addendum of 2026-11-17) and its look, made
             // with it: an audience that leaves its creator out never refuses the rest, and a value refused makes none.
-            ...(proposed ? { audience: { ...audience, ...proposed } } : audience ? { audience } : {}),
+            ...(talks ? { audience: talks } : {}),
             ...(editors ? { editors } : {}),
             ...(appearance ? { appearance } : {}),
           },
@@ -1312,8 +1338,15 @@ export function agentRoutes(deps: AppDeps) {
           { remember: true, pubsub: adapters.pubsub },
         );
       const agent = proposal
-        ? await createAgentFromProposal({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, proposal, make)
-        : await make();
+        ? await createAgentFromProposal(
+            { db, pubsub: adapters.pubsub },
+            c.get("user").id,
+            orgId,
+            proposal,
+            make,
+            audienceChosen ? audience : undefined,
+          )
+        : await make(filledIn ? undefined : audience);
       return c.json(await madeAgent(agent, c.get("user").id), 201);
     },
   );
@@ -1374,7 +1407,7 @@ export function agentRoutes(deps: AppDeps) {
         "The agent from the draft, owned by whoever creates it, with each line they may give it: its AI (an account of theirs), its channels, its access to the connected apps (an admin's), the mailboxes (only their owner's) and its routine. The card (`applied`, `routineId`) says what it got; the agent that proposed it is told what waits for whom. With `test` (\"Criar e testar\") and a card that has a `firstTask`, the task is then sent from you in your DM with it (`testChannelId`).",
       request: {
         params: ProposalParams,
-        body: { ...body(z.object({ test: z.boolean().optional() })), required: false },
+        body: { ...body(z.object({ test: z.boolean().optional(), audience: NewAudience })), required: false },
       },
       responses: {
         201: json(
@@ -1398,9 +1431,10 @@ export function agentRoutes(deps: AppDeps) {
       const { orgId, messageId } = c.req.valid("param");
       const userId = c.get("user").id;
       const gateway = deps.extras?.context?.gateway;
-      const test = c.req.valid("json")?.test === true;
+      const { test, audience } = c.req.valid("json") ?? {};
       const made = await createProposedAgent({ db, pubsub: adapters.pubsub, gateway }, userId, orgId, messageId, {
-        test,
+        test: test === true,
+        ...(audience ? { audience } : {}),
       });
       if (made.agent.machineId) await publishMachineAgentsChanged(adapters.pubsub, orgId);
       return c.json(
@@ -1498,12 +1532,16 @@ export function agentRoutes(deps: AppDeps) {
       summary: 'Create the whole team on the right hand\'s team card ("Criar o time", who may create agents)',
       description:
         "Its channels, agents, their channels and routines, its skills (admins) and the right hand's weekly check (who manages its routines), as you, in one transaction. A step that fails creates nothing: the card stays open with `error` (which step, and why). Created, the card carries `created` (for Desfazer and what was left out).",
-      request: { params: TeamParams },
+      request: {
+        params: TeamParams,
+        body: { ...body(z.object({ audience: NewAudience })), required: false },
+      },
       responses: { 200: json(TeamCardResult), ...errors },
     }),
     async (c) => {
       const { orgId, messageId } = c.req.valid("param");
-      return c.json(await createTeam(teamDeps(), c.get("user").id, orgId, messageId), 200);
+      const { audience } = c.req.valid("json") ?? {};
+      return c.json(await createTeam(teamDeps(), c.get("user").id, orgId, messageId, audience), 200);
     },
   );
 
@@ -1613,7 +1651,10 @@ export function agentRoutes(deps: AppDeps) {
         "No model call, so it works on a billing hold too: the team is made, and its card in your DM with the right hand reads created, with Undo for a day (ADR 0155 §6). `state` is `pending` with the card's error when a step failed.",
       request: {
         params: OrgParams.extend({ templateId: z.enum(TEAM_TEMPLATES) }),
-        body: { ...body(z.object({ locale: z.string().max(20).optional() })), required: false },
+        body: {
+          ...body(z.object({ locale: z.string().max(20).optional(), audience: NewAudience })),
+          required: false,
+        },
       },
       responses: {
         200: json(
@@ -1639,8 +1680,9 @@ export function agentRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, templateId } = c.req.valid("param");
       const context = deps.extras?.context;
-      const input = c.req.valid("json");
-      const out = await useTeamTemplate({ ...teamDeps(), context }, c.get("user").id, orgId, templateId, input?.locale);
+      const { locale, audience } = c.req.valid("json") ?? {};
+      const userId = c.get("user").id;
+      const out = await useTeamTemplate({ ...teamDeps(), context }, userId, orgId, templateId, locale, audience);
       return c.json(out, 200);
     },
   );

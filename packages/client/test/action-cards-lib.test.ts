@@ -24,6 +24,7 @@ import {
   installSkillDone,
   installSkillSource,
   inviteDone,
+  madeDraft,
   mayApplyCard,
   memberRowDone,
   memberRowNeeds,
@@ -34,6 +35,7 @@ import {
   packageFan,
   proposalLines,
   proposalStatus,
+  proposedOwner,
   type RuleChoiceCard,
   rolesAfter,
   ruleChoiceDecision,
@@ -903,5 +905,25 @@ describe("an agent package's review", () => {
     };
     expect(skillText("en", skill, "Keep cuts short.")).toBe("Keep cuts short.\n\nrefs/a.csv · 2 kB");
     expect(skillText("en", { ...skill, files: [] }, "Keep cuts short.")).toBe("Keep cuts short.");
+  });
+});
+
+test("a proposal made with someone else picked says whom it answers now, and whose the agent is", () => {
+  const { draft } = card().params;
+  const said = { field: "audience" as const, to: { mode: "everyone", userIds: [], roleIds: [] } };
+  const asked = card({ params: { draft: { ...draft, settings: [said] }, why: "" } });
+  const audience = { mode: "people" as const, userIds: ["u2"], roleIds: [] };
+  const applied = { channelIds: [], connectionIds: [], mailAccountIds: [], audience };
+  // Open, or made as proposed: the draft's own words.
+  expect(madeDraft(asked).settings).toEqual([said]);
+  expect(madeDraft({ ...asked, applied }).settings).toEqual([said]);
+  expect(madeDraft({ ...asked, state: "created", applied }).settings).toEqual([{ field: "audience", to: audience }]);
+
+  expect(proposedOwner(draft, "u1")).toEqual({ ownerUserId: "u1", ownerRoleId: null });
+  const owned = (settings: typeof draft.settings) => proposedOwner({ ...draft, settings }, "u1");
+  expect(owned([{ field: "owner", to: "u3" }])).toEqual({ ownerUserId: "u3", ownerRoleId: null });
+  expect(owned([{ field: "owner_role", to: { userId: null, roleId: "r1" } }])).toEqual({
+    ownerUserId: null,
+    ownerRoleId: "r1",
   });
 });

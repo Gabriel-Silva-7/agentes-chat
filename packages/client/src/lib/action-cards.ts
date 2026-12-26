@@ -523,6 +523,26 @@ export function proposalLines(card: AgentProposalCard, viewer: { userId: string;
   ];
 }
 
+/** The draft as it was made: who talks to it is what its creator chose on the card, over what the draft said. */
+export function madeDraft(card: AgentProposalCard): AgentDraft {
+  const { draft } = card.params;
+  const chosen = card.state === "created" ? card.applied?.audience : undefined;
+  if (!chosen) return draft;
+  const rest = (draft.settings ?? []).filter((l) => l.field !== "audience");
+  return { ...draft, settings: [{ field: "audience", to: chosen }, ...rest] };
+}
+
+/** Who a proposal's agent answers to once made: whom its draft names (a person or a role), else whoever creates it. */
+export function proposedOwner(
+  draft: AgentDraft,
+  meId: string,
+): { ownerUserId: string | null; ownerRoleId: string | null } {
+  const role = draft.settings?.find((l) => l.field === "owner_role")?.to as { roleId?: string } | undefined;
+  if (role?.roleId) return { ownerUserId: null, ownerRoleId: role.roleId };
+  const person = draft.settings?.find((l) => l.field === "owner")?.to;
+  return { ownerUserId: typeof person === "string" ? person : meId, ownerRoleId: null };
+}
+
 /** Who a proposal says may talk to its agent, as "Criar agente" sends it; null: it didn't say. */
 export function proposedAudience(
   draft: AgentDraft | undefined,

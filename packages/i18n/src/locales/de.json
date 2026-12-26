@@ -1419,6 +1419,7 @@
       "systemFiles_other": "{{count}} Systemdateien ausgelassen",
       "systemFilesHelp": "Abhängigkeiten, Caches und Ordner wie node_modules und .git. Wir lesen nur, was den Agenten gehört.",
       "never": "Schlüssel, Passwörter und Chatverläufe kommen nie mit.",
+      "private": "Neue Agenten antworten nur dir, bis du jeden auf seiner Seite freigibst.",
       "go_one": "{{count}} Element importieren",
       "go_other": "{{count}} Elemente importieren",
       "nothingNew": "Das alles ist schon hier.",
@@ -8945,7 +8946,7 @@
       "find": "Personen und Agenten suchen"
     },
     "agentsOnlyYou": "Deine Agenten antworten nur dir.",
-    "agentsOnlyYouHint": "Mit einem Abo kannst du auf der Seite jedes Agenten festlegen, dass er auch anderen Personen antwortet.",
+    "agentsOnlyYouHint": "Auf der Seite jedes Agenten kannst du festlegen, dass er auch anderen Personen antwortet.",
     "filters": "Personen filtern",
     "rolesOf": "Rollen von {{name}}",
     "moreOf": "Mehr zu {{name}}",

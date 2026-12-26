@@ -311,6 +311,7 @@ export async function setup(
       instructions: "Answer briefly.",
       credentialId: credential.id,
       monthlyBudgetNanoUsd: options.budgetNanoUsd ?? null,
+      audienceMode: "everyone",
     },
     { model: "claude-sonnet-5-5" },
   );

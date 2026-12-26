@@ -404,7 +404,7 @@ describe("who a message speaks to", () => {
         f.db,
         f.owner.id,
         f.org.id,
-        { name, handle, role, credentialId: f.credential.id },
+        { name, handle, role, credentialId: f.credential.id, audienceMode: "everyone" },
         { model: "claude-sonnet-5-5" },
       );
       await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, agentId: a.id });
@@ -555,7 +555,7 @@ describe("the agent a person last talked to", () => {
         f.db,
         f.owner.id,
         f.org.id,
-        { name, handle: name.toLowerCase(), role, credentialId: f.credential.id },
+        { name, handle: name.toLowerCase(), role, credentialId: f.credential.id, audienceMode: "everyone" },
         { model: "claude-sonnet-5-5" },
       );
     const theo = await make("Theo", "PM");
@@ -876,7 +876,7 @@ describe("Jev strategy end to end", () => {
       f.db,
       f.owner.id,
       f.org.id,
-      { name: "QA", handle: "qa", role: "Testing" },
+      { name: "QA", handle: "qa", role: "Testing", audienceMode: "everyone" },
       { model: "claude-sonnet-5-5" },
     );
     await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, agentId: qa.id });
@@ -1098,7 +1098,7 @@ describe("a message for the agents always gets one (R5)", () => {
         f.db,
         f.owner.id,
         f.org.id,
-        { name, handle: name.toLowerCase(), role, credentialId: f.credential.id },
+        { name, handle: name.toLowerCase(), role, credentialId: f.credential.id, audienceMode: "everyone" },
         { model: "claude-sonnet-5-5" },
       );
     const caio = await make("Caio", "Dev");
@@ -1332,7 +1332,7 @@ describe("Jev on a social message", () => {
       f.db,
       f.owner.id,
       f.org.id,
-      { name: "QA", handle: "qa" },
+      { name: "QA", handle: "qa", audienceMode: "everyone" },
       { model: "claude-sonnet-5-5" },
     );
     await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, agentId: qa.id });

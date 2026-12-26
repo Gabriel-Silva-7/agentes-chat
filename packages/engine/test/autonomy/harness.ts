@@ -261,7 +261,14 @@ export async function world(options: WorldOptions) {
       f.db,
       f.owner.id,
       f.org.id,
-      { name: capitalized(handle), handle, role: "", instructions: "", credentialId: f.credential.id },
+      {
+        name: capitalized(handle),
+        handle,
+        role: "",
+        instructions: "",
+        credentialId: f.credential.id,
+        audienceMode: "everyone",
+      },
       { model: "claude-sonnet-5-5" },
     );
     agents[handle] = agent;

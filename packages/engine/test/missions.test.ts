@@ -1125,8 +1125,13 @@ describe("missions (ADR 0029)", () => {
       eligible: true,
       canManage: false,
     });
-    await setAgentAudience(f.db, f.owner.id, f.org.id, f.agent.id, { mode: "owner", userIds: [] });
+    const cleo = await addMember(f.db, f.org.id, "member", "cleo");
+    await setAgentAudience(f.db, f.owner.id, f.org.id, f.agent.id, { mode: "people", userIds: [cleo.id] });
     expect((await elig(bia.id)).find((a) => a.agentId === f.agent.id)?.reason).toBe("not_in_audience");
+    // Private, it isn't named to them at all; its owner still has it.
+    await setAgentAudience(f.db, f.owner.id, f.org.id, f.agent.id, { mode: "owner", userIds: [] });
+    expect(JSON.stringify(await elig(bia.id))).not.toContain(f.agent.id);
+    expect((await elig()).map((a) => a.agentId)).toContain(f.agent.id);
     await runner.close();
     const offline = (await elig()).find((a) => a.agentId === f.agent.id);
     expect(offline).toMatchObject({ eligible: true, ready: false, machine: { online: false } });

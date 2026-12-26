@@ -57,6 +57,7 @@ import {
 import { arrivals } from "@/components/lodi-cursor/arrivals";
 import { useOrg } from "@/components/org-context";
 import { SectorChip } from "@/components/SectorSelect";
+import { usePersonalView } from "@/hooks/usePersonalView";
 import { useZipDownload } from "@/hooks/useZipDownload";
 import {
   type AgentFile,
@@ -707,6 +708,7 @@ const RANK: Record<ImportItemResult["action"], number> = { create: 0, update: 0,
 /** The dry run, to pick from: groups with a status per row, then what to do after and what stays behind. */
 export function Preview({ flow, orgId, level }: { flow: ImportFlowState; orgId: string; level: 2 | 3 }) {
   const { t } = useTranslation();
+  const { solo } = usePersonalView();
   const heading = useFocusOn<HTMLHeadingElement>(flow, "preview");
   const index = useBundleIndex(flow);
   const planned = flow.planned;
@@ -788,6 +790,12 @@ export function Preview({ flow, orgId, level }: { flow: ImportFlowState; orgId: 
           >
             {t("onboarding.import.systemFiles", { count: junk })}
           </HintLine>
+        </p>
+      )}
+      {!solo && items.some((i) => i.kind === "agent" && i.action === "create") && (
+        <p className="imp-note ac-iconline">
+          <Icon name="audienceOwner" size={16} />
+          <span>{t("onboarding.import.private")}</span>
         </p>
       )}
       <p className="imp-note ac-iconline">

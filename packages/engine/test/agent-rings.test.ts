@@ -471,7 +471,7 @@ test("each matter rings once, whatever came of it, and by any agent working on i
     f.db,
     f.owner.id,
     f.org.id,
-    { name: "Ops", handle: `ops-${Date.now()}`, role: "Ops" },
+    { name: "Ops", handle: `ops-${Date.now()}`, role: "Ops", audienceMode: "everyone" },
     MODEL,
   );
   const again = await call(await runOn(message, { agentId: other.id }), joao, { reason: "The queue is stuck" });
@@ -623,7 +623,7 @@ test("Don't call me for this: nor is the same reason urgent again in other work,
     f.db,
     f.owner.id,
     f.org.id,
-    { name: "Pay", handle: `pay-${Date.now()}`, role: "Ops" },
+    { name: "Pay", handle: `pay-${Date.now()}`, role: "Ops", audienceMode: "everyone" },
     MODEL,
   );
   const theirs = await runOn(await writes(vic, vic.dm.id, "Watch the till"), { agentId: other.id });
@@ -800,7 +800,7 @@ test("two agents at once: one rings and the other's words are left; nor is anyon
     f.db,
     f.owner.id,
     f.org.id,
-    { name: "Ada", handle: `ada-${Date.now()}`, role: "Ops" },
+    { name: "Ada", handle: `ada-${Date.now()}`, role: "Ops", audienceMode: "everyone" },
     MODEL,
   );
   const work = async (agentId: string) =>
@@ -1039,7 +1039,7 @@ test("as it is about to ring, who turned such calls off, left, or is in another 
     f.db,
     f.owner.id,
     f.org.id,
-    { name: "Bee", handle: `bee-${Date.now()}`, role: "Ops" },
+    { name: "Bee", handle: `bee-${Date.now()}`, role: "Ops", audienceMode: "everyone" },
     MODEL,
   );
   const other = await openPersonAgentDm(f.db, f.org.id, zed.id, second.id);
@@ -1119,7 +1119,7 @@ test("a decline closes the work whole: neither other words of theirs nor calling
     f.db,
     f.owner.id,
     f.org.id,
-    { name: "Cal", handle: `cal-${Date.now()}`, role: "Ops" },
+    { name: "Cal", handle: `cal-${Date.now()}`, role: "Ops", audienceMode: "everyone" },
     MODEL,
   );
   const work = await writes(dee, dee.dm.id, "Back up the disks");

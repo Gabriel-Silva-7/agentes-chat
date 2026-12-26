@@ -52,7 +52,7 @@ async function agentIn(fx: Fixture, name: string, handle: string) {
     fx.db,
     fx.owner.id,
     fx.org.id,
-    { name, handle, role: "Developer", credentialId: fx.credential.id },
+    { name, handle, role: "Developer", credentialId: fx.credential.id, audienceMode: "everyone" },
     { model: "claude-sonnet-5-5" },
   );
   await fx.db.insert(schema.channelMembers).values({ orgId: fx.org.id, channelId: fx.general.id, agentId: agent.id });
@@ -329,10 +329,10 @@ test("a routine's creator outside the consulted agent's audience: its approval s
     },
   });
   const iris = await agentIn(f, "Iris", "iris");
-  // Iris answers only its owner; other agents may consult it (the default).
+  // Iris answers only its owner; other agents may consult it.
   await f.db
     .update(schema.agents)
-    .set({ audienceMode: "owner", ownerUserId: f.owner.id })
+    .set({ audienceMode: "owner", consultable: true, ownerUserId: f.owner.id })
     .where(eq(schema.agents.id, iris.id));
   await grantScopes(f.db, f.org.id, iris.id, [{ connectionId: null, scope: "github:pr.write" }]);
   const lia = await addMember(f.db, f.org.id, "member", "lia");

@@ -310,7 +310,9 @@ test("who can't read the channel gets no summary, and an empty one has nothing t
 test("the agent shown is the channel's lead, else the first one this person may talk to", async () => {
   await say("Good morning");
   const { id: ada } = (await (
-    await owner(`${org}/agents`, { json: { name: "Ada", handle: "ada", model: "claude-sonnet-5-5" } })
+    await owner(`${org}/agents`, {
+      json: { name: "Ada", handle: "ada", model: "claude-sonnet-5-5", audience: { mode: "everyone", userIds: [] } },
+    })
   ).json()) as { id: string };
   await owner(`${org}/channels/${seeded.channelId}/members`, { json: { agentId: ada } });
   const shown = async (b: Browser) => ((await (await ask(b)).json()) as { agentId: string | null }).agentId;

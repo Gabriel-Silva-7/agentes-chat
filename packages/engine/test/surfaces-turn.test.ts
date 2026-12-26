@@ -411,7 +411,9 @@ describe("setting things up by words: made at once as the person, and undone by 
       instructions: "Só para teste.",
       why: "Pedido para teste.",
     });
-    expect(out.content).toStartWith("Made at once, as they asked: Bia Souza. Tell them");
+    expect(out.content).toStartWith(
+      "Made at once, as they asked: Bia Souza. Only its owner may talk to it, until they let others in on its page. Tell them",
+    );
     expect(out.content).not.toContain("no AI");
     expect(await agentNamed("bia-souza")).toMatchObject({ brain: "claude_code", brainAccountId: PLAN });
     // A handle that isn't its name's letters goes with it.
@@ -419,7 +421,9 @@ describe("setting things up by words: made at once as the person, and undone by 
       ...VERA,
       handle: "vendas",
     });
-    expect(other.content).toStartWith("Made at once, as they asked: Vera (@vendas). Tell them");
+    expect(other.content).toStartWith(
+      "Made at once, as they asked: Vera (@vendas). Only its owner may talk to it, until they let others in on its page. Tell them",
+    );
   });
 
   test("not in the person's own words (a forwarded message): nothing is made, the person is asked", async () => {
@@ -830,7 +834,7 @@ describe("work the right hand hands off on a surface turn comes back to it, to b
       f.db,
       f.owner.id,
       f.org.id,
-      { name: "Atlas", handle: "atlas", role: "Operations", credentialId: f.credential.id },
+      { name: "Atlas", handle: "atlas", role: "Operations", credentialId: f.credential.id, audienceMode: "everyone" },
       { model: "claude-sonnet-5-5" },
     );
     const run = await runOn(await said("ask atlas for the build number and tell me here", from));

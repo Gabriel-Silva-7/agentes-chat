@@ -1471,6 +1471,7 @@
       "systemFiles_other": "{{count}} file di sistema esclusi",
       "systemFilesHelp": "Dipendenze, cache e cartelle come node_modules e .git. Leggiamo solo ciò che appartiene agli agenti.",
       "never": "Chiavi, password e cronologia delle chat non vengono mai portate.",
+      "private": "I nuovi agenti rispondono solo a te finché non condividi ognuno dalla sua pagina.",
       "go_one": "Importa {{count}} elemento",
       "go_many": "Importa {{count}} elementi",
       "go_other": "Importa {{count}} elementi",
@@ -9264,7 +9265,7 @@
       "find": "Cerca persone e agenti"
     },
     "agentsOnlyYou": "I tuoi agenti rispondono solo a te.",
-    "agentsOnlyYouHint": "Con un piano, puoi far rispondere ognuno anche ad altre persone dalla sua pagina.",
+    "agentsOnlyYouHint": "Puoi far rispondere ognuno anche ad altre persone dalla sua pagina.",
     "filters": "Filtra persone",
     "rolesOf": "Ruoli di {{name}}",
     "moreOf": "Altro per {{name}}",

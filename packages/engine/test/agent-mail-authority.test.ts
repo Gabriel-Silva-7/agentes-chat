@@ -352,7 +352,7 @@ const infra = async (name = "Infra", handle = "infra") =>
     f.db,
     f.owner.id,
     f.org.id,
-    { name, handle, role: "", instructions: "", credentialId: f.credential.id },
+    { name, handle, role: "", instructions: "", credentialId: f.credential.id, audienceMode: "everyone" },
     { model: "claude-sonnet-5-5" },
   );
 

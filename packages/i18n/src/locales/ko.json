@@ -1366,6 +1366,7 @@
       "systemFiles_other": "시스템 파일 {{count}}개를 제외했어요",
       "systemFilesHelp": "의존성, 캐시, node_modules와 .git 같은 폴더예요. 에이전트의 것만 읽어요.",
       "never": "키, 비밀번호, 채팅 기록은 절대 가져오지 않아요.",
+      "private": "새 에이전트는 각 페이지에서 공유하기 전까지 나에게만 답해요.",
       "go_other": "항목 {{count}}개 가져오기",
       "nothingNew": "모두 이미 여기 있어요.",
       "nothingToBring": "가져올 수 있는 게 없어요. 항목마다 이유가 나와 있어요.",
@@ -8601,7 +8602,7 @@
       "find": "사람과 에이전트 찾기"
     },
     "agentsOnlyYou": "에이전트는 나에게만 답해요.",
-    "agentsOnlyYouHint": "요금제를 사용하면 각 에이전트 페이지에서 다른 사람에게도 답하도록 설정할 수 있어요.",
+    "agentsOnlyYouHint": "각 에이전트 페이지에서 다른 사람에게도 답하도록 설정할 수 있어요.",
     "filters": "사람 필터",
     "rolesOf": "{{name}}의 역할",
     "moreOf": "{{name}} 더 보기",

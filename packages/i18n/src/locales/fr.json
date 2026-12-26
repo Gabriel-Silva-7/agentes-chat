@@ -1471,6 +1471,7 @@
       "systemFiles_other": "{{count}} fichiers système laissés de côté",
       "systemFilesHelp": "Dépendances, caches et dossiers comme node_modules et .git. Nous ne lisons que ce qui appartient aux agents.",
       "never": "Les clés, les mots de passe et l'historique des discussions ne viennent jamais avec.",
+      "private": "Les nouveaux agents ne répondent qu'à vous tant que vous n'avez pas partagé chacun depuis sa page.",
       "go_one": "Importer {{count}} élément",
       "go_many": "Importer {{count}} éléments",
       "go_other": "Importer {{count}} éléments",
@@ -9246,7 +9247,7 @@
       "find": "Chercher des personnes et des agents"
     },
     "agentsOnlyYou": "Vos agents ne répondent qu'à vous.",
-    "agentsOnlyYouHint": "Avec un abonnement, vous pouvez laisser chacun répondre à d'autres personnes, depuis sa page.",
+    "agentsOnlyYouHint": "Vous pouvez laisser chacun répondre à d'autres personnes, depuis sa page.",
     "filters": "Filtrer les personnes",
     "rolesOf": "Rôles de {{name}}",
     "moreOf": "Plus pour {{name}}",

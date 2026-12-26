@@ -632,7 +632,7 @@ describe("missions with executor agent (ADR 0029)", () => {
       f.db,
       f.owner.id,
       f.org.id,
-      { name: "Ops", handle: "ops", role: "Infra", credentialId: f.credential.id },
+      { name: "Ops", handle: "ops", role: "Infra", credentialId: f.credential.id, audienceMode: "everyone" },
       { model: "claude-sonnet-5-5" },
     );
     await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, agentId: ops.id });

@@ -21,7 +21,7 @@ import {
 } from "@agenteschat/db";
 import { getAgent, getAgentCached } from "./agents";
 import type { ArtifactDeps } from "./artifacts";
-import { audienceSql, managesAgent, managesAgentSql, ownsAgentSql } from "./audience";
+import { audienceSql, listsAgentSql, managesAgent, managesAgentSql, ownsAgentSql } from "./audience";
 import { recordAudit } from "./audit";
 import { requireChannelAccess } from "./channels";
 import { eligibleChannelAgents } from "./dispatch";
@@ -3340,13 +3340,13 @@ export interface EligibleAgent {
 }
 
 /**
- * "Nova missão": every agent of the organization, each saying whether it can
+ * "Nova missão": every agent the caller's lists name (`listsAgentTo`), each saying whether it can
  * run a mission for the caller: a connected computer that allows commands
  * with a runner on protocol 14 or later (ADR 0044), and the caller in its audience.
  * The others carry the reason. Eligible first. One query.
  */
 export async function eligibleMissionAgents(deps: Pick<MissionDeps, "db">, userId: string, orgId: string) {
-  await requirePermission(deps.db, userId, orgId, "read");
+  const membership = await requirePermission(deps.db, userId, orgId, "read");
   const rows = rowsOf<{
     id: string;
     handle: string;
@@ -3377,6 +3377,7 @@ export async function eligibleMissionAgents(deps: Pick<MissionDeps, "db">, userI
       from ${schema.agents} agents
       left join ${machines} mc on mc.id = agents.machine_id and mc.org_id = agents.org_id and mc.deleted_at is null
       where agents.org_id = ${orgId}::uuid and agents.archived_at is null
+        and ${listsAgentSql("agents", sql`${userId}::text`, membership)}
       order by agents.name`),
   );
   const list = rows.map((r): EligibleAgent => {

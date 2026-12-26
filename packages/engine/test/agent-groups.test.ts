@@ -35,7 +35,13 @@ async function workspace() {
   const owner = await addUser(db, "ana");
   const { organization: org } = await createOrganization(db, owner.id, { name: "Acme" });
   const agent = (name: string) =>
-    createAgent(db, owner.id, org.id, { name, handle: name.toLowerCase() }, { model: "claude-sonnet-5-5" });
+    createAgent(
+      db,
+      owner.id,
+      org.id,
+      { name, handle: name.toLowerCase(), audienceMode: "everyone" },
+      { model: "claude-sonnet-5-5" },
+    );
   const ada = await agent("Ada");
   const bia = await agent("Bia");
   const caio = await agent("Caio");
@@ -224,7 +230,7 @@ describe("agent groups", () => {
       w.db,
       w.owner.id,
       other.organization.id,
-      { name: "Zed", handle: "zed" },
+      { name: "Zed", handle: "zed", audienceMode: "everyone" },
       { model: "claude-sonnet-5-5" },
     );
     const theirGroups = await createAgentGroup(w.deps, w.owner.id, other.organization.id, { name: "Deles" });

@@ -461,7 +461,7 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
     {
       scope: "manage",
       title: "Create an agent",
-      description: `Creates an agent owned by ${p.personName}, with any of its settings. An agent with the same name comes back as existing: true, unchanged.`,
+      description: `Creates an agent owned by ${p.personName}, private unless audience says else. A same-named one comes back as existing: true, unchanged.`,
       input: z
         .object({
           name: named(80),
@@ -480,9 +480,15 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
       openWorld: false,
     },
     async (args) => {
-      const agents = await listAgents(deps.db, p.userId, p.orgId);
+      const [agents, viewer] = await Promise.all([
+        listAgents(deps.db, p.userId, p.orgId),
+        getMembership(deps.db, p.userId, p.orgId),
+      ]);
       const keyed = await w.madeWith(args.idempotency_key, "agent");
-      const same = agents.find((a) => a.id === keyed) ?? agents.find((a) => sameName(a.name, args.name));
+      // A teammate's private agent of that name is not theirs to be given, nor to hear of: they make their own.
+      const same =
+        agents.find((a) => a.id === keyed) ??
+        agents.find((a) => sameName(a.name, args.name) && listsAgentTo(a, p.userId, viewer));
       if (same) return agentOut(same, true);
       await w.allow();
       const wanted =
@@ -506,10 +512,8 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
             ...(args.media_replies !== undefined ? { mediaReplies: args.media_replies } : {}),
             ...(args.brakes ? { autonomyBrakes: brakesOf(args.brakes) } : {}),
             ...(args.email !== undefined ? { email: args.email } : {}),
-            // Who talks to it is set in its insert: never answering everyone for a moment, as a second call would.
-            ...(args.audience || args.audience_user_ids || args.audience_role_ids
-              ? { audience: audienceOf(args, null) }
-              : {}),
+            // Who talks to it is set with it: a second call would answer the wrong people for a moment.
+            ...(namesAudience(args) ? { audience: audienceOf(args, null) } : {}),
             ...(args.editor_user_ids || args.editor_role_ids ? { editors: editorsIn(args, null) } : {}),
             ...(args.avatar_color || args.avatar_eyes || args.avatar_accessory
               ? {
@@ -525,7 +529,7 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
           { pubsub: deps.pubsub },
         );
         // Asked alone, whether teammates may consult it keeps the audience a new agent starts with.
-        if (args.consultable !== undefined && !(args.audience || args.audience_user_ids || args.audience_role_ids))
+        if (args.consultable !== undefined && !namesAudience(args))
           await setAgentAudience(db, p.userId, p.orgId, made.id, audienceOf(args, made), undefined, { checked: true });
         if (args.department_id)
           await moveAgentToGroup({ db, pubsub: deps.pubsub }, p.userId, p.orgId, made.id, {
@@ -1271,6 +1275,10 @@ function emailOut(i: AgentEmailItem, subject: string) {
   };
 }
 
+/** A new agent's call says who talks to it: a mode, or someone by id (an empty list names nobody). */
+const namesAudience = (s: { audience?: string; audience_user_ids?: string[]; audience_role_ids?: string[] }) =>
+  Boolean(s.audience || s.audience_user_ids?.length || s.audience_role_ids?.length);
+
 const audienceOf = (
   s: {
     audience?: "everyone" | "people" | "owner";
@@ -1280,10 +1288,7 @@ const audienceOf = (
   },
   agent: Pick<Agent, "audienceMode" | "audienceUserIds" | "audienceRoleIds"> | null,
 ) => ({
-  mode:
-    s.audience ??
-    agent?.audienceMode ??
-    (s.audience_user_ids?.length || s.audience_role_ids?.length ? "people" : "everyone"),
+  mode: s.audience ?? agent?.audienceMode ?? ("people" as const),
   userIds: s.audience_user_ids ?? agent?.audienceUserIds ?? [],
   roleIds: s.audience_role_ids ?? agent?.audienceRoleIds ?? [],
   ...(s.consultable !== undefined ? { consultable: s.consultable } : {}),

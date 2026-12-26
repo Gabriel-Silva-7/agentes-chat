@@ -54,7 +54,7 @@ const addAgent = (name: string) =>
     f.db,
     f.owner.id,
     f.org.id,
-    { name, handle: name.toLowerCase(), role: "Operations", credentialId: f.credential.id },
+    { name, handle: name.toLowerCase(), role: "Operations", credentialId: f.credential.id, audienceMode: "everyone" },
     { model: "claude-sonnet-5-5" },
   );
 

@@ -1525,6 +1525,7 @@
       "systemFiles_other": "Pominięto {{count}} pliku systemowego",
       "systemFilesHelp": "Zależności, pamięć podręczna i foldery takie jak node_modules i .git. Czytamy tylko to, co należy do agentów.",
       "never": "Klucze, hasła i historia czatów nigdy nie są przenoszone.",
+      "private": "Nowi agenci odpowiadają tylko tobie, dopóki nie udostępnisz każdego z nich na jego stronie.",
       "go_one": "Importuj {{count}} element",
       "go_few": "Importuj {{count}} elementy",
       "go_many": "Importuj {{count}} elementów",
@@ -9564,7 +9565,7 @@
       "find": "Szukaj osób i agentów"
     },
     "agentsOnlyYou": "Twoi agenci odpowiadają tylko tobie.",
-    "agentsOnlyYouHint": "W planie możesz pozwolić każdemu z nich odpowiadać innym osobom, na jego stronie.",
+    "agentsOnlyYouHint": "Możesz pozwolić każdemu z nich odpowiadać innym osobom, na jego stronie.",
     "filters": "Filtruj osoby",
     "rolesOf": "Role: {{name}}",
     "moreOf": "Więcej: {{name}}",

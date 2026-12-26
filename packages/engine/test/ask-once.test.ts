@@ -51,6 +51,7 @@ async function start(options: Parameters<typeof setup>[0] = {}) {
       role: "Speed",
       instructions: "ADA-ONLY: watch page speed.",
       credentialId: f.credential.id,
+      audienceMode: "everyone",
     },
     { model: "claude-sonnet-5-5" },
   );

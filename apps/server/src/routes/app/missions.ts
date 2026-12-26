@@ -402,7 +402,7 @@ export function missionRoutes(deps: AppDeps) {
       tags,
       security,
       summary:
-        '"Nova missão": every agent, eligible ones first, each saying whether it can run a mission for you (a connected computer with commands on and a recent runner; you can talk to it) and why not',
+        '"Nova missão": every agent your lists name, eligible ones first, each saying whether it can run a mission for you (a connected computer with commands on and a recent runner; you can talk to it) and why not',
       request: { params: OrgParams },
       responses: { 200: json(z.object({ agents: z.array(EligibleAgent) })), ...errors },
     }),
