@@ -28,6 +28,9 @@ One row per change, holding the message as it was right before it: `edit`, `dele
 
 - **An edit** changes the words alone. Its earlier words are for whoever reads the conversation
   (`GET …/messages/{id}/versions`), as long as the message is there.
+- **An operator's review of a run or a task** ([0056](0056-operator-api-and-external-provisioning.md) §6) gives the
+  request as the work was given it, then each later wording (`Edited to`), so an edit never changes what a review
+  says was asked. Edited while the work ran, the request's label says so, as its agent was told of it. A deleted message's words are in no review, its earlier versions included.
 - **A delete** empties the row and moves everything it held into the version, for Undo. Nobody reads that version:
   not the conversation, not an administrator, not an operator's content read, which says `deleted` and no more.
 - **After 30 days** (the trash's own time) a daily job erases a deleted message for good: every version of it, its
