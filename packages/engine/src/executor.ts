@@ -5259,6 +5259,8 @@ async function executeRunInner(
       t.executedCalls = (t.executedCalls ?? 0) + bridged.calls;
     }
     const posted = await db.transaction(async (tx) => {
+      // Held before the insert: the opening line, which takes the row whole, then sees this answer or goes before it.
+      await tx.select({ id: agentRuns.id }).from(agentRuns).where(eq(agentRuns.id, run.id)).for("key share");
       const m = await post(tx, replyThreadId, said, withFallback(t, takeMemoryUpdates(t)));
       await addRunStep(tx, run, "message", { messageId: m.id });
       return m;
