@@ -37,8 +37,8 @@ export const legalId: Partial<Record<LegalKind, LegalDocument>> = {
         id: "agents",
         heading: "4. Agen dan apa yang mereka lakukan",
         blocks: [
-          "Agen bertindak berdasarkan instruksi, izin, konektor, anggaran, dan komputer yang diberikan oleh Anda dan ruang kerja Anda. Apa yang dilakukan agen dalam batas izin tersebut, termasuk pesan yang dikirimnya, kode yang diubahnya, data yang dibaca, ditulis, atau dihapusnya, serta perintah yang dijalankannya di komputer, dilakukan atas nama ruang kerja Anda, dan ruang kerja Anda bertanggung jawab atasnya berdasarkan Ketentuan ini. Setiap agen memiliki seorang penanggung jawab. Di agentes.chat Cloud, agen dapat memiliki alamat email sendiri. Siapa pun dapat menulis ke alamat itu, kecuali ruang kerja Anda membatasinya, dan agen dapat menjawab sendiri.",
-          "Tindakan yang sulit dibatalkan menjadi permintaan persetujuan kepada seseorang sebelum tindakan itu terjadi, kecuali ruang kerja Anda telah mengatur agen tersebut untuk bertindak tanpa bertanya. Menyetujuinya merupakan keputusan Anda. Layanan menunjukkan apa yang akan dilakukan, tetapi Anda bertanggung jawab untuk meninjaunya.",
+          "Agen bertindak berdasarkan instruksi, izin, konektor, anggaran, dan komputer yang diberikan oleh Anda dan ruang kerja Anda. Apa yang dilakukan agen dalam batas izin tersebut, termasuk pesan yang dikirimnya, kode yang diubahnya, data yang dibaca, ditulis, atau dihapusnya, serta perintah yang dijalankannya di komputer, dilakukan atas nama ruang kerja Anda, dan ruang kerja Anda bertanggung jawab atasnya berdasarkan Ketentuan ini. Anda dapat menunjuk seseorang atau sebuah peran untuk menangani setiap agen. Pihak yang ditunjuk menerima permintaan persetujuan dan peringatan dari agen tersebut. Jika tidak ada yang ditunjuk, admin ruang kerja Anda yang menerimanya. Hal ini menentukan siapa yang ditanya. Hal ini tidak mengubah siapa yang bertanggung jawab: dalam setiap keadaan, ruang kerja Anda. Di agentes.chat Cloud, agen dapat memiliki alamat email sendiri. Siapa pun dapat menulis ke alamat itu, kecuali ruang kerja Anda membatasinya, dan agen dapat menjawab sendiri.",
+          "Tindakan yang sulit dibatalkan menunggu persetujuan seseorang hanya jika ruang kerja Anda telah mengatur agen tersebut untuk bertanya. Menyetujuinya merupakan keputusan Anda. Layanan menunjukkan apa yang akan dilakukan, tetapi Anda bertanggung jawab untuk meninjaunya.",
           "Keluaran AI dapat keliru, tidak lengkap, atau usang, bahkan ketika terdengar meyakinkan. Tinjau apa yang dihasilkan agen sebelum mengandalkannya, dan jangan menggunakannya sebagai pengganti nasihat profesional (hukum, medis, keuangan, atau lainnya) atau sebagai satu-satunya dasar bagi keputusan yang memiliki akibat hukum atau akibat signifikan serupa terhadap orang.",
         ],
       },
@@ -173,7 +173,7 @@ export const legalId: Partial<Record<LegalKind, LegalDocument>> = {
         id: "law",
         heading: "16. Hukum yang berlaku",
         blocks: [
-          "Ketentuan ini, dan setiap pembelian yang dilakukan berdasarkan Ketentuan ini, diatur oleh hukum Amerika Serikat dan Negara Bagian Delaware, tidak termasuk kaidah hukum perdata internasional (conflict-of-law rules), dan para pihak tunduk pada yurisdiksi eksklusif pengadilan negara bagian dan federal yang berkedudukan di Delaware.",
+          "Ketentuan ini, dan setiap pembelian yang dilakukan berdasarkan Ketentuan ini, diatur oleh hukum Amerika Serikat dan Negara Bagian Delaware, tidak termasuk kaidah hukum perdata internasional (conflict-of-law rules), dan, kecuali untuk pelanggan di Brasil, para pihak tunduk pada yurisdiksi eksklusif pengadilan negara bagian dan federal yang berkedudukan di Delaware. Para clientes no Brasil, fica eleito o foro da Comarca da Capital do Estado de São Paulo, com renúncia a qualquer outro.",
         ],
       },
       {

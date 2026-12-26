@@ -37,8 +37,8 @@ export const legalNl: Partial<Record<LegalKind, LegalDocument>> = {
         id: "agents",
         heading: "4. Agents en wat zij doen",
         blocks: [
-          "Agents handelen op basis van de instructies, machtigingen, connectoren, budgetten en computers die u en uw werkruimte hun geven. Wat een agent binnen die machtigingen doet, met inbegrip van de berichten die hij verstuurt, de code die hij wijzigt, de gegevens die hij leest, schrijft of verwijdert en de opdrachten die hij op een computer uitvoert, geschiedt namens uw werkruimte, en uw werkruimte is daarvoor op grond van deze Voorwaarden verantwoordelijk. Voor elke agent is een persoon verantwoordelijk. Op agentes.chat Cloud kunnen agents eigen e-mailadressen hebben. Iedereen kan hun daar schrijven, tenzij uw werkruimte dat beperkt, en zij kunnen zelfstandig antwoorden.",
-          "Handelingen die moeilijk ongedaan te maken zijn, worden een goedkeuringsverzoek aan een persoon voordat zij plaatsvinden, tenzij uw werkruimte die agent heeft ingesteld om te handelen zonder te vragen. Het goedkeuren daarvan is uw beslissing. De Dienst toont wat er zal gebeuren, maar u bent verantwoordelijk voor de beoordeling daarvan.",
+          "Agents handelen op basis van de instructies, machtigingen, connectoren, budgetten en computers die u en uw werkruimte hun geven. Wat een agent binnen die machtigingen doet, met inbegrip van de berichten die hij verstuurt, de code die hij wijzigt, de gegevens die hij leest, schrijft of verwijdert en de opdrachten die hij op een computer uitvoert, geschiedt namens uw werkruimte, en uw werkruimte is daarvoor op grond van deze Voorwaarden verantwoordelijk. U kunt voor elke agent een persoon of een rol aanwijzen. Die ontvangt de goedkeuringsverzoeken en meldingen van de agent. Is er niemand aangewezen, dan ontvangen de beheerders van uw werkruimte ze. Dit bepaalt aan wie iets wordt gevraagd. Het verandert niet wie verantwoordelijk is: dat is in alle gevallen uw werkruimte. Op agentes.chat Cloud kunnen agents eigen e-mailadressen hebben. Iedereen kan hun daar schrijven, tenzij uw werkruimte dat beperkt, en zij kunnen zelfstandig antwoorden.",
+          "Handelingen die moeilijk ongedaan te maken zijn, wachten alleen op de goedkeuring van een persoon als uw werkruimte die agent heeft ingesteld om die te vragen. Het goedkeuren daarvan is uw beslissing. De Dienst toont wat er zal gebeuren, maar u bent verantwoordelijk voor de beoordeling daarvan.",
           "AI-uitvoer kan onjuist, onvolledig of verouderd zijn, ook wanneer deze overtuigend klinkt. Controleer wat agents produceren voordat u erop vertrouwt, en gebruik het niet als vervanging van professioneel advies (juridisch, medisch, financieel of anderszins) of als enige grondslag voor beslissingen met rechtsgevolgen of vergelijkbaar ingrijpende gevolgen voor personen.",
         ],
       },
@@ -173,7 +173,7 @@ export const legalNl: Partial<Record<LegalKind, LegalDocument>> = {
         id: "law",
         heading: "16. Toepasselijk recht",
         blocks: [
-          "Op deze Voorwaarden, en op elke aankoop die op grond daarvan wordt gedaan, is het recht van de Verenigde Staten en van de staat Delaware van toepassing, met uitsluiting van conflictregels, en de partijen onderwerpen zich aan de exclusieve bevoegdheid van de staats- en federale rechtbanken in Delaware.",
+          "Op deze Voorwaarden, en op elke aankoop die op grond daarvan wordt gedaan, is het recht van de Verenigde Staten en van de staat Delaware van toepassing, met uitsluiting van conflictregels, en de partijen onderwerpen zich, behalve voor klanten in Brazilië, aan de exclusieve bevoegdheid van de staats- en federale rechtbanken in Delaware. Para clientes no Brasil, fica eleito o foro da Comarca da Capital do Estado de São Paulo, com renúncia a qualquer outro.",
         ],
       },
       {

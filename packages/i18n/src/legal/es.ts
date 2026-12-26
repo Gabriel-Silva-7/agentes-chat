@@ -35,8 +35,8 @@ export const legalEs: Partial<Record<LegalKind, LegalDocument>> = {
         id: "agents",
         heading: "4. Los agentes y lo que hacen",
         blocks: [
-          "Los agentes actúan según las instrucciones, los permisos, los conectores, los presupuestos y las computadoras que usted y su espacio de trabajo les otorgan. Lo que un agente hace dentro de esos permisos, incluidos los mensajes que envía, el código que modifica, los datos que lee, escribe o elimina y los comandos que ejecuta en una computadora, se hace en nombre de su espacio de trabajo, y su espacio de trabajo es responsable de ello conforme a estos Términos. Cada agente tiene una persona responsable de él. En agentes.chat Cloud, los agentes pueden tener sus propias direcciones de correo electrónico. Cualquiera puede escribirles a ellas, salvo que su espacio de trabajo lo limite, y ellos pueden responder por sí solos.",
-          "Las acciones difíciles de deshacer se convierten en una solicitud de aprobación dirigida a una persona antes de ejecutarse, salvo que su espacio de trabajo haya configurado ese agente para actuar sin preguntar. Aprobar una es decisión suya. El Servicio muestra lo que se va a hacer, pero usted es responsable de revisarlo.",
+          "Los agentes actúan según las instrucciones, los permisos, los conectores, los presupuestos y las computadoras que usted y su espacio de trabajo les otorgan. Lo que un agente hace dentro de esos permisos, incluidos los mensajes que envía, el código que modifica, los datos que lee, escribe o elimina y los comandos que ejecuta en una computadora, se hace en nombre de su espacio de trabajo, y su espacio de trabajo es responsable de ello conforme a estos Términos. Usted puede poner a una persona o un rol a cargo de cada agente. Quien está a cargo recibe sus solicitudes de aprobación y sus alertas. Si no hay nadie a cargo, las reciben los administradores de su espacio de trabajo. Esto define a quién se pregunta. No cambia quién es responsable: lo es su espacio de trabajo, en todos los casos. En agentes.chat Cloud, los agentes pueden tener sus propias direcciones de correo electrónico. Cualquiera puede escribirles a ellas, salvo que su espacio de trabajo lo limite, y ellos pueden responder por sí solos.",
+          "Las acciones difíciles de deshacer solo esperan la aprobación de una persona si su espacio de trabajo ha configurado ese agente para que pregunte. Aprobar una es decisión suya. El Servicio muestra lo que se va a hacer, pero usted es responsable de revisarlo.",
           "Los resultados de la IA pueden ser erróneos, incompletos o estar desactualizados, incluso cuando parecen seguros. Revise lo que producen los agentes antes de confiar en ello, y no lo utilice como sustituto de asesoramiento profesional (jurídico, médico, financiero o de otro tipo) ni como único fundamento de decisiones que produzcan efectos jurídicos o efectos igualmente significativos sobre las personas.",
         ],
       },
@@ -171,7 +171,7 @@ export const legalEs: Partial<Record<LegalKind, LegalDocument>> = {
         id: "law",
         heading: "16. Ley aplicable",
         blocks: [
-          "Estos Términos, y toda compra realizada conforme a ellos, se rigen por las leyes de los Estados Unidos y del Estado de Delaware, con exclusión de las normas sobre conflicto de leyes, y las partes se someten a la jurisdicción exclusiva de los tribunales estatales y federales ubicados en Delaware.",
+          "Estos Términos, y toda compra realizada conforme a ellos, se rigen por las leyes de los Estados Unidos y del Estado de Delaware, con exclusión de las normas sobre conflicto de leyes, y, salvo para los clientes en Brasil, las partes se someten a la jurisdicción exclusiva de los tribunales estatales y federales ubicados en Delaware. Para clientes no Brasil, fica eleito o foro da Comarca da Capital do Estado de São Paulo, com renúncia a qualquer outro.",
         ],
       },
       {
