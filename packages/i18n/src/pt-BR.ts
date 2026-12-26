@@ -21971,6 +21971,12 @@ export const ptBR = {
         /** The words of every message, in every look, smallest step first. */
         textSize: "Tamanho do texto",
         textSizeHelp: "Das mensagens, em todas as conversas e nos seus aparelhos",
+        width: "Largura da conversa",
+        widthHelp: "Em telas largas, centraliza as mensagens e o campo de mensagem, na web e no app de computador",
+        width_full: "Largura toda",
+        width_narrow: "Estreita",
+        width_medium: "Média",
+        width_wide: "Larga",
         fullMessages: "Mostrar mensagens completas",
         fullMessagesHelp: "Mostra mensagens longas sem “Ver mais”, em todas as conversas e nos seus aparelhos",
         dockRequests: "Pedidos acima do campo de mensagem",

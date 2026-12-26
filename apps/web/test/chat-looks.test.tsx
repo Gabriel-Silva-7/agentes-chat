@@ -248,6 +248,25 @@ describe("Tamanho do texto in a conversation", () => {
   });
 });
 
+describe("Largura da conversa in a conversation", () => {
+  const column = () => document.querySelector<HTMLElement>(".channel__col")?.dataset.width;
+
+  test("a conversation takes the whole width until the person picks", async () => {
+    await openChannel();
+    expect(column()).toBe("full");
+  });
+
+  test("the width chosen is the column's in a channel", async () => {
+    await openChannel({ width: "narrow" });
+    expect(column()).toBe("narrow");
+  });
+
+  test("the width chosen is the column's in a DM", async () => {
+    await openDm({ width: "wide" });
+    expect(column()).toBe("wide");
+  });
+});
+
 describe("grouped bubbles", () => {
   test("a new person or agent opens a fresh run, with one byline for the whole turn", async () => {
     const state = groupedMessages(seedState());
@@ -546,6 +565,16 @@ describe("Aparência › Conversa", () => {
     expect(state.calls).toContainEqual({ method: "orgs.setChatPrefs", args: [ORG_ID, { openAt: "latest" }] });
     expect(state.me?.organizations[0]?.chatPrefs).toEqual({ openAt: "latest" });
     expect(open().textContent).toContain("Mensagem mais recente");
+  });
+
+  test("Largura da conversa: the whole width until the person picks, beside the other choices", async () => {
+    const state = withChatPrefs(seedState(), { textSize: "xl" });
+    await openSettings(state);
+    const width = () => combo("Largura da conversa");
+    expect(width().textContent).toContain("Largura toda");
+    await pick(width(), "Média");
+    expect(state.me?.organizations[0]?.chatPrefs).toEqual({ textSize: "xl", width: "medium" });
+    expect(width().textContent).toContain("Média");
   });
 
   test("whoever picked the newest message keeps it", async () => {

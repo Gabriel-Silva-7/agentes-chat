@@ -51218,6 +51218,24 @@
   "settings.account.chat.textSizeHelp": {
     "value": "Of messages, in every conversation and on all your devices"
   },
+  "settings.account.chat.width": {
+    "value": "Conversation width"
+  },
+  "settings.account.chat.widthHelp": {
+    "value": "On wide screens, centers messages and the message box, on the web and in the desktop app"
+  },
+  "settings.account.chat.width_full": {
+    "value": "Full width"
+  },
+  "settings.account.chat.width_narrow": {
+    "value": "Narrow"
+  },
+  "settings.account.chat.width_medium": {
+    "value": "Medium"
+  },
+  "settings.account.chat.width_wide": {
+    "value": "Wide"
+  },
   "settings.account.chat.fullMessages": {
     "value": "Show full messages"
   },

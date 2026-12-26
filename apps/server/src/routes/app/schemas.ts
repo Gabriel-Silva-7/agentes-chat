@@ -10,6 +10,7 @@ import {
   CHAT_STYLES,
   CHAT_TEXT_SIZES,
   CHAT_TONES,
+  CHAT_WIDTHS,
   MAX_PHOTO_DIM,
   ONBOARDING_STEPS,
   SHOWN_MAINTENANCE_KINDS,
@@ -254,6 +255,10 @@ export const ChatPrefs = z
     agentList: z.enum(CHAT_AGENT_LISTS).optional().openapi({
       description:
         "Where the sidebar lists agents: `dms` (with the people in Mensagens diretas) or `sections` (in Agentes and a part per sector); absent: `dms`.",
+    }),
+    width: z.enum(CHAT_WIDTHS).optional().openapi({
+      description:
+        "How wide the messages and the composer get on a large screen, in one centered column; absent: `full` (no limit).",
     }),
     fullMessages: z.boolean().optional().openapi({
       description: "Show messages in full without See more; absent: long messages are folded.",

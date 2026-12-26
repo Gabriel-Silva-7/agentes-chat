@@ -145,7 +145,13 @@ import {
   screenAboveEnd,
   usageLine,
 } from "@agenteschat/client/lib/chat";
-import { dockRequestsOf, firstUnreadId, opensAtLastRead, unreadThreadRootId } from "@agenteschat/client/lib/chat-look";
+import {
+  chatWidthOf,
+  dockRequestsOf,
+  firstUnreadId,
+  opensAtLastRead,
+  unreadThreadRootId,
+} from "@agenteschat/client/lib/chat-look";
 import { choiceReplyLine, choiceReplyRows } from "@agenteschat/client/lib/choices";
 import { draftKeyOf } from "@agenteschat/client/lib/composer-drafts";
 import { type ConsultPairItem, consultsForLine } from "@agenteschat/client/lib/consult-group";
@@ -1067,9 +1073,13 @@ export function ChannelSkeleton({
   dm?: "agent" | "person";
 } = {}) {
   const { t } = useTranslation();
+  const { org } = useOrg();
   const Tag = panel ? "section" : "main";
   return (
-    <Tag className={cx("shell__main shell__main--chat", panel && "thread-panel__chat")}>
+    <Tag
+      className={cx("shell__main shell__main--chat", panel && "thread-panel__chat")}
+      data-width={panel ? undefined : chatWidthOf(org.chatPrefs)}
+    >
       <SkeletonGroup label={t("common.loadingMessages")} className="channel__skeleton">
         {dm ? (
           <header className="channel__header">
@@ -3772,6 +3782,7 @@ function ChannelView({
                   <div
                     ref={column}
                     className="channel__col"
+                    data-width={session ? undefined : chatWidthOf(org.chatPrefs)}
                     data-wallpaper={wallpaper?.wallpaper.kind}
                     style={wallpaper?.vars}
                     {...fileDrop.props}
