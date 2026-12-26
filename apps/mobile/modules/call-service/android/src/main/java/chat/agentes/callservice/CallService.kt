@@ -32,7 +32,8 @@ import com.facebook.react.jstasks.HeadlessJsTaskContext
  * the call and stops this, or turns the microphone. Started and stopped by `CallServiceModule`.
  *
  * React Native stops the app's timers as its screen goes, and the call's heartbeat with them, after which the media
- * server lets go of this phone: for as long as this runs, so does a task of the app's code that keeps them going.
+ * server lets go of this phone: for as long as this runs, so does a task of the app's code that keeps them going, on
+ * a clock that goes on where the phone gives an app out of sight no frames (`CallClock`).
  *
  * Android 12 and later draw it as a call (`CallStyle`), which the system refuses, throwing, outside a foreground
  * service or a full-screen intent: it is only ever posted through `startForeground`. Earlier, androidx makes the same
@@ -55,6 +56,7 @@ class CallService : Service() {
     }
     val first = !onCall
     onCall = true
+    CallClock.hold(this)
     stayAwake()
     keepTimers()
     val text = intent?.getStringExtra(EXTRA_TEXT) ?: ""
@@ -118,6 +120,7 @@ class CallService : Service() {
   }
 
   override fun onDestroy() {
+    CallClock.letGo(this)
     letTimersStop?.invoke()
     awake?.release()
     super.onDestroy()

@@ -59,9 +59,10 @@ export interface RoomHandlers {
   /**
    * Past the library's own retries the room is `lost` (worth a rejoin) or `gone` (deleted or closed: the call may have
    * ended). `removed`: the media server let this device go (taken out, or for this person's newer device); `moved`: the
-   * newer device took the seat. `ended`: the call is over for this device.
+   * newer device took the seat. `away`: let go while the phone paused the app, for longer than a drop reconnects.
+   * `ended`: the call is over for this device.
    */
-  onStatus: (status: "connected" | "reconnecting" | "lost" | "gone" | "ended" | "removed" | "moved") => void;
+  onStatus: (status: "connected" | "reconnecting" | "lost" | "gone" | "ended" | "removed" | "moved" | "away") => void;
   /** My microphone went off: I turned it off, or an owner or admin did for everyone. */
   onMicOff: () => void;
   /** My connection has been poor for a while (or is fine again); my camera sends nothing though it is on. */

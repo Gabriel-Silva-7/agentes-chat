@@ -2492,6 +2492,14 @@ describe("a dropped call", () => {
     } finally {
       Date.now = realNow;
     }
+    // Let go by the media server meanwhile, as it does with a device it hears nothing of.
+    const calls = state.voiceCalls;
+    const mine = (p: { id: string }) => p.id === state.me?.user.id;
+    if (calls)
+      calls.live = calls.live.map((c) => ({
+        ...c,
+        participants: c.participants.map((p) => (mine(p) ? { ...p, state: "left" as const } : p)),
+      }));
     await click(within(within(stage()).getByRole("alert")).getByRole("button", { name: "Sair" }));
     expect(screen().queryByRole("region", { name: "A chamada" })).toBeNull();
     expect(state.calls.some((c) => c.method === "calls.leave")).toBe(true);

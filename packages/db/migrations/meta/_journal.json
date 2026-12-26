@@ -3522,6 +3522,13 @@
       "when": 1798237075837,
       "tag": "0543_agents_paused",
       "breakpoints": true
+    },
+    {
+      "idx": 544,
+      "version": "7",
+      "when": 1798253690635,
+      "tag": "0544_call_seat_dropped",
+      "breakpoints": true
     }
   ]
 }

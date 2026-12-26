@@ -401,15 +401,6 @@ test("an sfu call: only a person in it takes media steps, and a session the serv
   await expect(callMediaStep(calls, gil.id, f.org.id, call.id, { op: "open" })).rejects.toMatchObject({
     code: "call.not_in",
   });
-  await expect(
-    callMediaStep(calls, f.owner.id, f.org.id, call.id, {
-      op: "state",
-      sessionId: "lost",
-      mic: true,
-      camera: false,
-      screen: false,
-    }),
-  ).rejects.toMatchObject({ code: "call.media_gone" });
   const muted = await callMediaStep(calls, f.owner.id, f.org.id, call.id, {
     op: "state",
     sessionId: opened.sessionId,
@@ -420,10 +411,27 @@ test("an sfu call: only a person in it takes media steps, and a session the serv
   if (muted.op !== "state") throw new Error("expected state");
   expect(muted.version).toBeGreaterThan(opened.version);
   expect(muted.tracks[0]?.muted).toBe(true);
+  // The service restarted, and knows nothing of the session.
+  await voice.media(f.org.id, call.id, {
+    identity: `u:${f.owner.id}`,
+    name: "Ana",
+    publish: { audio: true, video: true, screen: true },
+    request: { op: "close" },
+  });
+  await expect(
+    callMediaStep(calls, f.owner.id, f.org.id, call.id, {
+      op: "state",
+      sessionId: opened.sessionId,
+      mic: true,
+      camera: false,
+      screen: false,
+    }),
+  ).rejects.toMatchObject({ code: "call.media_gone" });
   await leaveCall(calls, f.owner.id, f.org.id, call.id);
   expect(voice.mediaSteps.filter((s) => s.callId === call.id).map((s) => s.op)).toEqual([
     "open",
     "state",
+    "close",
     "state",
     "close",
   ]);
@@ -518,6 +526,112 @@ test("an sfu call: a person's newer device takes the seat, and the older one is 
   const rebuilt = await step({ op: "open", sessionId: phone.sessionId });
   if (rebuilt.op !== "open") throw new Error("expected open");
   expect((await step({ op: "state", sessionId: rebuilt.sessionId, ...heartbeat })).op).toBe("state");
+});
+
+/**
+ * In a call with bia on her laptop, which then goes silent: the media server let it go (`unheard`) and said so. Her
+ * phone, the laptop's next step, and what core answers it.
+ */
+async function sleeping(name: string) {
+  const room = await channel(name);
+  const bia = await addMember(f.db, f.org.id, "member", `bia-${name}`);
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, userId: bia.id });
+  const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
+  const step = (userId: string, request: Parameters<typeof callMediaStep>[4]) =>
+    callMediaStep(calls, userId, f.org.id, call.id, request);
+  await step(f.owner.id, { op: "open" });
+  const join = async (sessionId?: string) => {
+    await callToken(calls, bia.id, f.org.id, call.id);
+    const opened = await step(bia.id, { op: "open", ...(sessionId ? { sessionId } : {}) });
+    if (opened.op !== "open") throw new Error("expected open");
+    return opened.sessionId;
+  };
+  const beat = (sessionId: string) =>
+    step(bia.id, { op: "state", sessionId, mic: true, camera: false, screen: false }).then(
+      () => "in",
+      (error) => error.code,
+    );
+  const unheard = async () => {
+    later(31_000);
+    const identity = `u:${bia.id}`;
+    await voice.media(f.org.id, call.id, {
+      identity,
+      name: "Bia",
+      publish: { audio: true, video: true, screen: true },
+      request: { op: "close" },
+    });
+    const gone = { type: "participant" as const, callId: call.id, identity, joined: false, at: clock.toISOString() };
+    await applyVoiceEvents(calls, [{ id: `${name}-gone`, ...gone }]);
+  };
+  const seat = async () => (await participants(call.id)).find((p) => p.userId === bia.id)?.state;
+  return { bia, call, step, join, beat, unheard, seat, laptop: await join() };
+}
+
+test("a device let go for its silence is told to join anew, and its own seat takes it back", async () => {
+  const at = await sleeping("sleep-back");
+  await at.unheard();
+  expect(await at.seat()).toBe("left");
+  expect(await at.beat(at.laptop)).toBe("call.media_gone");
+  const back = await at.join(at.laptop);
+  expect(await at.beat(back)).toBe("in");
+  // An answer that never arrived: the device still names the session before it.
+  const next = await at.step(at.bia.id, { op: "open", sessionId: at.laptop });
+  expect(next.op === "open" && (await at.beat(next.sessionId))).toBe("in");
+  await endCall(calls, at.call.id, "empty");
+});
+
+test("a device silent for longer than a reconnect goes on for is out, so an older app never joins anew by itself", async () => {
+  const at = await sleeping("sleep-long");
+  await at.unheard();
+  later(REJOIN_GRACE_MS + 1_000);
+  const heartbeat = { mic: true, camera: false, screen: false };
+  await expect(at.step(at.bia.id, { op: "state", sessionId: at.laptop, ...heartbeat })).rejects.toMatchObject({
+    code: "call.not_in",
+    params: { dropped: true },
+  });
+  // The person's own choice, from there.
+  expect(await at.beat(await at.join(at.laptop))).toBe("in");
+  await endCall(calls, at.call.id, "empty");
+});
+
+test("rung again long after the drop, a silent device still doesn't join by itself", async () => {
+  const at = await sleeping("sleep-rung");
+  await at.unheard();
+  later(REJOIN_GRACE_MS + 1_000);
+  await invitePerson(calls, f.owner.id, f.org.id, at.call.id, at.bia.id);
+  expect(await at.beat(at.laptop)).toBe("call.not_in");
+  await endCall(calls, at.call.id, "empty");
+});
+
+test("taken out while their device was silent: it is out, whatever the media server says of it after", async () => {
+  const at = await sleeping("sleep-removed");
+  later(20_000);
+  await removePerson(calls, f.owner.id, f.org.id, at.call.id, at.bia.id);
+  await at.unheard();
+  expect(await at.beat(at.laptop)).toBe("call.not_in");
+  // Let go for its silence first, taken out after.
+  const back = await at.join();
+  await at.unheard();
+  await removePerson(calls, f.owner.id, f.org.id, at.call.id, at.bia.id);
+  expect(await at.beat(back)).toBe("call.not_in");
+  await expect(at.step(at.bia.id, { op: "open", sessionId: back })).rejects.toMatchObject({ code: "call.not_in" });
+  await endCall(calls, at.call.id, "empty");
+});
+
+test("a silent device whose person joined on another one never takes the call from it, nor brings back who then left", async () => {
+  const at = await sleeping("sleep-moved");
+  await at.unheard();
+  const phone = await at.join();
+  const reopen = () => at.step(at.bia.id, { op: "open", sessionId: at.laptop }).catch((error) => error.code);
+  expect(await at.beat(at.laptop)).toBe("call.media_replaced");
+  expect(await reopen()).toBe("call.media_replaced");
+  expect(await at.beat(phone)).toBe("in");
+  await leaveCall(calls, at.bia.id, f.org.id, at.call.id);
+  expect(await at.beat(at.laptop)).toBe("call.media_replaced");
+  expect(await reopen()).toBe("call.media_replaced");
+  expect(await at.beat(phone)).toBe("call.not_in");
+  expect(await at.seat()).toBe("left");
+  await endCall(calls, at.call.id, "empty");
 });
 
 test("an sfu call: a full call and a failing media server have their own codes; a leave never waits on the service", async () => {
@@ -1154,6 +1268,7 @@ test("the recap: the right hand posts the card once, and Make tasks makes them o
   await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, agentId: f.agent.id });
   const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
   await arrive(call.id, f.owner.id);
+  later(1); // the recap names its speakers in the order they came
   await inviteAgent(calls, f.owner.id, f.org.id, call.id, f.agent.id);
   const words = "we looked at the deploy that failed last night and agreed what to do next about it";
   await applyVoiceEvents(calls, [

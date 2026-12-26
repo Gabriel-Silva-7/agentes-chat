@@ -14,7 +14,8 @@ import { DM_ADA_ID, NORTH_ID } from "./worlds";
  * `ada` and `joao` (who is in it), `rings` (it rings me: its link with `?answer=1` joins it), `slow8` (my seat in it
  * takes 8 s to come), `thinks` (Ada, all the time), `ends20` (it ends 20 s after I came in), `lost20` (from then on
  * every request fails), `hangs20` (from then on none is answered), `records5` (it records) and `adds20` (the app goes
- * on to add an account). Off the network nothing answers either. Each request is one line of the log:
+ * on to add an account). Off the network nothing answers either, and as the media server does it lets go of a phone it
+ * hasn't heard for `PRESENCE_MS`. Each request is one line of the log:
  * `[call] <what> <ms since I came in> <place it was sent as>`.
  */
 const ORGS: Record<string, string> = { acme: ORG_ID, north: NORTH_ID };
@@ -22,13 +23,16 @@ const ORGS: Record<string, string> = { acme: ORG_ID, north: NORTH_ID };
 interface Live {
   startedAt: string;
   joinedAt: number;
-  me: "ringing" | "in" | "left";
+  me: "ringing" | "joining" | "in" | "left";
   over: "ended" | "lost" | "hangs" | null;
+  /** When the media server last heard me. */
+  heardAt: number;
   /** The media server's end of the call, and the voices I asked for on it. */
   far: RTCPeerConnection | null;
   version: number;
 }
 const lives = new Map<string, Live>();
+const PRESENCE_MS = 30_000;
 
 const wordsOf = (callId: string) => callId.split("_").slice(2);
 /** The number after a word (`ends20`), in ms; null without the word. */
@@ -41,7 +45,9 @@ function liveOf(callId: string): Live {
   let live = lives.get(callId);
   if (!live) {
     const me = wordsOf(callId).includes("rings") ? "ringing" : "left";
-    live = { startedAt: new Date().toISOString(), joinedAt: Date.now(), me, over: null, far: null, version: 0 };
+    const now = Date.now();
+    const startedAt = new Date(now).toISOString();
+    live = { startedAt, joinedAt: now, me, over: null, heardAt: now, far: null, version: 0 };
     lives.set(callId, live);
   }
   return live;
@@ -198,6 +204,7 @@ export async function callAnswer(input: string, init: RequestInit = {}, place = 
   if (starts) {
     const id = `${org === NORTH_ID ? "north" : "acme"}_${starts}_${starts === DM_ADA_ID ? "ada" : "ada_joao"}`;
     lives.delete(id);
+    liveOf(id).me = "joining";
     return json({ call: viewOf(id), join: join() });
   }
   if (rest === "calls/available") return json({ available: true, guests: true });
@@ -219,10 +226,18 @@ export async function callAnswer(input: string, init: RequestInit = {}, place = 
   if (live.over === "lost" || offline) throw new TypeError("Network request failed");
   if (step === "get") return json(viewOf(callId));
   if (live.over) return refuse(409, "call.ended");
-  if (req) return json(await media(callId, req));
+  if (req) {
+    // Unheard for as long as the media server waits, I am out of the call until I join anew. The media is still up here.
+    if (Date.now() - live.heardAt > PRESENCE_MS) return refuse(409, "call.media_gone");
+    if (live.me === "left") return refuse(403, "call.not_in");
+    live.heardAt = Date.now();
+    return json(await media(callId, req));
+  }
   if (step === "token") {
     const slow = after(callId, "slow");
     if (slow !== null) await new Promise((r) => setTimeout(r, slow));
+    live.me = "joining";
+    live.heardAt = Date.now();
     return json(join());
   }
   if (step === "leave") {

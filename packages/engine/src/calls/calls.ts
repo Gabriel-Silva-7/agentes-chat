@@ -636,6 +636,8 @@ async function setPerson(
   const by = invited?.by.kind === "person" ? invited.by.id : null;
   const invite = invited ? { invitedByUserId: by, guest: invited.guest } : {};
   const stamps = state === "joining" ? { leftAt: null } : state === "left" ? { leftAt: now } : ({} as object);
+  // Rung again, a device that dropped may still come back by itself.
+  const settled = state === "ringing" || state === "missed" ? {} : { dropped: false };
   // A guest's Leave has no `leftAt` (`unlessGuest`), and its session may still be going: rung again, the seat
   // keeps when they left.
   const { state: was, leftAt, updatedAt } = callParticipants;
@@ -656,7 +658,7 @@ async function setPerson(
     .onConflictDoUpdate({
       target: [callParticipants.callId, callParticipants.userId],
       targetWhere: sql`${callParticipants.kind} = 'person'`,
-      set: { state, updatedAt: now, ...invite, ...stamps, ...left },
+      set: { state, updatedAt: now, ...invite, ...stamps, ...left, ...settled },
       setWhere: state === "ringing" ? notInArray(was, ["ringing", "joining", "in"]) : undefined,
     })
     .returning({ id: callParticipants.id });
@@ -682,6 +684,7 @@ async function takeSeat(deps: CallsDeps, call: CallRow, userId: string, now: Dat
       guest: callParticipants.guest,
       joinedAt: callParticipants.joinedAt,
       leftAt: callParticipants.leftAt,
+      dropped: callParticipants.dropped,
       updatedAt: callParticipants.updatedAt,
     })
     .from(callParticipants)
@@ -699,7 +702,7 @@ async function takeSeat(deps: CallsDeps, call: CallRow, userId: string, now: Dat
   }
   const seated = await deps.db
     .update(callParticipants)
-    .set({ state: "joining", leftAt: null, updatedAt: now })
+    .set({ state: "joining", leftAt: null, dropped: false, updatedAt: now })
     .where(and(theirs, eq(callParticipants.guest, true)))
     .returning({ id: callParticipants.id });
   if (seated.length === 0) throw noCall();
@@ -711,7 +714,7 @@ async function takeSeat(deps: CallsDeps, call: CallRow, userId: string, now: Dat
     // are as they were, but as one who just left, so the agents stay guarded, and with no seat it ends by itself.
     // No drop: another device of theirs taking the seat meanwhile makes the agents forget too.
     const out = await letGo(deps, call, userId, null).catch(() => null);
-    const { state, joinedAt, leftAt, updatedAt } = row;
+    const { state, joinedAt, leftAt, dropped, updatedAt } = row;
     const back = out
       ? { state, joinedAt, leftAt, updatedAt }
       : state === "left"
@@ -719,7 +722,7 @@ async function takeSeat(deps: CallsDeps, call: CallRow, userId: string, now: Dat
         : { state, joinedAt, leftAt: now, updatedAt };
     await deps.db
       .update(callParticipants)
-      .set(back)
+      .set({ ...back, dropped })
       .where(
         and(
           theirs,
@@ -1247,6 +1250,8 @@ export async function personLeft(
       state: "left",
       leftAt:
         how === "left" ? unlessGuest(sql`true`, now) : unlessGuest(sql`${callParticipants.state} = 'joining'`, now),
+      // The media server's word that comes after a Leave or a removal makes neither a drop.
+      dropped: how === "dropped" && sql`(${callParticipants.dropped} or ${callParticipants.state} <> 'left')`,
       updatedAt: now,
       ...NO_MEDIA,
     })
@@ -1289,7 +1294,7 @@ export async function declineCall(deps: CallsDeps, userId: string, orgId: string
   const { call, channel } = await callHere(deps, userId, orgId, callId);
   const declined = await deps.db
     .update(callParticipants)
-    .set({ state: "declined", updatedAt: nowOf(deps) })
+    .set({ state: "declined", dropped: false, updatedAt: nowOf(deps) })
     .where(
       and(
         eq(callParticipants.callId, call.id),
@@ -2133,7 +2138,7 @@ export async function sweepCalls(deps: CallsDeps): Promise<number> {
   const now = at.getTime();
   const gone = await deps.db
     .update(callParticipants)
-    .set({ state: "left", leftAt: unlessGuest(sql`true`, at), updatedAt: at, ...NO_MEDIA })
+    .set({ state: "left", leftAt: unlessGuest(sql`true`, at), dropped: true, updatedAt: at, ...NO_MEDIA })
     .where(
       and(
         eq(callParticipants.kind, "person"),

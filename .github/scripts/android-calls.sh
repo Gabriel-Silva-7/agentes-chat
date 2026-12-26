@@ -11,6 +11,7 @@ north=00000000-0000-4000-8000-000000000002
 acme=00000000-0000-4000-8000-000000000001
 launch=00000000-0000-4000-8000-0000000000c9
 ada=00000000-0000-4000-8000-0000000000a1
+gestures=com.android.internal.systemui.navbar.gestural
 failures=0
 
 # Android 10 may never say that the app is up.
@@ -111,6 +112,8 @@ shade() {
 }
 # The page of the call, opened in the call's own workspace, reads the call there.
 reads() { lines get | wc -l | tr -d ' '; }
+# The preview app's frames on an emulator stop as One UI's do (modules/call-service, StoppedFrames).
+unframed() { adb logcat -d -s StoppedFrames:W 2> /dev/null | grep -c 'frames stop' || true; }
 noticed() { adb shell dumpsys notification --noredact | grep -cE "String \\($1\\)|\"$1\" ->" || true; }
 
 # Presses what says exactly this, on a screen that holds still.
@@ -161,7 +164,10 @@ row 'joined: the ongoing notification' "$(service)" -ge 1
 row 'joined: the microphone open' "$(recording)" -ge 1
 row 'joined: the processor kept awake' "$(awake)" -ge 1
 key 3
-row 'the home screen, 60 s: beats' "$(beats_in 60)" -ge 5
+home=$(beats_in 60)
+row 'the home screen, 60 s: beats' "$home" -ge 5
+row 'each timer once' "$home" -le 7
+row 'with no frames for the app' "$(unframed)" -ge 1
 shade
 shot away
 press mute
@@ -227,6 +233,27 @@ sleep 10
 shot swiped-back
 row 'its notification pressed: the call on screen' "$(reads)" -gt "$was"
 
+# The app stopped, muted, for longer than the voice service waits for it: let go of, it comes back by itself, muted.
+join ada_rings
+shade
+press mute
+sleep 3
+adb shell cmd statusbar collapse
+key 3
+sleep 6
+pid=$(adb shell pidof "$pkg")
+adb shell kill -STOP "$pid"
+sleep 45
+adb shell kill -CONT "$pid"
+sleep 25
+shade
+shot stopped
+adb shell cmd statusbar collapse
+row 'stopped for 45 s: its seat asked for anew' "$(lines token | wc -l | tr -d ' ')" -eq 2
+row 'stopped for 45 s: its notification' "$(service)" -ge 1
+row 'stopped for 45 s: the microphone as it was' "$(lines mic | tail -1 | grep -c off)" -eq 1
+row 'stopped for 45 s, 40 s later: beats' "$(beats_in 40)" -ge 3
+
 # The other side ends it while the app is away.
 join ada_rings_ends30
 key 3
@@ -286,6 +313,46 @@ shot locked-hung-up
 sleep 3
 row 'hung up on the locked phone: the server told' "$(lines leave | wc -l | tr -d ' ')" -eq 1
 row 'hung up on the locked phone: no notification' "$(service)" -eq 0
+
+# Answered on the locked phone, and its page swiped away to unlock: the page goes first, and the app takes the call over
+# all the same. From Android 16: one before lets nothing open as the page goes.
+if [ "$(adb shell getprop ro.build.version.sdk)" -ge 36 ]; then
+  adb shell cmd overlay enable-exclusive --category "$gestures"
+  sleep 5
+  call="north_${launch}_ada_rings"
+  for after in 2 70; do
+    adb shell am force-stop "$pkg"
+    log_anew
+    answer_locked
+    sleep 20
+    if [ "$after" = 2 ]; then
+      adb shell input swipe 540 2395 540 2330 400
+      key 26
+      sleep 2
+      key 224
+      sleep 2
+      row 'a swipe that fell back, and the screen off and on: its page still over the lock' "$(top | grep -c LockedCall)" -eq 1
+    fi
+    adb shell input swipe 540 2395 540 1100 180
+    if [ "$after" = 70 ]; then
+      sleep 10
+      row 'swiped away and left locked, 60 s: beats' "$(beats_in 60)" -ge 5
+      row 'with no frames for the app there' "$(unframed)" -ge 1
+    else
+      sleep "$after"
+    fi
+    shot "swiped-away-$after"
+    key 224
+    adb shell wm dismiss-keyguard
+    sleep 1
+    adb shell input text 1234
+    key 66
+    sleep 5
+    shot "swiped-away-$after-unlocked"
+    row "unlocked $after s after the swipe: the app itself in front" "$(top | grep "$pkg/" | grep -vc LockedCall)" -eq $((after == 2))
+    row 'joined once' "$(lines open | wc -l | tr -d ' ')" -eq 1
+  done
+fi
 
 # Answered on the locked phone and left before its call began: the seat it asked for is given back.
 adb shell am force-stop "$pkg"
@@ -368,6 +435,9 @@ key 3
 sleep 230
 row "couldn't reconnect, away: ended" "$(service)" -eq 0
 row "couldn't reconnect, away: said" "$(noticed 'Call ended')" -ge 1
+
+# Past the last ring: Android drops the first notification of an app after its navigation bar was changed back.
+adb shell cmd overlay disable "$gestures" > /dev/null 2>&1
 
 adb shell am force-stop "$pkg"
 log_anew

@@ -296,9 +296,11 @@ export function callRoutes(deps: AppDeps) {
         "Only for someone in the call. Each device runs its steps one at a time: `open` (a session, with the first " +
         "tracks), `publish` / `unpublish`, `subscribe` (answers an offer the device answers with `answer`), " +
         "`unsubscribe`, `layer`, `state` (what is on, every 10 s too: it keeps the device in the call), `close`. " +
-        "409 `call.media_gone`: open a new session (with `sessionId`, the one it replaces). 409 `call.media_busy`: a " +
+        "409 `call.media_gone`: its session was lost, or nothing was heard of it for a while: ask for a new token and " +
+        "open a new session (with `sessionId`, the one it replaces). 409 `call.media_busy`: a " +
         "step of this session is still running. 409 `call.media_replaced`: this person's newer device took the call, " +
-        "so this one stops. 409 `call.media_full`: the call can't take more people.",
+        "so this one stops. 403 `call.not_in`: they left, or were taken out, or nothing was heard of it for minutes " +
+        "(`params.dropped`). 409 `call.media_full`: the call can't take more people.",
       request: { params: CallParams, body: body(CallMediaRequest) },
       responses: { 200: json(CallMediaResponse), ...errors, ...tooMany },
     }),

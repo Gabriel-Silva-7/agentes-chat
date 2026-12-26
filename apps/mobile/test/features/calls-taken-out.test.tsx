@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, setSystemTime, test } from "bun:test";
 import { ApiError } from "@agenteschat/client";
 import { FakePeer, fakeSfuServer } from "@agenteschat/client/calls/testing";
 import { FakeSocket } from "../../../web/test/fake-socket";
@@ -70,6 +70,8 @@ async function inCall(guest: boolean) {
   const sfu = fakeSfuServer();
   let refusal: string | null = null;
   let mine: "in" | "left" | "none" = "in";
+  let joins = 0;
+  let left = 0;
   const refused = (code: string) => new ApiError(code === "call.not_found" ? 404 : 403, code, "Refused");
   api = {
     media: async (_org: string, _call: string, request: Parameters<typeof sfu.media>[0]) => {
@@ -92,9 +94,15 @@ async function inCall(guest: boolean) {
         ],
       };
     },
+    token: async () => {
+      joins++;
+      refusal = null;
+      mine = "in";
+      return { kind: "sfu", iceServers: [], expiresAt: new Date(Date.now() + 3_600_000).toISOString() };
+    },
     marks: async () => undefined,
     activity: async () => undefined,
-    leave: async () => undefined,
+    leave: async () => void left++,
     available: async () => ({ available: true }),
   } as unknown as CallsApi;
   await joinCall({
@@ -110,10 +118,16 @@ async function inCall(guest: boolean) {
   expect(callNow()?.status).toBe("connected");
   return {
     /** Core as it is with my seat left, its media session about to go: what I ask is refused, and the call says why. */
-    seatLeft: () => {
-      refusal = "call.not_in";
+    seatLeft: (code = "call.not_in") => {
+      refusal = code;
       mine = "left";
     },
+    /** The seat is my other device's. */
+    seatBack: () => {
+      mine = "in";
+    },
+    joins: () => joins,
+    left: () => left,
     /** Core as it is when my other device came back in after this one was let go. */
     seatElsewhere: () => {
       refusal = "call.not_in";
@@ -131,7 +145,7 @@ async function inCall(guest: boolean) {
     /** The next step this phone takes: its microphone's state. */
     step: async () => {
       setMic(false);
-      await until(() => callNow()?.status === "ended");
+      await until(() => expect(callNow()?.status).toBe("ended"));
     },
   };
 }
@@ -173,4 +187,27 @@ test("out of the call here with my seat held by my other device is no removal", 
   at.seatElsewhere();
   await at.step();
   expect(callNow()?.end).toBe("moved");
+});
+
+test("let go while the phone paused the app, it comes back by itself with the microphone as it was; long after, only if asked", async () => {
+  const at = await inCall(false);
+  const paused = (ms: number, on: boolean) => {
+    at.seatLeft("call.media_gone");
+    setSystemTime(Date.now() + ms);
+    setMic(on);
+  };
+  try {
+    paused(45_000, false);
+    await until(() => expect(at.joins()).toBe(1));
+    await until(() => expect(callNow()).toMatchObject({ status: "connected", mic: false, end: null }));
+    paused(130_000, true);
+    await until(() => expect(callNow()?.status).toBe("lost"));
+    expect(callNow()).toMatchObject({ mic: true, end: null });
+    // Joined on my computer meanwhile: closing it here leaves that seat alone.
+    at.seatBack();
+    await leaveCall();
+    expect(at.left()).toBe(0);
+  } finally {
+    setSystemTime();
+  }
 });

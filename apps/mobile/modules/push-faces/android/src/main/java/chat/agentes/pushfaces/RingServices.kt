@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import chat.agentes.callservice.CallClock
 import com.facebook.react.HeadlessJsTaskService
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.jstasks.HeadlessJsTaskConfig
@@ -33,8 +34,14 @@ class DeclineService : HeadlessJsTaskService() {
 
   /** Killed midway it isn't started again (React Native asks for that): by then the call may be ringing anew. */
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    CallClock.hold(this)
     super.onStartCommand(intent, flags, startId)
     return START_NOT_STICKY
+  }
+
+  override fun onDestroy() {
+    CallClock.letGo(this)
+    super.onDestroy()
   }
 
   companion object {

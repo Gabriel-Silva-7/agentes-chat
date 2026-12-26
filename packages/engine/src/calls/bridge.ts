@@ -252,7 +252,7 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
       if (await turnedAway(deps, call, who.id)) return false;
       const joined = await db
         .update(callParticipants)
-        .set({ state: "in", joinedAt: keepsFirstJoin(stamp), leftAt: null, updatedAt: stamp })
+        .set({ state: "in", joinedAt: keepsFirstJoin(stamp), leftAt: null, dropped: false, updatedAt: stamp })
         .where(
           and(
             eq(callParticipants.callId, call.id),

@@ -105,6 +105,7 @@ const { placeKey } = await import("../../src/lib/server");
 globalThis.WebSocket = FakeSocket as unknown as typeof WebSocket;
 
 const server = {
+  get: async () => ({ participants: [] }),
   token: async () => ({ kind: "sfu", iceServers: [], expiresAt: "2030-01-01T00:00:00Z" }),
   activity: async () => undefined,
   marks: async () => undefined,
