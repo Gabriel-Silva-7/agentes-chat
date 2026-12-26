@@ -4593,7 +4593,7 @@
         "never": "Escribe a cualquiera sin preguntar. Si el correo de un desconocido inicia el trabajo, igual te pregunta antes de una respuesta que use algo de dentro del espacio de trabajo, y antes de cualquier otra cosa que haga.",
         "always": "Te pregunta antes de cada correo."
       },
-      "strangers": "Las respuestas a desconocidos pueden usar lo que hay en las instrucciones de {{name}} y en la descripción de {{org}}.",
+      "strangers": "Las respuestas a desconocidos pueden usar las instrucciones de {{name}} y la descripción de {{org}}. {{name}} también puede consultar la wiki, las tareas, los archivos compartidos, la memoria del equipo y los canales públicos que puede leer. En ese caso, una persona aprueba la respuesta antes de que salga.",
       "done": "Listo"
     },
     "addressStays": "La dirección de correo de {{name}} sigue siendo {{address}}.",

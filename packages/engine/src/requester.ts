@@ -224,10 +224,16 @@ export async function routineCreatorOfCall(ctx: Pick<ToolContext, "orgId" | "run
 export const wikiPersonOf = (authority: RunAuthority): string | null =>
   authority.personId ?? routineCreatorOf(authority);
 
-/** The agent of a tool call, as the wiki sees it (see `WikiActor`). */
+/**
+ * The agent of a tool call, as the wiki sees it (see `WikiActor`). For what every member reads, nobody's and nowhere: no
+ * page limited to people, and none said to be hidden from the conversation.
+ */
 export async function wikiActorOfCall(
-  ctx: Pick<ToolContext, "orgId" | "runId" | "triggerMessageId" | "agentId" | "channelId"> & { db: Executor },
+  ctx: Pick<ToolContext, "orgId" | "runId" | "triggerMessageId" | "agentId" | "channelId" | "everyMember"> & {
+    db: Executor;
+  },
 ): Promise<WikiActor> {
+  if (ctx.everyMember) return { type: "agent", agentId: ctx.agentId, requestedByUserId: null, channelId: null };
   const person = await personBehindCall(ctx);
   const requestedByUserId = person ?? (await routineCreatorOfCall(ctx));
   return { type: "agent", agentId: ctx.agentId, requestedByUserId, channelId: ctx.channelId };

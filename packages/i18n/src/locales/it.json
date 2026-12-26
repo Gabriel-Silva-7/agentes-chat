@@ -4607,7 +4607,7 @@
         "never": "Scrive a chiunque senza chiedere. Quando è l'email di uno sconosciuto ad avviare il lavoro, ti chiede comunque prima di una risposta che usa qualcosa di interno allo spazio di lavoro, e prima di qualsiasi altra cosa.",
         "always": "Ti chiede prima di ogni email."
       },
-      "strangers": "Le risposte agli sconosciuti possono usare ciò che c'è nelle istruzioni di {{name}} e nella descrizione di {{org}}.",
+      "strangers": "Le risposte agli sconosciuti possono usare le istruzioni di {{name}} e la descrizione di {{org}}. {{name}} può anche consultare il wiki, le attività, i file condivisi, la memoria del team e i canali pubblici che può leggere. In quel caso una persona approva la risposta prima che parta.",
       "done": "Fatto"
     },
     "addressStays": "L'indirizzo email di {{name}} resta {{address}}.",

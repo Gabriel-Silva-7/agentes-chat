@@ -4443,7 +4443,7 @@
         "never": "Mailt iedereen zonder te vragen. Als de e-mail van een onbekende het werk start, vraagt het jou toch eerst bij een antwoord dat iets interns uit de werkruimte gebruikt, en bij al het andere.",
         "always": "Vraagt het jou voor elke e-mail."
       },
-      "strangers": "Antwoorden aan onbekenden kunnen gebruiken wat in de instructies van {{name}} en de beschrijving van {{org}} staat.",
+      "strangers": "Antwoorden aan onbekenden kunnen de instructies van {{name}} en de beschrijving van {{org}} gebruiken. {{name}} kan ook dingen opzoeken in de wiki, taken, gedeelde bestanden, het teamgeheugen en de openbare kanalen die toegankelijk zijn. Dan keurt een persoon het antwoord goed voordat het weggaat.",
       "done": "Klaar"
     },
     "addressStays": "Het e-mailadres van {{name}} blijft {{address}}.",

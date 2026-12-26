@@ -804,7 +804,7 @@ describe("its settings", () => {
   test("who can write saves at once, and a list takes addresses and domains", async () => {
     const { state } = await open();
     const saved = () => asked(state, "agentEmail.update").at(-1)?.[2];
-    expect(words()).toContain("Answers to strangers can use what is in Ada's instructions");
+    expect(words()).toContain("Answers to strangers can use Ada's instructions and Acme's description. Ada can");
     await press("People in Acme");
     expect(saved()).toEqual({ writers: "team" });
     expect(words()).not.toContain("Answers to strangers");

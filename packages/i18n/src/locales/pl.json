@@ -4764,7 +4764,7 @@
         "never": "Pisze do każdego bez pytania. Gdy pracę zaczyna e-mail od nieznajomego, nadal pyta cię przed odpowiedzią, która korzysta z czegoś wewnętrznego z przestrzeni roboczej, i przed wszystkim innym, co robi.",
         "always": "Pyta cię przed każdym e-mailem."
       },
-      "strangers": "Odpowiedzi do nieznajomych mogą korzystać z instrukcji agenta {{name}} i opisu {{org}}.",
+      "strangers": "Odpowiedzi do nieznajomych mogą korzystać z instrukcji agenta {{name}} i opisu {{org}}. {{name}} może też szukać informacji w wiki, zadaniach, udostępnionych plikach, pamięci zespołu i kanałach publicznych, do których ma dostęp. Wtedy człowiek zatwierdza odpowiedź, zanim zostanie wysłana.",
       "done": "Gotowe"
     },
     "addressStays": "Adres e-mail agenta {{name}} to nadal {{address}}.",

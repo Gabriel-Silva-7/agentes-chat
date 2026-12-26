@@ -4598,7 +4598,7 @@
         "never": "Écrit à tout le monde sans demander. Quand l'e-mail d'un inconnu lance le travail, il vous demande quand même avant une réponse qui utilise quelque chose d'interne à l'espace de travail, et avant tout ce qu'il fait d'autre.",
         "always": "Vous demande avant chaque e-mail."
       },
-      "strangers": "Les réponses aux inconnus peuvent utiliser ce qui est dans les instructions de {{name}} et la description de {{org}}.",
+      "strangers": "Les réponses aux inconnus peuvent utiliser les instructions de {{name}} et la description de {{org}}. {{name}} peut aussi consulter le wiki, les tâches, les fichiers partagés, la mémoire de l'équipe et les canaux publics qui lui sont accessibles. Dans ce cas, une personne approuve la réponse avant son envoi.",
       "done": "Terminé"
     },
     "addressStays": "L'adresse e-mail de {{name}} reste {{address}}.",

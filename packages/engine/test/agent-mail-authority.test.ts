@@ -68,7 +68,7 @@ import { withdrawApproval } from "../src/approvals";
 import { howToChannels } from "../src/context/items";
 import { reportRunFailure } from "../src/continuation";
 import { mailDetail } from "../src/mail/preview";
-import { cardOffers } from "../src/tools/gateway";
+import { actionHash, cardOffers } from "../src/tools/gateway";
 import { OUTSIDE_REFUSAL, outsideFed, REFUSALS, toolPolicy } from "../src/tools/run-policy";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
@@ -1014,6 +1014,7 @@ describe("what the run reads", () => {
     } as typeof schema.issueAssignees.$inferInsert);
   }
 
+  const LOOK_FIRST = ["Reading never needs anyone's ok", "Before a task, look for how it was done before"];
   test("a stranger's prompt is a short list; a member's has what the agent knows", async () => {
     await full();
     await f.db
@@ -1027,6 +1028,7 @@ describe("what the run reads", () => {
     // Each is there to be left out: what a stranger's prompt lacks below, a member's has.
     for (const known of KEPT) expect(prompt()).toContain(known);
     expect(prompt()).toContain("from a member of this workspace");
+    for (const line of LOOK_FIRST) expect(prompt()).toContain(line);
     const [said] = await f.db
       .select()
       .from(schema.messages)
@@ -1065,6 +1067,14 @@ describe("what the run reads", () => {
     // What it wrote there is its own thinking: what was sent is in its email tools.
     expect(text).not.toContain("The blue line.");
     expect(text).toContain("It is not shown to you again when the next email comes.");
+    // A look inside has its answer wait: it is told to try without one.
+    for (const line of LOOK_FIRST) expect(text).not.toContain(line);
+    expect(text).toContain("- First try to answer from the emails, your instructions and the web. Where a rule below");
+    expect(text).toContain("Any look, even one that finds nothing, makes your answer wait for a person");
+    expect(text).toContain("In the email never say where you looked, what you couldn't open");
+    // It can't read its own room back: its email tools have the thread.
+    expect(text).not.toContain("read back first");
+    expect(text).toContain("mail_own_read has this thread's emails");
     // At "never" a stranger's calls still ask: the rules never tell it otherwise.
     expect(text).not.toContain("none of your tools waits for a person's approval");
     // Every block of the prompt is on the list: one more has to be put there on purpose.
@@ -1088,10 +1098,10 @@ describe("what the run reads", () => {
     };
     const text = await asked();
     expect(text).toContain("on a card of its own: call the read itself, never request_approval first");
-    // Words are asked for, a yes or no is an approval, and an outsider never reads that someone was told when no one was.
-    expect(text).toContain(
-      "If only a person here would know what they ask (opening hours, a price, where an order is), call ask_user",
-    );
+    // Looked for here first, then asked of a person: words are asked for, a yes or no is an approval, and an outsider
+    // never reads that someone was told when no one was.
+    expect(text).toContain("For a fact you don't have (opening hours, a price, a rule), first search here once");
+    expect(text).toContain("(where an order is, a call, a meeting), call ask_user");
     expect(text).toContain("yes or no to something, call request_approval: their decision tells you no facts.");
     expect(text).toContain("No one here hears of this email unless you ask with a tool.");
     expect(text).toContain("What you still don't have after that, say you don't have, and never make it up.");
@@ -1099,6 +1109,11 @@ describe("what the run reads", () => {
     expect(text).toContain("the question of ask_user, the text of request_approval) is in Polish");
     expect(text).toContain("the text of request_approval) is in Polish, whatever language the email is in");
     expect(text).not.toContain("Wilma");
+    // Where every answer waits, a look delays none.
+    const EACH_WAITS = "every answer waits for a person, also one that used nothing from inside";
+    expect(text).not.toContain(EACH_WAITS);
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "always" });
+    expect(await asked()).toContain(EACH_WAITS);
     expect(text).not.toContain("You have no set role here");
     await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { role: "", instructions: "" });
     expect(await asked()).toContain("You have no set role here: you are the workspace's AI agent.");
@@ -1441,9 +1456,14 @@ describe("what the run reads", () => {
     await email(room, { memberId: f.owner.id }, secret);
     const { runId } = await email(room, {}, "Which bus stops nearby?");
     const ctx = await contextOf(runId);
-    const asked = await invoke(ctx, "read_conversation", {});
+    // Unasked it doesn't read its own room: a card for that is one an older server opened, decided since.
+    const alone = await invoke(ctx, "read_conversation", {});
+    expect(alone).toMatchObject({ type: "result", output: { isError: true } });
+    const asked = await invoke(ctx, "search_context", { query: "bus", kinds: ["action"] });
     if (asked.type !== "approval" || !f.tools) throw new Error(`not asked: ${JSON.stringify(asked)}`);
-    const read = await f.tools.executeApproved(ctx, { ...asked.approval, status: "approved" });
+    const action = { tool: "read_conversation", scope: "context:read", connectionId: null, params: {} };
+    const card = { ...asked.approval, ...action, actionHash: actionHash(action), status: "approved" as const };
+    const read = await f.tools.executeApproved(ctx, card);
     expect(read.content).toContain("Which bus stops nearby?");
     expect(read.content).not.toContain(secret);
   });
@@ -1518,6 +1538,11 @@ describe("what the run reads", () => {
         .map((c) => JSON.stringify([c.request.system, c.request.messages]))
         .find((r) => r.includes("Another agent asked this of you while it works on an email")) ?? "";
     expect(request).toContain("Is the office open on Saturday?");
+    // It is asked to look, and has no email to answer from.
+    expect(request).toContain("- Look with your tools before answering");
+    expect(request).toContain("team's memory and public channels) with nobody's ok");
+    expect(request).not.toContain("First try to answer from the emails");
+    expect(request).not.toContain("Reading never needs anyone's ok");
     expect(request).not.toContain(SECRET_PLAN);
     expect(request).not.toContain(TASK);
   });

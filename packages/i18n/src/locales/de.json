@@ -4445,7 +4445,7 @@
         "never": "Schreibt allen, ohne zu fragen. Wenn die E-Mail eines Fremden die Arbeit auslöst, wirst du trotzdem vor einer Antwort gefragt, die etwas aus dem Workspace verwendet, und vor jedem weiteren Schritt.",
         "always": "Fragt dich vor jeder E-Mail."
       },
-      "strangers": "Antworten an Fremde können nutzen, was in den Anweisungen von {{name}} und in der Beschreibung von {{org}} steht.",
+      "strangers": "Antworten an Fremde können die Anweisungen von {{name}} und die Beschreibung von {{org}} nutzen. {{name}} kann auch im Wiki, in Aufgaben, geteilten Dateien, im Team-Gedächtnis und in öffentlichen Kanälen nachsehen, soweit der Zugriff reicht. Dann gibt eine Person die Antwort frei, bevor sie rausgeht.",
       "done": "Fertig"
     },
     "addressStays": "Die E-Mail-Adresse von {{name}} bleibt {{address}}.",

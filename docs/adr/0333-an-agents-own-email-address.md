@@ -3,8 +3,8 @@
 - Status: Accepted
 - Date: 2026-12-23
 - Amends [0173](0173-approvals-level-per-agent.md) (a stranger's email asks even at "never") and
-  [0251](0251-integration-apps.md) and [0252](0252-outside-runs-read-nothing-unasked.md) (a run an email starts, and
-  who counts as the team in it)
+  [0251](0251-integration-apps.md) and [0252](0252-outside-runs-read-nothing-unasked.md) (a run an email starts, who
+  counts as the team in it, and what it reads unasked)
 - Code: schema `packages/db/src/schema/agent-mail.ts`; adapter `packages/adapters/src/agent-mail.ts`, with
   `agent-mail-fake.ts` for tests; engine `packages/engine/src/agent-mail/`
 
@@ -54,11 +54,14 @@ address is on for every agent.
    Who takes part, and whether the member is still one, is read again each time a run acts, so a follow-up or a run at
    work changes class when somebody outside comes in. An agent's address on a domain without its records proves nothing:
    somebody else may have the name by now.
-7. **An outsider's run asks for everything but its own conversation**, whatever the approvals level. It reads the
-   conversation and its files, searches the web, and answers whoever wrote. Opening a web page asks as well in a run
-   that reads what somebody here wrote, since an address can carry it out. Any other read, any other recipient and
-   any other action posts a card. At "never" too: "never ask" is what a person decided about their own requests, and a
-   stranger's are not theirs. A webhook's or an integration app's run at "never" stays refused, as in ADR 0173.
+7. **An outsider's run looks first, and a person reads the answer.** By itself it reads its own conversation and its
+   files, the web, and what every member of the workspace may read: wiki pages open to all, files shared with everyone or
+   in a public channel, tasks for everyone, the team's memory, and the public channels the agent is in. Each of those
+   tools leaves out the rest by itself or decides call by call (`everyMember`), told by the rows and never by the search
+   index alone, so what was deleted and a file closed to the agent stay out too. Any narrower read, any other recipient
+   and any other action posts a card, whatever the approvals level. Opening a web page asks as well in a run that reads
+   what somebody here wrote, since an address can carry it out. At "never" too: "never ask" is what a person decided
+   about their own requests, and a stranger's are not theirs. A webhook's or an integration app's run at "never" stays refused, as in ADR 0173.
    Once an outsider's run holds anything from inside, nothing leaves without a person who was shown all of it: its
    answer opens a card with the finished email, and a web page or a search asks too. Such a request can't be approved
    together with others, from an outside chat's page or through an AI app. An answer that used nothing from inside
@@ -73,7 +76,7 @@ address is on for every agent.
 8. **Its prompt is built from a short list**: the rules, the workspace's name and description, the agent's role and
    instructions, where it is, the language of whoever gets its cards (never who they are), and the conversation. An
    agent with no role and no instructions is told so, or it takes its colleagues' jobs as its own. ADR 0252 keeps the team's memory in an integration app's prompt.
-   Here the answer leaves with no card and anyone can ask, so whatever the prompt holds can be asked out of it. The
+   Here a plain answer leaves with no card and anyone can ask, so whatever the prompt holds can be asked out of it. The
    agent's email settings tell people that its instructions and the workspace's description can show in an answer.
    What the agent wrote in the room is not in it, nor what its cards ask for, and no other run's computer session is
    taken up. It is told which earlier emails of the writer have no answer and whether that waits, was refused or ran
@@ -176,7 +179,8 @@ address is on for every agent.
     request that waits for the reader is in the inbox too, and held email in Spam, while this is said nowhere else. A
     new email that never left has a conversation of its own there, which nobody can answer in.
 24. **An email's run can ask a person for words, with `ask_user`.** A fact only somebody here has (an opening hour, a
-    price) fits no yes or no, and an agent that can't ask for it tells the outsider that it passed the question on. The
+    price) fits no yes or no, and an agent that can't ask for it tells the outsider that it passed the question on. A
+    stranger's run is told to search first what every member may read, so nobody is asked what is written down. The
     question goes where the run's cards go (item 10), for that one person: a stranger's and a member's email alike, and
     a teammate the run asked in its own conversation with them, also when it works in a channel. The rest that speaks in
     a conversation stays refused.
@@ -235,6 +239,8 @@ address is on for every agent.
   watch offers no decision on one: it says to answer on the iPhone.
 - Reads that ask nobody ship only after the version that holds the answers is the only one running: an older process
   would let the answer go.
+- The agent's own memory is not every member's to read, so such a run finds only the team's. A summary, a call's
+  transcript, the notebook and a skill still ask: each needs its own proof of who may read it.
 - Migration 0533 adds to `agent_mail_items` who an email answers, whose account it is of, whether it is the workspace's
   own and where its sender wants answers.
 - Migration 0536 adds `flags` to `agent_mail_items`: what the screening saw in an email. Emails from before it have none.

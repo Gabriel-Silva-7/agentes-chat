@@ -39,7 +39,8 @@ import type { ToolDefinition } from "./types";
  *   `tell_agent`), posts where its creator can post (`post_message`, `send_dm` to its creator) and rings its creator
  *   alone (`call_person`): the tools hold it to its creator's rooms and agents (ADR 0053 §2, amended 2026-10-31).
  * - `unattended` an email to the agent's own address started (`mailFed`): a stranger's is held as an app's message is,
- *   and besides reads its own thread. A member's reads as the agent does and asks for every change, but for a web page.
+ *   and besides reads its own thread and what every member of the workspace may read (`everyMember`: the gateway asks
+ *   for a call that may show more). A member's reads as the agent does and asks for every change, but for a web page.
  *   Nobody reads its room, so of `here` it has only its answer to that email, its follow-ups and `ask_user`, whose card
  *   goes where its approvals go (`cardOrigin`). At `never` a member's
  *   asks nothing and a stranger's still asks: the gateway neither lifts nor refuses it (`unaskedAtNever`).
@@ -134,7 +135,10 @@ export async function approvalsLevelOf(db: Executor, orgId: string, agentId: str
 export const asksOf = (level: ApprovalsLevel): { asks?: "always" | "never" } =>
   level === "risky" ? {} : { asks: level };
 
-export type PolicyTool = Pick<ToolDefinition, "name" | "scope" | "connectionId" | "sensitive" | "opensPullRequest">;
+export type PolicyTool = Pick<
+  ToolDefinition,
+  "name" | "scope" | "connectionId" | "sensitive" | "opensPullRequest" | "everyMember"
+>;
 
 const ALLOW: PolicyDecision = { action: "allow" };
 const APPROVE: PolicyDecision = { action: "approve" };
@@ -691,7 +695,8 @@ export function toolPolicy(
   const mail = mailFed(authority);
   if (fromApp(authority) && what.kind === "read") {
     const ownThread = mail && isOwnMail(tool) && OWN_THREAD_READS.has(tool.name);
-    if (!APP_READS.has(tool.name) && !ownThread) return APPROVE;
+    const everyMember = mail && !tool.connectionId && tool.everyMember !== undefined;
+    if (!APP_READS.has(tool.name) && !ownThread && !everyMember) return APPROVE;
   }
   if (fromApp(authority) || mail) {
     // A stranger's words never ring a phone, and nobody is asked whether they may.

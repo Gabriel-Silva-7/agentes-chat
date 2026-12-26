@@ -10831,7 +10831,7 @@
     "value": "Asks you before every email."
   },
   "agentEmail.dialog.strangers": {
-    "value": "Answers to strangers can use what is in {{name}}'s instructions and {{org}}'s description."
+    "value": "Answers to strangers can use {{name}}'s instructions and {{org}}'s description. {{name}} can also look things up in the wiki, tasks, shared files, team memory and public channels it can read. Then a person approves the answer before it leaves."
   },
   "agentEmail.dialog.done": {
     "value": "Done"

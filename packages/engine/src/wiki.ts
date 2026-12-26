@@ -3086,7 +3086,7 @@ export async function wikiHiddenHere(
   return Boolean(hit);
 }
 
-/** What a search over everything hands an agent: wiki hits only for pages this run may read. */
+/** What a search over everything hands an agent: wiki hits only for pages this run may read, none deleted since. */
 export async function wikiHitsForAgent<T extends { kind: string; sourceId: string }>(
   db: Executor,
   actor: WikiActor,
@@ -3094,7 +3094,11 @@ export async function wikiHitsForAgent<T extends { kind: string; sourceId: strin
 ): Promise<T[]> {
   const ids = hits.filter((h) => h.kind === "wiki").map((h) => h.sourceId);
   if (ids.length === 0) return hits;
-  const seen = await visibleIds(db, actor, ids);
+  const rows = await db
+    .select({ id: wikiPages.id })
+    .from(wikiPages)
+    .where(and(inArray(wikiPages.id, ids), isNull(wikiPages.deletedAt), visibleTo(actor)));
+  const seen = new Set(rows.map((r) => r.id));
   return hits.filter((h) => h.kind !== "wiki" || seen.has(h.sourceId));
 }
 

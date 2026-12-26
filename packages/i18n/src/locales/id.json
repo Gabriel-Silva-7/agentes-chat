@@ -4275,7 +4275,7 @@
         "never": "Menulis ke siapa saja tanpa bertanya. Jika email orang asing yang memulai pekerjaan, kamu tetap ditanya sebelum jawaban yang memakai sesuatu dari dalam ruang kerja, dan sebelum hal lain apa pun.",
         "always": "Bertanya kepadamu sebelum setiap email."
       },
-      "strangers": "Jawaban untuk orang asing bisa memakai isi instruksi {{name}} dan deskripsi {{org}}.",
+      "strangers": "Jawaban untuk orang asing bisa memakai instruksi {{name}} dan deskripsi {{org}}. {{name}} juga bisa mencari di wiki, tugas, file yang dibagikan, memori tim, dan kanal publik yang bisa dibacanya. Setelah itu, seseorang menyetujui jawabannya sebelum dikirim.",
       "done": "Selesai"
     },
     "addressStays": "Alamat email {{name}} tetap {{address}}.",
