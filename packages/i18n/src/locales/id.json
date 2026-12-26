@@ -15696,6 +15696,11 @@
       "context7": {
         "1": "Lihat dokumentasi pustaka terbaru"
       },
+      "executor": {
+        "1": "Cari dan baca alat aplikasimu di sana",
+        "2": "Panggil alat itu dan jalankan kode dengannya",
+        "ask": "Secara default, menjalankan alat dan kode meminta persetujuanmu"
+      },
       "digitalocean": {
         "1": "Lihat dan ubah Droplet, aplikasi, dan database",
         "ask": "Setiap tindakan meminta persetujuanmu"
@@ -15922,6 +15927,7 @@
       "firecrawl": "Scraping, crawling, dan pencarian web.",
       "apify": "Scraper dan otomatisasi (Actors), beserta datanya.",
       "context7": "Dokumentasi terbaru dan contoh kode pustaka.",
+      "executor": "Server MCP dan API Anda, lewat satu koneksi.",
       "digitalocean": "Droplet, aplikasi, database, dan lainnya.",
       "render": "Layanan, deploy, log, dan metrik.",
       "otter": "Transkrip dan ringkasan rapat.",
@@ -17156,6 +17162,10 @@
       "undone": "Rutinitas diurungkan",
       "notCreated": "Rutinitas tidak bisa dibuat. Kamu bisa membuatnya di Rutinitas.",
       "mailboxOnly": "Hanya kotak surat {{address}}."
+    },
+    "ownAddress": {
+      "label": "Alamat Anda sendiri",
+      "help": "Hanya untuk {{name}} di server Anda sendiri, atau alamat organisasi Anda di sana. Jika kosong, Anda masuk di {{name}} sendiri."
     },
     "git": {
       "token": "Token akses",

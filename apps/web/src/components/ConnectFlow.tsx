@@ -47,6 +47,7 @@ import {
   type KeyGuideId,
   keyGuideOf,
   keyPageOf,
+  ownServerUrl,
   sameServer,
 } from "@agenteschat/client/lib/custom-tools";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
@@ -352,7 +353,7 @@ function useSignInLeftOffer(onChange: (flow: FlowState) => void) {
         onChange({
           step: 0,
           def,
-          url: access || !def ? left.serverUrl : undefined,
+          url: access || !def || def.address ? left.serverUrl : undefined,
           viaComputer: true,
           ...(access ? { personal: true, initialAgentIds: access.agentIds } : {}),
           giveTo: left.giveTo,
@@ -432,8 +433,8 @@ function ConnectStep({
   const [url, setUrl] = useState(initialUrl ?? "");
   const [label, setLabel] = useState(teamServer?.name ?? "");
   const [apiKey, setApiKey] = useState("");
-  /** A git host at an address of one's own (a company's GitLab, a git server): asked for with the key. */
-  const [address, setAddress] = useState("");
+  /** An address of one's own: a git host's, asked for with the key, or a one-click server's (`ownAddressOffered`). */
+  const [address, setAddress] = useState((def && initialUrl) || "");
   // An account that signed in with a key signs in with one again.
   const [way, setWay] = useState<Way>(mode && item?.withKey ? "key" : "auto");
   const [advanced, setAdvanced] = useState(form);
@@ -484,7 +485,14 @@ function ConnectStep({
   // Headers alone connect, and an account's saved ones are removed with no key: with none typed, the button connects
   // with the headers (the key's would only ask for one).
   const keyed = keyWay && !(canHeaders && connectsWithoutKey(headers, savedHeaders) && apiKey.trim() === "");
-  const serverUrl = fixed ?? (def?.kind === "remote_mcp" ? def.serverUrl : url.trim());
+  // A one-click server that also runs at an address of one's own (a self-hosted copy): typed under advanced settings.
+  const ownAddressOffered = fixed === null && def?.kind === "remote_mcp" && def.address !== undefined && !viaComposio;
+  const ownAddress = ownAddressOffered ? address.trim() : "";
+  const ownUrl = ownAddress && def ? ownServerUrl(def.serverUrl, ownAddress) : null;
+  const serverUrl = fixed ?? (def?.kind === "remote_mcp" ? (ownUrl ?? def.serverUrl) : url.trim());
+  // The connection keeps the one-click server it is, so its tools are classed as that server's there too.
+  const kept = ownUrl ? def?.id : item?.server?.preset;
+  const ownPreset = kept ? { preset: kept } : {};
   const teamOnly = !!teamServer || !personalAllowed(def?.id ?? item?.def?.id);
   const personal =
     !!initialAgentIds || (mode ? Boolean(item?.ownerUserId) : !teamOnly && (scope === "personal" || !admin));
@@ -542,6 +550,7 @@ function ConnectStep({
   }, [ready, asks]);
 
   const urlError = touched && askUrl && !isServerUrl(url) ? t("connectors.serverUrlInvalid") : undefined;
+  const ownAddressError = touched && ownAddress && !ownUrl ? t("connectors.serverUrlInvalid") : undefined;
   const keyError = touched === "key" && apiKey.trim().length < 8 ? t("connectors.apiKeyInvalid") : undefined;
 
   const done = (next: ConnectedItem, outcome: ConnectOutcome) => {
@@ -644,13 +653,13 @@ function ConnectStep({
 
   const begin = (viaPc: boolean) => {
     setTouched("oauth");
-    if (askUrl && !isServerUrl(url)) return;
+    if ((askUrl && !isServerUrl(url)) || (ownAddress && !ownUrl)) return;
     if (githubOrgs && access.data?.orgs) keepGithubOrgs(access.data.orgs);
     const via = viaPc ? { viaComputer: true } : {};
     if (byAddress) {
       setRefused(null);
       connect.mutate(
-        { serverUrl, label: name, returnTo: back, connectionId, headers, ...mine, ...via },
+        { serverUrl, label: name, returnTo: back, connectionId, headers, ...mine, ...via, ...ownPreset },
         { onSuccess: byAddressResult, onError: failed },
       );
     } else if (def) {
@@ -682,18 +691,20 @@ function ConnectStep({
     go.current();
   }, [straight]);
 
-  const typedAddress = def?.address ? address.trim() : "";
+  // A git host's address goes with its key; a one-click server's own address is its `serverUrl`.
+  const gitAddress = def?.kind === "catalog" ? def.address : undefined;
+  const typedAddress = gitAddress ? address.trim() : "";
   const addressError =
-    def?.address && (typedAddress ? !isGitHostAddress(typedAddress) : def.address === "required")
+    gitAddress && (typedAddress ? !isGitHostAddress(typedAddress) : gitAddress === "required")
       ? t("connectFlow.git.addressInvalid")
       : undefined;
   const submitKey = () => {
     setTouched("key");
-    if ((askUrl && !isServerUrl(url)) || apiKey.trim().length < 8 || addressError) return;
+    if ((askUrl && !isServerUrl(url)) || (ownAddress && !ownUrl) || apiKey.trim().length < 8 || addressError) return;
     if (byAddress) {
       setRefused(null);
       connect.mutate(
-        { serverUrl, label: name, apiKey: apiKey.trim(), returnTo: back, connectionId, headers, ...mine },
+        { serverUrl, label: name, apiKey: apiKey.trim(), returnTo: back, connectionId, headers, ...mine, ...ownPreset },
         { onSuccess: byAddressResult, onError: failed },
       );
     } else if (def) {
@@ -862,7 +873,9 @@ function ConnectStep({
   const nameField = def === null && fixed === null;
   // Asked for a key, only the headers it was sent stay in reach ("check their values"), with the key on top.
   const hasAdvanced =
-    !closed && !viaApp && (asked ? sendsHeaders : nameField || forWhom || ways.length > 1 || canHeaders);
+    !closed &&
+    !viaApp &&
+    (asked ? sendsHeaders : nameField || forWhom || ways.length > 1 || canHeaders || ownAddressOffered);
   // The chosen way's fields: under "Como entrar" while the advanced settings show, else in sight on their own.
   const wayFields = keyWay ? keyForm : ownFields;
   // Asked for a key, its field stays on top; "Como entrar" has nothing left to choose.
@@ -1037,6 +1050,26 @@ function ConnectStep({
                           if (next === "own" && !ownReady) document.getElementById("cflow-url")?.focus();
                         }}
                         options={ways.map((w) => ({ value: w, label: t(`connectorUse.how.${w}`) }))}
+                      />
+                    </Field>
+                  )}
+                  {ownAddressOffered && !asked && (
+                    <Field
+                      label={t("connectFlow.ownAddress.label")}
+                      id="cflow-own-address"
+                      hint={{
+                        name: t("common.about", { label: t("connectFlow.ownAddress.label") }),
+                        text: t("connectFlow.ownAddress.help", { name: brandName ?? host }),
+                      }}
+                      error={ownAddressError}
+                    >
+                      <Input
+                        type="url"
+                        inputMode="url"
+                        autoComplete="off"
+                        placeholder={def?.serverUrl}
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
                       />
                     </Field>
                   )}

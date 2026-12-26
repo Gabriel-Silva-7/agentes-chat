@@ -80,6 +80,7 @@ import {
   computerReturn,
   type McpPreset,
   presetForServer,
+  presetOf,
   serverUrlShown,
 } from "./presets";
 import { checkRequestHeaders, type RequestHeader } from "./request-headers";
@@ -223,6 +224,8 @@ export interface CustomServerView {
   iconUrl: string | null;
   /** A service through Composio (ADR 0107): its page signs in, and its address means nothing to people. */
   via?: "composio";
+  /** The one-click server it is at an address of one's own (`McpPreset.address`): its preset's id. */
+  preset?: string;
   /** `needs_reconnect`: its sign-in stopped working (a Composio account too), and it has no tools until Reconectar. */
   status: "active" | "needs_reconnect";
   /** Why its tools couldn't be read the last time we asked (short, the server's or the SDK's words); null when read. */
@@ -400,6 +403,7 @@ function view(c: ConnectorConnection, tools: ToolRow[], whole = true, actorId?: 
     headerNames: whole ? (c.headerNames ?? []) : [],
     iconUrl: c.icon,
     ...(composioToolkitOf(c.serverUrl) ? { via: "composio" as const } : {}),
+    ...(c.preset ? { preset: c.preset } : {}),
     status: c.status === "needs_reconnect" ? "needs_reconnect" : "active",
     toolsError: c.status === "needs_reconnect" ? null : c.lastError,
     tools: mine.map((t) => toolView(t, prefix)),
@@ -576,12 +580,14 @@ export async function storeCustomConnection(
     /** A personal connection's person; null or absent: the team's. Accounts are told apart within each owner's. */
     owner?: string | null;
     initialAgentIds?: string[] | null;
+    /** A one-click server at an address of one's own: its preset's id, kept on a new connection (`presetOf`). */
+    preset?: string | null;
   },
 ): Promise<{ connection: ConnectorConnection; outcome: ConnectOutcome }> {
   const owner = input.owner ?? null;
   const wrapper = deps.keyWrappers[0];
   if (!wrapper) throw new Error("no key wrapper");
-  const preset = presetForServer(input.serverUrl);
+  const preset = presetOf(input);
   const reached = {
     serverUrl: input.serverUrl,
     orgId: input.orgId,
@@ -697,6 +703,7 @@ export async function storeCustomConnection(
             label,
             toolPrefix,
             serverUrl: input.serverUrl,
+            preset: preset?.address ? preset.id : null,
             ...credentials,
             createdByUserId: input.actorId,
             ownerUserId: owner,
@@ -734,7 +741,7 @@ export async function storeCustomConnection(
         userId: input.actorId,
         event: "connector_connected",
         props: {
-          app: presetForServer(input.serverUrl)?.id ?? composioToolkitOf(input.serverUrl) ?? "custom",
+          app: preset?.id ?? composioToolkitOf(input.serverUrl) ?? "custom",
           auth: input.composio ? "composio" : input.authType,
           personal: owner !== null,
         },
@@ -768,7 +775,7 @@ async function liveAccounts(db: Executor, orgId: string, key: string, owner: str
 
 /** Asks the provider which account a stored connection is (its own credentials) and keeps the answer. */
 async function fillAccount(deps: CustomDeps, c: ConnectorConnection) {
-  const spec = presetForServer(c.serverUrl)?.account;
+  const spec = presetOf(c)?.account;
   const { connect } = deps;
   if (!spec || !connect) return null;
   return withConnectionHeaders(deps, c, async (headers) => {
@@ -798,7 +805,7 @@ async function keepAccount(db: Database, c: ConnectorConnection, account: Provid
 async function readServer(deps: CustomDeps, c: ConnectorConnection) {
   const { connect } = deps;
   if (!connect) throw new Error("no MCP connect configured");
-  const spec = presetForServer(c.serverUrl)?.account;
+  const spec = presetOf(c)?.account;
   return withConnectionHeaders(deps, c, async (headers) => {
     const session = await connect(c, headers);
     try {
@@ -830,7 +837,7 @@ export class ToolsUnreadable extends Error {}
  * no level ever gets looser here.
  */
 export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) {
-  const preset = presetForServer(c.serverUrl);
+  const preset = presetOf(c);
   const { listed, info, instructions, account } = await readServer(deps, c).catch(async (error: unknown) => {
     const reason = oneLine(error instanceof Error ? error.message : String(error), 200) || "failed";
     deps.log?.warn("custom connector tools unreadable", { orgId: c.orgId, connectionId: c.id, reason });
@@ -1002,6 +1009,8 @@ export async function connectCustomServer(
     initialAgentIds?: string[];
     /** Its sign-in comes back through the person's desktop app (ADR 0299). */
     viaComputer?: boolean;
+    /** The one-click server typed at an address of one's own (`McpPreset.address`): its preset's id. */
+    preset?: string;
   },
 ): Promise<CustomConnectStart> {
   const personal = input.personal === true;
@@ -1028,7 +1037,10 @@ export async function connectCustomServer(
     : null;
   // Reconectar asks at the account's own address, however it was typed again: what it keeps goes nowhere else.
   const serverUrl = target?.serverUrl ?? url.toString();
-  const label = input.label?.trim() || presetForServer(serverUrl)?.label || url.hostname;
+  // Reconectar keeps the account's own preset; a one-click server typed at an address of one's own brings its own.
+  const from = presetOf({ serverUrl, preset: target ? target.preset : input.preset });
+  const kept = from?.address ? from.id : null;
+  const label = input.label?.trim() || from?.label || url.hostname;
   const apiKey = input.apiKey?.trim();
   // The account's own secret is opened only to carry its headers over; a list in the request replaces them unread.
   const saved = !input.headers && target?.headerNames?.length ? await savedHeaders(deps, target) : {};
@@ -1046,6 +1058,7 @@ export async function connectCustomServer(
       connectionId: input.connectionId,
       initialAgentIds: input.initialAgentIds,
       owner,
+      preset: kept,
     });
     await syncCustomTools(deps, connection).catch(() => {});
     return {
@@ -1056,7 +1069,7 @@ export async function connectCustomServer(
   };
   if (apiKey && apiKey.length < 8) throw new ValidationError("The key looks too short", "connector.key_too_short");
   // Its server takes no key, or the vendor's terms forbid asking for one: on the Cloud it signs in only (ADR 0107).
-  const preset = (apiKey || headers) && presetForServer(serverUrl);
+  const preset = (apiKey || headers) && from;
   if (preset && (preset.oauthOnly || (preset.cloudOAuthOnly && isAgentesCloud(deps.publicUrl)))) {
     throw signInOnly(serverUrl);
   }
@@ -1075,6 +1088,7 @@ export async function connectCustomServer(
   const started = beginMcpOAuth(deps, actorId, orgId, {
     connector: "custom",
     serverUrl,
+    preset: kept,
     label,
     resource: probe.resource,
     issuer: probe.issuer,
@@ -1122,8 +1136,11 @@ export async function beginMcpOAuth(
     initialAgentIds?: string[];
     /** The person asked to sign in through the computer (the server refused our return address, they said). */
     viaComputer?: boolean;
+    /** A one-click server at an address of one's own: the preset the connection keeps. */
+    preset?: string | null;
   },
 ): Promise<Exclude<CustomConnectStart, { status: "connected" }>> {
+  const from = presetOf(input);
   // A vendor that lets in only the apps it listed and apps on a person's computer: through the desktop app.
   const listed = closedToGateways(input.serverUrl, input.issuer);
   if (listed && input.viaComputer !== true) {
@@ -1140,7 +1157,7 @@ export async function beginMcpOAuth(
   if (!meta) throw discoveryFailed(input.issuer);
   // Worked out again each time: a client still in use keeps the scope it was registered with, maybe without
   // offline_access.
-  const asked = oauthScope(meta, [...(presetForServer(input.serverUrl)?.scopes ?? input.scopes)]);
+  const asked = oauthScope(meta, [...(from?.scopes ?? input.scopes)]);
   const https = oauthRedirectUri(deps.publicUrl);
   // Started at the server's loopback origin (ADR 0265 §5): back there when its client was registered with it, since
   // this computer's own browser may not reach `PUBLIC_URL`; else `PUBLIC_URL`'s, as everywhere else.
@@ -1152,7 +1169,7 @@ export async function beginMcpOAuth(
     redirectUris: oauthRedirectUris(deps),
     returns,
     scope: asked,
-    preferCimd: !wantsRelay && presetForServer(input.serverUrl)?.prefersCimd === true,
+    preferCimd: !wantsRelay && from?.prefersCimd === true,
     relay: wantsRelay,
   });
   const name = computer?.label ?? input.label ?? new URL(input.serverUrl).hostname;
@@ -1217,6 +1234,7 @@ export async function beginMcpOAuth(
     resource: input.resource,
     label: input.label ?? null,
     connectionId: input.connectionId ?? null,
+    preset: input.preset ?? null,
     personal: input.personal === true,
     initialAgentIds: input.initialAgentIds,
     redirectUri: redirectUri === https ? null : redirectUri,

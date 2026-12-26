@@ -17488,6 +17488,11 @@
       "context7": {
         "1": "Sprawdzać aktualną dokumentację bibliotek"
       },
+      "executor": {
+        "1": "Znajdowanie i czytanie narzędzi Twoich aplikacji",
+        "2": "Wywoływanie tych narzędzi i uruchamianie z nimi kodu",
+        "ask": "Domyślnie uruchamianie narzędzi i kodu prosi o twoje zatwierdzenie"
+      },
       "digitalocean": {
         "1": "Przeglądać i zmieniać droplety, aplikacje i bazy danych",
         "ask": "Każda akcja prosi o twoje zatwierdzenie"
@@ -17726,6 +17731,7 @@
       "firecrawl": "Scraping, indeksowanie i wyszukiwanie stron.",
       "apify": "Scrapery i automatyzacje (Actors) oraz ich dane.",
       "context7": "Aktualna dokumentacja i przykłady kodu bibliotek.",
+      "executor": "Twoje serwery MCP i API przez jedno połączenie.",
       "digitalocean": "Droplety, aplikacje, bazy danych i więcej.",
       "render": "Usługi, wdrożenia, logi i metryki.",
       "otter": "Transkrypcje i podsumowania spotkań.",
@@ -19026,6 +19032,10 @@
       "undone": "Rutyna cofnięta",
       "notCreated": "Nie udało się utworzyć rutyny. Możesz ją utworzyć w Rutynach.",
       "mailboxOnly": "Tylko skrzynka {{address}}."
+    },
+    "ownAddress": {
+      "label": "Własny adres",
+      "help": "Tylko dla {{name}} na Twoim własnym serwerze albo adresu Twojej organizacji. Puste pole oznacza logowanie w samym {{name}}."
     },
     "git": {
       "token": "Token dostępu",

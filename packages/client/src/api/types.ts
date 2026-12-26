@@ -3123,7 +3123,10 @@ export interface ConnectorDef {
   soon?: boolean;
   /** A connector of ours that needs a developer app this self-hosted server hasn't registered (ADR 0170). */
   needsApp?: boolean;
-  /** A git host at an address of one's own: the connect form asks for it (`required`) or offers it. */
+  /**
+   * A git host at an address of one's own: the connect form asks for it (`required`) or offers it. A one-click server
+   * (`remote_mcp`) that also runs at one's own address: offered under the form's advanced settings.
+   */
   address?: "optional" | "required";
   /** Connects through Composio (ADR 0107): its page signs in. Unavailable on a server without Composio. */
   via?: "composio";
@@ -4061,6 +4064,8 @@ export interface CustomServer {
   iconUrl?: string | null;
   /** A service through Composio (ADR 0107): its address means nothing to people. */
   via?: "composio";
+  /** The one-click server it is at an address of one's own: its catalog id. */
+  preset?: string;
   /** `needs_reconnect`: its Composio account stopped working; no tools until Reconectar. Older servers leave it out. */
   status?: "active" | "needs_reconnect";
   /** Why its tools couldn't be read the last time they were listed (short); null or absent when they were. */

@@ -16892,6 +16892,11 @@
       "context7": {
         "1": "Consultare la documentazione aggiornata delle librerie"
       },
+      "executor": {
+        "1": "Trovare e leggere gli strumenti delle tue app lì",
+        "2": "Chiamare quegli strumenti ed eseguire codice con loro",
+        "ask": "Di norma eseguire strumenti e codice chiede la tua approvazione"
+      },
       "digitalocean": {
         "1": "Vedere e modificare Droplet, app e database",
         "ask": "Ogni azione chiede la tua approvazione"
@@ -17126,6 +17131,7 @@
       "firecrawl": "Scraping, crawling e ricerca sul web.",
       "apify": "Scraper e automazioni (Actors), e i loro dati.",
       "context7": "Documentazione aggiornata ed esempi di codice delle librerie.",
+      "executor": "I tuoi server MCP e le tue API, in un'unica connessione.",
       "digitalocean": "Droplet, app, database e altro.",
       "render": "Servizi, deploy, log e metriche.",
       "otter": "Trascrizioni e riepiloghi delle riunioni.",
@@ -18402,6 +18408,10 @@
       "undone": "Routine annullata",
       "notCreated": "Non è stato possibile creare la routine. Puoi crearla in Routine.",
       "mailboxOnly": "Solo la casella {{address}}."
+    },
+    "ownAddress": {
+      "label": "Il tuo indirizzo",
+      "help": "Solo per {{name}} sul tuo server, o l'indirizzo della tua organizzazione lì. Vuoto, accedi direttamente a {{name}}."
     },
     "git": {
       "token": "Token di accesso",

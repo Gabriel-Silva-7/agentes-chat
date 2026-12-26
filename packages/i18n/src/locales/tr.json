@@ -16210,6 +16210,11 @@
       "context7": {
         "1": "Güncel kütüphane belgelerine bakma"
       },
+      "executor": {
+        "1": "Oradaki uygulamalarınızın araçlarını bulun ve okuyun",
+        "2": "Bu araçları çağırın ve onlarla kod çalıştırın",
+        "ask": "Varsayılan olarak araç ve kod çalıştırmak onayınızı ister"
+      },
       "digitalocean": {
         "1": "Droplet'leri, uygulamaları ve veritabanlarını görme ve değiştirme",
         "ask": "Her işlem onayınızı ister"
@@ -16440,6 +16445,7 @@
       "firecrawl": "Web kazıma, tarama ve arama.",
       "apify": "Kazıyıcılar ve otomasyonlar (Actors) ile verileri.",
       "context7": "Kütüphanelerin güncel belgeleri ve kod örnekleri.",
+      "executor": "MCP sunucularınız ve API'leriniz, tek bağlantıyla.",
       "digitalocean": "Droplet'ler, uygulamalar, veritabanları ve daha fazlası.",
       "render": "Servisler, dağıtımlar, loglar ve metrikler.",
       "otter": "Toplantı dökümleri ve özetleri.",
@@ -17696,6 +17702,10 @@
       "undone": "Rutin geri alındı",
       "notCreated": "Rutin oluşturulamadı. Rutinler'den oluşturabilirsiniz.",
       "mailboxOnly": "Yalnızca {{address}} posta kutusu."
+    },
+    "ownAddress": {
+      "label": "Kendi adresiniz",
+      "help": "Yalnızca kendi sunucunuzdaki {{name}} veya kuruluşunuzun oradaki adresi için. Boş bırakılırsa doğrudan {{name}} üzerinde oturum açılır."
     },
     "git": {
       "token": "Erişim belirteci",

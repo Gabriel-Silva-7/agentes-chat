@@ -33,7 +33,7 @@ import { isCustom } from "./connectors/custom";
 import { connectorListing, type ServerCatalog, signsInByOAuth } from "./connectors/listing";
 import { type ServerProbe, serverKey } from "./connectors/oauth-mcp";
 import { isOwnGitAccount } from "./connectors/own-github";
-import { MCP_PRESETS, presetForServer } from "./connectors/presets";
+import { MCP_PRESETS, presetForServer, presetOf } from "./connectors/presets";
 import { CONNECTOR_NAMES } from "./connectors/sites";
 import { cardPlace, NO_PERSON_READS } from "./consultations";
 import { askedActionLater, askedFor, settleRequested } from "./context/asked";
@@ -428,7 +428,7 @@ async function connectedAlready(
 ): Promise<ToolOutput | null> {
   const same = (c: { connector: string; serverUrl: string }) =>
     known
-      ? c.connector === known.id || (isCustom(c) && presetForServer(c.serverUrl)?.id === known.id)
+      ? c.connector === known.id || (isCustom(c) && presetOf(c)?.id === known.id)
       : url !== null && serverKey(c.serverUrl) === serverKey(url);
   const working = (await activeConnections(ctx.db, ctx.orgId)).filter(
     (c) =>

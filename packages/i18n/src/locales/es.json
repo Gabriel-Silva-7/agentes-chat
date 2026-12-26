@@ -16795,6 +16795,11 @@
       "context7": {
         "1": "Consultar la documentación actual de bibliotecas"
       },
+      "executor": {
+        "1": "Encontrar y leer las herramientas de tus apps allí",
+        "2": "Llamar a esas herramientas y ejecutar código con ellas",
+        "ask": "Por defecto, ejecutar herramientas y código pide tu aprobación"
+      },
       "digitalocean": {
         "1": "Ver y cambiar Droplets, apps y bases de datos",
         "ask": "Cada acción pide tu aprobación"
@@ -17029,6 +17034,7 @@
       "firecrawl": "Extracción, rastreo y búsqueda de sitios web.",
       "apify": "Scrapers y automatizaciones (Actors), y sus datos.",
       "context7": "Documentación actual y ejemplos de código de bibliotecas.",
+      "executor": "Tus servidores MCP y APIs, en una sola conexión.",
       "digitalocean": "Droplets, apps, bases de datos y más.",
       "render": "Servicios, despliegues, logs y métricas.",
       "otter": "Transcripciones y resúmenes de reuniones.",
@@ -18305,6 +18311,10 @@
       "undone": "Rutina deshecha",
       "notCreated": "No se pudo crear la rutina. Puedes crearla en Rutinas.",
       "mailboxOnly": "Solo el buzón {{address}}."
+    },
+    "ownAddress": {
+      "label": "Tu propia dirección",
+      "help": "Solo para {{name}} en tu propio servidor, o la dirección de tu organización allí. En blanco, inicias sesión en el propio {{name}}."
     },
     "git": {
       "token": "Token de acceso",

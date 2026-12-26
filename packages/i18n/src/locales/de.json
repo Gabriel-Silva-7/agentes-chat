@@ -16285,6 +16285,11 @@
       "context7": {
         "1": "Aktuelle Bibliotheksdokumentation nachschlagen"
       },
+      "executor": {
+        "1": "Die Tools deiner Apps dort finden und lesen",
+        "2": "Diese Tools aufrufen und Code mit ihnen ausführen",
+        "ask": "Standardmäßig fragt das Ausführen von Tools und Code nach deiner Freigabe"
+      },
       "digitalocean": {
         "1": "Droplets, Apps und Datenbanken ansehen und ändern",
         "ask": "Jede Aktion fragt nach deiner Freigabe"
@@ -16515,6 +16520,7 @@
       "firecrawl": "Web-Scraping, Crawling und Suche.",
       "apify": "Scraper und Automatisierungen (Actors) und ihre Daten.",
       "context7": "Aktuelle Dokumentation und Codebeispiele von Bibliotheken.",
+      "executor": "Deine MCP-Server und APIs über eine einzige Verbindung.",
       "digitalocean": "Droplets, Apps, Datenbanken und mehr.",
       "render": "Dienste, Deployments, Logs und Metriken.",
       "otter": "Meeting-Transkripte und Zusammenfassungen.",
@@ -17771,6 +17777,10 @@
       "undone": "Routine rückgängig gemacht",
       "notCreated": "Die Routine konnte nicht erstellt werden. Du kannst sie unter Routinen erstellen.",
       "mailboxOnly": "Nur das Postfach {{address}}."
+    },
+    "ownAddress": {
+      "label": "Deine eigene Adresse",
+      "help": "Nur für {{name}} auf deinem eigenen Server oder die Adresse deiner Organisation dort. Leer meldest du dich direkt bei {{name}} an."
     },
     "git": {
       "token": "Zugriffstoken",

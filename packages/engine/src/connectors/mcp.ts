@@ -73,7 +73,7 @@ import {
 } from "./custom";
 import { auditLabel, personalTool, usableConnections } from "./personal";
 import { applyToolPins } from "./pins";
-import { type ComposioWay, composioAction, presetForServer } from "./presets";
+import { type ComposioWay, composioAction, presetOf } from "./presets";
 import type { McpServerInfo } from "./server-icon";
 
 /** A tool as an MCP server lists it. */
@@ -1052,7 +1052,7 @@ export function createConnectorToolSource(
     // The same text on each of its tools: the run's prompt shows it once, for a connection it was granted tools of.
     // Turned off on the connection, agents get none of it.
     const instructions = (connection.useInstructions && listed.instructions) || undefined;
-    const preset = presetForServer(connection.serverUrl)?.id;
+    const preset = presetOf(connection)?.id;
     const composio = composioServiceOf(connection.serverUrl);
     const prefix = toolPrefixOfConnection(connection);
     // Never Composio's: no server at its address ever reads a request of ours, so none is the operator's own.

@@ -1999,6 +1999,8 @@ export interface ApiClient {
         initialAgentIds?: string[];
         /** Its sign-in returns through the person's desktop app (ADR 0299). */
         viaComputer?: boolean;
+        /** A one-click server typed at an address of one's own: its catalog id, kept on the connection. */
+        preset?: string;
       },
     ): Promise<CustomConnectStart>;
     /** Lists the server's tools again; new ones come in at the classifier's level. */

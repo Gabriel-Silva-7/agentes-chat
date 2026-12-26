@@ -3529,6 +3529,13 @@
       "when": 1798253690635,
       "tag": "0544_call_seat_dropped",
       "breakpoints": true
+    },
+    {
+      "idx": 545,
+      "version": "7",
+      "when": 1798262680617,
+      "tag": "0545_connection_preset",
+      "breakpoints": true
     }
   ]
 }

@@ -81,6 +81,11 @@ export const connectorConnections = pgTable(
     refreshingUntil: timestamp({ withTimezone: true }),
     /** Custom servers: the server's own icon, kept by us (`/api/app/connector-icons/…`); null = a monogram. */
     icon: text(),
+    /**
+     * A one-click server connected at an address of one's own (`McpPreset.address`): that preset's id, so its tool
+     * classes and sign-in follow it there (`presetOf`). Null: found by its address (`presetForServer`), if at all.
+     */
+    preset: text(),
     /** A service through Composio: its connected account (`ca_…`). */
     composioAccountId: text(),
     /**
@@ -173,6 +178,8 @@ export const oauthStates = pgTable(
     label: text(),
     /** "Reconectar": the connection whose sign-in this authorization replaces (null: a new account). */
     connectionId: uuid(),
+    /** A one-click server at an address of one's own: the preset the connection it makes keeps (`preset` there). */
+    preset: text(),
     /** A Composio sign-in: the connected account its Connect Link made, the only one the return may complete. */
     composioAccountId: text(),
     /** The connection it makes is its person's own (`user_id`), not the team's. */

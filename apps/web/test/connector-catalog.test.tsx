@@ -574,6 +574,48 @@ describe("the app store: a dialog", () => {
     expect(within(flow()).queryByLabelText("Chave de API")).toBeNull();
   });
 
+  test("Executor: one click at its hosted server, or the address of one's own under advanced settings", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    const executor: ConnectorDef = {
+      ...(CATALOG.connectors.find((d) => d.id === "linear") as ConnectorDef),
+      id: "executor",
+      label: "Executor",
+      category: "dev",
+      description: "Your MCP servers and APIs in Executor, through one connection.",
+      serverUrl: "https://mcp.executor.sh/mcp",
+      iconUrl: "/brands/executor.png",
+      brandColor: null,
+      auth: ["oauth", "api_key"],
+      address: "optional",
+    };
+    api.connectors.catalog = async () => ({ ...CATALOG, connectors: [...CATALOG.connectors, executor] });
+    const { store } = await open(state, api);
+    await searchStore(store, "gateway");
+    expect(names(store)).toEqual(["Executor"]);
+    const dialog = await openService(store, "Executor");
+    expect(dialog.textContent).toContain("Seus servidores MCP e APIs, numa conexão só.");
+    expect(dialog.textContent).toContain("Por padrão, rodar ferramentas e código pede sua aprovação");
+    await click(within(dialog).getByRole("button", { name: "Configurações avançadas" }));
+    await settle(4);
+    const own = within(flow()).getByLabelText("Seu próprio endereço");
+    expect(own.getAttribute("placeholder")).toBe("https://mcp.executor.sh/mcp");
+    // Not an address: said under the field, nothing sent.
+    await type(own, "executor.example.com");
+    await click(within(flow()).getByRole("button", { name: "Conectar" }));
+    expect(flow().textContent).toContain("Use um endereço que comece com https://.");
+    expect(state.calls.filter((c) => c.method === "customConnectors.connect")).toHaveLength(0);
+    // Its host alone: the hosted server's path goes after it.
+    await type(own, "https://executor.example.com");
+    await click(within(flow()).getByRole("button", { name: "Conectar" }));
+    await settle(6);
+    expect(state.calls.find((c) => c.method === "customConnectors.connect")?.args[1]).toMatchObject({
+      serverUrl: "https://executor.example.com/mcp",
+      label: "Executor",
+      preset: "executor",
+    });
+  });
+
   test("under the features, the Data row shows Amplitude, Mixpanel and PostHog alone; See all opens the category", async () => {
     const state = seedState({ connections: [] });
     const api = createFakeApi(state);

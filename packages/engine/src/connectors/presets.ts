@@ -95,6 +95,11 @@ export interface McpPreset {
    * stays out of the catalog's ways until a real sign-in through the computer proved it.
    */
   returnsToComputer?: true | "localhost";
+  /**
+   * It also runs at an address of one's own (a self-hosted copy, an organization's own address): the connect form
+   * offers that address under its advanced settings, and the connection is a server by that address.
+   */
+  address?: "optional";
   /** How its server takes an API key in `Authorization` (Semrush: `Apikey <key>`); default `Bearer`. */
   keyScheme?: string;
   /**
@@ -1651,6 +1656,22 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     serverUrl: "https://mcp.context7.com/mcp/oauth",
   },
   {
+    // A gateway to the person's other MCP servers and APIs, behind a few code-mode tools. Hosted (this address) or
+    // self-hosted (open source, `<origin>/mcp`), both with OAuth (DCR, PKCE S256, `iss`; a real sign-in on a
+    // self-hosted 2.0.0-beta.94 reached a tool call, 2026-12-21). An organization-scoped token works at this address;
+    // a whole-account one at `/org/<organization>/mcp`, typed as the address.
+    id: "executor",
+    category: "dev",
+    label: "Executor",
+    description: "Your MCP servers and APIs in Executor, through one connection.",
+    icon: "executor",
+    serverUrl: "https://mcp.executor.sh/mcp",
+    address: "optional",
+    readTools: ["search", "describe", "skills"],
+    // They run whatever call or code they are given, in any app connected there.
+    askTools: ["call", "execute", "resume"],
+  },
+  {
     id: "digitalocean",
     category: "dev",
     label: "DigitalOcean",
@@ -1857,6 +1878,15 @@ export function presetForServer(serverUrl: string | null | undefined) {
   if (toolkit) return MCP_PRESETS.find((p) => p.composio?.toolkit === toolkit) ?? null;
   const url = canonicalResource(serverUrl);
   return MCP_PRESETS.find((p) => canonicalResource(p.serverUrl) === url) ?? null;
+}
+
+/**
+ * The preset a connection came from: the one it keeps when connected at an address of one's own (`McpPreset.address`),
+ * else the one at its address.
+ */
+export function presetOf(c: { serverUrl: string | null | undefined; preset?: string | null }) {
+  const kept = c.preset ? mcpPreset(c.preset) : null;
+  return kept?.address ? kept : presetForServer(c.serverUrl);
 }
 
 const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).hostname.replace(/\.$/, "") : null);

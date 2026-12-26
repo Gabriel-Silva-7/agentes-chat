@@ -17,7 +17,7 @@ import {
   mcpPreset,
   NotFoundError,
   ownOAuthClient,
-  presetForServer,
+  presetOf,
   refreshCustomServer,
   removeOwnOAuthClient,
   requirePermission,
@@ -88,6 +88,9 @@ const CustomServer = z
       .openapi({ description: "The server's own icon (`/api/app/connector-icons/…`); null = a monogram." }),
     via: z.literal("composio").optional().openapi({
       description: "A service through Composio (ADR 0107): its address means nothing to people, so the apps hide it.",
+    }),
+    preset: z.string().optional().openapi({
+      description: "The one-click server it is at an address of one's own (`address` in the catalog): its id.",
     }),
     status: z.enum(["active", "needs_reconnect"]).openapi({
       description:
@@ -237,7 +240,7 @@ export function customDepsOf(deps: AppDeps): CustomDeps {
 export async function afterOAuthConnected(custom: CustomDeps, connection: ConnectorConnection, userId: string) {
   if (!isCustom(connection)) return;
   await syncCustomTools(custom, connection).catch(() => {});
-  if (presetForServer(connection.serverUrl)) {
+  if (presetOf(connection)) {
     await acceptCustomSuggestion(custom, userId, connection.orgId, connection.id).catch(() => {});
   }
 }
@@ -311,6 +314,10 @@ export function customConnectorRoutes(deps: AppDeps) {
             personal: Personal,
             initialAgentIds: InitialAgentIds,
             viaComputer: ViaComputer,
+            preset: z.string().max(80).optional().openapi({
+              description:
+                "A one-click server typed at an address of one's own (`address` in the catalog): its id. The connection keeps it, so its tools are classed as that server's.",
+            }),
             headers: z
               .array(z.object({ name: z.string(), value: z.string() }))
               .optional()
