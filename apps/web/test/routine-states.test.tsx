@@ -560,6 +560,24 @@ describe("Rotinas: a routine's details", () => {
     expect(routineRow("Revisar PRs").textContent).toContain("Na fila: espera a rotina Fechamento terminar");
   });
 
+  test("its run still in line: 'Na fila' on its line and state, never running, and its agent's face at rest", async () => {
+    const run = routineRun({ at: ago(3), status: "queued", finishedAt: null });
+    await open([{ ...busy, recentRuns: [run] }], { "rt-run": [run] });
+    const row = routineRow("Revisar PRs");
+    expect(row.textContent).toContain("Na fila");
+    expect(row.textContent).not.toContain("Rodando");
+    expect(row.querySelector(".ac-avatar--running, .ac-avatar--thinking, .ac-aura")).toBeNull();
+    const panel = await openRoutine("Revisar PRs");
+    expect(panel.textContent).toContain("Na fila");
+    expect(panel.textContent).not.toContain("Rodando");
+    // Still stoppable while it waits its turn.
+    expect(within(panel).getByRole("button", { name: "Parar" })).toBeTruthy();
+    await runsTab(panel);
+    expect(panel.querySelector(".ac-avatar--running, .ac-avatar--thinking, .ac-aura")).toBeNull();
+    expect(panel.querySelector(".routine-runs__node--running")).toBeNull();
+    expect(panel.querySelector(".routine-runs__node--waiting")).not.toBeNull();
+  });
+
   test("a run that waits for its agent's AI: said in Execuções beside the failure, with nothing to stop", async () => {
     const failing = { ...busy, state: "failing" as const, failuresInRow: 1 };
     await open([failing], {

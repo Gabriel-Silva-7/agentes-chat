@@ -9,6 +9,7 @@ import {
   busyOnComputer,
   cronRule,
   healthWords,
+  isInLine,
   isRunAtWork,
   isStoppable,
   pausedFix,
@@ -224,6 +225,22 @@ describe("a routine's state and its one-tap fix", () => {
       values: { name: "Vendas" },
     });
     expect(atWorkWords({ recentRuns: [run({ status: "running" })] }).key).toBe("routines.runningNow");
+  });
+
+  test("a routine whose run is still in line says so, never that it is running", () => {
+    const queued = run({ status: "queued" });
+    const at = (...recentRuns: RoutineRun[]) => ({ ...state({ state: "running" }), recentRuns });
+    expect(isInLine(at(queued))).toBe(true);
+    expect(atWorkWords(at(queued)).key).toBe("routines.outcome.queued");
+    expect(routineStateWords(at(queued))).toMatchObject({ key: "routines.outcome.queued", icon: "waiting" });
+    // One of its runs working: it is running, whatever else waits.
+    const both = at(queued, run({ status: "running" }));
+    expect(isInLine(both)).toBe(false);
+    expect(atWorkWords(both).key).toBe("routines.runningNow");
+    expect(routineStateWords(both).key).toBe("routines.state.running");
+    // A run waiting days for an AI holds nothing: it doesn't put a routine at work in line.
+    expect(isInLine(at(run({ status: "queued", code: "waiting_ai_back" })))).toBe(false);
+    expect(isInLine(state({ state: "active", recentRuns: [queued] }))).toBe(false);
   });
 
   test("a run that waits for its agent's AI says so, and so does one whose wait ended", () => {
