@@ -191,6 +191,43 @@ another agent handed it) was never heard by it, and the agent went on with the o
   reaches that work's run at its next step (`deliverNoticeToRun`), not a second run beside it. A work held on a decision
   (its own merge's approval) still gets one: that run reads nothing new until the decision comes.
 
+## Addendum 2026-12-11: a work is its thread's (#1870)
+
+"# Your background work here" counted every work of the agent in the run's conversation as the run's own, whatever
+thread it was asked in. With the agent in two threads of one channel, a work asked in thread A showed in thread B's
+context as B's own ("You are already working on this in the background"), with no place on its line, and B answered
+about it, passed messages on to it and could stop it; `stop_work` (`workRunId`) checked neither the conversation nor the
+thread.
+
+- **A work is its thread's.** It belongs where it talks: the thread it reports to (`workHomeThreadOf`: the thread it was
+  asked in, the main timeline when it was asked there, a handed work's `handed_thread_id`) and, for a work asked in the
+  main timeline, its anchor's thread, the card's replies, which address the work without a mention (`forWork`) whether
+  its updates stay on the card or, for an older work with `ownThread`, go there (`updatesThreadOf`); a work the
+  requester moved with "Continue in a thread" (addendum of 2026-12-20) has that thread as its home. A handed work's
+  anchor is the hand-off's note in another conversation, so it talks in its `handed_thread_id` alone. `worksHereSql`
+  (`works.ts`) holds that against where the run answers (`replyThreadOf`; a run named without its trigger reads the main
+  timeline's). Nothing is stored: `agent_works` already held both threads.
+- **The person still reaches theirs, as elsewhere.** The addendum of 2026-12-10 stands: the run's person reaches the
+  works they asked for in any conversation they read, now in any thread of one too (`worksReachedSql`). A work of theirs
+  that isn't the run's own where it answers is told with where it is, like one in another conversation: "in a separate
+  thread", or "in the main conversation outside this thread" from a thread, the words of the addendum of 2026-12-20; the
+  brief says a work with a place runs there, not here, and isn't this conversation's work. Anyone else's work in another
+  thread is neither in the brief nor reached.
+- **One reach for every reader.** `liveWorksHere` (the brief, the tools listed, the follow-through judge's
+  `background_work`), `steerWork` and `workRunId` (`stop_work`) read the same works. `stop_work` takes what `steer_work`
+  takes, the run's own works here and its person's elsewhere, as the addendum of 2026-12-10 says, and nothing more; who
+  may stop one is still `cancelRun`'s. The anchor's Parar (`POST …/runs/{runId}/cancel`) is unchanged.
+- In a channel whose agents reply in threads (ADR 0214), each top-level ask is a thread of its own, so a work there is
+  the run's own in its thread only.
+- Tests: `works.test.ts` (a work asked in thread A: another person in thread B or the main timeline has no brief, no
+  tool, and `steer_work` and `stop_work` are refused while the work runs; its asker in thread B reads it "in a separate
+  thread" and steers it; thread A reads it with no place, steers and stops it; a work asked in the main timeline, with
+  or without `ownThread`, read there and in its card's thread by anyone, kept from another thread but for its asker, who
+  reads it "in the main conversation outside this thread"), `handed-work.test.ts` (a work handed for a person's thread
+  A: another person in thread B or the main timeline gets no brief, no tool, `steerWork` and `workRunId` refuse it and
+  the work and its run are unchanged; its asker in thread B reads it in another thread; thread A reads, steers and stops
+  it).
+
 ## Addendum 2026-12-25: a work's tool called after it left the list answers
 
 `steer_work` and `stop_work` are listed while a live work is there, so a work that ended while the agent thought, or the
