@@ -17,7 +17,7 @@ import { effectiveAccess, readStoredConfig } from "./config";
 import { shortTime } from "./daemon";
 import { errnoCode } from "./errors";
 import { detectExecutors } from "./executors";
-import { pidAlive, readLock } from "./lock";
+import { readLock, stillHeld } from "./lock";
 import { labelOf, PhoneManager, POLL_MS, phoneNotReady } from "./phones";
 import { userUnitLinger } from "./service";
 import { probeToolchains } from "./toolchains";
@@ -370,7 +370,7 @@ export function connections(home: string): DoctorConnection[] | null {
         name: stored.name ?? os.hostname(),
         server: stored.server,
         org: stored.orgName ?? "",
-        running: lock !== null && pidAlive(lock.pid),
+        running: lock !== null && stillHeld(lock),
         ...(stored.managedBy ? { managedBy: stored.managedBy } : {}),
         system: stored.mode === "system",
         commands: effectiveAccess(stored).tools.commands,

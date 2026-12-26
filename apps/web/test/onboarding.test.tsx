@@ -16,6 +16,7 @@ import { ApiError, keys } from "@agenteschat/client";
 import { CUSTOM_LOOK, FIRST_AREAS, type FirstArea } from "@agenteschat/client/lib/first-areas";
 import { cardName } from "@agenteschat/client/lib/import/flow";
 import type { OnboardingStepId } from "@agenteschat/client/lib/onboarding";
+import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { browserTimezone } from "@agenteschat/client/lib/routines";
 import { PHONE_QUERY } from "@agenteschat/ui";
 import { focusManager } from "@tanstack/react-query";
@@ -1562,6 +1563,27 @@ describe("the AI step, shown once even where the agents already think", () => {
     expect(photoRows()[0]?.text).toBe("IA conectada (concluído)");
     // No billing service: the server is never asked what a referral takes off.
     expect(calls(state, "orgs.billingOffer")).toEqual([]);
+  });
+});
+
+describe("the AI step once the first agent thinks and the right hand still can't", () => {
+  test("Continue, never the question that says the agent doesn't answer; the photo shows its AI as connected", async () => {
+    const state = settingUp({ step: "agents", area: "support" });
+    // A computer's own sign-in: the first agent thinks with it, the right hand can't.
+    Object.defineProperty(state, "aiStatus", {
+      configurable: true,
+      get: () => ({
+        any: true,
+        agents: state.agents.map((a) => ({ agentId: a.id, state: isRightHand(a) ? "no_ai" : "ready" })),
+      }),
+    });
+    await open(state, "/onboarding", 18);
+    expect(heading()).toBe(AI);
+    expect(footActs()).toEqual([expect.stringMatching(/^Continuar/)]);
+    expect(screen().queryAllByRole("button", { name: "Agora não" })).toHaveLength(0);
+    await click(button(/^Continuar/), 16);
+    expect(heading()).toBe(TEAM_PHOTO);
+    expect(photoRows()[0]?.text).toBe("IA conectada (concluído)");
   });
 });
 
