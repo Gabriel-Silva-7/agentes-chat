@@ -218,6 +218,12 @@ export function SettingRow({
   ) : (
     label
   );
+  const state = status && (
+    <small className="ac-setrow__status" id={statusId}>
+      {status}
+    </small>
+  );
+  const shown = Boolean(value) && <span className="ac-setrow__value">{value}</span>;
   const body = (
     <>
       {mark != null && <span className="ac-setrow__mark">{mark}</span>}
@@ -232,15 +238,19 @@ export function SettingRow({
           heading
         )}
         {sub && <small className="ac-setrow__sub">{sub}</small>}
-        {status && (
-          <small className="ac-setrow__status" id={statusId}>
-            {status}
-          </small>
-        )}
+        {mark == null ? (
+          state
+        ) : state || shown ? (
+          // Where the row is narrow the value and the state line are one line of words.
+          <span className="ac-setrow__line">
+            {state}
+            {shown}
+          </span>
+        ) : null}
       </span>
       {(Boolean(value) || controls.length > 0 || onOpen) && (
         <span className="ac-setrow__end">
-          {Boolean(value) && <span className="ac-setrow__value">{value}</span>}
+          {mark == null && shown}
           {onOpen ? <Icon name="chevronRight" size={16} className="ac-setrow__chevron" /> : end}
         </span>
       )}

@@ -8281,8 +8281,8 @@ export const useAgentAccess = (orgId: string, agentId: string, enabled = true, {
 };
 
 /**
- * Levels saved at once, outside a page's save bar (the web overview's apps and built-in tools, Settings › Agents and
- * access, the phone profile's rows): `set` saves the changes and resolves to what its "Undo" needs, which `undo` puts
+ * Levels saved at once, outside a page's save bar (the web's built-in tools, Settings › Agents and access, the phone
+ * profile's rows): `set` saves the changes and resolves to what its "Undo" needs, which `undo` puts
  * back (the toast's "Undo"), tools picked one by one included. Both show the saved tree at once and read again who
  * uses each connection. One agent's saves go one after another, each over the grants the last one left, so a level
  * picked while another saves is never lost: `asked` holds every level still on its way.

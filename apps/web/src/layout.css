@@ -3968,10 +3968,6 @@ html:not([data-pointer]) .link-preview:focus-visible {
 .level-row:first-child {
   border-top: 0;
 }
-/* The last row's own padding ends the card: the list takes the card's bottom padding back. */
-.agp-card > .level-list:last-child {
-  margin-bottom: calc(-1 * var(--agp-card-py));
-}
 /* Room for it: every level control of a list is as wide as the next, two choices or three, so they start on one edge
    as well as end on one, and each choice is a target of the same size. A longer language widens it. */
 @container (min-width: 560px) {
@@ -4701,10 +4697,6 @@ html:not([data-pointer]) .settings__link:focus-visible {
 /* Someone else's personal connection on an agent: whose it is, on its own line under its name. */
 .level-row__owner {
   gap: var(--space-1);
-}
-/* Desligar ends on the list's edge, as the level controls do, at every width. */
-.level-row > .ac-mediarow__end:not(.ac-mediarow__end--wrap) {
-  grid-area: 1 / 4;
 }
 .connected-row__meta {
   gap: var(--space-1);

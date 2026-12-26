@@ -791,7 +791,8 @@ function AgentProfile({
     accessState: access.isLoading ? "loading" : access.data ? "ready" : "unavailable",
     goTo,
     pickRepos: (add) => {
-      goTo("access");
+      // The overview has GitHub's own dialog open under it, as Aplicativos does.
+      if (view !== "overview") goTo("access");
       setPicking({ add });
     },
     ownerFirst,

@@ -202,7 +202,7 @@ const ASKS_SHOWN = 3;
 /**
  * One resource and its level: icon, name and the choice (Sem acesso / Ler / Ler e escrever) on one line, what the
  * level gives behind an ⓘ beside the name, and under them one line of facts (what asks for approval, the row's own).
- * Without `onChange` it only shows the level, as a chip. The agent's overview and built-in tools, "Criar agente" and
+ * Without `onChange` it only shows the level, as a chip. The agent's built-in tools, its setup, "Criar agente" and
  * Settings › "Agentes e acesso".
  */
 export function LevelRow({
