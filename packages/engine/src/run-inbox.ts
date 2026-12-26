@@ -23,15 +23,17 @@ import { readsOfRun } from "./agents-dm-reads";
 import { scalarParams } from "./approvals";
 import { mailFed, runAuthorityById, strangerMail } from "./authority";
 import { callAskBehind } from "./calls/asked";
+import { type MessageChange, untoldChanges } from "./changed-messages";
 import { getChannelCached } from "./context";
 import { mayJoin, type RunTrigger, startOrJoinRun, writerFor } from "./dispatch";
 import { isAgentOnlyDm } from "./dms";
 import { publishChannelEvent } from "./events";
 import { cutText } from "./format";
+import { wordsGone } from "./forwarded";
 import type { Message } from "./messages";
 import { callAskOf } from "./notices";
 import { readThreadOf } from "./outsider";
-import { stripSentinel } from "./reply-policy";
+import { replyPolicyFor, stripSentinel } from "./reply-policy";
 import { isMailRoomKey } from "./routine-brief";
 import { holdsMessages } from "./run-hold";
 import type { StoredTranscript } from "./run-resume";
@@ -274,24 +276,32 @@ const underTriage = sql<boolean>`exists (select 1 from ${messages} tm where tm.o
  * after the task (`afterMessageIds`) stays: only an ending hands it on. `awaitTriage`: while one of them is under
  * triage, it waits for it (at most `TRIAGE_GRACE_MS`), in the same read, so nothing under triage costs no statement.
  */
-export async function takeInbox(
+export const takeInbox = async (db: Executor, runId: string, options: { awaitTriage?: boolean } = {}) =>
+  (await takeUnread(db, runId, options)).ids;
+
+/** `takeInbox`, and with `changes`, in the same read, what changed of the messages the run read (`untoldChanges`, `inContext`). */
+export async function takeUnread(
   db: Executor,
   runId: string,
-  options: { awaitTriage?: boolean } = {},
-): Promise<string[]> {
+  options: { awaitTriage?: boolean; changes?: boolean; inContext?: string[] } = {},
+): Promise<{ ids: string[]; changes: MessageChange[] }> {
   const deadline = Date.now() + TRIAGE_GRACE_MS;
   for (;;) {
     const taken = await db.transaction(async (tx) => {
       const [row] = await tx
-        .select({ pending: agentRuns.pendingMessageIds, triaging: options.awaitTriage ? underTriage : sql`false` })
+        .select({
+          pending: agentRuns.pendingMessageIds,
+          triaging: options.awaitTriage ? underTriage : sql`false`,
+          changes: options.changes ? untoldChanges(options.inContext) : sql<MessageChange[]>`'[]'::json`,
+        })
         .from(agentRuns)
         .where(eq(agentRuns.id, runId))
         .for("update");
-      const ids = row?.pending ?? [];
-      if (ids.length === 0) return [];
+      const [ids, changes] = [row?.pending ?? [], row?.changes ?? []];
+      if (ids.length === 0) return { ids, changes };
       if (row?.triaging && Date.now() < deadline) return null;
       await tx.update(agentRuns).set({ pendingMessageIds: [] }).where(eq(agentRuns.id, runId));
-      return ids;
+      return { ids, changes };
     });
     if (taken) return taken;
     await Bun.sleep(TRIAGE_POLL_MS);
@@ -724,6 +734,75 @@ export async function unreadUnanswered(
         order by m.created_at)`,
     })
     .where(eq(agentRuns.id, run.id));
+}
+
+type AskedRun = Pick<AgentRun, "id" | "orgId" | "agentId" | "channelId" | "createdAt" | "triggerMessageId">;
+
+/** SQL: the messages a run was asked with beside its trigger: handed to it by a run before (`handOn`), or read by it. */
+const besideTrigger = (run: AskedRun) => sql`(select h.id::uuid as id from ${agentRunSteps} s
+    cross join lateral jsonb_array_elements_text(s.data->'redispatchedMessageIds') h(id)
+    where s.kind = 'context' and s.data->>'toRunId' = ${run.id}
+      and s.run_id in (select p.id from ${agentRuns} p where p.org_id = ${run.orgId}::uuid
+        and p.agent_id = ${run.agentId}::uuid and p.channel_id = ${run.channelId}::uuid
+        and p.created_at <= ${run.createdAt.toISOString()}::timestamptz order by p.created_at desc limit 20)
+  union select h.id::uuid from ${agentRunSteps} s
+    cross join lateral jsonb_array_elements_text(s.data->'steeredMessageIds') h(id)
+    where s.run_id = ${run.id}::uuid and s.kind = 'context')`;
+
+/**
+ * Puts back in a run's inbox what it was asked with beside its trigger: it ends without a turn, so its end hands them on
+ * like the unread ones (`releaseInbox`).
+ */
+export async function unreadBeside(db: Executor, run: AskedRun) {
+  await db
+    .update(agentRuns)
+    .set({
+      pendingMessageIds: sql`array(select b.id from ${besideTrigger(run)} b where b.id <> ${run.triggerMessageId}::uuid
+        and b.id <> all(${agentRuns.pendingMessageIds})) || ${agentRuns.pendingMessageIds}`,
+    })
+    .where(eq(agentRuns.id, run.id));
+}
+
+/** SQL: a person's message names or quotes the agent, or names no agent and quotes none (said to whoever works there). */
+export const saidToAgent = (agentId: string) => {
+  const quoted = sql`${messages.meta} #>> '{replyTo,author,type}'`;
+  return sql`(${agentId}::uuid = any(${messages.mentionedAgentIds})
+    or (${quoted} = 'agent' and ${messages.meta} #>> '{replyTo,author,id}' = ${agentId})
+    or (cardinality(${messages.mentionedAgentIds}) = 0 and coalesce(${quoted}, '') <> 'agent'))`;
+};
+
+/**
+ * Whether what people asked of the run was deleted (`wordsGone`) and nobody else waits for its answer: it may end
+ * without a word, whatever it owed them. Read from the messages as they are now, so it holds after a restart and an
+ * Undo.
+ */
+export async function askTakenBack(
+  db: Executor,
+  run: AskedRun & Pick<AgentRun, "trigger" | "background" | "hop" | "workId">,
+): Promise<boolean> {
+  const asked = await db
+    .select({
+      id: messages.id,
+      authorType: messages.authorType,
+      authorAgentId: messages.authorAgentId,
+      body: messages.body,
+      meta: messages.meta,
+      deletedAt: messages.deletedAt,
+    })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, run.orgId),
+        sql`${messages.id} = any(array(select ${run.triggerMessageId}::uuid union select b.id from ${besideTrigger(run)} b))`,
+        or(eq(messages.id, run.triggerMessageId), and(eq(messages.authorType, "person"), saidToAgent(run.agentId))),
+      ),
+    );
+  const people = asked.filter((m) => m.authorType === "person");
+  if (people.length === 0 || !people.every(wordsGone)) return false;
+  const trigger = asked.find((m) => m.id === run.triggerMessageId);
+  if (trigger?.authorType === "person") return true;
+  const own = replyPolicyFor(run, trigger);
+  return !run.workId && own.mayPass && !own.asks?.length;
 }
 
 /**

@@ -3825,6 +3825,7 @@ export function toTurns(
     const text = cutIds.has(m.id) ? cutOld(m) : m.body;
     const said = `${quotedLine(m.meta)}${quotesLine(m.meta)}${mailOf(m) ? mailText(text) : outsideWords ? neutralizeUntrusted(text) : text}${own ? "" : attachedLine(m)}`;
     const body = media && !own ? [said, mediaLine(media, names)].filter(Boolean).join("\n") : said;
+    const edited = m.authorType === "person" && m.editedAt ? `, edited (before: expand ${m.id})` : "";
     const notes = [
       undoNotes(m.meta),
       own ? "" : hiddenKeyNote(m.meta),
@@ -3835,7 +3836,7 @@ export function toTurns(
       .join("\n");
     // The agent's own sticker or GIF with no text (the silent one after its reply) has no turn of its own: below.
     if (!own || !media || said.trim()) {
-      const text = own ? body : `[${label}${place}]: ${body}${viaLine(m, who)}${notes ? `\n${notes}` : ""}`;
+      const text = own ? body : `[${label}${edited}${place}]: ${body}${viaLine(m, who)}${notes ? `\n${notes}` : ""}`;
       const last = turns.at(-1);
       if (last && last.role === role) last.parts.push({ id: m.id, text });
       else turns.push({ role, parts: [{ id: m.id, text }] });

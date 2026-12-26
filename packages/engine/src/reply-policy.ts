@@ -1,7 +1,7 @@
 import { and, asc, type Executor, eq, gt, isNull, ne, schema, sql } from "@agenteschat/db";
 import { cutText, trimEdges } from "./format";
 import type { Message } from "./messages";
-import { runState } from "./run-state";
+import { runColumns, runState } from "./run-state";
 import type { AgentRun } from "./runs";
 import type { ToolDefinition, ToolSource } from "./tools/types";
 
@@ -367,6 +367,10 @@ export function endsWithSentinel(text: string) {
  * without a message (a step keeps the reason; `agent.passed`).
  */
 export function createPassToolSource(): ToolSource {
+  const passed = (input: Record<string, unknown>) => ({
+    content: "Passed: nothing is posted. End your turn now without any text.",
+    data: { passed: { reason: typeof input.reason === "string" ? cutText(input.reason.trim(), 300) : "" } },
+  });
   const tool: ToolDefinition = {
     name: PASS_TOOL,
     description:
@@ -389,6 +393,10 @@ export function createPassToolSource(): ToolSource {
     async execute(input, ctx) {
       const policy = await loadReplyPolicy(ctx.db, ctx.orgId, ctx.runId);
       if (!policy?.mayPass) {
+        // Loaded late: `run-inbox.ts` imports this module.
+        const { askTakenBack } = await import("./run-inbox");
+        const [run] = await ctx.db.select(runColumns).from(agentRuns).where(eq(agentRuns.id, ctx.runId));
+        if (run && (await askTakenBack(ctx.db, run))) return passed(input);
         return { content: "You were addressed directly: answer the person instead.", isError: true };
       }
       const owed = policy.asks ?? [];
@@ -401,11 +409,7 @@ export function createPassToolSource(): ToolSource {
             isError: true,
           };
       }
-      const reason = typeof input.reason === "string" ? cutText(input.reason.trim(), 300) : "";
-      return {
-        content: "Passed: nothing is posted. End your turn now without any text.",
-        data: { passed: { reason } },
-      };
+      return passed(input);
     },
   };
   return {

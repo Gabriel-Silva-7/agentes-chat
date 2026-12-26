@@ -6,6 +6,7 @@ import {
   desc,
   type Executor,
   eq,
+  gt,
   gte,
   inArray,
   isNull,
@@ -21,15 +22,15 @@ import {
   untimedTransaction,
 } from "@agenteschat/db";
 import { mentionsEveryone } from "@agenteschat/i18n/everyone";
-import { maskApiKeys } from "@agenteschat/providers/key-shapes";
 import { currentHandles } from "./agents";
 import { ARTIFACT_TRASH_DAYS, type ArtifactDeps, deleteArtifact, restoreArtifact } from "./artifacts";
 import { recordAudit } from "./audit";
 import { rewriteHandoffNotes } from "./browser/handoff";
+import { MESSAGE_DELETED } from "./changed-messages";
 import { postRefusal, requireAccessTo } from "./channels";
 import { renameSessionOf } from "./code-sessions";
 import { isConfidential, threadIsConfidential, unsealed } from "./confidential";
-import { goesWithSources, maskSecrets, notForgottenSql } from "./context/items";
+import { goesWithSources, notForgottenSql } from "./context/items";
 import {
   type ForgottenProposal,
   forgetProposals,
@@ -41,6 +42,7 @@ import {
   restoreProposals,
 } from "./context/proposals";
 import { forgetSummariesOf } from "./context/summaries";
+import { eligibleChannelAgents, startOrJoinRun } from "./dispatch";
 import { requireDmWriter } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishChannelEvent, publishListChanged, publishMessageChanged, publishMessageCreated } from "./events";
@@ -48,6 +50,7 @@ import { eraseForwards, type Followed, followForwards, followSources, noteTrashe
 import { forwardedOf, wordsGone, wordsGoneSql } from "./forwarded";
 import { inMillisecondOf, PLACE_KEPT_MS } from "./message-place";
 import { voiceOf } from "./message-preview";
+import { versionsOf, withoutSecrets } from "./message-versions";
 import {
   channelRefsSql,
   copiesOf,
@@ -68,6 +71,7 @@ import {
   threadRoot,
   withMessageDetails,
 } from "./messages";
+import { didWork, tellRestarted } from "./no-ai";
 import type { Notice } from "./notices";
 import { requoteNotifications } from "./notifications";
 import { can } from "./organizations";
@@ -75,17 +79,18 @@ import { enqueue } from "./outbox";
 import { maySql } from "./permissions";
 import { rewriteAnswer } from "./questions";
 import { renamedStop } from "./run-stopped";
+import type { AgentRun } from "./runs";
 import { indexAgain } from "./search";
 import { closedRefusal } from "./standing";
 import { conversationReaderSql } from "./task-access";
 import { followThreadName, renameRangesOf, renewThreadTitle } from "./threads";
-import { redactCredentials } from "./tool-detail";
 import { dropMessageVoice, type VoiceDeps } from "./voice";
 import { syncWikiLinks } from "./wiki-links";
 import { keptOrg } from "./workspace-deletion";
 
 const {
   agentActions,
+  agentRunSteps,
   agentMailItems,
   agentRuns,
   approvals,
@@ -164,9 +169,6 @@ const editable = (m: Message) =>
   !isConfidential(m.meta) &&
   !standsForSomething(m) &&
   !NOT_TYPED.some((key) => m.meta[key]);
-
-/** An earlier version never shows what an edit may have taken out for safety. */
-const withoutSecrets = (text: string) => maskSecrets(maskApiKeys(redactCredentials(text), "•••"), "•••");
 
 /** The message, for who reads its conversation: to anyone else there is none. */
 async function readBy(db: Database, userId: string, orgId: string, messageId: string) {
@@ -446,6 +448,9 @@ export async function restoreMessage(
     const files = deps.artifacts && { ...deps.artifacts, ...held };
     if (files) for (const copy of [...(own ? [own] : []), ...passedOn]) await trashCopies(files, copy);
     const { proposals, cards } = await rememberAgain(held, orgId, undo.learned);
+    const asked: Awaited<ReturnType<typeof askAgain>> = [];
+    for (const m of [after, ...passedOn.map((copy) => copy.after)])
+      if (!wordsGone(m)) asked.push(...(await askAgain(tx, m)));
     if (undo.learned.length > 0) await publishListChanged(events.pubsub, orgId, "memory");
     await recordAudit(tx, {
       orgId,
@@ -461,6 +466,7 @@ export async function restoreMessage(
       copies: [own, ...passedOn].flatMap((copy) => copy?.back ?? []),
       changed: [...renamed, ...cards],
       proposals,
+      asked,
     };
   });
   await events.flush();
@@ -473,7 +479,53 @@ export async function restoreMessage(
     // Of whoever passed it on, who may not be here to open them anymore.
     for (const id of back?.copies ?? []) await restoreArtifact(deps.artifacts, null, orgId, id).catch(() => undefined);
   }
-  return tell(deps, back?.after ?? message, back !== null);
+  const view = await tell(deps, back?.after ?? message, back !== null);
+  for (const { old, ...started } of back?.asked ?? []) await tellRestarted(deps, old, started);
+  return view;
+}
+
+/**
+ * The agents whose run ended because the message was gone (`MESSAGE_DELETED`) are asked again: a run that did nothing
+ * gives its place to a new one, as one message starts one run per agent. Not one that did something, which would be done
+ * twice; nor an agent the person no longer reaches there; nor a day later, when nobody waits for that answer anymore.
+ */
+const ASK_AGAIN_MS = 86_400_000;
+async function askAgain(tx: Executor, m: Message) {
+  const ended = await tx
+    .select({
+      run: agentRuns,
+      // Spelled out: a one-table select renders its columns unqualified.
+      askedOnce: sql<boolean>`exists (select 1 from ${agentRunSteps} s where s.run_id = "agent_runs".id
+        and s.data ? 'askedOnce')`,
+    })
+    .from(agentRuns)
+    .where(
+      and(
+        eq(agentRuns.orgId, m.orgId),
+        eq(agentRuns.triggerMessageId, m.id),
+        eq(agentRuns.status, "done"),
+        gt(agentRuns.finishedAt, new Date(Date.now() - ASK_AGAIN_MS)),
+        sql`exists (select 1 from ${agentRunSteps} s where s.run_id = ${agentRuns.id}
+          and s.data->'continuation'->>'rule' = ${MESSAGE_DELETED})`,
+      ),
+    );
+  const asked: { old: AgentRun; runId: string; created: AgentRun | null }[] = [];
+  const reached = await eligibleChannelAgents(
+    tx,
+    m.orgId,
+    m.channelId,
+    ended.map((r) => r.run.agentId),
+    { requesterUserId: m.authorUserId, askedOnce: ended.flatMap((r) => (r.askedOnce ? [r.run.agentId] : [])) },
+  );
+  for (const { run: old } of ended) {
+    if (!reached.some((a) => a.id === old.agentId) || (await didWork(tx, old.id, true))) continue;
+    await tx.delete(agentRuns).where(eq(agentRuns.id, old.id));
+    const next = await startOrJoinRun(tx, m, old.agentId, old.trigger, { after: old });
+    if (!next) continue;
+    if ("created" in next) asked.push({ old, runId: next.created.id, created: next.created });
+    else asked.push({ old, runId: next.joined, created: null });
+  }
+  return asked;
 }
 
 /** What a message has said, its words now first: for whoever reads the conversation. */
@@ -485,17 +537,7 @@ export async function messageVersionsOf(
 ): Promise<{ body: string; at: string }[]> {
   const { message } = await readBy(db, userId, orgId, messageId);
   if (message.deletedAt || isConfidential(message.meta)) throw new NotFoundError("Message not found");
-  const edits = await db
-    .select({ body: messageVersions.body, until: messageVersions.createdAt })
-    .from(messageVersions)
-    .where(
-      and(eq(messageVersions.orgId, orgId), eq(messageVersions.messageId, messageId), eq(messageVersions.kind, "edit")),
-    )
-    .orderBy(messageVersions.createdAt, messageVersions.id);
-  // Each row holds what it said until then; what it said next was written at that moment.
-  const said = [...edits.map((e) => withoutSecrets(e.body)), message.body];
-  const at = [message.createdAt, ...edits.map((e) => e.until)];
-  return said.map((body, i) => ({ body, at: (at[i] as Date).toISOString() })).reverse();
+  return versionsOf(db, message);
 }
 
 // ── What depends on it ───────────────────────────────────────────────────────

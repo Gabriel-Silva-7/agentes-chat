@@ -650,13 +650,16 @@ export async function mayJoin(
   return samePrincipal(tx, message.orgId, message.id, runId, { origin: !!channel && isAgentOnlyDm(channel) });
 }
 
-/** Active agents among `agentIds` that are members of the channel, or the right hand there (re-checked at dispatch time). */
+/**
+ * Active agents among `agentIds` that are members of the channel, or the right hand there (re-checked at dispatch time).
+ * `askedOnce`: those a message asked from outside the channel (`NewMessage.askOnce`), reached without being in it.
+ */
 export async function eligibleChannelAgents(
   db: Executor,
   orgId: string,
   channelId: string,
   agentIds: string[],
-  options: { autoReplyOnly?: boolean; requesterUserId?: string | null } = {},
+  options: { autoReplyOnly?: boolean; requesterUserId?: string | null; askedOnce?: string[] } = {},
 ) {
   if (agentIds.length === 0) return [];
   return db
@@ -668,7 +671,11 @@ export async function eligibleChannelAgents(
         eq(agents.orgId, orgId),
         inArray(agents.id, agentIds),
         isNull(agents.archivedAt),
-        or(isNotNull(channelMembers.id), rightHandReaches(sql`${agents}`, sql`${channelId}::uuid`)),
+        or(
+          isNotNull(channelMembers.id),
+          rightHandReaches(sql`${agents}`, sql`${channelId}::uuid`),
+          options.askedOnce?.length ? inArray(agents.id, options.askedOnce) : undefined,
+        ),
         options.autoReplyOnly ? eq(channelMembers.autoReply, true) : undefined,
         // Who can talk to the agent, for the person behind the message.
         options.requesterUserId !== undefined

@@ -960,7 +960,8 @@ export async function runAtWork(db: Executor, runId: string): Promise<boolean> {
  * `(run_id, seq)` would fail the whole run: the loser takes the next one.
  *
  * The run's row is locked before the step is written, as its foreign key would only after: a transaction that holds the
- * run and adds a step of its own would wait on this one for the number, and this one on it for the run.
+ * run and adds a step of its own would wait on this one for the number, and this one on it for the run. So a transaction
+ * that writes a step and also locks its run (`for update`) locks it first.
  *
  * `tokenId`: the bridge token of the call this step records. False: it was revoked, the call's turn ended, and the call
  * must not run. The token's row stays share-locked until the step is committed, so whoever revokes it and then reads

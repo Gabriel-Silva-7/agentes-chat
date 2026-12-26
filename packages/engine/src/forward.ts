@@ -308,6 +308,16 @@ export async function followSources(
     .where(and(eq(messages.id, copy.id), inMillisecondOf(messages.createdAt, copy.createdAt)))
     .returning();
   if (!after) return null;
+  // What the agents who read it are told by (`changed-messages.ts`): nobody's Undo, and none of its words.
+  await tx.insert(messageVersions).values({
+    orgId: copy.orgId,
+    channelId: copy.channelId,
+    messageId: copy.id,
+    messageCreatedAt: copy.createdAt,
+    kind: at >= 0 && (row.kept === null || at < row.kept.at) ? "delete" : "restore",
+    meta: { passedOn: true },
+    createdAt: sql`clock_timestamp()`,
+  });
   return {
     before: copy,
     after,
