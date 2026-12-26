@@ -3,7 +3,7 @@ import type { LegalDocument } from "./types";
 export const termsPtBR: LegalDocument = {
   title: "Termos de uso",
   summary: "O acordo para usar o agentes.chat: o seu workspace, os seus agentes e pelo que cada lado responde.",
-  updated: "2026-12-24",
+  updated: "2026-12-26",
   sections: [
     {
       id: "agreement",
@@ -32,7 +32,7 @@ export const termsPtBR: LegalDocument = {
       id: "agents",
       heading: "4. Os agentes e o que eles fazem",
       blocks: [
-        "Os agentes agem conforme as instruções, permissões, conectores, orçamentos e computadores que você e o seu workspace dão a eles. O que um agente faz dentro dessas permissões, incluindo mensagens que envia, código que altera, dados que lê, escreve ou apaga e comandos que roda num computador, é feito em nome do seu workspace, e o seu workspace responde por isso nestes Termos. Cada agente tem uma pessoa responsável por ele.",
+        "Os agentes agem conforme as instruções, permissões, conectores, orçamentos e computadores que você e o seu workspace dão a eles. O que um agente faz dentro dessas permissões, incluindo mensagens que envia, código que altera, dados que lê, escreve ou apaga e comandos que roda num computador, é feito em nome do seu workspace, e o seu workspace responde por isso nestes Termos. Cada agente tem uma pessoa responsável por ele. Na agentes.chat Cloud, os agentes têm endereços de e-mail próprios. Qualquer pessoa pode escrever para eles, a menos que o seu workspace limite isso, e eles podem responder sozinhos.",
         "Ações difíceis de desfazer viram um pedido de aprovação para uma pessoa antes de acontecer, a não ser que o seu workspace tenha configurado esse agente para agir sem perguntar. Aprovar é decisão sua. O Serviço mostra o que será feito, mas cabe a você conferir.",
         "O que a IA produz pode estar errado, incompleto ou desatualizado, mesmo quando parece seguro. Confira o que os agentes produzem antes de confiar nisso, e não use como substituto de aconselhamento profissional (jurídico, médico, financeiro ou outro) nem como única base para decisões com efeitos jurídicos ou igualmente relevantes sobre pessoas.",
       ],
