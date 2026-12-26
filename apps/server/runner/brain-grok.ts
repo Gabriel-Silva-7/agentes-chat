@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import type { EventEmitter } from "node:events";
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
@@ -158,15 +158,32 @@ export function grokConfig(input: { command?: string[]; url?: string }): string 
  * of several agents and Lodi share it) that a later turn would load as trusted, outside every tool and the chat guard:
  * a fleet config with hooks, MCP servers and plugins, the folder-trust store, user LSP servers and auto-trusted user
  * plugins (Grok Build 1.0.34's docs `10-hooks.md`, `26-config-reference.md`, `05-configuration.md`, `09-plugins.md`).
- * Removed before every turn. Its `hooks/` the sandbox itself keeps read-only, and `requirements.toml` only counts signed.
+ * Removed before every turn, except an empty one of `GROK_HELD`. Its `hooks/` the sandbox itself keeps read-only, and
+ * `requirements.toml` only counts signed.
  */
 export const GROK_PLANTED = ["managed_config.toml", "trusted_folders.toml", "lsp.json", "plugins"] as const;
+
+/**
+ * The ones Grok Build (1.0.70, on Linux) creates empty to hold them read-only in its `workspace` sandbox. Removing one
+ * while another turn of the same account is starting stops that turn with a sandbox error; empty, it carries nothing.
+ */
+const GROK_HELD = new Set<string>(["managed_config.toml", "trusted_folders.toml"]);
+
+/** A regular file with nothing in it, without following a link. */
+function isEmptyFile(file: string) {
+  const stat = lstatSync(file, { throwIfNoEntry: false });
+  return stat?.isFile() === true && stat.size === 0;
+}
 
 /**
  * Writes `<home>/config.toml` (written whole, then renamed) when it isn't that already, after dropping `GROK_PLANTED`.
  */
 export function writeGrokConfig(home: string, text: string) {
-  for (const name of GROK_PLANTED) rmSync(path.join(home, name), { recursive: true, force: true });
+  for (const name of GROK_PLANTED) {
+    const planted = path.join(home, name);
+    if (GROK_HELD.has(name) && isEmptyFile(planted)) continue;
+    rmSync(planted, { recursive: true, force: true });
+  }
   const file = path.join(home, "config.toml");
   try {
     if (readFileSync(file, "utf8") === text) return;

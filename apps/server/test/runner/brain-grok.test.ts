@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { MachineRequest } from "@agenteschat/adapters";
 import {
@@ -163,6 +163,25 @@ test("a turn drops what an earlier turn planted in GROK_HOME (fleet config, fold
   for (const name of GROK_PLANTED) expect(existsSync(path.join(home, name))).toBe(false);
   expect(existsSync(path.join(home, "auth.json"))).toBe(true);
   expect(readFileSync(path.join(home, "config.toml"), "utf8")).toContain(`[mcp_servers.${CODEX_MCP_SERVER}]`);
+});
+
+test("a turn leaves in place the empty files Grok holds read-only, which a turn starting beside it may be binding", () => {
+  const home = tempDir("grok-home-");
+  dirs.push(home);
+  const held = ["managed_config.toml", "trusted_folders.toml"].map((name) => path.join(home, name));
+  for (const file of held) writeFileSync(file, "");
+  writeFileSync(path.join(home, "lsp.json"), "");
+  const inodes = held.map((file) => statSync(file).ino);
+  writeGrokConfig(home, grokConfig({ command: ["/usr/bin/agentes-runner"] }));
+  expect(held.map((file) => statSync(file).ino)).toEqual(inodes);
+  expect(existsSync(path.join(home, "lsp.json"))).toBe(false);
+
+  // A link is not a placeholder, even to an empty file.
+  writeFileSync(path.join(home, "elsewhere"), "");
+  rmSync(held[1] as string);
+  symlinkSync(path.join(home, "elsewhere"), held[1] as string);
+  writeGrokConfig(home, grokConfig({ command: ["/usr/bin/agentes-runner"] }));
+  expect(existsSync(held[1] as string)).toBe(false);
 });
 
 test("a chat turn's guard: init with only the meta-tools and our server; a tool of Grok's own, another server or an answer first stop it", () => {
