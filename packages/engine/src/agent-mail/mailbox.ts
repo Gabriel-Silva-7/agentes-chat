@@ -19,6 +19,7 @@ import { forgetSummaries } from "../context/summaries";
 import { stripInvisible } from "../email/inert";
 import { ConflictError, GoneError, ValidationError } from "../errors";
 import { publishListChanged, publishUserEvent } from "../events";
+import { announceCanceled, cancelQuestionsOf } from "../questions";
 import { indexAgain } from "../search";
 import { type AgentAddress, agentMailFor } from "./addresses";
 import { cutWork } from "./cut";
@@ -226,7 +227,7 @@ export async function setAgentEmailSpam(
 ): Promise<AgentEmailConversation> {
   const { orgId, agentId, threadId } = at;
   await emailAgent(deps.db, actorId, orgId, agentId);
-  const { moved, canceled } = await deps.db.transaction(async (tx) => {
+  const { moved, canceled, questions } = await deps.db.transaction(async (tx) => {
     await lockAgentMail(tx, at);
     const roomId = await roomOf(tx, at);
     const its = and(eq(agentMailItems.threadId, threadId), eq(agentMailItems.direction, "in")) as SQL;
@@ -243,9 +244,10 @@ export async function setAgentEmailSpam(
       });
     // Once its runs are marked: one that waits for a person goes on, and ends there.
     const off = work.length > 0 ? await cancelAgentApprovals(tx, orgId, { runIds: work }, actorId) : [];
-    return { moved: n, canceled: off };
+    return { moved: n, canceled: off, questions: await cancelQuestionsOf(tx, orgId, work) };
   });
   for (const row of canceled) await publishApproval(deps, row, "approval.decided").catch(() => {});
+  await announceCanceled(deps, questions);
   if (moved > 0) await publishListChanged(deps.pubsub, orgId, "email");
   return readAgentEmailThread(deps.db, actorId, orgId, agentId, threadId);
 }

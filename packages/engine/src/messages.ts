@@ -1335,6 +1335,12 @@ export async function insertMessageWithRuns(
           and exists (select 1 from ${agents} qa where qa.id = oq.agent_id and ${audienceSql("qa", sql`${userId}::text`, inChannel)})
           and oq.thread_id is not distinct from ${threadId}::uuid
           and (oq.requested_for_user_id is null or oq.requested_for_user_id = ${userId})
+          -- An email's comes unasked, amid whatever they talk about: a reply to its card or one of its options is the
+          -- answer, and nothing else they write.
+          and (oq.message_id = ${replyId}::uuid
+            or exists (select 1 from unnest(oq.choices) choice where lower(choice) = lower(btrim(${body})))
+            or not exists (select 1 from ${messages} em where em.org_id = oq.org_id and em.id = oq.message_id
+              and em.meta->>'emailLine' is not null))
           -- In a channel's main timeline many talk at once: who it is for or who asked the agent answers it,
           -- or whoever addresses it.
           and (${threadId}::uuid is not null or oq.requested_for_user_id = ${userId}

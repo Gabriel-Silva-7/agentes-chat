@@ -4957,6 +4957,13 @@ export const en = {
     /** The same with two or more. */
     asks_one: "{{name}} needs your approval on {{count}} email",
     asks_other: "{{name}} needs your approval on {{count}} emails",
+    /**
+     * The same line when the agent asked the person something about the only email, whose subject is a stranger's words
+     * and never the question, and with several, some of them asked.
+     */
+    asksAnswer: "{{name}} has a question about the email “{{subject}}”",
+    asksAny_one: "{{name}} needs you on {{count}} email",
+    asksAny_other: "{{name}} needs you on {{count}} emails",
     /** A row in Sent: who the email went to. {{name}}: a name or an address. */
     sentTo: "To: {{name}}",
     /** A search with nothing in the open folder. */
@@ -4998,8 +5005,9 @@ export const en = {
     askAnswer: "Ask {{name}} to answer",
     answerDraft: "Answer the email from {{address}} ({{date}}).",
     waits: "{{name}} needs your approval to go on",
-    /** The same to who may not decide it. */
-    waitsOther: "{{name}} is waiting for an approval to go on.",
+    waitsAnswer: "{{name}} has a question for you",
+    /** The same to who may neither decide it nor answer. */
+    waitsOther: "{{name}} is waiting for someone else here.",
     /** The notification that the workspace's agents can't send, by why. */
     pausedNotice: {
       bounce: "Agents can't send email for now: too many of their emails came back",

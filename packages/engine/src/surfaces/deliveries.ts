@@ -1113,7 +1113,7 @@ async function contentOf(
       ? serverText(locale, "chat.body.calendar_proposal", { title: proposal.title })
       : null;
   // Imported on use, as `views.ts` below: it reads the calendar and the blocks, which import far more.
-  const { askedOnce, surfaceQuestionOf } = await import("./questions");
+  const { askedOnce, surfaceQuestionOf, withEmailLine } = await import("./questions");
   // Imported on use: `views.ts` imports this file, and the screens and tasks it reads import far more.
   const views = await import("./views");
   // The card's own body says "a plan and an AI connected" in English: here it says what the person can do about it.
@@ -1147,7 +1147,7 @@ async function contentOf(
       : surfaceNoAiText(locale, meta.noAi);
   const said = planHold
     ? serverText(locale, mayPay ? "chat.body.surfacePlanHold" : "chat.body.surfacePlanHoldAsk", org)
-    : (noAiLine ?? (await withMentionNames(db, orgId, approval?.text ?? proposed ?? charts.text)));
+    : (noAiLine ?? (await withMentionNames(db, orgId, approval?.text ?? proposed ?? withEmailLine(meta, charts.text))));
   const question = await surfaceQuestionOf({ db, artifacts: artifactDeps }, orgId, m, link.userId, locale);
   // A document's card opens the document itself, not the conversation it was posted in.
   // ponytail: the first document only; a reply with several, or one beside a question's card, links the rest in the app.

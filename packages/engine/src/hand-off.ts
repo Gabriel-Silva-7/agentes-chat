@@ -608,6 +608,12 @@ export const saysNeedsNothing = (text: string) => !/[?？]/.test(text) && SAYS_N
 /** What `askVerdict` adds when the message mentions agents, who read it and answer by themselves. */
 const AGENTS_MENTIONED =
   "`agents`: the other AI agents the message with `question` mentions, each with the words around its mention; each one reads that message and answers it.";
+/**
+ * What a stranger's email's run could find itself: it looks inside the workspace only on a person's yes, one read at a
+ * time, so asking them for the fact costs them no more.
+ */
+const FINDABLE_BY_STRANGER =
+  "A public fact the agent could find itself on the web with `means` and hasn't really looked for in `tried`: a product's or a service's docs, a public address, what a common term means. Never something of the team's own (its hours, prices, dates, stock, plans, decisions, files, messages): the agent can't look inside the workspace here, so only a person can say.";
 const FOR_AN_AGENT =
   "The question is put to an agent in `agents`: the message hands that agent work, a review or a decision, or talks to it, and `question` goes on with that, so the agent answers it and no person has to. Not when the message only names the agent in passing (what it did, said or will do) and the question is for the person who asked, nor when only a person can give the answer (a payment, a sign-in, their own approval or choice).";
 
@@ -630,6 +636,8 @@ export async function askVerdict(
     reply?: string;
     /** Earlier messages where it asks, oldest first (`recentForJudge`). */
     recent?: string[];
+    /** Asked in work a stranger's email started, which reads nothing of the workspace's without a person's yes. */
+    stranger?: boolean;
     /** The agents its message mentions, who read it (`mentionedHere`): only then may the question be for one of them. */
     agents?: string[];
   },
@@ -658,8 +666,9 @@ export async function askVerdict(
           (toAgents ? `${AGENTS_MENTIONED} ` : "") +
           "What does the question ask for?",
         criteria: {
-          findable:
-            "Information the agent could find itself with `means` and hasn't really looked for in `tried`: an API's address or endpoints, a product's or a service's docs, what a name or a term the person used refers to (search the workspace and the web first), a public fact, something written in the workspace's messages or files.",
+          findable: input.stranger
+            ? FINDABLE_BY_STRANGER
+            : "Information the agent could find itself with `means` and hasn't really looked for in `tried`: an API's address or endpoints, a product's or a service's docs, what a name or a term the person used refers to (search the workspace and the web first), a public fact, something written in the workspace's messages or files.",
           secret: "A secret typed into the chat: a password, an API key, a token, a code, a private key.",
           person:
             "Something only a person can give that the agent needs to go on: a decision, a preference or a priority, an approval, a payment, an access or a sign-in, a test only they can run; or a request so ambiguous that what they meant can't be found anywhere; or `tried` already shows it searched where the answer would be.",
@@ -705,7 +714,7 @@ const RECENT_QUESTIONS = 5;
  * What the run reads when a question is the same as, or nearly the same as, one it already asked (a withdrawn one may
  * come back): what came of the first, instead of a second card. Null: not asked yet.
  */
-export async function repeatedAsk(db: Executor, run: { id: string; orgId: string }, text: string) {
+export async function repeatedAsk(db: Executor, run: { id: string; orgId: string }, text: string, byEmail = false) {
   const asked = await db
     .select()
     .from(schema.agentQuestions)
@@ -722,8 +731,11 @@ export async function repeatedAsk(db: Executor, run: { id: string; orgId: string
   if (!same) return null;
   if (same.status === "open") return "Not asked: you already asked this and it is still open. Wait for the answer.";
   // Loaded here, as `questions.ts` loads this file.
-  const { questionResult } = await import("./questions");
-  return `Not asked: you already asked this in this run. ${questionResult(same).content}`;
+  const { mailQuestionResult, questionResult } = await import("./questions");
+  const said = byEmail ? mailQuestionResult(same) : questionResult(same);
+  // This step is marked as holding nothing from inside: the answer comes in its own, which isn't.
+  if (byEmail && same.status === "answered") return ANSWER_COMES;
+  return `Not asked: you already asked this in this run. ${said.content}`;
 }
 
 /**
@@ -750,6 +762,21 @@ async function turnNarration(ctx: ToolContext) {
 /** What the run reads when it asked a person for a secret in a chat question. */
 const SECRET_IN_CHAT = "Not asked: a secret typed in the chat stays in the conversation in plain text.";
 
+/** The same three for an email's run, whose text no person reads and which has no other way to ask for them. */
+const MAIL_HELD = {
+  secret:
+    "Not asked: nobody here gives a password, a key or a code to answer an email, whoever asks for it. Answer the email without it.",
+  unposted:
+    "Not asked: they can't see what you ask them to approve, as nobody reads what you write here. An answer to the email: call mail_own_reply. Anything else: call request_approval with the whole of it.",
+  none: "Not asked: this asks for nothing you need to answer the email. Go on without it, or end your turn if the email needs no answer.",
+} as const;
+/** An email's run that asks again what a person already answered. */
+const ANSWER_COMES =
+  "Not asked: you already asked this in this run, and a person answered. If you don't have the answer yet, end your turn: it comes then.";
+/** For a stranger's: the general words name teammates and tools, which its answer could carry out. */
+const SEARCH_FIRST =
+  "Not asked yet: this is public, and you haven't looked. Search the web for it, and ask only if it isn't there.";
+
 /**
  * An `ask_user` question goes through the same resourcefulness check as giving up (ADR 0109 addendum): a question for
  * something the run could find with its means is held once (the tool answers with its means and what it tried, and
@@ -758,11 +785,17 @@ const SECRET_IN_CHAT = "Not asked: a secret typed in the chat stays in the conve
  * nothing the run needs (a status note, an optional offer) is refused every time, so the run never waits on it (on a
  * judge error it is asked, unless it says so itself). One that asks to approve or review a plan, a text or a file nobody
  * here can see is held once (`UNPOSTED_ASK`). One it already asked is refused before any of this. Null: ask it.
+ * `email`: who wrote the email behind the run, held for the same things in words that fit it (`MAIL_HELD`).
  */
-export async function holdAsk(deps: ResourcefulDeps, ctx: ToolContext, question: string): Promise<string | null> {
-  const repeated = await repeatedAsk(ctx.db, { id: ctx.runId, orgId: ctx.orgId }, question);
+export async function holdAsk(
+  deps: ResourcefulDeps,
+  ctx: ToolContext,
+  question: string,
+  email?: "stranger" | "member",
+): Promise<string | null> {
+  const repeated = await repeatedAsk(ctx.db, { id: ctx.runId, orgId: ctx.orgId }, question, email !== undefined);
   if (repeated) return repeated;
-  if (!deps.judge) return saysNeedsNothing(question) ? ASKS_NOTHING : null;
+  if (!deps.judge) return saysNeedsNothing(question) ? (email ? MAIL_HELD.none : ASKS_NOTHING) : null;
   const { findableNudge } = await import("./continuation");
   const [run] = await ctx.db
     .select()
@@ -785,6 +818,7 @@ export async function holdAsk(deps: ResourcefulDeps, ctx: ToolContext, question:
     tried,
     reply,
     recent,
+    stranger: email === "stranger",
   }).catch((): AskVerdict => (NAMES_SECRET.test(question) ? "secret" : saysNeedsNothing(question) ? "none" : "person"));
   if (
     verdict === "person" ||
@@ -796,7 +830,8 @@ export async function holdAsk(deps: ResourcefulDeps, ctx: ToolContext, question:
     continuation: { outcome: "continue", rule: verdict, held: "ask_user", count: held.length + 1 },
     ...(verdict === "findable" ? { nudged: "untried" } : {}),
   });
-  if (verdict === "findable") return findableNudge(means, tried);
+  if (verdict === "findable") return email === "stranger" ? SEARCH_FIRST : findableNudge(means, tried);
+  if (email && verdict !== "agent") return MAIL_HELD[verdict];
   if (verdict === "none") return ASKS_NOTHING;
   if (verdict === "unposted") return UNPOSTED_ASK;
   return names.has(REQUEST_SECRET_TOOL)

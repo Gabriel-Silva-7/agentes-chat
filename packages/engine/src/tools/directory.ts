@@ -573,6 +573,7 @@ const EMAIL_RUN_TOOLS: ReadonlySet<string> = new Set([
   "mail_own_read",
   "mail_own_attachment",
   "request_approval",
+  "ask_user",
   "follow_up",
   "web_search",
   "web_fetch",

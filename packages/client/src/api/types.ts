@@ -11318,7 +11318,7 @@ export interface AgentEmailThread {
   lastIsOurs: boolean;
   files: number;
   /**
-   * `waiting`: something in it waits for a person's approval. `held`: an email in it was set aside unread, as spam or
+   * `waiting`: something in it waits for a person's approval or answer. `held`: an email in it was set aside unread, as spam or
    * unsafe. `failed`: the agent's last email didn't arrive. `not_answered`: the last one that came in got no answer.
    */
   state: "waiting" | "held" | "not_answered" | "failed" | null;
@@ -11338,12 +11338,30 @@ export interface AgentEmailThread {
   unread?: boolean;
 }
 
+/** A question of the agent's about an email, and where its card is. */
+export interface AgentEmailQuestion {
+  id: string;
+  channelId: string;
+  messageId: string;
+}
+
 export interface AgentEmailPage {
   threads: AgentEmailThread[];
   /** Of all its conversations, whatever the filter. `unread`: in the inbox, by me. `all`: in any folder. */
   counts: { waiting: number; held: number; unread?: number; all?: number };
   /** What waits for my decision: in how many conversations, and the one that has waited longest, by its request. */
   asks?: { count: number; approvalId: string; subject: string } | null;
+  /**
+   * The same with what waits for my answer (`questions`: some of it does): the one that has waited longest is a request
+   * or a question. Older servers send only `asks`.
+   */
+  waits?: {
+    count: number;
+    questions: boolean;
+    subject: string;
+    approvalId?: string;
+    question?: AgentEmailQuestion;
+  } | null;
   /** How far this answer goes, to mark as read what was shown and nothing that came since. */
   asOf?: string;
   nextCursor: string | null;
@@ -11381,8 +11399,9 @@ export interface AgentEmailItem {
 /** The oldest email first. */
 export interface AgentEmailConversation
   extends Pick<AgentEmailThread, "id" | "subject" | "state" | "reason" | "mine" | "unread"> {
-  /** Only while `mine`: the request to decide. */
+  /** Only while `mine`: the request to decide, or the question to answer. */
   approvalId?: string;
+  question?: AgentEmailQuestion;
   items: AgentEmailItem[];
   /** It has earlier emails than these. */
   more: boolean;

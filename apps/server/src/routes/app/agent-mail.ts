@@ -67,11 +67,11 @@ const Thread = z
     files: z.number().int(),
     state: z.enum(["waiting", "held", "not_answered", "failed"]).nullable().openapi({
       description:
-        "`waiting`: something in it waits for a person's approval. `held`: an email in it was set aside unread, as spam or unsafe. `failed`: the agent's last email didn't arrive, which in `sent` is said before the others. `not_answered`: the last one that came in got no answer.",
+        "`waiting`: something in it waits for a person's approval or answer. `held`: an email in it was set aside unread, as spam or unsafe. `failed`: the agent's last email didn't arrive, which in `sent` is said before the others. `not_answered`: the last one that came in got no answer.",
     }),
     reason: z.string().nullable().openapi({ description: "Why, as a code; null while waiting." }),
     mine: z.boolean().optional().openapi({
-      description: "Only while `waiting`: whether the person asking may decide what waits in it.",
+      description: "Only while `waiting`: whether what waits in it is for the person asking to decide or answer.",
     }),
   })
   .openapi("AgentEmailThread");
@@ -117,11 +117,16 @@ const Item = z
   })
   .openapi("AgentEmailItem");
 
+const QuestionAt = z
+  .object({ id: z.uuid(), channelId: z.uuid(), messageId: z.uuid() })
+  .openapi({ description: "A question of the agent's, and where its card waits for an answer." });
+
 const Conversation = Thread.pick({ id: true, subject: true, state: true, reason: true, mine: true, unread: true })
   .extend({
     approvalId: z.uuid().optional().openapi({
       description: "Only while `mine`: the request that has waited longest.",
     }),
+    question: QuestionAt.optional(),
     asOf: AsOf,
     items: z.array(Item),
     more: z.boolean().openapi({ description: "It has earlier emails than these." }),
@@ -212,6 +217,19 @@ export function agentMailRoutes(deps: AppDeps) {
               description:
                 "What waits for the decision of the person asking: in how many conversations, and the request that has waited longest with its conversation's subject.",
             }),
+            waits: z
+              .object({
+                count: z.number().int(),
+                questions: z.boolean().openapi({ description: "Some of it is a question of the agent's." }),
+                subject: z.string(),
+                approvalId: z.uuid().optional(),
+                question: QuestionAt.optional(),
+              })
+              .nullable()
+              .openapi({
+                description:
+                  "`asks` with the agent's questions to the person asking: one of `approvalId` and `question`, whichever has waited longest.",
+              }),
             asOf: AsOf,
             nextCursor: z.string().nullable(),
             notice: z.enum(["plan", "workspace_paused"]).nullable().openapi({

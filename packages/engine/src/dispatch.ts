@@ -337,13 +337,14 @@ export async function startOrJoinRun(
 
 /**
  * Who wrote a message, for a question put to one person (`holdsMessages`): another agent's message doesn't answer it
- * either, except in the agents' own DMs, where what it asks waits its turn (null).
+ * either, except in the agents' own DMs, where what it asks waits its turn (null), nor does an email in its room.
  */
 export async function writerFor(
   db: Executor,
-  message: Pick<Message, "orgId" | "channelId" | "authorUserId" | "authorAgentId">,
+  message: Pick<Trigger, "orgId" | "channelId" | "authorUserId" | "authorAgentId" | "meta">,
   agentId: string,
 ): Promise<string | null> {
+  if (!message.authorUserId && !message.authorAgentId && message.meta?.mail) return "email";
   if (message.authorUserId || !message.authorAgentId || message.authorAgentId === agentId) return message.authorUserId;
   return (await inAgentOnlyDm({ db, orgId: message.orgId, channelId: message.channelId }))
     ? null

@@ -33,6 +33,7 @@ afterEach(async () => {
 
 /** All a stranger's run is offered up front. */
 const UP_FRONT = [
+  "ask_user",
   "expand",
   "find_tools",
   "follow_up",
@@ -111,7 +112,7 @@ test("a stranger's email: a short list of tools and the rules that hold there, t
   for (const gone of NOT_IN_EMAIL_RUNS) expect(sent).not.toContain(gone);
   const sizes = [toolsSize(first.tools), systemText(first.system).length] as const;
   console.log(`a stranger's email: ${sizes[0]} characters of tools, ${sizes[1]} of prompt`);
-  expect(sizes[0]).toBeLessThan(11_500);
+  expect(sizes[0]).toBeLessThan(12_500);
   expect(sizes[1]).toBeLessThan(17_000);
 });
 

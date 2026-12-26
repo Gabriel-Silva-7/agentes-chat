@@ -6,6 +6,7 @@ import {
   useAgentEmailSettings,
 } from "@agenteschat/client";
 import {
+  asksLine,
   EMAIL_FILTER,
   EMAIL_FOLDERS,
   EMAIL_SEARCH_MAX,
@@ -199,7 +200,8 @@ export function EmailTab({
         {health.title}
       </EmailNote>
     ) : null;
-  const asks = folder === "inbox" && !search ? first?.asks : null;
+  const asks =
+    folder === "inbox" && !search && first ? asksLine(t, first, agent.name, (s) => quotedSubject(s, t)) : null;
 
   const menu = (thread: AgentEmailThread): MenuEntry[] =>
     // A server that says no `asOf` is older than all of it.
@@ -314,13 +316,7 @@ export function EmailTab({
       {(note || asks) && (
         <div className="agp-mail__notes">
           {note}
-          {asks && (
-            <AsksLine approvalId={asks.approvalId}>
-              {asks.count === 1
-                ? t("agentEmail.asksOne", { ...g, subject: quotedSubject(asks.subject, t) })
-                : t("agentEmail.asks", { ...g, count: asks.count })}
-            </AsksLine>
-          )}
+          {asks && <AsksLine ask={asks.ask}>{asks.text}</AsksLine>}
         </div>
       )}
       <Refreshing busy={list.isPlaceholderData} label={t("common.loading")}>

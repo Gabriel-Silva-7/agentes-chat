@@ -436,7 +436,7 @@ import { assertPersonUnderLimit } from "./person-usage";
 import { placesNote } from "./places";
 import { welcomeSent } from "./product-events";
 import { computerTurnParts, createProfiler, type Span, type StageTiming, spanUnionMs } from "./profile";
-import { ASK_USER_TOOL, QUESTION_MAX_CHARS, questionResult } from "./questions";
+import { ASK_USER_TOOL, mailQuestionResult, QUESTION_MAX_CHARS, questionResult } from "./questions";
 import {
   ANSWER_NUDGE,
   endsWithSentinel,
@@ -4454,6 +4454,8 @@ async function executeRunInner(
         });
       } else if (!result && call.questionId) {
         const [question] = await db.select().from(agentQuestions).where(eq(agentQuestions.id, call.questionId));
+        /** An email's question that ended with no words of a person's. */
+        let unanswered = false;
         if (question?.status === "answered" || question?.status === "dismissed") {
           byPerson = true;
           if (question.answeredByUserId)
@@ -4481,17 +4483,22 @@ async function executeRunInner(
           if (!result.isError && pending.posted)
             absorbToolData(transcript, { mediaSent: true, saidNow: pending.posted });
           delete call.codingLaunch;
+        } else if (question?.status === "canceled" && mootText) {
+          result = { isError: false, content: mootText };
+        } else if (mailFed(await authority())) {
+          const { content, answered } = mailQuestionResult(question);
+          result = { isError: false, content };
+          unanswered = !answered;
         } else {
-          result =
-            question?.status === "canceled" && mootText
-              ? { isError: false, content: mootText }
-              : { isError: false, ...questionResult(question, call.name) };
+          result = { isError: false, ...questionResult(question, call.name) };
         }
         await addRunStep(db, run, "tool_result", {
           toolUseId: call.toolUseId,
           name: call.name,
           isError: result.isError,
           content: cutText(result.content, 4000),
+          // An answer is from inside: without this mark, what a stranger's run sends next waits (`holdsInside`).
+          ...(stranger && unanswered ? { nothingInside: true } : {}),
           data: { questionId: call.questionId },
         });
       } else if (!result && call.approvalId) {

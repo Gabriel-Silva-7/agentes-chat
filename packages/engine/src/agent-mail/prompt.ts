@@ -63,15 +63,14 @@ const whatItIs = (mail: MailMessage): string =>
 
 /**
  * What to do without an answer: left to itself, a model tells an outsider that it passed their question on, or sends
- * them to the team they wrote to, and nobody here ever hears of it. A member is somebody here. A decision brings back
- * no words the answer may use (`FOR_YOU_ALONE`), so the most it can say then is that a person has seen the question.
+ * them to the team they wrote to, and nobody here ever hears of it. A member is somebody here.
  */
 const withoutAnswer = (member: boolean) =>
-  `If a person must decide something${
+  `If only a person here would know what they ask (opening hours, a price, where an order is), call ask_user, and say in the question who asks and what they want to know: a person answers in words and you go on. If a person must say yes or no to something, call request_approval: their decision tells you no facts.${
     member
-      ? ", call request_approval."
-      : ", or only a person here would know what they ask (opening hours, a price, where an order is), call request_approval first, with who asks and what: no one here hears of this email unless you ask with a tool. Their decision tells you no facts: never make one up. If you still don't have what they asked for after it, say so, and that a person here has seen the question. Don't send them to contact the team or a website you weren't given: to them, you are who they wrote to."
-  } Never write that you told, asked or passed it on to anyone, that someone will answer, or that you will check or write again, unless you did it here with a tool (a request you made, a follow_up you set).`;
+      ? ""
+      : " Don't answer that you can't help, or send them to look elsewhere, before you asked: to them, you are who they wrote to. No one here hears of this email unless you ask with a tool. What you still don't have after that, say you don't have, and never make it up."
+  } Never write that someone will answer unless a person here told you so, nor that you told, asked or passed it on to anyone, or will check or write again, unless you did it here with a tool (a question or a request you made, a follow_up you set).`;
 
 /** "Where you are" in an email's room. `latest`: the newest email the run reads there. */
 export const mailPlace = (latest: MailMessage | null): string =>

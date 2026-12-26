@@ -4289,6 +4289,9 @@
     "asksOne": "{{name}} braucht deine Freigabe: {{subject}}",
     "asks_one": "{{name}} braucht deine Freigabe zu {{count}} E-Mail",
     "asks_other": "{{name}} braucht deine Freigabe zu {{count}} E-Mails",
+    "asksAnswer": "{{name}} hat eine Frage zur E-Mail „{{subject}}“",
+    "asksAny_one": "{{name}} braucht dich bei {{count}} E-Mail",
+    "asksAny_other": "{{name}} braucht dich bei {{count}} E-Mails",
     "sentTo": "An: {{name}}",
     "notFound": {
       "inbox": "Nichts im Posteingang zu „{{q}}“",
@@ -4325,7 +4328,8 @@
     "askAnswer": "{{name}} um eine Antwort bitten",
     "answerDraft": "Beantworte die E-Mail von {{address}} ({{date}}).",
     "waits": "{{name}} braucht deine Freigabe, um weiterzumachen",
-    "waitsOther": "{{name}} wartet auf eine Freigabe, um weiterzumachen.",
+    "waitsAnswer": "{{name}} hat eine Frage an dich",
+    "waitsOther": "{{name}} wartet auf eine andere Person hier.",
     "pausedNotice": {
       "bounce": "Agenten können vorerst keine E-Mails senden: Zu viele ihrer E-Mails kamen zurück",
       "complaint": "Agenten können vorerst keine E-Mails senden: Empfänger haben sie als Spam markiert"

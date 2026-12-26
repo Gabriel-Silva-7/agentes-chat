@@ -567,12 +567,19 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
   // Asked in a thread: the people it waits on follow it, so it counts and shows on their Threads.
   if (q.threadId) await followThread(deps.db, q.orgId, q.channelId, q.threadId, to);
   const [channel] = await deps.db
-    .select({ kind: channels.kind, name: channels.name })
+    .select({
+      kind: channels.kind,
+      name: channels.name,
+      email: sql<string | null>`(select ${messages.meta}->>'emailLine' from ${messages}
+        where ${messages.orgId} = ${q.orgId}::uuid and ${messages.id} = ${q.messageId}::uuid)`,
+    })
     .from(channels)
     .where(eq(channels.id, q.channelId));
   // Asked in a confidential thread (ADR 0190): what the agent typed stays on its card there.
   const sealed = await sealedPlace(deps, q.orgId, q.threadId ?? q.messageId, q.runId);
-  const latest = sealed ? { text: "" } : { text: notificationSnippet(q.text), suggestions: q.choices ?? undefined };
+  // Asked for an email: whose it is comes first, wherever the question is read or answered from.
+  const text = channel?.email ? `${cutMarked(channel.email, EMAIL_LINE_LENGTH)} ${q.text}` : q.text;
+  const latest = sealed ? { text: "" } : { text: notificationSnippet(text), suggestions: q.choices ?? undefined };
   const context = sealed ? "" : await questionContext(deps, q);
   // The message before it only for who reads its channel: an owner it falls back to may not.
   const readers = new Set<string>();
@@ -601,6 +608,9 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
   const others = to.filter((u) => !readers.has(u));
   if (others.length > 0) await send(others, false);
 }
+
+/** How much of the line about the email behind a question goes before it: a push shows 180 characters of both. */
+const EMAIL_LINE_LENGTH = 90;
 
 /** How much of the message before a question its inbox entry carries, line breaks kept. */
 const QUESTION_CONTEXT_LENGTH = 1500;

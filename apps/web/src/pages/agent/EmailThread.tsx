@@ -7,22 +7,27 @@ import {
   useAgentEmailThread,
 } from "@agenteschat/client";
 import {
+  type EmailAsk,
   type EmailFolder,
   type EmailNames,
+  emailAsk,
   emailFolderOf,
   emailLine,
   emailWho,
   firstShown,
   heldLine,
   unansweredLine,
+  waitsLine,
 } from "@agenteschat/client/lib/agent-email";
 import { formatBytes } from "@agenteschat/client/lib/files";
 import { clockAt, formatShortDate, formatTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { messagePath } from "@agenteschat/client/lib/message-links";
 import { isEmail, savedFileName, sentText, sentLine as sentWords, visibleText } from "@agenteschat/client/lib/text";
 import { Avatar, Button, Card, CardHeader, Icon, type IconName, MoreMenu } from "@agenteschat/ui";
 import { type ReactNode, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AppLink } from "@/chat/AppLink";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AskAgentButton } from "@/components/AskAgentButton";
 import { saveBlob } from "@/components/artifacts/fileSaver";
@@ -74,14 +79,33 @@ export function useMoveToSpam() {
     );
 }
 
-/** What waits for the person's decision, in one line that opens that very request over the page. */
-export const AsksLine = ({ approvalId, children }: { approvalId: string; children: ReactNode }) => (
-  <DetailsLink item={{ kind: "approval", id: approvalId }} className="agp-mail__asks ac-iconline">
-    <Icon name="waiting" size={16} className="agp-mail__waits" />
-    <span>{children}</span>
-    <Icon name="chevronRight" size={16} className="agp-mail__go" />
-  </DetailsLink>
-);
+/**
+ * What waits for the person, in one line: a request opens over the page, a question at its card in their own
+ * conversation with the agent.
+ */
+export function AsksLine({ ask, children }: { ask: EmailAsk; children: ReactNode }) {
+  const { org } = useOrg();
+  const className = "agp-mail__asks ac-iconline";
+  const line = (
+    <>
+      <Icon name="waiting" size={16} className="agp-mail__waits" />
+      <span>{children}</span>
+      <Icon name="chevronRight" size={16} className="agp-mail__go" />
+    </>
+  );
+  if (!("question" in ask))
+    return (
+      <DetailsLink item={{ kind: "approval", id: ask.approvalId }} className={className}>
+        {line}
+      </DetailsLink>
+    );
+  const { channelId, messageId } = ask.question;
+  return (
+    <AppLink path={messagePath(org.id, { id: messageId, channelId, threadId: null })} className={className}>
+      {line}
+    </AppLink>
+  );
+}
 
 /**
  * One conversation, the oldest email first. Opened, it is read. Every name, subject and text in it was typed by a
@@ -135,6 +159,7 @@ export function EmailThread({
   const now = thread.data ?? row;
   const subject = sentWords(now?.subject ?? "") || t("approval.email.noSubject");
   const items = thread.data?.items ?? [];
+  const ask = thread.data?.mine ? emailAsk(thread.data) : null;
   const from = folder ?? emailFolderOf(items);
   const goBack = () => onBack(from);
   useEscClose(goBack);
@@ -211,12 +236,14 @@ export function EmailThread({
             }
           />
           {now?.state === "waiting" &&
-            (thread.data?.mine && thread.data.approvalId ? (
+            (ask ? (
               <div className="agp-mail__notes">
-                <AsksLine approvalId={thread.data.approvalId}>{t("agentEmail.waits", g)}</AsksLine>
+                <AsksLine ask={ask}>{waitsLine(t, ask, agent.name)}</AsksLine>
               </div>
             ) : (
-              <FactLine icon="waiting">{t(now.mine ? "agentEmail.waits" : "agentEmail.waitsOther", g)}</FactLine>
+              <FactLine icon="waiting">
+                {now.mine ? t("agentEmail.waitingYou") : t("agentEmail.waitsOther", g)}
+              </FactLine>
             ))}
           {thread.isPending ? (
             <LoadingList count={2} />

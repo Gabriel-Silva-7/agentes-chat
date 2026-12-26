@@ -4121,6 +4121,8 @@
     "unread": "Belum dibaca",
     "asksOne": "{{name}} butuh persetujuanmu: {{subject}}",
     "asks_other": "{{name}} butuh persetujuanmu untuk {{count}} email",
+    "asksAnswer": "{{name}} punya pertanyaan tentang email “{{subject}}”",
+    "asksAny_other": "{{name}} membutuhkanmu untuk {{count}} email",
     "sentTo": "Kepada: {{name}}",
     "notFound": {
       "inbox": "Tidak ada di email masuk untuk “{{q}}”",
@@ -4157,7 +4159,8 @@
     "askAnswer": "Minta {{name}} menjawab",
     "answerDraft": "Jawab email dari {{address}} ({{date}}).",
     "waits": "{{name}} butuh persetujuanmu untuk melanjutkan",
-    "waitsOther": "{{name}} menunggu persetujuan untuk melanjutkan.",
+    "waitsAnswer": "{{name}} punya pertanyaan untukmu",
+    "waitsOther": "{{name}} menunggu orang lain di sini.",
     "pausedNotice": {
       "bounce": "Agen belum bisa mengirim email untuk saat ini: terlalu banyak email mereka yang kembali",
       "complaint": "Agen belum bisa mengirim email untuk saat ini: ada penerima yang menandainya sebagai spam"

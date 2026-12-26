@@ -4106,6 +4106,8 @@
     "unread": "未读",
     "asksOne": "{{name}} 需要你的批准：{{subject}}",
     "asks_other": "{{name}} 有 {{count}} 封邮件需要你批准",
+    "asksAnswer": "{{name}} 想问你关于邮件“{{subject}}”的问题",
+    "asksAny_other": "{{name}} 有 {{count}} 封邮件需要你",
     "sentTo": "收件人：{{name}}",
     "notFound": {
       "inbox": "收件箱中没有“{{q}}”的结果",
@@ -4142,7 +4144,8 @@
     "askAnswer": "让 {{name}} 回复",
     "answerDraft": "请回复来自 {{address}} 的邮件（{{date}}）。",
     "waits": "{{name}} 需要你的批准才能继续",
-    "waitsOther": "{{name}} 正在等待批准才能继续。",
+    "waitsAnswer": "{{name}} 有问题想问你",
+    "waitsOther": "{{name}} 正在等待这里的其他人。",
     "pausedNotice": {
       "bounce": "智能体暂时无法发送邮件：退回的邮件太多",
       "complaint": "智能体暂时无法发送邮件：有收件人把邮件标为垃圾邮件"

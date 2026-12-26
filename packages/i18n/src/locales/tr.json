@@ -4265,6 +4265,9 @@
     "asksOne": "{{name}} onayınızı bekliyor: {{subject}}",
     "asks_one": "{{name}} {{count}} e-posta için onayınızı bekliyor",
     "asks_other": "{{name}} {{count}} e-posta için onayınızı bekliyor",
+    "asksAnswer": "{{name}} “{{subject}}” e-postası hakkında bir soru soruyor",
+    "asksAny_one": "{{name}} {{count}} e-posta için sizi bekliyor",
+    "asksAny_other": "{{name}} {{count}} e-posta için sizi bekliyor",
     "sentTo": "Alıcı: {{name}}",
     "notFound": {
       "inbox": "Gelenlerde “{{q}}” için sonuç yok",
@@ -4301,7 +4304,8 @@
     "askAnswer": "{{name}} ajanından yanıt iste",
     "answerDraft": "{{address}} adresinden gelen e-postayı yanıtla ({{date}}).",
     "waits": "{{name}} devam etmek için onayınızı bekliyor",
-    "waitsOther": "{{name}} devam etmek için onay bekliyor.",
+    "waitsAnswer": "{{name}} size bir soru soruyor",
+    "waitsOther": "{{name}} buradan başka birini bekliyor.",
     "pausedNotice": {
       "bounce": "Ajanlar şimdilik e-posta gönderemiyor: çok fazla e-postaları geri döndü",
       "complaint": "Ajanlar şimdilik e-posta gönderemiyor: alıcılar e-postalarını spam olarak işaretledi"

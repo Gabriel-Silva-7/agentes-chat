@@ -41,7 +41,7 @@ const { recordsMessage } = await import("../../src/features/agents/agent-email")
 const { useNoticeTitle } = await import("../../src/features/activity/noticeTitle");
 const { noticeIcon, subtitleOf } = await import("../../src/features/activity/logic");
 const { currentComposerRequest } = await import("../../src/features/chat/composer-request");
-const { notificationHref } = await import("../../src/features/links/logic");
+const { chatHref, notificationHref } = await import("../../src/features/links/logic");
 
 type Mail = NonNullable<ReturnType<typeof fakeAgentEmailOf.get>>;
 const ADDRESS = "ada@acme.agents.example.com";
@@ -249,6 +249,26 @@ describe("its email", () => {
     expect(phone.opened.at(-1)).toBe("/approval/ap-1");
     await press(/^Spam/);
     expect(words()).not.toContain("needs your approval");
+  });
+
+  test("a question for me is said as one, and opens where it is answered", async () => {
+    const question = { id: "q-1", channelId: "dm-ada", messageId: "m-ask" };
+    await open((mail) => {
+      mail.question = question;
+      mail.threads.set(ADA_ID, [thread({ state: "waiting", mine: true })]);
+    });
+    await press("Ada has a question about the email “\u2068Quote for 40 desk chairs\u2069”");
+    expect(phone.opened.at(-1)).toBe(chatHref("dm-ada", null, "m-ask"));
+    await show(<AgentEmailThreadScreen id={ADA_ID} thread="th-1" folder="inbox" />, {
+      server: withMail((mail) => {
+        mail.question = question;
+        mail.threads.set(ADA_ID, [thread({ state: "waiting", mine: true })]);
+        mail.conversations.set("th-1", { id: "th-1", subject: "Quote", items: [item()], more: false });
+      }),
+    });
+    phone.opened.length = 0;
+    await press("Ada has a question for you");
+    expect(phone.opened).toEqual([chatHref("dm-ada", null, "m-ask")]);
   });
 
   test("empty, and each folder and search with nothing", async () => {
@@ -688,8 +708,8 @@ describe("a conversation", () => {
         }),
       });
     await inList({ state: "waiting" });
-    expect(words()).toContain("Ada is waiting for an approval to go on.");
-    expect(pressable(/approval/)).toBeNull();
+    expect(words()).toContain("Ada is waiting for someone else here.");
+    expect(pressable(/needs your approval/)).toBeNull();
     await inList({ state: "waiting", mine: true });
     await press("Ada needs your approval to go on");
     expect(phone.opened.at(-1)).toBe("/approval/ap-1");

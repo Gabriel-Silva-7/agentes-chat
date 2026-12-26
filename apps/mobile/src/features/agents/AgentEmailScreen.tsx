@@ -9,9 +9,11 @@ import {
   useSettled,
 } from "@agenteschat/client";
 import {
+  asksLine,
   EMAIL_FILTER,
   EMAIL_FOLDERS,
   EMAIL_SEARCH_MAX,
+  type EmailAsk,
   type EmailFolder,
   type EmailNames,
   emailHealthNotice,
@@ -56,6 +58,7 @@ import { controlRadius } from "@/ui/radius";
 import { SPACE, TOUCH } from "@/ui/rhythm";
 import { rowLines } from "@/ui/type-scale";
 import { openAgentAi } from "../ai/AgentAiScreen";
+import { chatHref } from "../links/logic";
 import { useFailed } from "../routines/hooks";
 import { chooseAction, Gap } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
@@ -146,13 +149,19 @@ export function NoAgentEmail({ rows }: { rows: number }) {
   return <EmptyState size="page" icon="mail" title={t("common.gone")} />;
 }
 
-/** What waits for the person's decision, in one line that opens that very request. */
-export function AsksLine({ approvalId, children }: { approvalId: string; children: string }) {
+/** What waits for the person, in one line that opens that very request, or the question where it is answered. */
+export function AsksLine({ ask, children }: { ask: EmailAsk; children: string }) {
   const c = useColors();
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={() => router.push(`/approval/${approvalId}`)}
+      onPress={() =>
+        router.push(
+          "question" in ask
+            ? chatHref(ask.question.channelId, null, ask.question.messageId)
+            : `/approval/${ask.approvalId}`,
+        )
+      }
       style={({ pressed }) => [styles.note, styles.asks, pressed ? styles.pressed : null]}
     >
       <LineIcon name="clock" variant="small" size={16} color={c.amberInk} />
@@ -255,7 +264,8 @@ export function AgentEmailScreen({ id, from = "inbox" }: { id: string; from?: Em
         {health.title}
       </EmailNote>
     ) : null;
-  const asks = folder === "inbox" && !search ? first?.asks : null;
+  const asks =
+    folder === "inbox" && !search && first ? asksLine(t, first, agent.name, (s) => quotedSubject(t, s)) : null;
 
   const menu = (thread: AgentEmailThread) =>
     chooseAction(
@@ -348,13 +358,7 @@ export function AgentEmailScreen({ id, from = "inbox" }: { id: string; from?: Em
         {note || asks ? (
           <EmailNotes>
             {note}
-            {asks ? (
-              <AsksLine approvalId={asks.approvalId}>
-                {asks.count === 1
-                  ? t("agentEmail.asksOne", { ...facts, subject: quotedSubject(t, asks.subject) })
-                  : t("agentEmail.asks", { ...facts, count: asks.count })}
-              </AsksLine>
-            ) : null}
+            {asks ? <AsksLine ask={asks.ask}>{asks.text}</AsksLine> : null}
           </EmailNotes>
         ) : null}
       </View>

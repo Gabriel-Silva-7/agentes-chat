@@ -4105,6 +4105,8 @@
     "unread": "未読",
     "asksOne": "{{name}}があなたの承認を待っています：{{subject}}",
     "asks_other": "{{count}}件のメールで{{name}}があなたの承認を待っています",
+    "asksAnswer": "メール「{{subject}}」について{{name}}から質問があります",
+    "asksAny_other": "{{count}}件のメールで{{name}}があなたを待っています",
     "sentTo": "宛先：{{name}}",
     "notFound": {
       "inbox": "受信に「{{q}}」は見つかりません",
@@ -4141,7 +4143,8 @@
     "askAnswer": "{{name}}に返信を頼む",
     "answerDraft": "{{address}}からのメール（{{date}}）に返信してください。",
     "waits": "続けるには、{{name}}にあなたの承認が必要です",
-    "waitsOther": "{{name}}は続けるための承認を待っています。",
+    "waitsAnswer": "{{name}}からあなたに質問があります",
+    "waitsOther": "{{name}}はここの別の人を待っています。",
     "pausedNotice": {
       "bounce": "今はエージェントがメールを送れません：戻ってきたメールが多すぎました",
       "complaint": "今はエージェントがメールを送れません：受信者が迷惑メールに指定しました"

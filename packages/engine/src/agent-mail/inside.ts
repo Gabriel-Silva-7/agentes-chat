@@ -4,7 +4,7 @@ import { NOTHING_INSIDE } from "../tools/run-policy";
 import { quotedUntrusted } from "../untrusted";
 import { teammatesAt } from "./ingest";
 
-const { agentMailItems, agentMailThreads, agentRunSteps, agentRuns, approvals, messages } = schema;
+const { agentMailItems, agentMailThreads, agentQuestions, agentRunSteps, agentRuns, approvals, messages } = schema;
 
 type RunMail = NonNullable<MailRoot["mail"]>;
 
@@ -40,6 +40,7 @@ export const MAY_SAY_INSIDE = sql`(${agentMailItems.approvalId} is not null or n
  * - the email behind it was a member's, whose run reads freely, until somebody outside came in;
  * - it was given a message that is neither, or a result landed in its room;
  * - a tool answered it and its step isn't marked `nothingInside`;
+ * - a person answered what it asked (`ask_user`): from then on, as a computer brain may still be in the turn it asked in;
  * - a person wrote a note with a decision, or an approved action began of which no step may tell;
  * - an email it would send was refused or expired, or an answer to one of its emails was refused in any run: the same
  *   answer in other words would pass by who said no;
@@ -73,6 +74,7 @@ export async function holdsInside(
           where (m.meta ? 'notice' or m.meta ? 'machineTask' or m.meta ? 'machineAccess') and not ${CLEAN_MESSAGE})
         or exists (select 1 from ${agentRunSteps} s where s.run_id = ${runId}::uuid and s.kind = 'tool_result'
           and s.data->>'nothingInside' is distinct from 'true')
+        or exists (select 1 from ${agentQuestions} q where q.run_id = ${runId}::uuid and q.status = 'answered')
         or exists (select 1 from ${approvals} a where a.run_id = ${runId}::uuid and a.status in ('approved', 'refused')
           and (coalesce(a.reason, '') <> ''
             or (a.status = 'approved' and a.executed_at is not null and not ${own(clean)})))
@@ -172,7 +174,8 @@ export async function earlierEmails(
       select * from (select e.at, e.subject, case
           when exists (select 1 from ${approvals} a join ${agentRuns} r on r.id = a.run_id
             where a.run_id = e.run_id and r.status in ('waiting_approval', 'waiting_input')
-              and (a.status = 'pending' or (a.status = 'approved' and a.result is null and a.run_at is null))) then 'waiting'
+              and (a.status = 'pending' or (a.status = 'approved' and a.result is null and a.run_at is null)))
+            or exists (select 1 from ${agentQuestions} q where q.run_id = e.run_id and q.status = 'open') then 'waiting'
           else (select a.status::text from ${approvals} a
             where a.org_id = ${orgId}::uuid and a.agent_id = e.agent_id and a.tool = 'mail_own_reply'
               and a.connection_id is null and lower(a.params->>'email_id') = e.id::text

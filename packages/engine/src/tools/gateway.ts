@@ -71,7 +71,7 @@ import { answersAgentsOnly, cardOrigin, consultationOrigin } from "../consultati
 import { recordOutcome } from "../context/outcomes";
 import { sha256 } from "../crypto";
 import { provenReadOnly } from "../databases/guard";
-import { plainLines } from "../email/inert";
+import { plainLines, stripInvisible } from "../email/inert";
 import { errorNumber, failureWords, isForeignKeyViolation, isUnexpectedError, ToolOffError } from "../errors";
 import { CANCEL_FOLLOW_UP_TOOL, FOLLOW_UP_TOOL } from "../follow-through";
 import { cutMarked, cutText, inertJson, inertLinks, pgSafeJson, pgSafeText } from "../format";
@@ -690,7 +690,7 @@ const heldForPerson = (output: ToolOutput) =>
 /**
  * Who wrote the email behind a run, and its subject, in one line of a card: outside words, quoted. "" for any other.
  */
-async function emailLine(db: ToolContext["db"], orgId: string, authority: RunAuthority | null): Promise<string> {
+export async function emailLine(db: ToolContext["db"], orgId: string, authority: RunAuthority | null): Promise<string> {
   if (!mailFed(authority) || !authority.mail) return "";
   const [row] = await db
     .select({ meta: messages.meta })
@@ -698,7 +698,7 @@ async function emailLine(db: ToolContext["db"], orgId: string, authority: RunAut
     .where(and(eq(messages.orgId, orgId), eq(messages.id, authority.mail.messageId)));
   const subject = (row?.meta.mail as { subject?: unknown } | undefined)?.subject;
   return [appAuthorOf(row?.meta)?.sender, subject]
-    .flatMap((part) => (typeof part === "string" && part ? [quotedUntrusted(part, 200)] : []))
+    .flatMap((part) => (typeof part === "string" && part ? [quotedUntrusted(stripInvisible(part), 200)] : []))
     .join(": ");
 }
 

@@ -4449,6 +4449,10 @@
     "asks_one": "{{name}} ha bisogno della tua approvazione su {{count}} email",
     "asks_many": "{{name}} ha bisogno della tua approvazione su {{count}} email",
     "asks_other": "{{name}} ha bisogno della tua approvazione su {{count}} email",
+    "asksAnswer": "{{name}} ha una domanda sull'email “{{subject}}”",
+    "asksAny_one": "{{name}} ha bisogno di te per {{count}} email",
+    "asksAny_many": "{{name}} ha bisogno di te per {{count}} email",
+    "asksAny_other": "{{name}} ha bisogno di te per {{count}} email",
     "sentTo": "A: {{name}}",
     "notFound": {
       "inbox": "Niente tra quelle in arrivo per “{{q}}”",
@@ -4485,7 +4489,8 @@
     "askAnswer": "Chiedi a {{name}} di rispondere",
     "answerDraft": "Rispondi all'email di {{address}} ({{date}}).",
     "waits": "{{name}} ha bisogno della tua approvazione per continuare",
-    "waitsOther": "{{name}} aspetta un'approvazione per continuare.",
+    "waitsAnswer": "{{name}} ha una domanda per te",
+    "waitsOther": "{{name}} aspetta un'altra persona qui.",
     "pausedNotice": {
       "bounce": "Per ora gli agenti non possono inviare email: troppe delle loro email sono tornate indietro",
       "complaint": "Per ora gli agenti non possono inviare email: qualcuno le ha segnate come spam"

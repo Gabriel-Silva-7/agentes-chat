@@ -65,6 +65,10 @@ async function askedBy(db: Database, orgId: string, meta: Record<string, unknown
   return null;
 }
 
+/** A question's words, after whose email it is about (`postPauseCards`): the service shows no card that says so. */
+export const withEmailLine = (meta: Record<string, unknown>, text: string) =>
+  typeof meta.emailLine === "string" ? `${meta.emailLine}\n\n${text}` : text;
+
 const indexed = (titles: string[]) => titles.map((title, i) => ({ id: String(i), title }));
 
 /** The card behind `asked` as the artifact `userId` reads, or null when they can't (or no storage is set). */
@@ -96,7 +100,7 @@ export async function surfaceQuestionOf(
         .where(and(eq(agentQuestions.orgId, orgId), eq(agentQuestions.id, asked.id)));
       const open = q?.status === "open" && q.expiresAt > new Date() && q.kind !== "location";
       if (!q || !open || (q.requestedForUserId && q.requestedForUserId !== userId)) return null;
-      return { title: q.text, options: indexed(q.choices ?? []) };
+      return { title: withEmailLine(m.meta, q.text), options: indexed(q.choices ?? []) };
     }
     if (asked.kind === "event") {
       const [p] = await db

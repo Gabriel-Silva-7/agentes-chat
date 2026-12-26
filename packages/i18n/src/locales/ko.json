@@ -4103,6 +4103,8 @@
     "unread": "읽지 않음",
     "asksOne": "{{name}}이(가) 내 승인을 기다려요: {{subject}}",
     "asks_other": "이메일 {{count}}개에 {{name}}이(가) 내 승인을 기다려요",
+    "asksAnswer": "“{{subject}}” 이메일에 대해 {{name}}이(가) 물어볼 것이 있어요",
+    "asksAny_other": "이메일 {{count}}개에 {{name}}이(가) 나를 기다려요",
     "sentTo": "받는 사람: {{name}}",
     "notFound": {
       "inbox": "받은 메일에 “{{q}}” 결과가 없어요",
@@ -4139,7 +4141,8 @@
     "askAnswer": "{{name}}에게 답장 부탁하기",
     "answerDraft": "{{address}}에서 온 이메일({{date}})에 답장해 주세요.",
     "waits": "{{name}}이(가) 계속하려면 내 승인이 필요해요",
-    "waitsOther": "{{name}}이(가) 계속하려고 승인을 기다리고 있어요.",
+    "waitsAnswer": "{{name}}이(가) 물어볼 것이 있어요",
+    "waitsOther": "{{name}}이(가) 여기 다른 사람을 기다리고 있어요.",
     "pausedNotice": {
       "bounce": "지금은 에이전트가 이메일을 보낼 수 없어요: 반송된 이메일이 너무 많아요",
       "complaint": "지금은 에이전트가 이메일을 보낼 수 없어요: 받은 사람들이 스팸으로 표시했어요"

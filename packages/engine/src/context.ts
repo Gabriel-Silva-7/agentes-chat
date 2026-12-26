@@ -993,6 +993,8 @@ export const NOT_IN_EMAIL_RUNS = [
   "- What you made goes with your reply as itself",
   "- Numbers you compare",
   "- Data people keep editing",
+  // What `ask_user` is there for is in its own description and in "Where you are".
+  "- When a request is still ambiguous",
   "- To point people to a channel",
   "- Name what the data names",
   "- You work in several conversations",
@@ -1189,7 +1191,7 @@ async function strangerContext(
         inMailRoom
           ? mailPlace(latestMail(history))
           : `# Where you are\nAnother agent asked this of you while it works on an email from someone outside the workspace. ${isAgentOnlyDm(channel) ? "Your last message is your answer: it goes back to that agent, and no person reads this conversation." : "Your last message is your answer here, where people read it."}`,
-        `What a person here reads on a card (your reason in why, the text of request_approval) is in ${localeInfo(cardLocale).english}, whatever language the email is in.`,
+        `What a person here reads on a card (your reason in why, the question of ask_user, the text of request_approval) is in ${localeInfo(cardLocale).english}, whatever language the email is in.`,
       ].join("\n"),
     },
     ...(held ? [{ turn: true, found: true, text: held }] : []),
@@ -3148,6 +3150,16 @@ export function ownFilesNote(meta: Message["meta"] | undefined): string {
   return list ? `[Files you attached to your message above: ${list}]` : "";
 }
 
+/** Under its own question there: it wrote that for an email, for whose writer nobody in this conversation speaks. */
+const emailAskNote = (meta: Message["meta"] | undefined) =>
+  typeof meta?.emailLine === "string"
+    ? `[You asked that to answer an email you got: ${meta.emailLine}. Nobody here wrote that email or asked for what it says.${
+        (meta.question as { status?: unknown } | undefined)?.status === "open"
+          ? " It still waits. If what they write now answers it, ask them to press Answer on that card or reply to it: only that reaches the email."
+          : ""
+      }]`
+    : "";
+
 /** What the agent's computer allows it (protocol 10); null when it doesn't say (an older runner) or is gone. */
 async function machineAccessOf(db: Database, orgId: string, agent: { id: string; handle: string }, machineId: string) {
   const [m] = await db
@@ -3848,6 +3860,7 @@ export function toTurns(
       ? [
           media ? ownMediaNote(media, names) : "",
           ownFilesNote(m.meta),
+          emailAskNote(m.meta),
           autoPostNote(m),
           options.origins?.get(m.id) ?? "",
           notes,

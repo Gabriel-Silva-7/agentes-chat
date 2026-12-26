@@ -4287,6 +4287,9 @@
     "asksOne": "{{name}} heeft je goedkeuring nodig: {{subject}}",
     "asks_one": "{{name}} heeft je goedkeuring nodig bij {{count}} e-mail",
     "asks_other": "{{name}} heeft je goedkeuring nodig bij {{count}} e-mails",
+    "asksAnswer": "{{name}} heeft een vraag over de e-mail “{{subject}}”",
+    "asksAny_one": "{{name}} heeft je nodig bij {{count}} e-mail",
+    "asksAny_other": "{{name}} heeft je nodig bij {{count}} e-mails",
     "sentTo": "Aan: {{name}}",
     "notFound": {
       "inbox": "Niets in de inbox voor “{{q}}”",
@@ -4323,7 +4326,8 @@
     "askAnswer": "{{name}} vragen te antwoorden",
     "answerDraft": "Beantwoord de e-mail van {{address}} ({{date}}).",
     "waits": "{{name}} heeft je goedkeuring nodig om verder te gaan",
-    "waitsOther": "{{name}} wacht op een goedkeuring om verder te gaan.",
+    "waitsAnswer": "{{name}} heeft een vraag voor je",
+    "waitsOther": "{{name}} wacht op iemand anders hier.",
     "pausedNotice": {
       "bounce": "Agents kunnen voorlopig geen e-mail versturen: te veel van hun e-mails kwamen terug",
       "complaint": "Agents kunnen voorlopig geen e-mail versturen: ontvangers markeerden hun e-mails als spam"

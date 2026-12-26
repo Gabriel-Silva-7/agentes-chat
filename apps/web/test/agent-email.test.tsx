@@ -411,7 +411,37 @@ test("what waits asks only the person who may decide it, and opens that very req
   expect(screen().queryByRole("link", { name: /needs your approval/ })).toBeNull();
   expect(screen().queryByRole("img", { name: "Waiting for you" })).toBeNull();
   await click(button(/Can we move the demo/));
-  expect(shown()).toContain("Ada is waiting for an approval to go on.");
+  expect(shown()).toContain("Ada is waiting for someone else here.");
+});
+
+test("a question the agent asks for an email is said as one, and leads to its card in their conversation", async () => {
+  const question = { id: "q-1", channelId: "dm-ada", messageId: "m-ask" };
+  const ask = (mail: FakeAgentEmail) => {
+    mail.question = question;
+  };
+  const at = (link: HTMLElement) => new URL((link as HTMLAnchorElement).href);
+  await open(TAB, { change: ask });
+  const line = at(
+    screen().getByRole("link", {
+      name: /^Ada has a question about the email “.*Can we move the demo to Thursday\?.*”$/,
+    }),
+  );
+  expect(line.pathname).toEndWith("/dm-ada");
+  expect(line.searchParams.get("m")).toBe("m-ask");
+  expect(screen().getByRole("img", { name: "Waiting for you" })).toBeDefined();
+  cleanup();
+  await open(`${TAB}&mail=demo`, { change: ask });
+  expect(at(screen().getByRole("link", { name: "Ada has a question for you" })).href).toBe(line.href);
+  cleanup();
+  // With several, some of them a question.
+  await open(TAB, {
+    change: (mail) => {
+      ask(mail);
+      for (const row of mail.threads.get(ADA_ID) ?? [])
+        if (row.id === "quote") Object.assign(row, { state: "waiting", mine: true });
+    },
+  });
+  expect(screen().getByRole("link", { name: "Ada needs you on 2 emails" })).toBeDefined();
 });
 
 test("the arrows go from row to row, and Esc from a conversation back to its row", async () => {

@@ -6,6 +6,7 @@ import type {
   AgentEmailConversation,
   AgentEmailFilter,
   AgentEmailHealth,
+  AgentEmailQuestion,
   AgentEmailSettings,
   AgentEmailThread,
   ApiClient,
@@ -37,6 +38,8 @@ export interface FakeAgentEmail {
   heldTexts: Map<string, string>;
   /** The request behind whatever waits for the reader. */
   approvalId: string;
+  /** What waits is this question of the agent's instead. */
+  question: AgentEmailQuestion | null;
   /** What "Not spam" and a file fail with, until it is null again. */
   refuse: ApiError | null;
   notice: "plan" | "workspace_paused" | null;
@@ -169,6 +172,7 @@ export function createFakeAgentEmail(
     conversations: new Map(),
     heldTexts: new Map(),
     approvalId: "mail-approval",
+    question: null,
     refuse: null,
     notice: null,
     health: null,
@@ -197,6 +201,7 @@ export function createFakeAgentEmail(
         const folder = query.filter ?? "all";
         const of = (f: AgentEmailFilter) => all.filter((t) => isIn(t, f));
         const asks = of("waiting").filter((t) => t.mine);
+        const asked = { count: asks.length, subject: asks.at(-1)?.subject ?? "" };
         return clone({
           threads: of(folder)
             .filter((t) => !q || `${t.name} ${t.address} ${t.subject} ${t.snippet}`.toLowerCase().includes(q))
@@ -208,8 +213,13 @@ export function createFakeAgentEmail(
             unread: of("inbox").filter((t) => t.unread).length,
             all: all.length,
           },
-          asks: asks[0]
-            ? { count: asks.length, approvalId: fake.approvalId, subject: asks.at(-1)?.subject ?? "" }
+          asks: asks[0] && !fake.question ? { ...asked, approvalId: fake.approvalId } : null,
+          waits: asks[0]
+            ? {
+                ...asked,
+                questions: Boolean(fake.question),
+                ...(fake.question ? { question: fake.question } : { approvalId: fake.approvalId }),
+              }
             : null,
           asOf: new Date().toISOString(),
           nextCursor: null,
@@ -225,7 +235,7 @@ export function createFakeAgentEmail(
         const now = { state, reason, mine, unread, ...talk };
         return clone({
           ...now,
-          ...(now.mine ? { approvalId: fake.approvalId } : {}),
+          ...(!now.mine ? {} : fake.question ? { question: fake.question } : { approvalId: fake.approvalId }),
           asOf: new Date().toISOString(),
         });
       },

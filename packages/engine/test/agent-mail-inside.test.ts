@@ -674,6 +674,7 @@ describe("a run that holds nothing from inside", () => {
 
   test("the list names our own tools alone, and none that reads the workspace", () => {
     expect([...NOTHING_INSIDE].sort()).toEqual([
+      "ask_user",
       "cancel_follow_up",
       "follow_up",
       "image_search",

@@ -4440,6 +4440,10 @@
     "asks_one": "{{name}} a besoin de votre approbation sur {{count}} e-mail",
     "asks_many": "{{name}} a besoin de votre approbation sur {{count}} e-mails",
     "asks_other": "{{name}} a besoin de votre approbation sur {{count}} e-mails",
+    "asksAnswer": "{{name}} a une question sur l'e-mail « {{subject}} »",
+    "asksAny_one": "{{name}} a besoin de vous pour {{count}} e-mail",
+    "asksAny_many": "{{name}} a besoin de vous pour {{count}} e-mails",
+    "asksAny_other": "{{name}} a besoin de vous pour {{count}} e-mails",
     "sentTo": "À : {{name}}",
     "notFound": {
       "inbox": "Rien dans la réception pour « {{q}} »",
@@ -4476,7 +4480,8 @@
     "askAnswer": "Demander à {{name}} de répondre",
     "answerDraft": "Réponds à l'e-mail de {{address}} ({{date}}).",
     "waits": "{{name}} a besoin de votre approbation pour continuer",
-    "waitsOther": "{{name}} attend une approbation pour continuer.",
+    "waitsAnswer": "{{name}} a une question pour vous",
+    "waitsOther": "{{name}} attend quelqu'un d'autre ici.",
     "pausedNotice": {
       "bounce": "Les agents ne peuvent pas envoyer d'e-mails pour l'instant : trop de leurs e-mails sont revenus",
       "complaint": "Les agents ne peuvent pas envoyer d'e-mails pour l'instant : des destinataires les ont marqués comme spam"

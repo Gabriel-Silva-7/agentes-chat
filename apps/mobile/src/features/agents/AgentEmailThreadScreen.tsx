@@ -12,12 +12,14 @@ import {
   type EmailFolder,
   type EmailNames,
   type EmailOwner,
+  emailAsk,
   emailFolderOf,
   emailLine,
   emailWho,
   firstShown,
   heldLine,
   unansweredLine,
+  waitsLine,
 } from "@agenteschat/client/lib/agent-email";
 import { editsAgent, mayAsk, writesDm } from "@agenteschat/client/lib/audience";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -103,6 +105,7 @@ export function AgentEmailThreadScreen({
   const gone = thread.error instanceof ApiError && thread.error.status === 404;
   const conversation = gone ? undefined : thread.data;
   const items = conversation?.items ?? [];
+  const ask = conversation?.mine ? emailAsk(conversation) : null;
   const from = folder ?? emailFolderOf(items);
   useListUnder("agent-email/[id]", conversation || gone ? { id, folder: from } : null);
   // Also what arrives while it is open. On its way out it has just been marked as unread.
@@ -208,15 +211,17 @@ export function AgentEmailThreadScreen({
           <Text variant="title2" accessibilityRole="header" selectable style={styles.subject}>
             {isolate(sentLine(conversation.subject) || t("approval.email.noSubject"))}
           </Text>
-          {conversation.state !== "waiting" ? null : conversation.mine && conversation.approvalId ? (
+          {conversation.state !== "waiting" ? null : ask ? (
             <View style={styles.asks}>
               <EmailNotes>
-                <AsksLine approvalId={conversation.approvalId}>{t("agentEmail.waits", g)}</AsksLine>
+                <AsksLine ask={ask}>{waitsLine(t, ask, agent.name)}</AsksLine>
               </EmailNotes>
             </View>
           ) : (
             <View style={styles.outside}>
-              <FactLine icon="clock">{t(conversation.mine ? "agentEmail.waits" : "agentEmail.waitsOther", g)}</FactLine>
+              <FactLine icon="clock">
+                {conversation.mine ? t("agentEmail.waitingYou") : t("agentEmail.waitsOther", g)}
+              </FactLine>
             </View>
           )}
           {older > 0 ? (
