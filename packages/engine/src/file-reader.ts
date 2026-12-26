@@ -51,9 +51,9 @@ import { untrustedBlock } from "./untrusted";
 
 /** A file past this is never read whole to be shown: a note says so. */
 export const MODEL_FILE_READ_BYTES = 50_000_000;
-/** The longest side a picture shown to an AI may have (Anthropic refuses the whole request past it). */
-const MODEL_IMAGE_SIDE = 8_000;
-/** The copy made of a picture past either limit: its longest side, the most a request with many pictures takes. */
+/** The longest side a picture shown to an AI may have: past it Anthropic refuses a request with over 20 pictures. */
+const MODEL_IMAGE_SIDE = 3_000;
+/** The longest side of the copy made of a picture past either limit. */
 const SMALLER_SIDE = 2_000;
 /** Bigger pictures aren't decoded here: their pixels alone would take hundreds of MB. */
 const DECODE_PIXELS = 50_000_000;
