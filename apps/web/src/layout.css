@@ -6653,6 +6653,11 @@ html:not([data-pointer]) .msg-quote--outside > a:focus-visible {
   font-style: italic;
   cursor: default;
 }
+/* In place of a deleted message its thread hangs from, or that others still answer. */
+.msg-gone > p {
+  color: var(--muted);
+  font-style: italic;
+}
 .msg-quote--asked,
 .msg-quote--asked:hover {
   color: var(--muted);

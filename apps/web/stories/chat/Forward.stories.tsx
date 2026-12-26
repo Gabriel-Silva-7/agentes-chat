@@ -65,6 +65,37 @@ export const ForwardedCompact: StoryObj = screen(ENG, {
   play: async () => void (await onPage(".fwd")),
 });
 
+const gone = (body: string, id: string, by: string, minutes: number, extra: Partial<Message> = {}) => {
+  const { forwarded: f } = forwarded({ type: "person", id: null }, "", "", minutes + 60);
+  return said(id, { type: "person", id: by }, body, minutes, {
+    ...extra,
+    meta: { forwarded: { ...f, deleted: true } },
+  });
+};
+const originalDeleted = edited((s) => {
+  s.approvals = [];
+  s.messages = [
+    gone("", "m-g1", "u-joao", 40),
+    gone("Can you check the totals in this one?", "m-g2", "u-joao", 39),
+    said("m-g3", { type: "agent", id: ATLAS_ID }, "The message you forwarded is gone. Paste the totals here?", 38),
+    gone("", "m-g4", "u-walter", 20),
+    gone("This is the one I meant, for whoever closes the month.", "m-g5", "u-walter", 19, {
+      editedAt: new Date(NOW.getTime() - 60_000).toISOString(),
+    }),
+  ];
+});
+
+/** Forwarded, then deleted where they were written: only that is left, under the words that came with them. */
+export const OriginalDeleted: StoryObj = {
+  ...screen(ENG, { state: originalDeleted, play: async () => void (await onPage(".fwd .msg-quote--gone")) }),
+  tags: ["narrow", "long-text"],
+};
+
+export const OriginalDeletedCompact: StoryObj = screen(ENG, {
+  state: (s) => withChatPrefs(originalDeleted(s), { channelStyle: "compact" }),
+  play: async () => void (await onPage(".fwd .msg-quote--gone")),
+});
+
 async function openForward() {
   const row = await onPage('article[data-message-id="m-1"]');
   await userEvent.hover(row);

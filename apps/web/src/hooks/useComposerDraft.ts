@@ -73,6 +73,28 @@ export interface DraftStore {
   subscribe(listener: () => void): () => void;
 }
 
+/** A draft kept in memory only; `onSet` hears each change. */
+export function draftStore(initial: string, onSet?: (text: string) => void): DraftStore {
+  let text = initial;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => text,
+    set(next) {
+      const value = typeof next === "function" ? next(text) : next;
+      if (value === text) return;
+      text = value;
+      onSet?.(value);
+      for (const l of listeners) l();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
 /**
  * A composer's text that survives switching conversations and reloading: it starts from `handed` (text another
  * screen gave it, like ⌘K "Pedir a um agente") or what was left unsent here, and every change is written down
@@ -94,28 +116,13 @@ export function useComposerDraft(userId: string, key: string, handed?: string): 
   const flushNow = useRef(flush);
   flushNow.current = flush;
 
-  const [store] = useState(() => {
-    let text = handed ?? readComposerDraft(userId, key)?.text ?? "";
-    const listeners = new Set<() => void>();
-    return {
-      get: () => text,
-      set(next: string | ((old: string) => string)) {
-        const value = typeof next === "function" ? next(text) : next;
-        if (value === text) return;
-        text = value;
-        pending.current = value;
-        if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(() => flushNow.current(), SAVE_DELAY_MS);
-        for (const l of listeners) l();
-      },
-      subscribe(listener: () => void) {
-        listeners.add(listener);
-        return () => {
-          listeners.delete(listener);
-        };
-      },
-    };
-  });
+  const [store] = useState(() =>
+    draftStore(handed ?? readComposerDraft(userId, key)?.text ?? "", (value) => {
+      pending.current = value;
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => flushNow.current(), SAVE_DELAY_MS);
+    }),
+  );
 
   // Handed text replaces what was left here: written down at once, like any change.
   useEffect(() => {

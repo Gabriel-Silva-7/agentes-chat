@@ -40,11 +40,22 @@ export function ForwardedFrom({ forwarded: f, className }: { forwarded: Forwarde
   );
 }
 
-/** A message passed on (ADR 0337), whole, in a block of its own inside the one that brings it. */
+/** A message passed on (ADR 0337), whole, in a block of its own inside the one that brings it; deleted since, only that. */
 export function ForwardedBlock({ id, forwarded, own }: { id: string; forwarded: Forwarded; own: boolean }) {
+  const { t } = useTranslation();
   const dir = useDirectory(useOrg().org.id);
+  const block = own ? "fwd fwd--own" : "fwd";
+  if (forwarded.deleted)
+    return (
+      <div className={block}>
+        <span className="msg-quote msg-quote--gone">
+          <Icon name="forward" size={14} />
+          {t("channel.quoteGone")}
+        </span>
+      </div>
+    );
   return (
-    <div className={own ? "fwd fwd--own" : "fwd"}>
+    <div className={block}>
       <ForwardedFrom forwarded={forwarded} className="fwd__head" />
       <ClippedBody id={`${id}-f`}>
         {(clip) => (

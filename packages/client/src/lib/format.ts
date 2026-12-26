@@ -219,6 +219,10 @@ export function dayLabel(t: TFunction, locale: string, iso: string, now = new Da
   return formatShortDate(locale, iso, new Date(iso).getFullYear() !== now.getFullYear());
 }
 
+/** A moment past, its day and its time: "Today · 9:50 PM", "12 out · 21:50". */
+export const dayAndTime = (t: TFunction, locale: string, iso: string, now = new Date()) =>
+  `${dayLabel(t, locale, iso, now)} · ${formatTime(locale, iso)}`;
+
 /** Intl.RelativeTimeFormat's own words, for engines without it (the phone's Hermes has only Collator, DateTimeFormat and NumberFormat). */
 const RELATIVE_DAYS: Record<AppLocale, readonly [string, string, string]> = {
   en: ["yesterday", "today", "tomorrow"],

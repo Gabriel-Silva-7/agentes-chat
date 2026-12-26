@@ -36,6 +36,10 @@ export interface ChannelActions {
    * `focusMessageId`, it opens at that message (a pin).
    */
   openThread?: (threadId: string, focusMessageId?: string) => void;
+  /** Puts a message of mine in the composer to change its words. Absent where nothing can be written. */
+  edit?: (message: MessageType) => void;
+  /** Deletes a message of mine, with Undo in a toast. Absent where the place takes no change. */
+  remove?: (message: MessageType) => void;
   /** Whether this is a live, writable conversation. */
   canMoveWork?: boolean;
   /** Return to the main chat from its thread, including when opened directly. */

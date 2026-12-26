@@ -1516,8 +1516,10 @@
         const walker = document.createTreeWalker(bubble, NodeFilter.SHOW_TEXT);
         for (let n = walker.nextNode(); n; n = walker.nextNode()) {
           if (!n.textContent.trim() || stamp.contains(n) || !seen(n.parentElement)) continue;
+          // A folded message still lays out the lines it cuts.
+          const fold = n.parentElement.closest(".msg-clip--cut")?.getBoundingClientRect().bottom ?? Infinity;
           for (const t of textRects(n))
-            if (Math.min(t.bottom, s.bottom) - Math.max(t.top, s.top) > 1)
+            if (Math.min(t.bottom, s.bottom, fold) - Math.max(t.top, s.top) > 1)
               px = Math.max(px, Math.min(t.right, s.right) - Math.max(t.left, s.left));
         }
         if (px > 0.5)

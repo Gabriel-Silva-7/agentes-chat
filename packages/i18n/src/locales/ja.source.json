@@ -4650,6 +4650,12 @@
   "contextMenu.reply": {
     "value": "Reply"
   },
+  "contextMenu.edit": {
+    "value": "Edit message"
+  },
+  "contextMenu.delete": {
+    "value": "Delete message"
+  },
   "contextMenu.copy": {
     "value": "Copy"
   },
@@ -7334,6 +7340,21 @@
   },
   "channel.replyingTo": {
     "value": "Replying to {{name}}"
+  },
+  "channel.editing": {
+    "value": "Editing message"
+  },
+  "channel.edited": {
+    "value": "Edited"
+  },
+  "channel.editHistory": {
+    "value": "Edit history"
+  },
+  "channel.original": {
+    "value": "Original"
+  },
+  "channel.deleted": {
+    "value": "Message deleted"
   },
   "channel.quoteFull": {
     "value": "This message already has {{max}} quotes. Send it and continue in the next one."

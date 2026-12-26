@@ -1,5 +1,6 @@
 import { type Message, usePinMessage } from "@agenteschat/client";
 import { canForward } from "@agenteschat/client/lib/forward";
+import { mayDelete, mayEdit } from "@agenteschat/client/lib/message-changes";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { can } from "@agenteschat/client/lib/permissions";
 import { listedText } from "@agenteschat/client/lib/voice";
@@ -94,11 +95,11 @@ export function PersonMessageActions({
 
 /**
  * A message's menu (lib/context-menu.ts), one list for its right click and its "…" (`more`): reactions with every
- * emoji, Responder, Encaminhar, Seguir thread (on a thread's root), Copiar texto, Copiar link, Fixar mensagem, Salvar na wiki. With
- * text selected in it, the selection's own menu (Copiar, Citar, Responder; Salvar na wiki saves the selection). `touch`
- * is the same menu for a long press on touch, where it stands in for the bar, so an agent's reply (`feedback`) also has
- * the bar's Não ajudou and Corrigir resposta. `dialog` goes with the message. Fixar needs `post` (the server's rule)
- * and a conversation that isn't read only.
+ * emoji, Responder, Editar mensagem (mine), Seguir thread (on a thread's root), Encaminhar, Copiar texto, Copiar link,
+ * Fixar mensagem, Salvar na wiki, Apagar mensagem (mine). With text selected in it, the selection's own menu (Copiar,
+ * Citar, Responder; Salvar na wiki saves the selection). `touch` is the same menu for a long press on touch, where it
+ * stands in for the bar, so an agent's reply (`feedback`) also has the bar's Não ajudou and Corrigir resposta. `dialog`
+ * goes with the message. Fixar needs `post` (the server's rule) and a conversation that isn't read only.
  */
 export function useMessageMenu(
   message: Message,
@@ -112,7 +113,7 @@ export function useMessageMenu(
   },
 ) {
   const { t } = useTranslation();
-  const { org } = useOrg();
+  const { org, me } = useOrg();
   const toast = useToast();
   const actions = useChannelActions();
   const { reactions } = options;
@@ -125,6 +126,7 @@ export function useMessageMenu(
   // A thread's root in the channel: whether I follow its thread (undefined: no thread under it).
   const following = useChannelThread((view) => view?.byId.get(message.id)?.following);
   const setFollowing = useFollowToggle();
+  const changes = options.readOnly ? null : actions;
   // An agent's chart can go on a board as a widget (ADR 0135): the first one the message has that reads as one.
   // Fast guard: skip markdown fence scanning on the ~99% of messages that contain no fenced code block.
   const chart = useMemo(
@@ -140,7 +142,7 @@ export function useMessageMenu(
   );
   const [pinningChart, setPinningChart] = useState(false);
   const entries = (selected: string, touch = false): MenuEntry[] => {
-    if (message.local) return [];
+    if (message.local || message.deleted) return [];
     const copy = (text: string, id: string, label: string): MenuEntry => ({
       kind: "item",
       id,
@@ -167,6 +169,19 @@ export function useMessageMenu(
         icon: "reply",
         run: () => actions.reply?.(message, "thread"),
       });
+    // Not over a recording under way: the box it is in would close on it.
+    const editEntry: MenuEntry[] =
+      changes?.edit && mayEdit(message, me.user.id) && !document.querySelector(".ac-composer[data-voice]")
+        ? [
+            {
+              kind: "item",
+              id: "edit",
+              label: t("contextMenu.edit"),
+              icon: "edit",
+              run: () => changes.edit?.(message),
+            },
+          ]
+        : [];
     const forward: MenuEntry[] = canForward(message)
       ? [
           {
@@ -255,6 +270,7 @@ export function useMessageMenu(
         more: { label: t("reactions.add"), run: () => setPicking(true) },
       },
       ...reply,
+      ...editEntry,
       ...follow,
       ...forward,
       ...(touch && options.feedback
@@ -286,12 +302,25 @@ export function useMessageMenu(
           ] satisfies MenuEntry[])
         : []),
       ...(words ? [wiki(text)] : []),
+      ...(changes?.remove && mayDelete(message, me.user.id)
+        ? ([
+            { kind: "separator" },
+            {
+              kind: "item",
+              id: "delete",
+              label: t("contextMenu.delete"),
+              icon: "trash",
+              danger: true,
+              run: () => changes.remove?.(message),
+            },
+          ] satisfies MenuEntry[])
+        : []),
     ];
   };
   const onContextMenu = contextMenuHandler((e) => entries(selectedTextAt(e.target)));
   // Every posted message has reactions and a link. Only local drafts have no menu. Leave translation,
   // extracting the copyable text and allocating actions to the one open menu.
-  const more = message.local ? null : () => tidy(entries(""));
+  const more = message.local || message.deleted ? null : () => tidy(entries(""));
   const touch = more && options.feedback ? () => tidy(entries("", true)) : more;
   const dialog = (
     <>

@@ -151,6 +151,28 @@ export const WithNoteAndMark: Story = {
     foot: "Edited",
   },
 };
+const edited = { label: "Edited", onOpen: () => {} };
+/** On the name's line; after the words of a row that shows no time. */
+export const Edited: Story = {
+  render: (args) => (
+    <>
+      <Message {...args} edited={edited} />
+      <Message {...args} edited={edited} grouped />
+    </>
+  ),
+};
+/** Under my last row, beside its time. */
+export const EditedMine: Story = { args: { own: true, edited } };
+export const EditedInABubble: Story = {
+  decorators: [inLook(look("bubbles"))],
+  render: (args) => (
+    <>
+      <Message {...args} timeText="9:41 AM" edited={edited} />
+      <Message {...args} timeText="9:41 AM" edited={edited} own aside={readMark} />
+    </>
+  ),
+};
+export const EditedInCompact: Story = { args: { edited }, decorators: [inLook(look("compact"))] };
 export const StatusOnHead: Story = {
   name: "Status on the header line",
   args: { agent: true, avatar: ada, author: "Ada", status: { icon: "clock", label: "Searching the drive…" } },

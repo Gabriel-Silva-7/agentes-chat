@@ -2,6 +2,7 @@ import type { Approval, Message, ReplyRef } from "../api/types";
 import type { LiveRun } from "../realtime/streams";
 import { choiceAnsweredBelow } from "./choices";
 import { messageMediaOf } from "./media";
+import { wordsGone } from "./message-changes";
 import {
   answeredNotices,
   isAgentOnlyNotice,
@@ -219,6 +220,7 @@ export function buildTimeline(messages: Message[], approvals: Approval[], runs: 
             author: root.author,
             authorName: "",
             excerpt: quoteExcerpt(listedText(root.body, root.meta)),
+            ...(wordsGone(root) ? { deleted: true } : {}),
             ...(rootMedia ? { media: rootMedia } : {}),
           }
         : undefined;

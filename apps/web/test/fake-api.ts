@@ -4761,14 +4761,17 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       deleteMessage: async (orgId, messageId) => {
         log("chat.deleteMessage", orgId, messageId);
-        const gone = messageOf(messageId);
-        state.deletedMessages = [...(state.deletedMessages ?? []), gone];
-        state.messages = state.messages.filter((m) => m.id !== messageId);
+        const m = messageOf(messageId);
+        state.deletedMessages = [...(state.deletedMessages ?? []), m];
+        const gone = state.messages.some((r) => r.threadId === messageId)
+          ? [{ ...m, body: "Message deleted", meta: {}, editedAt: null, deleted: true as const }]
+          : [];
+        state.messages = state.messages.flatMap((r) => (r.id === messageId ? gone : [r]));
         // What passed it on says it is gone (ADR 0336).
         const copies = state.messages.filter((m) => forwardedOf(m.meta)?.messageId === messageId);
         forwardsOfGone.set(
           messageId,
-          copies.map((m) => [m, m.meta]),
+          copies.map((c) => [c, c.meta]),
         );
         for (const m of copies)
           m.meta = { ...m.meta, forwarded: { ...forwardedOf(m.meta), authorName: "", body: "", deleted: true } };
@@ -4777,7 +4780,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("chat.restoreMessage", orgId, messageId);
         const m = state.deletedMessages?.find((d) => d.id === messageId);
         if (!m) throw new ApiError(404, "message.erased", "This message can't come back");
-        state.messages = [...state.messages, m];
+        state.messages = [...state.messages.filter((r) => r.id !== messageId), m];
         for (const [copy, meta] of forwardsOfGone.get(messageId) ?? []) copy.meta = meta;
         return structuredClone(m);
       },

@@ -76,6 +76,7 @@ import {
   callRecapUpdateOf,
   callRecordingUpdateOf,
   catchUpChannel,
+  changeMessage,
   consultSeeds,
   createBrowserLiveConnection,
   desktopPointerOf,
@@ -106,6 +107,7 @@ import {
   refreshMission,
   refreshProposals,
   refreshRepliedThread,
+  removeMessage,
   repliedThread,
   retargetProvisional,
   runsInChannel,
@@ -122,6 +124,7 @@ import {
   useIssueLive,
   useSendWaiting,
 } from "@agenteschat/client";
+import { isQuestion } from "@agenteschat/client/lib/agent-questions";
 import { type AgentUnavailableEvent, isAgentUnavailable } from "@agenteschat/client/lib/audience";
 import { newerBlockState } from "@agenteschat/client/lib/blocks";
 import { deviceWaitEventOf } from "@agenteschat/client/lib/devices";
@@ -336,10 +339,15 @@ export function createStreamsStore(
             : ended
               ? keepMemoryCards(state.memory, (c) => cardRun(c) !== ended)
               : state.memory;
-      const questions =
+      // The answer on its card was edited or deleted: what this store heard last wins over the message, so it hears it.
+      const reworded = event.type === "message.created" ? event.changedMessage?.meta?.question : null;
+      const question =
         event.type === "question.asked" || event.type === "question.answered"
-          ? { ...state.questions, [event.question.id]: event.question }
-          : state.questions;
+          ? event.question
+          : isQuestion(reworded)
+            ? reworded
+            : null;
+      const questions = question ? { ...state.questions, [question.id]: question } : state.questions;
       const secrets =
         event.type === "secret.requested" || event.type === "secret.updated"
           ? { ...state.secrets, [event.secretRequest.id]: event.secretRequest }
@@ -1079,7 +1087,9 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
         if (event.actions.some((a) => a.kind === "channel.created"))
           void qc.invalidateQueries({ queryKey: keys.channels(orgId) });
       }
-      if (event.type === "message.created") {
+      if (event.type === "message.deleted") removeMessage(qc, orgId, event);
+      if (event.type === "message.created" && event.changedMessage) changeMessage(qc, orgId, event.changedMessage);
+      else if (event.type === "message.created") {
         if (event.message) {
           heard.current.add(event.message.id);
           cacheMessage(qc, orgId, event.message);

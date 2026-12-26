@@ -120,6 +120,13 @@
   vertical-align: top;
 }
 
+/* A thread's line goes on right after the words in Compacta (over threads.css's): its faces as far from them as a receipt,
+   its own room above and below outside the words' line, which stays level with the clock and the face. */
+.ac-msg.ac-msg[data-look="compact"] .ac-msg__body > .ac-msg__text ~ .thread-line {
+  margin-block: calc(-1 * var(--space-1));
+  margin-inline-start: calc(var(--space-1) / 2);
+}
+
 /* A thread's line under my own message (over threads.css's `.thread-line`): never capped by a short bubble's width (a
    narrow panel), it grows to the left, into the row's room, instead of its words running out of its plate. */
 .ac-msg--own .thread-line {
