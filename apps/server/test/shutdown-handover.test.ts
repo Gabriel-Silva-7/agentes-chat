@@ -116,7 +116,7 @@ async function stopped(child: Bun.Subprocess, amid?: () => Promise<void>) {
   };
 }
 
-test("on SIGTERM: off, every link closes at once with 1001; on, health says 503 first, then each goes with 1012, then the apps, before the runs end", async () => {
+test("on SIGTERM: off, every link closes at once with 1001; on, health says 503 first, then each goes with 1012 and the apps one by one, before the runs end", async () => {
   const alone = await start();
   await post("/api/auth/sign-up/email", { name: "Ana", email: "ana@example.com", password: "correct horse battery" });
   orgId = (await post<{ organization: { id: string } }>("/api/app/organizations", { name: "Acme" })).organization.id;
@@ -150,6 +150,6 @@ test("on SIGTERM: off, every link closes at once with 1001; on, health says 503 
   expect(first).toBeGreaterThanOrEqual(1_950);
   expect(second - first).toBeGreaterThan(300);
   expect(on.app.code).toBe(1001);
-  expect(on.app.at).toBeGreaterThanOrEqual(second);
+  expect(on.app.at).toBeGreaterThanOrEqual(1_950);
   expect(on.exited - on.app.at).toBeGreaterThan(2_000);
 }, 90_000);

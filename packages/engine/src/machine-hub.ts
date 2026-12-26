@@ -603,10 +603,12 @@ export interface MachineHubDeps {
   heartbeatMs?: number;
   helloTimeoutMs?: number;
   /**
-   * Hellos this process works on at once (`MACHINE_HELLOS_AT_ONCE`); one more is turned away with a spread
-   * `retry-after=`, so a restart's reconnecting computers queue on their side instead of in the database pool. 0: no cap.
+   * Hellos this process works on at once (`MACHINE_HELLOS_AT_ONCE`); the next ones wait in line, holding a socket and no
+   * database connection, so a restart's reconnecting computers don't take the whole pool. 0: no cap.
    */
   maxHellos?: number;
+  /** How long one waits in line before it is turned away with a spread `retry-after=` (default `HELLO_WAIT_MS`). */
+  helloWaitMs?: number;
   /** Another process takes new links (`SHUTDOWN_HANDOVER_MS`): computers' links are handed over, and asked for (`bringHere`). */
   handsOver?: boolean;
   /**
@@ -958,6 +960,12 @@ export interface MachineBrowserHooks {
  * in a pool of 20 (`DATABASE_POOL_MAX`'s default) for the rest of the process.
  */
 export const MAX_HELLOS_AT_ONCE = 16;
+/**
+ * How long a hello waits in line for a slot, and how many wait at most: a computer turned away stays offline for tens of
+ * seconds, one in line for the moment those before it take. Well under the runner's own wait for a `welcome` (60 s).
+ */
+export const HELLO_WAIT_MS = 20_000;
+const HELLOS_WAITING_MAX = 2_000;
 
 /** 2 to 10 seconds: computers turned away together don't all come back in the same second. */
 export const helloRetryAfterSeconds = (random = Math.random) => 2 + Math.floor(random() * 9);
@@ -999,8 +1007,47 @@ export function createMachineHub(deps: MachineHubDeps) {
   const maxHellos = deps.maxHellos ?? MAX_HELLOS_AT_ONCE;
   /** Hellos holding a slot, by computer: one at a time each, so one token looping hellos can't hold them all. */
   const helloing = new Map<string, MachineConnection>();
+  /** Hellos in line for a slot, the first to come first. `go`: it has one now, or never will. */
+  const inLine = new Map<string, { conn: MachineConnection; go: (slot: boolean) => void }>();
+  const nextInLine = () => {
+    for (const [id, { conn, go }] of inLine) {
+      if (helloing.size >= maxHellos) return;
+      inLine.delete(id);
+      if (!conn.closed) helloing.set(id, conn);
+      go(!conn.closed);
+    }
+  };
   const endHello = (conn: MachineConnection) => {
     for (const [id, c] of helloing) if (c === conn) helloing.delete(id);
+    nextInLine();
+  };
+  /** A slot for this computer's hello, now or in its turn; false: it already has one, or waited too long. */
+  const helloSlot = (machineId: string, conn: MachineConnection): boolean | Promise<boolean> => {
+    // It may have hung up while its token was read.
+    if (conn.closed || helloing.has(machineId) || inLine.has(machineId)) return false;
+    if (helloing.size < maxHellos) {
+      helloing.set(machineId, conn);
+      return true;
+    }
+    if (inLine.size >= HELLOS_WAITING_MAX) return false;
+    return new Promise((resolve) => {
+      const late = setTimeout(() => {
+        inLine.delete(machineId);
+        resolve(false);
+      }, deps.helloWaitMs ?? HELLO_WAIT_MS);
+      const go = (slot: boolean) => {
+        clearTimeout(late);
+        resolve(slot);
+      };
+      inLine.set(machineId, { conn, go });
+    });
+  };
+  /** This process takes no more computers: the ones in line go to the next one at once. */
+  const clearLine = () => {
+    for (const [id, { go }] of inLine) {
+      inLine.delete(id);
+      go(false);
+    }
   };
   /** Hellos turned away busy since the last `takeBusyHellos`: admission throttling, told apart from computers down. */
   let busyHellos = 0;
@@ -1218,6 +1265,15 @@ export function createMachineHub(deps: MachineHubDeps) {
   async function accept(conn: MachineConnection, frame: Extract<RunnerFrame, { type: "hello" }>) {
     if (conn.machineId || conn.authing) return;
     conn.authing = true;
+    /** Its proxy still sends here. No `retry-after=`: the runner's own backoff takes it elsewhere, slower each time. */
+    const leaves = () => {
+      if (!leaving && !stopping) return false;
+      const { code, reason } = leaving ? SERVER_HANDOVER_CLOSE : SERVER_STOP_CLOSE;
+      try {
+        conn.socket.close(code, reason);
+      } catch {}
+      return true;
+    };
     const heardAt = new Date();
     if (frame.protocol < MIN_RUNNER_PROTOCOL) {
       return refuse(
@@ -1227,17 +1283,23 @@ export function createMachineHub(deps: MachineHubDeps) {
         MACHINE_CLOSE.outdated,
       );
     }
-    const machine = await authenticateMachine(db, frame.token);
-    if (!machine) {
-      return refuse(
+    const badToken = () =>
+      refuse(
         conn,
         "invalid_token",
         "This computer's token isn't valid. It may have been removed. Pair it again.",
         MACHINE_CLOSE.invalidToken,
       );
-    }
+    let machine = await authenticateMachine(db, frame.token);
+    if (!machine) return badToken();
     // The slot is taken past the token's one indexed read, so a bad token never holds one.
-    if (maxHellos > 0 && (helloing.has(machine.id) || helloing.size >= maxHellos)) {
+    const slot = maxHellos === 0 || helloSlot(machine.id, conn);
+    if (slot !== true && (await slot)) {
+      // Read again: it may have changed, or been removed, while this one stood in line.
+      machine = await authenticateMachine(db, frame.token);
+      if (!machine) return badToken();
+    } else if (slot !== true) {
+      if (conn.closed || leaves()) return;
       busyHellos++;
       // Parsed by `retryAfterFromReason` (`@agenteschat/client` lib/backoff.ts): the runner waits it out, spread further.
       try {
@@ -1245,19 +1307,10 @@ export function createMachineHub(deps: MachineHubDeps) {
       } catch {}
       return;
     }
-    helloing.set(machine.id, conn);
     // Protocol 9: a runner that says nothing about the pause isn't paused.
     const reported =
       frame.protocol >= PAUSE_PROTOCOL ? await memberPause(db, machine.orgId, pauseOf(frame.paused)) : null;
-    if (conn.closed) return;
-    if (leaving || stopping) {
-      // Its proxy still sends here. No `retry-after=`: the runner's own backoff takes it elsewhere, slower each time.
-      const { code, reason } = leaving ? SERVER_HANDOVER_CLOSE : SERVER_STOP_CLOSE;
-      try {
-        conn.socket.close(code, reason);
-      } catch {}
-      return;
-    }
+    if (conn.closed || leaves()) return;
     if (conn.helloTimer) clearTimeout(conn.helloTimer);
     conn.helloTimer = null;
     conn.machineId = machine.id;
@@ -2785,6 +2838,12 @@ export function createMachineHub(deps: MachineHubDeps) {
     conn.closed = true;
     if (conn.helloTimer) clearTimeout(conn.helloTimer);
     if (conn.pingTimer) clearInterval(conn.pingTimer);
+    // Its place in line goes with it: the computer dials again before that turn came.
+    for (const [id, waiting] of inLine)
+      if (waiting.conn === conn) {
+        inLine.delete(id);
+        waiting.go(false);
+      }
     // Sent and not answered: the runner aborts what still runs, but it may already have had effects.
     // `serverStop`: this server is stopping (a restart) or hands the link over, not the computer or its network.
     const serverStop = stopping || close === SERVER_HANDOVER_CLOSE;
@@ -3303,6 +3362,7 @@ export function createMachineHub(deps: MachineHubDeps) {
      */
     async handOverLinks(ms: number) {
       leaving = true;
+      clearLine();
       const until = Date.now() + ms;
       const closing: Promise<void>[] = [];
       let last: string | null = null;
@@ -3331,6 +3391,7 @@ export function createMachineHub(deps: MachineHubDeps) {
     /** Stops listening and closes every socket (shutdown, tests): drops of our own, not the computers'. */
     async stop() {
       stopping = true;
+      clearLine();
       for (const off of subscriptions) off();
       subscriptions.length = 0;
       for (const conn of [...local.values()]) {

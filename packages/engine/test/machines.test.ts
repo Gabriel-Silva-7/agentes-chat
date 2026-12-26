@@ -16,7 +16,7 @@ import {
   sealSecret,
   secretAad,
 } from "@agenteschat/adapters";
-import { and, eq, isNull, schema } from "@agenteschat/db";
+import { and, eq, isNull, schema, sql } from "@agenteschat/db";
 import { systemText } from "@agenteschat/providers";
 import {
   authenticateMachine,
@@ -1386,24 +1386,104 @@ describe("hub", () => {
     expect(checking.closed()).toBeNull();
   });
 
-  test("past `maxHellos` at once a hello is turned away with a spread retry-after; it is taken once one finishes", async () => {
+  /**
+   * A hub that works on one hello at a time, each held at its end until `let go`: the ones that come meanwhile stand in
+   * line. `say`: a computer's hello, once the hub knows whose it is.
+   */
+  async function hubWithLine(helloWaitMs?: number) {
     f = await setup({ machines: true });
-    const hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-h", maxHellos: 1 });
+    const gate = Promise.withResolvers<void>();
+    const pubsub: PubSub = Object.create(f.pubsub, {
+      publish: {
+        value: async (topic: string, event: { type: string }) => {
+          if (event.type === "machine.connected") await gate.promise;
+          return f.pubsub.publish(topic, event);
+        },
+      },
+    });
+    const hub = createMachineHub({ db: f.db, pubsub, replicaId: "replica-h", maxHellos: 1, helloWaitMs });
     hubs.push(hub);
-    const [a, b] = [await pair(f.owner.id, "A"), await pair(f.owner.id, "B")];
-    const first = fakeRunner(hub);
-    const second = fakeRunner(hub);
-    const checking = first.hello(a.token);
-    await second.hello(b.token);
-    expect(second.sent).toEqual([]);
-    expect(second.closed()).toEqual({ code: 1013, reason: expect.stringMatching(/^busy; retry-after=([2-9]|10)$/) });
-    await checking;
-    expect(first.sent[0]).toMatchObject({ type: "welcome", machineId: a.machineId });
-    const again = fakeRunner(hub);
-    await again.hello(b.token);
-    expect(again.sent[0]).toMatchObject({ type: "welcome", machineId: b.machineId });
+    const paired: Awaited<ReturnType<typeof pair>>[] = [];
+    for (const name of ["A", "B", "C", "D"]) paired.push(await pair(f.owner.id, name));
+    const say = async (i: number) => {
+      const runner = fakeRunner(hub);
+      const done = runner.hello(paired[i]?.token ?? "");
+      // One connection answers in order: past these, the token was read and the hello stands in line.
+      for (let n = 0; n < 2; n++) await f.db.execute(sql`select 1`);
+      return { ...runner, done };
+    };
+    return { hub, paired, say, letGo: gate.resolve };
+  }
+
+  test("past `maxHellos` at once hellos wait in line, the first to come first; one computer stands there once", async () => {
+    const { hub, paired, say, letGo } = await hubWithLine();
+    const order: number[] = [];
+    const runners = [];
+    for (const i of [0, 1, 2, 3]) {
+      const runner = await say(i);
+      void runner.done.then(() => order.push(i));
+      runners.push(runner);
+    }
+    const twin = await say(3);
+    await twin.done;
+    expect(twin.closed()).toEqual({ code: 1013, reason: expect.stringMatching(/^busy; retry-after=([2-9]|10)$/) });
+    expect(runners.map((r) => r.closed())).toEqual([null, null, null, null]);
+    letGo();
+    await Promise.all(runners.map((r) => r.done));
+    expect(order).toEqual([0, 1, 2, 3]);
+    for (const [i, r] of runners.entries())
+      expect(r.sent[0]).toMatchObject({ type: "welcome", machineId: paired[i]?.machineId });
     expect(hub.takeBusyHellos()).toBe(1);
     expect(hub.takeBusyHellos()).toBe(0);
+  });
+
+  test("of the hellos in line, one that hung up takes no slot, and one whose computer was removed meanwhile is refused", async () => {
+    const { hub, paired, say, letGo } = await hubWithLine();
+    const [first, gone, removed, last] = [await say(0), await say(1), await say(2), await say(3)];
+    await gone.disconnect();
+    // One that hangs up while its token is read takes none.
+    const early = fakeRunner(hub);
+    const said = early.hello(paired[1]?.token ?? "");
+    await early.disconnect();
+    // The same computer, back before its turn came, takes a place of its own.
+    const back = await say(1);
+    await said;
+    expect(early.sent).toEqual([]);
+    const removedId = paired[2]?.machineId ?? "";
+    await f.db.update(schema.machines).set({ deletedAt: new Date() }).where(eq(schema.machines.id, removedId));
+    letGo();
+    await Promise.all([first, gone, removed, last, back].map((r) => r.done));
+    expect(gone.sent).toEqual([]);
+    expect(back.sent[0]).toMatchObject({ type: "welcome", machineId: paired[1]?.machineId });
+    expect(removed.closed()).toMatchObject({ code: 4401 });
+    expect(last.sent[0]).toMatchObject({ type: "welcome", machineId: paired[3]?.machineId });
+    expect(hub.takeBusyHellos()).toBe(0);
+  });
+
+  test("a process that hands its links over sends the hellos in line on at once", async () => {
+    const { hub, say, letGo } = await hubWithLine();
+    const [first, waits] = [await say(0), await say(1)];
+    const left = hub.handOverLinks(0);
+    await waits.done;
+    expect(waits.closed()).toMatchObject({ code: 1012 });
+    expect(hub.takeBusyHellos()).toBe(0);
+    letGo();
+    await Promise.all([first.done, left]);
+  });
+
+  test("a hello that waited too long is turned away with a spread retry-after; it is taken once one finishes", async () => {
+    const { hub, paired, say, letGo } = await hubWithLine(20);
+    const [first, second] = [await say(0), await say(1)];
+    await second.done;
+    expect(second.sent).toEqual([]);
+    expect(second.closed()).toEqual({ code: 1013, reason: expect.stringMatching(/^busy; retry-after=([2-9]|10)$/) });
+    letGo();
+    await first.done;
+    expect(first.sent[0]).toMatchObject({ type: "welcome", machineId: paired[0]?.machineId });
+    const again = await say(1);
+    await again.done;
+    expect(again.sent[0]).toMatchObject({ type: "welcome", machineId: paired[1]?.machineId });
+    expect(hub.takeBusyHellos()).toBe(1);
   });
 
   test("one computer holds at most one hello slot, and a bad token holds none", async () => {

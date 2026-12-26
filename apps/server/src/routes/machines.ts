@@ -3,6 +3,7 @@ import {
   CLI_FETCH_FAILURES,
   CLI_INSTALL_CAUSES,
   CLI_INSTALL_STATES,
+  createMemoryRateLimiter,
   FETCH_NAMES,
   INSTALLABLE_CLIS,
   limitIp,
@@ -1459,6 +1460,9 @@ const DEVICE_POLL_LIMIT = { limit: 60, windowMs: 60_000 };
  */
 export function registerMachinePublicRoutes(api: OpenAPIHono, deps: AppDeps) {
   const { db, config, adapters } = deps;
+  // Counted in this process: computers ask this all day, and a row written for each call would be the server's most
+  // frequent write. Computers behind one address share its count.
+  const addressAsks = createMemoryRateLimiter();
   api.openapi(
     createRoute({
       method: "get",
@@ -1473,7 +1477,7 @@ export function registerMachinePublicRoutes(api: OpenAPIHono, deps: AppDeps) {
     async (c) => {
       c.header("Cache-Control", "no-store");
       const ip = requestIp(c.req.raw.headers, config.TRUSTED_PROXIES);
-      const limit = await adapters.rateLimiter.consume(`machine-ip:${limitIp(ip)}`, { limit: 120, windowMs: 60_000 });
+      const limit = await addressAsks.consume(limitIp(ip), { limit: 1_200, windowMs: 60_000 });
       if (!limit.allowed) return apiError(c, 429, "rate_limited", "Try again in a minute.");
       const country = c.req.header("cf-ipcountry") ?? "";
       return c.json(

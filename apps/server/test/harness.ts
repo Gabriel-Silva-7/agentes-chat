@@ -144,6 +144,8 @@ export async function createTestServer(
     webDir?: string;
     /** Whether the process counts as overloaded (`watchLoad`); absent = never. */
     overloaded?: () => string | null;
+    /** The apps' reads worked on at once (`readsInLine`); absent: no line. */
+    readsAtOnce?: number;
     /** Product analytics' collector (`ANALYTICS_API_URL` in `env`): a fake fetch; absent = every call fails. */
     analyticsFetch?: typeof fetch;
     /** The voice service for calls (ADR 0298), as `createFakeVoiceService`; absent = no calls. */
@@ -275,6 +277,7 @@ export async function createTestServer(
     modules: [],
     pingDatabase: async () => {},
     overloaded: options.overloaded,
+    readsAtOnce: options.readsAtOnce,
     appsFetchDocument:
       options.appsFetchDocument ??
       (async () => {

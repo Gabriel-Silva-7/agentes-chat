@@ -74,6 +74,8 @@ import type { StreamSocketData, StreamSockets } from "./streams";
  * couldn't answer (its session, its membership, a channel): a saturated pool isn't hit again by every tab at once.
  */
 const DB_RETRY_AFTER_S = 5;
+/** A stopping process ends the apps' sockets this far apart (`leaveOneByOne`), or closer to fit its time. */
+const APP_LEAVES_EVERY_MS = 100;
 
 /**
  * WebSocket endpoint `GET /api/ws?orgId=<uuid>` (docs/adr/0010-realtime.md).
@@ -1205,6 +1207,24 @@ export function createRealtime(deps: RealtimeDeps) {
       const closing = [...browsers];
       for (const ws of closing) ws.close(1001, retryAfterReason(1 + Math.floor(random() * 3), "server restarting"));
       return closing.length;
+    },
+    /** Shutdown: an app that shows an agent's browser follows its computer at once (`handOverLinks` moves those last). */
+    closeWatching() {
+      for (const ws of [...browsers]) if (ws.data.browsers.size > 0) ws.close(1001, "server restarting");
+    },
+    /**
+     * Shutdown with another process ready: the apps' sockets close one by one over `ms` at most, each to dial the next
+     * process at once. Until its turn an app hears everything here.
+     */
+    async leaveOneByOne(ms: number) {
+      const leaving = [...browsers];
+      const apart = Math.min(APP_LEAVES_EVERY_MS, ms / leaving.length);
+      const from = Date.now();
+      for (const [i, ws] of leaving.entries()) {
+        const wait = from + i * apart - Date.now();
+        if (wait > 0) await Bun.sleep(wait);
+        ws.close(1001, "server restarting");
+      }
     },
     websocket: {
       ...realtime.websocket,

@@ -2438,15 +2438,16 @@ A restart drops no request when a proxy with an active health check and a retry 
 holds new requests for the next process; then it stops taking requests, lets runs in progress finish
 or hands them to the next process, and closes every open connection asking it to come back at a moment
 of its own (the apps after 1 to 3 seconds and more, the computers spread over 30 seconds). Each process
-takes at most `MACHINE_HELLOS_AT_ONCE` computers' reconnects at once and asks the rest to try again a
-few seconds later. `/api/health` is the readiness check (whether to send requests); `/api/health/live`
+takes `MACHINE_HELLOS_AT_ONCE` computers' reconnects at once and the rest wait in line, up to 20
+seconds. `/api/health` is the readiness check (whether to send requests); `/api/health/live`
 answers 200 whenever the process answers at all, database down or draining included, for a supervisor
 that restarts a stuck process.
 
 With two app processes or more behind such a proxy, restart them one at a time and set
 `SHUTDOWN_HANDOVER_MS` (5000 is enough for a few hundred computers) on all of them: a process that stops
 then closes its computers' links one by one over that time, and each is back on another process in about
-a second, its turns and commands still running. The proxy must send every new WebSocket to the first
+a second, its turns and commands still running. People's open apps move the same way, over
+`SHUTDOWN_RUN_DRAIN_MS`. The proxy must send every new WebSocket to the first
 healthy process (Caddy: `lb_policy first`), since an agent's live browser, desktop or terminal only shows
 on the process that holds its computer's link: one opened on another process asks for the link, at most
 once a minute for one computer and never while someone watches it there. Leave it at 0 with a single

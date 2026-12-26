@@ -112,6 +112,24 @@ test("on a restart each app's socket closes as going away (1001) and waits a mom
   expect(await closed).toEqual({ code: 1001, reason: "server restarting; retry-after=3" });
 });
 
+test("with another process ready the apps' sockets close one by one, with no wait asked before they dial again", async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId } = await seedOrg(owner);
+  const tabs = [1, 2, 3].map(() => connect(wsUrl(orgId), { origin: ORIGIN, cookie: owner.cookie() }));
+  await Promise.all(tabs.map((tab) => tab.opened));
+  const closed = tabs.map(
+    (tab) =>
+      new Promise<{ code: number; reason: string; at: number }>((resolve) =>
+        tab.ws.addEventListener("close", (e) => resolve({ code: e.code, reason: e.reason, at: performance.now() })),
+      ),
+  );
+  await t.realtime.leaveOneByOne(150);
+  const ends = await Promise.all(closed);
+  for (const end of ends) expect(end).toMatchObject({ code: 1001, reason: "server restarting" });
+  expect(Math.max(...ends.map((e) => e.at)) - Math.min(...ends.map((e) => e.at))).toBeGreaterThan(60);
+});
+
 test("revoked signed cookies cannot open a new realtime socket", async () => {
   const owner = browser(t);
   await signUp(owner, "owner@example.com");
