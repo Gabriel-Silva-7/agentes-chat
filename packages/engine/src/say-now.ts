@@ -257,6 +257,11 @@ export function createSayNowToolSource(deps: { pubsub?: PubSub }): ToolSource {
         const said = await linesSaid(tx, locked, 50);
         // Messages they sent meanwhile that it takes in with this line (one more line for them, then none).
         const took = await linesOwed(tx, locked, said);
+        if (
+          ctx.openingLine &&
+          (locked.status !== "running" || locked.workId || said.length || took.length || ctx.signal?.aborted)
+        )
+          return { kind: "ended" } as const;
         const before = said.at(-1);
         // Long work may say how it goes, now and then (`progressDue`); otherwise the first line stands.
         const progress = Boolean(before) && took.length === 0 && progressDue(locked, said, Date.now());

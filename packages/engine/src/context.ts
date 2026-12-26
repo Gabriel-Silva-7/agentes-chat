@@ -924,8 +924,10 @@ export const liveFilesLine = (images: boolean, videos = false, writes = true) =>
       : ` You can't make pictures here unless a tool of your own does: asked for one, say so, and that ${writes ? "an OpenAI, Gemini or OpenRouter key in the workspace's settings turns it on" : 'it takes "Write files" (drive:write), which you don\'t have'}.`,
     // Clips (ADR 0293): a job of minutes that posts by itself; a longer piece is made scene by scene.
     videos
-      ? " A video clip (an ad, a scene, a product shot, a picture brought to life): generate_video, which posts it here by itself within minutes; prefer it to a video tool of your own. A longer piece is several clips, one a scene, kept alike with start_image."
-      : "",
+      ? " A video clip (an ad, a scene, a product shot, a picture brought to life): generate_video, which posts it here by itself within minutes; prefer it unless a person specified another tool. Chat and image access alone do not establish video access. A longer piece is several clips, one a scene, kept alike with start_image."
+      : writes
+        ? " For animation without a video generator, use your computer if available to render scenes with code and ffmpeg, verify the MP4 and share it with upload_file."
+        : "",
   ].join("");
 
 /**
