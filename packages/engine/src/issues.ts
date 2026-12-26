@@ -692,8 +692,15 @@ async function downstreamOf(db: Database, rows: IssueRow[], work: Map<string, Is
     ), links as (
       select p.id as parent, c.id as child from parents p join issues c on c.parent_issue_id=p.id and c.org_id=p.org_id
       union
-      select p.id, w.issue_id from parents p join agent_works w on w.org_id=p.org_id and w.channel_id=p.conversation_channel_id
-        and w.how='handed' and w.issue_id is not null and w.status in ('live','queued','done')
+      -- One issue_id probe for each open task ("offset 0" keeps it that way): no index leads with
+      -- channel_id, and asked from there this read every workspace's finished works.
+      select p.id, o.id from issues o
+        cross join lateral (
+          select w.org_id, w.channel_id from agent_works w
+          where w.issue_id=o.id and w.how='handed' and w.status in ('live','queued','done') offset 0
+        ) w
+        join parents p on p.org_id=w.org_id and p.conversation_channel_id=w.channel_id
+      where o.org_id=${parents[0]?.orgId}::uuid and o.status in ('todo','in_progress','in_review') and o.blocked is null
     )
     select l.parent, c.number, c.title, owner.assignee_id as "agentId",
       case when owner.status in ('waiting_input','waiting_approval') and not owner.paused then owner.status::text

@@ -341,6 +341,10 @@ describe("issues", () => {
       downstream: [{ number: child.number, agentId: f.agent.id, state: "in_review" }],
     });
     expect((await read(person(other.id))).downstream).toBeUndefined();
+    // Handed over and being worked on, it counts too.
+    await f.db.update(schema.issues).set({ status: "in_progress" }).where(eq(schema.issues.id, child.id));
+    await askAgentToImplement(deps, f.owner.id, f.org.id, child.id, f.agent.id);
+    expect((await read()).downstream).toMatchObject([{ number: child.number, state: "running" }]);
     await f.db.update(schema.issues).set({ status: "done" }).where(eq(schema.issues.id, child.id));
     expect((await read()).work?.state).toBe("stalled");
     const step = await createIssue(deps, actor, f.org.id, { title: "Step", parentIssueId: parent.id });
