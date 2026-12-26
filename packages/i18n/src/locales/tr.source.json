@@ -10560,6 +10560,12 @@
   "agentEmail.domainNotice.givenUp": {
     "value": "The records of {{name}} were gone for 30 days, so your agents left it"
   },
+  "agentEmail.unansweredNotice": {
+    "value": {
+      "one": "{{name}} has {{count}} unanswered email conversation from outside",
+      "other": "{{name}} has {{count}} unanswered email conversations from outside"
+    }
+  },
   "agentEmail.state.off": {
     "value": "Off"
   },
@@ -10592,6 +10598,9 @@
   },
   "agentEmail.reason.audience": {
     "value": "{{name}} only talks to some people"
+  },
+  "agentEmail.reason.plan": {
+    "value": "{{name}}'s AI plan only answers some people"
   },
   "agentEmail.reason.limit": {
     "value": "Too many emails from outside that day"
@@ -10772,6 +10781,9 @@
   },
   "agentEmail.notice.workspacePaused": {
     "value": "{{name}}'s work is paused, so it can't answer email."
+  },
+  "agentEmail.notice.wroteFirst": {
+    "value": "People outside get an answer only when {{name}} wrote to them first."
   },
   "agentEmail.health.bouncing": {
     "value": "Many of {{org}}'s emails are bouncing."

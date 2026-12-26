@@ -4657,6 +4657,10 @@
       "broken": "{{name}} nie działa, więc e-maile twoich agentów czekają",
       "givenUp": "Rekordów domeny {{name}} nie było przez 30 dni, więc twoi agenci już jej nie używają"
     },
+    "unansweredNotice_one": "{{name}} ma {{count}} rozmowę e-mail z zewnątrz bez odpowiedzi",
+    "unansweredNotice_few": "{{name}} ma {{count}} rozmowy e-mail z zewnątrz bez odpowiedzi",
+    "unansweredNotice_many": "{{name}} ma {{count}} rozmów e-mail z zewnątrz bez odpowiedzi",
+    "unansweredNotice_other": "{{name}} ma {{count}} rozmowy e-mail z zewnątrz bez odpowiedzi",
     "state": {
       "off": "Wyłączony",
       "creating": "Przygotowywany",
@@ -4671,6 +4675,7 @@
       "archived": "Agent {{name}} był w archiwum",
       "workspace": "Praca agenta {{name}} była wstrzymana",
       "audience": "{{name}} rozmawia tylko z niektórymi osobami",
+      "plan": "Plan AI, którego używa {{name}}, odpowiada tylko niektórym osobom",
       "limit": "Za dużo e-maili z zewnątrz tego dnia",
       "sending": "Wysyłanie było wstrzymane",
       "undeliverable": "Odpowiedzi na ten adres ciągle wracają",
@@ -4738,7 +4743,8 @@
       "outsideWhy": "Używany plan AI odpowiada tylko niektórym osobom.",
       "why": "Dlaczego?",
       "changePlan": "Zmień plan AI",
-      "workspacePaused": "Praca agenta {{name}} jest wstrzymana, więc e-maile pozostają bez odpowiedzi."
+      "workspacePaused": "Praca agenta {{name}} jest wstrzymana, więc e-maile pozostają bez odpowiedzi.",
+      "wroteFirst": "Osoby spoza zespołu dostają odpowiedź tylko wtedy, gdy wcześniej napisze do nich {{name}}."
     },
     "health": {
       "bouncing": "Wiele e-maili z {{org}} wraca.",

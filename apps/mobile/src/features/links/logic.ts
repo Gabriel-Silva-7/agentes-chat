@@ -27,6 +27,8 @@ export type AppHref =
   | `/chat/${string}?thread=${string}&handoff=${string}`
   | `/agent/${string}`
   | `/agent-model/${string}`
+  | `/agent-email/${string}`
+  | `/agent-email-thread/${string}?thread=${string}`
   | `/computer/${string}`
   | `/handoff/${string}`
   | `/issues/${number}`
@@ -370,6 +372,11 @@ export function notificationHref(
   if (n.kind === "composio_limit") return "/usage";
   // Sending email stopped for the whole workspace, or its own domain went (ADR 0333).
   if (n.kind === "mail_paused" || n.kind === "mail_domain") return "/settings/email";
+  // Email from outside that an agent left without an answer: that conversation, or its email with several.
+  if (n.kind === "mail_unanswered" && isSafeId(s.agentId))
+    return isSafeId(s.mailThreadId)
+      ? `/agent-email-thread/${s.agentId}?thread=${s.mailThreadId}`
+      : `/agent-email/${s.agentId}`;
   // Small decisions refused past the platform AI (ADR 0079): Uso, where the month's AI is (no purchase on the phone).
   if (n.kind === "platform_ai_refused") return "/usage";
   // A person's monthly limit (ADR 0141): IA e uso › Pessoas, where the people's months and one's own are.

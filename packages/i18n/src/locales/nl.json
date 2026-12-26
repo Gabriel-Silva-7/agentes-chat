@@ -4338,6 +4338,8 @@
       "broken": "{{name}} werkt niet meer, dus de e-mail van je agents wacht",
       "givenUp": "De records van {{name}} waren 30 dagen weg, dus je agents gebruiken het niet meer"
     },
+    "unansweredNotice_one": "{{name}} heeft {{count}} onbeantwoord e-mailgesprek van buiten",
+    "unansweredNotice_other": "{{name}} heeft {{count}} onbeantwoorde e-mailgesprekken van buiten",
     "state": {
       "off": "Uit",
       "creating": "Wordt ingesteld",
@@ -4352,6 +4354,7 @@
       "archived": "{{name}} was gearchiveerd",
       "workspace": "Het werk van {{name}} was gepauzeerd",
       "audience": "{{name}} praat alleen met bepaalde mensen",
+      "plan": "Het AI-abonnement van {{name}} antwoordt alleen bepaalde mensen",
       "limit": "Te veel e-mail van buiten die dag",
       "sending": "Versturen was gepauzeerd",
       "undeliverable": "Antwoorden aan dit adres komen steeds terug",
@@ -4417,7 +4420,8 @@
       "outsideWhy": "Het gebruikte AI-abonnement antwoordt alleen bepaalde mensen.",
       "why": "Waarom?",
       "changePlan": "AI-abonnement wijzigen",
-      "workspacePaused": "Het werk van {{name}} is gepauzeerd, dus e-mails blijven onbeantwoord."
+      "workspacePaused": "Het werk van {{name}} is gepauzeerd, dus e-mails blijven onbeantwoord.",
+      "wroteFirst": "Mensen van buiten krijgen alleen antwoord als {{name}} hen eerst heeft geschreven."
     },
     "health": {
       "bouncing": "Veel e-mails van {{org}} komen terug.",

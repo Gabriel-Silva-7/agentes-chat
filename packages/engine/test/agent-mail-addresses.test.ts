@@ -595,6 +595,7 @@ describe("the end of an agent or a workspace", () => {
       state: "sending",
       fromAddress: "ada@acme.agents.example.com",
       draftId: "draft",
+      flags: ["to_outsider:rui@example.net"],
       text,
       at: new Date(),
     });
@@ -608,7 +609,7 @@ describe("the end of an agent or a workspace", () => {
     ]);
     for (const item of kept) {
       expect(item).toMatchObject({ threadId: null, addressId: null, text: null, subject: null, fromName: null });
-      expect(item).toMatchObject({ fromAddress: null, draftId: null, replyTo: [], attachments: [] });
+      expect(item).toMatchObject({ fromAddress: null, draftId: null, replyTo: [], attachments: [], flags: [] });
       expect(item.toAddresses).toEqual([]);
     }
     await drain();

@@ -80,8 +80,9 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.agp-mail__notedo {
-  margin-inline-start: var(--space-2);
+/* A space, not a margin: a link that goes on to a line of its own starts where the words do. */
+.agp-mail__notegap {
+  word-spacing: var(--space-1);
 }
 .agp-mail__note p {
   margin: var(--space-1) 0 0;

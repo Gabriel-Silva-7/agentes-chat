@@ -4171,6 +4171,7 @@
       "broken": "{{name}} berhenti berfungsi, jadi email agenmu menunggu",
       "givenUp": "Record {{name}} hilang selama 30 hari, jadi agenmu tidak memakainya lagi"
     },
+    "unansweredNotice_other": "{{name}} punya {{count}} percakapan email dari luar yang belum dijawab",
     "state": {
       "off": "Nonaktif",
       "creating": "Sedang disiapkan",
@@ -4185,6 +4186,7 @@
       "archived": "{{name}} sudah diarsipkan saat itu",
       "workspace": "Pekerjaan {{name}} sedang dijeda saat itu",
       "audience": "{{name}} hanya berbicara dengan orang tertentu",
+      "plan": "Paket AI {{name}} hanya menjawab orang tertentu",
       "limit": "Terlalu banyak email dari luar hari itu",
       "sending": "Pengiriman sedang dijeda saat itu",
       "undeliverable": "Balasan ke alamat ini selalu kembali",
@@ -4249,7 +4251,8 @@
       "outsideWhy": "Paket AI yang dipakai hanya menjawab orang tertentu.",
       "why": "Kenapa?",
       "changePlan": "Ubah paket AI",
-      "workspacePaused": "Pekerjaan {{name}} sedang dijeda, jadi email tidak bisa dijawab."
+      "workspacePaused": "Pekerjaan {{name}} sedang dijeda, jadi email tidak bisa dijawab.",
+      "wroteFirst": "Orang luar hanya mendapat jawaban kalau {{name}} yang lebih dulu menulis kepada mereka."
     },
     "health": {
       "bouncing": "Banyak email {{org}} yang kembali.",

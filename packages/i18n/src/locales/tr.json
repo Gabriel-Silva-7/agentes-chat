@@ -4316,6 +4316,8 @@
       "broken": "{{name}} çalışmayı durdurdu, bu yüzden ajanlarınızın e-postaları bekliyor",
       "givenUp": "{{name}} kayıtları 30 gün boyunca yoktu, bu yüzden ajanlarınız bıraktı"
     },
+    "unansweredNotice_one": "{{name}} dışarıdan gelen {{count}} e-posta yazışmasını yanıtlamadı",
+    "unansweredNotice_other": "{{name}} dışarıdan gelen {{count}} e-posta yazışmasını yanıtlamadı",
     "state": {
       "off": "Kapalı",
       "creating": "Hazırlanıyor",
@@ -4330,6 +4332,7 @@
       "archived": "{{name}} arşivdeydi",
       "workspace": "{{name}} ajanının çalışması duraklatılmıştı",
       "audience": "{{name}} yalnızca bazı kişilerle konuşur",
+      "plan": "{{name}} için kullanılan yapay zekâ planı yalnızca bazı kişilere yanıt verir",
       "limit": "O gün dışarıdan çok fazla e-posta geldi",
       "sending": "Gönderim duraklatılmıştı",
       "undeliverable": "Bu adrese verilen yanıtlar hep geri dönüyor",
@@ -4395,7 +4398,8 @@
       "outsideWhy": "Kullandığı yapay zekâ planı yalnızca bazı kişilere yanıt verir.",
       "why": "Neden?",
       "changePlan": "Yapay zekâ planını değiştir",
-      "workspacePaused": "{{name}} ajanının çalışması duraklatıldı, bu yüzden e-postalar yanıtsız kalıyor."
+      "workspacePaused": "{{name}} ajanının çalışması duraklatıldı, bu yüzden e-postalar yanıtsız kalıyor.",
+      "wroteFirst": "Dışarıdaki kişiler yalnızca {{name}} onlara önce yazdıysa yanıt alır."
     },
     "health": {
       "bouncing": "{{org}} e-postalarının birçoğu geri dönüyor.",

@@ -9029,6 +9029,12 @@ export type NotificationKind =
    * the default addresses. Opens the workspace's email settings. Done once the domain works again or is removed.
    */
   | "mail_domain"
+  /**
+   * ADR 0333: `count` conversations by email with people outside got no answer because of whom the agent (the actor,
+   * `source.agentId`) answers, to who decides for it. Opens the only one (`source.mailThreadId`) or the agent's Email.
+   * Done by itself once they are read, answered or in Spam.
+   */
+  | "mail_unanswered"
   | "thread_reply"
   | "dm"
   | "agent_reply"
@@ -9364,6 +9370,8 @@ export interface NotificationSource {
   artifactId?: string;
   /** A message in a code session's conversation (ADR 0215): the session, opened on the Code page. */
   codeSessionId?: string;
+  /** `mail_unanswered` of one conversation: which, in the email of `agentId`. */
+  mailThreadId?: string;
   /** Channel name, thread title, issue title, topic title, mission or routine name (or the computer's name). */
   label?: string;
 }
@@ -11340,7 +11348,7 @@ export interface AgentEmailThread {
   state: "waiting" | "held" | "not_answered" | "failed" | null;
   /**
    * Why, as a code. `not_answered`: `automatic`, `not_allowed`, `unverified`, `archived`, `workspace_paused`,
-   * `audience`, `sending_paused`, `undeliverable`, `limit`, `run_failed`, `sender_left` (the member who wrote is no
+   * `audience`, `plan`, `sending_paused`, `undeliverable`, `limit`, `run_failed`, `sender_left` (the member who wrote is no
    * member any more), `expired` (nobody approved its answer in time), `refused` (a person refused it), `canceled` (its
    * request was taken back undecided), `not_sent` (approved, and it could not go out any more), `not_needed` (the agent
    * read it and ended without an answer); `failed`: `bounced`, `soft_bounce`, `suppressed`, `address_gone` or another of
@@ -11381,8 +11389,11 @@ export interface AgentEmailPage {
   /** How far this answer goes, to mark as read what was shown and nothing that came since. */
   asOf?: string;
   nextCursor: string | null;
-  /** Why it answers nobody outside now: its AI plan answers only some people, or work here is paused. */
-  notice: "plan" | "workspace_paused" | null;
+  /**
+   * Why it doesn't answer everybody outside, the one that stops the most: work here is paused, its AI plan answers only
+   * some people, or its audience is only some people. A newer server may say another: show nothing for that one.
+   */
+  notice: "plan" | "workspace_paused" | "audience" | null;
   health?: AgentEmailHealth;
 }
 
@@ -11434,6 +11445,8 @@ export interface AgentEmailSettings {
   /** Addresses and `@domains`, lowercased. */
   writerRules: string[];
   health?: AgentEmailHealth;
+  /** As on its page. Absent: a server that answers nobody outside such an agent's audience, whoever wrote first. */
+  notice?: AgentEmailPage["notice"];
 }
 
 /** What is left out stays. */

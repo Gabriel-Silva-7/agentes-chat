@@ -77,6 +77,9 @@ export const NotificationSource = z.object({
   requestId: z.string().optional().openapi({
     description: "`device.access_request`, `device.join_request`: the request; `talk_request`: the talk ask to decide.",
   }),
+  mailThreadId: z.string().optional().openapi({
+    description: "`mail_unanswered` of one conversation: which, in the email of the agent `agentId`.",
+  }),
   label: z.string().optional(),
 });
 

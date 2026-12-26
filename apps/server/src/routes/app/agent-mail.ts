@@ -147,6 +147,11 @@ const Health = z
       "How the whole workspace's emails fare. `warning`: too many come back or are reported as spam. `paused`: so many that none of its agents sends until `resumesAt`; receiving goes on.",
   });
 
+const Notice = z.enum(["plan", "workspace_paused", "audience"]).nullable().openapi({
+  description:
+    "Why it doesn't answer everybody outside, the one that stops the most: work here is paused, its AI plan answers only some people, or it answers only some people itself. More may come: skip one you don't know.",
+});
+
 const Settings = z
   .object({
     address: z.string().nullable().openapi({ description: "Null while its address is still on the way." }),
@@ -158,6 +163,7 @@ const Settings = z
     }),
     writerRules: z.array(z.string()).openapi({ description: "Addresses and `@domains`, lowercased." }),
     health: Health,
+    notice: Notice,
   })
   .openapi("AgentEmailSettings");
 
@@ -232,10 +238,7 @@ export function agentMailRoutes(deps: AppDeps) {
               }),
             asOf: AsOf,
             nextCursor: z.string().nullable(),
-            notice: z.enum(["plan", "workspace_paused"]).nullable().openapi({
-              description:
-                "Why it answers nobody outside now: its AI plan answers only some people, or work here is paused.",
-            }),
+            notice: Notice,
             health: Health,
           }),
         ),

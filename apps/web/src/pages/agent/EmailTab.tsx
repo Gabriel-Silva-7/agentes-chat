@@ -13,6 +13,7 @@ import {
   EMAIL_START_MAX,
   type EmailFolder,
   type EmailNames,
+  emailAudienceLine,
   emailHealthNotice,
   emailWho,
   rowMark,
@@ -49,13 +50,16 @@ import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useCopy } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
+import { useDirectory } from "@/hooks/useDirectory";
 import { useEmailNames } from "@/hooks/useEmailNames";
 import type { MenuEntry } from "@/lib/context-menu";
 import { entityMenu } from "@/lib/entity-menu";
 import { lookOf } from "@/lib/look";
 import { useAgentEdit } from "./context";
+import { EditDialog } from "./EditDialog";
 import { AgentEmailDialog } from "./EmailDialog";
 import { AddressWithIcon, AsksLine, EmailThread, useMoveToSpam } from "./EmailThread";
+import { AudienceEditor } from "./SettingsTab";
 import "./email.css";
 
 /**
@@ -93,6 +97,8 @@ export function EmailTab({
   const search = useDeferredValue(q.trim());
   const [local, setLocal] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [audienceOpen, setAudienceOpen] = useState(false);
+  const dir = useDirectory(org.id);
   const copy = useCopy();
   const names = useEmailNames();
   const list = useAgentEmail(org.id, agent.id, { filter: EMAIL_FILTER[folder], q: search });
@@ -172,6 +178,15 @@ export function EmailTab({
   const elsewhere = folder === "inbox" ? "sent" : "inbox";
   const health = emailHealthNotice(t, i18n.language, first?.health, org.name);
 
+  // From the agent as it is now: what was read with the emails is from before a change made here.
+  const answers = emailAudienceLine(
+    t,
+    agent,
+    { writers, notice: first?.notice },
+    (id) => dir.memberById.get(id)?.name,
+    dir.roleName,
+  );
+
   // One at a time, the one that stops the most first.
   const note =
     first?.notice === "workspace_paused" && (state === "on" || state === "creating") ? (
@@ -198,6 +213,21 @@ export function EmailTab({
     ) : health ? (
       <EmailNote icon="alert" why={health.text} urgent={health.paused}>
         {health.title}
+      </EmailNote>
+    ) : first?.notice === "audience" && answers && state === "on" ? (
+      <EmailNote
+        icon="members"
+        quiet
+        action={
+          can("audience")
+            ? {
+                label: t("agentSetup.change"),
+                run: () => (isRightHand(agent) ? goTo("settings") : setAudienceOpen(true)),
+              }
+            : undefined
+        }
+      >
+        {answers}
       </EmailNote>
     ) : null;
   const asks =
@@ -406,6 +436,14 @@ export function EmailTab({
         </div>
       )}
       <AgentEmailDialog agent={agent} open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <EditDialog
+        open={audienceOpen}
+        onClose={() => setAudienceOpen(false)}
+        title={t("audience.title", g)}
+        fields={["audience"]}
+      >
+        <AudienceEditor />
+      </EditDialog>
     </Card>
   );
 }
@@ -422,12 +460,15 @@ function EmailNote({
   why,
   action,
   urgent,
+  quiet,
   children,
 }: {
   icon: IconName;
   why?: string;
   action?: { label: string; loading?: boolean; run: () => void };
   urgent?: boolean;
+  /** How the agent is set, with nothing to put right. */
+  quiet?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -435,24 +476,24 @@ function EmailNote({
   const id = useId();
   return (
     <div className="agp-mail__note ac-iconline" role={urgent ? "alert" : undefined}>
-      <Icon name={icon} size={16} className="agp-mail__waits" />
+      <Icon name={icon} size={16} className={quiet ? undefined : "agp-mail__waits"} />
       <div>
         {children}
         {why && (
-          <Button
-            variant="link"
-            className="agp-mail__notedo"
-            aria-expanded={open}
-            aria-controls={id}
-            onClick={() => setOpen(!open)}
-          >
-            {t("agentEmail.notice.why")}
-          </Button>
+          <>
+            <span className="agp-mail__notegap"> </span>
+            <Button variant="link" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+              {t("agentEmail.notice.why")}
+            </Button>
+          </>
         )}
         {action && (
-          <Button variant="link" className="agp-mail__notedo" loading={action.loading} onClick={action.run}>
-            {action.label}
-          </Button>
+          <>
+            <span className="agp-mail__notegap"> </span>
+            <Button variant="link" loading={action.loading} onClick={action.run}>
+              {action.label}
+            </Button>
+          </>
         )}
         {why && (
           <p id={id} hidden={!open}>

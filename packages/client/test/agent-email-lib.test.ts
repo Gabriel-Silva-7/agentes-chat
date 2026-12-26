@@ -3,6 +3,7 @@ import { resources } from "@agenteschat/i18n";
 import i18next, { type TFunction } from "i18next";
 import { ApiError } from "../src/api/http";
 import type {
+  Agent,
   AgentEmailHealth,
   AgentEmailItem,
   AppNotification,
@@ -11,6 +12,7 @@ import type {
 } from "../src/api/types";
 import { actionTextValues } from "../src/lib/actions";
 import {
+  emailAudienceLine,
   emailDomainLine,
   emailDomainStage,
   emailFolderOf,
@@ -38,6 +40,71 @@ const i18n = i18next.createInstance();
 await i18n.init({ lng: "en", resources, interpolation: { escapeValue: false } });
 const t = i18n.t as TFunction;
 const who = { agent: "Ada", org: "Acme", writers: "anyone" as const };
+
+describe("whom an agent answers by email", () => {
+  const PEOPLE: Record<string, string> = { ana: "Ana Lima", rui: "Rui Prado", lin: "Lin Wei", jo: "Jo" };
+  type At = Parameters<typeof emailAudienceLine>[2];
+  const line = (more: Partial<Agent>, writers: At["writers"] = "anyone", notice: At["notice"] = "audience") =>
+    emailAudienceLine(
+      t,
+      { name: "Ada", ownerUserId: "ana", ...more } as Agent,
+      { writers, notice },
+      (id) => PEOPLE[id],
+      (id) => (id === "support" ? "Support" : undefined),
+    );
+  const some = (userIds: string[], roleIds: string[] = []) =>
+    ({ audience: { mode: "people", userIds, roleIds } }) as Partial<Agent>;
+  const only = { audience: { mode: "owner", userIds: [], roleIds: [] } } as Partial<Agent>;
+  const OUTSIDE = " People outside get an answer only when Ada wrote to them first.";
+
+  test("nothing for one that answers everyone; for the others who, and what somebody outside can expect", () => {
+    expect(line({})).toBe("");
+    expect(line(only)).toBe(`Ada only replies to Ana Lima.${OUTSIDE}`);
+    expect(line(some(["rui"], ["support"]), "list")).toBe(
+      `Ada only replies to Support, Ana Lima, and Rui Prado.${OUTSIDE}`,
+    );
+  });
+
+  test("with only the team writing, nothing of anybody outside", () => {
+    expect(line(only, "team")).toBe("Ada only replies to Ana Lima.");
+  });
+
+  test("a role that answers for it is named, and nobody only where there is nobody", () => {
+    expect(line({ ...only, ownerUserId: null, ownerRoleId: "support" })).toBe(`Ada only replies to Support.${OUTSIDE}`);
+    expect(line({ ...only, ownerUserId: null })).toBe("Ada isn't replying to anyone right now.");
+    expect(line({ ...some([]), ownerUserId: null })).toBe("Ada isn't replying to anyone right now.");
+    // The list alone, from a directory that doesn't say who is on it.
+    expect(line({ audienceMode: "people", ownerUserId: null })).toBe(`Ada only replies to some people.${OUTSIDE}`);
+    expect(line({ ...only, ownerUserId: "unknown" })).toBe(`Ada only replies to some people.${OUTSIDE}`);
+  });
+
+  test("where nobody outside is answered at all, or the server doesn't say, nothing is promised", () => {
+    const at = (notice: unknown) =>
+      emailAudienceLine(
+        t,
+        { name: "Ada", ownerUserId: "ana", ...only } as Agent,
+        { writers: "anyone", notice } as At,
+        (id) => PEOPLE[id],
+        () => undefined,
+      );
+    for (const notice of ["plan", "workspace_paused", "something_new", undefined])
+      expect(at(notice)).toBe("Ada only replies to Ana Lima.");
+    // Read before it was narrowed.
+    expect(at(null)).toBe(`Ada only replies to Ana Lima.${OUTSIDE}`);
+  });
+
+  test("a long list is no list of names", () => {
+    expect(line(some(["rui", "lin", "jo"]))).toBe(`Ada only replies to some people.${OUTSIDE}`);
+  });
+
+  test("every language has a sentence of its own for it, and none reads the other half twice", () => {
+    const words = Object.keys(resources).map((lng) =>
+      i18n.getFixedT(lng)("agentEmail.notice.wroteFirst", { name: "Ada" }),
+    );
+    expect(new Set(words).size).toBe(words.length);
+    for (const said of words) expect(said).toContain("Ada");
+  });
+});
 
 describe("why an email is in Spam or got no answer", () => {
   test("every word the server and the mail service have for it reads as a reason of its own", () => {
@@ -390,6 +457,23 @@ test("the workspace's own domain broken, or let go, is a notice that names it an
   };
   expect(said("broken")).toBe("agents.example.org stopped working, so your agents' email waits");
   expect(said("given_up")).toBe("The records of agents.example.org were gone for 30 days, so your agents left it");
+});
+
+test("email an agent left without an answer opens the one conversation, or its Email with several", () => {
+  const n = (source: object) =>
+    ({ kind: "mail_unanswered", actors: [], source, latest: {} }) as unknown as AppNotification;
+  const page = { to: "/org/$orgId/agents/$agentId", params: { agentId: "a1" } } as const;
+  expect(openTarget(n({ agentId: "a1", mailThreadId: "t1" }))).toEqual({
+    ...page,
+    search: { tab: "email", mail: "t1" },
+  });
+  expect(openTarget(n({ agentId: "a1" }))).toEqual({ ...page, search: { tab: "email" } });
+});
+
+test("an email its plan refused says so, and a reason from a newer server says nothing", () => {
+  const owner = { agent: "Ada", org: "Acme", writers: "anyone" } as const;
+  expect(unansweredReason(t, "plan", owner)).toBe("Ada's AI plan only answers some people");
+  expect(unansweredReason(t, "from_a_newer_server", owner)).toBeNull();
 });
 
 test("a file is saved under what can be seen of its name, its joiners kept where writing needs them", () => {

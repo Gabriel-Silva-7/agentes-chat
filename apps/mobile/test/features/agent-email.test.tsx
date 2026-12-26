@@ -32,6 +32,7 @@ const { AgentEditScreen } = await import("../../src/features/agents/AgentEditScr
 const { AgentEmailScreen } = await import("../../src/features/agents/AgentEmailScreen");
 const { AgentEmailSettingsScreen } = await import("../../src/features/agents/AgentEmailSettingsScreen");
 const { AgentEmailThreadScreen } = await import("../../src/features/agents/AgentEmailThreadScreen");
+const { SetupStepScreen } = await import("../../src/features/agents/setup/SetupStepScreen");
 const { NewAgentCardScreen } = await import("../../src/features/agents/NewAgentScreen");
 const { startNewAgent } = await import("../../src/features/agents/new-agent-flow");
 const { EmailSettingsScreen } = await import("../../src/features/settings/EmailSettingsScreen");
@@ -414,6 +415,68 @@ describe("its email", () => {
     await press("Why?");
     expect(words()).toContain("0.2% of the people who got Acme's emails marked them as spam");
     expect(words()).toMatch(/Agents can't send email until \w+day/);
+  });
+
+  test("an agent that answers only some people says whom, and who may change that gets the way there", async () => {
+    const only = (more: object = {}) => {
+      const state = seedState();
+      const ada = state.agents.find((a) => a.id === ADA_ID);
+      Object.assign(ada ?? {}, {
+        audienceMode: "owner",
+        audience: { mode: "owner", userIds: [], roleIds: [] },
+        setup: null,
+        ...more,
+      });
+      return state;
+    };
+    const audience = (mail: Mail) => {
+      mail.notice = "audience";
+    };
+    const ONLY = "Ada only replies to João. People outside get an answer only when Ada wrote to them first.";
+    await open(audience, { state: only() });
+    expect(words()).toContain(ONLY);
+    await press("Change");
+    expect(phone.opened.at(-1)).toEqual({ pathname: "/agent-step/[id]", params: { id: ADA_ID, step: "who" } });
+    // An agent from before the checklist opens there too.
+    await show(<SetupStepScreen agentId={ADA_ID} step="who" />, { server: withMail(), state: only() });
+    expect(words()).toContain("Only the owner");
+    expect(words()).not.toContain(GONE);
+
+    const reader = only({ ownerUserId: "u-joao", canManage: false, canEdit: true });
+    meWithRole(reader, []);
+    await open(audience, { state: reader });
+    expect(words()).toContain("People outside get an answer only when Ada wrote to them first.");
+    expect(pressable("Change")).toBeNull();
+
+    for (const notice of ["plan", "workspace_paused", "something_new" as "plan"] as const) {
+      await open(
+        (mail) => {
+          mail.notice = notice;
+        },
+        { state: only() },
+      );
+      expect(words()).not.toContain("only replies to");
+    }
+    // How it is set waits for what asks somebody to act.
+    await open(
+      (mail) => {
+        audience(mail);
+        mail.health = EMAIL_HEALTH.bounceWarning;
+      },
+      { state: only() },
+    );
+    expect(words()).toContain("Why?");
+    expect(words()).not.toContain("only replies to");
+
+    await show(<AgentEmailSettingsScreen id={ADA_ID} />, { server: withMail(audience), state: only() });
+    expect(words()).toContain(ONLY);
+    // Its plan answers nobody outside, or the server is one that doesn't say.
+    for (const notice of ["plan", undefined]) {
+      const mail = withMail((m) => void Object.assign(m, { notice }));
+      await show(<AgentEmailSettingsScreen id={ADA_ID} />, { server: mail, state: only() });
+      expect(words()).toContain("Ada only replies to João.");
+      expect(words()).not.toContain("People outside get an answer");
+    }
   });
 
   test("its address is copied whole wherever it is pressed", async () => {
@@ -1089,6 +1152,26 @@ test("sending stopped for the workspace: the notice says it and opens the worksp
   expect(words()).toContain("Agents can't send email for now: too many of their emails came back");
   expect(notificationHref(stopped)).toBe("/settings/email");
   expect(noticeIcon(stopped)).toBe("mail");
+});
+
+test("email an agent left without an answer: the notice counts it and opens where it waits", async () => {
+  const left = (count: number, source: object) =>
+    notification({
+      id: "n1",
+      kind: "mail_unanswered",
+      count,
+      actors: [{ type: "agent", id: "ada" }],
+      source: { agentId: "ada", ...source },
+      latest: { text: "What the server says of it to an older app" },
+    });
+  const Title = ({ count }: { count: number }) => useNoticeTitle(left(count, {})).title;
+  await show(<Title count={1} />);
+  expect(words()).toContain("has 1 unanswered email conversation from outside");
+  await show(<Title count={3} />);
+  expect(words()).toContain("has 3 unanswered email conversations from outside");
+  expect(subtitleOf(left(3, {}), (w) => w.key)).toBe("");
+  expect(notificationHref(left(3, {}))).toBe("/agent-email/ada");
+  expect(notificationHref(left(1, { mailThreadId: "t1" }))).toBe("/agent-email-thread/ada?thread=t1");
 });
 
 test("a notice of a kind this app doesn't know, with nobody behind it, still says something", async () => {

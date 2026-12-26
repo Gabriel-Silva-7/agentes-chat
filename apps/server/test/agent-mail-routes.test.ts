@@ -104,6 +104,7 @@ describe("routes", () => {
       writers: "anyone",
       writerRules: [],
       health: HEALTHY,
+      notice: null,
     });
     const wrong = await as(settings, { method: "PATCH", json: { writers: "list", writerRules: ["nobody"] } });
     expect([wrong.status, code(wrong)]).toEqual([422, "agent_mail.rule"]);

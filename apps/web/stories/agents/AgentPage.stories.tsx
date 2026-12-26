@@ -432,6 +432,21 @@ export const EmailNotices: StoryObj = screen(page("?tab=email"), {
     fake.health = EMAIL_HEALTH.bounceWarning;
   }),
 });
+/** She answers only her owner: said over the inbox, with the way to where that is set. */
+const onlyOwner = (state: FakeState) => {
+  const ada = state.agents.find((a) => a.id === ADA_ID);
+  Object.assign(ada ?? {}, { audienceMode: "owner", audience: { mode: "owner", userIds: [], roleIds: [] } });
+  return state;
+};
+export const EmailOnlyOwner: StoryObj = {
+  ...screen(page("?tab=email"), {
+    state: onlyOwner,
+    prepare: mail((fake) => {
+      fake.notice = "audience";
+    }),
+  }),
+  tags: ["long-text"],
+};
 export const EmailEmpty: StoryObj = screen(page("?tab=email"), { prepare: mail((fake) => fake.threads.clear()) });
 export const EmailOff: StoryObj = screen(page("?tab=email"), { prepare: mail((fake) => turned(fake, "off")) });
 export const EmailCreating: StoryObj = screen(page("?tab=email"), {

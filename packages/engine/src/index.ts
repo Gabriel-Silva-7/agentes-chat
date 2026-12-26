@@ -22,6 +22,7 @@ export * from "./agent-mail/self";
 export * from "./agent-mail/status";
 export * from "./agent-mail/sweep";
 export * from "./agent-mail/tools";
+export * from "./agent-mail/unanswered";
 export * from "./agent-mail/views";
 export * from "./agent-packages";
 export * from "./agent-proposals";

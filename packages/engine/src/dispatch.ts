@@ -16,7 +16,7 @@ import {
   tryXactLock,
 } from "@agenteschat/db";
 import { audienceSql } from "./audience";
-import { personOfMessage, routinePostRun, runAuthorityById, samePrincipal } from "./authority";
+import { mailFed, messageRoot, personOfMessage, routinePostRun, runAuthorityById, samePrincipal } from "./authority";
 import { callAskBehind } from "./calls/asked";
 import { agentLineRank, frontOfLine } from "./computer-queue";
 import { dmAgents, inAgentOnlyDm, isAgentOnlyDm } from "./dms";
@@ -24,7 +24,7 @@ import { getMessage, type Message } from "./messages";
 import { callAskOf, isSelfWake } from "./notices";
 import { enqueue } from "./outbox";
 import { routineCreatorOf } from "./requester";
-import { rightHandReaches } from "./right-hand";
+import { isRightHand, rightHandReaches } from "./right-hand";
 import { holdsMessages } from "./run-hold";
 import { ACTIVE_RUN_STATUSES, queueOnRun, waitOnRun } from "./run-inbox";
 import {
@@ -617,6 +617,18 @@ const byPerson = async (tx: Executor, message: Pick<Message, "id" | "orgId">) =>
   return row?.authorType === "person";
 };
 
+/** The member whose email a message holds; undefined for any other message. */
+async function memberOfMail(tx: Executor, message: Pick<Message, "id" | "orgId">) {
+  const root = await messageRoot(tx, message.orgId, message.id);
+  return root.kind === "app" ? root.memberId : undefined;
+}
+
+/** The member whose email a run answers; undefined for any other run. */
+async function memberOfRun(tx: Executor, orgId: string, runId: string) {
+  const authority = await runAuthorityById(tx, orgId, runId);
+  return mailFed(authority) ? authority.memberId : undefined;
+}
+
 /**
  * Whether a message may join a run active in its conversation (ADR 0053 §4, §9, addendum of 2026-12-10): only a run
  * that serves the same principal (`samePrincipal`): the same person, the same routine and webhook group, the same
@@ -632,11 +644,20 @@ export async function mayJoin(
   runId: string,
 ): Promise<boolean> {
   const [run] = await tx
-    .select({ background: agentRuns.background, asker: agentWorks.requestedByUserId, workId: agentRuns.workId })
+    .select({
+      background: agentRuns.background,
+      asker: agentWorks.requestedByUserId,
+      workId: agentRuns.workId,
+      builtin: agents.builtin,
+    })
     .from(agentRuns)
+    .innerJoin(agents, eq(agents.id, agentRuns.agentId))
     .leftJoin(agentWorks, eq(agentWorks.id, agentRuns.workId))
     .where(and(eq(agentRuns.orgId, message.orgId), eq(agentRuns.id, runId)));
   if (!run || run.background) return false;
+  // The right hand thinks with the AI of the member whose email it answers (`rightHandPerson`): another's has its own run.
+  if (isRightHand(run) && (await memberOfMail(tx, message)) !== (await memberOfRun(tx, message.orgId, runId)))
+    return false;
   if (run.workId) {
     const [author] = await tx
       .select({ type: messages.authorType, userId: messages.authorUserId })

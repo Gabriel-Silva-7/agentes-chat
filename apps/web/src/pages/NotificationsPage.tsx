@@ -223,6 +223,7 @@ function sourceOf(t: TFunction, n: AppNotification, channelName: (id: string) =>
   else if (n.kind === "composio_limit") [icon, label] = ["wallet", t("notifications.source.usage")];
   else if (n.kind === "platform_ai_refused") [icon, label] = ["wallet", t("settings.section.billing")];
   else if (n.kind === "mail_paused" || n.kind === "mail_domain") [icon, label] = ["mail", t("settings.section.email")];
+  else if (n.kind === "mail_unanswered") [icon, label] = ["mail", t("agentPage.tabs.email")];
   else if (n.kind === "skill_update") [icon, label] = ["book", t("skills.title")];
   // What agents applied themselves (ADR 0219): their history is Agent improvements.
   else if (n.kind === "proposal_applied") [icon, label] = ["bulb", t("proposals.title")];
@@ -628,7 +629,7 @@ function itemWords(t: TFunction, n: AppNotification, dir: Dir, channelName: (id:
           : widgetLine
             ? widgetLine
             : // What the right hand found is the headline itself: nothing under it says it again.
-              n.kind === "team_watch" || n.kind === "budget_paused"
+              n.kind === "team_watch" || n.kind === "budget_paused" || n.kind === "mail_unanswered"
               ? null
               : // What an agent applied (ADR 0219): the newest change, in a line.
                 n.kind === "proposal_applied"

@@ -3457,15 +3457,17 @@ const keptFromPeople = async (db: Executor, c: Pick<AgentConsultationRow, "orgId
 
 /**
  * Whom the cards of a run a stranger's email started go to: the agent's owner, else an administrator. In a fixed order:
- * every card of a run goes to the same person.
+ * every card of a run goes to the same person. `may`: the first of them it takes.
  */
 export async function strangerCardReader(
   db: Executor,
   orgId: string,
   agent: AgentOwnerFields,
+  may: (userId: string) => boolean | Promise<boolean> = () => true,
 ): Promise<string | undefined> {
-  const [owner] = (await agentOwnerIds(db, orgId, agent)).sort();
-  return owner ?? (await adminIds(db as Database, orgId)).sort()[0];
+  const owners = await agentOwnerIds(db, orgId, agent);
+  for (const id of (owners.length > 0 ? owners : await adminIds(db as Database, orgId)).sort())
+    if (await may(id)) return id;
 }
 
 /**

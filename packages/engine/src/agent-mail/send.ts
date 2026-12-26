@@ -19,9 +19,18 @@ import { standingRefusal } from "../standing";
 import { agentMailFor, provisionAgain } from "./addresses";
 import { CUT_REFUSAL, isCut } from "./cut";
 import { failSends, sendingWaits } from "./domains";
-import { type AgentMailItem, distinctAddresses, mailSettings, teammatesAt } from "./ingest";
+import { type AgentMailItem, distinctAddresses, mailSettings, TO_OUTSIDER, teammatesAt } from "./ingest";
 import { MAY_SAY_INSIDE } from "./inside";
-import { emailHealth, lockAgentMail, OUTGOING, recipientsSql, sendLimitReached, tellOfPause } from "./limits";
+import {
+  emailHealth,
+  LEFT_OUT,
+  lockAgentMail,
+  OUTGOING,
+  recipientsSql,
+  sendLimitReached,
+  tellOfPause,
+  unansweredJob,
+} from "./limits";
 
 const { agentMailItems, agentMailThreads, agentRunSteps, agents, approvals } = schema;
 
@@ -184,6 +193,9 @@ export async function sendOwnEmail(
         answersId: mail.answers?.id,
         memberId: mail.answers?.memberId ?? (ours ? recipients.flatMap((a) => members.get(a) ?? [])[0] : null),
         internal: mail.answers?.internal || recipients.every(internal),
+        flags: distinctAddresses([...mail.to, ...mail.cc])
+          .filter((a) => !members.has(a) && !internal(a))
+          .map((a) => `${TO_OUTSIDER}${a}`),
         direction: "out",
         fromName: from?.name,
         toAddresses: mail.to,
@@ -397,6 +409,12 @@ async function saveSent(db: Database, item: AgentMailItem, sent: AgentMailSent) 
           lastAt: sql`greatest(${agentMailThreads.lastAt}, ${item.at.toISOString()}::timestamptz)`,
         })
         .where(eq(agentMailThreads.id, item.threadId));
+      const [leftOut] = await tx
+        .select({ id: agentMailItems.id })
+        .from(agentMailItems)
+        .where(and(eq(agentMailItems.threadId, item.threadId), sql`${LEFT_OUT} = any(${agentMailItems.flags})`))
+        .limit(1);
+      if (leftOut) await enqueue(tx, unansweredJob(item));
     } else {
       const [thread] = await tx
         .insert(agentMailThreads)

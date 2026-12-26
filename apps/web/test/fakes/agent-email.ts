@@ -6,6 +6,7 @@ import type {
   AgentEmailConversation,
   AgentEmailFilter,
   AgentEmailHealth,
+  AgentEmailPage,
   AgentEmailQuestion,
   AgentEmailSettings,
   AgentEmailThread,
@@ -42,7 +43,7 @@ export interface FakeAgentEmail {
   question: AgentEmailQuestion | null;
   /** What "Not spam" and a file fail with, until it is null again. */
   refuse: ApiError | null;
-  notice: "plan" | "workspace_paused" | null;
+  notice: AgentEmailPage["notice"];
   /** The address a new agent gets, as the server gives it. */
   add(agent: { id: string; handle: string }, enabled?: boolean): void;
 }
@@ -289,7 +290,7 @@ export function createFakeAgentEmail(
       },
       settings: async (orgId, agentId) => {
         log("agentEmail.settings", orgId, agentId);
-        return clone({ ...settingsOf(agentId), ...health() });
+        return clone({ ...settingsOf(agentId), ...health(), notice: fake.notice });
       },
       update: async (orgId, agentId, input) => {
         log("agentEmail.update", orgId, agentId, input);
@@ -300,7 +301,7 @@ export function createFakeAgentEmail(
         if (input.enabled !== undefined) turn(s, input.enabled);
         if (input.writers) s.writers = input.writers;
         if (input.writerRules) s.writerRules = input.writerRules.map((entry) => entry.trim().toLowerCase());
-        return clone({ ...s, ...health() });
+        return clone({ ...s, ...health(), notice: fake.notice });
       },
       workspace: async (orgId) => {
         log("agentEmail.workspace", orgId);

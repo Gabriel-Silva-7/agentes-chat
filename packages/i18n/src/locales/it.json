@@ -4501,6 +4501,9 @@
       "broken": "{{name}} non funziona più, quindi le email dei tuoi agenti aspettano",
       "givenUp": "I record di {{name}} sono mancati per 30 giorni, quindi i tuoi agenti lo hanno lasciato"
     },
+    "unansweredNotice_one": "{{name}} ha {{count}} conversazione email dall'esterno senza risposta",
+    "unansweredNotice_many": "{{name}} ha {{count}} conversazioni email dall'esterno senza risposta",
+    "unansweredNotice_other": "{{name}} ha {{count}} conversazioni email dall'esterno senza risposta",
     "state": {
       "off": "Disattivata",
       "creating": "In preparazione",
@@ -4515,6 +4518,7 @@
       "archived": "{{name}} era in archivio",
       "workspace": "Il lavoro di {{name}} era in pausa",
       "audience": "{{name}} parla solo con alcune persone",
+      "plan": "Il piano di IA di {{name}} risponde solo ad alcune persone",
       "limit": "Troppe email da fuori quel giorno",
       "sending": "L'invio era in pausa",
       "undeliverable": "Le risposte a questo indirizzo tornano sempre indietro",
@@ -4581,7 +4585,8 @@
       "outsideWhy": "Il piano di IA che usa risponde solo ad alcune persone.",
       "why": "Perché?",
       "changePlan": "Cambia il piano di IA",
-      "workspacePaused": "Il lavoro di {{name}} è in pausa, quindi le email restano senza risposta."
+      "workspacePaused": "Il lavoro di {{name}} è in pausa, quindi le email restano senza risposta.",
+      "wroteFirst": "Le persone esterne ricevono risposta solo se prima ha scritto loro {{name}}."
     },
     "health": {
       "bouncing": "Molte email di {{org}} tornano indietro.",

@@ -1,17 +1,21 @@
 import type { TFunction } from "i18next";
 import { ApiError } from "../api/http";
 import type {
+  Agent,
   AgentEmailConversation,
   AgentEmailFilter,
   AgentEmailHealth,
   AgentEmailItem,
   AgentEmailPage,
   AgentEmailQuestion,
+  AgentEmailSettings,
   AgentEmailThread,
   AgentEmailWriters,
   EmailDomain,
   EmailDomainRecord,
 } from "../api/types";
+import { hasAgentOwner } from "./agent-owner";
+import { audienceNames, audienceNotice, modeOf } from "./audience";
 import { errorCode } from "./errors";
 import { formatShare, formatWeekdayTime } from "./format";
 import { agentGrammar } from "./grammar";
@@ -103,6 +107,7 @@ const UNANSWERED = {
   archived: "archived",
   workspace_paused: "workspace",
   audience: "audience",
+  plan: "plan",
   limit: "limit",
   sending_paused: "sending",
   undeliverable: "undeliverable",
@@ -308,6 +313,35 @@ export function emailHealthNotice(
       limit: formatShare(locale, health.limit),
     }),
   };
+}
+
+/** More names than these say "some people": who they are is one press away. */
+const ANSWERS_NAMED = 3;
+
+/**
+ * Whom an agent that doesn't answer everyone answers by email, for its page and its settings; empty for one that does.
+ * What somebody outside can expect comes after it where they may write and only its audience stands in the way: not with
+ * a plan that answers none of them, paused work, a server that doesn't say (`notice`), or nobody to answer at all.
+ */
+export function emailAudienceLine(
+  t: TFunction,
+  agent: Agent,
+  { writers, notice }: Partial<Pick<AgentEmailSettings, "writers" | "notice">>,
+  nameOf: (userId: string) => string | undefined,
+  roleName: (roleId: string) => string | undefined,
+): string {
+  const mode = modeOf(agent);
+  if (mode === "everyone") return "";
+  const g = agentGrammar(agent.name);
+  const picked = agent.audience && [...agent.audience.userIds, ...(agent.audience.roleIds ?? [])];
+  if (!hasAgentOwner(agent) && (mode === "owner" || picked?.length === 0)) return t("audience.notice.nobody", g);
+  const known = audienceNames(agent, nameOf, roleName).length;
+  // With none known, the names may still be on their way.
+  const some = known === 0 || known > ANSWERS_NAMED;
+  const a = some ? t("audience.notice.some", g) : audienceNotice(t, agent, nameOf, roleName);
+  // Null: the agent was open when it was read, and has been narrowed since.
+  const only = notice === "audience" || notice === null;
+  return only && writers !== "team" ? t("common.joinSentences", { a, b: t("agentEmail.notice.wroteFirst", g) }) : a;
 }
 
 /** How much of an email's start its row in the list says: a hint of it, however wide the list. */

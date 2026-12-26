@@ -459,6 +459,7 @@
   {"screen":"agent:email","path":["agentPage.tabs.email"],"page":"agent","card":"agentEmail.dialog.title","title":"agentEmail.dialog.who","hint":"agentEmail.dialog.whoHelp","choices":["agentEmail.dialog.listLabel","agentEmail.dialog.address","agentEmail.dialog.anyone","agentEmail.dialog.done","agentEmail.dialog.list","agentEmail.dialog.strangers","agentEmail.dialog.team","agentEmail.dialog.title"]},
   {"screen":"agent:email","path":["agentPage.tabs.email"],"page":"agent","card":"agentEmail.dialog.title","title":"agentEmail.dialog.listLabel","choices":["mail.list.addTo"]},
   {"screen":"agent:email","path":["agentPage.tabs.email"],"page":"agent","card":"approvalsLevel.title"},
+  {"screen":"agent:email","path":["agentPage.tabs.email"],"page":"agent","title":"audience.consultable","hint":"audience.consultableHint"},
   {"screen":"agent:files","path":["agentPage.tabs.files"],"page":"agent"},
   {"screen":"agent:files","path":["agentPage.tabs.files"],"page":"agent","card":"agentPage.files.title"},
   {"screen":"agent:usage","path":["agentPage.tabs.usage"],"page":"agent"},

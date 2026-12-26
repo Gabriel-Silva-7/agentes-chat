@@ -5023,6 +5023,12 @@ export const en = {
       broken: "{{name}} stopped working, so your agents' email waits",
       givenUp: "The records of {{name}} were gone for 30 days, so your agents left it",
     },
+    /**
+     * The notification to who decides for the agent: how many conversations by email with people outside have no answer
+     * because of whom it answers. It stays true once that is changed, so it says no reason.
+     */
+    unansweredNotice_one: "{{name}} has {{count}} unanswered email conversation from outside",
+    unansweredNotice_other: "{{name}} has {{count}} unanswered email conversations from outside",
     /** Its state in a word or two, on the agent's overview, where its address stands while it works. */
     state: { off: "Off", creating: "Setting up", failed: "Not ready yet" },
     /** Why an email got no answer. */
@@ -5036,6 +5042,8 @@ export const en = {
       archived: "{{name}} was archived",
       workspace: "{{name}}'s work was paused",
       audience: "{{name}} only talks to some people",
+      /** Its AI plan answers only its owner, or some people. */
+      plan: "{{name}}'s AI plan only answers some people",
       limit: "Too many emails from outside that day",
       sending: "Sending was paused",
       undeliverable: "Answers to this address keep coming back",
@@ -5120,6 +5128,8 @@ export const en = {
       why: "Why?",
       changePlan: "Change the AI plan",
       workspacePaused: "{{name}}'s work is paused, so it can't answer email.",
+      /** After "{{name}} only replies to Ana." (`audience.notice`): when somebody outside the workspace gets an answer. */
+      wroteFirst: "People outside get an answer only when {{name}} wrote to them first.",
     },
     /** How the workspace's email fares. {{rate}}, {{limit}}: percentages, as "4.3%". */
     health: {

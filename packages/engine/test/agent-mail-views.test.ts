@@ -429,6 +429,42 @@ describe("an agent's email", () => {
     expect(await notice()).toBeNull();
   });
 
+  test("an agent that answers only some people says so while others may write, after what stops more", async () => {
+    await world();
+    const { agents, machineAccounts, organizations } = schema;
+    const set = (values: Partial<typeof agents.$inferInsert>) =>
+      f.db.update(agents).set(values).where(eq(agents.id, f.agent.id));
+    const notice = async () => {
+      const { notice } = await listAgentEmail(f.db, f.owner.id, f.org.id, f.agent.id);
+      // Its settings say the same.
+      expect((await getAgentEmail(f.db, f.owner.id, f.org.id, f.agent.id)).notice).toBe(notice);
+      return notice;
+    };
+    const writers = (input: Parameters<typeof updateAgentEmail>[4]) =>
+      updateAgentEmail(f.db, f.owner.id, f.org.id, f.agent.id, input);
+    expect(await notice()).toBeNull();
+    for (const audienceMode of ["owner", "people"] as const) {
+      await set({ audienceMode });
+      expect(await notice()).toBe("audience");
+      await writers({ writers: "list", writerRules: ["@example.org"] });
+      expect(await notice()).toBe("audience");
+      expect((await writers({ writers: "team" })).notice).toBeNull();
+      expect(await notice()).toBeNull();
+      expect((await writers({ writers: "anyone" })).notice).toBe("audience");
+    }
+    const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
+      name: "Mac",
+      protocol: ACCOUNTS_PROTOCOL,
+      exec: true,
+    });
+    const plan = { id: crypto.randomUUID(), orgId: f.org.id, machineId, kind: "claude_code" as const, label: "Plan" };
+    await f.db.insert(machineAccounts).values({ ...plan, status: "active", createdBy: f.owner.id, replyMode: "owner" });
+    await set({ brain: "claude_code", brainAccountId: plan.id });
+    expect(await notice()).toBe("plan");
+    await f.db.update(organizations).set({ standing: "hold" }).where(eq(organizations.id, f.org.id));
+    expect(await notice()).toBe("workspace_paused");
+  });
+
   test("one conversation: the oldest first, a held email's text left out, and who let each one go", async () => {
     await world();
     const yes = await asking(await run(f.agent.id, "waiting_approval"), "approved");

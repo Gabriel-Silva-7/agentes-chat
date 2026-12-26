@@ -13,11 +13,9 @@ import {
   sql,
 } from "@agenteschat/db";
 import { type Agent, getAgent } from "../agents";
-import { replyAllowsSql } from "../ai-accounts/reply";
 import { listApprovals } from "../approvals";
 import { ACCESS_COLUMNS, editsAgent, hidesAgentPage, listsAgentTo } from "../audience";
 import { recordAudit } from "../audit";
-import { isComputerBrain } from "../brains/types";
 import { decodeCursor, encodeCursor } from "../cursor";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { publishAgentsChanged } from "../events";
@@ -27,7 +25,7 @@ import { normalizeAddressRule, oneLine } from "../mail/text";
 import { escapeLike } from "../notifications";
 import { micros, olderThan, UuidCursor } from "../operator-paging";
 import { agentEmailSuffix, type Membership, newAgentsDomain, requirePermission } from "../organizations";
-import { isRightHand, rightHandPlanRefusal, thinkingAgent } from "../right-hand";
+import { enqueue, enqueueBatch } from "../outbox";
 import { standingRefusal } from "../standing";
 import {
   type AgentAddress,
@@ -41,7 +39,8 @@ import {
   setAddressWriters,
 } from "./addresses";
 import { isGoneThread } from "./domains";
-import { type EmailHealth, emailHealth } from "./limits";
+import { type EmailHealth, emailHealth, unansweredJob } from "./limits";
+import { planRefuses } from "./plan";
 
 /**
  * What people see and set of the agents' own email (ADR 0333), one check for every way in: the app's routes, `/mcp`
@@ -98,17 +97,20 @@ function requireAgentMail(orgId: string) {
   return mail;
 }
 
+/** Whether a member reads an agent's email, and sets it. */
+export const readsEmail = (agent: Agent, userId: string, membership: Membership | null) =>
+  !hidesAgentPage(agent, userId, membership) && editsAgent(agent, userId, membership);
+
 /** An agent whose email this person reads and sets: 404 for one they don't see, 403 for one they may not edit. */
 export async function emailAgent(db: Database, actorId: string, orgId: string, agentId: string): Promise<Agent> {
   const membership = await requirePermission(db, actorId, orgId, "read");
   requireAgentMail(orgId);
   const agent = await getAgent(db, orgId, agentId);
+  if (agent && readsEmail(agent, actorId, membership)) return agent;
   if (!agent || hidesAgentPage(agent, actorId, membership)) throw new NotFoundError("Agent not found");
-  if (!editsAgent(agent, actorId, membership))
-    throw new ForbiddenError(`Only who edits ${agent.name} reads and sets its email`, "agent_mail.not_allowed", {
-      agentName: agent.name,
-    });
-  return agent;
+  throw new ForbiddenError(`Only who edits ${agent.name} reads and sets its email`, "agent_mail.not_allowed", {
+    agentName: agent.name,
+  });
 }
 
 /** The workspace's agents' addresses (or one agent's), in one query; empty where agents have no email. */
@@ -142,8 +144,11 @@ export async function agentEmailHealth(db: Executor, orgId: string): Promise<Age
 
 // ── Its email ────────────────────────────────────────────────────────────────
 
-/** Why the agent answers nobody outside now, whatever its settings say. */
-export type AgentEmailNotice = "plan" | "workspace_paused";
+/**
+ * Why the agent doesn't answer everybody outside who may write to it, the one that stops the most: work is paused, its
+ * AI plan answers only some people, or its `audience` is only some people.
+ */
+export type AgentEmailNotice = "plan" | "workspace_paused" | "audience";
 
 export interface AgentEmailThread {
   id: string;
@@ -234,24 +239,11 @@ export interface AgentEmailPage {
   health: AgentEmailHealth;
 }
 
-async function noticeOf(db: Database, agent: Agent): Promise<AgentEmailNotice | null> {
+export async function emailNoticeOf(db: Executor, agent: Agent): Promise<AgentEmailNotice | null> {
   if (await standingRefusal(db, agent.orgId, agent.id)) return "workspace_paused";
-  // Asked for an integration app's id, which is nobody's: only a plan that answers everyone answers a stranger.
-  const [row] = await db
-    .select({ answers: replyAllowsSql("agents", sql`'app:'`), writers: agentAddresses.writers })
-    .from(agents)
-    .leftJoin(agentAddresses, and(eq(agentAddresses.agentId, agents.id), agentAddresses.isCurrent))
-    .where(and(eq(agents.orgId, agent.orgId), eq(agents.id, agent.id)));
-  if (!row || row.writers === "team") return null;
-  return row.answers && !(await rightHandRefusesNobody(db, agent)) ? null : "plan";
-}
-
-/** Whether the right hand's plan refuses a run no person is behind, as a stranger's email starts one. */
-async function rightHandRefusesNobody(db: Database, agent: Agent): Promise<boolean> {
-  if (!isRightHand(agent)) return false;
-  const thinks = await thinkingAgent(db, agent, null);
-  if (!isComputerBrain(thinks.brain) || !(thinks.brainAccountId || thinks.machineId)) return false;
-  return (await rightHandPlanRefusal(thinks, null, null)) !== null;
+  if ((await currentOf(db, agent.orgId, agent.id))?.writers === "team") return null;
+  if (await planRefuses(db, agent, null, false)) return "plan";
+  return agent.audienceMode === "everyone" ? null : "audience";
 }
 
 type ThreadRow = {
@@ -347,7 +339,7 @@ async function decidable(db: Database, actorId: string, agent: Agent, asks: Mail
 }
 
 /** An email stored at `storedAt` is new to a person who read its conversation up to `readAt`: null, never. */
-const isNewTo = (actorId: string, orgId: string, storedAt = sql`i.stored_at`, readAt = sql`r.read_at`) =>
+export const isNewTo = (actorId: string, orgId: string, storedAt = sql`i.stored_at`, readAt = sql`r.read_at`) =>
   sql<boolean>`coalesce(${storedAt} > coalesce(${readAt}, (select m.created_at from ${organizationMembers} m
     where m.org_id = ${orgId} and m.user_id = ${actorId})), false)`;
 
@@ -525,7 +517,7 @@ export async function listAgentEmail(
   const [page, asked, notice, health] = await Promise.all([
     emailThreads(db, actorId, agent, { folder, matched, more, limit, asks, mine }),
     mine.then((theirs) => asksOf(db, theirs)),
-    noticeOf(db, agent),
+    emailNoticeOf(db, agent),
     agentEmailHealth(db, orgId),
   ]);
   const { asOf, ...counts } = rowsOf<{ all: number; held: number; unread: number; asOf: string | null }>(
@@ -664,6 +656,8 @@ export interface AgentEmailSettings {
   writers: AgentEmailWriters;
   writerRules: string[];
   health: AgentEmailHealth;
+  /** As its page says it: what its settings may promise of an answer to somebody outside follows from it. */
+  notice: AgentEmailNotice | null;
 }
 
 export interface AgentEmailInput {
@@ -673,13 +667,17 @@ export interface AgentEmailInput {
 }
 
 /** `coming`: an agent with no address yet gets one when the sweep reaches it. */
-const settingsOf = (row: AgentAddress | null, coming: boolean, health: AgentEmailHealth): AgentEmailSettings => ({
+const settingsOf = (
+  row: AgentAddress | null,
+  coming: boolean,
+  said: Pick<AgentEmailSettings, "health" | "notice">,
+): AgentEmailSettings => ({
   address: row?.address ?? null,
   enabled: row?.enabled ?? coming,
   state: stateOf(row ?? { enabled: coming, state: "creating" }),
   writers: row?.writers ?? "anyone",
   writerRules: row?.writerRules ?? [],
-  health,
+  ...said,
 });
 
 const workspaceSettings = async (db: Executor, orgId: string) => {
@@ -704,10 +702,11 @@ const currentOf = async (db: Executor, orgId: string, agentId: string) =>
       .where(and(eq(agentAddresses.orgId, orgId), eq(agentAddresses.agentId, agentId), agentAddresses.isCurrent))
   )[0] ?? null;
 
-const readSettings = async (db: Executor, orgId: string, agentId: string) => {
-  const row = await currentOf(db, orgId, agentId);
+const readSettings = async (db: Executor, agent: Agent) => {
+  const { orgId } = agent;
+  const row = await currentOf(db, orgId, agent.id);
   const coming = row ? row.enabled : (await workspaceSettings(db, orgId)).coming;
-  return settingsOf(row, coming, await agentEmailHealth(db, orgId));
+  return settingsOf(row, coming, { health: await agentEmailHealth(db, orgId), notice: await emailNoticeOf(db, agent) });
 };
 
 export async function getAgentEmail(
@@ -716,8 +715,7 @@ export async function getAgentEmail(
   orgId: string,
   agentId: string,
 ): Promise<AgentEmailSettings> {
-  await emailAgent(db, actorId, orgId, agentId);
-  return readSettings(db, orgId, agentId);
+  return readSettings(db, await emailAgent(db, actorId, orgId, agentId));
 }
 
 /** Each entry as it is stored; 422 `agent_mail.rule` on one that is neither an address nor a domain. */
@@ -781,13 +779,12 @@ export async function updateAgentEmail(
   input: AgentEmailInput,
   pubsub?: PubSub,
 ): Promise<AgentEmailSettings> {
-  await emailAgent(db, actorId, orgId, agentId);
-  if (Object.values(input).every((v) => v === undefined)) return readSettings(db, orgId, agentId);
+  const agent = await emailAgent(db, actorId, orgId, agentId);
+  if (Object.values(input).every((v) => v === undefined)) return readSettings(db, agent);
   const writers = {
     ...(input.writers !== undefined ? { writers: input.writers } : {}),
     ...(input.writerRules !== undefined ? { writerRules: writerRulesOf(input.writerRules) } : {}),
   };
-  const agent = { id: agentId, orgId };
   const saved = await db.transaction(async (raw) => {
     const tx = raw as unknown as Database;
     if (input.enabled !== undefined) await setAddressEnabled(tx, agent, input.enabled);
@@ -803,7 +800,8 @@ export async function updateAgentEmail(
       target: { type: "agent", id: agentId },
       details: { ...(input.enabled !== undefined ? { enabled: input.enabled } : {}), ...writers },
     });
-    return readSettings(tx, orgId, agentId);
+    if (input.enabled === false) await enqueue(tx, unansweredJob({ orgId, agentId }));
+    return readSettings(tx, agent);
   });
   if (input.enabled !== undefined) await publishAgentsChanged(pubsub, orgId);
   return saved;
@@ -917,6 +915,11 @@ export async function updateWorkspaceEmail(
       const done = await switchEmails(tx, orgId, enabled, which);
       // One with no address yet read as on only while one was coming.
       moved = before.coming === enabled ? done.moved : [...done.moved, ...done.given];
+      if (!enabled)
+        await enqueueBatch(
+          tx,
+          moved.map((agentId) => unansweredJob({ orgId, agentId })),
+        );
     }
     await recordAudit(tx, {
       orgId,

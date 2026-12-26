@@ -25,7 +25,8 @@ import { type AgentAddress, agentMailFor } from "./addresses";
 import { cutWork } from "./cut";
 import { isGoneThread } from "./domains";
 import { type AgentMailItem, answerAgain, BY_PERSON, fileReceived, type NotAnswered, STORED_NOW } from "./ingest";
-import { lockAgentMail } from "./limits";
+import { LEFT_OUT, lockAgentMail } from "./limits";
+import { settleUnanswered } from "./unanswered";
 import {
   type AgentEmailConversation,
   emailAgent,
@@ -60,6 +61,10 @@ type Conversation = { orgId: string; agentId: string; threadId: string };
 const tellReader = ({ pubsub }: Deps, orgId: string, actorId: string) =>
   publishUserEvent(pubsub, orgId, actorId, { type: "email.changed" });
 
+/** The line in somebody's inbox that counts such conversations (`tellUnanswered`). Failed, the next look at it is a sweep's. */
+const settleLine = (deps: Deps, { orgId, agentId }: Omit<Conversation, "threadId">) =>
+  settleUnanswered(deps, orgId, agentId).catch(() => {});
+
 /** Never the future, and never before what the row says already. */
 const readUpTo = (asOf: string | undefined) => sql`least(clock_timestamp(), ${asOf ?? "infinity"}::timestamptz)`;
 
@@ -87,6 +92,7 @@ export async function markAgentEmailRead(deps: Deps, actorId: string, at: Conver
   const marked = await markThem(deps.db, actorId, at.orgId, theThread(at), asOf);
   if (!wrote(marked)) throw noThread();
   await tellReader(deps, at.orgId, actorId);
+  await settleLine(deps, at);
 }
 
 export async function markAgentEmailUnread(deps: Deps, actorId: string, at: Conversation): Promise<void> {
@@ -108,6 +114,7 @@ export async function markAllAgentEmailRead(
   const agent = await emailAgent(deps.db, actorId, orgId, agentId);
   await markThem(deps.db, actorId, orgId, unreadInInbox(actorId, agent), asOf);
   await tellReader(deps, orgId, actorId);
+  await settleLine(deps, { orgId, agentId });
 }
 
 // ── Spam ─────────────────────────────────────────────────────────────────────
@@ -249,6 +256,7 @@ export async function setAgentEmailSpam(
   for (const row of canceled) await publishApproval(deps, row, "approval.decided").catch(() => {});
   await announceCanceled(deps, questions);
   if (moved > 0) await publishListChanged(deps.pubsub, orgId, "email");
+  await settleLine(deps, at);
   return readAgentEmailThread(deps.db, actorId, orgId, agentId, threadId);
 }
 
@@ -441,8 +449,12 @@ export async function releaseHeldEmail(deps: Deps, actorId: string, at: Email): 
         const which = there ? (and(mine, TAKEN_IN_ONCE) as SQL) : mine;
         const back = await putBack(tx, orgId, await roomOf(tx, at), which, {
           storedAt: STORED_NOW,
-          // What proved its sender went with the provider's copy: it can be read, and is not answered.
-          ...(item.setAside?.was ? {} : { reason: "unverified" satisfies NotAnswered }),
+          // Taken in once, it is new again to who reads the mailbox, but whoever let it out has seen that it waits: who
+          // decides for the agent isn't told of it a second time. Else what proved its sender went with the provider's
+          // copy: it can be read, and is not answered.
+          ...(item.setAside?.was
+            ? { flags: sql`array_remove(${agentMailItems.flags}, ${LEFT_OUT})` }
+            : { reason: "unverified" satisfies NotAnswered }),
         });
         // Whoever wrote it isn't of the workspace, as far as can be told now.
         if (back > 0 && !item.setAside?.was)
@@ -450,7 +462,10 @@ export async function releaseHeldEmail(deps: Deps, actorId: string, at: Email): 
         await forgetSenders(tx, at, [item.fromAddress]);
         const { address } = found;
         // Its address was turned off, or it was moved to Spam again, while the provider was asked.
-        if (back === 0 && !(there && address && (await fileReceived(tx, address, there.email, new Date(), true))))
+        if (
+          back === 0 &&
+          !(there && address && (await fileReceived(tx, address, there.email, new Date(), { letIn: true })))
+        )
           throw releaseOff();
       }
       // It may go on with another conversation than the one made for it while it was held.
@@ -470,6 +485,7 @@ export async function releaseHeldEmail(deps: Deps, actorId: string, at: Email): 
       return place;
     });
     await publishListChanged(deps.pubsub, orgId, "email");
+    await settleLine(deps, at);
     return readAgentEmailThread(db, actorId, orgId, agentId, place.threadId);
   }
   return readAgentEmailThread(db, actorId, orgId, agentId, threadId);
