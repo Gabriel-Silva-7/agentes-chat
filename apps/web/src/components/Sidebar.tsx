@@ -163,6 +163,7 @@ import { markOpen } from "@/lib/perf";
 import { prefetchChannel, prefetchDm } from "@/lib/prefetch";
 import { STORAGE_KEYS, sessionStore, storage, storedStrings } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
+import { whenSeen } from "@/lib/unseen";
 import { type AddWay, addWays, type WorkspaceGroup } from "@/lib/workspaces";
 import type { SettingsSection } from "@/pages/settings-sections";
 import { useStreams } from "@/realtime/context";
@@ -444,8 +445,8 @@ export const Sidebar = memo(function Sidebar() {
   const prefetch = (channelId: string) => prefetchChannel(qc, api, orgId, channelId);
   const prefetchAgentDm = (agentId: string) => prefetchDm(qc, api, orgId, "agent", agentId);
   const prefetchPersonDm = (userId: string) => prefetchDm(qc, api, orgId, "person", userId);
-  // …and the unread and latest ones as soon as the workspace opens.
-  usePrefetchRecent(orgId, 8);
+  // …and the unread and latest ones once the workspace is open and in view.
+  usePrefetchRecent(orgId, whenSeen, 8);
   // The right hand (ADR 0137): the first of the agents; outside its audience, none.
   const rightHand = dir.agents.find((a) => isRightHand(a) && a.canTalk !== false);
   const dmOf = new Map((dms.data ?? []).map((d) => [d.with.id, d]));

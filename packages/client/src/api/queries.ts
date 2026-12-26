@@ -74,7 +74,6 @@ import { workspaceUsesApi } from "../lib/plan-usage";
 import { learnPlanModels } from "../lib/plans";
 import { postedQuotes, withQuotesOf } from "../lib/quotes";
 import { setMyReaction } from "../lib/reactions";
-import { recentConversations } from "../lib/recent";
 import { goneReply, quoteExcerpt, replyOf } from "../lib/reply";
 import { firstVisitOf, teamAnswered } from "../lib/right-hand";
 import { type LodiPrefs, type LodiPrefsPatch, legacyPatch } from "../lib/right-hand-prefs";
@@ -2603,40 +2602,6 @@ function leaveUnattended(qc: QueryClient, orgId: string, channelId: string): Pro
     }),
     qc.invalidateQueries({ queryKey: keys.channelThreads(orgId, channelId, "all"), refetchType: "none" }),
   ]);
-}
-
-/**
- * Once the lists arrive, loads the unread and most recent conversations while
- * the app is idle, once per organization: opening them is then instant.
- */
-export function usePrefetchRecent(orgId: string, count = RECENT_PREFETCH) {
-  const api = useApi();
-  const qc = useQueryClient();
-  const channels = useChannels(orgId);
-  const dms = useDms(orgId);
-  const ready = Boolean(channels.data && dms.data);
-  // The workspace this app shows: what a catch-up after the socket was away reads first (`catchUpWorkspace`).
-  useEffect(() => rememberWorkspace(qc, api, orgId), [qc, api, orgId]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once the lists are in; later updates don't run it again
-  useEffect(() => {
-    if (!ready) return;
-    const recent = recentConversations(channels.data ?? [], dms.data ?? [], count);
-    // A conversation already kept up to the message its row names opens at once without a read here.
-    const run = () => {
-      for (const { id, lastId } of recent)
-        if (!conversationKept(qc, orgId, id, lastId)) void qc.prefetchQuery(messagesQuery(api, orgId, id));
-    };
-    const idle = globalThis as {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (handle: number) => void;
-    };
-    if (idle.requestIdleCallback) {
-      const handle = idle.requestIdleCallback(run, { timeout: 2_000 });
-      return () => idle.cancelIdleCallback?.(handle);
-    }
-    const timer = setTimeout(run, 300);
-    return () => clearTimeout(timer);
-  }, [ready, orgId, count, api, qc]);
 }
 
 /** A `#channel` link's card, when it opens (or when the link names a channel the list doesn't have). */

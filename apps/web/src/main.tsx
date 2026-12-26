@@ -242,8 +242,8 @@ router.subscribe("onResolved", () => {
   });
 });
 
-// A deploy while this tab is open: say so, and load the new app at the first moment nothing would be lost and nobody
-// is using the tab (`reloadWhenSafe`); an urgent one also at the next page change.
+// A deploy while this tab is open: say so, and load the new app when nothing would be lost and nobody is using the tab,
+// each tab at a moment of its own (`reloadWhenSafe`); an urgent one also at the next page change.
 watchTyping();
 const versionWatch = startVersionWatch(
   createVersionWatch({
